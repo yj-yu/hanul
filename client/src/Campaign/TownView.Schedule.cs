@@ -188,18 +188,28 @@ public sealed partial class TownView
     /// <summary>What workers coming out of a door say, above their heads.</summary>
     private void PaintScheduleTalk(Node2D canvas)
     {
+        if (Chatting)
+        {
+            return;
+        }
+        Rect2? actionCaption = NpcActionBounds();
         foreach (Npc npc in _npcs)
         {
-            if (npc.SaidFor <= 0 || npc.Said is null || npc.Indoors)
+            if (npc.SaidFor <= 0 || npc.Said is null || npc.Indoors || (actionCaption.HasValue && npc == _nearNpc))
             {
                 continue;
             }
 
             float alpha = Mathf.Clamp(npc.SaidFor, 0f, 1f);
             Vector2 at = VisualPoint(npc.Position, new Vector2(0, -SpriteSize - 4));
-            float width = npc.Said.Length * 5f + 6f;
-            canvas.DrawRect(new Rect2(at.X - width / 2, at.Y - 8, width, 10), new Color(0.98f, 0.95f, 0.88f, 0.85f * alpha));
-            canvas.DrawString(PixelFont.Small, new Vector2(at.X - width / 2 + 3, at.Y), npc.Said, HorizontalAlignment.Left, -1, PixelFont.SmallSize, new Color(0.15f, 0.1f, 0.08f, alpha));
+            float width = PixelFont.Small.GetStringSize(npc.Said, fontSize: PixelFont.SmallSize).X + 6f;
+            var box = new Rect2(at.X - width / 2, at.Y - 8, width, 10);
+            if (actionCaption is { } action && action.Intersects(new Rect2(box.Position * canvas.Scale + canvas.Position, box.Size * canvas.Scale)))
+            {
+                continue;
+            }
+            canvas.DrawRect(box, new Color(0.98f, 0.95f, 0.88f, 0.85f * alpha));
+            canvas.DrawString(PixelFont.Small, box.Position + new Vector2(3f, 8f), npc.Said, HorizontalAlignment.Left, -1, PixelFont.SmallSize, new Color(0.15f, 0.1f, 0.08f, alpha));
         }
     }
 }

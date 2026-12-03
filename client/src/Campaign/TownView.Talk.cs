@@ -18,11 +18,16 @@ public sealed partial class TownView
     private const float ChatReach = 34f;
     private const int MaxBarks = 3;
     private const int FamousAt = 40;
+    private const float NpcActionHeight = 16f;
 
     private static int _serials;
 
     private readonly List<string> _chatLines = new();
     private readonly List<Bark> _barks = new();
+    private readonly List<Rect2> _ambientBubbleBounds = new(MaxBarks);
+    private Panel? _npcActionCaption;
+    private Label? _npcActionName;
+    private (Npc Target, int Tick, string Language, bool Working)? _npcActionStamp;
     private Npc? _chatNpc;
     private int _chatIndex;
     private float _chatShown;
@@ -33,6 +38,57 @@ public sealed partial class TownView
 
     /// <summary>True while a townsperson is talking to the hero.</summary>
     private bool Chatting => _chatNpc is not null;
+
+    private void BuildNpcActionCaption()
+    {
+        _npcActionCaption = Widgets.Panel("map_card", Vector2.Zero, Vector2.Zero);
+        _npcActionCaption.Name = "ResidentAction";
+        _npcActionCaption.Hide();
+        AddChild(_npcActionCaption);
+
+        PanelContainer key = Widgets.KeyCap("E");
+        key.Position = new Vector2(4f, 3f);
+        _npcActionCaption.AddChild(key);
+        _npcActionName = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(21f, 0f), color: UiPalette.Cream);
+        _npcActionName.AddThemeFontOverride("font", PixelFont.Bold);
+        _npcActionName.ClipText = true;
+        _npcActionName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _npcActionName.VerticalAlignment = VerticalAlignment.Center;
+        _npcActionCaption.AddChild(_npcActionName);
+    }
+
+    private void UpdateNpcActionCaption()
+    {
+        Panel panel = _npcActionCaption!;
+        if (_nearNpc is not { } npc || Chatting || InnOpen || Card.Visible)
+        {
+            panel.Hide();
+            return;
+        }
+
+        var stamp = (npc, _run!.World.Tick, Loc.Language, npc.PaidMarketShift);
+        if (_npcActionStamp != stamp)
+        {
+            _npcActionStamp = stamp;
+            Label label = _npcActionName!;
+            string name = _run.World.CharacterById(npc.Id)?.Shown() ?? FolkLabel(npc);
+            label.Text = npc.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", name) : name;
+            float width = Mathf.Ceil(PixelFont.Bold.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
+            label.Size = new Vector2(Mathf.Min(width, 164f), NpcActionHeight);
+            panel.Size = new Vector2(label.Position.X + label.Size.X + 6f, NpcActionHeight);
+        }
+
+        panel.Scale = Vector2.One / Scale;
+        Vector2 size = panel.Size * panel.Scale;
+        Vector2 at = ToView(npc.Position);
+        panel.Position = new Vector2(Mathf.Clamp(at.X - size.X / 2f, 3f, Width - size.X - 3f),
+            Mathf.Clamp(at.Y + 5f, HeaderHeight / Scale.Y + 3f, Height - size.Y - 15f));
+        panel.Show();
+    }
+
+    private Rect2? NpcActionBounds() => _npcActionCaption is { Visible: true } panel
+        ? new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f)
+        : null;
 
     // ---------------------------------------------------------------- who they are
 
@@ -488,6 +544,8 @@ public sealed partial class TownView
             _fontSize = Math.Max(8, _prompt.GetThemeFontSize("font_size"));
         }
 
+        _ambientBubbleBounds.Clear();
+        Rect2? actionCaption = NpcActionBounds();
         foreach (Bark b in _barks)
         {
             if (Chatting)
@@ -495,8 +553,16 @@ public sealed partial class TownView
                 break;
             }
 
+            if (actionCaption.HasValue && b.Npc == _nearNpc)
+            {
+                continue;
+            }
             float fade = Mathf.Clamp(b.Left / 0.4f, 0f, 1f) * Mathf.Clamp((3.6f - b.Left) / 0.2f, 0f, 1f);
-            DrawBubble(canvas, ToView(b.Npc.Position) - new Vector2(0, 22 * _zoom), b.Text, null, 150f, fade, small: true);
+            if (fade > 0f)
+            {
+                DrawBubble(canvas, ToView(b.Npc.Position) - new Vector2(0, 22 * _zoom), b.Text, null, 150f, fade, small: true,
+                    actionCaption: actionCaption);
+            }
         }
 
         if (_chatNpc is { } npc && _chatIndex < _chatLines.Count)
@@ -508,7 +574,8 @@ public sealed partial class TownView
         }
     }
 
-    private void DrawBubble(Node2D canvas, Vector2 tip, string text, string? name, float maxWidth, float alpha, bool small)
+    private void DrawBubble(Node2D canvas, Vector2 tip, string text, string? name, float maxWidth, float alpha, bool small,
+        Rect2? actionCaption = null)
     {
         Font font = _font!;
         int size = small ? Math.Max(8, _fontSize - 1) : _fontSize;
@@ -518,6 +585,22 @@ public sealed partial class TownView
         float height = textSize.Y + nameHeight + 6;
         var box = new Rect2(tip.X - width / 2f, tip.Y - height - 5, width, height);
         box.Position = new Vector2(Mathf.Clamp(box.Position.X, 2, Width - width - 2), Mathf.Clamp(box.Position.Y, 14, Height - height - 16));
+        if (small)
+        {
+            var occupied = new Rect2(box.Position - new Vector2(2f, 2f), box.Size + new Vector2(4f, 6f));
+            if (actionCaption is { } action && action.Intersects(occupied))
+            {
+                return;
+            }
+            foreach (Rect2 bubble in _ambientBubbleBounds)
+            {
+                if (bubble.Intersects(occupied))
+                {
+                    return;
+                }
+            }
+            _ambientBubbleBounds.Add(occupied);
+        }
         var fill = new Color(UiPalette.Ink, 0.92f * alpha);
         var edge = new Color(small ? UiPalette.Line : UiPalette.Gold, alpha);
         canvas.DrawRect(box, fill);

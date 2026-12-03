@@ -11,6 +11,7 @@ public partial class TownView
 
     private void PaintSpatialSigns(Node2D canvas, Rect2 visible)
     {
+        Rect2? actionCaption = NpcActionBounds();
         _visibleVenueSigns.Clear();
         _venueSign ??= SignStyle(false);
         _activeVenueSign ??= SignStyle(true);
@@ -49,6 +50,10 @@ public partial class TownView
             Vector2 anchor = point - canvas.Position;
             Rect2 area = new(new Vector2(-width * 0.5f, 0f).Round(), new Vector2(width, signHeight));
             Rect2 occupied = new(point + area.Position, area.Size);
+            if (actionCaption is { } action && action.Intersects(occupied))
+            {
+                return;
+            }
             if (!focused)
             {
                 foreach (Rect2 sign in _visibleVenueSigns)

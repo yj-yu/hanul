@@ -71,7 +71,6 @@ public partial class TownView : Node2D
     private Label? _prompt;
     private Label? _footer;
     private ColorRect? _footerBand;
-    private Label? _nameTag;
     private Label? _title;
     private Label? _titleFacts;
     private Control? _townHeader;
@@ -143,9 +142,7 @@ public partial class TownView : Node2D
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(180, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
-        _nameTag = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(120, 12), UiPalette.Cream, HorizontalAlignment.Center);
-        _nameTag.Visible = false;
-        AddChild(_nameTag);
+        BuildNpcActionCaption();
         _townHeader = new Control { Name = "TownHeader", MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(_townHeader);
         _townHeaderPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), Vector2.Zero);
@@ -216,6 +213,7 @@ public partial class TownView : Node2D
         _inside = null;
         Active = false;
         Visible = false;
+        _npcActionCaption!.Hide();
         _spatial?.SetActive(false);
         _roomSpatial?.SetActive(false);
         _inn!.Visible = false;
@@ -1637,7 +1635,7 @@ public partial class TownView : Node2D
         if (Building)
         {
             _prompt!.Visible = false;
-            _nameTag!.Visible = false;
+            _npcActionCaption!.Hide();
             return;
         }
 
@@ -1709,10 +1707,8 @@ public partial class TownView : Node2D
                 ? Loc.T("E 물때표 읽기")
             : _atGate
                 ? Loc.T("E 들판으로 (사냥, 채집, 길), 성 밖으로 걸어 나가면 마을을 떠난다")
-                : _nearNpc is { } near
-                    ? _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : Loc.F("E {0}에게 말을 건다", FolkLabel(near))
-                    : null;
-        string? streetNotice = text is null ? NearbyReliefCargo() ?? NearbyCityWork() : null;
+                : null;
+        string? streetNotice = text is null && _nearNpc is null ? NearbyReliefCargo() ?? NearbyCityWork() : null;
         text ??= streetNotice;
         _prompt!.Visible = text is not null && !InnOpen && !Chatting;
         if (text is not null)
@@ -1724,16 +1720,7 @@ public partial class TownView : Node2D
                 Mathf.Clamp(anchor.Y - SpriteSize - 14, (HeaderHeight + 1f) / Scale.Y, Height - 28));
         }
 
-        _nameTag!.Visible = false;
-        if (_nearNpc is { } tagged && !Chatting && (_run!.World.CharacterById(tagged.Id)?.Shown() ?? FolkLabel(tagged)) is { } who)
-        {
-            _nameTag.Visible = !InnOpen;
-            _nameTag.Text = tagged.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", who) : who;
-            float nameWidth = tagged.PaidMarketShift ? 184f : 120f;
-            _nameTag.Size = new Vector2(nameWidth, 12f);
-            Vector2 tag = ToView(tagged.Position);
-            _nameTag.Position = new Vector2(Mathf.Clamp(tag.X - nameWidth / 2f, 0, Width - nameWidth), tag.Y - SpriteSize - 2);
-        }
+        UpdateNpcActionCaption();
     }
 
     private void Interact()
@@ -2038,7 +2025,7 @@ public partial class TownView : Node2D
 
         PaintGarlands(canvas, view);
         PaintSmoke(canvas, view);
-        PaintSigns(canvas, view);
+        PaintSigns(canvas, view, NpcActionBounds());
         PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
@@ -2278,7 +2265,7 @@ public partial class TownView : Node2D
     }
 
     /// <summary>The names of the venues hung over their doors.</summary>
-    private void PaintSigns(Node2D canvas, Rect2 view)
+    private void PaintSigns(Node2D canvas, Rect2 view, Rect2? actionCaption)
     {
         foreach (Placed placed in _placed)
         {
@@ -2290,6 +2277,11 @@ public partial class TownView : Node2D
             float width = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X + 8;
             Vector2 anchor = PlacedVisualPoint(placed, new Vector2(door.X * Tile + Tile / 2f, placed.Position.Y - 4));
             Vector2 at = (anchor - new Vector2(width / 2f, 0f)).Round();
+            var size = new Vector2(width, 11f);
+            if (actionCaption is { } action && action.Intersects(new Rect2(at * canvas.Scale + canvas.Position, size * canvas.Scale)))
+            {
+                continue;
+            }
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.08f, 0.06f, 0.1f, 0.72f));
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.95f, 0.78f, 0.35f, 0.6f), false, 1f);
             canvas.DrawString(PixelFont.Small, at + new Vector2(4, 9), name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
