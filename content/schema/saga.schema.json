@@ -190,6 +190,14 @@
           "$ref": "#/$defs/id",
           "description": "A hero must have visited an inscription in this region that records this past outcome."
         },
+        "wartimeFoodFrom": {
+          "$ref": "#/$defs/id",
+          "description": "An adjoining market's land route must be closed by hostile courts and this scene's market must be in food crisis."
+        },
+        "escortedReliefFrom": {
+          "$ref": "#/$defs/id",
+          "description": "The hero's escorted relief wagon from this market must unload at the scene's market."
+        },
         "hardship": {
           "$ref": "#/$defs/id",
           "description": "The named place must be suffering this hardship."
@@ -366,6 +374,10 @@
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "requiresReliefPassage": {
+            "type": "boolean",
+            "description": "The hero must be able to sponsor relief across the hearing's closed border."
+          },
           "requiresBeat": {
             "$ref": "#/$defs/id",
             "description": "The keeper must have witnessed this earlier beat to use the response."

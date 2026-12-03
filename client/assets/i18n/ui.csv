@@ -5049,6 +5049,8 @@ E 해도를 본다,E Read sea chart
 {0}에서 말없이 고인을 기렸다,Kept a moment of silence at {0}
 지금은 대업에 이 조건을 적용할 수 없다.,These terms cannot be applied to the great work now.
 이 대업의 조건은 이미 정해졌다.,The great work already has its terms.
+지금은 이 관문으로 구호 수레를 보낼 수 없다.,A relief wagon cannot use this gate right now.
+양쪽 관문을 드나들 수 있는 사람이 수레를 보내야 한다.,The wagon needs a sponsor both gates will admit.
 "대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}","Great work holding time {0:+0;-0;0} days, local order {1:+0;-0;0}"
 천추사에 후일담을 덧붙였다.,Added later testimony to the annals.
 {0} {1}에서 {2} 열렸다,{0} {2} took place in {1}

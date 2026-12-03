@@ -228,6 +228,10 @@ public sealed partial class CampaignWorld
                     {
                         int points = Math.Min(MaxGratitude, GratitudeOf(guard.Id, passer.To) + Math.Min(6, passer.Units));
                         SetGratitude(new Gratitude(guard.Id, passer.To, points, Day));
+                        if (IsHero(guard.Id))
+                        {
+                            RecordEscortedRelief(guard, passer.From, passer.To);
+                        }
                     }
                     _events.Add(new CampaignEvent(Tick, CampaignEventKind.EscortPaid, passer.To, -1, -1, -1, guard.Id,
                         Value: passer.Id, Amount: pay, ReliefCargo: reliefCargo));

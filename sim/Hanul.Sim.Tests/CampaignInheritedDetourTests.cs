@@ -138,6 +138,195 @@ public sealed class CampaignInheritedDetourTests
         Assert.Equal(-1, Entry(world, traveler.Id, Hearing));
     }
 
+    [Theory]
+    [InlineData(0, "stores")]
+    [InlineData(2, "pots")]
+    public void WartimeKitchenChoicesRespectBothTheMarketAndTheStores(int option, string outcome)
+    {
+        var (setup, world, hero, question, _, _) = WartimeKitchen();
+        int pass = Region(world, "baeksugwan");
+        int sender = Region(world, "dolgol");
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int keeper = world.Regions[pass].Owner;
+        var hearing = world.SagaLog[question];
+        var choices = world.SagaBeats[hearing.Beat].Options;
+        world.Regions[pass].Food = 19;
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(hearing, choices[0]));
+        world.Regions[pass].Food = 20;
+        Assert.Null(world.SagaChoiceObstacle(hearing, choices[0]));
+
+        hero.Faction = keeper;
+        Assert.Equal("reliefNeutral", world.SagaChoiceObstacle(hearing, choices[1]));
+        hero.Faction = -1;
+        world.CityAt(pass)!.Peril = 2;
+        Assert.Equal("reliefBorder", world.SagaChoiceObstacle(hearing, choices[1]));
+        world.CityAt(pass)!.Peril = 0;
+        Assert.Null(world.SagaChoiceObstacle(hearing, choices[1]));
+        int rice = world.CommodityIndexOf(ContentId.Parse("core:commodity/rice"));
+        SetMarketFood(world, pass, rice, 10_000);
+        Assert.Equal("reliefBorder", world.SagaChoiceObstacle(hearing, choices[1]));
+        SetMarketFood(world, pass, rice, 0);
+
+        world.RealmOf(pass).Order = 50;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = question, Option = option } });
+        Assert.Equal(option, world.SagaChosen(question));
+        Assert.Equal(option == 0 ? 14 : 20, world.Regions[pass].Food);
+        Assert.Equal(option == 0 ? 54 : 50, world.RealmOf(pass).Order);
+        Assert.Equal(WartimeTradeClosure.HostileCourts, world.TradeWarClosureBetween(sender, pass));
+
+        var visit = new SagaVisit(question, pass, hearing.Day + 12);
+        world = Reload(world, setup);
+        Assert.Contains(visit, world.PromisedSagaVisits(hero.Id));
+        ContentId ending = Story("23_" + outcome);
+        Assert.Equal(-1, Entry(world, hero.Id, ending));
+        JumpToMorning(world, visit.EarliestDay);
+        WaitDay(world);
+        Assert.True(Entry(world, hero.Id, ending) >= 0);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(hero.Id));
+        Assert.Equal(ending, WartimeEcho(world, hero.Id));
+    }
+
+    [Fact]
+    public void OnlyUnloadedEscortedReliefFulfilsTheWartimePromiseAcrossASave()
+    {
+        var (setup, world, hero, question, pass, supply) = WartimeKitchen();
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        int rice = world.CommodityIndexOf(ContentId.Parse("core:commodity/rice"));
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = question, Option = 1 } });
+        Assert.Equal(1, world.SagaChosen(question));
+        Assert.Null(WartimeEcho(world, id));
+        RideTo(world, hero, supply);
+        WaitDay(world);
+        Assert.True(Entry(world, id, Story("22_wagon")) >= 0);
+        SetMarketFood(world, supply, rice, 30_000);
+        SetMarketFood(world, pass, rice, 0);
+        world.Ways[world.WayBetween(supply, pass)].Camp = 0;
+        FrontierReliefWagonQuote offer = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, pass, 3));
+        int purse = hero.Silver;
+        world.Advance(new SimCommand[] { new SendFrontierReliefWagonCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Offer = offer } });
+        Passer wagon = Assert.Single(world.Passers, item => world.PasserKindOf(item).Role == "relief");
+        Assert.Equal(purse - offer.Silver, hero.Silver);
+        Assert.Equal(27_000, world.CityAt(supply)!.Stock[rice]);
+        world.Advance(new SimCommand[] { new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Region = pass } });
+        Assert.Null(world.PasserObstacle(hero, wagon.Id, PasserAct.Escort));
+        world.Advance(new SimCommand[] { new MeetPasserCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Passer = wagon.Id, Act = PasserAct.Escort } });
+        Assert.Equal(id, wagon.Escort);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(id, world.PasserById(wagon.Id)!.Escort);
+        int arrivalDeadline = world.Day + 3;
+        while (hero.TravelTo >= 0 && world.Day < arrivalDeadline)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(pass, hero.Region);
+        Assert.Null(WartimeEcho(world, id));
+
+        CampaignWorld turnedBack = Reload(world, setup);
+        turnedBack.CityAt(pass)!.Peril = 2;
+        LandWagon(turnedBack, wagon.Id);
+        Assert.Null(WartimeEcho(turnedBack, id));
+        Assert.Equal(0, turnedBack.CityAt(pass)!.Stock[rice]);
+        Assert.Equal(30_000, turnedBack.CityAt(supply)!.Stock[rice]);
+
+        CampaignWorld unescorted = Reload(world, setup);
+        unescorted.PasserById(wagon.Id)!.Escort = -1;
+        LandWagon(unescorted, wagon.Id);
+        Assert.Equal(3_000, unescorted.CityAt(pass)!.Stock[rice]);
+        Assert.Null(WartimeEcho(unescorted, id));
+
+        LandWagon(world, wagon.Id);
+        Assert.Equal(3_000, world.CityAt(pass)!.Stock[rice]);
+        Assert.Equal(3, world.GratitudeOf(id, pass));
+        Assert.Equal(WartimeTradeClosure.HostileCourts, world.TradeWarClosureBetween(supply, pass));
+        Assert.Equal(Story("23_delivery"), WartimeEcho(world, id));
+        Assert.Equal(Story("23_delivery"), WartimeEcho(Reload(world, setup), id));
+    }
+
+    private static (CampaignSetup Setup, CampaignWorld World, Character Hero, int Question, int Pass, int Supply) WartimeKitchen()
+    {
+        AgeDecision hosting = Decision("harvest_11_detour", 0, "12_packed") with
+        {
+            Region = ContentId.Parse("core:region/baeksugwan"),
+        };
+        CampaignSetup setup = Setup().WithLegacy(new WorldLegacy(new[] { PriorAge(1, hosting) }));
+        CampaignWorld world = CampaignWorld.Create(setup);
+        int pass = Region(world, "baeksugwan");
+        int supply = Region(world, "dolgol");
+        var hero = Claim(world, pass);
+        int heroId = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(heroId);
+        int rice = world.CommodityIndexOf(ContentId.Parse("core:commodity/rice"));
+        int owner = world.Regions[pass].Owner;
+        int other = world.Regions[supply].Owner;
+        ContentId hearing = Story("21_wartime");
+
+        world.SetStance(owner, other, Stance.War);
+        SetMarketFood(world, pass, rice, 0);
+        world.Regions[pass].Food = 20;
+        WaitDay(world);
+        Assert.Equal(-1, Entry(world, heroId, hearing));
+        world.SetStance(owner, other, Stance.Peace);
+        var marker = Assert.Single(world.AgeSites, item => item.Kind == AgeSiteKind.Inscription && world.Sites[item.Site].Region == pass);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Site = marker.Site, Press = true } });
+        WaitDay(world);
+        Assert.True(Entry(world, heroId, Story("20_kitchen")) >= 0);
+        Assert.Equal(-1, Entry(world, heroId, hearing));
+
+        world.SetStance(owner, other, Stance.War);
+        SetMarketFood(world, pass, rice, 1_000_000);
+        foreach (int food in Enumerable.Range(0, world.CommodityList.Count)
+            .Where(index => world.CommodityList[index].Kind is CommodityKind.Food or CommodityKind.Staple))
+        {
+            world.CityAt(pass)!.Stock[food] = 1_000_000;
+        }
+        world.Regions[pass].Food = 20;
+        Assert.False(world.MarketFoodAt(pass).InCrisis);
+        // Exercise the scene's check before another market day changes the controlled stock.
+        var evaluate = typeof(CampaignWorld).GetMethod("SagaDaily", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        evaluate.Invoke(world, null);
+        Assert.Equal(-1, Entry(world, heroId, hearing));
+
+        SetMarketFood(world, pass, rice, 0);
+        world.Regions[pass].Food = 100;
+        Assert.True(world.MarketFoodAt(pass).InCrisis);
+        evaluate.Invoke(world, null);
+        Assert.Equal(-1, Entry(world, heroId, hearing));
+        SetMarketFood(world, pass, rice, 0);
+        world.Regions[pass].Food = 20;
+        WaitDay(world);
+        int question = Entry(world, heroId, hearing);
+        Assert.True(question >= 0);
+        Assert.Equal(owner, world.SagaLog[question].Court);
+        return (setup, world, hero, question, pass, supply);
+    }
+
+    private static void SetMarketFood(CampaignWorld world, int region, int rice, long stock)
+    {
+        City city = world.CityAt(region)!;
+        city.Peril = 0;
+        Array.Clear(city.Stock);
+        Array.Clear(city.Desired);
+        city.Stock[rice] = stock;
+        city.Desired[rice] = 10_000;
+    }
+
+    private static void LandWagon(CampaignWorld world, int wagon)
+    {
+        world.PasserById(wagon)!.Arrive = world.Tick;
+        typeof(CampaignWorld).GetMethod("ArrivePassers", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(world, null);
+    }
+
+    private static ContentId? WartimeEcho(CampaignWorld world, int hero)
+    {
+        AgeRecord age = WorldLegacy.Record(world, "wartime-kitchen", "core:scenario/border_war", hero,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        return Assert.Single(age.Decisions, item => item.Beat == Story("21_wartime")).EchoBeat;
+    }
+
     private static void VerifyInheritedMeals(AgeRecord age, bool expected)
     {
         CampaignWorld successor = CampaignWorld.Create(Setup().WithLegacy(WorldLegacy.FromBytes(new WorldLegacy(new[] { age }).ToBytes())));
