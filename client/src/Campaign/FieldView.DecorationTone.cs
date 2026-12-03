@@ -6,18 +6,26 @@ public partial class FieldView
 {
     private Texture2D? _decorationTile;
     private readonly Dictionary<Texture2D, Texture2D> _localDecorations = new();
+    private readonly Dictionary<Texture2D, Texture2D> _localArchitecture = new();
     private Color _decorationGround = new("#778360");
     private ImageTexture? _decorationContact;
 
-    private Texture2D GroundedDecoration(Texture2D sheet)
+    private void UpdateDecorationGround()
     {
         if (_decorationTile != _tile)
         {
             _decorationTile = _tile;
             _localDecorations.Clear();
+            _localArchitecture.Clear();
             _decorationGround = AverageGround(_tile);
         }
-        if (_localDecorations.TryGetValue(sheet, out Texture2D? prepared))
+    }
+
+    private Texture2D GroundedDecoration(Texture2D sheet, bool architecture = false)
+    {
+        UpdateDecorationGround();
+        var cache = architecture ? _localArchitecture : _localDecorations;
+        if (cache.TryGetValue(sheet, out Texture2D? prepared))
         {
             return prepared;
         }
@@ -25,7 +33,7 @@ public partial class FieldView
         using Image source = sheet.GetImage();
         if (source.IsEmpty())
         {
-            _localDecorations.Add(sheet, sheet);
+            cache.Add(sheet, sheet);
             return sheet;
         }
 
@@ -51,6 +59,11 @@ public partial class FieldView
                 float saturation = Mathf.Max(art.R, Mathf.Max(art.G, art.B)) - Mathf.Min(art.R, Mathf.Min(art.G, art.B));
                 Color local = art.Lerp(new Color(luminance, luminance, luminance), 0.18f + saturation * 0.30f);
                 local = local.Lerp(_decorationGround, 0.19f).Lerp(ink, shadow * 0.72f);
+                if (architecture)
+                {
+                    // Hold on to the culture's roof colours and lit windows.
+                    local = local.Lerp(art, Mathf.Lerp(0.24f, 0.75f, Mathf.SmoothStep(0.31f, 0.78f, luminance)));
+                }
                 pixels[at] = (byte)Mathf.RoundToInt(local.R * 255f);
                 pixels[at + 1] = (byte)Mathf.RoundToInt(local.G * 255f);
                 pixels[at + 2] = (byte)Mathf.RoundToInt(local.B * 255f);
@@ -59,7 +72,7 @@ public partial class FieldView
 
         using Image matched = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
         Texture2D localSheet = ImageTexture.CreateFromImage(matched);
-        _localDecorations.Add(sheet, localSheet);
+        cache.Add(sheet, localSheet);
         return localSheet;
     }
 
@@ -92,14 +105,20 @@ public partial class FieldView
         destination.Position += offset;
         if (destination.Size.Y >= 16f && piece.Name is not ("reeds" or "lily") && !IsWater(piece.Feet))
         {
-            _decorationContact ??= PaintDecorationContact();
-            float width = Mathf.Clamp(destination.Size.X * 0.72f, 8f, 42f);
-            float height = Mathf.Clamp(width * 0.24f, 3f, 9f);
-            Vector2 baseAt = piece.Feet + offset + new Vector2(width * 0.08f, 0.5f);
-            Color shade = new(_decorationGround.Darkened(0.65f), 0.58f);
-            DrawTextureRect(_decorationContact, new Rect2(baseAt - new Vector2(width, height) / 2, new Vector2(width, height)), false, shade);
+            DrawDecorationContact(piece.Feet + offset, destination.Size.X);
         }
         DrawTextureRectRegion(sheet, destination, piece.Source);
+    }
+
+    private void DrawDecorationContact(Vector2 feet, float spriteWidth)
+    {
+        UpdateDecorationGround();
+        _decorationContact ??= PaintDecorationContact();
+        float width = Mathf.Clamp(spriteWidth * 0.72f, 8f, 64f);
+        float height = Mathf.Clamp(width * 0.24f, 3f, 9f);
+        Vector2 baseAt = feet + new Vector2(width * 0.08f, 0.5f);
+        Color shade = new(_decorationGround.Darkened(0.65f), 0.58f);
+        DrawTextureRect(_decorationContact, new Rect2(baseAt - new Vector2(width, height) / 2, new Vector2(width, height)), false, shade);
     }
 
     private static ImageTexture PaintDecorationContact()

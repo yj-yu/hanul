@@ -1592,7 +1592,7 @@ public partial class FieldView
             }
             else if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
             {
-                spatial.AddSprite(sprite.Sheet, sprite.Source, node.Feet,
+                spatial.AddSprite(GroundedDecoration(sprite.Sheet), sprite.Source, node.Feet,
                     new Vector2(0f, sprite.Source.Size.Y * 0.5f - sprite.Feet), Colors.White);
             }
         }
@@ -1645,7 +1645,12 @@ public partial class FieldView
             {
                 Vector2 size = sprite.Source.Size;
                 Vector2 topLeft = new Vector2(feet.X - size.X * 0.5f, feet.Y - sprite.Feet).Round();
-                DrawTextureRectRegion(sprite.Sheet, new Rect2(topLeft, size), sprite.Source);
+                Texture2D sheet = GroundedDecoration(sprite.Sheet);
+                if (node.Water is null && !IsWater(node.Feet))
+                {
+                    DrawDecorationContact(feet, size.X);
+                }
+                DrawTextureRectRegion(sheet, new Rect2(topLeft, size), sprite.Source);
             }
         }
         else
@@ -1658,10 +1663,13 @@ public partial class FieldView
 
     private void DrawGatherGlint(Vector2 feet, WayNode node)
     {
-        // A glint tells a thing worth bending for from the growth around it.
-        float glint = 0.5f + 0.5f * Mathf.Sin(_time * 3f + node.Feet.X);
-        DrawRect(new Rect2(feet + new Vector2(5, -14), new Vector2(1, 3)), new Color(1f, 0.95f, 0.6f, glint));
-        DrawRect(new Rect2(feet + new Vector2(4, -13), new Vector2(3, 1)), new Color(1f, 0.95f, 0.6f, glint));
+        // The pickup stays readable beside its prompt, while distant resources blend into the roadside.
+        bool close = _nearNode == node || node.Feet.DistanceSquaredTo(_hero) < 54f * 54f;
+        bool still = UiFx.Still || GameOptions.LowGraphics;
+        float glow = still ? 0.8f : 0.8f + 0.2f * Mathf.Sin(_time * 2.1f + node.Feet.X * 0.17f);
+        Color glint = new(1f, 0.89f, 0.58f, glow * (close ? 0.96f : 0.44f));
+        DrawRect(new Rect2(feet + new Vector2(5, -14), new Vector2(1, 3)), glint);
+        DrawRect(new Rect2(feet + new Vector2(4, -13), new Vector2(3, 1)), glint);
     }
 
     private void DrawLeaving(Vector2 at)

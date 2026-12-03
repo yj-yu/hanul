@@ -66,11 +66,12 @@ public partial class FieldView
         for (int flock = 0; flock < 4; flock++)
         {
             float course = time * (0.17f + flock * 0.011f) + flock * 1.75f;
-            float home = WayWidth * (0.105f + flock * 0.25f);
+            float centreX = WayWidth * (0.105f + flock * 0.25f) + Mathf.Sin(course) * 109f;
             for (int bird = 0; bird < 3; bird++)
             {
-                float bearing = course - bird * 0.18f;
-                float x = home + Mathf.Sin(bearing) * 109f + bird * 14f;
+                float bearing = course - bird * 0.10f;
+                // Keep enough room between silhouettes when the flock reverses direction.
+                float x = centreX + (bird - 1) * (25f + 3f * Mathf.Sin(bearing));
                 float fromCentre = (x - bay.X) / radius.X;
                 float shore = bay.Y - radius.Y * Mathf.Sqrt(Mathf.Max(0f, 1f - fromCentre * fromCentre));
                 float outToSea = 37f + Mathf.Cos(bearing) * 16f + bird * 8f;

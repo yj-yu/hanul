@@ -62,8 +62,9 @@ public partial class FieldView
 
         Vector2 size = (source.Size * scale).Round();
         Vector2 at = TownArtOrigin(feet, size.X, depth * scale);
-        DrawRect(new Rect2(at.X + 2, feet.Y - 2, size.X - 4, 3), Shadow);
-        DrawTextureRectRegion(sheet, new Rect2(at, size), source);
+        Texture2D local = GroundedDecoration(sheet, architecture: true);
+        DrawDecorationContact(feet, size.X);
+        DrawTextureRectRegion(local, new Rect2(at, size), source);
     }
 
     private bool DrawFlatTownLights(string name, Vector2 feet)
