@@ -5063,3 +5063,5 @@ E 해도를 본다,E Read sea chart
 {0}에 가면 약속한 사람을 만날 수 있다.,The promised meeting can now take place in {0}.
 {0} {1} {2}일,"{0}, {1} day {2}"
 " ({0}일 공사)"," ({0}d to build)"
+다른 선택지,More choices
+Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.

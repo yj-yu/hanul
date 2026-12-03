@@ -127,6 +127,61 @@
         "order": 17
       },
       "piety": 5
+    },
+    {
+      "names": {
+        "ko": "밀린 삯을 갚고 두 고을이 함께 정지 사유를 심리한다",
+        "en": "Pay lost wages and hear both towns"
+      },
+      "text": {
+        "ko": "예담은 곳간 장부에서 그날 못 받은 삯을 먼저 떼어 냈다. 리하는 안전을 위해 수문을 닫은 사람에게 그 돈을 다시 물리지 않는다고 서명했다. 각 고을에서 그날을 본 사람은 같은 자리에 앉되, 두 장부의 시각은 따로 읽기로 했다. 스물나흘 뒤 백수관에서 첫 청구를 다시 본다.",
+        "en": "Yedam sets aside the missing wages from the court chest. Riha signs that a keeper who shuts a gate for safety will not be billed for them. The witnesses will sit together, but the times in the two books will be read separately. You will hear the first claim again at Baeksu in twenty-four days."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_06_stoppage_ledger",
+      "regionalJudgment": {
+        "cost": 36
+      },
+      "wonderTerms": {
+        "days": 4,
+        "order": 11
+      },
+      "repute": 4,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 12
+        },
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "수문은 먼저 열고 삯을 청구할 날짜를 정한다",
+        "en": "Open first and set a day to hear claims"
+      },
+      "text": {
+        "ko": "예담은 오늘 물을 받을 고을을 적고 별도로 일꾼이 찾아올 날을 정했다. 리하는 두 장부가 함께 있으면 수문 당번의 이름만으로 값을 묻지 말라고 했다. 판정에 앞서 양쪽 기록을 읽는 자리는 스물나흘 뒤 바람재에 마련한다.",
+        "en": "Yedam lists the towns that can draw today and sets a separate day for the workers to bring a claim. Riha says no keeper should be charged on their name alone where both books survive. In twenty-four days, Baramjae will have both records read before a ruling."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_06_stoppage_ledger",
+      "wonderTerms": {
+        "days": -2,
+        "order": 3
+      },
+      "repute": 2,
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 9
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
     }
   ],
   "ai": 2,

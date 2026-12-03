@@ -22,6 +22,7 @@ public partial class SagaCard : Panel
     private const int CardHeight = 178 + Lift;
     private const int TextHeight = 80;
     private const int AnswerStride = 32;
+    private const int VisibleAnswers = 4;
     private const int MaxReadingHeight = 340;
 
     private readonly Queue<int> _waiting = new();
@@ -32,6 +33,9 @@ public partial class SagaCard : Panel
     private Label? _title;
     private Label? _text;
     private ScrollContainer? _textScroll;
+    private ScrollContainer? _answerScroll;
+    private VBoxContainer? _answerRows;
+    private Button? _moreAnswers;
     private Label? _more;
     private Button? _read;
     private Button? _go;
@@ -97,6 +101,18 @@ public partial class SagaCard : Panel
         _text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _textScroll.AddChild(_text);
 
+        _answerScroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true,
+            Visible = false,
+        };
+        AddChild(_answerScroll);
+        Widgets.StyleVerticalScroll(_answerScroll);
+        _answerRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _answerRows.AddThemeConstantOverride("separation", AnswerStride - 26);
+        _answerScroll.AddChild(_answerRows);
+
         Button read = Widgets.Button(Loc.T("도감에서 보기"), new Vector2(CardWidth - 214, CardHeight - 30), new Vector2(110, 22), icon: "book", small: true);
         _read = read;
         read.Pressed += () =>
@@ -121,6 +137,18 @@ public partial class SagaCard : Panel
         _readMore.TooltipText = "Page Down";
         _readMore.Pressed += () => _textScroll.ScrollVertical += ReadingPage;
         _readMore.Hide();
+
+        _moreAnswers = Widgets.Button(Loc.T("다른 선택지"), Vector2.Zero, new Vector2(104, 22), small: true);
+        _moreAnswers.FocusMode = FocusModeEnum.None;
+        _moreAnswers.TooltipText = Loc.T("Tab 키로 선택지를 이동합니다.");
+        _moreAnswers.Pressed += () =>
+        {
+            VScrollBar bar = _answerScroll.GetVScrollBar();
+            _answerScroll.ScrollVertical = bar.Value + bar.Page < bar.MaxValue - 1
+                ? _answerScroll.ScrollVertical + AnswerStride * VisibleAnswers : 0;
+        };
+        _moreAnswers.Hide();
+        AddChild(_moreAnswers);
         AddChild(_readMore);
         VScrollBar scroll = _textScroll.GetVScrollBar();
         scroll.Changed += UpdateReadingControls;
@@ -137,9 +165,10 @@ public partial class SagaCard : Panel
         _hints!.Visible = !_asking && !more;
     }
 
-    private float FitCard(int answers)
+    private void FitCard(int answers)
     {
-        int baseHeight = CardHeight + answers * AnswerStride;
+        int displayed = Math.Min(answers, VisibleAnswers);
+        int baseHeight = CardHeight + displayed * AnswerStride;
         float extra = Math.Clamp(MaxReadingHeight - baseHeight, -40, 36);
         float height = baseHeight + extra;
         Size = new Vector2(CardWidth, height);
@@ -153,8 +182,13 @@ public partial class SagaCard : Panel
         _go.Position = new Vector2(CardWidth - 98, height - 34);
         _readMore!.Position = new Vector2(14, height - 34);
         _hints!.Position = new Vector2(14, height - 25);
+        _answerScroll!.Position = new Vector2(16, CardHeight + extra - 34);
+        _answerScroll.Size = new Vector2(CardWidth - 32, Math.Max(0, displayed * AnswerStride - 6));
+        _answerScroll.ScrollVertical = 0;
+        _answerScroll.Visible = answers > 0;
+        _moreAnswers!.Position = new Vector2(CardWidth - 116, height - 34);
+        _moreAnswers.Visible = answers > displayed;
         UpdateReadingControls();
-        return extra;
     }
 
     /// <summary>Lays the card out for a plain beat, or for a question with an answer button per option.</summary>
@@ -162,6 +196,7 @@ public partial class SagaCard : Panel
     {
         foreach (var answer in _answers)
         {
+            _answerRows!.RemoveChild(answer.Button);
             answer.Button.QueueFree();
         }
 
@@ -172,7 +207,7 @@ public partial class SagaCard : Panel
         int[] choices = _asking
             ? Enumerable.Range(0, beat.Options.Count).Where(option => run.World.SagaChoiceKnown(entry, beat.Options[option])).ToArray()
             : Array.Empty<int>();
-        float extra = FitCard(choices.Length);
+        FitCard(choices.Length);
         for (int i = 0; i < choices.Length; i++)
         {
             int row = i;
@@ -214,15 +249,22 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (곳간 식량 {0})", aid.Grain);
             }
 
-            var answerSize = new Vector2(CardWidth - 32, 26);
-            Button answer = Widgets.Button(string.Empty, new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), answerSize, primary: i == 0);
+            var answerSize = new Vector2(0, 26);
+            Button answer = Widgets.Button(string.Empty, Vector2.Zero, answerSize, primary: i == 0);
+            answer.CustomMinimumSize = answerSize;
+            answer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             SetChoiceAvailability(answer, choice, run.World.SagaChoiceObstacle(entry, choice));
             answer.Alignment = HorizontalAlignment.Left;
+            answer.FocusMode = FocusModeEnum.All;
+            var focus = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = UiPalette.GoldHi };
+            focus.SetBorderWidthAll(1);
+            focus.SetCornerRadiusAll(5);
+            answer.AddThemeStyleboxOverride("focus", focus);
             answer.ClipText = true;
             answer.Text = $"{i + 1}. {name}";
             answer.Size = answerSize;
             answer.Pressed += () => Answer(row);
-            AddChild(answer);
+            _answerRows!.AddChild(answer);
             _answers.Add((option, answer));
         }
     }
@@ -282,6 +324,7 @@ public partial class SagaCard : Panel
         _asking = false;
         foreach (var answer in _answers)
         {
+            _answerRows!.RemoveChild(answer.Button);
             answer.Button.QueueFree();
         }
 
@@ -431,6 +474,20 @@ public partial class SagaCard : Panel
 
         if (_asking)
         {
+            if (key.Keycode == Key.Tab)
+            {
+                Button[] enabled = _answers.Select(answer => answer.Button).Where(button => !button.Disabled).ToArray();
+                if (enabled.Length > 0)
+                {
+                    int from = Array.FindIndex(enabled, button => button.HasFocus());
+                    int next = from < 0 ? (key.ShiftPressed ? enabled.Length - 1 : 0)
+                        : (from + (key.ShiftPressed ? -1 : 1) + enabled.Length) % enabled.Length;
+                    enabled[next].GrabFocus();
+                    _answerScroll!.EnsureControlVisible(enabled[next]);
+                }
+                return true;
+            }
+
             int pick = key.Keycode switch
             {
                 Key.Key1 or Key.Kp1 => 0,
@@ -438,6 +495,11 @@ public partial class SagaCard : Panel
                 Key.Key3 or Key.Kp3 => 2,
                 Key.Key4 or Key.Kp4 => 3,
                 Key.Key5 or Key.Kp5 => 4,
+                Key.Key6 or Key.Kp6 => 5,
+                Key.Key7 or Key.Kp7 => 6,
+                Key.Key8 or Key.Kp8 => 7,
+                Key.Key9 or Key.Kp9 => 8,
+                Key.Enter or Key.KpEnter => _answers.FindIndex(answer => answer.Button.HasFocus()),
                 _ => -1,
             };
             if (pick >= 0 && pick < _answers.Count)

@@ -16,7 +16,8 @@ public sealed class CampaignHaeinVerseTests
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_haein_", StringComparison.Ordinal)
                 && Path.GetFileName(path) is not ("zz_two_bells_12_central_3.json" or "zz_two_bells_12_central_4.json"
-                    or "zz_two_bells_12_shared_3.json" or "zz_two_bells_12_shared_4.json"))
+                    or "zz_two_bells_12_shared_3.json" or "zz_two_bells_12_shared_4.json"
+                    or "zz_two_bells_12_shared_5.json" or "zz_two_bells_12_shared_6.json"))
             .Select(OlderFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Opening = ContentId.Parse("core:saga/hi1_missing_verse");
@@ -231,6 +232,11 @@ public sealed class CampaignHaeinVerseTests
         int player = CampaignWorld.HeroPlayerId(id);
         string route = world.SagaChosen(restore) == 0 ? "central" : "shared";
         ContentId commission = Bells("11_" + route + "_commission");
+        ContentId ledger = Bells("06_stoppage_ledger");
+        bool joint = world.SagaChosen(restore) == 2;
+        RideTo(world, hero, Region(world, "baeksugwan"));
+        WaitDay(world);
+        Assert.Equal(joint, Entry(world, id, ledger) >= 0);
         RideTo(world, hero, seat);
         Until(world, world.Day + 65, () => Entry(world, id, commission) >= 0);
 
@@ -243,8 +249,12 @@ public sealed class CampaignHaeinVerseTests
 
         int enabled = trialOption == 0 ? 3 : 4;
         int excluded = trialOption == 0 ? 4 : 3;
-        Assert.Equal(new[] { 0, 1, 2, enabled },
-            Enumerable.Range(0, beat.Options.Count).Where(option => world.SagaChoiceKnown(entry, beat.Options[option])));
+        int[] known = joint ? [0, 1, 2, enabled, 5, 6] : [0, 1, 2, enabled];
+        Assert.Equal(known, Enumerable.Range(0, beat.Options.Count).Where(option => world.SagaChoiceKnown(entry, beat.Options[option])));
+        if (joint)
+        {
+            CheckStoppageWages(world, setup, id, hearing);
+        }
         Assert.Equal("evidence", world.SagaChoiceObstacle(entry, beat.Options[excluded]));
         world = Reload(world, setup);
         world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = hearing, Option = excluded } });
@@ -268,6 +278,57 @@ public sealed class CampaignHaeinVerseTests
         Assert.Equal(-1, Entry(world, id, Bells($"12_{route}_{excluded}")));
         AgeRecord legacy = WorldLegacy.Record(world, "coastal-first-water", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(outcome, Assert.Single(legacy.Decisions, decision => decision.Beat == commission).EchoBeat);
+    }
+
+    private static void CheckStoppageWages(CampaignWorld source, CampaignSetup setup, int id, int hearing)
+    {
+        SagaEntry entry = source.SagaLog[hearing];
+        SagaBeatDef beat = source.SagaBeats[entry.Beat];
+        int player = CampaignWorld.HeroPlayerId(id);
+        foreach (int option in new[] { 5, 6 })
+        {
+            CampaignWorld world = Reload(source, setup);
+            int cost = beat.Options[5].RegionalJudgment!.Cost;
+            world.Factions[entry.Court].Silver = cost - 1;
+            Assert.Equal("silver", world.SagaChoiceObstacle(entry, beat.Options[5]));
+            Assert.Null(world.SagaChoiceObstacle(entry, beat.Options[6]));
+            if (option == 5)
+            {
+                int order = world.RealmOf(entry.Region).Order;
+                world.Advance(new SimCommand[] { new ChooseSagaCommand
+                {
+                    Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = hearing, Option = option,
+                } });
+                Assert.True(world.SagaWaits(hearing));
+                Assert.Equal(order, world.RealmOf(entry.Region).Order);
+                world.Factions[entry.Court].Silver = cost + 20;
+            }
+
+            int silver = world.Factions[entry.Court].Silver;
+            int before = world.RealmOf(entry.Region).Order;
+            int days = world.WonderDaysNeeded(entry.Court);
+            Answer(world, player, hearing, option);
+            int expectedCost = option == 5 ? cost : 0;
+            Assert.Equal(silver - expectedCost, world.Factions[entry.Court].Silver);
+            SagaWonderTerms terms = beat.Options[option].WonderTerms!;
+            Assert.Equal(Math.Clamp(before + terms.Order, 0, CampaignWorld.MaxOrder), world.RealmOf(entry.Region).Order);
+            Assert.Equal(days + terms.Days, world.WonderDaysNeeded(entry.Court));
+            world = Reload(world, setup);
+            int destination = Region(world, option == 5 ? "baeksugwan" : "baramjae");
+            var visit = new SagaVisit(hearing, destination, entry.Day + 24);
+            Assert.Contains(visit, world.PromisedSagaVisits(id));
+            ContentId result = Bells($"12_shared_{option}");
+            Character hero = world.CharacterById(id)!;
+            Until(world, visit.EarliestDay, () => world.Day >= visit.EarliestDay);
+            Assert.Equal(-1, Entry(world, id, result));
+            RideTo(world, hero, destination);
+            Until(world, world.Day + 2, () => Entry(world, id, result) >= 0);
+            Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+            Assert.Equal(-1, Entry(world, id, Bells($"12_shared_{11 - option}")));
+            AgeRecord saved = WorldLegacy.Record(world, "stoppage-wages", Scenario.Value, id,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(result, Assert.Single(saved.Decisions, item => item.Beat == beat.Id).EchoBeat);
+        }
     }
 
     private static ContentFile OlderFile(string path)
