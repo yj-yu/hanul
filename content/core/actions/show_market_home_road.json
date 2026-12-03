@@ -1,0 +1,15 @@
+{
+  "id": "core:action/show_market_home_road",
+  "category": "talk",
+  "names": {
+    "ko": "귀향길 알려 주기",
+    "en": "Show the way home"
+  },
+  "text": {
+    "ko": "{other}에게 고향에 식량이 돌아왔고 길이 열렸다고 전한다.",
+    "en": "Tell {other} the market back home has food again and the road is open."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "show_market_home_road"
+}
