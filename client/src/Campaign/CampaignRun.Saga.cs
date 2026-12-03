@@ -67,6 +67,11 @@ public sealed partial class CampaignRun
     public string SagaVisitText(SagaVisit visit)
     {
         string destination = RegionName(visit.Region);
+        if (visit.Site >= 0)
+        {
+            return Loc.F("{0}에서 {1}에 들른다.", destination, SiteName(visit.Site));
+        }
+
         if (visit.Tide is { } tide)
         {
             return tide == "low"

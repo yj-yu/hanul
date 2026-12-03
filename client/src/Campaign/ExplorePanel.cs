@@ -517,6 +517,21 @@ public partial class ExplorePanel : Control
                 row.AddChild(survey);
             }
 
+            if (world.CanVisitSagaLandmark(run.HeroId, visit))
+            {
+                Button landmark = HotkeyButtons.Make(Loc.T("지금 명소 방문"), "map");
+                landmark.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                landmark.Pressed += () =>
+                {
+                    if (world.CanVisitSagaLandmark(run.HeroId, visit))
+                    {
+                        run.ExploreSite(visit.Site, press: true);
+                        Close();
+                    }
+                };
+                row.AddChild(landmark);
+            }
+
             int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
             Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
             map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;

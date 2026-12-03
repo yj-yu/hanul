@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zz_moon_height_02_falls",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "한 자리에서 기다린 빛",
+    "en": "Waiting for the Light in One Place"
+  },
+  "text": {
+    "ko": "하늘사다리 폭포에서 연해온이 위에 난 길과 젖은 돌계단을 번갈아 가리켰다. 물 깊어지는 철에는 위쪽 길에서 제사를 지냈다고 했다. 두 자리에서 본 무지개는 같은 날에도 다른 단에 걸렸다. 그러나 종이에 찍힌 날의 물 높이를 아는 사람은 만나지 못했다. 수림은 오늘 물이 닿은 돌과 구름이 걷힌 시각을 적었다. 옛 소문을 옮긴 아래에는 한 줄을 비워 둔다.",
+    "en": "At Sky-Ladder Falls, Yeon Haeon points from the upper path to the damp stone steps. The rite was held on the higher track in seasons when the water ran deep. On the same day the rainbow sits on a different step from each place. They find no one who remembers the height of the water on the day named in the notice. Surim records the stone the water reaches today and the hour the clouds part. She leaves a line below the earlier account."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "after": [
+      "core:saga/zz_moon_height_01_request"
+    ],
+    "visitedLandmarks": [
+      "core:landmark/sky_ladder_falls"
+    ]
+  },
+  "promisedVisit": true
+}
