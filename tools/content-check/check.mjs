@@ -1510,6 +1510,9 @@ for (const [id, { file, scenario }] of scenarios) {
         (!when.sponsoredWonder || !when.beforeVictory || entry.options[entry.ai ?? 0]?.wonderTerms)) {
       errors.push(`${file}: wonder terms require a sponsored work before victory and an unrestricted fallback`);
     }
+    if (when.constructionProgressDays > 0 && !when.sponsoredConstruction) {
+      errors.push(file + ": " + id + " needs an active sponsored work for its construction progress");
+    }
     if (when.sponsoredConstruction && (when.sponsoredWonder || when.sponsoredWorkVictory)) {
       errors.push(`${file}: an active construction cannot require a completed work or its victory`);
     }
