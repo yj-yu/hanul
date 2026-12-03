@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -286,12 +287,14 @@ public partial class BattleRelief
 
         const float tile = BattleScene.PixelsPerTile;
         bool distant = field.Size >= 320;
+        bool sea = field.Terrain == Terrain.Coast;
         uint salt = unchecked((uint)field.Checksum);
         for (int y = 1; y < field.Size - 1; y++)
         {
             for (int x = 1; x < field.Size - 1; x++)
             {
-                if (field.At(x, y) is not (Ground.Open or Ground.Marsh or Ground.Forest or Ground.Hill))
+                Ground land = field.At(x, y);
+                if (land is not (Ground.Open or Ground.Marsh or Ground.Forest or Ground.Hill))
                 {
                     continue;
                 }
@@ -329,32 +332,50 @@ public partial class BattleRelief
                 float variation = (chance % 101U) / 100f;
                 var foot = (new Vector2(x, y) + Vector2.One * 0.5f) * tile
                     + bank * (tile * 0.36f) + tangent * (variation - 0.5f) * 6f;
-                float height = 5.1f + variation * 3.8f;
-                Vector3 root = RestGroundPosition(foot, HeightAt(foot));
                 var turn = new Basis(Vector3.Up, Mathf.Atan2(bank.X, bank.Y) + variation * 0.28f);
-                float width = 11.4f + variation * 6.7f;
-                Place(Scenery.BankStone, Vector3.Up * (height * 0.32f), new Vector3(width, height, 7.6f));
-                if (!distant && chance % 2U == 0)
-                {
-                    Place(Scenery.Shadow, new Vector3(-0.8f, 0.09f, 1.5f), new Vector3(width * 1.43f, 1f, 11.5f));
-                }
-                if (!distant && chance % 3U == 0)
-                {
-                    Place(Scenery.BankMoss, new Vector3(3.4f, height * 0.63f, -0.6f), new Vector3(5.4f, 1.9f, 4.1f));
-                }
-                if (chance % 4U == 0)
-                {
-                    Place(Scenery.Reed, new Vector3(-6.8f, 3f, -1.1f), new Vector3(1f, 6.4f, 1.2f));
-                    Place(Scenery.Reed, new Vector3(-4.3f, 2.4f, -1.3f), new Vector3(0.8f, 4.9f, 0.92f));
-                }
                 bool openWater = field.At(x + (int)bank.X, y + (int)bank.Y) == Ground.Water;
-                if (openWater && !distant && chance % 4U != 0 && (field.At(x, y) is Ground.Marsh || chance % 3U == 1))
+                bool marsh = land == Ground.Marsh;
+                bool shelf = sea && !openWater && land != Ground.Hill;
+                float height = marsh ? 2.5f + variation * 2.6f
+                    : shelf ? 2.7f + variation * 3.2f : 4.1f + variation * 5.4f;
+                float width = (shelf ? 13f : marsh ? 8.4f : 10.3f) + variation * 6.8f;
+                if (!marsh || chance % 3U != 0)
+                {
+                    float skew = shelf ? 0.14f : (variation - 0.5f) * 0.48f;
+                    Place(Scenery.BankStone, Vector3.Up * (height * 0.23f),
+                        new Vector3(width, height, shelf ? 9.8f : 7.6f), skew);
+                    if (!distant && chance % 2U == 0)
+                    {
+                        Place(Scenery.Shadow, new Vector3(-0.8f, 0.15f, 1.5f), new Vector3(width * 1.35f, 1f, 12f));
+                    }
+                    if (!distant && (shelf || chance % 5U == 0))
+                    {
+                        float side = variation < 0.5f ? -1f : 1f;
+                        Place(Scenery.Stone, new Vector3(side * width * 0.54f, 0.05f, 2.0f),
+                            new Vector3(4.7f, 2.1f + variation, 3.3f), side * 0.39f);
+                    }
+                }
+                if (!sea && !distant && chance % 3U == 0)
+                {
+                    Place(Scenery.BankMoss, new Vector3(3.4f, height * 0.48f, -0.6f), new Vector3(5.4f, 1.9f, 4.1f));
+                }
+                if (marsh || chance % (sea ? 6U : 4U) == 0)
+                {
+                    float tuft = marsh ? 1.12f : sea ? 0.64f : 0.92f;
+                    Place(Scenery.Reed, new Vector3(-6.8f, 3.2f * tuft, -1.1f), new Vector3(1f, 6.4f * tuft, 1.2f));
+                    Place(Scenery.Reed, new Vector3(-4.3f, 2.4f * tuft, -1.3f), new Vector3(0.8f, 4.9f * tuft, 0.92f));
+                    if (marsh && !distant)
+                    {
+                        Place(Scenery.ShoreFan, new Vector3(-1.8f, 0f, -1.9f), new Vector3(3.8f, 5.6f, 3.8f), variation);
+                    }
+                }
+                if (!sea && openWater && !distant && chance % 4U != 0 && (marsh || chance % 3U == 1))
                 {
                     Place(Scenery.ShoreLeaves, new Vector3(-5.6f, 0f, 1.4f), new Vector3(5.1f, 4.6f, 5.2f));
-                    Place(Scenery.ShoreFan, new Vector3(0.6f, 0f, 2.1f), new Vector3(4.2f, 6.4f, 4.2f));
+                    Place(Scenery.ShoreFan, new Vector3(0.6f, 0f, 2.1f), new Vector3(4.2f, 6.4f, 4.2f), -variation);
                 }
 
-                void Place(Scenery shape, Vector3 offset, Vector3 scale)
+                void Place(Scenery shape, Vector3 offset, Vector3 scale, float yaw = 0f)
                 {
                     var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), shape);
                     if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
@@ -362,7 +383,12 @@ public partial class BattleRelief
                         instances = new List<GroundedTransform>();
                         batches.Add(key, instances);
                     }
-                    instances.Add(new GroundedTransform(new Transform3D(turn.ScaledLocal(scale), root + turn * offset), root.Y));
+                    Vector3 local = turn * offset;
+                    Vector2 at = foot + new Vector2(local.X, local.Z / MeshStretch);
+                    float elevation = HeightAt(at);
+                    Basis orientation = turn * new Basis(Vector3.Up, yaw);
+                    Vector3 point = RestGroundPosition(at, elevation) + Vector3.Up * local.Y;
+                    instances.Add(new GroundedTransform(new Transform3D(orientation.ScaledLocal(scale), point), elevation));
                 }
             }
         }

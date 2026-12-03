@@ -169,10 +169,17 @@ public sealed partial class ContentDatabase
                 }
             }
 
-            if ((beat.When.Victory && beat.When.BeforeVictory) || ((beat.LocalSponsor || beat.When.AtRest) && beat.Scope != SagaScope.Hero)
+            if (((beat.When.Victory || beat.When.VictoryKind.HasValue) && beat.When.BeforeVictory)
+                || ((beat.LocalSponsor || beat.When.AtRest) && beat.Scope != SagaScope.Hero)
                 || beat.LocalOrder is < -30 or > 30 || beat.LocalFood is < 0 or > 100)
             {
                 throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero, change order by at most 30 and add at most 100 food.");
+            }
+
+            if (beat.When.VictoryKind is { } victoryKind && victoryKind is not (Campaign.VictoryKind.Conquest
+                or Campaign.VictoryKind.Prosperity or Campaign.VictoryKind.Heavenspire))
+            {
+                throw new ContentException(beat.Id.Value, "a named victory needs conquest, prosperity or Heavenspire.");
             }
 
             if (beat.When.Hardship is { } hardship && !_hardships.ContainsKey(hardship))
@@ -225,6 +232,31 @@ public sealed partial class ContentDatabase
                     || !_saga.TryGetValue(beat.When.After[0], out SagaBeatDef? notice) || notice.Scope != SagaScope.Hero))
             {
                 throw new ContentException(beat.Id.Value, "a promised observance visit needs a prior hero scene and the observance's location.");
+            }
+
+            if (beat.When.ArriveFrom is { } origin)
+            {
+                SagaCondition when = beat.When;
+                if (beat.Scope != SagaScope.Hero || !beat.PromisedVisit || !when.AtRest || when.Reach.Count != 1
+                    || when.Chose.Count != 1 || when.AfterDays.Count != 1 || when.AfterDays[0].Days < 1
+                    || when.AfterDays[0].SameRegion || when.Chose[0].Beat != when.AfterDays[0].Beat
+                    || !_saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? departure) || departure.Scope != SagaScope.Hero
+                    || departure.When.Reach.Count != 1 || departure.When.Reach[0] != origin
+                    || !_regions.TryGetValue(origin, out Region? from) || from.IsSea
+                    || !_regions.TryGetValue(when.Reach[0], out Region? to) || to.IsSea
+                    || !from.Neighbours.Any(link => link.Region == to.Id))
+                {
+                    throw new ContentException(beat.Id.Value, "a promised road visit needs a hero choice at the start of a direct land route and a departure date.");
+                }
+            }
+
+            if (beat.When.TideSurvey is { } survey
+                && (survey is not ("low" or "high") || beat.Scope != SagaScope.Hero || !beat.When.AtRest
+                    || beat.When.Reach.Count != 1 || beat.When.After.Count != 1 || beat.When.Fallen > 0
+                    || !_regions.TryGetValue(beat.When.Reach[0], out Region? shore) || shore.IsSea || !shore.Port
+                    || beat.Options.Count != 0 || beat.StartsHardship is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a tide survey needs a preceding scene and an unoccupied hero at a port.");
             }
 
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))

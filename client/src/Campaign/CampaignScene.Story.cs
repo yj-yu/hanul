@@ -241,7 +241,11 @@ public partial class CampaignScene
     }
 
     /// <summary>Holds the clock while a story screen is up; it lets go when the last one closes.</summary>
-    private void PauseForStory() => _run?.Time.Hold(ClockHold.Story);
+    private void PauseForStory()
+    {
+        _explorePanel?.DismissArrival();
+        _run?.Time.Hold(ClockHold.Story);
+    }
 
     private void ResumeAfterStory()
     {

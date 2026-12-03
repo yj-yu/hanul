@@ -82,7 +82,18 @@ public sealed partial class TimeBar : Control
         _progress = dayProgress;
         _hourNow = date.Hour;
         Set(_year, TimeText.YearName(date));
-        Set(_day, TimeText.DayName(date));
+        string day = TimeText.DayName(date);
+        if (_day!.Text != day)
+        {
+            _day.Text = day;
+            int size = UiTheme.JourneyPlaceSize;
+            while (size > 10 && PixelFont.Title.GetStringSize(day, fontSize: size).X > _day.Size.X)
+            {
+                size--;
+            }
+
+            _day.AddThemeFontSizeOverride("font_size", size);
+        }
         Set(_hour, TimeText.HourName(date));
 
         string status = TimeText.HeldBy(clock);
@@ -264,6 +275,7 @@ public sealed partial class TimeBar : Control
             lines.Append(era).Append('\n');
         }
 
+        lines.Append(TimeText.DayName(date)).Append('\n');
         lines.Append(TimeText.DayPart(date.Hour)).Append(' ').Append(TimeText.HourName(date)).Append('\n');
         if (stopLine.Length > 0)
         {

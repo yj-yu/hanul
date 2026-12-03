@@ -686,6 +686,7 @@ public partial class FieldView : Control
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
+        _flatBays = null;
         _flatPeatPools = null;
         _seaWaveOrigins = null;
         _bridges.Clear();
@@ -2040,16 +2041,39 @@ public partial class FieldView : Control
         return screen.X > -margin && screen.X < Width + margin && screen.Y > -margin && screen.Y < Height + margin * 2;
     }
 
+    private sealed record FlatBay(ArrayMesh Sand, ArrayMesh Water);
+    private FlatBay?[]? _flatBays;
+
     private void DrawWater(Vector2 o)
     {
-        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        var view = new Rect2(-o, new Vector2(Width, Height)).Grow(1f);
+        // A wave extends four pixels from its centre and can drift three more.
+        var waveView = view.Grow(7f);
+        _flatBays ??= new FlatBay?[_seas.Count];
+        for (int bay = 0; bay < _seas.Count; bay++)
         {
-            DrawEllipse(centre + o, radii + new Vector2(10, 10), Sand);
-            DrawEllipse(centre + o, radii, WaterColor);
+            (Vector2 centre, Vector2 radii) = _seas[bay];
+            Vector2 shore = radii + new Vector2(10f, 10f);
+            if (!view.Intersects(new Rect2(centre - shore, shore * 2f)))
+            {
+                continue;
+            }
+
+            FlatBay fill = _flatBays[bay] ??= new FlatBay(
+                BakeShoreFill(EllipseOutline, Vector2.Zero, shore, texture: null),
+                BakeShoreFill(EllipseOutline, Vector2.Zero, radii, texture: null));
+            var transform = new Transform2D(0f, centre + o);
+            DrawMesh(fill.Sand, texture: null, transform: transform, modulate: Sand);
+            DrawMesh(fill.Water, texture: null, transform: transform, modulate: WaterColor);
             for (int i = 0; i < 16; i++)
             {
                 float a = i / 16f * Mathf.Tau + _time * 0.05f;
                 Vector2 at = centre + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.8f);
+                if (!waveView.HasPoint(at))
+                {
+                    continue;
+                }
+
                 float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
                 DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
             }

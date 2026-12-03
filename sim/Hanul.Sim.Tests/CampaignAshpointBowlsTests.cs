@@ -196,6 +196,78 @@ public sealed class CampaignAshpointBowlsTests
         Assert.Equal(Beat("17_cold_" + answer), Assert.Single(record.Decisions, item => item.Beat == decision).EchoBeat);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void LeavingTheShelterRemembersTheRouteAndWhatTheHeroPromised(int answer)
+    {
+        CampaignSetup setup = Setup();
+        var past = new WorldLegacy(new[] { RecordedChoice(1, 0, Hearing, Beat("14_bowls_0"), Ashpoint) });
+        CampaignWorld world = CampaignWorld.Create(setup.WithLegacy(past));
+        int home = world.RegionIndexOf(Ashpoint);
+        int port = world.RegionIndexOf(Tidecove);
+        int heroId = Claim(world, home, needs: true).Id;
+        int festival = Enumerable.Range(0, world.FestivalDefs.Count).Single(i => world.FestivalDefs[i].Id == Festival);
+        int date = Assert.Single(Enumerable.Range(0, world.DaysPerYear), day => world.FestivalsOn(day).Contains(festival));
+        ContentId departure = ContentId.Parse("core:saga/zz_geumeum_road_01_departure");
+        ContentId together = ContentId.Parse("core:saga/zz_geumeum_road_02_crossing");
+        ContentId alone = ContentId.Parse("core:saga/zz_geumeum_road_02_own_road");
+        AdvanceTo(world, (date + 1) * CampaignWorld.TicksPerDay - 1);
+        Assert.Equal(-1, Entry(world, heroId, departure));
+        world.Factions[world.Regions[home].Owner].Silver = 1000;
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.True(Entry(world, heroId, Beat("15_first_ladle")) >= 0);
+        int question = Entry(world, heroId, departure);
+        if (question < 0)
+        {
+            WaitUntil(world, world.Day + 1);
+            question = Entry(world, heroId, departure);
+        }
+        Assert.True(world.SagaWaits(question));
+        SagaEntry offered = world.SagaLog[question];
+        world.DailyOf(heroId)!.Rations = 1;
+        Assert.Equal("packedRations", world.SagaChoiceObstacle(offered, world.SagaBeats[offered.Beat].Options[0]));
+        Choose(world, heroId, question, 0);
+        Assert.True(world.SagaWaits(question));
+
+        world.DailyOf(heroId)!.Rations = 4;
+        Choose(world, heroId, question, answer);
+        Assert.Equal(answer, world.SagaChosen(question));
+        Assert.Equal(answer == 0 ? 2 : 4, world.DailyOf(heroId)!.Rations);
+        int day = offered.Day + (answer == 0 ? 2 : 6);
+        var visit = new SagaVisit(question, port, day, FromRegion: answer == 0 ? home : -1);
+        Assert.Contains(visit, world.PromisedSagaVisits(heroId));
+
+        world = Reload(world, setup, past);
+        Character hero = world.CharacterById(heroId)!;
+        // The first journey can finish after the date and still have started early.
+        RideTo(world, hero, port);
+        WaitUntil(world, Math.Max(world.Day + 1, day));
+        Assert.Equal(-1, Entry(world, heroId, together));
+        Assert.Equal(-1, Entry(world, heroId, alone));
+
+        if (answer == 0)
+        {
+            RideTo(world, hero, home);
+            world.Advance(new SimCommand[] { new TravelCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(heroId), Sequence = 0, Region = port
+            } });
+            Assert.Equal(port, hero.TravelTo);
+            world = Reload(world, setup, past);
+            Assert.Contains(visit, world.PromisedSagaVisits(heroId));
+        }
+
+        WaitUntil(world, Math.Max(world.Day + 5, day + 1));
+        ContentId outcome = answer == 0 ? together : alone;
+        Assert.True(Entry(world, heroId, outcome) >= 0);
+        Assert.Equal(-1, Entry(world, heroId, answer == 0 ? alone : together));
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(heroId));
+        AgeRecord age = WorldLegacy.Record(world, "the-pass", "core:scenario/five_continents", heroId,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(outcome, Assert.Single(age.Decisions, item => item.Beat == departure).EchoBeat);
+    }
+
     private static CampaignSetup Setup(bool withRival = false)
     {
         ContentDatabase db = Content.Value;

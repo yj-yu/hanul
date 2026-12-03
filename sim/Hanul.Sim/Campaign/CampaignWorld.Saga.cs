@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -170,7 +170,13 @@ public sealed partial class CampaignWorld
                 SagaEntry entry = _sagaLog[sourceEntry];
                 if (!delay.SameRegion || entry.Region == region)
                 {
-                    yield return new SagaVisit(sourceEntry, region, entry.Day + delay.Days);
+                    int from = -1;
+                    if (when.ArriveFrom is { } origin
+                        && (!_regionIndex.TryGetValue(origin, out from) || WayBetween(from, region) < 0))
+                    {
+                        continue;
+                    }
+                    yield return new SagaVisit(sourceEntry, region, entry.Day + delay.Days, FromRegion: from);
                 }
             }
         }
@@ -459,7 +465,7 @@ public sealed partial class CampaignWorld
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.Chain is { } chain && !ChainPlays(chain))
+            if (beat.When.TideSurvey is not null || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
             }
@@ -504,12 +510,28 @@ public sealed partial class CampaignWorld
         }
     }
 
+    private void RecordTideSurvey(Character hero)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.TideSurvey is { } tide && TideAllows(tide, Tick)
+                && !BeatHappened(b, court, hero.Id) && Fits(beat, hero.Culture)
+                && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region))
+            {
+                FireBeat(b, court, hero, region);
+            }
+        }
+    }
+
     private static bool Fits(SagaBeatDef beat, ContentId culture) => beat.Cultures.Count == 0 || beat.Cultures.Contains(culture);
 
     private void TryWorldBeat(int b, int[] held, int fallen)
     {
         SagaBeatDef beat = _beatDefs[b];
-        if (beat.When.Victory)
+        if (beat.When.Victory || beat.When.VictoryKind.HasValue)
         {
             if (_victor >= 0 && Meets(beat, _victor, null, fallen, out int won))
             {
@@ -536,6 +558,7 @@ public sealed partial class CampaignWorld
         region = hero is not null ? LocationOf(hero) : ValidFaction(f) ? CapitalOf(f) : -1;
         if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen
             || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
+            || (when.VictoryKind is { } won && (_victor < 0 || _victoryKind != won))
             || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))
         {
             return false;
@@ -641,6 +664,11 @@ public sealed partial class CampaignWorld
         }
 
         if (when.Reach.Count > 0 && !Reaches(when.Reach, f, hero, ref region))
+        {
+            return false;
+        }
+
+        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.AfterDays[0])))
         {
             return false;
         }
@@ -824,6 +852,19 @@ public sealed partial class CampaignWorld
         }
 
         return true;
+    }
+
+    private bool ArrivedForSaga(int hero, int destination, ContentId origin, SagaDelayRef delay)
+    {
+        IReadOnlyList<RoadLeg> legs = RecentRoadLegs(hero);
+        if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from)
+            || legs[0].From != from || legs[0].To != destination)
+        {
+            return false;
+        }
+
+        int source = LatestHeroSagaEntry(BeatIndex(delay.Beat), hero);
+        return source >= 0 && legs[0].Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
     }
 
     private bool SagaDelayMet(int beat, int court, int hero, int days, int? region)

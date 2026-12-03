@@ -1478,6 +1478,21 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
       }
     }
+    if (when.arriveFrom !== undefined) {
+      const delay = when.afterDays?.[0];
+      const choice = when.chose?.[0];
+      const departure = story.saga.get(choice?.beat)?.entry;
+      const from = regions.get(when.arriveFrom)?.region;
+      const to = regions.get(when.reach?.[0])?.region;
+      if (!entry.promisedVisit || scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.chose?.length !== 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
+          || delay.sameRegion || delay.beat !== choice.beat || departure?.scope !== "hero"
+          || departure.when?.reach?.length !== 1 || departure.when.reach[0] !== when.arriveFrom
+          || !from || from.kind === "sea" || !to || to.kind === "sea"
+          || !from.neighbours?.some(link => link.region === to.id)) {
+        errors.push(`${file}: a promised road visit needs a hero choice at the start of a direct land route and a departure date`);
+      }
+    }
     if (entry.promisedVisit && when.localFestival) {
       const source = story.saga.get(when.after?.[0])?.entry;
       const observance = festivals.get(when.localFestival)?.festival.observance;
@@ -1491,7 +1506,7 @@ for (const [id, { file, scenario }] of scenarios) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
       const source = story.saga.get(choice?.beat)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose"]);
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose", "arriveFrom"]);
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
           || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {
@@ -1502,6 +1517,13 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.visitedLandmarks?.length && scope !== "hero") errors.push(`${file}: a landmark visit requires a hero beat`);
     if (when.localFestival && (scope !== "hero" || !festivals.get(when.localFestival)?.festival.observance)) {
       errors.push(`${file}: localFestival requires a hero and a local observance`);
+    }
+    if (when.tideSurvey !== undefined) {
+      const shore = regions.get(when.reach?.[0])?.region;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
+          || (when.fallen ?? 0) > 0 || !shore?.port || shore.kind === "sea" || entry.options?.length || entry.startsHardship) {
+        errors.push(`${file}: a tide survey needs a preceding scene and an unoccupied hero at a port`);
+      }
     }
     if (when.roadMealShortage && (scope !== "hero" || !when.atRest)) {
       errors.push(file + ": " + id + " needs a hero at rest for a road kitchen shortage");
@@ -1539,6 +1561,9 @@ for (const [id, { file, scenario }] of scenarios) {
       if (scope !== "hero" || sponsored === id || source?.scope !== "hero" || !source.options?.some(option => option.greatWorkDays !== undefined)) {
         errors.push(`${file}: a sponsored work requires an earlier hero design choice`);
       }
+    }
+    if ((when.victory || when.victoryKind) && when.beforeVictory) {
+      errors.push(`${file}: a saga beat cannot require a victory and take place before victory`);
     }
     if (when.sponsoredWorkVictory && when.beforeVictory) {
       errors.push(`${file}: a sponsored work victory cannot happen before a victory`);

@@ -85,6 +85,7 @@ public partial class BattleScene
         _panningBattle = false;
         _zoomAnchor = null;
         _orbitingBattle = false;
+        _overview?.Hide();
     }
 
     /// <summary>
@@ -105,6 +106,8 @@ public partial class BattleScene
         column.AddChild(_battleSpeedButton);
         column.AddChild(CommandButton("battle.aide", Loc.T("고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다")));
         column.AddChild(BuildBattleCameraControls());
+        _overviewButton = CommandButton("battle.overview", Loc.T("전장 전체와 카메라 위치를 본다"));
+        column.AddChild(_overviewButton);
 
         // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
         var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
@@ -246,6 +249,8 @@ public partial class BattleScene
             }
         }
 
+        _overviewButton!.Visible = _commandMode;
+        _overviewButton.Modulate = _overview is { Visible: true } ? UiPalette.GoldHi : Colors.White;
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
         _commandPlate.Size = size;
         _commandPlate.Position = new Vector2(640 - 3 - size.X, 52);

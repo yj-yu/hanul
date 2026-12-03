@@ -945,7 +945,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}까지 가 보았다,travelled as far as {0}
 "{0}까지 가는 길, {1}시간","On the road to {0}, {1} h"
 {0}까지 심부름,courier to {0}
-{0}까지 행군 {1},March to {0}: {1}
 "보급 필요, 휴대 {0:0.##} / 소모 {1:0.##}일분","Resupply needed, {0:0.##}d carried / {1:0.##}d used"
 "군량, 휴대 {0:0.##} / 소모 {1:0.##}일분","Rations, {0:0.##}d carried / {1:0.##}d used"
 {0}까지 호위,escort to {0}
@@ -4478,6 +4477,9 @@ D 가능한 만큼 보태기,D Give as much as needed
 "회전 [ ], 기울기 Shift+[ ]","Orbit [ ], Tilt Shift+[ ]"
 "휠 드래그, 휠 확대, Home 초기화","Middle-drag, Scroll zoom, Home reset"
 시점 초기화,Reset camera
+전장 지도,Battle map
+전장 전체와 카메라 위치를 본다,View the battlefield and the camera position
+지도에서 클릭하거나 끌어 시점을 옮긴다,Click or drag the map to move the camera
 "휠 확대, 가운데 드래그/방향키 이동, Home 전체 보기, 적과 마주치면 Enter 직접 지휘, A 자동 전투","Wheel Zoom, Middle-drag/arrow keys Pan, Home Whole map, When you meet an enemy, Enter to command, A to auto-resolve"
 휴식사기{0},rest morale {0}
 "휴양, 쉬며 몸을 돌본다","Rest, look after yourself"
@@ -5060,6 +5062,7 @@ E 해도를 본다,E Read sea chart
 공사 중단 최대 {0}일,Work paused up to {0} days
 {0} 방문,Visit {0}
 {0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
+{0}부터 {1}에서 {2}로 곧장 가면 된다.,Travel directly from {1} to {2} on or after {0}.
 {0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
 {0}에 가면 약속한 사람을 만날 수 있다.,The promised meeting can now take place in {0}.
 {0} {1} {2}일,"{0}, {1} day {2}"

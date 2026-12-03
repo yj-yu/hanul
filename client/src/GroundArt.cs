@@ -31,8 +31,8 @@ public sealed class GroundArt
         uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
         uniform bool farmland = false;
         uniform bool rock_ridges = false;
-        uniform bool ocean = false;
         #endif
+        uniform bool ocean = false;
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
         uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -321,6 +321,7 @@ public sealed class GroundArt
                         varying vec2 px;
                         varying vec3 ground_normal;
                         uniform float water_frame;
+                        uniform vec2 water_flow;
                         uniform float rain_frame;
                         uniform vec3 sun_direction;
                         uniform vec3 sun_tint;
@@ -356,23 +357,32 @@ public sealed class GroundArt
                         vec3 bounced = mix(vec3(0.81, 0.92, 1.0), vec3(1.13, 1.11, 1.08) * sun_tint, warmFace);
                         vec3 lit = col * directional * mix(vec3(1.0), bounced, min(abs(slopeLight) * 0.95, 0.57));
                         if (w > 0.28) {
-                            float deep = smoothstep(0.36, 0.74, w);
-                            vec2 wavePx = px;
+                            float deep = smoothstep(0.50, 0.86, w);
+                            vec2 wave_px = floor(px);
                             #if LANDSCAPE_DETAIL
-                            wavePx = cell;
+                            wave_px = cell;
                             #endif
-                            float bend = noise(wavePx * 0.024) * 2.5;
-                            float current = sin(dot(wavePx, vec2(0.044, 0.075)) + bend - water_frame * 0.19);
-                            float movement = sin(dot(wavePx, vec2(-0.092, 0.21)) + current * 0.71 + water_frame * 0.33);
-                            float foam = smoothstep(0.65, 0.95, movement) * smoothstep(0.48, 0.93, current);
-                            vec3 shelf = vec3(0.27, 0.48, 0.43);
-                            vec3 channel = vec3(0.12, 0.31, 0.39);
-                            vec3 water = mix(shelf, channel, deep);
-                            lit = mix(water, lit, 0.52) * (0.99 + 0.085 * current);
-                            lit += vec3(0.20, 0.28, 0.25) * foam * (0.47 - 0.17 * deep);
-                            // Break the reflected sky into small highlights with the two moving wave bands.
-                            float glint = smoothstep(0.69, 0.98, movement) * smoothstep(0.16, 0.88, current);
-                            lit += sun_tint * glint * (0.095 + 0.07 * (1.0 - sun_direction.y)) * sun_strength;
+                            vec2 flow = water_flow;
+                            vec2 along = vec2(dot(wave_px, flow), dot(wave_px, vec2(flow.y, -flow.x)));
+                            float phase = water_frame * (ocean ? 0.34 : 0.23);
+                            float curl = noise(along * vec2(0.027, 0.043) - vec2(phase * 0.092, 0.0));
+                            float broad = sin(along.x * (ocean ? 0.10 : 0.065) + along.y * 0.039 + curl * 4.7 - phase);
+                            float ripple = sin(along.x * 0.26 - along.y * 0.094 + broad * 1.7 + curl * 2.6 - phase * 1.7);
+                            float streams = smoothstep(0.25, 0.74, curl) * smoothstep(0.41, 0.94, broad);
+                            float glint = streams * smoothstep(0.68, 0.99, ripple);
+
+                            vec3 shelf = ocean ? vec3(0.21, 0.46, 0.41) : vec3(0.24, 0.43, 0.34);
+                            vec3 channel = ocean ? vec3(0.085, 0.27, 0.37) : vec3(0.084, 0.24, 0.32);
+                            vec3 water = mix(shelf, channel, deep) * (0.93 + 0.15 * curl + broad * 0.045);
+                            // Keep the painted wash underneath the irregular reflections and shelf colour.
+                            lit = mix(water, lit, 0.24);
+                            lit += mix(vec3(0.14, 0.25, 0.22), sun_tint * 0.25, sun_strength * 0.65) * glint;
+
+                            float edge = smoothstep(0.28, 0.35, w) * (1.0 - smoothstep(0.43, 0.55, w));
+                            float wash = smoothstep(ocean ? 0.08 : 0.34, 0.91, broad) * edge;
+                            float lace = 1.0 - smoothstep(0.018, 0.065,
+                                abs(w - (0.36 + ripple * 0.031 + broad * 0.026)));
+                            lit += vec3(0.25, 0.37, 0.32) * wash * mix(0.20, 0.79, lace);
                         }
                         ALBEDO = lit;
                         """);
@@ -394,6 +404,11 @@ public sealed class GroundArt
         material.SetShaderParameter("cells2", cells2);
         material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
         material.SetShaderParameter("tile_px", (float)_manifest.Tile);
+        material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
+        if (relief)
+        {
+            material.SetShaderParameter("water_flow", WaterFlow(field));
+        }
         if (detail)
         {
             (Color dry, Color lush) = LandscapePalette(field.Terrain);
@@ -401,9 +416,46 @@ public sealed class GroundArt
             material.SetShaderParameter("lush_tint", new Vector3(lush.R, lush.G, lush.B));
             material.SetShaderParameter("farmland", field.Terrain == Terrain.Plain);
             material.SetShaderParameter("rock_ridges", field.Terrain is Terrain.Hills or Terrain.Mountain);
-            material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
         }
         return material;
+    }
+
+    private static Vector2 WaterFlow(Battlefield field)
+    {
+        if (field.Terrain != Terrain.Coast)
+        {
+            return new Vector2(0.16f, 0.99f).Normalized();
+        }
+
+        // Regional coasts can meet the battlefield along any edge. Detect the sea edge once when the material is set up.
+        Span<int> sea = stackalloc int[4];
+        sea.Clear();
+        int last = field.Size - 1;
+        for (int sample = 1; sample <= 7; sample++)
+        {
+            int at = sample * last / 8;
+            sea[0] += field.At(0, at) == Ground.Water ? 1 : 0;
+            sea[1] += field.At(last, at) == Ground.Water ? 1 : 0;
+            sea[2] += field.At(at, 0) == Ground.Water ? 1 : 0;
+            sea[3] += field.At(at, last) == Ground.Water ? 1 : 0;
+        }
+
+        int edge = 0;
+        for (int i = 1; i < sea.Length; i++)
+        {
+            if (sea[i] > sea[edge])
+            {
+                edge = i;
+            }
+        }
+        Vector2 inland = edge switch
+        {
+            0 => Vector2.Right,
+            1 => Vector2.Left,
+            2 => Vector2.Down,
+            _ => Vector2.Up,
+        };
+        return (inland + new Vector2(-inland.Y, inland.X) * 0.22f).Normalized();
     }
 
     /// <summary>
