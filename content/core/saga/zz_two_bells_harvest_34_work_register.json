@@ -1,0 +1,89 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_34_work_register",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "물길에 걸린 문턱",
+    "en": "Doorsteps in the Waterworks"
+  },
+  "text": {
+    "ko": "천추의 새 수로를 잰 붉은 줄이 태경의 어느 부엌 문턱을 가로질렀다. 물길이 열리면 낮은 골목은 여름마다 물을 퍼낼 일이 줄어든다. 서리 온혜는 그 골목에서 누이와 함께 자랐다. 물이 한 번 더 들면 어린것들을 또 지붕 위에 올려야 한다고 했다. 그래서 나가는 날을 먼저 적어 왔다.\n\n백수관 구호 장부를 가져온 은해는 집을 비울 날 옆에 사람들이 실제로 잘 곳을 쓰자고 했다. 안쪽에서 마주친 젊은이가 두 사람의 말을 듣더니, 자기는 이 집에 얹혀 산다고 어머니 대신 대답했다. 어머니는 도장이 없다는 이유로 문밖에서 기다리고 있었다. 온혜는 줄을 감으려다가 놓았다. “어느 날에 집을 비워야 하는지는 알겠어요. 그 전에 누구한테 가서 물어야 합니까?”",
+    "en": "A red survey cord for the Spire's new channel crosses a kitchen doorstep in Taegyeong. Once the channel is open, the lower alleys will need less bailing each summer. Ohnye, the clerk, grew up there with her sister. Another flood, she says, and they will be lifting the children onto the roofs again. She has brought a date for clearing the houses.\n\nEunha brings the Baeksu relief ledger. Beside the date each house must be empty, she wants a place where its people can actually sleep. A young man inside listens and answers for his mother: they live here as guests. His mother is waiting outside because she has no seal. Ohnye starts to reel in the cord and lets it go. “I know when I need the house empty. Who do I ask before then?”"
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_harvest_31_receipt",
+      "core:saga/zz_two_bells_harvest_31_kitchen",
+      "core:saga/zz_two_bells_harvest_31_terms"
+    ],
+    "sponsoredConstruction": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true
+  },
+  "keepInAnnals": true,
+  "ai": 3,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "집을 돌본 사람도 따로 보상한다",
+        "en": "Pay the people who cared for the houses"
+      },
+      "text": {
+        "ko": "온혜는 지붕과 우물을 본 사람을 먼저 보냈다. 소유자에게 줄 값과, 집을 손본 사람에게 줄 값을 장부에서 갈랐다. 먼저 들어온 청구만 읽다가는 세간을 나르는 사람이 돌아올 때 자리가 없으니, 열엿새 뒤 태경에서 둘 다 불러 다시 읽기로 했다.",
+        "en": "Ohnye sends someone to look at the roofs and wells. She opens separate columns for the owners and for the people who repaired the houses. Those carrying their belongings out might be late to file. In sixteen days, both groups will be heard at Taegyeong."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_harvest_31_receipt",
+      "constructionTrial": {
+        "cost": 62,
+        "days": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "새 부엌에 불을 옮긴 뒤 수로를 판다",
+        "en": "Move the kitchen before digging the channel"
+      },
+      "text": {
+        "ko": "공사비로 우물 가까이에 솥을 걸 자리를 낸다. 온혜는 그곳에 첫 끼가 나오는 날까지 기존 부엌을 철거하지 않겠다고 썼다. 석공들에게는 물을 퍼내는 날이 늦어진다고 알렸다. 열엿새 뒤 태경에서 옮겨간 부엌을 찾는다.",
+        "en": "The works will make room for the pots near a well. Ohnye signs that the old kitchen will stand until the new one serves a meal, and tells the stonecutters the pumps will start later. In sixteen days, look for the relocated kitchen in Taegyeong."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_harvest_31_kitchen",
+      "constructionTrial": {
+        "cost": 34,
+        "days": 6
+      }
+    },
+    {
+      "names": {
+        "ko": "먼저 묵을 방을 빌리고 퇴거일을 적는다",
+        "en": "Rent rooms before setting the day to leave"
+      },
+      "text": {
+        "ko": "관청이 빈방을 먼저 빌린다. 은해는 새로 묵을 집이 적힌 뒤에 퇴거일을 쓰기로 했다. 주인이 방을 다시 쓰고 싶어 하는 날도 같은 줄에 적는다. 열엿새 뒤 태경에서 빈칸이 남았는지 확인한다.",
+        "en": "The office will rent the vacant rooms first. Eunha will enter each address before setting the day the household must leave. The day each landlord needs the room back goes on the same line. In sixteen days, see which spaces are still blank in Taegyeong."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_harvest_31_terms",
+      "constructionTrial": {
+        "cost": 46,
+        "days": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "기한대로 수로를 파고 청구 명단을 남긴다",
+        "en": "Keep the digging date and record the claims"
+      },
+      "text": {
+        "ko": "정해 둔 날에 수로를 판다. 은해는 집에 사는 사람을 소유자의 서명 밑에 적고 문서 사본을 건넸다. 공사가 시작된 뒤에도 이 명단을 들고 관청에 올 수 있다고만 약속했다. 열엿새 뒤 태경에서 누가 돌아왔는지 살핀다.",
+        "en": "Digging will start on the posted day. Eunha writes the occupants' names under the owner's signature and gives them a copy. She can promise only that the list will get them into the office after digging begins. In sixteen days, see who came back to Taegyeong."
+      },
+      "stress": 4
+    }
+  ]
+}
