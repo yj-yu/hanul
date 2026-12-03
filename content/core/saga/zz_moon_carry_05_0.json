@@ -37,6 +37,14 @@
     "text": {
       "ko": "옷 한 벌 앞에 저녁 종을 한 번 더 울렸다. 오래 누구의 이름도 부르지 못하던 집에서 먼저 말을 꺼냈다.",
       "en": "The evening bell tolled once more for a set of clothes. Houses that had long been unable to name their missing spoke first."
+    },
+    "roadMeal": {
+      "grain": 3,
+      "reserve": 22,
+      "place": {
+        "ko": "종루 부엌",
+        "en": "the bell tower kitchen"
+      }
     }
   }
 }

@@ -317,7 +317,8 @@ public sealed record SagaAnnalsEcho(
 public sealed record SagaMemorial(ContentId Region, LocalizedText Names, LocalizedText Text);
 
 /// <summary>A meal offered to empty-handed travelers by the place that keeps this decision alive.</summary>
-public sealed record SagaRoadMeal(ContentId Region, int Grain, int Reserve, bool OnlyWithoutSilver = false);
+public sealed record SagaRoadMeal(int Grain, int Reserve, ContentId? Region = null,
+    bool OnlyWithoutSilver = false, LocalizedText? Place = null);
 
 /// <summary>One answer to a beat of the saga: its words, what follows, and what it costs or brings.</summary>
 public sealed record SagaOption

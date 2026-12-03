@@ -964,7 +964,70 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(-1, Event("05_" + (1 - choice)));
         AgeRecord age = WorldLegacy.Record(world, "moon-clothes-" + choice, "core:scenario/border_war", id,
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
-        Assert.Equal(Beat(outcome), Assert.Single(age.Decisions, item => item.Beat == Beat("04_bell")).EchoBeat);
+        AgeDecision remembered = Assert.Single(age.Decisions, item => item.Beat == Beat("04_bell"));
+        Assert.Equal(Beat(outcome), remembered.EchoBeat);
+        CheckMoonHospitality(setup, age with { Number = 1, Decisions = [remembered] }, home, elsewhere, choice);
+        if (!onTime)
+        {
+            var otherTown = remembered with { Region = world.RegionData(elsewhere).Id };
+            CheckMoonHospitality(setup, age with { Number = 1, Decisions = [otherTown] }, elsewhere, home, choice);
+        }
+    }
+
+    private static void CheckMoonHospitality(CampaignSetup setup, AgeRecord age, int home, int elsewhere, int choice)
+    {
+        var annals = new WorldLegacy([age]);
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(annals.ToBytes()));
+        (CampaignWorld world, Character hero) = Start(inherited);
+        int id = hero.Id;
+        RideTo(world, hero, home);
+        AgeSite stone = Assert.Single(world.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription
+            && world.Sites[mark.Site].Region == home);
+        int scene = world.BeatIndex(ContentId.Parse("core:saga/zz_moon_carry_inherited_" + choice));
+        int otherScene = world.BeatIndex(ContentId.Parse("core:saga/zz_moon_carry_inherited_" + (1 - choice)));
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Beat == scene);
+        ReadMemorial(world, hero, stone.Site);
+        AdvanceUntil(world, () => world.SagaLog.Any(entry => entry.Beat == scene && entry.Hero == id), world.Day + 2);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Beat == otherScene && entry.Hero == id);
+        Assert.Null(world.AgeRoadMealAt(elsewhere));
+
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, CharacterId = id, Needs = true,
+        } });
+        int destination = world.LinksOf(home).First(region => world.TravelObstacle(hero, region) is null);
+        int grain = choice == 0 ? 3 : 2;
+        int reserve = choice == 0 ? 22 : 10;
+        world.DailyOf(id)!.Rations = 0;
+        world.Regions[home].Food = grain + reserve - 1;
+        hero.Silver = 0;
+        Assert.Equal(0, world.QuoteRoadDeparture(hero, destination)!.Value.GivenRations);
+        world.Regions[home].Food++;
+        world.DailyOf(id)!.Rations = 1;
+        Assert.Equal(0, world.QuoteRoadDeparture(hero, destination)!.Value.GivenRations);
+        world.DailyOf(id)!.Rations = 0;
+        hero.Silver = CampaignWorld.MealPrice;
+        RoadDepartureQuote withSilver = world.QuoteRoadDeparture(hero, destination)!.Value;
+        Assert.Equal(choice == 0 ? 1 : 0, withSilver.GivenRations);
+        Assert.Equal((withSilver.Rations - withSilver.GivenRations) * CampaignWorld.MealPrice, withSilver.RationSilver);
+
+        hero.Silver = 0;
+        RoadDepartureQuote offered = world.QuoteRoadDeparture(hero, destination)!.Value;
+        Assert.Equal(1, offered.GivenRations);
+        Assert.Equal(choice == 0 ? "종루 부엌" : "이웃집 부엌", offered.GivenRationSource!.Ko);
+        Assert.Equal(grain + reserve, world.Regions[home].Food);
+        world = Reload(world, inherited);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(offered, world.QuoteRoadDeparture(hero, destination)!.Value);
+        world.Advance(new SimCommand[] { new TravelCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Region = destination,
+        } });
+        Assert.Equal(destination, hero.TravelTo);
+        Assert.Equal(1, world.DailyOf(id)!.Rations);
+        Assert.Equal(reserve, world.Regions[home].Food);
+        CampaignEvent meal = Assert.Single(world.Events, item => item.Kind == CampaignEventKind.RoadMealGiven && item.CharacterA == id);
+        Assert.Equal(home, meal.Region);
     }
 
     private static void HonorMemorial(CampaignWorld world, Character hero, int site, bool prayer)
