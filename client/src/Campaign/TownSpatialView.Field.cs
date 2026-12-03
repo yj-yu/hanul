@@ -751,6 +751,7 @@ internal sealed partial class TownSpatialView
         }
         deck.GenerateNormals();
         AddFieldSurface(deck, stone);
+        AddFieldBridgeArch(footprint, stone, plinth);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, posts);
         foreach (float side in new[] { -1f, 1f })
