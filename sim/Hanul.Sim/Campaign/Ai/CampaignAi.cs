@@ -362,7 +362,8 @@ public sealed partial class CampaignAi
         for (int i = 0; i < people.Count; i++)
         {
             Character person = people[i];
-            if (!person.IsAlive || person.Post != CharacterPost.Drifter || person.Region < 0 || world.Day - person.LastApproach < CampaignWorld.RefusalDays)
+            if (!person.IsAlive || person.Post != CharacterPost.Drifter || person.Region < 0
+                || person.TravelTo >= 0 || world.Day - person.LastApproach < CampaignWorld.RefusalDays)
             {
                 continue;
             }

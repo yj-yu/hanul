@@ -2417,6 +2417,7 @@ E {0} 사냥터,E {0} hunting ground
 부관이 {0}개 부대를 맡는다,Lieutenant takes {0} squads
 부대 명령,Orders
 부대가 길 위에 있다. 땅에 멈춰 쉬면 그곳 겨레의 용병단이 보인다.,The army is on the road. Stop and rest in a land to see its peoples' bands.
+"{0}, 도착하면 등용을 제안할 수 있다.","{0} is travelling. Send the offer after they arrive."
 부대가 땅에 멈춰 쉬고 있어야 한다,The army must be resting in a land
 부대가 쉬어야 한다,Army must rest
 부대가 열 명은 되어야 의뢰를 준다,A band needs at least ten men to get a contract

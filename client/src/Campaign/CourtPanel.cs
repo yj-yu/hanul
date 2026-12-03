@@ -591,7 +591,11 @@ public partial class CourtPanel : Panel
         switch (_page)
         {
             case Page.Drifters when key.Keycode == Key.E:
-                if (world.Day - person.LastApproach < CampaignWorld.RefusalDays)
+                if (person.TravelTo >= 0)
+                {
+                    Notice(Loc.F("{0}, 도착하면 등용을 제안할 수 있다.", person.Shown()));
+                }
+                else if (world.Day - person.LastApproach < CampaignWorld.RefusalDays)
                 {
                     Notice(Loc.F("{0} 아직 문을 닫고 있다 ({1}일)", PeopleText.Topic(person.Shown()), CampaignWorld.RefusalDays - (world.Day - person.LastApproach)));
                 }
