@@ -47,6 +47,8 @@ public partial class TownView : Node2D
     private int[] _streetParents = Array.Empty<int>();
     private readonly Queue<int> _streetFrontier = new();
     private ulong _signature;
+    private (int Region, TownPlan Plan, int LotCount, int NextLot, Placed? Room, int Tier, bool CanArrange,
+        int NewBuildings, FestivalDef? Festival, bool FestivalEve, string Language)? _townHeaderStamp;
     private double _recheck;
     private int _region = -1;
     private Vector2 _hero;
@@ -718,7 +720,19 @@ public partial class TownView : Node2D
     private void UpdateTownHeader()
     {
         CampaignWorld world = _run!.World;
-        string tier = world.TownTier(_region) switch
+        TownPlan plan = _plan!;
+        int townTier = world.TownTier(_region);
+        bool canArrange = MayArrange();
+        // A plan may be edited in place. The lot count and next unique ID cover removals and replacements.
+        var stamp = (_region, plan, plan.Lots.Count, plan.NextLot, _inside, townTier, canArrange,
+            _fresh.Count, _festival, _festivalEve, Loc.Language);
+        if (_townHeaderStamp is { } previous && previous == stamp)
+        {
+            return;
+        }
+        _townHeaderStamp = stamp;
+
+        string tier = townTier switch
         {
             0 => Loc.T("마을"),
             1 => Loc.T("고을"),
