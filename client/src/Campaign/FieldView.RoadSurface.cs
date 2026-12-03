@@ -13,28 +13,28 @@ public partial class FieldView
 
     private readonly Dictionary<Vector2[], FlatRoadSurface> _flatRoadSurfaces = new();
     private ImageTexture? _flatRoadGrain;
-    private readonly record struct FlatRoadSurface(float Width, float Cover, bool Tracks, ArrayMesh Mesh);
+    private readonly record struct FlatRoadSurface(float Width, float Cover, bool Tracks, bool Sandy, ArrayMesh Mesh);
 
-    private void DrawRoadSurface(Vector2[] road, Vector2 offset, float width, float cover, bool tracks)
+    private void DrawRoadSurface(Vector2[] road, Vector2 offset, float width, float cover, bool tracks, bool sandy = false)
     {
         if (road.Length < 2)
         {
             return;
         }
         if (!_flatRoadSurfaces.TryGetValue(road, out FlatRoadSurface surface)
-            || surface.Width != width || surface.Cover != cover || surface.Tracks != tracks)
+            || surface.Width != width || surface.Cover != cover || surface.Tracks != tracks || surface.Sandy != sandy)
         {
             UpdateDecorationGround();
             _flatRoadGrain ??= LoadRoadGrain(_ground?.Tile("road"));
             Vector2 repeat = _flatRoadGrain?.GetSize() ?? new Vector2(128f, 128f);
-            surface = new FlatRoadSurface(width, cover, tracks, BakeRoadSurface(road, width, cover, tracks, repeat));
+            surface = new FlatRoadSurface(width, cover, tracks, sandy, BakeRoadSurface(road, width, cover, tracks, sandy, repeat));
             _flatRoadSurfaces[road] = surface;
         }
 
         DrawMesh(surface.Mesh, _flatRoadGrain, new Transform2D(0f, offset));
     }
 
-    private ArrayMesh BakeRoadSurface(Vector2[] road, float width, float cover, bool tracks, Vector2 repeat)
+    private ArrayMesh BakeRoadSurface(Vector2[] road, float width, float cover, bool tracks, bool sandy, Vector2 repeat)
     {
         var samples = new List<Vector2> { road[0] };
         // Way layouts already supply winding control points. Dense sampling is useful on mountain passes and local roads.
@@ -53,7 +53,9 @@ public partial class FieldView
         var colors = new Color[points.Length];
         var uv = new Vector2[points.Length];
         var indices = new int[(samples.Count - 1) * (rows - 1) * 6];
-        Color soil = _decorationGround.Lerp(new Color("#978366"), tracks ? 0.69f : 0.59f);
+        Color soil = sandy
+            ? _decorationGround.Lerp(new Color("#b6a383"), 0.82f)
+            : _decorationGround.Lerp(new Color("#978366"), tracks ? 0.69f : 0.59f);
         Color verge = _decorationGround.Lerp(soil, 0.52f).Darkened(0.08f);
         int index = 0;
         for (int i = 0; i < samples.Count; i++)

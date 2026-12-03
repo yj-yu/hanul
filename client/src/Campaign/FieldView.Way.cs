@@ -1549,7 +1549,9 @@ public partial class FieldView
         // Keep minor daily wear changes inside one mesh step.
         float wear = Mathf.Round(way.Worn / 25f) / 40f;
         float width = 4f + wear * 9f;
-        DrawRoadSurface(_wayRoad, o, width, 0.72f + wear * 0.25f, CampaignWorld.IsTrodden(way));
+        // The open sand of a shore path reads through the coastal grass texture, with the same feathered edges.
+        float cover = _waySea ? 0.88f + wear * 0.12f : 0.72f + wear * 0.25f;
+        DrawRoadSurface(_wayRoad, o, width + (_waySea ? 4f : 0f), cover, CampaignWorld.IsTrodden(way), sandy: _waySea);
         DrawPaving(_wayRoad, o, way, width);
     }
 
