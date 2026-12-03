@@ -476,7 +476,7 @@ public partial class FieldView
 
     private void OrderFlatDecorations(List<(float Y, Action Draw)> order, Vector2 offset)
     {
-        if (SpatialActive || _ground is null)
+        if (SpatialActive || _ground is not { } ground)
         {
             return;
         }
@@ -487,11 +487,7 @@ public partial class FieldView
             {
                 continue;
             }
-            order.Add((piece.Feet.Y, () =>
-            {
-                Rect2 dest = piece.Destination;
-                DrawTextureRectRegion(_ground.SheetOf(piece), new Rect2(dest.Position + offset, dest.Size), piece.Source);
-            }));
+            order.Add((piece.Feet.Y, () => DrawNaturalDecoration(ground, piece, offset)));
         }
     }
 

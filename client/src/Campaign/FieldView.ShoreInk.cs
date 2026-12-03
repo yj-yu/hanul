@@ -109,13 +109,13 @@ public partial class FieldView
 
     private static ArrayMesh BakeFlatSeaArch()
     {
-        const int slices = 16;
-        const int bands = 4;
+        const int slices = 24;
+        const int bands = 5;
         const int faces = slices * (bands - 1);
         var points = new Vector2[faces * 4];
         var colors = new Color[points.Length];
         var indices = new int[faces * 6];
-        Color[] slate = { new("#484b48"), new("#696f62"), new("#888b78") };
+        Color[] stone = { new("#605b50"), new("#827662"), new("#9a876e"), new("#b3a084") };
         int face = 0;
         for (int slice = 0; slice < slices; slice++)
         {
@@ -129,8 +129,8 @@ public partial class FieldView
                 points[v + 1] = Rim(next, band);
                 points[v + 2] = Rim(first, band + 1);
                 points[v + 3] = Rim(next, band + 1);
-                float grain = ((slice * 7 + band * 13) % 11 - 5) * 0.019f;
-                Color lit = slate[band].Darkened(1f - warmth);
+                float grain = ((slice * 7 + band * 13) % 11 - 5) * 0.012f;
+                Color lit = stone[band].Darkened(1f - warmth);
                 Color tint = grain >= 0f ? lit.Lightened(grain) : lit.Darkened(-grain);
                 Array.Fill(colors, tint, v, 4);
                 int index = face * 6;
@@ -147,7 +147,7 @@ public partial class FieldView
         static Vector2 Rim(float angle, int band)
         {
             float rough = Mathf.Sin(angle * 6.3f) * 0.043f + Mathf.Sin(angle * 12.7f) * 0.012f;
-            float radius = Mathf.Lerp(0.51f, 1f, band / (bands - 1f)) + rough;
+            float radius = Mathf.Lerp(0.57f, 1f, band / (bands - 1f)) + rough;
             float x = 37f * (Mathf.Cos(angle) * radius + Mathf.Sin(angle) * 0.10f);
             float y = -49f * Mathf.Sin(angle) * radius;
             return new Vector2(x, y).Round();

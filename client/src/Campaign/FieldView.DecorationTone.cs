@@ -1,0 +1,119 @@
+using Godot;
+
+namespace Hanul.Client.Campaign;
+
+public partial class FieldView
+{
+    private Texture2D? _decorationTile;
+    private readonly Dictionary<Texture2D, Texture2D> _localDecorations = new();
+    private Color _decorationGround = new("#778360");
+    private ImageTexture? _decorationContact;
+
+    private Texture2D GroundedDecoration(Texture2D sheet)
+    {
+        if (_decorationTile != _tile)
+        {
+            _decorationTile = _tile;
+            _localDecorations.Clear();
+            _decorationGround = AverageGround(_tile);
+        }
+        if (_localDecorations.TryGetValue(sheet, out Texture2D? prepared))
+        {
+            return prepared;
+        }
+
+        using Image source = sheet.GetImage();
+        if (source.IsEmpty())
+        {
+            _localDecorations.Add(sheet, sheet);
+            return sheet;
+        }
+
+        // Use the land tile's hue to take the black out of the silhouette without losing its pixel shape.
+        Color ink = _decorationGround.Darkened(0.44f).Lerp(new Color("#44484c"), 0.30f);
+        int width = source.GetWidth();
+        int height = source.GetHeight();
+        source.Convert(Image.Format.Rgba8);
+        byte[] pixels = source.GetData();
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int at = (y * width + x) * 4;
+                if (pixels[at + 3] == 0)
+                {
+                    continue;
+                }
+
+                Color art = new(pixels[at] / 255f, pixels[at + 1] / 255f, pixels[at + 2] / 255f);
+                float luminance = art.R * 0.25f + art.G * 0.60f + art.B * 0.15f;
+                float shadow = 1f - Mathf.SmoothStep(0.055f, 0.31f, luminance);
+                float saturation = Mathf.Max(art.R, Mathf.Max(art.G, art.B)) - Mathf.Min(art.R, Mathf.Min(art.G, art.B));
+                Color local = art.Lerp(new Color(luminance, luminance, luminance), 0.18f + saturation * 0.30f);
+                local = local.Lerp(_decorationGround, 0.19f).Lerp(ink, shadow * 0.72f);
+                pixels[at] = (byte)Mathf.RoundToInt(local.R * 255f);
+                pixels[at + 1] = (byte)Mathf.RoundToInt(local.G * 255f);
+                pixels[at + 2] = (byte)Mathf.RoundToInt(local.B * 255f);
+            }
+        }
+
+        using Image matched = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
+        Texture2D localSheet = ImageTexture.CreateFromImage(matched);
+        _localDecorations.Add(sheet, localSheet);
+        return localSheet;
+    }
+
+    private static Color AverageGround(Texture2D? tile)
+    {
+        Color fallback = new("#778360");
+        using Image? image = tile?.GetImage();
+        if (image is null || image.IsEmpty())
+        {
+            return fallback;
+        }
+
+        Color total = new(0f, 0f, 0f, 0f);
+        const int steps = 8;
+        for (int y = 0; y < steps; y++)
+        {
+            for (int x = 0; x < steps; x++)
+            {
+                total += image.GetPixel((x * 2 + 1) * image.GetWidth() / (steps * 2),
+                    (y * 2 + 1) * image.GetHeight() / (steps * 2));
+            }
+        }
+        return total / (steps * steps);
+    }
+
+    private void DrawNaturalDecoration(GroundArt ground, GroundArt.Decoration piece, Vector2 offset)
+    {
+        Texture2D sheet = GroundedDecoration(ground.SheetOf(piece));
+        Rect2 destination = piece.Destination;
+        destination.Position += offset;
+        if (destination.Size.Y >= 16f && piece.Name is not ("reeds" or "lily") && !IsWater(piece.Feet))
+        {
+            _decorationContact ??= PaintDecorationContact();
+            float width = Mathf.Clamp(destination.Size.X * 0.72f, 8f, 42f);
+            float height = Mathf.Clamp(width * 0.24f, 3f, 9f);
+            Vector2 baseAt = piece.Feet + offset + new Vector2(width * 0.08f, 0.5f);
+            Color shade = new(_decorationGround.Darkened(0.65f), 0.58f);
+            DrawTextureRect(_decorationContact, new Rect2(baseAt - new Vector2(width, height) / 2, new Vector2(width, height)), false, shade);
+        }
+        DrawTextureRectRegion(sheet, destination, piece.Source);
+    }
+
+    private static ImageTexture PaintDecorationContact()
+    {
+        const int size = 20;
+        using Image contact = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Vector2 point = new Vector2(x + 0.5f, y + 0.5f) / (size * 0.5f) - Vector2.One;
+                contact.SetPixel(x, y, new Color(1f, 1f, 1f, 1f - Mathf.SmoothStep(0.06f, 1f, point.LengthSquared())));
+            }
+        }
+        return ImageTexture.CreateFromImage(contact);
+    }
+}

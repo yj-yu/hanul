@@ -1292,6 +1292,7 @@ public partial class FieldView
             DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
         }
 
+        DrawSeabirds(world, o);
         DrawNight(o);
         if (!SpatialActive && TrailFireAt(world) is { } fire)
         {
