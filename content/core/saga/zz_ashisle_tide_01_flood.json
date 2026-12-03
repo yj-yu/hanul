@@ -12,6 +12,7 @@
     "ko": "나루의 대에 매어 둔 띠가 물에 닿았다. 그제야 기다리던 배의 밑바닥이 자갈을 벗어났다. 문서하가 말한 시각과 나루꾼이 배를 밀어 낸 시각을 따로 적어 두었다.",
     "en": "Water touches the ribbon tied to the landing pole. Only then does the waiting boat lift clear of the gravel. You write down the hour Seohwa gave and the hour the boatman pushed off as two separate readings."
   },
+  "promisedVisit": true,
   "when": {
     "atRest": true,
     "reach": [

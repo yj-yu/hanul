@@ -80,7 +80,7 @@ public sealed partial class CampaignRun
 
     internal string SendFrontierReliefWagon(FrontierReliefWagonQuote quote)
     {
-        if (Hero is not { } hero || World.QuoteFrontierReliefWagon(hero, quote.To) != quote)
+        if (Hero is not { } hero || World.QuoteFrontierReliefWagon(hero, quote.To, quote.Units) != quote)
         {
             return Loc.T("구호 수레의 출발 조건이 바뀌었다.");
         }

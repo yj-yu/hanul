@@ -71,7 +71,7 @@ public static class SagaText
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
         string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return Tokens(beat.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero));
+        return NamedPeople(run, entry, Tokens(beat.Text.Local(), court, ruler, hero, region, year));
     }
 
     /// <summary>An answer's name and what it led to, with the same names filled in as its beat.</summary>
@@ -84,12 +84,25 @@ public static class SagaText
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
         string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return (chosen.Names.Local(), Tokens(chosen.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero)));
+        return (chosen.Names.Local(), NamedPeople(run, entry, Tokens(chosen.Text.Local(), court, ruler, hero, region, year)));
     }
 
     /// <summary>A prologue panel's text: the year of Strife the war opens in.</summary>
     public static string Prologue(string text, int year) =>
         text.Replace("{year}", year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    private static string NamedPeople(CampaignRun run, SagaEntry entry, string text)
+    {
+        if (text.Contains("{subject"))
+        {
+            string name = entry.Subject >= 0 ? run.PersonName(entry.Subject) : Loc.T("누군가");
+            text = text.Replace("{subject}", name)
+                .Replace("{subjectTopic}", PeopleText.Topic(name))
+                .Replace("{subjectNominative}", PeopleText.Subject(name));
+        }
+
+        return text.Contains("{rival}") ? text.Replace("{rival}", Rival(run, entry.Hero)) : text;
+    }
 
     /// <summary>The hero's nemesis as the story names them, or a plain word when they have none now.</summary>
     private static string Rival(CampaignRun run, int hero) =>

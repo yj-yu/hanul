@@ -40,7 +40,6 @@ public partial class FieldView : Control
     private static readonly Vector2[] EllipseOutline = EllipseDirections(32);
     private readonly Vector2[] _ellipsePoints = new Vector2[EllipseOutline.Length];
     private readonly List<(Vector2 Centre, Vector2 Radii)> _seas = new();
-    private Vector2[]? _seaWaveOrigins;
     private readonly List<Vector2> _bridges = new();
     private readonly List<Rect2> _solid = new();
     private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
@@ -73,6 +72,7 @@ public partial class FieldView : Control
     private bool _faceLeft;
     private bool _faceRear;
     private Vector2 _fieldHeading = Vector2.Down;
+    private float _boatWakeStrength;
     private float _walked;
     private bool _moving;
     private float _time;
@@ -274,6 +274,7 @@ public partial class FieldView : Control
         }
         _trail.Clear();
         _fieldHeading = Vector2.Down;
+        _boatWakeStrength = 0f;
         _faceLeft = false;
         _faceRear = false;
         CancelFieldWalk();
@@ -639,9 +640,26 @@ public partial class FieldView : Control
         {
             PrepareFlatTownArt(world);
         }
+        bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
+        _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
         UpdateSpatial(world, (float)delta);
         bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
         QueueFieldFrame(delta, world.Tick, changed);
+    }
+
+    private void DrawBoatWake(Vector2 hull)
+    {
+        Vector2 astern = -_fieldHeading;
+        Vector2 across = astern.Orthogonal();
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 bank = across * side;
+            Vector2 start = hull + astern * 9f + bank * 3f;
+            Vector2 shoulder = hull + astern * 20f + bank * 8f;
+            Vector2 end = hull + astern * 34f + bank * 12f;
+            DrawLine(start, shoulder, new Color(TownSpatialView.BoatWakeFoam, _boatWakeStrength * 0.58f), 1.6f, antialiased: true);
+            DrawLine(shoulder, end, new Color(TownSpatialView.BoatWakeFoam, _boatWakeStrength * 0.28f), 1f, antialiased: true);
+        }
     }
 
     private void QueueFieldFrame(double delta, int tick, bool changed)
@@ -690,7 +708,6 @@ public partial class FieldView : Control
         _seas.Clear();
         _flatBays = null;
         _flatPeatPools = null;
-        _seaWaveOrigins = null;
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
@@ -703,6 +720,7 @@ public partial class FieldView : Control
         CampaignWorld world = _run!.World;
         Region data = world.RegionData(region);
         _sea = world.IsSea(region);
+        _hasTown = !_sea;
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (region * 7919 + 17)));
         string terrain = data.Terrain.ToString().ToLowerInvariant();
         _flatJungleGround = !_sea && data.Terrain == Terrain.Jungle;
@@ -786,7 +804,6 @@ public partial class FieldView : Control
         }
 
         // The town at the heart.
-        _hasTown = true;
         _townAt = centre;
         _gate = centre + new Vector2(0, 34);
         LayTown(world, region, rng);
@@ -2009,7 +2026,12 @@ public partial class FieldView : Control
             {
                 if (_sea)
                 {
-                    DrawSitePiece("boat", FieldPoint(_hero, o) + new Vector2(0, 8), Colors.White);
+                    Vector2 hull = FieldPoint(_hero, o) + new Vector2(0, 8);
+                    if (_boatWakeStrength > 0f)
+                    {
+                        DrawBoatWake(hull);
+                    }
+                    DrawSitePiece("boat", hull, Colors.White);
                 }
 
                 DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero);
@@ -2036,25 +2058,23 @@ public partial class FieldView : Control
     private void DrawFlatField(Vector2 offset)
     {
         var field = new Rect2(offset, new Vector2(FieldWidth, FieldHeight));
+        if (_sea)
+        {
+            DrawOpenSea(field);
+            return;
+        }
         if (FlatGroundTile() is { } tile)
         {
             DrawTextureRect(tile, field, tile: true);
         }
         else
         {
-            DrawRect(field, _sea ? WaterColor : new Color("#6a9450"));
+            DrawRect(field, new Color("#6a9450"));
         }
 
-        if (_sea)
-        {
-            DrawSeaWaves(offset);
-        }
-        else
-        {
-            DrawWater(offset);
-            DrawRoads(offset);
-            DrawFlatMemorial(offset);
-        }
+        DrawWater(offset);
+        DrawRoads(offset);
+        DrawFlatMemorial(offset);
     }
 
     private bool InView(Vector2 p, float margin)
@@ -2105,35 +2125,6 @@ public partial class FieldView : Control
         {
             DrawRegionRiver(o);
         }
-    }
-
-    private void DrawSeaWaves(Vector2 o)
-    {
-        Vector2[] origins = _seaWaveOrigins ??= PlaceSeaWaves();
-        var view = new Rect2(_camera - Vector2.One * 10f, new Vector2(Width + 20f, Height + 30f));
-        float phase = _time * 1.2f;
-        for (int i = 0; i < origins.Length; i++)
-        {
-            Vector2 at = origins[i];
-            if (at.X <= view.Position.X || at.X >= view.End.X || at.Y <= view.Position.Y || at.Y >= view.End.Y)
-            {
-                continue;
-            }
-
-            float wave = Mathf.Sin(phase + i) * 3f;
-            DrawLine(at + o + new Vector2(-5 + wave, 0), at + o + new Vector2(5 + wave, 0), WaterHi, 1f);
-        }
-    }
-
-    private Vector2[] PlaceSeaWaves()
-    {
-        var rng = new Random(_region * 31 + 7);
-        var origins = new Vector2[90];
-        for (int i = 0; i < origins.Length; i++)
-        {
-            origins[i] = new Vector2(rng.Next(FieldWidth), rng.Next(FieldHeight));
-        }
-        return origins;
     }
 
     private void DrawEllipse(Vector2 centre, Vector2 radii, Color color)

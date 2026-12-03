@@ -141,10 +141,17 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        var dark = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#807783")) };
-        var light = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#908278")) };
+        BoxMesh dark = CaveTread("#807783");
+        BoxMesh light = CaveTread("#908278");
         AddFieldInstances(dark, darkSteps)!.Name = "MountainDarkSteps";
         AddFieldInstances(light, lightSteps)!.Name = "MountainLightSteps";
+
+        BoxMesh CaveTread(string color)
+        {
+            var material = (ShaderMaterial)CliffRock(color).SurfaceGetMaterial(0)!.Duplicate();
+            material.SetShaderParameter("texture_weight", 0.46f);
+            return new BoxMesh { Size = Vector3.One, Material = material };
+        }
     }
 
     private void AddMountainTrailRail(FieldRelief relief, int width)

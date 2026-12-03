@@ -58,6 +58,7 @@ public partial class BattleRelief : Node2D
         float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
         _terrain.CustomAabb = new Aabb(new Vector3(-extent, -1f, -extent), new Vector3(extent * 2f, 160f, extent * 2f));
         _terrain.MaterialOverride = material;
+        material.SetShaderParameter("mesh_stretch", MeshStretch);
         SetTerrainProjection(material);
         _lighting = null;
         _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
@@ -78,6 +79,7 @@ public partial class BattleRelief : Node2D
         SetProjectedSun(material, lighting.Direction);
         _sun.LightColor = lighting.Sun;
         _sun.LightEnergy = lighting.Strength;
+        SetHamletShadowStrength(lighting);
         _environment.AmbientLightColor = lighting.Sky;
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));

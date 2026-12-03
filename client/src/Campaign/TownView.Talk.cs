@@ -152,7 +152,8 @@ public sealed partial class TownView
             }
 
             if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
-                (!AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc) && !AddMarketWorkWitness(npc)))
+                (!AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
+                    && !AddMarketMovementWitness(npc) && !AddMarketWorkWitness(npc)))
             {
                 string topic = PickTopic(npc, trade);
                 if (!AddLines(topic, trade, npc))
@@ -178,6 +179,40 @@ public sealed partial class TownView
         GameAudio.Play("select_001", -14f, 150);
     }
 
+    private bool AddMarketMovementWitness(Npc npc)
+    {
+        CampaignRun run = _run!;
+        CampaignWorld world = run.World;
+        if (world.SoulOf(npc.Id) is not { } resident)
+        {
+            return false;
+        }
+
+        for (int i = resident.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = resident.Memories[i];
+            if (world.Day - memory.Day > CampaignWorld.RoadReportRecentDays)
+            {
+                break;
+            }
+
+            if (memory.Kind == MemoryKind.ReturnedAfterMarketRecovery && memory.Region == _region)
+            {
+                _chatLines.Add(memory.Other >= 0 && memory.Other == run.Hero?.Id
+                    ? Loc.T("알려 주신 길 덕분에 무사히 집으로 돌아왔어요.")
+                    : Loc.T("장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요."));
+                return true;
+            }
+
+            if (memory.Kind == MemoryKind.DisplacedByMarketHunger && memory.Value == _region
+                && (uint)memory.Region < (uint)world.RegionCount)
+            {
+                _chatLines.Add(Loc.F("{0}에 먹을 게 떨어져 이리로 피란 왔어요.", run.RegionName(memory.Region)));
+                return true;
+            }
+        }
+        return false;
+    }
     private bool AddMarketWorkWitness(Npc npc)
     {
         CampaignWorld world = _run!.World;

@@ -8,12 +8,21 @@ internal sealed partial class TownSpatialView
     private ShaderMaterial? _wayRoadPaint;
     private int _wayPaving;
 
-    private static readonly (float Across, float Cover, float Earth, float Rut)[] RoadProfile =
+    private readonly record struct RoadCrossSection(float Across, float Cover, float Earth, float Rut, float Elevation);
+
+    // A low crown drains toward the verge. On travelled roads the wheel tracks sit below the packed centre.
+    private static readonly RoadCrossSection[] RoadProfile =
     {
-        (-1f, 0f, 0f, 0f), (-0.80f, 0.24f, 0.23f, 0f), (-0.64f, 0.67f, 0.64f, 0f),
-        (-0.41f, 0.96f, 0.91f, 0.59f), (-0.22f, 1f, 0.96f, 0.20f), (0f, 0.89f, 0.72f, 0f),
-        (0.22f, 1f, 0.96f, 0.20f), (0.41f, 0.96f, 0.91f, 0.59f),
-        (0.64f, 0.67f, 0.64f, 0f), (0.80f, 0.24f, 0.23f, 0f), (1f, 0f, 0f, 0f),
+        new(-1f, 0f, 0f, 0f, 0f), new(-0.80f, 0.24f, 0.23f, 0f, 0.01f), new(-0.64f, 0.67f, 0.64f, 0f, 0.06f),
+        new(-0.41f, 0.96f, 0.91f, 0.59f, 0.16f), new(-0.22f, 1f, 0.96f, 0.20f, 0.32f), new(0f, 0.89f, 0.72f, 0f, 0.43f),
+        new(0.22f, 1f, 0.96f, 0.20f, 0.32f), new(0.41f, 0.96f, 0.91f, 0.59f, 0.16f),
+        new(0.64f, 0.67f, 0.64f, 0f, 0.06f), new(0.80f, 0.24f, 0.23f, 0f, 0.01f), new(1f, 0f, 0f, 0f, 0f),
+    };
+
+    private static readonly RoadCrossSection[] LightRoadProfile =
+    {
+        RoadProfile[0], RoadProfile[2], RoadProfile[3], RoadProfile[5],
+        RoadProfile[7], RoadProfile[8], RoadProfile[10],
     };
 
     internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true, float span = 0f)
@@ -47,12 +56,17 @@ internal sealed partial class TownSpatialView
         }
 
         SurfaceTool surface = FieldSurface();
-        int columns = RoadProfile.Length;
+        // Keep the full transverse profile on steep passes, where it follows the terrain ledge.
+        RoadCrossSection[] profile = GameOptions.LowGraphics && relief is null ? LightRoadProfile : RoadProfile;
+        int columns = profile.Length;
+        var row = new Vector3[columns];
         float distance = 0f;
         for (int i = 0; i < samples.Count; i++)
         {
             Vector2 at = samples[i];
-            Vector2 across = (samples[Math.Min(i + 1, samples.Count - 1)] - samples[Math.Max(0, i - 1)]).Normalized().Orthogonal();
+            Vector2 forward = (samples[Math.Min(i + 1, samples.Count - 1)] - samples[Math.Max(0, i - 1)]).Normalized();
+            Vector2 across = forward.Orthogonal();
+            Vector3 tangent = Spatial(forward);
             float half = width;
             if (way)
             {
@@ -66,18 +80,33 @@ internal sealed partial class TownSpatialView
             float wander = 0.6f * Mathf.Sin(at.X * 0.16f + at.Y * 0.11f);
             float left = 1.8f * Mathf.Sin(at.X * 0.12f + at.Y * 0.19f);
             float right = 1.8f * Mathf.Sin(at.X * 0.16f - at.Y * 0.12f + 1.4f);
-            foreach ((float side, float cover, float earth, float rut) in RoadProfile)
+            for (int col = 0; col < columns; col++)
             {
-                float fringe = side < 0f ? left : right;
+                RoadCrossSection sample = profile[col];
+                float side = sample.Across;
                 float feather = Mathf.Abs(side);
-                float lateral = side * (half + 3.5f + fringe * feather) + wander;
-                float weathering = 0.035f * fringe * feather;
-                surface.SetColor(new Color(Mathf.Clamp(cover - weathering, 0f, 1f), earth, rut * rutStrength));
+                float fringe = side < 0f ? left : right;
+                Vector2 point = at + across * (side * (half + 3.5f + fringe * feather) + wander);
+                float crown = sample.Elevation - sample.Rut * rutStrength * 0.29f;
+                row[col] = Spatial(point, 0.43f + crown + (relief?.Height(point) ?? 0f));
+            }
+
+            for (int col = 0; col < columns; col++)
+            {
+                RoadCrossSection sample = profile[col];
+                float side = sample.Across;
+                float weathering = 0.035f * (side < 0f ? left : right) * Mathf.Abs(side);
+                surface.SetColor(new Color(Mathf.Clamp(sample.Cover - weathering, 0f, 1f), sample.Earth, sample.Rut * rutStrength));
                 if (way)
                 {
                     surface.SetUV2(new Vector2(distance, side));
                 }
-                FieldVertex(surface, at + across * lateral, 0.43f, relief);
+
+                Vector3 cross = row[Math.Min(col + 1, columns - 1)] - row[Math.Max(0, col - 1)];
+                Vector3 normal = tangent.Cross(cross);
+                surface.SetNormal(Mathf.IsZeroApprox(normal.Y) ? Vector3.Up : (normal * MathF.Sign(normal.Y)).Normalized());
+                surface.SetUV(new Vector2(row[col].X, row[col].Z / DepthScale));
+                surface.AddVertex(row[col]);
             }
         }
         for (int i = 0; i < samples.Count - 1; i++)

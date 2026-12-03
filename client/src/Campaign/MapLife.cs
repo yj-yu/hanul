@@ -157,7 +157,7 @@ public sealed class MapLife
     /// <param name="view">The map frame on screen.</param>
     /// <param name="unit">Screen pixels per map unit at the current zoom.</param>
     /// <param name="night">Whether the lamps are lit (smoke fades, ships show a lantern).</param>
-    public void DrawGround(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit, bool night)
+    public void DrawGround(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Vector2[] projectedRegions, Rect2 view, float unit, bool night)
     {
         if (unit >= 0.3f)
         {
@@ -177,7 +177,7 @@ public sealed class MapLife
                 DrawCaravan(canvas, p, heading.X < 0, c.Look, night, _time);
             }
 
-            DrawSmoke(canvas, screen, regionFit, view, night);
+            DrawSmoke(canvas, projectedRegions, view, night);
         }
 
         if (unit >= 0.12f)
@@ -383,13 +383,13 @@ public sealed class MapLife
         }
     }
 
-    private void DrawSmoke(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, bool night)
+    private void DrawSmoke(CanvasItem canvas, Vector2[] projectedRegions, Rect2 view, bool night)
     {
         float alpha = night ? 0.25f : 0.45f;
         for (int i = 0; i < _towns.Count; i++)
         {
             int r = _towns[i];
-            Vector2 town = screen(regionFit[r]);
+            Vector2 town = projectedRegions[r];
             if (!view.Grow(-4).HasPoint(town))
             {
                 continue;

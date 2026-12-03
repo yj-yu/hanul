@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_hookisle_vow_06_missing_crew",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "돌아온 것은 돛폭뿐",
+    "en": "Only the Sail Came Back"
+  },
+  "text": {
+    "ko": "갈고리섬에서 출항했던 배 한 척이 들지 않았다. 닷새째 아침에 포구로 들어온 것은 찢긴 돛폭 하나였다. 장부를 맡은 류해진은 남동생의 글씨가 쓰인 곳을 찾다가 바느질을 뜯으려는 사람의 손을 막았다. 지난해 동생이 덧대었던 천이 맞아도, 사람이 배에서 언제 떨어졌는지는 알 수 없었다.\n\n동생이 탄 배의 선주는 선원에게 미리 준 쌀을 장부에서 빼려면 누구를 기다려야 하는지 물었다. 장례를 맡은 소미란은 쌀을 내주는 날과 죽은 이를 부르는 날을 같은 줄에 적어야 하는지부터 묻자고 했다. 배윤재는 썰물에 갈고리섬 갯돌을 살핀 다음, 밀물에 재섬의 뜬 물건이 어디에 모이는지 직접 보자고 했다.",
+    "en": "A boat sailed from Hookisle and never came in. On the fifth morning only a torn length of sail reaches the harbor. Ryu Haejin, who keeps the book, looks for her brother's writing and stops a hand that is about to pull out the stitches. Even if he patched the sail last year, it will not tell her when anyone went overboard.\n\nThe owner asks whose word he needs before closing the advance paid to the crew in rice. So Miran, who tends the funerals, asks whether the day rice is handed out has to be written on the same line as the day they call someone dead. Bae Yunjae asks you to search the Hookisle rocks at low tide, then see where floating things collect at Ashisle at high tide."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/hookisle"
+    ],
+    "afterAny": [
+      "core:saga/zz_hookisle_vow_03_burial",
+      "core:saga/zz_hookisle_vow_03_landing"
+    ]
+  }
+}

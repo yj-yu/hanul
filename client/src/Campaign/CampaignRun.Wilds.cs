@@ -143,6 +143,11 @@ public sealed partial class CampaignRun
             return $"{when} {MarketFoodBoughtLine(e)}";
         }
 
+        if (e.Kind == CampaignEventKind.MarketFoodDonated)
+        {
+            return $"{when} {MarketFoodDonatedLine(e)}";
+        }
+
         if (DescribeRoads(e, when) is { } road)
         {
             return road;

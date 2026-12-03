@@ -48,8 +48,11 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        City city = CityAt(offer.Region)!;
         WayfarerOf(hero.Id)!.Satchel[offer.Commodity] -= quantity;
-        CityAt(offer.Region)!.Stock[offer.Commodity] += quantity * 1000L;
+        city.Stock[offer.Commodity] += quantity * 1000L;
         _cityDirty = true;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketFoodDonated, offer.Region, -1, -1, offer.Owner,
+            hero.Id, People: FoodStatus(city, blocked: 0).Coverage, Value: offer.Commodity, Amount: quantity));
     }
 }

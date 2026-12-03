@@ -5,8 +5,8 @@
     "en": "Baeksu Pass"
   },
   "description": {
-    "ko": "북쪽 고개를 지키는 관문. 돌골로 넘어가는 유일한 산길이 여기서 시작한다.",
-    "en": "The gate fortress of the northern pass; the only mountain track into Dolgol begins here."
+    "ko": "북쪽 고개를 지키는 관문. 돌골 산길이 여기서 시작한다. 한겨울 짧은 동안에는 얼어붙은 여울을 건너 바람재로 바로 갈 수 있다.",
+    "en": "The gate fortress of the northern pass and the start of the Dolgol track. A frozen ford leads straight to Baramjae for a short spell each winter."
   },
   "continent": "core:continent/hanul",
   "culture": "core:culture/cheonwon",
@@ -25,6 +25,9 @@
   "food": 40,
   "goods": [
     "core:good/tea"
+  ],
+  "seasonalLinks": [
+    { "region": "core:region/baramjae", "season": "winter", "iceRoad": true }
   ],
   "neighbours": [
     {

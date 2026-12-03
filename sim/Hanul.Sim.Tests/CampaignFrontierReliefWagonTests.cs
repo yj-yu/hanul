@@ -23,6 +23,7 @@ public sealed class CampaignFrontierReliefWagonTests
         FrontierReliefWagonQuote quote = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B));
         Assert.Equal(rice, quote.Commodity);
         Assert.Equal(10, quote.Units);
+        Assert.Equal(100, world.FrontierReliefCoverage(quote));
         int purse = hero.Silver;
         long coffer = source.Coffer;
         Send(world, hero, quote);
@@ -102,6 +103,35 @@ public sealed class CampaignFrontierReliefWagonTests
         CampaignEvent returned = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id);
         Assert.Equal(0, returned.Amount);
         Assert.Equal(new FrontierReliefCargo(route.A, rice), returned.ReliefCargo);
+    }
+
+    [Fact]
+    public void APartialReliefShipmentChargesAndMovesOnlyTheChosenLoads()
+    {
+        var (_, world, route, hero, rice) = Border();
+        City origin = world.CityAt(route.A)!;
+        origin.Price[rice] = 400;
+        FrontierReliefWagonQuote full = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B));
+        FrontierReliefWagonQuote half = Assert.IsType<FrontierReliefWagonQuote>(
+            world.QuoteFrontierReliefWagon(hero, route.B, full.Units / 2));
+        Assert.Equal(full.Commodity, half.Commodity);
+        Assert.Equal(5, half.Units);
+        Assert.Equal(50, world.FrontierReliefCoverage(half));
+        Assert.True(half.Silver < full.Silver);
+        Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B, 0));
+        Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B, full.Units + 1));
+
+        int purse = hero.Silver;
+        Send(world, hero, half);
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        Assert.Equal(5, wagon.Units);
+        Assert.Equal(25_000, origin.Stock[rice]);
+        Assert.Equal(purse - half.Silver, hero.Silver);
+
+        wagon.Arrive = world.Tick;
+        Arrive(world);
+        Assert.Equal(5_000, world.CityAt(route.B)!.Stock[rice]);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id && e.Amount == 5);
     }
 
     [Theory]

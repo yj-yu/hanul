@@ -361,7 +361,14 @@ public sealed class CampaignKaramsarAshesTests
         => Path.GetFileName(path) != "zz_two_bells_03_harvest_notice.json" && IsBeforeHarvestTermsOutcome(path);
 
     internal static bool IsBeforeHarvestTermsOutcome(string path)
-        => !Path.GetFileName(path).StartsWith("zz_two_bells_harvest_0", StringComparison.Ordinal);
+    {
+        string name = Path.GetFileName(path);
+        return !name.StartsWith("zz_two_bells_harvest_0", StringComparison.Ordinal)
+            && !name.StartsWith("zz_two_bells_harvest_1", StringComparison.Ordinal)
+            && !name.StartsWith("zz_two_bells_harvest_2", StringComparison.Ordinal)
+            && !name.StartsWith("zz_two_bells_harvest_3", StringComparison.Ordinal)
+            && !name.StartsWith("zz_two_bells_harvest_4", StringComparison.Ordinal);
+    }
 
     private static ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_karamsar_ashes_" + suffix);
     private static int Region(CampaignWorld world, string suffix) => world.RegionIndexOf(ContentId.Parse("core:region/" + suffix));

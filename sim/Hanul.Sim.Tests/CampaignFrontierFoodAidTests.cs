@@ -27,6 +27,9 @@ public sealed class CampaignFrontierFoodAidTests
 
         Assert.Equal(4, bag.Satchel[food]);
         Assert.Equal(7_999, town.Stock[food]);
+        CampaignEvent receipt = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketFoodDonated);
+        Assert.Equal((town.Region, hero.Id, food, 4, world.MarketFoodAt(town.Region).Coverage),
+            (receipt.Region, receipt.CharacterA, receipt.Value, receipt.Amount, receipt.People));
         Assert.Equal(purse, hero.Silver);
         Assert.Equal(coffer, town.Coffer);
         foreach (int c in Enumerable.Range(0, others.Length).Where(c => c != food))
