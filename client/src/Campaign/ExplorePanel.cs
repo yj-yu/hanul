@@ -412,10 +412,11 @@ public partial class ExplorePanel : Control
 
     private void BuildJournal(CampaignWorld world, Explorer explorer, Character hero)
     {
+        bool hasVisits = BuildPromisedVisits(world, hero);
         bool hasEscorts = BuildEscortEntries(world, hero);
         if (explorer.Journal.Count == 0)
         {
-            if (!hasEscorts)
+            if (!hasVisits && !hasEscorts)
             {
                 _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
             }
@@ -463,6 +464,31 @@ public partial class ExplorePanel : Control
             };
             _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
         }
+    }
+
+    private bool BuildPromisedVisits(CampaignWorld world, Character hero)
+    {
+        CampaignRun run = _run!;
+        bool found = false;
+        foreach (SagaVisit visit in world.PromisedSagaVisits(hero.Id).OrderBy(visit => visit.EarliestDay))
+        {
+            found = true;
+            SagaEntry source = world.SagaLog[visit.SourceEntry];
+            var row = new VBoxContainer();
+            _rows!.AddChild(row);
+            row.AddChild(Row(world.SagaBeats[source.Beat].Names.Local(), UiPalette.GoldHi, wrap: true));
+            row.AddChild(Row(run.SagaVisitText(visit), UiPalette.Cream, wrap: true));
+            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(visit.Region)), "map");
+            map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            map.Pressed += () =>
+            {
+                Close();
+                JournalMapRequested?.Invoke(visit.Region);
+            };
+            row.AddChild(map);
+        }
+
+        return found;
     }
 
     private void BuildFeats(CampaignWorld world, Explorer explorer)

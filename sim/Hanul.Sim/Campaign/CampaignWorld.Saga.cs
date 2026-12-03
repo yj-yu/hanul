@@ -34,6 +34,9 @@ public sealed class SagaKeeper
 /// <summary>A beat waiting for its court or hero to choose: the entry of the saga log and the day the default is taken.</summary>
 public sealed record SagaPending(int Entry, int Deadline);
 
+/// <summary>A return promised by an earlier choice, wherever the hero is now.</summary>
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay);
+
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
 /// conditions (the main storyline of the age: comets, waking towers, the shards drawing together), a court beat once to
@@ -117,6 +120,52 @@ public sealed partial class CampaignWorld
 
     /// <summary>Every beat that happened, oldest first.</summary>
     public IReadOnlyList<SagaEntry> SagaLog => _sagaLog;
+
+    /// <summary>Outstanding visits inferred from the hero's choices and the current story content.</summary>
+    public IEnumerable<SagaVisit> PromisedSagaVisits(int heroId)
+    {
+        if (CharacterById(heroId) is not { IsAlive: true } hero)
+        {
+            yield break;
+        }
+
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            SagaCondition when = beat.When;
+            if (!beat.PromisedVisit || beat.Scope != SagaScope.Hero || !Fits(beat, hero.Culture)
+                || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId)
+                || when.Reach.Count != 1 || when.Chose.Count != 1 || when.AfterDays.Count != 1
+                || !_regionIndex.TryGetValue(when.Reach[0], out int region))
+            {
+                continue;
+            }
+
+            SagaChoiceRef choice = when.Chose[0];
+            SagaDelayRef delay = when.AfterDays[0];
+            int source = BeatIndex(choice.Beat);
+            if (source < 0 || _beatDefs[source].Scope != SagaScope.Hero || delay.Beat != choice.Beat)
+            {
+                continue;
+            }
+
+            for (int i = _sagaLog.Count - 1; i >= 0; i--)
+            {
+                SagaEntry entry = _sagaLog[i];
+                if (entry.Hero != heroId || entry.Beat != source)
+                {
+                    continue;
+                }
+
+                if (SagaChosen(i) == choice.Option && (!delay.SameRegion || entry.Region == region))
+                {
+                    yield return new SagaVisit(i, region, entry.Day + delay.Days);
+                }
+
+                break;
+            }
+        }
+    }
 
     /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
     public int StrifeYear => StrifeYearOf(Day);

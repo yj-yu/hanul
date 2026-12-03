@@ -1423,18 +1423,24 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(-1, Entry(world, "16_" + other, hero));
         int decision = Entry(world, decisionName, hero);
         int decisionDay = world.SagaLog[decision].Day;
+        Assert.Empty(world.PromisedSagaVisits(hero.Id));
         Answer(world, hero, decision, answer);
-
-        world = Reload(world, setup);
-        hero = world.CharacterById(hero.Id)!;
-        Assert.Equal(answer, world.SagaChosen(Entry(world, decisionName, hero)));
-        string ending = $"17_{account}_{answer}";
-        int waitDays = funeralChoice == 0 ? 24 : 26;
-        AdvanceUntil(world, () => world.Day >= decisionDay + waitDays, decisionDay + waitDays + 1);
-        Assert.Equal(-1, Entry(world, ending, hero));
 
         int destination = answer == 0 ? baramjae : world.RegionIndexOf(ContentId.Parse(
             funeralChoice == 0 ? "core:region/taegyeong" : "core:region/baeksugwan"));
+        int waitDays = funeralChoice == 0 ? 24 : 26;
+        var expected = new SagaVisit(decision, destination, decisionDay + waitDays);
+        Assert.Equal(expected, Assert.Single(world.PromisedSagaVisits(hero.Id)));
+        Assert.Empty(world.PromisedSagaVisits(-1));
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        Assert.Equal(answer, world.SagaChosen(Entry(world, decisionName, hero)));
+        Assert.Equal(expected, Assert.Single(world.PromisedSagaVisits(hero.Id)));
+        string ending = $"17_{account}_{answer}";
+        AdvanceUntil(world, () => world.Day >= decisionDay + waitDays, decisionDay + waitDays + 1);
+        Assert.Equal(-1, Entry(world, ending, hero));
+        Assert.Equal(expected, Assert.Single(world.PromisedSagaVisits(hero.Id)));
+
         if (destination != baramjae)
         {
             AdvanceUntil(world, () => world.Day > decisionDay + waitDays, decisionDay + waitDays + 2);
@@ -1444,6 +1450,7 @@ public sealed class CampaignTwoBellsTests
 
         AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, world.Day + 2);
         Assert.Equal(destination, world.SagaLog[Entry(world, ending, hero)].Region);
+        Assert.Empty(world.PromisedSagaVisits(hero.Id));
         Assert.Equal(-1, Entry(world, $"17_{account}_{1 - answer}", hero));
         Assert.Equal(-1, Entry(world, $"17_{other}_0", hero));
         Assert.Equal(-1, Entry(world, $"17_{other}_1", hero));
