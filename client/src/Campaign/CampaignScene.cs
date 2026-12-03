@@ -1989,6 +1989,7 @@ public partial class CampaignScene : Node2D
         DrawMonsters(canvas);
         DrawArmies(canvas);
         DrawHero(canvas);
+        DrawJourneyTerrain(canvas);
         DrawLegends(canvas);
         _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);

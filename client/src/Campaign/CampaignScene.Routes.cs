@@ -80,6 +80,50 @@ public partial class CampaignScene
         }
     }
 
+    private void DrawJourneyTerrain(CanvasItem canvas)
+    {
+        if (_run?.Hero is not { IsAlive: true, Army: < 0 } hero || _fitScale * _zoom < 0.55f)
+        {
+            return;
+        }
+
+        int from = World.LocationOf(hero);
+        int to = hero.TravelTo;
+        if (to < 0 && _peoplePanel?.PinnedRoad(_run, hero, from) is { Leg: >= 0 } route)
+        {
+            to = route.Stops[route.Leg];
+        }
+        if (!MapKnowsRegion(from) || !MapKnowsRegion(to) || (uint)from >= (uint)_regionPixels.Length
+            || (uint)to >= (uint)_regionPixels.Length || World.WayBetween(from, to) is not (>= 0 and var way))
+        {
+            return;
+        }
+
+
+        string label = World.WildOf(World.Ways[way]).Names.Local();
+        float width = Mathf.Ceil(PixelFont.Small.GetStringSize(label, fontSize: PixelFont.SmallSize).X) + 12f;
+        Vector2 point = Screen(MapTravelPoint(from, to, 0.5f)).Round();
+        var card = new Rect2(point + new Vector2(-width / 2f, 9f), new Vector2(width, 14f));
+        Rect2 margin = MapFrame.Grow(-4f);
+        bool below = margin.Encloses(card);
+        if (!below)
+        {
+            card.Position -= new Vector2(0f, 32f);
+            if (!margin.Encloses(card))
+            {
+                return;
+            }
+        }
+
+        Color accent = hero.TravelTo >= 0 ? UiPalette.Jade : UiPalette.Gold;
+        canvas.DrawLine(new Vector2(point.X, below ? card.Position.Y : card.End.Y), point, new Color(accent, 0.60f), 1f);
+        canvas.DrawCircle(point, 2f, accent);
+        canvas.DrawRect(card, new Color(UiPalette.Ink, 0.94f));
+        canvas.DrawRect(card, new Color(accent, 0.54f), filled: false, width: 1f);
+        canvas.DrawString(PixelFont.Small, card.Position + new Vector2(6f, 10f), label,
+            HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
+    }
+
     private (int Hero, int Origin, int Destination, IReadOnlyList<RoadItinerary> Alternatives)? _roadComparison;
 
     private void OpenRoadPreview(int origin, IReadOnlyList<int> stops)
