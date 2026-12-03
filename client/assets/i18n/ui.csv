@@ -4934,3 +4934,10 @@ Enter 찻집 수업 듣기 · Tab 다음 쪽 · T/Esc 닫기,Enter take tea-hous
 짐승 {0}/4,Game {0}/4
 영물의 가호 {0}일,Spirit blessing for {0} more days
 길을 벗어나면 멈춘다.,Leave the road to stop travelling.
+나루에서 확인한 해로,Sea lane from the harbour chart
+지금 이 나루에서 확인할 수 있는 해로가 없다.,No sea lane is available from this harbour right now.
+행선지를 고르면 경유 해역과 도착 시각을 본다.,Choose a destination to see the waters and arrival time.
+{0} · 약 {1}시간,{0} · about {1} h
+나루에서 할 일을 본다,Find other work at the harbour
+{0} 나루,{0} Harbour
+{0}까지 가는 해로,Sea route to {0}
