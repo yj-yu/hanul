@@ -1,3 +1,4 @@
+using Hanul.Shared.Command;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
@@ -1692,12 +1693,15 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
-    [InlineData(true, false, 0, true)]
-    [InlineData(false, false, 0, false)]
-    [InlineData(true, true, 0, false)]
-    [InlineData(true, false, 1, false)]
+    [InlineData(true, false, 0, null, true)]
+    [InlineData(false, false, 0, null, false)]
+    [InlineData(true, true, 0, null, false)]
+    [InlineData(true, false, 1, null, false)]
+    [InlineData(true, false, 0, SiegeSector.North, true)]
+    [InlineData(true, false, 0, SiegeSector.South, true)]
+    [InlineData(true, true, 0, SiegeSector.South, false)]
     public void TwoVisibleOverloadedCrossingsCanDrawASecondReserveWithoutStrippingTheGate(
-        bool secondBridge, bool hidden, int unready, bool secondDispatch)
+        bool secondBridge, bool hidden, int unready, SiegeSector? damagedBridge, bool secondDispatch)
     {
         (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena(unready);
         BattleAi ai = Ready(world, 1);
@@ -1707,6 +1711,15 @@ public sealed class BattleSiegeAiTests
         {
             south.State = SiegeEngineState.Docked;
             south.Position = south.Dock;
+        }
+
+        if (damagedBridge == SiegeSector.North)
+        {
+            north.Hp = SiegeRules.TowerBridgeDamageThreshold;
+        }
+        else if (damagedBridge == SiegeSector.South)
+        {
+            south.Hp = SiegeRules.TowerBridgeDamageThreshold;
         }
 
         world.Squads[1].Hidden = hidden;
@@ -1725,8 +1738,10 @@ public sealed class BattleSiegeAiTests
         Assert.DoesNotContain(orders, o => o.SquadId == 4);
     }
 
-    [Fact]
-    public void TheSecondReserveHoldsThroughABriefGapAndReturnsWhenTheWingClears()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheSecondReserveHoldsThroughABriefGapAndReturnsWhenTheWingClears(bool damageWhileGuarded)
     {
         (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena();
         BattleAi ai = Ready(world, 1);
@@ -1739,6 +1754,19 @@ public sealed class BattleSiegeAiTests
         SquadOrderCommand closing = Assert.Single(deployment.OfType<SquadOrderCommand>(), o => o.SquadId == secondary.Id);
         world.Advance(deployment);
         secondary.Anchor = closing.TargetPosition;
+        if (damageWhileGuarded)
+        {
+            south.Hp = SiegeRules.TowerBridgeDamageThreshold;
+            int waitUntil = world.Tick + SimClock.BattleTicks(5);
+            while (world.Tick < waitUntil)
+            {
+                List<SimCommand> orders = ai.Think(world);
+                Assert.DoesNotContain(orders.OfType<SquadOrderCommand>(), o => o.SquadId == secondary.Id
+                    && o.Order == SquadOrderKind.MoveTo && o.TargetPosition == home);
+                world.Advance(orders);
+            }
+        }
+
         world.Squads[1].Anchor = FixVec2.FromInts(86, 152);
 
         while (world.Tick % SimClock.BattleTicksPerSecond != 0)

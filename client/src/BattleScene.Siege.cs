@@ -193,6 +193,11 @@ public partial class BattleScene
                     row.TooltipText += "\n" + Loc.T("선택하면 위협 장비를 장비 지휘창에 표시한다.");
                 }
 
+                if (pressure.ThreateningEngine is { State: SiegeEngineState.Docked, BridgeDamaged: true })
+                {
+                    row.TooltipText += "\n" + Loc.T("손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.");
+                }
+
                 if (_commandMode && SiegeAlertTarget(sector).HasValue)
                 {
                     row.TooltipText += "\n" + Loc.T("전장의 경고 표시를 누르면 이 구역으로 이동한다.");
