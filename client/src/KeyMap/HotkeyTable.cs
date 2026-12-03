@@ -162,6 +162,7 @@ public static class HotkeyTable
         new("battle.speed", HotkeyScope.Battle, "O", "속도"),
         new("battle.aide", HotkeyScope.Battle, "K", "부관에게 맡기기"),
         new("battle.camera", HotkeyScope.Battle, "Home", "장수 보기", OnBar: false),
+        new("battle.overview", HotkeyScope.Battle, "M", "전장 지도", OnBar: false),
         new("battle.camera_near", HotkeyScope.Battle, "Equal/KpAdd", "확대", OnBar: false),
         new("battle.camera_far", HotkeyScope.Battle, "Minus/KpSubtract", "축소", OnBar: false),
         new("battle.camera_angle", HotkeyScope.Battle, "F8", "전장 시점", OnBar: false),

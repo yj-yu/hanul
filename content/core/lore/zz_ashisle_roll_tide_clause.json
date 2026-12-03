@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_ashisle_roll_tide_clause",
+  "names": {
+    "ko": "재섬에서 온 물때표",
+    "en": "The Tide Table from Ashisle"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "두 표를 읽으려면 시각과 물을 본 자리를 함께 알아야 했다.",
+    "en": "Each reading needed both an hour and the place where someone saw the water."
+  },
+  "text": {
+    "ko": "태경에 도착한 장의 종이 냄새는 여전히 바닷가의 상자 냄새 같았다. 위쪽에 적힌 시각에 떠난 배가 있었고, 그 시각에 떠나지 못해 식구에게 소식을 보낸 배도 있었다. 소연은 시각을 곧이곧대로 받아쓰는 대신, 물이 닿을 줄 알았던 곳과 닿는 것을 본 곳을 따로 적었다.",
+    "en": "The sheets that reach Taegyeong still smell like a chest by the sea. One boat left at the hour written at the top. Another could not leave then and sent word to the households waiting for it. Soyeon copies the place the water was meant to reach and the place where someone saw it arrive on separate lines."
+  },
+  "source": {
+    "ko": "재섬에서 가져와 태경의 심의에 붙인 사본",
+    "en": "The Ashisle copy filed at the Taegyeong hearing"
+  }
+}
