@@ -62,4 +62,3 @@ public partial class FieldView
         return (ImageTexture.CreateFromImage(surface), ImageTexture.CreateFromImage(reflections));
     }
 }
-
