@@ -580,6 +580,16 @@ public partial class ActionMenu : Control
             return false;
         }
 
+        return AnswerTopic(other, text, topic, matches);
+    }
+
+    private bool AnswerTopic(Character other, string text, TopicDef? topic, IReadOnlyList<ActionMatch> matches)
+    {
+        if (_run is null || _context is null)
+        {
+            return false;
+        }
+
         string name = topic?.Name ?? FreeTalk.Unclear;
         _repeats = name == _lastTopic && topic is not null ? _repeats + 1 : 0;
         _lastTopic = name;
@@ -680,8 +690,8 @@ public partial class ActionMenu : Control
             chip.CustomMinimumSize = new Vector2(40, 18);
             chip.Pressed += () =>
             {
-                _input!.Text = words;
-                Ask(words);
+                _orderRequest++;
+                AnswerTopic(other, words, topic, Array.Empty<ActionMatch>());
             };
             _chips.AddChild(chip);
             if (!UiFx.Still)

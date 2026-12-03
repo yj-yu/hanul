@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/t_work_11",
+  "on": [
+    "work"
+  ],
+  "recalls": [
+    {
+      "kind": "shared_market_shift",
+      "with": true,
+      "days": 21
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "{where} 장터에서 그대랑 짐을 나른 날엔 품삯으로 은 {shift_pay}냥을 받았소. 손바닥이 아직 얼얼하오.",
+      "en": "I earned {shift_pay} silver the day we hauled goods at {where}. My palms still sting."
+    },
+    {
+      "ko": "{where} 장터에서 같이 일하고 은 {shift_pay}냥을 받았지. 그대가 맞은편을 들어 줘서 수레에 짐을 올리기 한결 수월했소.",
+      "en": "I took home {shift_pay} silver from our shift at {where}. Having you on the other end made loading the cart much easier."
+    }
+  ]
+}

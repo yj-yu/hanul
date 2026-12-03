@@ -166,7 +166,11 @@
               "returned_after_relief",
               "displaced_by_market_hunger",
               "returned_after_market_recovery",
-              "received_road_food"
+              "received_road_food",
+              "shared_market_shift",
+              "shown_market_home_road",
+              "independent_lesson_given",
+              "learned_at_independent_school"
             ]
           },
           "with": {
@@ -183,6 +187,9 @@
           }
         }
       }
+    },
+    "preferRecentMemory": {
+      "type": "boolean"
     },
     "lifestyles": {
       "type": "array",
@@ -225,5 +232,33 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "preferRecentMemory"
+        ],
+        "properties": {
+          "preferRecentMemory": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "on",
+          "recalls"
+        ],
+        "properties": {
+          "on": {
+            "minItems": 1
+          },
+          "recalls": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
 }
