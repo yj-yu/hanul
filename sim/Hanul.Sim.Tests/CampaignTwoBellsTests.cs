@@ -1463,6 +1463,107 @@ public sealed class CampaignTwoBellsTests
         {
             PlayInheritedWages(setup, age, answer);
         }
+        else
+        {
+            PlayInheritedTransfer(setup, age, answer);
+        }
+    }
+
+    private static void PlayInheritedTransfer(CampaignSetup setup, AgeRecord age, int precedent)
+    {
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy(new[] { age }).ToBytes()));
+        (CampaignWorld world, Character hero) = Start(inherited, needs: true);
+        int heroId = hero.Id;
+        int home = hero.Region;
+        int baeksu = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        const string arc = "inherited_transfer_";
+        string opening = arc + (precedent == 0 ? "01_cart" : "01_counterfoil");
+        string otherOpening = arc + (precedent == 0 ? "01_counterfoil" : "01_cart");
+        string notice = arc + "02_notice";
+        string receipt = arc + "03_late";
+        string hearing = arc + "04_hearing";
+        AdvanceUntil(world, () => world.Day >= 3, 4);
+        Assert.Equal(-1, Entry(world, opening, hero));
+        Assert.Equal(-1, Entry(world, notice, hero));
+
+        AgeSite marker = Assert.Single(world.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription
+            && world.Sites[mark.Site].Region == home);
+        ReadMemorial(world, hero, marker.Site);
+        AdvanceUntil(world, () => Entry(world, notice, hero) >= 0, world.Day + 2);
+        Assert.True(Entry(world, opening, hero) >= 0);
+        Assert.Equal(-1, Entry(world, otherOpening, hero));
+        int noticeDay = world.SagaLog[Entry(world, notice, hero)].Day;
+        int lore = world.LoreIndex(Id("lore", arc + "fodder"));
+        Mission mission = Assert.Single(world.Missions, item => item.Quest == Id("quest", arc + "ledger"));
+        Assert.Equal(heroId, mission.OfferedTo);
+        Assert.Equal(baeksu, mission.Region);
+        Assert.False(world.KnowsLore(lore, -1, heroId));
+
+        if (precedent == 0)
+        {
+            world.Advance(new SimCommand[] { new TakeMissionCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(heroId), Sequence = 0,
+                MissionId = mission.Id, CharacterId = heroId,
+            } });
+            Assert.Equal(MissionState.Taken, mission.State);
+        }
+
+        RideTo(world, hero, baeksu);
+        if (precedent == 0)
+        {
+            AdvanceUntil(world, () => mission.State == MissionState.Done, world.Day + 2);
+            Assert.Equal(-1, Entry(world, receipt, hero));
+        }
+        else
+        {
+            AdvanceUntil(world, () => world.Day >= noticeDay + 36, noticeDay + 37);
+            Assert.False(world.KnowsLore(lore, -1, heroId));
+            Assert.Equal(-1, Entry(world, hearing, hero));
+            AdvanceUntil(world, () => Entry(world, receipt, hero) >= 0, noticeDay + 38);
+        }
+
+        Assert.True(world.KnowsLore(lore, -1, heroId));
+        AdvanceUntil(world, () => Entry(world, hearing, hero) >= 0, world.Day + 2);
+        int question = Entry(world, hearing, hero);
+        SagaEntry entry = world.SagaLog[question];
+        SagaBeatDef beat = world.SagaBeats[entry.Beat];
+        world.DailyOf(heroId)!.Rations = 0;
+        Assert.Equal("packedRations", world.SagaChoiceObstacle(entry, beat.Options[0]));
+        Assert.Null(world.SagaChoiceObstacle(entry, beat.Options[1]));
+        int answer = precedent;
+        if (answer == 0)
+        {
+            world.DailyOf(heroId)!.Rations = 3;
+        }
+
+        Answer(world, hero, question, answer);
+        Assert.Equal(answer == 0 ? 1 : 0, world.DailyOf(heroId)!.Rations);
+        int destination = answer == 0 ? baeksu : home;
+        var visit = new SagaVisit(question, destination, entry.Day + 20);
+        world = Reload(world, inherited);
+        hero = world.CharacterById(heroId)!;
+        Assert.Contains(visit, world.PromisedSagaVisits(heroId));
+        AdvanceUntil(world, () => world.Day >= visit.EarliestDay, visit.EarliestDay + 1);
+        string ending = arc + $"05_{answer}";
+        Assert.Equal(-1, Entry(world, ending, hero));
+        if (destination != baeksu)
+        {
+            AdvanceUntil(world, () => world.Day > visit.EarliestDay, visit.EarliestDay + 2);
+            Assert.Equal(-1, Entry(world, ending, hero));
+            RideTo(world, hero, destination);
+        }
+
+        AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, world.Day + 2);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(heroId));
+        Assert.Equal(-1, Entry(world, arc + $"05_{1 - answer}", hero));
+        Assert.Equal(precedent == 1, Entry(world, receipt, hero) >= 0);
+        AgeRecord next = WorldLegacy.Record(world, "two-bells-transfer", "core:scenario/border_war", heroId,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id("saga", ending), Assert.Single(next.Decisions, item => item.Beat == Id("saga", hearing)).EchoBeat);
+        CampaignWorld future = CampaignWorld.Create(setup.WithLegacy(new WorldLegacy(new[] { age, next })));
+        Assert.Equal(answer == 1, future.AgeSites.Any(mark => mark.Kind == AgeSiteKind.Memorial
+            && mark.Outcome == Id("saga", ending) && future.Sites[mark.Site].Region == home));
     }
 
     private static void PlayInheritedWages(CampaignSetup setup, AgeRecord age, int precedent)
@@ -1554,14 +1655,14 @@ public sealed class CampaignTwoBellsTests
     private static CampaignSetup Setup(ulong seed, ContentDatabase? content = null) => CampaignSetup.BorderWar(content ?? Content.Value, seed,
         ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
 
-    private static (CampaignWorld, Character) Start(CampaignSetup setup)
+    private static (CampaignWorld, Character) Start(CampaignSetup setup, bool needs = false)
     {
         CampaignWorld world = CampaignWorld.Create(setup);
         Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter
             && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
         world.Advance(new SimCommand[] { new ClaimHeroCommand
         {
-            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = needs,
         }});
         hero.Region = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
         hero.Silver = 300;
