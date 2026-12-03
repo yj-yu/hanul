@@ -51,7 +51,8 @@ public sealed partial class CampaignWorld
         return new MarketShiftQuote(partner.Id, region, Day, work.Hours, MarketShiftWage, returning);
     }
 
-    private bool IsWorkingMarketShift(Character person) =>
+    /// <summary>Whether the person is still on a paid market shift at the current tick.</summary>
+    public bool IsWorkingMarketShift(Character person) =>
         IsBusy(person) && LastMarketShift(LifeOf(person.Id), MarketShiftRegionKey) is { Day: var end } && Tick < end;
 
     private static LifeAsked? LastMarketShift(LifeRecord? life, int key)

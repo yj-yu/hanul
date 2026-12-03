@@ -1580,6 +1580,11 @@ public partial class TownView : Node2D
 
             if (npc.Path.Count == 0)
             {
+                if (npc.PaidMarketShift)
+                {
+                    continue;
+                }
+
                 if (npc.Homeward)
                 {
                     npc.Indoors = true;
@@ -1721,9 +1726,11 @@ public partial class TownView : Node2D
         if (_nearNpc is { } tagged && !Chatting && (_run!.World.CharacterById(tagged.Id)?.Shown() ?? FolkLabel(tagged)) is { } who)
         {
             _nameTag.Visible = !InnOpen;
-            _nameTag.Text = who;
+            _nameTag.Text = tagged.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", who) : who;
+            float nameWidth = tagged.PaidMarketShift ? 184f : 120f;
+            _nameTag.Size = new Vector2(nameWidth, 12f);
             Vector2 tag = ToView(tagged.Position);
-            _nameTag.Position = new Vector2(Mathf.Clamp(tag.X - 60, 0, Width - 120), tag.Y - SpriteSize - 2);
+            _nameTag.Position = new Vector2(Mathf.Clamp(tag.X - nameWidth / 2f, 0, Width - nameWidth), tag.Y - SpriteSize - 2);
         }
     }
 
@@ -2454,6 +2461,10 @@ public partial class TownView : Node2D
         public string? CostumeTrade => Role == NpcRole.Watch ? "watch" : Trade;
 
         public bool AtWork { get; set; }
+
+        public Vector2I? PaidMarketDoor { get; set; }
+
+        public bool PaidMarketShift => PaidMarketDoor.HasValue;
 
         public float Stint { get; set; }
 

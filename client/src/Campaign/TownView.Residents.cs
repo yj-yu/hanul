@@ -60,6 +60,7 @@ public partial class TownView
         {
             npc.Position = SpacedStreetSpawn(near: true);
         }
+        UpdateResidentMarketShift(npc, person);
         _npcs.Add(npc);
     }
 
@@ -161,8 +162,9 @@ public partial class TownView
                 continue;
             }
 
-            if (ResidentStillHere(npc))
+            if (run.World.CharacterById(npc.Id) is { } resident && CanShowResident(resident))
             {
+                UpdateResidentMarketShift(npc, resident);
                 named++;
                 continue;
             }
