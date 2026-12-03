@@ -524,7 +524,8 @@ public sealed partial class CampaignWorld
         if (when.SponsoredConstruction is { } design)
         {
             f = hero is not null ? SagaSponsorOf(hero.Id, design) : -1;
-            if (!BuildingWorkAt(f, region))
+            if (!BuildingWorkAt(f, region)
+                || (when.ConstructionProgressDays > 0 && ConstructionProgressDays(f, region) < when.ConstructionProgressDays))
             {
                 return false;
             }
@@ -581,6 +582,11 @@ public sealed partial class CampaignWorld
         }
 
         if (when.ReadInscription is { } inscription && (hero is null || !ReadAgeInscription(hero, region, inscription, when.InscriptionChoiceGroup)))
+        {
+            return false;
+        }
+
+        if (when.VisitMemorial.Count > 0 && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial)))
         {
             return false;
         }
@@ -861,9 +867,16 @@ public sealed partial class CampaignWorld
         if (quest is not null && ValidFaction(f) && RulerOf(f) is not null)
         {
             int to = beat.QuestRegion is { } named && _regionIndex.TryGetValue(named, out int r) ? r : CapitalOf(f);
-            if (to >= 0 && !_sea[to] && (!quest.DestinationTollWrit || _regions[to].Owner == f))
+            if (to >= 0 && !_sea[to])
             {
-                Post(quest, f, to, -1, hero?.Id ?? -1);
+                if (!quest.DestinationTollWrit || _regions[to].Owner == f)
+                {
+                    Post(quest, f, to, -1, hero?.Id ?? -1);
+                }
+                else if (hero is not null && quest.DestinationLostLore is { } lost)
+                {
+                    HearTale(hero, lost, to);
+                }
             }
         }
     }
@@ -1091,6 +1104,12 @@ public sealed partial class CampaignWorld
         ValidFaction(faction) && (uint)region < (uint)_regions.Length && _regions[region].Owner == faction
         && _regionRealm[region].Project is >= 0 and var project && _regionRealm[region].ProjectDays > 0
         && _buildingDefs[project].Wonder && _buildingDefs[project].Culture == _factions[faction].Culture;
+
+    private int ConstructionProgressDays(int faction, int region)
+    {
+        RegionRealm realm = _regionRealm[region];
+        return BuildDays(faction, realm.Project) - realm.ProjectDays;
+    }
 
     private bool ConstructionTermsApplied(SagaEntry entry)
     {

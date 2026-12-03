@@ -5008,6 +5008,8 @@ E 해도를 본다,E Read sea chart
 국고가 부족하다.,The treasury is short.
  (소지금 {0}푼), ({0} silver from your purse)
 소지금이 부족하다.,You are short on silver.
+부엌에서 {0}끼,{0} from the kitchen
+{0} {1} {2}에서 길양식 한 끼를 받았다,{0} {1} was given a meal for the road at {2}
  (곳간 식량 {0}), ({0} grain from the stores)
 현장에 있어야 배급을 도울 수 있다.,You must be there to help distribute rations.
 이미 다른 사람이 배급을 열었다.,Someone else has already opened the rations.

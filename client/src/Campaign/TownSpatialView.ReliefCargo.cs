@@ -6,13 +6,13 @@ internal sealed partial class TownSpatialView
 {
     private Node3D? _reliefCargo;
 
-    internal Vector2 ReliefForeground
+    internal static Vector2 DefaultReliefForeground => ReliefForegroundAt(DefaultTownYaw);
+    internal Vector2 ReliefForeground => ReliefForegroundAt(_baseCameraYaw);
+
+    private static Vector2 ReliefForegroundAt(float yaw)
     {
-        get
-        {
-            float angle = Mathf.DegToRad(_baseCameraYaw);
-            return new Vector2(Mathf.Sin(angle), Mathf.Cos(angle) / DepthScale).Normalized();
-        }
+        float angle = Mathf.DegToRad(yaw);
+        return new Vector2(Mathf.Sin(angle), Mathf.Cos(angle) / DepthScale).Normalized();
     }
 
     internal void ShowReliefCargo(Vector2? site, string? crisis = null)

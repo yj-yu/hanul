@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_guarantor_return_11_kitchen_returned",
+  "names": {
+    "ko": "접힌 자국을 읽는 법",
+    "en": "How to Read the Fold"
+  },
+  "text": {
+    "ko": "백수관에서 윤결은 옛 종이의 접힌 모양을 따라 새 종이를 접었다. 서완은 제 날짜가 보이는 쪽을 밖으로 냈고, 먼 훗날에는 그 모양을 알아보는 사람도 줄었다. 윤결은 빈 종이를 한 장 더 내밀었다. “떠나는 날을 쓸 자리는 늘 마련할 수 있어요. 그날 길에서 먹을 것을 챙겨 줄 집은 아직 못 정했습니다.”",
+    "en": "At Baeksu, Gyeol follows the crease in the old sheet to fold a new one. Seowan kept his own date facing outward. Few now recognize the fold. Gyeol puts another blank sheet beside it. “We can always leave room for the day you choose to go. We still haven't found a household that can pack you food for that day.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_guarantor_return_09_refuge_2"
+  }
+}

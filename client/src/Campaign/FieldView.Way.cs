@@ -1515,9 +1515,9 @@ public partial class FieldView
         }
 
         const float inset = 9f;
-        const float gap = 8f;
+        const float gap = 10f;
         float right = _headerPlate!.Position.X + _headerPlate.Size.X - inset;
-        float maxWidth = Mathf.Min(92f, (right - inset) * 0.28f);
+        float maxWidth = (right - inset) * 0.32f;
         float originWidth = PlaceEndpoint(origin, FieldLabelWidth(origin), maxWidth, inset);
         float destinationWidth = FieldLabelWidth(destination);
         float destinationX = right - Mathf.Min(destinationWidth, maxWidth);
@@ -1529,8 +1529,8 @@ public partial class FieldView
         static float PlaceEndpoint(Label label, float textWidth, float maxWidth, float x)
         {
             float width = Mathf.Min(textWidth, maxWidth);
-            label.Position = new Vector2(x, FieldHeaderHeight);
-            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, WayHeaderHeight - FieldHeaderHeight - 2f));
+            label.Position = new Vector2(x, 1f);
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
             label.TooltipText = width < textWidth ? label.Text : string.Empty;
             return width;
         }
@@ -1546,17 +1546,17 @@ public partial class FieldView
         Panel plate = _headerPlate!;
         float right = plate.Size.X - 6f;
         plate.DrawLine(new Vector2(6f, FieldHeaderHeight - 1f), new Vector2(right, FieldHeaderHeight - 1f), UiTheme.Hairline);
-        const float trackY = (FieldHeaderHeight + WayHeaderHeight) / 2f - 2f;
+        const float trackY = (FieldHeaderHeight - 1f) / 2f;
         var left = new Vector2(_journeyTrackBounds.X, trackY);
         var end = new Vector2(_journeyTrackBounds.Y, trackY);
         Vector2 current = left.Lerp(end, _journeyTrackProgress);
         plate.DrawLine(left, end, UiTheme.HairlineStrong, 1f, antialiased: true);
         if (_journeyTrackProgress > 0f)
         {
-            plate.DrawLine(left, current, UiPalette.Gold, 1f, antialiased: true);
+            plate.DrawLine(left, current, UiTheme.JourneyBrass, 1f, antialiased: true);
         }
-        plate.DrawCircle(end, 1.25f, UiPalette.CreamLo, antialiased: true);
-        const float diamondRadius = 2.5f;
+        plate.DrawCircle(end, 1.25f, UiTheme.JourneyBrass, antialiased: true);
+        const float diamondRadius = 2f;
         plate.DrawColoredPolygon(new[]
         {
             current + Vector2.Up * diamondRadius, current + Vector2.Right * diamondRadius,

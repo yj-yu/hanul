@@ -1487,6 +1487,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
+    if (when.visitMemorial?.length && (scope !== "hero" ||
+        when.visitMemorial.some(outcome => !story.saga.get(outcome)?.entry.annalsEcho?.memorial))) {
+      errors.push(file + ": " + id + " needs a hero and a recorded memorial outcome");
+    }
     if (when.inscriptionChoiceGroup?.length) {
       const own = story.saga.get(when.readInscription)?.entry.annalsEcho?.beat;
       if (!own || !when.inscriptionChoiceGroup.includes(own) || when.inscriptionChoiceGroup.some(id => {
@@ -1509,6 +1513,9 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options?.some(option => option.wonderTerms) &&
         (!when.sponsoredWonder || !when.beforeVictory || entry.options[entry.ai ?? 0]?.wonderTerms)) {
       errors.push(`${file}: wonder terms require a sponsored work before victory and an unrestricted fallback`);
+    }
+    if (when.constructionProgressDays > 0 && !when.sponsoredConstruction) {
+      errors.push(file + ": " + id + " needs an active sponsored work for its construction progress");
     }
     if (when.sponsoredConstruction && (when.sponsoredWonder || when.sponsoredWorkVictory)) {
       errors.push(`${file}: an active construction cannot require a completed work or its victory`);
@@ -1579,6 +1586,14 @@ for (const [id, { file, scenario }] of scenarios) {
       }
     }
     if (entry.annalsEcho) {
+      const memorial = entry.annalsEcho.memorial;
+      if (memorial && (scope !== "hero" || !regions.has(memorial.region) || regions.get(memorial.region).region.kind === "sea")) {
+        errors.push(file + ": " + id + " needs a hero and a land region for a memorial");
+      }
+      const meal = entry.annalsEcho.roadMeal;
+      if (meal && (scope !== "hero" || !regions.has(meal.region) || regions.get(meal.region).region.kind === "sea")) {
+        errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
+      }
       const source = story.saga.get(entry.annalsEcho.beat)?.entry;
       if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !(when.chose ?? []).some(choice => choice.beat === entry.annalsEcho.beat)) {
         errors.push(file + ": " + id + " must follow a recorded choice of the same scope to carry an annals echo");
@@ -1623,6 +1638,10 @@ for (const [id, { file, scenario }] of scenarios) {
     }
   }
   for (const [qid, { file, quest }] of quests) {
+    known(story.lore, quest.destinationLostLore, file, "lore");
+    if (quest.destinationLostLore && !quest.destinationTollWrit) {
+      errors.push(file + ": " + qid + " needs a toll writ to record destination loss");
+    }
     if (quest.story && ![...story.saga.values()].some(({ entry }) => entry.quest === qid)) errors.push(`${file}: story quest ${qid} is named by no saga beat`);
   }
   const shards = [...regions.values()].filter(({ region }) => region.shard);

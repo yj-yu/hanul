@@ -1309,6 +1309,9 @@ public enum CampaignEventKind
 
     /// <summary>The inherited observance Value could not be funded in Region.</summary>
     LocalObservanceMissed,
+
+    /// <summary>CharacterA accepted a meal at the inherited kitchen in Region before riding to Value.</summary>
+    RoadMealGiven,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -233,6 +233,13 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
             }
 
+            if (beat.When.VisitMemorial.Count > 0 && (beat.Scope != SagaScope.Hero
+                || beat.When.VisitMemorial.Any(memorial => !_saga.TryGetValue(memorial, out SagaBeatDef? remembered)
+                    || remembered.AnnalsEcho?.Memorial is null)))
+            {
+                throw new ContentException(beat.Id.Value, "a memorial visit needs a hero and a recorded memorial outcome.");
+            }
+
             if (beat.When.InscriptionChoiceGroup is { Count: > 0 } group
                 && (beat.When.ReadInscription is not { } inscribed || !_saga.TryGetValue(inscribed, out SagaBeatDef? branch)
                     || branch.AnnalsEcho is not { } inscribedEcho || !group.Contains(inscribedEcho.Beat)
@@ -262,6 +269,12 @@ public sealed partial class ContentDatabase
                     || beat.Options[beat.Ai].WonderTerms is not null))
             {
                 throw new ContentException(beat.Id.Value, "wonder terms require a sponsored work before victory and an unrestricted fallback.");
+            }
+
+            if (beat.When.ConstructionProgressDays < 0
+                || (beat.When.ConstructionProgressDays > 0 && beat.When.SponsoredConstruction is null))
+            {
+                throw new ContentException(beat.Id.Value, "construction progress needs a sponsored active work.");
             }
 
             if (beat.When.SponsoredConstruction is not null && (beat.When.SponsoredWonder is not null || beat.When.SponsoredWorkVictory is not null))
@@ -397,6 +410,21 @@ public sealed partial class ContentDatabase
                         throw new ContentException(beat.Id.Value, $"an option reveals unknown lore {lore}.");
                     }
                 }
+            }
+
+            if (beat.AnnalsEcho?.RoadMeal is { } meal && (beat.Scope != SagaScope.Hero
+                || !_regions.TryGetValue(meal.Region, out Region? kitchen) || kitchen.IsSea
+                || meal.Grain is < 1 or > 30 || meal.Reserve is < 0 or > 200))
+            {
+                throw new ContentException(beat.Id.Value, "an inherited road meal needs a land region and valid grain costs.");
+            }
+
+            if (beat.AnnalsEcho?.Memorial is { } place && (beat.Scope != SagaScope.Hero
+                || !_regions.TryGetValue(place.Region, out Region? ground) || ground.IsSea
+                || string.IsNullOrWhiteSpace(place.Names.Ko) || string.IsNullOrWhiteSpace(place.Names.En)
+                || string.IsNullOrWhiteSpace(place.Text.Ko) || string.IsNullOrWhiteSpace(place.Text.En)))
+            {
+                throw new ContentException(beat.Id.Value, "a memorial needs a known land region, name and text in both languages.");
             }
 
             if (beat.AnnalsEcho is { } echo && (!_saga.TryGetValue(echo.Beat, out SagaBeatDef? source) || !source.KeepInAnnals

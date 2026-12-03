@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_graves_05_vessels",
+  "names": {
+    "ko": "문턱에서 기다린 사람",
+    "en": "Someone Waiting at the Threshold"
+  },
+  "text": {
+    "ko": "사당지기 이은려는 그릇을 닦던 천을 내려놓았다. 예전에 어머니는 어느 그릇 앞에 절해야 할지 몰라 문턱에서 오래 서 있었다고 했다. 은려는 그때 어머니를 먼저 안으로 데려간 사람이 어느 집 맏이였는지 아직도 모른다. 어머니도 그걸 물으러 간 건 아니었다고 했다.",
+    "en": "Eunryeo, the shrine keeper, sets down the cloth she was using on the vessels. Her mother once stood on the threshold for a long time, unsure which vessel to bow before. Eunryeo never learned which household the person who finally brought her inside was from. That was never what her mother went there to find out."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "visitMemorial": ["core:saga/zz_graves_03_1"]
+  }
+}

@@ -20,13 +20,19 @@ public enum AgeSiteKind : byte
 
     /// <summary>A surviving inscription at the place a decision was reached.</summary>
     Inscription,
+
+    /// <summary>A place a witnessed decision established elsewhere on the land.</summary>
+    Memorial,
 }
 
 /// <summary>
 /// A site a past age left in this world: which age (an index into the legacy's ages), what it is, which court, person or
 /// field of that age it remembers, and the relic of that age lying at its heart (an index into the age's relics, or -1).
 /// </summary>
-public sealed record AgeSite(int Site, int Age, AgeSiteKind Kind, int Entry, int Relic);
+public sealed record AgeSite(int Site, int Age, AgeSiteKind Kind, int Entry, int Relic)
+{
+    public ContentId? Outcome { get; init; }
+}
 
 /// <summary>
 /// 천추사 in the world: when a world is made with the annals of past games (<see cref="CampaignSetup.Legacy"/>), the
@@ -41,7 +47,7 @@ public sealed partial class CampaignWorld
     /// <summary>The newest ages that leave sites; older ones live on only in the annals.</summary>
     public const int AgesThatMarkTheLand = 6;
 
-    /// <summary>Sites the past may leave in one world.</summary>
+    /// <summary>Ordinary sites the past may leave in one world, apart from authored memorials.</summary>
     public const int MaxAgeSites = 32;
 
     /// <summary>Barrows, ruins and fields one age leaves at most.</summary>
@@ -66,11 +72,17 @@ public sealed partial class CampaignWorld
     private const uint AgeSnapshotTag = 0x5345_4741; // AGES
     private const int OriginalAgeSnapshotVersion = 1;
     private const int SharedInscriptionVersion = 2;
+    private const int MemorialSnapshotVersion = 3;
+    private const int MaxAgeMemorials = 8;
+
+    private sealed record MemorialPlacement(int Age, int Entry, ContentId Outcome, ContentId Region);
 
     private WorldLegacy? _legacy;
     private byte[]? _legacyBytes;
     private bool _sharedInscriptionLayout;
     private readonly List<AgeSite> _ageSites = new();
+    private readonly List<MemorialPlacement> _ageMemorials = new();
+    private Dictionary<int, SagaRoadMeal>? _ageRoadMeals;
     private readonly List<(int Item, int Age, int Relic)> _ageRelics = new();
     private int _ownSites = -1;
     private ulong _ageSeed;
@@ -119,6 +131,47 @@ public sealed partial class CampaignWorld
                 if (decision.Region == region)
                 {
                     yield return (age, decision);
+                }
+            }
+        }
+    }
+
+    public SagaMemorial? MemorialOf(AgeSite mark) => mark.Kind == AgeSiteKind.Memorial && mark.Outcome is { } outcome
+        && Content.TryGetSagaBeat(outcome, out SagaBeatDef? beat) ? beat?.AnnalsEcho?.Memorial : null;
+
+    private bool VisitedAgeMemorial(Character hero, int region, IReadOnlyList<ContentId> outcomes) =>
+        ExplorerOf(hero.Id) is { } explorer && _ageSites.Any(mark => mark.Kind == AgeSiteKind.Memorial
+            && mark.Outcome is { } outcome && outcomes.Contains(outcome)
+            && _sites[mark.Site].Region == region && explorer.Sites[mark.Site] == SiteKnowledge.Visited);
+
+    private void ChooseAgeMemorials()
+    {
+        _ageMemorials.Clear();
+        if (_legacy is null || SiteKindIndex(AgeInscriptionKind) < 0)
+        {
+            return;
+        }
+
+        var outcomes = Content.Saga.Where(beat => beat.AnnalsEcho?.Memorial is not null).ToArray();
+        var seen = new HashSet<(ContentId Region, ContentId Beat)>();
+        int oldest = Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand);
+        for (int age = _legacy.Ages.Count - 1; age >= oldest && _ageMemorials.Count < MaxAgeMemorials; age--)
+        {
+            IReadOnlyList<AgeDecision> decisions = _legacy.Ages[age].Decisions;
+            for (int entry = 0; entry < decisions.Count && _ageMemorials.Count < MaxAgeMemorials; entry++)
+            {
+                AgeDecision choice = decisions[entry];
+                if (choice.Echo is null || !seen.Add((choice.Region, choice.Beat)))
+                {
+                    continue;
+                }
+
+                SagaBeatDef? outcome = outcomes.FirstOrDefault(beat => beat.AnnalsEcho!.Beat == choice.Beat
+                    && (choice.EchoBeat is { } recorded ? beat.Id == recorded : beat.AnnalsEcho.Text == choice.Echo));
+                if (outcome?.AnnalsEcho?.Memorial is { } memorial && _regionIndex.TryGetValue(memorial.Region, out int region)
+                    && !_regionData[region].IsSea)
+                {
+                    _ageMemorials.Add(new MemorialPlacement(age, entry, outcome.Id, memorial.Region));
                 }
             }
         }
@@ -206,7 +259,31 @@ public sealed partial class CampaignWorld
         _legacy = _legacyBytes is not null ? WorldLegacy.FromBytes(_legacyBytes) : null;
         _sharedInscriptionLayout = _legacy is not null;
         _ageSeed = seed;
+        ChooseAgeMemorials();
         PlaceAgeSites(seed);
+    }
+
+    private SagaRoadMeal? AgeRoadMealAt(int region)
+    {
+        if (_legacy is null)
+        {
+            return null;
+        }
+
+        if (_ageRoadMeals is null)
+        {
+            _ageRoadMeals = new Dictionary<int, SagaRoadMeal>();
+            foreach (SagaBeatDef beat in SagaBeats)
+            {
+                if (beat.AnnalsEcho?.RoadMeal is { } meal && _regionIndex.TryGetValue(meal.Region, out int site)
+                    && HasRegionalLegacyOutcome(meal.Region, beat.Id))
+                {
+                    _ageRoadMeals.TryAdd(site, meal);
+                }
+            }
+        }
+
+        return _ageRoadMeals.GetValueOrDefault(region);
     }
 
     /// <summary>Lays the newest ages over the land: barrows of their people, ruins of their seats, haunted fields.</summary>
@@ -224,6 +301,7 @@ public sealed partial class CampaignWorld
         }
 
         _ageSites.Clear();
+        _ageRoadMeals = null;
         if (_legacy is null)
         {
             return;
@@ -302,6 +380,16 @@ public sealed partial class CampaignWorld
                     ?? age.Decisions.Any(decision => decision.Region == region && decision.Echo is not null);
                 Place(AgeSiteKind.Inscription, hasEcho && inscriptionKind >= 0 ? inscriptionKind : ruinKind, a, i, region, -1, rng);
             }
+        }
+
+        var memorialRandom = new DeterministicRandom(seed ^ AgeSalt ^ 0x4D454D4F5249414CUL);
+        foreach (MemorialPlacement memorial in _ageMemorials)
+        {
+            int r = _regionIndex[memorial.Region];
+            (int x, int y) = SiteOffset(memorialRandom);
+            int site = AddSite(r, inscriptionKind, -1, -1, x, y);
+            (added[r] ??= new List<int>()).Add(site);
+            _ageSites.Add(new AgeSite(site, memorial.Age, AgeSiteKind.Memorial, memorial.Entry, -1) { Outcome = memorial.Outcome });
         }
 
         for (int r = 0; r < added.Length; r++)
@@ -402,6 +490,19 @@ public sealed partial class CampaignWorld
         {
             hasher.Add(SharedInscriptionVersion);
         }
+        if (_ageMemorials.Count > 0)
+        {
+            hasher.Add(MemorialSnapshotVersion);
+            hasher.Add(_ageMemorials.Count);
+            foreach (MemorialPlacement memorial in _ageMemorials)
+            {
+                hasher.Add(memorial.Age);
+                hasher.Add(memorial.Entry);
+                hasher.Add(memorial.Outcome.Value);
+                hasher.Add(memorial.Region.Value);
+            }
+        }
+
         hasher.Add(_ageRelics.Count);
         foreach ((int item, int age, int relic) in _ageRelics)
         {
@@ -419,7 +520,9 @@ public sealed partial class CampaignWorld
         }
 
         var block = new SimWriter();
-        block.WriteInt32(_sharedInscriptionLayout ? SharedInscriptionVersion : OriginalAgeSnapshotVersion);
+        int version = _ageMemorials.Count > 0 ? MemorialSnapshotVersion
+            : _sharedInscriptionLayout ? SharedInscriptionVersion : OriginalAgeSnapshotVersion;
+        block.WriteInt32(version);
         block.WriteBytes(_legacyBytes);
         block.WriteInt32(_ageRelics.Count);
         foreach ((int item, int age, int relic) in _ageRelics)
@@ -427,6 +530,18 @@ public sealed partial class CampaignWorld
             block.WriteInt32(item);
             block.WriteInt32(age);
             block.WriteInt32(relic);
+        }
+
+        if (version == MemorialSnapshotVersion)
+        {
+            block.WriteInt32(_ageMemorials.Count);
+            foreach (MemorialPlacement memorial in _ageMemorials)
+            {
+                block.WriteInt32(memorial.Age);
+                block.WriteInt32(memorial.Entry);
+                block.WriteString(memorial.Outcome.Value);
+                block.WriteString(memorial.Region.Value);
+            }
         }
 
         writer.WriteUInt32(AgeSnapshotTag);
@@ -440,15 +555,16 @@ public sealed partial class CampaignWorld
         _legacyBytes = null;
         _sharedInscriptionLayout = false;
         _ageRelics.Clear();
+        _ageMemorials.Clear();
         if (reader.TryReadTag(AgeSnapshotTag))
         {
             var block = new SimReader(reader.ReadBytes());
             int version = block.ReadInt32();
-            if (version is not (OriginalAgeSnapshotVersion or SharedInscriptionVersion))
+            if (version is not (OriginalAgeSnapshotVersion or SharedInscriptionVersion or MemorialSnapshotVersion))
             {
                 throw new InvalidDataException("Unknown campaign annals snapshot version.");
             }
-            _sharedInscriptionLayout = version == SharedInscriptionVersion;
+            _sharedInscriptionLayout = version >= SharedInscriptionVersion;
 
             _legacyBytes = block.ReadBytes();
             _legacy = WorldLegacy.FromBytes(_legacyBytes);
@@ -470,6 +586,31 @@ public sealed partial class CampaignWorld
                 }
 
                 _ageRelics.Add((item, age, relic));
+            }
+
+            if (version == MemorialSnapshotVersion)
+            {
+                int memorials = block.ReadInt32();
+                if (memorials is < 1 or > MaxAgeMemorials || SiteKindIndex(AgeInscriptionKind) < 0)
+                {
+                    throw new InvalidDataException("Invalid memorial count or site type in campaign snapshot.");
+                }
+
+                var placements = new HashSet<(int Age, int Entry)>();
+                for (int i = 0; i < memorials; i++)
+                {
+                    int age = block.ReadInt32();
+                    int entry = block.ReadInt32();
+                    ContentId outcome = ContentId.Parse(block.ReadString());
+                    ContentId place = ContentId.Parse(block.ReadString());
+                    if (!placements.Add((age, entry)) || AgeOf(age) is not { } record || (uint)entry >= (uint)record.Decisions.Count
+                        || !_regionIndex.TryGetValue(place, out int region) || _regionData[region].IsSea)
+                    {
+                        throw new InvalidDataException("Invalid memorial placement in campaign snapshot.");
+                    }
+
+                    _ageMemorials.Add(new MemorialPlacement(age, entry, outcome, place));
+                }
             }
 
             if (!block.EndOfData)
