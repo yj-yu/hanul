@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_two_bells_letter_04_meeting",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "아버지가 먼저 일어났다",
+    "en": "He Got Up First"
+  },
+  "text": {
+    "ko": "백수관의 안뜰에는 차를 따르고도 아무도 마시지 않은 잔이 두 개 있었다. 인하는 왜 오지 않았느냐고 먼저 묻기로 했는데, 막상 아버지를 보니 짚신을 한 짝 잃어버린 날 얘기부터 나왔다. 아버지는 잃어버린 쪽을 아직도 잘못 기억하고 있었다. 두 사람은 그 말로 잠깐 웃었다.\n\n장터가 파하기 전에 아버지가 먼저 일어났다. 인하는 그가 뒤쪽 문으로 나가려는 걸 보고 문 앞에 있던 바구니를 치웠다. 아버지는 문을 넘기 전에 아픈 손을 한 번 펴 보였다. 인하는 다음에 와도 된다는 말만 했다. 그가 가는 쪽을 보러 따라 나오지는 않았다.",
+    "en": "Two cups of tea sit untouched in the courtyard at Baeksu. Inha plans to ask first why he never came home. As soon as she sees him, she tells him about the day she lost one shoe. He still remembers the wrong foot. They laugh about it for a moment.\n\nHer father stands before the market closes. Inha sees that he means to use the back door and moves a basket out of his way. Before he crosses the threshold he opens his injured hand for her once. She says only that he can come again. She does not follow him out to see which way he goes."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_letter_02_answer",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_letter_02_answer",
+        "option": 1
+      }
+    ],
+    "arriveFrom": "core:region/cheonghahyeon"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_letter_02_answer",
+    "text": {
+      "ko": "아버지는 백수관에서 인하를 만나고 먼저 자리를 떴다. 인하는 그가 나가는 문 앞의 바구니를 치웠다.",
+      "en": "Inha met her father at Baeksu. When he was ready to leave first, she moved the basket away from the door he had chosen."
+    }
+  }
+}

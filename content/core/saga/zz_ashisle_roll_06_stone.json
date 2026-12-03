@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_ashisle_roll_06_stone",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "홈이 하나 남는다",
+    "en": "One Notch Too Many"
+  },
+  "text": {
+    "ko": "사월의 맷돌 옆에 새 저울이 놓여 있다. 관아 장부에는 아홉 자루 값이 나갔다고 적혔는데, 검은 달 부엌의 돌에는 홈이 여덟뿐이다. 장부를 맡은 서리 배오겸이 밥을 받았던 집의 이름을 달라고 청했다. 자기 어머니가 한겨울 환곡을 두 번 갚았는데도 장부에 없는 돈은 돌려받지 못했다고 한다. “이번엔 돌에도 없고 장부에도 없으면 누구한테 물어야 합니까?”\n\n부엌지기 문재인은 맷돌 위에 밀가루가 묻은 손을 펴 보였다. 사월이 자기 부엌의 이름을 적었던 까닭은 식구들 이름을 대신 내주기 위해서였다고 했다. 그래도 돈을 받았으면 어디에 썼는지 따져야 한다는 데는 동의했다. 짐꾼 고해준이 짐을 내리던 날 두 저울을 함께 봤다며, 백수관으로 떠나기 전 문재인에게 저울추 하나를 맡기고 갔다.",
+    "en": "A new scale stands next to Sawol's millstone. The court paid for nine sacks. There are eight notches on the Black Moon kitchen's stone. The clerk Bae Ogyeom wants the names of the households that ate. His mother repaid a winter grain loan twice, he says. Nobody would give back the payment missing from the rolls. “If it isn't on the stone or in the book, who do we ask?”\n\nThe keeper, Mun Jaein, lays a floury hand on the millstone. Sawol put down her kitchen's name so she would not have to hand over the names of the households. Jaein agrees that somebody still has to account for the money. Go Haejun, the porter, saw both scales when the sacks were unloaded. He left one of the weights with Jaein before he set out for Baeksu."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "mapRegions": [
+      "core:region/baeksugwan",
+      "core:region/dolgol"
+    ],
+    "visitMemorial": [
+      "core:saga/zz_ashisle_roll_05_mill_sacks"
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "백수관에서 짐꾼을 만난다",
+        "en": "Find the porter at Baeksu"
+      },
+      "text": {
+        "ko": "재인이 백수관 짐터의 위치를 그려 주었다. 오겸은 해준이 돌아온 자루를 직접 봤는지만 물어 달라고 했다. 누구의 식구인지 묻는 일은 맡기지 않았다.",
+        "en": "Jaein draws the way to the Baeksu yard. Ogyeom asks you to find out whether Haejun saw the returned sack himself. He leaves the porter’s family out of it."
+      }
+    },
+    {
+      "names": {
+        "ko": "지금 있는 장부로 심리한다",
+        "en": "Hear the case with the records at hand"
+      },
+      "text": {
+        "ko": "오겸은 오늘 들을 수 있는 것부터 적었다. 짐터에서 본 일을 대신 말할 사람은 호명하지 않았다.",
+        "en": "Ogyeom writes down what can be heard today. He calls no one to speak in place of the porter."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 8
+}

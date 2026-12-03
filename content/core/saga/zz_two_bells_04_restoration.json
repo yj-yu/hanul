@@ -30,7 +30,8 @@
       "core:lore/zz_two_bells_survey",
       "core:lore/zz_haein_coast_appendix",
       "core:lore/zz_star_well_accepted_warning",
-      "core:lore/zz_guarantor_review"
+      "core:lore/zz_guarantor_review",
+      "core:lore/zz_ashisle_roll_tide_clause"
     ],
     "beforeVictory": true,
     "reach": [
@@ -108,6 +109,21 @@
           "value": 7
         }
       ]
+    },
+    {
+      "names": {
+        "ko": "첫 회신을 받고 다음 수문을 연다",
+        "en": "Wait for the first water report"
+      },
+      "text": {
+        "ko": "당신은 물을 보러 갈 사람과 보고를 들고 올 사람의 삯을 냈다. 첫 수문은 제때 연다. 다음 수문은 물을 기다리던 집에서 회신이 올 때까지 멈춘다. 공사에는 회신을 연습하고 당번을 맞출 시간이 필요하다. 열여드레 뒤 바람재에서 첫 회신을 보기로 했다.",
+        "en": "You pay the watcher and the messenger. The first gate will open on time. The next one waits until a household due water sends word. Construction needs time to rehearse the reports and set the watches. In eighteen days Baramjae will show you the first reply."
+      },
+      "greatWorkDays": 5,
+      "requiresBeat": "core:saga/zz_ashisle_roll_02_receipt",
+      "personalCost": 36,
+      "piety": 6,
+      "repute": 3
     }
   ],
   "ai": 1,

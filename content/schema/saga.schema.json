@@ -93,6 +93,10 @@
           "$ref": "#/$defs/id",
           "description": "Land region at the start of the direct route, which the hero must take on or after the promised date."
         },
+        "tideSurvey": {
+          "enum": ["low", "high"],
+          "description": "Record this scene when the hero searches the port region at the named tide."
+        },
         "atRest": {
           "type": "boolean",
           "description": "For a hero beat: the hero stands free in the region, with no travel or battle in progress."
@@ -126,6 +130,10 @@
         },
         "victory": {
           "type": "boolean"
+        },
+        "victoryKind": {
+          "enum": ["conquest", "prosperity", "heavenspire"],
+          "description": "Require a victory of this kind."
         },
         "beforeVictory": {
           "type": "boolean"

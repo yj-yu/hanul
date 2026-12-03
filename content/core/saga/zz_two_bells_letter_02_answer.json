@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zz_two_bells_letter_02_answer",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "아버지가 먼저 적은 말",
+    "en": "What Her Father Wrote First"
+  },
+  "text": {
+    "ko": "청하현 짐터에서 편지를 받겠다고 한 사람은 노래 두 줄을 읽고 물병을 돌려 놓았다. 그가 인하의 아버지라는 건, 종이 아래에 노래의 다음 줄을 적고 나서야 알았다. 인하가 어려서 틀리게 부른 줄을 그대로 썼다.\n\n그는 처음 관문에 붙들려 간 뒤 몇 차례 옮겨졌고, 물이 찬 창고를 비우러 나온 날에 돌아가지 않았다고 했다. 자기를 챙겨 준 집도 있고 보고도 지나친 사람도 있었다. 그 얘기를 다 들려줄 준비는 아직 안 됐다고 했다. “살아 있다고는 써 주시오. 어디서 사는지는 내가 직접 말할 때까지 기다려 달라고.”\n\n그는 답장을 접어 건네거나 백수관 장날에 잠깐 만날 수 있다고 했다. 사람이 많이 오가는 곳이라 자기가 먼저 자리를 뜰 수도 있다면 가겠다고 했다. 그날 빌릴 안뜰에는 주인에게 내야 할 자릿값이 있다.",
+    "en": "The man who comes to take the letter at the Cheongha yard reads two lines of the song and sets the jar back down. You know he is Inha's father only when he writes the next line at the bottom of the sheet. He writes it the way Inha got it wrong when she was little.\n\nHe was moved several times after he was taken at the gate. One day he was sent out to empty a flooded storehouse and did not go back. Some people looked after him. Others saw him and walked on. He is not ready to tell all of it. “Tell her I'm alive. Ask her to let me say where I live when I'm ready.”\n\nHe can give you a folded reply, or see her briefly on market day at Baeksu. He will go if there are enough people about and he can leave first. The owner of the courtyard would have to be paid for the space."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "after": [
+      "core:saga/zz_two_bells_letter_01_offer"
+    ],
+    "knowsAll": [
+      "core:lore/zz_two_bells_letter_at_yard"
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 0,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "아버지가 접은 답장을 가져간다",
+        "en": "Carry the reply he folded"
+      },
+      "text": {
+        "ko": "그는 인하에게 먼저 보여 줄 글을 자기가 고른 뒤 답장을 건넸다. 주소를 쓰는 자리에는 아무것도 적지 않았다. 청하현에서 전할 답장을 받은 뒤 바람재로 떠난다.",
+        "en": "He chooses what Inha may read first before handing you the reply. He leaves the space for an address empty. Pick up the reply at Cheongha before leaving for Baramjae."
+      }
+    },
+    {
+      "names": {
+        "ko": "백수관에서 잠시 만날 자리를 마련한다",
+        "en": "Arrange a brief meeting at Baeksu"
+      },
+      "text": {
+        "ko": "당신은 안뜰 주인에게 자릿값을 주기로 하고, 인하에게 올 수 있는 날을 물었다. 아버지는 뒤쪽 문으로도 나갈 수 있는지 먼저 확인해 달라고 했다. 열흘 뒤 백수관에 청하현 쪽 길로 들어간다.",
+        "en": "You agree to pay for the courtyard and ask which day Inha can come. Her father asks you to check that he can leave by the back door. In ten days, enter Baeksu from the Cheongha road."
+      },
+      "personalCost": 18
+    }
+  ]
+}
