@@ -518,14 +518,29 @@ public partial class FieldView
         float top = _camera.Y - margin;
         float bottom = _camera.Y + Height + margin * 2f;
         // Both field layouts keep the list sorted by the feet of the decorations.
-        for (int i = 0; i < _decor.Count; i++)
+        int first = 0;
+        int end = _decor.Count;
+        while (first < end)
+        {
+            int middle = first + (end - first) / 2;
+            if (_decor[middle].Feet.Y <= top)
+            {
+                first = middle + 1;
+            }
+            else
+            {
+                end = middle;
+            }
+        }
+
+        for (int i = first; i < _decor.Count; i++)
         {
             GroundArt.Decoration piece = _decor[i];
             if (piece.Feet.Y >= bottom)
             {
                 break;
             }
-            if (piece.Feet.Y <= top || piece.Feet.X <= left || piece.Feet.X >= right)
+            if (piece.Feet.X <= left || piece.Feet.X >= right)
             {
                 continue;
             }
