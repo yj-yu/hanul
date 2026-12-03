@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_hookisle_vow_04_burial_read",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "아직 물때를 모르는 사람",
+    "en": "Someone Who Cannot Yet Read the Tide"
+  },
+  "text": {
+    "ko": "재섬 돌 위에 아이가 손을 올려 놓았다. 밑에 향목을 묻은 사람 얼굴은 모르지만, 배를 빌려 준 사람의 이름은 읽을 수 있다고 했다. 물때 읽는 법을 가르쳐 주던 할머니가 앓기 시작해서 가을 사흘에 누가 첫 수업을 맡을지 아직 정하지 못했다.\n\n아이의 짝이 자기는 여기서 자라지 않았으니 물때를 배우러 와도 되는지 물었다. 아이는 돌의 매끈한 자리를 손바닥으로 한번 닦아 주고 그날 함께 오자고 했다.",
+    "en": "A child rests a hand on the Ashisle stone. She doesn't know what the people who buried the wood looked like. She can still read the name of the boat's lender. The grandmother who used to teach the tides has fallen ill. Nobody has decided who will give the first lesson on the third day of autumn.\n\nHer friend asks whether he may come to learn if he didn't grow up here. She wipes the smooth patch on the stone with her palm and asks him to come with her."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "visitMemorial": [
+      "core:saga/zz_hookisle_vow_03_burial"
+    ]
+  }
+}
