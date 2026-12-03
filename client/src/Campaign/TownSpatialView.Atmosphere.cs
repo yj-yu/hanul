@@ -103,8 +103,8 @@ internal sealed partial class TownSpatialView
     private bool _paintedHorizon;
     private bool _wetAir;
     private float _seaMist;
-    private (float Distance, float HalfSlope)? _ridgeGeometry;
-    private bool _ridgeStyleDirty;
+    private (float Distance, float HalfSlope, float Pitch, float Focus, float Yaw)? _ridgeFrame;
+    private float _ridgeYawParallax;
     private float? _ridgeOpacity;
     private float? _ridgeOffset;
 
@@ -268,45 +268,59 @@ internal sealed partial class TownSpatialView
             environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, 32f, _seaMist));
             environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist);
         }
-        if (_ridge is not { Visible: true } ridge)
+        // TrackCamera validates the live rotation before framing the horizon. Radians make a stable change key,
+        // while the opacity curve still uses Godot's original degree value.
+        float pitch = _appliedCameraOrbit?.Radians.X ?? _camera.Rotation.X;
+        float focus = _followFocus.X + _followFocus.Z * 0.4f;
+        var frame = (Distance: distance, HalfSlope: halfSlope, Pitch: pitch, Focus: focus, Yaw: _orbitYaw);
+        var previous = _ridgeFrame;
+        if (previous == frame || _ridge is not { Visible: true } ridge)
         {
             return;
         }
+        _ridgeFrame = frame;
 
         ShaderMaterial art = _ridgeArt!;
-        float perspective = Mathf.Abs(_camera.RotationDegrees.X);
         // The painted horizon can blend into distant terrain while the depth texture protects nearby geometry.
-        if (_ridgeGeometry != (distance, halfSlope))
+        if (previous?.Distance != distance || previous?.HalfSlope != halfSlope)
         {
-            _ridgeGeometry = (distance, halfSlope);
             float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
             float height = depth * halfSlope * 2f;
             ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
             ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
         }
 
-        float parallax = Mathf.Sin((_followFocus.X + _followFocus.Z * 0.4f) * 0.0021f) * 0.045f
-            + Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
         float span = _mountainBackdrop ? 0.69f : _paintedHorizon ? 0.86f : 0.77f;
-        float opacity = _mountainBackdrop
-            ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
-            : (_paintedHorizon ? 0.98f : 0.80f) * (1f - Mathf.SmoothStep(_paintedHorizon ? 36f : 31f, 51f, perspective));
-        if (_ridgeStyleDirty)
+        if (previous is null)
         {
-            _ridgeStyleDirty = false;
             art.SetShaderParameter("art_span", span);
             art.SetShaderParameter("painted_horizon", _paintedHorizon);
         }
-        if (_ridgeOpacity != opacity)
+        if (previous?.Pitch != pitch)
         {
-            _ridgeOpacity = opacity;
-            art.SetShaderParameter("opacity", opacity);
+            float perspective = Mathf.Abs(_camera.RotationDegrees.X);
+            float opacity = _mountainBackdrop
+                ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
+                : (_paintedHorizon ? 0.98f : 0.80f) * (1f - Mathf.SmoothStep(_paintedHorizon ? 36f : 31f, 51f, perspective));
+            if (_ridgeOpacity != opacity)
+            {
+                _ridgeOpacity = opacity;
+                art.SetShaderParameter("opacity", opacity);
+            }
         }
-        float offset = (1f - span) / 2f + parallax;
-        if (_ridgeOffset != offset)
+        if (previous?.Yaw != _orbitYaw)
         {
-            _ridgeOffset = offset;
-            art.SetShaderParameter("offset", offset);
+            _ridgeYawParallax = Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
+        }
+        if (previous?.Focus != focus || previous?.Yaw != _orbitYaw)
+        {
+            float parallax = Mathf.Sin(focus * 0.0021f) * 0.045f + _ridgeYawParallax;
+            float offset = (1f - span) / 2f + parallax;
+            if (_ridgeOffset != offset)
+            {
+                _ridgeOffset = offset;
+                art.SetShaderParameter("offset", offset);
+            }
         }
     }
 
@@ -324,8 +338,7 @@ internal sealed partial class TownSpatialView
 
     private void ResetRidgeFrame()
     {
-        _ridgeGeometry = null;
-        _ridgeStyleDirty = true;
+        _ridgeFrame = null;
         _ridgeOpacity = null;
         _ridgeOffset = null;
     }
