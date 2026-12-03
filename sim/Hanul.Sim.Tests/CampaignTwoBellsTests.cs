@@ -274,7 +274,111 @@ public sealed class CampaignTwoBellsTests
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(ContentId.Parse("core:saga/zz_guarantor_04_guarantee_" + guarantee),
             Assert.Single(record.Decisions, choice => choice.Beat == hearingBeat).EchoBeat);
+        CheckTheNextAgesReturnWrit(setup, record, guarantee);
     }
+
+    private static void CheckTheNextAgesReturnWrit(CampaignSetup setup, AgeRecord record, int answer)
+    {
+        var legacy = new WorldLegacy(new[] { record });
+        CampaignSetup successor = setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes()));
+        (CampaignWorld world, Character hero) = Start(successor);
+        int id = hero.Id;
+        int capital = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int county = world.RegionIndexOf(ContentId.Parse("core:region/cheonghahyeon"));
+        int otherRoad = world.RegionIndexOf(ContentId.Parse("core:region/nakunseong"));
+        int Find(CampaignWorld current, string suffix) =>
+            Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(i => current.SagaLog[i].Hero == id
+                && current.SagaLog[i].Beat == current.BeatIndex(ReturnBeat(suffix)), -1);
+
+        RideTo(world, hero, capital);
+        AdvanceUntil(world, () => world.Day >= 4, 5);
+        Assert.Equal(-1, Find(world, "01_" + answer));
+        AgeSite marker = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Inscription && world.Sites[site.Site].Region == capital);
+        AdvanceUntil(world, () => world.ExploreObstacle(hero, marker.Site) is null, world.Day + 8);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Site = marker.Site, Press = true,
+        } });
+        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[marker.Site]);
+        AdvanceUntil(world, () => Find(world, "01_" + answer) >= 0, world.Day + 2);
+        Assert.Single(Enumerable.Range(0, 3), option => Find(world, "01_" + option) >= 0);
+
+        RideTo(world, hero, county);
+        AdvanceUntil(world, () => Find(world, "02_choice") >= 0, world.Day + 2);
+        int choice = Find(world, "02_choice");
+        int day = world.SagaLog[choice].Day;
+        int issuer = world.Regions[county].Owner;
+        Assert.Equal(issuer, world.SagaLog[choice].Court);
+        Assert.Equal(issuer, world.Regions[capital].Owner);
+        world.Factions[issuer].Silver = 200;
+        Answer(world, hero, choice, answer);
+        if (answer < 2)
+        {
+            string track = answer == 0 ? "writ" : "letter";
+            AdvanceUntil(world, () => Find(world, "03_" + track) >= 0, world.Day + 2);
+            int posting = Find(world, "03_" + track);
+            ContentId quest = ContentId.Parse("core:quest/zz_guarantor_return_" + track);
+            Mission mission = Assert.Single(world.Missions, mission => mission.Quest == quest);
+            Assert.Equal(issuer, mission.Faction);
+            Assert.Equal(capital, mission.Region);
+            int leg = world.WayBetween(county, capital);
+            int detour = world.WayBetween(county, otherRoad);
+            Assert.Null(world.TollObstacle(issuer, leg, 3));
+            world.Advance(new SimCommand[] { new SetTollCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Way = leg, Rate = 3 } });
+            Assert.Null(world.TollObstacle(issuer, detour, 2));
+            world.Advance(new SimCommand[] { new SetTollCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, Way = detour, Rate = 2 } });
+            Assert.Equal(9, world.QuoteRoadDeparture(hero, capital)!.Value.GateSilver);
+
+            world.Advance(new SimCommand[] { new TakeMissionCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0,
+                MissionId = mission.Id, CharacterId = id,
+            } });
+            Assert.Equal(MissionState.Taken, mission.State);
+            int due = mission.DueDay;
+            world = Reload(world, successor);
+            hero = world.CharacterById(id)!;
+            int expectedToll = answer == 0 ? 0 : 9;
+            Assert.Equal(expectedToll, world.QuoteRoadDeparture(hero, capital)!.Value.GateSilver);
+            Assert.Equal(expectedToll, world.RoadContinuation(hero, county, capital)!.Value.GateToll);
+            Assert.Equal(6, world.HeroToll(hero, detour, otherRoad));
+            Assert.Equal(9, world.HeroToll(hero, leg, county));
+            Assert.Equal(expectedToll, world.HeroToll(hero, leg, capital, due * CampaignWorld.TicksPerDay));
+            Assert.Equal(9, world.HeroToll(hero, leg, capital, (due + 1) * CampaignWorld.TicksPerDay));
+
+            if (answer == 0)
+            {
+                CampaignWorld otherCourt = Reload(world, successor);
+                otherCourt.ForceCapture(capital, issuer == 0 ? 1 : 0);
+                Assert.Equal(9, otherCourt.HeroToll(otherCourt.CharacterById(id)!, leg, capital));
+
+                CampaignWorld tooLate = Reload(world, successor);
+                AdvanceUntil(tooLate, () => Find(tooLate, "05_late_writ") >= 0, world.SagaLog[posting].Day + 26);
+                Assert.Equal(-1, Find(tooLate, "04_0"));
+                Assert.Equal(MissionState.Failed, Assert.Single(tooLate.Missions, item => item.Quest == quest).State);
+            }
+
+            int balance = hero.Silver;
+            world.Advance(new SimCommand[] { new TravelCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Region = capital,
+            } });
+            Assert.Equal(capital, hero.TravelTo);
+            Assert.Equal(balance - expectedToll, hero.Silver);
+            AdvanceUntil(world, () => Assert.Single(world.Missions, item => item.Quest == quest).State == MissionState.Done, due);
+            Assert.Equal(9, world.HeroToll(hero, leg, capital));
+        }
+
+        AdvanceUntil(world, () => world.Day >= day + 15, day + 16);
+        Assert.Equal(-1, Find(world, "04_" + answer));
+        AdvanceUntil(world, () => Find(world, "04_" + answer) >= 0, day + 19);
+        AgeRecord history = WorldLegacy.Record(world, "return-writ", "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ReturnBeat("04_" + answer),
+            Assert.Single(history.Decisions, item => item.Beat == ReturnBeat("02_choice")).EchoBeat);
+    }
+
+    private static ContentId ReturnBeat(string suffix) => ContentId.Parse("core:saga/zz_guarantor_return_" + suffix);
 
     private static void PlayCommission(CampaignWorld world, CampaignSetup setup, int heroId, int sponsor, int seat,
         int building, string design, int answer)

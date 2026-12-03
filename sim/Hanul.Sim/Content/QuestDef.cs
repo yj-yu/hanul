@@ -70,6 +70,9 @@ public sealed record QuestDef
 
     /// <summary>A story courier may deliver to another court's region.</summary>
     public bool ForeignDestination { get; init; }
+
+    /// <summary>The issuing court waives its toll on the courier's final approach to a destination it still holds.</summary>
+    public bool DestinationTollWrit { get; init; }
 }
 
 /// <summary>A quest that may follow another, with the odds in a hundred that the court posts it.</summary>

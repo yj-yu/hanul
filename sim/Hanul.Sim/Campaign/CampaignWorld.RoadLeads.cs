@@ -216,7 +216,7 @@ public sealed partial class CampaignWorld
 
         Dictionary<int, int> reports = KnownBanditReports(explorer);
         return landfalls.OrderBy(r => ticks[r]).ThenBy(r => r)
-            .Select(r => DescribeRoadItinerary(hero, here, r, ticks[r], previous, reports, RoadItineraryKind.Sailing))
+            .Select(r => DescribeRoadItinerary(hero, here, r, ticks, previous, reports, RoadItineraryKind.Sailing))
             .ToArray();
     }
 
@@ -266,10 +266,10 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        return DescribeRoadItinerary(hero, from, destination, ticks[destination], previous, reports, kind);
+        return DescribeRoadItinerary(hero, from, destination, ticks, previous, reports, kind);
     }
 
-    private RoadItinerary DescribeRoadItinerary(Character hero, int from, int destination, int ticks, int[] previous,
+    private RoadItinerary DescribeRoadItinerary(Character hero, int from, int destination, int[] ticks, int[] previous,
         IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind)
     {
         var path = new List<int>();
@@ -280,7 +280,7 @@ public sealed partial class CampaignWorld
         {
             path.Add(region);
             int way = WayBetween(previous[region], region);
-            toll += HeroToll(hero, way);
+            toll += HeroToll(hero, way, region, Tick + ticks[previous[region]]);
             if (reports.TryGetValue(way, out int day))
             {
                 reportedLegs++;
@@ -289,7 +289,7 @@ public sealed partial class CampaignWorld
         }
 
         path.Reverse();
-        return new RoadItinerary(path.ToArray(), ticks, toll, kind)
+        return new RoadItinerary(path.ToArray(), ticks[destination], toll, kind)
         {
             ReportedLegs = reportedLegs,
             LatestReportDay = reportedDay >= 0 ? reportedDay : null,
@@ -350,7 +350,7 @@ public sealed partial class CampaignWorld
                 if (primary is not null)
                 {
                     int way = WayBetween(from, next);
-                    rank += tollFirst ? HeroToll(hero, way) : reports!.ContainsKey(way) ? 1 : 0;
+                    rank += tollFirst ? HeroToll(hero, way, next, Tick + ticks[from]) : reports!.ContainsKey(way) ? 1 : 0;
                 }
 
                 int previousRank = primary?[next] ?? 0;

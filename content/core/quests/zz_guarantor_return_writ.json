@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_guarantor_return_writ",
+  "names": {
+    "ko": "서완이 적은 날짜를 전한다",
+    "en": "Deliver Seowan's Chosen Date"
+  },
+  "text": {
+    "ko": "{region}에 서완이 고른 날짜를 전한다. 의뢰를 맡으면 {court}가 수신 고을로 들어가는 마지막 길의 통행세를 면제한다.",
+    "en": "Carry the date Seowan chose to {region}. Once accepted, the writ waives the issuing court's toll on the final road into the destination."
+  },
+  "kind": "courier",
+  "days": 21,
+  "weight": 1,
+  "rewardSilver": 16,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_guarantor_return_writ"
+  ],
+  "story": true,
+  "destinationTollWrit": true
+}
