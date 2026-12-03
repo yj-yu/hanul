@@ -40,7 +40,6 @@ public partial class FieldView : Control
     private static readonly Vector2[] EllipseOutline = EllipseDirections(32);
     private readonly Vector2[] _ellipsePoints = new Vector2[EllipseOutline.Length];
     private readonly List<(Vector2 Centre, Vector2 Radii)> _seas = new();
-    private Vector2[]? _seaWaveOrigins;
     private readonly List<Vector2> _bridges = new();
     private readonly List<Rect2> _solid = new();
     private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
@@ -688,7 +687,6 @@ public partial class FieldView : Control
         _seas.Clear();
         _flatBays = null;
         _flatPeatPools = null;
-        _seaWaveOrigins = null;
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
@@ -1991,25 +1989,23 @@ public partial class FieldView : Control
     private void DrawFlatField(Vector2 offset)
     {
         var field = new Rect2(offset, new Vector2(FieldWidth, FieldHeight));
+        if (_sea)
+        {
+            DrawOpenSea(field);
+            return;
+        }
         if (FlatGroundTile() is { } tile)
         {
             DrawTextureRect(tile, field, tile: true);
         }
         else
         {
-            DrawRect(field, _sea ? WaterColor : new Color("#6a9450"));
+            DrawRect(field, new Color("#6a9450"));
         }
 
-        if (_sea)
-        {
-            DrawSeaWaves(offset);
-        }
-        else
-        {
-            DrawWater(offset);
-            DrawRoads(offset);
-            DrawFlatMemorial(offset);
-        }
+        DrawWater(offset);
+        DrawRoads(offset);
+        DrawFlatMemorial(offset);
     }
 
     private bool InView(Vector2 p, float margin)
@@ -2060,35 +2056,6 @@ public partial class FieldView : Control
         {
             DrawRegionRiver(o);
         }
-    }
-
-    private void DrawSeaWaves(Vector2 o)
-    {
-        Vector2[] origins = _seaWaveOrigins ??= PlaceSeaWaves();
-        var view = new Rect2(_camera - Vector2.One * 10f, new Vector2(Width + 20f, Height + 30f));
-        float phase = _time * 1.2f;
-        for (int i = 0; i < origins.Length; i++)
-        {
-            Vector2 at = origins[i];
-            if (at.X <= view.Position.X || at.X >= view.End.X || at.Y <= view.Position.Y || at.Y >= view.End.Y)
-            {
-                continue;
-            }
-
-            float wave = Mathf.Sin(phase + i) * 3f;
-            DrawLine(at + o + new Vector2(-5 + wave, 0), at + o + new Vector2(5 + wave, 0), WaterHi, 1f);
-        }
-    }
-
-    private Vector2[] PlaceSeaWaves()
-    {
-        var rng = new Random(_region * 31 + 7);
-        var origins = new Vector2[90];
-        for (int i = 0; i < origins.Length; i++)
-        {
-            origins[i] = new Vector2(rng.Next(FieldWidth), rng.Next(FieldHeight));
-        }
-        return origins;
     }
 
     private void DrawEllipse(Vector2 centre, Vector2 radii, Color color)
