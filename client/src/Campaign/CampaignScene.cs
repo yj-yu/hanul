@@ -3592,7 +3592,7 @@ public partial class CampaignScene : Node2D
             string where = army.Node >= 0
                 ? run.RegionName(army.Node)
                 : $"{run.RegionName(army.EdgeFrom)} → {run.RegionName(army.EdgeTo)}";
-            title = run.ArmyName(army.Id);
+            title = run.ArmyLabel(army.Id);
             subtitle = $"{StateName(army.State)}, {where}";
             stats.Add(("men", $"{army.Strength}/{army.FullStrength}"));
             stats.Add(("food", Loc.F("{0}일", army.Food.FloorToInt())));
