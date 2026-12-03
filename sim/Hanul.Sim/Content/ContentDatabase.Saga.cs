@@ -288,6 +288,27 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a tide survey needs a preceding scene and an unoccupied hero at a port.");
             }
 
+            SagaCondition subjectWhen = beat.When;
+            if (subjectWhen.MarketHomecomingAfter is { } homecoming
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Reach.Count != 1
+                    || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? home) || home.City is null
+                    || !_saga.TryGetValue(homecoming, out SagaBeatDef? opening) || opening.Scope != SagaScope.Hero
+                    || opening.When.Reach.Count != 1 || opening.When.Reach[0] != home.Id || homecoming == beat.Id
+                    || subjectWhen.SubjectFrom is not null || subjectWhen.Fallen > 0
+                    || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a market homecoming needs a hero at rest at the same market as its earlier scene.");
+            }
+
+            if (subjectWhen.SubjectFrom is { } subjectFrom
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Chose.Count != 1
+                    || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
+                    || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                    || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former) || former.When.MarketHomecomingAfter is null))
+            {
+                throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first bound that resident.");
+            }
+
             SagaCondition reliefWhen = beat.When;
             foreach (ContentId reliefOrigin in new[] { reliefWhen.WartimeFoodFrom, reliefWhen.EscortedReliefFrom }.OfType<ContentId>())
             {

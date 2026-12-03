@@ -6,7 +6,7 @@ using Hanul.Sim.Serialization;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>A beat of the saga that happened: the day, the beat (an index into <see cref="CampaignWorld.SagaBeats"/>), the court and hero it happened to, and the region it names.</summary>
-public sealed record SagaEntry(int Day, int Beat, int Court, int Hero, int Region);
+public sealed record SagaEntry(int Day, int Beat, int Court, int Hero, int Region, int Subject = -1);
 
 /// <summary>What one court or one played hero knows of the lore and which beats of the saga have happened to them.</summary>
 public sealed class SagaKeeper
@@ -535,9 +535,10 @@ public sealed partial class CampaignWorld
                         SagaKeeper? keeper = KeeperOf(HeroKeeperBase + _heroes[i]);
                         if (hero is { IsAlive: true } && keeper is not null && !keeper.Beats[b] && Fits(beat, hero.Culture)
                             && Meets(beat, ServiceOf(hero), hero, fallen, out int region)
-                            && CanStartSagaHardship(beat, b, region))
+                            && CanStartSagaHardship(beat, b, region)
+                            && TrySagaSubject(beat.When, hero, region, out int subject))
                         {
-                            FireBeat(b, ServiceOf(hero), hero, region);
+                            RecordSagaBeat(b, ServiceOf(hero), hero, region, subject);
                         }
                     }
 
@@ -979,7 +980,75 @@ public sealed partial class CampaignWorld
         long Inclination(SagaOption option) => option.Leans.Sum(lean => (long)soul.FacetOf(lean.Facet) * lean.Value);
     }
 
-    private void FireBeat(int b, int f, Character? hero, int region)
+    private const int HomecomingWitnessDays = 36;
+
+    private bool TrySagaSubject(SagaCondition when, Character hero, int region, out int subject)
+    {
+        subject = -1;
+        if (when.SubjectFrom is { } subjectFrom)
+        {
+            int sourceEntry = LatestHeroSagaEntry(BeatIndex(subjectFrom), hero.Id);
+            if (sourceEntry >= 0)
+            {
+                subject = _sagaLog[sourceEntry].Subject;
+            }
+
+            return subject >= 0;
+        }
+
+        if (when.MarketHomecomingAfter is not { } after)
+        {
+            return true;
+        }
+
+        int opening = LatestHeroSagaEntry(BeatIndex(after), hero.Id);
+        if (opening < 0)
+        {
+            return false;
+        }
+
+        int firstDay = Math.Max(_sagaLog[opening].Day, Day - HomecomingWitnessDays);
+        int latest = firstDay - 1;
+        foreach (Character resident in _people)
+        {
+            if (resident.Id == hero.Id || resident.TravelTo >= 0 || resident.HeldBy >= 0
+                || !resident.IsAlive || resident.Region != region || LocationOf(resident) != region
+                || IsJailed(resident) || SoulOf(resident.Id) is not { } soul)
+            {
+                continue;
+            }
+
+            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            {
+                Memory memory = soul.Memories[i];
+                if (memory.Day < firstDay)
+                {
+                    break;
+                }
+
+                if (memory.Kind == MemoryKind.DisplacedByMarketHunger)
+                {
+                    break;
+                }
+
+                if (memory.Kind == MemoryKind.ReturnedAfterMarketRecovery && memory.Region == region)
+                {
+                    if (memory.Day > latest || (memory.Day == latest && resident.Id < subject))
+                    {
+                        (latest, subject) = (memory.Day, resident.Id);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        return subject >= 0;
+    }
+
+    private void FireBeat(int b, int f, Character? hero, int region) => RecordSagaBeat(b, f, hero, region, -1);
+
+    private void RecordSagaBeat(int b, int f, Character? hero, int region, int subject)
     {
         SagaBeatDef beat = _beatDefs[b];
         QuestDef? quest = beat.Quest is { } questId && _content.TryGetQuest(questId, out QuestDef? authored) ? authored : null;
@@ -1005,7 +1074,7 @@ public sealed partial class CampaignWorld
             own!.Beats[b] = true;
         }
 
-        _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region));
+        _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region, subject));
         _sagaChosen.Add(-1);
         if (beat.Options.Count > 0)
         {
@@ -1640,6 +1709,74 @@ public sealed partial class CampaignWorld
             hasher.Add(entry.Court);
             hasher.Add(entry.Hero);
             hasher.Add(entry.Region);
+        }
+
+        for (int i = 0; i < _sagaLog.Count; i++)
+        {
+            if (_sagaLog[i].Subject >= 0)
+            {
+                hasher.Add(i);
+                hasher.Add(_sagaLog[i].Subject);
+            }
+        }
+    }
+
+    private const uint SagaSubjectsTag = 0x4A425553; // SUBJ
+
+    private void SaveSagaSubjects(SimWriter writer)
+    {
+        int count = _sagaLog.Count(entry => entry.Subject >= 0);
+        if (count == 0)
+        {
+            return;
+        }
+
+        writer.WriteUInt32(SagaSubjectsTag);
+        writer.WriteInt32(count);
+        foreach (SagaEntry entry in _sagaLog)
+        {
+            if (entry.Subject >= 0)
+            {
+                writer.WriteInt32(entry.Hero);
+                writer.WriteString(_beatDefs[entry.Beat].Id.Value);
+                writer.WriteInt32(entry.Subject);
+            }
+        }
+    }
+
+    private void LoadSagaSubjects(SimReader reader)
+    {
+        if (!reader.TryReadTag(SagaSubjectsTag))
+        {
+            return;
+        }
+
+        int count = reader.ReadInt32();
+        if (count <= 0 || count > reader.Remaining / (sizeof(int) * 3))
+        {
+            throw new InvalidDataException("Invalid saga subject count.");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int hero = reader.ReadInt32();
+            ContentId beat = ContentId.Parse(reader.ReadString());
+            int subject = reader.ReadInt32();
+            if (subject == hero || CharacterById(hero) is null || CharacterById(subject) is null)
+            {
+                throw new InvalidDataException("Invalid saga subject.");
+            }
+
+            int index = LatestHeroSagaEntry(BeatIndex(beat), hero);
+            if (index >= 0)
+            {
+                if (_sagaLog[index].Subject >= 0)
+                {
+                    throw new InvalidDataException("Duplicate saga subject.");
+                }
+
+                _sagaLog[index] = _sagaLog[index] with { Subject = subject };
+            }
         }
     }
 

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_31_kitchen",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "솥을 닦는 저녁",
+    "en": "The Night They Scoured the Pot"
+  },
+  "text": {
+    "ko": "장부에 따르면 {subjectNominative} 작은방에 든 뒤 두 집이 함께 먹은 날은 사흘이었다. 그다음 날부터는 돌아가며 식탁을 썼다. 은해가 찾아갔을 때 아이는 두 사람 몫의 숟가락을 한꺼번에 씻고 있었다. 얼마 안 되는 따뜻한 물을 다시 데우기 싫어서 그랬다고 했다.\n\n온서는 다음 번 곡식이 들어오기 전에 창고에 남을 양을 헤아려 주었다. 여인이 집 안에서 따로 먹고 싶은 저녁을 먼저 고르겠느냐고 물었다. {subjectTopic} 창고 사정부터 듣고, 마지막 국은 아이에게 더 떠 주자고 했다.",
+    "en": "The ledger said the two households ate together for three days after {subject} took the small room. After that, they took turns at the table. When Eunha called, the child was washing both sets of spoons together. There wasn't much hot water and there was no sense heating it twice, the child said.\n\nOnseo counted out how much grain they would have before the next cart. The woman asked whether she could have first pick of the evenings when she wanted to eat alone. {subject} asked to hear the count first, then said the child should have the last of the soup."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+        "days": 13
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+        "option": 1
+      }
+    ],
+    "subjectFrom": "core:saga/zz_two_bells_harvest_30_homecoming"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+    "text": {
+      "ko": "두 집은 저녁을 나눌 날과 각자 먹을 날을 정했다. 온서는 남은 곡식이 며칠을 더 갈지 두 집에 알렸다.",
+      "en": "The households set evenings to share and evenings to eat separately. Onseo told them how many days of grain remained."
+    }
+  }
+}

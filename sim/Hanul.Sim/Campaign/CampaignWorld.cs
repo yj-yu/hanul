@@ -892,6 +892,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveRoadMemory(writer);
         SaveMarketHouseWatches(writer);
         SaveAspirations(writer);
+        SaveSagaSubjects(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1042,6 +1043,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadRoadMemory(reader);
         LoadMarketHouseWatches(reader);
         LoadAspirations(reader);
+        LoadSagaSubjects(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");

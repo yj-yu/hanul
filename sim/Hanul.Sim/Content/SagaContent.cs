@@ -150,6 +150,12 @@ public sealed record SagaCondition
     /// <summary>A hero must be free and standing in the region, with no ride or battle under way.</summary>
     public bool AtRest { get; init; }
 
+    /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
+    public ContentId? MarketHomecomingAfter { get; init; }
+
+    /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
+    public ContentId? SubjectFrom { get; init; }
+
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
 
