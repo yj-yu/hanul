@@ -1478,6 +1478,21 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
       }
     }
+    if (when.arriveFrom !== undefined) {
+      const delay = when.afterDays?.[0];
+      const choice = when.chose?.[0];
+      const departure = story.saga.get(choice?.beat)?.entry;
+      const from = regions.get(when.arriveFrom)?.region;
+      const to = regions.get(when.reach?.[0])?.region;
+      if (!entry.promisedVisit || scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.chose?.length !== 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
+          || delay.sameRegion || delay.beat !== choice.beat || departure?.scope !== "hero"
+          || departure.when?.reach?.length !== 1 || departure.when.reach[0] !== when.arriveFrom
+          || !from || from.kind === "sea" || !to || to.kind === "sea"
+          || !from.neighbours?.some(link => link.region === to.id)) {
+        errors.push(`${file}: a promised road visit needs a hero choice at the start of a direct land route and a departure date`);
+      }
+    }
     if (entry.promisedVisit && when.localFestival) {
       const source = story.saga.get(when.after?.[0])?.entry;
       const observance = festivals.get(when.localFestival)?.festival.observance;
@@ -1491,7 +1506,7 @@ for (const [id, { file, scenario }] of scenarios) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
       const source = story.saga.get(choice?.beat)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose"]);
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose", "arriveFrom"]);
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
           || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {

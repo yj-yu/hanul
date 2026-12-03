@@ -478,12 +478,13 @@ public partial class ExplorePanel : Control
             _rows!.AddChild(row);
             row.AddChild(Row(world.SagaBeats[source.Beat].Names.Local(), UiPalette.GoldHi, wrap: true));
             row.AddChild(Row(run.SagaVisitText(visit), UiPalette.Cream, wrap: true));
-            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(visit.Region)), "map");
+            int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
+            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
             map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             map.Pressed += () =>
             {
                 Close();
-                JournalMapRequested?.Invoke(visit.Region);
+                JournalMapRequested?.Invoke(mapRegion);
             };
             row.AddChild(map);
         }

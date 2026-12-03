@@ -130,6 +130,9 @@ public sealed record SagaCondition
     /// <summary>Regions the hero must stand in (any of them); for a court, a region its armies stand in.</summary>
     public IReadOnlyList<ContentId> Reach { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
+    public ContentId? ArriveFrom { get; init; }
+
     /// <summary>Places that must be available on this campaign map for the story to start.</summary>
     public IReadOnlyList<ContentId> MapRegions { get; init; } = Array.Empty<ContentId>();
 

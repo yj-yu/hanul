@@ -639,16 +639,16 @@ public partial class CodexPanel : Panel
 
         foreach (SagaVisit visit in _visits[logIndex])
         {
-            string destination = run.RegionName(visit.Region);
+            int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
             Label note = Widgets.Text(run.SagaVisitText(visit), TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
             note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             note.CustomMinimumSize = new Vector2(_body!.CustomMinimumSize.X, 0);
             _visitBox!.AddChild(note);
-            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", destination), "map");
+            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
             map.Pressed += () =>
             {
                 Close();
-                VisitLocated?.Invoke(visit.Region);
+                VisitLocated?.Invoke(mapRegion);
             };
             map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             _visitBox.AddChild(map);

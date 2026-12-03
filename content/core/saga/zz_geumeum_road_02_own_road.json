@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_geumeum_road_02_own_road",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "신발을 벗어 둔 곳",
+    "en": "Where She Took Off Her Shoes"
+  },
+  "text": {
+    "ko": "밀물만 돛 말리는 집에서 이연의 신발을 먼저 봤다. 끈 하나만 색이 달랐다. 이연은 큰길을 버리고 해변의 마른 자리를 골라 걸었다고 했다. 물때를 잘못 봐서는 빈 돌집에서 하룻밤을 보냈다. 처음 보는 사람이 어느 부엌에서 왔느냐고 묻자, 그 집 이름까지는 말하지 않았다고 했다.\n\n어머니가 덧댄 천은 찾지 못했다. 이연은 돛을 말리는 일을 거들고 하루 품삯을 받았다. 첫 돈으로 끈을 두 개 샀다. 하나는 돌집 문턱에 매 두고, 하나는 가온에게 전했다. 누구 발에 묶을지는 그 사람에게 물어 보라는 말도 보냈다.",
+    "en": "You see Iyeon's shoes first in the Tidecove drying yard. Only one lace is a different colour. She says she left the main road and picked her way along the dry patches of shore. She misjudged the tide and spent a night in an empty stone house. A stranger asked which kitchen she had come from. She says she kept that part to herself.\n\nShe never finds the patch her mother sewed. She helps dry the recovered sails and earns a day's pay. With it she buys two laces. One she ties by the stone house door. The other she sends to Gaon, with a note asking her to let its wearer decide what it is for."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/tidecove"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_geumeum_road_01_departure",
+        "days": 6
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_geumeum_road_01_departure",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_geumeum_road_01_departure",
+    "text": {
+      "ko": "이연은 제 길을 골라 밀물만에 왔다. 첫 품삯으로 산 끈 하나는 길에서 비를 피한 집에, 하나는 가온에게 보냈다.",
+      "en": "Iyeon chose her own road to Tidecove. Her first day's pay bought two laces, one for the house that kept off the rain and one for Gaon."
+    }
+  }
+}
