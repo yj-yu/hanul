@@ -3739,6 +3739,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 {0}에서 {1} 함께 짐을 날라 은 {2}냥을 벌었다,Earned {2} silver hauling goods with {1} in {0}
 고을 금고가 두 사람에게 각각 {0}냥을 지급한다.,The town pays each worker {0} silver.
 공동 근무 시작,Start shared shift
+{0} (장터 근무 중),{0} (working at the market)
 공동 근무를 할 수 없다.,The shared shift is unavailable.
 장터 공동 근무,Share a market shift
 장터에서 다시 일하기,Another market shift

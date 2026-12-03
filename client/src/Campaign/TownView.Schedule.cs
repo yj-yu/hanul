@@ -1,5 +1,7 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -14,6 +16,53 @@ public sealed partial class TownView
 {
     private readonly List<(Vector2I Door, string Venue)> _workplaces = new();
     private Vector2I? _marketDoor;
+
+    private void UpdateResidentMarketShift(Npc npc, Character resident)
+    {
+        Vector2I? work = _marketDoor.HasValue && _run!.World.IsWorkingMarketShift(resident) ? _marketDoor : null;
+        if (work == npc.PaidMarketDoor)
+        {
+            return;
+        }
+
+        npc.PaidMarketDoor = work;
+        npc.Wait = 0f;
+        npc.Path.Clear();
+        npc.Trade = work.HasValue ? "market" : null;
+        if (work is { } door)
+        {
+            npc.Jitter = Vector2.Zero;
+            WalkToMarketShoulder(npc, door);
+        }
+    }
+
+    private void WalkToMarketShoulder(Npc npc, Vector2I door)
+    {
+        TownPlan plan = _plan!;
+        Vector2I from = TileOf(npc.Position);
+        // Leave the interaction point clear for the market keeper.
+        ReadOnlySpan<Vector2I> shoulders =
+        [
+            new(0, 1), new(1, 0), new(-1, 0), new(0, -1),
+            new(1, 1), new(-1, 1), new(1, -1), new(-1, -1),
+        ];
+        foreach (Vector2I offset in shoulders)
+        {
+            Vector2I at = door + offset;
+            if (!plan.InBounds(at.X, at.Y) || !_street[at.Y * plan.Width + at.X]
+                || _workplaces.Exists(place => place.Door == at))
+            {
+                continue;
+            }
+
+            List<Vector2I> path = PathTo(from, at);
+            if (from == at || path.Count > 0)
+            {
+                npc.Path = path;
+                return;
+            }
+        }
+    }
 
     /// <summary>The doors folk work behind, read once the town is laid out.</summary>
     private void FindWorkplaces()

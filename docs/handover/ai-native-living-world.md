@@ -35,6 +35,14 @@ Dialogue team: client/shared presentation and local inference adapter. Sim team:
 - Verify third-party asset/model commercial licenses, applicable Steam AI-content disclosures and current release policies before publishing.
 - Never call an untested feature shipped. Record actual CI, screenshots and playtest evidence.
 
+## Shared experiences in town
+
+Named residents on a paid market shift walk to a free street tile beside the market and stay there until the job ends. The town view reads the existing shift record and recalculates the path when the assignment changes. Re-entering a town during the shift reconstructs the same job from the save.
+
+To write another remembered exchange, add a bilingual answer to the matching topic in `tools/talk/topics.py`. Give it a recall cue for the existing simulation memory. Set the cue's listener flag for shared events and choose how long the event stays relevant. `prefer_recent_memory=True` lets the newest matching memory lead the answer and puts its topic ahead of generic suggestions. Add a recall detail token only when a line needs a number or name that the memory already stores.
+
+The first examples use the wages and town from a market shift, the refuge and destination from return-road advice, and the skill demonstrated in an independent school lesson. The subject index keeps the cost of a conversation proportional to the replies authored for its topics.
+
 ## 2026-12-02 KST · 검증해 합친 기능
 
 - **장원과 시장**에서 목재·석재·철광석을 이웃 시장에 위탁한다. 발송은 실제 재고와 운임을 차감한다. 도착할 때 시세·길·시장 수용량을 다시 확인하고, 팔지 못한 물량은 창고에 자리가 날 때 되찾는다. 어린 시절 기억과 위탁 자료를 함께 담은 저장도 다시 읽었다. [통합 PR #557](https://github.com/yj-yu/hanul/pull/557)
