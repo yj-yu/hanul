@@ -224,6 +224,9 @@ internal sealed partial class TownSpatialView : Node2D
         // without scaling the camera, the UI, or the pixel-art atlas. Preview panels already render at their own size.
         _projectedFacingOrigin = null;
         _renderDensity = GameOptions.SpatialRenderDensity;
+        // Balanced smooths geometry edges at the logical resolution while the sprite atlas stays nearest-sampled.
+        _viewport.Msaa3D = GameOptions.Graphics == GameOptions.GraphicsMode.Balanced
+            ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
         Vector2I size = RenderSize * _renderDensity;
         if (_viewport.Size != size)
         {

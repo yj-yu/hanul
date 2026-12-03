@@ -224,7 +224,7 @@ public partial class TownView
         AddChild(view);
         MoveChild(view, _roomSpatial?.GetIndex() ?? details.GetIndex());
         view.ShowCityWorkYard(_yardProject is null ? null : _cityWorkSite, _yardLacking < 0);
-        view.ShowReliefCargo(_reliefSite, _recentRelief?.ReliefCrisis?.Name);
+        view.ShowReliefCargo(_reliefSite, ReliefSceneCrisis);
         PresentSpatialGarlands(view);
         return view;
     }
@@ -291,7 +291,8 @@ public partial class TownView
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
                 AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, actorTint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                    npc.Wait <= 0 && npc.Path.Count > 0, actorTint, npc.Look, person, rear, npc.CostumeTrade,
+                    workPose: StreetMarketWorkPose(npc), paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
         if (!Building && _run!.Hero is { } hero)

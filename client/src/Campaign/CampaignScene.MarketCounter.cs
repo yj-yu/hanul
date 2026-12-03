@@ -28,6 +28,10 @@ public partial class CampaignScene
         {
             choices.Add(new DoorChoice(Loc.T("구호 수레 보내기"), null, OpenFrontierReliefWagons));
         }
+        else if (run.RecentFrontierReliefFrom(region) is not null || run.FrontierReliefWagonFrom(region) is not null)
+        {
+            choices.Add(new DoorChoice(Loc.T("구호 수레 확인하기"), null, OpenFrontierReliefWagons));
+        }
         choices.Add(new DoorChoice(Loc.T("물러난다"), null, () => { }));
         return (Loc.T("장터"), body, choices);
     }

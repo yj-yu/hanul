@@ -28,7 +28,10 @@ public sealed record CampaignSaveHeader(
 
 /// <summary>Player metadata carried alongside the simulation's snapshot.</summary>
 public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
-    CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null);
+    CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null);
+
+/// <summary>A recent market posting shown in the player's town and relief card.</summary>
+public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From, int To, ContentId Commodity, int Units);
 
 /// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
 public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1);
@@ -40,10 +43,11 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can distinguish campaigns started with the same seed.</summary>
-    public const int Version = 3;
+    /// <summary>The latest save envelope, which can retain recent frontier relief receipts.</summary>
+    public const int Version = 4;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
+    private const int AnnalsVersion = 3;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -59,7 +63,9 @@ public static class CampaignSaveFile
         }
 
         writer.WriteUInt32(Magic);
-        int version = extras.AnnalsRunId is not null ? Version : extras.RoadPlan is not null ? RoadPlanVersion : OriginalVersion;
+        bool hasRelief = extras.FrontierRelief is { Count: > 0 };
+        int version = hasRelief ? Version : extras.AnnalsRunId is not null ? AnnalsVersion
+            : extras.RoadPlan is not null ? RoadPlanVersion : OriginalVersion;
         writer.WriteInt32(version);
         writer.WriteString(header.Scenario);
         writer.WriteString(header.Left);
@@ -85,9 +91,16 @@ public static class CampaignSaveFile
             writer.WriteInt32(extras.AnsweredBattles[i]);
         }
 
+        if (hasRelief)
+        {
+            writer.WriteBool(extras.AnnalsRunId.HasValue);
+        }
         if (extras.AnnalsRunId is Guid run)
         {
             writer.WriteString(run.ToString("N"));
+        }
+        if (version >= AnnalsVersion)
+        {
             writer.WriteBool(extras.RoadPlan is not null);
         }
 
@@ -96,6 +109,10 @@ public static class CampaignSaveFile
             WriteRoadPlan(writer, plan);
         }
 
+        if (hasRelief)
+        {
+            WriteFrontierRelief(writer, extras.FrontierRelief!);
+        }
         world.Save(writer);
         return writer.ToArray();
     }
@@ -138,17 +155,21 @@ public static class CampaignSaveFile
         CampaignWorld world = CampaignWorld.Create(setup);
         CampaignRoadPlan? plan = null;
         Guid? annalsRunId = null;
+        IReadOnlyList<SavedFrontierRelief>? relief = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
-            if (header.Version == Version)
+            if (header.Version >= AnnalsVersion)
             {
-                if (!Guid.TryParseExact(reader.ReadString(), "N", out Guid run) || run == Guid.Empty)
+                bool hasAnnals = header.Version == AnnalsVersion || reader.ReadBool();
+                if (hasAnnals)
                 {
-                    throw new InvalidDataException("The saved campaign has an invalid annals identifier.");
+                    if (!Guid.TryParseExact(reader.ReadString(), "N", out Guid run) || run == Guid.Empty)
+                    {
+                        throw new InvalidDataException("The saved campaign has an invalid annals identifier.");
+                    }
+                    annalsRunId = run;
                 }
-
-                annalsRunId = run;
                 hasPlan = reader.ReadBool();
             }
 
@@ -157,6 +178,10 @@ public static class CampaignSaveFile
                 plan = ReadRoadPlan(reader, header, world);
             }
 
+            if (header.Version == Version)
+            {
+                relief = ReadFrontierRelief(reader, header, world);
+            }
             world.Load(reader);
         }
         catch (Exception ex) when (ex is not InvalidDataException)
@@ -169,7 +194,49 @@ public static class CampaignSaveFile
             throw new InvalidDataException($"The saved world stops at tick {world.Tick}, but its header says {header.Tick}.");
         }
 
-        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId), world, setup);
+        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief), world, setup);
+    }
+
+    private static void WriteFrontierRelief(SimWriter writer, IReadOnlyList<SavedFrontierRelief> postings)
+    {
+        writer.WriteInt32(postings.Count);
+        foreach (SavedFrontierRelief posting in postings)
+        {
+            writer.WriteInt32(posting.Tick);
+            writer.WriteInt32(posting.Wagon);
+            writer.WriteInt32(posting.From);
+            writer.WriteInt32(posting.To);
+            writer.WriteString(posting.Commodity.Value);
+            writer.WriteInt32(posting.Units);
+        }
+    }
+
+    private static IReadOnlyList<SavedFrontierRelief> ReadFrontierRelief(
+        SimReader reader, CampaignSaveHeader header, CampaignWorld world)
+    {
+        int count = ReadCount(reader);
+        if (count > world.RegionCount * 2)
+        {
+            throw new InvalidDataException("The save has too many frontier relief receipts.");
+        }
+
+        var postings = new List<SavedFrontierRelief>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int tick = reader.ReadInt32();
+            int wagon = reader.ReadInt32();
+            int from = reader.ReadInt32();
+            int to = reader.ReadInt32();
+            string commodity = reader.ReadString();
+            int units = reader.ReadInt32();
+            if (tick >= 0 && tick <= header.Tick && wagon >= 0 && from != to &&
+                (uint)from < (uint)world.RegionCount && (uint)to < (uint)world.RegionCount &&
+                ContentId.TryParse(commodity, out ContentId id) && world.CommodityIndexOf(id) >= 0)
+            {
+                postings.Add(new SavedFrontierRelief(tick, wagon, from, to, id, units));
+            }
+        }
+        return postings;
     }
 
     private static void WriteRoadPlan(SimWriter writer, CampaignRoadPlan plan)
@@ -271,7 +338,7 @@ public static class CampaignSaveFile
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or RoadPlanVersion or Version))
+            if (version is not (OriginalVersion or RoadPlanVersion or AnnalsVersion or Version))
             {
                 throw new InvalidDataException($"Save format {version} is not readable by this build (format {Version}).");
             }

@@ -61,8 +61,12 @@ public sealed class CampaignFrontierReliefWagonTests
             Assert.True(fork.AtWar(0, 1));
             Assert.Equal(20_000, fork.CityAt(route.A)!.Stock[rice]);
             Assert.Equal(10_000, fork.CityAt(route.B)!.Stock[rice]);
-            Assert.Equal(10, Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id).Amount);
-            Assert.Equal(0, Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == regular.Id).Amount);
+            CampaignEvent delivered = Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id);
+            Assert.Equal(10, delivered.Amount);
+            Assert.Equal(new FrontierReliefCargo(route.A, rice), delivered.ReliefCargo);
+            CampaignEvent blocked = Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == regular.Id);
+            Assert.Equal(0, blocked.Amount);
+            Assert.Null(blocked.ReliefCargo);
         }
         Assert.Equal(Hash(world), Hash(restored));
     }
@@ -95,7 +99,9 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Null(world.PasserById(wagon.Id));
         Assert.Equal(30_000, source.Stock[rice]);
         Assert.Equal(0, target.Stock[rice]);
-        Assert.Equal(0, Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id).Amount);
+        CampaignEvent returned = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id);
+        Assert.Equal(0, returned.Amount);
+        Assert.Equal(new FrontierReliefCargo(route.A, rice), returned.ReliefCargo);
     }
 
     private static (CampaignSetup Setup, CampaignWorld World, TradeRoute Route, Character Hero, int Rice) Border()
