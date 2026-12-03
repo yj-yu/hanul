@@ -242,6 +242,7 @@ public static class SoulText
             MemoryKind.ReturnedAfterMarketRecovery when memory.Other >= 0 =>
                 Loc.F("{0} 덕에 {1}에 무사히 돌아왔다.", other, where),
             MemoryKind.ReturnedAfterMarketRecovery => Loc.F("식량 사정이 나아진 {0}에 돌아왔다.", where),
+            MemoryKind.WitnessedMarketRelief => Loc.F("{0}에서 {1}의 구호로 장터 식량 재고가 {2}%에 이른 것을 보았다.", where, other, memory.Value),
             MemoryKind.ShownMarketHomeRoad => Loc.F("{1}에게 {0}(으)로 돌아가는 길을 들었다", where, other),
             MemoryKind.ReceivedRoadFood when (uint)memory.Value < (uint)run.World.CommodityList.Count =>
                 Loc.F("길에서 {0}에게 {1} 한 몫을 받았다.", other, run.World.CommodityList[memory.Value].Names.Local()),

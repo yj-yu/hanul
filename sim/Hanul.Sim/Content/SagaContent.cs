@@ -141,6 +141,9 @@ public sealed record SagaCondition
     /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
     public ContentId? ArriveFrom { get; init; }
 
+    /// <summary>A sea region the hero must cross between the departure and arrival ports.</summary>
+    public ContentId? ArriveViaSea { get; init; }
+
     /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
     public string? TideSurvey { get; init; }
 
@@ -227,6 +230,12 @@ public sealed record SagaCondition
 
     /// <summary>Register this scene when the hero escorts food from this town to the named market and it is unloaded.</summary>
     public ContentId? EscortedReliefFrom { get; init; }
+
+    /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
+    public ContentId? DeliveredReliefFor { get; init; }
+
+    /// <summary>Record this scene when a hero successfully performs the named story activity.</summary>
+    public ContentId? PerformedActivity { get; init; }
 
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
@@ -321,6 +330,9 @@ public sealed record SagaBeatDef
 
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
+
+    /// <summary>Start serving the annals echo's road meal as soon as this outcome is witnessed.</summary>
+    public bool OpensRoadKitchen { get; init; }
 
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
@@ -423,6 +435,9 @@ public sealed record SagaOption
 
     /// <summary>The hero must be able to send a relief wagon between the hearing's two courts.</summary>
     public bool RequiresReliefPassage { get; init; }
+
+    /// <summary>Ensure a public mission is posted for this scene's hardship, even if another town already has a mission.</summary>
+    public bool RequestsPublicRelief { get; init; }
 
     /// <summary>The keeper must have witnessed this beat before the response is available.</summary>
     public ContentId? RequiresBeat { get; init; }

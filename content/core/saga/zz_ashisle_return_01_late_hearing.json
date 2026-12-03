@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_ashisle_return_01_late_hearing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "답이 도착할 때까지 일할 사람",
+    "en": "Who Can Stay Until the Reply"
+  },
+  "text": {
+    "ko": "태경 공사장에서 서리 온혜는 물이 약속대로 올 때는 보고 한 장이면 된다고 했다. 물이 오지 않았다는 보고는 반려될 때가 많았다. 지난번 빈 물통을 들어 보인 사람은 정해진 시각까지 다른 우물 두 곳을 더 찾아가야 했다. 그 사람이 돌아올 동안 문을 붙들고 있던 조카는 제 품삯을 받지 못했다.\n\n소연은 재섬에서 건너온 사본을 펴서 물때와 답을 받은 날을 짚었다. 다음 시험에서 물이 늦어지면, 그 자리에서 기다려 줄 사람과 물을 확인하러 갈 사람을 따로 두자고 했다. 온혜는 그럼 새 석재가 들어오는 날에 지킬 사람이 없다며 공사표를 가져왔다. 어느 일을 며칠 미뤄도 되는지, 두 사람은 같은 장부를 보며 물었다.",
+    "en": "At the Taegyeong works, Ohnye says one sheet is enough when the water comes on time. Reports of no water are often returned. The last person to show an empty jar had to visit two more wells before the deadline. His niece held the gate while he was away and lost a day's pay.\n\nSoyeon opens the copy from Ashisle and points to the tide and the date word came. On the next trial, she wants one paid keeper to stay at the gate and another person to go look for water when it fails to arrive. Ohnye brings the works schedule. That will leave nobody free to unload the new stone. They look at the same book and ask which work can wait a few days."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "knowsAll": [
+      "core:lore/zz_ashisle_return_dispatch"
+    ],
+    "sponsoredConstruction": "core:saga/zz_two_bells_04_restoration",
+    "constructionProgressDays": 3,
+    "beforeVictory": true
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "두 사람의 삯을 대고 공사에 나흘을 더 잡는다",
+        "en": "Pay both workers and add four days"
+      },
+      "text": {
+        "ko": "온혜는 묵은 돌부터 쌓게 하고, 새 돌을 받을 날을 옮겼다. 문을 지킬 사람과 내려가 물을 볼 사람의 삯은 서로 다른 봉투에 담았다. 열나흘 뒤 태경에서 두 사람이 모두 돌아온 뒤의 장부를 본다.",
+        "en": "Ohnye has the masons lay the older stone first and moves the delivery date. She puts the keeper's pay and the watcher's pay in separate envelopes. In fourteen days, read the book in Taegyeong after both have come back."
+      },
+      "constructionTrial": {
+        "cost": 26,
+        "days": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "공사 날짜는 두고 늦은 회신도 받는다",
+        "en": "Keep the dates and accept late reports"
+      },
+      "text": {
+        "ko": "온혜는 석재를 예정대로 받는다. 물을 보러 갔던 사람이 돌아오면 늦었다는 이유로 보고를 물리지 말라고 장부에 적었다. 그 사이에 수문을 지나간 물은 돌이킬 수 없다. 열나흘 뒤 태경에서 뒤늦게 들어온 말까지 듣는다.",
+        "en": "Ohnye keeps the stone delivery on schedule. She enters an instruction to accept the watcher's report even if it comes late. Any water released in the meantime will have gone. In fourteen days, hear whatever reached Taegyeong after the deadline."
+      }
+    }
+  ]
+}

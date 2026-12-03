@@ -1,0 +1,32 @@
+{
+  "id": "core:saga/zz_ashisle_roll_01_return_guarantee",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "도장 밖에 남긴 숫자",
+    "en": "The Sum Outside the Seal"
+  },
+  "text": {
+    "ko": "재섬 서리는 해강이 돌아오기 전에 내준 곡식과 그 뒤에도 기다리는 집에 내준 곡식을 두 줄에 나눠 썼다. 곁에 놓인 배 수리 청구서에는 관아가 아직 못 낸 값이 있었다. 윤재가 처음에 기다리는 집을 셀 때에는 해강이 살아 돌아오면 그 숫자가 줄 줄 알았다고 했다.\n\n서리는 어느 집이 해강을 숨겨 줬는지 적지 않았다. 자기 이름은 써도 좋다고 했다. 물때표와 그 두 줄을 태경에 가져가면, 소연에게 첫 물이 닿은 고을 하나만 보고 다음 수문을 열어도 되는지 물을 수 있다.",
+    "en": "The Ashisle clerk makes two entries, one for grain given before Haegang came home, and one for grain given afterward to households still waiting. Beside them lies a bill for repairs the office has yet to pay. When Yunjae first counted the waiting households, he thought the number would fall if Haegang came back alive.\n\nThe clerk leaves out the household that hid Haegang. He lets you use his own name. Take the tide table and those two entries to Taegyeong, and ask Soyeon whether seeing water reach one town is enough to open the next gate."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "mapRegions": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "after": [
+      "core:saga/zz_hookisle_vow_14_sealed_guarantee"
+    ],
+    "beforeVictory": true
+  },
+  "quest": "core:quest/zz_ashisle_return_dispatch",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}
