@@ -1771,6 +1771,10 @@ public sealed partial class CampaignWorld : SimWorld
             DisbandRemnants();
             DailyHourly();
             AgendaHourly();
+            if ((Tick + 1) % TicksPerDay == MarketCrewHour * TicksPerHour)
+            {
+                StartLocalMarketCrews();
+            }
         }
 
         if ((Tick + 1) % TicksPerDay == 0)

@@ -1834,6 +1834,10 @@ public sealed partial class CampaignWorld
     {
         int before = (a.RelationWith(b.Id) + b.RelationWith(a.Id)) / 2;
         int delta = Compatibility(a, b) + (a.Charm + b.Charm) / 25 - 3 + _soulRandom.NextInt(16);
+        if (!forced && RecentSharedMarketDay(a, b) is int shift && _souls[a.Id].LastWith(b.Id, MemoryKind.Met) < shift)
+        {
+            delta += 3;
+        }
         if (forced)
         {
             delta = Math.Max(delta, 6);
