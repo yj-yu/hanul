@@ -95,6 +95,10 @@ public partial class FieldView
 
     private void AddRoadRiderDrawables(List<(float Y, Action Draw)> order, Vector2 offset, CampaignWorld world)
     {
+        if (SpatialActive)
+        {
+            return;
+        }
         foreach (RoadRider rider in _roadRiders)
         {
             if (!StillOnThisRoad(rider, world))
@@ -103,7 +107,7 @@ public partial class FieldView
             }
 
             Vector2 feet = RoadRiderFeet(rider, world);
-            if (!SpatialActive && InView(feet, 60))
+            if (InView(feet, 60))
             {
                 order.Add((feet.Y, () => DrawRoadRider(rider, world, feet + offset)));
             }
