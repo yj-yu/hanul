@@ -197,6 +197,62 @@ public sealed class ActionMenuTests
     }
 
     [Fact]
+    public void PhysicalNeedAdviceOffersActualMealsAndSleepRatherThanPreparations()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Hunger = 90;
+        daily.Fatigue = 90;
+        daily.Rations = 0;
+        daily.Home = -1;
+        hero.Silver = world.HomePrice(world.LocationOf(hero)) + CampaignWorld.DinnerPrice + world.InnPrice(world.LocationOf(hero));
+        hero.Stress = 0;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero };
+        int eat = Enumerable.Range(0, advisor.Catalog.Intents.Count).Single(i => advisor.Catalog.Intents[i].Id == "core:intent/eat");
+        int sleep = Enumerable.Range(0, advisor.Catalog.Intents.Count).Single(i => advisor.Catalog.Intents[i].Id == "core:intent/sleep");
+
+        List<ActionOption> options = advisor.Options(context);
+        foreach (string key in new[] { "core:action/buy_home", "core:action/lodge", "core:action/pack" })
+        {
+            ActionOption preparation = Assert.Single(options, o => o.Entry.Key == key);
+            Assert.True(preparation.Open);
+            Assert.Contains(key == "core:action/pack" ? eat : sleep, preparation.Entry.Intents);
+        }
+
+        List<ActionOption> recommended = advisor.Recommended(context, 100);
+        Assert.Equal("core:action/dine", Assert.Single(recommended, o => o.Reason == eat).Entry.Key);
+        Assert.Equal("core:action/sleep", Assert.Single(recommended, o => o.Reason == sleep).Entry.Key);
+    }
+
+    [Fact]
+    public void UnaffordableMealDoesNotTurnPackingRationsIntoEatingAdvice()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Hunger = 90;
+        daily.Fatigue = 0;
+        daily.Rations = 0;
+        hero.Silver = CampaignWorld.MealPrice;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero };
+        int eat = Enumerable.Range(0, advisor.Catalog.Intents.Count).Single(i => advisor.Catalog.Intents[i].Id == "core:intent/eat");
+
+        List<ActionOption> options = advisor.Options(context);
+        Assert.False(Assert.Single(options, o => o.Entry.Key == "core:action/dine").Open);
+        Assert.True(Assert.Single(options, o => o.Entry.Key == "core:action/pack").Open);
+        Assert.DoesNotContain(advisor.Recommended(context, 100), o => o.Reason == eat);
+    }
+
+    [Fact]
     public void RoadFoodAndHomeActionsReflectTheActualDailyObstacles()
     {
         CampaignWorld world = World(5);
