@@ -1399,10 +1399,82 @@ public sealed class CampaignTwoBellsTests
         CampaignWorld successor = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(archive.ToBytes())));
         AgeSite marker = Assert.Single(successor.AgeSites, site => site.Kind == AgeSiteKind.Memorial && site.Outcome == outcome);
         Assert.Equal(destination, successor.Sites[marker.Site].Region);
+        bool shared = world.SagaChosen(Entry(world, "04_restoration", hero)) == 1;
         if (answer == 1)
         {
-            PlayInhaLetter(world, setup, heroId, arrangeMeeting: world.SagaChosen(Entry(world, "04_restoration", hero)) == 1);
+            PlayInhaLetter(world, setup, heroId, arrangeMeeting: shared);
         }
+        else
+        {
+            if (!shared)
+            {
+                PlayShrineTools(Reload(world, setup), setup, heroId, option: 2);
+            }
+
+            PlayShrineTools(world, setup, heroId, option: shared ? 1 : 0);
+        }
+    }
+
+    private static void PlayShrineTools(CampaignWorld world, CampaignSetup setup, int heroId, int option)
+    {
+        Character hero = world.CharacterById(heroId)!;
+        int home = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        int capital = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int baeksu = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        const string hearing = "vigil_goods_01_claim";
+        int witnessed = Entry(world, "vigil_03_shrine", hero);
+        Assert.True(witnessed >= 0);
+        Assert.Equal(-1, Entry(world, hearing, hero));
+        AdvanceUntil(world, () => Entry(world, hearing, hero) >= 0, world.SagaLog[witnessed].Day + 7);
+        int question = Entry(world, hearing, hero);
+        SagaEntry entry = world.SagaLog[question];
+        int sponsor = world.Regions[home].Owner;
+        Assert.Equal(sponsor, entry.Court);
+        IReadOnlyList<SagaOption> choices = world.SagaBeats[entry.Beat].Options;
+
+        hero.Silver = 23;
+        world.Regions[home].Food = 46;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, choices[0]));
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(entry, choices[1]));
+        Assert.Null(world.SagaChoiceObstacle(entry, choices[2]));
+        if (option == 2)
+        {
+            Answer(world, hero, question, option);
+        }
+        else
+        {
+            hero.Silver = 24;
+            world.Regions[home].Food = 47;
+            world.RealmOf(home).Order = 50;
+            Answer(world, hero, question, option);
+            Assert.Equal(option == 0 ? 0 : 24, hero.Silver);
+            Assert.Equal(option == 1 ? 35 : 47, world.Regions[home].Food);
+            Assert.Equal(option == 1 ? 52 : 50, world.RealmOf(home).Order);
+        }
+
+        int destination = option == 0 ? baeksu : home;
+        string result = option switch
+        {
+            0 => "vigil_goods_02_paid",
+            1 => "vigil_goods_02_shared",
+            _ => "vigil_goods_02_borrowed"
+        };
+        var promise = new SagaVisit(question, destination, entry.Day + 15);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Contains(promise, world.PromisedSagaVisits(heroId));
+        hero.Silver = 200;
+        RideTo(world, hero, capital);
+        AdvanceUntil(world, () => world.Day >= promise.EarliestDay, promise.EarliestDay + 1);
+        Assert.Equal(-1, Entry(world, result, hero));
+        RideTo(world, hero, destination);
+        AdvanceUntil(world, () => Entry(world, result, hero) >= 0, world.Day + 3);
+        Assert.DoesNotContain(promise, world.PromisedSagaVisits(heroId));
+        Assert.Single(new[] { "vigil_goods_02_paid", "vigil_goods_02_shared", "vigil_goods_02_borrowed" },
+            candidate => Entry(world, candidate, hero) >= 0);
+        AgeRecord annals = WorldLegacy.Record(world, "return-the-plane", "core:scenario/border_war", heroId,
+            AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id("saga", result), Assert.Single(annals.Decisions, decision => decision.Beat == Id("saga", hearing)).EchoBeat);
     }
 
     private static void PlayInhaLetter(CampaignWorld world, CampaignSetup setup, int heroId, bool arrangeMeeting)
