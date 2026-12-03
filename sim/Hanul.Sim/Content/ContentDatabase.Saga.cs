@@ -328,9 +328,10 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a choice belongs to a court or hero beat, with a default option among its options and a wait of a day or more.");
             }
 
-            if ((uint)beat.Ai < (uint)beat.Options.Count && beat.Options[beat.Ai].RequiresBeat is not null)
+            if ((uint)beat.Ai < (uint)beat.Options.Count
+                && (beat.Options[beat.Ai].RequiresBeat is not null || beat.Options[beat.Ai].PersonalCost > 0))
             {
-                throw new ContentException(beat.Id.Value, "a witnessed response needs an unrestricted fallback.");
+                throw new ContentException(beat.Id.Value, "a witnessed or personally funded response needs an unrestricted fallback.");
             }
 
             foreach (SagaOption option in beat.Options)
@@ -345,6 +346,11 @@ public sealed partial class ContentDatabase
                     || option.Leans.Any(lean => !Enum.IsDefined(lean.Facet) || lean.Value is < -100 or > 100))
                 {
                     throw new ContentException(beat.Id.Value, "an option gives at most 100 piety, 30 repute or build days, and weights known facets between -100 and 100.");
+                }
+
+                if (option.PersonalCost < 0 || (option.PersonalCost > 0 && (beat.Scope != SagaScope.Hero || option.Silver != 0)))
+                {
+                    throw new ContentException(beat.Id.Value, "a personal cost belongs to a hero response and replaces its silver change.");
                 }
 
                 if (option.WonderTerms is { } terms && (terms.Days is < -12 or > 12 || terms.Order is < -20 or > 20))

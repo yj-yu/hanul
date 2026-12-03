@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_14_bowls_2",
+  "names": {
+    "ko": "못 받은 그릇의 수",
+    "en": "The Count of Bowls Never Served"
+  },
+  "text": {
+    "ko": "곡식이 왜 남았느냐는 물음에 서람은 기다리다 돌아간 사람들의 사정을 읽었다. 나율은 제 줄이 나왔을 때도 입을 다물었다. 듣고 있던 새 당번이 물었다. “내일은 일 나가기 전에 와도 됩니까?” 서람은 그 말도 바로 아래 적었다.",
+    "en": "Asked why grain was left over, Seoram reads the reasons people gave for leaving the line. Nayul stays silent when he reads hers. A new keeper asks, “Can they come before work tomorrow?” Seoram writes that down too."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "black_sails_sea",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_13_bowls",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_13_bowls",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_13_bowls",
+    "text": {
+      "ko": "재곶 장부에 기다리다 돌아간 사람의 수가 실렸다. 그들을 기다리게 한 때를 증언한 사람의 이름만 남았다.",
+      "en": "Ashpoint counted the people who waited and left. The names kept were those of the witnesses to the wait."
+    }
+  }
+}

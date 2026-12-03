@@ -189,6 +189,11 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (국고 {0}푼)", trial.Cost);
             }
 
+            if (choice.PersonalCost > 0)
+            {
+                name += Loc.F(" (소지금 {0}푼)", choice.PersonalCost);
+            }
+
             var answerSize = new Vector2(CardWidth - 32, 26);
             Button answer = Widgets.Button(string.Empty, new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), answerSize, primary: i == 0);
             SetChoiceAvailability(answer, choice, run.World.SagaChoiceObstacle(entry, choice));
@@ -209,6 +214,7 @@ public partial class SagaCard : Panel
         {
             "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
             "silver" => Loc.T("국고가 부족하다."),
+            "personalSilver" => Loc.T("소지금이 부족하다."),
             "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
             "work" => Loc.T("지금은 대업에 이 조건을 적용할 수 없다."),
             "workTerms" => Loc.T("이 대업의 조건은 이미 정해졌다."),

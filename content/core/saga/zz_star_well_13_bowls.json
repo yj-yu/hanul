@@ -1,0 +1,71 @@
+{
+  "id": "core:saga/zz_star_well_13_bowls",
+  "names": {
+    "ko": "국자 곁에 둘 장부",
+    "en": "The Ledger Beside the Ladle"
+  },
+  "text": {
+    "ko": "재곶 서리 서람이 솥 앞에서 장부를 폈다. 예전에 사라진 곡식의 책임을 혼자 지다가 집안의 배를 팔았다고 했다.\n\n검은 달의 부엌지기 단희가 국자를 내려놓았다. “저희가 숨겨 준 아이가 빌린 이름으로 한 달을 살았어요. 나는 내 이름을 써도 됩니다. 솥 앞에 선 사람들한테까지 쓰라고 하지 마세요.”\n\n나율은 내일 일당을 적은 쪽지를 폈다. 배급을 기다리다 일을 또 놓치면 받을 수 없는 돈이었다.",
+    "en": "Seoram opens his ledger by the pot. He once sold the family boat to cover grain that went missing.\n\nA“A child we sheltered lived a month under a borrowed name. I'll sign my own. Let the people at the pot keep theirs.”\n\nNayul unfolds a slip for tomorrow's wages. If waiting here costs her another shift, she won't be paid."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "black_sails_sea",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_star_well_12_inherited_0",
+      "core:saga/zz_star_well_12_inherited_1",
+      "core:saga/zz_star_well_12_inherited_2"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 12,
+  "options": [
+    {
+      "names": {
+        "ko": "국고로 솥을 지키고 당번만 서명하게 한다",
+        "en": "Fund the pot and have only its keepers sign"
+      },
+      "text": {
+        "ko": "달연의 표를 본 서람은 단희와 자기 이름을 나란히 적었다. 한 사람은 내준 곡식의 양에, 한 사람은 떠 준 그릇의 수에 서명했다.",
+        "en": "Using Daryeon's roster, Seoram writes his name beside Danhui's. One signs for the grain measured out, the other for the bowls served."
+      },
+      "requiresBeat": "core:saga/zz_star_well_12_witness",
+      "regionalJudgment": {
+        "cost": 56,
+        "order": 6
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "내 돈으로 오늘 배급을 채운다",
+        "en": "Pay for today's bowls yourself"
+      },
+      "text": {
+        "ko": "단희는 그 돈으로 오늘 치를 샀다. 나율은 줄을 비우고 먼저 일터로 갔다. 저녁에 돌아와도 한 그릇은 남겨 두겠다고 단희가 했다. 서람은 새 공문의 내일 날짜를 비워 뒀다.",
+        "en": "Danhui buys enough for today. Nayul leaves the line for work. Danhui promises to save a bowl for when she gets back. Seoram leaves tomorrow's notice blank."
+      },
+      "personalCost": 32,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "배급을 놓친 까닭부터 장부에 남긴다",
+        "en": "Record why people missed their bowls"
+      },
+      "text": {
+        "ko": "서람은 받은 몫 옆에 기다리다 돌아간 수를 적었다. 단희는 사람 이름을 비워 두고 자기 이름부터 써 주었다. 나율은 오늘 일을 놓친 시간을 자기 손으로 적었다.",
+        "en": "Seoram adds a count of those who waited and went away. Danhui leaves their names blank and signs her own. Nayul writes down the hour of work she missed."
+      },
+      "stress": 2
+    }
+  ]
+}
