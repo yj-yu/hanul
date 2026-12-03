@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_haein_inherited_01_shared_4",
+  "names": {
+    "ko": "돌아오지 않은 자의 고지서",
+    "en": "The Bill for an Overdue Gauge"
+  },
+  "text": {
+    "ko": "태경 비문에는 자를 마지막 고을까지 돌리고 나서 문을 열었다고 적혀 있다. 이제는 자를 늦게 돌려주면 한 집이 비용을 물게 되었다. 바람재의 수문지기 모아는 대상이 된 집에서 왔다. 글자를 다 읽을 수 있었지만, 집 문에 붙은 고지서는 아버지에게 아직 읽어 드리지 않았다고 했다.",
+    "en": "The Taegyeong stone says the gauge went to the last village before the gates opened. A household now pays if it returns the gauge late. Moa, a gate keeper from Baramjae, comes from the house that received the bill. She could read every word but has not yet read it aloud to her father."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_12_shared_4",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_11_central_commission",
+      "core:saga/zz_two_bells_11_shared_commission"
+    ]
+  }
+}

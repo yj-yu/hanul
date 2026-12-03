@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_haein_inherited_03_coast",
+  "names": {
+    "ko": "빨래 줄에 나란히 말린 종이",
+    "en": "Papers Drying on One Line"
+  },
+  "text": {
+    "ko": "산호못 수위표는 한 장씩 빨래 줄에 걸어 말렸다. 비가 그친 날에는 부두가 잠긴 시간과 물이 떠난 시간이 같은 장에도 따로 남았다. 보리를 나르던 연주는 양쪽 중 어느 시각으로 배를 댔는지 묻는 서리에게 자기 쪽에 붙은 흙만 보여 줬다고 했다. 태경에 가면 맡은 사람이 달랐던 두 장을 함께 말리라며, 옷집게도 하나 더 끼워 주었다.",
+    "en": "The Corallagoon sheets dry one by one on a washing line. On a day the rain stopped, the time the landing went under and the time the water left stayed separate even on the same sheet. Yeonju, who carries barley, says a clerk asked which hour she had tied up by. She could only show him which side of her skirt the mud was on. She gives you another peg and asks you to bring two sheets to Taegyeong as they are, in two hands."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/corallagoon"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_haein_inherited_02_shared_3",
+      "core:saga/zz_haein_inherited_02_shared_4"
+    ]
+  }
+}

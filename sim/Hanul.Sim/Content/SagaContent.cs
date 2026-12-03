@@ -169,6 +169,9 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>When several choices settle the same custom, use their latest witnessed decision at the site.</summary>
+    public IReadOnlyList<ContentId> InscriptionChoiceGroup { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>The hero must have entered or explored each of these landmarks.</summary>
     public IReadOnlyList<ContentId> VisitedLandmarks { get; init; } = Array.Empty<ContentId>();
 

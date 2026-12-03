@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_haein_inherited_02_shared_3",
+  "names": {
+    "ko": "물이 닿지 않은 쪽",
+    "en": "The Side Water Never Reached"
+  },
+  "text": {
+    "ko": "바람재의 우겸은 위쪽에 물이 닿을 때마다 손을 들었다. 자기 쪽까지 가는 물길을 더 열어 달라는 뜻이었다. 위쪽 당번은 물을 더 받겠다는 뜻으로 알아듣고 자기는 자리를 비웠다고 했다. 두 사람은 같은 날을 장부 한 장에 다시 적었지만 손을 든 모습은 서로 반대쪽에서 그렸다. 산호못에서는 물을 본 장소를 어떻게 적는지 확인해 달라고 했다.",
+    "en": "Ugyeom raised his hand each time water reached the upper bank. He was asking for the channel to stay open until the water reached him. The upper keeper thought he was asking for an extra share and says he went home. They write the day on one sheet but sketch the raised hand from opposite sides. They ask how the place of a reading is written at Corallagoon."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_haein_inherited_01_shared_3"
+    ]
+  }
+}
