@@ -119,6 +119,7 @@ public partial class FieldView
         _wayTo = to;
         _exits.Clear();
         _sites.Clear();
+        _waterfallSites.Clear();
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();

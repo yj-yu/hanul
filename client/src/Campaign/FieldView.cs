@@ -706,6 +706,7 @@ public partial class FieldView : Control
         _region = region;
         _exits.Clear();
         _sites.Clear();
+        _waterfallSites.Clear();
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
@@ -859,7 +860,12 @@ public partial class FieldView : Control
                     _oldTowerSprite = ImageTexture.CreateFromImage(image);
                 }
             }
-            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower, saltMirror));
+            var fieldSite = new FieldSite(id, feet, piece, hit, cave, cascade, oldTower, saltMirror);
+            _sites.Add(fieldSite);
+            if (cascade)
+            {
+                _waterfallSites.Add(fieldSite);
+            }
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
 
