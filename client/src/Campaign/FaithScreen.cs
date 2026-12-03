@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -388,7 +389,7 @@ public partial class FaithScreen : Panel
         }
 
         string? why = world.PilgrimageObstacle(me, site, walker);
-        if (walker && why == "there" && me.TravelTo < 0)
+        if (FaithSiteActionPolicy.CanPlanRoute(walker, me.TravelTo >= 0, why))
         {
             if (PilgrimageRouteRequested?.Invoke(site) == true)
             {
@@ -658,7 +659,8 @@ public partial class FaithScreen : Panel
         }
 
         int faith = world.FaithOf(me);
-        string key = $"{_page}|{_site}|{_faith}|{_target}|{world.Day}|{world.Tick / 6}|{faith}|{Loc.IsEnglish}";
+        bool rules = Rules(world);
+        string key = $"{_page}|{_site}|{_faith}|{_target}|{world.Day}|{world.Tick / 6}|{faith}|{Loc.IsEnglish}|{me.Id}|{_run.ViewFaction}|{rules}|{me.TravelTo}";
         PaintTabs();
         Strip(world, me, faith);
         if (key == _built)
@@ -690,10 +692,14 @@ public partial class FaithScreen : Panel
                 break;
         }
 
-        if (_actions is not null && _actionsFor != footer)
+        string actionKey = $"{footer}|{rules}";
+        if (_actions is not null && _actionsFor != actionKey)
         {
-            _actionsFor = footer;
-            PanelChrome.FillActions(_actions, footer, "Tab");
+            _actionsFor = actionKey;
+            // Travellers may inspect the court, but must not be offered its commands.
+            string[] skip = rules ? new[] { "Tab" } : _page == Page.Mine
+                ? new[] { "Tab", "R", "H" } : new[] { "Tab", "Enter" };
+            PanelChrome.FillActions(_actions, footer, skip);
         }
     }
 
@@ -936,6 +942,7 @@ public partial class FaithScreen : Panel
         int held = sites.Count(s => world.Regions[s].Owner >= 0 && world.FaithOfFaction(world.Regions[s].Owner) == faith);
         Text(Loc.F("믿음의 손에 {0}/{1}", held, sites.Count), TextStyle.Muted, new Vector2(W - 140, Top + 66), new Vector2(130, 11), align: HorizontalAlignment.Right);
         bool walker = _run.HeroId >= 0 && me.Post != CharacterPost.Ruler;
+        bool rules = Rules(world);
         for (int i = 0; i < sites.Count && i < 5; i++)
         {
             int site = sites[i];
@@ -951,10 +958,11 @@ public partial class FaithScreen : Panel
             string holder = owner < 0 ? Loc.T("주인 없는 땅") : owner == f ? Loc.T("우리 땅") : _run.FactionName(owner);
             Text(holder + (ownerFaith >= 0 && owner != f ? ", " + Hostility(hostility) : string.Empty), TextStyle.Muted, new Vector2(7, 11), new Vector2(150, 10), owner == f ? UiPalette.Jade : HostilityColor(hostility), parent: row);
             string? why = world.PilgrimageObstacle(me, site, walker);
-            string? war = f >= 0 && owner != f ? world.HolyWarObstacle(f, site) : "target";
-            if (index == _site && (why is null || (walker && why == "there" && me.TravelTo < 0)))
+            string? war = rules && f >= 0 && owner != f ? world.HolyWarObstacle(f, site) : "target";
+            FaithSiteAction offer = FaithSiteActionPolicy.Choose(walker, me.TravelTo >= 0, rules, why, war);
+            if (index == _site && offer is FaithSiteAction.Rite or FaithSiteAction.Route)
             {
-                string caption = why is null ? Loc.F("순례 (은 {0})", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
+                string caption = offer == FaithSiteAction.Rite ? Loc.F("순례 (은 {0})", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
                 var size = new Vector2(107, 19);
                 var action = Widgets.Button(caption, new Vector2(row.Size.X - 113f, 2f), size, primary: true, small: true);
                 action.SetDeferred(Control.PropertyName.Size, size);
@@ -968,10 +976,14 @@ public partial class FaithScreen : Panel
             }
             else
             {
-                string right = why is null ? Loc.F("P 순례 (은 {0})", CampaignWorld.PilgrimageSilver)
-                    : war is null ? Loc.F("H 성전 (신앙심 {0})", world.HolyWarCostOf(f))
-                    : walker && why == "there" ? Loc.T("현지에서 예식") : PilgrimageWhy(why);
-                Text(right, TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), why is null || war is null ? UiPalette.GoldHi : null, HorizontalAlignment.Right, row);
+                string right = offer switch
+                {
+                    FaithSiteAction.Rite => Loc.F("P 순례 (은 {0})", CampaignWorld.PilgrimageSilver),
+                    FaithSiteAction.Route => Loc.T("순례길 보기"),
+                    FaithSiteAction.HolyWar => Loc.F("H 성전 (신앙심 {0})", world.HolyWarCostOf(f)),
+                    _ => PilgrimageWhy(why!),
+                };
+                Text(right, TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), offer != FaithSiteAction.None ? UiPalette.GoldHi : null, HorizontalAlignment.Right, row);
             }
         }
 
@@ -985,7 +997,7 @@ public partial class FaithScreen : Panel
                 second = Loc.F("성지에서 은 {0}을 바쳐 예를 올린다. 신앙심 {1}과 명성 {2}을 얻고 시름이 최대 {3} 줄어든다.",
                     CampaignWorld.PilgrimageSilver, world.PilgrimagePietyOf(faith), CampaignWorld.PilgrimageFame, CampaignWorld.PilgrimageStressRelief);
             }
-            else if (owner >= 0 && owner != f && f >= 0)
+            else if (rules && owner >= 0 && owner != f && f >= 0)
             {
                 string? war = world.HolyWarObstacle(f, chosen);
                 second = war is null ? Loc.F("H로 {0}에게 성전을 선포할 수 있다 (신앙심 {1})", _run.FactionName(owner), world.HolyWarCostOf(f)) : Loc.T("성전: ") + HolyWarWhy(world, f, war);
@@ -1123,6 +1135,7 @@ public partial class FaithScreen : Panel
     private void DrawTargets(CampaignWorld world, int f, int faith)
     {
         const int x = 308;
+        bool rules = Rules(world);
         _targets.AddRange(world.HolyWarTargetsOf(f));
         _target = Math.Clamp(_target, 0, Math.Max(0, _targets.Count - 1));
         Text(Loc.T("성전"), TextStyle.Heading, new Vector2(x, Top + 2), new Vector2(80, 14), UiPalette.GoldHi);
@@ -1150,8 +1163,11 @@ public partial class FaithScreen : Panel
             bool holy = sites.Contains(r);
             Text(_run!.RegionName(r) + (holy ? " ✦" : string.Empty), TextStyle.Small, new Vector2(6, 1), new Vector2(120, 11), holy ? UiPalette.GoldHi : UiPalette.Cream, parent: row);
             Text(_run.FactionName(owner) + ", " + _run.FaithName(world.FaithOfFaction(owner)), TextStyle.Muted, new Vector2(6, 11), new Vector2(180, 10), HostilityColor(hostility), parent: row);
-            string? why = world.HolyWarObstacle(f, r);
-            Text(why is null ? Loc.T("Enter 선포") : HolyWarWhy(world, f, why), TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), why is null ? UiPalette.GoldHi : UiPalette.Vermilion, HorizontalAlignment.Right, row);
+            string? why = rules ? world.HolyWarObstacle(f, r) : null;
+            bool declare = FaithSiteActionPolicy.CanDeclareHolyWar(rules, why);
+            string status = !rules ? Loc.T("나라의 제례와 성전은 군주가 정한다")
+                : declare ? Loc.T("Enter 선포") : HolyWarWhy(world, f, why!);
+            Text(status, TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), declare ? UiPalette.GoldHi : rules ? UiPalette.Vermilion : UiPalette.Muted, HorizontalAlignment.Right, row);
         }
 
         int chosen = _targets[_target];
