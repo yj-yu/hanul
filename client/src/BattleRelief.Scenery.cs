@@ -261,10 +261,11 @@ public partial class BattleRelief
                     Place(Scenery.Reed, new Vector3(-6.8f, 3f, -1.1f), new Vector3(1f, 6.4f, 1.2f));
                     Place(Scenery.Reed, new Vector3(-4.3f, 2.4f, -1.3f), new Vector3(0.8f, 4.9f, 0.92f));
                 }
-                if (!distant && field.At(x, y) is Ground.Marsh && chance % 4U != 0)
+                bool openWater = field.At(x + (int)bank.X, y + (int)bank.Y) == Ground.Water;
+                if (openWater && !distant && chance % 4U != 0 && (field.At(x, y) is Ground.Marsh || chance % 3U == 1))
                 {
-                    Place(Scenery.ShoreLeaves, new Vector3(-4.8f, 0f, 1.4f), new Vector3(4.3f, 3.6f, 4.8f));
-                    Place(Scenery.ShoreFan, new Vector3(0.6f, 0f, 2.1f), new Vector3(3.6f, 5.2f, 3.9f));
+                    Place(Scenery.ShoreLeaves, new Vector3(-5.6f, 0f, 1.4f), new Vector3(5.1f, 4.6f, 5.2f));
+                    Place(Scenery.ShoreFan, new Vector3(0.6f, 0f, 2.1f), new Vector3(4.2f, 6.4f, 4.2f));
                 }
 
                 void Place(Scenery shape, Vector3 offset, Vector3 scale)

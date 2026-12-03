@@ -274,7 +274,8 @@ internal sealed partial class TownSpatialView : Node2D
         bool plantedEdges = terrain is not (Terrain.Desert or Terrain.Steppe);
         List<StreetPlantSite> streetPlants = AddStreetDetails(terrainMesh, plan, tile, masonry, trim,
             MaterialColor(colors?.Accent ?? "#956b46"), style?.Street, plantedEdges);
-        AddStreetPlants(streetPlants, new Vector2(plan.CenterX + 0.5f, plan.CenterY + 0.5f) * tile, buildings, townProps);
+        AddStreetPlants(streetPlants, new Vector2(plan.CenterX + 0.5f, plan.CenterY + 0.5f) * tile, buildings, townProps,
+            terrain, style?.Culture.Name);
         _ground.Mesh = terrainMesh;
         PrepareTownSeasons(terrainMesh);
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);

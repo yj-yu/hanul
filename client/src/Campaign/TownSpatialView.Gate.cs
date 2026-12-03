@@ -131,6 +131,10 @@ internal sealed partial class TownSpatialView
         {
             AddAmanagiDoorCloth(buildings);
         }
+        if (style?.Culture.Name == "haein_tidecourt")
+        {
+            AddTideCourtMarketShades(buildings, timber);
+        }
         AddBroadleafTrees(trees, bark, onField: false);
         AddWillows(willows, onField: false);
     }
