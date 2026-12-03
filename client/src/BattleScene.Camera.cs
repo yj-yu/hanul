@@ -17,9 +17,15 @@ public partial class BattleScene
     private float _viewYawTarget;
     private float _viewYawRadians;
     private int _shownPitch;
+    private int _shownYaw = int.MinValue;
     private Vector2 _freeLook;
     private Vector2? _zoomAnchor;
     private Button? _cameraAngleButton;
+    private VBoxContainer? _cameraAngles;
+    private HSlider? _pitchSlider;
+    private HSlider? _yawSlider;
+    private Label? _pitchValue;
+    private Label? _yawValue;
     private Label? _cameraZoomLabel;
     private Button? _overviewButton;
     private BattleOverview? _overview;
@@ -57,12 +63,68 @@ public partial class BattleScene
                 Hotkeys.Caption("battle.camera_reset"));
             string tip = Loc.T("전술 시점, 낮은 시점, 기본 시점을 전환합니다.") + System.Environment.NewLine + keys
                 + System.Environment.NewLine + Loc.T("Alt와 가운데 드래그로 시점을 조절합니다.");
-            _cameraAngleButton = CommandButton("battle.camera_angle", tip);
+            _cameraAngleButton = HotkeyButtons.Make(string.Empty);
+            _cameraAngleButton.Alignment = HorizontalAlignment.Left;
+            _cameraAngleButton.TooltipText = Loc.T("회전과 기울기 조절") + System.Environment.NewLine + tip;
+            _cameraAngleButton.Pressed += () => SetCameraAnglesOpen(_cameraAngles is { Visible: false });
             controls.AddChild(_cameraAngleButton);
+            controls.AddChild(BuildCameraAngles(tip));
             UpdateAngleButton();
         }
 
         return controls;
+    }
+
+    private Control BuildCameraAngles(string presetTip)
+    {
+        var panel = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+        panel.AddThemeConstantOverride("separation", 3);
+        (_yawSlider, _yawValue) = Row(-BattleRelief.MaxYaw, BattleRelief.MaxYaw,
+            value => AdjustView((float)value - _viewYawTarget, 0f));
+        (_pitchSlider, _pitchValue) = Row(BattleRelief.MinPitch, BattleRelief.MaxPitch,
+            value => AdjustView(0f, (float)value - _viewPitchTarget));
+
+        panel.AddChild(CommandButton("battle.camera_angle", presetTip));
+        Button reset = HotkeyButtons.Make(Loc.T("시점 초기화"));
+        reset.Pressed += ResetBattleView;
+        panel.AddChild(reset);
+        _cameraAngles = panel;
+        return panel;
+
+        (HSlider Slider, Label Value) Row(float minimum, float maximum, Godot.Range.ValueChangedEventHandler change)
+        {
+            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", 4);
+            Label value = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
+            value.CustomMinimumSize = new Vector2(44f, 0f);
+            row.AddChild(value);
+            var slider = new HSlider
+            {
+                MinValue = minimum,
+                MaxValue = maximum,
+                Step = 1.0,
+                CustomMinimumSize = new Vector2(44f, 11f),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                FocusMode = Control.FocusModeEnum.None,
+                Scrollable = false,
+            };
+            slider.ValueChanged += change;
+            row.AddChild(slider);
+            panel.AddChild(row);
+            return (slider, value);
+        }
+    }
+
+    private void SetCameraAnglesOpen(bool open)
+    {
+        if (_cameraAngles is { } panel)
+        {
+            panel.Visible = open;
+            if (_cameraAngleButton is { } button)
+            {
+                button.Text = Loc.F("기울기 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
+            }
+        }
     }
 
     private void UpdateAngleButton()
@@ -71,8 +133,19 @@ public partial class BattleScene
         if (_cameraAngleButton is { } button && _shownPitch != degrees)
         {
             _shownPitch = degrees;
-            button.Text = Loc.F("기울기 {0}°", degrees);
+            button.Text = Loc.F("기울기 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
+            _pitchValue!.Text = Loc.F("기울기 {0}°", degrees);
+            _pitchSlider!.TooltipText = _pitchValue.Text;
         }
+        int yaw = Mathf.RoundToInt(_viewYaw);
+        if (_yawValue is { } yawValue && _shownYaw != yaw)
+        {
+            _shownYaw = yaw;
+            yawValue.Text = Loc.F("회전 {0}°", yaw);
+            _yawSlider!.TooltipText = yawValue.Text;
+        }
+        _pitchSlider?.SetValueNoSignal(_viewPitchTarget);
+        _yawSlider?.SetValueNoSignal(_viewYawTarget);
     }
 
     private bool HandleBattleCamera(InputEvent input)

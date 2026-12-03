@@ -3691,6 +3691,8 @@ E 싸움터 위령비,E Battlefield memorial
 Home:장수 보기,Home:Find general
 Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 전장 시점,Camera angle
+회전과 기울기 조절,Adjust camera rotation and tilt
+회전 {0}°,Turn {0}°
 축소,Zoom out
 카메라를 장수에게 되돌린다,Return the camera to your general
 "{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화","{0}/{1} orbit, {2}/{3} tilt, {4} reset"
