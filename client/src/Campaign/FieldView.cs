@@ -2375,13 +2375,19 @@ public partial class FieldView : Control
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
     {
-        var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving);
         WorldContactShadow.Draw(this, feet);
         if (ring)
         {
             DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         }
 
+        // The spatial pass already resolved facing and drew the actor. Keep the canvas marks in depth order.
+        if (SpatialActive && !_sea && person is not null && _stagedFieldActors.Contains(person.Id))
+        {
+            return;
+        }
+
+        var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving);
         if (sheet is null || _sprites is null)
         {
             DrawRect(new Rect2(feet.X - 4, feet.Y - 16, 8, 16), UiPalette.Cream);

@@ -10,6 +10,7 @@ public partial class FieldView
     private static readonly ContentId FujigamaLanternRoad = ContentId.Parse("core:landmark/lantern_road_fujigama");
     private static readonly ContentId ZaiganSaltMirror = ContentId.Parse("core:landmark/salt_mirror");
     private TownSpatialView? _spatial;
+    private readonly HashSet<int> _stagedFieldActors = new(MaxVisualFollowers + 1);
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model, bool Visible)> _spatialLandmarks = new();
     private readonly HashSet<int> _spatialLandmarkIds = new();
@@ -611,6 +612,7 @@ public partial class FieldView
 
     private void StageFieldActors(TownSpatialView view, CampaignWorld world, Color tint, float delta)
     {
+        _stagedFieldActors.Clear();
         if (_run?.Hero is not { } hero)
         {
             return;
@@ -658,6 +660,7 @@ public partial class FieldView
             view.AddContact(feet, field: true);
             view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left,
                 markOcclusion: person.Id == hero.Id);
+            _stagedFieldActors.Add(person.Id);
         }
 
         (bool Left, bool Rear) ProjectFacing(Vector2 heading)
