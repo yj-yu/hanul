@@ -313,14 +313,23 @@ internal sealed partial class TownSpatialView
 
     internal void AddWetlandReeds(Vector2 centre, Vector2 radius, float width)
     {
-        var banks = new List<Vector2>();
-        for (float x = 96f; x < width - 70f; x += 35f)
+        AddReedPatches(WetlandReedFeet(centre, radius, width).ToList());
+    }
+
+    internal static IEnumerable<Vector2> WetlandReedFeet(Vector2 centre, Vector2 radius, float width)
+    {
+        for (int group = 0; 96f + group * 35f < width - 90f; group++)
         {
+            uint offset = TownGround.Hash(group, 0, 829UL);
+            if (offset % 7 == 0)
+            {
+                continue;
+            }
+            float x = 82f + group * 35f + offset % 28;
             float fromCentre = (x - centre.X) / radius.X;
             float shore = centre.Y + radius.Y * Mathf.Sqrt(Mathf.Max(0f, 1f - fromCentre * fromCentre));
-            banks.Add(new Vector2(x, shore - 1.8f));
+            yield return new Vector2(x, shore - 4.8f + (offset >> 6) % 6);
         }
-        AddReedPatches(banks);
     }
 
     internal void AddRiverReeds(IReadOnlyList<Vector2> centreline, FieldRiverChannel channel, Func<Vector2, bool> canPlace)
