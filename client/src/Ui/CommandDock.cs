@@ -16,6 +16,8 @@ public sealed partial class CommandDock : HBoxContainer
     private readonly Dictionary<MenuGroup, PanelContainer> _flyouts = new();
     private readonly Dictionary<Button, string> _ids = new();
     private Control? _catcher;
+    private StyleBox? _dockSurface;
+    private Tween? _flyoutMotion;
     private double _refreshLeft;
 
     /// <summary>
@@ -57,7 +59,9 @@ public sealed partial class CommandDock : HBoxContainer
     public void Build(params HotkeyScope[] scopes)
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        AddThemeConstantOverride("separation", 3);
+        AddThemeConstantOverride("separation", 2);
+        _dockSurface = UiKit.Box("map_card");
+        MinimumSizeChanged += QueueRedraw;
         foreach ((MenuGroup group, IReadOnlyList<(string Id, string Key, string Words)> items) in Hotkeys.Dock(scopes))
         {
             foreach ((string id, string key, string words) in items)
@@ -80,6 +84,7 @@ public sealed partial class CommandDock : HBoxContainer
         ArgumentNullException.ThrowIfNull(onPress);
         VBoxContainer list = ListOf(group);
         Button item = HotkeyButtons.Make(words, null, key);
+        ApplyRowSkin(item);
         item.Alignment = HorizontalAlignment.Left;
         item.CustomMinimumSize = new Vector2(Math.Max(item.CustomMinimumSize.X, 96), 15);
         item.TooltipText = tooltip ?? (key is null ? words : $"{words}  [{key}]");
@@ -99,6 +104,15 @@ public sealed partial class CommandDock : HBoxContainer
         {
             _refreshLeft = 0.4;
             Refresh();
+        }
+    }
+
+    public override void _Draw()
+    {
+        Vector2 content = GetCombinedMinimumSize();
+        if (_dockSurface is not null && content.X > 0f)
+        {
+            DrawStyleBox(_dockSurface, new Rect2(-2f, -1f, content.X + 4f, Size.Y + 2f));
         }
     }
 
@@ -143,6 +157,7 @@ public sealed partial class CommandDock : HBoxContainer
         }
 
         _flyouts[_open].Visible = false;
+        _flyoutMotion?.Kill();
         Style(_doors[_open], false);
         _open = MenuGroup.None;
         if (_catcher is not null)
@@ -168,6 +183,7 @@ public sealed partial class CommandDock : HBoxContainer
         }
 
         _open = group;
+        _flyoutMotion?.Kill();
         Style(_doors[group], true);
         EnsureCatcher();
         _catcher!.Visible = true;
@@ -177,11 +193,16 @@ public sealed partial class CommandDock : HBoxContainer
         Vector2 at = door.GlobalPosition - GetParent<Control>().GlobalPosition;
         float x = Math.Clamp(at.X, 4, 640 - 4 - flyout.Size.X);
         float y = at.Y - flyout.Size.Y - 3;
-        flyout.Position = new Vector2(x, y + 6);
-        flyout.Modulate = new Color(1f, 1f, 1f, 0f);
-        Tween tween = flyout.CreateTween().SetParallel();
-        tween.TweenProperty(flyout, "position:y", y, UiTheme.Normal).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(flyout, "modulate:a", 1f, UiTheme.Quick);
+        flyout.Position = new Vector2(x, y);
+        flyout.Modulate = Colors.White;
+        if (!UiFx.Still)
+        {
+            flyout.Position += new Vector2(0, 3);
+            flyout.Modulate = new Color(1f, 1f, 1f, 0f);
+            _flyoutMotion = flyout.CreateTween().SetParallel();
+            _flyoutMotion.TweenProperty(flyout, "position:y", y, UiTheme.Quick).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            _flyoutMotion.TweenProperty(flyout, "modulate:a", 1f, UiTheme.Quick);
+        }
     }
 
     private VBoxContainer ListOf(MenuGroup group)
@@ -192,8 +213,9 @@ public sealed partial class CommandDock : HBoxContainer
         }
 
         Button door = HotkeyButtons.Make(Loc.T(Title(group)), IconOf(group));
+        ApplyRowSkin(door);
         door.TooltipText = Loc.T(Title(group));
-        door.ToggleMode = false;
+        door.ToggleMode = true;
         door.Pressed += () =>
         {
             if (_open == group)
@@ -228,11 +250,13 @@ public sealed partial class CommandDock : HBoxContainer
         MoveChild(door, index);
 
         var flyout = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
-        flyout.AddThemeStyleboxOverride("panel", UiTheme.Flat(UiTheme.SurfaceRaised, UiTheme.HairlineStrong, UiTheme.RadiusCard, shadow: 10, content: new[] { 4, 4, 4, 4 }));
+        flyout.AddThemeStyleboxOverride("panel", UiTheme.Flat(UiTheme.SurfaceRaised, UiTheme.Hairline, UiTheme.RadiusCard,
+            shadow: 3, content: new[] { 6, 5, 6, 5 }));
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 2);
-        Label heading = Widgets.Text(Loc.T(Title(group)), TextStyle.Muted, Vector2.Zero, color: UiPalette.Gold);
-        heading.CustomMinimumSize = new Vector2(0, 11);
+        Label heading = Widgets.Text(Loc.T(Title(group)), TextStyle.Heading, Vector2.Zero, color: UiPalette.GoldHi);
+        heading.CustomMinimumSize = new Vector2(0, 15);
+        heading.VerticalAlignment = VerticalAlignment.Center;
         column.AddChild(heading);
         list = new VBoxContainer();
         list.AddThemeConstantOverride("separation", 1);
@@ -272,7 +296,23 @@ public sealed partial class CommandDock : HBoxContainer
 
     private static void Style(Button door, bool open)
     {
-        door.Modulate = open ? new Color(1.12f, 1.06f, 0.9f) : Colors.White;
-        door.AddThemeColorOverride("font_color", open ? UiPalette.GoldHi : UiPalette.Cream);
+        door.SetPressedNoSignal(open);
+    }
+
+    private static void ApplyRowSkin(Button button)
+    {
+        StyleBox old = button.GetThemeStylebox("normal");
+        int[] margins = { (int)old.ContentMarginLeft, (int)old.ContentMarginTop,
+            (int)old.ContentMarginRight, (int)old.ContentMarginBottom };
+        Add("normal", Colors.Transparent);
+        Add("hover", UiTheme.TintHover);
+        Add("pressed", UiTheme.AccentSoft);
+        Add("hover_pressed", UiTheme.AccentSoft);
+        button.AddThemeColorOverride("font_pressed_color", UiPalette.GoldHi);
+        button.AddThemeColorOverride("font_hover_pressed_color", UiPalette.GoldHi);
+
+        void Add(string state, Color fill) =>
+            button.AddThemeStyleboxOverride(state,
+                UiTheme.Flat(fill, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0, content: margins));
     }
 }
