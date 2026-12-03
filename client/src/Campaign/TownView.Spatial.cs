@@ -195,6 +195,7 @@ public partial class TownView
         TownStyleDef? style = world.Content.TownStyleOf(region.Culture);
         view.Present(_plan!, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
             _groundArt?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
+        view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
         // Live work-yard and relief props have spatial meshes. The sprite-only set changes with the town layout.
@@ -214,6 +215,17 @@ public partial class TownView
         _townSpatialDirty = false;
     }
 
+    private TownSpatialView CreateSpatialTown(TownLayer details)
+    {
+        var view = new TownSpatialView { Visible = false };
+        AddChild(view);
+        MoveChild(view, _roomSpatial?.GetIndex() ?? details.GetIndex());
+        view.ShowCityWorkYard(_yardProject is null ? null : _cityWorkSite, _yardLacking < 0);
+        view.ShowReliefCargo(_reliefSite, _recentRelief?.ReliefCrisis?.Name);
+        PresentSpatialGarlands(view);
+        return view;
+    }
+
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
         bool canSwitch = CanSwitchView;
@@ -224,32 +236,36 @@ public partial class TownView
         }
 
         bool spatialEnabled = ExplorationViewMode.PreferSpatial && canSwitch;
-        ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatial is not null);
+        ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatialDetails is not null);
         PlaceTownGuide();
-        if (_spatial is not { } view)
+        if (_spatialDetails is not { } details)
         {
             return;
         }
 
         bool active = spatialEnabled && !Inside;
         bool roomActive = spatialEnabled && Inside;
-        if (active && _townSpatialDirty)
+        if (active)
         {
-            PresentSpatialTown(view);
+            _spatial ??= CreateSpatialTown(details);
+            if (_townSpatialDirty)
+            {
+                PresentSpatialTown(_spatial);
+            }
         }
-        view.SetActive(active);
+        _spatial?.SetActive(active);
         _roomSpatial?.SetActive(roomActive);
         _world!.Visible = !active && !roomActive;
-        _spatialDetails!.Visible = active || roomActive;
+        details.Visible = active || roomActive;
         if (roomActive)
         {
             DrawSpatialRoom(_roomSpatial!, hour);
-            _spatialDetails.Position = offset;
-            _spatialDetails.Scale = new Vector2(_zoom, _zoom);
-            _spatialDetails.QueueRedraw();
+            details.Position = offset;
+            details.Scale = new Vector2(_zoom, _zoom);
+            details.QueueRedraw();
             return;
         }
-        if (!active)
+        if (!active || _spatial is not { } view)
         {
             return;
         }
@@ -278,9 +294,9 @@ public partial class TownView
             AddSpatialHero(view, hero, tint);
         }
         view.EndFrame();
-        _spatialDetails.Position = offset;
-        _spatialDetails.Scale = new Vector2(_zoom, _zoom);
-        _spatialDetails.QueueRedraw();
+        details.Position = offset;
+        details.Scale = new Vector2(_zoom, _zoom);
+        details.QueueRedraw();
     }
 
     private void StageTownBillboards(TownSpatialView view, Rect2 visible, Color tint)
