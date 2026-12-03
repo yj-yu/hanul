@@ -126,3 +126,9 @@ Rebuild with `blender --background --factory-startup --python tools/hd2d/blender
 The room wall sheet supplies four 16×40 cells for flat and spatial interiors. Pale coral limewash and sparse mineral marks balance the celadon and paper lamp colors. The same tiles preserve the posts, windows and scroll placement in both modes.
 
 Rebuild with `python tools/townpaint/culture.py --only haein_tidecourt --walls-only`. The 68×41 PNG SHA-256 is `23539beeecf70a80d26743011e340f6e7b8a9287e605de3ce3792052ea6d0661`.
+
+## Zaigan Salt Mirror
+
+An original Blender mesh gives the Salt Mirror shallow blue brine, broken salt ledges and the stakes and sledge used by the salt workers. The mesh becomes visible through the existing landmark discovery action. A lightweight shader moves the reflection on the brine and shades the dry parts in the same surface.
+
+Build with `blender --background --factory-startup --python tools/hd2d/blender/zaigan_salt_mirror.py -- --out client/assets/town/outdoors/zaigan-salt-mirror.glb`. Add `--blend <path>` to save the editable scene. Two Blender 5.3.0 exports produced the same 551-triangle GLB, SHA-256 `0155fe49692fd7b20f64fc977fd9fd15dbef43e0e97098ef8a718b13e55acfa4`. The asset uses no third-party artwork.

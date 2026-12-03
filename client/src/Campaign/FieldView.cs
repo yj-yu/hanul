@@ -727,11 +727,13 @@ public partial class FieldView : Control
             feet = feet.Clamp(new Vector2(40, 60), new Vector2(FieldWidth - 40, FieldHeight - 30));
             string piece = PieceOf(world, site);
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
-            feet = ClearSiteFromRoad(feet, source.Size.X);
+            ContentId? landmark = world.LandmarkOf(site)?.Id;
+            bool saltMirror = landmark == ZaiganSaltMirror;
+            feet = ClearSiteFromRoad(feet, saltMirror ? 108f : source.Size.X);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
             var kind = world.KindOf(site);
             bool cave = kind.Category == SiteCategory.Cave;
-            bool cascade = world.LandmarkOf(site)?.Id.Name == "sky_ladder_falls";
+            bool cascade = landmark?.Name == "sky_ladder_falls";
             bool oldTower = kind.Id.Name == "old_tower";
             if (oldTower && _oldTowerSprite is null && Godot.FileAccess.FileExists(OldTowerSpritePath))
             {
@@ -741,7 +743,7 @@ public partial class FieldView : Control
                     _oldTowerSprite = ImageTexture.CreateFromImage(image);
                 }
             }
-            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower));
+            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower, saltMirror));
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
 
@@ -2136,7 +2138,7 @@ public partial class FieldView : Control
     /// <summary>A place of the wide world put down in the country.</summary>
     private sealed class FieldSite
     {
-        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade, bool oldTower)
+        public FieldSite(int id, Vector2 feet, string piece, Rect2 hit, bool cave, bool cascade, bool oldTower, bool saltMirror)
         {
             Id = id;
             Feet = feet;
@@ -2145,6 +2147,7 @@ public partial class FieldView : Control
             Cave = cave;
             Cascade = cascade;
             OldTower = oldTower;
+            SaltMirror = saltMirror;
         }
 
         public int Id { get; }
@@ -2155,6 +2158,7 @@ public partial class FieldView : Control
         public bool Cave { get; }
         public bool Cascade { get; }
         public bool OldTower { get; }
+        public bool SaltMirror { get; }
 
         public Rect2 Hit { get; }
 
