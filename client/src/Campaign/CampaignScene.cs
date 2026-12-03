@@ -3730,7 +3730,7 @@ public partial class CampaignScene : Node2D
                 state.CaptureTicks * 100 / World.CaptureTicksRequired(region)));
         }
 
-        return (name, $"{location}, {run.FactionName(state.Owner)}");
+        return (name, resident ? location : $"{location}, {run.FactionName(state.Owner)}");
     }
 
     /// <summary>
