@@ -1693,6 +1693,9 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case HonorMemorialCommand honor:
+                HonorMemorialCommanded(honor);
+                break;
             case MournFieldCommand mourn:
                 MournFieldCommanded(mourn);
                 break;

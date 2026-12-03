@@ -73,6 +73,11 @@ public sealed partial class CampaignWorld
     private const int OriginalAgeSnapshotVersion = 1;
     private const int SharedInscriptionVersion = 2;
     private const int MemorialSnapshotVersion = 3;
+    private const int MemorialRitesSnapshotVersion = 4;
+
+    public const int SilentMemorialCalm = 6;
+    public const int PrayerMemorialCalm = 3;
+    public const int PrayerMemorialPiety = 4;
     private const int MaxAgeMemorials = 8;
 
     private sealed record MemorialPlacement(int Age, int Entry, ContentId Outcome, ContentId Region);
@@ -82,6 +87,7 @@ public sealed partial class CampaignWorld
     private bool _sharedInscriptionLayout;
     private readonly List<AgeSite> _ageSites = new();
     private readonly List<MemorialPlacement> _ageMemorials = new();
+    private readonly Dictionary<(int Hero, int Site), bool> _memorialRites = new();
     private Dictionary<int, SagaRoadMeal>? _ageRoadMeals;
     private readonly List<(int Item, int Age, int Relic)> _ageRelics = new();
     private int _ownSites = -1;
@@ -138,6 +144,65 @@ public sealed partial class CampaignWorld
 
     public SagaMemorial? MemorialOf(AgeSite mark) => mark.Kind == AgeSiteKind.Memorial && mark.Outcome is { } outcome
         && Content.TryGetSagaBeat(outcome, out SagaBeatDef? beat) ? beat?.AnnalsEcho?.Memorial : null;
+
+    /// <summary>Whether the hero prayed or kept silence at this memorial, null until they pay their respects.</summary>
+    public bool? MemorialPrayerOf(Character hero, int site) =>
+        _memorialRites.TryGetValue((hero.Id, site), out bool prayer) ? prayer : null;
+
+    public string? MemorialRiteObstacle(Character hero, int site, bool prayer = false)
+    {
+        if (ExplorerOf(hero.Id) is not { } explorer || (uint)site >= (uint)_sites.Count
+            || AgeSiteOf(_sites[site])?.Kind != AgeSiteKind.Memorial)
+        {
+            return "place";
+        }
+
+        if (LifeStateObstacle(hero) is { } obstacle)
+        {
+            return obstacle;
+        }
+
+        if (LocationOf(hero) != _sites[site].Region)
+        {
+            return "far";
+        }
+
+        if (explorer.DelveSite >= 0)
+        {
+            return "delving";
+        }
+
+        if (explorer.Sites[site] != SiteKnowledge.Visited)
+        {
+            return "unread";
+        }
+
+        if (MemorialPrayerOf(hero, site) is not null)
+        {
+            return "honored";
+        }
+
+        return prayer && FaithOf(hero) < 0 ? "faith" : null;
+    }
+
+    private void HonorMemorialCommanded(HonorMemorialCommand command)
+    {
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+            || MemorialRiteObstacle(hero, command.Site, command.Prayer) is not null)
+        {
+            return;
+        }
+
+        _memorialRites.Add((hero.Id, command.Site), command.Prayer);
+        AddStress(hero, -(command.Prayer ? PrayerMemorialCalm : SilentMemorialCalm));
+        if (command.Prayer)
+        {
+            AddPiety(hero, PrayerMemorialPiety);
+        }
+
+        AddJournal(ExplorerOf(hero.Id)!, JournalKind.MemorialHonored, _sites[command.Site].Region, command.Site,
+            command.Prayer ? 1 : 0);
+    }
 
     private bool VisitedAgeMemorial(Character hero, int region, IReadOnlyList<ContentId> outcomes) =>
         ExplorerOf(hero.Id) is { } explorer && _ageSites.Any(mark => mark.Kind == AgeSiteKind.Memorial
@@ -510,6 +575,25 @@ public sealed partial class CampaignWorld
             hasher.Add(age);
             hasher.Add(relic);
         }
+
+        WriteMemorialRitesHash(hasher);
+    }
+
+    private void WriteMemorialRitesHash(StateHasher hasher)
+    {
+        if (_memorialRites.Count == 0)
+        {
+            return;
+        }
+
+        hasher.Add(MemorialRitesSnapshotVersion);
+        hasher.Add(_memorialRites.Count);
+        foreach (var rite in _memorialRites)
+        {
+            hasher.Add(rite.Key.Hero);
+            hasher.Add(rite.Key.Site);
+            hasher.Add(rite.Value);
+        }
     }
 
     private void SaveAges(SimWriter writer)
@@ -520,7 +604,8 @@ public sealed partial class CampaignWorld
         }
 
         var block = new SimWriter();
-        int version = _ageMemorials.Count > 0 ? MemorialSnapshotVersion
+        int version = _memorialRites.Count > 0 ? MemorialRitesSnapshotVersion
+            : _ageMemorials.Count > 0 ? MemorialSnapshotVersion
             : _sharedInscriptionLayout ? SharedInscriptionVersion : OriginalAgeSnapshotVersion;
         block.WriteInt32(version);
         block.WriteBytes(_legacyBytes);
@@ -532,7 +617,7 @@ public sealed partial class CampaignWorld
             block.WriteInt32(relic);
         }
 
-        if (version == MemorialSnapshotVersion)
+        if (version >= MemorialSnapshotVersion)
         {
             block.WriteInt32(_ageMemorials.Count);
             foreach (MemorialPlacement memorial in _ageMemorials)
@@ -541,6 +626,17 @@ public sealed partial class CampaignWorld
                 block.WriteInt32(memorial.Entry);
                 block.WriteString(memorial.Outcome.Value);
                 block.WriteString(memorial.Region.Value);
+            }
+        }
+
+        if (version == MemorialRitesSnapshotVersion)
+        {
+            block.WriteInt32(_memorialRites.Count);
+            foreach (var rite in _memorialRites)
+            {
+                block.WriteInt32(rite.Key.Hero);
+                block.WriteInt32(rite.Key.Site);
+                block.WriteBool(rite.Value);
             }
         }
 
@@ -556,11 +652,12 @@ public sealed partial class CampaignWorld
         _sharedInscriptionLayout = false;
         _ageRelics.Clear();
         _ageMemorials.Clear();
+        _memorialRites.Clear();
         if (reader.TryReadTag(AgeSnapshotTag))
         {
             var block = new SimReader(reader.ReadBytes());
             int version = block.ReadInt32();
-            if (version is not (OriginalAgeSnapshotVersion or SharedInscriptionVersion or MemorialSnapshotVersion))
+            if (version is not (OriginalAgeSnapshotVersion or SharedInscriptionVersion or MemorialSnapshotVersion or MemorialRitesSnapshotVersion))
             {
                 throw new InvalidDataException("Unknown campaign annals snapshot version.");
             }
@@ -588,7 +685,7 @@ public sealed partial class CampaignWorld
                 _ageRelics.Add((item, age, relic));
             }
 
-            if (version == MemorialSnapshotVersion)
+            if (version >= MemorialSnapshotVersion)
             {
                 int memorials = block.ReadInt32();
                 if (memorials is < 1 or > MaxAgeMemorials || SiteKindIndex(AgeInscriptionKind) < 0)
@@ -613,6 +710,26 @@ public sealed partial class CampaignWorld
                 }
             }
 
+            if (version == MemorialRitesSnapshotVersion)
+            {
+                int rites = block.ReadInt32();
+                if (rites < 1 || rites > block.Remaining / 9)
+                {
+                    throw new InvalidDataException("Invalid memorial rite count in campaign snapshot.");
+                }
+
+                for (int i = 0; i < rites; i++)
+                {
+                    int hero = block.ReadInt32();
+                    int site = block.ReadInt32();
+                    bool prayer = block.ReadBool();
+                    if (hero < 0 || site < 0 || !_memorialRites.TryAdd((hero, site), prayer))
+                    {
+                        throw new InvalidDataException("Invalid memorial rite in campaign snapshot.");
+                    }
+                }
+            }
+
             if (!block.EndOfData)
             {
                 throw new InvalidDataException("Unexpected data in the campaign annals snapshot.");
@@ -620,5 +737,10 @@ public sealed partial class CampaignWorld
         }
 
         PlaceAgeSites(_ageSeed);
+        if (_memorialRites.Keys.Any(rite => CharacterById(rite.Hero) is null || (uint)rite.Site >= (uint)_sites.Count
+            || AgeSiteOf(_sites[rite.Site])?.Kind != AgeSiteKind.Memorial))
+        {
+            throw new InvalidDataException("Unknown hero or site in campaign memorial rites.");
+        }
     }
 }

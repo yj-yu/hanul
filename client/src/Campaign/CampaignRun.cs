@@ -901,6 +901,22 @@ public sealed partial class CampaignRun
         }
     }
 
+    public void HonorMemorial(int site, bool prayer)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new HonorMemorialCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                Site = site, Prayer = prayer,
+            });
+            if (Time.PlayerPaused)
+            {
+                StepOnce();
+            }
+        }
+    }
+
     public void ShareSpoils(int revel)
     {
         if (HeroMode)
