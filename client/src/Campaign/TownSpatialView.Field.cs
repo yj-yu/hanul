@@ -253,7 +253,7 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
-        _fieldCoastalOptics.Clear();
+        ClearWaterMaterials();
         _coastalMistBank = null;
         _shoreBand = null;
         _shoreTide = -1;
@@ -478,7 +478,7 @@ internal sealed partial class TownSpatialView
         }
 
         AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true, flow: 7.4f,
-            bed: TerrainMaterial.RiverPebbles));
+            bed: TerrainMaterial.RiverPebbles, freshwaterChannel: true));
         AddRiverBanks(points, channel, canPlaceBank);
     }
 
