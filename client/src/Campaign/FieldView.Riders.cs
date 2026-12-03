@@ -12,11 +12,12 @@ public partial class FieldView
     private const int MaxNamedRoadRiders = 6;
     private const float RiderNameReach = 32f;
 
-    private readonly record struct RoadRider(Character Person, bool Returning, int Arrive, int Duration, float EntryDistance)
+    private readonly record struct RoadRider(Character Person, bool Returning, float EntryDistance)
     {
-        public float Progress(int tick)
+        public float Progress(CampaignWorld world)
         {
-            float progress = Mathf.Clamp(1f - (Arrive - tick) / (float)Duration, FirstRoadPoint, LastRoadPoint);
+            // Match the contact rules, including revised arrival times and recorded pauses.
+            float progress = Mathf.Clamp(world.RoadGreetingProgress(Person) / 1000f, FirstRoadPoint, LastRoadPoint);
             return Returning ? 1f - progress : progress;
         }
     }
@@ -64,8 +65,7 @@ public partial class FieldView
                 continue;
             }
 
-            int duration = Math.Max(1, world.TravelTicks(person.Region, person.TravelTo));
-            var rider = new RoadRider(person, returning, person.ArriveTick, duration, 0f);
+            var rider = new RoadRider(person, returning, 0f);
             int insert = _roadRiders.Count;
             float distance = RoadRiderFeet(rider, world).DistanceSquaredTo(_hero);
             while (insert > 0 && distance < _roadRiders[insert - 1].EntryDistance)
@@ -90,7 +90,7 @@ public partial class FieldView
     private Vector2 RoadRiderFeet(RoadRider rider, CampaignWorld world)
     {
         float offset = (rider.Returning ? -1f : 1f) * (10f + rider.Person.Id % 4 * 2f);
-        return RoadAt(rider.Progress(world.Tick)) + Vector2.Down * offset;
+        return RoadAt(rider.Progress(world)) + Vector2.Down * offset;
     }
 
     private void AddRoadRiderDrawables(List<(float Y, Action Draw)> order, Vector2 offset, CampaignWorld world)
@@ -129,9 +129,15 @@ public partial class FieldView
         return FieldPersonArt(world, person.Culture, person, pose.Walked, pose.Moving, pose.Rear);
     }
 
+    private RoadPose RoadRiderPose(CampaignWorld world, RoadRider rider)
+    {
+        RoadPose pose = RoadTravellerPose(rider.Returning, rider.Progress(world));
+        return world.IsHalted(rider.Person) ? pose with { Moving = false } : pose;
+    }
+
     private void DrawRoadRider(RoadRider rider, CampaignWorld world, Vector2 screen)
     {
-        RoadPose pose = RoadTravellerPose(rider.Returning, rider.Progress(world.Tick));
+        RoadPose pose = RoadRiderPose(world, rider);
         var (sheet, source) = RoadRiderArt(world, rider, pose);
         if (sheet is null)
         {
@@ -234,7 +240,7 @@ public partial class FieldView
                 continue;
             }
 
-            RoadPose pose = RoadTravellerPose(rider.Returning, rider.Progress(world.Tick));
+            RoadPose pose = RoadRiderPose(world, rider);
             var (sheet, source) = RoadRiderArt(world, rider, pose);
             if (sheet is not null)
             {

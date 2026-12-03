@@ -36,11 +36,13 @@ public sealed class CampaignRoadMemoryTests
 
         Assert.Empty(world.RecentRoadLegs(rider.Id));
         Assert.Equal(progress, world.RecordedRoadProgress(rider));
+        Assert.Equal(progress, world.RoadGreetingProgress(rider));
         byte[] snapshot = Save(world);
         CampaignWorld resumed = NewWorld();
         resumed.Load(new SimReader(snapshot));
         Assert.Equal(snapshot, Save(resumed));
         Assert.Equal(progress, resumed.RecordedRoadProgress(resumed.CharacterById(rider.Id)!));
+        Assert.Equal(progress, resumed.RoadGreetingProgress(resumed.CharacterById(rider.Id)!));
         var go = new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Halt = false };
         world.Advance(new SimCommand[] { go });
         resumed.Advance(new SimCommand[] { go });
