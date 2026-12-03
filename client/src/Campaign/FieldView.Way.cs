@@ -122,6 +122,7 @@ public partial class FieldView
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
+        _flatPeatPools = null;
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
@@ -1405,6 +1406,12 @@ public partial class FieldView
 
     private void DrawWayWater(Vector2 o, CampaignWorld world)
     {
+        if (_wayPeatPonds)
+        {
+            DrawFlatPeatPools(o);
+            return;
+        }
+
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
         float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
 
@@ -1414,12 +1421,6 @@ public partial class FieldView
             Vector2 c = centre + new Vector2(0, -tide);
             if (!InView(c, radii.X + 20) && !_waySea)
             {
-                continue;
-            }
-
-            if (_wayPeatPonds)
-            {
-                DrawFlatPeatPool(c, radii, o);
                 continue;
             }
 
@@ -1456,46 +1457,92 @@ public partial class FieldView
         }
     }
 
-    private readonly Vector2[] _peatContour = new Vector2[36];
+    private static readonly Vector2[] PeatOutline = EllipseDirections(36);
+    private PeatPoolVisual?[]? _flatPeatPools;
+    private sealed record PeatPoolVisual(Rect2 Bounds, ArrayMesh Bed, (Vector2 Position, float Angle)[] Ripples);
 
-    private void DrawFlatPeatPool(Vector2 centre, Vector2 radii, Vector2 offset)
+    private void DrawFlatPeatPools(Vector2 offset)
     {
-        float phase = FieldMarshStyle.Phase(centre);
-        Vector2 at = centre + offset;
-        for (int ring = 0; ring < 3; ring++)
+        _flatPeatPools ??= new PeatPoolVisual?[_seas.Count];
+        var visible = new Rect2(-offset, new Vector2(Width, Height)).Grow(1f);
+        var transform = new Transform2D(0f, offset);
+        for (int i = 0; i < _seas.Count; i++)
         {
-            for (int i = 0; i < _peatContour.Length; i++)
+            if (_flatPeatPools[i] is not { } pool)
             {
-                float angle = i * Mathf.Tau / _peatContour.Length;
-                float deposit = FieldMarshStyle.SiltAt(angle, phase);
-                float seam = FieldMarshStyle.EdgeAt(angle, phase);
-                float distance = ring switch
+                (Vector2 centre, Vector2 radii) = _seas[i];
+                // The outside silt ring can extend nine pixels beyond the original ellipse.
+                var bounds = new Rect2(centre - radii, radii * 2f).Grow(9f);
+                if (!bounds.Intersects(visible))
                 {
-                    0 => 2.8f + 5.3f * deposit + seam,
-                    1 => 0.3f + 1.5f * deposit,
-                    _ => -2.4f - 4.8f * deposit,
-                };
-                _peatContour[i] = at + Vector2.FromAngle(angle) * (radii + Vector2.One * distance);
+                    continue;
+                }
+                _flatPeatPools[i] = pool = BakePeatPool(centre, radii);
+            }
+            if (!pool.Bounds.Intersects(visible))
+            {
+                continue;
             }
 
-            DrawColoredPolygon(_peatContour, ring switch
+            DrawMesh(pool.Bed, texture: null, transform: transform);
+            foreach ((Vector2 position, float angle) in pool.Ripples)
+            {
+                Vector2 ripple = position + offset;
+                float motion = Mathf.Sin(_time * 0.82f + angle);
+                float length = 3.5f + 1.2f * motion;
+                DrawLine(ripple - new Vector2(length, 0), ripple + new Vector2(length, 0),
+                    new Color(FieldMarshStyle.Ripple, 0.20f + 0.11f * motion), 1f);
+            }
+        }
+    }
+
+    private static PeatPoolVisual BakePeatPool(Vector2 centre, Vector2 radii)
+    {
+        float phase = FieldMarshStyle.Phase(centre);
+        int sides = PeatOutline.Length;
+        const int rings = 3;
+        var points = new Vector2[sides * rings];
+        var colors = new Color[points.Length];
+        var contour = new Vector2[sides];
+        var indices = new List<int>((sides - 2) * rings * 3);
+        var bounds = new Rect2(centre, Vector2.Zero);
+        for (int ring = 0; ring < rings; ring++)
+        {
+            Color tint = ring switch
             {
                 0 => new Color(FieldMarshStyle.Silt, 0.74f),
                 1 => FieldMarshStyle.Shelf,
                 _ => FieldMarshStyle.Peat,
-            });
+            };
+            int start = ring * sides;
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = i * Mathf.Tau / sides;
+                float deposit = FieldMarshStyle.SiltAt(angle, phase);
+                float distance = ring switch
+                {
+                    0 => 2.8f + 5.3f * deposit + FieldMarshStyle.EdgeAt(angle, phase),
+                    1 => 0.3f + 1.5f * deposit,
+                    _ => -2.4f - 4.8f * deposit,
+                };
+                Vector2 point = centre + PeatOutline[i] * (radii + Vector2.One * distance);
+                contour[i] = points[start + i] = point;
+                colors[start + i] = tint;
+                bounds = bounds.Expand(point);
+            }
+            foreach (int index in Geometry2D.TriangulatePolygon(contour))
+            {
+                indices.Add(start + index);
+            }
         }
 
-        // Short reflections stay in the quiet basin as the water moves.
-        for (int i = 0; i < 4; i++)
+        var ripples = new (Vector2 Position, float Angle)[4];
+        for (int i = 0; i < ripples.Length; i++)
         {
             float angle = phase + i * Mathf.Tau / 4f;
-            Vector2 ripple = at + Vector2.FromAngle(angle) * radii * new Vector2(0.42f, 0.34f);
-            float motion = Mathf.Sin(_time * 0.82f + angle);
-            float length = 3.5f + 1.2f * motion;
-            DrawLine(ripple - new Vector2(length, 0), ripple + new Vector2(length, 0),
-                new Color(FieldMarshStyle.Ripple, 0.20f + 0.11f * motion), 1f);
+            ripples[i] = (centre + Vector2.FromAngle(angle) * radii * new Vector2(0.42f, 0.34f), angle);
         }
+        return new PeatPoolVisual(bounds, ShoreMesh(points, colors, indices.ToArray()), ripples);
     }
 
     private void DrawWayRoad(Vector2 o, Way way)
