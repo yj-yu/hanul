@@ -168,6 +168,7 @@ public partial class TownView : Node2D
         _card.Position = new Vector2(Width / 2f - 160, 4);
         Visible = false;
         TreeExiting += StopTrackingResidents;
+        TreeExiting += ReleaseTownSignText;
     }
 
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
@@ -2294,19 +2295,21 @@ public partial class TownView : Node2D
     /// <summary>The names of the venues hung over their doors.</summary>
     private void PaintSigns(Node2D canvas, Rect2 view)
     {
-        foreach (Placed placed in _placed)
+        Rid item = canvas.GetCanvasItem();
+        foreach (Placed placed in _townSignDoors)
         {
             if (TownDoorName(placed) is not { } name || placed.Door is not { } door || !view.HasPoint(placed.Position))
             {
                 continue;
             }
 
-            float width = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X + 8;
+            var caption = TownSignText(name);
+            float width = caption.Width + 8f;
             Vector2 anchor = PlacedVisualPoint(placed, new Vector2(door.X * Tile + Tile / 2f, placed.Position.Y - 4));
             Vector2 at = (anchor - new Vector2(width / 2f, 0f)).Round();
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.08f, 0.06f, 0.1f, 0.72f));
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.95f, 0.78f, 0.35f, 0.6f), false, 1f);
-            canvas.DrawString(PixelFont.Small, at + new Vector2(4, 9), name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
+            caption.Line.Draw(item, at + new Vector2(4f, 9f - caption.Ascent), UiPalette.Cream);
         }
     }
 

@@ -27,6 +27,7 @@ public partial class TownView
         _homeDoor = null;
         if (!own)
         {
+            RefreshTownSignDoors();
             return;
         }
 
@@ -45,6 +46,7 @@ public partial class TownView
                 _homeDoor = placed;
             }
         }
+        RefreshTownSignDoors();
     }
 
     private void OpenHomeDoor()
