@@ -142,6 +142,11 @@ const stratagems = new Map();
 const rumourTwists = new Map();
 const talks = new Map();
 const replies = new Map();
+const replyMemoryTokens = new Map([
+  ["home_refuge", ["shown_market_home_road"]],
+  ["shift_pay", ["shared_market_shift"]],
+  ["lesson", ["independent_lesson_given", "learned_at_independent_school"]],
+]);
 const topics = new Map();
 const temper = { facet: new Map(), quirk: new Map(), voice: new Map(), reaction: new Map(), habit: new Map(), ambition: new Map(), lifestyle: new Map(), aspiration: new Map() };
 const oaths = new Map();
@@ -555,7 +560,15 @@ for (const packDir of fs.readdirSync(root, { withFileTypes: true })) {
     for (const line of reply.lines) {
       const tokens = (line.ko + line.en).match(/\{[^}]*\}/g) ?? [];
       for (const t of tokens) {
-        if (!/^\{(hero|me|region|court|them|where|road_destination|aim|target|spouse|liege|faith|way)(:(이|을|와|은|으로))?\}$/.test(t)) errors.push(`${file}: unknown token ${t}`);
+        const name = /^\{(hero|me|region|court|them|where|road_destination|aim|target|spouse|liege|faith|way|home_refuge|shift_pay|lesson)(:(이|을|와|은|으로))?\}$/.exec(t)?.[1];
+        if (!name) {
+          errors.push(`${file}: unknown token ${t}`);
+          continue;
+        }
+        const memoryKinds = replyMemoryTokens.get(name);
+        if (memoryKinds && (!reply.recalls?.length || reply.recalls.some(cue => !memoryKinds.includes(cue.kind)))) {
+          errors.push(`${file}: token ${t} requires a matching memory cue on every recall alternative`);
+        }
       }
     }
     for (const f of reply.facets ?? []) if (f.min === undefined && f.max === undefined) errors.push(`${file}: a facet condition needs a min or a max`);

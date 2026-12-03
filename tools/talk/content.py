@@ -38,16 +38,19 @@ MEMORY_KINDS = ["met", "befriended", "quarrelled", "won_duel", "lost_duel", "swo
                 "defended_reputation", "pilgrim_help_received", "pilgrim_help_given", "pilgrim_letter_sent",
                 "pilgrim_letter_received", "pilgrim_thanked", "pilgrim_thanks_received", "childhood_heard", "childhood_trusted",
                 "released_by", "captive_advice_given", "displaced_by_hardship", "returned_after_relief",
-                "displaced_by_market_hunger", "returned_after_market_recovery", "received_road_food"]
+                "displaced_by_market_hunger", "returned_after_market_recovery", "received_road_food",
+                "shared_market_shift", "shown_market_home_road", "independent_lesson_given", "learned_at_independent_school"]
 RECALLS = {"type": "array", "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
-    "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"}, "days": {"type": "integer", "minimum": 1, "maximum": 3650}}}}
+    "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"},
+    "value": {"type": "integer", "description": "Match the optional detail of this memory exactly."},
+    "days": {"type": "integer", "minimum": 1, "maximum": 3650}}}}
 
 
 def cues(recalls):
     return [{"kind": k, **({"with": True} if w else {}), "days": d} for k, w, d in recalls]
 
 
-def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="any", when=(), weight=1, recalls=(), cultures=(), ways=(), aims=()):
+def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="any", when=(), weight=1, recalls=(), cultures=(), ways=(), aims=(), prefer_recent_memory=False):
     data = {"id": f"{pack}:reply/{name}"}
     if on:
         data["on"] = list(on)
@@ -66,6 +69,8 @@ def reply(pack, name, lines, on=(), outcome="any", voices=(), facets=(), band="a
         data["when"] = list(when)
     if recalls:
         data["recalls"] = cues(recalls)
+    if prefer_recent_memory:
+        data["preferRecentMemory"] = True
     if cultures:
         data["cultures"] = list(cultures)
     if ways:
@@ -108,7 +113,8 @@ def build_replies(pack):
         for i, (cond, lines) in enumerate(spec["answers"]):
             out.append(reply(pack, f"t_{topic}_{i + 1}", lines, on=[topic], voices=cond.get("voices", ()), facets=cond.get("facets", ()),
                              band=cond.get("band", "any"), when=cond.get("when", ()), weight=cond.get("weight", 1),
-                             recalls=cond.get("recalls", ()), ways=cond.get("ways", ()), aims=cond.get("aims", ())))
+                             recalls=cond.get("recalls", ()), ways=cond.get("ways", ()), aims=cond.get("aims", ()),
+                             prefer_recent_memory=cond.get("prefer_recent_memory", False)))
     out.append(reply(pack, "t_cold_shoulder", COLD_SHOULDER, on=PERSONAL, band="hostile", weight=2))
     return out
 
@@ -152,11 +158,16 @@ def write_replies(content, pack):
                 "married", "unmarried", "parent", "childless", "has_aim", "no_aim", "serving", "masterless"]}},
             "cultures": {"type": "array", "items": {"type": "string"}},
             "recalls": RECALLS,
+            "preferRecentMemory": {"type": "boolean"},
             "lifestyles": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
             "aims": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
             "weight": {"type": "integer", "minimum": 1, "maximum": 20},
             "lines": {"type": "array", "minItems": 1, "items": localized},
         },
+        "allOf": [{
+            "if": {"required": ["preferRecentMemory"], "properties": {"preferRecentMemory": {"const": True}}},
+            "then": {"required": ["on", "recalls"], "properties": {"on": {"minItems": 1}, "recalls": {"minItems": 1}}},
+        }],
     }
     with open(os.path.join(content, "schema", "reply.schema.json"), "w", encoding="utf-8") as fh:
         json.dump(schema, fh, ensure_ascii=False, indent=2)

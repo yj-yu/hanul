@@ -405,6 +405,12 @@ public static class LifeText
             "where" => memory is { Region: >= 0 } w ? run.RegionName(w.Region) : Loc.T("거기"),
             "road_destination" => memory is { Kind: MemoryKind.CaptiveAdviceGiven, Value: >= 0 } road
                 && road.Value < world.RegionCount ? run.RegionName(road.Value) : Loc.T("그곳"),
+            "home_refuge" => memory is { Kind: MemoryKind.ShownMarketHomeRoad, Value: >= 0 } refuge
+                && refuge.Value < world.RegionCount ? run.RegionName(refuge.Value) : Loc.T("그곳"),
+            "shift_pay" => memory is { Kind: MemoryKind.SharedMarketShift, Value: >= 0 } shift
+                ? shift.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            "lesson" => memory is { Kind: MemoryKind.IndependentLessonGiven or MemoryKind.LearnedAtIndependentSchool } lesson
+                && Enum.IsDefined((Ability)lesson.Value) ? PeopleText.Ability((Ability)lesson.Value) : null,
             "aim" => world.AimOf(speaker)?.Names.Local() ?? Loc.T("뜻"),
             "target" => soul is { TargetPerson: >= 0 } && world.CharacterById(soul.TargetPerson) is { } sought ? sought.Shown()
                 : soul is { Target: >= 0 } ? run.RegionName(soul.Target)
