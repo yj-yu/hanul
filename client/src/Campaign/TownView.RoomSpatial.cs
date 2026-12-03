@@ -12,7 +12,7 @@ public partial class TownView
     private bool _roomPresented;
     private bool _roomPreparationAttempted;
 
-    private bool CanUseSpatialView => _spatialDetails is not null && !Building &&
+    private bool CanUseSpatialView => _spatialDetails is not null &&
         (Inside ? !_roomPreparationAttempted || _roomPresented : _ground is not null && _sprites is not null);
 
     private TownSpatialView? CameraView => !Active ? null : Inside
