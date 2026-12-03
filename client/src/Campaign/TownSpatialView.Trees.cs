@@ -78,7 +78,8 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6, Material = bark };
+        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6,
+            Material = TreeBarkMaterials.Of(TreeBark.Broadleaf) ?? bark };
         if (forest)
         {
             branch.Rings = 0;

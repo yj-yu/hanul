@@ -135,6 +135,9 @@ public sealed record SagaCondition
     /// <summary>Regions the hero must stand in (any of them); for a court, a region its armies stand in.</summary>
     public IReadOnlyList<ContentId> Reach { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>The named seasonal crossing from the scene's region is outside its open window.</summary>
+    public ContentId? ClosedSeasonalCrossingTo { get; init; }
+
     /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
     public ContentId? ArriveFrom { get; init; }
 
@@ -212,6 +215,12 @@ public sealed record SagaCondition
 
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
+
+    /// <summary>The market is short of food and this adjoining town's trade road is closed by hostile courts.</summary>
+    public ContentId? WartimeFoodFrom { get; init; }
+
+    /// <summary>Register this scene when the hero escorts food from this town to the named market and it is unloaded.</summary>
+    public ContentId? EscortedReliefFrom { get; init; }
 
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
@@ -402,6 +411,9 @@ public sealed record SagaOption
 
     /// <summary>Lore the choice reveals to whoever made it.</summary>
     public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>The hero must be able to send a relief wagon between the hearing's two courts.</summary>
+    public bool RequiresReliefPassage { get; init; }
 
     /// <summary>The keeper must have witnessed this beat before the response is available.</summary>
     public ContentId? RequiresBeat { get; init; }

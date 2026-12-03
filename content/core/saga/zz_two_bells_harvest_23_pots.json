@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_23_pots",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "한 집의 불을 쉬는 날",
+    "en": "A Night Off for One Hearth"
+  },
+  "text": {
+    "ko": "부엌의 장부에는 여섯 집이 솥을 빌려줬다고 적혔다. 은해는 그 가운데 첫 집의 문턱에서 한동안 서 있었다. 그 집 사람이 자기들은 이번 주에 솥을 내놓을 날을 하루만 빼 달라고 했다. 딸이 돌아오면 자기 집에도 같이 먹을 저녁이 있어야 한다는 말이었다.\n\n민제의 누이는 솥 옆에 집마다 쉬는 날을 적을 자리를 만들어 달라고 했다. 민제는 문 앞에 서서 쉬는 집부터 알려 주었다. 그날 새로 불을 넣은 집이 하나 있었고, 다음 날 갈 곳이 아직 정해지지 않은 사람도 하나 남았다.",
+    "en": "The kitchen book says six households lent their pots. Eunha stands a long while at the first doorstep. A woman there asks to have just one day off this week. When her daughter comes home, she wants supper left for her own household to share.\n\nMinje's sister asks for a space beside the pots where each household can name the days it needs off. Minje stands outside and reads out the houses taking a rest first. One household lights a new fire that evening. One person still does not know where to go tomorrow."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+    "text": {
+      "ko": "여섯 집이 솥을 빌려주었다. 음식을 낸 집이 쉬어야 할 날짜도 부엌 장부에 들어갔다.",
+      "en": "Six households lent their pots. The kitchen book also kept the days on which those households needed to rest."
+    }
+  }
+}

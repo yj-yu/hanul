@@ -500,7 +500,8 @@ public sealed partial class CampaignWorld
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.When.TideSurvey is not null || (beat.Chain is { } chain && !ChainPlays(chain)))
+            if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null
+                || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
             }
@@ -562,6 +563,22 @@ public sealed partial class CampaignWorld
     }
 
     private static bool Fits(SagaBeatDef beat, ContentId culture) => beat.Cultures.Count == 0 || beat.Cultures.Contains(culture);
+
+    private void RecordEscortedRelief(Character hero, int from, int to)
+    {
+        ContentId origin = _regionData[from].Id;
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.EscortedReliefFrom == origin && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region) && region == to)
+            {
+                FireBeat(b, court, hero, to);
+            }
+        }
+    }
 
     private void TryWorldBeat(int b, int[] held, int fallen)
     {
@@ -704,6 +721,12 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.ClosedSeasonalCrossingTo is { } shore
+            && (!_regionIndex.TryGetValue(shore, out int otherBank) || SeasonalCrossingDaysUntilOpen(region, otherBank) is not > 0))
+        {
+            return false;
+        }
+
         if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.AfterDays[0])))
         {
             return false;
@@ -716,6 +739,13 @@ public sealed partial class CampaignWorld
 
         if (when.VisitMemorial.Count > 0
             && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer)))
+        {
+            return false;
+        }
+
+        if (when.WartimeFoodFrom is { } foodRoad
+            && (!_regionIndex.TryGetValue(foodRoad, out int supply) || (uint)region >= (uint)_regions.Length
+                || TradeWarClosureBetween(supply, region) != WartimeTradeClosure.HostileCourts || !MarketFoodAt(region).InCrisis))
         {
             return false;
         }
@@ -1082,6 +1112,24 @@ public sealed partial class CampaignWorld
             && (CharacterById(entry.Hero) is not { IsAlive: true } payer || payer.Silver < option.PersonalCost))
         {
             return "personalSilver";
+        }
+
+        if (option.RequiresReliefPassage)
+        {
+            SagaCondition when = _beatDefs[entry.Beat].When;
+            if (when.WartimeFoodFrom is not { } road || !_regionIndex.TryGetValue(road, out int supply)
+                || (uint)entry.Region >= (uint)_regions.Length
+                || TradeWarClosureBetween(supply, entry.Region) != WartimeTradeClosure.HostileCourts
+                || !MarketFoodAt(entry.Region).InCrisis)
+            {
+                return "reliefBorder";
+            }
+
+            if (CharacterById(entry.Hero) is not { } courier
+                || !CanSponsorFrontierRelief(ServiceOf(courier), _regions[supply].Owner, _regions[entry.Region].Owner))
+            {
+                return "reliefNeutral";
+            }
         }
 
         if (option.RationCost > 0)

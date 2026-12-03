@@ -701,7 +701,7 @@ public partial class CampaignScene : Node2D
         IReadOnlyDictionary<(int, int), Vector2>? bends = _art?.RoadBends(World, FitOf);
         _life = new MapLife(World, bends) { Ships = _ships };
         _marks = new MapMarks(World, bends);
-        _wayMarks = new WayMarks(World, bends);
+        _wayMarks = new WayMarks(World, bends, _regionPixels);
         if (_marksSample)
         {
             _marks.Sample();
@@ -1908,7 +1908,10 @@ public partial class CampaignScene : Node2D
         bool night = Daylight.IsNight(MapHour);
         float unit = _fitScale * _zoom;
         Rect2 view = MapFrame;
-        _wayMarks?.Draw(canvas, Screen, _regionPixels, view, unit,
+        // The final 24 px cull uses rounded screen coordinates, so give its map-space test one extra pixel.
+        Rect2 wayView = view.Grow(25f);
+        var mapView = new Rect2(FitFromScreen(wayView.Position), wayView.Size / _zoom);
+        _wayMarks?.Draw(canvas, Screen, view, mapView, unit,
             f => _factionColor.TryGetValue(f, out Color c) ? c : Colors.White, MapKnowsRegion);
         DrawSelectedPath(canvas);
         DrawPinnedRoad(canvas);
@@ -2712,10 +2715,16 @@ public partial class CampaignScene : Node2D
         }
     }
 
-    internal static string SeasonalCrossingNotice(CampaignWorld world, int from, int to) =>
-        world.SeasonalCrossingDaysUntilOpen(from, to) is int days && days > 0
-            ? Loc.F("여울은 {0}일 뒤에 열린다.", days)
-            : Loc.T("물이 차오르기 전에 건너기 어렵다.");
+    internal static string SeasonalCrossingNotice(CampaignWorld world, int from, int to)
+    {
+        bool iceRoad = world.IsIceRoad(from, to);
+        if (world.SeasonalCrossingDaysUntilOpen(from, to) is int days && days > 0)
+        {
+            return iceRoad ? Loc.F("얼음길은 {0}일 뒤에 열린다.", days) : Loc.F("여울은 {0}일 뒤에 열린다.", days);
+        }
+
+        return iceRoad ? Loc.T("얼음길이 닫히기 전에 건너기 어렵다.") : Loc.T("물이 차오르기 전에 건너기 어렵다.");
+    }
 
     private void DrawSelectedPath(CanvasItem canvas)
     {
