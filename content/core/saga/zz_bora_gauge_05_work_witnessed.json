@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_bora_gauge_05_work_witnessed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "굽은 곳을 찾는 손",
+    "en": "A Hand That Finds the Crooked Mark"
+  },
+  "text": {
+    "ko": "연서가 등을 돌리고 판을 읽어 보라고 했다. 보라는 눈을 감고 홈을 둘 짚었다. 세 번째에 멈춰서 이건 물 높이가 아니라 자기가 덧대어 고친 곳이라고 했다. 연서는 그걸 남겨 두면 다음 사람도 고친 데를 알아볼 거라고 했다. 보라는 이제 눈금을 어디에 세워야 하는지 보러 가겠다고 했다.",
+    "en": "Yeonseo turns away and asks Bora to read the board. Bora closes her eyes and finds two grooves. Her hand stops at the third. This one, she says, marks the place she filled, rather than a height. Leave it, Yeonseo says, and the next person can tell where it was mended. Bora is ready to go and see where to set the board."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "after": [
+      "core:saga/zz_bora_gauge_04_cutting"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_bora_gauge_04_cutting",
+        "days": 2
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_bora_gauge_02_support",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_bora_gauge_02_support",
+    "text": {
+      "ko": "보라는 첫 홈을 직접 냈다. 지우지 않고 덧댄 자리도 다음 사람이 손으로 알아볼 수 있게 남겼다.",
+      "en": "Bora made the first cut herself. She left the place she repaired for the next hand to find."
+    }
+  }
+}

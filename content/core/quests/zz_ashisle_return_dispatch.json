@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_ashisle_return_dispatch",
+  "names": {
+    "ko": "재섬에서 가져온 두 날짜",
+    "en": "Two Dates from Ashisle"
+  },
+  "text": {
+    "ko": "유족이 맡긴 물때표와 사본을 {region}의 기록관에 가져간다. 사본에 든 날짜와 물때를 백리 소연에게 전한다.",
+    "en": "Bring the tide table and the copy entrusted by the families to the archive at {region}. Give Baekri Soyeon the dates and the tides on the copy."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 96,
+  "rewardSilver": 14,
+  "rewardFame": 2,
+  "merit": 1,
+  "rewardLore": [
+    "core:lore/zz_ashisle_return_dispatch"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

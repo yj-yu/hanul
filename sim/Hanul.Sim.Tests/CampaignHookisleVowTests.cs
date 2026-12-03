@@ -139,27 +139,37 @@ public sealed class CampaignHookisleVowTests
         int player = CampaignWorld.HeroPlayerId(id);
         RideTo(world, hero, hook);
         AdvanceTo(world, (world.Day + 1) * CampaignWorld.TicksPerDay);
-        Assert.True(Entry(world, id, "06_missing_crew") >= 0);
+        int request = Entry(world, id, "06_missing_crew");
+        Assert.True(request >= 0);
+        SagaVisit ebb = Assert.Single(world.PromisedSagaVisits(id), visit => visit.SourceEntry == request);
+        Assert.Equal(new SagaVisit(request, hook, world.Day, Tide: "low"), ebb);
         if (!allAnswers)
         {
             return;
         }
 
         CampaignWorld wrongTide = Reload(world, setup);
-        Survey(wrongTide, high: true);
+        Survey(wrongTide, high: true, ebb, expected: false);
         Assert.Equal(-1, Entry(wrongTide, id, "07_hook_ebb"));
-        Survey(world, high: false);
-        Assert.True(Entry(world, id, "07_hook_ebb") >= 0);
+        Assert.Contains(wrongTide.PromisedSagaVisits(id), visit => visit.SourceEntry == request);
+        Survey(world, high: false, ebb, expected: true);
+        int ebbEntry = Entry(world, id, "07_hook_ebb");
+        Assert.True(ebbEntry >= 0);
+        Assert.DoesNotContain(world.PromisedSagaVisits(id), visit => visit.SourceEntry == request);
 
         world = Reload(world, setup);
+        SagaVisit flood = Assert.Single(world.PromisedSagaVisits(id), visit => visit.SourceEntry == ebbEntry);
+        Assert.Equal(new SagaVisit(ebbEntry, ash, world.Day, Tide: "high"), flood);
+        Assert.False(world.CanSurveySagaVisit(id, flood));
         hero = world.CharacterById(id)!;
         RideTo(world, hero, ash);
         wrongTide = Reload(world, setup);
-        Survey(wrongTide, high: false);
+        Survey(wrongTide, high: false, flood, expected: false);
         Assert.Equal(-1, Entry(wrongTide, id, "08_ash_flood"));
         Assert.Equal(-1, Entry(world, id, "09_missing_roll"));
-        Survey(world, high: true);
+        Survey(world, high: true, flood, expected: true);
         Assert.True(Entry(world, id, "08_ash_flood") >= 0);
+        Assert.DoesNotContain(world.PromisedSagaVisits(id), visit => visit.SourceEntry == ebbEntry);
         AdvanceTo(world, (world.Day + 1) * CampaignWorld.TicksPerDay);
         int hearingIndex = Entry(world, id, "09_missing_roll");
         Assert.True(hearingIndex >= 0);
@@ -206,9 +216,10 @@ public sealed class CampaignHookisleVowTests
             Assert.DoesNotContain(visit, branch.PromisedSagaVisits(id));
             AgeRecord annals = Record(branch, id);
             Assert.Equal(Beat(endings[option]), Assert.Single(annals.Decisions, item => item.Beat == Beat("09_missing_roll")).EchoBeat);
+            CheckReturningSailor(Reload(branch, setup), setup, id, hook, ash, option);
         }
 
-        void Survey(CampaignWorld current, bool high)
+        void Survey(CampaignWorld current, bool high, SagaVisit visit, bool expected)
         {
             int deadline = current.Tick + 2 * CampaignWorld.TicksPerDay;
             Character traveler = current.CharacterById(id)!;
@@ -216,10 +227,123 @@ public sealed class CampaignHookisleVowTests
                 && current.SearchObstacle(traveler) is null;
             while (!Ready() && current.Tick < deadline)
             {
+                if (current.EncounterOf(id) is { } encounter)
+                {
+                    var choices = current.SceneOf(encounter).Options;
+                    int reply = Enumerable.Range(0, choices.Count).FirstOrDefault(index =>
+                        current.AnswerObstacle(traveler, choices[index]) is null, -1);
+                    if (reply >= 0)
+                    {
+                        current.Advance(new SimCommand[] { new AnswerEncounterCommand
+                        {
+                            Tick = current.Tick, PlayerId = player, Sequence = 0, Option = reply
+                        }});
+                        continue;
+                    }
+                }
                 current.Advance(Array.Empty<SimCommand>());
             }
             Assert.True(Ready(), $"Survey blocked on day {current.Day}: {current.SearchObstacle(traveler)}, tide {current.Tide}");
+            Assert.Equal(expected, current.CanSurveySagaVisit(id, visit));
             current.Advance(new SimCommand[] { new SearchRegionCommand { Tick = current.Tick, PlayerId = player, Sequence = 0 } });
+        }
+    }
+
+    private static void CheckReturningSailor(CampaignWorld world, CampaignSetup setup, int id, int hook, int ash, int answer)
+    {
+        int sea = world.RegionIndexOf(ContentId.Parse("core:region/sea_misty_dawn_sea"));
+        int yuki = world.RegionIndexOf(ContentId.Parse("core:region/yukisaki"));
+        Character hero = world.CharacterById(id)!;
+        RideTo(world, hero, ash);
+        int openingDay = world.SagaLog[Entry(world, id, "09_missing_roll")].Day + 24;
+        AdvanceTo(world, openingDay * CampaignWorld.TicksPerDay);
+        Assert.Equal(-1, Entry(world, id, "11_returning_notice"));
+        AdvanceTo(world, (openingDay + 1) * CampaignWorld.TicksPerDay);
+        int notice = Entry(world, id, "11_returning_notice");
+        Assert.True(notice >= 0);
+
+        bool sail = answer == 0;
+        Choose(world, notice, sail ? 0 : 1);
+        SagaVisit promised = Assert.Single(world.PromisedSagaVisits(id), visit => visit.SourceEntry == notice);
+        Assert.Equal(new SagaVisit(notice, sail ? yuki : ash, world.SagaLog[notice].Day + 9,
+            FromRegion: sail ? ash : -1, ViaRegion: sail ? sea : -1), promised);
+
+        if (sail)
+        {
+            CampaignWorld early = Reload(world, setup);
+            Character earlyHero = early.CharacterById(id)!;
+            RideTo(early, earlyHero, sea);
+            RideTo(early, earlyHero, yuki);
+            AdvanceTo(early, (promised.EarliestDay + 1) * CampaignWorld.TicksPerDay);
+            Assert.Equal(-1, Entry(early, id, "12_harbor_testimony"));
+
+            AdvanceTo(world, promised.EarliestDay * CampaignWorld.TicksPerDay);
+            RideTo(world, hero, hook);
+            RideTo(world, hero, sea);
+            RideTo(world, hero, yuki);
+            AdvanceTo(world, (world.Day + 1) * CampaignWorld.TicksPerDay);
+            Assert.Equal(-1, Entry(world, id, "12_harbor_testimony"));
+
+            RideTo(world, hero, ash);
+            RideTo(world, hero, sea);
+            world = Reload(world, setup);
+            hero = world.CharacterById(id)!;
+            Assert.Contains(promised, world.PromisedSagaVisits(id));
+            RideTo(world, hero, yuki);
+            AdvanceTo(world, (world.Day + 1) * CampaignWorld.TicksPerDay);
+            Assert.True(Entry(world, id, "12_harbor_testimony") >= 0);
+            Assert.Equal(-1, Entry(world, id, "12_folded_letter"));
+            RideTo(world, hero, ash);
+        }
+        else
+        {
+            AdvanceTo(world, promised.EarliestDay * CampaignWorld.TicksPerDay);
+            Assert.Equal(-1, Entry(world, id, "12_folded_letter"));
+            AdvanceTo(world, (promised.EarliestDay + 1) * CampaignWorld.TicksPerDay);
+            Assert.True(Entry(world, id, "12_folded_letter") >= 0);
+            Assert.Equal(-1, Entry(world, id, "12_harbor_testimony"));
+        }
+        Assert.DoesNotContain(promised, world.PromisedSagaVisits(id));
+
+        int hearingDay = world.SagaLog[notice].Day + 14;
+        AdvanceTo(world, (Math.Max(world.Day, hearingDay) + 1) * CampaignWorld.TicksPerDay);
+        int hearing = Entry(world, id, "13_return_register");
+        Assert.True(hearing >= 0);
+        SagaEntry record = world.SagaLog[hearing];
+        var council = world.Factions[record.Court];
+        var options = world.SagaBeats[record.Beat].Options;
+        world.Regions[ash].Food = 28;
+        council.Silver = 43;
+        Assert.NotNull(world.SagaChoiceObstacle(record, options[0]));
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(record, options[1]));
+        council.Silver = 80;
+        world.Regions[ash].Food = 32;
+        Choose(world, hearing, answer);
+        Assert.Equal(answer == 0 ? 36 : 80, council.Silver);
+        Assert.Equal(answer == 1 ? 25 : 32, world.Regions[ash].Food);
+
+        string[] endings = ["14_sealed_guarantee", "14_tide_for_the_dead", "14_letter_unsealed"];
+        var followup = new SagaVisit(hearing, ash, record.Day + 15);
+        Assert.Contains(followup, world.PromisedSagaVisits(id));
+        world = Reload(world, setup);
+        AdvanceTo(world, followup.EarliestDay * CampaignWorld.TicksPerDay);
+        Assert.Equal(-1, Entry(world, id, endings[answer]));
+        AdvanceTo(world, (followup.EarliestDay + 1) * CampaignWorld.TicksPerDay);
+        Assert.True(Entry(world, id, endings[answer]) >= 0);
+        Assert.DoesNotContain(followup, world.PromisedSagaVisits(id));
+
+        AgeRecord annals = Record(world, id);
+        Assert.Equal(Beat(sail ? "12_harbor_testimony" : "12_folded_letter"),
+            Assert.Single(annals.Decisions, item => item.Beat == Beat("11_returning_notice")).EchoBeat);
+        Assert.Equal(Beat(endings[answer]), Assert.Single(annals.Decisions, item => item.Beat == Beat("13_return_register")).EchoBeat);
+
+        void Choose(CampaignWorld current, int entry, int option)
+        {
+            current.Advance(new SimCommand[] { new ChooseSagaCommand
+            {
+                Tick = current.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 1, Entry = entry, Option = option
+            }});
+            Assert.Equal(option, current.SagaChosen(entry));
         }
     }
 
@@ -233,7 +357,8 @@ public sealed class CampaignHookisleVowTests
             Seat = Hookisle, Holds = new[] { Hookisle, Ashisle }
         };
         return new CampaignSetup(content, full.Seed, new[] { host }, Array.Empty<ArmyPlacement>(),
-            full.Regions.Where(region => region.Id == Hookisle || region.Id == Ashisle).ToArray(),
+            full.Regions.Where(region => region.Id == Hookisle || region.Id == Ashisle
+                || region.Id.Value is "core:region/sea_misty_dawn_sea" or "core:region/yukisaki").ToArray(),
             calendar: full.Calendar, drifters: 2);
     }
 

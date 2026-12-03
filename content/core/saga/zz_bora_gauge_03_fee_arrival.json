@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_bora_gauge_03_fee_arrival",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "숙식비에 딸려 오지 않은 서명",
+    "en": "No Signature Attached to the Board"
+  },
+  "text": {
+    "ko": "보라는 처음 깎은 나무가 갈라진 쪽부터 보여 주었다. 자리가 있는 집에서 두 밤 더 자면서 실패한 곳을 다시 만져 볼 수 있었다고 했다. 연서는 선오가 돌아올 날을 묻지 않는 편지를 보냈다고 했다. 보라는 답장 첫 줄에 돌아갈 날 대신, 물때 오기 전 어느 날 눈금판을 같이 세울 수 있는지 썼다.",
+    "en": "Bora shows you the split in the first board she cut. Having a bed for two more nights let her go back and feel where it failed. Yeonseo says Seono sent a letter that gave no day she had to return. On the first line of her reply, Bora asks when they can set up a gauge together before the water comes."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_bora_gauge_02_support",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_bora_gauge_02_support",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_bora_gauge_02_support",
+    "text": {
+      "ko": "숙식비 덕에 보라는 갈라진 판을 손에 쥐고 다시 배울 날을 얻었다. 언제 돌아갈지는 자기가 정했다.",
+      "en": "Board and lodging gave Bora time to learn from the split wood. She set her own day to go home."
+    }
+  }
+}

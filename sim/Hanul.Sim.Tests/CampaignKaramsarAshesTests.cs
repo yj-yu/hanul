@@ -309,11 +309,117 @@ public sealed class CampaignKaramsarAshesTests
         Assert.False(savedWinter.KnowsLore(savedWinter.LoreIndex(winterLetters), -1, heroId));
         if (answer == 5)
         {
+            TryTheSpringKitchen(Reload(savedWinter, setup), setup, heroId);
             TakeTheWitnessedWinterToTheArchive(savedWinter, heroId, winterLetters);
         }
         Assert.DoesNotContain(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == question);
         AgeRecord age = WorldLegacy.Record(world, "mirzavan-harvest", Scenario.Value, heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(result, Assert.Single(age.Decisions, item => item.Beat == Beat("grain_04_harvest")).EchoBeat);
+    }
+
+    private static void TryTheSpringKitchen(CampaignWorld world, CampaignSetup setup, int heroId)
+    {
+        ContentId question = Beat("grain_06_spring_kitchen");
+        int beltasar = Region(world, "beltasar");
+        int nurdos = Region(world, "nurdos");
+
+        Assert.Equal(-1, Entry(world, heroId, question));
+        Assert.Null(world.RoadMealAt(beltasar));
+        int winter = Entry(world, heroId, Beat("grain_05_winter_both"));
+        var spring = new SagaVisit(winter, beltasar, DayInSeason(world, "spring", world.Day));
+        Assert.Contains(spring, world.PromisedSagaVisits(heroId));
+        RideTo(world, world.CharacterById(heroId)!, nurdos);
+        AdvanceToCalendarDay(world, spring.EarliestDay);
+        Assert.Equal(-1, Entry(world, heroId, question));
+        RideTo(world, world.CharacterById(heroId)!, beltasar);
+        WaitDay(world);
+        int choice = Entry(world, heroId, question);
+        Assert.True(choice >= 0);
+        Assert.DoesNotContain(spring, world.PromisedSagaVisits(heroId));
+        SagaEntry offered = world.SagaLog[choice];
+        int player = CampaignWorld.HeroPlayerId(heroId);
+
+        string[] endings = ["homes", "small_shelf", "open_shelf"];
+        for (int option = 0; option < endings.Length; option++)
+        {
+            CampaignWorld branch = Reload(world, setup);
+            Character hero = branch.CharacterById(heroId)!;
+            var options = branch.SagaBeats[offered.Beat].Options;
+            branch.Factions[offered.Court].Silver = 14;
+            Assert.Null(branch.SagaChoiceObstacle(offered, options[0]));
+            Assert.Equal("silver", branch.SagaChoiceObstacle(offered, options[1]));
+            branch.Factions[offered.Court].Silver = 29;
+            Assert.Null(branch.SagaChoiceObstacle(offered, options[1]));
+            Assert.Equal("silver", branch.SagaChoiceObstacle(offered, options[2]));
+            branch.Factions[offered.Court].Silver = 50;
+            Choose(branch, player, choice, option);
+            Assert.Equal(option, branch.SagaChosen(choice));
+            Assert.Equal(50 - option * 15, branch.Factions[offered.Court].Silver);
+
+            var appointment = new SagaVisit(choice, beltasar, offered.Day + 12);
+            RideTo(branch, hero, nurdos);
+            AdvanceToCalendarDay(branch, appointment.EarliestDay);
+            Assert.Contains(appointment, branch.PromisedSagaVisits(heroId));
+            Assert.Null(branch.RoadMealAt(beltasar));
+
+            RideTo(branch, hero, beltasar);
+            WaitDay(branch);
+            ContentId outcome = Beat("grain_07_" + endings[option]);
+            Assert.True(Entry(branch, heroId, outcome) >= 0);
+            Assert.Single(endings, suffix => Entry(branch, heroId, Beat("grain_07_" + suffix)) >= 0);
+            Assert.DoesNotContain(appointment, branch.PromisedSagaVisits(heroId));
+
+            branch = Reload(branch, setup);
+            hero = branch.CharacterById(heroId)!;
+            AgeRecord age = WorldLegacy.Record(branch, "beltasar-kitchen", Scenario.Value, heroId,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(outcome, Assert.Single(age.Decisions, item => item.Beat == question).EchoBeat);
+            var legacy = new WorldLegacy(new[] { age });
+            CampaignWorld successor = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes())));
+            Assert.Null(branch.AgeRoadMealAt(beltasar));
+            if (option == 0)
+            {
+                Assert.Null(branch.RoadMealAt(beltasar));
+                Assert.Null(successor.RoadMealAt(beltasar));
+                continue;
+            }
+
+            SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(branch.RoadMealAt(beltasar));
+            Assert.Equal(meal, successor.RoadMealAt(beltasar));
+            Assert.Null(branch.RoadMealAt(nurdos));
+            Assert.Equal(option == 1 ? 26 : 38, meal.Reserve);
+            Assert.Equal(option == 1, meal.OnlyWithoutSilver);
+            branch.Advance(new SimCommand[] { new ClaimHeroCommand
+            {
+                Tick = branch.Tick, PlayerId = player, Sequence = 0, CharacterId = heroId, Needs = true
+            } });
+            DailyRecord daily = Assert.IsType<DailyRecord>(branch.DailyOf(heroId));
+            daily.Rations = 0;
+            branch.Regions[beltasar].Food = meal.Reserve + meal.Grain;
+            hero.Silver = CampaignWorld.MealPrice;
+            Assert.Equal(option == 2 ? 1 : 0, Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos)).GivenRations);
+            hero.Silver = 0;
+            branch.Regions[beltasar].Food--;
+            Assert.Equal(0, Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos)).GivenRations);
+            branch.Regions[beltasar].Food++;
+            daily.Rations = 1;
+            Assert.Equal(0, Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos)).GivenRations);
+            daily.Rations = 0;
+            RoadDepartureQuote quote = Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos));
+            Assert.Equal(1, quote.GivenRations);
+            Assert.Equal(meal.Place, quote.GivenRationSource);
+
+            branch.ClearEvents();
+            branch.Advance(new SimCommand[] { new TravelCommand
+            {
+                Tick = branch.Tick, PlayerId = player, Sequence = 1, Region = nurdos
+            } });
+            CampaignEvent evt = Assert.Single(branch.Events, item => item.Kind == CampaignEventKind.RoadMealGiven);
+            Assert.Equal(heroId, evt.CharacterA);
+            Assert.Equal(meal.Place, evt.RoadMealSource);
+            Assert.Equal(1, daily.Rations);
+            Assert.Equal(meal.Reserve, branch.Regions[beltasar].Food);
+        }
     }
 
     private static void TakeTheWitnessedWinterToTheArchive(CampaignWorld world, int heroId, ContentId witness)

@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_moon_height_two_reference_points",
+  "names": {
+    "ko": "같은 들보 아래의 두 돌",
+    "en": "Two Stones Under the Same Beam"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "누각에서는 두 받침을 쓴 까닭이 밝혀졌다. 폭포에서 소문이 난 날의 물 높이는 기록에 없다.",
+    "en": "The pavilion readings used two different plinths. The water level at the falls on the day in question remains unrecorded."
+  },
+  "text": {
+    "ko": "천추각 보고서에는 옛 받침과 새 받침에서 읽은 눈금이 함께 남아 있다. 두 수가 세 치 어긋난다. 새 돌판을 올린 날짜는 석공의 장부에서 찾았다. 바람재에서는 위쪽 길과 돌계단에서 같은 날에 잰 눈금을 적었다. 옛 보고가 들어온 날에도 물이 그 높이였는지는 아는 이가 없었다. 백수관에서 읽은 사본에는 두 곳을 직접 다녀온 마지막 날이 써 있다.",
+    "en": "The pavilion report gives a reading from each plinth. They differ by three inches. The masons' book gives the day the new slab was laid. At Baramjae the readers took measurements on the same day from the upper path and the stone steps. Nobody could say whether the water stood as high on the day the first account arrived. The copy read at Baeksu gives the last day someone went to both places."
+  },
+  "source": {
+    "ko": "백수관 심의 때 펼쳐 둔 임시 장부",
+    "en": "The working book opened at the Baeksu hearing"
+  }
+}

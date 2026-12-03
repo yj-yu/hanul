@@ -322,6 +322,173 @@ public sealed class CampaignAshisleRestorationTests
         Assert.Equal(outcome, Assert.Single(result.Decisions, decision => decision.Beat == hearingId).EchoBeat);
     }
 
+    [Theory]
+    [InlineData(0, "sealed_guarantee", "guarantee", false)]
+    [InlineData(1, "tide_for_the_dead", "grave", false)]
+    [InlineData(2, "letter_unsealed", "letters", true)]
+    public void TheSurvivorsDispatchChangesADesignOrAnActiveWork(int coastalAnswer, string ending, string copy, bool afterDesign)
+    {
+        CampaignSetup setup = Setup(Content.Value, "common");
+        var world = CampaignWorld.Create(setup);
+        int shore = world.RegionIndexOf(Ashisle);
+        int home = world.RegionIndexOf(Baramjae);
+        int capital = world.RegionIndexOf(Taegyeong);
+        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        hero.Region = home;
+        hero.Silver = 3000;
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id } });
+        int funeral = WaitFor(world, id, Saga("zz_two_bells_01_funeral"), 7);
+        bool publicNames = afterDesign || coastalAnswer == 0;
+        Answer(world, player, funeral, publicNames ? 0 : 1);
+        WaitFor(world, id, Saga(publicNames ? "zz_two_bells_02_public_names" : "zz_two_bells_02_sealed_names"), 22);
+        int council = -1;
+        ContentId receipt = Saga("zz_ashisle_roll_02_receipt");
+        ContentId dispatch = ContentId.Parse("core:quest/zz_ashisle_return_dispatch");
+        ContentId carriedProof = ContentId.Parse("core:lore/zz_ashisle_return_dispatch");
+        if (afterDesign)
+        {
+            Mission funeralRoll = Assert.Single(world.Missions, mission => mission.Quest == ContentId.Parse("core:quest/zz_two_bells_public_roll"));
+            Take(world, funeralRoll.Id);
+            RideTo(world, hero, capital);
+            council = WaitFor(world, id, Restoration, 23);
+            Assert.False(world.SagaChoiceKnown(world.SagaLog[council], world.SagaBeats[world.SagaLog[council].Beat].Options[3]));
+            Answer(world, player, council, 0);
+        }
+
+        RideTo(world, hero, shore);
+        Assert.DoesNotContain(world.Missions, mission => mission.Quest == dispatch);
+        // The coastal campaign test plays all earlier rescue scenes. Start from its final hearing here.
+        var fire = typeof(CampaignWorld).GetMethod("FireBeat", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        ContentId returnRegister = Saga("zz_hookisle_vow_13_return_register");
+        fire.Invoke(world, new object[] { world.BeatIndex(returnRegister), world.Regions[shore].Owner, hero, shore });
+        int returning = Entry(world, id, returnRegister);
+        world.Factions[world.Regions[shore].Owner].Silver = 150;
+        world.Regions[shore].Food = 48;
+        Answer(world, player, returning, coastalAnswer);
+        Assert.Equal(coastalAnswer, world.SagaChosen(returning));
+        ContentId conclusion = Saga("zz_hookisle_vow_14_" + ending);
+        WaitFor(world, id, conclusion, 16);
+        ContentId opening = Saga("zz_ashisle_roll_01_return_" + copy);
+        WaitFor(world, id, opening, 2);
+
+        Mission letter = Assert.Single(world.Missions, mission => mission.Quest == dispatch);
+        Assert.Equal(id, letter.OfferedTo);
+        Assert.Equal(world.Regions[shore].Owner, letter.Faction);
+        Assert.Equal(capital, letter.Region);
+        Assert.NotEqual(letter.Faction, world.Regions[capital].Owner);
+        Assert.False(world.KnowsLore(world.LoreIndex(carriedProof), -1, id));
+        Assert.False(world.KnowsLore(world.LoreIndex(Proof), -1, id));
+        Assert.Equal(-1, Entry(world, id, Saga("zz_ashisle_roll_01_common")));
+        Assert.Equal(-1, Entry(world, id, Saga("zz_ashisle_roll_01_local")));
+        Assert.Single(world.SagaLog, e => e.Hero == id
+            && world.SagaBeats[e.Beat].Id.Value.StartsWith("core:saga/zz_ashisle_roll_01_return_", StringComparison.Ordinal));
+
+        if (coastalAnswer == 0)
+        {
+            CampaignWorld withoutLetter = Reload(world, setup);
+            RideTo(withoutLetter, withoutLetter.CharacterById(id)!, capital);
+            Until(withoutLetter, () => withoutLetter.Day > world.Day + 35, 36);
+            Assert.False(withoutLetter.KnowsLore(withoutLetter.LoreIndex(carriedProof), -1, id));
+            Assert.Equal(-1, Entry(withoutLetter, id, receipt));
+        }
+
+        Take(world, letter.Id);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(MissionState.Taken, Assert.Single(world.Missions, mission => mission.Id == letter.Id).State);
+        RideTo(world, hero, capital);
+        Until(world, () => world.KnowsLore(world.LoreIndex(carriedProof), -1, id), 2);
+        Assert.Equal(MissionState.Done, Assert.Single(world.Missions, mission => mission.Id == letter.Id).State);
+        Assert.False(world.KnowsLore(world.LoreIndex(Proof), -1, id));
+
+        if (!afterDesign)
+        {
+            int acknowledged = WaitFor(world, id, receipt, 3);
+            council = WaitFor(world, id, Restoration, 25);
+            Assert.True(acknowledged < council);
+        }
+        else
+        {
+            Assert.Equal(-1, Entry(world, id, receipt));
+            Assert.Equal(0, world.SagaChosen(council));
+        }
+        SagaEntry design = world.SagaLog[council];
+        int sponsor = design.Court;
+        int tower = Enumerable.Range(0, world.BuildingList.Count).Single(i => world.BuildingList[i].Wonder
+            && world.BuildingList[i].Culture == world.Factions[sponsor].Culture);
+        BuildingDef work = world.BuildingList[tower];
+        if (!afterDesign)
+        {
+            SagaOption waterReport = world.SagaBeats[design.Beat].Options[3];
+            Assert.True(world.SagaChoiceKnown(design, waterReport));
+            Assert.Equal(work.Days + 5, world.PreviewSagaBuildDays(design, waterReport));
+            Answer(world, player, council, 3);
+            Assert.Equal(3, world.SagaChosen(council));
+        }
+        Assert.Equal(world.PreviewSagaBuildDays(design, world.SagaBeats[design.Beat].Options[afterDesign ? 0 : 3]),
+            world.BuildDays(sponsor, tower));
+
+        ContentId doctrine = work.Doctrine!.Value;
+        int theory = Enumerable.Range(0, world.DoctrineList.Count).Single(i => world.DoctrineList[i].Id == doctrine);
+        world.RealmOfFaction(sponsor).Known[theory] = true;
+        world.RealmOf(capital).Development = 8;
+        world.Factions[sponsor].Silver = 2500;
+        Assert.Equal(BuildCheck.Ok, world.CanBuild(sponsor, capital, tower));
+        world.Advance(new SimCommand[] { new BuildCommand { Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = capital, Building = work.Id } });
+        int initialDays = world.RealmOf(capital).ProjectDays;
+        ContentId hearingId = Saga("zz_ashisle_return_01_late_hearing");
+        Assert.Equal(-1, Entry(world, id, hearingId));
+        int hearing = WaitFor(world, id, hearingId, 5);
+        Assert.InRange(initialDays - world.RealmOf(capital).ProjectDays, 3, 4);
+        SagaEntry signed = world.SagaLog[hearing];
+        Assert.Equal(sponsor, signed.Court);
+
+        if (afterDesign)
+        {
+            for (int option = 0; option < 2; option++)
+            {
+                CampaignWorld branch = Reload(world, setup);
+                int days = branch.RealmOf(capital).ProjectDays;
+                branch.Factions[sponsor].Silver = 25;
+                var options = branch.SagaBeats[signed.Beat].Options;
+                Assert.Equal("silver", branch.SagaChoiceObstacle(signed, options[0]));
+                if (option == 0)
+                {
+                    Answer(branch, player, hearing, option);
+                    Assert.True(branch.SagaWaits(hearing));
+                }
+                branch.Factions[sponsor].Silver = 100;
+                Answer(branch, player, hearing, option);
+                Assert.Equal(option, branch.SagaChosen(hearing));
+                Assert.Equal(option == 0 ? 74 : 100, branch.Factions[sponsor].Silver);
+                Assert.Equal(days + (option == 0 ? 4 : 0), branch.RealmOf(capital).ProjectDays);
+                int earliest = signed.Day + 14;
+                ContentId outcome = Saga(option == 0 ? "zz_ashisle_return_02_paid_watch" : "zz_ashisle_return_02_open_ledger");
+                Assert.Contains(new SagaVisit(hearing, capital, earliest), branch.PromisedSagaVisits(id));
+                branch = Reload(branch, setup);
+                Until(branch, () => branch.Day == earliest, 14);
+                Assert.Equal(-1, Entry(branch, id, outcome));
+                WaitFor(branch, id, outcome, 2);
+                AgeRecord annals = WorldLegacy.Record(branch, "ashisle-dispatch", Scenario.Value, id, AgeEnding.LaidDown,
+                    new PlainLegacyNames(Content.Value));
+                Assert.Equal(outcome, Assert.Single(annals.Decisions, decision => decision.Beat == hearingId).EchoBeat);
+                Assert.Equal(0, branch.SagaChosen(council));
+            }
+        }
+
+        void Take(CampaignWorld current, int mission)
+        {
+            current.Advance(new SimCommand[] { new TakeMissionCommand
+            {
+                Tick = current.Tick, PlayerId = player, Sequence = 0, CharacterId = id, MissionId = mission
+            } });
+            Assert.Equal(MissionState.Taken, Assert.Single(current.Missions, item => item.Id == mission).State);
+        }
+    }
+
     private static CampaignSetup Setup(ContentDatabase content, string precedent)
     {
         CampaignSetup full = CampaignSetup.FromScenario(content, Scenario, 811);
@@ -396,6 +563,7 @@ public sealed class CampaignAshisleRestorationTests
             options.RemoveAt(3);
             JsonArray evidence = beat["when"]!["knowsAny"]!.AsArray();
             Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == Proof.Value)));
+            Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == "core:lore/zz_ashisle_return_dispatch")));
             Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == CampaignKaramsarAshesTests.WinterNoticeEvidence)));
             return file with { Bytes = System.Text.Encoding.UTF8.GetBytes(beat.ToJsonString()) };
         }

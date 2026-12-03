@@ -373,11 +373,14 @@ public partial class FieldView
             }
         }
 
-        bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills);
-        float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
-        spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
-            !onWay && _hasTown ? _townAt : null,
-            point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        if (!onWay || biome != Terrain.Mountain)
+        {
+            bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills or Terrain.Mountain);
+            float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
+            spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
+                !onWay && _hasTown ? _townAt : null,
+                point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        }
         if (onWay && biome == Terrain.Hills)
         {
             spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>

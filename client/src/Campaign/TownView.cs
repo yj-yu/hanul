@@ -30,7 +30,8 @@ public partial class TownView : Node2D
     private readonly List<Placed> _placed = new();
 
     // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
-    private readonly List<(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof)> _gateFlags = new();
+    private readonly record struct GateFlag(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof, int Lot = -1);
+    private readonly List<GateFlag> _gateFlags = new();
     private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
     private Npc? _hoverNpc;
@@ -946,7 +947,7 @@ public partial class TownView : Node2D
             {
                 // The seat of the holder flies their banner from the ridge, over the street side.
                 Vector2 top = new Vector2(Mathf.Round(x), (lot.Y + h) * Tile - sprite.Feet) + ridge;
-                _gateFlags.Add((top, def.Venue == "barracks", feet + 0.6f, null));
+                _gateFlags.Add(new GateFlag(top, def.Venue == "barracks", feet + 0.6f, null, lot.Id));
             }
         }
 
@@ -1056,8 +1057,8 @@ public partial class TownView : Node2D
                         // The holder's banners at both ends of the gatehouse roof, flying outward.
                         var leftRoof = new Vector2(x * Tile - 5f, feet - Tile / 2f);
                         var rightRoof = new Vector2((x + run) * Tile + 5f, feet - Tile / 2f);
-                        _gateFlags.Add((at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
-                        _gateFlags.Add((at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
+                        _gateFlags.Add(new GateFlag(at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
+                        _gateFlags.Add(new GateFlag(at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
                     }
                     else if (tower is not null)
                     {
@@ -1347,8 +1348,8 @@ public partial class TownView : Node2D
                 {
                     break;
                 }
-                if (person.Region == _region && world.IsWorkingMarketShift(person) && CanShowResident(person)
-                    && !_npcs.Exists(npc => npc.Id == person.Id))
+                if (person.Region == _region && CanShowResident(person) && !_npcs.Exists(npc => npc.Id == person.Id)
+                    && (world.IsWorkingMarketShift(person) || RecentMarketAidWitness(person.Id).HasValue))
                 {
                     AddNamedResident(person);
                     count++;

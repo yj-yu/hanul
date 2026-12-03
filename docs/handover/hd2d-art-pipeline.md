@@ -51,6 +51,8 @@ Source SHA-256 `f0af2552d439dfb19212d1c629939f645a4c43159547ef384e1987ba894081fe
 Four original 2×2 ImageGen atlas crops add humid jungle, dusty desert, alpine ridges, and steppe horizons. Each 704×396 JPEG is sampled behind 3D geometry as a gently shifting distant matte. The travel arrival card reuses the jungle, desert and steppe views, along with the existing wooded and hillside art. Mountain passes retain their dedicated cliff panorama.
 
 The source atlas SHA-256 is `415b931eabb3cae8ea6139f0cfd964a0cd792b59582500ffb223d2487ec7cc8e`. Each tile was inset by four pixels on each edge before bicubic resizing and JPEG encoding at quality 88. Runtime files live under `client/assets/travel-vistas/regional/`. The atlas is original artwork created for Hanul.
+
+ImageGen created the original Windpass ridge painting for mountain fields and passes. The source PNG SHA-256 is `9d02cf8c070d22908df41598ccce8822909314f6b3c9477e01e3f6ea8b7c3676`. The shipped `regional/windpass-ridges.jpg` is a 1536 × 512 RGB image saved at JPEG quality 89. Its SHA-256 is `fc079fd08856f19529dcb682507be13bcfda100b8c838e3bc15f02b51b78bac4`. The panorama uses the existing lighting and depth mask.
 The inland river, sea channel, farming basin and karst foothills use a second original ImageGen 2×2 contact sheet. The river and sea receive distinct horizon paintings in town and field views. The arrival cards reuse each location's painting. The source SHA-256 is `f4e5fdbb525a316131f9666e6daf7ad8ed06dcc4919ce73e3c35f18841a42d72`. Each quadrant was trimmed at top and bottom by five pixels and center-cropped to 16:9 before bicubic resize to 704×396 and JPEG encoding at quality 88. No third-party game imagery was used.
 
 ## Working mills
@@ -162,3 +164,7 @@ Build with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPa
 The bound grain sack is an original, single-surface Blender model with dyed cloth, a narrow cord and a wrinkled neck. The cart shows up to five grouped loads from the actual shipment. Relief wagons use a shorter canvas canopy so the load remains visible during travel. Crates represent other trade goods.
 
 Rebuild the 164-triangle asset with `blender --background --python tools/hd2d/blender/bound_grain_sack.py -- client/assets/hd2d/props/bound-grain-sack.glb`. The cloth pigment comes from the GLB's vertex colors.
+
+## Courtyard stone wells
+
+`client/assets/hd2d/props/courtyard-stone-well.glb` is an original Blender mesh for the wells in battlefield hamlets. The four courses, coping stones, mortar and lichen share a single vertex-colour surface. Run `tools/hd2d/blender/courtyard_stone_well.py` in Blender to regenerate it. The 3D renderer draws the lowered water surface and wooden lifting gear separately, and retains a simple basin if it cannot load the mesh. The existing hamlet placement and tactical ground data are unchanged.
