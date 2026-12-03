@@ -41,7 +41,10 @@ public partial class FieldView
     private bool _wayRiver;
     private bool _wayPeatPonds;
     private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, string Language)? _wayHeaderStamp;
-    private StyleBoxFlat? _journeyTrack;
+    private Label? _wayOriginLabel;
+    private Label? _wayDestinationLabel;
+    private Vector2 _journeyTrackBounds;
+    private float _journeyTrackProgress;
     private bool _resuming;
     private WayBeast? _nearBeast;
     private WayNode? _nearNode;
@@ -787,6 +790,20 @@ public partial class FieldView
             return;
         }
         _wayHeaderStamp = stamp;
+        string origin = _run!.RegionName(_wayFrom);
+        string destination = _run.RegionName(_wayTo);
+        if (_wayOriginLabel!.Text != origin || _wayDestinationLabel!.Text != destination)
+        {
+            _wayOriginLabel.Text = origin;
+            _wayDestinationLabel!.Text = destination;
+            FitWayProgress();
+        }
+        float progress = WayProgress();
+        if (_journeyTrackProgress != progress)
+        {
+            _journeyTrackProgress = progress;
+            _headerPlate!.QueueRedraw();
+        }
 
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
@@ -1318,7 +1335,6 @@ public partial class FieldView
         }
         DrawSpiritGlow(o);
         DrawNearbyRiderName(o, world);
-        DrawWayProgress();
     }
 
     private void DrawFlatWay(Vector2 offset, CampaignWorld world, Way way)
@@ -1488,29 +1504,64 @@ public partial class FieldView
         DrawPaving(_wayRoad, o, way, width);
     }
 
+    private void FitWayProgress()
+    {
+        Label origin = _wayOriginLabel!;
+        Label destination = _wayDestinationLabel!;
+        origin.Visible = destination.Visible = OnWay;
+        if (!OnWay)
+        {
+            return;
+        }
+
+        const float inset = 9f;
+        const float gap = 8f;
+        float right = _headerPlate!.Position.X + _headerPlate.Size.X - inset;
+        float maxWidth = Mathf.Min(92f, (right - inset) * 0.28f);
+        float originWidth = PlaceEndpoint(origin, FieldLabelWidth(origin), maxWidth, inset);
+        float destinationWidth = FieldLabelWidth(destination);
+        float destinationX = right - Mathf.Min(destinationWidth, maxWidth);
+        PlaceEndpoint(destination, destinationWidth, maxWidth, destinationX);
+        float panelX = _headerPlate.Position.X;
+        _journeyTrackBounds = new Vector2(inset + originWidth + gap - panelX, destinationX - gap - panelX);
+        _headerPlate.QueueRedraw();
+
+        static float PlaceEndpoint(Label label, float textWidth, float maxWidth, float x)
+        {
+            float width = Mathf.Min(textWidth, maxWidth);
+            label.Position = new Vector2(x, FieldHeaderHeight);
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, WayHeaderHeight - FieldHeaderHeight - 2f));
+            label.TooltipText = width < textWidth ? label.Text : string.Empty;
+            return width;
+        }
+    }
+
     private void DrawWayProgress()
     {
-        float right = _headerRight;
-        const float textMargin = 9f;
-        float textWidth = Mathf.Min(85f, (right - textMargin * 2f) * 0.24f);
-        float barLeft = textMargin + textWidth + 6f;
-        float barRight = right - barLeft;
-        float point = Mathf.Lerp(barLeft, barRight, WayProgress());
-
-        _journeyTrack ??= UiTheme.Flat(UiTheme.Glass, UiTheme.Hairline, UiTheme.RadiusSmall);
-        DrawStyleBox(_journeyTrack, new Rect2(3f, FieldHeaderHeight + 1f, right - 3f, WayHeaderHeight - FieldHeaderHeight - 1f));
-        const float trackY = 25.5f;
-        DrawLine(new Vector2(barLeft, trackY), new Vector2(barRight, trackY), UiTheme.HairlineStrong, 1.25f);
-        if (point > barLeft)
+        if (!OnWay || _journeyTrackBounds.Y <= _journeyTrackBounds.X)
         {
-            DrawLine(new Vector2(barLeft, trackY), new Vector2(point, trackY), UiPalette.Gold, 1.25f);
+            return;
         }
-        DrawCircle(new Vector2(point, trackY), 2.2f, UiPalette.GoldHi, antialiased: true);
 
-        DrawString(PixelFont.Small, new Vector2(textMargin, 29f), _run!.RegionName(_wayFrom),
-            HorizontalAlignment.Left, textWidth, PixelFont.SmallSize, UiPalette.CreamLo);
-        DrawString(PixelFont.Bold, new Vector2(right - textMargin - textWidth, 29f), _run.RegionName(_wayTo),
-            HorizontalAlignment.Right, textWidth, PixelFont.SmallSize, UiPalette.Cream);
+        Panel plate = _headerPlate!;
+        float right = plate.Size.X - 6f;
+        plate.DrawLine(new Vector2(6f, FieldHeaderHeight - 1f), new Vector2(right, FieldHeaderHeight - 1f), UiTheme.Hairline);
+        const float trackY = (FieldHeaderHeight + WayHeaderHeight) / 2f - 2f;
+        var left = new Vector2(_journeyTrackBounds.X, trackY);
+        var end = new Vector2(_journeyTrackBounds.Y, trackY);
+        Vector2 current = left.Lerp(end, _journeyTrackProgress);
+        plate.DrawLine(left, end, UiTheme.HairlineStrong, 1f, antialiased: true);
+        if (_journeyTrackProgress > 0f)
+        {
+            plate.DrawLine(left, current, UiPalette.Gold, 1f, antialiased: true);
+        }
+        plate.DrawCircle(end, 1.25f, UiPalette.CreamLo, antialiased: true);
+        const float diamondRadius = 2.5f;
+        plate.DrawColoredPolygon(new[]
+        {
+            current + Vector2.Up * diamondRadius, current + Vector2.Right * diamondRadius,
+            current + Vector2.Down * diamondRadius, current + Vector2.Left * diamondRadius,
+        }, UiPalette.GoldHi);
     }
 
     private void DrawBeast(WildCreatureDef def, WayBeast beast, Vector2 o)
