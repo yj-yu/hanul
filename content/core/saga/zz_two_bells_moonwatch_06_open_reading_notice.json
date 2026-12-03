@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_06_open_reading_notice",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "절을 하기 전 여는 책",
+    "en": "The Books Open Before the Bow"
+  },
+  "text": {
+    "ko": "백수관 비문 옆 걸상에 책을 두 권 놓는 자리가 비어 있었다. 우물지기는 해마다 봄 아흐레에 그 자리를 채운다고 했다. 관아 사람이 가져올 책과 검은 달 쪽에서 가져올 책이 하나씩이다. 비문에 이름이 없는 사람도 읽어 달라고 청할 수 있으니, 그날 낮에 다시 와 달라고 했다.",
+    "en": "There are two empty places for books on the bench by the Baeksu stone. The well keeper says they are filled on the ninth day of spring, one by the office and one by the Black Moon. A person whose name is nowhere on the stone can ask for a page to be read. Come back in daylight on that day."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "readInscription": "core:saga/zz_two_bells_moonwatch_05_two_books"
+  }
+}
