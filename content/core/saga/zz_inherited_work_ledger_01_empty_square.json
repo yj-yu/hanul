@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_01_empty_square",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "인장을 떼어 낸 자리",
+    "en": "Where the Seal Was Lifted"
+  },
+  "text": {
+    "ko": "한이슬이 빈 네모에 손가락을 얹었다. 어머니는 정정문에 글자를 하나도 못 보탰어도 관아가 떼어 낸 도장의 자리는 가리킬 수 있었다고 했다. 이슬은 자기 어머니가 그 자리에서 종줄을 한 번 올려다보고 집에 갔다고 했다.\n\n지금 올라온 새 종줄 값에는 줄을 받아 간 사람의 이름만 있었다. 줄을 꼰 사람들은 그 이름 아래에 같이 절한 사람으로 적혀 있었다. 이슬은 납품한 날의 매듭을 주머니에서 꺼냈다. 돌골 작업장에 가면 누가 어느 마디를 꼬았는지 직접 헤아려 볼 수 있다고 했다.",
+    "en": "Han Iseul rests her finger in the empty square. Her mother could not add a word to the correction, but she could point to where the office had lifted its seal. Before she went home that day, Iseul says, her mother looked up at the bell rope once.\n\nThe new rope accounts name only the man who took delivery. Under his name, the people who twisted the rope are listed as having joined him in prayer. Iseul produces a knot from the day they delivered it. In the Dolgol workshop, she says, they can check who worked on each length."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "visitMemorial": [
+      "core:saga/zz_two_bells_moonwatch_10_amended_roll"
+    ]
+  }
+}

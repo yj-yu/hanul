@@ -179,6 +179,10 @@ public partial class FieldView
                 relief.ForestBank = new ForestTrailBank(_wayRoad, fromBirchwood, WayWidth);
             }
         }
+        if (relief is not null && riverWay)
+        {
+            relief.TravelBank = new FieldTravelBank(_seas[0].Centre, _seas[0].Radii, _wayRoad);
+        }
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
         if (!onWay && !_sea)
         {
@@ -219,7 +223,7 @@ public partial class FieldView
                 new Vector2(1f, 0.12f).Normalized(), 17f);
             spatial.AddTravelChannelRiffle(basin.Centre + new Vector2(size.X * 0.23f, basin.Radii.Y * 0.56f),
                 Vector2.Right, 13f);
-            spatial.AddTravelChannelBank(_seas, size.X, point => !NearRoad(point, 28f),
+            spatial.AddTravelChannelBank(_seas, _wayRoad, size.X, point => !NearRoad(point, 28f),
                 point => Walkable(point) && !NearRoad(point, 33f)
                     && !_nodes.Exists(node => node.Feet.DistanceSquaredTo(point) < 21f * 21f));
             spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X);
@@ -373,11 +377,14 @@ public partial class FieldView
             }
         }
 
-        bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills);
-        float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
-        spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
-            !onWay && _hasTown ? _townAt : null,
-            point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        if (!onWay || biome != Terrain.Mountain)
+        {
+            bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills or Terrain.Mountain);
+            float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
+            spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
+                !onWay && _hasTown ? _townAt : null,
+                point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        }
         if (onWay && biome == Terrain.Hills)
         {
             spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>

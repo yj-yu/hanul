@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_10_amended_roll",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "도장이 없는 줄",
+    "en": "The Line Without a Seal"
+  },
+  "text": {
+    "ko": "서리는 장례에서 읽었던 이름을 다시 베끼지 않았다. 그 이름들을 어느 명부로 옮겼는지, 옮긴 사람이 누구였는지를 적었다. 인하는 아버지 이름에 선을 긋지 말아 달라고 했다. 고칠 것은 이름 옆에 붙은 승전 도장이었다.\n\n관아 책에서 그 도장을 떼는 동안 교단 쪽 필사자는 자기 책을 펼쳤다. 그쪽도 인하가 물을 기르러 왔던 일을 교단에 들겠다는 뜻으로 받아 적었다. 수림이 그 줄도 함께 고쳐 달라고 했다. 인하는 자기 이름을 정정문 아래에 썼다. 다른 집 이름을 쓰기 위해서는 그 집에서 먼저 와야 했다.",
+    "en": "The clerk does not copy out the names spoken at the funeral again. He writes down which roll they were copied into, and who moved them. Inha asks him not to draw a line through her father's name. There is a victory seal beside it. That is what she came to have taken off.\n\nWhile the office lifts the seal, the order's copyist opens his own book. He took Inha's coming to draw water as a sign she meant to join the order. Surim asks him to correct that line as well. Inha signs her own name below the correction. The other households will have to come and speak for themselves."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "option": 3
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+    "text": {
+      "ko": "장례에서 부른 이름을 남겼다. 관아와 교단이 나중에 보탠 뜻은 유족이 직접 와서 고칠 수 있었다.",
+      "en": "The funeral names stayed. Families could come and correct what the office and the order later said the names meant."
+    },
+    "memorial": {
+      "region": "core:region/baeksugwan",
+      "names": {
+        "ko": "이름 옆의 빈자리",
+        "en": "The Space Beside the Name"
+      },
+      "text": {
+        "ko": "관아의 인장과 교단의 표가 있었던 자리에 네모난 빈칸이 남아 있다. 글을 읽지 못하는 사람도 어느 자리를 비워 두었는지 손가락으로 짚을 수 있다.",
+        "en": "An empty square shows where the office seal and the order's mark once stood. Even a visitor who cannot read can put a finger on the place left bare."
+      }
+    }
+  }
+}

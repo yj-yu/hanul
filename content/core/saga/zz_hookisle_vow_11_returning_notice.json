@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_hookisle_vow_11_returning_notice",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "칼집을 알아본 사람",
+    "en": "Someone Knew the Sheath"
+  },
+  "text": {
+    "ko": "유키사키에서 소금 자루가 왔다. 자루 틈에 꽂힌 쪽지에는 익숙한 칼집 그림이 있었다. 도무지 벗겨지지 않던 놋쇠 고리까지 그려져 있었다. 해진은 그림을 돌려 보고서야 말했다. “이걸 그린 사람, 해강이예요. 왼손으로 그리면 고리가 꼭 이쪽으로 누워요.”\n\n배를 몰고 온 사람은 해강이 한동안 이름을 빌려 그곳에서 지냈다고 했다. 함께 떠났던 목수는 살리지 못했고, 묻어 준 집이 밤에 쫓겨날까 봐 어느 포구에도 이름을 부르지 못했다고 했다. 해진은 쪽지를 내려놓더니 묻고 싶은 게 너무 많아서 첫마디가 떠오르지 않는다고 했다. 그러고는 쪽지를 다시 집어 들었다. “먼저 밥은 먹었냐고 물어야겠네요.”",
+    "en": "A sack of salt comes from Yukisaki, with a note tucked into the seam. Someone has drawn the knife sheath, right down to the brass loop that never came loose. Haejin turns the drawing around before she speaks. “Haegang drew this. The loop always falls that way when he draws it left-handed.”\n\nThe skipper says Haegang has been living there under a borrowed name. He could not save the carpenter who sailed with him. He says he kept every name out of the ports for fear the household that buried the man would be driven out in the night. Haejin puts the note down. She has so many questions she cannot think of a first one. Then she picks it up again. “I should ask if he's eaten.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterAny": [
+      "core:saga/zz_hookisle_vow_10_waiting_grain",
+      "core:saga/zz_hookisle_vow_10_next_crew",
+      "core:saga/zz_hookisle_vow_10_landing_light"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_09_missing_roll",
+        "days": 24
+      }
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "해진의 답장을 들고 유키사키로 건너간다",
+        "en": "Take Haejin's reply to Yukisaki"
+      },
+      "text": {
+        "ko": "해진은 누구와 지냈는지 묻는 문장을 쓰다가 지웠다. 마지막에는 집에서 한 번도 빠뜨린 적 없는 인사만 적었다. 아흐레 뒤부터 재섬에서 배를 타고 안개 새벽바다를 지나 유키사키에 간다.",
+        "en": "Haejin crosses out a question about the people who took him in. In the end she writes the greeting they never once forgot at home. In nine days, sail from Ashisle through the Misty Dawn Sea to Yukisaki."
+      }
+    },
+    {
+      "names": {
+        "ko": "해강이 직접 쓴 편지가 올 때까지 기다린다",
+        "en": "Wait for a letter from Haegang himself"
+      },
+      "text": {
+        "ko": "해진은 나루의 서리에게 편지가 오면 봉투째 달라고 했다. “무사하다는 말도 그 애 목소리로 듣고 싶어요.” 아흐레 뒤부터 재섬에서 소식을 확인한다.",
+        "en": "Haejin asks the clerk to bring the letter unopened. “Even if all it says is that he's safe, I want to hear it from him.” In nine days, check for word in Ashisle."
+      }
+    }
+  ]
+}

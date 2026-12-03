@@ -309,6 +309,31 @@ public sealed class CampaignMarketRecoveryTests
         Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
     }
 
+    [Fact]
+    public void RefugeesWaitForAnOpenHomeRoadEvenWhenTheMarketHasRecovered()
+    {
+        var (_, world, hero, resident, home, refuge, fish) = RefugeForHomeRoad();
+        SetFood(home, fish, 10_000);
+        Way road = world.Ways[world.WayBetween(refuge.Region, home.Region)];
+        road.Camp = 2;
+
+        DailyMigration(world);
+
+        Assert.Equal(refuge.Region, resident.Region);
+        Assert.Equal(-1, resident.TravelTo);
+        Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
+        Assert.DoesNotContain(world.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery);
+
+        road.Camp = 0;
+        DailyMigration(world);
+
+        Assert.Equal(home.Region, resident.TravelTo);
+        resident.ArriveTick = world.Tick;
+        Step(world);
+        Assert.Contains(world.SoulOf(resident.Id)!.Memories,
+            m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery && m.Region == home.Region);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Resident, City Home, City Refuge, int Fish)
         RefugeForHomeRoad()
     {

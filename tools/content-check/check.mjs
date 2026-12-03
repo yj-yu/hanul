@@ -1443,6 +1443,7 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (entry.skill && !life.skill.has(entry.skill)) errors.push(`${file}: ${id} wakes unknown skill ${entry.skill}`);
   }
+  const usedStoryActivities = new Set();
   for (const [id, { file, entry }] of story.saga) {
     const when = entry.when ?? {};
     ids(entry.cultures, cultures, file, "culture");
@@ -1457,6 +1458,18 @@ for (const [id, { file, scenario }] of scenarios) {
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");
     known(life.hardship, when.hardship, file, "hardship");
+    if (when.deliveredReliefFor !== undefined) {
+      const crisis = life.hardship.get(when.deliveredReliefFor)?.entry;
+      const recipient = regions.get(when.reach?.[0])?.region;
+      const assignment = story.saga.get(when.chose?.[0]?.beat)?.entry;
+      if (entry.scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !recipient?.city || recipient.kind === "sea"
+          || when.chose?.length !== 1 || assignment?.scope !== "hero"
+          || !crisis || crisis.boon || crisis.delivery?.available === false || when.hardship !== undefined
+          || when.tideSurvey !== undefined || when.escortedReliefFrom !== undefined || (when.fallen ?? 0) > 0
+          || entry.promisedVisit || entry.startsHardship !== undefined) {
+        errors.push(`${file}: a public relief delivery scene needs a prior hero choice and the town receiving the supplies`);
+      }
+    }
     known(regions, entry.questRegion, file, "region");
     if (entry.quest) {
       const q = quests.get(entry.quest);
@@ -1508,6 +1521,9 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero at rest beside a defined seasonal crossing");
       }
     }
+    if (when.arriveViaSea !== undefined && when.arriveFrom === undefined) {
+      errors.push(`${file}: a promised sea visit needs a departure port`);
+    }
     if (when.arriveFrom !== undefined) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
@@ -1518,9 +1534,17 @@ for (const [id, { file, scenario }] of scenarios) {
           || when.chose?.length !== 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
           || delay.sameRegion || delay.beat !== choice.beat || departure?.scope !== "hero"
           || departure.when?.reach?.length !== 1 || departure.when.reach[0] !== when.arriveFrom
-          || !from || from.kind === "sea" || !to || to.kind === "sea"
-          || !from.neighbours?.some(link => link.region === to.id)) {
-        errors.push(`${file}: a promised road visit needs a hero choice at the start of a direct land route and a departure date`);
+          || !from || from.kind === "sea" || !to || to.kind === "sea") {
+        errors.push(`${file}: a promised route needs a hero choice at its origin, a destination, and a departure date`);
+      } else if (when.arriveViaSea !== undefined) {
+        const sea = regions.get(when.arriveViaSea)?.region;
+        if (from.id === to.id || !from.port || !to.port || sea?.kind !== "sea"
+            || !from.neighbours?.some(link => link.region === sea.id)
+            || !sea.neighbours?.some(link => link.region === to.id)) {
+          errors.push(`${file}: a promised sea route needs two ports joined by the named sea`);
+        }
+      } else if (!from.neighbours?.some(link => link.region === to.id)) {
+        errors.push(`${file}: a promised road visit needs a direct land route`);
       }
     }
     if (entry.promisedVisit && when.localFestival) {
@@ -1538,6 +1562,30 @@ for (const [id, { file, scenario }] of scenarios) {
       if (source?.scope !== "hero" || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised tide survey needs a prior hero scene and only the destination and tide gates`);
       }
+    } else if (entry.promisedVisit && when.performedActivity !== undefined) {
+      const invitation = story.saga.get(when.after?.[0])?.entry;
+      const work = life.activity.get(when.performedActivity)?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "performedActivity"]);
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
+          || invitation?.scope !== "hero" || !work?.story || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised story activity needs a prior hero scene, one region, and a story activity`);
+      }
+    } else if (entry.promisedVisit && when.visitedLandmarks?.length) {
+      const source = story.saga.get(when.after?.[0])?.entry;
+      const landmark = explore.landmark.get(when.visitedLandmarks[0])?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "visitedLandmarks"]);
+      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.after?.length !== 1 || when.visitedLandmarks.length !== 1 || landmark?.region !== when.reach[0]
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised landmark visit needs one prior hero scene and the landmark's location`);
+      }
+    } else if (entry.promisedVisit && when.afterAny?.length) {
+      const visitConditions = new Set(["reach", "atRest", "season", "afterAny"]);
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.afterAny.some(beat => story.saga.get(beat)?.entry.scope !== "hero")
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised visit needs a destination and earlier hero invitations`);
+      }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
@@ -1548,11 +1596,26 @@ for (const [id, { file, scenario }] of scenarios) {
         visitConditions.add("after");
       } else {
         visitConditions.add("arriveFrom");
+        visitConditions.add("arriveViaSea");
       }
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
           || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised visit needs one hero choice, a delay from that choice's beat, and one destination`);
+      }
+    }
+    if (when.performedActivity !== undefined) {
+      if (usedStoryActivities.has(when.performedActivity)) {
+        errors.push(`${file}: a story activity can complete only one saga scene`);
+      }
+      usedStoryActivities.add(when.performedActivity);
+      const invitation = story.saga.get(when.after?.[0])?.entry;
+      const work = life.activity.get(when.performedActivity)?.entry;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
+          || invitation?.scope !== "hero" || !work?.story || (when.fallen ?? 0) > 0
+          || when.tideSurvey !== undefined || when.escortedReliefFrom !== undefined || when.deliveredReliefFor !== undefined
+          || when.localFestival !== undefined || entry.startsHardship !== undefined) {
+        errors.push(`${file}: a story activity scene needs a prior hero scene, one region, and a story activity`);
       }
     }
     ids(when.visitedLandmarks, explore.landmark, file, "landmark");
@@ -1675,6 +1738,14 @@ for (const [id, { file, scenario }] of scenarios) {
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
       }
+      if (option.requestsPublicRelief) {
+        const crisis = life.hardship.get(when.hardship)?.entry;
+        const town = regions.get(when.reach?.[0])?.region;
+        if (scope !== "hero" || !entry.localSponsor || !when.atRest || when.reach?.length !== 1 || !town?.city || town.kind === "sea"
+            || !crisis || crisis.boon || crisis.delivery?.available === false || option === defaultOption) {
+          errors.push(`${file}: a public relief request needs a local hero decision in a town with a deliverable hardship and a different default`);
+        }
+      }
       if (option.requiresReliefPassage && (!when.wartimeFoodFrom || option === defaultOption)) {
         errors.push(`${file}: a relief pledge needs a wartime food hearing and an unrestricted fallback`);
       }
@@ -1707,6 +1778,15 @@ for (const [id, { file, scenario }] of scenarios) {
       for (const lang of ["ko", "en"]) {
         const bad = [...option.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
+      }
+    }
+    if (entry.opensRoadKitchen) {
+      const destination = regions.get(when.reach?.[0])?.region;
+      const meal = entry.annalsEcho?.roadMeal;
+      if (!meal || scope !== "hero" || entry.options?.length || !when.atRest
+          || when.reach?.length !== 1 || !destination || destination.kind === "sea"
+          || (meal.region && meal.region !== when.reach[0])) {
+        errors.push(file + ": " + id + " needs one land destination, a witnessed road meal and no further choice to open a road kitchen");
       }
     }
     if (entry.annalsEcho) {

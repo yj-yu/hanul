@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/zz_bora_gauge_01_lamp",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "처마에 머무는 동안",
+    "en": "While the Lamp Stays Under the Eaves"
+  },
+  "text": {
+    "ko": "보라는 청하현 골목에서 끈을 걷다가 저녁에 불을 켤 사람이 아직 없다는 말을 들었다. 이웃 한 사람이 보라에게 당분간만 더 맡아 달라고 했다. 자기 아버지까지 아프게 돼 그 집도 이번에는 방을 못 내준다고 했다. 보라는 오늘 밤까지는 불을 보겠다고 했다. 내일부터는 돌골로 갈 채비를 해야 한다고 덧붙였다.\n\n처음 피란 온 날에도 나루의 눈금은 귀 밝은 사람이 대신 읽었다. 보라는 불 없이도 손으로 알아볼 수 있는 눈금을 만들고 싶다고 했다. 연서가 돌골에서 쓰는 베틀의 홈을 보여 주겠다고 했다.",
+    "en": "Bora is taking down the cord in the Cheongha lane when she hears nobody has agreed to light the lamp tonight. A neighbor asks her to mind it a little longer. His father has fallen ill, so his household cannot offer a room this time. She can keep the lamp tonight, she says. Tomorrow she needs to get ready to leave for Dolgol.\n\nOn the day she fled the water, somebody with a sharp ear called out the figures from the landing. Bora wants to make marks a person can feel with the light gone. Yeonseo has offered to show her the grooves in the looms at Dolgol."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "mapRegions": [
+      "core:region/dolgol"
+    ],
+    "after": [
+      "core:saga/zz_cheongha_refuge_05_neighbor_doors"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_04_key",
+        "days": 50
+      }
+    ]
+  }
+}

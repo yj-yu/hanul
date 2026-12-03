@@ -125,7 +125,7 @@ public sealed partial class CampaignWorld
             int refuge = -1;
             foreach (int neighbour in LinksOf(here))
             {
-                if (CanWelcome(neighbour, food[neighbour]) && !WartimeTradeBlocked(here, neighbour)
+                if (CanWelcome(neighbour, food[neighbour]) && MarketPassageOpen(here, neighbour)
                     && (refuge < 0 || food[neighbour].Coverage > food[refuge].Coverage))
                 {
                     refuge = neighbour;
@@ -173,14 +173,14 @@ public sealed partial class CampaignWorld
             return -1;
         }
 
-        if (Adjacent(here, home) && !WartimeTradeBlocked(here, home))
+        if (Adjacent(here, home) && MarketPassageOpen(here, home))
         {
             return home;
         }
 
         foreach (int next in LinksOf(here))
         {
-            if (_cities[next] is null || WartimeTradeBlocked(here, next))
+            if (_cities[next] is null || !MarketPassageOpen(here, next))
             {
                 continue;
             }
@@ -192,6 +192,12 @@ public sealed partial class CampaignWorld
         }
 
         return -1;
+    }
+
+    private bool MarketPassageOpen(int from, int to)
+    {
+        int way = WayBetween(from, to);
+        return (way < 0 || _ways[way].Camp == 0) && !WartimeTradeBlocked(from, to);
     }
 
     private void StartMarketJourney(Character person, int next)

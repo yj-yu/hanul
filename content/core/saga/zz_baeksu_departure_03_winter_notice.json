@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_baeksu_departure_03_winter_notice",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "해 지기 전에 끝나는 보증",
+    "en": "A Promise That Ends at Sundown"
+  },
+  "text": {
+    "ko": "비문 옆 종이에 모은의 보증이 끝나는 시각을 크게 베껴 두었다. 저녁까지였다. 청하현에서 온 문지기는 백수관도 해마다 겨울 닷새에 그 약속을 읽고 보증을 맡을 사람을 부른다고 했다. 그날 문을 지나려는 사람을 데리고 오라는 말은 없었다. 같이 서 줄 수 있는 사람이면 먼저 와도 된다고 했다.",
+    "en": "On a sheet beside the stone, someone has copied the hour Moeun's guarantee ended in large letters. It lasted until evening. The gatekeeper from Cheongha says Baeksu now reads that promise on the fifth day of winter each year, then asks who will stand with a traveler. Nobody has to bring a traveler along. Anyone willing to take the watch can come first."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "readInscription": "core:saga/zz_baeksu_departure_02_keepers_roll"
+  }
+}

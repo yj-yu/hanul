@@ -1,0 +1,34 @@
+{
+  "id": "core:saga/zz_bora_gauge_03_work_arrival",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "손을 어디에 두는지",
+    "en": "Where to Put Your Hands"
+  },
+  "text": {
+    "ko": "연서는 눈금판 위에 처음 홈을 내는 사람은 보라라고 했다. 당신에게는 반대쪽에서 판을 붙들어 달라고 했다. 보라가 칼을 어느 쪽으로 밀면 손을 떼야 할지 직접 말하겠다고 했다. 나무가 흔들릴 때까지 말하지 않으면 연서가 그 자리를 한번 더 보여 주기로 했다.",
+    "en": "Yeonseo says Bora is to cut the first groove herself. She asks you to steady the board from the other side. Bora will tell you when to let go as she moves the knife. If the board moves before she says anything, Yeonseo will show her the place again."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_bora_gauge_02_support",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_bora_gauge_02_support",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true
+}

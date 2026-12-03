@@ -1,0 +1,75 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "봄이 온 뒤에도",
+    "en": "After Spring Comes"
+  },
+  "text": {
+    "ko": "아렐은 벨타사르 우물가에 납작한 빵을 펴 놓고 아직 따뜻한 것부터 보자기에 쌌다. 어머니는 이제 밭에 돌아갔지만, 그 겨울에 밥을 가져다준 베틀꾼은 여전히 혼자 계단을 내려오지 못했다. 밀가루를 꾸러 나온 짐꾼이 잠깐 발을 멈췄다가, 자기 차례가 올 때까지 기다리면 고개를 넘는 일행을 놓친다며 돌아섰다.\n\n사르벤은 흉년에 받은 시주는 원래 굶는 집에 돌아가야 했다고 했다. 자기 어머니가 죽었을 때도 부엌에 밀을 남겼다. 이름이 남길 바라서가 아니라, 마지막 달에 아무도 집으로 밥을 가져오지 않았기 때문이었다. 엘렌은 순례를 떠난 해에 은전이 있으면서도 다른 신앙의 마을에서 빵을 살 수 없었던 이야기를 했다. “낯선 고장에선 은전이 있어도 어느 집 문을 두드려야 할지 몰라요.”\n\n“할 일은 하나씩 정해요.” 아렐이 남은 반죽을 덮었다. “제가 지킬 건 반죽하는 시간하고, 어머니네 건너편까지 다녀오는 길이에요. 고개 쪽으로도 빵을 내보내려면, 그때는 사람을 더 써야 해요.”",
+    "en": "Arel lays flatbread beside the Beltasar well and wraps the pieces that are still warm. Her mother is back in the fields, but the weaver she took food to that winter still can't manage the steps alone. A packer looking to borrow flour stops and turns away. If he waits his turn, he'll miss the party crossing the pass.\n\nSarven says the famine gifts were meant for households going hungry. He left wheat to the kitchen when his own mother died. He didn't need her name on the door. He did it because no one had brought food to her house in her last month. Ellen remembers going on pilgrimage with silver in her purse and being unable to buy bread in a village that prayed differently. “You can have silver and still have no door to knock on.”\n\n“Let's settle one job at a time.” Arel covers the dough. “I can keep the baking hours and walk as far as the house across from my mother's. If we're sending bread towards the pass too, we'll have to pay for more hands.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "season": "spring",
+    "afterAny": [
+      "core:saga/zz_karamsar_ashes_grain_05_winter_households",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_reserve",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_seed",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_ox",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_glean",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_both"
+    ]
+  },
+  "promisedVisit": true,
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 0,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "집을 찾아가는 배급을 지킨다",
+        "en": "Keep taking food to the homes"
+      },
+      "text": {
+        "ko": "아렐은 봄에도 오르기 힘든 계단부터 살피기로 했다. 먼 길에 가져갈 몫을 따로 굽지는 않는다. 열이틀 뒤 벨타사르 우물에서 아렐을 만난다.",
+        "en": "Arel will start with the steps people still struggle to climb in spring. There will be no separate baking for the road. Meet her by the Beltasar well in twelve days."
+      }
+    },
+    {
+      "names": {
+        "ko": "빈 주머니로 길을 나서는 사람에게 내준다",
+        "en": "Give a meal to travelers without silver"
+      },
+      "text": {
+        "ko": "국고에서 일손 값을 내고 고개 쪽에 작은 빵 선반을 짠다. 길양식도 은전도 없는 사람이 한 끼를 받는다. 곳간의 곡식 26은 건드리지 않는다. 열이틀 뒤 벨타사르에서 문을 연다.",
+        "en": "The court pays for help and a small bread shelf by the pass. Departing travelers with neither rations nor silver can get a meal. Keep 26 grain in the granary. The shelf opens in Beltasar in twelve days."
+      },
+      "regionalJudgment": {
+        "cost": 15,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "길양식이 떨어진 사람 모두에게 내준다",
+        "en": "Give a meal to every traveler without rations"
+      },
+      "text": {
+        "ko": "국고에서 두 사람의 일손 값을 내어 길양식 없는 사람마다 한 끼를 내준다. 집에 나를 배급을 지키기 위해 곳간의 곡식 38은 건드리지 않는다. 열이틀 뒤 벨타사르에서 문을 연다.",
+        "en": "Pay for two workers so that every departing traveler without rations can take a meal. Hold back 38 grain for deliveries to homes. The shelf opens in Beltasar in twelve days."
+      },
+      "regionalJudgment": {
+        "cost": 30,
+        "order": 3
+      }
+    }
+  ]
+}

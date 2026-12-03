@@ -2182,8 +2182,11 @@ public partial class CourtPanel : Panel
         {
             text.Append(' ').Append(world.TakeObstacle(hero, mission) switch
             {
+                null when mission.OfferedTo == hero.Id && mission.Kind == MissionKind.DeliverRelief =>
+                    Loc.T("나에게 온 구호 의뢰다. E로 맡을 수 있다."),
                 null when mission.OfferedTo == hero.Id => Loc.T("지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다."),
                 null => Loc.T("E로 맡을 수 있다."),
+                "other" when mission.Kind == MissionKind.DeliverRelief => Loc.T("다른 사람에게 맡긴 구호다."),
                 "other" => Loc.T("지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다."),
                 "busy" => Loc.T("이미 맡은 임무가 있다."),
                 "army" => Loc.T("부대를 이끌어야 맡을 수 있다."),
