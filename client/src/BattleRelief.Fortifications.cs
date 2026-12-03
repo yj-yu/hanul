@@ -54,8 +54,8 @@ public partial class BattleRelief
         }
         _siegeWallRoot = _siegeGateLeaves = _siegeGateCracks = _siegeGateTimbers = null;
         _wallFooting = [];
-        BeginWallTroops();
-        CommitWallTroops();
+        BeginTerrainTroops();
+        CommitTerrainTroops();
         _siegeGateCondition = -1;
         SiegeGateHealthAnchor = null;
         if (!world.IsSiege)

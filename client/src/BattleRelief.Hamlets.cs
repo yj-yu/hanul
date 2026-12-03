@@ -55,6 +55,7 @@ public partial class BattleRelief
             float roofHeight = storehouse ? 10.5f : terrain == Terrain.Mountain ? 11f : 8.5f;
             float yaw = storehouse ? 0.04f : (i % 4 - 1.5f) * 0.115f;
             Basis orientation = new(Vector3.Up, yaw);
+            RegisterTroopCover(foot, width * 0.5f + roofHeight);
 
             void Fit(Mesh mesh, Vector3 offset, Vector3 scale) =>
                 Place(mesh, at, offset, scale, orientation);
@@ -74,6 +75,7 @@ public partial class BattleRelief
 
         foreach (Vector2 court in courts)
         {
+            RegisterTroopCover(court + new Vector2(-55f, -4f / MeshStretch), 23f);
             Vector3 at = RestGroundPosition(court, HeightAt(court));
             Place(basin, at, new Vector3(37f, 3f, -4f), new Vector3(15f, 6f, 15f));
             Place(water, at, new Vector3(37f, 6.05f, -4f), new Vector3(11.4f, 0.4f, 11.4f));

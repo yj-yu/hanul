@@ -51,10 +51,10 @@ public partial class BattleRelief
     private readonly record struct WallFooting(float Front, float Inside, float Deck, float Elevation, Vector3 Rise);
 
     private WallFooting[] _wallFooting = [];
-    private readonly Dictionary<Texture2D, WallTroopBatch> _wallTroops = [];
-    private Shader? _wallTroopShader;
-    private Shader? _wallFootMarkShader;
-    private QuadMesh? _wallTroopQuad;
+    private readonly Dictionary<Texture2D, TerrainTroopBatch> _terrainTroops = [];
+    private Shader? _terrainTroopShader;
+    private Shader? _terrainFootMarkShader;
+    private QuadMesh? _terrainTroopQuad;
 
     private void SetWallFooting(BattleWorld world)
     {
@@ -119,52 +119,52 @@ public partial class BattleRelief
         return feet + new Vector2(deck.X, -deck.Dot(_camera.Basis.Y)).Rotated(Mathf.DegToRad(_yaw));
     }
 
-    internal void BeginWallTroops()
+    internal void BeginTerrainTroops()
     {
-        foreach (WallTroopBatch batch in _wallTroops.Values)
+        foreach (TerrainTroopBatch batch in _terrainTroops.Values)
         {
             batch.Count = 0;
         }
     }
 
-    internal void AddWallTroop(Texture2D sheet, Rect2 region, Vector2 feet, bool faceRight, Color tint, float scale, bool fallen)
+    internal void AddTerrainTroop(Texture2D sheet, Rect2 region, Vector2 feet, bool faceRight, Color tint, float scale, bool fallen)
     {
         float ground = HeightAt(feet);
         Basis camera = _camera.Basis;
         float size = region.Size.X * scale;
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
             + camera.Y * (size * 0.5f - scale) + camera.Z * (fallen ? 0.14f : 0.34f);
-        WallTroopBatch batch = WallBatch(sheet, _wallTroopShader ??= new Shader { Code = TroopShaderCode });
+        TerrainTroopBatch batch = TerrainBatch(sheet, _terrainTroopShader ??= new Shader { Code = TroopShaderCode });
         batch.Add(camera.X * (faceRight ? size : -size), camera.Y * size, camera.Z, centre, tint, region);
     }
 
-    internal void AddWallFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint)
+    internal void AddTerrainFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint)
     {
         float ground = HeightAt(feet);
         Vector2 size = texture.GetSize();
         Vector2 offset = size * 0.5f - anchor;
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
             + new Vector3(offset.X, 0.52f, offset.Y * _groundStretch);
-        WallTroopBatch batch = WallBatch(texture, _wallFootMarkShader ??= new Shader { Code = FootMarkShaderCode });
+        TerrainTroopBatch batch = TerrainBatch(texture, _terrainFootMarkShader ??= new Shader { Code = FootMarkShaderCode });
         batch.Add(Vector3.Right * size.X, Vector3.Forward * (size.Y * _groundStretch), Vector3.Up,
             centre, tint, new Rect2(Vector2.Zero, size));
     }
 
-    private WallTroopBatch WallBatch(Texture2D texture, Shader shader)
+    private TerrainTroopBatch TerrainBatch(Texture2D texture, Shader shader)
     {
-        if (!_wallTroops.TryGetValue(texture, out WallTroopBatch? batch))
+        if (!_terrainTroops.TryGetValue(texture, out TerrainTroopBatch? batch))
         {
-            _wallTroopQuad ??= new QuadMesh();
-            batch = new WallTroopBatch(_viewport, _wallTroopQuad, shader, texture);
-            _wallTroops.Add(texture, batch);
+            _terrainTroopQuad ??= new QuadMesh();
+            batch = new TerrainTroopBatch(_viewport, _terrainTroopQuad, shader, texture);
+            _terrainTroops.Add(texture, batch);
         }
         return batch;
     }
 
-    internal void CommitWallTroops()
+    internal void CommitTerrainTroops()
     {
         bool changed = false;
-        foreach (WallTroopBatch batch in _wallTroops.Values)
+        foreach (TerrainTroopBatch batch in _terrainTroops.Values)
         {
             changed |= batch.Commit();
         }
@@ -174,7 +174,7 @@ public partial class BattleRelief
         }
     }
 
-    private sealed class WallTroopBatch
+    private sealed class TerrainTroopBatch
     {
         private readonly MultiMesh _mesh;
         private readonly Vector2 _atlasSize;
@@ -183,7 +183,7 @@ public partial class BattleRelief
         private int _visible;
         internal int Count;
 
-        internal WallTroopBatch(Node parent, Mesh quad, Shader shader, Texture2D sheet)
+        internal TerrainTroopBatch(Node parent, Mesh quad, Shader shader, Texture2D sheet)
         {
             _atlasSize = sheet.GetSize();
             var material = new ShaderMaterial { Shader = shader };

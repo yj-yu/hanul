@@ -810,7 +810,7 @@ public partial class BattleScene : Node2D
         DrawFires();
 
         // The men first, then the squads' banners, bars and orders over them, so a flag stands above its own ranks.
-        DrawUnits(_session.TickFraction, relief?.HasSiegeWalls == true ? relief : null);
+        DrawUnits(_session.TickFraction, relief);
         foreach (Squad squad in World.Squads)
         {
             if (Unseen(squad) || !TryStandardPosition(squad, out Vector2 standard))
@@ -1012,7 +1012,7 @@ public partial class BattleScene : Node2D
     }
 
     /// <summary>Draws soldiers and generals as sprites, back to front, with arrows on top; positions are interpolated between ticks.</summary>
-    private void DrawUnits(float alpha, BattleRelief? siege)
+    private void DrawUnits(float alpha, BattleRelief? relief)
     {
         Vector2 halfView = BattleViewHalfExtent() + Vector2.One * 48f;
         Rect2 view = new(_camera!.GetScreenCenterPosition() - halfView, halfView * 2f);
@@ -1024,7 +1024,9 @@ public partial class BattleScene : Node2D
         _fx.DrawMarchDust(this, view);
         _drawOrder.Clear();
         _feet!.Begin();
-        siege?.BeginWallTroops();
+        relief?.BeginTerrainTroops();
+        BattleRelief? siege = relief?.HasSiegeWalls == true ? relief : null;
+        BattleRelief? scenery = _zoom >= 1f ? relief : null;
         int visibleSoldiers = 0;
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         if (_soldierDrawFeet.Length < soldiers.Length)
@@ -1066,9 +1068,9 @@ public partial class BattleScene : Node2D
 
                 var (shadow, anchor) = FootShadow(soldier.Side, shadowStyle);
                 Color tint = soldier.State == SoldierState.Routing ? new Color(1f, 1f, 1f, 0.45f) : Colors.White;
-                if (siege?.NearSiegeWall(feet) == true)
+                if (UsesTerrainDepth(feet))
                 {
-                    siege.AddWallFootMark(shadow, anchor, feet, tint);
+                    relief!.AddTerrainFootMark(shadow, anchor, feet, tint);
                 }
                 else
                 {
@@ -1165,10 +1167,10 @@ public partial class BattleScene : Node2D
                     tint = new Color(0.75f, 0.85f, 0.75f, 0.5f);
                 }
                 float flash = _fx.Flash(index);
-                if (sheet is not null && siege?.NearSiegeWall(p) == true)
+                if (sheet is not null && UsesTerrainDepth(p))
                 {
                     Color shown = flash > 0 ? tint.Lerp(new Color(2.4f, 2.2f, 2.0f, tint.A), flash) : tint;
-                    siege.AddWallTroop(sheet, _sprites.FrameRect(frame, sheet, soldier.Id), p, faceRight,
+                    relief!.AddTerrainTroop(sheet, _sprites.FrameRect(frame, sheet, soldier.Id), p, faceRight,
                         shown, displayScale, !soldier.IsAlive);
                     continue;
                 }
@@ -1233,12 +1235,12 @@ public partial class BattleScene : Node2D
                     generalTint = generalTint.Lerp(new Color(2.4f, 1.6f, 1.6f), generalFlash);
                 }
 
-                bool wallTroop = sheet is not null && siege?.NearSiegeWall(p) == true;
-                if (wallTroop)
+                bool terrainTroop = sheet is not null && UsesTerrainDepth(p);
+                if (terrainTroop)
                 {
                     Rect2 region = directional is null ? _sprites.FrameRect(frame) : _sprites.FrameRect(frame, sheet!, look);
-                    siege!.AddWallTroop(sheet!, region, p, faceRight, generalTint, 1f, !general.IsAlive);
-                    p = siege.ProjectSiegeFoot(p);
+                    relief!.AddTerrainTroop(sheet!, region, p, faceRight, generalTint, 1f, !general.IsAlive);
+                    p = relief.ProjectSiegeFoot(p);
                 }
 
                 if (general.IsAlive && general.InDuel && index < general.DuelWith)
@@ -1255,14 +1257,14 @@ public partial class BattleScene : Node2D
                 if (general.IsAlive)
                 {
                     // A soft shadow and a faint ring mark the general on a crowded field.
-                    if (!wallTroop)
+                    if (!terrainTroop)
                     {
                         DrawRect(new Rect2(p.X - 6, p.Y - 1, 12, 2), new Color(0f, 0f, 0f, 0.35f));
                     }
                     DrawArc(p, 9f, 0, Mathf.Tau, 16, new Color(_sideAccent[general.Side], 0.45f), 1f);
                 }
 
-                if (!wallTroop)
+                if (!terrainTroop)
                 {
                     DrawSprite(sheet, p, frame, faceRight, size, generalTint, directional is null ? -1 : look);
                 }
@@ -1313,7 +1315,7 @@ public partial class BattleScene : Node2D
         {
             _crowd.Commit();
         }
-        siege?.CommitWallTroops();
+        relief?.CommitTerrainTroops();
 
         foreach (Projectile projectile in World.Projectiles)
         {
@@ -1359,6 +1361,9 @@ public partial class BattleScene : Node2D
 
         DrawSiegeEquipmentEffects();
         _fx.Draw(this, PixelFont.Small, _viewYawRadians);
+
+        bool UsesTerrainDepth(Vector2 point) =>
+            siege?.NearSiegeWall(point) == true || scenery?.NearTroopCover(point) == true;
     }
 
     /// <summary>
