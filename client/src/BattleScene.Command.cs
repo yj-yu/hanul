@@ -1406,6 +1406,13 @@ public partial class BattleScene
         return best;
     }
 
+    private Vector2 ClampBattleView(Vector2 centre)
+    {
+        var extent = Vector2.One * (World.FieldSize * PixelsPerTile);
+        Vector2 halfView = (GetViewportRect().Size / (2f * _zoom)).Min(extent * 0.5f);
+        return centre.Clamp(halfView, extent - halfView);
+    }
+
     private Vector2 ClampToField(Vector2 at)
     {
         float field = World.FieldSize * PixelsPerTile;

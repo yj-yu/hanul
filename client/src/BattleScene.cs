@@ -534,9 +534,10 @@ public partial class BattleScene : Node2D
         Vector2 target = _commandMode ? _commandCam : _lookAt ?? (LocalGeneralId >= 0
             ? _fx.GeneralAt(LocalGeneralId, alpha)
             : new Vector2(World.FieldSize * PixelsPerTile / 2f, World.FieldSize * PixelsPerTile / 2f));
-        _camPos = _camPlaced ? _camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta)) : target;
+        target = ClampBattleView(target);
+        _camPos = _camPlaced ? ClampBattleView(_camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta))) : target;
         _camPlaced = true;
-        _camera!.Position = (_camPos + _fx.ShakeOffset).Round();
+        _camera!.Position = ClampBattleView((_camPos + _fx.ShakeOffset).Round());
         _groundLayer!.Relief?.Follow(_camera);
         UpdateHud();
         PlayBattleSounds();
