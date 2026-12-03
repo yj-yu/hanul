@@ -56,7 +56,7 @@ public partial class TownView
     private (string, string, IReadOnlyList<DoorChoice>) TownGuideChoices()
     {
         string title = Loc.T("마을 길잡이");
-        Placed[] venues = _placed.Where(place => place is { Venue: not null, Door: not null })
+        Placed[] venues = _townDoors.Where(place => place.Venue is not null)
             .OrderBy(place => _hero.DistanceSquaredTo(VenueDoor(place)))
             .GroupBy(place => place.Venue)
             .Select(group => group.First())

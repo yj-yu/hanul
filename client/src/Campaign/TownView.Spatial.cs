@@ -39,12 +39,9 @@ public partial class TownView
         Vector2 ground = ToWorld(screen);
         Placed? nearest = null;
         float bestDepth = float.MinValue;
-        foreach (Placed placed in _placed)
+        foreach (Placed placed in _townDoors)
         {
-            if (!IsTownDoor(placed) || placed.Door is not { } door)
-            {
-                continue;
-            }
+            var door = placed.Door!.Value;
             if (!SpatialActive)
             {
                 if (new Rect2(placed.Position, placed.Sprite.Source.Size).HasPoint(ground))

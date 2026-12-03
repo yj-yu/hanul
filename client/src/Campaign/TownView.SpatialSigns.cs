@@ -5,23 +5,10 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
-    private readonly List<Placed> _townSignDoors = new();
     private readonly Dictionary<string, (TextLine Line, float Width, float Ascent)> _townSignText = new(StringComparer.Ordinal);
     private readonly List<Rect2> _visibleVenueSigns = new();
     private StyleBoxFlat? _venueSign;
     private StyleBoxFlat? _activeVenueSign;
-
-    private void RefreshTownSignDoors()
-    {
-        _townSignDoors.Clear();
-        foreach (Placed placed in _placed)
-        {
-            if (placed.Door is not null && TownDoorName(placed) is not null)
-            {
-                _townSignDoors.Add(placed);
-            }
-        }
-    }
 
     private (TextLine Line, float Width, float Ascent) TownSignText(string name)
     {
@@ -55,7 +42,7 @@ public partial class TownView
         {
             DrawSign(active, _activeVenueSign, focused: true);
         }
-        foreach (Placed placed in _townSignDoors)
+        foreach (Placed placed in _townDoors)
         {
             if (placed != _atDoor)
             {
