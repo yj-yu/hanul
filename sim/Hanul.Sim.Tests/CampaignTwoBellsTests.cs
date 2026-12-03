@@ -40,7 +40,7 @@ public sealed class CampaignTwoBellsTests
                 : path is "core/quests/zz_two_bells_signed_petition.json" or "core/quests/zz_two_bells_divided_petition.json"
                     or "core/lore/zz_two_bells_signed_hearing_evidence.json" or "core/lore/zz_two_bells_divided_hearing_evidence.json"
                     or "core/festivals/zz_second_bell_public.json" or "core/festivals/zz_second_bell_families.json"
-                    or "core/festivals/zz_second_bell_work.json";
+                    or "core/festivals/zz_second_bell_work.json" or "core/festivals/zz_moonwatch_open_reading.json";
     }
 
     [Theory]
