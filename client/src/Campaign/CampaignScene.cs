@@ -60,6 +60,7 @@ public partial class CampaignScene : Node2D
     private readonly Dictionary<int, Vector2> _armyPixels = new();
     private readonly Dictionary<int, Vector2> _armyGuideFeet = new();
     private readonly ArmyMarkerLayout _stationaryArmyLayout = new();
+    private (CampaignWorld World, int Tick, int Count, Vector2[] Regions, Vector2 Camera, float Zoom)? _armyPlacementStamp;
     private readonly Dictionary<(int From, int To), int> _stackAt = new();
     private readonly List<(Army Army, float Y)> _armyDrawOrder = new();
     private Vector2[] _regionPixels = Array.Empty<Vector2>();
@@ -2443,6 +2444,15 @@ public partial class CampaignScene : Node2D
 
     private void PlaceArmies()
     {
+        CampaignWorld world = World;
+        IReadOnlyList<Army> armies = world.Armies;
+        var stamp = (world, world.Tick, armies.Count, _regionPixels, _camera, _zoom);
+        if (_armyPlacementStamp == stamp)
+        {
+            return;
+        }
+
+        _armyPlacementStamp = stamp;
         _armyPixels.Clear();
         _armyGuideFeet.Clear();
         _stackAt.Clear();
@@ -2456,7 +2466,6 @@ public partial class CampaignScene : Node2D
             _stationaryArmyLayout.Reset(new Vector2(spacingX, spacingY + 4f));
         }
 
-        IReadOnlyList<Army> armies = World.Armies;
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
@@ -2485,7 +2494,7 @@ public partial class CampaignScene : Node2D
             // Leave room for both the commander's standard and the strength plaque.
             var offset = new Vector2(column * spacingX - 6, -13 - row * spacingY);
             Vector2 feet = (at + offset).Round();
-            if (banners && army.Node >= 0 && !World.IsSea(army.Node))
+            if (banners && army.Node >= 0 && !world.IsSea(army.Node))
             {
                 // Work in zoomed map coordinates so panning never changes which army gets a slot.
                 Vector2 preferred = _regionPixels[army.Node] * _zoom + offset;
@@ -2595,6 +2604,8 @@ public partial class CampaignScene : Node2D
         {
             return -1;
         }
+
+        PlaceArmies();
 
         int best = -1;
         float bestDistance = ArmyPickRadius;
