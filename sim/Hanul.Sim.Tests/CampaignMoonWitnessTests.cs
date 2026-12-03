@@ -128,7 +128,7 @@ public sealed class CampaignMoonWitnessTests
     {
         var reading = Assert.Single(world.LocalObservancesAt(pass), occasion => occasion.Festival.Id == Festival);
         int index = Enumerable.Range(0, world.FestivalDefs.Count).Single(i => world.FestivalDefs[i].Id == reading.Festival.Id);
-        Character keeper = Claim(world, pass);
+        Character keeper = Claim(world, pass, needs: true);
         int id = keeper.Id;
         AgeSite stone = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Inscription && world.Sites[site.Site].Region == pass);
         world.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Site = stone.Site, Press = true } });
@@ -146,6 +146,7 @@ public sealed class CampaignMoonWitnessTests
         world = Reload(world, setup);
         ContentId ceremony = Moon("07_open_reading");
         Assert.Equal(-1, Entry(world, id, ceremony));
+        CheckCancelledReading(Reload(world, setup), setup, pass, id, visit);
 
         int host = world.Regions[pass].Owner;
         world.Factions[host].Silver = 1_000;
@@ -157,13 +158,76 @@ public sealed class CampaignMoonWitnessTests
         Assert.Equal(pass, kept.Region);
         Assert.True(world.CharacterById(id)!.Stress <= 50 - reading.Festival.Calm);
         Assert.True(Entry(world, id, ceremony) >= 0);
+        Assert.Equal(-1, Entry(world, id, Moon("08_empty_bench")));
     }
 
-    private static Character Claim(CampaignWorld world, int region)
+    private static void CheckCancelledReading(CampaignWorld world, CampaignSetup setup, int pass, int hero, SagaVisit date)
+    {
+        ContentId cancellation = Moon("08_empty_bench");
+        int river = Region(world, "baramjae");
+        int host = world.Regions[pass].Owner;
+        world.Factions[host].Silver = 0;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, (date.EarliestDay + 1) * CampaignWorld.TicksPerDay - 2);
+        Assert.Equal(-1, Entry(world, hero, cancellation));
+        // Isolate the missed payment from the daily tax collection, which can fund today's reading.
+        Invoke(world, "FestivalsDaily", date.EarliestDay);
+        Invoke(world, "SagaDaily");
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.LocalObservanceMissed && item.Value == date.Festival && item.Region == pass);
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.FestivalKept && item.Value == date.Festival);
+        Assert.Equal(-1, Entry(world, hero, Moon("07_open_reading")));
+        int question = Entry(world, hero, cancellation);
+        Assert.True(question >= 0);
+
+        string[] endings = ["09_paid_reading", "09_field_margin", "09_unchecked"];
+        for (int option = 0; option < endings.Length; option++)
+        {
+            CampaignWorld branch = Reload(world, setup);
+            SagaEntry hearing = branch.SagaLog[question];
+            var options = branch.SagaBeats[hearing.Beat].Options;
+            Character traveler = branch.CharacterById(hero)!;
+            traveler.Silver = 11;
+            Assert.Equal("personalSilver", branch.SagaChoiceObstacle(hearing, options[0]));
+            traveler.Silver = 30;
+            branch.Regions[pass].Food = 24;
+            Assert.Equal("judgmentGrain", branch.SagaChoiceObstacle(hearing, options[1]));
+            branch.Regions[pass].Food = 25;
+            branch.RealmOf(pass).Order = 50;
+            traveler.Stress = 30;
+            branch.DailyOf(hero)!.Rations = 0;
+
+            Answer(branch, hero, question, option);
+            Assert.Equal(option, branch.SagaChosen(question));
+            Assert.Equal(option == 0 ? 18 : 30, traveler.Silver);
+            Assert.Equal(option == 0 ? 1 : 0, branch.DailyOf(hero)!.Rations);
+            Assert.Equal(option == 1 ? 20 : 25, branch.Regions[pass].Food);
+            Assert.Equal(option == 1 ? 53 : 50, branch.RealmOf(pass).Order);
+            Assert.Equal(option == 0 ? 26 : option == 2 ? 33 : 30, traveler.Stress);
+
+            branch = Reload(branch, setup);
+            int destination = option == 1 ? river : pass;
+            var visit = new SagaVisit(question, destination, hearing.Day + 10);
+            Assert.Contains(visit, branch.PromisedSagaVisits(hero));
+            Morning(branch, visit.EarliestDay);
+            Invoke(branch, "SagaDaily");
+            ContentId ending = Moon(endings[option]);
+            if (destination != pass)
+            {
+                Assert.Equal(-1, Entry(branch, hero, ending));
+                CampaignTestTravel.RideTo(branch, branch.CharacterById(hero)!, destination);
+                Invoke(branch, "SagaDaily");
+            }
+            Assert.True(Entry(branch, hero, ending) >= 0);
+            Assert.DoesNotContain(visit, branch.PromisedSagaVisits(hero));
+            AgeRecord record = WorldLegacy.Record(branch, "unfunded-reading", Scenario, hero, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(ending, Assert.Single(record.Decisions, entry => entry.Beat == cancellation).EchoBeat);
+        }
+    }
+
+    private static Character Claim(CampaignWorld world, int region, bool needs = false)
     {
         Character hero = world.People.First(person => world.MayTravel(person) && person.IsAdultAt(world.Day, world.DaysPerYear));
         hero.Region = region;
-        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id } });
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = needs } });
         return hero;
     }
 

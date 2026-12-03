@@ -1,0 +1,70 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_08_empty_bench",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "장부가 오지 않은 날",
+    "en": "The Day the Books Did Not Come"
+  },
+  "text": {
+    "ko": "봄 아흐레, 백수관의 걸상에는 책을 올려놓은 자국만 남았다. 관아는 필사자의 삯을 내지 못했다. 이운은 어제 남은 돈으로 나루 수레의 바퀴를 고쳤다고 했다. 관아 곡식이 건너오려면 오늘 수레가 필요했고, 두 장부는 각각 원래 있던 곳에 남았다.\n\n바람재에서 온 소하는 어머니가 늦게 올 물을 기다리다 밭의 모를 포기했던 날짜를 고치러 왔다. 그날 자기가 대신 장을 보던 부엌까지 찾아가 물이 언제 왔는지 물었다고 했다. 오늘 돌아가면 외가의 밭으로 들어가야 해서 다시 오기는 어렵다. “책을 읽어 주신다고 했지, 제 말을 다음 봄까지 기억해 두라고 하진 않으셨잖아요.”\n\n검은 달의 당번은 안에 있는 장부를 혼자 가져다 놓을 수는 있다고 했다. 그 책에 틀린 줄이 있으면 관아 쪽 책도 펼쳐야 한다. 이운은 필사자에게 삯을 약속할 수 있는 사람이 누구인지부터 물었다.",
+    "en": "On the ninth day of spring, the bench at Baeksu bears only the dents left by the books. The office cannot pay the copyist. Yi Un says the last of the money went into a new wheel for the ferry cart. The office needs it to bring grain over today. Both books are still where they were kept.\n\nSoha has come from Baramjae to correct the date her mother gave up planting while she waited for the late water. She went back to the kitchen where she was cooking that day and asked when water had reached it. Once she goes home she must work her mother's family's fields, so another visit will be difficult. “You said you would read the books. Nobody told me to hold on to my words until next spring.”\n\nThe Black Moon keeper can bring her own book out. To check a disputed line they will need the office copy too. Yi Un asks who can commit to paying for the copying."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_moonwatch_06_open_reading_notice"
+    ],
+    "missedLocalFestival": "core:festival/zz_moonwatch_open_reading"
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "사비로 필사자의 삯과 길손의 끼니를 댄다",
+        "en": "Pay for the copyist and travelers’ meal"
+      },
+      "text": {
+        "ko": "당신이 필사자의 삯을 내자 이운이 관아 책을 꺼냈다. 소하는 아직 배삯이 남아 있는지부터 세어 보고 걸상에 앉았다. 당번은 글을 먼저 읽고, 떠나는 사람에게 길에서 먹을 몫도 챙겼다. 열흘 뒤 백수관에서 따로 필사한 날짜를 확인한다.",
+        "en": "You pay the copyist and Yi Un brings out the office book. Soha counts what she has left for the ferry, then sits. The keeper reads the pages and packs a portion for those setting off. In ten days, check the corrected date in Baeksu."
+      },
+      "personalCost": 12,
+      "observanceAid": {},
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "남은 곡식으로 바람재에 확인하러 갈 삯을 댄다",
+        "en": "Send a reader to Baramjae with grain"
+      },
+      "text": {
+        "ko": "이운은 씨앗 자루의 끈을 묶어 둔 채 나머지에서 뱃길의 삯과 읽어 줄 사람의 몫을 떼었다. 일이 끝나는 곳에서 소하가 직접 들을 수 있게 논두렁까지만 가기로 했다. 열흘 뒤 바람재에서 두 사람이 가져온 기록을 본다.",
+        "en": "Yi Un leaves the seed sacks tied and sets aside grain from the rest for the boat and the reader. They will go as far as the field bank so Soha can hear them where she finishes work. In ten days, see what they bring back to Baramjae."
+      },
+      "regionalJudgment": {
+        "grain": 5,
+        "grainReserve": 20,
+        "order": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "들은 말만 적고 확인하지 못한 날짜를 남긴다",
+        "en": "Record the testimony and mark what is uncertain"
+      },
+      "text": {
+        "ko": "당번이 소하 말을 받아 적었다. 두 책을 나란히 펴 보지 못했으므로 날짜에는 확인이 필요하다고 썼다. 소하는 이름을 쓰기보다 밭에 모를 못 낸 날부터 적어 달라고 했다. 열흘 뒤 백수관에서 그 줄이 어떻게 전해졌는지 살핀다.",
+        "en": "The keeper takes down Soha's words. With only one book she marks the date as still to be checked. Soha asks her to write the day they could not plant before she writes a name. In ten days, see how that line was passed on in Baeksu."
+      },
+      "stress": 3
+    }
+  ]
+}
