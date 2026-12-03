@@ -24,6 +24,7 @@ public partial class FieldView : Control
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const int MaxVisualFollowers = 3;
+    private const double IdleFieldPaintInterval = 1.0 / 30.0;
     private const float Reach = 22f;
     private const float RiverBaseHalf = 10.5f;
     private const string OldTowerSpritePath = "res://assets/explore/old-tower-ledge.png";
@@ -75,6 +76,8 @@ public partial class FieldView : Control
     private float _walked;
     private bool _moving;
     private float _time;
+    private double _idleFieldPaintTime;
+    private int _paintedWorldTick = -1;
     private FieldSite? _nearSite;
     private Exit? _nearExit;
     private bool _nearGate;
@@ -272,6 +275,7 @@ public partial class FieldView : Control
         Visible = true;
         _card!.Visible = false;
         GameAudio.Play("open_001", -10f, 150);
+        _paintedWorldTick = -1;
         QueueRedraw();
     }
 
@@ -513,6 +517,7 @@ public partial class FieldView : Control
             return;
         }
 
+        var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
         _time += (float)delta;
         CampaignWorld world = _run.World;
         bool onWay = ProcessWay((float)delta, hero);
@@ -623,6 +628,29 @@ public partial class FieldView : Control
             PrepareFlatTownArt(world);
         }
         UpdateSpatial(world, (float)delta);
+        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
+        QueueFieldFrame(delta, world.Tick, changed);
+    }
+
+    private void QueueFieldFrame(double delta, int tick, bool changed)
+    {
+        // The field still processes movement, input and the clock on every frame.
+        // Only quiet frames in Light mode pace cosmetic canvas drawing.
+        if (GameOptions.LowGraphics && !_moving && !changed && tick == _paintedWorldTick)
+        {
+            _idleFieldPaintTime += delta;
+            if (_idleFieldPaintTime < IdleFieldPaintInterval)
+            {
+                return;
+            }
+            _idleFieldPaintTime %= IdleFieldPaintInterval;
+        }
+        else
+        {
+            _idleFieldPaintTime = 0d;
+        }
+
+        _paintedWorldTick = tick;
         QueueRedraw();
     }
 
