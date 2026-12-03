@@ -5,7 +5,10 @@ using Hanul.Sim.Numerics;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>The immediate purse changes and travel time for one leg.</summary>
-public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver);
+public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver)
+{
+    public int GivenRations { get; init; }
+}
 
 /// <summary>The first regular bedtime stop on an immediate leg, based on the rider's current fatigue.</summary>
 public readonly record struct RoadCampForecast(int Bedtime, int Wake)
@@ -182,11 +185,11 @@ public sealed partial class CampaignWorld
         }
 
         int ticks = RideTicksAt(hero, hero.Region, destination, Tick, cliffPath);
-        int rations = RationsToPack(hero, DailyOf(hero.Id), ticks);
-        int rationSilver = rations * MealPrice;
+        (int bought, int given, _) = RationsToPack(hero, DailyOf(hero.Id), ticks);
+        int rationSilver = bought * MealPrice;
         int way = WayBetween(hero.Region, destination);
         int gateSilver = PayableHeroToll(hero, way, destination, hero.Silver - rationSilver);
-        return new RoadDepartureQuote(ticks, rations, rationSilver, gateSilver);
+        return new RoadDepartureQuote(ticks, bought + given, rationSilver, gateSilver) { GivenRations = given };
     }
 
     private void Travel(TravelCommand command)

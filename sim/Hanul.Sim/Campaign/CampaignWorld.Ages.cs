@@ -71,6 +71,7 @@ public sealed partial class CampaignWorld
     private byte[]? _legacyBytes;
     private bool _sharedInscriptionLayout;
     private readonly List<AgeSite> _ageSites = new();
+    private Dictionary<int, SagaRoadMeal>? _ageRoadMeals;
     private readonly List<(int Item, int Age, int Relic)> _ageRelics = new();
     private int _ownSites = -1;
     private ulong _ageSeed;
@@ -209,6 +210,29 @@ public sealed partial class CampaignWorld
         PlaceAgeSites(seed);
     }
 
+    private SagaRoadMeal? AgeRoadMealAt(int region)
+    {
+        if (_legacy is null)
+        {
+            return null;
+        }
+
+        if (_ageRoadMeals is null)
+        {
+            _ageRoadMeals = new Dictionary<int, SagaRoadMeal>();
+            foreach (SagaBeatDef beat in SagaBeats)
+            {
+                if (beat.AnnalsEcho?.RoadMeal is { } meal && _regionIndex.TryGetValue(meal.Region, out int site)
+                    && HasRegionalLegacyOutcome(meal.Region, beat.Id))
+                {
+                    _ageRoadMeals.TryAdd(site, meal);
+                }
+            }
+        }
+
+        return _ageRoadMeals.GetValueOrDefault(region);
+    }
+
     /// <summary>Lays the newest ages over the land: barrows of their people, ruins of their seats, haunted fields.</summary>
     private void PlaceAgeSites(ulong seed)
     {
@@ -224,6 +248,7 @@ public sealed partial class CampaignWorld
         }
 
         _ageSites.Clear();
+        _ageRoadMeals = null;
         if (_legacy is null)
         {
             return;

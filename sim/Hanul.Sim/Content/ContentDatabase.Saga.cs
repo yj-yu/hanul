@@ -399,6 +399,13 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.AnnalsEcho?.RoadMeal is { } meal && (beat.Scope != SagaScope.Hero
+                || !_regions.TryGetValue(meal.Region, out Region? kitchen) || kitchen.IsSea
+                || meal.Grain is < 1 or > 30 || meal.Reserve is < 0 or > 200))
+            {
+                throw new ContentException(beat.Id.Value, "an inherited road meal needs a land region and valid grain costs.");
+            }
+
             if (beat.AnnalsEcho is { } echo && (!_saga.TryGetValue(echo.Beat, out SagaBeatDef? source) || !source.KeepInAnnals
                 || source.Scope != beat.Scope || !beat.When.Chose.Any(choice => choice.Beat == echo.Beat)
                 || string.IsNullOrWhiteSpace(echo.Text.Ko) || string.IsNullOrWhiteSpace(echo.Text.En)))

@@ -35,6 +35,12 @@
     "text": {
       "ko": "서완은 꾸러미의 한 끼를 집에서 나눴다. 부엌지기는 그의 답을 제때 받았다.",
       "en": "Seowan shared one meal at home. His note reached the kitchen keeper in time."
+    },
+    "roadMeal": {
+      "region": "core:region/baeksugwan",
+      "grain": 2,
+      "reserve": 12,
+      "onlyWithoutSilver": true
     }
   }
 }

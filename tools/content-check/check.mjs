@@ -1579,6 +1579,10 @@ for (const [id, { file, scenario }] of scenarios) {
       }
     }
     if (entry.annalsEcho) {
+      const meal = entry.annalsEcho.roadMeal;
+      if (meal && (scope !== "hero" || !regions.has(meal.region) || regions.get(meal.region).region.kind === "sea")) {
+        errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
+      }
       const source = story.saga.get(entry.annalsEcho.beat)?.entry;
       if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !(when.chose ?? []).some(choice => choice.beat === entry.annalsEcho.beat)) {
         errors.push(file + ": " + id + " must follow a recorded choice of the same scope to carry an annals echo");
