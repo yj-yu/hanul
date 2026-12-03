@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -18,6 +19,8 @@ internal sealed partial class TownSpatialView
     internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true, float span = 0f)
     {
         FieldRelief? relief = _fieldRelief is { MountainPass: true } pass ? pass : null;
+        bool shoreTrail = way && relief is null && _fieldBiome == Terrain.Coast;
+        float rutStrength = highway ? 1f : shoreTrail ? 0.48f : 0f;
         Vector2 first = points[0];
         Vector2 last = points[^1];
         var route = new List<Vector2>(points.Count + 2);
@@ -69,7 +72,7 @@ internal sealed partial class TownSpatialView
                 float feather = Mathf.Abs(side);
                 float lateral = side * (half + 3.5f + fringe * feather) + wander;
                 float weathering = 0.035f * fringe * feather;
-                surface.SetColor(new Color(Mathf.Clamp(cover - weathering, 0f, 1f), earth, highway ? rut : 0f));
+                surface.SetColor(new Color(Mathf.Clamp(cover - weathering, 0f, 1f), earth, rut * rutStrength));
                 if (way)
                 {
                     surface.SetUV2(new Vector2(distance, side));
@@ -97,7 +100,14 @@ internal sealed partial class TownSpatialView
             // Weathered slate should read with the ledge, even when the ground atlas is warm.
             (verge, earthTone, track) = ("#68646b", "#817b78", "#716966");
         }
-        var paint = RoadMaterial(earthTone, TerrainMaterialAtlas.Palette(_fieldBiome).Road, relief is null ? 0.39f : 0.18f);
+        if (shoreTrail)
+        {
+            // Windblown sand softens the shoulders. The packed track holds darker shingle underfoot.
+            (verge, earthTone, track) = ("#9a8d74", "#877c66", "#6f6958");
+        }
+        TerrainMaterial tile = shoreTrail ? TerrainMaterial.CoastalShingle : TerrainMaterialAtlas.Palette(_fieldBiome).Road;
+        float tileWeight = shoreTrail ? 0.27f : relief is null ? 0.39f : 0.18f;
+        var paint = RoadMaterial(earthTone, tile, tileWeight);
         paint.SetShaderParameter("graded_road", true);
         paint.SetShaderParameter("verge_pigment", new Color(verge));
         paint.SetShaderParameter("rut_pigment", new Color(track));

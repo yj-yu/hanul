@@ -152,7 +152,7 @@ public sealed partial class TownView
             }
 
             if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
-                (!AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)))
+                (!AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc) && !AddMarketWorkWitness(npc)))
             {
                 string topic = PickTopic(npc, trade);
                 if (!AddLines(topic, trade, npc))
@@ -176,6 +176,47 @@ public sealed partial class TownView
         FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
+    }
+
+    private bool AddMarketWorkWitness(Npc npc)
+    {
+        CampaignWorld world = _run!.World;
+        if (world.CharacterById(npc.Id) is not { } resident)
+        {
+            return false;
+        }
+
+        if (world.ActiveMarketPartnerOf(resident) is int partnerId && world.CharacterById(partnerId) is { } partner)
+        {
+            bool workedTogetherBefore = world.SoulOf(resident.Id)?.Memories.Any(memory =>
+                memory.Kind == MemoryKind.SharedMarketShift && memory.Other == partner.Id && memory.Region == _region
+                && world.Day - memory.Day is > 0 and <= 7) == true;
+            _chatLines.Add(Loc.F(workedTogetherBefore
+                ? "지난번에 이어 오늘도 {0} 장터 짐을 나르고 있어요."
+                : "오늘은 {0} 장터 짐을 나르기로 했어요.", PeopleText.With(partner.Shown())));
+            return true;
+        }
+
+        if (world.SoulOf(resident.Id) is { } soul)
+        {
+            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            {
+                Memory memory = soul.Memories[i];
+                if (world.Day - memory.Day > 7)
+                {
+                    break;
+                }
+
+                if (memory.Kind == MemoryKind.SharedMarketShift && memory.Region == _region
+                    && world.CharacterById(memory.Other) is { } coworker)
+                {
+                    _chatLines.Add(Loc.F("며칠 전 {0} 여기서 짐을 날라 은 {1}냥을 벌었어요.",
+                        PeopleText.With(coworker.Shown()), memory.Value));
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private string? MemorialTopic() => _run!.World.HauntOf(_region) switch
