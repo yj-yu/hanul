@@ -5,12 +5,17 @@ using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Serialization;
 using Xunit;
+using static Hanul.Sim.Tests.CampaignTestTravel;
 
 namespace Hanul.Sim.Tests;
 
 public sealed class CampaignBaeksuWitnessTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly Lazy<ContentDatabase> BeforeThreshold = new(() => ContentDatabase.Load(
+        Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_baeksu_threshold_", StringComparison.Ordinal))
+            .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
     private static readonly ContentId Oath = ContentId.Parse("core:book/oath_by_the_threshold");
     private static readonly ContentId Ledger = ContentId.Parse("core:book/night_sluice_roll");
     private static readonly ContentId Testimony = ContentId.Parse("core:lore/black_moon_returned_worker");
@@ -23,8 +28,9 @@ public sealed class CampaignBaeksuWitnessTests
     [InlineData(1, true)]
     public void BothAccountsOpenTheHearingAndItsAnswerSurvivesIntoTheAftermath(int option, bool ledgerFirst)
     {
-        var setup = CampaignSetup.BorderWar(Content.Value, 711, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
-        CampaignWorld world = CampaignWorld.Create(setup);
+        CampaignSetup setup = Setup(Content.Value);
+        CampaignSetup oldSetup = Setup(BeforeThreshold.Value);
+        CampaignWorld world = CampaignWorld.Create(oldSetup);
         Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
             && person.Region >= 0 && person.IsAdultAt(world.Day, world.DaysPerYear));
         int heroId = hero.Id;
@@ -57,11 +63,11 @@ public sealed class CampaignBaeksuWitnessTests
         Assert.Equal(pass, world.SagaLog[hearing].Region);
         Assert.True(world.KnowsLore(testimony, -1, heroId));
         int day = world.SagaLog[hearing].Day;
-        world = Reload(world, setup);
+        world = Reload(world, oldSetup);
         Assert.True(world.SagaWaits(hearing));
         world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Entry = hearing, Option = option } });
         Assert.Equal(option, world.SagaChosen(hearing));
-        world = Reload(world, setup);
+        world = Reload(world, oldSetup);
         Assert.Equal(option, world.SagaChosen(hearing));
 
         const string scenario = "core:scenario/border_war";
@@ -107,6 +113,89 @@ public sealed class CampaignBaeksuWitnessTests
         CampaignWorld oldWorld = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(oldBytes)));
         AgeSite oldMarker = Assert.Single(oldWorld.AgeSites, site => site.Kind == AgeSiteKind.Inscription && oldWorld.Sites[site.Site].Region == pass);
         Assert.Equal(CampaignWorld.AgeRuinKind, oldWorld.KindOf(oldWorld.Sites[oldMarker.Site]).Id);
+
+        ContentId threshold = Threshold("saga", "01_door");
+        Assert.Equal(-1, world.BeatIndex(threshold));
+        CampaignWorld reopened = Reload(world, setup);
+        AdvanceToDay(reopened, reopened.Day + 2);
+        int question = Entry(reopened, heroId, threshold);
+        Assert.True(question >= 0);
+        Assert.True(reopened.SagaWaits(question));
+        reopened.Advance(new SimCommand[] { new ChooseSagaCommand
+        {
+            Tick = reopened.Tick, PlayerId = player, Sequence = 3, Entry = question, Option = option,
+        } });
+        Assert.Equal(option, reopened.SagaChosen(question));
+
+        AssertThresholdRoute(Reload(reopened, setup), setup, heroId, pass, option, takeLetter: true);
+        AssertThresholdRoute(Reload(reopened, setup), setup, heroId, pass, option, takeLetter: false);
+    }
+
+    private static CampaignSetup Setup(ContentDatabase content) => CampaignSetup.BorderWar(content, 711,
+        ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+
+    private static ContentId Threshold(string kind, string suffix) => ContentId.Parse($"core:{kind}/zz_baeksu_threshold_{suffix}");
+
+    private static void AssertThresholdRoute(CampaignWorld world, CampaignSetup setup, int heroId, int pass, int option, bool takeLetter)
+    {
+        string route = option == 0 ? "private" : "public";
+        string other = option == 0 ? "public" : "private";
+        ContentId notice = Threshold("saga", $"02_{route}_notice");
+        ContentId late = Threshold("saga", $"03_{route}_late");
+        ContentId ending = Threshold("saga", $"04_{route}_return");
+        ContentId otherEnding = Threshold("saga", $"04_{other}_return");
+        ContentId letter = Threshold("quest", $"{route}_letter");
+        int evidence = world.LoreIndex(Threshold("lore", $"{route}_answer"));
+
+        AdvanceToDay(world, world.Day + 2);
+        int noticeEntry = Entry(world, heroId, notice);
+        Assert.True(noticeEntry >= 0);
+        int noticeDay = world.SagaLog[noticeEntry].Day;
+        Assert.Equal(-1, Entry(world, heroId, Threshold("saga", $"02_{other}_notice")));
+        Assert.False(world.KnowsLore(evidence, -1, heroId));
+        Mission mission = Assert.Single(world.Missions, mission => mission.Quest == letter);
+        int destination = world.RegionIndexOf(ContentId.Parse(option == 0 ? "core:region/baramjae" : "core:region/taegyeong"));
+        Assert.Equal(destination, mission.Region);
+        Assert.Equal(heroId, mission.OfferedTo);
+        if (takeLetter)
+        {
+            world.Advance(new SimCommand[] { new TakeMissionCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(heroId), Sequence = 4, MissionId = mission.Id, CharacterId = heroId,
+            } });
+            Assert.Equal(MissionState.Taken, mission.State);
+        }
+
+        Character person = world.CharacterById(heroId)!;
+        person.Silver = 300;
+        RideTo(world, person, destination);
+        if (takeLetter)
+        {
+            AdvanceToDay(world, world.Day + 1);
+            Assert.Equal(MissionState.Done, mission.State);
+        }
+        else
+        {
+            AdvanceToDay(world, noticeDay + 46);
+            Assert.Equal(-1, Entry(world, heroId, late));
+            Assert.False(world.KnowsLore(evidence, -1, heroId));
+            AdvanceToDay(world, noticeDay + 49);
+        }
+
+        Assert.Equal(!takeLetter, Entry(world, heroId, late) >= 0);
+        Assert.True(world.KnowsLore(evidence, -1, heroId));
+        Assert.Equal(-1, Entry(world, heroId, ending));
+        world = Reload(world, setup);
+        person = world.CharacterById(heroId)!;
+        RideTo(world, person, pass);
+        AdvanceToDay(world, Math.Max(world.Day + 2, noticeDay + 20));
+        Assert.True(Entry(world, heroId, ending) >= 0);
+        Assert.Equal(-1, Entry(world, heroId, otherEnding));
+        AgeRecord age = WorldLegacy.Record(world, "baeksu-threshold", "core:scenario/border_war", heroId,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision decision = Assert.Single(age.Decisions, saved => saved.Beat == Threshold("saga", "01_door"));
+        Assert.Equal(ending, decision.EchoBeat);
+        Assert.NotNull(decision.Echo);
     }
 
     private static void AssertNextAge(CampaignSetup setup, WorldLegacy carried, AgeDecision recorded,

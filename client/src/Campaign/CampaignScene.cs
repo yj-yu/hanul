@@ -1122,12 +1122,18 @@ public partial class CampaignScene : Node2D
         }
 
         OpenActionMenuForScreenshot();
-        // A scene of the town life waits for an answer: the map stands still until the card closes.
-        _encounterCard?.Watch(_run);
+        // Finish the open prompt before showing another. A pending saga goes first when both are new.
+        if (_encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
+        {
+            WatchSaga();
+        }
+
+        if (!StoryShowing() && _eventWindow is not { Visible: true })
+        {
+            _encounterCard?.Watch(_run);
+        }
 
         WatchEventWindow();
-
-        WatchSaga();
         _town?.Refresh();
         QueueRedraw();
 

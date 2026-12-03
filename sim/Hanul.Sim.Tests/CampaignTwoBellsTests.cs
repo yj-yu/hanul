@@ -4,6 +4,7 @@ using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Serialization;
 using Xunit;
+using static Hanul.Sim.Tests.CampaignTestTravel;
 
 namespace Hanul.Sim.Tests;
 
@@ -323,41 +324,5 @@ public sealed class CampaignTwoBellsTests
         }
 
         Assert.True(reached(), $"deadline reached on day {world.Day}");
-    }
-
-    private static void RideTo(CampaignWorld world, Character hero, int destination)
-    {
-        int[] previous = Enumerable.Repeat(-1, world.RegionCount).ToArray();
-        var frontier = new Queue<int>();
-        frontier.Enqueue(hero.Region);
-        previous[hero.Region] = hero.Region;
-        while (frontier.TryDequeue(out int region) && previous[destination] < 0)
-        {
-            foreach (int neighbour in world.LinksOf(region))
-            {
-                if (previous[neighbour] < 0)
-                {
-                    previous[neighbour] = region;
-                    frontier.Enqueue(neighbour);
-                }
-            }
-        }
-
-        Assert.True(previous[destination] >= 0);
-        var route = new Stack<int>();
-        for (int region = destination; region != hero.Region; region = previous[region])
-        {
-            route.Push(region);
-        }
-
-        foreach (int next in route)
-        {
-            Assert.Null(world.TravelObstacle(hero, next));
-            world.Advance(new SimCommand[] { new TravelCommand
-            {
-                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, Region = next,
-            }});
-            AdvanceUntil(world, () => hero.Region == next && hero.TravelTo < 0, world.Day + 12);
-        }
     }
 }
