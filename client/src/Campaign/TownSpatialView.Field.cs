@@ -277,6 +277,8 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _cascadeMist.Clear();
+        _cascadeMotion = null;
         _wayRoadPaint = null;
         ClearWaterMaterials();
         _coastalMistBank = null;

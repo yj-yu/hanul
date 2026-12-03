@@ -610,23 +610,27 @@ public sealed partial class BattleFx
             else if (s.IsAlive && s.MovingTicks > 0 && SoldierIsMoving(i))
             {
                 UnitType unit = world.UnitTypeAt(s.UnitIndex);
-                int every = unit.Sprite.Mount is null ? 14 : 5;
-                if ((world.Tick + s.Id) % every == 0)
+                bool mounted = unit.Sprite.Mount is not null;
+                int beat = world.Tick + s.Id;
+                bool puff = beat % (mounted ? 5 : 14) == 0;
+                bool hoof = mounted && !useCavalryWakes && beat % 9 == 0;
+                bool wading = showContact && (puff || hoof) && TryFordWake(world, in s, _currPos[i], localSide, mounted);
+                if (puff && !wading)
                 {
                     Puff(_currPos[i] + new Vector2(Jitter() * 3f, 0), 1);
                 }
 
-                if (unit.Sprite.Mount is not null)
+                if (mounted && !wading)
                 {
                     Vector2 movement = _currPos[i] - _prevPos[i];
                     if (useCavalryWakes)
                     {
-                        if ((world.Tick + s.Id) % 4 == 0)
+                        if (beat % 4 == 0)
                         {
                             MarkCavalryWake(world, in s, _currPos[i], movement, localSide);
                         }
                     }
-                    else if ((world.Tick + s.Id) % 9 == 0)
+                    else if (hoof)
                     {
                         Vector2 back = movement.LengthSquared() > 0.01f ? -movement.Normalized() * 6f : Vector2.Zero;
                         Play("dust", _currPos[i] + back + new Vector2(0, 1), ground: true);
