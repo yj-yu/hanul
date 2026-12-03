@@ -299,7 +299,18 @@ public sealed partial class TownView
                 _garlands.Add(new Garland(centre, corner, true, 30f, GarlandPole));
             }
         }
-        _spatial?.PresentLocalGarlands(_garlands, plaza, festive || fair);
+        if (_spatial is { } view)
+        {
+            PresentSpatialGarlands(view);
+        }
+    }
+
+    private void PresentSpatialGarlands(TownSpatialView view)
+    {
+        TownPlan plan = _plan!;
+        bool festive = _festival is not null && _festival.Observance is not { Quiet: true };
+        bool fair = _run!.World.SuffersHardship(_region, GreatFair);
+        view.PresentLocalGarlands(_garlands, TileCentre(new Vector2I(plan.CenterX, plan.CenterY)), festive || fair);
     }
 
     private void AddGarland(Vector2 from, Vector2 to, bool festive)
