@@ -1,14 +1,18 @@
-# Codex continuation — 2026-11-30
+# Codex continuation — 2026-12-04
 
-Read CLAUDE.md and docs/handover/README.md first. This is a continuation index, not a replacement for existing rules. Latest user priorities supersede old six-head figure targets and flat graphics direction.
+Read CLAUDE.md and docs/handover/README.md first. Use this page as the integration index. Consult the art and simulation handovers for the underlying design and validation procedures.
 
 ## Current integration
 
-- Use GitHub main as the baseline. PR #233 shipped directional commander art and the first exploration renderer. The follow-up integration takes 954bdf9, 289ca8d, and 3708c4e from the walkable-town branch. Share later commits by SHA or PR before modifying the same TownView files.
-- Market framing repro: `--campaign --hero=core:culture/misttower --scenario=five_continents --seed=3 --walk=cloudtower:market --town-zoom=2`. Venue interiors fit between the title and footer and restore street zoom on exit.
-- Outdoor town, field, and road use the 3D camera by default on standard graphics. Drag with the wheel button or use brackets to rotate, and Home to reset. Indoor venues ship with a cutaway 3D room on standard graphics. Use the town header view button to switch between 2D and 3D. Low graphics and --flat-exploration use the 2D presentation. A venue's collision and interaction coordinates are shared with presentation.
+- Fetch GitHub main before preparing a branch. The HD-2D transition, living markets and battlefield controls landed in [#987](https://github.com/yj-yu/hanul/pull/987), [#1010](https://github.com/yj-yu/hanul/pull/1010) and [#1021](https://github.com/yj-yu/hanul/pull/1021). Share overlapping scene work by PR or commit.
+- Town streets, interiors, fields, roads and builders use HD-2D across graphics presets. Light graphics opens battles in 2D. Balanced and High open battles in HD-2D. Reproduce the two battle renderers with `--hd2d-battle` and `--flat-battle`.
+- During exploration, middle drag or brackets rotate the camera. Shift with brackets changes the tilt and Home resets the view. In HD-2D battles, F8 cycles tactical, low and terrain-default angles. Shift+F8 restores the terrain angle and yaw. Alt with middle drag adjusts both, and M opens the overview in command mode.
+- Market framing can be reproduced with `--campaign --hero=core:culture/misttower --scenario=five_continents --seed=3 --walk=cloudtower:market --town-zoom=2`. The Windows build also reopened the older Belin Solbanul save and showed the Jajakgol street and fields in HD-2D under Light graphics.
+- The #1021 Windows camera fixture used 6,288 soldiers. The same pointer input selected squad 0 and sent it to (154, 81) with the camera at 29° pitch and 36° yaw. Both render modes reached tick 140 with `217b89b6d64a081b`. A 14-day world campaign produced 77 battles in either processing order and matched `1a68a6b6395ce299`.
+- The origin market shows a relief wagon in transit and its eventual result. Successful delivery saves the updated market stock and its recent receipt. The cart and sacks remain visible in the destination for the remainder of the two-day arrival display. See [the living world handover](ai-native-living-world.md) for the Baeksugwan–Bukgwan verification.
 
 ## Existing ChatGPT contributions on main
+
 - 113f8fe branching wartime letter story (not a complete delivery mechanic).
 - e5e9aa6 AI-native living world roadmap.
 - 805c5eb character-art-motion-v2.md: compact 4–4.5 head fantasy figures, equipment and motion.
@@ -21,18 +25,23 @@ Read CLAUDE.md and docs/handover/README.md first. This is a continuation index, 
 - patches/hanul-town-walk.patch: archived candidate patch, NOT applied or build-tested. Rebase/check against current TownView before use; review stuck handling, footstep names and actual gait. Do not blindly apply.
 
 ## Next work in separate worktrees
-1. HD-2D town/field pilot (Octopath and Ragnarok-inspired original art, orthographic 3D environment + 2D sprites, fallback 2D). CC0 intake and Blender conversion first.
+
+1. Refine the shared HD-2D environment and pixel characters. Use original assets or verify free commercial reuse rights and record the source.
 2. Compact stylish characters, peaceful walking without swinging swords, equipment appearance, direction-aware motion. Preserve atlas anchors and validate animation sheets.
-3. HD-2D battle renderer using existing CrowdLayer principles; same sim regardless of camera; profile small and 6080-soldier grand battles. Do not change default renderer until measured.
+3. Profile small and grand battles while orbiting, issuing commands and rendering overlapping effects. Compare the same input and state hash in HD-2D and Light battle rendering.
 4. UI simplicity: context actions, personality/goal-aware recommendation using existing Soul/ActionAdvisor, remove redundant menu paths without losing access, restrained audio. 
 5. Journey: real routes, pilgrimage, discoveries and consequences, living towns, intergenerational history; reuse existing systems. 
 6. Local AI and story: optional local models, validated commands, no inference inside deterministic tick, personal memories and original moving narratives.
-7. Integration: open PRs #212, #209, #200 at last check; verify latest CI/mergeability and avoid conflicts. Actual CI/export and playable Windows asset required for release notification.
+7. Integrate against the current main tree and run the relevant regressions. Verify the exported Windows game before sharing a playable build.
 
 ## Local reference / tools
-User supplied Windows demo path: J:\SteamLibrary\steamapps\common\Octopath_Traveler2_DEMO. Read-only observation of game, accessible settings and performance only; no proprietary code/assets copied, no DRM bypass. Also reference Wandering Sword, Sands of Salzaar, Ragnarok, CK3, Taiwu, Songs of Conquest and Bannerlord for design principles. User reports uv installed and local setup commands proceeding; Blender MCP connection not independently verified. Codex local must verify. No paid generation without explicit cost approval. Scenario under consideration, Meshy optional, free/CC0 first.
+
+Use read-only observation for the Windows references. The installed samples are `J:\SteamLibrary\steamapps\common\Octopath_Traveler2_DEMO` and `C:\Users\young\Downloads\Wandering-Sword-AnkerGames\Wandering Sword`. The reference table below records which design principles to assess.
+
+Blender 5.3 connected through MCP protocol 17 in a temporary factory scene. It exported the original stone-bank GLB documented in [the HD-2D art pipeline](hd2d-art-pipeline.md). Record the source or authorship and commercial reuse rights for each shipped asset.
 
 ## Completion gates
+
 Implement and run tests rather than repeatedly writing design documents. Keep deterministic sim, hash/save/load, stable IDs, bilingual content, existing 48-game balance rules, low graphics fallback and license provenance. Actual screenshots/playtest and performance measurements required for visual claims. Commit work to GitHub with clear status (draft/verified), prefer independent branches for risky changes, do not force merge. Record blockers and next steps in handover. Never claim background agents are running unless verified. GitHub is source of truth for cross-environment work.
 
 ## HD-2D 레퍼런스와 품질 기준
@@ -57,13 +66,13 @@ Implement and run tests rather than repeatedly writing design documents. Keep de
 
 검수 세트에는 같은 구도의 낮/밤 장면, 1×·3× 네 방향 보행과 장비 포즈, 전투 중 HUD, 상호작용 직전의 화면을 넣는다. 최종 승인에서는 장소의 고유성, 깊이와 접지, 확대 시 도트 품질, 실전 가독성, 프레임 시간을 함께 본다.
 
-## 고정 카메라 3D 들판과 여행로
+## 초기 고정 카메라 3D 들판과 여행로 기록
 
 `--hd2d-town`은 마을, 고을 주변 들판, 고을 사이 여행로의 3D 표현을 함께 켠다. `--hd2d-field`는 들판과 여행로만 켠다. `--fields`와 `--fields-way[=KIND]`를 붙이면 지도에서 시작하는 캡처를 재현할 수 있다.
 
 들판 출구는 세계 지도 연결 방향과 고을의 실제 이웃을 사용한다. 여행로의 양 끝에서는 두 고을의 지표와 길 폭을 맞추고, 도착 시 출발지와 연결된 이정표 옆에 캐릭터를 배치한다. 성곽을 지나는 길은 바깥으로 굽히고, 강을 지나는 길에는 다리를 놓는다. 지표와 도로를 메시로 만들고 나무·바위를 종류별로 인스턴싱한다. 장수와 동료는 기존 도트 프레임으로 숲과 건물의 깊이 안에서 그린다. 입력은 3D 카메라에서 걸을 수 있는 지면 좌표로 되돌리고, 기존 여행 시계와 이동 조건을 사용한다. 신규 외부 에셋은 없다.
 
-## 고정 카메라 3D 마을 파일럿
+## 초기 고정 카메라 3D 마을 파일럿 기록
 
 백수관 외부에 `--hd2d-town`을 적용한다. 성벽·탑·기와는 인스턴싱한 3D 메시이고, 건물 일부와 주민·장수는 기존 아틀라스에서 잘라 3D 깊이 안에 놓는다. 타일 좌표의 XZ 투영을 고정 카메라 각도에 맞춰 보정하므로 클릭 이동, 실제 이동 거리, 문 위치와 충돌 계약은 기존 마을 경로를 유지한다. UI와 대화는 기존 캔버스에서 동작한다. 실내·편집·저사양은 기존 마을 렌더러를 사용한다.
 
