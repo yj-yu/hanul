@@ -341,6 +341,7 @@ internal sealed partial class TownSpatialView
         uniform float texture_mix;
         uniform bool feathered;
         uniform bool graded_road;
+        uniform float edge_roughness = 1.0;
         uniform vec4 verge_pigment : source_color;
         uniform vec4 rut_pigment : source_color;
         varying vec2 ground_px;
@@ -364,7 +365,7 @@ internal sealed partial class TownSpatialView
                 float grass = 0.07 * sin(ground_px.x * 0.89 + ground_px.y * 1.09)
                     + 0.08 * sin(ground_px.x * 0.34 - ground_px.y * 0.57);
                 float grit = mix(hash(at), 0.42, distance_fade);
-                float edge = cover + grass * smoothstep(0.0, 0.24, cover) * (1.0 - distance_fade);
+                float edge = cover + grass * smoothstep(0.0, 0.24, cover) * (1.0 - distance_fade) * edge_roughness;
                 if (grit > smoothstep(0.04, 0.84, edge)) {
                     discard;
                 }

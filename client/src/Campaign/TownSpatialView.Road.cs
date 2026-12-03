@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -15,6 +16,7 @@ internal sealed partial class TownSpatialView
     internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true, float span = 0f)
     {
         FieldRelief? relief = _fieldRelief is { MountainPass: true } pass ? pass : null;
+        bool woodedTrail = !highway && relief is null && _fieldBiome is (Terrain.Forest or Terrain.Jungle);
         Vector2 first = points[0];
         Vector2 last = points[^1];
         var route = new List<Vector2>(points.Count + 2);
@@ -42,6 +44,7 @@ internal sealed partial class TownSpatialView
 
         SurfaceTool surface = FieldSurface();
         int columns = RoadProfile.Length;
+        float widthVariation = woodedTrail ? 2.7f : 1.8f;
         for (int i = 0; i < samples.Count; i++)
         {
             Vector2 at = samples[i];
@@ -53,8 +56,8 @@ internal sealed partial class TownSpatialView
                 half = Mathf.Lerp(highway ? 11f : 6f, width, fade);
             }
             float wander = 0.6f * Mathf.Sin(at.X * 0.16f + at.Y * 0.11f);
-            float left = 1.8f * Mathf.Sin(at.X * 0.12f + at.Y * 0.19f);
-            float right = 1.8f * Mathf.Sin(at.X * 0.16f - at.Y * 0.12f + 1.4f);
+            float left = widthVariation * Mathf.Sin(at.X * 0.12f + at.Y * 0.19f);
+            float right = widthVariation * Mathf.Sin(at.X * 0.16f - at.Y * 0.12f + 1.4f);
             foreach ((float side, float cover, float earth, float rut) in RoadProfile)
             {
                 float fringe = side < 0f ? left : right;
@@ -85,7 +88,16 @@ internal sealed partial class TownSpatialView
             // Weathered slate should read with the ledge, even when the ground atlas is warm.
             (verge, earthTone, track) = ("#68646b", "#817b78", "#716966");
         }
-        var paint = RoadMaterial(earthTone, TerrainMaterialAtlas.Palette(_fieldBiome).Road, relief is null ? 0.39f : 0.18f);
+        else if (woodedTrail)
+        {
+            (verge, earthTone, track) = ("#555943", "#82755a", "#72604b");
+        }
+        float textureWeight = relief is not null ? 0.18f : woodedTrail ? 0.33f : 0.39f;
+        var paint = RoadMaterial(earthTone, TerrainMaterialAtlas.Palette(_fieldBiome).Road, textureWeight);
+        if (woodedTrail)
+        {
+            paint.SetShaderParameter("edge_roughness", 1.40f);
+        }
         paint.SetShaderParameter("graded_road", true);
         paint.SetShaderParameter("verge_pigment", new Color(verge));
         paint.SetShaderParameter("rut_pigment", new Color(track));
