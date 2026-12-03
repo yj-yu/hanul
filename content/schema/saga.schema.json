@@ -311,7 +311,7 @@
     "options": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 5,
+      "maxItems": 9,
       "description": "Answers the keeper chooses between (court and hero beats only). Later beats may follow one answer through when.chose.",
       "items": {
         "type": "object",
@@ -418,7 +418,7 @@
     "ai": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 4,
+      "maximum": 8,
       "description": "The fallback when nobody answers in time and the available dispositions do not favour another option."
     },
     "wait": {
@@ -440,7 +440,7 @@
       "additionalProperties": false,
       "properties": {
         "beat": { "$ref": "#/$defs/id" },
-        "option": { "type": "integer", "minimum": 0, "maximum": 4 }
+        "option": { "type": "integer", "minimum": 0, "maximum": 8 }
       }
     },
     "localized": {

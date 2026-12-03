@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_two_bells_06_stoppage_ledger",
+  "names": {
+    "ko": "끝내지 못한 하루의 삯",
+    "en": "The Wages for an Unfinished Day"
+  },
+  "text": {
+    "ko": "백수관의 장부에는 물 높이 옆에 품을 멈춘 시각이 적혀 있었다. 바람재가 수문을 닫았던 날, 안쪽 벽의 치수를 재던 구정이 말했다. “그쪽 당번이 물을 잠그지 않았으면 아래 고을에서 또 빈 동이가 왔겠지요. 그래도 저도 그날 손을 놓고 싶어서 놓은 건 아니오.” 구정은 그날 못 받은 절반의 삯으로 아들이 신을 짚신을 사려고 했다고 했다.\n\n태경 서리 한예담은 수도에서 쓴 장부를 펼쳤다. 멈춘 시각이 달랐다. 한쪽은 문이 닫힌 시각이고 다른 쪽은 물이 끊긴 시각이었다. 예담은 때를 잘못 적은 사람이 값을 물어야 한다고 배웠지만, 어느 쪽 장부도 틀렸다고 말할 수 없었다. 그는 준공 심리에서 이 두 줄을 읽어 달라고 했다. 그때까지 물을 잠근 사람 이름 옆에 밀린 삯을 적어 놓지는 않겠다고 했다.",
+    "en": "The Baeksu book records when work stopped beside the height of the water. Gujeong was measuring an inner wall on the day Baramjae closed its gate. “If their keeper hadn't shut it, the lower town would've sent back another empty jar. I didn't choose to put my tools down either.” He had been saving that half day's pay for his son's straw shoes.\n\nHan Yedam opens the ledger kept in the capital. The times are different. One is the hour the gate closed. The other is the hour the flow stopped. Yedam was taught to charge the clerk who put down the wrong time, but he cannot call either book wrong. He asks you to read both entries when the work is commissioned. Meanwhile he will keep the unpaid wages off the line with the keeper's name."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_05_parallel_record"
+    ],
+    "beforeChoice": "core:saga/zz_two_bells_11_shared_commission",
+    "beforeVictory": true
+  }
+}
