@@ -126,6 +126,7 @@ internal sealed partial class TownSpatialView
 
     private void TrackCamera(Vector2 centre, float zoom, float delta)
     {
+        _projectedFacingOrigin = null;
         Transform3D cameraTransform = ApplyCameraOrbit();
         float commandedZoom = zoom * _fieldZoom;
         _opticalZoom = !_followReady || delta <= 0f

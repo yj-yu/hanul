@@ -49,8 +49,14 @@ internal sealed partial class TownSpatialView
         return _fieldRockAlbedo;
     }
 
-    internal Vector2 FieldDirection(Vector2 direction) =>
-        ProjectToView(_followFocus + Spatial(direction)) - ProjectToView(_followFocus);
+    private Vector2? _projectedFacingOrigin;
+
+    internal Vector2 FieldDirection(Vector2 direction)
+    {
+        // The direction endpoint changes with each actor. Their reference point is shared by this camera.
+        Vector2 origin = _projectedFacingOrigin ??= ProjectToView(_followFocus);
+        return ProjectToView(_followFocus + Spatial(direction)) - origin;
+    }
 
     internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)
     {
