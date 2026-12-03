@@ -558,6 +558,8 @@ internal sealed partial class TownSpatialView
             FieldBand(stream, a + aw * 0.54f, a + aw, b + bw * 0.54f, b + bw, 1f, 0f, height);
         }
 
+        // Adjacent strips share their shore and bed attributes.
+        stream.Index();
         AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true, flow: 7.4f,
             bed: TerrainMaterial.RiverPebbles, freshwaterChannel: true));
         AddRiverBanks(points, channel, canPlaceBank);
