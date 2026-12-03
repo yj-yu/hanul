@@ -1,0 +1,77 @@
+{
+  "id": "core:saga/zz_star_well_10_verify",
+  "names": {
+    "ko": "무엇을 보았다는 서명인가",
+    "en": "What Does the Signature Say You Saw"
+  },
+  "text": {
+    "ko": "모진이 장화의 진흙을 털었다. “수문마다 사람을 두면 물이 닿는 대로 확인할 수 있습니다. 비 오는 날에도 나갈 사람들이니 삯은 줘야지요.”\n\n연일이 장부를 폈다. “태경에서 모아 읽으면 돈은 덜 듭니다. 늦은 쪽지는 기다리겠지만, 받은 날과 읽은 날은 따로 적겠습니다.”\n모진이 두 칸을 봤다. “그사이 밀가루를 못 받은 집도 적어 주십시오.”",
+    "en": "Mojin knocks the mud from his boots. “A watcher at each sluice could mark the water as it comes. Anyone you send out in the rain ought to be paid.”\n\nYeonil opens the ledger. “It costs less to read them in Taegyeong. Late notes will wait. I can mark when they arrive and when we read them.”\nMojin looks at the two columns. “Write down which houses went without flour while they waited.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_09_rations",
+        "days": 1
+      }
+    ],
+    "hardship": "core:hardship/zz_star_well_late_rations",
+    "beforeVictory": true
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "수문마다 확인할 사람을 세운다",
+        "en": "Give each sluice its own witness"
+      },
+      "text": {
+        "ko": "모진은 물가에 내려갈 사람을 먼저 정했다. 연일은 달라진 시각을 수도에서 고쳐 쓸 수 없도록 증인에게도 사본을 맡겼다. 첫 사본이 닿을 곳은 확운관이다.",
+        "en": "Mojin names the people who will go down to the water. Yeonil leaves a copy with each witness so the capital cannot amend the hour on its own. The first copy is going to Hwagungwan."
+      },
+      "requiresBeat": "core:saga/zz_star_well_08_return_pause",
+      "regionalJudgment": {
+        "cost": 52,
+        "order": 5,
+        "reliefDays": 10
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "태경에 두 기록을 모아 먼저 대조한다",
+        "en": "Compare both records in Taegyeong"
+      },
+      "text": {
+        "ko": "연일은 가장 늦은 쪽지를 앞에 놓고 한꺼번에 읽을 날을 잡았다. 되돌려 보낼 장의 첫 줄에는 기록을 모으는 데 걸린 날도 적기로 했다. 벨타사르에서 첫 답장의 그 줄을 확인해 달라고 했다.",
+        "en": "Yeonil puts the last letter to arrive on top and sets a day to read both. The reply will give the time they spent gathering the papers on its first line. He asks you to check that line on the first reply at Beltasar."
+      },
+      "regionalJudgment": {
+        "cost": 22,
+        "order": 2,
+        "reliefDays": 5
+      },
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "오늘 본 일만 적고 확인 권한은 미룬다",
+        "en": "Record what was seen and defer authority"
+      },
+      "text": {
+        "ko": "연일은 오늘 물이 닿은 높이를 적었다. 그 위에는 누구도 다시 와서 서명해야 한다는 글을 쓰지 않았다. 방앗간 주인은 다음 배급에 누가 직접 와야 하는지 아직 모르겠다고 말했다.",
+        "en": "Yeonil records where the water stood today. He gives no order about who must return to sign. The miller still cannot say who has to come in person before the next ration."
+      },
+      "stress": 2
+    }
+  ],
+  "ai": 2,
+  "wait": 7
+}

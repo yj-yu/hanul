@@ -325,10 +325,17 @@ public sealed class GroundArt
                         uniform vec3 sun_direction;
                         uniform vec3 sun_tint;
                         uniform float sun_strength;
+                        uniform float ground_stretch;
+                        uniform float ground_offset;
+                        uniform float normal_depth_scale;
                         """)
                     .Replace("floor(TIME * 3.0)", "water_frame")
                     .Replace("floor(TIME * 5.0)", "rain_frame")
-                    .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
+                    .Replace("px = VERTEX;", """
+                        px = UV;
+                        ground_normal = vec3(NORMAL.xy, NORMAL.z * normal_depth_scale);
+                        VERTEX.z = (px.y + ground_offset * VERTEX.y) * ground_stretch;
+                        """)
                     .Replace("COLOR = vec4(col, 1.0);", """
                         float light = dot(normalize(ground_normal), sun_direction);
                         float slopeLight = light - sun_direction.y;

@@ -179,16 +179,22 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"waits for unknown hardship {hardship}.");
             }
 
-            if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts)
-                || beat.Scope != SagaScope.Court || beat.When.Holds.Count == 0))
+            bool courtHolding = beat.Scope == SagaScope.Court && beat.When.Holds.Count > 0;
+            bool wonderDelegate = beat.Scope == SagaScope.Hero && beat.When.SponsoredWonder is not null && beat.When.BeforeVictory;
+            if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts) || (!courtHolding && !wonderDelegate)))
             {
-                throw new ContentException(beat.Id.Value, $"cannot start {starts} without a known hardship and a court holding.");
+                throw new ContentException(beat.Id.Value, $"cannot start {starts} without a known hardship and a court holding or sponsored work.");
             }
 
-            if (beat.Options.Any(option => option.RegionalJudgment is not null)
-                && (beat.Scope != SagaScope.Court || beat.When.Holds.Count == 0 || (uint)beat.Ai >= (uint)beat.Options.Count || beat.Options[beat.Ai].RegionalJudgment is not null))
+            if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
-                throw new ContentException(beat.Id.Value, "regional judgments require a court, a holding, and a fallback without a judgment.");
+                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor && beat.When.Reach.Count > 0
+                    && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
+                if ((!courtHolding && !localDelegate && !wonderDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count
+                    || beat.Options[beat.Ai].RegionalJudgment is not null)
+                {
+                    throw new ContentException(beat.Id.Value, "regional judgments require a court holding, local delegate or sponsored work, and a fallback without a judgment.");
+                }
             }
 
             foreach (ContentId lore in beat.When.KnowsAny.Concat(beat.When.KnowsAll).Concat(beat.When.KnowsNone))
@@ -220,6 +226,15 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
             }
 
+            if (beat.When.InscriptionChoiceGroup is { Count: > 0 } group
+                && (beat.When.ReadInscription is not { } inscribed || !_saga.TryGetValue(inscribed, out SagaBeatDef? branch)
+                    || branch.AnnalsEcho is not { } inscribedEcho || !group.Contains(inscribedEcho.Beat)
+                    || group.Any(source => !_saga.TryGetValue(source, out SagaBeatDef? earlier)
+                        || earlier.Scope != SagaScope.Hero || !earlier.KeepInAnnals || earlier.Options.Count == 0)))
+            {
+                throw new ContentException(beat.Id.Value, "an inscription choice group needs recorded hero decisions including the inscribed outcome's own decision.");
+            }
+
             foreach (ContentId? sponsored in new[] { beat.When.SponsoredConstruction, beat.When.SponsoredWonder, beat.When.SponsoredWorkVictory })
             {
                 if (sponsored is { } work && (work == beat.Id || beat.Scope != SagaScope.Hero
@@ -247,11 +262,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "an active construction cannot also require a completed work or its victory.");
             }
 
-            if (beat.Options.Any(option => option.ConstructionTrial is not null)
+            if (beat.Options.Any(option => option is { ConstructionTrial: not null } or { ConstructionHold: not null })
                 && (beat.When.SponsoredConstruction is null || !beat.When.BeforeVictory || (uint)beat.Ai >= (uint)beat.Options.Count
-                    || beat.Options[beat.Ai].ConstructionTrial is not null))
+                    || beat.Options[beat.Ai] is { ConstructionTrial: not null } or { ConstructionHold: not null }))
             {
-                throw new ContentException(beat.Id.Value, "a construction trial requires a sponsored project before victory and an unrestricted fallback.");
+                throw new ContentException(beat.Id.Value, "construction terms require a sponsored project before victory and an unrestricted fallback.");
             }
 
             foreach (SagaDelayRef delay in beat.When.AfterDays)
@@ -340,6 +355,12 @@ public sealed partial class ContentDatabase
                 if (option.ConstructionTrial is { } trial && (trial.Cost is < 1 or > 500 || trial.Days is < 0 or > 12))
                 {
                     throw new ContentException(beat.Id.Value, "a construction trial costs 1 to 500 silver and adds 0 to 12 project days.");
+                }
+
+                if (option.ConstructionHold is { } hold && (hold.Days is < 1 or > SagaConstructionHold.MaxDays
+                    || hold.ReleaseBeat == beat.Id || !_saga.TryGetValue(hold.ReleaseBeat, out SagaBeatDef? reply) || reply.Scope != SagaScope.Hero))
+                {
+                    throw new ContentException(beat.Id.Value, "a construction hold needs a later hero reply and a deadline between 1 and 12 days.");
                 }
 
                 if (option.RegionalJudgment is { } judgment && (judgment.Cost is < 0 or > 500 || judgment.Order is < -30 or > 30

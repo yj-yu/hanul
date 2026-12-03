@@ -132,6 +132,10 @@
           "$ref": "#/$defs/id",
           "description": "The hero must be in the region when this local observance is held."
         },
+        "inscriptionChoiceGroup": {
+          "$ref": "#/$defs/idList",
+          "description": "Use the latest witnessed choice among these decisions at the inscription's location."
+        },
         "visitedLandmarks": {
           "$ref": "#/$defs/idList",
           "description": "All landmarks the hero must have entered or explored."
@@ -300,6 +304,15 @@
             "properties": {
               "cost": { "type": "integer", "minimum": 1, "maximum": 500 },
               "days": { "type": "integer", "minimum": 0, "maximum": 12 }
+            }
+          },
+          "constructionHold": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["releaseBeat", "days"],
+            "properties": {
+              "releaseBeat": { "$ref": "#/$defs/id" },
+              "days": { "type": "integer", "minimum": 1, "maximum": 12 }
             }
           },
           "regionalJudgment": {

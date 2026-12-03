@@ -168,7 +168,7 @@ internal sealed partial class TownSpatialView
             environment.AmbientLightEnergy = 0.39f;
         }
         _camera.Projection = Camera3D.ProjectionType.Perspective;
-        _camera.Fov = 43f;
+        SetCameraFov(43f);
         _camera.Position = new Vector3(tidal ? 18f : room == 0 ? 12f : -14f, sinkhole ? 64f : 51f, 105f);
         _camera.LookAt(new Vector3(0f, sinkhole ? 17f : 10f, -15f), Vector3.Up);
 

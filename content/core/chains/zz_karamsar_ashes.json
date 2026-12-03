@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_karamsar_ashes",
+  "names": {
+    "ko": "같은 재를 밟고",
+    "en": "Across the Same Ash"
+  },
+  "summary": {
+    "ko": "오아시스의 우물을 찾아 길을 걷고, 다른 신앙의 순례자가 그 물을 마실 때 무엇을 적을지 정한다.",
+    "en": "Follow the wells of the oasis road and decide what to record when pilgrims of another faith come to drink."
+  },
+  "scope": "hero",
+  "kind": "tale",
+  "scene": "karamsar_domes"
+}

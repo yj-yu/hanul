@@ -1477,6 +1477,15 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
+    if (when.inscriptionChoiceGroup?.length) {
+      const own = story.saga.get(when.readInscription)?.entry.annalsEcho?.beat;
+      if (!own || !when.inscriptionChoiceGroup.includes(own) || when.inscriptionChoiceGroup.some(id => {
+        const source = story.saga.get(id)?.entry;
+        return source?.scope !== "hero" || !source.keepInAnnals || !source.options?.length;
+      })) {
+        errors.push(`${file}: an inscription choice group needs recorded hero decisions including the inscribed outcome`);
+      }
+    }
     for (const sponsored of [when.sponsoredConstruction, when.sponsoredWonder, when.sponsoredWorkVictory]) {
       if (!sponsored) continue;
       const source = story.saga.get(sponsored)?.entry;
@@ -1494,9 +1503,17 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.sponsoredConstruction && (when.sponsoredWonder || when.sponsoredWorkVictory)) {
       errors.push(`${file}: an active construction cannot require a completed work or its victory`);
     }
-    if (entry.options?.some(option => option.constructionTrial) &&
-        (!when.sponsoredConstruction || !when.beforeVictory || entry.options[entry.ai ?? 0]?.constructionTrial)) {
-      errors.push(`${file}: a construction trial requires a sponsored project before victory and an unrestricted fallback`);
+    const constructionTerms = option => option?.constructionTrial || option?.constructionHold;
+    if (entry.options?.some(constructionTerms) &&
+        (!when.sponsoredConstruction || !when.beforeVictory || constructionTerms(entry.options[entry.ai ?? 0]))) {
+      errors.push(`${file}: construction terms require a sponsored project before victory and an unrestricted fallback`);
+    }
+    for (const option of entry.options ?? []) {
+      if (!option.constructionHold) continue;
+      const release = option.constructionHold.releaseBeat;
+      if (release === id || story.saga.get(release)?.entry.scope !== "hero") {
+        errors.push(`${file}: a construction hold needs a later hero reply`);
+      }
     }
     const defaultOption = entry.options?.[entry.ai ?? 0];
     if (defaultOption?.requiresBeat) errors.push(`${file}: a witnessed response needs an unrestricted fallback`);
@@ -1507,9 +1524,11 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: requires an earlier beat of the same scope: ${option.requiresBeat}`);
       }
     }
+    const courtHolding = scope === "court" && when.holds?.length;
+    const wonderDelegate = scope === "hero" && when.sponsoredWonder && when.beforeVictory;
     known(life.hardship, entry.startsHardship, file, "hardship");
-    if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
-      errors.push(file + ": " + id + " must be a court beat with a holding to start a hardship");
+    if (entry.startsHardship && !courtHolding && !wonderDelegate) {
+      errors.push(file + ": " + id + " needs a court holding or sponsored work to start a hardship");
     }
     if (entry.chain && story.chain.has(entry.chain) && (story.chain.get(entry.chain).entry.scope ?? "hero") !== scope) {
       errors.push(`${file}: ${id} is a ${scope} beat in a chain of another scope`);
@@ -1522,8 +1541,10 @@ for (const [id, { file, scenario }] of scenarios) {
     for (const option of entry.options ?? []) {
       ids(option.lore, story.lore, file, "lore");
       if (option.regionalJudgment) {
-        if (scope !== "court" || !when.holds?.length || entry.options[entry.ai ?? 0]?.regionalJudgment) {
-          errors.push(`${file}: ${id} regional judgment needs a court, a holding and an unrestricted fallback`);
+        const localDelegate = scope === "hero" && entry.localSponsor && when.reach?.length &&
+          !when.sponsoredConstruction && !when.sponsoredWonder && !when.sponsoredWorkVictory;
+        if ((!courtHolding && !localDelegate && !wonderDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
+          errors.push(`${file}: ${id} regional judgment needs a court holding, local delegate or sponsored work and an unrestricted fallback`);
         }
         if ((option.regionalJudgment.reliefDays ?? 0) > 0 && (!when.hardship || life.hardship.get(when.hardship)?.entry.boon)) {
           errors.push(`${file}: ${id} regional judgment needs a named hardship to relieve`);

@@ -124,7 +124,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private bool ReadAgeInscription(Character hero, int region, ContentId outcome)
+    private bool ReadAgeInscription(Character hero, int region, ContentId outcome, IReadOnlyList<ContentId> choices)
     {
         if (_ageSites.Count == 0 || ExplorerOf(hero.Id) is not { } explorer)
         {
@@ -137,14 +137,14 @@ public sealed partial class CampaignWorld
             if (mark.Kind == AgeSiteKind.Inscription && site.Region == region && KindOf(site).Id == AgeInscriptionKind
                 && explorer.Sites[mark.Site] == SiteKnowledge.Visited)
             {
-                return HasRegionalLegacyOutcome(_regionData[region].Id, outcome);
+                return HasRegionalLegacyOutcome(_regionData[region].Id, outcome, choices);
             }
         }
 
         return false;
     }
 
-    private bool HasRegionalLegacyOutcome(ContentId region, ContentId outcome)
+    private bool HasRegionalLegacyOutcome(ContentId region, ContentId outcome, IReadOnlyList<ContentId>? choices = null)
     {
         if (_legacy is null)
         {
@@ -162,11 +162,15 @@ public sealed partial class CampaignWorld
         {
             foreach (AgeDecision decision in _legacy.Ages[i].Decisions)
             {
-                if (decision.Region == region && decision.Beat == echo.Beat && decision.Echo is not null)
+                if (decision.Region != region || decision.Echo is null
+                    || (choices is { Count: > 0 } ? !choices.Contains(decision.Beat) : decision.Beat != echo.Beat))
                 {
-                    // Old annals can match by the witnessed words they stored before outcome IDs.
-                    return decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text;
+                    continue;
                 }
+
+                // Old annals can match by the witnessed words they stored before outcome IDs.
+                return decision.Beat == echo.Beat
+                    && (decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text);
             }
         }
 
