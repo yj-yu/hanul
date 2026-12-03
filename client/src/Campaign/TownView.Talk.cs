@@ -152,7 +152,7 @@ public sealed partial class TownView
             }
 
             if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
-                (!AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
+                (!AddMarketReliefWitness(npc) && !AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
                     && !AddMarketMovementWitness(npc) && !AddMarketWorkWitness(npc)))
             {
                 string topic = PickTopic(npc, trade);
@@ -177,6 +177,43 @@ public sealed partial class TownView
         FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
+    }
+
+    private Memory? RecentMarketAidWitness(int person)
+    {
+        CampaignWorld world = _run!.World;
+        if (world.SoulOf(person) is not { } soul)
+        {
+            return null;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (world.Day - memory.Day > CampaignWorld.RoadReportRecentDays)
+            {
+                break;
+            }
+
+            if (memory.Kind == MemoryKind.WitnessedMarketRelief && memory.Region == _region)
+            {
+                return memory;
+            }
+        }
+        return null;
+    }
+
+    private bool AddMarketReliefWitness(Npc npc)
+    {
+        if (RecentMarketAidWitness(npc.Id) is not { } memory)
+        {
+            return false;
+        }
+
+        _chatLines.Add(memory.Other == _run!.HeroId
+            ? Loc.T("그때 보태 주신 식량 덕에 장터가 한숨 돌렸어요.")
+            : Loc.T("길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요."));
+        return true;
     }
 
     private bool AddMarketMovementWitness(Npc npc)

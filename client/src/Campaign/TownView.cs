@@ -1347,8 +1347,8 @@ public partial class TownView : Node2D
                 {
                     break;
                 }
-                if (person.Region == _region && world.IsWorkingMarketShift(person) && CanShowResident(person)
-                    && !_npcs.Exists(npc => npc.Id == person.Id))
+                if (person.Region == _region && CanShowResident(person) && !_npcs.Exists(npc => npc.Id == person.Id)
+                    && (world.IsWorkingMarketShift(person) || RecentMarketAidWitness(person.Id).HasValue))
                 {
                     AddNamedResident(person);
                     count++;
