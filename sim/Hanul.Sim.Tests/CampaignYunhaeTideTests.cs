@@ -188,8 +188,13 @@ public sealed class CampaignYunhaeTideTests
         AssertInheritedObservance(setup, age, later with { Decisions = new[] { history } }, option);
     }
 
-    private static void AssertInheritedObservance(CampaignSetup setup, AgeRecord first, AgeRecord second, int option)
+    private static void AssertInheritedObservance(CampaignSetup scenario, AgeRecord first, AgeRecord second, int option)
     {
+        // Join shortly before the observances so this regression can cover a full three-age journey.
+        Calendar calendar = scenario.Calendar!;
+        int autumn = Enumerable.Range(0, calendar.Seasons.Count).Single(index => calendar.Seasons[index].Id == "autumn");
+        var setup = new CampaignSetup(scenario.Content, scenario.Seed, scenario.Factions, scenario.Armies,
+            scenario.Regions, scenario.LevyPercent, calendar, startSeason: autumn, drifters: scenario.Drifters);
         var legacy = WorldLegacy.FromBytes(new WorldLegacy(new[] { first, second }).ToBytes());
         CampaignWorld world = CampaignWorld.Create(setup.WithLegacy(legacy));
         int home = Region(world, "ebbtideflats");
