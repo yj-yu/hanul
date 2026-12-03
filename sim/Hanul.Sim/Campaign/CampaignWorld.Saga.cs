@@ -515,7 +515,9 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.KnowsAny.Count > 0 && !when.KnowsAny.Any(id => KnowsLore(LoreIndex(id), f, hero?.Id ?? -1)))
+        int witness = hero?.Id ?? -1;
+        if ((when.KnowsAny.Count > 0 && !when.KnowsAny.Any(id => KnowsLore(LoreIndex(id), f, witness)))
+            || when.KnowsAll.Any(id => !KnowsLore(LoreIndex(id), f, witness)))
         {
             return false;
         }
@@ -543,6 +545,11 @@ public sealed partial class CampaignWorld
         }
 
         if (when.Reach.Count > 0 && !Reaches(when.Reach, f, hero, ref region))
+        {
+            return false;
+        }
+
+        if (when.ReadInscription is { } inscription && (hero is null || !ReadAgeInscription(hero, region, inscription)))
         {
             return false;
         }

@@ -59,6 +59,7 @@ public sealed partial class CampaignWorld
     public static readonly ContentId AgeTombKind = ContentId.Parse("core:sitekind/age_tomb");
 
     public static readonly ContentId AgeFieldKind = ContentId.Parse("core:sitekind/age_field");
+    public static readonly ContentId AgeInscriptionKind = ContentId.Parse("core:sitekind/zz_age_inscription");
 
     private const ulong AgeSalt = 0xA6E5_0F_C0FF_EE01UL;
 
@@ -94,6 +95,36 @@ public sealed partial class CampaignWorld
 
     /// <summary>The age a site, relic or record belongs to.</summary>
     public AgeRecord? AgeOf(int age) => _legacy is not null && age >= 0 && age < _legacy.Ages.Count ? _legacy.Ages[age] : null;
+
+    private bool ReadAgeInscription(Character hero, int region, ContentId outcome)
+    {
+        if (_ageSites.Count == 0 || ExplorerOf(hero.Id) is not { } explorer)
+        {
+            return false;
+        }
+
+        int beat = BeatIndex(outcome);
+        if (beat < 0 || SagaBeats[beat].AnnalsEcho is not { } echo)
+        {
+            return false;
+        }
+
+        foreach (AgeSite mark in _ageSites)
+        {
+            if (mark.Kind != AgeSiteKind.Inscription || _sites[mark.Site].Region != region
+                || explorer.Sites[mark.Site] != SiteKnowledge.Visited || AgeOf(mark.Age) is not { } age)
+            {
+                continue;
+            }
+
+            ContentId regionId = RegionData(region).Id;
+            // Older annals stored the witnessed words but lacked the outcome ID.
+            return age.Decisions.Any(decision => decision.Region == regionId && decision.Beat == echo.Beat
+                && decision.Echo is not null && (decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text));
+        }
+
+        return false;
+    }
 
     /// <summary>The past age and relic this item came out of, or null for a piece of this world's own making.</summary>
     public (AgeRecord Age, AgeRelic Relic)? AgeRelicOf(Item item)
@@ -149,6 +180,7 @@ public sealed partial class CampaignWorld
         int ruinKind = SiteKindIndex(AgeRuinKind);
         int tombKind = SiteKindIndex(AgeTombKind);
         int fieldKind = SiteKindIndex(AgeFieldKind);
+        int inscriptionKind = SiteKindIndex(AgeInscriptionKind);
         if (ruinKind < 0 || tombKind < 0 || fieldKind < 0)
         {
             return;
@@ -208,7 +240,10 @@ public sealed partial class CampaignWorld
 
             for (int i = 0; i < age.Decisions.Count && _ageSites.Count < MaxAgeSites; i++)
             {
-                Place(AgeSiteKind.Inscription, ruinKind, a, i, age.Decisions[i].Region, -1, rng);
+                ContentId region = age.Decisions[i].Region;
+                // Older annals keep the same site kind, even when other decisions from the age were recorded there.
+                bool hasEcho = age.Decisions.Any(decision => decision.Region == region && decision.Echo is not null);
+                Place(AgeSiteKind.Inscription, hasEcho && inscriptionKind >= 0 ? inscriptionKind : ruinKind, a, i, region, -1, rng);
             }
         }
 

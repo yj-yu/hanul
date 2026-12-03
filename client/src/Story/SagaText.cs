@@ -149,6 +149,16 @@ public static class SagaText
         {
             if (beat.Lore.Contains(lore.Id) || beat.Options.Any(o => o.Lore.Contains(lore.Id)))
             {
+                if (heroMode && beat.When.KnowsAll.Count > 0)
+                {
+                    string[] towns = beat.When.Reach.Where(id => inScenario?.Invoke(id) != false).Take(2)
+                        .Select(id => content.GetRegion(id).Names.Local()).ToArray();
+                    if (towns.Length > 0)
+                    {
+                        return Loc.F("단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.", string.Join(", ", towns));
+                    }
+                }
+
                 return Loc.F("단서: {0}에 이야기가 흘러가면 드러난다.", Act(beat.Act));
             }
         }

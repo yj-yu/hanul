@@ -40,6 +40,8 @@ public partial class FieldView
     private bool _waySea;
     private bool _wayRiver;
     private bool _wayPeatPonds;
+    private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, string Language)? _wayHeaderStamp;
+    private StyleBoxFlat? _journeyTrack;
     private bool _resuming;
     private WayBeast? _nearBeast;
     private WayNode? _nearNode;
@@ -107,6 +109,8 @@ public partial class FieldView
         CancelFieldWalk();
         _resuming = false;
         _way = way;
+        _wayHeaderStamp = null;
+        _toast!.Position = new Vector2(_toast.Position.X, WayHeaderHeight + 4f);
         _wayFrom = from;
         _wayTo = to;
         _exits.Clear();
@@ -495,7 +499,6 @@ public partial class FieldView
             _trail.Clear();
             _walkTo = null;
             _card!.Visible = false;
-            Toast(WayMood(world.Ways[travelWay]));
         }
         else if (travelWay < 0 && _way >= 0)
         {
@@ -776,10 +779,17 @@ public partial class FieldView
 
     private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy, int? restUntil)
     {
-        Way way = world.Ways[_way];
-        WildDef kind = world.WildOf(way);
         Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
         bool held = wayfarer is { Held: true };
+        var stamp = (world.Tick, halted, busy, restUntil, held, Loc.Language);
+        if (_wayHeaderStamp == stamp)
+        {
+            return;
+        }
+        _wayHeaderStamp = stamp;
+
+        Way way = world.Ways[_way];
+        WildDef kind = world.WildOf(way);
         bool moving = !held && restUntil is null && !busy && !halted;
         string state = held ? Loc.T("산적과 대치")
             : restUntil is int wake ? Loc.F("야영 중, {0} 기상", _run!.Clock(wake))
@@ -820,9 +830,9 @@ public partial class FieldView
             facts.Add(Loc.F("영물의 가호 {0}일", w.BlessedUntil - world.Day));
         }
 
-        SetFieldHeader(kind.Names.Local(), state, string.Join("  |  ", facts),
+        SetFieldHeader(kind.Names.Local(), state, string.Join("    ", facts),
             held ? UiPalette.Vermilion.Lightened(0.22f) : moving ? UiPalette.Cream : UiPalette.Gold,
-            moving ? Loc.T("길을 벗어나면 멈춘다.") : null);
+            moving ? Loc.T("길을 벗어나면 멈춘다.") : null, WayMood(way));
     }
 
     private static int WayLevel(int permille) => permille switch
@@ -1481,24 +1491,25 @@ public partial class FieldView
     private void DrawWayProgress()
     {
         float right = _headerRight;
-        const float textMargin = 8f;
+        const float textMargin = 9f;
         float textWidth = Mathf.Min(85f, (right - textMargin * 2f) * 0.24f);
         float barLeft = textMargin + textWidth + 6f;
         float barRight = right - barLeft;
         float point = Mathf.Lerp(barLeft, barRight, WayProgress());
 
-        DrawRect(new Rect2(0f, 14f, right, 12f), new Color("#261f33").Darkened(0.38f));
-        DrawRect(new Rect2(0f, 25f, right, 1f), new Color("#635156"));
-        DrawLine(new Vector2(barLeft, 19.5f), new Vector2(barRight, 19.5f), new Color("#7e6f80"), 1.5f);
+        _journeyTrack ??= UiTheme.Flat(UiTheme.Glass, UiTheme.Hairline, UiTheme.RadiusSmall);
+        DrawStyleBox(_journeyTrack, new Rect2(3f, FieldHeaderHeight + 1f, right - 3f, WayHeaderHeight - FieldHeaderHeight - 1f));
+        const float trackY = 25.5f;
+        DrawLine(new Vector2(barLeft, trackY), new Vector2(barRight, trackY), UiTheme.HairlineStrong, 1.25f);
         if (point > barLeft)
         {
-            DrawLine(new Vector2(barLeft, 19.5f), new Vector2(point, 19.5f), UiPalette.Gold, 1.5f);
+            DrawLine(new Vector2(barLeft, trackY), new Vector2(point, trackY), UiPalette.Gold, 1.25f);
         }
-        DrawCircle(new Vector2(point, 19.5f), 2.65f, UiPalette.GoldHi, antialiased: true);
+        DrawCircle(new Vector2(point, trackY), 2.2f, UiPalette.GoldHi, antialiased: true);
 
-        DrawString(PixelFont.Small, new Vector2(textMargin, 23f), _run!.RegionName(_wayFrom),
-            HorizontalAlignment.Left, textWidth, PixelFont.SmallSize, UiPalette.Cream);
-        DrawString(PixelFont.Small, new Vector2(right - textMargin - textWidth, 23f), _run.RegionName(_wayTo),
+        DrawString(PixelFont.Small, new Vector2(textMargin, 29f), _run!.RegionName(_wayFrom),
+            HorizontalAlignment.Left, textWidth, PixelFont.SmallSize, UiPalette.CreamLo);
+        DrawString(PixelFont.Bold, new Vector2(right - textMargin - textWidth, 29f), _run.RegionName(_wayTo),
             HorizontalAlignment.Right, textWidth, PixelFont.SmallSize, UiPalette.Cream);
     }
 

@@ -50,7 +50,12 @@ public sealed class CampaignWaterRightsTests
         AdvanceUntil(world, () => Entry(world, court, "03_" + aftermath) >= 0, day + 44);
         string[] followups = ["levy", "compensated", "deferred"];
         Assert.Single(followups, branch => Entry(world, court, "03_" + branch) >= 0);
-        Assert.Equal(region, world.SagaLog[Entry(world, court, "03_" + aftermath)].Region);
+        int followup = Entry(world, court, "03_" + aftermath);
+        Assert.Equal(region, world.SagaLog[followup].Region);
+        AgeRecord age = WorldLegacy.Record(world, "maenaru", "core:scenario/border_war", -1,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision remembered = Assert.Single(age.Decisions, decision => decision.Beat == Id("02_ruling"));
+        Assert.Equal(world.SagaBeats[world.SagaLog[followup].Beat].AnnalsEcho!.Text, remembered.Echo);
     }
 
     [Theory]
@@ -137,6 +142,8 @@ public sealed class CampaignWaterRightsTests
         return (world, setup, region, court, entry);
     }
 
+    private static ContentId Id(string suffix) => ContentId.Parse("core:saga/zz_maenaru_water_rights_" + suffix);
+
     private static int HardshipIndex(CampaignWorld world, ContentId id) =>
         Enumerable.Range(0, world.HardshipList.Count).Single(index => world.HardshipList[index].Id == id);
 
@@ -145,7 +152,7 @@ public sealed class CampaignWaterRightsTests
 
     private static int Entry(CampaignWorld world, int court, string suffix)
     {
-        int beat = world.BeatIndex(ContentId.Parse("core:saga/zz_maenaru_water_rights_" + suffix));
+        int beat = world.BeatIndex(Id(suffix));
         return Enumerable.Range(0, world.SagaLog.Count)
             .FirstOrDefault(i => world.SagaLog[i].Beat == beat && world.SagaLog[i].Court == court, -1);
     }

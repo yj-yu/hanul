@@ -94,5 +94,12 @@
     }
   ],
   "ai": 1,
-  "wait": 10
+  "wait": 10,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_04_restoration",
+    "text": {
+      "ko": "서인하가 아이에게 첫 물을 건넨 날, 연해온은 교단의 예식에 들지 못하게 됐다. 바람재 수문 당번표에는 해온의 이름이 그대로 남았다.",
+      "en": "On the day Seo Inha gave a child the first water, Haeon was barred from the order's rites. His name remained on the Baramjae sluice rota."
+    }
+  }
 }

@@ -19,6 +19,8 @@ public partial class FieldView : Control
 {
     public const int Width = 492;
     public const int Height = 234;
+    private const float FieldHeaderHeight = 18f;
+    private const float WayHeaderHeight = 32f;
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const int MaxVisualFollowers = 3;
@@ -80,6 +82,8 @@ public partial class FieldView : Control
     private Label? _cardTitle;
     private Label? _cardSub;
     private Label? _cardBody;
+    private ScrollContainer? _inscriptionScroll;
+    private Label? _inscriptionBody;
     private Label? _cardState;
     private Label? _cardWhy;
     private Button? _cardPress;
@@ -90,6 +94,9 @@ public partial class FieldView : Control
     private Label? _header;
     private Label? _headerState;
     private Label? _headerFacts;
+    private Panel? _headerPlate;
+    private string _fieldTitleHint = string.Empty;
+    private string _fieldStateHint = string.Empty;
     private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
     private Label? _prompt;
     private Label? _toast;
@@ -164,18 +171,20 @@ public partial class FieldView : Control
         MouseFilter = MouseFilterEnum.Stop;
         TextureRepeat = TextureRepeatEnum.Enabled;
         ZIndex = 2;
-        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = UiTheme.SurfaceRaised, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(top);
-        _header = MakeFieldHeaderLabel(UiPalette.GoldHi);
-        _headerState = MakeFieldHeaderLabel(UiPalette.Cream);
-        _headerFacts = MakeFieldHeaderLabel(UiPalette.CreamLo);
+        _headerPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
+        AddChild(_headerPlate);
+        _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _headerState = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
+        _headerState.AddThemeFontOverride("font", PixelFont.Bold);
+        _headerState.AddThemeFontSizeOverride("font_size", 9);
+        _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
-        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 27), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
+        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, FieldHeaderHeight + 4f), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
         _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _toast.AddThemeColorOverride("font_outline_color", new Color("#18141f"));
-        _toast.AddThemeConstantOverride("outline_size", 3);
+        _toast.AddThemeConstantOverride("outline_size", 1);
         AddChild(_toast);
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
@@ -322,6 +331,9 @@ public partial class FieldView : Control
         {
             switch (key.Keycode)
             {
+                case Key.Pageup or Key.Pagedown when _inscriptionScroll is { Visible: true } inscription:
+                    inscription.ScrollVertical += (key.Keycode == Key.Pageup ? -1 : 1) * (int)inscription.Size.Y;
+                    return true;
                 case Key.Key1 or Key.E or Key.Enter or Key.KpEnter:
                     PressOn();
                     return true;
@@ -416,7 +428,7 @@ public partial class FieldView : Control
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             AcceptEvent();
-            if (click.Position.Y < (_way >= 0 ? 26f : 14f))
+            if (click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
             {
                 return;
             }
@@ -599,6 +611,7 @@ public partial class FieldView : Control
         ResetFieldHunt();
         CancelFieldWalk();
         _way = -1;
+        _toast!.Position = new Vector2(_toast.Position.X, FieldHeaderHeight + 4f);
         _mountainRelief = null;
         _beasts.Clear();
         _nodes.Clear();
@@ -1227,7 +1240,7 @@ public partial class FieldView : Control
     private void PlaceFieldPrompt(string text)
     {
         Vector2 feet = FieldPoint(_hero, -_camera);
-        float header = _way >= 0 ? 34f : 16f;
+        float header = _way >= 0 ? WayHeaderHeight + 7f : FieldHeaderHeight + 2f;
         float above = feet.Y - SpriteSize - 14f;
         float y = above >= header ? above : feet.Y + 8f;
         _prompt!.Text = text;
@@ -1256,15 +1269,18 @@ public partial class FieldView : Control
         string facts = Loc.F("찾은 장소 {0}/{1}", found, total);
         if (_run.Explorer is { } ex && ex.Guided(world.Day))
         {
-            facts += "  |  " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
+            facts += "    " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
         }
 
         SetFieldHeader(where, terrain, facts, UiPalette.Cream);
     }
 
-    private Label MakeFieldHeaderLabel(Color color)
+    private Label MakeFieldHeaderLabel(TextStyle style, Color color)
     {
-        Label label = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 1f), color: color);
+        Label label = Widgets.Text(string.Empty, style, new Vector2(8f, 1f), color: color);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.TextureFilter = TextureFilterEnum.Linear;
+        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         label.ClipText = true;
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         label.MouseFilter = MouseFilterEnum.Pass;
@@ -1272,10 +1288,12 @@ public partial class FieldView : Control
         return label;
     }
 
-    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null)
+    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null, string? titleHint = null)
     {
+        stateHint ??= string.Empty;
+        titleHint ??= string.Empty;
         if (_header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
-            && _headerState.GetThemeColor("font_color") == stateColor)
+            && _headerState.GetThemeColor("font_color") == stateColor && _fieldTitleHint == titleHint && _fieldStateHint == stateHint)
         {
             return;
         }
@@ -1284,30 +1302,31 @@ public partial class FieldView : Control
         _headerState!.Text = state;
         _headerState.AddThemeColorOverride("font_color", stateColor);
         _headerFacts!.Text = facts;
-        _headerState.TooltipText = stateHint ?? string.Empty;
+        _fieldStateHint = stateHint;
+        _fieldTitleHint = titleHint;
         FitFieldHeader();
     }
 
     private void FitFieldHeader()
     {
-        const float inset = 6f;
-        const float gap = 8f;
-        float right = Mathf.Max(_headerRight, 3f * gap + inset);
+        const float inset = 9f;
+        const float gap = 9f;
+        float right = Mathf.Max(_headerRight - 4f, 3f * gap + inset);
+        _headerPlate!.Size = new Vector2(Mathf.Max(16f, _headerRight - 3f), FieldHeaderHeight - 1f);
         float start = inset;
-        Place(_header!, right * 0.34f);
-        Place(_headerState!, right * 0.33f);
-        Place(_headerFacts!, right - start);
+        Place(_header!, right * 0.36f, _fieldTitleHint);
+        Place(_headerState!, right * 0.34f, _fieldStateHint);
+        Place(_headerFacts!, right - start, string.Empty);
 
-        void Place(Label label, float maxWidth)
+        void Place(Label label, float maxWidth, string hint)
         {
-            float textWidth = Mathf.Ceil(PixelFont.Small.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
+            Font font = label.GetThemeFont("font");
+            int size = label.GetThemeFontSize("font_size");
+            float textWidth = Mathf.Ceil(font.GetStringSize(label.Text, fontSize: size).X) + 1f;
             float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
             label.Position = new Vector2(start, 1f);
-            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, 12f));
-            if (label != _headerState || label.TooltipText.Length == 0)
-            {
-                label.TooltipText = textWidth > width ? label.Text : string.Empty;
-            }
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
+            label.TooltipText = textWidth <= width ? hint : hint.Length == 0 ? label.Text : label.Text + "\n" + hint;
             start += width + gap;
         }
     }
@@ -1445,6 +1464,18 @@ public partial class FieldView : Control
         _cardBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 40), new Vector2(276, 40), UiPalette.Cream);
         _cardBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_cardBody);
+        _inscriptionScroll = new ScrollContainer
+        {
+            Position = _cardBody.Position,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            Visible = false,
+        };
+        Widgets.StyleVerticalScroll(_inscriptionScroll);
+        _inscriptionBody = Widgets.Text(string.Empty, TextStyle.Body, Vector2.Zero);
+        _inscriptionBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _inscriptionBody.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _inscriptionScroll.AddChild(_inscriptionBody);
+        _card.AddChild(_inscriptionScroll);
         _cardState = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 82), new Vector2(276, 36), UiPalette.Jade);
         _cardState.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_cardState);
@@ -1498,6 +1529,7 @@ public partial class FieldView : Control
     private void OpenCard(FieldSite site)
     {
         _cardSite = site;
+        _inscriptionScroll!.ScrollVertical = 0;
         _card!.Visible = true;
         RefreshCard();
         UiFx.PopIn(_card);
@@ -1593,18 +1625,32 @@ public partial class FieldView : Control
         _cardSub!.Text = rooms > 0
             ? Loc.F("{0}, {1}, 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
             : Loc.F("{0}, 둘러볼 곳", ExploreText.Category(kind.Category));
+        bool inscription = kind.Id == CampaignWorld.AgeInscriptionKind;
+        bool visited = explorer.Sites[site.Id] == SiteKnowledge.Visited;
+        bool readInscription = inscription && visited;
         string body = (landmark?.Text ?? kind.Text).Local();
         if (world.AgeSiteOf(site) is { } past)
         {
-            body += "\n" + Story.AgeText.SiteStory(world, past);
+            string story = Story.AgeText.SiteStory(world, past, visited);
+            body = readInscription ? story : body + "\n" + story;
         }
 
-        if (landmark?.Lore is { } lore && explorer.Sites[site.Id] == SiteKnowledge.Visited)
+        if (landmark?.Lore is { } lore && visited)
         {
             body += "\n" + lore.Local();
         }
 
-        _cardBody!.Text = body;
+        _cardBody!.Visible = !inscription;
+        _inscriptionScroll!.Visible = inscription;
+        if (inscription)
+        {
+            _inscriptionBody!.Text = body;
+        }
+        else
+        {
+            _cardBody.Text = body;
+        }
+
         bool delving = explorer.DelveSite == site.Id;
         string state = string.Empty;
         if (delving)
@@ -1615,7 +1661,7 @@ public partial class FieldView : Control
         {
             state = Loc.T("누군가 이미 비웠다. 시간이 지나야 다시 찬다.");
         }
-        else if (explorer.Sites[site.Id] == SiteKnowledge.Visited && rooms == 0)
+        else if (!inscription && visited && rooms == 0)
         {
             state = Loc.T("이미 다녀온 곳이다.");
         }
@@ -1624,14 +1670,14 @@ public partial class FieldView : Control
             state = CaveTideText(world);
         }
 
-        if (explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
+        if (!inscription && explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
         {
             string room = explorer.LastRoomText >= 0 && explorer.LastRoomText < kind.RoomTexts.Count ? kind.RoomTexts[explorer.LastRoomText].Local() + " " : string.Empty;
             state = (room + ExploreText.Outcome(world, explorer) + "\n" + state).Trim();
         }
 
         _cardState!.Text = state;
-        string? why = world.ExploreObstacle(hero, site.Id);
+        string? why = readInscription ? null : world.ExploreObstacle(hero, site.Id);
         bool waiting = _run.IsWaitingForEbb(site.Id);
         bool canWait = why == "tide";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
@@ -1641,7 +1687,9 @@ public partial class FieldView : Control
                 ? lastWound ? Loc.F("부상 위험 {0}%, 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
         _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
-            : delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+            : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
+            : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+        _cardPress.Visible = !readInscription;
         _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
@@ -1908,7 +1956,7 @@ public partial class FieldView : Control
 
     private Exit? ExitAtTag(Vector2 pointer)
     {
-        if (pointer.Y < 14f || pointer.Y >= Height - 14f)
+        if (pointer.Y < FieldHeaderHeight || pointer.Y >= Height - 14f)
         {
             return null;
         }

@@ -1629,6 +1629,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 "그래픽, {0}","Graphics, {0}"
+균형 (3D 유지),Balanced (3D)
 "전장 지형 (다음 전투), {0}","Battle terrain (next battle), {0}"
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
@@ -4999,3 +5000,6 @@ E 해도를 본다,E Read sea chart
 지역 질서 {0:+0;-0;0},Local order {0:+0;-0;0}
 이 고을의 재해가 이미 끝났다.,The hardship in this town has already ended.
 단서: {0}에서 필사본을 읽을 수 있다.,Clue: a copy can be read at {0}.
+단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.,Clue: once you know all the related accounts you can hear the testimony at {0}.
+가까이 가면 비문을 읽을 수 있다.,Go closer to read the inscription.
+비문을 읽는다 (1),Read the inscription (1)

@@ -41,8 +41,8 @@ public sealed partial class TimeBar : Control
     {
         Size = new Vector2(BarWidth, BarHeight);
         MouseFilter = MouseFilterEnum.Stop;
-        _box = UiKit.Box("panel_title", alpha: 0.97f);
-        _buttonBox = UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall);
+        _box = UiKit.Box("map_card");
+        _buttonBox = UiTheme.Flat(new Color(UiTheme.SurfaceRaised, 0.56f), UiTheme.Hairline, UiTheme.RadiusSmall);
         _buttonHoverBox = UiTheme.Flat(UiTheme.SurfaceRaised.Lightened(0.09f), UiTheme.Accent, UiTheme.RadiusSmall);
         _buttonActiveBox = UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall);
         _buttonPacedBox = UiTheme.Flat(UiTheme.Surface, UiPalette.Sky, UiTheme.RadiusSmall);
@@ -53,10 +53,16 @@ public sealed partial class TimeBar : Control
         AddChild(_hour);
         _day = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(7, 11), new Vector2(BarWidth - 14, 12), UiPalette.GoldHi);
         _day.ClipText = true;
+        _day.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_day);
         _status = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(7, 39), new Vector2(BarWidth - 14, 10));
         _status.ClipText = true;
         AddChild(_status);
+        foreach (Label label in new[] { _year, _hour, _day, _status })
+        {
+            label.TextureFilter = TextureFilterEnum.Linear;
+            label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        }
         MouseExited += () => { _hover = -1; QueueRedraw(); };
     }
 
@@ -69,7 +75,7 @@ public sealed partial class TimeBar : Control
         _hourNow = date.Hour;
         Set(_year, TimeText.YearName(date));
         Set(_day, TimeText.DayName(date));
-        Set(_hour, $"{TimeText.DayPart(date.Hour)} {TimeText.HourName(date)}");
+        Set(_hour, TimeText.HourName(date));
 
         string status = TimeText.HeldBy(clock);
         Color tone = UiPalette.GoldHi;
@@ -94,7 +100,7 @@ public sealed partial class TimeBar : Control
         }
 
         _flash = Math.Max(0f, _flash - delta);
-        TooltipText = Tooltip(clock, era, status, stopLine);
+        TooltipText = Tooltip(clock, era, status, stopLine, date);
         QueueRedraw();
     }
 
@@ -195,7 +201,7 @@ public sealed partial class TimeBar : Control
         return -1;
     }
 
-    private string Tooltip(WorldClock clock, string era, string status, string stopLine)
+    private string Tooltip(WorldClock clock, string era, string status, string stopLine, WorldDate date)
     {
         var lines = new System.Text.StringBuilder();
         if (_hover == 0)
@@ -212,6 +218,7 @@ public sealed partial class TimeBar : Control
             lines.Append(era).Append('\n');
         }
 
+        lines.Append(TimeText.DayPart(date.Hour)).Append(' ').Append(TimeText.HourName(date)).Append('\n');
         if (stopLine.Length > 0)
         {
             lines.Append(stopLine).Append('\n');

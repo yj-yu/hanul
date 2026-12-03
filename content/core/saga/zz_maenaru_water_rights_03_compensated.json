@@ -29,5 +29,12 @@
       }
     ]
   },
-  "localOrder": 2
+  "localOrder": 2,
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_water_rights_02_ruling",
+    "text": {
+      "ko": "유세림의 영수증에는 물에 잠긴 밭의 너비까지 적혀 있다. 그 땅을 빌려 농사지은 사람의 이름은 아직 빈칸이었다.",
+      "en": "Yu Serim's receipt records even the width of the flooded field. The line for the people who rented and worked it was still blank."
+    }
+  }
 }
