@@ -210,6 +210,10 @@
           "$ref": "#/$defs/id",
           "description": "The hero's escorted relief wagon from this market must unload at the scene's market."
         },
+        "performedActivity": {
+          "$ref": "#/$defs/id",
+          "description": "Record the hero scene when the named story activity succeeds at the destination."
+        },
         "deliveredReliefFor": {
           "$ref": "#/$defs/id",
           "description": "Record this hero scene when a public relief mission for the named hardship is completed at the destination."

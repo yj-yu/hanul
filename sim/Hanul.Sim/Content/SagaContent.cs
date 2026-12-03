@@ -234,6 +234,9 @@ public sealed record SagaCondition
     /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
     public ContentId? DeliveredReliefFor { get; init; }
 
+    /// <summary>Record this scene when a hero successfully performs the named story activity.</summary>
+    public ContentId? PerformedActivity { get; init; }
+
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
 
