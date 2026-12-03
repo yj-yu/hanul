@@ -25,3 +25,13 @@ $blender = 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe'
 - Kenney의 [Nature Kit](https://kenney.nl/assets/nature-kit). CC0 나무, 풀, 바위 소품 후보.
 
 새 에셋을 채택할 때 출처 URL과 라이선스를 함께 기록한다. 변환은 Blender에서 로컬로 실행되며 MCP 연결이나 유료 생성 서비스가 필요 없다.
+
+## 전장 바위 메시
+
+Kay Lousberg의 [Medieval Hexagon Pack 1.0](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0)에서 `rock_single_B.obj`와 `rock_single_E.obj`를 가져왔다. 원본 커밋과 입력·출력 SHA-256은 `asset_manifest.json`에 기록했다. 원본 OBJ와 해당 커밋의 `LICENSE.txt`로 해시를 대조한 뒤 아래 명령으로 다시 만들 수 있다.
+
+```powershell
+python tools/hd2d/prepare_kaykit_rocks.py C:/art/kaykit/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature client/assets/hd2d/props
+```
+
+변환기는 바위의 바닥을 Y=0에 맞추고 가로·세로·깊이를 각각 1로 정규화한다. 전장 렌더러는 그 크기를 배치별로 조정하고 천추의 무광 재질과 접지 그림자를 적용한다.

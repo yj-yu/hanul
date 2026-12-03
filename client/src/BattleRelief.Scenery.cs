@@ -5,7 +5,7 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, BankStone, BankMoss, Reed, Cactus, Shadow }
+    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, BankStone, BankMoss, Reed, Cactus, Shadow }
 
     private Node3D? _scenery;
 
@@ -118,8 +118,11 @@ public partial class BattleRelief
                 case "scree":
                 case "standing_stones":
                     float mass = piece.Name == "boulder" ? 1.65f : 0.76f + variation * 0.38f;
-                    Place(Scenery.Stone, new Vector3(0f, 1.63f * mass, 0f), new Vector3(8.1f, 5.6f, 6.7f) * mass);
-                    Place(Scenery.Stone, new Vector3(5.6f, 0.77f * mass, 2.5f), new Vector3(4.2f, 3.2f, 3.3f) * mass);
+                    Scenery stone = piece.Name == "boulder" ? Scenery.Boulder : Scenery.Stone;
+                    float rockHeight = piece.Name == "standing_stones" ? 8.2f : 4.7f;
+                    Place(stone, Vector3.Zero, new Vector3(8.1f, rockHeight, 6.7f) * mass);
+                    Place(Scenery.Stone, new Vector3(5.6f, 0f, 2.5f), new Vector3(4.2f, 2.35f, 3.3f) * mass, 1.4f);
+                    CastContact(1.5f, 13f * mass, 8.6f * mass);
                     break;
                 case "reeds":
                     for (int i = 0; i < 4; i++)
@@ -280,7 +283,8 @@ public partial class BattleRelief
         Scenery.Blossoms => Crown("#a07463", 7, 4),
         Scenery.Pine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#4b6a53") },
         Scenery.FrostedPine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#a6b5ae") },
-        Scenery.Stone => Crown("#828277", 6, 3),
+        Scenery.Stone => BattlefieldRock("slate", "#767d76"),
+        Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
         Scenery.BankStone => BankStone(),
         Scenery.BankMoss => Crown("#6c7f46", 6, 3),
         Scenery.Reed => new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 5, Material = Paint("#827c43") },
@@ -297,6 +301,23 @@ public partial class BattleRelief
             },
         },
     };
+
+    private static Mesh BattlefieldRock(string shape, string hue)
+    {
+        string path = $"res://assets/hd2d/props/battlefield-{shape}.obj";
+        if (ResourceLoader.Exists(path) && ResourceLoader.Load<ArrayMesh>(path) is { } imported
+            && imported.GetSurfaceCount() == 1)
+        {
+            imported.SurfaceSetMaterial(0, Paint(hue));
+            return imported;
+        }
+
+        return new CylinderMesh
+        {
+            Height = 1f, TopRadius = 0.3f, BottomRadius = 0.5f, RadialSegments = 5,
+            CenterOffset = Vector3.Up * 0.5f, Material = Paint(hue),
+        };
+    }
 
     private static Mesh BankStone()
     {

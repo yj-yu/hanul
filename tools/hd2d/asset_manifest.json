@@ -104,6 +104,38 @@
       "modifications": "Bicubic resize to 512x512, JPEG quality 87, and mipmapping and hand-picked color tint in the client.",
       "output": "client/assets/travel-vistas/mossstone-polyhaven-512.jpg",
       "output_sha256": "d83770b0d9ec37810d50acc8b0e4d74932d903449ffefab0553fd53597d8e235"
+    },
+    {
+      "id": "kaykit-battlefield-slate",
+      "source": "kaykit-hexagon",
+      "author": "Kay Lousberg",
+      "version": "Medieval Hexagon Pack 1.0 (84fa4e91af6a88989be7c99e0891cede11f2ca38)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/rock_single_B.obj",
+      "download": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/rock_single_B.obj",
+      "archive": "rock_single_B.obj",
+      "sha256": "48ce3d020c5273857ad36d663451b07cb83831be1426ea1a11a4b44efd7c8cd3",
+      "license_file": "KayKit-LICENSE.txt",
+      "license_sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "license": "CC0-1.0",
+      "modifications": "Centered ground anchor, normalized bounds, triangulated faceted geometry, and replaced the source texture with Hanul's matte toon stone material.",
+      "output": "client/assets/hd2d/props/battlefield-slate.obj",
+      "output_sha256": "2bd43927e8777ec978c44d60ba9b3d0f63cc856bea65b501bc6127bfb88d4b7a"
+    },
+    {
+      "id": "kaykit-battlefield-boulder",
+      "source": "kaykit-hexagon",
+      "author": "Kay Lousberg",
+      "version": "Medieval Hexagon Pack 1.0 (84fa4e91af6a88989be7c99e0891cede11f2ca38)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/rock_single_E.obj",
+      "download": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/rock_single_E.obj",
+      "archive": "rock_single_E.obj",
+      "sha256": "43ba83beb410c193cb1ff6af620ab61e054e56bf71e2f7493352cea38bf726b4",
+      "license_file": "KayKit-LICENSE.txt",
+      "license_sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "license": "CC0-1.0",
+      "modifications": "Centered ground anchor, normalized bounds, triangulated faceted geometry, and replaced the source texture with Hanul's matte toon stone material.",
+      "output": "client/assets/hd2d/props/battlefield-boulder.obj",
+      "output_sha256": "92f7b85d94019b877039c73f56ea9bcc0a965215069e63b980ca5f97ad8ce9e8"
     }
   ]
 }
