@@ -298,6 +298,9 @@ public static class LifeText
             LifeNoteKind.Calling when note.Def >= 0 && note.Def < world.CallingList.Count => CallingLine(world.CallingList[note.Def], note),
             LifeNoteKind.Hardship when note.Def >= 0 && note.Def < world.HardshipList.Count => HardshipLine(run, world.HardshipList[note.Def], note),
             LifeNoteKind.Remembered when note.Def >= 0 && note.Def < world.HardshipList.Count => RememberedLine(run, world.HardshipList[note.Def], note),
+            LifeNoteKind.MarketMovement => note.Success
+                ? Loc.T("식량이 다시 들어오자 고향에 돌아왔다.")
+                : Loc.F("식량이 모자라 {0}으로 피란길에 올랐다.", run.RegionName(note.Detail)),
             LifeNoteKind.Arrest => note.Def > 0 ? Loc.F("포졸에게 붙잡혀 옥에 {0}일 갇혔다", note.Def) : Loc.F("포졸에게 붙잡혀 벌금 {0}냥을 물었다", -note.Silver),
             _ => string.Empty,
         };

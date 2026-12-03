@@ -39,6 +39,12 @@ public sealed class CampaignMarketRecoveryTests
         DailyMigration(world);
         Assert.Equal(refuge.Region, resident.TravelTo);
         Assert.Contains(world.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.DisplacedByMarketHunger && m.Region == home.Region);
+        bool AboutResident(LifeNote note) => note.Kind == LifeNoteKind.MarketMovement && note.Person == resident.Id;
+        LifeNote leaving = Assert.Single(world.TownNewsOf(home.Region), AboutResident);
+        Assert.Equal(resident.Id, leaving.Person);
+        Assert.Equal(refuge.Region, leaving.Detail);
+        Assert.False(leaving.Success);
+        Assert.DoesNotContain(world.TownNewsOf(refuge.Region), AboutResident);
 
         resident.ArriveTick = world.Tick;
         Step(world);
@@ -58,6 +64,7 @@ public sealed class CampaignMarketRecoveryTests
         CampaignWorld restored = CampaignWorld.Create(setup);
         restored.Load(new SimReader(saved.WrittenMemory));
         Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(leaving, Assert.Single(restored.TownNewsOf(home.Region), AboutResident));
         DailyMigration(world);
         DailyMigration(restored);
         Assert.Equal(home.Region, resident.TravelTo);
@@ -69,6 +76,16 @@ public sealed class CampaignMarketRecoveryTests
         Step(restored);
         Assert.Equal(home.Region, resident.Region);
         Assert.Contains(world.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery && m.Region == home.Region);
+        LifeNote[] reports = world.TownNewsOf(home.Region).Where(AboutResident).ToArray();
+        Assert.Equal(2, reports.Length);
+        Assert.Equal(leaving, reports[0]);
+        Assert.True(reports[1].Success);
+        Assert.Equal(resident.Id, reports[1].Person);
+        Assert.Equal(reports, restored.TownNewsOf(home.Region).Where(AboutResident));
+        var returnedSave = new SimWriter();
+        world.Save(returnedSave);
+        restored.Load(new SimReader(returnedSave.WrittenMemory));
+        Assert.Equal(reports, restored.TownNewsOf(home.Region).Where(AboutResident));
         Assert.Equal(Hash(world), Hash(restored));
     }
 
