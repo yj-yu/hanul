@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_goods_02_borrowed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "제 문을 닫는 소리",
+    "en": "The Sound of Her Own Door"
+  },
+  "text": {
+    "ko": "유란은 제 문을 고치고 톱을 돌려주었다. 그동안 다른 집에서 가져온 문짝은 두 개 쌓였다. 둘 다 잘라 줄 수 없다고 하자 하나를 가져왔던 아이가 자기 집 문이 어느 쪽으로 여는지도 듣고는 직접 들고 갔다.\n\n수영은 왜 일감을 받아 놓지 않았느냐고 묻지 않았다. 유란이 집에 들어갔다가 자기 손으로 문을 닫는 소리를 문밖에서 들었다. 다음번 빌릴 톱이 정해질 때까지 유란은 일감이 올 문에 붙였던 종이를 떼어 두었다.",
+    "en": "Yuran fixes her door and gives back the saw. Two doors from other houses have piled up meanwhile. She says she cannot cut them both. The child who brought one listens to how their own door should open, then carries it away herself.\n\nSuyeong does not ask why Yuran refused the work. From outside she hears Yuran enter her house and close the door with her own hand. Until she knows when she can borrow a saw again, Yuran takes down the notice that asked people to bring her jobs."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+    "text": {
+      "ko": "유란은 이웃의 톱으로 자기 문을 고쳤다. 빌린 톱을 돌려준 뒤에는 새 일감을 받지 못했다.",
+      "en": "Yuran repaired her own door with a neighbor's saw. After giving it back she could not take on new work."
+    }
+  }
+}
