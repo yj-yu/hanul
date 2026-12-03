@@ -175,6 +175,9 @@ public sealed record SagaCondition
     /// <summary>The hero must stand at a visited memorial raised by one of these inherited outcomes.</summary>
     public IReadOnlyList<ContentId> VisitMemorial { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>At the same memorial, require a prayer (true) or silent remembrance (false).</summary>
+    public bool? MemorialPrayer { get; init; }
+
     /// <summary>When several choices settle the same custom, use their latest witnessed decision at the site.</summary>
     public IReadOnlyList<ContentId> InscriptionChoiceGroup { get; init; } = Array.Empty<ContentId>();
 

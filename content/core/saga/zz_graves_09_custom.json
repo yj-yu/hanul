@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_graves_09_custom",
+  "names": {
+    "ko": "어떻게 맞을 것인가",
+    "en": "How to Welcome the Next Visitor"
+  },
+  "text": {
+    "ko": "새 당번이 일을 배우러 와서 물었다. “다른 신을 섬기는 사람이 제 식대로 기도하면요? 아무 말도 안 하고 가만히 서 있으면요?”\n\n은려는 문기둥을 닦던 천을 접었다. 유족 한 사람은 다음 당번도 읽을 수 있게 누구에게도 예법을 강요하지 않는다고 새기자고 했다. 다른 한 사람은 지난겨울에도 기둥에 글을 붙여 놓고 정작 떨고 있는 길손에게 걸상 하나 내주지 않았다며, 당번이 사람을 맞는 것부터 가르치자고 했다.",
+    "en": "The new keeper comes to learn the work. “What if someone who serves another god prays in their own way? What if they just stand there without a word?”\n\nEunryeo folds the cloth she was using on the doorpost. One relative wants the post to say that no rite is required, where every new keeper can read it. Another remembers winter visitors shivering beneath a notice while no one brought them a seat. Teach the keepers how to welcome someone first, they say."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_graves_03_0",
+      "core:saga/zz_graves_03_1"
+    ],
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterAny": [
+      "core:saga/zz_graves_08_silence",
+      "core:saga/zz_graves_08_prayer"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "누구에게도 예법을 강요하지 않는다고 새긴다",
+        "en": "Carve a promise that no rite is required"
+      },
+      "text": {
+        "ko": "은려는 길손이 문을 두드리기 전에 읽을 수 있는 높이에 글을 새겼다. 새 당번은 첫날부터 그 말을 지켜야 했다. 한 유족은 낯선 글 옆에 손때가 묻으려면 얼마나 걸릴까 하고 물었다.",
+        "en": "Eunryeo carves the words where a traveler can read them before knocking. The new keeper must honor them from the first day. One of the relatives wonders how long it will take for the wood beside the new words to grow smooth under people's hands."
+      },
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "당번이 먼저 자리를 내는 법을 가르친다",
+        "en": "Teach each keeper to make room before speaking"
+      },
+      "text": {
+        "ko": "은려가 새 당번과 교대할 때까지 함께 앉았다. 길손이 오자 그는 연습했던 인사를 잊고 걸상부터 내주었다. 은려는 그걸 다음 사람에게도 가르쳐 달라고 부탁했다.",
+        "en": "Eunryeo sits with the new keeper until their watches change. When a traveler arrives, the keeper forgets the greeting they rehearsed and brings out a bench. Eunryeo asks them to teach the next keeper to do the same."
+      },
+      "stress": -4
+    }
+  ]
+}

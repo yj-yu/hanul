@@ -149,6 +149,10 @@
           "$ref": "#/$defs/idList",
           "description": "All landmarks the hero must have entered or explored."
         },
+        "memorialPrayer": {
+          "type": "boolean",
+          "description": "Require prayer when true, or silence when false, at the same memorial named in visitMemorial."
+        },
         "visitMemorial": {
           "$ref": "#/$defs/idList",
           "description": "The hero must stand at a visited memorial of one of these inherited outcomes."

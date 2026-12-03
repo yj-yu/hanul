@@ -720,26 +720,36 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[stored.Site]);
 
         bool prayed = burial == 1;
-        Assert.Null(world.MemorialRiteObstacle(hero, stored.Site, prayed));
-        hero.Stress = 40;
-        int piety = world.PietyOf(hero);
-        HonorMemorial(world, hero, stored.Site, prayed);
-        Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
-        Assert.Equal(40 - (prayed ? CampaignWorld.PrayerMemorialCalm : CampaignWorld.SilentMemorialCalm), hero.Stress);
-        Assert.Equal(piety + (prayed ? CampaignWorld.PrayerMemorialPiety : 0), world.PietyOf(hero));
-        JournalEntry rite = Assert.Single(world.ExplorerOf(id)!.Journal, entry => entry.Kind == JournalKind.MemorialHonored);
-        Assert.Equal(stored.Site, rite.Site);
-        Assert.Equal(prayed ? 1 : 0, rite.Value);
-        world = Reload(world, inherited);
-        hero = world.CharacterById(id)!;
-        Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
-        Assert.Equal("honored", world.MemorialRiteObstacle(hero, stored.Site));
-        HonorMemorial(world, hero, stored.Site, !prayed);
-        Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
-        Assert.Single(world.ExplorerOf(id)!.Journal, entry => entry.Kind == JournalKind.MemorialHonored);
+        void VerifyRite()
+        {
+            Assert.Null(world.MemorialRiteObstacle(hero, stored.Site, prayed));
+            hero.Stress = 40;
+            int piety = world.PietyOf(hero);
+            HonorMemorial(world, hero, stored.Site, prayed);
+            Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
+            Assert.Equal(40 - (prayed ? CampaignWorld.PrayerMemorialCalm : CampaignWorld.SilentMemorialCalm), hero.Stress);
+            Assert.Equal(piety + (prayed ? CampaignWorld.PrayerMemorialPiety : 0), world.PietyOf(hero));
+            JournalEntry rite = Assert.Single(world.ExplorerOf(id)!.Journal, entry => entry.Kind == JournalKind.MemorialHonored);
+            Assert.Equal(stored.Site, rite.Site);
+            Assert.Equal(prayed ? 1 : 0, rite.Value);
+            world = Reload(world, inherited);
+            hero = world.CharacterById(id)!;
+            Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
+            Assert.Equal("honored", world.MemorialRiteObstacle(hero, stored.Site));
+            HonorMemorial(world, hero, stored.Site, !prayed);
+            Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
+            Assert.Single(world.ExplorerOf(id)!.Journal, entry => entry.Kind == JournalKind.MemorialHonored);
+        }
+
+        if (prayed)
+        {
+            VerifyRite();
+        }
 
         AdvanceUntil(world, () => Event(world, "06_guests") >= 0, world.Day + 2);
         int hearing = Event(world, "06_guests");
+        Assert.Equal(-1, Event(world, "08_silence"));
+        Assert.Equal(-1, Event(world, "08_prayer"));
         int court = world.Regions[intended].Owner;
         Assert.Equal(court, world.SagaLog[hearing].Court);
         int day = world.SagaLog[hearing].Day;
@@ -757,6 +767,41 @@ public sealed class CampaignTwoBellsTests
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(ContentId.Parse("core:saga/zz_graves_07_" + burial),
             Assert.Single(memoryOfGuests.Decisions, choice => choice.Beat == hearingBeat).EchoBeat);
+
+        if (!prayed)
+        {
+            AdvanceUntil(world, () => world.Day >= day + 28, day + 30);
+            Assert.Equal(-1, Event(world, "08_silence"));
+            Assert.Equal(-1, Event(world, "08_prayer"));
+            Assert.Equal(-1, Event(world, "09_custom"));
+            VerifyRite();
+        }
+
+        AdvanceUntil(world, () => Event(world, "09_custom") >= 0, world.Day + 2);
+        int response = Event(world, prayed ? "08_prayer" : "08_silence");
+        Assert.InRange(response, Event(world, "07_" + burial) + 1, Event(world, "09_custom") - 1);
+        Assert.Equal(-1, Event(world, prayed ? "08_silence" : "08_prayer"));
+        Assert.Equal(intended, world.SagaLog[response].Region);
+        int custom = Event(world, "09_custom");
+        Assert.Equal(intended, world.SagaLog[custom].Region);
+        int customDay = world.SagaLog[custom].Day;
+        Answer(world, hero, custom, burial);
+        world = Reload(world, inherited);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(-1, Event(world, "10_" + burial));
+        int elsewhere = burial == 0 ? village : capital;
+        RideTo(world, hero, elsewhere);
+        AdvanceUntil(world, () => world.Day > customDay + 24, customDay + 27);
+        Assert.Equal(-1, Event(world, "10_" + burial));
+        RideTo(world, hero, intended);
+        AdvanceUntil(world, () => Event(world, "10_" + burial) >= 0, world.Day + 2);
+        Assert.Equal(-1, Event(world, "10_" + (1 - burial)));
+        ContentId customBeat = ContentId.Parse("core:saga/zz_graves_09_custom");
+        AgeRecord later = WorldLegacy.Record(world, "memorial-custom", "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision customMemory = Assert.Single(later.Decisions, choice => choice.Beat == customBeat);
+        Assert.Equal(ContentId.Parse("core:saga/zz_graves_10_" + burial), customMemory.EchoBeat);
+        Assert.Equal(world.RegionData(intended).Id, customMemory.Region);
     }
 
     private static void HonorMemorial(CampaignWorld world, Character hero, int site, bool prayer)
@@ -782,7 +827,9 @@ public sealed class CampaignTwoBellsTests
         string core = Path.Combine(RepoPaths.ContentRoot, "core");
         ContentDatabase before = ContentDatabase.Load(Directory.EnumerateFiles(core, "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_graves_05_", StringComparison.Ordinal)
-                && Path.GetFileName(path) is not ("zz_graves_06_guests.json" or "zz_graves_07_0.json" or "zz_graves_07_1.json"))
+                && Path.GetFileName(path) is not ("zz_graves_06_guests.json" or "zz_graves_07_0.json" or "zz_graves_07_1.json"
+                    or "zz_graves_08_silence.json" or "zz_graves_08_prayer.json" or "zz_graves_09_custom.json"
+                    or "zz_graves_10_0.json" or "zz_graves_10_1.json"))
             .Select(path =>
             {
                 string relative = Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/');

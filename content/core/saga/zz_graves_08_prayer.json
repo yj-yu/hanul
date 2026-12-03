@@ -1,0 +1,31 @@
+{
+  "id": "core:saga/zz_graves_08_prayer",
+  "names": {
+    "ko": "빌려 주지 않아도 되는 말",
+    "en": "Words No One Has to Borrow"
+  },
+  "text": {
+    "ko": "은려가 기도를 마칠 때까지 그릇을 내려놓고 기다렸다고 했다. 이제야 그 이야기를 꺼냈다. “제가 아는 기도하고 끝나는 말이 달랐어요. 어떤 말이었는지는 묻지 않을게요.”\n\n아버지의 장례에서 은려는 뜻도 모르는 예문을 따라 읽었다. 첫 줄에서 말을 더듬자 집례자가 처음부터 다시 시켰다. “그 뒤로 기도를 들으면 누가 먼저 시켰는지부터 살폈어요. 그날 들은 말은 그 자리에 두고 와도 될 것 같았어요.”",
+    "en": "Eunryeo tells you she had set down the vessel and waited for you to finish praying. This is the first time she has mentioned it. “Your prayer ended differently from the ones I know. I won't ask what you said.”\n\nAt her father's funeral she repeated a liturgy she could not understand. When she stumbled on the first line, the officiant made her begin again. “After that, whenever I heard someone pray, I would look for whoever had told them to start. That day I felt I could leave what I heard where it belonged.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_graves_03_0",
+      "core:saga/zz_graves_03_1"
+    ],
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "memorialPrayer": true,
+    "afterAny": [
+      "core:saga/zz_graves_07_0",
+      "core:saga/zz_graves_07_1"
+    ]
+  }
+}
