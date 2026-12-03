@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_ashisle_return_02_paid_watch",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "같은 날의 다른 몫",
+    "en": "Two Wages for One Day"
+  },
+  "text": {
+    "ko": "새 석재는 비에 젖었다. 돌을 가져온 사람은 하루 묵을 곳을 따로 구해야 했다. 그날 물을 보러 내려갔던 사람은 모랫바닥이 드러난 곳까지 다녀온 뒤에야 돌아왔다. 문을 지킨 사람도 그때까지 자리에 있었다. 온혜는 둘에게 삯을 주고, 돌이 늦게 들어온 값은 공사 장부에 따로 적었다. 그 장부를 본 소연이 수문을 붙들어 둔 시각을 두 봉투 사이에 적었다.",
+    "en": "The new stone sits in the rain. Its driver has to find another place to sleep. The watcher does not return until she reaches a stretch of bare sand. The keeper is still at the gate when she comes back. Ohnye pays both and records the cost of the late stone separately. Soyeon writes the hours the gate was held between the two envelopes."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_return_01_late_hearing",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_return_01_late_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_return_01_late_hearing",
+    "text": {
+      "ko": "물에 간 사람과 문에 남은 사람에게 삯을 냈다. 새 돌을 받는 날도 그만큼 늦어졌다.",
+      "en": "The watcher and the keeper were both paid. The delivery of fresh stone had to wait."
+    }
+  }
+}
