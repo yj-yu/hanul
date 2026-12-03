@@ -313,8 +313,19 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a choice belongs to a court or hero beat, with a default option among its options and a wait of a day or more.");
             }
 
+            if ((uint)beat.Ai < (uint)beat.Options.Count && beat.Options[beat.Ai].RequiresBeat is not null)
+            {
+                throw new ContentException(beat.Id.Value, "a witnessed response needs an unrestricted fallback.");
+            }
+
             foreach (SagaOption option in beat.Options)
             {
+                if (option.RequiresBeat is { } required && (required == beat.Id
+                    || !_saga.TryGetValue(required, out SagaBeatDef? witness) || witness.Scope != beat.Scope))
+                {
+                    throw new ContentException(beat.Id.Value, $"requires an earlier beat of the same scope: {required}.");
+                }
+
                 if (option.Piety is < -100 or > 100 || option.Repute is < -30 or > 30 || option.GreatWorkDays is < -30 or > 30
                     || option.Leans.Any(lean => !Enum.IsDefined(lean.Facet) || lean.Value is < -100 or > 100))
                 {

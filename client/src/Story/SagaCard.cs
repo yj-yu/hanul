@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
@@ -38,7 +39,7 @@ public partial class SagaCard : Panel
     private HBoxContainer? _hints;
     private Panel? _well;
     private TextureRect? _scene;
-    private readonly List<Button> _answers = new();
+    private readonly List<(int Option, Button Button)> _answers = new();
     private bool _asking;
     private Tween? _tween;
 
@@ -139,7 +140,7 @@ public partial class SagaCard : Panel
     private float FitCard(int answers)
     {
         int baseHeight = CardHeight + answers * AnswerStride;
-        float extra = Math.Clamp(MaxReadingHeight - baseHeight, 0, 36);
+        float extra = Math.Clamp(MaxReadingHeight - baseHeight, -40, 36);
         float height = baseHeight + extra;
         Size = new Vector2(CardWidth, height);
         Position = new Vector2(Position.X, Mathf.Max(4f, (360f - height) / 2f));
@@ -159,22 +160,25 @@ public partial class SagaCard : Panel
     /// <summary>Lays the card out for a plain beat, or for a question with an answer button per option.</summary>
     private void Layout(CampaignRun run, int logIndex)
     {
-        foreach (Button old in _answers)
+        foreach (var answer in _answers)
         {
-            old.QueueFree();
+            answer.Button.QueueFree();
         }
 
         _answers.Clear();
         SagaEntry entry = run.World.SagaLog[logIndex];
         SagaBeatDef beat = run.World.SagaBeats[entry.Beat];
         _asking = beat.Options.Count > 0 && run.CanAnswer(logIndex);
-        int rows = _asking ? beat.Options.Count : 0;
-        float extra = FitCard(rows);
-        for (int i = 0; i < rows; i++)
+        int[] choices = _asking
+            ? Enumerable.Range(0, beat.Options.Count).Where(option => run.World.SagaChoiceKnown(entry, beat.Options[option])).ToArray()
+            : Array.Empty<int>();
+        float extra = FitCard(choices.Length);
+        for (int i = 0; i < choices.Length; i++)
         {
-            int option = i;
-            (string name, _) = SagaText.Option(run, entry, i);
-            SagaOption choice = beat.Options[i];
+            int row = i;
+            int option = choices[row];
+            (string name, _) = SagaText.Option(run, entry, option);
+            SagaOption choice = beat.Options[option];
             if (choice.RegionalJudgment is { Cost: > 0 } judgment)
             {
                 name += Loc.F(" (국고 {0}푼)", judgment.Cost);
@@ -192,9 +196,9 @@ public partial class SagaCard : Panel
             answer.ClipText = true;
             answer.Text = $"{i + 1}. {name}";
             answer.Size = answerSize;
-            answer.Pressed += () => Answer(option);
+            answer.Pressed += () => Answer(row);
             AddChild(answer);
-            _answers.Add(answer);
+            _answers.Add((option, answer));
         }
     }
 
@@ -217,11 +221,20 @@ public partial class SagaCard : Panel
     }
 
     /// <summary>The viewer answers the question on the card: the choice goes to the war, and the card tells what came of it.</summary>
-    private void Answer(int option)
+    private void Answer(int row)
     {
         CampaignRun run = _run!;
-        if (!_asking || _showing < 0 || _answers[option].Disabled)
+        if (!_asking || _showing < 0 || _answers[row].Button.Disabled)
         {
+            return;
+        }
+
+        (int option, Button button) = _answers[row];
+        SagaEntry entry = run.World.SagaLog[_showing];
+        SagaOption choice = run.World.SagaBeats[entry.Beat].Options[option];
+        if (run.World.SagaChoiceObstacle(entry, choice) is { } obstacle)
+        {
+            SetChoiceAvailability(button, choice, obstacle);
             return;
         }
 
@@ -230,9 +243,9 @@ public partial class SagaCard : Panel
         _text!.Text = $"“{name}”\n{text}";
         _textScroll!.ScrollVertical = 0;
         _asking = false;
-        foreach (Button answer in _answers)
+        foreach (var answer in _answers)
         {
-            answer.QueueFree();
+            answer.Button.QueueFree();
         }
 
         _answers.Clear();
@@ -267,12 +280,13 @@ public partial class SagaCard : Panel
                 {
                     SagaEntry current = log[_showing];
                     var options = run.World.SagaBeats[current.Beat].Options;
-                    for (int i = 0; i < _answers.Count; i++)
+                    foreach (var answer in _answers)
                     {
-                        string? obstacle = run.World.SagaChoiceObstacle(current, options[i]);
-                        if (_answers[i].Disabled || obstacle is not null)
+                        SagaOption choice = options[answer.Option];
+                        string? obstacle = run.World.SagaChoiceObstacle(current, choice);
+                        if (answer.Button.Disabled || obstacle is not null)
                         {
-                            SetChoiceAvailability(_answers[i], options[i], obstacle);
+                            SetChoiceAvailability(answer.Button, choice, obstacle);
                         }
                     }
                 }
@@ -386,6 +400,7 @@ public partial class SagaCard : Panel
                 Key.Key2 or Key.Kp2 => 1,
                 Key.Key3 or Key.Kp3 => 2,
                 Key.Key4 or Key.Kp4 => 3,
+                Key.Key5 or Key.Kp5 => 4,
                 _ => -1,
             };
             if (pick >= 0 && pick < _answers.Count)

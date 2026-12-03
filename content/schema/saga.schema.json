@@ -245,7 +245,7 @@
     "options": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 4,
+      "maxItems": 5,
       "description": "Answers the keeper chooses between (court and hero beats only). Later beats may follow one answer through when.chose.",
       "items": {
         "type": "object",
@@ -280,6 +280,10 @@
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "requiresBeat": {
+            "$ref": "#/$defs/id",
+            "description": "The keeper must have witnessed this earlier beat to use the response."
+          },
           "wonderTerms": {
             "type": "object",
             "additionalProperties": false,
@@ -328,7 +332,7 @@
     "ai": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 3,
+      "maximum": 4,
       "description": "The fallback when nobody answers in time and the available dispositions do not favour another option."
     },
     "wait": {
@@ -350,7 +354,7 @@
       "additionalProperties": false,
       "properties": {
         "beat": { "$ref": "#/$defs/id" },
-        "option": { "type": "integer", "minimum": 0, "maximum": 3 }
+        "option": { "type": "integer", "minimum": 0, "maximum": 4 }
       }
     },
     "localized": {
