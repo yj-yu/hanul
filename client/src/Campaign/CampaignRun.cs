@@ -73,6 +73,7 @@ public sealed partial class CampaignRun
         FightOwnBattles = true;
         _simulation = new Simulation<CampaignWorld>(world);
         HeroId = header.HeroId;
+        LineEnded = HeroId >= 0 && World.CharacterById(HeroId) is { IsAlive: false };
         PlayerFaction = HeroId >= 0 ? -1 : header.PlayerFaction;
         for (int f = 0; f < World.Factions.Count; f++)
         {

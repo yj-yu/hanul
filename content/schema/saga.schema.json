@@ -102,6 +102,10 @@
           "$ref": "#/$defs/id",
           "description": "The hero must stand at a completed work held by the sponsor of the earlier design choice."
         },
+        "sponsoredWorkVictory": {
+          "$ref": "#/$defs/id",
+          "description": "The sponsor of the earlier hero design must have won by holding its finished work."
+        },
         "victory": {
           "type": "boolean"
         },

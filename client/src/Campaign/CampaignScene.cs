@@ -113,7 +113,7 @@ public partial class CampaignScene : Node2D
     private GameMenu? _menu;
     private bool _loadingReplacement;
     private int _lastAutosaveDay;
-    private bool _ageRecorded;
+
 
     /// <summary>Days of campaign time between autosaves.</summary>
     private TownPanel? _town;
@@ -972,11 +972,7 @@ public partial class CampaignScene : Node2D
 
         HoldClock();
         _run.Update(delta);
-        if (!_ageRecorded && (World.Victor >= 0 || _run.LineEnded) && !_run.Autoplay && _screenshotPath is null)
-        {
-            _ageRecorded = true;
-            _menu?.Toast(RecordAge());
-        }
+
         ShowTime((float)delta);
         if (GameOptions.AutosaveDays > 0 && World.Day - _lastAutosaveDay >= GameOptions.AutosaveDays)
         {
@@ -993,6 +989,7 @@ public partial class CampaignScene : Node2D
         }
 
         IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
+        WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
         AnnounceLore(fresh);
         NoteAchievements(fresh);

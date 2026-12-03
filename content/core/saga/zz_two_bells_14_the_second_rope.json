@@ -1,0 +1,74 @@
+{
+  "id": "core:saga/zz_two_bells_14_the_second_rope",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "종을 치러 오지 않은 사람",
+    "en": "The One Who Did Not Come to Ring"
+  },
+  "text": {
+    "ko": "바람재에는 첫 번째 줄에만 새 비단이 달려 있었다. 둘째 줄을 늘 잡던 연해온은 제 차례가 아니라며 구경하는 사람들 뒤에 섰다. 서인하는 아버지가 쓰던 물동이를 가져왔지만 종루에 올라오지 않았다. 밑에서 물을 긷던 아이가 인하가 내려놓은 물동이를 채워 줬다.\n\n관아에서는 큰 종을 한 번 더 울려 장례의 둘째 종까지 승전 의식으로 삼자고 한다. 장례의 종이 무엇을 알렸는지 그 앞에서 다시 읽고, 해마다 물이 닿지 않은 고을의 편지를 같은 날 받겠다고 했다. 해온은 승전 때마다 그 문장이 짧아질까 봐 두렵다고 했다. 그래도 수도에서 들을 사람이 많아지면 변방의 편지를 받지 않았다고는 하기 어렵다고 말했다.\n\n서인하는 둘째 줄을 낮은 곳까지 늘여 달라고 부탁했다. “장계에 날짜가 없어도, 그 사람이 돌아오지 않은 날에는 제가 칠 수 있게요.” 관아에 두 종을 함께 쓰는 의식을 맡길지, 둘째 종은 물을 기다리는 집에서 치도록 줄을 내려 줄지 당신이 정할 수 있다.",
+    "en": "In Baramjae only the first rope has new silk on it. Yeon Haeon, who used to take the second rope, says it is not his turn and stands behind the people watching. Seo Inha brings the jar her father used to carry but does not come up to the belfry. A child at the well fills the jar she left by the steps.\n\nThe magistrate proposes tolling once more and keeping the second bell in the victory rite. They will read out what the funeral bell once announced, then take letters from towns the water has failed on that same day every year. Haeon is afraid that the old words will be shorter at each celebration. He says that if more people in the capital hear them, it will be harder to claim no letters ever came from the border.\n\nInha asks for the second rope to hang lower. “So I can ring on the day he didn't come home, even if the dispatch carries no date for him.” You can let the magistrate keep a rite with both bells, or lower the second rope for the families still waiting for water."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_13_central_victory",
+      "core:saga/zz_two_bells_13_shared_victory"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "두 종을 함께 울리고 이의를 받는다",
+        "en": "Ring both bells and hear petitions"
+      },
+      "text": {
+        "ko": "해온이 둘째 종의 줄을 당신에게 건넸다. 인하는 장례 때 쓴 이름을 다시 낭독할지, 이날만큼은 가족에게 먼저 물어 달라는 편지 한 장을 보냈다.",
+        "en": "Haeon hands you the second rope. Inha sends a single note asking that the families be consulted before anyone reads the names from the funeral again."
+      },
+      "repute": 5,
+      "stress": 5,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 10
+        },
+        {
+          "facet": "sociability",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "둘째 종은 기다리는 집에서 울리게 한다",
+        "en": "Leave the second bell to the waiting families"
+      },
+      "text": {
+        "ko": "인하는 제 손이 닿는 곳에 새 매듭을 만들었다. 관아에는 첫째 종만 의식표에 올렸다. 해온은 이번에 낼 편지는 도장이 없는 채로도 받아 달라며 태경에 보냈다.",
+        "en": "Inha ties a new knot where her hand can reach. Only the first bell goes on the official order of service. Haeon sends another letter to Taegyeong asking that this one be received even without a seal."
+      },
+      "piety": 5,
+      "stress": 3,
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 12
+        },
+        {
+          "facet": "temperance",
+          "value": 7
+        }
+      ]
+    }
+  ]
+}

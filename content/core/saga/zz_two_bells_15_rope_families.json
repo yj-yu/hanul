@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_15_rope_families",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "아이가 닿을 만큼 낮게",
+    "en": "Low Enough for a Child"
+  },
+  "text": {
+    "ko": "바람재 우물 앞 아이는 매듭에 닿고도 한참 동안 줄을 당기지 않았다. 서인하에게 오늘 물이 많고 아무도 다치지 않았는데 종을 쳐도 되느냐고 물었다. 인하는 아버지가 이만큼 물이 찬 우물을 봤으면 좋아했을 거라며 아이의 손 위에 자기 손을 올렸다.\n\n그날 울린 종은 태경 장계에 오르지 않았다. 대신 태경에서 도착한 해온의 답장에는 도장이 없어서 처음엔 열지 않았다는 말이 쓰여 있었다. 인하는 아이와 같이 읽다가 봉투를 접었다. 내년에도 줄이 이 높이에 있으면 좋겠다고 한 사람은 아이였다.",
+    "en": "The child at the Baramjae well can reach the knot but does not pull for a long while. There is plenty of water today and nobody has been hurt, so the child asks Inha whether they may ring. Inha says her father would have loved to see the well this full, and lays her hand over the child's.\n\nThe ringing does not go into the Taegyeong dispatch. But Taegyeong's reply to Haeon arrives. It says they did not open his letter at first because it had no seal. Inha reads it with the child and folds the envelope. It is the child who says she hopes the rope will be this low next year too."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "days": 21
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_14_the_second_rope",
+    "text": {
+      "ko": "둘째 줄은 아이 손에 닿을 만큼 낮아졌다. 바람재 우물이 가득 찬 날, 서인하와 아이가 함께 둘째 종을 울렸다.",
+      "en": "The second rope hung low enough for a child. On a day the Baramjae well was full, Seo Inha and a child rang the second bell together."
+    }
+  }
+}

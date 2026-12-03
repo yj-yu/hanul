@@ -1465,11 +1465,15 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
-    if (when.sponsoredWonder) {
-      const source = story.saga.get(when.sponsoredWonder)?.entry;
-      if (scope !== "hero" || when.sponsoredWonder === id || source?.scope !== "hero" || !source.options?.some(option => option.greatWorkDays !== undefined)) {
-        errors.push(`${file}: sponsoredWonder requires an earlier hero design choice`);
+    for (const sponsored of [when.sponsoredWonder, when.sponsoredWorkVictory]) {
+      if (!sponsored) continue;
+      const source = story.saga.get(sponsored)?.entry;
+      if (scope !== "hero" || sponsored === id || source?.scope !== "hero" || !source.options?.some(option => option.greatWorkDays !== undefined)) {
+        errors.push(`${file}: a sponsored work requires an earlier hero design choice`);
       }
+    }
+    if (when.sponsoredWorkVictory && when.beforeVictory) {
+      errors.push(`${file}: a sponsored work victory cannot happen before a victory`);
     }
     if (entry.options?.some(option => option.wonderTerms) &&
         (!when.sponsoredWonder || !when.beforeVictory || entry.options[entry.ai ?? 0]?.wonderTerms)) {
