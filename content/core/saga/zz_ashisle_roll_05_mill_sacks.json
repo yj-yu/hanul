@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_ashisle_roll_05_mill_sacks",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "자루를 돌려주는 날",
+    "en": "The Day the Sacks Come Back"
+  },
+  "text": {
+    "ko": "사월은 이번에도 토방에서 한 사람씩 불렀다. 이름 대신 빌려 간 자루의 색을 말했다. 푸른 자루를 돌려준 사람은 전에는 담 모퉁이에서 돌아갔던 사람이다. 새 삽을 보여 주며 이번엔 바람재에서 한 철을 일하기로 했다고 말했다.\n\n가루를 더 빻아 달라는 청에는 사월이 빈 은주머니를 뒤집어 보였다. 예담은 다시 돈을 타려면 자루가 어느 부엌으로 갔는지 써야 한다고 했다. 사월은 그 자리에 자기 부엌 이름을 썼다. 고을에서 서리가 오면 자기가 나가서 먼저 맞겠다고 했다.",
+    "en": "Sawol calls one person at a time from the step again. She calls the color of the sack they borrowed. The man who returns the blue one used to turn back at the corner of the wall. He shows her a new spade and says he has found work in Baramjae for a season.\n\nWhen asked to grind more flour, Sawol turns the empty purse inside out. Yedam says another payment will need a record of the kitchen that took the sacks. Sawol writes in the name of her own kitchen. If a clerk comes from the town office, she will be the first to meet him at the door."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_04_mill",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_04_mill",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_roll_04_mill",
+    "text": {
+      "ko": "사월은 받은 집 대신 자기 부엌을 장부에 적었다. 관아가 자루 수를 확인하러 오면 자신이 문 앞에 서기로 했다.",
+      "en": "Sawol put her own kitchen on the roll in place of the houses she fed. If the office comes to count the sacks, she will stand at the door."
+    },
+    "memorial": {
+      "region": "core:region/baramjae",
+      "names": {
+        "ko": "사월의 맷돌",
+        "en": "Sawol's Millstone"
+      },
+      "text": {
+        "ko": "맷돌 가장자리에 자루 수를 적은 홈이 남아 있다. 받으러 온 사람의 이름을 새긴 자리는 없다.",
+        "en": "The notches on the edge of the stone count sacks. There is no space cut for the people who came for them."
+      }
+    }
+  }
+}

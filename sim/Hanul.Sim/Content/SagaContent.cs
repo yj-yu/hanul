@@ -1,3 +1,5 @@
+using Hanul.Sim.Campaign;
+
 namespace Hanul.Sim.Content;
 
 /// <summary>The shelf of the codex an entry of lore sits on.</summary>
@@ -133,6 +135,9 @@ public sealed record SagaCondition
     /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
     public ContentId? ArriveFrom { get; init; }
 
+    /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
+    public string? TideSurvey { get; init; }
+
     /// <summary>Places that must be available on this campaign map for the story to start.</summary>
     public IReadOnlyList<ContentId> MapRegions { get; init; } = Array.Empty<ContentId>();
 
@@ -162,6 +167,9 @@ public sealed record SagaCondition
 
     /// <summary>Someone has won the age.</summary>
     public bool Victory { get; init; }
+
+    /// <summary>The way the campaign was won, when the story needs a particular ending.</summary>
+    public VictoryKind? VictoryKind { get; init; }
 
     /// <summary>The beat only appears while the campaign is still undecided.</summary>
     public bool BeforeVictory { get; init; }
