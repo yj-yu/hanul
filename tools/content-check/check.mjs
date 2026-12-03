@@ -1469,6 +1469,8 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.fame && (entry.scope ?? "world") !== "hero") errors.push(`${file}: only a hero beat gives renown (${id})`);
     known(story.chain, entry.chain, file, "chain");
     const scope = entry.scope ?? "world";
+    ids(when.visitedLandmarks, explore.landmark, file, "landmark");
+    if (when.visitedLandmarks?.length && scope !== "hero") errors.push(`${file}: a landmark visit requires a hero beat`);
     if (when.localFestival && (scope !== "hero" || !festivals.get(when.localFestival)?.festival.observance)) {
       errors.push(`${file}: localFestival requires a hero and a local observance`);
     }

@@ -128,6 +128,10 @@
           "$ref": "#/$defs/id",
           "description": "The hero must be in the region when this local observance is held."
         },
+        "visitedLandmarks": {
+          "$ref": "#/$defs/idList",
+          "description": "All landmarks the hero must have entered or explored."
+        },
         "readInscription": {
           "$ref": "#/$defs/id",
           "description": "A hero must have visited an inscription in this region that records this past outcome."

@@ -61,7 +61,7 @@ public partial class PeoplePanel
     {
         if (_run?.RoadEbbDestination is not null)
         {
-            _run.StopEbbWait();
+            _run.StopTideWait();
         }
     }
 

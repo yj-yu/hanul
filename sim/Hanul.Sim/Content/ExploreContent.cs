@@ -129,6 +129,9 @@ public sealed record LandmarkDef
     /// <summary>What the codex keeps about it once found: its story, its rumour, its riddle.</summary>
     public LocalizedText? Lore { get; init; }
 
+    /// <summary>The water required to visit or enter this landmark, overriding its site kind.</summary>
+    public string? Tide { get; init; }
+
     /// <summary>Rooms of its delve, overriding the kind's when given.</summary>
     public int? Rooms { get; init; }
 

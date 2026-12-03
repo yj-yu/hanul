@@ -75,6 +75,9 @@ public sealed partial class CampaignWorld
 
     public int HiddenOf(Site site) => LandmarkOf(site)?.Hidden ?? KindOf(site).Hidden;
 
+    /// <summary>The water required outside this site, or null if there is no tidal restriction.</summary>
+    public string? SiteTide(Site site) => LandmarkOf(site)?.Tide ?? (KindOf(site).TidalEntrance ? "low" : null);
+
     /// <summary>Whether the site's heart lies empty now.</summary>
     public bool IsEmptied(Site site)
     {
@@ -819,7 +822,12 @@ public sealed partial class CampaignWorld
             return "emptied";
         }
 
-        return KindOf(site).TidalEntrance && !IsLowTide(Tick) ? "tide" : null;
+        return SiteTide(site) switch
+        {
+            "low" when !IsLowTide(Tick) => "tide",
+            "high" when !IsHighTide(Tick) => "flood",
+            _ => null,
+        };
     }
 
     /// <summary>Why the person cannot search the region they stand in: a life-state code, "keeper", "delving" or "searched" (today, here); null when they can.</summary>

@@ -575,6 +575,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.VisitedLandmarks.Count > 0 && (hero is null || !VisitedSagaLandmarks(hero.Id, when.VisitedLandmarks)))
+        {
+            return false;
+        }
+
         if (when.LocalFestival is { } festival && !HeldFestivalToday(region, festival))
         {
             return false;
@@ -708,6 +713,26 @@ public sealed partial class CampaignWorld
         CharacterPost.Companion => "companion",
         _ => string.Empty,
     };
+
+    private bool VisitedSagaLandmarks(int hero, IReadOnlyList<ContentId> landmarks)
+    {
+        if (ExplorerOf(hero) is not { DelveSite: < 0 } explorer)
+        {
+            return false;
+        }
+
+        foreach (ContentId id in landmarks)
+        {
+            int index = Array.FindIndex(_landmarkDefs, landmark => landmark.Id == id);
+            if (index < 0 || !_regionIndex.TryGetValue(_landmarkDefs[index].Region, out int place)
+                || !_sitesIn[place].Any(site => _sites[site].Landmark == index && explorer.Sites[site] == SiteKnowledge.Visited))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private bool SagaDelayMet(int beat, int court, int hero, int days)
     {

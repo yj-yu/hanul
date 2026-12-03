@@ -12,6 +12,7 @@ public partial class FieldView
     private TownSpatialView? _cavePreview;
     private CampaignWorld? _entranceTideWorld;
     private int _entranceTideTick = -1;
+    private bool _entranceTideLow;
     private (int Site, int Room, bool Emptied, int Hero, bool EntranceFlooded) _cavePreviewScene =
         (-1, -1, false, -1, false);
 
@@ -60,18 +61,24 @@ public partial class FieldView
         RefitSiteCard(cave: false);
     }
 
-    private string CaveTideText(CampaignWorld world)
+    private string SiteTideText(CampaignWorld world, bool low)
     {
-        if (_entranceTideWorld != world || world.Tick >= _entranceTideTick)
+        if (_entranceTideWorld != world || _entranceTideLow != low || world.Tick >= _entranceTideTick)
         {
             _entranceTideWorld = world;
-            _entranceTideTick = world.NextLowTideChange(world.Tick);
+            _entranceTideLow = low;
+            _entranceTideTick = world.NextTideChange(world.Tick, low);
         }
 
         int hour = CampaignWorld.TicksPerHour;
         int minutes = ((_entranceTideTick - world.Tick) * 60 + hour - 1) / hour;
         string duration = minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
-        return world.IsLowTide(world.Tick) ? Loc.F("{0} 뒤 입구 닫힘", duration) : Loc.F("썰물까지 {0}", duration);
+        if (low)
+        {
+            return world.IsLowTide(world.Tick) ? Loc.F("{0} 뒤 입구 닫힘", duration) : Loc.F("썰물까지 {0}", duration);
+        }
+
+        return world.IsHighTide(world.Tick) ? Loc.F("밀물은 {0} 뒤 물러난다", duration) : Loc.F("밀물까지 {0}", duration);
     }
 
     private void RefitSiteCard(bool cave)
