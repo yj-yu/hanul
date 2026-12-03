@@ -1,0 +1,32 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_01_sealed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "아직 읽지 않을 봉투",
+    "en": "The Letter That Can Wait"
+  },
+  "text": {
+    "ko": "승전 의식이 끝난 뒤 서인하는 사당 문턱에서 봉투를 해온에게 건넸다. 아버지 이름이 안에 있다고 했다. 지난 장례에서는 명부를 봉해 줘서 다행이라고 생각했다. 그런데 올가을 아이가 할아버지 친구를 묻자 누구에게 가야 할지 자기에게도 알려 준 사람이 없었다.\n\n수도에서 온 사람이 봉투를 받으려고 손을 내밀었다. 인하는 먼저 해온 쪽을 봤다. “그날 봉했던 건 제가 나중에도 이름을 못 쓰게 하자는 뜻이 아니었어요.” 해온은 봉투를 열지 않은 채 인하에게 도로 건넸다. 문 앞에서는 누가 그 봉투를 끝내 받아야 할지까지 정해진 사람이 없었다.",
+    "en": "After the victory rite, Seo Inha hands Haeon an envelope at the shrine threshold. It holds her father's name. At the last funeral she was glad they sealed the roll. But this autumn, when her child asked about a friend of his grandfather's, nobody could tell her who to ask.\n\nA man from the capital holds out his hand for the letter. Inha looks at Haeon first. “When I sealed it that day, I wasn't giving up my right to write it later.” Haeon gives it back unopened. Nobody at the threshold has yet been told who should take it in the end."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_15_rope_public",
+      "core:saga/zz_two_bells_15_rope_families",
+      "core:saga/zz_two_bells_15_rope_work"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 1
+      }
+    ]
+  }
+}
