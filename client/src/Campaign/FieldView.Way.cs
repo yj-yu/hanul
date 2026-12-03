@@ -1181,8 +1181,21 @@ public partial class FieldView
             {
                 model.Hide();
             }
-            Toast(node.Look == "fish" ? Loc.T("찌가 물결에 가볍게 흔들린다…") : Loc.T("허리를 굽혀 거둔다…"));
-            GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            if (node.Look == "fish")
+            {
+                if (SpatialActive && node.Water is { } water)
+                {
+                    bool mainChannel = _wayRiver && ((water - _seas[0].Centre) / _seas[0].Radii).LengthSquared() <= 1f;
+                    _spatial!.ShowFishingCast(water, mainChannel);
+                }
+                Toast(Loc.T("찌가 물결에 가볍게 흔들린다…"));
+                GameAudio.Play("drop_001", -15f, 130, 0.08f);
+            }
+            else
+            {
+                Toast(Loc.T("허리를 굽혀 거둔다…"));
+                GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            }
         }
 
         CloseCard();
