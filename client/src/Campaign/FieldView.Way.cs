@@ -1457,6 +1457,7 @@ public partial class FieldView
     }
 
     private static readonly Vector2[] PeatOutline = EllipseDirections(36);
+    private const float PeatBankReach = 11f;
     private PeatPoolVisual?[]? _flatPeatPools;
     private sealed record PeatPoolVisual(Rect2 Bounds, ArrayMesh Bed, (Vector2 Position, float Angle)[] Ripples);
 
@@ -1470,8 +1471,7 @@ public partial class FieldView
             if (_flatPeatPools[i] is not { } pool)
             {
                 (Vector2 centre, Vector2 radii) = _seas[i];
-                // The outside silt ring can extend nine pixels beyond the original ellipse.
-                var bounds = new Rect2(centre - radii, radii * 2f).Grow(9f);
+                var bounds = new Rect2(centre - radii, radii * 2f).Grow(PeatBankReach);
                 if (!bounds.Intersects(visible))
                 {
                     continue;
@@ -1500,38 +1500,44 @@ public partial class FieldView
         float phase = FieldMarshStyle.Phase(centre);
         int sides = PeatOutline.Length;
         const int rings = 3;
-        var points = new Vector2[sides * rings];
+        int bottom = sides * rings;
+        var points = new Vector2[bottom + 1];
         var colors = new Color[points.Length];
-        var contour = new Vector2[sides];
-        var indices = new List<int>((sides - 2) * rings * 3);
+        var indices = new List<int>(sides * ((rings - 1) * 6 + 3));
+        points[bottom] = centre;
+        colors[bottom] = FieldMarshStyle.Peat.Darkened(0.08f);
         var bounds = new Rect2(centre, Vector2.Zero);
-        for (int ring = 0; ring < rings; ring++)
+        for (int i = 0; i < sides; i++)
         {
-            Color tint = ring switch
+            float angle = i * Mathf.Tau / sides;
+            float deposit = FieldMarshStyle.SiltAt(angle, phase);
+            float seam = FieldMarshStyle.EdgeAt(angle, phase);
+            Color silt = FieldMarshStyle.Shelf.Lerp(FieldMarshStyle.Silt, 0.24f + deposit * 0.56f);
+            RingPoint(0, 5f + 5.3f * deposit + seam, new Color(silt, 0f));
+            RingPoint(1, 0.9f + 2f * deposit + seam * 0.55f, new Color(silt, 0.69f + deposit * 0.24f));
+            RingPoint(2, -2.4f - 4.8f * deposit + seam * 0.4f, FieldMarshStyle.Peat.Lerp(FieldMarshStyle.Shelf, 0.13f + deposit * 0.22f));
+            bounds = bounds.Expand(points[i]);
+            int next = (i + 1) % sides;
+            for (int ring = 0; ring < rings - 1; ring++)
             {
-                0 => new Color(FieldMarshStyle.Silt, 0.74f),
-                1 => FieldMarshStyle.Shelf,
-                _ => FieldMarshStyle.Peat,
-            };
-            int start = ring * sides;
-            for (int i = 0; i < sides; i++)
-            {
-                float angle = i * Mathf.Tau / sides;
-                float deposit = FieldMarshStyle.SiltAt(angle, phase);
-                float distance = ring switch
-                {
-                    0 => 2.8f + 5.3f * deposit + FieldMarshStyle.EdgeAt(angle, phase),
-                    1 => 0.3f + 1.5f * deposit,
-                    _ => -2.4f - 4.8f * deposit,
-                };
-                Vector2 point = centre + PeatOutline[i] * (radii + Vector2.One * distance);
-                contour[i] = points[start + i] = point;
-                colors[start + i] = tint;
-                bounds = bounds.Expand(point);
+                int a = ring * sides + i;
+                int b = ring * sides + next;
+                indices.Add(a);
+                indices.Add(b);
+                indices.Add(a + sides);
+                indices.Add(b);
+                indices.Add(b + sides);
+                indices.Add(a + sides);
             }
-            foreach (int index in Geometry2D.TriangulatePolygon(contour))
+            indices.Add((rings - 1) * sides + i);
+            indices.Add((rings - 1) * sides + next);
+            indices.Add(bottom);
+
+            void RingPoint(int ring, float distance, Color color)
             {
-                indices.Add(start + index);
+                int index = ring * sides + i;
+                points[index] = centre + PeatOutline[i] * (radii + Vector2.One * distance);
+                colors[index] = color;
             }
         }
 
