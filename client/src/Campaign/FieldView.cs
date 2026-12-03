@@ -686,6 +686,7 @@ public partial class FieldView : Control
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
+        _flatPeatPools = null;
         _seaWaveOrigins = null;
         _bridges.Clear();
         _solid.Clear();
