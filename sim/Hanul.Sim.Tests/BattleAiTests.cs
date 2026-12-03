@@ -65,6 +65,85 @@ public class BattleAiTests
         Assert.Contains(orders, command => command.SquadId == pressed.Id && command.Order == SquadOrderKind.Retreat);
     }
 
+    [Theory]
+    [InlineData("flank")]
+    [InlineData("hidden")]
+    [InlineData("front")]
+    [InlineData("river")]
+    public void AFieldReserveScreensOnlyAReachableVisibleFlankAndReturnsWhenTheThreatTurns(string situation)
+    {
+        const int size = 200;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        if (situation == "river")
+        {
+            for (int y = 0; y < size; y++)
+            {
+                cells[y * size + 107] = (byte)Ground.Water;
+            }
+        }
+
+        var riders = new ArmySetup(0, Hanmoe, new[]
+        {
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_cavalry"), 16, FixVec2.FromInts(60, 80), Fix64.Zero),
+        });
+        var defenders = new ArmySetup(1, Cheonwon, new[]
+        {
+            new SquadSetup(ContentId.Parse("core:unit/cheonwon_spear"), 24, FixVec2.FromInts(110, 96), Fix64.Pi),
+            new SquadSetup(ContentId.Parse(situation == "front" ? "core:unit/cheonwon_infantry" : "core:unit/cheonwon_archer"),
+                20, FixVec2.FromInts(104, 100), Fix64.Pi),
+            new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 20, FixVec2.FromInts(115, 108), Fix64.Pi),
+            new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 20, FixVec2.FromInts(123, 106), Fix64.Pi),
+        });
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, Seed, riders, defenders,
+            field: Battlefield.FromCells(size, Terrain.Plain, cells)));
+        var ai = new BattleAi(1, 1, Seed);
+        ai.Think(world);
+        for (int tick = 0; tick < BattleAi.StaggerTicks; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+        AdvanceToDecision(world);
+
+        Squad horse = world.Squads[0];
+        Squad reserve = world.Squads[1];
+        FixVec2 home = reserve.Anchor;
+        horse.Anchor = situation == "front" ? FixVec2.FromInts(84, 100) : FixVec2.FromInts(104, 80);
+        horse.Facing = situation == "front" ? Fix64.Zero : Fix64.Pi / 2;
+        horse.Order = SquadOrderKind.MoveTo;
+        horse.TargetPosition = world.Squads[2].Anchor;
+        horse.Hidden = situation == "hidden";
+
+        List<SquadOrderCommand> response = ai.Think(world).OfType<SquadOrderCommand>().Where(o => o.SquadId == reserve.Id).ToList();
+        if (situation != "flank")
+        {
+            Assert.Empty(response);
+            return;
+        }
+
+        SquadOrderCommand screen = Assert.Single(response);
+        Assert.Equal(SquadOrderKind.MoveTo, screen.Order);
+        Assert.InRange(screen.TargetPosition.Y.FloorToInt(), 94, 96);
+        world.Advance(new SimCommand[] { screen });
+        Assert.Equal(SquadOrderKind.MoveTo, reserve.Order);
+
+        // The horsemen break off during the march. Keep reserve control in the real battle loop.
+        horse.Anchor = FixVec2.FromInts(104, 78);
+        horse.TargetPosition = FixVec2.FromInts(104, 52);
+        horse.Facing = -Fix64.Pi / 2;
+        bool recalled = false;
+        for (int tick = 0; tick < SimClock.BattleTicks(9); tick++)
+        {
+            SimCommand[] orders = ai.Think(world).OfType<SquadOrderCommand>().Where(o => o.SquadId == reserve.Id).ToArray();
+            Assert.DoesNotContain(orders, order => ((SquadOrderCommand)order).Order == SquadOrderKind.Attack);
+            recalled |= orders.OfType<SquadOrderCommand>().Any(order => order.Order == SquadOrderKind.MoveTo && order.TargetPosition == home);
+            world.Advance(orders);
+        }
+
+        Assert.True(recalled);
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        Assert.True(FixVec2.DistanceSquared(home, reserve.Anchor) < Fix64.One);
+    }
+
     [Fact]
     public void AWithdrawnSquadHoldsInSafetyAndReturnsWhenReady()
     {
