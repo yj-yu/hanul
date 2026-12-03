@@ -399,6 +399,7 @@ public partial class BattleScene : Node2D
         BuildBattleControls();
         _help.AddChild(BuildOrderBar());
         _help.AddChild(BuildCommandColumn());
+        BuildBattleOverview();
         _squadHud.CardClicked += index =>
         {
             SelectOwnSquad(index);
@@ -554,6 +555,7 @@ public partial class BattleScene : Node2D
         _camera!.Position = ClampToField((_camPos + _fx.ShakeOffset).Round());
         _groundLayer!.Relief?.SyncSiegeEquipment(World, alpha);
         _groundLayer.Relief?.Follow(_camera);
+        UpdateBattleOverview();
         UpdateHud();
         PlayBattleSounds();
         if (World.IsOver && !_resultShown)
@@ -639,6 +641,12 @@ public partial class BattleScene : Node2D
             if (_battleControls is { Visible: true } controls)
             {
                 controls.Hide();
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+            if (_overview is { Visible: true } overview)
+            {
+                overview.Hide();
                 GetViewport().SetInputAsHandled();
                 return;
             }

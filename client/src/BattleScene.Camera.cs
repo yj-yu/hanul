@@ -19,6 +19,8 @@ public partial class BattleScene
     private Vector2? _zoomAnchor;
     private Button? _cameraAngleButton;
     private Label? _cameraZoomLabel;
+    private Button? _overviewButton;
+    private BattleOverview? _overview;
     private int _shownZoom;
 
     private Control BuildBattleCameraControls()
@@ -82,6 +84,12 @@ public partial class BattleScene
                     return true;
                 case "battle.camera_far":
                     ZoomBy(1f / ZoomStep);
+                    return true;
+                case "battle.overview" when _commandMode:
+                    if (_overview is { } overview)
+                    {
+                        overview.Visible = !overview.Visible;
+                    }
                     return true;
                 case "battle.camera_angle" when _groundLayer?.Relief is not null:
                     _viewPitchTarget = _viewPitchTarget >= 50f ? BattleRelief.DefaultPitch : 55f;
@@ -226,4 +234,38 @@ public partial class BattleScene
     private Vector2 GeneralViewPoint(float alpha) => LocalGeneralId >= 0
         ? _fx.GeneralAt(LocalGeneralId, alpha)
         : Vector2.One * (World.FieldSize * PixelsPerTile * 0.5f);
+
+    private void BuildBattleOverview()
+    {
+        _overview = new BattleOverview
+        {
+            FocusRequested = point =>
+            {
+                _zoomAnchor = null;
+                _panningBattle = false;
+                _orbitingBattle = false;
+                _leftDragFrom = null;
+                _rightDragFrom = null;
+                _commandCam = ClampToField(point);
+            },
+        };
+        _help!.AddChild(_overview);
+    }
+
+    private void UpdateBattleOverview()
+    {
+        if (_overview is not { Visible: true } overview)
+        {
+            return;
+        }
+        if (!_commandMode || World.IsOver)
+        {
+            overview.Hide();
+            return;
+        }
+
+        overview.Position = new Vector2(_commandPlate!.Position.X - BattleOverview.Width - 5f, _commandPlate.Position.Y);
+        Vector2 halfView = GetViewportRect().Size / (2f * _zoom);
+        overview.Present(World, _camera!.Position, halfView, _viewYawRadians, LocalSide, _selectedSquads, Unseen);
+    }
 }
