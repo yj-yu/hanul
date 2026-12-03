@@ -228,6 +228,7 @@ internal sealed partial class TownSpatialView : Node2D
         {
             _viewport.Size = size;
         }
+        _visibleGroundBounds = null;
         TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
         QueueRedraw();
     }
@@ -404,12 +405,12 @@ internal sealed partial class TownSpatialView : Node2D
         return new Vector2(at.X, at.Z / DepthScale);
     }
 
-    internal Rect2 VisibleGround(float margin) =>
+    // Props, watch lights, and roof flags use the same four camera rays with different padding.
+    internal Rect2 VisibleGround(float margin) => (_visibleGroundBounds ??=
         new Rect2(ViewToGround(Vector2.Zero), Vector2.Zero)
             .Expand(ViewToGround(new Vector2(TownView.Width, 0f)))
             .Expand(ViewToGround(new Vector2(0f, TownView.Height)))
-            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
-            .Grow(margin);
+            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))).Grow(margin);
 
     internal const float BillboardAlphaThreshold = 0.4f;
 
