@@ -150,8 +150,8 @@ internal sealed partial class TownSpatialView
             float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
             SetCoastalMistLight(day, dawnMist);
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
-            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f);
-            outdoor.FogDensity += _seaMist * 0.46f;
+            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f)
+                + _seaMist * 0.32f;
         }
     }
 
@@ -245,8 +245,9 @@ internal sealed partial class TownSpatialView
         if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
         {
             _fogAnchor = anchor;
-            environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 250f, _seaMist);
-            environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, -50f, _seaMist));
+            // Sea fog shortens the far view without washing over the hero and nearby road surface.
+            environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, 32f, _seaMist));
+            environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist);
         }
         if (_ridge is not { Visible: true } ridge)
         {
