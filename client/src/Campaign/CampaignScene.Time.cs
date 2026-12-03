@@ -40,7 +40,7 @@ public partial class CampaignScene
         CampaignRun run = _run;
         CampaignWorld world = run.World;
         WorldDate date = WorldDate.Of(world, world.Tick);
-        _timeBar.Show(run.Time, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date), run.StopLine(), run.Sleeping, run.FightingElsewhere, delta);
+        _timeBar.Show(run.Time, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date), run.StopLine(), run.Sleeping, run.FightingElsewhere, StoryShowing(), delta);
     }
 
     /// <summary>The tooltip's era lines: the age of strife, the year of this war, the month, and the age the realm's culture stands in.</summary>

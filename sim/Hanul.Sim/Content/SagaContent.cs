@@ -154,6 +154,9 @@ public sealed record SagaCondition
     /// <summary>Every named record must be known before this beat appears.</summary>
     public IReadOnlyList<ContentId> KnowsAll { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>None of these records may already be known to the keeper.</summary>
+    public IReadOnlyList<ContentId> KnowsNone { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
@@ -177,6 +180,9 @@ public sealed record SagaCondition
 
     /// <summary>Earlier answers this beat follows: each names a beat and the option its keeper chose there.</summary>
     public IReadOnlyList<SagaChoiceRef> Chose { get; init; } = Array.Empty<SagaChoiceRef>();
+
+    /// <summary>When given, the same keeper must have made at least one of these choices.</summary>
+    public IReadOnlyList<SagaChoiceRef> ChoseAny { get; init; } = Array.Empty<SagaChoiceRef>();
 
     /// <summary>For a hero: a signboard won from this hall at any point in their life.</summary>
     public ContentId? HallWon { get; init; }

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_07_signed_notice",
+  "names": {
+    "ko": "서명 옆에 온 청원",
+    "en": "A Petition Beside Your Name"
+  },
+  "text": {
+    "ko": "바람재 장부를 덮으려는데 방앗간 일꾼이 문간에 선다. 세 번 접은 종이에 당신의 이름이 있다. “주인께서 수차가 멈춘 날을 표시했습니다. 물이 넉넉했는데도 우리 차례를 놓친 날만요. 이름을 적으라고 한 사람이 누구인지 물었더니 여기로 보내던데요.”\n\n바람재의 당번은 그 편지를 가져갈 사람도 당신이어야 한다고 했다. 그 아래 당신이 적은 이름을 손가락으로 가리켰다.",
+    "en": "As you close the Baramjae book, a mill hand stops at the doorway. A sheet folded in thirds bears your name. “The miller marked when the wheel stopped. Only the days there was water and we still missed our turn. I asked whose idea it was to put a name in the book. They sent me here.”\n\nThe keeper in Baramjae points a finger at the name you wrote. He says the person who put it there should be the one to carry the letter."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_06_public_central",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_two_bells_06_public_shared",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_two_bells_06_sealed_central",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_two_bells_06_sealed_shared",
+        "option": 0
+      }
+    ]
+  },
+  "quest": "core:quest/zz_two_bells_signed_petition",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

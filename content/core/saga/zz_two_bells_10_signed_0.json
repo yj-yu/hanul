@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_two_bells_10_signed_0",
+  "names": {
+    "ko": "밀가루가 먼저 닿은 집",
+    "en": "Where the Flour Came First"
+  },
+  "text": {
+    "ko": "수차가 돌아간 뒤 임지완은 가장 오래 묵은 자루부터 보냈다. 아랫나루에서는 그날 밤 물을 못 받아 제삿물을 길으러 두 집이 언덕을 넘었다. 뒤늦게 소식을 들은 임지완이 그 집들에 밀가루를 보냈다. 한 집은 받았고, 한 집은 다음 당번표에 제 이름부터 써 달라며 자루를 돌려보냈다.",
+    "en": "Jiwan sends out the sacks that have waited longest. Two households at the lower ferry had no well water that night and went over the hill to draw it for their rites. When word reaches Jiwan, she sends flour to both houses. One takes it. The other sends the sack back and asks to have its name on the next rota first."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_09_signed_hearing",
+        "days": 23
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_09_signed_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_09_signed_hearing",
+    "text": {
+      "ko": "태경 방앗간이 밤에 수차를 한 번 더 돌렸다. 그날 물이 늦은 아랫나루의 집에서 다음 당번표에 자기 이름부터 써 달라고 했다.",
+      "en": "The Taegyeong mill ran for one more night. A household at the lower ferry whose water had been late asked to be named on the next rota."
+    }
+  }
+}

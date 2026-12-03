@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_signed_petition",
+  "names": {
+    "ko": "방앗간의 청원을 듣는다",
+    "en": "Hear the Miller's Petition"
+  },
+  "text": {
+    "ko": "{region} 방앗간에 가서 임지완의 장부와 바람재 수문 기록의 날짜를 맞춰 본다.",
+    "en": "Go to the mill at {region} and check the dates in Im Jiwan's book against the Baramjae sluice record."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 45,
+  "rewardSilver": 20,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_two_bells_signed_hearing_evidence"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

@@ -1440,6 +1440,7 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(when.reach, regions, file, "region");
     ids(when.knowsAny, story.lore, file, "lore");
     ids(when.knowsAll, story.lore, file, "lore");
+    ids(when.knowsNone, story.lore, file, "lore");
 
     ids(entry.lore, story.lore, file, "lore");
     known(peoples, when.people, file, "people");
@@ -1498,7 +1499,7 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " must follow a recorded choice of the same scope to carry an annals echo");
       }
     }
-    for (const chose of when.chose ?? []) {
+    for (const chose of [...(when.chose ?? []), ...(when.choseAny ?? [])]) {
       const prior = story.saga.get(chose.beat);
       if (!prior || chose.beat === id) errors.push(`${file}: ${id} follows unknown beat ${chose.beat}`);
       else if ((prior.entry.scope ?? "world") !== scope) errors.push(`${file}: ${id} follows ${chose.beat}, a beat of another scope`);

@@ -496,16 +496,18 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (when.Chose.Count > 0)
+        if (when.Chose.Count > 0 || when.ChoseAny.Count > 0)
         {
             SagaKeeper? keeper = hero is not null ? KeeperOf(HeroKeeperBase + hero.Id) : KeeperOf(f);
-            for (int i = 0; i < when.Chose.Count; i++)
+            if (keeper is null || !when.Chose.All(MadeChoice) || (when.ChoseAny.Count > 0 && !when.ChoseAny.Any(MadeChoice)))
             {
-                int prior = BeatIndex(when.Chose[i].Beat);
-                if (keeper is null || prior < 0 || keeper.Choices[prior] != when.Chose[i].Option)
-                {
-                    return false;
-                }
+                return false;
+            }
+
+            bool MadeChoice(SagaChoiceRef choice)
+            {
+                int prior = BeatIndex(choice.Beat);
+                return prior >= 0 && keeper.Choices[prior] == choice.Option;
             }
         }
 
@@ -517,7 +519,8 @@ public sealed partial class CampaignWorld
 
         int witness = hero?.Id ?? -1;
         if ((when.KnowsAny.Count > 0 && !when.KnowsAny.Any(id => KnowsLore(LoreIndex(id), f, witness)))
-            || when.KnowsAll.Any(id => !KnowsLore(LoreIndex(id), f, witness)))
+            || when.KnowsAll.Any(id => !KnowsLore(LoreIndex(id), f, witness))
+            || when.KnowsNone.Any(id => KnowsLore(LoreIndex(id), f, witness)))
         {
             return false;
         }

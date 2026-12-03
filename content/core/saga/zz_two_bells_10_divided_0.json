@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_two_bells_10_divided_0",
+  "names": {
+    "ko": "첫 장에만 적힌 약속",
+    "en": "A Promise on the First Page"
+  },
+  "text": {
+    "ko": "새벽 당번은 전날 맡겨 둔 널빤지를 바로 찾았다. 같은 주에 관아 장례 공문도 새벽 날짜로 바뀌었다. 첫 장의 약속을 본 적 없는 새 서리가 수문 장부의 날짜를 베낀 것이다. 해온은 하루 먼저 온 유족과 종을 닦으며 기다렸다. 다음 장부터는 날짜 난 옆에도 어디에 쓰는 날짜인지 적기 시작했다.",
+    "en": "The dawn keeper finds the board left by the previous watch straight away. That same week the magistrate's funeral notice also switches to the dawn date. A new clerk, who never read the promise on the first page, copied the date out of the water book. Haeon waits with a family that has come a day early and helps them clean the bell. On the next sheet, the clerk writes the purpose of the date beside its column."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_09_divided_hearing",
+        "days": 23
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_09_divided_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_09_divided_hearing",
+    "text": {
+      "ko": "수문 장부에 새벽 날짜를 함께 적자 인계가 쉬워졌다. 하루 일찍 온 유족을 만난 뒤 날짜를 적는 칸마다 어디에 쓰는 날짜인지 덧붙였다.",
+      "en": "A shared dawn date eased the sluice handover. After a family came a day early for a funeral, every date column began to name what it was for."
+    }
+  }
+}
