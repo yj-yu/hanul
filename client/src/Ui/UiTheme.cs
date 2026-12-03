@@ -38,8 +38,11 @@ public static class UiTheme
     public const int CampaignHeadingSize = 14;
     public const int CampaignReadingSize = 9;
     public const int JourneyPlaceSize = 13;
+    public const int JourneyDisplaySize = 15;
     public const int JourneyPlaceCompactSize = 12;
     public const int JourneyDetailSize = 9;
+    public const int JourneyInset = 11;
+    public const string JourneyFactSeparator = "  ·  ";
 
     // Radii in design pixels (the window draws them at 2x or more, so they stay round).
     public const int RadiusPanel = 8;
@@ -103,6 +106,7 @@ public static class UiTheme
             "card" => Flat(Fade(Tint), Hairline, RadiusCard, content: new[] { 4, 3, 4, 3 }),
             "card_selected" => Flat(Fade(AccentSoft), new Color(Accent, 0.75f), RadiusCard, content: new[] { 4, 3, 4, 3 }),
             "map_card" => Flat(Fade(Glass), Hairline, RadiusCard),
+            "journey_masthead" => Flat(Fade(JourneyInk), CampaignDivider, RadiusCard, shadow: 4),
             "journey_header" => Flat(Fade(JourneyInk), Hairline, RadiusCard, shadow: 3),
             "campaign_plate" => Flat(Fade(JourneyInk), CampaignDivider, RadiusCard, shadow: 4),
             "campaign_note" => Flat(Fade(JourneyInk), Hairline, RadiusCard, shadow: 3),
