@@ -916,19 +916,20 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (option.ConstructionTrial is { } trial)
+        if (option.ConstructionTrial is not null || option.ConstructionHold is not null)
         {
-            if (_victor >= 0 || !BuildingWorkAt(entry.Court, entry.Region))
+            if (_victor >= 0 || !BuildingWorkAt(entry.Court, entry.Region)
+                || (option.ConstructionHold is { } hold && Day >= entry.Day + hold.Days))
             {
                 return "work";
             }
 
-            if (ConstructionTrialApplied(entry))
+            if (ConstructionTermsApplied(entry))
             {
                 return "workTerms";
             }
 
-            if (_factions[entry.Court].Silver < trial.Cost)
+            if (option.ConstructionTrial is { } trial && _factions[entry.Court].Silver < trial.Cost)
             {
                 return "silver";
             }
@@ -1068,7 +1069,7 @@ public sealed partial class CampaignWorld
         && _regionRealm[region].Project is >= 0 and var project && _regionRealm[region].ProjectDays > 0
         && _buildingDefs[project].Wonder && _buildingDefs[project].Culture == _factions[faction].Culture;
 
-    private bool ConstructionTrialApplied(SagaEntry entry)
+    private bool ConstructionTermsApplied(SagaEntry entry)
     {
         for (int i = 0; i < _sagaLog.Count; i++)
         {
@@ -1076,13 +1077,48 @@ public sealed partial class CampaignWorld
             int choice = _sagaChosen[i];
             if (prior.Beat == entry.Beat && prior.Region == entry.Region && prior.Court == entry.Court
                 && (uint)choice < (uint)_beatDefs[prior.Beat].Options.Count
-                && _beatDefs[prior.Beat].Options[choice].ConstructionTrial is not null)
+                && _beatDefs[prior.Beat].Options[choice] is { ConstructionTrial: not null } or { ConstructionHold: not null })
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /// <summary>Days left before a hold expires, unless its reply arrives sooner.</summary>
+    public int ConstructionHoldDays(int region)
+    {
+        if (_victor >= 0 || (uint)region >= (uint)_regions.Length)
+        {
+            return 0;
+        }
+
+        int sponsor = _regions[region].Owner;
+        if (!BuildingWorkAt(sponsor, region))
+        {
+            return 0;
+        }
+
+        int days = 0;
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = _sagaLog[i];
+            if (Day - entry.Day >= SagaConstructionHold.MaxDays)
+            {
+                break;
+            }
+
+            int choice = _sagaChosen[i];
+            if (entry.Region == region && entry.Court == sponsor && (uint)choice < (uint)_beatDefs[entry.Beat].Options.Count
+                && _beatDefs[entry.Beat].Options[choice].ConstructionHold is { } hold
+                && !BeatHappened(BeatIndex(hold.ReleaseBeat), sponsor, entry.Hero))
+            {
+                days = Math.Max(days, entry.Day + hold.Days - Day);
+            }
+        }
+
+        return days;
     }
 
     private bool CompletedWorkAt(int faction, int region) =>
