@@ -1,0 +1,82 @@
+{
+  "id": "core:saga/zz_two_bells_16_public_receipt",
+  "names": {
+    "ko": "사람을 넘긴 날",
+    "en": "The Day a Man Was Handed Over"
+  },
+  "text": {
+    "ko": "수문 심리가 끝난 뒤, 서인하는 바람재에서 기다리겠다고 전갈을 보냈다. 심리에 올라온 옛 수위표 뒷면에 사람을 인계했다는 기록이 있었다. 관아에서 아버지를 데려갔던 날이었다. 거기에는 사람 이름 대신 수문 표식이 찍혀 있었다.\n\n그날 관문에서 인하에게 물을 한 사발 건넸던 서리가 찾아왔다. 자기가 인계 기록을 썼다고 했다. 아이가 태경에서 관비로 글을 배우는 동안에는 증인으로 나설 수 없다고 했다. 그래도 그 종이를 태울 수 있었던 날엔 태우지 못했다고 했다.\n\n인하가 당신에게 종이를 밀어 주었다. “그날 우리가 이름을 불렀으니 이 사람도 아버지 이름을 기억한 거겠지요. 장터에서 날짜를 읽으면 다음 문을 지킨 사람이 찾아올지도 몰라요. 관아에서도 누가 입을 열었는지 짐작하겠지요.” 인하는 장터에서 날짜를 읽을지, 원본을 맡아 태경의 인계부를 대조할지 당신에게 물었다.",
+    "en": "After the sluice hearing, Seo Inha sends word that she will wait at Baramjae. The back of a water sheet entered at the hearing records a transfer on the day the court took her father. It bears a sluice mark where a name ought to be.\n\nThe clerk who gave Inha a bowl of water at the city gate comes to see her. He wrote the transfer record. He cannot testify while his child is studying in Taegyeong on a court stipend. He could once have burned the sheet, he says, and found he couldn't.\n\nInha pushes the sheet toward you. “He must have remembered Father's name because we read it that day. If we read the date in the market, the keeper of the next gate might come forward. The court might guess who spoke, too.” She asks whether you will read the date in the market or take the original to check against Taegyeong's transfer book."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_10_signed_0",
+      "core:saga/zz_two_bells_10_signed_1",
+      "core:saga/zz_two_bells_10_divided_0",
+      "core:saga/zz_two_bells_10_divided_1"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 0
+      }
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "인계 날짜를 읽고 제보를 기다린다",
+        "en": "Read the transfer date and ask for witnesses"
+      },
+      "text": {
+        "ko": "인하가 날짜를 읽었다. 당신은 종이를 접어 글씨를 가리고, 그날 다른 관문에서도 근무한 사람이 있으면 찾아와 달라고 했다. 서리는 장터에 나오지 않았다. 인하는 몇 주 뒤 바람재 장터에서 다시 보자고 했다.",
+        "en": "Inha reads the date. You fold the sheet to hide the clerk's hand and ask anyone who worked at another gate that day to come forward. The clerk stays away from the market. Inha asks you to meet her at the Baramjae market in a few weeks."
+      },
+      "repute": 5,
+      "stress": 5,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 13
+        },
+        {
+          "facet": "compassion",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "원본을 맡아 태경의 인계부를 확인한다",
+        "en": "Take the original to check the capital's transfer book"
+      },
+      "text": {
+        "ko": "서리는 인하가 보는 앞에서 종이를 봉했다. 인하는 봉투에 아버지 이름과 자기 이름만 적었다. 태경의 기록관에게는 두 사람의 관계부터 밝혀야 한다고 했다. 인하는 대조할 시간을 몇 주 주고 태경 기록관에서 만나자고 했다.",
+        "en": "The clerk seals the sheet while Inha watches. She writes only her father's name and her own on the envelope. The archivist, she says, will first need to know how they are related. Inha asks you to give the archive a few weeks and meet her there in Taegyeong."
+      },
+      "repute": 2,
+      "stress": 3,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 5
+        },
+        {
+          "facet": "compassion",
+          "value": 12
+        }
+      ]
+    }
+  ]
+}

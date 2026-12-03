@@ -177,7 +177,8 @@ public sealed class CampaignTwoBellsTests
         world = Reload(world, setup);
         hero = world.CharacterById(heroId)!;
         Assert.Equal(response, world.SagaChosen(Entry(world, hearing, hero)));
-        PlayWaterDispute(world, setup, hero, response, answer: rebuild, takePetition: option == 0);
+        (world, hero) = PlayWaterDispute(world, setup, hero, response, answer: rebuild, takePetition: option == 0);
+        PlayHouseholdAccount(world, setup, hero, funeralChoice: option, answer: rebuild);
     }
 
     [Theory]
@@ -1333,7 +1334,7 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(world.Victory.WonderDays, world.WonderDaysNeeded(rival));
     }
 
-    private static void PlayWaterDispute(CampaignWorld world, CampaignSetup setup, Character hero,
+    private static (CampaignWorld, Character) PlayWaterDispute(CampaignWorld world, CampaignSetup setup, Character hero,
         int response, int answer, bool takePetition)
     {
         string track = response == 0 ? "signed" : "divided";
@@ -1405,6 +1406,51 @@ public sealed class CampaignTwoBellsTests
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         AgeDecision decision = Assert.Single(age.Decisions, saved => saved.Beat == Id("saga", dispute));
         Assert.Equal(Id("saga", ending), decision.EchoBeat);
+        return (world, hero);
+    }
+
+    private static void PlayHouseholdAccount(CampaignWorld world, CampaignSetup setup, Character hero,
+        int funeralChoice, int answer)
+    {
+        string account = funeralChoice == 0 ? "public_receipt" : "sealed_wages";
+        string other = funeralChoice == 0 ? "sealed_wages" : "public_receipt";
+        string decisionName = "16_" + account;
+        Assert.Equal(-1, Entry(world, decisionName, hero));
+
+        int baramjae = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        RideTo(world, hero, baramjae);
+        AdvanceUntil(world, () => Entry(world, decisionName, hero) >= 0, world.Day + 2);
+        Assert.Equal(-1, Entry(world, "16_" + other, hero));
+        int decision = Entry(world, decisionName, hero);
+        int decisionDay = world.SagaLog[decision].Day;
+        Answer(world, hero, decision, answer);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        Assert.Equal(answer, world.SagaChosen(Entry(world, decisionName, hero)));
+        string ending = $"17_{account}_{answer}";
+        int waitDays = funeralChoice == 0 ? 24 : 26;
+        AdvanceUntil(world, () => world.Day >= decisionDay + waitDays, decisionDay + waitDays + 1);
+        Assert.Equal(-1, Entry(world, ending, hero));
+
+        int destination = answer == 0 ? baramjae : world.RegionIndexOf(ContentId.Parse(
+            funeralChoice == 0 ? "core:region/taegyeong" : "core:region/baeksugwan"));
+        if (destination != baramjae)
+        {
+            AdvanceUntil(world, () => world.Day > decisionDay + waitDays, decisionDay + waitDays + 2);
+            Assert.Equal(-1, Entry(world, ending, hero));
+            RideTo(world, hero, destination);
+        }
+
+        AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, world.Day + 2);
+        Assert.Equal(destination, world.SagaLog[Entry(world, ending, hero)].Region);
+        Assert.Equal(-1, Entry(world, $"17_{account}_{1 - answer}", hero));
+        Assert.Equal(-1, Entry(world, $"17_{other}_0", hero));
+        Assert.Equal(-1, Entry(world, $"17_{other}_1", hero));
+        AgeRecord age = WorldLegacy.Record(world, "two-bells-household", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision saved = Assert.Single(age.Decisions, item => item.Beat == Id("saga", decisionName));
+        Assert.Equal(Id("saga", ending), saved.EchoBeat);
     }
 
     [Fact]

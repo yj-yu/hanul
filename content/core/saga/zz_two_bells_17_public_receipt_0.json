@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_17_public_receipt_0",
+  "names": {
+    "ko": "다음 문까지 간 수레",
+    "en": "The Cart to the Next Gate"
+  },
+  "text": {
+    "ko": "짐꾼 하나가 바람재 장터에서 날짜를 들었다며 찾아왔다. 그날 저녁 자기 수레로 사람을 태워 다음 문까지 데려갔다고 했다. 도착할 때까지 그 사람이 마시다 남은 물을 옆에 두었다고도 했다. 짐꾼은 그다음 일을 몰랐다. 인하는 그가 받은 노잣돈도 장부에 써 달라던 말까지 적었다. 집에 돌아갈 때 아버지가 지나간 문을 한 번 보고 가기로 했다.",
+    "en": "A hauler comes to Baramjae after hearing the date in the market. He carried a man in his cart to the next gate that evening. The man kept what was left of his drinking water beside him until they arrived. The hauler knows nothing beyond that. Inha writes down his request to have his travel expenses entered in the book, too. On her way home she will stop at the gate her father passed through."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_16_public_receipt",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_16_public_receipt",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_16_public_receipt",
+    "text": {
+      "ko": "서인하는 아버지가 지나간 다음 문을 알았다. 수레를 몰았던 짐꾼은 자기가 받은 노잣돈도 적어 달라고 했다.",
+      "en": "Seo Inha learned which gate her father passed through next. The man who drove the cart asked her to enter his travel expenses, too."
+    }
+  }
+}
