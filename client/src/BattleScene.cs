@@ -530,6 +530,7 @@ public partial class BattleScene : Node2D
                 BattleLighting lighting = ApplyBattleLighting(initialRelief);
                 initialRelief.PresentScenery(_decor, World.Field, lighting);
                 initialRelief.PresentSiegeWalls(World);
+                initialRelief.PresentSiegeEquipment(World);
             }
         }
 
@@ -551,7 +552,8 @@ public partial class BattleScene : Node2D
         _camPos = _camPlaced ? ClampToField(_camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta))) : target;
         _camPlaced = true;
         _camera!.Position = ClampToField((_camPos + _fx.ShakeOffset).Round());
-        _groundLayer!.Relief?.Follow(_camera);
+        _groundLayer!.Relief?.SyncSiegeEquipment(World, alpha);
+        _groundLayer.Relief?.Follow(_camera);
         UpdateHud();
         PlayBattleSounds();
         if (World.IsOver && !_resultShown)
@@ -801,7 +803,8 @@ public partial class BattleScene : Node2D
         }
 
         BattleRelief? relief = _groundLayer?.Relief;
-        _walls.Draw(this, World, _camera!, relief?.HasSiegeWalls == true, relief?.SiegeGateHealthAnchor);
+        _walls.Draw(this, World, _camera!, relief?.HasSiegeWalls == true, relief?.SiegeGateHealthAnchor,
+            relief?.HasSiegeEquipment == true);
         DrawSiegeLandmarks();
         DrawSelectedEngine();
         DrawFires();
@@ -1316,6 +1319,7 @@ public partial class BattleScene : Node2D
             DrawRect(new Rect2(from.Round() + new Vector2(-1, -1), new Vector2(2, 1)), new Color(0f, 0f, 0f, 0.25f));
         }
 
+        DrawSiegeEquipmentEffects();
         _fx.Draw(this, PixelFont.Small, _viewYawRadians);
     }
 
