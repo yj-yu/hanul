@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_guarantor_gate_receipt",
+  "names": {
+    "ko": "관문의 접수증을 대조한다",
+    "en": "Check the Gate Receipt"
+  },
+  "text": {
+    "ko": "태경에서 받은 접수증을 {region}의 출입부와 대조한다. 서인하 아버지의 거처를 보고했다는 도장이 어느 기록을 증명하는지 확인한다.",
+    "en": "Take the receipt from Taegyeong to the gate book at {region}. Find out what the seal attests to about Inha's father."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 44,
+  "rewardSilver": 20,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_guarantor_gate_receipt"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

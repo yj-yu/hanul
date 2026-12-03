@@ -592,12 +592,13 @@ public partial class PeoplePanel
                         ticks = -1;
                         break;
                     }
+                    toll += world.HeroToll(hero, world.WayBetween(from, to), to, world.Tick + ticks);
                     ticks += legTicks;
                     if (leg == plan.Leg && firstCamp is { } overnight)
                     {
                         ticks += overnight.RestTicks;
                     }
-                    toll += world.HeroToll(hero, world.WayBetween(from, to));
+
                 }
                 from = to;
             }

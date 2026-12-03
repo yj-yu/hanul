@@ -794,12 +794,13 @@ public sealed partial class CampaignWorld
     private void FireBeat(int b, int f, Character? hero, int region)
     {
         SagaBeatDef beat = _beatDefs[b];
+        QuestDef? quest = beat.Quest is { } questId && _content.TryGetQuest(questId, out QuestDef? authored) ? authored : null;
         if (hero is not null && (beat.When.SponsoredConstruction ?? beat.When.SponsoredWonder ?? beat.When.SponsoredWorkVictory) is { } work)
         {
             f = SagaSponsorOf(hero.Id, work);
         }
         else if (hero is not null && beat.LocalSponsor && region >= 0
-            && (!ValidFaction(f) || beat.Options.Any(option => option.RegionalJudgment is not null
+            && (!ValidFaction(f) || quest is { DestinationTollWrit: true } || beat.Options.Any(option => option.RegionalJudgment is not null
                 || option.ObservanceAid is { Grain: > 0 })))
         {
             f = _regions[region].Owner;
@@ -857,12 +858,19 @@ public sealed partial class CampaignWorld
             hero.Fame = Math.Max(0, hero.Fame + beat.Fame);
         }
 
-        if (beat.Quest is { } questId && _content.TryGetQuest(questId, out QuestDef? quest) && quest is not null && ValidFaction(f) && RulerOf(f) is not null)
+        if (quest is not null && ValidFaction(f) && RulerOf(f) is not null)
         {
             int to = beat.QuestRegion is { } named && _regionIndex.TryGetValue(named, out int r) ? r : CapitalOf(f);
             if (to >= 0 && !_sea[to])
             {
-                Post(quest, f, to, -1, hero?.Id ?? -1);
+                if (!quest.DestinationTollWrit || _regions[to].Owner == f)
+                {
+                    Post(quest, f, to, -1, hero?.Id ?? -1);
+                }
+                else if (hero is not null && quest.DestinationLostLore is { } lost)
+                {
+                    HearTale(hero, lost, to);
+                }
             }
         }
     }

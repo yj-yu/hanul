@@ -724,6 +724,9 @@ for (const { file, aim } of aims.values()) {
 
 // Quests: an escort needs men and nothing else does; an introduction's text should name the person it is after.
 for (const [id, { file, quest }] of quests) {
+  if (quest.destinationTollWrit && (!quest.story || (quest.kind ?? "courier") !== "courier" || quest.foreignDestination)) {
+    errors.push(file + ": " + id + " needs a domestic story courier for a destination toll writ");
+  }
   if (quest.kind === "escort" && !(quest.needsMen > 0)) errors.push(`${file}: escort ${id} needs men (needsMen)`);
   if (quest.kind !== "escort" && quest.needsMen > 0) errors.push(`${file}: only an escort needs men (${id})`);
   if (quest.kind === "introduce" && !(quest.text.ko.includes("{target}") && quest.text.en.includes("{target}"))) errors.push(`${file}: introduction ${id} never names {target}`);
@@ -1576,6 +1579,10 @@ for (const [id, { file, scenario }] of scenarios) {
       }
     }
     if (entry.annalsEcho) {
+      const meal = entry.annalsEcho.roadMeal;
+      if (meal && (scope !== "hero" || !regions.has(meal.region) || regions.get(meal.region).region.kind === "sea")) {
+        errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
+      }
       const source = story.saga.get(entry.annalsEcho.beat)?.entry;
       if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !(when.chose ?? []).some(choice => choice.beat === entry.annalsEcho.beat)) {
         errors.push(file + ": " + id + " must follow a recorded choice of the same scope to carry an annals echo");
@@ -1620,6 +1627,10 @@ for (const [id, { file, scenario }] of scenarios) {
     }
   }
   for (const [qid, { file, quest }] of quests) {
+    known(story.lore, quest.destinationLostLore, file, "lore");
+    if (quest.destinationLostLore && !quest.destinationTollWrit) {
+      errors.push(file + ": " + qid + " needs a toll writ to record destination loss");
+    }
     if (quest.story && ![...story.saga.values()].some(({ entry }) => entry.quest === qid)) errors.push(`${file}: story quest ${qid} is named by no saga beat`);
   }
   const shards = [...regions.values()].filter(({ region }) => region.shard);
