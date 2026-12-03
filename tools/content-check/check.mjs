@@ -1555,6 +1555,9 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a sponsored work requires an earlier hero design choice`);
       }
     }
+    if ((when.victory || when.victoryKind) && when.beforeVictory) {
+      errors.push(`${file}: a saga beat cannot require a victory and take place before victory`);
+    }
     if (when.sponsoredWorkVictory && when.beforeVictory) {
       errors.push(`${file}: a sponsored work victory cannot happen before a victory`);
     }

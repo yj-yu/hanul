@@ -127,6 +127,10 @@
         "victory": {
           "type": "boolean"
         },
+        "victoryKind": {
+          "enum": ["conquest", "prosperity", "heavenspire"],
+          "description": "Require a victory of this kind."
+        },
         "beforeVictory": {
           "type": "boolean"
         },

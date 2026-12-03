@@ -1,0 +1,19 @@
+{
+  "id": "core:sitekind/zz_ashisle_tide_mark",
+  "names": {
+    "ko": "물때 표식",
+    "en": "Tide Mark"
+  },
+  "text": {
+    "ko": "나루 사람이 물이 닿는 때를 재는 표식.",
+    "en": "A mark the landing uses to watch the water."
+  },
+  "category": "wonder",
+  "weight": 0,
+  "rooms": 0,
+  "fame": 0,
+  "visitText": {
+    "ko": "물이 닿은 자리를 눈으로 확인했다.",
+    "en": "You check where the water reaches."
+  }
+}

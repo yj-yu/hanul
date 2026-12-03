@@ -169,10 +169,17 @@ public sealed partial class ContentDatabase
                 }
             }
 
-            if ((beat.When.Victory && beat.When.BeforeVictory) || ((beat.LocalSponsor || beat.When.AtRest) && beat.Scope != SagaScope.Hero)
+            if (((beat.When.Victory || beat.When.VictoryKind.HasValue) && beat.When.BeforeVictory)
+                || ((beat.LocalSponsor || beat.When.AtRest) && beat.Scope != SagaScope.Hero)
                 || beat.LocalOrder is < -30 or > 30 || beat.LocalFood is < 0 or > 100)
             {
                 throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero, change order by at most 30 and add at most 100 food.");
+            }
+
+            if (beat.When.VictoryKind is { } victoryKind && victoryKind is not (Campaign.VictoryKind.Conquest
+                or Campaign.VictoryKind.Prosperity or Campaign.VictoryKind.Heavenspire))
+            {
+                throw new ContentException(beat.Id.Value, "a named victory needs conquest, prosperity or Heavenspire.");
             }
 
             if (beat.When.Hardship is { } hardship && !_hardships.ContainsKey(hardship))
