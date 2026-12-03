@@ -61,4 +61,43 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(FieldOrb("#c5949f"), flowers, castShadows: false);
         AddFieldInstances(CliffRock("#9c9987"), shingle, castShadows: false);
     }
+
+    internal void AddCoastalPathGrass(Vector2[] road, ulong worldSeed, Func<Vector2, bool> canPlace)
+    {
+        var grass = new List<Transform3D>();
+        int tuftsPerPatch = GameOptions.LowGraphics ? 4 : 6;
+        for (int index = 3; index < road.Length - 3; index += 3)
+        {
+            uint seed = TownGround.Hash(index, (int)road[index].Y, worldSeed);
+            if (seed % 5 == 0)
+            {
+                continue;
+            }
+
+            Vector2 forward = (road[index + 1] - road[index - 1]).Normalized();
+            Vector2 outward = forward.Orthogonal() * ((seed & 1) == 0 ? -1f : 1f);
+            Vector2 pocket = road[index] + outward * (22f + (seed >> 5) % 15);
+            float bend = -Mathf.Atan2(forward.Y * DepthScale, forward.X);
+            for (int tuft = 0; tuft < tuftsPerPatch; tuft++)
+            {
+                uint detail = TownGround.Hash(index, tuft, seed);
+                Vector2 feet = pocket + forward * ((int)(detail % 37) - 18)
+                    + outward * ((int)((detail >> 6) % 13) - 6);
+                if (!canPlace(feet))
+                {
+                    continue;
+                }
+
+                float height = 2.8f + ((detail >> 13) % 16) * 0.28f;
+                float yaw = bend + ((int)((detail >> 19) % 11) - 5) * 0.13f;
+                grass.Add(FieldTransform(feet, 0.14f, new Vector3(height * 1.55f, height, height), yaw));
+            }
+        }
+
+        // Keep the sparse windblown patches in a single unshadowed batch along the route.
+        if (AddFieldInstances(GrassTuft("#8a8965"), grass, castShadows: false) is { } plants)
+        {
+            plants.Name = "CoastalPathGrass";
+        }
+    }
 }

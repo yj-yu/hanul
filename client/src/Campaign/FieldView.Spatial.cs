@@ -351,6 +351,12 @@ public partial class FieldView
                 }
             }
 
+            if (onWay && biome == Terrain.Coast)
+            {
+                spatial.AddCoastalPathGrass(route, world.Seed ^ (ulong)_way,
+                    at => CanPlaceCoastalPlant(at) && !IsWater(at));
+            }
+
             bool CanPlaceCoastalPlant(Vector2 at)
             {
                 if (!Walkable(at) || !ClearForDecoration(at)
