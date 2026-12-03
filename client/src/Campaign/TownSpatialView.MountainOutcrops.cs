@@ -59,7 +59,7 @@ internal sealed partial class TownSpatialView
         ArrayMesh shelf = MountainSlateSlab(CliffRock("#817a6b").SurfaceGetMaterial(0)!);
         AddFieldInstances(bed, beds);
         AddFieldInstances(shelf, shelves);
-        AddFieldInstances(PropMeshes.Load("battlefield-slate", FieldMaterial(new Color("#767366"))) ?? shelf,
+        AddFieldSections(PropMeshes.Load("battlefield-slate", FieldMaterial(new Color("#767366"))) ?? shelf,
             scree, castShadows: false);
         AddFieldInstances(PropMeshes.Load("battlefield-boulder", FieldMaterial(new Color("#666a63"))) ?? shelf,
             boulders);
