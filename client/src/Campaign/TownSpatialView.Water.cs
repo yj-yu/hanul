@@ -76,10 +76,15 @@ internal sealed partial class TownSpatialView
             ALBEDO = mix(base, reflection, glimmer * (quiet_pool ? 0.43 : 1.0));
             ALBEDO += vec3(0.066, 0.087, 0.077) * lines * (0.52 + sheen * 0.48);
             ALBEDO += vec3(0.037, 0.054, 0.050) * upper_ripple * (0.42 + sheen * 0.58);
-            if (freshwater_channel) {
+            if (freshwater_channel || side_channel) {
                 // Reading the shoals against a deeper channel keeps the bright water from flattening the banks.
-                float channel_depth = smoothstep(0.18, 0.95, shore_distance);
+                float shoal = side_channel ? (basin - 0.5) * 0.15 : 0.0;
+                float channel_depth = smoothstep(0.18, 0.95, shore_distance + shoal);
                 ALBEDO *= mix(vec3(1.04, 1.06, 0.98), vec3(0.68, 0.83, 0.84), channel_depth);
+                if (side_channel) {
+                    float reflected_cover = smoothstep(0.30, 0.78, basin + 0.21 * (warp - 0.5));
+                    ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.60, 0.74, 0.69), reflected_cover * (0.36 + sheen * 0.24));
+                }
             }
             if (has_shore) {
                 float shelf = 1.0 - smoothstep(0.05, 0.76, shore_distance);
