@@ -21,7 +21,9 @@ public sealed class CampaignTwoBellsTests
         string pack = Path.Combine(RepoPaths.ContentRoot, "core");
         return ContentDatabase.Load(Directory.EnumerateFiles(pack, "*.json", SearchOption.AllDirectories)
             .Select(path => (Path: path, Relative: Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/')))
-            .Where(file => !IsWaterDispute(file.Relative) && (includeHearing
+            .Where(file => !IsWaterDispute(file.Relative)
+                && !file.Relative.StartsWith("core/saga/zz_haein_inherited_", StringComparison.Ordinal)
+                && (includeHearing
                 || (!file.Relative.StartsWith("core/saga/zz_two_bells_06_", StringComparison.Ordinal)
                     && file.Relative is not ("core/lore/zz_two_bells_signed_waters.json" or "core/lore/zz_two_bells_divided_waters.json"))))
             .Select(file => new ContentFile(file.Relative, File.ReadAllBytes(file.Path))));

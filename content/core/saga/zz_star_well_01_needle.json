@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zz_star_well_01_needle",
+  "names": {
+    "ko": "물을 잴 때 들린 것",
+    "en": "What the Well Keepers Heard"
+  },
+  "text": {
+    "ko": "별우물에서 줄을 감은 서리 나리크는 물의 깊이만 적는 사람이었다. 누르도스에서 사르벤이 우물값을 대신 적어 주었다는 말을 듣고 나서, 별우물에도 오래 적히지 않은 소리가 있다고 했다. 젊었을 때 쇠바늘을 닦던 중 한 번 들었고, 그해 자이간의 학자가 표를 받으러 왔다. 학자가 넘긴 사본에는 소리가 먼저 바뀌었다고 적혀 있었다.\n\n나리크는 자이간 장터 책방의 관측장과 미르자반 궁의 우물 장부를 찾아보라고 했다. 두 책의 머리말은 같은 사람에게 보내는 편지처럼 보이지만, 소리를 들은 사람과 글을 받은 사람은 다르다고 했다.",
+    "en": "Narik, who coils the line at the Star Well, was paid only to record the water's depth. After hearing that Sarven helped write the charges at Nurdos, he says this well had a sound nobody paid him to put down. As a boy he heard it while cleaning an iron needle. That year a scholar from Zaigan came for the readings. The scholar's copy says the sound changed first.\n\nNarik sends you to the bookseller at the Zaigan market for the observing book and to Mirzavan Palace for the well book. The two books look as if they were addressed to the same person. The person who heard the sound and the one who took in the letters were different."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_karamsar_ashes_02_rope",
+      "core:saga/zz_karamsar_ashes_02_seal"
+    ],
+    "visitedLandmarks": [
+      "core:landmark/star_well"
+    ]
+  }
+}
