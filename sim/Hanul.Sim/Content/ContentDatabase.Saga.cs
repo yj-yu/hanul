@@ -185,10 +185,15 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"cannot start {starts} without a known hardship and a court holding.");
             }
 
-            if (beat.Options.Any(option => option.RegionalJudgment is not null)
-                && (beat.Scope != SagaScope.Court || beat.When.Holds.Count == 0 || (uint)beat.Ai >= (uint)beat.Options.Count || beat.Options[beat.Ai].RegionalJudgment is not null))
+            if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
-                throw new ContentException(beat.Id.Value, "regional judgments require a court, a holding, and a fallback without a judgment.");
+                bool courtHolding = beat.Scope == SagaScope.Court && beat.When.Holds.Count > 0;
+                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor && beat.When.Reach.Count > 0
+                    && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
+                if ((!courtHolding && !localDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count || beat.Options[beat.Ai].RegionalJudgment is not null)
+                {
+                    throw new ContentException(beat.Id.Value, "regional judgments require a court holding or a local delegate, and a fallback without a judgment.");
+                }
             }
 
             foreach (ContentId lore in beat.When.KnowsAny.Concat(beat.When.KnowsAll).Concat(beat.When.KnowsNone))
@@ -218,6 +223,15 @@ public sealed partial class ContentDatabase
                     || outcome.AnnalsEcho is null))
             {
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
+            }
+
+            if (beat.When.InscriptionChoiceGroup is { Count: > 0 } group
+                && (beat.When.ReadInscription is not { } inscribed || !_saga.TryGetValue(inscribed, out SagaBeatDef? branch)
+                    || branch.AnnalsEcho is not { } inscribedEcho || !group.Contains(inscribedEcho.Beat)
+                    || group.Any(source => !_saga.TryGetValue(source, out SagaBeatDef? earlier)
+                        || earlier.Scope != SagaScope.Hero || !earlier.KeepInAnnals || earlier.Options.Count == 0)))
+            {
+                throw new ContentException(beat.Id.Value, "an inscription choice group needs recorded hero decisions including the inscribed outcome's own decision.");
             }
 
             foreach (ContentId? sponsored in new[] { beat.When.SponsoredConstruction, beat.When.SponsoredWonder, beat.When.SponsoredWorkVictory })

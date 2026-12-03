@@ -132,6 +132,10 @@
           "$ref": "#/$defs/id",
           "description": "The hero must be in the region when this local observance is held."
         },
+        "inscriptionChoiceGroup": {
+          "$ref": "#/$defs/idList",
+          "description": "Use the latest witnessed choice among these decisions at the inscription's location."
+        },
         "visitedLandmarks": {
           "$ref": "#/$defs/idList",
           "description": "All landmarks the hero must have entered or explored."

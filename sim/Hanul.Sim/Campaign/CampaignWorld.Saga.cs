@@ -579,7 +579,7 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.ReadInscription is { } inscription && (hero is null || !ReadAgeInscription(hero, region, inscription)))
+        if (when.ReadInscription is { } inscription && (hero is null || !ReadAgeInscription(hero, region, inscription, when.InscriptionChoiceGroup)))
         {
             return false;
         }
@@ -796,7 +796,8 @@ public sealed partial class CampaignWorld
         {
             f = SagaSponsorOf(hero.Id, work);
         }
-        else if (hero is not null && beat.LocalSponsor && !ValidFaction(f) && region >= 0)
+        else if (hero is not null && beat.LocalSponsor && region >= 0
+            && (!ValidFaction(f) || beat.Options.Any(option => option.RegionalJudgment is not null)))
         {
             f = _regions[region].Owner;
         }

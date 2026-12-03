@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_haein_inherited_02_central_4",
+  "names": {
+    "ko": "빈 두레박의 빚",
+    "en": "The Debt on an Empty Bucket"
+  },
+  "text": {
+    "ko": "산호못의 연주는 할머니가 나눠 준 물이 태경 장부에 도착하면서 그 집 몫으로 계산됐다고 했다. 배가 늦자 다음 날 물을 또 받아 숫자만 보면 두 몫처럼 보였다. 옆집 노인은 그날 받은 물이 누구 집 물인지 잊지 않았다고 했다. 연주는 바람재에서도 물을 주고받은 날을 수문 장부와 따로 적는지 물어 봐 달라고 했다.",
+    "en": "Yeonju says her grandmother's gift was counted as her family's share in the capital's ledger. When the boat failed to come, the village drew again the next day. In the figures it looks like a double share. A neighbor still remembers who gave him the first water. Yeonju asks you to see whether Baramjae keeps days of lending apart from its gate readings."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/corallagoon"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_haein_inherited_01_central_4"
+    ]
+  }
+}

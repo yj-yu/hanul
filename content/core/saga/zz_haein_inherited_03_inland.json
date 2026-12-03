@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_haein_inherited_03_inland",
+  "names": {
+    "ko": "조용히 물을 빌린 날",
+    "en": "The Day Water Was Quietly Borrowed"
+  },
+  "text": {
+    "ko": "바람재 마루에 놓인 수문 장부는 물이 언제 들어왔는지 적고, 두레박을 빌린 집의 장부는 누가 빌려 줬는지 적었다. 두 날짜가 같은 날도 있고 하루 어긋난 날도 있었다. 고을 서리 이단은 동생에게 물을 빌려 준 사람이 장부 밖에 있다고 했다. 그 사람이 앞으로도 오려면 빌린 물이 벌금으로 바뀌지 않아야 한다고 말했다. 이단은 두 장을 태경으로 가져가되 제목은 각각 남겨 달라고 했다.",
+    "en": "The Baramjae gate book records when water came in. The household book records who lent a bucket. Sometimes the dates match. Sometimes they differ by a day. Idan, the local clerk, says the person who lent his sister water is missing from both records. If that person is to come again, a loan of water cannot turn into a fine. Idan asks you to bring both sheets to Taegyeong with their headings intact."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_haein_inherited_02_central_3",
+      "core:saga/zz_haein_inherited_02_central_4"
+    ]
+  }
+}
