@@ -522,14 +522,15 @@ public partial class BattleScene : Node2D
             string? culture = CampaignHandoff.Battle is { } encounter && CampaignHandoff.Run is { } campaign
                 ? campaign.World.RegionData(encounter.Region).Culture.Name
                 : null;
-            _groundLayer.Present(_ground, _terrain, World.Field, culture);
+            BattleLighting lighting = BattleLighting.At(_hour, World.Weather);
+            _groundLayer.Present(_ground, _terrain, World.Field, culture, lighting);
             _lightingWeather = null;
             ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
             _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
             if (_groundLayer.Relief is { } initialRelief)
             {
                 SetFieldCamera(initialRelief, World);
-                BattleLighting lighting = ApplyBattleLighting(initialRelief);
+                ApplyBattleLighting(initialRelief, lighting);
                 initialRelief.PresentScenery(_decor, World.Field, lighting);
                 initialRelief.PresentSiegeWalls(World);
                 initialRelief.PresentSiegeEquipment(World);
@@ -2050,7 +2051,7 @@ public partial class BattleScene : Node2D
 
         if (_groundLayer?.Relief is { } relief && _lightingWeather != World.Weather)
         {
-            ApplyBattleLighting(relief);
+            ApplyBattleLighting(relief, BattleLighting.At(_hour, World.Weather));
         }
 
         if (World.Weather == BattleWeather.Rain && _screenshotPath is null)
@@ -2067,13 +2068,11 @@ public partial class BattleScene : Node2D
         }
     }
 
-    private BattleLighting ApplyBattleLighting(BattleRelief relief)
+    private void ApplyBattleLighting(BattleRelief relief, BattleLighting lighting)
     {
         _lightingWeather = World.Weather;
-        BattleLighting lighting = BattleLighting.At(_hour, World.Weather);
         relief.SetLighting(lighting);
         PostFx.SetBattleAir(_postFx, lighting.Haze);
-        return lighting;
     }
 
     private void PlayBattleSounds()

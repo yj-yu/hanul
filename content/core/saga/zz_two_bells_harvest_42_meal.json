@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_42_meal",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "빨래터에서 먹은 저녁",
+    "en": "Supper at the Washing Stones"
+  },
+  "text": {
+    "ko": "사언은 빨래터에 있던 아이가 저녁 그릇을 물에 씻어 돌려주는 것을 보았다. 밥을 받고 떠난 사람 수를 세어 오라는 말을 들었을 때, 사언은 아이가 씻은 그릇은 돌려받았지만 아이가 누울 곳은 아직 못 찾았다고 했다. 곳간에는 다음 장날에 내줄 양이 적혀 있었다. 이령은 그 날짜 아래에 식구가 잘 곳을 아직 묻지 못한 집을 적고, 내일 아침에는 밥을 나르던 사람과 함께 찾아가기로 했다.",
+    "en": "Saeon watches the child rinse his supper bowl at the washing stones and bring it back. Asked to count the people who had eaten and moved on, she says the bowl came back, but the child still has nowhere to sleep. The storekeeper has written down what remains for the next market day. Below that date, Iryeong lists the households they still have to visit and agrees to go with the meal carrier in the morning."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+    "text": {
+      "ko": "귀향한 집도 저녁을 받았다. 돌아온 그릇의 수와 잠자리를 찾은 집의 수를 따로 셌다.",
+      "en": "Returned households received supper. The ledger counted returned bowls and households with beds separately."
+    }
+  }
+}

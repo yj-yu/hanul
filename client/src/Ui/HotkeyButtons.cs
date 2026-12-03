@@ -12,27 +12,30 @@ public static class HotkeyButtons
     /// A compact bar button with the kit's skin and tight margins. A <paramref name="keyCaption"/> ("H", "F5") is
     /// printed small and dim after the words, so the bar teaches the keyboard as it is clicked.
     /// </summary>
-    public static Button Make(string label, string? icon = null, string? keyCaption = null)
+    public static Button Make(string label, string? icon = null, string? keyCaption = null, bool commandRow = false)
     {
         Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true, icon: icon);
         button.CustomMinimumSize = new Vector2(0, 17);
         float captionWidth = 0;
         if (!string.IsNullOrEmpty(keyCaption))
         {
-            Label caption = Widgets.Text(ShortCaption(keyCaption), TextStyle.Overlay, Vector2.Zero, color: new Color(UiPalette.Muted, 0.9f));
-            caption.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize - 1);
+            int size = commandRow ? PixelFont.SmallSize : PixelFont.SmallSize - 1;
+            Color color = commandRow ? UiTheme.JourneySecondary : new Color(UiPalette.Muted, 0.9f);
+            TextStyle style = commandRow ? TextStyle.Small : TextStyle.Overlay;
+            Label caption = Widgets.Text(ShortCaption(keyCaption), style, Vector2.Zero, color: color);
+            caption.AddThemeFontSizeOverride("font_size", size);
             caption.RemoveThemeConstantOverride("outline_size");
             caption.HorizontalAlignment = HorizontalAlignment.Right;
             caption.VerticalAlignment = VerticalAlignment.Center;
             caption.SetAnchorsPreset(Control.LayoutPreset.RightWide);
             caption.OffsetLeft = -40;
-            caption.OffsetRight = -4;
-            caption.OffsetTop = -1;
-            caption.OffsetBottom = -1;
+            caption.OffsetRight = commandRow ? -7 : -4;
+            caption.OffsetTop = commandRow ? 0 : -1;
+            caption.OffsetBottom = caption.OffsetTop;
             caption.MouseFilter = Control.MouseFilterEnum.Ignore;
             button.AddChild(caption);
-            captionWidth = PixelFont.Large.GetStringSize(caption.Text, HorizontalAlignment.Left, -1, PixelFont.SmallSize - 1).X + 4;
-            caption.OffsetLeft = -captionWidth - 3;
+            captionWidth = PixelFont.Small.GetStringSize(caption.Text, fontSize: size).X + 4;
+            caption.OffsetLeft = commandRow ? caption.OffsetRight - captionWidth : -captionWidth - 3;
         }
 
         foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })

@@ -102,7 +102,7 @@ public partial class CampaignScene
             {
                 _reliefWagonTo = -1;
                 _reliefWagonCard!.Notice(run.SendFrontierReliefWagon(quote));
-            }, Loc.F("은 {0}", quote.Silver), KeepOpen: true);
+            }, Loc.F("은 {0}, 예상 식량 재고 {1}%", quote.Silver, world.FrontierReliefCoverage(quote)), KeepOpen: true);
     }
 
     private static string? FrontierReliefStatus(CampaignRun run, int source)

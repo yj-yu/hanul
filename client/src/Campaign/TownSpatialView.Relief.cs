@@ -146,6 +146,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(timber, posts);
         AddFieldInstances(timber, rails);
 
+        var caveSteps = new List<Transform3D>(14);
         foreach (float x in new[] { 271f, width - 271f })
         {
             float y = relief.TrailY(x);
@@ -156,15 +157,13 @@ internal sealed partial class TownSpatialView
             for (int step = 0; step < 7; step++)
             {
                 Vector2 foot = new(x, y - valley * (22f + step * 3.7f));
-                _fortifications.AddChild(new MeshInstance3D
-                {
-                    Mesh = new BoxMesh { Size = new Vector3(25f, 1f + step * 0.63f, 6.3f),
-                        Material = FieldMaterial(new Color(step % 2 == 0 ? "#807783" : "#908278")) },
-                    Position = GroundSpatial(foot, 0.4f + step * 0.31f),
-                });
+                caveSteps.Add(FieldTransform(foot, 0.4f + step * 0.31f,
+                    new Vector3(25f, 1f + step * 0.63f, 6.3f), 0f));
             }
         }
-
+        var tread = (ShaderMaterial)CliffRock("#66685b").SurfaceGetMaterial(0)!.Duplicate();
+        tread.SetShaderParameter("texture_weight", 0.46f);
+        AddFieldInstances(new BoxMesh { Material = tread }, caveSteps);
     }
 
     private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_hookisle_vow_10_landing_light",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "누구나 지날 만큼의 불",
+    "en": "Enough Light for Anyone Ashore"
+  },
+  "text": {
+    "ko": "불을 보러 나간 미란은 어린 배꾼이 등잔 옆에 빈 손으로 서 있는 것을 봤다. 그날 배에 타지 못하고 부두에 남았던 사람이라고 했다. 아무도 이름을 부르지 않아 자기가 할 일이 없는 줄 알았는데, 어제는 불이 꺼질까 봐 물때가 끝날 때까지 그 자리에 있었다고 했다. 해진은 그 불 앞에서 동생 이름을 처음 불렀다. 떠날 때는 나루에 모르는 배가 닿아도 발을 디딜 곳은 보이겠다며 등잔을 조금 더 바깥에 두었다.",
+    "en": "On her way to check the light, Miran sees a young sailor standing empty-handed by it. He was the one left on the quay the day the boat sailed. Nobody called his name, so he thought there was nothing for him to do. Last night he stayed until the tide turned because he was afraid the lamp might go out. For the first time Haejin says her brother's name there. Before leaving, she moves the lamp farther out so a boat she has never seen can still find a place to step ashore."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_09_missing_roll",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_09_missing_roll",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_09_missing_roll",
+    "text": {
+      "ko": "나루에 불을 남기고 다음 당번을 적었다. 제사 날짜는 배의 소식이 올 때까지 비워 뒀다.",
+      "en": "The landing kept a light and found its next keeper. The date of the rite stayed open while they waited for the boat."
+    }
+  }
+}

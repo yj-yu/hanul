@@ -198,7 +198,9 @@ public sealed partial class TownView
 
             if (memory.Kind == MemoryKind.ReturnedAfterMarketRecovery && memory.Region == _region)
             {
-                _chatLines.Add(Loc.T("장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요."));
+                _chatLines.Add(memory.Other >= 0 && memory.Other == run.Hero?.Id
+                    ? Loc.T("알려 주신 길 덕분에 무사히 집으로 돌아왔어요.")
+                    : Loc.T("장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요."));
                 return true;
             }
 

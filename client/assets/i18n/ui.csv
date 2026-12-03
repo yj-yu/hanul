@@ -1,4 +1,10 @@
 ko,en
+{0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
+{0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
+밀물에 탐색,Search at high tide
+썰물에 탐색,Search at low tide
+지금 조사 가능,Ready to search
+지금 해안 탐색,Search the coast now
 \n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다,\nDuel: the loser loses fame and may be scarred
 \n배울 것: {0},\nTo learn: {0}
 \n배울 것이 없다,\nNothing to learn
@@ -5049,6 +5055,8 @@ E 해도를 본다,E Read sea chart
 {0}에서 말없이 고인을 기렸다,Kept a moment of silence at {0}
 지금은 대업에 이 조건을 적용할 수 없다.,These terms cannot be applied to the great work now.
 이 대업의 조건은 이미 정해졌다.,The great work already has its terms.
+지금은 이 관문으로 구호 수레를 보낼 수 없다.,A relief wagon cannot use this gate right now.
+양쪽 관문을 드나들 수 있는 사람이 수레를 보내야 한다.,The wagon needs a sponsor both gates will admit.
 "대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}","Great work holding time {0:+0;-0;0} days, local order {1:+0;-0;0}"
 천추사에 후일담을 덧붙였다.,Added later testimony to the annals.
 {0} {1}에서 {2} 열렸다,{0} {2} took place in {1}
@@ -5103,3 +5111,9 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0} 외 {1}곳,{0} and {1} more
 교역 중단 지역 {0},Trade closed to {0}
 {0} {1}짐 보내기,Send {1} loads of {0}
+알려 주신 길 덕분에 무사히 집으로 돌아왔어요.,I made it home safely thanks to the road you showed me.
+{0} 덕에 {1}에 무사히 돌아왔다.,I made it safely back to {1} thanks to {0}.
+"은 {0}, 예상 식량 재고 {1}%","{0} silver, projected food {1}%"
+현재 장터 보기,View current market
+장터에 식량을 보태기로 했다.,Offered to donate food to the market.
+"장터에 {0} {1}개를 보탰다, 식량 재고 {2}%","Donated {1} {0} to the market, food stock {2}%"

@@ -125,7 +125,7 @@ public sealed class CampaignSaveFileTests
         Assert.Null(Reopen(plan with { Stops = new[] { unknown } }));
         Assert.Null(Reopen(plan with { Hero = -1 }));
         Assert.Null(Reopen(plan with { Stops = new[] { origin } }));
-        int distant = Enumerable.Range(0, world.RegionCount).First(region => region != origin && !world.LinksOf(origin).Contains(region));
+        int distant = Enumerable.Range(0, world.RegionCount).First(region => region != origin && !world.TravelLinksOf(origin).Contains(region));
         explorer.Regions[distant] = RegionKnowledge.Known;
         Assert.Null(Reopen(plan with { Stops = new[] { distant } }));
         explorer.Regions[unknown] = RegionKnowledge.Unknown;

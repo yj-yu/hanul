@@ -148,3 +148,21 @@ The original Blender dry-stone segment uses three uneven courses with separate s
 Rebuild the single-surface GLB with Blender 5.3 using `blender --background --python tools/hd2d/blender/battlefield_stone_bank.py -- client/assets/hd2d/props/battlefield-stone-bank.glb`.
 
 The native Windows Geonjeongju fixture rendered 24 cells on a 6,288-soldier field. The HD-2D and lightweight captures matched at tick 105 with hash `ee75b35066823635`.
+
+## Regional tree bark atlas
+
+The original ImageGen source contains river willow, upland conifer, broadleaf, and birch bark in reading order. Godot splits the runtime sheet into separate mipmapped textures shared by the outdoor and battlefield trees. The bark stays attached to the instanced trunks and branches as the camera orbits. Foliage geometry and the battlefield's cover cells are independent of these materials.
+
+Build with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/tree-bark-2x2.jpg -Grid 2 -CellSize 256`. The source PNG SHA-256 is `96a3e7761e8f21d67ff8e807ea5713e4a3efa7d68cae589b0778111b32cb0556`. The runtime JPEG SHA-256 is `c9a0777eae459c571a1acb4574bde80d7cdf83d85fccb14fdab8705ea40fdd24`. The atlas contains no third-party assets.
+
+> Generate an ORIGINAL material atlas for an indie HD-2D Godot fantasy RPG, seamless tree bark albedo textures. 1024 by 1024 square atlas, exact 2 by 2 matrix with no gutters, no dividers, each 512px panel all-over seamless tileable bark pattern. Top-left river willow bark muted olive-gray and dusty umber with woven slim vertical furrows and sparse sage moss. Top-right upland red pine warm deep umber and soft burnt ochre, medium overlapping vertical plates. Bottom-left temperate old deciduous oak dark cocoa muted gray-brown with irregular vertical channels and restrained leafy olive tint in its valleys. Bottom-right light mountain birch creamy ash-gray with subtle slender black lenticels. Quiet painterly pixel clusters at medium frequency, textured believable wood material, historical temperate east Asian woodland atmosphere, hand painted 3D diorama materials. Direction straight up and down, orthogonal flat macro texture only. Moderate color and midtone contrast, flat neutral indirect light, absolutely no shadows, specular, directional lighting, labels, text, borders, objects, branches, perspective, frames or baked highlights. Fill each tile edge to edge. Creative original pattern.
+
+## Relief cargo on the road
+
+The bound grain sack is an original, single-surface Blender model with dyed cloth, a narrow cord and a wrinkled neck. The cart shows up to five grouped loads from the actual shipment. Relief wagons use a shorter canvas canopy so the load remains visible during travel. Crates represent other trade goods.
+
+Rebuild the 164-triangle asset with `blender --background --python tools/hd2d/blender/bound_grain_sack.py -- client/assets/hd2d/props/bound-grain-sack.glb`. The cloth pigment comes from the GLB's vertex colors.
+
+## Courtyard stone wells
+
+`client/assets/hd2d/props/courtyard-stone-well.glb` is an original Blender mesh for the wells in battlefield hamlets. The four courses, coping stones, mortar and lichen share a single vertex-colour surface. Run `tools/hd2d/blender/courtyard_stone_well.py` in Blender to regenerate it. The 3D renderer draws the lowered water surface and wooden lifting gear separately, and retains a simple basin if it cannot load the mesh. The existing hamlet placement and tactical ground data are unchanged.
