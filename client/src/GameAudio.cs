@@ -87,6 +87,8 @@ public static class GameAudio
             return;
         }
 
+        // Apply the quiet policy even when a caller names a single walking clip.
+        (volumeDb, minGapMs, mayInterrupt, group) = AudioVoicePolicy.ForClip(name, volumeDb, minGapMs, mayInterrupt, group);
         ulong now = Time.GetTicksMsec();
         if (!AudioVoicePolicy.CanPlay(LastPlayed, name, group, now, minGapMs))
         {
