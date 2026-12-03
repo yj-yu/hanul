@@ -1,9 +1,7 @@
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Ui;
-
-/// <summary>One thing the player has left undone: the group it sits under, its line, and where pressing it goes.</summary>
-public sealed record NextUpItem(string Group, string Icon, string Text, Action Go, bool Urgent = false);
 
 /// <summary>
 /// The always-visible "다음 할 일" button of the map (ui-principles 2 and 3): a gold button in the same corner with a
@@ -17,13 +15,12 @@ public sealed partial class NextUp : Control
     private const int ListWidth = 236;
     private const int MaxRows = 12;
 
-    private readonly List<NextUpItem> _items = new();
+    private readonly NextUpQueue _items = new();
     private Button? _button;
     private Label? _badge;
     private PanelContainer? _flyout;
     private VBoxContainer? _rows;
     private Control? _catcher;
-    private string _signature = string.Empty;
 
     /// <summary>True while the list is open.</summary>
     public bool IsOpen => _flyout is { Visible: true };
@@ -59,17 +56,13 @@ public sealed partial class NextUp : Control
     /// <summary>Sets what waits; cheap to call every frame (the list is rebuilt only when it changes).</summary>
     public void Set(IReadOnlyList<NextUpItem> items)
     {
-        ArgumentNullException.ThrowIfNull(items);
-        string signature = string.Join('\n', items.Select(i => i.Group + '|' + i.Text));
-        _items.Clear();
-        _items.AddRange(items);
-        if (signature == _signature)
+        int previousCount = _items.Count;
+        if (!_items.Refresh(items))
         {
             return;
         }
 
-        bool grew = items.Count > CountOf(_signature);
-        _signature = signature;
+        bool grew = _items.Count > previousCount;
         if (_badge?.GetParent() is Control badge)
         {
             badge.Visible = items.Count > 0;
@@ -151,11 +144,8 @@ public sealed partial class NextUp : Control
         }
 
         Close();
-        _items[0].Go();
-        return true;
+        return _items.GoAt(0);
     }
-
-    private static int CountOf(string signature) => signature.Length == 0 ? 0 : signature.Count(c => c == '\n') + 1;
 
     private void EnsureFlyout()
     {
@@ -210,8 +200,9 @@ public sealed partial class NextUp : Control
 
         string group = string.Empty;
         int shown = 0;
-        foreach (NextUpItem item in _items)
+        for (int index = 0; index < _items.Count; index++)
         {
+            NextUpItem item = _items[index];
             if (shown == MaxRows)
             {
                 Label more = Widgets.Text(Loc.F("외 {0}가지", _items.Count - shown), TextStyle.Muted, Vector2.Zero);
@@ -239,11 +230,11 @@ public sealed partial class NextUp : Control
                 row.AddThemeColorOverride("font_color", UiPalette.GoldHi);
             }
 
-            NextUpItem go = item;
+            int rowIndex = index;
             row.Pressed += () =>
             {
                 Close();
-                go.Go();
+                _items.GoAt(rowIndex);
             };
             _rows.AddChild(row);
             shown++;
