@@ -130,6 +130,9 @@ public sealed record SagaCondition
     /// <summary>Regions the hero must stand in (any of them); for a court, a region its armies stand in.</summary>
     public IReadOnlyList<ContentId> Reach { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>Places that must be available on this campaign map for the story to start.</summary>
+    public IReadOnlyList<ContentId> MapRegions { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>A hero must be free and standing in the region, with no ride or battle under way.</summary>
     public bool AtRest { get; init; }
 

@@ -1448,6 +1448,7 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(entry.cultures, cultures, file, "culture");
     ids(when.holds, regions, file, "region");
     ids(when.reach, regions, file, "region");
+    ids(when.mapRegions, regions, file, "region");
     ids(when.knowsAny, story.lore, file, "lore");
     ids(when.knowsAll, story.lore, file, "lore");
     ids(when.knowsNone, story.lore, file, "lore");

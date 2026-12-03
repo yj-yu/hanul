@@ -81,6 +81,10 @@
           "$ref": "#/$defs/idList",
           "description": "Regions the court must hold, all of them."
         },
+        "mapRegions": {
+          "$ref": "#/$defs/idList",
+          "description": "Regions that must all be on the current campaign map."
+        },
         "reach": {
           "$ref": "#/$defs/idList",
           "description": "Regions the hero stands in, or the court's armies stand in (any)."
