@@ -1,0 +1,78 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_bowl_02_door",
+  "names": {
+    "ko": "문을 여는 사람",
+    "en": "Who Opens the Door"
+  },
+  "text": {
+    "ko": "빈 그릇 곁에 젖은 옷을 든 여자가 와 있다. 남윤설은 사당 뒤 작은방에서 쉬어도 좋다고 했다. 여자가 그날 밤 다시 건너갈 수 있느냐고 묻자 윤설은 강무언 쪽을 보았다.\n\n전에 한 사람이 문만 나서면 관아 사람을 만나리라는 걸 알면서도 윤설은 열어 주었다. 그 사람은 이튿날 잡혀 갔다. 윤설은 그 뒤로 날이 밝을 때까지 빗장을 걸었다. 무언은 제 동생에게도 그렇게 했느냐고 묻고 나서 한참 동안 답을 재촉하지 않았다.\n\n관아 곡식을 내어 두 사람이 번갈아 밤에 깨어 있게 하면, 묵는 사람이 안에서 문을 열고 떠날 때 나루 쪽에 누가 오는지 먼저 들을 수 있다. 방을 부탁하기 어려운 사람에게는 나루에서 한 끼를 내고 날마다 마지막 배 시간을 알려 줄 수도 있다. 나루는 누구나 드나들 수 있지만, 문을 닫아 줄 방은 없다.",
+    "en": "A woman with wet clothes waits beside the bowl. Nam Yunseol offers her the small room behind the shrine. When she asks if she can cross again that night, he looks toward Kang Mueon.\n\nYunseol once opened the door for a guest he knew would meet the court's men outside. The man was taken the next day. Ever since, Yunseol has kept the bolt drawn until dawn. Mueon asks if he did that to his sister, too. Then he waits without pressing for an answer.\n\nThe court can pay two keepers in grain to take turns through the night. A guest can open the door from inside, and a keeper can tell her who is approaching from the ferry before she goes. Or the ferry can give a meal to people who have no room to ask for and tell them every day when the last boat leaves. Anybody can come and go at the ferry. There is no room there with a door they can shut."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_inherited_bowl_01_prayer",
+      "core:saga/zz_two_bells_inherited_bowl_01_silence"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "밤 당번에게 삯을 주고 문은 안에서 열게 한다",
+        "en": "Pay night keepers and let guests open the door"
+      },
+      "text": {
+        "ko": "윤설은 밤 당번에게 나눌 곡식을 받아 갔다. 방 안에서도 빗장이 열리는 것을 여자가 직접 확인했다. 무언은 물살이 빠른 밤에만 배를 지켜봐 달라는 부탁을 받았다. 보름 뒤 빈 그릇 곁에서 첫 당번표를 살펴보기로 했다.",
+        "en": "Yunseol takes the grain for the night keepers. The woman tests the bolt herself from inside the room. Mueon is asked to watch the boats on nights when the current runs fast. In a fortnight they will bring the first rota to the empty bowl."
+      },
+      "regionalJudgment": {
+        "grain": 12,
+        "grainReserve": 24,
+        "order": 2
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 10
+        },
+        {
+          "facet": "compassion",
+          "value": 9
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "나루에서 밥을 내고 마지막 배 시간을 알린다",
+        "en": "Serve a meal at the ferry and announce the last boat"
+      },
+      "text": {
+        "ko": "무언이 배 시간을 적었고 윤설은 사당 밥을 두 그릇 가져왔다. 여자는 둘 중 하나를 집에 가져갈 수 있느냐고 물었다. 보름 뒤에도 그 무렵에 와 보라고 무언이 말했다. 뱃사공이 먼저 그 시간에 밥을 먹기로 했다.",
+        "en": "Mueon posts the ferry hours and Yunseol brings two bowls from the shrine. The woman asks if she may take one home. Mueon tells her to come at the same hour in a fortnight. The boatman will be eating there first, he says."
+      },
+      "piety": 4,
+      "repute": 2,
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 10
+        },
+        {
+          "facet": "sociability",
+          "value": 7
+        }
+      ]
+    }
+  ]
+}
