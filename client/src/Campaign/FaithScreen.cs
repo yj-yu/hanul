@@ -960,7 +960,7 @@ public partial class FaithScreen : Panel
             string? why = world.PilgrimageObstacle(me, site, walker);
             string? war = rules && f >= 0 && owner != f ? world.HolyWarObstacle(f, site) : "target";
             FaithSiteAction offer = FaithSiteActionPolicy.Choose(walker, me.TravelTo >= 0, rules, why, war);
-            if (index == _site && offer is FaithSiteAction.Rite or FaithSiteAction.Route)
+            if (index == _site && (offer is FaithSiteAction.Rite or FaithSiteAction.Route))
             {
                 string caption = offer == FaithSiteAction.Rite ? Loc.F("순례 (은 {0})", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
                 var size = new Vector2(107, 19);
@@ -981,6 +981,7 @@ public partial class FaithScreen : Panel
                     FaithSiteAction.Rite => Loc.F("P 순례 (은 {0})", CampaignWorld.PilgrimageSilver),
                     FaithSiteAction.Route => Loc.T("순례길 보기"),
                     FaithSiteAction.HolyWar => Loc.F("H 성전 (신앙심 {0})", world.HolyWarCostOf(f)),
+                    _ when walker && why == "there" => Loc.T("현지에서 예식"),
                     _ => PilgrimageWhy(why!),
                 };
                 Text(right, TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), offer != FaithSiteAction.None ? UiPalette.GoldHi : null, HorizontalAlignment.Right, row);
