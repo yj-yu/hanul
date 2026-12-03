@@ -1,0 +1,98 @@
+{
+  "id": "core:saga/zz_two_bells_06_public_central",
+  "names": {
+    "ko": "증인의 딸이 가져온 병",
+    "en": "The Witness's Daughter"
+  },
+  "text": {
+    "ko": "바람재에 돌아오니 서인하가 태경 관문에서 보았던 빈 물병을 씻고 있었다. 장례에서 이름을 부른 뒤 불려 간 증인은 인하의 아버지였다. 관아는 아직 그가 어디 있는지 말해 주지 않았다.\n\n“우리 아버지는 수도에 물을 보낸 게 죄라고 한 적 없어요. 다음 차례에 누가 물을 받을지 적어 두라고 했어요.” 인하가 병의 바닥을 보여 주었다. 아버지가 일하던 수로의 눈금이 남아 있었다. 태경이 물을 받던 날을 그 눈금으로 다시 셀 수 있었다.\n\n해온은 인하가 가져온 종이를 한참 내려다봤다. 검은 달에서는 중앙 수문에 불을 지르자는 말이 돌았다. 해온이 물었다. “수문지기 이름도 모르는데, 또 먼저 종을 치게 될까요?”",
+    "en": "Back in Baramjae, Seo Inha is washing one of the empty jugs you saw at Taegyeong's gate. Her father was the witness taken in after the funeral names were read. The authorities still won't say where he is.\n\n“He never said sending water to the capital was wrong. He said to write down whose turn came next.” Inha shows you the marks on the bottom, a scale from the channel where he worked. With it, you can count again the days when Taegyeong drew its water.\n\nHaeon studies the sheet she has brought. Some in the Black Moon are calling for the central sluice to be burned. “We don't even know the keeper's name,” he says. “Are we going to ring for him next?”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "keepInAnnals": true,
+  "when": {
+    "after": [
+      "core:saga/zz_two_bells_05_central"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "days": 56
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 0
+      }
+    ],
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true
+  },
+  "localSponsor": true,
+  "options": [
+    {
+      "names": {
+        "ko": "내 이름으로 수문 기록을 남긴다",
+        "en": "Put my name to the sluice records"
+      },
+      "text": {
+        "ko": "날짜와 수위, 이의를 받는 자리에 당신의 이름을 적었다. 유족이 맡긴 명부는 꺼내지 않았다. 첫 이의 신청은 태경의 방앗간에서 왔다. 당신이 직접 답해야 할 일이 생겼다.",
+        "en": "You sign the dates and levels and put your name down to hear objections. The families' roll stays in its keeping. The first objection comes from a Taegyeong mill. It falls to you to answer it."
+      },
+      "fame": 5,
+      "stress": 7,
+      "repute": 6,
+      "lore": [
+        "core:lore/zz_two_bells_signed_waters"
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 12
+        },
+        {
+          "facet": "courage",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "두 고을에 기록을 나눠 맡긴다",
+        "en": "Entrust a copy to each town"
+      },
+      "text": {
+        "ko": "유족의 명부는 그대로 두고 수문 기록만 베꼈다. 두 고을에서 하루씩 번갈아 맞춰 보기로 했다. 서리는 어느 쪽 장부가 틀렸다고 쓰려면 자기가 사는 고을의 도장부터 받아야 했다고 했다.",
+        "en": "You copy only the sluice records, leaving the families' roll in its keeping. The towns agree to take turns checking the books. A clerk tells you that to find against either copy, he has to get a seal from his own town first."
+      },
+      "piety": 8,
+      "repute": 3,
+      "stress": 2,
+      "lore": [
+        "core:lore/zz_two_bells_divided_waters"
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 10
+        },
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}
