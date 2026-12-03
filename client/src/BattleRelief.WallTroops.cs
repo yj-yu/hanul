@@ -1,0 +1,263 @@
+using System.Runtime.InteropServices;
+using Godot;
+using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client;
+
+public partial class BattleRelief
+{
+    private const int TroopStride = 20;
+    private const float WallTroopBand = 112f;
+    private const string AtlasVaryings = """
+        uniform sampler2D atlas : source_color, filter_nearest, repeat_disable;
+        varying vec4 frame;
+        varying vec4 tint;
+
+        void vertex() {
+            frame = INSTANCE_CUSTOM;
+            tint = COLOR;
+        }
+        """;
+
+    private const string TroopShaderCode = """
+        shader_type spatial;
+        render_mode unshaded, cull_disabled, shadows_disabled;
+
+        """ + AtlasVaryings + """
+
+        void fragment() {
+            vec4 pixel = texture(atlas, frame.xy + UV * frame.zw);
+            if (pixel.a < 0.4) {
+                discard;
+            }
+            ALBEDO = pixel.rgb * tint.rgb * mix(0.64, 1.0, tint.a);
+        }
+        """;
+
+    private const string FootMarkShaderCode = """
+        shader_type spatial;
+        render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+
+        """ + AtlasVaryings + """
+
+        void fragment() {
+            vec4 pixel = texture(atlas, frame.xy + UV * frame.zw);
+            ALBEDO = pixel.rgb * tint.rgb;
+            ALPHA = pixel.a * tint.a;
+        }
+        """;
+
+    private readonly record struct WallFooting(float Front, float Inside, float Deck, float Elevation, Vector3 Rise);
+
+    private WallFooting[] _wallFooting = [];
+    private readonly Dictionary<Texture2D, WallTroopBatch> _wallTroops = [];
+    private Shader? _wallTroopShader;
+    private Shader? _wallFootMarkShader;
+    private QuadMesh? _wallTroopQuad;
+
+    private void SetWallFooting(BattleWorld world)
+    {
+        _wallFooting = world.IsSiege && HasSiegeWalls ? new WallFooting[world.Field.Size] : [];
+        const int tile = BattleScene.PixelsPerTile;
+        for (int row = 0; row < _wallFooting.Length; row++)
+        {
+            int face = world.WallFaceX(row);
+            int inside = world.WallInsideX(row);
+            if (face < 0 || inside <= face)
+            {
+                continue;
+            }
+
+            float front = face * tile;
+            float back = inside * tile;
+            bool gate = world.Field.At(face, row) == Ground.Gate;
+            bool palisade = inside - face == 1 && world.Field.Terrain is Terrain.Forest or Terrain.Jungle;
+            float deck = gate ? 0f : palisade ? 8.4f : SiegeWallHeight(world.Field.Terrain, inside - face) + 0.75f;
+            float elevation = HeightAt(new Vector2((front + back) * 0.5f, (row + 0.5f) * tile));
+            _wallFooting[row] = new WallFooting(front, back, deck, elevation, palisade ? Vector3.Up : SiegeWallRise);
+        }
+    }
+
+    private WallFooting FootingAt(Vector2 point)
+    {
+        int row = Mathf.FloorToInt(point.Y / BattleScene.PixelsPerTile);
+        return (uint)row < (uint)_wallFooting.Length ? _wallFooting[row] : default;
+    }
+
+    internal bool NearSiegeWall(Vector2 at)
+    {
+        WallFooting wall = FootingAt(at);
+        return wall.Inside > wall.Front && at.X >= wall.Front - WallTroopBand && at.X <= wall.Inside + WallTroopBand;
+    }
+
+    // The same displacement is used for the rendered sprite and the command overlay.
+    private Vector3 WallDeckOffset(Vector2 feet, float terrain)
+    {
+        WallFooting wall = FootingAt(feet);
+        float edge = Mathf.Min(feet.X - wall.Front, wall.Inside - feet.X);
+        if (edge <= 0f || wall.Deck == 0f)
+        {
+            return Vector3.Zero;
+        }
+
+        float climb = Mathf.SmoothStep(0f, 1f, Mathf.Clamp(edge / 5f, 0f, 1f));
+        Vector3 deck = _sceneryProjection * wall.Rise * wall.Deck;
+        deck += GroundPosition(feet, wall.Elevation) - GroundPosition(feet, terrain);
+        return deck * climb;
+    }
+
+    internal Vector2 ProjectSiegeFoot(Vector2 feet)
+    {
+        WallFooting wall = FootingAt(feet);
+        if (wall.Deck == 0f || feet.X <= wall.Front || feet.X >= wall.Inside)
+        {
+            return feet;
+        }
+
+        Vector3 deck = WallDeckOffset(feet, HeightAt(feet));
+        return feet + new Vector2(deck.X, -deck.Dot(_camera.Basis.Y)).Rotated(Mathf.DegToRad(_yaw));
+    }
+
+    internal void BeginWallTroops()
+    {
+        foreach (WallTroopBatch batch in _wallTroops.Values)
+        {
+            batch.Count = 0;
+        }
+    }
+
+    internal void AddWallTroop(Texture2D sheet, Rect2 region, Vector2 feet, bool faceRight, Color tint, float scale, bool fallen)
+    {
+        float ground = HeightAt(feet);
+        Basis camera = _camera.Basis;
+        float size = region.Size.X * scale;
+        Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
+            + camera.Y * (size * 0.5f - scale) + camera.Z * (fallen ? 0.14f : 0.34f);
+        WallTroopBatch batch = WallBatch(sheet, _wallTroopShader ??= new Shader { Code = TroopShaderCode });
+        batch.Add(camera.X * (faceRight ? size : -size), camera.Y * size, camera.Z, centre, tint, region);
+    }
+
+    internal void AddWallFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint)
+    {
+        float ground = HeightAt(feet);
+        Vector2 size = texture.GetSize();
+        Vector2 offset = size * 0.5f - anchor;
+        Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
+            + new Vector3(offset.X, 0.52f, offset.Y * _groundStretch);
+        WallTroopBatch batch = WallBatch(texture, _wallFootMarkShader ??= new Shader { Code = FootMarkShaderCode });
+        batch.Add(Vector3.Right * size.X, Vector3.Forward * (size.Y * _groundStretch), Vector3.Up,
+            centre, tint, new Rect2(Vector2.Zero, size));
+    }
+
+    private WallTroopBatch WallBatch(Texture2D texture, Shader shader)
+    {
+        if (!_wallTroops.TryGetValue(texture, out WallTroopBatch? batch))
+        {
+            _wallTroopQuad ??= new QuadMesh();
+            batch = new WallTroopBatch(_viewport, _wallTroopQuad, shader, texture);
+            _wallTroops.Add(texture, batch);
+        }
+        return batch;
+    }
+
+    internal void CommitWallTroops()
+    {
+        bool changed = false;
+        foreach (WallTroopBatch batch in _wallTroops.Values)
+        {
+            changed |= batch.Commit();
+        }
+        if (changed)
+        {
+            RefreshTerrain();
+        }
+    }
+
+    private sealed class WallTroopBatch
+    {
+        private readonly MultiMesh _mesh;
+        private readonly Vector2 _atlasSize;
+        private float[] _data = new float[64 * TroopStride];
+        private float[] _uploaded = [];
+        private int _visible;
+        internal int Count;
+
+        internal WallTroopBatch(Node parent, Mesh quad, Shader shader, Texture2D sheet)
+        {
+            _atlasSize = sheet.GetSize();
+            var material = new ShaderMaterial { Shader = shader };
+            material.SetShaderParameter("atlas", sheet);
+            _mesh = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                UseColors = true,
+                UseCustomData = true,
+                Mesh = quad,
+                InstanceCount = 64,
+                VisibleInstanceCount = 0,
+            };
+            parent.AddChild(new MultiMeshInstance3D
+            {
+                Multimesh = _mesh,
+                MaterialOverride = material,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+        }
+
+        internal void Add(Vector3 x, Vector3 y, Vector3 z, Vector3 at, Color tint, Rect2 region)
+        {
+            if (Count == _mesh.InstanceCount)
+            {
+                _mesh.InstanceCount *= 2;
+                Array.Resize(ref _data, _mesh.InstanceCount * TroopStride);
+            }
+
+            int i = Count++ * TroopStride;
+            _data[i] = x.X;
+            _data[i + 1] = y.X;
+            _data[i + 2] = z.X;
+            _data[i + 3] = at.X;
+            _data[i + 4] = x.Y;
+            _data[i + 5] = y.Y;
+            _data[i + 6] = z.Y;
+            _data[i + 7] = at.Y;
+            _data[i + 8] = x.Z;
+            _data[i + 9] = y.Z;
+            _data[i + 10] = z.Z;
+            _data[i + 11] = at.Z;
+            _data[i + 12] = tint.R;
+            _data[i + 13] = tint.G;
+            _data[i + 14] = tint.B;
+            _data[i + 15] = tint.A;
+            _data[i + 16] = region.Position.X / _atlasSize.X;
+            _data[i + 17] = region.Position.Y / _atlasSize.Y;
+            _data[i + 18] = region.Size.X / _atlasSize.X;
+            _data[i + 19] = region.Size.Y / _atlasSize.Y;
+        }
+
+        internal bool Commit()
+        {
+            int used = Count * TroopStride;
+            ReadOnlySpan<float> data = _data.AsSpan(0, used);
+            if (Count == _visible
+                && MemoryMarshal.AsBytes(data).SequenceEqual(MemoryMarshal.AsBytes(_uploaded.AsSpan(0, used))))
+            {
+                return false;
+            }
+
+            if (used > 0)
+            {
+                _mesh.Buffer = _data;
+                if (_uploaded.Length < used)
+                {
+                    _uploaded = new float[_data.Length];
+                }
+                data.CopyTo(_uploaded);
+            }
+            _mesh.VisibleInstanceCount = Count;
+            _visible = Count;
+            return true;
+        }
+    }
+}
