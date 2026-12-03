@@ -12,7 +12,7 @@ public partial class TownView
     private readonly List<TownBillboard> _townBillboards = new();
     private readonly record struct TownBillboard(TownSprite Sprite, Rect2 Bounds, Vector2 Feet, Vector2 Offset);
     private bool _townSpatialDirty;
-    private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
+    private bool SpatialActive => Active && !Inside && _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => _spatial is { Visible: true };
     internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
@@ -181,9 +181,12 @@ public partial class TownView
             .ThenBy(source => source.Feet.DistanceSquaredTo(plaza)).Take(8).ToArray();
     }
 
-    internal void PlaceViewModeButton(float right)
+    private float _headerRight = Width - 1f;
+
+    internal void PlaceHeader(float right)
     {
-        _viewMode!.Position = new Vector2(right - ExplorationViewMode.ButtonWidth, _viewMode.Position.Y);
+        _headerRight = right;
+        DockBuilderNote();
         PlaceTownGuide();
         FitTownHeader();
     }
@@ -228,15 +231,13 @@ public partial class TownView
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
-        bool canSwitch = CanSwitchView;
-        if (canSwitch && ExplorationViewMode.PreferSpatial && Inside && !_roomPreparationAttempted)
+        bool spatialEnabled = CanUseSpatialView;
+        if (spatialEnabled && Inside && !_roomPreparationAttempted)
         {
             PrepareSpatialRoom();
-            canSwitch = _roomPresented;
+            spatialEnabled = _roomPresented;
         }
 
-        bool spatialEnabled = ExplorationViewMode.PreferSpatial && canSwitch;
-        ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatialDetails is not null);
         PlaceTownGuide();
         if (_spatialDetails is not { } details)
         {
@@ -275,7 +276,11 @@ public partial class TownView
         view.UpdateTideStaff(_run!.World.Tide);
         view.UpdateAutumnLeaves(SeasonOverride ?? _run?.World.CurrentSeason?.Id);
         Color tint = TownTint(hour) * _grade;
-        view.BeginFrame(offset, _zoom, tint, hour, delta);
+        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
+        view.SetOutdoorNightAmbient(moon);
+        view.BeginFrame(offset, _zoom, pavingTint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
 
@@ -286,12 +291,12 @@ public partial class TownView
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
                 AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                    npc.Wait <= 0 && npc.Path.Count > 0, actorTint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
-        if (_run!.Hero is { } hero)
+        if (!Building && _run!.Hero is { } hero)
         {
-            AddSpatialHero(view, hero, tint);
+            AddSpatialHero(view, hero, actorTint);
         }
         view.EndFrame();
         details.Position = offset;
@@ -316,6 +321,12 @@ public partial class TownView
         if (Inside)
         {
             PaintSpatialRoomDetails(canvas);
+            return;
+        }
+        if (Building)
+        {
+            PaintBuilderUnder(canvas);
+            PaintBuilderOver(canvas);
             return;
         }
 

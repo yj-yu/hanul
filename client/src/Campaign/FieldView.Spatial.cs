@@ -23,10 +23,8 @@ public partial class FieldView
     private const float TerrainRoadReach = RoadClearanceMargin + TerrainBlendMargin;
     private readonly List<ClearanceSegment> _terrainRoadSegments = new();
     private readonly record struct ClearanceSegment(Vector2 Start, Vector2 Direction, float LengthSquared, Rect2 Bounds);
-    private Button? _viewMode;
     private bool _spatialSupported;
-    private bool CanSwitchView => _spatialSupported && !GameOptions.LowGraphics;
-    private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
+    private bool UseSpatial => _spatialSupported;
     private bool SpatialActive => _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => SpatialActive;
@@ -45,15 +43,13 @@ public partial class FieldView
         QueueRedraw();
     }
 
-    internal void PlaceViewModeButton(float right)
+    internal void PlaceHeader(float right)
     {
-        float buttonX = right - ExplorationViewMode.ButtonWidth;
-        float headerRight = buttonX - 6f;
-        if (_viewMode!.Position.X == buttonX && _headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
+        float headerRight = right - 6f;
+        if (_headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
         {
             return;
         }
-        _viewMode.Position = new Vector2(buttonX, _viewMode.Position.Y);
         _headerRight = headerRight;
         FitFieldHeader();
     }
@@ -68,7 +64,6 @@ public partial class FieldView
     private void UpdateSpatial(CampaignWorld world, float delta)
     {
         bool active = UseSpatial;
-        ExplorationViewMode.UpdateButton(_viewMode!, active, CanSwitchView, !InteractionOpen, _spatialSupported);
         if (_spatial is null)
         {
             return;
@@ -95,10 +90,10 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
-        float moon = TownSpatialView.FieldNightStrength(hour);
-        Color groundTint = TownSpatialView.FieldGroundMoonlight(tint, moon);
-        Color actorTint = TownSpatialView.FieldActorMoonlight(tint, moon);
-        _spatial.SetFieldNightAmbient(moon);
+        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        Color groundTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
+        _spatial.SetOutdoorNightAmbient(moon);
         string? season = world.CurrentSeason?.Id;
         _spatial.UpdateAutumnLeaves(season);
         _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
@@ -364,6 +359,11 @@ public partial class FieldView
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
             !onWay && _hasTown ? _townAt : null,
             point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        if (onWay && biome == Terrain.Hills)
+        {
+            spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>
+                Walkable(point) && !NearRoad(point, 24f) && ClearForDecoration(point));
+        }
         IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome);
