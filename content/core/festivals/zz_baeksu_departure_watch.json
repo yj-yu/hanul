@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/zz_baeksu_departure_watch",
+  "names": {
+    "ko": "첫 추위에 서는 보증",
+    "en": "The First Cold Watch"
+  },
+  "description": {
+    "ko": "겨울 닷새, 백수관 바깥문에서 보증을 자청한 사람을 부른다. 보증은 문이 열리는 데까지만 유효하다.",
+    "en": "On the fifth day of winter, the outer gate at Baeksu Pass calls for people willing to act as guarantors. Their word holds only as far as the gate."
+  },
+  "season": "winter",
+  "day": 5,
+  "cost": 12,
+  "calm": 6,
+  "observance": {
+    "region": "core:region/baeksugwan",
+    "outcome": "core:saga/zz_baeksu_departure_02_keepers_roll",
+    "order": 3,
+    "quiet": true
+  }
+}

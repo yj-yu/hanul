@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_ashisle_return_02_open_ledger",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "물이 지나간 시각",
+    "en": "When the Water Had Gone"
+  },
+  "text": {
+    "ko": "돌이 들어온 날, 서리가 장부를 덮으려는데 아랫고을 사람이 빈 통을 들고 왔다. 수문을 열었던 시각은 기록에 있었다. 그 물이 통을 가져온 집에 닿은 시각은 적을 수 없었다. 온혜는 다음 장에 그의 말을 받아 썼다. 그는 종이를 받으면서 이번 시험에 물을 기다리느라 놓친 일도 거기에 적어도 되겠느냐고 물었다.",
+    "en": "On the day the stone comes in, someone from the lower district brings an empty jar just as the clerk is closing the book. The time the gate opened is in the book. There is no time to enter for water reaching the house that brought the jar. Ohnye takes the account on the next page. As he takes the copy, the man asks to add the work he missed waiting for the water that day."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_return_01_late_hearing",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_return_01_late_hearing",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_return_01_late_hearing",
+    "text": {
+      "ko": "공사 날짜를 지켰다. 물이 지나간 뒤 들어온 증언도 장부에 붙였다.",
+      "en": "The works kept their dates. The book also kept the testimony that arrived after the water had gone."
+    }
+  }
+}

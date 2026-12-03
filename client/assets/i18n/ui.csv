@@ -1,4 +1,10 @@
 ko,en
+{0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
+{0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
+밀물에 탐색,Search at high tide
+썰물에 탐색,Search at low tide
+지금 조사 가능,Ready to search
+지금 해안 탐색,Search the coast now
 \n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다,\nDuel: the loser loses fame and may be scarred
 \n배울 것: {0},\nTo learn: {0}
 \n배울 것이 없다,\nNothing to learn
@@ -3739,7 +3745,8 @@ D 식량 보태기,D Give food
 "식량 구호, 소지 {0}, 최대 {1} 보태기, 재고 {2} / 수요 {3}, 보상 없음","Food relief, Carrying {0}, Give up to {1}, Stock {2} / demand {3}, No payment"
 Shift+D 1개 보태기,Shift+D Give one
 D 가능한 만큼 보태기,D Give as much as needed
-"식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳","Food stocks {0}% of demand, Trade routes closed by war {1}"
+"식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳","Food stock {0}% of demand, war closures {1}"
+"들은 소식, {0} 장터 식량 재고 {1}%","Reported {0}, market food stock {1}%"
 {0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
 식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
 식량이 다시 들어오자 고향에 돌아왔다.,Returned home after the food supply recovered.
@@ -4474,7 +4481,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 "후보 {0}/{1}: {2}, 재주 {3} ({4}{5}), 충성 {6}, {7}, {8}","Candidate {0}/{1}: {2}, skill {3} ({4}{5}), loyalty {6}, {7}, {8}"
 후퇴,Retreat
 훈련 끝!,Drill's over!
-"회전 [ ], 기울기 Shift+[ ]","Orbit [ ], Tilt Shift+[ ]"
+"회전 [ ], 기울기 Shift+[ ], 풍경 시점 F7","Orbit [ ], Tilt Shift+[ ], Scenic view F7"
 "휠 드래그, 휠 확대, Home 초기화","Middle-drag, Scroll zoom, Home reset"
 시점 초기화,Reset camera
 전장 지도,Battle map
@@ -4686,7 +4693,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 여행 화면을 넓게 보거나 기본 배치로 돌아간다,Expand the exploration view or restore the standard layout
 "WASD, 방향키, 클릭","WASD, Arrows, Click"
 길잡이,Guide
-마우스 휠,Mouse wheel
 상호작용,Interact
 수색,Search
 여행 재개,Resume journey
@@ -4697,7 +4703,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 카메라 회전,Orbit camera
 탐험 조작,Exploration controls
 행동 찾기,Find actions
-확대와 축소,Zoom
 길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다.,The guide compares leads and destinations for a travelling character.
 지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자.,No leads right now. Hear the news in town or explore further.
 길잡이에게 의견을 듣는다,Ask the guide
@@ -5065,6 +5070,8 @@ E 해도를 본다,E Read sea chart
 공사 중단 최대 {0}일,Work paused up to {0} days
 {0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
 {0}부터 {1}에서 {2}로 곧장 가면 된다.,Travel directly from {1} to {2} on or after {0}.
+{0}부터 {1}에서 배를 타고 {2} 지나 {3}에 닿는다.,Sail from {1} through the {2} to {3} on or after {0}.
+출항 가능,Ready to sail
 {0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
 {0}에 가면 약속한 사람을 만날 수 있다.,The promised meeting can now take place in {0}.
 {0} {1} {2}일,"{0}, {1} day {2}"
@@ -5078,6 +5085,7 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0} 입고가 막혀 구호 수레가 돌아왔다.,The relief wagon returned after delivery to {0} was blocked.
 {0}의 구호 수레가 {1} {2}짐을 들여왔다,A wagon from {0} delivered {2} loads of {1}
 "{0}, 선택까지 {1}일","{0}, choose within {1} days"
+{0}에서 배를 타고 {1} 지나 {2}에 닿는다.,Sail from {0} through the {1} to {2}.
 {0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.,You can meet them now by traveling straight from {0} to {1}.
 방문 가능,Ready to visit
 선택하기,Choose an answer
@@ -5108,3 +5116,12 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 알려 주신 길 덕분에 무사히 집으로 돌아왔어요.,I made it home safely thanks to the road you showed me.
 {0} 덕에 {1}에 무사히 돌아왔다.,I made it safely back to {1} thanks to {0}.
 "은 {0}, 예상 식량 재고 {1}%","{0} silver, projected food {1}%"
+현재 장터 보기,View current market
+장터에 식량을 보태기로 했다.,Offered to donate food to the market.
+"장터에 {0} {1}개를 보탰다, 식량 재고 {2}%","Donated {1} {0} to the market, food stock {2}%"
+그때 보태 주신 식량 덕에 장터가 한숨 돌렸어요.,The food you brought then gave our market some breathing room.
+길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요.,A traveller brought food and we had something in the market again for a while.
+{0}에서 {1}의 구호로 장터 식량 재고가 {2}%에 이른 것을 보았다.,Saw the food at {0}'s market reach {2}% thanks to {1}'s aid.
+풍경 시점,Scenic view
+"풍경 시점, 확대와 축소","Scenic view, zoom"
+"F7, 마우스 휠","F7, mouse wheel"
