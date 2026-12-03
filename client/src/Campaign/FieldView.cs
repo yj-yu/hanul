@@ -80,6 +80,8 @@ public partial class FieldView : Control
     private Label? _cardTitle;
     private Label? _cardSub;
     private Label? _cardBody;
+    private ScrollContainer? _inscriptionScroll;
+    private Label? _inscriptionBody;
     private Label? _cardState;
     private Label? _cardWhy;
     private Button? _cardPress;
@@ -322,6 +324,9 @@ public partial class FieldView : Control
         {
             switch (key.Keycode)
             {
+                case Key.Pageup or Key.Pagedown when _inscriptionScroll is { Visible: true } inscription:
+                    inscription.ScrollVertical += (key.Keycode == Key.Pageup ? -1 : 1) * (int)inscription.Size.Y;
+                    return true;
                 case Key.Key1 or Key.E or Key.Enter or Key.KpEnter:
                     PressOn();
                     return true;
@@ -1445,6 +1450,18 @@ public partial class FieldView : Control
         _cardBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 40), new Vector2(276, 40), UiPalette.Cream);
         _cardBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_cardBody);
+        _inscriptionScroll = new ScrollContainer
+        {
+            Position = _cardBody.Position,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            Visible = false,
+        };
+        Widgets.StyleVerticalScroll(_inscriptionScroll);
+        _inscriptionBody = Widgets.Text(string.Empty, TextStyle.Body, Vector2.Zero);
+        _inscriptionBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _inscriptionBody.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _inscriptionScroll.AddChild(_inscriptionBody);
+        _card.AddChild(_inscriptionScroll);
         _cardState = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 82), new Vector2(276, 36), UiPalette.Jade);
         _cardState.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_cardState);
@@ -1498,6 +1515,7 @@ public partial class FieldView : Control
     private void OpenCard(FieldSite site)
     {
         _cardSite = site;
+        _inscriptionScroll!.ScrollVertical = 0;
         _card!.Visible = true;
         RefreshCard();
         UiFx.PopIn(_card);
@@ -1593,18 +1611,32 @@ public partial class FieldView : Control
         _cardSub!.Text = rooms > 0
             ? Loc.F("{0}, {1}, 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
             : Loc.F("{0}, 둘러볼 곳", ExploreText.Category(kind.Category));
+        bool inscription = kind.Id == CampaignWorld.AgeInscriptionKind;
+        bool visited = explorer.Sites[site.Id] == SiteKnowledge.Visited;
+        bool readInscription = inscription && visited;
         string body = (landmark?.Text ?? kind.Text).Local();
         if (world.AgeSiteOf(site) is { } past)
         {
-            body += "\n" + Story.AgeText.SiteStory(world, past);
+            string story = Story.AgeText.SiteStory(world, past, visited);
+            body = readInscription ? story : body + "\n" + story;
         }
 
-        if (landmark?.Lore is { } lore && explorer.Sites[site.Id] == SiteKnowledge.Visited)
+        if (landmark?.Lore is { } lore && visited)
         {
             body += "\n" + lore.Local();
         }
 
-        _cardBody!.Text = body;
+        _cardBody!.Visible = !inscription;
+        _inscriptionScroll!.Visible = inscription;
+        if (inscription)
+        {
+            _inscriptionBody!.Text = body;
+        }
+        else
+        {
+            _cardBody.Text = body;
+        }
+
         bool delving = explorer.DelveSite == site.Id;
         string state = string.Empty;
         if (delving)
@@ -1615,7 +1647,7 @@ public partial class FieldView : Control
         {
             state = Loc.T("누군가 이미 비웠다. 시간이 지나야 다시 찬다.");
         }
-        else if (explorer.Sites[site.Id] == SiteKnowledge.Visited && rooms == 0)
+        else if (!inscription && visited && rooms == 0)
         {
             state = Loc.T("이미 다녀온 곳이다.");
         }
@@ -1624,14 +1656,14 @@ public partial class FieldView : Control
             state = CaveTideText(world);
         }
 
-        if (explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
+        if (!inscription && explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
         {
             string room = explorer.LastRoomText >= 0 && explorer.LastRoomText < kind.RoomTexts.Count ? kind.RoomTexts[explorer.LastRoomText].Local() + " " : string.Empty;
             state = (room + ExploreText.Outcome(world, explorer) + "\n" + state).Trim();
         }
 
         _cardState!.Text = state;
-        string? why = world.ExploreObstacle(hero, site.Id);
+        string? why = readInscription ? null : world.ExploreObstacle(hero, site.Id);
         bool waiting = _run.IsWaitingForEbb(site.Id);
         bool canWait = why == "tide";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
@@ -1641,7 +1673,9 @@ public partial class FieldView : Control
                 ? lastWound ? Loc.F("부상 위험 {0}%, 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
         _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
-            : delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+            : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
+            : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+        _cardPress.Visible = !readInscription;
         _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;

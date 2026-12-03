@@ -236,6 +236,9 @@ public sealed record SagaBeatDef
     /// <summary>A resolved choice can be recalled in the annals and later worlds.</summary>
     public bool KeepInAnnals { get; init; }
 
+    /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
+    public SagaAnnalsEcho? AnnalsEcho { get; init; }
+
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
 
@@ -263,6 +266,9 @@ public sealed record SagaBeatDef
     /// <summary>Days the choice waits before the default is taken.</summary>
     public int Wait { get; init; } = 10;
 }
+
+/// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
+public sealed record SagaAnnalsEcho(ContentId Beat, LocalizedText Text);
 
 /// <summary>One answer to a beat of the saga: its words, what follows, and what it costs or brings.</summary>
 public sealed record SagaOption

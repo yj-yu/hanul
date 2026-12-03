@@ -282,6 +282,13 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.AnnalsEcho is { } echo && (!_saga.TryGetValue(echo.Beat, out SagaBeatDef? source) || !source.KeepInAnnals
+                || source.Scope != beat.Scope || !beat.When.Chose.Any(choice => choice.Beat == echo.Beat)
+                || string.IsNullOrWhiteSpace(echo.Text.Ko) || string.IsNullOrWhiteSpace(echo.Text.En)))
+            {
+                throw new ContentException(beat.Id.Value, "an annals echo must follow a recorded choice of the same scope and give text in both languages.");
+            }
+
             foreach (SagaChoiceRef chose in beat.When.Chose)
             {
                 if (!_saga.TryGetValue(chose.Beat, out SagaBeatDef? prior) || prior.Options.Count <= chose.Option || chose.Option < 0 || prior.Scope != beat.Scope)

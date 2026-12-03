@@ -94,5 +94,12 @@
     }
   ],
   "ai": 1,
-  "wait": 10
+  "wait": 10,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_04_restoration",
+    "text": {
+      "ko": "바람재에 물이 끊기자 연해온은 검은 달의 인장을 거뒀다. 수치를 적은 장부는 펴 두고, 유족의 이름이 든 명부는 돌려받아 갔다.",
+      "en": "When Baramjae lost its water, Haeon took back the Black Moon seal. He left the water figures open and took home the roll with the families' names."
+    }
+  }
 }

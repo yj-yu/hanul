@@ -190,6 +190,16 @@
     "questRegion": {
       "$ref": "#/$defs/id"
     },
+    "annalsEcho": {
+      "type": "object",
+      "description": "Text carried into the next age after this follow-up has happened.",
+      "required": ["beat", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "beat": { "$ref": "#/$defs/id" },
+        "text": { "$ref": "#/$defs/localized" }
+      }
+    },
     "keepInAnnals": {
       "type": "boolean",
       "description": "Keep the resolved decision in this age's annals."

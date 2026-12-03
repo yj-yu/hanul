@@ -59,6 +59,7 @@ public sealed partial class CampaignWorld
     public static readonly ContentId AgeTombKind = ContentId.Parse("core:sitekind/age_tomb");
 
     public static readonly ContentId AgeFieldKind = ContentId.Parse("core:sitekind/age_field");
+    public static readonly ContentId AgeInscriptionKind = ContentId.Parse("core:sitekind/zz_age_inscription");
 
     private const ulong AgeSalt = 0xA6E5_0F_C0FF_EE01UL;
 
@@ -149,6 +150,7 @@ public sealed partial class CampaignWorld
         int ruinKind = SiteKindIndex(AgeRuinKind);
         int tombKind = SiteKindIndex(AgeTombKind);
         int fieldKind = SiteKindIndex(AgeFieldKind);
+        int inscriptionKind = SiteKindIndex(AgeInscriptionKind);
         if (ruinKind < 0 || tombKind < 0 || fieldKind < 0)
         {
             return;
@@ -208,7 +210,10 @@ public sealed partial class CampaignWorld
 
             for (int i = 0; i < age.Decisions.Count && _ageSites.Count < MaxAgeSites; i++)
             {
-                Place(AgeSiteKind.Inscription, ruinKind, a, i, age.Decisions[i].Region, -1, rng);
+                ContentId region = age.Decisions[i].Region;
+                // Older annals keep the same site kind, even when other decisions from the age were recorded there.
+                bool hasEcho = age.Decisions.Any(decision => decision.Region == region && decision.Echo is not null);
+                Place(AgeSiteKind.Inscription, hasEcho && inscriptionKind >= 0 ? inscriptionKind : ruinKind, a, i, region, -1, rng);
             }
         }
 

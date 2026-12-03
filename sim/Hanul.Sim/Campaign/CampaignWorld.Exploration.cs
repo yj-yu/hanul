@@ -994,7 +994,7 @@ public sealed partial class CampaignWorld
             }
 
             AddJournal(explorer, JournalKind.Visited, site.Region, siteId);
-            if (RoomsOf(site) == 0)
+            if (RoomsOf(site) == 0 && kind.Id != AgeInscriptionKind)
             {
                 BookFromSite(hero, site);
             }
