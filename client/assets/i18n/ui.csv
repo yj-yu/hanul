@@ -3792,12 +3792,14 @@ D 가능한 만큼 보태기,D Give as much as needed
 전군 돌격!,All charge!
 전군에 내리는 작전을 펼친다,Show the army stratagems
 동시 협공,Coordinated assault
-기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.,The front holds while cavalry flanks. They attack together on arrival or after {0} seconds.
+기병이 우회하는 동안 정면은 대기한다. 기병이 도착하거나 최대 {0}초가 지나면 함께 공격한다.,The front holds while cavalry goes around. All attack on arrival or after at most {0} seconds.
 협공 신호를 보냈다,Assault signal sent
 "협공 신호, 집결 {0}/{1}","Signal assault, ready {0}/{1}"
 동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
 동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
-"동시 협공 준비, {0}개 부대","Preparing a coordinated assault, {0} squads"
+"{0}개 부대 협공 준비, 우회 약 {1}초","{0} squads preparing, flank march about {1}s"
+기병이 돌아갈 길을 찾지 못했다,The cavalry found no route around the enemy
+제때 우회할 기병이 부족해 협공할 수 없다,Too few riders can reach the flank in time for a coordinated attack
 엄호 후퇴,Covered withdrawal
 앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.,Frontline infantry cover the withdrawal. They fall back when the others arrive or after {0} seconds.
 엄호 후퇴는 야전에서만 가능하다,Covered withdrawal is available in field battles

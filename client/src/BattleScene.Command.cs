@@ -29,6 +29,8 @@ public partial class BattleScene
     private const float MaxZoom = 2f;
     private const float DragThreshold = 6f;
     private const int CoordinatedAttackWaitSeconds = 32;
+    private const int MaxCoordinatedAttackWaitSeconds = 64;
+    private const int FlankAssemblyGraceSeconds = 4;
     private const int WithdrawalWaitSeconds = 24;
     private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
@@ -129,8 +131,8 @@ public partial class BattleScene
 
         _jointAttack = Widgets.Button(Loc.T("동시 협공"), Vector2.Zero, Vector2.Zero, small: true);
         _jointAttack.Alignment = HorizontalAlignment.Left;
-        _jointAttack.TooltipText = Loc.F("기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.",
-            CoordinatedAttackWaitSeconds);
+        _jointAttack.TooltipText = Loc.F("기병이 우회하는 동안 정면은 대기한다. 기병이 도착하거나 최대 {0}초가 지나면 함께 공격한다.",
+            MaxCoordinatedAttackWaitSeconds);
         _jointAttack.Pressed += () =>
         {
             if (_queue.AssemblyProgress(World).Total > 0)
@@ -666,6 +668,23 @@ public partial class BattleScene
         FixVec2 home = BattlePlanner.Centre(squads);
         // With no foes in sight, face the opposing deployment edge without disclosing any hidden squad.
         FixVec2 enemy = enemyAt ?? home + (LocalSide == 0 ? FixVec2.UnitX : -FixVec2.UnitX);
+        IReadOnlyList<FlankMarch> wings = Array.Empty<FlankMarch>();
+        if (id == "battle.plan.envelop")
+        {
+            Fix64 frontage = EnemyFrontage(enemy, home);
+            wings = World.IsSiege
+                ? BattlePlanner.Envelop(squads, home, enemy, frontage)
+                    .Select(move => new FlankMarch(move.Id, new[] { move.Target }, move.Facing, Fix64.Zero)).ToArray()
+                : BattlePlanner.PlanFieldEnvelopment(World, squads, home, enemy, frontage);
+            if (wings.Count == 0 && squads.Any(squad => squad.Group == PlanGroup.Horse))
+            {
+                _lastOrder = Loc.T("기병이 돌아갈 길을 찾지 못했다");
+                return;
+            }
+            var riders = wings.Select(wing => wing.Id).ToHashSet();
+            squads.RemoveAll(squad => squad.Group == PlanGroup.Horse && !riders.Contains(squad.Id));
+        }
+
         TakeOver(squads.Select(s => s.Id));
         string name;
         switch (id)
@@ -690,15 +709,13 @@ public partial class BattleScene
 
             case "battle.plan.envelop":
             {
-                IReadOnlyList<PlannedMove> wings = BattlePlanner.Envelop(squads, home, enemy, EnemyFrontage(enemy, home));
-                var riding = new HashSet<int>(wings.Select(w => w.Id));
-                foreach (PlannedMove wing in wings)
+                foreach (FlankMarch wing in wings)
                 {
                     int target = NearestEnemy(wing.Target)?.Id ?? -1;
-                    _queue.Set(wing.Id, new[] { QueuedStep.MoveTo(wing.Target), QueuedStep.AttackSquad(target) });
+                    _queue.Set(wing.Id, wing.Waypoints.Select(QueuedStep.MoveTo).Append(QueuedStep.AttackSquad(target)));
                 }
 
-                foreach (PlanSquad squad in squads.Where(s => !riding.Contains(s.Id)))
+                foreach (PlanSquad squad in squads.Where(s => s.Group != PlanGroup.Horse))
                 {
                     _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(-1) });
                 }
@@ -744,10 +761,19 @@ public partial class BattleScene
         }
         List<PlanSquad> squads = own.Select(ToPlan).ToList();
         FixVec2 home = BattlePlanner.Centre(squads);
-        var wings = BattlePlanner.Envelop(squads, home, enemy, EnemyFrontage(enemy, home)).ToDictionary(m => m.Id);
-        if (wings.Count == 0 || squads.Count < 2)
+        if (squads.Count < 2 || !squads.Any(squad => squad.Group == PlanGroup.Horse))
         {
             _lastOrder = Loc.T("동시 협공에는 기병을 포함해 두 부대 이상 필요하다");
+            return;
+        }
+
+        var wings = BattlePlanner.PlanFieldEnvelopment(World, squads, home, enemy, EnemyFrontage(enemy, home))
+            .Where(wing => wing.Seconds <= Fix64.FromInt(MaxCoordinatedAttackWaitSeconds - FlankAssemblyGraceSeconds))
+            .ToDictionary(wing => wing.Id);
+        squads.RemoveAll(squad => squad.Group == PlanGroup.Horse && !wings.ContainsKey(squad.Id));
+        if (wings.Count == 0 || squads.Count < 2)
+        {
+            _lastOrder = Loc.T("제때 우회할 기병이 부족해 협공할 수 없다");
             return;
         }
 
@@ -755,9 +781,9 @@ public partial class BattleScene
         var targets = new Dictionary<int, int>(squads.Count);
         foreach (PlanSquad squad in squads)
         {
-            if (wings.TryGetValue(squad.Id, out PlannedMove wing))
+            if (wings.TryGetValue(squad.Id, out FlankMarch wing))
             {
-                _queue.Set(squad.Id, new[] { QueuedStep.MoveTo(wing.Target), QueuedStep.FaceTo(wing.Facing) });
+                _queue.Set(squad.Id, wing.Waypoints.Select(QueuedStep.MoveTo).Append(QueuedStep.FaceTo(wing.Facing)));
                 targets[squad.Id] = NearestEnemy(wing.Target)?.Id ?? -1;
             }
             else
@@ -767,8 +793,10 @@ public partial class BattleScene
             }
         }
 
-        _queue.CoordinateAttacks(targets, World.Tick + SimClock.BattleTicks(CoordinatedAttackWaitSeconds));
-        _lastOrder = Loc.F("동시 협공 준비, {0}개 부대", squads.Count);
+        int travel = Fix64.Ceiling(wings.Values.Max(wing => wing.Seconds)).FloorToInt();
+        int wait = Math.Max(CoordinatedAttackWaitSeconds, travel + FlankAssemblyGraceSeconds);
+        _queue.CoordinateAttacks(targets, World.Tick + SimClock.BattleTicks(wait));
+        _lastOrder = Loc.F("{0}개 부대 협공 준비, 우회 약 {1}초", squads.Count, travel);
         _fx.Call(ToPixels(home) + new Vector2(0, -30), Loc.T("동시 협공"), PlanColor, 2.2f);
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }

@@ -24,15 +24,54 @@ public sealed partial class BattleWorld
             for (int i = squad.PathIndex; i < squad.Path.Count; i++)
             {
                 FixVec2 waypoint = squad.Path[i];
-                travel += ReinforcementLegSeconds(from, waypoint, unit, mounted, speed);
+                travel += MarchLegSeconds(from, waypoint, unit, mounted, speed);
                 from = waypoint;
             }
         }
 
-        return travel + ReinforcementLegSeconds(from, post, unit, mounted, speed);
+        return travel + MarchLegSeconds(from, post, unit, mounted, speed);
     }
 
-    private Fix64 ReinforcementLegSeconds(FixVec2 from, FixVec2 to, UnitType unit, bool mounted, Fix64 speed)
+    /// <summary>Plots an open route for a field tactic without changing the squad's orders or path.</summary>
+    public bool TryPlotFieldMarch(Squad squad, FixVec2 from, FixVec2 to, List<FixVec2> route, out Fix64 seconds)
+    {
+        ArgumentNullException.ThrowIfNull(squad);
+        ArgumentNullException.ThrowIfNull(route);
+        route.Clear();
+        seconds = Fix64.Zero;
+        UnitType unit = UnitTypeOf(squad);
+        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
+        Fix64 speed = unit.Stats.Speed * WeatherRules.SpeedFactor(Weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+        if (IsSiege || speed <= Fix64.Zero || ClampToField(from) != from || ClampToField(to) != to)
+        {
+            return false;
+        }
+
+        if (_paths.LineIsClear(from, to, mounted))
+        {
+            route.Add(to);
+        }
+        else if (!_paths.Find(from, to, mounted, route))
+        {
+            return false;
+        }
+
+        foreach (FixVec2 point in route)
+        {
+            if (!_paths.LineIsClear(from, point, mounted))
+            {
+                route.Clear();
+                seconds = Fix64.Zero;
+                return false;
+            }
+
+            seconds += MarchLegSeconds(from, point, unit, mounted, speed);
+            from = point;
+        }
+        return true;
+    }
+
+    private Fix64 MarchLegSeconds(FixVec2 from, FixVec2 to, UnitType unit, bool mounted, Fix64 speed)
     {
         FixVec2 march = to - from;
         Fix64 segment = march.Length / 3;
