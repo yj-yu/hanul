@@ -1029,7 +1029,7 @@ public partial class BattleScene : Node2D
 
         _fx.DrawSkills(this, ground: true);
         _fx.DrawSpellMarks(this);
-        _fx.DrawMarchDust(this, view);
+        _fx.DrawMarchDust(this, view, relief, _viewYawRadians);
         _drawOrder.Clear();
         _feet!.Begin();
         relief?.BeginTerrainTroops();

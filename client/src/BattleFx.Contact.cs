@@ -189,14 +189,15 @@ public sealed partial class BattleFx
         }
     }
 
-    private void DrawContactBursts(CanvasItem canvas, Rect2 view)
+    private void DrawContactBursts(CanvasItem canvas, Rect2 view, BattleRelief? walls, float cameraYaw)
     {
         _contactView = view;
-        DrawBursts(canvas, view, _cavalryWakes, 0.64f);
-        DrawBursts(canvas, view, _contactBursts, 1f);
+        DrawBursts(canvas, view, _cavalryWakes, 0.64f, walls, cameraYaw);
+        DrawBursts(canvas, view, _contactBursts, 1f, walls, cameraYaw);
     }
 
-    private void DrawBursts(CanvasItem canvas, Rect2 view, List<ContactBurst> bursts, float opacity)
+    private void DrawBursts(CanvasItem canvas, Rect2 view, List<ContactBurst> bursts, float opacity,
+        BattleRelief? walls, float cameraYaw)
     {
         foreach (ContactBurst burst in bursts)
         {
@@ -207,13 +208,14 @@ public sealed partial class BattleFx
 
             float progress = burst.Age / ContactLife;
             float fade = (1f - progress) * (0.55f + burst.Strength * 0.21f) * opacity;
+            Vector2 at = GroundEffectAnchor(canvas, burst.At, walls, cameraYaw);
             if (!burst.Splash && Art is { } art)
             {
                 int frame = art.FrameAt("dust", progress * art.Duration("dust"), loop: false);
                 float spread = 3f + progress * 12f * burst.Strength;
-                art.DrawStanding(canvas, "dust", frame, burst.At + new Vector2(-spread, 4f),
+                art.DrawStanding(canvas, "dust", frame, at + new Vector2(-spread, 4f),
                     new Color(burst.Tint, fade), 1.35f + burst.Strength * 1.1f);
-                art.DrawStanding(canvas, "dust", frame, burst.At + new Vector2(spread + 7f, 1f),
+                art.DrawStanding(canvas, "dust", frame, at + new Vector2(spread + 7f, 1f),
                     new Color(burst.Tint, fade * 0.66f), 0.8f + burst.Strength * 0.6f, flip: true);
             }
 
@@ -223,10 +225,23 @@ public sealed partial class BattleFx
                 {
                     float spread = i * (2f + progress * 9f) * burst.Strength;
                     float rise = Mathf.Sin(progress * Mathf.Pi) * (6f + (3 - Mathf.Abs(i)) * 1.8f);
-                    Vector2 pixel = (burst.At + new Vector2(spread, -rise + Mathf.Abs(i) % 2)).Round();
+                    Vector2 pixel = (at + new Vector2(spread, -rise + Mathf.Abs(i) % 2)).Round();
                     canvas.DrawRect(new Rect2(pixel, new Vector2(2f, 1f)), new Color(burst.Tint, fade));
                 }
             }
         }
+    }
+
+    private static Vector2 GroundEffectAnchor(CanvasItem canvas, Vector2 point, BattleRelief? walls, float cameraYaw)
+    {
+        Vector2 foot = walls?.ProjectSiegeFoot(point) ?? point;
+        if (cameraYaw == 0f)
+        {
+            return foot;
+        }
+
+        // The world rotates below the effects. Keep their rise vertical in the player's view.
+        canvas.DrawSetTransform(foot, cameraYaw);
+        return Vector2.Zero;
     }
 }
