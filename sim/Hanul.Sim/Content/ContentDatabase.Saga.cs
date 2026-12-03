@@ -393,9 +393,22 @@ public sealed partial class ContentDatabase
                 }
             }
 
-            if (book.ReadAt.Count + book.SoldAt.Count + book.FoundIn.Count == 0)
+            foreach (BookArchiveCopy copy in book.ArchiveCopies)
             {
-                throw new ContentException(book.Id.Value, "is kept nowhere: give it readAt, soldAt or foundIn.");
+                if (!_regions.TryGetValue(copy.Region, out Region? archiveRegion) || archiveRegion.IsSea || !_structures.ContainsKey(copy.Structure))
+                {
+                    throw new ContentException(book.Id.Value, $"cannot keep an archive copy at {copy.Structure} in {copy.Region}.");
+                }
+            }
+
+            if (book.ArchiveCopies.Distinct().Count() != book.ArchiveCopies.Count)
+            {
+                throw new ContentException(book.Id.Value, "lists the same archive copy twice.");
+            }
+
+            if (book.ReadAt.Count + book.ArchiveCopies.Count + book.SoldAt.Count + book.FoundIn.Count == 0)
+            {
+                throw new ContentException(book.Id.Value, "is kept nowhere: give it readAt, archiveCopies, soldAt or foundIn.");
             }
         }
 

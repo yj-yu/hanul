@@ -23,6 +23,9 @@ public sealed record BookDef
     /// <summary>Town structures that lend it to read for nothing but the hours.</summary>
     public IReadOnlyList<ContentId> ReadAt { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>Named copies a reader can ask for before the rotating lending stock in that place.</summary>
+    public IReadOnlyList<BookArchiveCopy> ArchiveCopies { get; init; } = Array.Empty<BookArchiveCopy>();
+
     /// <summary>Town structures that sell it for its price.</summary>
     public IReadOnlyList<ContentId> SoldAt { get; init; } = Array.Empty<ContentId>();
 
@@ -41,6 +44,9 @@ public sealed record BookDef
     /// <summary>Kinds of wild site it points at: the nearest unfound one comes to light for the reader.</summary>
     public IReadOnlyList<ContentId> Reveals { get; init; } = Array.Empty<ContentId>();
 }
+
+/// <summary>A particular town structure that keeps a copy available to read.</summary>
+public readonly record struct BookArchiveCopy(ContentId Region, ContentId Structure);
 
 /// <summary>
 /// Books that belong together (the volumes of a work, the scattered notes of one riddle). Gathering them all answers
