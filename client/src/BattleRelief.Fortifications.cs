@@ -38,6 +38,7 @@ public partial class BattleRelief
         """;
 
     private Node3D? _siegeWallRoot;
+    private static readonly Vector3 SiegeWallRise = new(0.54f, 1f, 0f);
     private Node3D? _siegeGateLeaves;
     private Node3D? _siegeGateCracks;
     private Node3D? _siegeGateTimbers;
@@ -49,10 +50,12 @@ public partial class BattleRelief
     {
         if (_siegeWallRoot is { } previous)
         {
-            _viewport.RemoveChild(previous);
-            previous.QueueFree();
+            RemoveGroundedRoot(previous);
         }
         _siegeWallRoot = _siegeGateLeaves = _siegeGateCracks = _siegeGateTimbers = null;
+        _wallFooting = [];
+        BeginTerrainTroops();
+        CommitTerrainTroops();
         _siegeGateCondition = -1;
         SiegeGateHealthAnchor = null;
         if (!world.IsSiege)
@@ -67,9 +70,9 @@ public partial class BattleRelief
             return;
         }
 
-        var walls = new Node3D();
+        Node3D walls = CreateGroundedRoot();
         _siegeWallRoot = walls;
-        _viewport.AddChild(walls);
+        SetWallFooting(world);
         const int tile = BattleScene.PixelsPerTile;
         BattleWalls.WallPalette palette = BattleWalls.PaletteFor(field.Terrain);
         var shader = new Shader { Code = SiegeStoneShader };
@@ -85,7 +88,7 @@ public partial class BattleRelief
             Height = 1f, TopRadius = 0.20f, BottomRadius = 0.5f, RadialSegments = 6,
             Material = Solid(new Color("#756045")),
         };
-        var batches = new Dictionary<(int Zone, Mesh Mesh), List<Transform3D>>();
+        var batches = new Dictionary<(int Zone, Mesh Mesh), List<GroundedTransform>>();
         var posterns = world.PosternRows.ToHashSet();
         int gateTop = -1;
         int gateBottom = -1;
@@ -110,15 +113,15 @@ public partial class BattleRelief
             float depth = (inside - face) * tile;
             Vector2 at = new(front + depth * 0.5f, (row + 0.5f) * tile);
             bool palisade = inside - face == 1 && field.Terrain is Terrain.Forest or Terrain.Jungle;
-            float wallHeight = palisade ? 14f : 17.5f + (inside - face - 1) * 2f;
+            float wallHeight = SiegeWallHeight(field.Terrain, inside - face);
             if (row % 2 == 0)
             {
                 Batch(contact, new Vector2(front - 3.0f, at.Y), 0.15f,
-                    new Vector3(16.9f + wallHeight * 0.29f, 1f, tile * GroundStretch * 2.52f));
+                    new Vector3(16.9f + wallHeight * 0.29f, 1f, tile * MeshStretch * 2.52f));
             }
             if (palisade)
             {
-                Batch(timber, at, 4.2f, new Vector3(depth - 1.4f, 8.4f, tile * GroundStretch + 0.2f));
+                Batch(timber, at, 4.2f, new Vector3(depth - 1.4f, 8.4f, tile * MeshStretch + 0.2f));
                 for (int pole = 0; pole < 4; pole++)
                 {
                     float lift = 14.8f + Mathf.Sin(row * 2.1f + pole * 1.5f) * 2.4f;
@@ -128,12 +131,12 @@ public partial class BattleRelief
             }
             else
             {
-                Batch(masonry, at, (wallHeight - 1.1f) * 0.5f, new Vector3(depth, wallHeight + 1.1f, tile * GroundStretch + 0.12f));
-                Batch(border, at, wallHeight, new Vector3(depth + 1.55f, 1.5f, tile * GroundStretch + 0.11f));
+                Batch(masonry, at, (wallHeight - 1.1f) * 0.5f, new Vector3(depth, wallHeight + 1.1f, tile * MeshStretch + 0.12f));
+                Batch(border, at, wallHeight, new Vector3(depth + 1.55f, 1.5f, tile * MeshStretch + 0.11f));
                 Batch(masonry, at + Vector2.Left * (depth * 0.5f - 2.75f), wallHeight + 3.25f,
-                    new Vector3(6.8f, 6.5f, tile * 0.55f * GroundStretch));
+                    new Vector3(6.8f, 6.5f, tile * 0.55f * MeshStretch));
                 Batch(border, at + Vector2.Right * (depth * 0.5f - 1.7f), wallHeight + 1.6f,
-                    new Vector3(3.7f, 3.2f, tile * GroundStretch + 0.12f));
+                    new Vector3(3.7f, 3.2f, tile * MeshStretch + 0.12f));
             }
             if (posterns.Contains(row))
             {
@@ -156,8 +159,8 @@ public partial class BattleRelief
             float lift = depth >= 40f ? 26f : 22f;
             Tower(new Vector2(midX, (gateTop - 0.66f) * tile), depth + 4.8f, lift + 9f);
             Tower(new Vector2(midX, (gateBottom + 0.66f) * tile), depth + 4.8f, lift + 9f);
-            Batch(masonry, new Vector2(midX, y), lift + 3.3f, new Vector3(depth + 5.6f, 6.3f, gateLength * GroundStretch));
-            Batch(border, new Vector2(midX, y), lift + 7.0f, new Vector3(depth + 7.0f, 1.5f, gateLength * GroundStretch + 1.1f));
+            Batch(masonry, new Vector2(midX, y), lift + 3.3f, new Vector3(depth + 5.6f, 6.3f, gateLength * MeshStretch));
+            Batch(border, new Vector2(midX, y), lift + 7.0f, new Vector3(depth + 7.0f, 1.5f, gateLength * MeshStretch + 1.1f));
             SiegeGateHealthAnchor = new Vector2(front - 8f, gateTop * tile - tile * 3f - 10f);
 
             _siegeGateLeaves = new Node3D();
@@ -169,11 +172,11 @@ public partial class BattleRelief
             foreach (float side in new[] { -1f, 1f })
             {
                 Vector2 panel = new(front + 2.1f, y + side * gateLength * 0.25f);
-                Piece(_siegeGateLeaves, timber, panel, lift * 0.49f, new Vector3(4.2f, lift, gateLength * 0.48f * GroundStretch));
+                Piece(_siegeGateLeaves, timber, panel, lift * 0.49f, new Vector3(4.2f, lift, gateLength * 0.48f * MeshStretch));
                 for (int ironRow = 0; ironRow < 3; ironRow++)
                 {
                     Piece(_siegeGateLeaves, iron, panel + Vector2.Left * 2.2f, 4.1f + ironRow * (lift * 0.28f),
-                        new Vector3(0.68f, 1.2f, gateLength * 0.48f * GroundStretch));
+                        new Vector3(0.68f, 1.2f, gateLength * 0.48f * MeshStretch));
                 }
                 Piece(_siegeGateCracks, iron, panel + Vector2.Left * 2.6f, lift * (0.51f + side * 0.11f),
                     new Vector3(0.64f, 6.8f, 2.1f), new Basis(Vector3.Right, side * 0.63f));
@@ -188,13 +191,7 @@ public partial class BattleRelief
 
         foreach (var (key, placements) in batches)
         {
-            var multimesh = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-                Mesh = key.Mesh, InstanceCount = placements.Count };
-            for (int i = 0; i < placements.Count; i++)
-            {
-                multimesh.SetInstanceTransform(i, placements[i]);
-            }
-            walls.AddChild(new MultiMeshInstance3D { Multimesh = multimesh });
+            AddGroundedBatch(walls, key.Mesh, placements);
         }
         SyncSiegeWalls(world);
         RefreshTerrain();
@@ -202,9 +199,9 @@ public partial class BattleRelief
         void Batch(Mesh mesh, Vector2 at, float height, Vector3 scale)
         {
             var key = (Mathf.FloorToInt(at.Y / (tile * 16f)), mesh);
-            if (!batches.TryGetValue(key, out List<Transform3D>? transforms))
+            if (!batches.TryGetValue(key, out List<GroundedTransform>? transforms))
             {
-                transforms = new List<Transform3D>();
+                transforms = new List<GroundedTransform>();
                 batches.Add(key, transforms);
             }
             transforms.Add(Placement(at, height, scale, Basis.Identity));
@@ -213,11 +210,11 @@ public partial class BattleRelief
         void Tower(Vector2 at, float depth, float height)
         {
             float width = Mathf.Max(21f, depth + 6.3f);
-            Batch(masonry, at, height * 0.48f, new Vector3(width, height, 25f * GroundStretch));
-            Batch(border, at, height * 0.78f, new Vector3(width + 1.9f, 2.3f, 27f * GroundStretch));
-            Batch(trim, at, height - 0.5f, new Vector3(width + 6.0f, 1.8f, 32f * GroundStretch));
-            Batch(roof, at, height + 5.1f, new Vector3(width + 7.1f, 10.0f, 33f * GroundStretch));
-            Batch(trim, at, height + 10.0f, new Vector3(1.85f, 1.4f, 33.7f * GroundStretch));
+            Batch(masonry, at, height * 0.48f, new Vector3(width, height, 25f * MeshStretch));
+            Batch(border, at, height * 0.78f, new Vector3(width + 1.9f, 2.3f, 27f * MeshStretch));
+            Batch(trim, at, height - 0.5f, new Vector3(width + 6.0f, 1.8f, 32f * MeshStretch));
+            Batch(roof, at, height + 5.1f, new Vector3(width + 7.1f, 10.0f, 33f * MeshStretch));
+            Batch(trim, at, height + 10.0f, new Vector3(1.85f, 1.4f, 33.7f * MeshStretch));
         }
 
         ShaderMaterial Stone(Color color, Vector2 course)
@@ -228,6 +225,9 @@ public partial class BattleRelief
             return material;
         }
     }
+
+    private static float SiegeWallHeight(Terrain terrain, int depth) =>
+        depth == 1 && terrain is Terrain.Forest or Terrain.Jungle ? 14f : 17.5f + (depth - 1) * 2f;
 
     internal void SyncSiegeWalls(BattleWorld world)
     {
@@ -248,16 +248,25 @@ public partial class BattleRelief
         RefreshTerrain();
     }
 
-    private Transform3D Placement(Vector2 at, float height, Vector3 scale, Basis basis)
+    private GroundedTransform Placement(Vector2 at, float height, Vector3 scale, Basis basis)
     {
         // Keep the footprint on the tactical grid and expose the tall structures' lit side.
-        Vector3 rise = new(0.54f, 1f, 0f);
-        var angle = new Basis(Vector3.Right, rise, Vector3.Back);
-        return new Transform3D((angle * basis).ScaledLocal(scale), GroundPosition(at, HeightAt(at)) + rise * height);
+        var angle = new Basis(Vector3.Right, SiegeWallRise, Vector3.Back);
+        float elevation = HeightAt(at);
+        var transform = new Transform3D((angle * basis).ScaledLocal(scale), RestGroundPosition(at, elevation) + SiegeWallRise * height);
+        return new GroundedTransform(transform, elevation);
     }
 
-    private void Piece(Node3D parent, Mesh mesh, Vector2 at, float height, Vector3 scale, Basis? basis = null) =>
-        parent.AddChild(new MeshInstance3D { Mesh = mesh, Transform = Placement(at, height, scale, basis ?? Basis.Identity) });
+    private void Piece(Node3D parent, Mesh mesh, Vector2 at, float height, Vector3 scale, Basis? basis = null)
+    {
+        GroundedTransform pose = Placement(at, height, scale, basis ?? Basis.Identity);
+        var node = new MeshInstance3D { Mesh = mesh, Transform = Lift(pose) };
+        parent.AddChild(node);
+        if (pose.Elevation != 0f)
+        {
+            _groundedModels[_siegeWallRoot!].Pieces.Add((node, pose));
+        }
+    }
 
     private static BoxMesh Box(Material material) => new() { Size = Vector3.One, Material = material };
 

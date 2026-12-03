@@ -18,7 +18,7 @@ public sealed partial class ChronicleView : Panel
     private const int TabAll = 0;
     private const int TabOurs = 1;
 
-    private static readonly string[] TabNames = { "전체", "우리 일", "전쟁", "조정·외교", "내정", "인물" };
+    private static readonly string[] TabNames = { "전체", "우리 일", "전쟁", "조정과 외교", "내정", "인물" };
 
     private readonly VBoxContainer _rows = new();
     private HBoxContainer? _tabs;

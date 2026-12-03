@@ -13,7 +13,7 @@ public partial class CourtPanel
 {
     private static (string Title, int X)[] IntrigueColumns => new[]
     {
-        (Loc.T("구분"), 10), (Loc.T("내용"), 70), (Loc.T("대상"), 236), (Loc.T("진척·세기"), 360), (Loc.T("비고"), 452),
+        (Loc.T("구분"), 10), (Loc.T("내용"), 70), (Loc.T("대상"), 236), (Loc.T("진척, 세기"), 360), (Loc.T("비고"), 452),
     };
 
     private enum IntrigueRowKind
@@ -61,7 +61,7 @@ public partial class CourtPanel
             _intrigue.Add(new IntrigueRow(IntrigueRowKind.Faction, faction.Id, new[]
             {
                 IntrigueText.Faction(faction.Kind), Loc.F("{0} 외 {1}명", Trim(_run.PersonName(faction.Leader), 10), faction.Members.Count - 1), goal,
-                Loc.F("세력 {0}% · 불만 {1}", world.FactionPowerPercent(faction), faction.Discontent), faction.DemandDay >= 0 ? Loc.T("요구 중 Y/N") : "—",
+                Loc.F("세력 {0}%, 불만 {1}", world.FactionPowerPercent(faction), faction.Discontent), faction.DemandDay >= 0 ? Loc.T("요구 중 Y/N") : "—",
             }));
         }
 
@@ -74,7 +74,7 @@ public partial class CourtPanel
 
             _intrigue.Add(new IntrigueRow(IntrigueRowKind.Scheme, scheme.Id, new[]
             {
-                Loc.T("음모"), IntrigueText.Scheme(scheme.Kind), Trim(SchemeTarget(scheme), 16), Loc.F("{0}% · 성공 {1}%", scheme.Progress, world.SchemeOdds(scheme)),
+                Loc.T("음모"), IntrigueText.Scheme(scheme.Kind), Trim(SchemeTarget(scheme), 16), Loc.F("{0}%, 성공 {1}%", scheme.Progress, world.SchemeOdds(scheme)),
                 Loc.F("발각 {0:0.#}%/일", world.SchemeDiscovery(scheme) / 10.0),
             }));
         }
@@ -105,7 +105,7 @@ public partial class CourtPanel
             _intrigue.Add(new IntrigueRow(IntrigueRowKind.Hook, hook.Holder * 100000 + hook.Target, new[]
             {
                 held ? Loc.T("약점 쥠") : Loc.T("약점 잡힘"), hook.Strong ? Loc.T("강한 약점") : Loc.T("약한 약점"), Trim(_run.PersonName(held ? hook.Target : hook.Holder), 12),
-                ready > 0 ? Loc.F("{0}일 뒤", ready) : Loc.T("지금"), held ? Loc.T("L 충성 · S 은 · J 출사") : "—",
+                ready > 0 ? Loc.F("{0}일 뒤", ready) : Loc.T("지금"), held ? Loc.T("L 충성, S 은, J 출사") : "—",
             }));
         }
 
@@ -139,10 +139,10 @@ public partial class CourtPanel
     {
         Character? me = _run!.Schemer;
         Character? spy = world.SpymasterOf(f);
-        string stress = me is null ? string.Empty : Loc.F(" · 스트레스 {0}({1})", me.Stress, IntrigueText.StressBand(me.Stress));
+        string stress = me is null ? string.Empty : Loc.F(", 스트레스 {0}({1})", me.Stress, IntrigueText.StressBand(me.Stress));
         House? house = me is null ? null : world.HouseOf(me);
-        string renown = house is null ? string.Empty : Loc.F(" · 위업 {0}", house.Renown);
-        return Loc.F("{0} 음모 · 첩보 담당 {1}{2}{3}", _run.FactionName(f), (spy is null ? Loc.T("없음") : spy.Shown()), stress, renown);
+        string renown = house is null ? string.Empty : Loc.F(", 위업 {0}", house.Renown);
+        return Loc.F("{0} 음모, 첩보 담당 {1}{2}{3}", _run.FactionName(f), (spy is null ? Loc.T("없음") : spy.Shown()), stress, renown);
     }
 
     private void DescribeIntrigue(CampaignWorld world, int f)
@@ -181,13 +181,13 @@ public partial class CourtPanel
 
                 case IntrigueRowKind.Scheme when world.SchemeById(row.Id) is { } scheme:
                     text.Append(IntrigueText.Scheme(scheme.Kind)).Append(" → ").Append(SchemeTarget(scheme))
-                        .Append(Loc.T(" · 힘 ")).Append(world.SchemePower(scheme)).Append(Loc.T(" 대 저항 ")).Append(world.SchemeResistance(scheme))
-                        .Append(Loc.T(" · 협력자 ")).Append(world.SchemeAgents(scheme)).Append(Loc.T("명 · X 그만두기"));
+                        .Append(Loc.T(", 힘 ")).Append(world.SchemePower(scheme)).Append(Loc.T(" 대 저항 ")).Append(world.SchemeResistance(scheme))
+                        .Append(Loc.T(", 협력자 ")).Append(world.SchemeAgents(scheme)).Append(Loc.T("명, X 그만두기"));
                     break;
 
                 case IntrigueRowKind.Secret when world.SecretById(row.Id) is { } secret:
-                    text.Append(_run!.PersonName(secret.Owner)).Append(Loc.T("의 ")).Append(IntrigueText.Secret(secret.Kind)).Append(" · ")
-                        .Append(world.Day - secret.Day).Append(Loc.T("일 전의 일 · 폭로하면 명성을 잃고, 살인은 피해자 가문이 원수가 된다"));
+                    text.Append(_run!.PersonName(secret.Owner)).Append(Loc.T("의 ")).Append(IntrigueText.Secret(secret.Kind)).Append(", ")
+                        .Append(world.Day - secret.Day).Append(Loc.T("일 전의 일, 폭로하면 명성을 잃고, 살인은 피해자 가문이 원수가 된다"));
                     break;
 
                 case IntrigueRowKind.Claim:
@@ -195,7 +195,7 @@ public partial class CourtPanel
                     break;
 
                 default:
-                    text.Append(Loc.T("약점은 한 번 쓰면 사라지고, 살인·반역 같은 강한 약점은 한 해 뒤에 다시 쓸 수 있다."));
+                    text.Append(Loc.T("약점은 한 번 쓰면 사라지고, 살인이나 반역 같은 강한 약점은 한 해 뒤에 다시 쓸 수 있다."));
                     break;
             }
         }
@@ -204,15 +204,15 @@ public partial class CourtPanel
             text.Append(Loc.T("아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다."));
         }
 
-        text.Append('\n').Append(Loc.T("표적: ")).Append(mark is null ? Loc.T("궁정·포로 쪽에서 사람을 고르면 표적이 된다") : $"{mark.Shown()} ({PeopleText.Post(mark.Post)})");
+        text.Append('\n').Append(Loc.T("표적: ")).Append(mark is null ? Loc.T("궁정, 포로 쪽에서 사람을 고르면 표적이 된다") : $"{mark.Shown()} ({PeopleText.Post(mark.Post)})");
         House? house = _run!.Schemer is { } me ? world.HouseOf(me) : null;
         if (house is not null)
         {
-            text.Append(Loc.T(" · 유산 "));
+            text.Append(Loc.T(", 유산 "));
             for (int t = 0; t < House.LegacyTracks; t++)
             {
                 var track = (LegacyTrack)t;
-                text.Append(IntrigueText.Legacy(track)).Append(house.Legacy(track)).Append(t + 1 < House.LegacyTracks ? "·" : string.Empty);
+                text.Append(IntrigueText.Legacy(track)).Append(house.Legacy(track)).Append(t + 1 < House.LegacyTracks ? ", " : string.Empty);
             }
         }
 
@@ -245,7 +245,7 @@ public partial class CourtPanel
             else
             {
                 _run.UnlockLegacy(house.Id, track);
-                Notice(Loc.F("{0} 유산 · {1}", IntrigueText.Legacy(track), IntrigueText.LegacyRule(track)));
+                Notice(Loc.F("{0} 유산, {1}", IntrigueText.Legacy(track), IntrigueText.LegacyRule(track)));
                 GameAudio.Play("bookOpen", -8f, 100);
             }
 
@@ -260,7 +260,7 @@ public partial class CourtPanel
                 return true;
             case Key.Y or Key.N when row is { Kind: IntrigueRowKind.Faction } && _run.RulesCourt:
                 _run.AnswerFaction(row.Value.Id, key.Keycode == Key.Y);
-                Notice(key.Keycode == Key.Y ? Loc.T("요구를 받아들였다") : Loc.T("요구를 물리쳤다 · 칼이 뽑힌다"));
+                Notice(key.Keycode == Key.Y ? Loc.T("요구를 받아들였다") : Loc.T("요구를 물리쳤다, 칼이 뽑힌다"));
                 return true;
             case Key.X when row is { Kind: IntrigueRowKind.Scheme }:
                 _run.AbandonScheme(row.Value.Id);

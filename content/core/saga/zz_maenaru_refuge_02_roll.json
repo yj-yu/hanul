@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_02_roll",
+  "names": {
+    "ko": "나루를 건너는 빈 칸",
+    "en": "A Blank Column over the Water"
+  },
+  "text": {
+    "ko": "유하는 집 주소 칸을 비워 둔 용지를 접었다. “이와미나토에서 사는 곳을 하나씩 적어 오라는 말은 하지 말아 주세요. 누가 돌아갈지와 누가 지금 여기서 일하는지를 한 칸에 쓰지 않으면 됩니다.”\n\n매나루의 서리는 주소 대신 곡식과 삯을 누가 맡을지 적어 달라고 했다. 서류를 제때 건네면 이와미나토에서 열리는 곳간 회의에 매나루 몫의 짐표도 올릴 수 있다.",
+    "en": "Yuha folds the sheet with the address column left blank. “Please don't ask everyone in Iwaminato to write where they live. All we need is a different line for people who wish to go back and people who work here now.”\n\nThe Maenaru clerk asks for the names of whoever will answer for grain and wages instead. Deliver the sheet in time, and a cargo voucher for Maenaru can go before the meeting at Iwaminato's grain store."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterAny": [
+      "core:saga/zz_maenaru_refuge_01_0",
+      "core:saga/zz_maenaru_refuge_01_1",
+      "core:saga/zz_maenaru_refuge_01_2"
+    ]
+  },
+  "localSponsor": true,
+  "quest": "core:quest/zz_maenaru_refuge_roll",
+  "questRegion": "core:region/iwaminato"
+}

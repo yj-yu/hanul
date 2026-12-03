@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_10_baram",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "잠긴 시각을 새긴 돌",
+    "en": "The Time Carved on the Stone"
+  },
+  "text": {
+    "ko": "수문이 닫힌 시각을 읽자 돌골의 안내인 권시환이 자기 집에서는 여전히 그날을 다른 시각으로 기억한다고 했다. 어머니는 수문이 닫힌 때보다, 그 말을 듣고 저녁까지 걸어 나간 때를 먼저 떠올렸다. 동생은 물을 받으러 온 사람에게 우회로를 알려 주다가 집에 갈 때를 놓쳤다.\n\n시환은 백수관에서 지금도 어느 쪽에서 먼저 줄을 쳤는지부터 묻는다며, 반대편에도 말을 전한 사람을 찾아 달라고 했다. 밖에 선 당번이 둘이라도 돌아오는 사람을 한쪽에서만 셀 수 있다고 했다.",
+    "en": "Reading the hour the gate shut, you meet Gwon Sihwan, a guide from Dolgol. His family remembers another hour that day. His mother first thinks of walking until evening after she heard. His brother missed the hour to go home because he was showing people who had come for water the way around.\n\nAt Baeksu they still start by asking which side strung the rope first. Sihwan wants someone to find who carried word to the other bank. There may be two keepers outside and still only one counting the people who come back."
+  },
+  "when": {
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_harvest_02_baramjae",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_04_restoration",
+      "core:saga/zz_two_bells_11_central_commission",
+      "core:saga/zz_two_bells_11_shared_commission"
+    ],
+    "mapRegions": [
+      "core:region/baeksugwan",
+      "core:region/baramjae",
+      "core:region/dolgol"
+    ]
+  }
+}

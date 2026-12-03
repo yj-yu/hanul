@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// The state of the ways drawn on the campaign map: highways the folk wore hard laid as stone over the wild,
-/// old roads as a faint trace, a court's toll gates in its colours near the end it keeps, and bandit camps as tents
+/// old roads as a faint trace, closures marked across trade roads, a court's toll gates in its colours near the end it keeps, and bandit camps as tents
 /// and a fire halfway along (with a gold glint while a reward stands on them). Presentation only, read live from the
 /// world each frame.
 /// </summary>
@@ -17,28 +17,50 @@ public sealed class WayMarks
     private static readonly Color Faded = new(0.85f, 0.8f, 0.68f, 0.35f);
     private static readonly Color Tent = new("#9a4a32");
     private static readonly Color TentLight = new("#c9774e");
+    private static readonly Color ClosureRed = new("#ae543e");
+    private static readonly Color ClosureInk = new("#f5d6a8");
     private static readonly Color Pole = new("#3b2a1e");
     private static readonly Color Fire = new("#ffb03a");
     private static readonly Color Gold = new("#ffd860");
 
     private readonly CampaignWorld _world;
     private readonly IReadOnlyDictionary<(int, int), Vector2>? _bends;
+    private readonly WayPath[] _paths;
+    private readonly List<int> _nearby = new();
+    private Rect2? _cachedBounds;
 
-    public WayMarks(CampaignWorld world, IReadOnlyDictionary<(int, int), Vector2>? bends)
+    private readonly record struct WayPath(bool Road, Vector2 A, Vector2 B, Vector2? Bend, Rect2 Bounds);
+
+    public WayMarks(CampaignWorld world, IReadOnlyDictionary<(int, int), Vector2>? bends, Vector2[] regionFit)
     {
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
         _bends = bends;
+        _paths = new WayPath[world.Ways.Count];
+        for (int i = 0; i < _paths.Length; i++)
+        {
+            Way way = world.Ways[i];
+            Vector2 a = regionFit[way.A];
+            Vector2 b = regionFit[way.B];
+            Vector2? bend = BendOf(way.A, way.B);
+            Rect2 bounds = new Rect2(a, Vector2.Zero).Expand(b);
+            if (bend is { } control)
+            {
+                bounds = bounds.Expand(control);
+            }
+
+            _paths[i] = new WayPath(world.IsRoad(way.A, way.B), a, b, bend, bounds);
+        }
     }
 
     /// <param name="canvas">Where to draw.</param>
     /// <param name="screen">Map units to screen pixels.</param>
-    /// <param name="regionFit">Each region's centre in map units.</param>
     /// <param name="view">Screen rectangle being drawn, to skip what is off it.</param>
+    /// <param name="mapView">The same view in map units, including room for the markers at its edges.</param>
     /// <param name="unit">Screen pixels per map unit at the current zoom.</param>
     /// <param name="colourOf">A court's colour, for its gates.</param>
     /// <param name="known">Regions the player can chart.</param>
-    public void Draw(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit,
+    public void Draw(CanvasItem canvas, Func<Vector2, Vector2> screen, Rect2 view, Rect2 mapView, float unit,
         Func<int, Color> colourOf, Func<int, bool> known)
     {
         if (unit < 0.15f)
@@ -46,24 +68,30 @@ public sealed class WayMarks
             return;
         }
 
+        UpdateNearbyWays(mapView);
         IReadOnlyList<Way> ways = _world.Ways;
         float px = Math.Clamp(MathF.Round(unit / 6f), 1f, 3f);
         float seconds = Time.GetTicksMsec() / 1000f;
-        for (int i = 0; i < ways.Count; i++)
+        foreach (int i in _nearby)
         {
             Way way = ways[i];
-            bool road = _world.IsRoad(way.A, way.B);
+            var (road, a, b, bend, _) = _paths[i];
             bool stone = way.Paved && !road;
             bool trace = way.OldRoad && !way.Paved && !road;
             bool gate = _world.HasActiveToll(way);
-            if ((!stone && !trace && way.Camp <= 0 && !gate) || !known(way.A) || !known(way.B))
+            bool hasWayMark = stone || trace || way.Camp > 0 || gate;
+            bool checkClosure = road && unit >= 0.35f;
+            if ((!hasWayMark && !checkClosure) || !known(way.A) || !known(way.B))
             {
                 continue;
             }
 
-            Vector2 a = regionFit[way.A];
-            Vector2 b = regionFit[way.B];
-            Vector2? bend = BendOf(way.A, way.B);
+            bool closed = checkClosure && _world.TradeWarClosureBetween(way.A, way.B) != WartimeTradeClosure.None;
+            if (!hasWayMark && !closed)
+            {
+                continue;
+            }
+
             Rect2 span = new Rect2(screen(a), Vector2.Zero).Expand(screen(b));
             if (bend is { } control)
             {
@@ -77,6 +105,16 @@ public sealed class WayMarks
             if (stone || trace)
             {
                 DrawSurface(canvas, screen, a, b, bend, stone, px);
+            }
+
+            if (closed)
+            {
+                float at = way.Camp > 0 ? 0.37f : 0.5f;
+                Vector2 p = screen(OnWay(a, b, bend, at)).Round();
+                float radius = Math.Min(4.5f * px, 10f);
+                canvas.DrawCircle(p, radius + 1f, Pole, antialiased: true);
+                canvas.DrawCircle(p, radius, ClosureRed, antialiased: true);
+                canvas.DrawLine(p - Vector2.Right * radius * 0.52f, p + Vector2.Right * radius * 0.52f, ClosureInk, 1.5f, true);
             }
 
             if (gate)
@@ -94,6 +132,26 @@ public sealed class WayMarks
                 canvas.DrawSetTransform(p, 0f, new Vector2(px, px));
                 DrawCamp(canvas, way.Camp, way.Reward > 0, seconds + i);
                 canvas.DrawSetTransform(Vector2.Zero);
+            }
+        }
+    }
+
+    private void UpdateNearbyWays(Rect2 view)
+    {
+        if (_cachedBounds is { } cached && cached.Encloses(view) && cached.Size.Y <= view.Size.Y * 1.55f)
+        {
+            return;
+        }
+
+        // Leave room to pan without touching the route index again. Exact culling still happens in screen space.
+        Rect2 bounds = view.Grow(view.Size.Y * 0.17f);
+        _cachedBounds = bounds;
+        _nearby.Clear();
+        for (int i = 0; i < _paths.Length; i++)
+        {
+            if (bounds.Intersects(_paths[i].Bounds))
+            {
+                _nearby.Add(i);
             }
         }
     }

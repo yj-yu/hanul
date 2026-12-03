@@ -151,6 +151,44 @@ public sealed class CampaignPeopleTests
     }
 
     [Fact]
+    public void AnEnvoyCanApproachADrifterAfterArrivalRatherThanInterruptTheirJourney()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 5, Hanmoe, Cheonwon));
+        var route = world.TradeRoutes.First(road => !road.BySea
+            && world.Regions[road.A].Owner == 0 && world.Regions[road.B].Owner == 0);
+        Character drifter = world.People.First(world.MayTravel);
+        drifter.Region = route.A;
+        drifter.TravelTo = route.B;
+        drifter.ArriveTick = world.Tick + 2;
+        int previousApproach = drifter.LastApproach;
+        int silver = world.Factions[0].Silver;
+        var envoy = new RecruitCharacterCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, CharacterId = drifter.Id };
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(envoy);
+        simulation.Step();
+
+        Assert.Equal(route.B, drifter.TravelTo);
+        Assert.Equal(route.A, drifter.Region);
+        Assert.Equal(previousApproach, drifter.LastApproach);
+        Assert.Equal(silver, world.Factions[0].Silver);
+        Assert.DoesNotContain(world.Events, e => e.CharacterA == drifter.Id
+            && e.Kind is CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterRefused);
+
+        while (drifter.TravelTo >= 0 && world.Tick <= 4)
+        {
+            simulation.Step();
+        }
+        Assert.Equal(route.B, drifter.Region);
+        Assert.Equal(-1, drifter.TravelTo);
+        Assert.Equal(CharacterPost.Drifter, drifter.Post);
+        world.ClearEvents();
+        simulation.Submit(envoy with { Tick = world.Tick, Sequence = 1 });
+        simulation.Step();
+        Assert.Contains(world.Events, e => e.Region == route.B && e.CharacterA == drifter.Id
+            && e.Kind is CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterRefused);
+    }
+
+    [Fact]
     public void AnotherFactionCannotHireOrAppointThroughSomeoneElsesCourt()
     {
         ContentDatabase content = Content.Value;

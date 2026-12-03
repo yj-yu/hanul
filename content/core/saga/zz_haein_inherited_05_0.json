@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_haein_inherited_05_0",
+  "names": {
+    "ko": "세 번째 사본",
+    "en": "The Third Copy"
+  },
+  "text": {
+    "ko": "바람재 수문 옆에 두 장을 펴니 그날 물을 본 아이가 집에도 한 장 둘 수 있느냐고 물었다. 아버지가 첫 교대에 들어가야 했지만 종을 듣는 집과 자기 집이 멀다고 했다. 서리는 뒤에 놓인 빈 종이를 꺼내 아이가 아는 길부터 그렸다. 그날 세 번째 사본에는 수위보다 길이 먼저 들어갔다.",
+    "en": "At the Baramjae gate a child who saw the water asks if she can keep another copy at home. Her father is on the first watch, but their house is far from the bell. The clerk takes out a blank sheet and starts with the path the child knows. The third copy begins with a road and gives the water line second."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_haein_inherited_04_roll",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_haein_inherited_04_roll",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_haein_inherited_04_roll",
+    "text": {
+      "ko": "수도와 고을이 각자 기록을 고쳤다. 바람재에서는 종이 들리지 않는 집에도 길을 그려 준 사본을 두었다.",
+      "en": "The capital and the town amended their own records. In Baramjae a copy with a route drawn on it went to a house beyond the bell."
+    }
+  }
+}

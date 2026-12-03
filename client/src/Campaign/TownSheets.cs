@@ -218,6 +218,7 @@ public sealed class TownSheets
         if (culture == "haein_tidecourt")
         {
             ApplyInteriorOverlay("haein-tidal-shrine");
+            ApplyInteriorOverlay("haein-harbour-chart");
             ApplyInteriorOverlay("haein_tidecourt-room-walls");
         }
         if (culture == "misttower")

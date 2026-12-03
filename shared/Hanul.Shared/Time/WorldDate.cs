@@ -52,7 +52,7 @@ public readonly record struct WorldDate(
 
         // The age of strife counts on with the calendar's own years, so its new year falls with the turn of the year.
         int year = world.YearOf(day);
-        int strife = world.StrifeBase + year - world.YearOf(0);
+        int strife = world.StrifeYearOf(day);
         return new WorldDate(tick, day, year, strife, world.MonthOfYear(day), season, seasonIndex, dayOfSeason + 1, part, hour, minute);
     }
 }

@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_baeksu_witness_02_held",
+  "names": {
+    "ko": "이름을 묻지 않은 저녁",
+    "en": "Supper Without a Name"
+  },
+  "text": {
+    "ko": "유명하가 백수관에 올라와 찾아온 남자와 저녁을 먹었다. 두 사람은 밀린 품삯 이야기는 하지 않았다. 유명하는 젓가락을 씻다가 아들이 어렸을 때 탁자 밑에 붙여 두던 밥풀 얘기를 꺼냈다. 맞은편에서 웃음이 났다.\n\n백수관 서리는 두 사람의 관계를 자신이 판정할 수 없다며 이번 재심에 이름을 쓰지 않았다. 그 대신 품삯을 봉한 곳의 열쇠를 새로 그려 명부 끝에 붙였다. 다음 서리가 와도 열 수 있게 한 것이다. 유경은 아버지와 같은 길을 내려갔고, 내려가는 길에서야 자기 이름을 말했다.",
+    "en": "Myeongha comes up to the pass and has supper with the man who asked for him. Neither mentions the wages. While washing the chopsticks, Myeongha tells him how his little boy used to stick grains of rice under the table. The man across from him laughs.\n\nThe clerk says he cannot rule on the relationship and leaves both names off this hearing. Instead he draws the key to the place where the wages are sealed and pastes it in the back of the book, so the next clerk will know how to open it. Gyeong walks down by the same road as his father. It is only on the road that he gives him his name."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_witness_01_register",
+        "days": 30
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_witness_01_register",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_witness_01_register",
+    "text": {
+      "ko": "백수관 서리는 품삯을 봉한 곳의 열쇠 모양을 장부에 그렸다. 유경이 어느 이름을 아버지에게 말했는지는 두 사람이 내려간 길에만 남았다.",
+      "en": "The clerk drew the key to the sealed wages in the roll. The name Gyeong gave his father was left to the road they walked down together."
+    }
+  }
+}

@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
@@ -61,12 +62,13 @@ internal sealed partial class TownSpatialView
         uniform vec3 downstream;
         uniform vec3 bankside;
         uniform float reach;
+        uniform float motion = 1.0;
         varying float strength;
 
         void vertex() {
             vec3 source = MODEL_MATRIX[3].xyz;
             float seed = fract(sin(dot(source.xz, vec2(127.1, 311.7))) * 19283.57);
-            float age = fract(TIME * (0.52 + seed * 0.23) + seed * 11.31 + source.z * 0.037);
+            float age = fract(TIME * motion * (0.52 + seed * 0.23) + seed * 11.31 + source.z * 0.037);
             VERTEX += downstream * age * reach * (0.49 + seed * 0.62);
             VERTEX += bankside * (seed - 0.5) * age * reach * 0.62;
             VERTEX.y += sin(age * 3.14159) * (1.9 + seed * 5.1);
@@ -80,6 +82,21 @@ internal sealed partial class TownSpatialView
         """;
 
     private Shader? _cascadeSpray;
+    private Mesh? _cascadeMistMesh;
+    private GradientTexture1D? _cascadeMistFade;
+    private readonly List<(GpuParticles3D Vapour, ShaderMaterial Spray)> _cascadeMist = new();
+    private bool? _cascadeMotion;
+
+    private const string CascadeMistShader = """
+        shader_type spatial;
+        render_mode unshaded, blend_mix, depth_draw_never;
+
+        void fragment() {
+            float density = pow(max(0.0, dot(normalize(NORMAL), VIEW)), 1.8);
+            ALBEDO = vec3(0.76, 0.84, 0.80);
+            ALPHA = COLOR.a * density;
+        }
+        """;
 
     private const string SurfShader = """
         shader_type spatial;
@@ -108,12 +125,17 @@ internal sealed partial class TownSpatialView
         uniform sampler2D rock_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform bool textured;
         uniform float texture_weight = 0.72;
+        uniform bool weathered_slate;
         varying vec3 profile;
         varying vec3 profile_normal;
+        varying float slate_phase;
 
         void vertex() {
             profile = VERTEX;
             profile_normal = NORMAL;
+            if (weathered_slate) {
+                slate_phase = fract(sin(dot(MODEL_MATRIX[3].xz, vec2(0.079, 0.134))) * 257.7);
+            }
         }
 
         void fragment() {
@@ -130,6 +152,18 @@ internal sealed partial class TownSpatialView
                     + texture(rock_albedo, profile.xz + 0.5).rgb * w.y
                     + texture(rock_albedo, profile.xy + 0.5).rgb * w.z;
                 rock = mix(rock, texture_tone, texture_weight);
+            }
+            if (weathered_slate) {
+                float strata = profile.y * (4.4 + slate_phase * 1.3) + profile.x * 0.66
+                    + 0.13 * sin(profile.x * 11.0 + profile.z * 8.0) + slate_phase;
+                float edge = abs(fract(strata + 0.5) - 0.5);
+                float width = clamp(fwidth(strata), 0.025, 0.24);
+                float seam_shadow = 1.0 - smoothstep(0.05 - width, 0.09 + width, edge);
+                float grain_fade = smoothstep(0.7, 1.7, length(fwidth(profile * 38.0)));
+                float wet_base = 1.0 - smoothstep(-0.43, 0.28, profile.y + sin(profile.x * 7.0) * 0.08);
+                bedding = 0.96 - seam_shadow * 0.25;
+                grain = mix(grain, 0.50, grain_fade);
+                rock *= mix(vec3(0.92, 0.95, 0.96), vec3(0.72, 0.83, 0.72), wet_base * 0.76);
             }
             ALBEDO = rock * mix(1.0, bedding * (0.87 + 0.22 * grain), 0.44);
             ROUGHNESS = 0.93;
@@ -257,7 +291,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddCascadeSpray(Vector2 plunge, Vector2 across, Vector2 flow, float width, float elevation, Node3D? parent)
+    private void AddCascadeSpray(Vector2 plunge, Vector2 across, Vector2 flow, float width, float elevation, Node3D parent)
     {
         _cascadeSpray ??= new Shader { Code = CascadeSprayShader };
         var material = new ShaderMaterial { Shader = _cascadeSpray, RenderPriority = -2 };
@@ -286,6 +320,76 @@ internal sealed partial class TownSpatialView
         if (spray is not null)
         {
             spray.ExtraCullMargin = reach + 10f;
+        }
+        AddCascadeMist(plunge, flow, width, elevation, parent, material);
+    }
+
+    private void AddCascadeMist(Vector2 plunge, Vector2 flow, float width, float elevation, Node3D parent, ShaderMaterial spray)
+    {
+        _cascadeMistFade ??= new GradientTexture1D
+        {
+            Gradient = new Gradient
+            {
+                Offsets = new[] { 0f, 0.20f, 0.51f, 1f },
+                Colors = new[] { new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, 0.38f),
+                    new Color(1f, 1f, 1f, 0.24f), new Color(1f, 1f, 1f, 0f) },
+            },
+        };
+        _cascadeMistMesh ??= new SphereMesh
+        {
+            Radius = 0.5f, Height = 1f, RadialSegments = 6, Rings = 2,
+            Material = new ShaderMaterial { Shader = new Shader { Code = CascadeMistShader }, RenderPriority = -1 },
+        };
+        var source = new GpuParticles3D
+        {
+            Name = "CascadeVapour",
+            Amount = 18,
+            Lifetime = 1.4,
+            FixedFps = 30,
+            LocalCoords = true,
+            UseFixedSeed = true,
+            Seed = TownGround.Hash((int)plunge.X, (int)plunge.Y, 5939),
+            Transform = new Transform3D(Basis.LookingAt(Spatial(flow).Normalized()), Spatial(plunge + flow * 1.2f, elevation + 0.7f)),
+            VisibilityAabb = new Aabb(new Vector3(-width * 0.70f, -2f, -width * 0.92f), new Vector3(width * 1.4f, 18f, width * 1.2f)),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            DrawPass1 = _cascadeMistMesh,
+            ProcessMaterial = new ParticleProcessMaterial
+            {
+                EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
+                EmissionBoxExtents = new Vector3(width * 0.32f, 0.25f, 1.1f),
+                Direction = new Vector3(0f, 0.66f, -0.75f),
+                Spread = 28f,
+                InitialVelocityMin = 4.0f,
+                InitialVelocityMax = 9.4f,
+                Gravity = new Vector3(0f, -2.0f, 0f),
+                UseScale3D = true,
+                Scale3DMin = new Vector3(2.0f, 0.78f, 1.2f),
+                Scale3DMax = new Vector3(8.6f, 3.2f, 4.9f),
+                UseRotation3D = true,
+                Rotation3DMin = new Vector3(-14f, -60f, -24f),
+                Rotation3DMax = new Vector3(17f, 60f, 24f),
+                ColorRamp = _cascadeMistFade,
+            },
+            Emitting = false,
+        };
+        parent.AddChild(source);
+        _cascadeMist.Add((source, spray));
+        _cascadeMotion = null;
+    }
+
+    private void UpdateCascadeMist()
+    {
+        bool moving = !UiFx.Still && !GameOptions.LowGraphics;
+        if (_cascadeMotion == moving)
+        {
+            return;
+        }
+        _cascadeMotion = moving;
+        foreach (var (vapour, spray) in _cascadeMist)
+        {
+            vapour.Emitting = moving;
+            vapour.Visible = moving;
+            spray.SetShaderParameter("motion", moving ? 1f : 0f);
         }
     }
 
@@ -373,6 +477,7 @@ internal sealed partial class TownSpatialView
             PlaceArch(CoastalWestArchBend, 1f);
             PlaceArch(CoastalEastArchBend, 0.86f);
             AddCoastalShelf(centre, radii, inland, berths);
+            AddCoastalMistBank(centre, radii, inland);
         }
         else if (radii.X >= 190f)
         {
@@ -385,7 +490,7 @@ internal sealed partial class TownSpatialView
         void PlaceArch(float bend, float scale)
         {
             Vector2 direction = Vector2.FromAngle(inland.Angle() + bend);
-            Vector2 baseAt = centre + direction * radii * 0.88f;
+            Vector2 baseAt = centre + direction * radii * CoastalArchWaterline;
             if (NearBerth(baseAt, 73f * scale))
             {
                 return;
@@ -460,10 +565,21 @@ internal sealed partial class TownSpatialView
         AddShelfRock(wall, feet + new Vector2(-14f, -62f), ground + 38f, new Vector3(22f, 39f, 27f), 0.29f);
         AddShelfRock(shelves, feet + new Vector2(16f, -36f), ground + 34f, new Vector3(14f, 5f, 20f), -0.33f);
         AddShelfRock(moss, feet + new Vector2(-14f, -19f), ground + 15f, new Vector3(15f, 3f, 19f), 0.48f);
+        Vector2 pool = feet + new Vector2(3f, 0f);
+        var sedges = new List<Transform3D>(4);
+        foreach (var (angle, size) in new[] { (0.06f, 4.1f), (0.48f, 6.8f), (1.32f, 3.9f), (1.69f, 5.6f) })
+        {
+            Vector2 bank = pool + PoolEdge(angle, new Vector2(30f, 17f));
+            AddShelfRock(shelves, bank, Mathf.Max(ground + 0.12f, GroundSpatial(bank).Y),
+                new Vector3(size * 1.65f, size * 0.84f, size), -angle);
+            Vector2 root = bank + Vector2.FromAngle(angle) * 3.7f;
+            sedges.Add(FieldTransform(root, 0.05f, new Vector3(size * 0.65f, size, size), angle));
+        }
         AddFieldInstances(CliffRock("#565e5a", damp: true), wall, landmark);
         AddFieldInstances(CliffRock("#758077", damp: true), shelves, landmark);
         AddFieldInstances(CliffRock("#58714e", damp: true), moss, landmark);
-        AddCascadePool(feet + new Vector2(3f, 0f), new Vector2(29f, 17f), ground + 0.30f, isLower: true);
+        AddFieldInstances(GrassTuft("#768446"), sedges, landmark, castShadows: false);
+        AddCascadePool(pool, new Vector2(29f, 17f), ground + 0.30f, isLower: true);
         return landmark;
 
         void AddCascadePool(Vector2 centre, Vector2 size, float elevation, bool isLower)
@@ -573,8 +689,10 @@ internal sealed partial class TownSpatialView
         _cliffShader ??= new Shader { Code = CliffShader };
         var material = new ShaderMaterial { Shader = _cliffShader };
         material.SetShaderParameter("stone", new Color(color));
+        material.SetShaderParameter("weathered_slate", _fieldBiome == Terrain.Mountain);
         Texture2D? moss = damp ? MossstoneAlbedo() : null;
-        if ((moss ?? FieldRockAlbedo()) is { } albedo)
+        Texture2D? layers = _fieldBiome == Terrain.Hills ? MaterialTile(TerrainMaterial.PaintedLayers) : null;
+        if ((moss ?? layers ?? FieldRockAlbedo()) is { } albedo)
         {
             material.SetShaderParameter("rock_albedo", albedo);
             material.SetShaderParameter("textured", true);

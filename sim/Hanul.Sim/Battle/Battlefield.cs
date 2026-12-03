@@ -22,6 +22,18 @@ public enum Ground : byte
 
     /// <summary>A town gate: shut, nobody passes until it is battered down; then it is open road.</summary>
     Gate = 8,
+
+    /// <summary>Farmhouse plots and the close ground around them provide cover against shots from outside.</summary>
+    Hamlet = 9,
+
+    /// <summary>The open square inside a roadside hamlet.</summary>
+    Courtyard = 10,
+
+    /// <summary>A low stone boundary that foot can cross and use as cover.</summary>
+    StoneBank = 11,
+
+    /// <summary>An exposed rock face. Both infantry and cavalry must go around it.</summary>
+    Cliff = 12,
 }
 
 /// <summary>
@@ -30,10 +42,10 @@ public enum Ground : byte
 /// the balance benchmarks run on; <see cref="Generate"/> lays woods, hills, a river with fords, marshes, a coast and a
 /// road while keeping both deployment zones clear of water and trees.
 /// </summary>
-public sealed class Battlefield
+public sealed partial class Battlefield
 {
     public const int MinSize = 20;
-    private const int GroundKinds = 9;
+    private const int GroundKinds = 13;
 
     private static readonly Fix64 FourFifths = Fix64.FromFraction(4, 5);
     private static readonly Fix64 ThreeFifths = Fix64.FromFraction(3, 5);
@@ -62,6 +74,7 @@ public sealed class Battlefield
         }
 
         IsFlat = flat;
+        HasCliffs = cells.AsSpan().Contains((byte)Ground.Cliff);
     }
 
     /// <summary>Tiles along each side; positions run from 0 to this value.</summary>
@@ -75,6 +88,8 @@ public sealed class Battlefield
 
     /// <summary>True when every tile is open ground, as on the benchmark field.</summary>
     public bool IsFlat { get; }
+
+    public bool HasCliffs { get; }
 
     /// <summary>Row-major cells, one <see cref="Ground"/> byte per tile.</summary>
     public ReadOnlySpan<byte> Cells => _cells;
@@ -288,25 +303,62 @@ public sealed class Battlefield
     /// in the middle), then woods, marshes and ponds, then the water that cuts the field (a coast along one edge or a
     /// river down the middle with fords), and last the road, which crosses the river at a ford.
     /// </summary>
-    public static Battlefield Generate(ulong seed, Terrain terrain, int size = 200)
+    public static Battlefield Generate(ulong seed, Terrain terrain, int size = 200) =>
+        Generate(seed, terrain, size, null);
+
+    private static Battlefield Generate(ulong seed, Terrain terrain, int size, RegionalSite? site)
     {
         CheckSize(size);
         var cells = new byte[size * size];
         var painter = new Painter(cells, size, new DeterministicRandom(seed ^ 0x4C616E644C6F7265UL));
         Profile profile = ProfileOf(terrain);
         painter.Hills(profile.Hills, profile.HillMin, profile.HillMax, centreFirst: profile.RiverWidth == 0 && !profile.Coast);
+        if (site.HasValue && terrain is Terrain.Mountain or Terrain.Hills)
+        {
+            painter.Ridges(terrain == Terrain.Mountain);
+        }
+
         painter.Forests(profile.Forests, profile.ForestMin, profile.ForestMax);
+        if (site.HasValue && terrain == Terrain.Plain)
+        {
+            painter.FieldMargins();
+        }
         painter.Marshes(profile.Marshes);
         painter.Ponds(profile.Ponds, oasis: terrain == Terrain.Desert);
         if (profile.Coast)
         {
-            painter.Coast();
+            painter.Coast(site?.Shore ?? ShoreEdge.Unspecified, site?.Coast ?? ShoreForm.Classic);
         }
 
-        int crossing = profile.RiverWidth > 0 ? painter.River(profile.RiverWidth, profile.Fords) : -1;
-        if (profile.Road)
+        RoadApproach? road = site?.Road;
+        int preferredCrossing = road is { } approach ? size / 2 + size * (approach.West + approach.East) / 200 : -1;
+        int crossing = profile.RiverWidth > 0 ? painter.River(profile.RiverWidth, profile.Fords, preferredCrossing, site?.Channel ?? ChannelForm.Classic) : -1;
+        if (road is { } regionalRoad)
+        {
+            painter.RegionalRoad(regionalRoad, crossing, site!.Value.Shore);
+            if (terrain is Terrain.Plain or Terrain.Hills or Terrain.Mountain or Terrain.Coast or Terrain.River or Terrain.Steppe)
+            {
+                painter.RoadsideHamlets();
+            }
+        }
+        else if (!site.HasValue && profile.Road)
         {
             painter.Road(crossing);
+        }
+
+        if (site.HasValue && terrain is Terrain.River or Terrain.Coast)
+        {
+            painter.ReedBeds(terrain == Terrain.Coast);
+        }
+
+        if (road.HasValue && terrain is Terrain.Plain or Terrain.Steppe or Terrain.Hills or Terrain.Mountain)
+        {
+            painter.StoneBoundaries(terrain is Terrain.Hills or Terrain.Mountain);
+        }
+
+        if (site.HasValue && terrain is Terrain.Mountain or Terrain.Hills)
+        {
+            painter.RockFaces(terrain == Terrain.Mountain);
         }
 
         return new Battlefield(size, terrain, cells);
@@ -350,6 +402,9 @@ public sealed class Battlefield
         Ground.Ford => ThreeQuarters,
         Ground.Water => TwoFifths,
         Ground.Marsh => mounted ? Fix64.Half : ThreeFifths,
+        Ground.Hamlet => mounted ? ThreeFifths : NineTenths,
+        Ground.StoneBank => mounted ? Fix64.Half : ThreeQuarters,
+        Ground.Cliff => Fix64.Zero,
         Ground.Wall => mounted ? OneTwentieth : OneEighth,
         Ground.Gate => OneTwentieth,
         _ => Fix64.One,
@@ -444,7 +499,7 @@ public sealed class Battlefield
     public static Fix64 CoverFactor(Ground shooter, Ground target)
     {
         Fix64 factor = Fix64.One;
-        if (target == Ground.Forest)
+        if (target == Ground.Forest || (target == Ground.StoneBank && shooter != Ground.StoneBank))
         {
             factor = TwoThirds;
         }
@@ -453,6 +508,11 @@ public sealed class Battlefield
         {
             // Behind the battlements.
             factor = Fix64.Half;
+        }
+
+        if (target == Ground.Hamlet && shooter != Ground.Hamlet)
+        {
+            factor = FiveSixths;
         }
 
         if (target == Ground.Hill && shooter != Ground.Hill)
@@ -540,7 +600,7 @@ public sealed class Battlefield
     };
 
     /// <summary>Paints features into the cell array in a fixed order with a fixed sequence of random draws.</summary>
-    private sealed class Painter
+    private sealed partial class Painter
     {
         private const int PlacementTries = 24;
 
@@ -660,25 +720,31 @@ public sealed class Battlefield
             }
         }
 
-        public void Coast()
+        public void Coast(ShoreEdge edge, ShoreForm form)
         {
-            bool top = _rng.NextBool();
+            if (edge == ShoreEdge.Unspecified)
+            {
+                edge = _rng.NextBool() ? ShoreEdge.North : ShoreEdge.South;
+            }
+
+            if (form != ShoreForm.Classic)
+            {
+                RegionalCoast(edge, form);
+                return;
+            }
+
             int dMin = System.Math.Max(2, _size * 3 / 100);
             int dMax = System.Math.Max(dMin + 1, _size * 10 / 100);
             int depth = _rng.NextInt(System.Math.Max(dMin, _size * 5 / 100), System.Math.Max(dMin + 1, _size * 8 / 100 + 1));
             for (int x = 0; x < _size; x++)
             {
                 depth = System.Math.Clamp(depth + _rng.NextInt(-1, 2), dMin, dMax);
-                for (int k = 0; k < depth + 2; k++)
-                {
-                    int y = top ? k : _size - 1 - k;
-                    Set(x, y, k < depth ? Ground.Water : Ground.Ford);
-                }
+                PaintShoreColumn(edge, x, depth, 2);
             }
         }
 
         /// <summary>A river down the middle, meandering within the central band, with fords spread along it. Returns the row of the first ford, where the road will cross.</summary>
-        public int River(int width, int fords)
+        public int River(int width, int fords, int preferredCrossing, ChannelForm form)
         {
             int half = width / 2;
             int lo = _size * 42 / 100 + half;
@@ -693,34 +759,65 @@ public sealed class Battlefield
                 fordRows[k] = System.Math.Clamp(k * band + band / 2 + _rng.NextInt(-wiggle, wiggle + 1), 4, _size - 5);
             }
 
-            for (int y = 0; y < _size; y++)
+            int roadFord = 0;
+            if (preferredCrossing >= 0)
             {
-                xc += _rng.NextInt(-1, 2);
-                if (y % 7 == 0)
+                for (int k = 1; k < fords; k++)
                 {
-                    xc += xc < _size / 2 ? 1 : xc > _size / 2 ? -1 : 0;
+                    if (Math.Abs(fordRows[k] - preferredCrossing) < Math.Abs(fordRows[roadFord] - preferredCrossing))
+                    {
+                        roadFord = k;
+                    }
                 }
 
-                xc = System.Math.Clamp(xc, lo, hi);
-                int rowWidth = width + (((y / 9) & 1) == 1 ? 1 : 0);
+                fordRows[roadFord] = preferredCrossing;
+            }
+
+            var channel = form == ChannelForm.Classic ? default : ChannelProfile(form);
+            for (int y = 0; y < _size; y++)
+            {
+                int rowWidth;
+                if (form == ChannelForm.Classic)
+                {
+                    xc += _rng.NextInt(-1, 2);
+                    if (y % 7 == 0)
+                    {
+                        xc += xc < _size / 2 ? 1 : xc > _size / 2 ? -1 : 0;
+                    }
+
+                    xc = Math.Clamp(xc, lo, hi);
+                    rowWidth = width + (((y / 9) & 1) == 1 ? 1 : 0);
+                }
+                else
+                {
+                    rowWidth = SampleProfile(channel.Width, channel.Span, y);
+                    int offset = SampleProfile(channel.Bend, channel.Span, y);
+                    // Keep the river out of both formations even at the outside of the widest bend.
+                    xc = Math.Clamp(_size / 2 + offset, _size * 42 / 100 + rowWidth / 2, _size * 58 / 100 - rowWidth / 2);
+                }
+
                 int left = xc - rowWidth / 2;
                 int right = left + rowWidth - 1;
-                bool ford = false;
+                int fordDistance = int.MaxValue;
                 for (int k = 0; k < fords; k++)
                 {
-                    ford |= System.Math.Abs(y - fordRows[k]) <= 3;
+                    fordDistance = Math.Min(fordDistance, Math.Abs(y - fordRows[k]));
                 }
 
                 for (int x = left; x <= right; x++)
                 {
-                    Set(x, y, ford ? Ground.Ford : Ground.Water);
+                    // Leave five full rows for formations. Extend the gravel fan at the banks and stagger its outer edge.
+                    int shoulder = Math.Min(x - left, right - x);
+                    int depth = form == ChannelForm.Classic ? 3
+                        : (shoulder < 2 ? 4 : 3) + ((x + y / 3) % 4 == 0 ? 1 : 0);
+                    Set(x, y, fordDistance <= depth ? Ground.Ford : Ground.Water);
                 }
 
                 _riverMin = System.Math.Min(_riverMin, left);
                 _riverMax = System.Math.Max(_riverMax, right);
             }
 
-            return fordRows[0];
+            return fordRows[roadFord];
         }
 
         /// <summary>A two-tile road from the left edge to the right, wandering a little except where it fords the river.</summary>

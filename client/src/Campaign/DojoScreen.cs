@@ -145,9 +145,9 @@ internal sealed partial class DojoScreen : Panel
             _region = region;
         }
         _display = shown;
-        _context.Text = Loc.F("{0} · {1}", _run.RegionName(region), _run.PersonName(hero.Id));
+        _context.Text = Loc.F("{0}, {1}", _run.RegionName(region), _run.PersonName(hero.Id));
         _training.Text = course is not null && world.DojoIndexOf(course.Dojo) is int hall && hall >= 0
-            ? Loc.F("수련 중 · {0} · {1}일 남음", world.DojoDefs[hall].Names.Local(), Math.Max(0, course.DueDay - world.Day))
+            ? Loc.F("수련 중, {0}, {1}일 남음", world.DojoDefs[hall].Names.Local(), Math.Max(0, course.DueDay - world.Day))
             : _courseResult ?? string.Empty;
         DrawHalls();
         DrawSelection();
@@ -180,7 +180,7 @@ internal sealed partial class DojoScreen : Panel
         else if (entry.Kind == CampaignEventKind.TrainingCompleted && (uint)entry.Value < (uint)run.World.DojoDefs.Count)
         {
             string ability = PeopleText.Ability(CampaignWorld.DojoAbility(run.World.DojoDefs[entry.Value]));
-            _courseResult = Loc.F("수련 완료 · {0} +{1}", ability, entry.Amount);
+            _courseResult = Loc.F("수련 완료, {0} +{1}", ability, entry.Amount);
         }
         else if (entry.Kind == CampaignEventKind.TrainingAbandoned)
         {
@@ -260,7 +260,7 @@ internal sealed partial class DojoScreen : Panel
         int days = CampaignWorld.DojoDays(hero, hall);
 
         AddLine(_detail, hall.Names.Local(), TextStyle.Heading, UiPalette.GoldHi);
-        AddLine(_detail, Loc.F("사범 · {0}", hall.Master.Local()), TextStyle.Body, UiPalette.Sky);
+        AddLine(_detail, Loc.F("사범, {0}", hall.Master.Local()), TextStyle.Body, UiPalette.Sky);
         var measures = new HBoxContainer();
         measures.AddThemeConstantOverride("separation", 5);
         _detail.AddChild(measures);
@@ -298,7 +298,7 @@ internal sealed partial class DojoScreen : Panel
         }
         if (world.HallChallengeOf(hero.Id, hall.Id) is { } last)
         {
-            AddLine(_detail, Loc.F("지난 겨루기 · {0}", Loc.T(last.Won ? "승리" : "패배")),
+            AddLine(_detail, Loc.F("지난 겨루기, {0}", Loc.T(last.Won ? "승리" : "패배")),
                 TextStyle.Small, last.Won ? UiPalette.Jade : UiPalette.GoldHi);
         }
     }

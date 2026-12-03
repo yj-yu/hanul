@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_haein_inherited_05_1",
+  "names": {
+    "ko": "배가 뜨기 전에 받은 말",
+    "en": "Words Taken Before the Boat Left"
+  },
+  "text": {
+    "ko": "산호못에서는 이단이 묻는 동안 보리 배 한 척을 늦췄다. 기다리던 집의 억울한 날짜는 장부에서 바로잡았다. 그날 배에 짐을 올리려던 사공은 늦게 출발해 작은 나루를 하나 건너뛰었다. 이단은 다음에는 부두에 나오기 전에 집부터 들르겠다고 하며, 그날 들르지 못한 나루를 첫 줄에 적었다.",
+    "en": "At Corallagoon they hold a barley boat while Idan listens. He corrects a date for a household that had been waiting. A boatman due to load that day leaves late and sails past a small landing. Idan promises to call at the house before coming to the docks next time. He puts the landing they missed on his first line."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/corallagoon"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_haein_inherited_04_roll",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_haein_inherited_04_roll",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_haein_inherited_04_roll",
+    "text": {
+      "ko": "수도 서리가 산호못으로 가 억울한 날짜를 바로잡았다. 늦게 뜬 배가 지나친 나루에는 다음 방문 날짜부터 알렸다.",
+      "en": "The capital clerk corrected the disputed date in Corallagoon. The landing missed by the late boat was told when he would come next."
+    }
+  }
+}

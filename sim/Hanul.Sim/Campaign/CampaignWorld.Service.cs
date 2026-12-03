@@ -640,6 +640,16 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MissionFailed, mission.Region, mission.TargetArmy, -1, f, person?.Id ?? -1, mission.TargetCharacter, Value: (int)mission.Kind, Amount: quit ? 1 : 0));
     }
 
+    private void WithdrawLostWrit(Mission mission, QuestDef quest)
+    {
+        WithdrawMission(mission);
+        int recipient = mission.Assignee >= 0 ? mission.Assignee : mission.OfferedTo;
+        if (quest.DestinationLostLore is { } lore && CharacterById(recipient) is { IsAlive: true } person)
+        {
+            HearTale(person, lore, mission.Region);
+        }
+    }
+
     private void WithdrawMission(Mission mission)
     {
         mission.State = MissionState.Withdrawn;
@@ -660,6 +670,29 @@ public sealed partial class CampaignWorld
         }
 
         int f = mission.Faction;
+        if (mission.Kind == MissionKind.Courier && QuestOf(mission) is { DestinationTollWrit: true } writ)
+        {
+            if (Day > mission.DueDay)
+            {
+                if (mission.State == MissionState.Taken)
+                {
+                    FailMission(mission, CharacterById(mission.Assignee), quit: false);
+                }
+                else
+                {
+                    WithdrawMission(mission);
+                }
+
+                return;
+            }
+
+            if (_regions[mission.Region].Owner != f)
+            {
+                WithdrawLostWrit(mission, writ);
+                return;
+            }
+        }
+
         bool pilgrimReferral = IsPilgrimReferral(mission);
         if (!ValidFaction(f) || (pilgrimReferral && !ReferralCourtStillOpen(mission)))
         {
@@ -969,6 +1002,10 @@ public sealed partial class CampaignWorld
                 {
                     WithdrawMission(mission);
                 }
+            }
+            else if (mission.Faction == previous && Day <= mission.DueDay && QuestOf(mission) is { DestinationTollWrit: true } writ)
+            {
+                WithdrawLostWrit(mission, writ);
             }
             else if (mission.Faction == previous && IsPilgrimReferral(mission))
             {

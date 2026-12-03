@@ -9,6 +9,8 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignRun
 {
     private readonly Dictionary<(int, bool), string> _sagaText = new();
+    private (int Tick, int Hero) _visitSnapshot = (-1, -1);
+    private IReadOnlyList<SagaVisit> _storyVisits = Array.Empty<SagaVisit>();
 
     /// <summary>Whether the opening prologue has played for this run (once, on a new game).</summary>
     public bool PrologueShown { get; set; }
@@ -50,6 +52,74 @@ public sealed partial class CampaignRun
         return text;
     }
 
+    public IReadOnlyList<SagaVisit> StoryVisits()
+    {
+        var snapshot = (World.Tick, HeroId);
+        if (_visitSnapshot != snapshot)
+        {
+            _visitSnapshot = snapshot;
+            _storyVisits = World.PromisedSagaVisits(HeroId).OrderBy(visit => visit.EarliestDay).ToArray();
+        }
+
+        return _storyVisits;
+    }
+
+    public string SagaVisitText(SagaVisit visit)
+    {
+        string destination = RegionName(visit.Region);
+        if (visit.Activity is { } activity && World.Content.TryGetActivity(activity, out var work) && work is not null)
+        {
+            return Loc.F("{0}에서 {1} ({2}시간)", destination, work.Names.Local(), work.Hours);
+        }
+
+        if (visit.Site >= 0)
+        {
+            return Loc.F("{0}에서 {1}에 들른다.", destination, SiteName(visit.Site));
+        }
+
+        if (visit.Tide is { } tide)
+        {
+            return tide == "low"
+                ? Loc.F("{0}에서 썰물에 해안을 탐색한다.", destination)
+                : Loc.F("{0}에서 밀물에 해안을 탐색한다.", destination);
+        }
+
+        string? sea = visit.ViaRegion >= 0 ? PeopleText.Object(RegionName(visit.ViaRegion)) : null;
+        if (visit.Festival < 0 && World.Day >= visit.EarliestDay)
+        {
+            if (sea is not null)
+            {
+                return Loc.F("{0}에서 배를 타고 {1} 지나 {2}에 닿는다.", RegionName(visit.FromRegion), sea, destination);
+            }
+            return visit.FromRegion >= 0
+                ? Loc.F("{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.", RegionName(visit.FromRegion), destination)
+                : Loc.F("{0}에 가면 약속한 사람을 만날 수 있다.", destination);
+        }
+
+        string year = Story.SagaText.Year(World, visit.EarliestDay);
+        (Season? season, int inSeason) = World.SeasonOf(visit.EarliestDay);
+        string date = season is null ? DayText(visit.EarliestDay) : Loc.F("{0} {1} {2}일", year, season.Names.Local(), inSeason + 1);
+        if (visit.FromRegion >= 0)
+        {
+            return sea is not null
+                ? Loc.F("{0}부터 {1}에서 배를 타고 {2} 지나 {3}에 닿는다.", date, RegionName(visit.FromRegion), sea, destination)
+                : Loc.F("{0}부터 {1}에서 {2}로 곧장 가면 된다.", date, RegionName(visit.FromRegion), destination);
+        }
+        return visit.Festival >= 0
+            ? Loc.F("{0} {1}에서 {2} 의식이 예정돼 있다.", date, destination, World.FestivalDefs[visit.Festival].Names.Local())
+            : Loc.F("{0}부터 {1}에서 다시 만날 수 있다.", date, destination);
+    }
+
+    internal string SagaSurveyStatus(SagaVisit visit)
+    {
+        if (World.CanSurveySagaVisit(HeroId, visit))
+        {
+            return Loc.T("지금 조사 가능");
+        }
+
+        return visit.Tide == "low" ? Loc.T("썰물에 탐색") : Loc.T("밀물에 탐색");
+    }
+
     /// <summary>Whether an autoplayed run still puts the saga's questions to the viewer (screenshot tooling); otherwise the AI answers them.</summary>
     public bool AnswersSaga { get; set; }
 
@@ -75,7 +145,14 @@ public sealed partial class CampaignRun
             return;
         }
 
-        bool hero = World.SagaBeats[World.SagaLog[logIndex].Beat].Scope == SagaScope.Hero;
+        SagaEntry entry = World.SagaLog[logIndex];
+        SagaBeatDef beat = World.SagaBeats[entry.Beat];
+        if ((uint)option >= (uint)beat.Options.Count || World.SagaChoiceObstacle(entry, beat.Options[option]) is not null)
+        {
+            return;
+        }
+
+        bool hero = beat.Scope == SagaScope.Hero;
         _simulation.Submit(new ChooseSagaCommand
         {
             Tick = World.Tick, PlayerId = hero ? CampaignWorld.HeroPlayerId(HeroId) : PlayerId, Sequence = _sequence++, Entry = logIndex, Option = option,
@@ -103,13 +180,13 @@ public sealed partial class CampaignRun
 
     private string? DescribeSaga(CampaignEvent e, string when) => e.Kind switch
     {
-        CampaignEventKind.SagaBeat => $"{when} · {Story.SagaText.Act(World.SagaBeats[e.Value].Act)} · {World.SagaBeats[e.Value].Names.Local()}",
+        CampaignEventKind.SagaBeat => $"{when}, {Story.SagaText.Act(World.SagaBeats[e.Value].Act)}, {World.SagaBeats[e.Value].Names.Local()}",
         CampaignEventKind.LoreFound => Loc.F("{0} 도감에 새 이야기: {1} ({2})", when, World.LoreDefs[e.Value].Names.Local(), RegionName(e.Region)),
-        CampaignEventKind.BookRead => Loc.F("{0} {1} · 『{2}』 ({3})", when,
+        CampaignEventKind.BookRead => Loc.F("{0} {1}, 『{2}』 ({3})", when,
             (BookWay)e.Amount switch { BookWay.Bought => Loc.T("책을 샀다"), BookWay.Found => Loc.T("깊은 곳에서 책을 찾았다"), _ => Loc.T("책을 읽었다") },
             World.BookList[e.Value].Names.Local(), RegionName(e.Region)),
-        CampaignEventKind.BookSetAnswered => Loc.F("{0} 수수께끼가 풀렸다: 「{1}」 · {2}", when, World.BookSetList[e.Value].Names.Local(), BookScreen.Gift(World, World.BookSetList[e.Value])),
-        CampaignEventKind.SagaChosen => $"{when} · {World.SagaBeats[e.Value].Names.Local()}: {World.SagaBeats[e.Value].Options[e.Amount].Names.Local()}",
+        CampaignEventKind.BookSetAnswered => Loc.F("{0} 수수께끼가 풀렸다: 「{1}」, {2}", when, World.BookSetList[e.Value].Names.Local(), BookScreen.Gift(World, World.BookSetList[e.Value])),
+        CampaignEventKind.SagaChosen => $"{when}, {World.SagaBeats[e.Value].Names.Local()}: {World.SagaBeats[e.Value].Options[e.Amount].Names.Local()}",
         _ => null,
     };
 }

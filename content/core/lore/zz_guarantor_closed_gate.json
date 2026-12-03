@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_guarantor_closed_gate",
+  "names": {
+    "ko": "인장을 돌려준 관문",
+    "en": "The Gate That Returned the Seal"
+  },
+  "summary": {
+    "ko": "태경의 관할이 바뀌어 청하현의 통행장을 접수할 수 없게 되었다.",
+    "en": "Taegyeong changed hands and could no longer receive the writ issued at Cheongha."
+  },
+  "text": {
+    "ko": "통행장은 증인이 다음에 올 날짜를 전하러 가는 사람에게 주어졌다. 수신 관아가 다른 조정에 넘어간 뒤에는 그 도장을 인정할 사람이 없었다. 날짜를 적어 달라는 부탁은 종이에 그대로 남았다.",
+    "en": "The writ was for a courier carrying the day a witness had chosen to return. When another court took the receiving office, there was nobody there obliged to honor its seal. The request to honor the date remained on the sheet."
+  },
+  "category": "history",
+  "source": {
+    "ko": "청하현에서 돌아온 통행장",
+    "en": "The writ returned to Cheongha"
+  },
+  "order": 118
+}

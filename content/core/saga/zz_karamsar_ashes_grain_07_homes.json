@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_07_homes",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "물 한 사발 얹어서",
+    "en": "With a Bowl of Water"
+  },
+  "text": {
+    "ko": "아렐이 베틀꾼의 창턱에 빵과 물을 올렸다. 베틀꾼은 내일이면 계단을 두 칸쯤 내려가 보겠다고 했다. 그사이 짐꾼 하나가 우물에서 빈 자루를 털었다. 엘렌은 자기 몫의 빵을 찢어 주며, 다음 장날에도 자기가 여기 있으리라고는 약속할 수 없다고 했다.\n\n사르벤은 아렐에게 장부를 보여 주었다. 자기가 어머니를 돌볼 때 알았으면 좋았을 것이라며, 돌아오는 길마다 물을 긷지 못하는 집을 표시해 두었다.",
+    "en": "Arel sets bread and water on the weaver's sill. The weaver says she'll try two of the steps tomorrow. Down by the well a packer shakes out an empty bag. Ellen breaks off her own bread for him, adding that she can't promise she'll be there the next market day.\n\nSarven shows Arel his book. He's marked the homes where no one can draw water on the way back. He wishes he'd had a list like that when he was looking after his mother."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localOrder": 5,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+    "text": {
+      "ko": "아렐은 배급을 기다리러 내려올 수 없는 집으로 빵을 날랐다. 고개로 나서는 사람의 몫은 따로 두지 않았다.",
+      "en": "Arel carried bread to people who could not come down for it. No share was set aside for travelers."
+    }
+  }
+}

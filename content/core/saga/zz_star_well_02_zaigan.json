@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_star_well_02_zaigan",
+  "names": {
+    "ko": "아무도 쓰지 않은 칸",
+    "en": "The Space Nobody Filled"
+  },
+  "text": {
+    "ko": "책방에서 관측장을 읽고 나오니 타미르가 표지 뒤에 종이 한 장을 끼워 주었다. 젊었을 때 마지막 경고를 배달한 사람이 자기였다고 했다. 궁에서 받은 표시를 보고도 다시 묻지 않았다. 저녁에 돌아와 보니 어머니가 아파서, 그날부터는 누가 읽었는지보다 집에 누가 물을 가져오는지가 중요했다고 말했다.\n\n타미르는 날짜를 다시 적을 수는 있지만 그날 봉인을 열어 본 사람으로 자기 이름을 써서는 안 된다고 했다.",
+    "en": "Tamir slips a sheet inside the cover after you read the book at Zaigan. He carried the last warning himself when he was young. He saw the palace receipt and asked no more. His mother fell ill that evening. After that, he cared more about who brought water to the house than who had read the letter.\n\nHe will write the date again. He asks you not to put his name in the space for the person who broke the seal."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/zaigan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_star_well_01_needle"
+    ],
+    "knowsAll": [
+      "core:lore/zz_star_well_zaigan_log"
+    ]
+  }
+}

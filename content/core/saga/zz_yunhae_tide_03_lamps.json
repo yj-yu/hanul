@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_yunhae_tide_03_lamps",
+  "names": {
+    "ko": "한 집이 밝힌 두 등잔",
+    "en": "The Two Lamps in One House"
+  },
+  "text": {
+    "ko": "산호섬에 밤손님이 왔다는 말을 듣고 따라가니, 산길을 오르다 쉬어 온 두 사람이 앉아 있었다. 한 사람은 자기 집 등잔을 들고 나오느라 뒤처졌고, 다른 사람은 그 불빛을 보고 올라왔다고 했다. 마유는 낮은 부두에서 일한 이들이 넉넉히 올라왔다고 안도하다가, 해마다 떠돌아다니는 짐꾼의 수는 애초에 장부에 없다는 것을 깨달았다. 그다음 밤에는 길 끝에 빈 자리를 한 칸 더 만들었다.",
+    "en": "Word reaches you of night guests on Coralisle. Two people who stopped to rest on the climb are sitting inside. One fell behind because she fetched her lamp. The other saw its light and followed it up. Mayu is relieved that the people from the landing have come, then remembers that itinerant porters were never counted on the roll. The next night she makes one more place by the end of the path."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/coralisle"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_02_line",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_02_line",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_yunhae_tide_02_line",
+    "text": {
+      "ko": "낮은 부두를 남기고 높은 길에 등잔을 밝혔다. 불빛을 따라 올라온 짐꾼을 보고 나서야 피난 명부에 집이 없는 사람의 자리도 만들었다.",
+      "en": "The lower landing stayed open and lamps marked the high road. After a porter followed a light uphill, the refuge made a place in its roll for people without a household."
+    }
+  }
+}

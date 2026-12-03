@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_maenaru_flood_01_levy",
+  "names": {
+    "ko": "두 장의 명부와 한 번의 밀물",
+    "en": "Two Rolls and One Rising Tide"
+  },
+  "text": {
+    "ko": "매나루 비문에는 물을 받은 집과 돌을 나른 집이 따로 적혀 있었다. 나룻배 사공 한미령은 돌을 나른 쪽 명부에서 할아버지 이름을 찾아내고는, 물을 받은 쪽에도 같은 이름이 있는지 다시 훑었다. 할아버지는 제방 안쪽에서 물을 한 번도 길은 적이 없었다고 했다.\n\n제방지기 구문탁은 그 명부를 부역을 덜어 주려 만든 것이라고 배웠다. “이미 돌을 나른 집 이름을 알아야 다음번엔 쉬게 하지요.” 미령은 높은 물이 오면 어느 쪽 명부부터 펼칠 건지 물었다.",
+    "en": "The Maenaru stone lists the households that received water separately from the ones that carried stone. Han Miryeong, a ferry captain, finds her grandfather among those who carried stone and looks for him on the other list. He never drew water on the inland side of the dyke, she says.\n\nThe dyke keeper Gu Muntak was taught that the rolls were meant to spare people from serving again. “We have to know who carried stone before we can give those houses a rest.” Miryeong asks which roll he would open first if the water rose."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "readInscription": "core:saga/zz_maenaru_water_rights_03_levy"
+  }
+}

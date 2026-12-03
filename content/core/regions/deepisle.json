@@ -5,7 +5,7 @@
     "en": "Deepisle"
   },
   "description": {
-    "ko": "바람섬 열도 해인 물궁정의 바닷가. 목재·소금이 난다.",
+    "ko": "바람섬 열도 해인 물궁정의 바닷가. 목재와 소금이 난다.",
     "en": "A stretch of coast of the Haein Tide Court in the Windward Isles, yielding timber and salt."
   },
   "continent": "core:continent/baramseom",

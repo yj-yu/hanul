@@ -161,6 +161,9 @@ public enum LifeNoteKind : byte
 
     /// <summary>Paid practice at a tea house: Def is the skill and Detail is practice gained.</summary>
     TeaHouseLesson,
+
+    /// <summary>Left for refuge (Detail the haven) or returned (Success) after a market shortage.</summary>
+    MarketMovement,
 }
 
 /// <summary>What kind of rumour a person overheard.</summary>

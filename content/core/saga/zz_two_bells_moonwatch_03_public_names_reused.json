@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_03_public_names_reused",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "한 번 허락한 이름",
+    "en": "A Name Given Once"
+  },
+  "text": {
+    "ko": "서인하는 축원문 아래에 덧붙일 종이를 들고 왔다. 장례 때 둘째 종 앞에서 읽었던 아버지 이름이 거기 있었다. 그 옆에는 아직 아무 글자도 없었다. 서리는 유족이 이름 위에 도장을 찍으면 천추를 다시 세우는 데 뜻을 함께했다고 적을 참이었다.\n\n“아버지 이름은 제가 불러 달라고 했어요. 그날은 관아에서 아버지가 일한 것조차 모른다고 했으니까요.” 인하는 두 손으로 종이를 되받았다. “제가 절하고 왔다면 제 이름을 쓰세요. 아버지는 자기 이름 아래에 이제 아무 말도 못 씁니다.”\n\n수림은 교단 쪽 필사자에게도 장례 종이를 돌려받을 수 있는지 묻겠다고 했다. 거기에도 물이 돌아오면 함께 기뻐하는 집이라고 적힌 줄이 있었다. 인하는 우물에 물이 돌아온 날 아이들과 먼저 물을 길었다고 했다. 그날 찍지 않은 도장은 여전히 찍지 않은 것이었다.",
+    "en": "Seo Inha brings a sheet meant to go under the blessing. Her father's name is there, the one they read at his funeral before the second bell. The space beside it is still blank. If a relative stamps it, the clerk means to mark the household down as having backed the rebuilding of Heavenspire.\n\n“I asked you to read Father's name. The office said it didn't even know he had worked there.” Inha takes the sheet back in both hands. “If I bow, put my name down. My father can't write anything beneath his now.”\n\nSurim says she'll ask the order's copyist to bring back their funeral sheet, too. There's a line on that one about which families would rejoice when the water came back. Inha says she was among the first to draw water with the children that day. She still did not give a seal."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_moonwatch_03_central",
+      "core:saga/zz_two_bells_moonwatch_03_shared"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 0
+      }
+    ],
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 2
+      }
+    ],
+    "beforeChoice": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+    "victoryKind": "heavenspire"
+  }
+}

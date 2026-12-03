@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zz_guarantor_04_guarantee_0",
+  "names": {
+    "ko": "삯을 받은 뒤 돌아간 사람",
+    "en": "The Person Paid to Come Back"
+  },
+  "text": {
+    "ko": "증인이 삯을 받아 집으로 돌아갔다. 소연이 보고서에 남긴 이름은 증인 자신의 것이었다. 그 바로 밑에서 도장을 찍은 서리가 말했다. “이제 다음에 부르더라도 갈 길은 저 사람이 정합니다.” 해온은 그 말도 종이에 써 달라고 했다.",
+    "en": "The witness is paid and goes home. Soyeon has entered the witness's own name. Beneath it the clerk sets his seal. “Next time we call, it's for them to decide whether to come.” Haeon asks him to put that in writing as well."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_05_central",
+      "core:saga/zz_two_bells_05_shared"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_03_guarantee",
+        "days": 31
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_03_guarantee",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_03_guarantee",
+    "text": {
+      "ko": "증인은 다시 와서 본 것을 말한 삯을 받았다. 다음 소환에 응할지는 증인 스스로 정한다고 적었다.",
+      "en": "The witness was paid for returning to say what they saw. The court wrote that a future summons was theirs to accept."
+    }
+  }
+}

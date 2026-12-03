@@ -166,9 +166,7 @@ internal sealed partial class TownSpatialView
 
     internal void BeginRoomFrame(float hour)
     {
-        _used = 0;
-        _contactsUsed = 0;
-        _heroSilhouette?.Hide();
+        BeginActorFrame();
         if (_roomLightHour != hour)
         {
             _roomLightHour = hour;
@@ -206,6 +204,7 @@ internal sealed partial class TownSpatialView
 
         _roomRotation = _camera.Rotation;
         _roomCameraZoom = zoom;
+        _projectedFacingOrigin = null;
         Basis basis = _camera.Basis;
         UpdateRoomCutaway(basis.Z.X);
         Vector3 origin = Spatial(_roomBounds.GetCenter(), _roomWallHeight / 2f);

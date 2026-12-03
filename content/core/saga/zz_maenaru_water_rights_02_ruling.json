@@ -1,0 +1,101 @@
+{
+  "id": "core:saga/zz_maenaru_water_rights_02_ruling",
+  "names": {
+    "ko": "물은 내려가고 장부는 남는다",
+    "en": "The Water Flows On, the Roll Remains"
+  },
+  "text": {
+    "ko": "매나루의 빈 저수지에는 제사에 쓴 작은 배가 걸려 있다. 포구의 제관은 새 물이 들어오면 배를 다시 띄워 달라고 했다. 세림은 배가 쓸 물을 달라는 건지, 배를 띄울 때까지 누구도 물을 쓰지 말라는 건지 물었다. 제관은 한참 뒤에 대답했다. “우리 집도 아래쪽입니다. 물이 들어오는 날을 모두가 알았으면 합니다.”\n\n수련은 공사를 서두르면 며칠 안으로 막힌 물길부터 틀 수 있다고 말했다. 땅과 품삯을 먼저 물어 주면 공기가 더 길다. 공사를 미룰 수도 있다. 도면을 들고 온 아이가 판결을 베껴 어디에 붙이면 되느냐고 물었다.",
+    "en": "A little boat left from a rite lies stranded in Maenaru's dry reservoir. The harbour priest asks that it be floated when water returns. Serim asks if he wants water for the boat, or if no one is to draw any before it sails. After a while he says, “My house is downstream too. I want everyone to know the day the water comes in.”\n\nSuryeon says a labour levy would let him open the blocked channels within days. Compensating tenants and labourers first would take longer. The court could put the work off. The child carrying the survey asks where a copy of your judgment should be posted."
+  },
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/zz_maenaru_water_rights",
+  "scene": "garam_river",
+  "when": {
+    "holds": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_water_rights_01_dry_mark",
+        "days": 4
+      }
+    ],
+    "hardship": "core:hardship/zz_low_reservoir"
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "제방부터 높이고 부역을 걷는다",
+        "en": "Raise the dyke with a labour levy"
+      },
+      "text": {
+        "ko": "수련은 예전에 막힌 수로부터 열고 밤에도 돌을 나르게 했다. 공사는 빨라졌다. 세림은 밭에 기른 들깨를 베어 마지막으로 이웃과 나눴다. 자기 몫을 모두 가져가라는 말을 듣고도 두 단을 남겼다.",
+        "en": "Suryeon clears the old channel first and has stones carried after dark. The work moves quickly. Serim cuts the last perilla from her field and shares it with the neighbours. They tell her to take it all. She leaves them two bundles."
+      },
+      "regionalJudgment": {
+        "order": -10,
+        "reliefDays": 12
+      },
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 12
+        },
+        {
+          "facet": "courage",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "밭과 품삯을 보상한다",
+        "en": "Pay for fields and labour"
+      },
+      "text": {
+        "ko": "밭을 잃는 집과 돌을 나르는 집에 은을 내주었다. 세림은 그 자리에서 돈을 세고 영수증을 접었다. 하지만 이 고을 토지 명부에 없던 소작인은 누구 밭에서 일했는지 증언할 사람이 올 때까지 기다려야 했다.",
+        "en": "The court pays those who lose fields and those who carry stone. Serim counts the silver there and then, and folds the receipt. Tenants missing from the town register have to wait until someone comes to say whose land they worked."
+      },
+      "regionalJudgment": {
+        "cost": 75,
+        "order": 5,
+        "reliefDays": 8
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 12
+        },
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "제방 공사를 미룬다",
+        "en": "Defer work on the dyke"
+      },
+      "text": {
+        "ko": "조정은 이번 공사에 인장을 찍지 않았다. 수련은 포구에서 쓸 수 있는 물동이를 빌려 우물까지 들고 갔다. 세림의 밭은 아직 세림의 것이었다. 그 밭에 처음으로 물값을 붙인 이는 이웃 고을의 물장수였다.",
+        "en": "The court withholds its seal from the work. Suryeon borrows what jars he can at the harbour and carries them to the well. Serim's field still belongs to her. The first man to charge for watering it is a water seller from the next town."
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 12
+        },
+        {
+          "facet": "curiosity",
+          "value": 4
+        }
+      ]
+    }
+  ],
+  "ai": 2,
+  "wait": 5
+}

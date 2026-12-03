@@ -27,6 +27,7 @@ public partial class FieldView
     private int _riderHeroId = -1;
     private int _riderFrom = -1;
     private int _riderTo = -1;
+    private int? _roadActionRider;
 
     private bool StillOnThisRoad(RoadRider rider, CampaignWorld world) =>
         rider.Person.Region == (rider.Returning ? _wayTo : _wayFrom) &&
@@ -95,6 +96,10 @@ public partial class FieldView
 
     private void AddRoadRiderDrawables(List<(float Y, Action Draw)> order, Vector2 offset, CampaignWorld world)
     {
+        if (SpatialActive)
+        {
+            return;
+        }
         foreach (RoadRider rider in _roadRiders)
         {
             if (!StillOnThisRoad(rider, world))
@@ -103,7 +108,7 @@ public partial class FieldView
             }
 
             Vector2 feet = RoadRiderFeet(rider, world);
-            if (!SpatialActive && InView(feet, 60))
+            if (InView(feet, 60))
             {
                 order.Add((feet.Y, () => DrawRoadRider(rider, world, feet + offset)));
             }
@@ -173,8 +178,7 @@ public partial class FieldView
 
     private bool ClickRoadRider(Vector2 pointer)
     {
-        if (_run?.Hero is not { } hero || InteractionOpen || NearbyRoadRider(_run.World) is not { } rider ||
-            _run.World.QuoteRoadGreeting(hero, rider.Person) is not { } greeting)
+        if (_run?.Hero is not { } hero || InteractionOpen || NearbyRoadRider(_run.World) is not { } rider)
         {
             return false;
         }
@@ -185,18 +189,30 @@ public partial class FieldView
                 new Vector2(0f, 3f - SpriteSize / 2f), out Vector2 pixel, out _) &&
                 pixel.X is > 9f and < 31f && pixel.Y > 5f
             : new Rect2(feet - _camera - new Vector2(10f, 32f), new Vector2(20f, 35f)).HasPoint(pointer);
-        if (!hit)
+        return hit && UseRoadRider(_run, hero, rider.Person);
+    }
+
+    private bool UseRoadRider(CampaignRun run, Character hero, Character rider)
+    {
+        if (run.World.QuoteRoadFoodGift(hero, rider) is not null)
+        {
+            OpenRoadCard(rider: rider.Id);
+            return true;
+        }
+
+        if (run.World.QuoteRoadGreeting(hero, rider) is not { } greeting)
         {
             return false;
         }
 
-        _run.GreetRoadRider(greeting);
+        run.GreetRoadRider(greeting);
         return true;
     }
 
     private void DrawNearbyRiderName(Vector2 offset, CampaignWorld world)
     {
-        if (NearbyRoadRider(world) is not { } near || InteractionOpen)
+        if (InteractionOpen || _postcardFrame || NearbyRoadRider(world) is not { } near
+            || (_fieldActionCaption is { Visible: true } && _roadActionRider == near.Person.Id))
         {
             return;
         }
@@ -205,7 +221,12 @@ public partial class FieldView
         string name = near.Person.Shown();
         Vector2 measure = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
         Vector2 text = (FieldPoint(feet, offset) - new Vector2(measure.X / 2f, SpriteSize + 1)).Round();
-        DrawRect(new Rect2(text - new Vector2(4f, measure.Y - 1f), measure + new Vector2(8f, 5f)), new Color(0.05f, 0.045f, 0.06f, 0.85f));
+        var bounds = new Rect2(text - new Vector2(4f, measure.Y - 1f), measure + new Vector2(8f, 5f));
+        if (FieldActionOverlaps(bounds))
+        {
+            return;
+        }
+        DrawRect(bounds, new Color(0.05f, 0.045f, 0.06f, 0.85f));
         DrawString(PixelFont.Small, text, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
     }
 

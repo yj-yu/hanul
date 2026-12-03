@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_bora_gauge_07_at_landing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "다른 사람이 고친 눈금",
+    "en": "A Mark Repaired by Another Hand"
+  },
+  "text": {
+    "ko": "청하현에서는 새 눈금판의 가장 낮은 홈을 나루지기가 한 번 더 깎았다. 겨울에 물이 낮으면 거기부터 확인해야 한다고 했다. 선오는 보라가 해야 할 일을 대신 한 것 같다고 했다. 나루지기가 고친 날짜와 자기 이름을 작은 나무에 써 붙였다. 선오는 돌골에 그 날짜를 보냈다. 보라가 오면 고쳐 달라는 말 대신, 밤에도 물 높이를 읽을 수 있게 됐다는 말을 적었다.",
+    "en": "The keeper at Cheongha cuts the lowest groove once more. In winter, when the river is low, he says, that is the first place you need to check. Seono worries he has done something Bora should have done. The keeper writes his name and the repair date on a little slip of wood. Seono sends Bora the date in Dolgol. He tells her they can read the water after dark now, and asks her to mend nothing."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_bora_gauge_06_destination",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_bora_gauge_06_destination",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localOrder": 3,
+  "annalsEcho": {
+    "beat": "core:saga/zz_bora_gauge_06_destination",
+    "text": {
+      "ko": "청하현 나루에 본을 보냈다. 첫 수리를 맡은 나루지기는 보라를 부르지 않고 자기 이름과 날짜를 남겼다.",
+      "en": "A copy went to Cheongha. The first keeper to repair it left his name and the date without calling Bora back."
+    }
+  }
+}

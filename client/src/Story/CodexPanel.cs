@@ -37,6 +37,7 @@ public partial class CodexPanel : Panel
     private readonly List<Button> _entries = new();
     private readonly List<int> _entryKeys = new();
     private int _selected = -1;
+    private ScrollContainer? _shelfScroll;
     private VBoxContainer? _shelfColumn;
     private VBoxContainer? _list;
     private ScrollContainer? _listScroll;
@@ -48,12 +49,19 @@ public partial class CodexPanel : Panel
     private Label? _body;
     private Label? _source;
     private VBoxContainer? _accounts;
+    private VBoxContainer? _visitBox;
+    private ILookup<int, SagaVisit>? _visits;
     private Label? _hint;
     private TextureRect? _picture;
     private Control? _pictureFrame;
 
     /// <summary>Raised when the codex closes.</summary>
     public event Action? Closed;
+
+    /// <summary>Raised when the reader wants to find the destination of a promised visit.</summary>
+    public event Action<int>? VisitLocated;
+
+    public event Action<int>? AnswerRequested;
 
     public override void _Ready()
     {
@@ -77,9 +85,17 @@ public partial class CodexPanel : Panel
 
         // The shelves: one button per category, down the left.
         AddChild(Widgets.Panel("well", new Vector2(8, Top), new Vector2(ShelfWidth, PanelHeight - Top - 8)));
-        _shelfColumn = new VBoxContainer { Position = new Vector2(11, Top + 3), CustomMinimumSize = new Vector2(ShelfWidth - 6, 0) };
+        _shelfScroll = new ScrollContainer
+        {
+            Position = new Vector2(11, Top + 3),
+            Size = new Vector2(ShelfWidth - 6, PanelHeight - Top - 14),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        AddChild(_shelfScroll);
+        Widgets.StyleVerticalScroll(_shelfScroll);
+        _shelfColumn = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _shelfColumn.AddThemeConstantOverride("separation", 2);
-        AddChild(_shelfColumn);
+        _shelfScroll.AddChild(_shelfColumn);
 
         float listX = 8 + ShelfWidth + 4;
         AddChild(Widgets.Panel("well", new Vector2(listX, Top), new Vector2(ListWidth, PanelHeight - Top - 8)));
@@ -118,6 +134,9 @@ public partial class CodexPanel : Panel
         var column = new VBoxContainer { CustomMinimumSize = new Vector2(readWidth - 28, 0) };
         column.AddThemeConstantOverride("separation", 6);
         _readScroll.AddChild(column);
+        _visitBox = new VBoxContainer { Visible = false };
+        _visitBox.AddThemeConstantOverride("separation", 3);
+        column.AddChild(_visitBox);
         // The entry's painted vignette, in a gilt frame over the text.
         var centre = new CenterContainer { CustomMinimumSize = new Vector2(readWidth - 28, 104) };
         _pictureFrame = new Control { CustomMinimumSize = new Vector2(132, 100), MouseFilter = MouseFilterEnum.Ignore };
@@ -214,6 +233,7 @@ public partial class CodexPanel : Panel
     /// <summary>Opens the chronicle on one beat of the saga log.</summary>
     public void OpenBeat(CampaignRun run, int logIndex)
     {
+        _filter!.Text = string.Empty;
         Open(run, chronicle: true);
         Select(logIndex);
     }
@@ -257,7 +277,7 @@ public partial class CodexPanel : Panel
         keys.Add(TalesShelf);
         if (withChronicle)
         {
-            keys.Add(ChronicleShelf);
+            keys.Insert(0, ChronicleShelf);
         }
 
         foreach (int key in keys)
@@ -292,7 +312,7 @@ public partial class CodexPanel : Panel
         {
             Text = text,
             Icon = UiKit.Icon(icon),
-            CustomMinimumSize = new Vector2(ShelfWidth - 6, 20),
+            CustomMinimumSize = new Vector2(ShelfWidth - 14, 20),
             FocusMode = FocusModeEnum.None,
             Alignment = HorizontalAlignment.Left,
             ClipText = true,
@@ -338,22 +358,44 @@ public partial class CodexPanel : Panel
         _entries.Clear();
         _entryKeys.Clear();
         string filter = _filter?.Text ?? string.Empty;
+        _visits = shelf == ChronicleShelf && _run is { HeroMode: true } story
+            ? story.StoryVisits().ToLookup(visit => visit.SourceEntry) : null;
         if (shelf == ChronicleShelf && _run is { } run)
         {
             CampaignWorld world = run.World;
-            // Newest first, so the latest turn of the story is on top.
-            for (int i = world.SagaLog.Count - 1; i >= 0; i--)
+            IEnumerable<int> ordered = Enumerable.Range(0, world.SagaLog.Count).Reverse()
+                .OrderByDescending(run.CanAnswer)
+                .ThenByDescending(index => _visits?.Contains(index) == true)
+                .ThenBy(index => _visits is not null && _visits.Contains(index) ? _visits[index].First().EarliestDay : int.MaxValue);
+            foreach (int i in ordered)
             {
                 SagaEntry entry = world.SagaLog[i];
-                SagaBeatDef beat = world.SagaBeats[entry.Beat];
-                string name = beat.Names.Local();
-                if (!run.Concerns(entry) || !PanelChrome.Matches(filter, new[] { name }))
+                if (!run.Concerns(entry))
                 {
                     continue;
                 }
 
+                string name = world.SagaBeats[entry.Beat].Names.Local();
+                bool promised = _visits?.Contains(i) == true;
                 bool waiting = run.CanAnswer(i);
-                AddEntry(i, $"{SagaText.Year(world, entry.Day)} · {name}", known: true, fresh: waiting);
+                if (filter.Length > 0)
+                {
+                    int chosen = world.SagaChosen(i);
+                    string answer = chosen >= 0 ? SagaText.Option(run, entry, chosen).Name : string.Empty;
+                    string place = entry.Region >= 0 ? run.RegionName(entry.Region) : string.Empty;
+                    IEnumerable<string> stops = _visits?[i]
+                        .SelectMany(visit => new[] { visit.Region, visit.FromRegion, visit.ViaRegion })
+                        .Where(region => region >= 0).Select(run.RegionName) ?? Array.Empty<string>();
+                    IEnumerable<string> landmarks = _visits?[i].Where(visit => visit.Site >= 0)
+                        .Select(visit => ExploreText.SiteName(world, world.Sites[visit.Site])) ?? Array.Empty<string>();
+                    if (!PanelChrome.Matches(filter, [name, answer, place, .. stops, .. landmarks]))
+                    {
+                        continue;
+                    }
+                }
+
+                string label = promised || waiting ? name : $"{SagaText.Year(world, entry.Day)}, {name}";
+                AddEntry(i, label, known: true, fresh: promised || waiting);
             }
 
             if (_entries.Count == 0)
@@ -453,6 +495,13 @@ public partial class CodexPanel : Panel
             child.QueueFree();
         }
 
+        foreach (Node child in _visitBox!.GetChildren())
+        {
+            _visitBox.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        _visitBox.Hide();
         ShowPicture(key);
         if (key < 0)
         {
@@ -465,6 +514,7 @@ public partial class CodexPanel : Panel
         if (_shelf == ChronicleShelf && _run is { } run)
         {
             ShowBeat(run, key);
+            ShowPromisedVisits(run, key);
             return;
         }
 
@@ -479,7 +529,7 @@ public partial class CodexPanel : Panel
         {
             bool fresh = _read.Add(key);
             _title!.Text = lore.Names.Local();
-            _sub!.Text = $"{SagaText.Category(lore.Category)} · {lore.Summary.Local()}";
+            _sub!.Text = $"{SagaText.Category(lore.Category)}, {lore.Summary.Local()}";
             _body!.Text = lore.Text.Local();
             if (lore.Source is { } source)
             {
@@ -500,7 +550,8 @@ public partial class CodexPanel : Panel
             _title!.Text = "? ? ?";
             _sub!.Text = SagaText.Category(lore.Category);
             _body!.Text = Loc.T("아직 알려지지 않은 이야기다.");
-            _hint.Text = _run is { } r ? SagaText.Hint(r, lore) : SagaText.Hint(_content!, _content!.Saga, heroMode: true, lore);
+            _hint.Text = LoreHint(lore);
+            ShowAccounts(key, knownOnly: true);
         }
     }
 
@@ -520,13 +571,16 @@ public partial class CodexPanel : Panel
         _picture.Modulate = hidden ? new Color(0.18f, 0.16f, 0.22f) : Colors.White;
     }
 
+    private string LoreHint(LoreDef lore) =>
+        _run is { } run ? SagaText.Hint(run, lore) : SagaText.Hint(_content!, _content!.Saga, heroMode: true, lore);
+
     /// <summary>Lines up the other tellings of the same event under an entry, so the player can weigh them.</summary>
-    private void ShowAccounts(int key)
+    private void ShowAccounts(int key, bool knownOnly = false)
     {
         LoreDef lore = _defs[key];
         string hub = (lore.AccountOf ?? lore.Id).ToString();
         List<int> told = Enumerable.Range(0, _defs.Length)
-            .Where(i => i != key && (_defs[i].Id.ToString() == hub || _defs[i].AccountOf?.ToString() == hub))
+            .Where(i => i != key && (!knownOnly || _knows(i)) && (_defs[i].Id.ToString() == hub || _defs[i].AccountOf?.ToString() == hub))
             .OrderBy(i => _defs[i].AccountOf is null ? 0 : 1).ThenBy(i => _defs[i].Order).ToList();
         if (told.Count == 0)
         {
@@ -540,21 +594,19 @@ public partial class CodexPanel : Panel
             string name = known ? _defs[other].Names.Local() : Loc.T("? ? ? (아직 듣지 못한 기록)");
             var button = new Button
             {
-                Text = "· " + name,
+                Text = name,
                 FocusMode = FocusModeEnum.None,
                 Alignment = HorizontalAlignment.Left,
-                Disabled = !known,
-                MouseDefaultCursorShape = known ? CursorShape.PointingHand : CursorShape.Arrow,
-                TooltipText = known ? _defs[other].Summary.Local() : string.Empty,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                TooltipText = known ? _defs[other].Summary.Local() : LoreHint(_defs[other]),
             };
             button.AddThemeFontOverride("font", PixelFont.Small);
             button.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
-            button.AddThemeColorOverride("font_color", UiPalette.Cream);
+            button.AddThemeColorOverride("font_color", known ? UiPalette.Cream : UiPalette.Muted);
             button.AddThemeColorOverride("font_hover_color", UiPalette.GoldHi);
-            button.AddThemeColorOverride("font_disabled_color", UiPalette.Muted);
             button.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 4 });
             button.AddThemeStyleboxOverride("hover", UiKit.Box("card", alpha: 0.9f));
-            button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty { ContentMarginLeft = 4 });
+            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
             button.Pressed += () =>
             {
@@ -571,9 +623,9 @@ public partial class CodexPanel : Panel
         SagaEntry entry = world.SagaLog[logIndex];
         SagaBeatDef beat = world.SagaBeats[entry.Beat];
         _title!.Text = beat.Names.Local();
-        string where = entry.Region >= 0 ? " · " + run.RegionName(entry.Region) : string.Empty;
-        string chain = beat.Chain is { } c && world.Content.TryGetSagaChain(c, out SagaChainDef? def) && def is not null ? " · " + def.Names.Local() : string.Empty;
-        _sub!.Text = $"{SagaText.Act(beat.Act)} · {SagaText.Year(world, entry.Day)}{where}{chain}";
+        string where = entry.Region >= 0 ? ", " + run.RegionName(entry.Region) : string.Empty;
+        string chain = beat.Chain is { } c && world.Content.TryGetSagaChain(c, out SagaChainDef? def) && def is not null ? ", " + def.Names.Local() : string.Empty;
+        _sub!.Text = $"{SagaText.Act(beat.Act)}, {SagaText.Year(world, entry.Day)}{where}{chain}";
         string text = run.SagaText(logIndex);
         int chosen = world.SagaChosen(logIndex);
         if (chosen >= 0)
@@ -583,7 +635,18 @@ public partial class CodexPanel : Panel
         }
         else if (world.SagaWaits(logIndex))
         {
-            text += "\n\n" + (run.CanAnswer(logIndex) ? Loc.T("아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.") : Loc.T("아직 답이 나오지 않았다."));
+            if (run.CanAnswer(logIndex))
+            {
+                Button answer = HotkeyButtons.Make(Loc.T("선택하기"), "scroll");
+                answer.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                answer.Pressed += () => AnswerRequested?.Invoke(logIndex);
+                _visitBox!.AddChild(answer);
+                _visitBox.Show();
+            }
+            else
+            {
+                text += "\n\n" + Loc.T("아직 답이 나오지 않았다.");
+            }
         }
 
         _body!.Text = text;
@@ -594,12 +657,38 @@ public partial class CodexPanel : Panel
         }
     }
 
+    private void ShowPromisedVisits(CampaignRun run, int logIndex)
+    {
+        if (_visits is null)
+        {
+            return;
+        }
+
+        foreach (SagaVisit visit in _visits[logIndex])
+        {
+            int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
+            Label note = Widgets.Text(run.SagaVisitText(visit), TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            note.CustomMinimumSize = new Vector2(_body!.CustomMinimumSize.X, 0);
+            _visitBox!.AddChild(note);
+            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
+            map.Pressed += () =>
+            {
+                Close();
+                VisitLocated?.Invoke(mapRegion);
+            };
+            map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            _visitBox.AddChild(map);
+            _visitBox.Show();
+        }
+    }
+
     private void ShowChain(SagaChainDef chain)
     {
         ContentDatabase content = _content!;
         int scenes = content.Saga.Count(b => b.Chain == chain.Id);
         _title!.Text = chain.Names.Local();
-        _sub!.Text = $"{SagaText.ChainKind(chain)} · {Loc.F("장면 {0}개", scenes)}";
+        _sub!.Text = $"{SagaText.ChainKind(chain)}, {Loc.F("장면 {0}개", scenes)}";
         string state = _run is { } run
             ? run.World.ChainPlays(chain.Id) ? Loc.T("이번 판에서 펼쳐지는 이야기다.") : Loc.T("이번 판에서는 잠들어 있다.")
             : chain.Default ? Loc.T("새 게임의 '세계 설정'에서 끄거나 켤 수 있다.") : Loc.T("기본으로 꺼져 있다. '세계 설정'에서 켤 수 있다.");
@@ -623,7 +712,8 @@ public partial class CodexPanel : Panel
             }
         }
 
-        if (_run is { } run && Enumerable.Range(0, run.World.SagaLog.Count).Any(run.CanAnswer))
+        if ((_visits?.Count ?? 0) > 0
+            || (_run is { } run && Enumerable.Range(0, run.World.SagaLog.Count).Any(run.CanAnswer)))
         {
             freshShelves.Add(ChronicleShelf);
         }
@@ -631,7 +721,12 @@ public partial class CodexPanel : Panel
         _count!.Text = Loc.F("알게 된 이야기 {0} / {1}", known, _defs.Length);
         for (int i = 0; i < _shelves.Count; i++)
         {
-            Dress(_shelves[i], _shelfKeys[i] == _shelf, freshShelves.Contains(_shelfKeys[i]));
+            bool active = _shelfKeys[i] == _shelf;
+            Dress(_shelves[i], active, freshShelves.Contains(_shelfKeys[i]));
+            if (active)
+            {
+                _shelfScroll!.EnsureControlVisible(_shelves[i]);
+            }
         }
     }
 

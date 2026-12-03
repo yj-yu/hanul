@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_yunhae_tide_05_lamps",
+  "names": {
+    "ko": "열린 문과 비어 있는 솥",
+    "en": "An Open Door and an Empty Pot"
+  },
+  "text": {
+    "ko": "산호섬 피난집 문 곁에는 ‘문이 닫혔으면 밀고 들어오세요’라는 종이가 붙어 있었다. 지금 집을 맡은 미오가 새 빗장을 들어 보였다. 곡식을 퍼 가는 사람이 있어 문을 열어 두면 새벽에 솥이 비었다. 미오도 어려서 그 솥으로 배를 채웠다. 마지막 국자까지 긁으며 겨울을 난 적이 있어서 빗장을 달았다고 했다.\n\n사와는 썰물뻘에 보낼 등잔 밑에 어머니의 종이를 끼웠다. “미오도 갈 거예요. 문을 여는 사람만큼 솥을 채우는 사람 얘기도 들어야 해요.”",
+    "en": "The paper by the Coralisle door reads, ‘If the door is shut, push it open.’ Mio, the present keeper, shows you the new bar. Someone came at night to take grain. If she left the door on the latch, the pot was empty by morning. Mio ate from that pot as a child. She remembers scraping the last ladleful out of it through winter. That is why she fitted the bar.\n\nSawa slips her mother's note beneath the lamp she is sending to Ebbtideflats. “Mio is coming too. We should hear from the person who fills the pot as much as the person who opens the door.”"
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/coralisle"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_yunhae_tide_04_lamps"
+    ]
+  }
+}

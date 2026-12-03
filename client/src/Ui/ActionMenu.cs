@@ -413,12 +413,21 @@ public partial class ActionMenu : Control
         if (_context?.Person is { } other)
         {
             Character actor = _context.Actor;
-            if (_run is { } run && actor.TravelTo < 0 && run.World.RemembersRoadGreeting(other.Id, actor.Id))
+            if (_run is { } run && actor.TravelTo < 0)
             {
                 int town = run.World.LocationOf(actor);
                 if (town >= 0 && run.StationaryTownOf(other) == town)
                 {
-                    return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
+                    if (run.HeroMode && run.StationaryTownOf(actor) == town
+                        && run.SagaGreetingsAt(town).TryGetValue(other.Id, out var greeting))
+                    {
+                        return $"“{greeting.Local()}”";
+                    }
+
+                    if (run.World.RemembersRoadGreeting(other.Id, actor.Id))
+                    {
+                        return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
+                    }
                 }
             }
 
@@ -445,6 +454,15 @@ public partial class ActionMenu : Control
 
         _category = null;
         List<ActionOption> picks = _run.Advisor.Recommended(_context, 4);
+        if (_options.FirstOrDefault(option => option.HomeRoad.HasValue) is { } road)
+        {
+            picks.Remove(road);
+            picks.Insert(0, road);
+            if (picks.Count > 4)
+            {
+                picks.RemoveAt(4);
+            }
+        }
         _picks = new HashSet<ActionOption>(picks);
         // Do not pad meaningful recommendations with arbitrary available actions.
         // The category buttons and typed search still expose the full catalog.
@@ -571,6 +589,16 @@ public partial class ActionMenu : Control
             return false;
         }
 
+        return AnswerTopic(other, text, topic, matches);
+    }
+
+    private bool AnswerTopic(Character other, string text, TopicDef? topic, IReadOnlyList<ActionMatch> matches)
+    {
+        if (_run is null || _context is null)
+        {
+            return false;
+        }
+
         string name = topic?.Name ?? FreeTalk.Unclear;
         _repeats = name == _lastTopic && topic is not null ? _repeats + 1 : 0;
         _lastTopic = name;
@@ -671,8 +699,8 @@ public partial class ActionMenu : Control
             chip.CustomMinimumSize = new Vector2(40, 18);
             chip.Pressed += () =>
             {
-                _input!.Text = words;
-                Ask(words);
+                _orderRequest++;
+                AnswerTopic(other, words, topic, Array.Empty<ActionMatch>());
             };
             _chips.AddChild(chip);
             if (!UiFx.Still)
@@ -687,7 +715,7 @@ public partial class ActionMenu : Control
     {
         if (_run is null || _context?.Person is not { } other)
         {
-            return Loc.T("하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다) · Enter");
+            return Loc.T("하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다), Enter");
         }
 
         var hints = _run.Talk.Suggest(_run.World, other, _context.Actor, 3)
@@ -698,7 +726,7 @@ public partial class ActionMenu : Control
             hints = Loc.IsEnglish ? new List<string> { "how are you", "what's your dream", "fancy a drink" } : new List<string> { "요즘 어떻게 지내시오?", "꿈이 뭐요?", "술 한잔 하시겠소?" };
         }
 
-        return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}) · Enter", other.Shown(), string.Join(" / ", hints));
+        return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}), Enter", other.Shown(), string.Join(" / ", hints));
     }
 
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false)
@@ -755,7 +783,7 @@ public partial class ActionMenu : Control
         _previousPage.Disabled = _page.Index == 0;
         _nextPage.Disabled = _page.Index == _page.Count - 1;
         _nextPage.TooltipText = _nextPage.Disabled ? "Page Down"
-            : "Page Down · " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
+            : "Page Down, " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
         _pageLabel.Text = $"{_page.Index + 1} / {_page.Count}";
         Select(_page.DefaultSelection(selectFirst));
     }
@@ -783,9 +811,15 @@ public partial class ActionMenu : Control
         card.AddChild(name);
         name.SetDeferred(Control.PropertyName.Size, new Vector2(CardWidth - 60, 13));
         bool recommended = _picks.Contains(option);
-        string detail = option.ReliefHandoff is { } handoff && _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery
-            ? Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region))
-            : ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대"));
+        string detail = option switch
+        {
+            { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
+                Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
+            { RoadFood: { } gift } when _run is { } run =>
+                Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
+            { HomeRoad: { } road } when _run is { } run => Loc.F("돌아갈 고을은 {0}", run.RegionName(road.Home)),
+            _ => ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")),
+        };
         var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
             option.Open ? recommended ? UiPalette.Gold : UiPalette.Muted : UiPalette.Vermilion);
         meta.ClipText = true;
@@ -804,7 +838,7 @@ public partial class ActionMenu : Control
         if (option.Entry.Text is { } text)
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
-            if (option.ReliefHandoff.HasValue)
+            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue)
             {
                 card.TooltipText += "\n" + detail;
             }

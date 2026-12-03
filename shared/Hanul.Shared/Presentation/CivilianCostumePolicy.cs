@@ -3,8 +3,13 @@ namespace Hanul.Shared.Presentation;
 /// <summary>Prefer a coherent front/rear civilian costume before falling back to individual sheets.</summary>
 public static class CivilianCostumePolicy
 {
+    /// <summary>Directional travel needs idle plus eight walking poses and whole palette rows.</summary>
+    public static bool HasWalkingFrames(int width, int height, int frameSize) =>
+        frameSize > 0 && width / frameSize >= 9 && width % frameSize == 0
+        && height >= frameSize && height % frameSize == 0;
+
     public static (T? Front, T? Rear) Resolve<T>(string culture, string role, bool female,
-        Func<string, string, bool, T?> load, Func<T, T, bool> compatible) where T : class
+        Func<string, string, bool, T?> load, Func<T, T, bool> compatible, Func<T, bool>? usable = null) where T : class
     {
         string common = role switch
         {
@@ -29,6 +34,14 @@ public static class CivilianCostumePolicy
             {
                 T? front = load(candidate.Culture, costume, false);
                 T? rear = load(candidate.Culture, costume, true);
+                if (front is not null && usable is not null && !usable(front))
+                {
+                    front = null;
+                }
+                if (rear is not null && usable is not null && !usable(rear))
+                {
+                    rear = null;
+                }
                 firstFront ??= front;
                 firstRear ??= rear;
                 if (front is not null && rear is not null && compatible(front, rear))

@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_star_well_06_new_warning",
+  "names": {
+    "ko": "다음 경고의 빈칸",
+    "en": "The Blank on the Next Warning"
+  },
+  "text": {
+    "ko": "천추 공사장에 확운관에서 보낸 쪽지가 도착했다. 낮에도 우물의 울림이 한 번씩 끊겼다고 했다. 문지기 연일은 받은 시각을 쓰고 안을 읽은 사람의 칸을 비워 놨다. 예전 회답을 쓰지 않은 것으로 알려진 문지기가 자기 집안 어른이었다. 연일은 이번에 같은 빈칸을 남긴 이유가 게을러서가 아니라고, 글을 먼저 건네는 것이 자기가 할 수 있는 일이라고 말했다.\n\n확운관에 가서 관측자의 답을 받아올 때까지 공사를 멈출 수 있다. 회의 날부터 열흘이 지나면 답이 늦어도 일을 재개한다. 공사를 계속하면서 벨타사르에서 같은 소리를 들었는지 먼저 확인해 볼 수도 있다.",
+    "en": "The works receive a note from Hwagungwan. The well's hum has broken off at intervals even in daylight. Yeonil, the gatekeeper, writes the hour it arrived and leaves the reader's space blank. The keeper blamed for failing to answer years ago was his grandfather. Yeonil says he left this blank to pass the letter on as soon as he could.\n\nYou can pause work while you fetch the watcher's reply from Hwagungwan. Work resumes ten days after this hearing even if the reply is late. Or keep building and find out first whether Beltasar heard the same thing."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_star_well_05_received"
+    ],
+    "sponsoredConstruction": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "확운관의 답을 받을 때까지 공사를 멈춘다",
+        "en": "Pause the works for Hwagungwan's reply"
+      },
+      "text": {
+        "ko": "연일은 받은 시각을 지울 필요가 없어 다행이라고 했다. 답은 확운관의 우물지기에게서 받아 태경에 가져와 달라고 했다. 열흘 뒤 일을 다시 시작하더라도 그 답은 장부에 남기기로 했다.",
+        "en": "Yeonil is glad he can leave the hour of receipt where it is. He asks you to bring the well keeper's answer from Hwagungwan to Taegyeong. It will go into the ledger even if work restarts after ten days."
+      },
+      "constructionHold": {
+        "releaseBeat": "core:saga/zz_star_well_08_return_pause",
+        "days": 10
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "공사를 계속하며 벨타사르의 기록도 확인한다",
+        "en": "Keep building and check Beltasar's record"
+      },
+      "text": {
+        "ko": "소연은 벨타사르에서 같은 시각을 적은 사람이 있는지 알아봐 달라고 했다. 연일은 조사하러 가는 사람이 돌아올 때까지 자기가 받은 시각부터 장부에 적어 두었다.",
+        "en": "Soyeon asks you to find out if anyone at Beltasar wrote down the same hour. Yeonil enters the time he received the letter while he waits for you to return."
+      },
+      "repute": 4
+    }
+  ],
+  "ai": 1,
+  "wait": 6
+}

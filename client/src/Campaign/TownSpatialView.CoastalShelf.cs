@@ -4,8 +4,9 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const float CoastalWestArchBend = -0.53f;
-    private const float CoastalEastArchBend = 0.58f;
+    internal const float CoastalWestArchBend = -0.53f;
+    internal const float CoastalEastArchBend = 0.58f;
+    internal const float CoastalArchWaterline = 0.88f;
 
     private void AddCoastalShelf(Vector2 centre, Vector2 radii, Vector2 inland, IReadOnlyCollection<Vector2> berths)
     {

@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_12_packed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "남은 한 끼",
+    "en": "One Meal Left"
+  },
+  "text": {
+    "ko": "돌골에 닿았을 때, 장꾼은 자기 몫으로 받은 떡 한 조각을 아이를 업은 사람에게 건넸다. 자기 집 굴뚝이 여기서 보이기 시작한다는 말도 했다. 아이를 업은 사람은 자기 집은 여기서부터 하루를 더 가야 한다고 했다.\n\n온진이 실어 보낸 빈 자루가 관문으로 돌아왔다. 먹을 것을 받은 사람이 얼마나 멀리 가는지는 자루에 쓰지 않았다. 백수관에서는 고갯길로 나서는 손에 한 끼를 쥐여 주되, 봄에 심을 몫의 매듭은 남겨 두기로 했다.",
+    "en": "At Dolgol the trader gives part of his rice cake to the person carrying the child. He can see his own chimney from here, he says. She says her own house is another day's walk.\n\nOnjin's empty sacks go back to the gate. The bags do not say how far anyone who took food has to walk. Baeksu agrees to put a meal into the hands of those setting out for the pass and to leave the seed sacks tied."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_11_detour",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_11_detour",
+        "option": 0
+      }
+    ],
+    "arriveFrom": "core:region/baeksugwan"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_11_detour",
+    "text": {
+      "ko": "백수관에서는 우회로에 나서는 길손에게 먹을 것을 건넸다. 봄에 심을 자루는 풀지 않았다.",
+      "en": "Baeksu gave food to travelers setting out for the detour and kept the seed sacks tied."
+    },
+    "roadMeal": {
+      "grain": 2,
+      "reserve": 24,
+      "place": {
+        "ko": "관문 곁 길손 부엌",
+        "en": "The Road Kitchen by the Gate"
+      }
+    }
+  }
+}

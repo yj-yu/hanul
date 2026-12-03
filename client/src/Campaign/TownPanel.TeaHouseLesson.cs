@@ -17,7 +17,7 @@ public partial class TownPanel
         {
             Row(TeaHouseLessonRow, UiPalette.GoldHi,
                 Loc.T("찻집 수업"), "—", $"+{offer.Practice}", LifeText.AbilityName(world.SkillList[offer.Skill].Ability),
-                Loc.F("{0}에게 배움 · 은 {1} · {2}시간", _run!.PersonName(offer.Mentor), offer.Silver, CampaignWorld.InteractionHours));
+                Loc.F("{0}에게 배움, 은 {1}, {2}시간", _run!.PersonName(offer.Mentor), offer.Silver, CampaignWorld.InteractionHours));
         }
     }
 
@@ -42,7 +42,7 @@ public partial class TownPanel
     }
 
     private string TeaHouseLessonDetail(CampaignWorld world, TeaHouseLessonQuote offer) =>
-        Loc.F("찻집 주인 {0}에게 {1} 숙련을 배운다. 수업료 은 {2}은 주인에게 가고 찻집 수입에 잡힌다. {3}시간 · 숙련 최대 +{4}.",
+        Loc.F("찻집 주인 {0}에게 {1} 숙련을 배운다. 수업료 은 {2}은 주인에게 가고 찻집 수입에 잡힌다. {3}시간, 숙련 최대 +{4}.",
             _run!.PersonName(offer.Mentor), world.SkillList[offer.Skill].Names.Local(),
             offer.Silver, CampaignWorld.InteractionHours, offer.Practice);
 }

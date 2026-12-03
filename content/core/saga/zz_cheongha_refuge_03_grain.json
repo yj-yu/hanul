@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_03_grain",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "두 그릇의 빚",
+    "en": "A Debt of Two Bowls"
+  },
+  "text": {
+    "ko": "부엌 장부에는 선오가 받아 간 곡식의 무게 옆에 두 그릇이라고 적혀 있었다. 보라가 그릇을 돌려주러 오자 예담은 오늘 받을 빚은 없다고 했다. 보라가 머뭇거리다가 물었다. “그럼 여기 적힌 건 제가 가져간 밥이에요, 아저씨가 내준 밥이에요?” 예담은 그날 곡식을 꺼낸 사람의 이름을 찾아 손가락을 얹었다.",
+    "en": "The kitchen book gives a weight beside the two bowls Seono took. When Bora comes back to return them, Yedam says there is no debt to collect today. She pauses before asking, “Does this say I took the rice, or that you gave it?” He finds the name of the person who opened the granary that day and puts a finger on it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+    "text": {
+      "ko": "청하현은 쌀을 먼저 내고, 보라가 빚으로 받아 간 것이 없음을 확인했다.",
+      "en": "Cheongha released rice first. Bora learned she had taken on no debt."
+    }
+  }
+}

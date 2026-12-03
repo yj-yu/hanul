@@ -73,7 +73,7 @@ public sealed partial class TownView
 
     private string HarmonyNote() => _harmonyLinks.Count == 0 && _harmonyDelta == 0
         ? string.Empty
-        : Loc.F(" · 어울림 {0}", Signed(_harmonyDelta));
+        : Loc.F(", 어울림 {0}", Signed(_harmonyDelta));
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString();
 
@@ -83,8 +83,8 @@ public sealed partial class TownView
         TownHarmonyScore score = _townHarmony;
         string average = $"{score.Average / 10}.{Math.Abs(score.Average % 10)}";
         return _run?.World.KeptTownPlan(_region) is null
-            ? Loc.F("고을 어울림 {0}/채 · 손대면 질서 {1}", average, Signed(score.Order))
-            : Loc.F("고을 어울림 {0}/채 · 질서 {1} · 성장 {2}", average, Signed(score.Order), Signed(score.Growth));
+            ? Loc.F("고을 어울림 {0}/채, 손대면 질서 {1}", average, Signed(score.Order))
+            : Loc.F("고을 어울림 {0}/채, 질서 {1}, 성장 {2}", average, Signed(score.Order), Signed(score.Growth));
     }
 
     /// <summary>Slides the ghost to the free spot in view the chosen or held structure likes best (F).</summary>
@@ -141,7 +141,8 @@ public sealed partial class TownView
     /// <summary>Badges on every lot in view: green when glad, red when sorry, with the points.</summary>
     private void PaintLotBadges(Node2D canvas)
     {
-        var view = new Rect2(_camera - new Vector2(Tile * 2, Tile * 2), new Vector2(Width / _zoom + Tile * 4, Height / _zoom + Tile * 4));
+        Rect2 view = SpatialActive ? _spatial!.VisibleGround(Tile * 2)
+            : new Rect2(_camera - Vector2.One * Tile * 2, new Vector2(Width, Height) / _zoom + Vector2.One * Tile * 4);
         foreach (TownLot lot in _plan!.Lots)
         {
             if (!_lotHarmony.TryGetValue(lot.Id, out int score) || lot.Id == _heldLot)
@@ -151,12 +152,13 @@ public sealed partial class TownView
 
             StructureDef def = _defs[lot.Structure];
             (int w, int h) = TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
-            var at = new Vector2((lot.X + w / 2f) * Tile, (lot.Y + h) * Tile - 4);
-            if (!view.HasPoint(at))
+            var foot = new Vector2((lot.X + w / 2f) * Tile, (lot.Y + h) * Tile - 4);
+            if (!view.HasPoint(foot))
             {
                 continue;
             }
 
+            Vector2 at = VisualPoint(foot);
             Color colour = score > 0 ? HarmonyGood : score < 0 ? HarmonyBad : UiPalette.CreamLo;
             string text = Signed(score);
             float width = 4 + text.Length * 4;
@@ -175,12 +177,13 @@ public sealed partial class TownView
         }
 
         float pulse = 0.65f + 0.35f * Mathf.Sin(_time * 5f);
+        Vector2 from = VisualPoint(_harmonyFrom);
         var shown = new HashSet<(int, int, bool)>();
         foreach (HarmonyLink link in _harmonyLinks)
         {
-            Vector2 to = new((link.X + 0.5f) * Tile, (link.Y + 0.5f) * Tile);
+            Vector2 to = VisualPoint(new Vector2((link.X + 0.5f) * Tile, (link.Y + 0.5f) * Tile));
             Color colour = link.Points > 0 ? HarmonyGood : HarmonyBad;
-            canvas.DrawDashedLine(_harmonyFrom, to, new Color(colour, 0.75f * pulse), 1f, 3f);
+            canvas.DrawDashedLine(from, to, new Color(colour, 0.75f * pulse), 1f, 3f);
             canvas.DrawCircle(to, 2f, new Color(colour, 0.9f));
             if (!shown.Add((link.X, link.Y, link.Theirs)))
             {
@@ -196,7 +199,7 @@ public sealed partial class TownView
         string total = Signed(_harmonyDelta);
         Color sum = _harmonyDelta > 0 ? HarmonyGood : _harmonyDelta < 0 ? HarmonyBad : UiPalette.Cream;
         float scale = _snapped > 0 ? 1f + (float)_snapped : 1f;
-        Vector2 at = _harmonyFrom - new Vector2(6, 10 + 4 * (scale - 1));
+        Vector2 at = from - new Vector2(6, 10 + 4 * (scale - 1));
         canvas.DrawString(PixelFont.Small, at + Vector2.One, total, HorizontalAlignment.Left, -1, (int)(PixelFont.SmallSize * scale), new Color(0, 0, 0, 0.8f));
         canvas.DrawString(PixelFont.Small, at, total, HorizontalAlignment.Left, -1, (int)(PixelFont.SmallSize * scale), sum);
     }

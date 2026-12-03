@@ -35,6 +35,11 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*:sitekind/[a-z][a-z0-9_-]*$"
     },
+    "tide": {
+      "type": "string",
+      "enum": ["low", "high"],
+      "description": "The water required to visit or enter this landmark."
+    },
     "rooms": {
       "type": "integer",
       "minimum": 0,

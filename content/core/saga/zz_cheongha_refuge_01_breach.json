@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_01_breach",
+  "scope": "court",
+  "act": 5,
+  "scene": "gate_rain",
+  "names": {
+    "ko": "물이 닿지 않은 종이 울렸다",
+    "en": "The Bell Rang Above the Water"
+  },
+  "text": {
+    "ko": "한밤중 청하현의 둑이 터졌다. 나루에서 가장 먼저 물을 본 사람은 산 쪽 사당의 종이 울렸다고 했다. 새벽에 올라가 보니 종채는 흙 속에 떨어져 있었다. 관아는 종이 왜 울렸는지 쓰기 전에 잠긴 부엌과 남아 있는 곡식부터 장계에 올렸다.",
+    "en": "The bank breaks at Cheongha in the middle of the night. The first person to see the water says the bell at the hill shrine rang. When people go up at dawn, they find its striker in the mud. Before trying to say what rang the bell, the magistrate records the flooded kitchens and how much grain they have left."
+  },
+  "when": {
+    "holds": [
+      "core:region/cheonghahyeon"
+    ],
+    "season": "summer",
+    "minDay": 45,
+    "wonder": true
+  },
+  "startsHardship": "core:hardship/zz_cheongha_broken_bell"
+}

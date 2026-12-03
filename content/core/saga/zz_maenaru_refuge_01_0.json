@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_01_0",
+  "names": {
+    "ko": "갚지 않아도 되던 곡식",
+    "en": "Grain That Did Not Have to Come Back"
+  },
+  "text": {
+    "ko": "비문에는 갚을 날이 적히지 않은 배급이 있었다. 그때 쌀을 얻어간 집 가운데 이와미나토로 건넌 집도 있었다. 매나루의 새 서리는 창고가 다시 넉넉해졌으니 집집마다 받은 양을 확인해 두자고 했다.\n\n나루에서 남의 돛을 깁는 백유하가 그 말을 듣고 바늘을 내려놓았다. “제 어머니는 갚을 필요가 없다는 말을 듣고서야 배에서 내렸어요. 왜 이제 와서 어디 사는지부터 묻습니까?”",
+    "en": "The stone remembers a distribution with no day set for repayment. Some households that took rice crossed to Iwaminato. With Maenaru's store full again, the new clerk wants to check how much each household received.\n\nBaek Yuha, who mends other people's sails at the landing, puts down her needle. “My mother only came off the boat when she heard she didn't have to pay it back. Why ask where she lives now?”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "mapRegions": [
+      "core:region/iwaminato"
+    ],
+    "readInscription": "core:saga/zz_maenaru_relief_03_0"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_maenaru_relief_03_2",
+  "names": {
+    "ko": "저녁을 내준 집의 대문",
+    "en": "The Gate of a House That Shared Supper"
+  },
+  "text": {
+    "ko": "저녁을 내준 집은 사흘 뒤부터 한 집씩 줄었다. 장사 밑천을 받아야 다음 솥을 걸 수 있는 집도 있었다. 그 집 앞을 지나던 아이가 오늘은 여기서 먹을 수 없다는 것을 새로 온 길손에게 알려 주었다.\n\n인하는 끝내 곳간 문을 열지 않았던 날들도 적고, 그날 끼니를 내준 집을 장부 옆에 적었다. 선재는 주소가 없는 길손도 누구에게 물으면 되는지 알 수 있도록, 다음 달에는 나룻기둥에 그 명단을 같이 걸자고 했다.",
+    "en": "After three days, the houses serving supper begin to close one by one. Some have to be paid for the goods they sold before they can set another pot on the fire. A child passing one of the gates tells a new traveler that they cannot eat there that day.\n\nInha records the days the store never opened and writes down who fed people beside each line. Seonjae asks her to put the list up at the ferry post next month, so travelers without an address will know where to ask."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_relief_02_grain",
+        "days": 34,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_relief_02_grain",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_relief_02_grain",
+    "text": {
+      "ko": "곳간을 닫아 둔 날 여러 집이 저녁을 내주었다. 다음에는 어느 집이 솥을 거는지 나루에서 알리기로 했다.",
+      "en": "Several households served supper while the store stayed closed. The landing would tell people where a pot was being set the next time."
+    }
+  }
+}

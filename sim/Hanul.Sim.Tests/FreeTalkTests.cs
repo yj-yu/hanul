@@ -221,6 +221,79 @@ public sealed class FreeTalkTests
     }
 
     [Fact]
+    public void ATravellerThanksThePersonWhoActuallySharedFood()
+    {
+        CampaignWorld world = Border(81);
+        Character donor = world.RulerOf(0)!;
+        Character[] people = world.People.Where(p => p.IsAlive && p.Id != donor.Id && world.SoulOf(p.Id) is not null).Take(2).ToArray();
+        Character traveller = people[0];
+        Character stranger = people[1];
+        var memory = new Memory(world.Day, MemoryKind.ReceivedRoadFood, donor.Id, 2, 0);
+        world.SoulOf(traveller.Id)!.Remember(memory with { Day = world.Day - 49 });
+        ReplyDef reply = Assert.Single(world.Content.Replies, r => r.On.Contains("food") &&
+            r.Recalls.Any(cue => cue.Kind == MemoryKind.ReceivedRoadFood));
+        Assert.False(Replies.Fits(world, reply, "food", true, traveller, donor, strict: true));
+        world.SoulOf(traveller.Id)!.Remember(memory);
+        Assert.True(Replies.Fits(world, reply, "food", true, traveller, donor, strict: true));
+        Assert.False(Replies.Fits(world, reply, "food", true, traveller, stranger, strict: true));
+        Assert.Contains(Enumerable.Range(0, 24), turn => FreeTalk.Answer(world, "food", traveller, donor, turn)?.Memory == memory);
+    }
+
+    [Fact]
+    public void TopicIndexKeepsTheOrderOfEveryNamedReply()
+    {
+        CampaignWorld world = Border(81);
+        ReplyDef[] all = world.Content.Replies.ToArray();
+        foreach (string subject in all.SelectMany(reply => reply.On).Distinct())
+        {
+            Assert.Equal(all.Where(reply => reply.On.Contains(subject)), world.Content.RepliesOn(subject));
+        }
+        Assert.Empty(world.Content.RepliesOn("unknown-topic"));
+    }
+
+    [Fact]
+    public void AnNpcSuggestsSharedWorkOnlyToTheCoworkerWhileTheMemoryIsFresh()
+    {
+        CampaignWorld world = Border(81);
+        Character hero = world.RulerOf(0)!;
+        Character[] others = world.People.Where(person => person.IsAlive && person.Id != hero.Id).Take(2).ToArray();
+        Character speaker = others[0];
+        Character stranger = others[1];
+        Soul soul = world.SoulOf(speaker.Id)!;
+        var shift = new Memory(world.Day, MemoryKind.SharedMarketShift, hero.Id, 2, 7);
+
+        soul.Remember(shift with { Day = world.Day - 22 });
+        Assert.False(FreeTalk.Answer(world, "work", speaker, hero)?.Reply.PreferRecentMemory ?? false);
+        soul.Remember(shift);
+
+        Assert.Equal("work", Talk.Value.Suggest(world, speaker, hero, 1).Single().Name);
+        for (int turn = 0; turn < 20; turn++)
+        {
+            ReplyPick reply = FreeTalk.Answer(world, "work", speaker, hero, turn)!.Value;
+            Assert.Equal(shift, reply.Memory);
+            Assert.Contains("{shift_pay}", reply.Line.Ko);
+            Assert.Contains("{shift_pay}", reply.Line.En);
+            Assert.False(FreeTalk.Answer(world, "work", speaker, stranger, turn)?.Reply.PreferRecentMemory ?? false);
+        }
+    }
+
+    [Fact]
+    public void TheNewestSharedExperienceLeadsTheConversationEvenIfAnOlderOneHasMoreWeight()
+    {
+        CampaignWorld world = Border(81);
+        Character hero = world.RulerOf(0)!;
+        Character speaker = world.People.First(person => person.IsAlive && person.Id != hero.Id);
+        Soul soul = world.SoulOf(speaker.Id)!;
+        soul.Remember(new Memory(world.Day - 2, MemoryKind.ShownMarketHomeRoad, hero.Id, 1, 2));
+        var lesson = new Memory(world.Day, MemoryKind.LearnedAtIndependentSchool, hero.Id, 2, 0);
+        soul.Remember(lesson);
+        for (int turn = 0; turn < 20; turn++)
+        {
+            Assert.Equal(lesson, FreeTalk.Answer(world, "past", speaker, hero, turn)?.Memory);
+        }
+    }
+
+    [Fact]
     public void EveryTopicIsAnsweredAndTheAnswerFollowsThePerson()
     {
         CampaignWorld world = Border(81);

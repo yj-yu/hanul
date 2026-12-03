@@ -20,6 +20,7 @@ public partial class TownView : Node2D
 {
     public const int Width = 492;
     public const int Height = 234;
+    private const float HeaderHeight = 17f;
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
@@ -29,7 +30,8 @@ public partial class TownView : Node2D
     private readonly List<Placed> _placed = new();
 
     // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
-    private readonly List<(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof)> _gateFlags = new();
+    private readonly record struct GateFlag(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof, int Lot = -1);
+    private readonly List<GateFlag> _gateFlags = new();
     private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
     private Npc? _hoverNpc;
@@ -46,6 +48,8 @@ public partial class TownView : Node2D
     private int[] _streetParents = Array.Empty<int>();
     private readonly Queue<int> _streetFrontier = new();
     private ulong _signature;
+    private (int Region, TownPlan Plan, int LotCount, int NextLot, Placed? Room, int Tier, bool CanArrange,
+        int NewBuildings, FestivalDef? Festival, bool FestivalEve, string Language)? _townHeaderStamp;
     private double _recheck;
     private int _region = -1;
     private Vector2 _hero;
@@ -70,8 +74,10 @@ public partial class TownView : Node2D
     private Label? _prompt;
     private Label? _footer;
     private ColorRect? _footerBand;
-    private Label? _nameTag;
     private Label? _title;
+    private Label? _titleFacts;
+    private Control? _townHeader;
+    private Panel? _townHeaderPlate;
     private Panel? _inn;
     private Label? _innTitle;
     private Label? _innBody;
@@ -102,7 +108,10 @@ public partial class TownView : Node2D
 
     public int Region => _region;
 
-    internal bool CanAdjustCamera => CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
+    internal Func<bool>? WorldInputBlocked { get; init; }
+    private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
+
+    internal bool CanAdjustCamera => AcceptsWorldInput && CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
 
     internal void ResetViewCamera()
     {
@@ -125,8 +134,6 @@ public partial class TownView : Node2D
         AddChild(_world);
         if (TownSpatialView.ExplorationEnabled)
         {
-            _spatial = new TownSpatialView { Visible = false };
-            AddChild(_spatial);
             _spatialDetails = new TownLayer(PaintSpatialDetails) { Visible = false };
             AddChild(_spatialDetails);
         }
@@ -136,17 +143,13 @@ public partial class TownView : Node2D
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(180, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
-        _nameTag = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(120, 12), UiPalette.Cream, HorizontalAlignment.Center);
-        _nameTag.Visible = false;
-        AddChild(_nameTag);
-        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 13), Color = new Color(0.05f, 0.04f, 0.08f, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
-        AddChild(top);
-        _title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 0),
-            new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.Cream);
-        _title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        AddChild(_title);
-        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
-        AddChild(_viewMode);
+        BuildNpcActionCaption();
+        _townHeader = new Control { Name = "TownHeader", MouseFilter = Control.MouseFilterEnum.Ignore };
+        AddChild(_townHeader);
+        _townHeaderPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), Vector2.Zero);
+        _townHeader.AddChild(_townHeaderPlate);
+        _title = MakeTownHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _titleFacts = MakeTownHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
         BuildTownGuide();
         _footerBand = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         AddChild(_footerBand);
@@ -159,6 +162,7 @@ public partial class TownView : Node2D
         _card.Position = new Vector2(Width / 2f - 160, 4);
         Visible = false;
         TreeExiting += StopTrackingResidents;
+        TreeExiting += ReleaseTownSignText;
     }
 
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
@@ -209,6 +213,7 @@ public partial class TownView : Node2D
         _inside = null;
         Active = false;
         Visible = false;
+        _npcActionCaption!.Hide();
         _spatial?.SetActive(false);
         _roomSpatial?.SetActive(false);
         _inn!.Visible = false;
@@ -310,9 +315,10 @@ public partial class TownView : Node2D
 
     public override void _Input(InputEvent @event)
     {
-        if (Active && Building && @event is InputEventMouse mouse)
+        if (AcceptsWorldInput && Active && Building && @event is InputEventMouse mouse)
         {
             HandleBuilderMouse(mouse);
+            return;
         }
 
         if (!CanAdjustCamera || CameraView is not { } camera)
@@ -339,7 +345,7 @@ public partial class TownView : Node2D
     /// <summary>A click walks the hero there along the streets; a click on a building, the gate or a person also goes in or greets.</summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouse mouse)
+        if (!AcceptsWorldInput || !Active || _run is null || _plan is null || Building || InnOpen || @event is not InputEventMouse mouse)
         {
             return;
         }
@@ -378,7 +384,7 @@ public partial class TownView : Node2D
         }
 
         Vector2 local = pointer;
-        if (local.X < 0 || local.Y < 13 || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
+        if (local.X < 0 || local.Y < (HeaderHeight + 1f) / Scale.Y || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
         {
             return;
         }
@@ -688,25 +694,103 @@ public partial class TownView : Node2D
             UpdatePrompts();
         }
         UpdateMood(delta);
-        _title!.Text = CameraView is { RoomView: true } && _inside is { } room ? TitleText() + " · " + room.Name : TitleText() + GrowthTitle() + MoodTitle();
+        UpdateTownHeader();
         _world.QueueRedraw();
         _glow.QueueRedraw();
     }
 
     private float Hour => _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
 
-    private string TitleText()
+    private Label MakeTownHeaderLabel(TextStyle style, Color color)
+    {
+        Label label = Widgets.Text(string.Empty, style, new Vector2(9f, 1f), color: color);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.TextureFilter = TextureFilterEnum.Linear;
+        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        label.ClipText = true;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        label.MouseFilter = Control.MouseFilterEnum.Pass;
+        _townHeader!.AddChild(label);
+        return label;
+    }
+
+    private void UpdateTownHeader()
     {
         CampaignWorld world = _run!.World;
-        string size = world.TownTier(_region) switch
+        TownPlan plan = _plan!;
+        int townTier = world.TownTier(_region);
+        bool canArrange = MayArrange();
+        // A plan may be edited in place. The lot count and next unique ID cover removals and replacements.
+        var stamp = (_region, plan, plan.Lots.Count, plan.NextLot, _inside, townTier, canArrange,
+            _fresh.Count, _festival, _festivalEve, Loc.Language);
+        if (_townHeaderStamp is { } previous && previous == stamp)
+        {
+            return;
+        }
+        _townHeaderStamp = stamp;
+
+        string tier = townTier switch
         {
             0 => Loc.T("마을"),
             1 => Loc.T("고을"),
             2 => Loc.T("성시"),
             _ => Loc.T("큰 도성"),
         };
-        string holder = MayArrange() ? Loc.T(" · 내 고을") : string.Empty;
-        return Loc.F("{0} {1} · 집 {2}채{3}", _run.RegionName(_region), size, CountHomes(), holder);
+        string name = _run.RegionName(_region);
+        string title = _inside?.Name ?? name;
+        var facts = new List<string>(5);
+        if (Inside)
+        {
+            facts.Add(name);
+        }
+        else
+        {
+            facts.Add(tier);
+            facts.Add(Loc.F("집 {0}채", CountHomes()));
+        }
+        if (MayArrange())
+        {
+            facts.Add(Loc.T("내 고을"));
+        }
+        if (!Inside && GrowthNotice() is { Length: > 0 } growth)
+        {
+            facts.Add(growth);
+        }
+        if (!Inside && FestivalNotice() is { Length: > 0 } mood)
+        {
+            facts.Add(mood);
+        }
+
+        string details = string.Join("    ", facts);
+        if (_title!.Text != title || _titleFacts!.Text != details)
+        {
+            _title.Text = title;
+            _titleFacts!.Text = details;
+            FitTownHeader();
+        }
+    }
+
+    private void FitTownHeader()
+    {
+        _townHeader!.Scale = Vector2.One / Scale;
+        float dockX = _townGuideButton is { Visible: true } guide ? guide.Position.X : Mathf.Floor(_headerRight * Scale.X);
+        const float padding = 6f;
+        float right = dockX - padding;
+        float available = Mathf.Max(0f, right - _title!.Position.X - padding);
+        float head = TextWidth(_title!);
+        float width = Mathf.Min(head, available * 0.55f);
+        _title.SetDeferred(Control.PropertyName.Size, new Vector2(width, HeaderHeight));
+        _title.TooltipText = head > width ? _title.Text : string.Empty;
+        float left = _title.Position.X + width + 8f;
+        float factsTextWidth = TextWidth(_titleFacts!);
+        float factsWidth = Mathf.Clamp(right - left - padding, 0f, factsTextWidth);
+        _titleFacts!.Position = new Vector2(left, _title.Position.Y);
+        _titleFacts.SetDeferred(Control.PropertyName.Size, new Vector2(factsWidth, HeaderHeight));
+        _titleFacts.TooltipText = factsTextWidth > factsWidth ? _titleFacts.Text : string.Empty;
+        _townHeaderPlate!.Size = new Vector2(left + factsWidth + padding - _townHeaderPlate.Position.X, HeaderHeight);
+
+        static float TextWidth(Label label) =>
+            Mathf.Ceil(label.GetThemeFont("font").GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X) + 1f;
     }
 
     private int CountHomes()
@@ -765,6 +849,8 @@ public partial class TownView : Node2D
         _garlandsFor = null;
         PlaceBoard();
         PlaceSpots();
+        _townSpatialDirty = true;
+        _ground = null;
         if (_sheets is not null)
         {
             _groundArt ??= GroundArt.Load();
@@ -775,16 +861,6 @@ public partial class TownView : Node2D
             ulong groundSeed = world.Seed * 31 + (ulong)_region;
             _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
                 TownGround.HasSoftStreets(style?.Street)), groundSeed);
-            if (_ground is not null)
-            {
-                if (_spatial is { } townScene)
-                {
-                    townScene.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
-                        _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
-                    townScene.PresentTownChimneys(SpatialChimneys());
-                    townScene.PresentTideStaff(_tideStaff?.Foot);
-                }
-            }
         }
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
@@ -871,7 +947,7 @@ public partial class TownView : Node2D
             {
                 // The seat of the holder flies their banner from the ridge, over the street side.
                 Vector2 top = new Vector2(Mathf.Round(x), (lot.Y + h) * Tile - sprite.Feet) + ridge;
-                _gateFlags.Add((top, def.Venue == "barracks", feet + 0.6f, null));
+                _gateFlags.Add(new GateFlag(top, def.Venue == "barracks", feet + 0.6f, null, lot.Id));
             }
         }
 
@@ -981,8 +1057,8 @@ public partial class TownView : Node2D
                         // The holder's banners at both ends of the gatehouse roof, flying outward.
                         var leftRoof = new Vector2(x * Tile - 5f, feet - Tile / 2f);
                         var rightRoof = new Vector2((x + run) * Tile + 5f, feet - Tile / 2f);
-                        _gateFlags.Add((at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
-                        _gateFlags.Add((at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
+                        _gateFlags.Add(new GateFlag(at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
+                        _gateFlags.Add(new GateFlag(at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
                     }
                     else if (tower is not null)
                     {
@@ -1165,31 +1241,7 @@ public partial class TownView : Node2D
 
     // ---------------------------------------------------------------- movement
 
-    private static Vector2 HeldDirection()
-    {
-        Vector2 move = Vector2.Zero;
-        if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left))
-        {
-            move.X -= 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right))
-        {
-            move.X += 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up))
-        {
-            move.Y -= 1;
-        }
-
-        if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down))
-        {
-            move.Y += 1;
-        }
-
-        return move;
-    }
+    private Vector2 HeldDirection() => AcceptsWorldInput ? CampaignMovementInput.ReadDirection() : Vector2.Zero;
 
     private Vector2 WalkDirection()
     {
@@ -1287,6 +1339,23 @@ public partial class TownView : Node2D
         _npcs.Clear();
         CampaignWorld world = _run!.World;
         int count = AddRoadAcquaintances(_run);
+        count += AddSagaResidents(ResidentSlots - count);
+        if (_marketDoor.HasValue)
+        {
+            foreach (Character person in world.People)
+            {
+                if (count >= ResidentSlots)
+                {
+                    break;
+                }
+                if (person.Region == _region && CanShowResident(person) && !_npcs.Exists(npc => npc.Id == person.Id)
+                    && (world.IsWorkingMarketShift(person) || RecentMarketAidWitness(person.Id).HasValue))
+                {
+                    AddNamedResident(person);
+                    count++;
+                }
+            }
+        }
         foreach (Character person in world.People)
         {
             if (count >= ResidentSlots)
@@ -1540,6 +1609,12 @@ public partial class TownView : Node2D
 
             if (npc.Path.Count == 0)
             {
+                if (npc.PaidMarketShift)
+                {
+                    FaceMarketWork(npc);
+                    continue;
+                }
+
                 if (npc.Homeward)
                 {
                     npc.Indoors = true;
@@ -1580,6 +1655,22 @@ public partial class TownView : Node2D
 
     // ---------------------------------------------------------------- doors and people
 
+    private Placed? FindNearbyDoor(Vector2 feet)
+    {
+        Placed? nearest = null;
+        float best = 11f;
+        foreach (Placed placed in _townDoors)
+        {
+            float distance = TileCentre(placed.Door!.Value).DistanceTo(feet);
+            if (distance < best)
+            {
+                best = distance;
+                nearest = placed;
+            }
+        }
+        return nearest;
+    }
+
     private void UpdatePrompts()
     {
         _atDoor = null;
@@ -1591,26 +1682,12 @@ public partial class TownView : Node2D
         if (Building)
         {
             _prompt!.Visible = false;
-            _nameTag!.Visible = false;
+            _npcActionCaption!.Hide();
             return;
         }
 
         Vector2I here = TileOf(_hero);
-        float bestDoor = 11f;
-        foreach (Placed placed in _placed)
-        {
-            if (!IsTownDoor(placed) || placed.Door is not { } door)
-            {
-                continue;
-            }
-
-            float d = TileCentre(door).DistanceTo(_hero);
-            if (d < bestDoor)
-            {
-                bestDoor = d;
-                _atDoor = placed;
-            }
-        }
+        _atDoor = FindNearbyDoor(_hero);
 
         _atBoard = _atDoor is null && _board is { } board && board.DistanceTo(_hero) < 14f;
         if (_atDoor is null && !_atBoard && _plan!.InBounds(here.X, here.Y))
@@ -1649,24 +1726,22 @@ public partial class TownView : Node2D
         string? text = _atDoor is { } at
             ? (at == _homeDoor ? "player_home" : at.Venue) switch
             {
-                "player_home" => Loc.T("E 내 집 (식구·휴식)"),
-                "tavern" => Loc.T("E 주막 (끼니·방·일·노름)"),
-                "office" => Loc.T("E 관아 (출사·내정·일거리)"),
-                "barracks" => Loc.T("E 군영 (작전·출전·모병)"),
+                "player_home" => Loc.T("E 내 집 (식구, 휴식)"),
+                "tavern" => Loc.T("E 주막 (끼니, 방, 일, 노름)"),
+                "office" => Loc.T("E 관아 (출사, 내정, 일거리)"),
+                "barracks" => Loc.T("E 군영 (작전, 출전, 모병)"),
                 _ => $"E {LifeText.Venue(at.Venue!)}",
             }
             : _atBoard
-                ? Loc.T("E 방(榜) 보기 (소문·수배·알림)")
+                ? Loc.T("E 방(榜) 보기 (소문, 수배, 알림)")
             : _atSpot is { } spotHere
                 ? SpotPrompt(spotHere)
             : _atTideStaff
                 ? Loc.T("E 물때표 읽기")
             : _atGate
-                ? Loc.T("E 들판으로 (사냥·채집·길) · 성 밖으로 걸어 나가면 마을을 떠난다")
-                : _nearNpc is { } near
-                    ? _run!.World.CharacterById(near.Id) is { } person ? Loc.F("E {0}에게 말을 건다", person.Shown()) : Loc.F("E {0}에게 말을 건다", FolkLabel(near))
-                    : null;
-        string? streetNotice = text is null ? NearbyReliefCargo() ?? NearbyCityWork() : null;
+                ? Loc.T("E 들판으로 (사냥, 채집, 길), 성 밖으로 걸어 나가면 마을을 떠난다")
+                : null;
+        string? streetNotice = text is null && _nearNpc is null ? NearbyReliefCargo() ?? NearbyCityWork() : null;
         text ??= streetNotice;
         _prompt!.Visible = text is not null && !InnOpen && !Chatting;
         if (text is not null)
@@ -1674,17 +1749,11 @@ public partial class TownView : Node2D
             _prompt.Text = text;
             _prompt.Size = new Vector2(_atGate ? 320 : streetNotice is not null ? 250 : 180, 12);
             Vector2 anchor = ToView(_hero);
-            _prompt.Position = new Vector2(Mathf.Clamp(anchor.X - _prompt.Size.X / 2, 0, Width - _prompt.Size.X), Mathf.Clamp(anchor.Y - SpriteSize - 14, 14, Height - 28));
+            _prompt.Position = new Vector2(Mathf.Clamp(anchor.X - _prompt.Size.X / 2, 0, Width - _prompt.Size.X),
+                Mathf.Clamp(anchor.Y - SpriteSize - 14, (HeaderHeight + 1f) / Scale.Y, Height - 28));
         }
 
-        _nameTag!.Visible = false;
-        if (_nearNpc is { } tagged && !Chatting && (_run!.World.CharacterById(tagged.Id)?.Shown() ?? FolkLabel(tagged)) is { } who)
-        {
-            _nameTag.Visible = !InnOpen;
-            _nameTag.Text = who;
-            Vector2 tag = ToView(tagged.Position);
-            _nameTag.Position = new Vector2(Mathf.Clamp(tag.X - 60, 0, Width - 120), tag.Y - SpriteSize - 2);
-        }
+        UpdateNpcActionCaption();
     }
 
     private void Interact()
@@ -1742,7 +1811,7 @@ public partial class TownView : Node2D
         _inn.AddChild(_innBody);
         _innNotice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 146), new Vector2(216, 12), UiPalette.Jade);
         _inn.AddChild(_innNotice);
-        _inn.AddChild(Widgets.Text(Loc.T("Enter 주막 안으로 · Esc 닫기"), TextStyle.Muted, new Vector2(12, 157), new Vector2(216, 12)));
+        _inn.AddChild(Widgets.Text(Loc.T("Enter 주막 안으로, Esc 닫기"), TextStyle.Muted, new Vector2(12, 157), new Vector2(216, 12)));
         AddChild(_inn);
     }
 
@@ -1770,9 +1839,9 @@ public partial class TownView : Node2D
         int fatigue = daily?.Fatigue ?? 0;
         int price = world.InnPrice(_region);
         bool lodged = daily is { } d && d.LodgedRegion == _region && d.LodgedUntilDay >= world.Day;
-        _innTitle!.Text = Loc.F("{0} 주막 · 은 {1}", _run.RegionName(_region), hero.Silver);
-        string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다 · 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
-        _innBody!.Text = Loc.F("허기 {0} · 피로 {1} · {2}시 · 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}",
+        _innTitle!.Text = Loc.F("{0} 주막, 은 {1}", _run.RegionName(_region), hero.Silver);
+        string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다, 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
+        _innBody!.Text = Loc.F("허기 {0}, 피로 {1}, {2}시, 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}",
             hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room, daily?.Rations ?? 0, CampaignWorld.MealPrice, CampaignWorld.MaxRations, world.HomePrice(_region));
     }
 
@@ -1964,7 +2033,10 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null, trade: n.CostumeTrade, rear: n.FaceRear, paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0,
+                        look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null,
+                        trade: n.CostumeTrade, rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
+                        paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
                     if (n.Role == NpcRole.Watch)
                     {
                         DrawWatchLantern(canvas, n);
@@ -1989,7 +2061,7 @@ public partial class TownView : Node2D
 
         PaintGarlands(canvas, view);
         PaintSmoke(canvas, view);
-        PaintSigns(canvas, view);
+        PaintSigns(canvas, view, NpcActionBounds());
         PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
@@ -2229,21 +2301,28 @@ public partial class TownView : Node2D
     }
 
     /// <summary>The names of the venues hung over their doors.</summary>
-    private void PaintSigns(Node2D canvas, Rect2 view)
+    private void PaintSigns(Node2D canvas, Rect2 view, Rect2? actionCaption)
     {
-        foreach (Placed placed in _placed)
+        Rid item = canvas.GetCanvasItem();
+        foreach (Placed placed in _townDoors)
         {
             if (TownDoorName(placed) is not { } name || placed.Door is not { } door || !view.HasPoint(placed.Position))
             {
                 continue;
             }
 
-            float width = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X + 8;
+            var caption = TownSignText(name);
+            float width = caption.Width + 8f;
             Vector2 anchor = PlacedVisualPoint(placed, new Vector2(door.X * Tile + Tile / 2f, placed.Position.Y - 4));
             Vector2 at = (anchor - new Vector2(width / 2f, 0f)).Round();
+            var size = new Vector2(width, 11f);
+            if (actionCaption is { } action && action.Intersects(new Rect2(at * canvas.Scale + canvas.Position, size * canvas.Scale)))
+            {
+                continue;
+            }
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.08f, 0.06f, 0.1f, 0.72f));
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.95f, 0.78f, 0.35f, 0.6f), false, 1f);
-            canvas.DrawString(PixelFont.Small, at + new Vector2(4, 9), name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
+            caption.Line.Draw(item, at + new Vector2(4f, 9f - caption.Ascent), UiPalette.Cream);
         }
     }
 
@@ -2414,6 +2493,14 @@ public partial class TownView : Node2D
         public string? CostumeTrade => Role == NpcRole.Watch ? "watch" : Trade;
 
         public bool AtWork { get; set; }
+
+        public Vector2I? PaidMarketDoor { get; set; }
+
+        public int PaidMarketPartner { get; set; } = -1;
+
+        public Vector2I? PaidMarketStand { get; set; }
+
+        public bool PaidMarketShift => PaidMarketDoor.HasValue;
 
         public float Stint { get; set; }
 

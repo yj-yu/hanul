@@ -99,6 +99,53 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void AHarbourItineraryUsesChartedWaterEvenWhenItsLandfallHasAShorterRoad()
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 701);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Faction < 0
+            && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id },
+        });
+
+        int here = world.RegionIndexOf(ContentId.Parse("core:region/namapalace"));
+        int sea = world.RegionIndexOf(ContentId.Parse("core:region/sea_blue_dawn_sea"));
+        int port = world.RegionIndexOf(ContentId.Parse("core:region/deepisle"));
+        hero.Region = here;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[here] = RegionKnowledge.Visited;
+        explorer.Regions[port] = RegionKnowledge.Known;
+        Assert.Empty(world.SailingItineraries(hero));
+        Assert.Contains(world.RoadItineraries(hero, port), route => route.Regions.SequenceEqual(new[] { port }));
+
+        explorer.Regions[sea] = RegionKnowledge.Known;
+        var before = new StateHasher();
+        world.WriteHash(before);
+        RoadItinerary sailing = Assert.Single(world.SailingItineraries(hero));
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(RoadItineraryKind.Sailing, sailing.Kind);
+        Assert.Equal(new[] { sea, port }, sailing.Regions);
+        int firstLeg = world.RideTicks(hero, here, sea);
+        Assert.Equal(firstLeg + world.RideTicks(hero, sea, port), sailing.TravelTicks);
+        Assert.Null(sailing.FirstCamp);
+
+        explorer.Regions[port] = RegionKnowledge.Unknown;
+        Assert.Equal(new[] { sea }, Assert.Single(world.SailingItineraries(hero)).Regions);
+        world.Advance(new SimCommand[]
+        {
+            new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Region = sailing.Regions[0] },
+        });
+        Assert.Equal(sea, hero.TravelTo);
+        Assert.Empty(world.SailingItineraries(hero));
+    }
+
+    [Fact]
     public void TheOtherRoadCanTradeTimeForLowerGateTolls()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();

@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_baeksu_inherited_oath_public_01",
+  "names": {
+    "ko": "답장 받을 자리",
+    "en": "A Place to Pick Up the Reply"
+  },
+  "text": {
+    "ko": "백수관 비문 곁에 젖지 않도록 뒤집어 놓은 작은 함이 있다. 옛 청원 뒤에 만든 회답함이다. 겉에는 ‘거처는 받지 않습니다’라고 적혀 있다. 함을 맡은 서리 백여명이 안에서 편지 한 장을 꺼낸다. 오래전 이 앞에서 온종일 어머니 답을 기다린 일이 있어서, 해가 지기 직전에도 한 번 더 함을 열어 본다고 했다.\n\n짐꾼 유하림은 산 너머에 몸을 피한 동생의 말을 받으러 왔다. 지금 규정으로는 백수관에서 동생이 직접 확인하거나, 등록된 아는 사람 둘이 나란히 서야 편지를 내준다. 돌아오는 길에 누가 따라올까 봐 동생은 여기 오지 못한다. 자매가 믿는 증인은 한 명뿐이다.\n\n태경에서 온 서리가 산길을 도는 접수원을 두자고 한다. 당사자가 편지를 맡기면 접수 표를 전할 수 있다. 다만 마을마다 그 서리가 어디를 다녀갔는지 아는 사람이 생긴다. 여명은 함 앞에 붙은 종이를 펴 보인다. 거처를 쓰지 않는다는 약속 앞에서 지낼 곳을 아직 고르지 못한 사람들이 한참 서 있는 걸 보았다고 했다.\n\n산길에서도 직접 편지를 맡기게 할지, 여기서 두 사람이 확인하는 절차를 두되 증인이 없는 사람은 여명이 따로 만나게 할지 결정해야 한다.",
+    "en": "A small chest sits upside down by the stone to keep off the rain. It is the reply box set up after the old petition. “We do not take addresses,” says the lid. Clerk Baek Yeomyeong retrieves a letter from it. Years ago, he spent a whole day here waiting for word from his mother. He still checks the box once just before sunset.\n\nYu Harim, a porter, has come for the words of her sister, who is hiding over the ridge. Under the present rule her sister must confirm the letter at Baeksu in person, or two registered witnesses who know her must stand together. Her sister cannot risk being followed on the way back. The sisters have one witness they trust.\n\nA clerk from Taegyeong proposes sending an officer up the mountain road to accept letters in person. The officer can give the sender a receipt to pass on. The villages would also know who the officer had called on. Yeomyeong flattens the notice on the box. He has seen people still deciding where to stay stop for a long while to read that promise about addresses.\n\nYou must decide whether people may file along the mountain road, or keep the two-person check at the pass and have Yeomyeong meet anyone who has no second witness."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_baeksu_threshold_04_public_return"
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "산길을 도는 접수원에게도 편지를 맡긴다",
+        "en": "Accept letters along the mountain road"
+      },
+      "text": {
+        "ko": "새 접수원은 빗물에 젖어 찢어진 옛 도장을 그냥 두었다. 어느 집을 방문했는지까지 적은 종이는 쓸 수 없다고 했다. 여명은 그를 마을 바깥까지 바래다줬다. 돌아올 때 받은 첫 편지는 태경 기록관에서 당신에게 건네 달라고 했다.",
+        "en": "The new officer leaves a damaged copy of the old seal where it is. He says he cannot use sheets that record every house he visits. Yeomyeong walks with him out of the village and asks him to hand the first letter he collects to you at the Taegyeong archive."
+      },
+      "repute": 6,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "백수관에서 여명이 증인 없는 사람을 따로 만난다",
+        "en": "Keep hearings at the pass with Yeomyeong"
+      },
+      "text": {
+        "ko": "여명이 회답함 옆에 저녁에도 불을 두겠다고 한다. 하림은 져 나르던 짐을 내려놓고, 자기 동생처럼 해가 뜨면 오기 어려운 사람이 있다고 그 밑에 한 줄 더 적었다. 처음 한 달의 결과는 태경 기록관에도 보내기로 했다.",
+        "en": "Yeomyeong says he will keep a lamp by the box into the evening. Harim sets down her load and adds a line for people who, like her sister, cannot come in daylight. The Taegyeong archive will get a record of the first month."
+      },
+      "piety": 5,
+      "repute": 3,
+      "stress": 5
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

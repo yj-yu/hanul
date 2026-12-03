@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Faces;
 
 namespace Hanul.Client;
 
@@ -27,6 +28,13 @@ public sealed partial class CommanderArt
 
     internal void RegisterTravellerIdle(Image sheet, ImageTexture texture, string key)
     {
+        // The generic UnitSprites loader can also call this method with a battle atlas.
+        // Validate at the registration boundary, not only in the story-sheet loader.
+        if (!TravellerIdlePolicy.HasTravelGeometry(_frameSize, sheet.GetWidth(), sheet.GetHeight()))
+        {
+            return;
+        }
+
         IdlePixels? pixels = key switch
         {
             "misttower_f_front" => new(default, default, new(28, 24), AnimateBlink: false),
@@ -68,16 +76,25 @@ public sealed partial class CommanderArt
                 bool closed = (i & 1) != 0;
                 if (pixels.AnimateBlink && closed != pixels.PaintOpen)
                 {
+                    Color eye = basePose.GetPixelv(pixels.Eye);
                     Color lid = basePose.GetPixelv(pixels.Lid);
-                    pose.SetPixelv(pixels.Eye, pixels.PaintOpen ? lid.Darkened(0.25f) : lid);
+                    if (TravellerIdlePolicy.CanMoveDetail(eye.A, lid.A))
+                    {
+                        pose.SetPixelv(pixels.Eye, pixels.PaintOpen ? lid.Darkened(0.25f) : lid);
+                    }
                 }
 
                 if ((i & 2) != 0)
                 {
                     // Move a highlight inside the robe. The shoulders, outline and boots stay anchored.
                     Vector2I below = pixels.Cloth + Vector2I.Down;
-                    pose.SetPixelv(pixels.Cloth, basePose.GetPixelv(below));
-                    pose.SetPixelv(below, basePose.GetPixelv(pixels.Cloth));
+                    Color cloth = basePose.GetPixelv(pixels.Cloth);
+                    Color next = basePose.GetPixelv(below);
+                    if (TravellerIdlePolicy.CanMoveDetail(cloth.A, next.A))
+                    {
+                        pose.SetPixelv(pixels.Cloth, next);
+                        pose.SetPixelv(below, cloth);
+                    }
                 }
                 poses.BlitRect(pose, region, new Vector2I(i * _frameSize, y));
             }

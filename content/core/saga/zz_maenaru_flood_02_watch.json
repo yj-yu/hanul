@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_maenaru_flood_02_watch",
+  "names": {
+    "ko": "물에 먼저 닿는 소리",
+    "en": "The Call That Reaches the Water First"
+  },
+  "text": {
+    "ko": "강바퀴를 따르는 문탁은 제방의 첫 눈금에 닿으면 종을 울리자고 했다. 아버지는 지난 큰물에 물이 빠지는 날을 먼저 알려 강 건너 갇힌 사람을 돌아오게 했다. 문탁은 물때를 먼저 아는 사람이 그 말을 내놓아야 한다고 배웠다.\n\n물님 섬김을 따르는 미령은 배에서도 올리는 신호가 있어야 한다고 했다. 제방 종이 들리기 전에 배 밑바닥이 흙을 긁던 해가 있었다. 종루까지 올라가야만 알릴 수 있다면 그날과 다르지 않다고 했다. 두 신호를 함께 두면 서로 다른 시각에 울릴 수도 있다.",
+    "en": "Muntak follows the River Wheel and wants a bell when the dyke's first mark is reached. In the last great flood his father announced when the water would fall, helping stranded people return from across the river. Muntak was taught that whoever learned the water's time first had to tell the others.\n\nMiryeong follows the Tide Hymns and wants a call the boats can make as well. One year the boats were scraping mud before the dyke bell could be heard. If every warning has to go through the tower, she says, they will be no better off. But the two calls could go out at different hours."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterAny": [
+      "core:saga/zz_maenaru_flood_01_levy",
+      "core:saga/zz_maenaru_flood_01_compensated",
+      "core:saga/zz_maenaru_flood_01_deferred"
+    ]
+  },
+  "localSponsor": true,
+  "ai": 1,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "제방과 나루에 같은 눈금을 새긴다",
+        "en": "Cut a common water mark at the dyke and landing"
+      },
+      "text": {
+        "ko": "석공 둘이 제방과 나룻기둥에 같은 높이로 줄을 냈다. 미령은 밤에 배를 댈 때도 그 줄을 볼 수 있게 손을 대 보고서야 등잔 자리를 골랐다.",
+        "en": "Two stonecutters cut a line at the same height on the dyke and the ferry post. Miryeong feels for the line by hand before choosing where to hang the lamp, so a boat tying up after dark can see it too."
+      },
+      "regionalJudgment": {
+        "cost": 20,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "종루와 배가 각자 본 물살을 알리게 한다",
+        "en": "Let the tower and boats give their own warnings"
+      },
+      "text": {
+        "ko": "문탁이 종줄에 매듭을 하나 더 만들었다. 미령은 배에서 먼저 본 물살을 알릴 때는 늘 부르던 노래의 첫 소절을 쓰겠다고 했다. 아이 둘이 두 소리가 제방 어디까지 닿는지 들으러 나갔다.",
+        "en": "Muntak ties one more knot in the bell rope. Miryeong will use the first line of a familiar song when the boats spot trouble first. Two children go out to learn how far along the dyke each sound carries."
+      },
+      "repute": 2
+    }
+  ]
+}

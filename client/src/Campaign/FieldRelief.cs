@@ -17,6 +17,11 @@ internal sealed class FieldRelief
     private int _rows;
     internal float ValleySide { get; }
     internal bool MountainPass => _trail.Length != 0;
+
+    // Cached relief is interpolated and river carving only lowers it. The pass stays below 192:
+    // its plateau is at most 51 and the uphill back rises by at most 141. The far crest sits above the gorge cut.
+    internal float PointerCeiling => MountainPass ? 192f : _cachedCeiling;
+    private float _cachedCeiling = 240f;
     internal readonly record struct Cairn(Vector2 Feet, float Scale, float Yaw)
     {
         internal Rect2 Footprint => new(Feet - new Vector2(7f, 4f) * Scale, new Vector2(14f, 8f) * Scale);
@@ -26,6 +31,7 @@ internal sealed class FieldRelief
     internal FieldRiverChannel? River { get; }
     internal BasaltRidge? VolcanicRidge { get; }
     internal ForestTrailBank? ForestBank { get; set; }
+    internal FieldTravelBank? TravelBank { get; set; }
     internal bool HasSeasonalGround => _terrain is Terrain.Forest or Terrain.Mountain or Terrain.River;
 
     internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null,
@@ -83,6 +89,7 @@ internal sealed class FieldRelief
         _columns = columns;
         _rows = rows;
         var levels = new float[columns * rows];
+        float ceiling = float.NegativeInfinity;
         var seasonal = HasSeasonalGround ? new float[levels.Length] : null;
         for (int y = 0; y < rows; y++)
         {
@@ -90,6 +97,7 @@ internal sealed class FieldRelief
             {
                 int index = y * columns + x;
                 levels[index] = Sample(origin + new Vector2(x, y) * _spacing, out float clearance);
+                ceiling = Math.Max(ceiling, levels[index]);
                 if (seasonal is not null)
                 {
                     seasonal[index] = clearance;
@@ -97,6 +105,7 @@ internal sealed class FieldRelief
             }
         }
         _levels = levels;
+        _cachedCeiling = ceiling;
         _seasonalClearance = seasonal;
     }
 
@@ -143,7 +152,7 @@ internal sealed class FieldRelief
             return plateau + gorge + back + far;
         }
 
-        float localRise = VolcanicRidge?.Elevation(at) ?? 0f;
+        float localRise = (VolcanicRidge?.Elevation(at) ?? 0f) + (TravelBank?.Sample(at).Rise ?? 0f);
         clearance = _groundClearance?.Invoke(at) ?? 1f;
         if (clearance <= 0f)
         {

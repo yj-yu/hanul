@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_02_pots",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "오늘 불을 넣은 집",
+    "en": "A House with a Fire Today"
+  },
+  "text": {
+    "ko": "열이레 뒤 우린이 찾아간 집 가운데 두 곳은 물만 끓이고 있었다. 문턱에 앉은 아이는 큰 솥에서 먼저 모르는 사람에게 밥을 떠 줬다는 말이 사실이냐고 물었다. 엘렌은 자기가 그 그릇을 내줬다고 했다. 같은 집에서 내일도 솥을 걸 수 있느냐는 물음에는, 잠시 밖에서 장작을 세어 보고 돌아와 대답했다.\n\n우린은 이웃이 나눠 준 끼니를 관아에서 내준 것으로 적지 않았다. 그 옆 빈칸에 어디까지 갔어야 했는지 쓰고, 다음 배급일을 장터에 붙일 사람으로 자기 이름을 올렸다. 가을걷이가 들면 우린은 타작마당에서 먼저 그 집 사람을 만나기로 했다.",
+    "en": "Seventeen days later two of the houses Urin visits are boiling only water. A child on the threshold asks if it is true the big pot fed a stranger first. Ellen says she handed over the bowl herself. Asked if the same house can put a pot on tomorrow, she goes outside to count the firewood before answering.\n\nUrin leaves the meals the neighbors supplied out of the court's tally. In the space beside it, he records how far the rations should have reached and puts down his own name to post the next date at the market. At harvest Urin plans to meet that household first at the threshing floor."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "days": 17
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+    "text": {
+      "ko": "이웃이 내준 끼니는 관아의 공으로 적지 않았다. 우린은 배급이 닿지 않은 집과 다음 날짜를 남겼다.",
+      "en": "The court did not take credit for the neighbors' meals. Urin left a record of the households that missed rations and the next date to draw them."
+    }
+  }
+}

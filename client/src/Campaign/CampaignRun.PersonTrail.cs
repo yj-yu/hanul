@@ -7,6 +7,31 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignRun
 {
     private const int PersonMeetingClueDays = 40;
+    private readonly Dictionary<int, LocalizedText> _sagaGreetings = new();
+    private (int Region, int Hero, int Entries)? _sagaGreetingSource;
+
+    internal IReadOnlyDictionary<int, LocalizedText> SagaGreetingsAt(int region)
+    {
+        var source = (region, HeroId, World.SagaLog.Count);
+        if (_sagaGreetingSource == source)
+        {
+            return _sagaGreetings;
+        }
+
+        _sagaGreetingSource = source;
+        _sagaGreetings.Clear();
+        for (int i = World.SagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = World.SagaLog[i];
+            if (entry.Hero == HeroId && entry.Region == region && entry.Subject >= 0
+                && World.SagaBeats[entry.Beat].SubjectGreeting is { } greeting)
+            {
+                _sagaGreetings.TryAdd(entry.Subject, greeting);
+            }
+        }
+
+        return _sagaGreetings;
+    }
 
     internal enum PersonTrailSource { MetInTown, RoadGreeting, Rumour }
 

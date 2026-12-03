@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_haein_inherited_02_shared_4",
+  "names": {
+    "ko": "닫힐 때까지 잡은 자",
+    "en": "Holding the Gauge until the Gate Shut"
+  },
+  "text": {
+    "ko": "바람재의 모아는 어린 당번이 혼자서 문을 닫을 때까지 자를 내주지 않았다고 했다. 보관하는 동안 물이 늘어나는 걸 보고 문을 닫는 연습이었다. 밀려 쓴 사흘 중 이틀은 산길이 끊겨 자를 보내지 못했다. 모아는 산호못 사람들도 물때가 어긋난 날에 서명하는지, 날짜 옆에 다른 사람의 말을 쓸 수 있는지 물어 봐 달라고 했다.",
+    "en": "Moa kept the gauge at Baramjae until the young keeper closed the gate on his own. He was learning to see how fast the water rose before shutting it. On two of the three days they were charged for, the hill road was cut. Moa asks you to find out whether the Corallagoon crews sign on days the water is late, and whether they can enter another witness beside the date."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_haein_inherited_01_shared_4"
+    ]
+  }
+}

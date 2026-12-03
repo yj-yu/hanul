@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_karamsar_ashes_keeper",
+  "names": {
+    "ko": "새 줄의 첫 품삯",
+    "en": "The First Wages for the New Rope"
+  },
+  "text": {
+    "ko": "미르자반에서 우물지기 삯과 새 줄값을 적은 공문을 받았다. 사피간 장터에 있는 우린에게 전해 우물 난간에 붙일 곳을 찾는다.",
+    "en": "Mirzavan has issued the notice of the well keeper's wages and the price of a new rope. Take it to Urin at the Safigan market and find where it will go on the well rail."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 44,
+  "rewardSilver": 16,
+  "rewardFame": 3,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_karamsar_ashes_keeper"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

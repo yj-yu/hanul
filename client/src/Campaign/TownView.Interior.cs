@@ -34,10 +34,10 @@ public partial class TownView
 
     private static float RoomWidth => RoomCols * Tile;
 
-    private int RoomKeeperWorkPose(ContentId culture, string? venue) => RoomWorkPose(culture, venue, _nearKeeperFeet == _keeper);
+    private int RoomKeeperWorkPose(ContentId culture, string? venue) => VenueWorkPose(culture, venue, _nearKeeperFeet == _keeper);
 
 
-    private int RoomWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
+    private int VenueWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
     {
         if (UiFx.Still || close)
         {
@@ -69,7 +69,7 @@ public partial class TownView
     {
         if (patron.Trade == "market" && culture.Name == "misttower")
         {
-            return RoomWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
+            return VenueWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
         }
 
         if (patron.Trade != RoomPractice || UiFx.Still || Hour is < 6f or >= 20f ||
@@ -89,6 +89,7 @@ public partial class TownView
     {
         ForgetInteriorFloor();
         _inside = venue;
+        _npcActionCaption!.Hide();
         _streetHero = _hero;
         _streetZoom = _zoom;
         ClearWalk();
@@ -296,7 +297,8 @@ public partial class TownView
             case "harbour":
                 Put("counter", 60, 40);
                 _keeper = new Vector2(60, RoomWall + 26);
-                Put("maptable", RoomWidth - 70, 50);
+                bool hasChart = _run?.World.RegionData(_region).Port == true && _sheets?.Piece(HarbourChartPiece) is not null;
+                Put(hasChart ? "haein_chart" : "maptable", RoomWidth - 70, 50);
                 Put("crates", 140, 100);
                 Put("crates", 200, 112);
                 Put("jars", 250, 100);
@@ -382,7 +384,7 @@ public partial class TownView
         else if (_nearKeeperFeet is { } counter)
         {
             string venue = _inside!.Venue ?? "tavern";
-            _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니·방·일·노름)") : Loc.F("E 주인에게 · {0}", LifeText.Venue(venue));
+            _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니, 방, 일, 노름)") : Loc.F("E 주인에게, {0}", LifeText.Venue(venue));
             _prompt.Size = new Vector2(200, 12);
             Vector2 at = ToView(counter);
             _prompt.Position = new Vector2(Mathf.Clamp(at.X - 100, 0, Width - 200), Mathf.Clamp(at.Y - SpriteSize - 14, 14, Height - 28));
@@ -544,8 +546,7 @@ public partial class TownView
             canvas.DrawArc(counter - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
 
-        string title = _inside?.Name ?? string.Empty;
-        canvas.DrawString(PixelFont.Small, new Vector2(4, -4), title, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.GoldHi);
+
     }
 
     private void PaintInteriorGlow(Node2D canvas)

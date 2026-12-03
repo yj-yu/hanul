@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_guarantor_return_09_refuge_2",
+  "names": {
+    "ko": "다시 접어서 간 종이",
+    "en": "The Paper He Folded Again"
+  },
+  "text": {
+    "ko": "주연은 서완이 접어 가져온 통행장에서 새 도장을 찾지 않았다. 마저 읽어 달라는 말에 전에 함께 적었던 날짜만 그대로 읽었다. 서완은 이제 그날을 다른 사람이 옆에서 얘기해 줬다는 것까지 종이에 적었다.",
+    "en": "Juyeon does not look for a new seal on the writ Seowan brings back. At his request she reads out the date they once wrote together. Seowan adds that someone stood beside him and said the date aloud."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_07_refuge",
+    "text": {
+      "ko": "통행장은 서완이 가지고 갔다. 주연은 그가 적은 날짜를 고쳐 쓰지 않고 읽어 주었다.",
+      "en": "Seowan kept the writ. Juyeon read the date he had written without changing it."
+    }
+  }
+}

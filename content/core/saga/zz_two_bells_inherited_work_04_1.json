@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_work_04_1",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "세 자루의 무게",
+    "en": "The Weight of Three Sacks"
+  },
+  "text": {
+    "ko": "백수관에서 장부를 맡은 사람이 짐표만 보고도 세 자루를 찾아냈다. 어느 배에 실렸는지 몰랐던 네 번째 자루는 아직 셀 수 없다고 했다. 배꾼은 셋만 확인해도 보리를 맡긴 집에 돌아가 말을 할 수 있겠다고 했다. 묵진이 장부 끝에 누구 말인지 한 글자도 쓰지 않는 것을 보고, 나머지 짐표도 그에게 건넸다.\n\n바람재에 보낼 답장에는 세 자루의 무게가 들어갔다. 나루를 닫으라는 명령을 누가 내렸는지는 답할 수 없었다. 아이는 처음 받아 적은 숫자 옆에 세 개만 표시했다. 아직 확인하지 않은 숫자도 다음에 펼칠 책에 그대로 두었다.",
+    "en": "At Baeksu the keeper of the ferry book finds three sacks from the slips alone. She cannot count the fourth until she knows which boat it went on. Three will do, the boatman says. He can go back to the household that entrusted him with its barley. When he sees Mukjin close the book without putting down anyone's name, he hands over the remaining slips.\n\nThe reply for Baramjae records the weight of three sacks. It cannot say who ordered the ferry to close. The child makes three marks beside the figures she first wrote. The unverified figures stay where they were for the next time they open the book."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_work_03_petition",
+        "days": 21
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_work_03_petition",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_work_03_petition",
+    "text": {
+      "ko": "백수관은 이름을 묻지 않고 곡식 세 자루를 확인했다. 나루를 닫은 명령은 답장에 적히지 않았다.",
+      "en": "Baeksu verified three sacks without asking for names. The letter gave no answer about the order that closed the ferry."
+    }
+  }
+}

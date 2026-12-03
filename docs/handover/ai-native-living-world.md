@@ -35,6 +35,20 @@ Dialogue team: client/shared presentation and local inference adapter. Sim team:
 - Verify third-party asset/model commercial licenses, applicable Steam AI-content disclosures and current release policies before publishing.
 - Never call an untested feature shipped. Record actual CI, screenshots and playtest evidence.
 
+## Shared experiences in town
+
+Named residents on a paid market shift walk to a free street tile beside the market and stay there until the job ends. The town view reads the existing shift record and recalculates the path when the assignment changes. Re-entering a town during the shift reconstructs the same job from the save.
+
+At nine in the morning, towns take turns offering one paid shift to two available resident drifters. The town pays both workers and records a single local news item. Eligible people who remember the same shift favor each other when work opens again, and their first ordinary reunion gains a little more regard. The scheduler visits the population once at that hour and considers at most eight available candidates in each town. Shift records and reciprocal memories use the existing save data.
+
+At a friendly first reunion, the pair can also discuss taking the next shift together. The exchange appears on the existing conversations page and survives saving through the ordinary talk log. Its talk ID sits after the older talk IDs so existing saves still resolve their conversation indices.
+
+Autonomous shifts have a three-day recovery window for both workers. A shift shared with a played hero keeps its existing seven-day window.
+
+To write another remembered exchange, add a bilingual answer to the matching topic in `tools/talk/topics.py`. Give it a recall cue for the existing simulation memory. Set the cue's listener flag for shared events and choose how long the event stays relevant. `prefer_recent_memory=True` lets the newest matching memory lead the answer and puts its topic ahead of generic suggestions. Add a recall detail token only when a line needs a number or name that the memory already stores.
+
+The first examples use the wages and town from a market shift, the refuge and destination from return-road advice, and the skill demonstrated in an independent school lesson. The subject index keeps the cost of a conversation proportional to the replies authored for its topics.
+
 ## 2026-12-02 KST · 검증해 합친 기능
 
 - **장원과 시장**에서 목재·석재·철광석을 이웃 시장에 위탁한다. 발송은 실제 재고와 운임을 차감한다. 도착할 때 시세·길·시장 수용량을 다시 확인하고, 팔지 못한 물량은 창고에 자리가 날 때 되찾는다. 어린 시절 기억과 위탁 자료를 함께 담은 저장도 다시 읽었다. [통합 PR #557](https://github.com/yj-yu/hanul/pull/557)
@@ -107,6 +121,8 @@ Windows 중간 배포 Hanul-windows-local-1c339a8.zip은 main 1c339a8ccfd14814d7
 - 전쟁으로 막힌 교역로가 있는 고을은 식량 재고가 수요의 60% 이하, 그 밖의 고을은 25% 이하일 때 피란할 수 있다. 고을마다 하루 한 사람까지 열린 육로로 떠난다. 이름 있는 피란민은 고향의 재고가 수요의 75% 이상으로 돌아오고 안전한 육로가 이어지면 귀향한다. 플레이어가 보탠 식량과 상인이 실어 온 식량은 같은 장터 재고에 들어가며, 가격은 다음 장터 정산에서 그 재고를 반영한다.
 - 시드 211의 기본 국경전 AI로 40일을 진행했다. 돌골의 주민 31번은 6일에 피란길에 올라 20일에 돌아왔고, 37번 주민은 8일에 따로 피란했다.
 - 기존 전시 저장을 한국어와 영어 640×360에서 각각 열어 장터에서 생선 3마리를 직접 건넸다. 두 실행 모두 재고 0→3을 표시했고 캠페인 상태는 27859d3be528d349로 일치했다. 자동 테스트는 피란과 귀향, 전시 화물 반송, 실제 휴전 명령 후 교역 재개, 도중 저장·재실행을 확인한다.
+- 출발지 장터의 구호 수레 메뉴에서 이동 중인 수레와 최근 입고 결과를 확인할 수 있다. 성공하면 도착지에 이틀 동안 수레와 식량 자루가 보인다. Windows에서 백수관에서 북관으로 보낸 쌀 10짐이 입고됐고 북관의 식량 재고가 0%에서 100%로 채워졌다. 두 화면의 7200틱 상태 해시는 `4202deb380c9209f`였다. 포위로 화물이 돌아온 경우에는 출발지에 반송 소식이 뜨고 도착지에 물자가 생기지 않았다. 최근 입고와 반송 기록은 재접속 후에도 남으며, 도착지의 수레와 자루는 남은 기간만큼 표시된다. 이전 캠페인 저장도 계속 열 수 있다.
+
 ## 야전 밸런스 실험
 
 기준 `519ca927`에서 21조합 × 48경기와 편차가 큰 6조합 × 24경기를 실행했다. 총 1,152경기 중 오류·무승부는 0건이었다. 6조합 중 4개는 추가 시드에서도 목표 승률 범위인 37.5–62.5%를 벗어났다.

@@ -174,6 +174,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(landmark.Id.Value, $"keeps {item}, which is not a unique item.");
             }
 
+            if (landmark.Tide is not (null or "low" or "high"))
+            {
+                throw new ContentException(landmark.Id.Value, "a landmark waits for low or high water.");
+            }
+
             if (landmark.Rooms is < 0 or > 9 || landmark.Danger is < 0 or > 120 || landmark.Hidden is < 0 or > 100)
             {
                 throw new ContentException(landmark.Id.Value, "rooms, danger or hidden out of range.");
@@ -220,7 +225,7 @@ public sealed partial class ContentDatabase
 
     private void ValidatePassers()
     {
-        string[] roles = { "peddler", "caravan", "pilgrim", "hunter", "courier", "refugee", "bandit" };
+        string[] roles = { "peddler", "caravan", "pilgrim", "hunter", "courier", "refugee", "bandit", "relief" };
         string[] offers = { "trade", "news", "escort", "alms", "toll" };
         string[] needs = { "road", "wild", "war" };
         foreach (PasserDef passer in _passers.Values)

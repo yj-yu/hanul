@@ -125,7 +125,7 @@ public sealed partial class CampaignWorld
             int refuge = -1;
             foreach (int neighbour in LinksOf(here))
             {
-                if (CanWelcome(neighbour, food[neighbour]) && !WartimeTradeBlocked(here, neighbour)
+                if (CanWelcome(neighbour, food[neighbour]) && MarketPassageOpen(here, neighbour)
                     && (refuge < 0 || food[neighbour].Coverage > food[refuge].Coverage))
                 {
                     refuge = neighbour;
@@ -134,8 +134,10 @@ public sealed partial class CampaignWorld
 
             if (refuge >= 0)
             {
-                soul.Remember(new Memory(Day, MemoryKind.DisplacedByMarketHunger, -1, here, refuge));
+                var memory = new Memory(Day, MemoryKind.DisplacedByMarketHunger, -1, here, refuge);
+                soul.Remember(memory);
                 StartMarketJourney(person, refuge);
+                TellTown(MarketMovementNews(person.Id, memory));
                 departed[here] = true;
             }
         }
@@ -171,14 +173,14 @@ public sealed partial class CampaignWorld
             return -1;
         }
 
-        if (Adjacent(here, home) && !WartimeTradeBlocked(here, home))
+        if (Adjacent(here, home) && MarketPassageOpen(here, home))
         {
             return home;
         }
 
         foreach (int next in LinksOf(here))
         {
-            if (_cities[next] is null || WartimeTradeBlocked(here, next))
+            if (_cities[next] is null || !MarketPassageOpen(here, next))
             {
                 continue;
             }
@@ -192,6 +194,12 @@ public sealed partial class CampaignWorld
         return -1;
     }
 
+    private bool MarketPassageOpen(int from, int to)
+    {
+        int way = WayBetween(from, to);
+        return (way < 0 || _ways[way].Camp == 0) && !WartimeTradeBlocked(from, to);
+    }
+
     private void StartMarketJourney(Character person, int next)
     {
         person.TravelTo = next;
@@ -200,10 +208,66 @@ public sealed partial class CampaignWorld
 
     private void NoteMarketHomecoming(Character person, int region)
     {
-        if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { Region: var home } && region == home
+        if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { } exile && region == exile.Region
             && CanWelcome(region, FoodStatus(_cities[region]!, 0)))
         {
-            soul.Remember(new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, -1, region, 0));
+            int guide = MarketHomeGuide(soul, exile);
+            if (guide >= 0)
+            {
+                person.ChangeRelation(guide, 3);
+            }
+            var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, guide, region, 0);
+            soul.Remember(memory);
+            TellTown(MarketMovementNews(person.Id, memory));
+        }
+    }
+
+    private int MarketHomeGuide(Soul soul, Memory exile)
+    {
+        for (int index = soul.Memories.Count - 1; index >= 0; index--)
+        {
+            Memory memory = soul.Memories[index];
+            if (memory == exile)
+            {
+                break;
+            }
+            if (memory.Kind == MemoryKind.ShownMarketHomeRoad && memory.Region == exile.Region
+                && CharacterById(memory.Other) is { IsAlive: true })
+            {
+                return memory.Other;
+            }
+        }
+        return -1;
+    }
+
+    private static LifeNote MarketMovementNews(int person, Memory memory) =>
+        new(memory.Day * TicksPerDay, person, LifeNoteKind.MarketMovement, -1,
+            memory.Kind == MemoryKind.ReturnedAfterMarketRecovery, Region: memory.Region, Detail: memory.Value);
+
+    // The rest of the town notices are momentary. Rebuild market movements from the resident's saved memories.
+    private void RestoreMarketMovementNews()
+    {
+        foreach (List<LifeNote> news in _townNews.Values)
+        {
+            news.RemoveAll(note => note.Kind == LifeNoteKind.MarketMovement);
+        }
+
+        var movements = new List<LifeNote>();
+        foreach (Soul soul in _souls)
+        {
+            foreach (Memory memory in soul.Memories)
+            {
+                if (memory.Kind is MemoryKind.DisplacedByMarketHunger or MemoryKind.ReturnedAfterMarketRecovery &&
+                    memory.Day >= 0 && memory.Day <= Day && (uint)memory.Region < (uint)_cities.Length && _cities[memory.Region] is not null)
+                {
+                    movements.Add(MarketMovementNews(soul.Person, memory));
+                }
+            }
+        }
+
+        foreach (LifeNote news in movements.OrderBy(note => note.Tick).ThenBy(note => note.Person))
+        {
+            TellTown(news);
         }
     }
 }

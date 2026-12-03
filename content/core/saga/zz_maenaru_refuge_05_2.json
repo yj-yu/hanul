@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_05_2",
+  "names": {
+    "ko": "물값을 적은 나룻기둥",
+    "en": "Water Charges on the Ferry Post"
+  },
+  "text": {
+    "ko": "창고 밑의 자리가 찼을 때 장안에서 사는 사람이 물을 긷는 데 드는 값을 써 붙였다. 그는 물동이가 자기 집 것이라며, 여기 사람들이 떠나도 물은 길어야 한다고 했다. 유하의 어머니가 이른 장사를 끝낸 사람과 함께 물을 날랐다.\n\n아키라는 물값을 대신 내 줄 수 있는 날을 새로 써 붙였다. 장부 맨 아래에는 창고 밑에 머문 사람 가운데 누구도 언제까지 떠나라는 말을 듣지 않았다고 적었다.",
+    "en": "When the space below the store fills, someone from town posts a charge for carrying water. The jars belong to his house, he says, and someone will still have to draw water after these people leave. Yuha's mother carries jars with someone who has finished the morning market.\n\nAkira posts the days on which he can cover the charge. At the foot of the book he writes that no one who slept below the store was told when to leave."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/iwaminato"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+    "text": {
+      "ko": "피난민이 창고 아래 지냈다. 물값을 낼 사람이 없는 날에는 나루에 누가 물을 나를지 써 붙였다.",
+      "en": "Displaced people stayed below the store. On days when nobody could pay for water, the landing posted who would carry it."
+    }
+  }
+}

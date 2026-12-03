@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_05_1",
+  "names": {
+    "ko": "자루에 적히지 않은 이름",
+    "en": "The Names Left off the Sacks"
+  },
+  "text": {
+    "ko": "매나루에서 짐표와 자루의 매듭을 맞춰 본 뒤 곡식을 창고 안으로 들였다. 밭을 다시 일구려던 사람이 빈 자루를 받으러 왔다. 유하의 어머니가 함께 돌아오느냐는 물음에는, 그가 맡은 돛이 아직 건너편에 있다는 대답이 돌아왔다.\n\n매나루 서리는 돌려받은 것이라 적으려다가 붓을 들었다. 건너편에서 보내 준 몫이라고 읽어 주자, 종자곡을 받으러 온 사람이 가을에 자기가 내놓을 곡식도 같은 줄에 적어 달라고 했다.",
+    "en": "At Maenaru the keeper matches the voucher to the knots before bringing the grain into the store. Someone who hopes to work a field again comes with a sack. When people ask if Yuha's mother is coming back, they hear she still has a sail to finish across the water.\n\nThe clerk starts to call the grain a repayment, then lifts his brush. He reads it out as a share sent by the other landing. A person waiting for seed asks him to put whatever grain they can give in autumn on the same line."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "localFood": 14,
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+        "days": 7
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+    "text": {
+      "ko": "이와미나토에서 보낸 종자곡이 매나루에 닿았다. 배를 타고 돌아와야 받을 수 있다고 적은 이름은 없었다.",
+      "en": "Seed grain from Iwaminato reached Maenaru. No list said who had to come back on a boat to receive it."
+    }
+  }
+}

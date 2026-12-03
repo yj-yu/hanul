@@ -5,13 +5,14 @@ namespace Hanul.Sim.Tests;
 
 public sealed class CivilianCostumePolicyTests
 {
-    private sealed record Sheet(string Name, int Rows = 4);
+    private sealed record Sheet(string Name, int Rows = 4, int Columns = 9);
 
     private static (Sheet? Front, Sheet? Rear) Resolve(Dictionary<(string, string, bool), Sheet> assets,
         string role = "pilgrim", bool female = false) =>
         CivilianCostumePolicy.Resolve("moraeiri", role, female,
             (culture, costume, rear) => assets.GetValueOrDefault((culture, costume, rear)),
-            (front, rear) => front.Rows == rear.Rows);
+            (front, rear) => front.Rows == rear.Rows && front.Columns == rear.Columns,
+            sheet => CivilianCostumePolicy.HasWalkingFrames(sheet.Columns * 40, sheet.Rows * 40, 40));
 
     private static void AddPair(Dictionary<(string, string, bool), Sheet> assets, string culture, string costume)
     {
@@ -66,6 +67,48 @@ public sealed class CivilianCostumePolicyTests
         var pair = Resolve(assets);
         Assert.Equal("elder-front", pair.Front?.Name);
         Assert.Equal("elder-rear", pair.Rear?.Name);
+    }
+
+    [Theory]
+    [InlineData(360, 40, 40, true)]
+    [InlineData(640, 160, 40, true)]
+    [InlineData(320, 160, 40, false)]
+    [InlineData(361, 160, 40, false)]
+    [InlineData(360, 39, 40, false)]
+    [InlineData(360, 161, 40, false)]
+    [InlineData(360, 0, 40, false)]
+    [InlineData(360, 160, 0, false)]
+    [InlineData(-360, 160, 40, false)]
+    public void WalkingSheetRequiresWholeFrames(int width, int height, int size, bool expected)
+    {
+        Assert.Equal(expected, CivilianCostumePolicy.HasWalkingFrames(width, height, size));
+    }
+
+    [Fact]
+    public void MatchingButIncompleteRoleSheetsYieldToCompleteLocalCostume()
+    {
+        var assets = new Dictionary<(string, string, bool), Sheet>
+        {
+            [("moraeiri", "pilgrim", false)] = new Sheet("short-front", Columns: 8),
+            [("moraeiri", "pilgrim", true)] = new Sheet("short-rear", Columns: 8),
+        };
+        AddPair(assets, "moraeiri", "commoner");
+        var pair = Resolve(assets);
+        Assert.Equal("commoner-front", pair.Front?.Name);
+        Assert.Equal("commoner-rear", pair.Rear?.Name);
+    }
+
+    [Fact]
+    public void InvalidLoneSheetIsNotUsedAsAnIndividualFallback()
+    {
+        var assets = new Dictionary<(string, string, bool), Sheet>
+        {
+            [("moraeiri", "pilgrim", false)] = new Sheet("short-front", Columns: 8),
+            [("hanmoe", "pilgrim", true)] = new Sheet("shared-rear"),
+        };
+        var pair = Resolve(assets);
+        Assert.Null(pair.Front);
+        Assert.Equal("shared-rear", pair.Rear?.Name);
     }
 
     [Fact]
