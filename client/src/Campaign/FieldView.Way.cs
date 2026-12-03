@@ -161,6 +161,7 @@ public partial class FieldView
         }
         _mountainRelief = null;
         _flatMountainScenery = null;
+        _flatShore = null;
         if (_wayCliffs)
         {
             MapPoint a = world.RegionData(from).Position;
@@ -1206,6 +1207,7 @@ public partial class FieldView
         var order = new List<(float Y, Action Draw)>();
         OrderFlatDecorations(order, o);
         OrderFlatCairns(order, o);
+        OrderFlatShoreArches(order, o);
         if (!SpatialActive && RoadBeddingAt(world) is { } bedding)
         {
             order.Add((FieldDepth(bedding), () => DrawFlatRoadBedding(FieldPoint(bedding, o))));
@@ -1358,8 +1360,9 @@ public partial class FieldView
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
         float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
 
-        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        for (int i = 0; i < _seas.Count; i++)
         {
+            (Vector2 centre, Vector2 radii) = _seas[i];
             Vector2 c = centre + new Vector2(0, -tide);
             if (!InView(c, radii.X + 20) && !_waySea)
             {
@@ -1369,6 +1372,12 @@ public partial class FieldView
             if (_wayPeatPonds)
             {
                 DrawFlatPeatPool(c, radii, o);
+                continue;
+            }
+
+            if (_waySea && i == 0)
+            {
+                DrawFlatShore(c, radii, o);
                 continue;
             }
 
@@ -1382,12 +1391,12 @@ public partial class FieldView
                 DrawEllipse(c + o, radii, WaterColor);
             }
 
-            int waves = _waySea ? 60 : 4;
-            for (int i = 0; i < waves; i++)
+            const int waves = 4;
+            for (int waveIndex = 0; waveIndex < waves; waveIndex++)
             {
-                float a = i / (float)waves * Mathf.Tau + _time * 0.05f;
+                float a = waveIndex / (float)waves * Mathf.Tau + _time * 0.05f;
                 Vector2 at = c + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.6f);
-                float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
+                float wave = Mathf.Sin(_time * 1.5f + waveIndex) * 3f;
                 DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
             }
         }

@@ -385,7 +385,7 @@ internal sealed partial class TownSpatialView
         void PlaceArch(float bend, float scale)
         {
             Vector2 direction = Vector2.FromAngle(inland.Angle() + bend);
-            Vector2 baseAt = centre + direction * radii * 0.88f;
+            Vector2 baseAt = centre + direction * radii * CoastalArchWaterline;
             if (NearBerth(baseAt, 73f * scale))
             {
                 return;

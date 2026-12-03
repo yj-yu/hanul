@@ -1,0 +1,178 @@
+using Godot;
+using Hanul.Client.Ui;
+
+namespace Hanul.Client.Campaign;
+
+public partial class FieldView
+{
+    private static readonly (float Depth, Color Pigment)[] TidalBeach =
+    {
+        (-15f, Colors.Transparent),
+        (-9f, new Color("#b8a279", 0.78f)),
+        (-4f, new Color("#96987b", 0.94f)),
+        (0f, new Color("#8da895", 0.92f)),
+        (5f, new Color("#6da39b", 0.88f)),
+        (16f, new Color("#4a928f", 0.64f)),
+        (33f, new Color("#327c85", 0.39f)),
+        (61f, Colors.Transparent),
+    };
+
+    private static readonly (float Depth, Color Pigment)[] Breakers =
+    {
+        (-1f, Colors.Transparent),
+        (0f, new Color("#e0e4b7", 0.81f)),
+        (1.5f, new Color("#c7e9d9", 0.72f)),
+        (3.5f, Colors.Transparent),
+        (8f, Colors.Transparent),
+        (10f, new Color("#b5e3d5", 0.42f)),
+        (12f, Colors.Transparent),
+    };
+
+    private (ArrayMesh Beach, ArrayMesh Foam)? _flatShore;
+    private ArrayMesh? _flatSeaArch;
+
+    private void DrawFlatShore(Vector2 centre, Vector2 radii, Vector2 offset)
+    {
+        Vector2 onScreen = centre + offset;
+        DrawEllipse(onScreen, radii + new Vector2(8f, 6f), new Color("#bfb087"));
+        if (_waterTile is { } tile)
+        {
+            DrawTexturedEllipse(onScreen, radii, tile, new Color("#9dd7cf"));
+        }
+        else
+        {
+            DrawEllipse(onScreen, radii, new Color("#477f86"));
+        }
+
+        _flatShore ??= (BakeShoreStrip(centre.X, radii, TidalBeach, foam: false),
+            BakeShoreStrip(centre.X, radii, Breakers, foam: true));
+        var shore = _flatShore.Value;
+        Vector2 at = offset + new Vector2(0f, centre.Y);
+        DrawMesh(shore.Beach, texture: null, transform: new Transform2D(0f, at));
+        float swell = GameOptions.LowGraphics || UiFx.Still ? 0f : Mathf.Sin(_time * 0.79f) * 1.8f;
+        DrawMesh(shore.Foam, texture: null, transform: new Transform2D(0f, at + new Vector2(0f, swell)));
+    }
+
+    private void OrderFlatShoreArches(List<(float Y, Action Draw)> order, Vector2 offset)
+    {
+        if (SpatialActive || !_waySea || _seas.Count == 0)
+        {
+            return;
+        }
+
+        (Vector2 centre, Vector2 radii) = _seas[0];
+        Place(TownSpatialView.CoastalWestArchBend, 1f);
+        Place(TownSpatialView.CoastalEastArchBend, 0.86f);
+
+        void Place(float bend, float scale)
+        {
+            // Keep both silhouettes on the same rock feet at high and low tide.
+            Vector2 foot = centre + Vector2.FromAngle(-Mathf.Pi / 2f + bend) * radii * TownSpatialView.CoastalArchWaterline;
+            if (!InView(foot, 60f))
+            {
+                return;
+            }
+
+            ArrayMesh arch = _flatSeaArch ??= BakeFlatSeaArch();
+            var transform = new Transform2D(0f, Vector2.One * scale, 0f, (foot + offset).Round());
+            order.Add((FieldDepth(foot), () => DrawMesh(arch, texture: null, transform)));
+        }
+    }
+
+    private static ArrayMesh BakeFlatSeaArch()
+    {
+        const int slices = 16;
+        const int bands = 4;
+        const int faces = slices * (bands - 1);
+        var points = new Vector2[faces * 4];
+        var colors = new Color[points.Length];
+        var indices = new int[faces * 6];
+        Color[] slate = { new("#484b48"), new("#696f62"), new("#888b78") };
+        int face = 0;
+        for (int slice = 0; slice < slices; slice++)
+        {
+            float first = Mathf.Pi * slice / slices;
+            float next = Mathf.Pi * (slice + 1) / slices;
+            float warmth = 0.81f + 0.19f * Mathf.Sin((first + next) * 0.5f);
+            for (int band = 0; band < bands - 1; band++, face++)
+            {
+                int v = face * 4;
+                points[v] = Rim(first, band);
+                points[v + 1] = Rim(next, band);
+                points[v + 2] = Rim(first, band + 1);
+                points[v + 3] = Rim(next, band + 1);
+                float grain = ((slice * 7 + band * 13) % 11 - 5) * 0.019f;
+                Color lit = slate[band].Darkened(1f - warmth);
+                Color tint = grain >= 0f ? lit.Lightened(grain) : lit.Darkened(-grain);
+                Array.Fill(colors, tint, v, 4);
+                int index = face * 6;
+                indices[index] = v;
+                indices[index + 1] = v + 1;
+                indices[index + 2] = v + 2;
+                indices[index + 3] = v + 2;
+                indices[index + 4] = v + 1;
+                indices[index + 5] = v + 3;
+            }
+        }
+        return ShoreMesh(points, colors, indices);
+
+        static Vector2 Rim(float angle, int band)
+        {
+            float rough = Mathf.Sin(angle * 6.3f) * 0.043f + Mathf.Sin(angle * 12.7f) * 0.012f;
+            float radius = Mathf.Lerp(0.51f, 1f, band / (bands - 1f)) + rough;
+            float x = 37f * (Mathf.Cos(angle) * radius + Mathf.Sin(angle) * 0.10f);
+            float y = -49f * Mathf.Sin(angle) * radius;
+            return new Vector2(x, y).Round();
+        }
+    }
+    private static ArrayMesh BakeShoreStrip(float centre, Vector2 radii, (float Depth, Color Pigment)[] bands, bool foam)
+    {
+        // The ground and foam share the gameplay ellipse. Tint the shallow water without moving the path or the bank.
+        const int step = 15;
+        int columns = (WayWidth + step - 1) / step + 1;
+        int rows = bands.Length;
+        var points = new Vector2[columns * rows];
+        var colors = new Color[points.Length];
+        var indices = new int[(columns - 1) * (rows - 1) * 6];
+        int index = 0;
+        for (int column = 0; column < columns; column++)
+        {
+            float x = Math.Min(WayWidth, column * step);
+            float u = (x - centre) / radii.X;
+            float edge = -radii.Y * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u));
+            float drift = 1.3f * Mathf.Sin(x * 0.037f) + 0.7f * Mathf.Sin(x * 0.119f);
+            float breakup = Mathf.Sin(x * 0.055f) * Mathf.Cos(x * 0.019f);
+            float density = foam ? Mathf.SmoothStep(-0.51f, 0.50f, breakup) : 0.87f + breakup * 0.13f;
+            for (int row = 0; row < rows; row++)
+            {
+                int v = column * rows + row;
+                (float depth, Color tint) = bands[row];
+                points[v] = new Vector2(x, edge + depth + drift);
+                colors[v] = new Color(tint, tint.A * density);
+                if (column < columns - 1 && row < rows - 1)
+                {
+                    indices[index++] = v;
+                    indices[index++] = v + 1;
+                    indices[index++] = v + rows;
+                    indices[index++] = v + rows;
+                    indices[index++] = v + 1;
+                    indices[index++] = v + rows + 1;
+                }
+            }
+        }
+
+        return ShoreMesh(points, colors, indices);
+    }
+
+    private static ArrayMesh ShoreMesh(Vector2[] points, Color[] colors, int[] indices)
+    {
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = points;
+        arrays[(int)Mesh.ArrayType.Color] = colors;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+}
