@@ -1591,6 +1591,9 @@ for (const [id, { file, scenario }] of scenarios) {
         if ((!courtHolding && !localDelegate && !wonderDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
           errors.push(`${file}: ${id} regional judgment needs a court holding, local delegate or sponsored work and an unrestricted fallback`);
         }
+        if (option.regionalJudgment.grainReserve > 0 && !option.regionalJudgment.grain) {
+          errors.push(file + ": " + id + " needs a grain cost if the judgment keeps a reserve");
+        }
         if ((option.regionalJudgment.reliefDays ?? 0) > 0 && (!when.hardship || life.hardship.get(when.hardship)?.entry.boon)) {
           errors.push(`${file}: ${id} regional judgment needs a named hardship to relieve`);
         }

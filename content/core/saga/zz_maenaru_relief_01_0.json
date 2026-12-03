@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_maenaru_relief_01_0",
+  "names": {
+    "ko": "제물배 수리비",
+    "en": "The Offering Boat's Repair Bill"
+  },
+  "text": {
+    "ko": "비문에는 제물을 나르던 배도 사람을 태운 날에는 제 일을 한 것이라고 적혀 있었다. 나루의 배목수 지선재는 그 배에 두 번 새 널을 대고도 삯을 한 번만 받았다. 한 번은 신전 배였고, 다음에는 아버지가 빌려 쓰던 고깃배였기 때문이다.\n\n구휼 장부를 맡은 목인하는 관아에 청구하려면 물에 닿기 전부터 배가 누구 이름으로 적혀 있었는지 알아야 한다고 했다. 선재는 종이 위에서 배의 임자를 찾는 동안 그 위에 탔던 사람을 아무도 묻지 않았다고 했다.",
+    "en": "The stone says the boat that carried offerings was still doing its work the day it carried people. Landing carpenter Ji Seonjae fitted new boards to two boats and was paid only once. One boat belonged to the temple. The other was a fishing boat his father had borrowed.\n\nMok Inha keeps the relief ledger. To file a claim with the court, she says, you need to know whose name the boat was registered under before the flood. Seonjae says that while everyone looked for the owner's name on paper, nobody asked who had been aboard."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "readInscription": "core:saga/zz_maenaru_flood_04_0"
+  }
+}

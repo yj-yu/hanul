@@ -169,9 +169,9 @@ public sealed partial class ContentDatabase
             }
 
             if ((beat.When.Victory && beat.When.BeforeVictory) || ((beat.LocalSponsor || beat.When.AtRest) && beat.Scope != SagaScope.Hero)
-                || beat.LocalOrder is < -30 or > 30)
+                || beat.LocalOrder is < -30 or > 30 || beat.LocalFood is < 0 or > 100)
             {
-                throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero and change order by at most 30.");
+                throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero, change order by at most 30 and add at most 100 food.");
             }
 
             if (beat.When.Hardship is { } hardship && !_hardships.ContainsKey(hardship))
@@ -419,10 +419,12 @@ public sealed partial class ContentDatabase
                 }
 
                 if (option.RegionalJudgment is { } judgment && (judgment.Cost is < 0 or > 500 || judgment.Order is < -30 or > 30
+                    || judgment.Grain is < 0 or > 100 || judgment.GrainReserve is < 0 or > 200
+                    || (judgment.GrainReserve > 0 && judgment.Grain == 0)
                     || judgment.ReliefDays is < 0 or > 30 || (judgment.ReliefDays > 0 && (beat.When.Hardship is not { } relief || _hardships[relief].Boon))
                     || option.Silver != 0))
                 {
-                    throw new ContentException(beat.Id.Value, "a regional judgment uses its own treasury cost and relieves only the hardship named by the beat.");
+                    throw new ContentException(beat.Id.Value, "a regional judgment uses its own treasury and grain costs, needs a grain cost to set a reserve, and relieves only the hardship named by the beat.");
                 }
 
                 foreach (ContentId lore in option.Lore)
