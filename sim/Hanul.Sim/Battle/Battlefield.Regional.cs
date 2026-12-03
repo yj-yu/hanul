@@ -9,11 +9,12 @@ public sealed partial class Battlefield
     public const int HamletPlotSize = 3;
 
     private enum ChannelForm { Classic, Gorge, Meander, Floodplain }
+    private enum ShoreForm { Classic, Bay, Headlands, Estuary }
     private enum ShoreEdge { Unspecified, North, South, West, East }
 
     // Road endpoints in percent of field size from the centre line. The army deployment axis remains west–east.
     private readonly record struct RoadApproach(int West, int East);
-    private readonly record struct RegionalSite(RoadApproach? Road, ShoreEdge Shore, ChannelForm Channel);
+    private readonly record struct RegionalSite(RoadApproach? Road, ShoreEdge Shore, ChannelForm Channel, ShoreForm Coast);
 
     /// <summary>Draws the same land each time armies meet in this region of the campaign.</summary>
     internal static Battlefield GenerateRegional(ulong worldSeed, Region region, ContentDatabase content)
@@ -30,6 +31,8 @@ public sealed partial class Battlefield
         MapPoint? sea = null;
         int upland = 0;
         int lowland = 0;
+        int seaLinks = 0;
+        bool riverMouth = false;
         // Sorting makes equal geographic choices independent of the order of links in the authored file.
         foreach (RegionLink link in region.Neighbours.OrderBy(link => link.Region))
         {
@@ -39,10 +42,12 @@ public sealed partial class Battlefield
             {
                 upland += neighbour.Terrain is Terrain.Mountain or Terrain.Hills ? 1 : 0;
                 lowland += neighbour.Terrain is Terrain.Coast or Terrain.Plain or Terrain.River ? 1 : 0;
+                riverMouth |= neighbour.Terrain == Terrain.River;
             }
 
             if (neighbour.IsSea)
             {
+                seaLinks++;
                 if (sea is null || LengthSquared(offset) < LengthSquared(sea.Value))
                 {
                     sea = offset;
@@ -83,7 +88,14 @@ public sealed partial class Battlefield
             _ => ChannelForm.Classic,
         };
         ShoreEdge shore = region.Terrain == Terrain.Coast && sea.HasValue ? EdgeOf(sea.Value) : ShoreEdge.Unspecified;
-        return new RegionalSite(road, shore, channel);
+        ShoreForm coast = region.Terrain switch
+        {
+            Terrain.Coast when riverMouth => ShoreForm.Estuary,
+            Terrain.Coast when seaLinks > 1 => ShoreForm.Headlands,
+            Terrain.Coast => ShoreForm.Bay,
+            _ => ShoreForm.Classic,
+        };
+        return new RegionalSite(road, shore, channel, coast);
     }
 
     private static long LengthSquared(MapPoint point) => (long)point.X * point.X + (long)point.Y * point.Y;
@@ -152,7 +164,7 @@ public sealed partial class Battlefield
             return (bend, widths, span);
         }
 
-        private static int ChannelSample(int[] points, int span, int row)
+        private static int SampleProfile(int[] points, int span, int row)
         {
             int index = row / span;
             int progress = row % span;
@@ -160,6 +172,65 @@ public sealed partial class Battlefield
             int eased = progress * progress * (3 * span - 2 * progress);
             return points[index] + (points[index + 1] - points[index]) * eased / (span * span * span);
         }
+
+        private void RegionalCoast(ShoreEdge edge, ShoreForm form)
+        {
+            int span = _rng.NextInt(_size * 20 / 100, _size * 31 / 100);
+            int length = (_size - 1) / span + 2;
+            var depth = new int[length];
+            var shelf = new int[length];
+            bool inlet = _rng.NextBool();
+            for (int i = 0; i < length; i++)
+            {
+                depth[i] = form switch
+                {
+                    ShoreForm.Headlands => inlet ? _rng.NextInt(16, 23) : _rng.NextInt(6, 10),
+                    ShoreForm.Estuary => inlet ? _rng.NextInt(13, 19) : _rng.NextInt(9, 14),
+                    _ => inlet ? _rng.NextInt(15, 22) : _rng.NextInt(8, 13),
+                };
+                shelf[i] = form == ShoreForm.Estuary ? _rng.NextInt(5, 9) : _rng.NextInt(2, 4);
+                inlet = !inlet;
+            }
+
+            for (int along = 0; along < _size; along++)
+            {
+                int water = SampleProfile(depth, span, along);
+                int shallows = SampleProfile(shelf, span, along);
+                PaintShoreColumn(edge, along, water, shallows);
+
+                // A rocky shoulder grows inland only where the exposed headland reaches its crest.
+                if (form != ShoreForm.Headlands || water > 11)
+                {
+                    continue;
+                }
+
+                for (int rise = 4; rise < 8; rise++)
+                {
+                    (int x, int y) = ShoreCell(edge, along, water + shallows + rise);
+                    if (Get(x, y) == Ground.Open)
+                    {
+                        Set(x, y, Ground.Hill);
+                    }
+                }
+            }
+        }
+
+        private void PaintShoreColumn(ShoreEdge edge, int along, int depth, int shallows)
+        {
+            for (int inland = 0; inland < depth + shallows; inland++)
+            {
+                (int x, int y) = ShoreCell(edge, along, inland);
+                Set(x, y, inland < depth ? Ground.Water : Ground.Ford);
+            }
+        }
+
+        private (int X, int Y) ShoreCell(ShoreEdge edge, int along, int inland) => edge switch
+        {
+            ShoreEdge.West => (inland, along),
+            ShoreEdge.East => (_size - 1 - inland, along),
+            ShoreEdge.South => (along, _size - 1 - inland),
+            _ => (along, inland),
+        };
 
         public void RegionalRoad(RoadApproach approach, int crossingRow, ShoreEdge shore)
         {

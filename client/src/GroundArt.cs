@@ -31,6 +31,7 @@ public sealed class GroundArt
         uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
         uniform bool farmland = false;
         uniform bool rock_ridges = false;
+        uniform bool ocean = false;
         #endif
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
@@ -88,10 +89,22 @@ public sealed class GroundArt
                     col = mix(col, exposed, 0.31 + dry * 0.40);
                 }
                 #endif
+                #if LANDSCAPE_DETAIL
+                if (ocean) {
+                    col = mix(col, vec3(0.55, 0.51, 0.38), 0.24) * 1.03;
+                } else {
+                    col = col * 1.10 + vec3(0.03);
+                }
+                #else
                 col = col * 1.10 + vec3(0.03);
+                #endif
             }
             if (m.b > 0.5 && m.b + d * 0.1 < 0.6) {
+                #if LANDSCAPE_DETAIL
+                col = ocean ? col * 1.04 : col * 1.12 + vec3(0.05);
+                #else
                 col = col * 1.12 + vec3(0.05);
+                #endif
             }
             if (m.b + d * 0.1 > 0.3 && m.b <= 0.5) {
                 col *= 0.74;
@@ -182,6 +195,11 @@ public sealed class GroundArt
                 if (w > 0.56) {
                     vec3 deepWater = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
                     col = mix(col, deepWater, smoothstep(0.56, 0.76, w));
+                }
+                if (ocean && w < 0.56) {
+                    float breakLine = sin(dot(waterPx, vec2(0.068, 0.037)) - drift.x * 0.19);
+                    float spray = smoothstep(0.28, 0.40, w) * (1.0 - smoothstep(0.44, 0.56, w));
+                    col += vec3(0.22, 0.31, 0.29) * spray * smoothstep(0.24, 0.92, breakLine);
                 }
                 #else
                 if (w > 0.62) {
@@ -310,6 +328,9 @@ public sealed class GroundArt
                         // Fill the steep exposed faces with reflected sky light.
                         float rockFill = smoothstep(0.32, 0.72, m.a);
                         directional = max(directional, 0.37 + 0.25 * rockFill);
+                        if (ocean) {
+                            directional = min(directional, 1.24);
+                        }
                         #endif
                         vec3 lit = col * directional;
                         if (w > 0.28) {
@@ -355,6 +376,7 @@ public sealed class GroundArt
             material.SetShaderParameter("lush_tint", new Vector3(lush.R, lush.G, lush.B));
             material.SetShaderParameter("farmland", field.Terrain == Terrain.Plain);
             material.SetShaderParameter("rock_ridges", field.Terrain is Terrain.Hills or Terrain.Mountain);
+            material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
         }
         return material;
     }
