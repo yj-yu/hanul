@@ -545,7 +545,7 @@ public sealed partial class CampaignWorld
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null
+            if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -622,6 +622,21 @@ public sealed partial class CampaignWorld
                 && Meets(beat, court, hero, 0, out int region) && region == to)
             {
                 FireBeat(b, court, hero, to);
+            }
+        }
+    }
+
+    private void RecordPublicRelief(Character hero, int destination, ContentId hardship)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.DeliveredReliefFor == hardship && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region) && region == destination)
+            {
+                FireBeat(b, court, hero, destination);
             }
         }
     }
@@ -1238,6 +1253,12 @@ public sealed partial class CampaignWorld
             return "personalSilver";
         }
 
+        if (option.RequestsPublicRelief && _beatDefs[entry.Beat].When.Hardship is { } hardship
+            && StoryReliefObstacle(entry, hardship) is { } reliefObstacle)
+        {
+            return reliefObstacle;
+        }
+
         if (option.RequiresReliefPassage)
         {
             SagaCondition when = _beatDefs[entry.Beat].When;
@@ -1375,6 +1396,12 @@ public sealed partial class CampaignWorld
             FestivalDef festival = FestivalDefs.First(item => item.Id == beat.When.MissedLocalFestival);
             _regions[entry.Region].Food -= aid.Grain;
             ShareObservance(entry.Region, _regions[entry.Region].Owner, festival, festival.Observance!);
+        }
+
+        if (chosen.RequestsPublicRelief && beat.When.Hardship is { } hardship
+            && OpenStoryRelief(entry, hardship) is null && StoryReliefCrisis(entry, hardship) is { } crisis)
+        {
+            PostReliefFor(entry.Court, crisis, entry.Hero);
         }
 
         if (chosen.RegionalJudgment is { } judgment)

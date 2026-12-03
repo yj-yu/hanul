@@ -357,6 +357,18 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "the arrival of escorted relief cannot be a tide survey or depend on fallen courts.");
             }
 
+            if (reliefWhen.DeliveredReliefFor is { } delivery
+                && (beat.Scope != SagaScope.Hero || !reliefWhen.AtRest || reliefWhen.Reach.Count != 1
+                    || !_regions.TryGetValue(reliefWhen.Reach[0], out Region? recipient) || recipient.IsSea || recipient.City is null
+                    || reliefWhen.Chose.Count != 1 || !_saga.TryGetValue(reliefWhen.Chose[0].Beat, out SagaBeatDef? assignment)
+                    || assignment.Scope != SagaScope.Hero
+                    || !_hardships.TryGetValue(delivery, out HardshipDef? shortage) || shortage.Boon || shortage.Delivery?.Available == false
+                    || reliefWhen.Hardship is not null || reliefWhen.TideSurvey is not null || reliefWhen.EscortedReliefFrom is not null
+                    || reliefWhen.Fallen > 0 || beat.PromisedVisit || beat.StartsHardship is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a public relief delivery scene needs a prior hero choice and the town receiving the supplies.");
+            }
+
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");
@@ -520,6 +532,15 @@ public sealed partial class ContentDatabase
                 && (fallback.RequiresBeat is not null || fallback.PersonalCost > 0 || fallback.RationCost > 0))
             {
                 throw new ContentException(beat.Id.Value, "a witnessed or personally funded response needs an unrestricted fallback.");
+            }
+
+            if (beat.Options.Any(option => option.RequestsPublicRelief)
+                && (beat.Scope != SagaScope.Hero || !beat.LocalSponsor || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || !_regions.TryGetValue(beat.When.Reach[0], out Region? market) || market.IsSea || market.City is null
+                    || beat.When.Hardship is not { } crisis || !_hardships.TryGetValue(crisis, out HardshipDef? need)
+                    || need.Boon || need.Delivery?.Available == false || beat.Options[beat.Ai].RequestsPublicRelief))
+            {
+                throw new ContentException(beat.Id.Value, "a public relief request needs a local hero decision in a town with a deliverable hardship and a different default.");
             }
 
             if (beat.Options.Any(option => option.RequiresReliefPassage)

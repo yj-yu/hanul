@@ -294,6 +294,7 @@ public partial class SagaCard : Panel
                 Loc.F("곳간에 식량 {0}을 남겨야 한다.", cost.GrainReserve),
             "judgmentGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
             "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
+            "reliefTaken" => Loc.T("다른 사람이 이미 구호를 맡았다."),
             "work" => Loc.T("지금은 대업에 이 조건을 적용할 수 없다."),
             "workTerms" => Loc.T("이 대업의 조건은 이미 정해졌다."),
             "reliefBorder" => Loc.T("지금은 이 관문으로 구호 수레를 보낼 수 없다."),
