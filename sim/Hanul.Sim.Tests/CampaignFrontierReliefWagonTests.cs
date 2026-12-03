@@ -23,6 +23,7 @@ public sealed class CampaignFrontierReliefWagonTests
         FrontierReliefWagonQuote quote = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B));
         Assert.Equal(rice, quote.Commodity);
         Assert.Equal(10, quote.Units);
+        Assert.Equal(100, world.FrontierReliefCoverage(quote));
         int purse = hero.Silver;
         long coffer = source.Coffer;
         Send(world, hero, quote);
@@ -115,6 +116,7 @@ public sealed class CampaignFrontierReliefWagonTests
             world.QuoteFrontierReliefWagon(hero, route.B, full.Units / 2));
         Assert.Equal(full.Commodity, half.Commodity);
         Assert.Equal(5, half.Units);
+        Assert.Equal(50, world.FrontierReliefCoverage(half));
         Assert.True(half.Silver < full.Silver);
         Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B, 0));
         Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B, full.Units + 1));
