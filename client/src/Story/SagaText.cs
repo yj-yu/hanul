@@ -93,9 +93,12 @@ public static class SagaText
 
     private static string NamedPeople(CampaignRun run, SagaEntry entry, string text)
     {
-        if (text.Contains("{subject}"))
+        if (text.Contains("{subject"))
         {
-            text = text.Replace("{subject}", entry.Subject >= 0 ? run.PersonName(entry.Subject) : Loc.T("누군가"));
+            string name = entry.Subject >= 0 ? run.PersonName(entry.Subject) : Loc.T("누군가");
+            text = text.Replace("{subject}", name)
+                .Replace("{subjectTopic}", PeopleText.Topic(name))
+                .Replace("{subjectNominative}", PeopleText.Subject(name));
         }
 
         return text.Contains("{rival}") ? text.Replace("{rival}", Rival(run, entry.Hero)) : text;

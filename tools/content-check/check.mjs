@@ -1655,7 +1655,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
-      ...(when.marketHomecomingAfter || when.subjectFrom ? ["subject"] : [])];
+      ...(when.marketHomecomingAfter || when.subjectFrom ? ["subject", "subjectTopic", "subjectNominative"] : [])];
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
