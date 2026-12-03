@@ -5074,3 +5074,6 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 나중에 선택,Decide later
 기한이 지나면 답이 정해집니다.,An answer is chosen when time runs out.
 "{0} 장터 입고 예정, {1}","Due at the {0} market on {1}"
+지난번에 이어 오늘도 {0} 장터 짐을 나르고 있어요.,I hauled goods with {0} last time too. We are working together again today.
+오늘은 {0} 장터 짐을 나르기로 했어요.,I am hauling goods at the market with {0} today.
+"며칠 전 {0} 여기서 짐을 날라 은 {1}냥을 벌었어요.","I earned {1} silver hauling goods with {0} here the other day."
