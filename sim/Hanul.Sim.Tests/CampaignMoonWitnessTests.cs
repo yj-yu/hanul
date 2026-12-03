@@ -33,7 +33,19 @@ public sealed class CampaignMoonWitnessTests
         Character hero = Claim(world, seat);
         int id = hero.Id;
 
-        // Start after the funeral investigation. Play the design, the commissioning and both later decisions normally.
+        // Play the opening funeral choice, then stage the design hearing and finished work.
+        ContentId funeral = Bells("01_funeral");
+        int funeralOption = option == 0 ? 0 : 1;
+        hero.Region = pass;
+        Morning(world, 3);
+        Invoke(world, "SagaDaily");
+        int funeralEntry = Entry(world, id, funeral);
+        Assert.True(funeralEntry >= 0);
+        Answer(world, id, funeralEntry, funeralOption);
+        Assert.Equal(-1, Entry(world, id, Moon("03_public_names_reused")));
+        Assert.Equal(-1, Entry(world, id, Moon("03_sealed_names_reused")));
+        hero.Region = seat;
+
         ContentId restoration = Bells("04_restoration");
         Invoke(world, "SagaDaily");
         Fire(world, restoration, sponsor, hero);
@@ -88,6 +100,7 @@ public sealed class CampaignMoonWitnessTests
         Invoke(world, "SagaDaily");
         int question = Entry(world, id, Hearing);
         Assert.True(question >= 0);
+        AssertFamiliesCanAnswerInTheirOwnNames(Reload(world, setup), setup, id, question, victory, pass, river, funeralOption);
 
         const string key = "moon-witness";
         var names = new PlainLegacyNames(Content.Value);
@@ -133,6 +146,80 @@ public sealed class CampaignMoonWitnessTests
         {
             Assert.DoesNotContain(successor.LocalObservancesAt(pass), occasion => occasion.Festival.Id == Festival);
         }
+    }
+
+
+    private static void AssertFamiliesCanAnswerInTheirOwnNames(CampaignWorld world, CampaignSetup setup, int id,
+        int question, int victory, int pass, int river, int funeralOption)
+    {
+        int selected = 3 + funeralOption;
+        ContentId invitation = Moon(funeralOption == 0 ? "03_public_names_reused" : "03_sealed_names_reused");
+        int evidence = Entry(world, id, invitation);
+        Assert.True(evidence >= 0);
+        Assert.Equal(-1, Entry(world, id, Moon(funeralOption == 0 ? "03_sealed_names_reused" : "03_public_names_reused")));
+        SagaEntry hearing = world.SagaLog[question];
+        var options = world.SagaBeats[hearing.Beat].Options;
+        Assert.True(world.SagaChoiceKnown(hearing, options[selected]));
+        Assert.False(world.SagaChoiceKnown(hearing, options[funeralOption == 0 ? 4 : 3]));
+        Assert.Equal("evidence", world.SagaChoiceObstacle(hearing, options[funeralOption == 0 ? 4 : 3]));
+        Character hero = world.CharacterById(id)!;
+        world.Factions[hearing.Court].Silver = funeralOption == 0 ? 23 : 17;
+        hero.Silver = 100;
+        Assert.Equal("silver", world.SagaChoiceObstacle(hearing, options[selected]));
+        world.Factions[hearing.Court].Silver = 200;
+        if (funeralOption == 1)
+        {
+            hero.Silver = 15;
+            Assert.Equal("personalSilver", world.SagaChoiceObstacle(hearing, options[selected]));
+            hero.Silver = 100;
+        }
+
+        world.RealmOf(pass).Order = 50;
+        Answer(world, id, question, selected);
+        Assert.Equal(selected, world.SagaChosen(question));
+        Assert.Equal(funeralOption == 0 ? 176 : 182, world.Factions[hearing.Court].Silver);
+        Assert.Equal(funeralOption == 0 ? 100 : 84, hero.Silver);
+        Assert.Equal(funeralOption == 0 ? 55 : 50, world.RealmOf(pass).Order);
+
+        int destination = funeralOption == 0 ? pass : river;
+        ContentId outcome = Moon(funeralOption == 0 ? "10_amended_roll" : "10_wages_witnessed");
+        var visit = new SagaVisit(question, destination, hearing.Day + (funeralOption == 0 ? 18 : 21));
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Contains(visit, world.PromisedSagaVisits(id));
+        Morning(world, visit.EarliestDay - 1);
+        Invoke(world, "SagaDaily");
+        Assert.Equal(-1, Entry(world, id, outcome));
+        if (destination != pass)
+        {
+            Morning(world, visit.EarliestDay);
+            Invoke(world, "SagaDaily");
+            Assert.Equal(-1, Entry(world, id, outcome));
+            RideTo(world, hero, destination);
+        }
+        else
+        {
+            Morning(world, visit.EarliestDay);
+        }
+        Invoke(world, "SagaDaily");
+        Assert.True(Entry(world, id, outcome) >= 0);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+        Assert.Equal(victory, world.VictoryDay);
+
+        var annals = new WorldLegacy();
+        Assert.Equal(AgeArchiveChange.Recorded, annals.RecordConclusion(world, "moon-families", Scenario, id,
+            AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value)));
+        Assert.Equal(outcome, Assert.Single(annals.Ages[0].Decisions, item => item.Beat == Hearing).EchoBeat);
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(annals.ToBytes()));
+        CampaignWorld next = CampaignWorld.Create(inherited);
+        AgeSite stone = Assert.Single(next.AgeSites, site => site.Kind == AgeSiteKind.Memorial && site.Outcome == outcome);
+        Assert.Equal(destination, next.Sites[stone.Site].Region);
+        Character visitor = Claim(next, destination, needs: true);
+        next.Advance(new SimCommand[] { new ExploreSiteCommand
+        {
+            Tick = next.Tick, PlayerId = CampaignWorld.HeroPlayerId(visitor.Id), Sequence = 0, Site = stone.Site, Press = true
+        } });
+        Assert.Equal(SiteKnowledge.Visited, next.ExplorerOf(visitor.Id)!.Sites[stone.Site]);
     }
 
     private static ContentId Sky(string suffix) => ContentId.Parse("core:saga/zz_moon_height_" + suffix);
