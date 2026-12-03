@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    internal void AddTravelChannelBank(IReadOnlyList<(Vector2 Centre, Vector2 Radii)> pools, float width,
+    internal void AddTravelChannelBank(IReadOnlyList<(Vector2 Centre, Vector2 Radii)> pools, Vector2[] road, float width,
         Func<Vector2, bool> canPlaceBank, Func<Vector2, bool> canPlant)
     {
         (Vector2 centre, Vector2 radii) = pools[0];
@@ -74,17 +74,15 @@ internal sealed partial class TownSpatialView
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
         AddTravelBankLandmarks(width, ShoreY, canPlaceBank, ledges, willows);
         AddTravelPondCover(pools, canPlant, willows, plants);
+        AddTravelWillowGroves(road, canPlant, willows, grasses, ledges);
+        AddOppositeTravelBank(centre, width, ShoreY, willows);
         AddWillows(willows, onField: true);
         AddFieldInstances(CliffRock("#747564"), ledges);
         AddFieldInstances(CliffRock("#a49b83"), gravel, castShadows: false);
         AddFieldInstances(GrassTuft("#607849"), grasses, castShadows: false);
         AddRiverPlantClusters(plants);
 
-        float ShoreY(float x)
-        {
-            float radial = Mathf.Clamp((x - centre.X) / radii.X, -1f, 1f);
-            return centre.Y + radii.Y * Mathf.Sqrt(1f - radial * radial);
-        }
+        float ShoreY(float x) => FieldTravelBank.ShoreY(centre, radii, x);
 
         void Band(float x0, float x1, float a, float b)
         {
@@ -106,6 +104,82 @@ internal sealed partial class TownSpatialView
             float height = Mathf.Max(TravelChannelLevel, FieldSurfaceLevel(at)) + 0.07f;
             shore.SetColor(new Color(cover, dry, 0f));
             FieldVertex(shore, at, height);
+        }
+    }
+
+    private static void AddOppositeTravelBank(Vector2 centre, float width, Func<float, float> shoreY,
+        List<(Vector2 Feet, float Height, uint Seed)> willows)
+    {
+        // The far side is above the flood line in runs of woodland with breaks that reveal the river bend.
+        for (int i = 0; i < 13; i++)
+        {
+            float reach = (i + 0.5f) / 13f;
+            uint seed = TownGround.Hash(i, (int)centre.X, 3401);
+            if ((seed >> 7) % 5 == 0)
+            {
+                continue;
+            }
+            float x = -140f + (width + 290f) * reach;
+            for (int j = 0; j < 3; j++)
+            {
+                uint tree = TownGround.Hash((int)x, j, seed);
+                float along = x + (j - 1) * 28f + tree % 13;
+                float shore = 2f * centre.Y - shoreY(along);
+                var root = new Vector2(along, shore - 29f - j * 13f - (tree >> 10) % 15);
+                willows.Add((root, 27f + (tree >> 5) % 19, tree));
+            }
+        }
+    }
+
+    private void AddTravelWillowGroves(Vector2[] road, Func<Vector2, bool> canPlant,
+        List<(Vector2 Feet, float Height, uint Seed)> willows, List<Transform3D> grasses, List<Transform3D> ledges)
+    {
+        ReadOnlySpan<(float Along, float Side)> groves =
+        [
+            (0.059f, 1f), (0.126f, -1f), (0.24f, 1f), (0.39f, -1f),
+            (0.55f, 1f), (0.68f, -1f), (0.82f, 1f), (0.94f, -1f),
+        ];
+        foreach ((float along, float side) in groves)
+        {
+            float index = along * (road.Length - 1);
+            int lower = (int)index;
+            Vector2 forward = (road[lower + 1] - road[lower]).Normalized();
+            Vector2 outward = new Vector2(-forward.Y, forward.X) * side;
+            Vector2 edge = road[lower].Lerp(road[lower + 1], index - lower) + outward * 63f;
+            uint grove = TownGround.Hash((int)edge.X, (int)edge.Y, 2109);
+            for (int i = 0; i < 3; i++)
+            {
+                uint tree = TownGround.Hash((int)edge.X + i, (int)edge.Y, grove);
+                float size = i == 0 ? 36f + tree % 9 : 24f + tree % 8;
+                Vector2 at = edge + forward * ((i - 1) * 35f + tree % 8)
+                    + outward * ((i == 1 ? 20f : 0f) + (tree >> 8) % 8);
+                if (!canPlant(at) || !canPlant(at - outward * (size * 0.45f))
+                    || willows.Exists(previous => previous.Feet.DistanceSquaredTo(at) < 29f * 29f))
+                {
+                    continue;
+                }
+
+                willows.Add((at, size, tree));
+                for (int j = 0; j < 7; j++)
+                {
+                    uint tuft = TownGround.Hash((int)at.X + j, (int)at.Y, tree);
+                    float radius = 6f + (tuft >> 11) % 23;
+                    Vector2 foot = at + Vector2.FromAngle(tuft % 37 * (Mathf.Tau / 37f)) * radius;
+                    if (canPlant(foot))
+                    {
+                        float height = 3.3f + (tuft >> 16) % 5 * 0.80f;
+                        grasses.Add(FieldTransform(foot, 0f, new Vector3(height * 0.92f, height, height),
+                            j * 2.40f));
+                    }
+                }
+                Vector2 rock = at + outward * 8f - forward * 10f;
+                if ((tree & 3u) != 0 && canPlant(rock))
+                {
+                    ledges.Add(FieldTransform(rock, 0.85f,
+                        new Vector3(8f + tree % 6, 2.8f + (tree >> 6) % 4, 5f + (tree >> 12) % 7),
+                        (tree % 28) * 0.18f));
+                }
+            }
         }
     }
 }
