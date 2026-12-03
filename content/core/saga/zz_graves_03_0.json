@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_graves_03_0",
+  "names": {
+    "ko": "한 사람씩만 걷는 길",
+    "en": "Room for One Person at a Time"
+  },
+  "text": {
+    "ko": "새 물길이 꺾인 곳에 사람 하나 다닐 폭의 길이 났다. 담솔은 자기 뒤에 선 이를 먼저 보내고 기다렸다. 그는 가족이냐는 말에 전에는 그 사람과 수로에서 교대했다고 했다. 물을 언제 여느냐고는 묻지 않았다. 닫힌 날에도 이 길로 올 수 있느냐고 물었다.",
+    "en": "Where the new channel turns, there is room for one person to walk. Damsol lets the person behind go first. Asked if they are kin, the visitor says they used to relieve one of the workers at the channel. Will the path still be open on days when the water is shut?"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_02_completion",
+        "days": 17
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_01_cut",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_01_cut",
+    "text": {
+      "ko": "천추의 물길은 두 묘자리를 돌아갔다. 뒤에 찾아온 사람은 가족이 아닌 옛 교대자였다.",
+      "en": "The Heavenspire channel bends around the two burials. The person who came to see them later had shared the old watch with one of the workers."
+    }
+  }
+}

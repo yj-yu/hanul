@@ -564,6 +564,102 @@ public sealed class CampaignTwoBellsTests
 
     private static ContentId ReturnBeat(string suffix) => ContentId.Parse("core:saga/zz_guarantor_return_" + suffix);
 
+    [Fact]
+    public void TheBurialsSurfaceAtExcavationAndTheWorkCarriesItsBurialDecision()
+    {
+        CampaignSetup setup = Setup(711);
+        (CampaignWorld world, Character hero) = Start(setup);
+        int id = hero.Id;
+        int worksite = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int village = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        ContentId burial = ContentId.Parse("core:saga/zz_graves_01_cut");
+        int Find(CampaignWorld current, string suffix) =>
+            Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(i => current.SagaLog[i].Hero == id
+                && current.SagaLog[i].Beat == current.BeatIndex(ContentId.Parse("core:saga/zz_graves_" + suffix)), -1);
+
+        AdvanceUntil(world, () => Entry(world, "01_funeral", hero) >= 0, 7);
+        Answer(world, hero, Entry(world, "01_funeral", hero), 1);
+        AdvanceUntil(world, () => Entry(world, "02_sealed_names", hero) >= 0, 25);
+        RideTo(world, hero, worksite);
+        AdvanceUntil(world, () => Entry(world, "04_restoration", hero) >= 0, 78);
+        int restoration = Entry(world, "04_restoration", hero);
+        Answer(world, hero, restoration, 1);
+
+        int sponsor = world.SagaLog[restoration].Court;
+        int building = Enumerable.Range(0, world.BuildingList.Count).First(b => world.BuildingList[b].Wonder
+            && world.BuildingList[b].Culture == world.Factions[sponsor].Culture);
+        BuildingDef project = world.BuildingList[building];
+        int doctrine = world.DoctrineIndexOf(project.Doctrine!.Value);
+        world.RealmOfFaction(sponsor).Known[doctrine] = true;
+        world.RealmOfFaction(sponsor).Doctrines.Add(doctrine);
+        world.RealmOf(worksite).Buildings.Clear();
+        world.RealmOf(worksite).Development = 10;
+        world.Factions[sponsor].Silver = 50_000;
+        world.Advance(new SimCommand[] { new BuildCommand
+        {
+            Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = worksite, Building = project.Id,
+        } });
+        int planned = world.BuildDays(sponsor, building);
+        Assert.Equal(planned, world.RealmOf(worksite).ProjectDays);
+        Assert.Equal(-1, Find(world, "01_cut"));
+
+        CampaignWorld rushed = Reload(world, setup);
+        Assert.True(rushed.CanHurry(sponsor, worksite));
+        rushed.Advance(new SimCommand[] { new HurryBuildCommand
+        {
+            Tick = rushed.Tick, PlayerId = sponsor, Sequence = 0, Region = worksite,
+        } });
+        AdvanceUntil(rushed, () => Find(rushed, "04_without_survey") >= 0, rushed.Day + 3);
+        Assert.Equal(-1, Find(rushed, "01_cut"));
+        Assert.Contains(building, rushed.RealmOf(worksite).Buildings);
+
+        AdvanceUntil(world, () => world.RealmOf(worksite).ProjectDays == planned - 7, world.Day + 9);
+        Assert.Equal(-1, Find(world, "01_cut"));
+        world = Reload(world, setup);
+        AdvanceUntil(world, () => Find(world, "01_cut") >= 0, world.Day + 2);
+        int hearing = Find(world, "01_cut");
+        Assert.Equal(planned - 8, world.RealmOf(worksite).ProjectDays);
+        SagaEntry entry = world.SagaLog[hearing];
+        IReadOnlyList<SagaOption> choices = world.SagaBeats[entry.Beat].Options;
+        Assert.Equal(sponsor, entry.Court);
+
+        CampaignWorld lost = Reload(world, setup);
+        lost.ForceCapture(worksite, sponsor == 0 ? 1 : 0);
+        Assert.Equal("work", lost.SagaChoiceObstacle(entry, choices[0]));
+        Assert.Null(lost.SagaChoiceObstacle(entry, choices[2]));
+        CampaignWorld unaffordable = Reload(world, setup);
+        unaffordable.Factions[sponsor].Silver = 20;
+        Assert.Equal("silver", unaffordable.SagaChoiceObstacle(entry, choices[1]));
+
+        for (int answer = 0; answer < 3; answer++)
+        {
+            CampaignWorld path = Reload(world, setup);
+            Character witness = path.CharacterById(id)!;
+            int treasury = path.Factions[sponsor].Silver;
+            int remaining = path.RealmOf(worksite).ProjectDays;
+            Answer(path, witness, hearing, answer);
+            Assert.Equal(treasury - (answer == 0 ? 56 : answer == 1 ? 34 : 0), path.Factions[sponsor].Silver);
+            Assert.Equal(remaining + (answer == 0 ? 8 : answer == 1 ? 4 : 0), path.RealmOf(worksite).ProjectDays);
+            int untilBuilt = path.Day + path.RealmOf(worksite).ProjectDays + 2;
+            AdvanceUntil(path, () => Find(path, "02_completion") >= 0, untilBuilt);
+            Assert.Equal(-1, Find(path, "04_without_survey"));
+            int built = path.SagaLog[Find(path, "02_completion")].Day;
+            if (answer == 1)
+            {
+                RideTo(path, witness, village);
+            }
+
+            AdvanceUntil(path, () => path.Day >= built + 16, built + 17);
+            Assert.Equal(-1, Find(path, "03_" + answer));
+            AdvanceUntil(path, () => Find(path, "03_" + answer) >= 0, built + 19);
+            Assert.Single(Enumerable.Range(0, 3), option => Find(path, "03_" + option) >= 0);
+            AgeRecord memory = WorldLegacy.Record(path, "two-burials", "core:scenario/border_war", id,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(ContentId.Parse("core:saga/zz_graves_03_" + answer),
+                Assert.Single(memory.Decisions, decision => decision.Beat == burial).EchoBeat);
+        }
+    }
+
     private static void PlayCommission(CampaignWorld world, CampaignSetup setup, int heroId, int sponsor, int seat,
         int building, string design, int answer)
     {

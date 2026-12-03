@@ -524,7 +524,8 @@ public sealed partial class CampaignWorld
         if (when.SponsoredConstruction is { } design)
         {
             f = hero is not null ? SagaSponsorOf(hero.Id, design) : -1;
-            if (!BuildingWorkAt(f, region))
+            if (!BuildingWorkAt(f, region)
+                || (when.ConstructionProgressDays > 0 && ConstructionProgressDays(f, region) < when.ConstructionProgressDays))
             {
                 return false;
             }
@@ -1098,6 +1099,12 @@ public sealed partial class CampaignWorld
         ValidFaction(faction) && (uint)region < (uint)_regions.Length && _regions[region].Owner == faction
         && _regionRealm[region].Project is >= 0 and var project && _regionRealm[region].ProjectDays > 0
         && _buildingDefs[project].Wonder && _buildingDefs[project].Culture == _factions[faction].Culture;
+
+    private int ConstructionProgressDays(int faction, int region)
+    {
+        RegionRealm realm = _regionRealm[region];
+        return BuildDays(faction, realm.Project) - realm.ProjectDays;
+    }
 
     private bool ConstructionTermsApplied(SagaEntry entry)
     {

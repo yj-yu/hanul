@@ -148,6 +148,9 @@ public sealed record SagaCondition
     /// <summary>The hero stands at a great work still being built by the sponsor of this design.</summary>
     public ContentId? SponsoredConstruction { get; init; }
 
+    /// <summary>Minimum days advanced on the sponsored work's current schedule.</summary>
+    public int ConstructionProgressDays { get; init; }
+
     /// <summary>The sponsor of this earlier hero design must have won by holding its great work.</summary>
     public ContentId? SponsoredWorkVictory { get; init; }
 

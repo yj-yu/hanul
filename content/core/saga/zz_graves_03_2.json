@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_graves_03_2",
+  "names": {
+    "ko": "일을 마친 사람들의 이름",
+    "en": "The Names of Those Who Finished"
+  },
+  "text": {
+    "ko": "관아의 준공 기록에는 마지막 날 일을 마친 이들이 올라 있었다. 온혜가 묘자리 표시가 있는 도면을 다시 폈다. 일한 사람 명부와 옛 묘가 어디 있었는지는 같은 장에 없었다. 기원이 석공 조합에 먼저 보여 주고 싶다고 했다. 새 일꾼이 공사를 시작할 때 언제 일을 멈추고 물어봐야 하는지 알아야 한다고 했다.",
+    "en": "The completion record names the people who finished the work. Ohnye unfolds the plan with the burials. The names of those who worked and the places people had been buried do not appear on the same sheet. Giwon asks to show it to the guild first. The next crew needs to know when to stop and ask what they have found."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_02_completion",
+        "days": 17
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_01_cut",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_01_cut",
+    "text": {
+      "ko": "준공 장계에는 그날 일한 이름이 남았다. 묘자리 표시는 석공들이 다음 공사에서 읽을 도면에 남겼다.",
+      "en": "The completion dispatch kept the names of those who worked that day. The burials were marked on the plan the cutters would read at the next works."
+    }
+  }
+}

@@ -264,6 +264,12 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "wonder terms require a sponsored work before victory and an unrestricted fallback.");
             }
 
+            if (beat.When.ConstructionProgressDays < 0
+                || (beat.When.ConstructionProgressDays > 0 && beat.When.SponsoredConstruction is null))
+            {
+                throw new ContentException(beat.Id.Value, "construction progress needs a sponsored active work.");
+            }
+
             if (beat.When.SponsoredConstruction is not null && (beat.When.SponsoredWonder is not null || beat.When.SponsoredWorkVictory is not null))
             {
                 throw new ContentException(beat.Id.Value, "an active construction cannot also require a completed work or its victory.");
