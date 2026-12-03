@@ -29,6 +29,7 @@ public sealed class CampaignTwoBellsTests
             .Select(path => (Path: path, Relative: Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/')))
             .Where(file => !IsWaterDispute(file.Relative)
                 && !file.Relative.StartsWith("core/saga/zz_haein_inherited_", StringComparison.Ordinal)
+                && !file.Relative.StartsWith("core/saga/zz_moon_height_", StringComparison.Ordinal)
                 && (includeHearing
                 || (!file.Relative.StartsWith("core/saga/zz_two_bells_06_", StringComparison.Ordinal)
                     && file.Relative is not ("core/lore/zz_two_bells_signed_waters.json" or "core/lore/zz_two_bells_divided_waters.json"))))
