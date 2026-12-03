@@ -135,6 +135,9 @@ public sealed record SagaCondition
     /// <summary>Regions the hero must stand in (any of them); for a court, a region its armies stand in.</summary>
     public IReadOnlyList<ContentId> Reach { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>The named seasonal crossing from the scene's region is outside its open window.</summary>
+    public ContentId? ClosedSeasonalCrossingTo { get; init; }
+
     /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
     public ContentId? ArriveFrom { get; init; }
 

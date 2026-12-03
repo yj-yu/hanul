@@ -704,6 +704,12 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.ClosedSeasonalCrossingTo is { } shore
+            && (!_regionIndex.TryGetValue(shore, out int otherBank) || SeasonalCrossingDaysUntilOpen(region, otherBank) is not > 0))
+        {
+            return false;
+        }
+
         if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.AfterDays[0])))
         {
             return false;

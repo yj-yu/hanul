@@ -227,8 +227,9 @@ public partial class PeoplePanel
             return;
         }
 
-        Add(SeasonalDepartureText(run, departure), UiPalette.GoldHi, wrap: true, entry: entry);
-        Button pin = HotkeyButtons.Make(Loc.T("여울길을 지도에 표시"), "map");
+        bool iceRoad = world.IsIceRoad(world.LocationOf(hero), destination);
+        Add(SeasonalDepartureText(run, departure, iceRoad), UiPalette.GoldHi, wrap: true, entry: entry);
+        Button pin = HotkeyButtons.Make(iceRoad ? Loc.T("얼음길을 지도에 표시") : Loc.T("여울길을 지도에 표시"), "map");
         pin.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         pin.Pressed += () =>
         {
@@ -247,10 +248,22 @@ public partial class PeoplePanel
         entry.AddChild(pin);
     }
 
-    private static string SeasonalDepartureText(CampaignRun run, int departure)
+    private static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
     {
         string date = run.DayOf(departure);
         int days = departure / CampaignWorld.TicksPerDay - run.World.Day;
+        if (iceRoad)
+        {
+            if (run.World.YearOf(departure / CampaignWorld.TicksPerDay) > run.World.YearOf(run.World.Day))
+            {
+                date = Loc.F("내년 {0}", date);
+            }
+
+            return days == 1
+                ? Loc.F("내일({0})부터 얼음길을 건널 수 있다.", date)
+                : Loc.F("얼음길은 {0}부터 건널 수 있다. {1}일 남았다.", date, days);
+        }
+
         return days == 1
             ? Loc.F("내일({0})부터 이 여울을 건널 수 있다.", date)
             : Loc.F("이 여울은 {0}부터 건널 수 있다. {1}일 남았다.", date, days);
@@ -322,7 +335,12 @@ public partial class PeoplePanel
                 RoadItineraryKind.FewerBanditReports => Loc.T("산적 제보가 적은 길"),
                 _ => Loc.T("다른 길"),
             };
-            string stops = string.Join(" → ", route.Regions.Select(run.RegionName));
+            string stops = string.Join(" → ", route.Regions.Select((stop, index) =>
+            {
+                int from = index == 0 ? hero.Region : route.Regions[index - 1];
+                string place = run.RegionName(stop);
+                return run.World.IsIceRoad(from, stop) ? Loc.F("{0} (얼음길)", place) : place;
+            }));
             RouteLine(name, UiPalette.GoldHi);
             RouteLine(Loc.F("약 {0}시간, 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
             var arrival = RoadArrival(run, route.TravelTicks);
@@ -562,7 +580,7 @@ public partial class PeoplePanel
         if (seasonalClosure)
         {
             string message = run.World.ForecastSeasonalDeparture(hero, next) is int departure
-                ? SeasonalDepartureText(run, departure)
+                ? SeasonalDepartureText(run, departure, run.World.IsIceRoad(here, next))
                 : CampaignScene.SeasonalCrossingNotice(run.World, here, next);
             Add(message, UiPalette.GoldHi, wrap: true, entry: entry);
         }
