@@ -44,6 +44,8 @@ public partial class FieldView
     private (ArrayMesh Beach, ArrayMesh Foam)? _flatShore;
     private ArrayMesh? _flatSeaMist;
     private ArrayMesh? _flatSeaArch;
+    private static readonly Lazy<Texture2D?> SeaArchGrain =
+        new(() => LoadSurfaceGrain(TerrainMaterialAtlas.Load()?.Of(TerrainMaterial.Sandstone)));
 
     private void DrawFlatShore(Vector2 centre, Vector2 radii, Vector2 offset)
     {
@@ -102,8 +104,9 @@ public partial class FieldView
             }
 
             ArrayMesh arch = _flatSeaArch ??= BakeFlatSeaArch();
+            Texture2D? grain = SeaArchGrain.Value;
             var transform = new Transform2D(0f, Vector2.One * scale, 0f, (foot + offset).Round());
-            order.Add((FieldDepth(foot), () => DrawMesh(arch, texture: null, transform)));
+            order.Add((FieldDepth(foot), () => DrawMesh(arch, grain, transform)));
         }
     }
 
@@ -116,9 +119,11 @@ public partial class FieldView
         const int contactVertices = (contactSteps + 1) * 2;
         var points = new Vector2[contactVertices + faces * 4];
         var colors = new Color[points.Length];
+        var uv = new Vector2[points.Length];
         var indices = new int[contactSteps * 6 + faces * 6];
-        Color[] stone = { new("#494e46"), new("#696c57"), new("#92917a"), new("#a7a18a") };
-        var wetStone = new Color("#3e5750");
+        Color[] stone = { new("#524a4b"), new("#837267"), new("#b3a084"), new("#baa88d") };
+        var wetStone = new Color("#425a55");
+        var waterMarks = new Color("#7a8768");
         PutFootContact(0, 0f);
         PutFootContact(1, Mathf.Pi);
         int face = 0;
@@ -126,7 +131,8 @@ public partial class FieldView
         {
             float first = Mathf.Pi * slice / slices;
             float next = Mathf.Pi * (slice + 1) / slices;
-            float warmth = 0.81f + 0.19f * Mathf.Sin((first + next) * 0.5f);
+            float angle = (first + next) * 0.5f;
+            float light = 0.86f + 0.12f * Mathf.Sin(angle) - 0.09f * Mathf.Cos(angle);
             for (int band = 0; band < bands - 1; band++, face++)
             {
                 int v = contactVertices + face * 4;
@@ -135,12 +141,16 @@ public partial class FieldView
                 points[v + 2] = Rim(first, band + 1);
                 points[v + 3] = Rim(next, band + 1);
                 float grain = ((slice * 7 + band * 13) % 11 - 5) * 0.012f;
-                Color lit = stone[band].Darkened(1f - warmth);
+                Color lit = stone[band].Darkened(Mathf.Max(0f, 1f - light));
                 Color tint = grain >= 0f ? lit.Lightened(grain) : lit.Darkened(-grain);
                 for (int corner = 0; corner < 4; corner++)
                 {
-                    float dry = Mathf.SmoothStep(1f, 14f, -points[v + corner].Y);
-                    colors[v + corner] = wetStone.Lerp(tint, 0.18f + dry * 0.82f);
+                    Vector2 point = points[v + corner];
+                    // Project the 3D coast's sandstone grain through the arch in a single draw.
+                    uv[v + corner] = (point + new Vector2(42f, 54f)) / new Vector2(84f, 60f);
+                    float dry = Mathf.SmoothStep(1f, 15f, -point.Y);
+                    float streak = 1f - Mathf.SmoothStep(1.6f, 5.8f, Mathf.Abs(point.Y + 9f));
+                    colors[v + corner] = wetStone.Lerp(tint, 0.18f + dry * 0.82f).Lerp(waterMarks, streak * 0.27f);
                 }
                 int index = contactSteps * 6 + face * 6;
                 indices[index] = v;
@@ -151,7 +161,7 @@ public partial class FieldView
                 indices[index + 5] = v + 3;
             }
         }
-        return ShoreMesh(points, colors, indices);
+        return ShoreMesh(points, colors, indices, uv);
 
         void PutFootContact(int foot, float angle)
         {
@@ -238,13 +248,17 @@ public partial class FieldView
         return ShoreMesh(points, colors, indices);
     }
 
-    private static ArrayMesh ShoreMesh(Vector2[] points, Color[] colors, int[] indices)
+    private static ArrayMesh ShoreMesh(Vector2[] points, Color[] colors, int[] indices, Vector2[]? uv = null)
     {
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = points;
         arrays[(int)Mesh.ArrayType.Color] = colors;
         arrays[(int)Mesh.ArrayType.Index] = indices;
+        if (uv is not null)
+        {
+            arrays[(int)Mesh.ArrayType.TexUV] = uv;
+        }
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;

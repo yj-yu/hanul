@@ -25,7 +25,7 @@ public partial class FieldView
             || surface.Width != width || surface.Cover != cover || surface.Tracks != tracks)
         {
             UpdateDecorationGround();
-            _flatRoadGrain ??= LoadRoadGrain(_ground?.Tile("road"));
+            _flatRoadGrain ??= LoadSurfaceGrain(_ground?.Tile("road"));
             Vector2 repeat = _flatRoadGrain?.GetSize() ?? new Vector2(128f, 128f);
             surface = new FlatRoadSurface(width, cover, tracks, BakeRoadSurface(road, width, cover, tracks, repeat));
             _flatRoadSurfaces[road] = surface;
@@ -105,14 +105,15 @@ public partial class FieldView
         return mesh;
     }
 
-    private static ImageTexture? LoadRoadGrain(Texture2D? texture)
+    private static ImageTexture? LoadSurfaceGrain(Texture2D? texture)
     {
         using Image? source = texture?.GetImage();
-        if (source is null || source.IsEmpty())
+        if (source is null || source.IsEmpty() || (source.IsCompressed() && source.Decompress() != Error.Ok))
         {
             return null;
         }
 
+        source.ClearMipmaps();
         source.Convert(Image.Format.Rgba8);
         byte[] data = source.GetData();
         for (int at = 0; at < data.Length; at += 4)
