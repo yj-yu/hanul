@@ -373,6 +373,7 @@ internal sealed partial class TownSpatialView
             PlaceArch(CoastalWestArchBend, 1f);
             PlaceArch(CoastalEastArchBend, 0.86f);
             AddCoastalShelf(centre, radii, inland, berths);
+            AddCoastalMistBank(centre, radii, inland);
         }
         else if (radii.X >= 190f)
         {
