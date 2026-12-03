@@ -200,10 +200,24 @@ public partial class BattleRelief
         int row = engine.Dock.Y.FloorToInt();
         int face = world.WallFaceX(row);
         int depth = world.WallInsideX(row) - face;
-        Vector2 lip = new(face < 0 || depth <= 0 ? point.X + 33f : face * tile + Mathf.Min(9f, depth * tile * 0.5f), point.Y);
-        float elevation = HeightAt(lip);
-        float wall = depth > 0 ? SiegeWallHeight(world.Field.Terrain, depth) : TowerDeck;
-        return RestGroundPosition(lip, elevation) + _sceneryLift * elevation + Vector3.Up * (wall + 3.6f);
+        if (face < 0 || depth <= 0)
+        {
+            Vector2 reach = point + Vector2.Right * 33f;
+            float ground = HeightAt(reach);
+            return RestGroundPosition(reach, ground) + _sceneryLift * ground + Vector3.Up * TowerDeck;
+        }
+
+        Vector2 wallCenter = new((face + depth * 0.5f) * tile, (row + 0.5f) * tile);
+        float elevation = HeightAt(wallCenter);
+        float wallHeight = SiegeWallHeight(world.Field.Terrain, depth);
+        if (depth == 1 && world.Field.Terrain is Terrain.Forest or Terrain.Jungle)
+        {
+            Vector2 stake = new(wallCenter.X - tile * 0.32f, point.Y);
+            return RestGroundPosition(stake, elevation) + _sceneryLift * elevation + Vector3.Up * wallHeight;
+        }
+
+        Vector2 walkway = new(face * tile + Mathf.Min(9f, depth * tile * 0.5f), point.Y);
+        return RestGroundPosition(walkway, elevation) + _sceneryLift * elevation + SiegeWallRise * (wallHeight + 1.4f);
     }
 
     internal float? SiegeEquipmentHit(SiegeEngine engine, Vector2 at)

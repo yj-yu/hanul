@@ -38,6 +38,7 @@ public partial class BattleRelief
         """;
 
     private Node3D? _siegeWallRoot;
+    private static readonly Vector3 SiegeWallRise = new(0.54f, 1f, 0f);
     private Node3D? _siegeGateLeaves;
     private Node3D? _siegeGateCracks;
     private Node3D? _siegeGateTimbers;
@@ -246,10 +247,9 @@ public partial class BattleRelief
     private GroundedTransform Placement(Vector2 at, float height, Vector3 scale, Basis basis)
     {
         // Keep the footprint on the tactical grid and expose the tall structures' lit side.
-        Vector3 rise = new(0.54f, 1f, 0f);
-        var angle = new Basis(Vector3.Right, rise, Vector3.Back);
+        var angle = new Basis(Vector3.Right, SiegeWallRise, Vector3.Back);
         float elevation = HeightAt(at);
-        var transform = new Transform3D((angle * basis).ScaledLocal(scale), RestGroundPosition(at, elevation) + rise * height);
+        var transform = new Transform3D((angle * basis).ScaledLocal(scale), RestGroundPosition(at, elevation) + SiegeWallRise * height);
         return new GroundedTransform(transform, elevation);
     }
 
