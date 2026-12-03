@@ -19,6 +19,8 @@ public partial class FieldView : Control
 {
     public const int Width = 492;
     public const int Height = 234;
+    private const float FieldHeaderHeight = 18f;
+    private const float WayHeaderHeight = 32f;
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const int MaxVisualFollowers = 3;
@@ -92,6 +94,9 @@ public partial class FieldView : Control
     private Label? _header;
     private Label? _headerState;
     private Label? _headerFacts;
+    private Panel? _headerPlate;
+    private string _fieldTitleHint = string.Empty;
+    private string _fieldStateHint = string.Empty;
     private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
     private Label? _prompt;
     private Label? _toast;
@@ -166,18 +171,20 @@ public partial class FieldView : Control
         MouseFilter = MouseFilterEnum.Stop;
         TextureRepeat = TextureRepeatEnum.Enabled;
         ZIndex = 2;
-        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = UiTheme.SurfaceRaised, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(top);
-        _header = MakeFieldHeaderLabel(UiPalette.GoldHi);
-        _headerState = MakeFieldHeaderLabel(UiPalette.Cream);
-        _headerFacts = MakeFieldHeaderLabel(UiPalette.CreamLo);
+        _headerPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
+        AddChild(_headerPlate);
+        _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _headerState = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
+        _headerState.AddThemeFontOverride("font", PixelFont.Bold);
+        _headerState.AddThemeFontSizeOverride("font_size", 9);
+        _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
-        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 27), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
+        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, FieldHeaderHeight + 4f), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
         _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _toast.AddThemeColorOverride("font_outline_color", new Color("#18141f"));
-        _toast.AddThemeConstantOverride("outline_size", 3);
+        _toast.AddThemeConstantOverride("outline_size", 1);
         AddChild(_toast);
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
@@ -421,7 +428,7 @@ public partial class FieldView : Control
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             AcceptEvent();
-            if (click.Position.Y < (_way >= 0 ? 26f : 14f))
+            if (click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
             {
                 return;
             }
@@ -604,6 +611,7 @@ public partial class FieldView : Control
         ResetFieldHunt();
         CancelFieldWalk();
         _way = -1;
+        _toast!.Position = new Vector2(_toast.Position.X, FieldHeaderHeight + 4f);
         _mountainRelief = null;
         _beasts.Clear();
         _nodes.Clear();
@@ -1232,7 +1240,7 @@ public partial class FieldView : Control
     private void PlaceFieldPrompt(string text)
     {
         Vector2 feet = FieldPoint(_hero, -_camera);
-        float header = _way >= 0 ? 34f : 16f;
+        float header = _way >= 0 ? WayHeaderHeight + 7f : FieldHeaderHeight + 2f;
         float above = feet.Y - SpriteSize - 14f;
         float y = above >= header ? above : feet.Y + 8f;
         _prompt!.Text = text;
@@ -1261,15 +1269,18 @@ public partial class FieldView : Control
         string facts = Loc.F("찾은 장소 {0}/{1}", found, total);
         if (_run.Explorer is { } ex && ex.Guided(world.Day))
         {
-            facts += "  |  " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
+            facts += "    " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
         }
 
         SetFieldHeader(where, terrain, facts, UiPalette.Cream);
     }
 
-    private Label MakeFieldHeaderLabel(Color color)
+    private Label MakeFieldHeaderLabel(TextStyle style, Color color)
     {
-        Label label = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 1f), color: color);
+        Label label = Widgets.Text(string.Empty, style, new Vector2(8f, 1f), color: color);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.TextureFilter = TextureFilterEnum.Linear;
+        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         label.ClipText = true;
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         label.MouseFilter = MouseFilterEnum.Pass;
@@ -1277,10 +1288,12 @@ public partial class FieldView : Control
         return label;
     }
 
-    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null)
+    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null, string? titleHint = null)
     {
+        stateHint ??= string.Empty;
+        titleHint ??= string.Empty;
         if (_header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
-            && _headerState.GetThemeColor("font_color") == stateColor)
+            && _headerState.GetThemeColor("font_color") == stateColor && _fieldTitleHint == titleHint && _fieldStateHint == stateHint)
         {
             return;
         }
@@ -1289,30 +1302,31 @@ public partial class FieldView : Control
         _headerState!.Text = state;
         _headerState.AddThemeColorOverride("font_color", stateColor);
         _headerFacts!.Text = facts;
-        _headerState.TooltipText = stateHint ?? string.Empty;
+        _fieldStateHint = stateHint;
+        _fieldTitleHint = titleHint;
         FitFieldHeader();
     }
 
     private void FitFieldHeader()
     {
-        const float inset = 6f;
-        const float gap = 8f;
-        float right = Mathf.Max(_headerRight, 3f * gap + inset);
+        const float inset = 9f;
+        const float gap = 9f;
+        float right = Mathf.Max(_headerRight - 4f, 3f * gap + inset);
+        _headerPlate!.Size = new Vector2(Mathf.Max(16f, _headerRight - 3f), FieldHeaderHeight - 1f);
         float start = inset;
-        Place(_header!, right * 0.34f);
-        Place(_headerState!, right * 0.33f);
-        Place(_headerFacts!, right - start);
+        Place(_header!, right * 0.36f, _fieldTitleHint);
+        Place(_headerState!, right * 0.34f, _fieldStateHint);
+        Place(_headerFacts!, right - start, string.Empty);
 
-        void Place(Label label, float maxWidth)
+        void Place(Label label, float maxWidth, string hint)
         {
-            float textWidth = Mathf.Ceil(PixelFont.Small.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
+            Font font = label.GetThemeFont("font");
+            int size = label.GetThemeFontSize("font_size");
+            float textWidth = Mathf.Ceil(font.GetStringSize(label.Text, fontSize: size).X) + 1f;
             float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
             label.Position = new Vector2(start, 1f);
-            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, 12f));
-            if (label != _headerState || label.TooltipText.Length == 0)
-            {
-                label.TooltipText = textWidth > width ? label.Text : string.Empty;
-            }
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
+            label.TooltipText = textWidth <= width ? hint : hint.Length == 0 ? label.Text : label.Text + "\n" + hint;
             start += width + gap;
         }
     }
@@ -1942,7 +1956,7 @@ public partial class FieldView : Control
 
     private Exit? ExitAtTag(Vector2 pointer)
     {
-        if (pointer.Y < 14f || pointer.Y >= Height - 14f)
+        if (pointer.Y < FieldHeaderHeight || pointer.Y >= Height - 14f)
         {
             return null;
         }
