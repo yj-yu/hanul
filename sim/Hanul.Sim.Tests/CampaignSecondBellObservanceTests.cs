@@ -110,6 +110,64 @@ public sealed class CampaignSecondBellObservanceTests
         Assert.Equal(Id(ending), Assert.Single(record.Decisions, entry => entry.Beat == Id(hearing)).EchoBeat);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TheWorkersRiteIsInheritedAndRemembersWhetherItCouldBeHeld(bool funded)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+        var legacy = new WorldLegacy(new[] { Age(1, Decision("public", 0)), Age(2, Decision("work", 2)),
+            Age(3, Decision("families", 1) with { Echo = null, EchoBeat = null }) });
+        CampaignWorld world = CampaignWorld.Create(setup.WithLegacy(legacy));
+        int region = world.RegionIndexOf(Home);
+        int local = FestivalIndex(world, "work");
+        FestivalDef festival = world.FestivalDefs[local];
+        Assert.Equal(festival.Id, Assert.Single(world.LocalObservancesAt(region)).Festival.Id);
+        int date = Assert.Single(Enumerable.Range(0, world.DaysPerYear), day => world.FestivalsOn(day).Contains(local));
+        Assert.Contains(local, world.FestivalsOn(date + world.DaysPerYear));
+
+        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        hero.Region = region;
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id } });
+        AdvanceTo(world, 3 * CampaignWorld.TicksPerDay);
+        Assert.Equal(-1, Entry(world, id, "work_01"));
+
+        AgeSite marker = Assert.Single(world.AgeSites, age => age.Kind == AgeSiteKind.Inscription && world.Sites[age.Site].Region == region);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Site = marker.Site, Press = true } });
+        AdvanceTo(world, (world.Day + 2) * CampaignWorld.TicksPerDay);
+        Assert.True(Entry(world, id, "work_01") >= 0);
+        world = Reload(world, setup);
+
+        AdvanceTo(world, (date + 1) * CampaignWorld.TicksPerDay - 1);
+        Assert.Equal(-1, Entry(world, id, "work_02"));
+        Assert.Equal(-1, Entry(world, id, "work_unfunded"));
+        int owner = world.Regions[region].Owner;
+        if (funded)
+        {
+            world.Factions[owner].Silver = 1000;
+        }
+        else
+        {
+            world.Regions[region].Owner = -1;
+        }
+        world.ClearEvents();
+        world.Advance(Array.Empty<SimCommand>());
+        CampaignEvent record = Assert.Single(world.Events, item => item.Value == local
+            && item.Kind is CampaignEventKind.FestivalKept or CampaignEventKind.LocalObservanceMissed);
+        Assert.Equal(funded ? CampaignEventKind.FestivalKept : CampaignEventKind.LocalObservanceMissed, record.Kind);
+        Assert.Equal(region, record.Region);
+        if (funded)
+        {
+            Assert.Equal(festival.Cost, record.Amount);
+        }
+        Assert.Equal(funded, Entry(world, id, "work_02") >= 0);
+        Assert.Equal(!funded, Entry(world, id, "work_unfunded") >= 0);
+    }
+
     private static AgeDecision Decision(string route, int option)
     {
         ContentId ending = ContentId.Parse("core:saga/zz_two_bells_15_rope_" + route);

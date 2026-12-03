@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_two_bells_13_work_petition",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "각자 다른 시각",
+    "en": "The Different Hours"
+  },
+  "text": {
+    "ko": "송리하가 수문 열쇠를 가져온 날, 백수관에서 일하던 구정도 바람재에 왔다. 처음 시험에서 물이 끊긴 시각과 일이 끝난 시각을 적었던 장부를 들고 있었다. 두 줄에 적힌 날짜는 같았다. 구정은 물을 잠근 당번이 그날 저녁 집에 가서 무슨 말을 들었는지 이제 자기도 안다고 했다. 당번의 집에서도 물을 기다렸다고 했다.\n\n구정은 술을 내는 시각에 자기를 부르면 나오지 못한다고 했다. 그때는 다음 날 신을 아이의 짚신을 엮는다. 연해온이 종을 치기 전에 장부를 읽으면 어떻겠느냐고 물었다. 태경의 축하문을 읽을 때 이미 돌아간 사람도 따로 청원을 맡길 수 있게 하자는 말이었다.",
+    "en": "On the day Song Riha brings back the sluice key, Gujeong comes from Baeksu with the book that recorded when the water stopped and when his work stopped. Both lines carry the same date. He says he now knows what the keeper heard on going home that evening. Her household had been waiting for water too.\n\nGujeong cannot come at the hour they serve the wine. That is when he plaits the straw shoes his child will need in the morning. Yeon Haeon asks if the book could be read before they ring. Someone already on the way home by the time Taegyeong's proclamation is read could still leave a petition."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_13_shared_victory"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_12_shared_5",
+      "core:saga/zz_two_bells_12_shared_6"
+    ],
+    "beforeChoice": "core:saga/zz_two_bells_14_the_second_rope"
+  }
+}

@@ -214,9 +214,9 @@ public sealed partial class ContentDatabase
 
             if (beat.When.MissedLocalFestival is { } missed && (beat.Scope != SagaScope.Hero || !beat.When.AtRest
                 || beat.When.LocalFestival is not null || !_festivals.TryGetValue(missed, out FestivalDef? occasionMissed)
-                || occasionMissed.Cost <= 0 || occasionMissed.Observance is not { Rations: > 0 }))
+                || occasionMissed.Cost <= 0 || occasionMissed.Observance is null))
             {
-                throw new ContentException(beat.Id.Value, "a missed observance needs a hero at rest and a funded local festival that shares provisions.");
+                throw new ContentException(beat.Id.Value, "a missed observance needs a hero at rest and a funded local festival.");
             }
 
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
@@ -396,11 +396,12 @@ public sealed partial class ContentDatabase
                     throw new ContentException(beat.Id.Value, "a ration cost needs a hero at rest and at most six packed rations.");
                 }
 
-                if (option.ObservanceAid is { } aid && (beat.When.MissedLocalFestival is null || aid.Grain is < 0 or > 100
+                if (option.ObservanceAid is { } aid && (beat.When.MissedLocalFestival is not { } aidFestival
+                    || _festivals[aidFestival].Observance is not { Rations: > 0 } || aid.Grain is < 0 or > 100
                     || (aid.Grain > 0) == (option.PersonalCost > 0) || (aid.Grain > 0 && !beat.LocalSponsor)
                     || beat.Options[beat.Ai].ObservanceAid is not null || option.RegionalJudgment is not null))
                 {
-                    throw new ContentException(beat.Id.Value, "observance aid needs one source of funding and an unrestricted fallback.");
+                    throw new ContentException(beat.Id.Value, "observance aid needs provisions, one source of funding and an unrestricted fallback.");
                 }
 
                 if (option.WonderTerms is { } terms && (terms.Days is < -12 or > 12 || terms.Order is < -20 or > 20))

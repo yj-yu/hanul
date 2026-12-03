@@ -1499,9 +1499,9 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (when.missedLocalFestival) {
       const festival = festivals.get(when.missedLocalFestival)?.festival;
-      if (scope !== "hero" || !when.atRest || when.localFestival || !(festival?.observance?.rations > 0)
+      if (scope !== "hero" || !when.atRest || when.localFestival || !festival?.observance
           || (festival.cost ?? 20) <= 0) {
-        errors.push(file + ": " + id + " needs a hero at rest and a funded local observance that shares provisions");
+        errors.push(file + ": " + id + " needs a hero at rest and a funded local observance");
       }
     }
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
@@ -1592,9 +1592,10 @@ for (const [id, { file, scenario }] of scenarios) {
       }
       if (option.observanceAid) {
         const grain = option.observanceAid.grain ?? 0;
-        if (!when.missedLocalFestival || (grain > 0) === (personalCost > 0) || (grain > 0 && !entry.localSponsor)
+        const occasion = festivals.get(when.missedLocalFestival)?.festival;
+        if (!(occasion?.observance?.rations > 0) || (grain > 0) === (personalCost > 0) || (grain > 0 && !entry.localSponsor)
             || entry.options[entry.ai ?? 0]?.observanceAid || option.regionalJudgment) {
-          errors.push(file + ": " + id + " observance aid needs one source of funding and an unrestricted fallback");
+          errors.push(file + ": " + id + " observance aid needs provisions, one source of funding and an unrestricted fallback");
         }
       }
       if (option.regionalJudgment) {
