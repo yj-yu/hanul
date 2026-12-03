@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
 
     internal void PresentCavePreview(int site, string kind, int room, bool emptied, ulong worldSeed, bool entranceFlooded)
     {
+        ClearWaterMaterials();
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -425,6 +426,7 @@ internal sealed partial class TownSpatialView
 
     internal void LightCavePreview(float time)
     {
+        UpdateWaterMotion();
         float flicker = Mathf.Sin(time * 8.4f) * 0.09f + Mathf.Sin(time * 17.2f) * 0.04f;
         if (_previewTorch is { } torch && _previewFlame is { } flame)
         {

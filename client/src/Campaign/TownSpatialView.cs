@@ -254,6 +254,7 @@ internal sealed partial class TownSpatialView : Node2D
             child.QueueFree();
         }
         _millRotors.Clear();
+        ClearWaterMaterials();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
