@@ -121,6 +121,9 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private Rect2? _visibleGroundBounds;
+    private Transform3D? _visibleGroundPose;
+
     private void TrackCamera(Vector2 centre, float zoom, float delta)
     {
         Transform3D cameraTransform = ApplyCameraOrbit();
@@ -152,6 +155,12 @@ internal sealed partial class TownSpatialView
         if (cameraTransform.Origin != position)
         {
             _camera.Position = position;
+        }
+        var pose = new Transform3D(cameraTransform.Basis, position);
+        if (_visibleGroundPose != pose)
+        {
+            _visibleGroundPose = pose;
+            _visibleGroundBounds = null;
         }
         FrameAtmosphere(distance, halfSlope);
     }
