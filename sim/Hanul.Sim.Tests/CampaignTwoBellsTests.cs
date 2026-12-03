@@ -1167,6 +1167,7 @@ public sealed class CampaignTwoBellsTests
     {
         Character hero = world.CharacterById(heroId)!;
         Assert.Equal(-1, world.ServiceOf(hero));
+        PlayMoonWatch(Reload(world, setup), setup, heroId, sponsor, seat, design, answer);
         RideTo(world, hero, seat);
         string commission = $"11_{design}_commission";
         AdvanceUntil(world, () => world.Day >= 44, 45);
@@ -1235,6 +1236,75 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(expectedVictoryDay, world.VictoryDay);
 
         PlayVictoryAnnals(world, setup, hero.Id, design, answer);
+    }
+
+    private static void PlayMoonWatch(CampaignWorld world, CampaignSetup setup, int heroId, int sponsor, int seat,
+        string design, int funeral)
+    {
+        Character hero = world.CharacterById(heroId)!;
+        int home = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        int pass = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        string account = funeral == 0 ? "moonwatch_01_public" : "moonwatch_01_sealed";
+        string other = funeral == 0 ? "moonwatch_01_sealed" : "moonwatch_01_public";
+        const string witness = "moonwatch_02_observer";
+        string commission = $"11_{design}_commission";
+        int option = design == "central" ? 5 : 7;
+
+        RideTo(world, hero, seat);
+        AdvanceUntil(world, () => Entry(world, $"05_{design}", hero) >= 0, world.Day + 40);
+        Assert.Equal(-1, Entry(world, account, hero));
+        RideTo(world, hero, home);
+        AdvanceUntil(world, () => Entry(world, account, hero) >= 0, world.Day + 45);
+        Assert.Equal(-1, Entry(world, other, hero));
+        Assert.Equal(-1, Entry(world, witness, hero));
+
+        if (funeral == 0)
+        {
+            CampaignWorld withoutWitness = Reload(world, setup);
+            Character visitor = withoutWitness.CharacterById(heroId)!;
+            RideTo(withoutWitness, visitor, seat);
+            AdvanceUntil(withoutWitness, () => Entry(withoutWitness, commission, visitor) >= 0, withoutWitness.Day + 55);
+            SagaEntry hearingWithout = withoutWitness.SagaLog[Entry(withoutWitness, commission, visitor)];
+            Assert.False(withoutWitness.SagaChoiceKnown(hearingWithout, withoutWitness.SagaBeats[hearingWithout.Beat].Options[option]));
+        }
+
+        RideTo(world, hero, pass);
+        AdvanceUntil(world, () => Entry(world, witness, hero) >= 0, world.Day + 3);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        RideTo(world, hero, seat);
+        AdvanceUntil(world, () => Entry(world, commission, hero) >= 0, world.Day + 54);
+        int question = Entry(world, commission, hero);
+        SagaEntry entry = world.SagaLog[question];
+        SagaOption oversight = world.SagaBeats[entry.Beat].Options[option];
+        Assert.True(world.SagaChoiceKnown(entry, oversight));
+        int cost = design == "central" ? 28 : 20;
+        int days = design == "central" ? 6 : 3;
+        int order = design == "central" ? 12 : 9;
+        world.Factions[sponsor].Silver = cost - 1;
+        Assert.Equal("silver", world.SagaChoiceObstacle(entry, oversight));
+        world.Factions[sponsor].Silver = cost;
+        world.RealmOf(seat).Order = 50;
+        Answer(world, hero, question, option);
+        Assert.Equal(0, world.Factions[sponsor].Silver);
+        Assert.Equal(50 + order, world.RealmOf(seat).Order);
+        Assert.Equal(world.Victory.WonderDays + days, world.WonderDaysNeeded(sponsor));
+
+        string outcome = $"moonwatch_03_{design}";
+        int destination = design == "central" ? pass : home;
+        var appointment = new SagaVisit(question, destination, entry.Day + 22);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Contains(appointment, world.PromisedSagaVisits(heroId));
+        AdvanceUntil(world, () => world.Day >= appointment.EarliestDay, appointment.EarliestDay + 1);
+        Assert.Equal(-1, Entry(world, outcome, hero));
+        RideTo(world, hero, destination);
+        AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.Day + 3);
+        Assert.DoesNotContain(appointment, world.PromisedSagaVisits(heroId));
+        AgeRecord record = WorldLegacy.Record(world, "moonwatch", "core:scenario/border_war", heroId,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id("saga", outcome), Assert.Single(record.Decisions,
+            decision => decision.Beat == Id("saga", commission)).EchoBeat);
     }
 
     private static void PlayVictoryAnnals(CampaignWorld world, CampaignSetup setup, int heroId, string design, int answer)

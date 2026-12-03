@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_01_public",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "예식표에서 지운 이름",
+    "en": "The Name Taken off the Rota"
+  },
+  "text": {
+    "ko": "바람재 우물가에서 배동해가 연해온을 불렀다. 해온이 수문지기가 누군지부터 알아야 한다고 나선 뒤, 교단 예식표에서 그의 이름을 지운 사람도 동해였다. 동해는 그때 쓴 먹이 아직 손톱 밑에 낀 것처럼 느껴진다고 했다. 이름을 공개한 장례 뒤, 함께 기도할 사람이 하나씩 문밖에서 사라지는 것을 봤다고도 했다.\n\n요즘 물이 돌아온 날이면 자기 딸이 우물에서 길어 온 물을 마신다고 했다. 동해는 물을 받았다고 천추까지 세워야 한다는 말은 할 수 없지만, 어느 날 물이 닿았는지는 자기 손으로 적을 수 있다고 했다. 백수관에서 물을 재는 한수림이 그 표를 읽을 줄 안다며 찾아가 보라고 했다.",
+    "en": "At the Baramjae well, Bae Donghae calls to Yeon Haeon. It was Donghae who struck Haeon's name from the order's service rota after Haeon insisted on finding out who kept the sluice. He says he still feels that ink under his nails. After the funeral names were read in public, the people who used to pray beside him began disappearing from the doorstep, one at a time.\n\nNowadays he drinks the water his daughter draws on the days it returns. It does not follow, he says, that Heavenspire had to rise. But he can put down in his own hand which day the water reached them. In Baeksu, Han Surim knows how to read his marks. He asks you to go and see her."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "mapRegions": [
+      "core:region/baeksugwan"
+    ],
+    "beforeVictory": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_06_public_central",
+      "core:saga/zz_two_bells_06_public_shared"
+    ]
+  }
+}
