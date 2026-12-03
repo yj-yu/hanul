@@ -166,9 +166,7 @@ internal sealed partial class TownSpatialView
 
     internal void BeginRoomFrame(float hour)
     {
-        _used = 0;
-        _contactsUsed = 0;
-        _heroSilhouette?.Hide();
+        BeginActorFrame();
         if (_roomLightHour != hour)
         {
             _roomLightHour = hour;

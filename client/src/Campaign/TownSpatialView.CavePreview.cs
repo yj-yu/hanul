@@ -412,8 +412,7 @@ internal sealed partial class TownSpatialView
 
     internal void StageCaveVisitor(Texture2D? sheet, Rect2 source, int room)
     {
-        _used = 0;
-        _contactsUsed = 0;
+        BeginActorFrame();
         if (sheet is not null)
         {
             var feet = new Vector2(room == 0 ? 11f : 4f, room == 0 ? 19f : 13f);

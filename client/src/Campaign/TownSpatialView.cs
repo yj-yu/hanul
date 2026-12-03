@@ -103,7 +103,7 @@ internal sealed partial class TownSpatialView : Node2D
         """;
     private static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
     private readonly List<BillboardSlot> _billboards = new();
-    private readonly List<MeshInstance3D> _contacts = new();
+    private readonly List<ContactSlot> _contacts = new();
     private Texture2D? _pixelStone;
     private readonly StandardMaterial3D _outskirtsMaterial = new()
     {
@@ -133,6 +133,7 @@ internal sealed partial class TownSpatialView : Node2D
     private int _used;
     private int _visibleBillboards;
     private int _contactsUsed;
+    private int _visibleContacts;
 
     public override void _Ready()
     {
@@ -377,7 +378,6 @@ internal sealed partial class TownSpatialView : Node2D
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
         TrackCamera(centre, zoom, delta);
-        _heroSilhouette?.Hide();
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
@@ -389,8 +389,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         _lanternPaper.EmissionEnabled = night;
-        _used = 0;
-        _contactsUsed = 0;
+        BeginActorFrame();
     }
 
     internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundSpatial(world));
@@ -520,6 +519,13 @@ internal sealed partial class TownSpatialView : Node2D
         public float PixelSize { set => Sprite.PixelSize = value; }
     }
 
+    private void BeginActorFrame()
+    {
+        _used = 0;
+        _contactsUsed = 0;
+        _heroSilhouetteUsed = false;
+    }
+
     internal void EndFrame()
     {
         for (int i = _used; i < _visibleBillboards; i++)
@@ -527,25 +533,47 @@ internal sealed partial class TownSpatialView : Node2D
             _billboards[i].Sprite.Hide();
         }
         _visibleBillboards = _used;
-        for (int i = _contactsUsed; i < _contacts.Count; i++)
+        for (int i = _contactsUsed; i < _visibleContacts; i++)
         {
-            _contacts[i].Hide();
+            _contacts[i].Node.Hide();
+        }
+        _visibleContacts = _contactsUsed;
+        if (!_heroSilhouetteUsed && _heroSilhouetteShown)
+        {
+            _heroSilhouette!.Hide();
+            _heroSilhouetteShown = false;
         }
     }
 
     internal void AddContact(Vector2 feet, bool field = false)
     {
-        if (_contactsUsed == _contacts.Count)
+        int index = _contactsUsed++;
+        bool wasHidden = index >= _visibleContacts && index < _contacts.Count;
+        if (index == _contacts.Count)
         {
             var contact = new MeshInstance3D { Mesh = _contactMesh };
             _viewport.AddChild(contact);
-            _contacts.Add(contact);
+            _contacts.Add(new ContactSlot(contact));
         }
-        MeshInstance3D drawn = _contacts[_contactsUsed++];
+        ContactSlot slot = _contacts[index];
         Vector2 at = feet + Vector2.Right;
-        drawn.Position = field ? GroundSpatial(at, 0.42f)
+        Vector3 position = field ? GroundSpatial(at, 0.42f)
             : Spatial(at, RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
-        drawn.Show();
+        if (slot.Position != position)
+        {
+            slot.Node.Position = position;
+            slot.Position = position;
+        }
+        if (wasHidden)
+        {
+            slot.Node.Show();
+        }
+    }
+
+    private sealed class ContactSlot(MeshInstance3D node)
+    {
+        public MeshInstance3D Node { get; } = node;
+        public Vector3 Position;
     }
 
     public override void _Draw() =>
