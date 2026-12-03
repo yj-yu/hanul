@@ -11,10 +11,10 @@ namespace Hanul.Sim.Tests;
 public sealed class CampaignKaramsarAshesTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    // The Star Well story comes later and refers back to these events. The old save predates both stories.
     private static readonly Lazy<ContentDatabase> OldContent = new(() => ContentDatabase.Load(
-        Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_karamsar_ashes", StringComparison.Ordinal))
-            .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
+        CampaignStarWellWarningTests.BeforeLettersFiles()
+            .Where(file => !Path.GetFileName(file.RelativePath).StartsWith("zz_karamsar_ashes", StringComparison.Ordinal))));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Decision = Beat("03_well");
 
