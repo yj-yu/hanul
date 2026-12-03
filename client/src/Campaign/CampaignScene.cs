@@ -2093,6 +2093,7 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         layer.AddChild(_explorePanel);
         _explorePanel.JournalMapRequested += OpenRoadMap;
+        _explorePanel.JournalStoryRequested += OpenChronicleBeat;
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);

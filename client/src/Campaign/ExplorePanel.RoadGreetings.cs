@@ -8,6 +8,7 @@ namespace Hanul.Client.Campaign;
 public partial class ExplorePanel
 {
     public event Action<int>? JournalMapRequested;
+    public event Action<int>? JournalStoryRequested;
 
     private void BuildRoadJournalEntry(Explorer explorer, JournalEntry entry, bool latest)
     {

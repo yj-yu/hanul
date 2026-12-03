@@ -9,6 +9,8 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignRun
 {
     private readonly Dictionary<(int, bool), string> _sagaText = new();
+    private (int Tick, int Hero) _visitSnapshot = (-1, -1);
+    private IReadOnlyList<SagaVisit> _storyVisits = Array.Empty<SagaVisit>();
 
     /// <summary>Whether the opening prologue has played for this run (once, on a new game).</summary>
     public bool PrologueShown { get; set; }
@@ -50,12 +52,26 @@ public sealed partial class CampaignRun
         return text;
     }
 
+    public IReadOnlyList<SagaVisit> StoryVisits()
+    {
+        var snapshot = (World.Tick, HeroId);
+        if (_visitSnapshot != snapshot)
+        {
+            _visitSnapshot = snapshot;
+            _storyVisits = World.PromisedSagaVisits(HeroId).OrderBy(visit => visit.EarliestDay).ToArray();
+        }
+
+        return _storyVisits;
+    }
+
     public string SagaVisitText(SagaVisit visit)
     {
         string destination = RegionName(visit.Region);
-        if (visit.Festival < 0 && visit.FromRegion < 0 && World.Day >= visit.EarliestDay)
+        if (visit.Festival < 0 && World.Day >= visit.EarliestDay)
         {
-            return Loc.F("{0}에 가면 약속한 사람을 만날 수 있다.", destination);
+            return visit.FromRegion >= 0
+                ? Loc.F("{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.", RegionName(visit.FromRegion), destination)
+                : Loc.F("{0}에 가면 약속한 사람을 만날 수 있다.", destination);
         }
 
         string year = Story.SagaText.Year(World, visit.EarliestDay);
