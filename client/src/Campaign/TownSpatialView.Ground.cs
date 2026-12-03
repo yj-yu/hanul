@@ -27,13 +27,7 @@ internal sealed partial class TownSpatialView
             for (int x = 0; x < plan.Width; x++)
             {
                 bool water = ChannelTile(x, y);
-                float paving = stonePaving ? plan[x, y] switch
-                {
-                    TownTile.Plaza => 1f,
-                    TownTile.Road or TownTile.Gate => 0.72f,
-                    TownTile.Lane => 0.40f,
-                    _ => 0f,
-                } : 0f;
+                float paving = PavingAt(x, y);
                 float height = water ? Canal : Deck;
                 var origin = new Vector2(x, y);
                 Vector2 right = origin + Vector2.Right;
@@ -41,7 +35,14 @@ internal sealed partial class TownSpatialView
                 Vector2 diagonal = right + Vector2.Down;
                 if (!water)
                 {
-                    Quad(origin, Vector2.One);
+                    // The deck is flat and its UVs are linear. One quad covers a whole run of the same paving.
+                    int end = x + 1;
+                    while (end < plan.Width && !ChannelTile(end, y) && PavingAt(end, y) == paving)
+                    {
+                        end++;
+                    }
+                    Quad(origin, new Vector2(end - x, 1f));
+                    x = end - 1;
                     continue;
                 }
 
@@ -114,6 +115,14 @@ internal sealed partial class TownSpatialView
         return mesh;
 
         bool ChannelTile(int x, int y) => plan[x, y] is TownTile.Water or TownTile.Bridge;
+
+        float PavingAt(int x, int y) => stonePaving ? plan[x, y] switch
+        {
+            TownTile.Plaza => 1f,
+            TownTile.Road or TownTile.Gate => 0.72f,
+            TownTile.Lane => 0.40f,
+            _ => 0f,
+        } : 0f;
 
         float ShoreDistance(Vector2 at)
         {
