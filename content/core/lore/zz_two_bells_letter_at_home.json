@@ -1,0 +1,16 @@
+{
+  "id": "core:lore/zz_two_bells_letter_at_home",
+  "names": {
+    "ko": "주소 없는 답장",
+    "en": "A Reply with No Address"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "바람재까지 전해진 답장에는 돌아갈 주소가 없었다.",
+    "en": "The reply that reached Baramjae gave no return address."
+  },
+  "text": {
+    "ko": "인하가 봉투를 받았다. 접은 종이 안쪽에는 어릴 때 부른 노래의 다음 줄이 적혀 있었다.",
+    "en": "Inha received the envelope. Inside the folded sheet was the next line of a song she sang as a child."
+  }
+}
