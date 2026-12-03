@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
 
@@ -12,6 +13,10 @@ internal sealed partial class TownSpatialView
         uniform bool has_bed;
         uniform bool quiet_pool;
         uniform bool side_channel;
+        uniform bool coastal_optics;
+        uniform vec3 coastal_sun = vec3(0.0, 1.0, 0.0);
+        uniform float coastal_day;
+        uniform float coastal_motion = 1.0;
         uniform sampler2D bed_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform float flow_speed;
         uniform vec2 flow_direction = vec2(0.0, 1.0);
@@ -38,8 +43,9 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 p = water_position.xz;
-            float t = TIME * (quiet_pool ? 0.30 : 0.54);
-            vec2 moving = p - flow_direction * (TIME * flow_speed);
+            float clock = coastal_optics ? TIME * coastal_motion : TIME;
+            float t = clock * (quiet_pool ? 0.30 : 0.54);
+            vec2 moving = p - flow_direction * (clock * flow_speed);
             float basin = noise2(p * 0.043);
             float warp = noise2(moving * 0.061 + vec2(t * 0.26, -t * 0.18));
             float long_wave = sin(moving.y * 0.23 + moving.x * 0.061 - t * 2.4 + warp * 5.9);
@@ -90,6 +96,15 @@ internal sealed partial class TownSpatialView
                             sediment = mix(vec3(0.20, 0.24, 0.14), bed * vec3(0.82, 0.82, 0.60), 0.60);
                             shallows *= 0.89 + 0.11 * basin;
                         }
+                        if (coastal_optics && coastal_day > 0.02) {
+                            // Wave crossings focus light onto the bed only where the camera can still resolve it.
+                            vec2 rays = refract_at * vec2(0.26, 0.22) + vec2(t * 0.46, -t * 0.35);
+                            float lattice = abs(sin(rays.x + warp * 2.6) + sin(rays.y + cross_wave * 0.75));
+                            float blur = clamp(fwidth(lattice), 0.012, 0.26);
+                            float focus = (1.0 - smoothstep(0.045, 0.21 + blur, lattice))
+                                * (1.0 - smoothstep(1.12, 3.5, reach)) * coastal_day;
+                            sediment += vec3(0.18, 0.27, 0.18) * focus * (0.48 + basin * 0.52);
+                        }
                         ALBEDO = mix(ALBEDO, sediment, shallows * (0.94 - sheen * 0.34) * (1.0 - lines * 0.24));
                     }
                     ALBEDO += vec3(0.052, 0.073, 0.062) * (lines * 0.42 + upper_ripple * 0.40);
@@ -103,6 +118,13 @@ internal sealed partial class TownSpatialView
             }
             NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * wave_normal);
             EMISSION = ALBEDO * 0.033;
+            if (coastal_optics && coastal_day > 0.02) {
+                vec3 reflected = reflect(-(mat3(INV_VIEW_MATRIX) * VIEW), normalize(vec3(wave_normal.x, 1.0, wave_normal.z)));
+                float sunward = max(dot(reflected, coastal_sun), 0.0);
+                float path = pow(sunward, 13.0) * (0.15 + upper_ripple * 0.62 + lines * 0.23);
+                float glint = pow(sunward, 43.0) * upper_ripple;
+                EMISSION += vec3(0.28, 0.22, 0.13) * (path * 0.62 + glint) * coastal_day;
+            }
             if (has_local_lamp) {
                 vec3 light_dir = mat3(VIEW_MATRIX) * normalize(local_lamp - water_position);
                 float reflected = max(dot(reflect(-VIEW, NORMAL), light_dir), 0.0);
@@ -115,9 +137,37 @@ internal sealed partial class TownSpatialView
         """;
 
     private Shader? _waterShader;
+    private readonly List<ShaderMaterial> _fieldCoastalOptics = new();
+    private float _fieldCoastalDay;
+    private bool _fieldCoastalStill;
+
+    private void UpdateCoastalWaterMotion()
+    {
+        bool still = UiFx.Still || GameOptions.LowGraphics;
+        if (still != _fieldCoastalStill)
+        {
+            _fieldCoastalStill = still;
+            _coastalMistMaterial?.SetShaderParameter("drift", still ? 0f : 1f);
+            foreach (ShaderMaterial water in _fieldCoastalOptics)
+            {
+                water.SetShaderParameter("coastal_motion", still ? 0f : 1f);
+            }
+        }
+    }
+
+    private void UpdateCoastalWaterLight(float day)
+    {
+        _fieldCoastalDay = day * (1f - 0.58f * _seaMist);
+        Vector3 towardSun = _sun.Basis.Z.Normalized();
+        foreach (ShaderMaterial water in _fieldCoastalOptics)
+        {
+            water.SetShaderParameter("coastal_sun", towardSun);
+            water.SetShaderParameter("coastal_day", _fieldCoastalDay);
+        }
+    }
 
     private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null,
-        TerrainMaterial? bed = null, bool quietPool = false, bool sideChannel = false)
+        TerrainMaterial? bed = null, bool quietPool = false, bool sideChannel = false, bool coastalOptics = false)
     {
         _waterShader ??= new Shader { Code = WaterShader };
         var material = new ShaderMaterial { Shader = _waterShader };
@@ -138,6 +188,14 @@ internal sealed partial class TownSpatialView
         }
         material.SetShaderParameter("flow_speed", flow);
         material.SetShaderParameter("flow_direction", direction ?? Vector2.Down);
+        if (coastalOptics)
+        {
+            _fieldCoastalOptics.Add(material);
+            material.SetShaderParameter("coastal_optics", true);
+            material.SetShaderParameter("coastal_day", _fieldCoastalDay);
+            material.SetShaderParameter("coastal_sun", _sun.Basis.Z.Normalized());
+            material.SetShaderParameter("coastal_motion", UiFx.Still || GameOptions.LowGraphics ? 0f : 1f);
+        }
         return material;
     }
 }

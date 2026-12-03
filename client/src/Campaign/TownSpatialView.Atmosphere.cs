@@ -52,7 +52,7 @@ internal sealed partial class TownSpatialView
         uniform float opacity;
         uniform float art_span;
         uniform bool painted_horizon;
-        uniform bool protect_town_ground;
+        uniform float land_protection;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
@@ -68,11 +68,11 @@ internal sealed partial class TownSpatialView
             vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = VERTEX.z - scene.z / scene.w;
             float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
-            if (painted_horizon && protect_town_ground && depth > 0.00001 && separation > 16.0) {
+            if (painted_horizon && land_protection > 0.0 && depth > 0.00001 && separation > 16.0) {
                 vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
                 float height = (INV_VIEW_MATRIX * view_point).y;
-                // Keep the original panorama on the channel and sea, and blend it farther behind the solid bank.
-                separation -= 83.0 * smoothstep(-6.7, -2.5, height);
+                // Keep the panorama behind solid ground and trees when the camera turns along the coast.
+                separation -= land_protection * smoothstep(-6.7, -2.5, height);
             }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
             ALPHA = lower_fade * distance_fade * opacity;
@@ -101,6 +101,7 @@ internal sealed partial class TownSpatialView
     {
         SetValleyMotion();
         UpdateWetlandReedWind();
+        UpdateCoastalWaterMotion();
         if (hour == _lastLightHour)
         {
             return;
@@ -117,6 +118,7 @@ internal sealed partial class TownSpatialView
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
         float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
         _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
+        UpdateCoastalWaterLight(day);
 
         // Quantize art changes to avoid updating the sky radiance cache on every simulation tick.
         var light = (Darkness: Mathf.Round((1f - day) * 24f) / 24f, Warmth: Mathf.Round(warmth * 24f) / 24f);
@@ -145,6 +147,7 @@ internal sealed partial class TownSpatialView
         if (_outdoorEnvironment is { } outdoor)
         {
             float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+            SetCoastalMistLight(day, dawnMist);
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
             outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f);
             outdoor.FogDensity += _seaMist * 0.46f;
@@ -186,9 +189,9 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, bool protectTownGround = false)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f)
     {
-        _ridgeArt!.SetShaderParameter("protect_town_ground", protectTownGround);
+        _ridgeArt!.SetShaderParameter("land_protection", landProtection);
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
         {
