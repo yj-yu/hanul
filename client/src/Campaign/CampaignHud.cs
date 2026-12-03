@@ -27,7 +27,10 @@ public sealed partial class CampaignHud : Control
     private const int SurveyPromptHeight = 256;
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
-    private const int LogWidth = 374;
+    private const int LogWidth = 338;
+    private const int LogInset = 9;
+    private const int LogFirstRow = 17;
+    private const int LogRowHeight = 12;
     private const int PortraitSize = 34;
     internal static readonly Rect2 TravelNoticeDock = new(InfoX, InfoY + InfoHeight + 11, InfoWidth, 20);
 
@@ -99,18 +102,15 @@ public sealed partial class CampaignHud : Control
         AddChild(_bar);
         _bar.AddThemeConstantOverride("separation", 4);
 
-        Panel info = Widgets.Panel("panel_title", new Vector2(InfoX, InfoY), new Vector2(InfoWidth, InfoHeight), 0.97f);
+        Panel info = Widgets.Panel("campaign_plate", new Vector2(InfoX, InfoY), new Vector2(InfoWidth, InfoHeight), 0.97f);
         AddChild(info);
         _infoPanel = info;
-        _infoTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(9, 6), new Vector2(InfoWidth - 18, 14), UiPalette.GoldHi);
-        _infoTitle.ClipText = true;
-        _infoTitle.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _infoTitle = AddClippedLine(info, string.Empty, TextStyle.Heading, new Rect2(9, 5, InfoWidth - 18, 16),
+            UiPalette.Cream, UiTheme.CampaignHeadingSize);
         _infoTitle.MouseFilter = MouseFilterEnum.Pass;
-        info.AddChild(_infoTitle);
-        _infoSub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(9, 21), new Vector2(InfoWidth - 18, 12));
-        _infoSub.ClipText = true;
-        info.AddChild(_infoSub);
-        info.AddChild(new ColorRect { Position = new Vector2(8, 34), Size = new Vector2(InfoWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
+        _infoSub = AddClippedLine(info, string.Empty, TextStyle.Small, new Rect2(9, 22, InfoWidth - 18, 11), UiTheme.JourneySecondary);
+        _infoSub.MouseFilter = MouseFilterEnum.Pass;
+        info.AddChild(new ColorRect { Position = new Vector2(8, 34), Size = new Vector2(InfoWidth - 16, 1), Color = UiTheme.CampaignDivider, MouseFilter = MouseFilterEnum.Ignore });
         _statGrid = new GridContainer { Columns = 2, Position = new Vector2(9, 38), Size = new Vector2(InfoWidth - 18, 24), MouseFilter = MouseFilterEnum.Ignore };
         _statGrid.AddThemeConstantOverride("h_separation", 6);
         _statGrid.AddThemeConstantOverride("v_separation", 1);
@@ -132,6 +132,7 @@ public sealed partial class CampaignHud : Control
         info.AddChild(_infoScroll);
         Widgets.StyleVerticalScroll(_infoScroll);
         _infoBody = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
+        _infoBody.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
         _infoBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var readingColumn = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
         readingColumn.AddThemeConstantOverride("margin_right", 4);
@@ -140,7 +141,7 @@ public sealed partial class CampaignHud : Control
         _infoFooterRule = new ColorRect
         {
             Size = new Vector2(InfoWidth - 16, 1),
-            Color = new Color(UiPalette.Line, 0.6f),
+            Color = UiTheme.CampaignDivider,
             MouseFilter = MouseFilterEnum.Ignore,
         };
         info.AddChild(_infoFooterRule);
@@ -162,10 +163,11 @@ public sealed partial class CampaignHud : Control
 
         // Keep the world visible: two recent headlines in a compact activity feed.
         // The full history is still one click or Z away.
-        Panel log = Widgets.Panel("panel_glass", new Vector2(6, 294), new Vector2(LogWidth, 42), 0.94f);
+        Panel log = Widgets.Panel("campaign_note", new Vector2(6, 294), new Vector2(LogWidth, 42), 0.98f);
         log.ClipContents = true;
         log.MouseFilter = MouseFilterEnum.Stop;
         log.MouseDefaultCursorShape = CursorShape.PointingHand;
+        log.TooltipText = Loc.T("연대기") + "  [Z]";
         log.GuiInput += input =>
         {
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -177,20 +179,17 @@ public sealed partial class CampaignHud : Control
         AddChild(log);
         _log = log;
         log.AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(8, 6), MouseFilter = MouseFilterEnum.Ignore });
-        _logTitle = Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4), new Vector2(LogWidth - 32, 12));
-        _logTitle.ClipText = true;
-        log.AddChild(_logTitle);
-        log.AddChild(Widgets.Text("[Z]", TextStyle.Muted, new Vector2(LogWidth - 29, 4), new Vector2(20, 12), align: HorizontalAlignment.Right));
+        _logTitle = AddClippedLine(log, Loc.T("연대기"), TextStyle.Small, new Rect2(20, 4, LogWidth - 30, 12), UiTheme.JourneySecondary);
+        _logTitle.AddThemeFontOverride("font", PixelFont.Bold);
         for (int i = 0; i < LogLines; i++)
         {
-            Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(LogWidth - 20, 11));
-            line.ClipText = true;
-            line.MouseFilter = MouseFilterEnum.Ignore;
-            log.AddChild(line);
+            Label line = AddClippedLine(log, string.Empty, TextStyle.Small,
+                new Rect2(LogInset, LogFirstRow + i * LogRowHeight, LogWidth - 2 * LogInset, LogRowHeight),
+                UiPalette.Cream, UiTheme.CampaignReadingSize);
             _logLabels.Add(line);
         }
 
-        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 154, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
+        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 132, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
         _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
@@ -213,6 +212,20 @@ public sealed partial class CampaignHud : Control
         AddChild(ChronicleBook);
         ChronicleBook.Build();
         BuildExplorationHelp();
+    }
+
+    private static Label AddClippedLine(Control parent, string text, TextStyle style, Rect2 bounds, Color color, int? size = null)
+    {
+        var label = Widgets.Text(text, style, bounds.Position, color: color);
+        if (size is int fontSize)
+        {
+            label.AddThemeFontSizeOverride("font_size", fontSize);
+        }
+        label.ClipText = true;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        parent.AddChild(label);
+        label.Size = bounds.Size;
+        return label;
     }
 
     /// <summary>
@@ -360,13 +373,18 @@ public sealed partial class CampaignHud : Control
         if (_infoTitle!.Text != title)
         {
             _infoTitle.Text = title;
-            const int heading = PixelFont.LargeSize + 2;
-            int size = PixelFont.Title.GetStringSize(title, fontSize: heading).X > InfoWidth - 18 ? PixelFont.LargeSize : heading;
+            const int heading = UiTheme.CampaignHeadingSize;
+            int size = PixelFont.Title.GetStringSize(title, fontSize: heading).X > InfoWidth - 18 ? heading - 2 : heading;
             _infoTitle.AddThemeFontSizeOverride("font_size", size);
             _infoTitle.TooltipText = PixelFont.Title.GetStringSize(title, fontSize: size).X > InfoWidth - 18 ? title : string.Empty;
         }
 
-        _infoSub!.Text = subtitle;
+        if (_infoSub!.Text != subtitle)
+        {
+            _infoSub.Text = subtitle;
+            _infoSub.TooltipText = PixelFont.Small.GetStringSize(subtitle, fontSize: PixelFont.SmallSize).X > InfoWidth - 18
+                ? subtitle : string.Empty;
+        }
         for (int i = 0; i < _stats.Count; i++)
         {
             bool shown = i < stats.Count;
@@ -426,7 +444,7 @@ public sealed partial class CampaignHud : Control
         ArgumentNullException.ThrowIfNull(dayOf);
         _hash!.Text = hash;
         _hash.Visible = hash.Length > 0;
-        _logTitle!.Size = new Vector2(hash.Length > 0 ? LogWidth - 178 : LogWidth - 54, 12);
+        _logTitle!.Size = new Vector2(hash.Length > 0 ? LogWidth - 156 : LogWidth - 30, 12);
         ChronicleBook?.Feed(book);
         if (book.Version == _lastVersion)
         {
@@ -467,7 +485,7 @@ public sealed partial class CampaignHud : Control
         {
             int at = heads.Count - 1;
             Label label = _logLabels[at];
-            label.Position = new Vector2(10, 17 + at * 11);
+            label.Position = new Vector2(LogInset, LogFirstRow + at * LogRowHeight);
             UiFx.SlideIn(label, new Vector2(-10, 0), 0, 0.25);
         }
     }
