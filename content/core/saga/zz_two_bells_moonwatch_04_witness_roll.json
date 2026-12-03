@@ -81,8 +81,8 @@
     },
     {
       "names": {
-        "ko": "장례 이름을 남기고 두 명부를 고친다",
-        "en": "Keep the funeral names and correct both rolls"
+        "ko": "두 명부에 정정을 남긴다",
+        "en": "Correct both rolls"
       },
       "text": {
         "ko": "국고에서 필사자의 삯을 내고, 유족이 장례 뒤에 덧붙은 뜻을 직접 고칠 자리를 마련한다. 고친 날짜와 정정한 사람이 남는다. 열여드레 뒤 백수관에서 두 명부를 확인한다.",
@@ -96,8 +96,8 @@
     },
     {
       "names": {
-        "ko": "명부를 봉한 채 증언을 받아 밀린 삯을 돌려준다",
-        "en": "Hear fellow workers and pay wages without opening the roll"
+        "ko": "봉한 채 밀린 삯을 받는다",
+        "en": "Recover unpaid wages"
       },
       "text": {
         "ko": "당신은 함께 일한 증인과 필사자가 바람재에 올 여비를 낸다. 확인된 삯은 한예담이 공사 장부에서 내준다. 유족은 자기 집의 이름만 낼 수 있다. 스물하루 뒤 바람재에서 첫 증언을 듣는다.",
