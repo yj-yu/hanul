@@ -26,6 +26,7 @@ public sealed partial class TownView
         }
 
         npc.PaidMarketDoor = work;
+        npc.PaidMarketStand = null;
         npc.Wait = 0f;
         npc.Path.Clear();
         npc.Trade = work.HasValue ? "market" : null;
@@ -50,7 +51,8 @@ public sealed partial class TownView
         {
             Vector2I at = door + offset;
             if (!plan.InBounds(at.X, at.Y) || !_street[at.Y * plan.Width + at.X]
-                || _workplaces.Exists(place => place.Door == at))
+                || _workplaces.Exists(place => place.Door == at)
+                || _npcs.Exists(other => other != npc && other.PaidMarketStand == at))
             {
                 continue;
             }
@@ -59,6 +61,7 @@ public sealed partial class TownView
             if (from == at || path.Count > 0)
             {
                 npc.Path = path;
+                npc.PaidMarketStand = at;
                 return;
             }
         }

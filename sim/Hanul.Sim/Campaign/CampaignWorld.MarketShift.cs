@@ -12,6 +12,11 @@ public sealed partial class CampaignWorld
     public const int MarketShiftRestDays = 7;
     public const int MarketShiftWage = 5;
     private const int MarketShiftCost = 2 * MarketShiftWage * 100;
+    private const int MarketCrewHour = 9;
+    private const int MarketCrewInterval = 3;
+    private const int MarketCrewCandidates = 8;
+    private const int CoworkerMemoryDays = 45;
+    private List<Character>?[]? _marketCrewScratch;
 
     // Normal LifeAsked keys are nonnegative interaction indices. Retain one last partner and region
     // per worker in the existing rolling interaction ledger, independent of the bounded story memories.
@@ -81,14 +86,101 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        city.Coffer -= MarketShiftCost;
-        PayShiftWorker(hero, partner, work, offer);
-        PayShiftWorker(partner, hero, work, offer);
-        hero.ChangeRelation(partner.Id, 2);
-        partner.ChangeRelation(hero.Id, 2);
+        WorkMarketShift(city, hero, partner, work, offer);
     }
 
-    private void PayShiftWorker(Character person, Character other, ActivityDef work, MarketShiftQuote offer)
+    private void StartLocalMarketCrews()
+    {
+        if (!_content.TryGetActivity(MarketShiftActivity, out var work)
+            || work is not { Venue: "market", Hours: > 0, Crime: false, Check: null, Cost: 0 })
+        {
+            return;
+        }
+
+        var byTown = _marketCrewScratch ??= new List<Character>?[_regions.Length];
+        foreach (var crew in byTown)
+        {
+            crew?.Clear();
+        }
+
+        foreach (Character person in _people)
+        {
+            int region = person.Region;
+            if ((uint)region >= (uint)byTown.Length || (Day + region) % MarketCrewInterval != 0
+                || byTown[region]?.Count >= MarketCrewCandidates
+                || CityAt(region) is not { Peril: 0, Hard: 0, Coffer: >= MarketShiftCost }
+                || person.TravelTo >= 0 || !HasOwnWill(person) || !MayTravel(person) || IsAsleep(person)
+                || person.Silver > int.MaxValue - MarketShiftWage || MissionOf(person.Id) is not null
+                || LastMarketShift(LifeOf(person.Id), MarketShiftPartnerKey) is { } last && Day - last.Day < MarketShiftRestDays
+                || ActivityObstacle(person, work) is not null)
+            {
+                continue;
+            }
+
+            (byTown[region] ??= new List<Character>(MarketCrewCandidates)).Add(person);
+        }
+
+        for (int region = 0; region < byTown.Length; region++)
+        {
+            if (byTown[region] is { Count: >= 2 } crew && ChooseMarketCrew(crew) is { } pair)
+            {
+                var offer = new MarketShiftQuote(pair.B.Id, region, Day, work.Hours, MarketShiftWage, pair.Returning);
+                WorkMarketShift(CityAt(region)!, pair.A, pair.B, work, offer);
+            }
+        }
+    }
+
+    private (Character A, Character B, bool Returning)? ChooseMarketCrew(List<Character> crew)
+    {
+        (Character A, Character B, bool Returning)? firstPair = null;
+        for (int i = 0; i < crew.Count - 1; i++)
+        {
+            Character a = crew[i];
+            for (int j = i + 1; j < crew.Count; j++)
+            {
+                Character b = crew[j];
+                if (a.RelationWith(b.Id) < 0 || b.RelationWith(a.Id) < 0 || a.Nemesis == b.Id || b.Nemesis == a.Id)
+                {
+                    continue;
+                }
+
+                if (RecentSharedMarketDay(a, b).HasValue)
+                {
+                    return (a, b, true);
+                }
+
+                firstPair ??= (a, b, false);
+            }
+        }
+        return firstPair;
+    }
+
+    private int? RecentSharedMarketDay(Character a, Character b)
+    {
+        if (a.RelationWith(b.Id) < 0 || b.RelationWith(a.Id) < 0 || a.Nemesis == b.Id || b.Nemesis == a.Id)
+        {
+            return null;
+        }
+
+        int day = SoulOf(a.Id)?.LastWith(b.Id, MemoryKind.SharedMarketShift) ?? int.MinValue;
+        return day >= Day - CoworkerMemoryDays && SoulOf(b.Id)?.LastWith(a.Id, MemoryKind.SharedMarketShift) == day
+            ? day : null;
+    }
+
+    private void WorkMarketShift(City city, Character lead, Character partner, ActivityDef work, MarketShiftQuote offer)
+    {
+        city.Coffer -= MarketShiftCost;
+        Note(PayShiftWorker(lead, partner, work, offer));
+        LifeNote partnerNote = PayShiftWorker(partner, lead, work, offer);
+        if (IsHero(lead.Id))
+        {
+            Note(partnerNote);
+        }
+        lead.ChangeRelation(partner.Id, 2);
+        partner.ChangeRelation(lead.Id, 2);
+    }
+
+    private LifeNote PayShiftWorker(Character person, Character other, ActivityDef work, MarketShiftQuote offer)
     {
         LifeRecord record = BeginActivity(person, work);
         var tally = new LifeTally(person, record.Heat) { Other = other.Id, Detail = offer.Returning ? 1 : 0 };
@@ -98,6 +190,6 @@ public sealed partial class CampaignWorld
         record.Asked.Add(new LifeAsked(other.Id, MarketShiftPartnerKey, Day));
         record.Asked.Add(new LifeAsked(offer.Region, MarketShiftRegionKey, record.BusyUntil));
         SoulOf(person.Id)?.Remember(new Memory(Day, MemoryKind.SharedMarketShift, other.Id, offer.Region, offer.Wage));
-        Note(tally.Close(Tick, LifeNoteKind.Activity, IndexOf(ActivityList, work), true, offer.Region, -1, record.Heat));
+        return tally.Close(Tick, LifeNoteKind.Activity, IndexOf(ActivityList, work), true, offer.Region, -1, record.Heat);
     }
 }

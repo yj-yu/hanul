@@ -2443,6 +2443,8 @@ public partial class TownView : Node2D
 
         public Vector2I? PaidMarketDoor { get; set; }
 
+        public Vector2I? PaidMarketStand { get; set; }
+
         public bool PaidMarketShift => PaidMarketDoor.HasValue;
 
         public float Stint { get; set; }

@@ -39,6 +39,8 @@ Dialogue team: client/shared presentation and local inference adapter. Sim team:
 
 Named residents on a paid market shift walk to a free street tile beside the market and stay there until the job ends. The town view reads the existing shift record and recalculates the path when the assignment changes. Re-entering a town during the shift reconstructs the same job from the save.
 
+At nine in the morning, towns take turns offering one paid shift to two available resident drifters. The town pays both workers and records a single local news item. Eligible people who remember the same shift favor each other when work opens again, and their first ordinary reunion gains a little more regard. The scheduler visits the population once at that hour and considers at most eight available candidates in each town. Shift records and reciprocal memories use the existing save data.
+
 To write another remembered exchange, add a bilingual answer to the matching topic in `tools/talk/topics.py`. Give it a recall cue for the existing simulation memory. Set the cue's listener flag for shared events and choose how long the event stays relevant. `prefer_recent_memory=True` lets the newest matching memory lead the answer and puts its topic ahead of generic suggestions. Add a recall detail token only when a line needs a number or name that the memory already stores.
 
 The first examples use the wages and town from a market shift, the refuge and destination from return-road advice, and the skill demonstrated in an independent school lesson. The subject index keeps the cost of a conversation proportional to the replies authored for its topics.
