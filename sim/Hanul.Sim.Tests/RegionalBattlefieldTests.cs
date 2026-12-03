@@ -84,6 +84,60 @@ public sealed class RegionalBattlefieldTests
     }
 
     [Fact]
+    public void InfantryCanTakeCoverAtAFieldWallWhileCavalryFindsTheGap()
+    {
+        const int size = 40;
+        const int wallY = 20;
+        var cells = new byte[size * size];
+        for (int x = 10; x < 31; x++)
+        {
+            if (x is < 24 or > 27)
+            {
+                cells[wallY * size + x] = (byte)Ground.StoneBank;
+            }
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.Plain, cells);
+        var paths = new FieldPaths(field);
+        FixVec2 from = FixVec2.FromInts(19, 16);
+        FixVec2 to = FixVec2.FromInts(19, 24);
+        Assert.True(paths.LineIsClear(from, to, mounted: false));
+        Assert.False(paths.LineIsClear(from, to, mounted: true));
+        var route = new List<FixVec2>();
+        Assert.True(paths.Find(from, to, mounted: true, route));
+        Assert.Contains(route, point => point.X >= Fix64.FromInt(24));
+        foreach (FixVec2 leg in route)
+        {
+            Assert.True(paths.LineIsClear(from, leg, mounted: true));
+            from = leg;
+        }
+
+        Assert.False(field.HasWalls);
+        Assert.False(Battlefield.AllowsCharge(Ground.StoneBank));
+        Assert.Equal(Fix64.FromFraction(2, 3), Battlefield.CoverFactor(Ground.Open, Ground.StoneBank));
+        Assert.Equal(Fix64.One, Battlefield.CoverFactor(Ground.StoneBank, Ground.StoneBank));
+        Assert.Equal(Fix64.FromFraction(3, 4), Battlefield.SpeedFactor(Ground.StoneBank, mounted: false));
+        Assert.Equal(Fix64.Half, Battlefield.SpeedFactor(Ground.StoneBank, mounted: true));
+    }
+
+    [Fact]
+    public void RegionalFieldsHaveBoundariesAndReedyBanksWithoutChangingTheFord()
+    {
+        ContentDatabase content = Content.Value;
+        Region plain = content.GetRegion(ContentId.Parse("core:region/geonjeongju"));
+        Battlefield boundary = Battlefield.GenerateRegional(211, plain, content);
+        Assert.True(boundary.Count(Ground.StoneBank) >= 4);
+        Assert.False(boundary.HasWalls);
+
+        Region river = content.GetRegion(ContentId.Parse("core:region/cheonghahyeon"));
+        Battlefield wet = Battlefield.GenerateRegional(211, river, content);
+        Assert.True(wet.Count(Ground.Marsh) > 80);
+        Assert.True(wet.Count(Ground.Ford) > 0);
+        Assert.Contains(Enumerable.Range(30, 140), y =>
+            Enumerable.Range(86, 28).All(x => wet.At(x, y) is Ground.Road or Ground.Ford));
+    }
+
+    [Fact]
     public void MapWaterOrientsTheCoastAndRegionalMountainsHaveUsableDryDeploymentZones()
     {
         ContentDatabase content = Content.Value;

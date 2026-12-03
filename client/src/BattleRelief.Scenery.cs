@@ -5,7 +5,7 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, BankStone, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow }
+    private enum Scenery { Trunk, Birch, Leaf, GoldenLeaf, Blossoms, Pine, FrostedPine, Stone, Boulder, BankStone, LowWall, LowWallCap, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow }
 
     private Node3D? _scenery;
 
@@ -167,6 +167,7 @@ public partial class BattleRelief
         });
 
         AddBankScenery(field, batches, chunk);
+        AddLowWalls(field, batches, chunk);
 
         var meshes = new Dictionary<Scenery, Mesh>();
         foreach ((var key, List<Transform3D> copies) in batches)
@@ -283,6 +284,34 @@ public partial class BattleRelief
     }
 
 
+    private void AddLowWalls(Battlefield field,
+        Dictionary<(int X, int Y, Scenery Shape), List<Transform3D>> batches, int chunk)
+    {
+        foreach (Vector2 foot in BattleFieldFeatures.StoneBanks(field))
+        {
+            Vector3 origin = GroundPosition(foot, HeightAt(foot));
+            uint variation = unchecked((uint)(foot.X * 11 + foot.Y * 19));
+            float lean = ((variation >> 5) % 5 - 2f) * 0.65f;
+            float height = 4f + ((variation >> 4) % 4) * 0.64f;
+            var basis = new Basis(Vector3.Up, lean * 0.035f);
+            Place(Scenery.LowWall, new Vector3(0f, height * 0.45f, lean), new Vector3(15.5f, height, 4.7f));
+            Place(Scenery.LowWallCap, new Vector3(-4.6f, height, lean), new Vector3(5.6f, 1.5f, 5.9f));
+            Place(Scenery.LowWallCap, new Vector3(2.3f, height - 0.2f, lean - 0.3f), new Vector3(7.3f, 1.4f, 5.4f));
+
+            void Place(Scenery shape, Vector3 offset, Vector3 scale)
+            {
+                var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), shape);
+                if (!batches.TryGetValue(key, out List<Transform3D>? instances))
+                {
+                    instances = [];
+                    batches.Add(key, instances);
+                }
+
+                instances.Add(new Transform3D(basis.ScaledLocal(scale), origin + offset));
+            }
+        }
+    }
+
     private static Mesh SceneryMesh(Scenery shape) => shape switch
     {
         Scenery.Trunk => new CylinderMesh { Height = 1f, TopRadius = 0.36f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#6b5840") },
@@ -295,6 +324,8 @@ public partial class BattleRelief
         Scenery.Stone => BattlefieldRock("slate", "#767d76"),
         Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
         Scenery.BankStone => BankStone(),
+        Scenery.LowWall => new BoxMesh { Material = Paint("#69665a") },
+        Scenery.LowWallCap => new BoxMesh { Material = Paint("#aaa48f") },
         Scenery.BankMoss => Crown("#6c7f46", 6, 3),
         Scenery.ShoreLeaves => GroundProp("kaykit-shore-leaves", "#64724b"),
         Scenery.ShoreFan => GroundProp("kaykit-shore-fan", "#8a8550"),

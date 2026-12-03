@@ -45,6 +45,7 @@ internal sealed record CampaignSiegeBrief(bool Attacking, Battlefield Field, Bat
         Ground.Road => ((byte)145, (byte)112, (byte)76),
         Ground.Hamlet => ((byte)199, (byte)160, (byte)118),
         Ground.Courtyard => ((byte)170, (byte)139, (byte)97),
+        Ground.StoneBank => ((byte)170, (byte)176, (byte)158),
         _ => ((byte)113, (byte)119, (byte)83),
     };
 }

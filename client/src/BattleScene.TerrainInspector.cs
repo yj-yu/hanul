@@ -201,6 +201,7 @@ public partial class BattleScene
         Ground.Marsh => Loc.T("습지"),
         Ground.Hamlet => Loc.T("농가 터"),
         Ground.Courtyard => Loc.T("공동 마당"),
+        Ground.StoneBank => Loc.T("낮은 돌담"),
         Ground.Wall => Loc.T("성벽"),
         Ground.Gate => Loc.T("성문"),
         _ => Loc.T("평지"),

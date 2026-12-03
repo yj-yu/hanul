@@ -14,6 +14,7 @@ public partial class BattleGround : Node2D
     public BattleRelief? Relief { get; init; }
     private ShaderMaterial? _fieldMaterial;
     private BattleHamletArt? _hamlets;
+    private BattleFieldFeatures? _features;
     private float _wet;
     private float _snow;
 
@@ -52,6 +53,8 @@ public partial class BattleGround : Node2D
         _snow = 0f;
         _hamlets?.QueueFree();
         _hamlets = null;
+        _features?.QueueFree();
+        _features = null;
         Vector2[] houses = BattleHamletArt.HousesOn(field);
         Vector2[] courts = BattleHamletArt.CourtyardsOn(field);
         if (Relief is { } relief)
@@ -62,6 +65,13 @@ public partial class BattleGround : Node2D
         else
         {
             Material = _fieldMaterial;
+            Vector2[] banks = BattleFieldFeatures.StoneBanks(field);
+            if (banks.Length > 0)
+            {
+                _features = new BattleFieldFeatures(banks);
+                AddChild(_features);
+            }
+
             if (houses.Length > 0 && culture is not null)
             {
                 _hamlets = new BattleHamletArt(houses, courts, culture) { TextureFilter = TextureFilterEnum.Nearest };
