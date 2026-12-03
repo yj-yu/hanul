@@ -30,7 +30,7 @@ Measured 780 frames after a warmup with the same scenario per pair. Times are p5
 | 6,288 | Previous | 4.04 / 70.68 | 1.14 / 1.38 | 1.70 / 6.74 | 382 |
 | 6,288 | Tilted | 3.77 / 67.96 | 1.19 / 1.39 | 1.66 / 6.20 | 397 |
 
-The grand battle still has long frames. The 2D renderer remains the default. Settings → Battle terrain lets players choose the terrain renderer for their next battle. The low-graphics preset uses 2D and remembers the saved choice. `--hd2d-battle` and `--flat-battle` override the saved choice for a run.
+This pilot kept 2D as the default while grand battle frame times were being measured. The current client opens battles in HD-2D with Balanced or High graphics, and in 2D with Light graphics. The graphics preset is read when the battle opens. Old battle-renderer choices are ignored. The `--hd2d-battle` and `--flat-battle` launch switches remain available for renderer comparisons.
 
 ## Grand battle target-query timing
 
