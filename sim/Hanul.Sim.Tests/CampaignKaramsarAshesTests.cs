@@ -90,7 +90,7 @@ public sealed class CampaignKaramsarAshesTests
             if (missDeadline)
             {
                 int offerDay = world.SagaLog[Entry(world, id, Beat("04_" + route))].Day;
-                AdvanceTo(world, offerDay + 45);
+                AdvanceTo(world, mission.DueDay + 2);
                 Assert.NotEqual(MissionState.Taken, mission.State);
                 Assert.False(world.KnowsLore(world.LoreIndex(lore), -1, id));
                 RideTo(world, hero, to);
