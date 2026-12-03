@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/zz_yunhae_refuge_watch",
+  "names": {
+    "ko": "첫 밤지기의 등불",
+    "en": "The First Night Keeper's Lights"
+  },
+  "description": {
+    "ko": "썰물뻘의 새 당번이 등잔을 들고 나루로 내려간다. 피난집 창고를 함께 살피고 겨우내 지킬 순번을 정한다.",
+    "en": "The new Ebbtideflats watch takes lamps down to the landing. Neighbors inspect the refuge stores and set the winter watch in order."
+  },
+  "season": "winter",
+  "day": 2,
+  "cost": 0,
+  "calm": 3,
+  "observance": {
+    "region": "core:region/ebbtideflats",
+    "outcome": "core:saga/zz_yunhae_tide_07_watch",
+    "order": 5,
+    "quiet": true
+  }
+}
