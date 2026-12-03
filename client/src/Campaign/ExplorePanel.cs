@@ -18,6 +18,11 @@ public partial class ExplorePanel : Control
 {
     private const int PanelWidth = 560;
     private const int PanelHeight = 300;
+    private const int ArrivalNoticeRight = 627;
+    private const int ArrivalNoticeTop = 300;
+    private const int ArrivalNoticeHeight = 22;
+    private const int ArrivalNoticeMinWidth = 86;
+    private const int ArrivalNoticeMaxWidth = 214;
 
     private static readonly MapMark[] Marks = { MapMark.Star, MapMark.Treasure, MapMark.Danger, MapMark.Question, MapMark.Home, MapMark.Flag };
 
@@ -102,8 +107,13 @@ public partial class ExplorePanel : Control
         _arrival.Visible = false;
         AddChild(_arrival);
 
-        _arrivalNotice = Widgets.Button(string.Empty, new Vector2(413, 300), new Vector2(214, 22), small: true);
+        _arrivalNotice = Widgets.Button(string.Empty, new Vector2(ArrivalNoticeRight - ArrivalNoticeMinWidth, ArrivalNoticeTop),
+            new Vector2(ArrivalNoticeMinWidth, ArrivalNoticeHeight), icon: "map", small: true);
+        _arrivalNotice.Name = "ArrivalNotice";
+        _arrivalNotice.Alignment = HorizontalAlignment.Left;
         _arrivalNotice.ClipText = true;
+        _arrivalNotice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _arrivalNotice.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
         _arrivalNotice.Visible = false;
         _arrivalNotice.Pressed += () =>
         {
@@ -190,15 +200,24 @@ public partial class ExplorePanel : Control
         }
 
         CampaignWorld world = run.World;
+        string place = run.RegionName(entry.Region);
         string title = entry.Kind == JournalKind.Landfall
-            ? Loc.F("새 땅, {0}, {1}", ExploreText.ContinentName(world, entry.Value), run.RegionName(entry.Region))
-            : run.RegionName(entry.Region);
+            ? Loc.F("새 땅, {0}, {1}", ExploreText.ContinentName(world, entry.Value), place)
+            : place;
         if (compact)
         {
             _noticedArrival = (run, entry);
-            _arrivalNotice!.Text = Loc.F("도착, {0}", title);
-            _arrivalNotice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
-            _arrivalNotice.Visible = true;
+            Button notice = _arrivalNotice!;
+            notice.Text = Loc.F("도착, {0}", place);
+            notice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
+            float labelWidth = PixelFont.Bold.GetStringSize(notice.Text, fontSize: UiTheme.CampaignReadingSize).X;
+            float iconWidth = notice.Icon is { } icon ? icon.GetWidth() + notice.GetThemeConstant("h_separation") : 0f;
+            float padding = notice.GetThemeStylebox("normal").GetMinimumSize().X;
+            float width = Mathf.Clamp(Mathf.Ceil(labelWidth + iconWidth + padding), ArrivalNoticeMinWidth, ArrivalNoticeMaxWidth);
+            notice.Size = new Vector2(width, ArrivalNoticeHeight);
+            notice.Position = new Vector2(ArrivalNoticeRight - width, ArrivalNoticeTop);
+            notice.PivotOffset = notice.Size * 0.5f;
+            notice.Show();
             _arrivalLeft = 9;
             return;
         }
@@ -243,7 +262,12 @@ public partial class ExplorePanel : Control
     {
         _arrivalLeft = 0;
         _noticedArrival = null;
-        _arrivalNotice?.Hide();
+        if (_arrivalNotice is { } notice)
+        {
+            notice.Hide();
+            notice.Text = string.Empty;
+            notice.TooltipText = string.Empty;
+        }
         if (_arrival is not null)
         {
             _arrival.Visible = false;
