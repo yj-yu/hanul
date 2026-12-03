@@ -474,6 +474,9 @@ public partial class FieldView
         }
     }
 
+    private Action?[] _flatDecorationDrawers = Array.Empty<Action>();
+    private Vector2 _flatDecorationOffset;
+
     private void OrderFlatDecorations(List<(float Y, Action Draw)> order, Vector2 offset)
     {
         if (SpatialActive || _ground is not { } ground)
@@ -481,15 +484,35 @@ public partial class FieldView
             return;
         }
 
-        foreach (GroundArt.Decoration piece in _decor)
+        _flatDecorationOffset = offset;
+        if (_flatDecorationDrawers.Length != _decor.Count)
         {
-            if (!InView(piece.Feet, 40f))
+            _flatDecorationDrawers = new Action?[_decor.Count];
+        }
+
+        const float margin = 40f;
+        float left = _camera.X - margin;
+        float right = _camera.X + Width + margin;
+        float top = _camera.Y - margin;
+        float bottom = _camera.Y + Height + margin * 2f;
+        // Both field layouts keep the list sorted by the feet of the decorations.
+        for (int i = 0; i < _decor.Count; i++)
+        {
+            GroundArt.Decoration piece = _decor[i];
+            if (piece.Feet.Y >= bottom)
+            {
+                break;
+            }
+            if (piece.Feet.Y <= top || piece.Feet.X <= left || piece.Feet.X >= right)
             {
                 continue;
             }
-            order.Add((piece.Feet.Y, () => DrawNaturalDecoration(ground, piece, offset)));
+            order.Add((piece.Feet.Y, _flatDecorationDrawers[i] ??= FlatDecorationDraw(ground, piece)));
         }
     }
+
+    private Action FlatDecorationDraw(GroundArt ground, GroundArt.Decoration piece) =>
+        () => DrawNaturalDecoration(ground, piece, _flatDecorationOffset);
 
     private void AddUpstreamRiffle(TownSpatialView spatial)
     {
