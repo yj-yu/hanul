@@ -576,7 +576,8 @@ public partial class FieldView : Control
                 ? 32f * (1f - Mathf.SmoothStep(16f, 78f, _hero.DistanceTo(_gate))) : 0f;
             // Show the waterline and the road together on narrow, flat coastal views.
             float shoreLead = onWay && _waySea ? Math.Min(view.Y * 0.21f, 50f) : 0f;
-            _camera = (_hero - (view / 2f) + bias + new Vector2(0f, shoreLead - townLead))
+            float riverLead = onWay && _wayRiver ? Math.Min(view.Y * 0.14f, 36f) : 0f;
+            _camera = (_hero - (view / 2f) + bias + new Vector2(0f, shoreLead - riverLead - townLead))
                 .Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
         }
         if (!UseSpatial && _way < 0)
