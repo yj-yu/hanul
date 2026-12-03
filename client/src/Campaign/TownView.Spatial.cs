@@ -283,11 +283,19 @@ public partial class TownView
         view.BeginFrame(offset, _zoom, pavingTint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
+        view.BeginMarketLoads();
 
         foreach (Npc npc in _npcs)
         {
             if (!npc.Indoors && visible.HasPoint(npc.Position))
             {
+                if (npc.PaidMarketStand is { } stand && npc.PaidMarketDoor is { } door && npc.Id < npc.PaidMarketPartner)
+                {
+                    Vector2 at = TileCentre(stand);
+                    Vector2 outward = (at - TileCentre(door)).Normalized();
+                    view.PlaceMarketLoad(at + outward * 8f, outward);
+                }
+
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
                 AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
@@ -295,6 +303,7 @@ public partial class TownView
                     workPose: StreetMarketWorkPose(npc), paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
+        view.EndMarketLoads();
         if (!Building && _run!.Hero is { } hero)
         {
             AddSpatialHero(view, hero, actorTint);

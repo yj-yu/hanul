@@ -81,6 +81,11 @@ public partial class BattleRelief
             }
         }
 
+        if (_hamletShadows?.MaterialOverride is ShaderMaterial shadow)
+        {
+            SetTerrainProjection(shadow);
+        }
+
         _visibleWorld = default;
         RefreshTerrain();
     }
@@ -91,7 +96,6 @@ public partial class BattleRelief
         material.SetShaderParameter("ground_depth", _groundDepth);
         material.SetShaderParameter("ground_stretch", _groundStretch);
         material.SetShaderParameter("ground_offset", _heightOffset);
-        material.SetShaderParameter("mesh_stretch", MeshStretch);
     }
 
     private void SetProjectedSun(ShaderMaterial material, Vector3 light)
