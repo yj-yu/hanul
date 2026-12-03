@@ -798,7 +798,7 @@ public partial class ActionMenu : Control
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
             { RoadFood: { } gift } when _run is { } run =>
                 Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
-            { HomeRoad: { } road } when _run is { } run => Loc.F("귀향할 고을 · {0}", run.RegionName(road.Home)),
+            { HomeRoad: { } road } when _run is { } run => Loc.F("돌아갈 고을은 {0}", run.RegionName(road.Home)),
             _ => ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")),
         };
         var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),

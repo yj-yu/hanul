@@ -351,7 +351,7 @@ public static class PanelChrome
     internal const string ActionSeparator = "  /  ";
 
     /// <summary>
-    /// Rebuilds <paramref name="bar"/> from a key line like "↑↓ 고르기, Enter 짓기, H 서두르기, Tab 다음 쪽": every
+    /// Rebuilds <paramref name="bar"/> from a key line like "↑↓ 고르기  /  Enter 짓기  /  H 서두르기  /  Tab 다음 쪽": every
     /// entry led by a pressable key becomes a small button that presses it; the rest wait behind a "?" tooltip.
     /// Keys in <paramref name="skip"/> (tabs and closing, which have their own controls) are left out.
     /// </summary>
