@@ -226,6 +226,25 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a missed observance needs a hero at rest and a funded local festival.");
             }
 
+            if (beat.When.Season is { } season)
+            {
+                if (!_calendars.Values.Any(calendar => calendar.IndexOf(season) >= 0))
+                {
+                    throw new ContentException(beat.Id.Value, $"waits for an unknown season '{season}'.");
+                }
+
+                SagaCondition when = beat.When;
+                if (beat.PromisedVisit && (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1
+                    || when.LocalFestival is not null || when.MissedLocalFestival is not null || when.ArriveFrom is not null
+                    || when.Chose.Count != 1 || when.AfterDays.Count != 1 || when.AfterDays[0].SameRegion
+                    || when.AfterDays[0].Beat != when.Chose[0].Beat
+                    || !_saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? seasonalChoice)
+                    || seasonalChoice.Scope != SagaScope.Hero))
+                {
+                    throw new ContentException(beat.Id.Value, "a promised seasonal visit needs one destination and a wait tied to an earlier hero choice.");
+                }
+            }
+
             if (beat.PromisedVisit && beat.When.LocalFestival is { } visitFestival
                 && (!beat.When.AtRest || beat.When.Reach.Count != 1 || beat.When.After.Count != 1
                     || _festivals[visitFestival].Observance?.Region != beat.When.Reach[0]

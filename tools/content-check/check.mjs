@@ -1463,7 +1463,7 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!q) errors.push(`${file}: names unknown quest ${entry.quest}`);
       else if (q.quest.kind === "introduce") errors.push(`${file}: story quest ${entry.quest} must lead to a place, not seek a person`);
     }
-    for (const prior of when.after ?? []) {
+    for (const prior of [...(when.after ?? []), ...(when.afterAny ?? [])]) {
       const other = story.saga.get(prior);
       if (!other || prior === id) errors.push(`${file}: ${id} waits for unknown beat ${prior}`);
       else if ((other.entry.scope ?? "world") !== "world" && (other.entry.scope ?? "world") !== (entry.scope ?? "world")) {
@@ -1473,6 +1473,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.fame && (entry.scope ?? "world") !== "hero") errors.push(`${file}: only a hero beat gives renown (${id})`);
     known(story.chain, entry.chain, file, "chain");
     const scope = entry.scope ?? "world";
+    if (when.season !== undefined && ![...calendars.values()].some(({ calendar }) =>
+        calendar.seasons.some(season => season.id === when.season))) {
+      errors.push(file + ": " + id + " waits for an unknown season '" + when.season + "'");
+    }
     for (const delay of when.afterDays ?? []) {
       if (delay.sameRegion && (scope !== "hero" || !when.atRest || story.saga.get(delay.beat)?.entry.scope !== "hero")) {
         errors.push(file + ": " + id + " needs two hero beats and a hero at rest for a same-region delay");
@@ -1506,7 +1510,13 @@ for (const [id, { file, scenario }] of scenarios) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
       const source = story.saga.get(choice?.beat)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose", "arriveFrom"]);
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose"]);
+      if (when.season !== undefined) {
+        visitConditions.add("season");
+        visitConditions.add("after");
+      } else {
+        visitConditions.add("arriveFrom");
+      }
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
           || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {

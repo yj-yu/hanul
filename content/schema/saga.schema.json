@@ -50,6 +50,10 @@
           "type": "integer",
           "minimum": -1
         },
+        "season": {
+          "type": "string",
+          "minLength": 1
+        },
         "after": {
           "$ref": "#/$defs/idList",
           "description": "Beats that must have happened first (world beats, or beats of the same scope)."

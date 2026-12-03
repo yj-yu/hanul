@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_05_winter_both",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "찬송을 마치기 전에",
+    "en": "Before They Finished Singing"
+  },
+  "text": {
+    "ko": "엘렌의 문 앞에서는 먼저 와 기다리던 사람들이 국자를 받았다. 사르벤 쪽 성가는 그때 막 두 번째 절에 들어가고 있었다. 노래를 마치지 못해도 밥을 받을 수 있었다. 뒤늦게 들어온 사르벤이 신발을 벗기도 전에, 아렐이 그의 그릇에 곡식을 얹어 주었다.\n\n두 부엌의 장부에는 첫 그릇이 나간 시각이 같았다. 엘렌은 그 줄을 베껴 사르벤에게 주었다. 자기 교단의 이름으로 감사의 기도를 올리고 싶은 날에는, 그날 자기들이 덜어 준 그릇 수만 읽겠다고 했다.",
+    "en": "Those who came early and waited receive the ladle at Ellen's door. The singers on Sarven's side are just beginning the second verse. A person can eat before the song is over. Sarven comes in late, and Arel fills his bowl before he takes off his shoes.\n\nThe kitchen books put the first serving at the same hour. Ellen copies the line out for Sarven. When she wants to give thanks in her own church's name, she says she will read only the number of bowls they served."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "season": "winter",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "option": 5
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+    "text": {
+      "ko": "두 부엌은 같은 시각에 솥을 열었다. 기도할 때도 서로가 낸 몫을 가져다 읽지 않았다.",
+      "en": "The kitchens served at the same hour. In their prayers each named only the bowls it had served."
+    }
+  }
+}
