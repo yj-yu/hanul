@@ -107,10 +107,12 @@ public static class SagaText
     }
 
     /// <summary>Where an unknown entry may be found, so the codex reads as a list of things to go and see.</summary>
-    public static string Hint(CampaignRun run, LoreDef lore) => Hint(run.World.Content, run.World.SagaBeats, run.HeroMode, lore);
+    public static string Hint(CampaignRun run, LoreDef lore) =>
+        Hint(run.World.Content, run.World.SagaBeats, run.HeroMode, lore, id => run.World.RegionIndexOf(id) >= 0);
 
     /// <summary>Where an unknown entry may be found, from the content alone (the title's codex).</summary>
-    public static string Hint(ContentDatabase content, IEnumerable<SagaBeatDef> beats, bool heroMode, LoreDef lore)
+    public static string Hint(ContentDatabase content, IEnumerable<SagaBeatDef> beats, bool heroMode, LoreDef lore,
+        System.Func<ContentId, bool>? inScenario = null)
     {
         if (lore.Regions.Count > 0)
         {
@@ -129,6 +131,18 @@ public static class SagaText
         if (lore.People is { } people && content.TryGetPeople(people, out Folk? folk) && folk is not null)
         {
             return Loc.F("단서: {0}의 터전에 가 보면 알게 된다.", folk.Names.Local());
+        }
+
+        if (heroMode)
+        {
+            string[] archives = content.Books.Where(book => book.Teaches.Contains(lore.Id)).SelectMany(book => book.ArchiveCopies)
+                .Distinct().Where(copy => inScenario?.Invoke(copy.Region) != false).Take(2)
+                .Select(copy => Loc.F("{0} {1}", content.GetRegion(copy.Region).Names.Local(), content.GetStructure(copy.Structure).Names.Local()))
+                .ToArray();
+            if (archives.Length > 0)
+            {
+                return Loc.F("단서: {0}에서 필사본을 읽을 수 있다.", string.Join(", ", archives));
+            }
         }
 
         foreach (SagaBeatDef beat in beats)

@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/zz_maenaru_water_rights_01_dry_mark",
+  "names": {
+    "ko": "돌에 남은 물자국",
+    "en": "The Watermark on the Stone"
+  },
+  "text": {
+    "ko": "매나루에서 포구 안쪽의 저수지가 바닥을 드러냈다. 유세림은 빨랫돌을 뒤집어 비가 많았던 해의 물자국을 보여 주었다. 자국 밖에는 어머니한테 물려받은 밭이 있었다. 저수지를 높이면 밭은 물에 잠긴다.\n\n제방을 돌보는 강수련은 저수지 아래에서 자랐다. “비가 올 때까지 기다리라 하시면 다음 장계에도 가문 이름만 올릴 겁니다. 물이 안 오는 집에는 가문이 없는 사람도 삽니다.” 그는 오래된 물길 도면을 펼쳤다. 어느 고을에서 공역을 내야 하는지 적는 난이 비어 있었다.",
+    "en": "The reservoir inland from Maenaru's harbour has run dry. Yu Serim turns over a washing stone to show the mark left in a wet year. Her mother's field lies just beyond it. Raising the dyke would put that field under water.\n\nKang Suryeon, who keeps the dyke, grew up below it. “If you tell me to wait for rain, my next report will list the same households with family names. People without those names live in the houses where the water never comes.” He unrolls the old survey. The line for who must provide labour is blank."
+  },
+  "scope": "court",
+  "act": 2,
+  "chain": "core:chain/zz_maenaru_water_rights",
+  "scene": "garam_river",
+  "when": {
+    "holds": [
+      "core:region/maenaru"
+    ],
+    "minDay": 45,
+    "beforeVictory": true
+  },
+  "startsHardship": "core:hardship/zz_low_reservoir"
+}

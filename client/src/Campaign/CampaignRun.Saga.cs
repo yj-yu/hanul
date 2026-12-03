@@ -75,7 +75,14 @@ public sealed partial class CampaignRun
             return;
         }
 
-        bool hero = World.SagaBeats[World.SagaLog[logIndex].Beat].Scope == SagaScope.Hero;
+        SagaEntry entry = World.SagaLog[logIndex];
+        SagaBeatDef beat = World.SagaBeats[entry.Beat];
+        if ((uint)option >= (uint)beat.Options.Count || World.RegionalJudgmentObstacle(entry, beat.Options[option]) is not null)
+        {
+            return;
+        }
+
+        bool hero = beat.Scope == SagaScope.Hero;
         _simulation.Submit(new ChooseSagaCommand
         {
             Tick = World.Tick, PlayerId = hero ? CampaignWorld.HeroPlayerId(HeroId) : PlayerId, Sequence = _sequence++, Entry = logIndex, Option = option,

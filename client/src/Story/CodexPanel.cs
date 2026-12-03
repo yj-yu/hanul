@@ -500,7 +500,8 @@ public partial class CodexPanel : Panel
             _title!.Text = "? ? ?";
             _sub!.Text = SagaText.Category(lore.Category);
             _body!.Text = Loc.T("아직 알려지지 않은 이야기다.");
-            _hint.Text = _run is { } r ? SagaText.Hint(r, lore) : SagaText.Hint(_content!, _content!.Saga, heroMode: true, lore);
+            _hint.Text = LoreHint(lore);
+            ShowAccounts(key, knownOnly: true);
         }
     }
 
@@ -520,13 +521,16 @@ public partial class CodexPanel : Panel
         _picture.Modulate = hidden ? new Color(0.18f, 0.16f, 0.22f) : Colors.White;
     }
 
+    private string LoreHint(LoreDef lore) =>
+        _run is { } run ? SagaText.Hint(run, lore) : SagaText.Hint(_content!, _content!.Saga, heroMode: true, lore);
+
     /// <summary>Lines up the other tellings of the same event under an entry, so the player can weigh them.</summary>
-    private void ShowAccounts(int key)
+    private void ShowAccounts(int key, bool knownOnly = false)
     {
         LoreDef lore = _defs[key];
         string hub = (lore.AccountOf ?? lore.Id).ToString();
         List<int> told = Enumerable.Range(0, _defs.Length)
-            .Where(i => i != key && (_defs[i].Id.ToString() == hub || _defs[i].AccountOf?.ToString() == hub))
+            .Where(i => i != key && (!knownOnly || _knows(i)) && (_defs[i].Id.ToString() == hub || _defs[i].AccountOf?.ToString() == hub))
             .OrderBy(i => _defs[i].AccountOf is null ? 0 : 1).ThenBy(i => _defs[i].Order).ToList();
         if (told.Count == 0)
         {
@@ -543,18 +547,16 @@ public partial class CodexPanel : Panel
                 Text = name,
                 FocusMode = FocusModeEnum.None,
                 Alignment = HorizontalAlignment.Left,
-                Disabled = !known,
-                MouseDefaultCursorShape = known ? CursorShape.PointingHand : CursorShape.Arrow,
-                TooltipText = known ? _defs[other].Summary.Local() : string.Empty,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+                TooltipText = known ? _defs[other].Summary.Local() : LoreHint(_defs[other]),
             };
             button.AddThemeFontOverride("font", PixelFont.Small);
             button.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
-            button.AddThemeColorOverride("font_color", UiPalette.Cream);
+            button.AddThemeColorOverride("font_color", known ? UiPalette.Cream : UiPalette.Muted);
             button.AddThemeColorOverride("font_hover_color", UiPalette.GoldHi);
-            button.AddThemeColorOverride("font_disabled_color", UiPalette.Muted);
             button.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 4 });
             button.AddThemeStyleboxOverride("hover", UiKit.Box("card", alpha: 0.9f));
-            button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty { ContentMarginLeft = 4 });
+            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
             button.Pressed += () =>
             {

@@ -5,8 +5,8 @@
     "en": "A Folded Note at the Threshold"
   },
   "author": {
-    "ko": "문지기가 새벽마다 받아 적은 말. 날짜 대신 밥을 쉬게 한 날에 검은 점을 찍었다.",
-    "en": "Words a doorkeeper took down at dawn. In place of dates, black dots mark the days the kitchen went cold."
+    "ko": "바람재 큰 절 문지기가 새벽마다 받아 적은 말. 부엌에서 밥을 짓지 못한 날마다 검은 점을 찍었다.",
+    "en": "Words recorded at dawn by the doorkeeper of Baramjae Temple. A black dot marks each day the kitchen went cold."
   },
   "genre": "letter",
   "pages": [
@@ -21,6 +21,12 @@
   ],
   "readAt": [
     "core:structure/shrine"
+  ],
+  "archiveCopies": [
+    {
+      "region": "core:region/baramjae",
+      "structure": "core:structure/temple"
+    }
   ],
   "foundIn": [
     "shrine",

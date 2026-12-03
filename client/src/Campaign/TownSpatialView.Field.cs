@@ -253,6 +253,8 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _fieldCoastalOptics.Clear();
+        _coastalMistBank = null;
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
@@ -279,7 +281,7 @@ internal sealed partial class TownSpatialView
         }
         ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
         SetRegionalBackdrop(biome, relief?.MountainPass == true,
-            protectTownGround: !sea && !fromBiome.HasValue);
+            landProtection: sea ? 0f : fromBiome.HasValue ? 145f : 83f);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
@@ -288,7 +290,7 @@ internal sealed partial class TownSpatialView
         Vector2 left = new(corner.X, opposite.Y);
         var surface = FieldSurface();
         FieldQuad(surface, corner, right, left, opposite, 0f);
-        Material material = sea ? WaterMaterial(new Color("#306f82")) : TiledFieldMaterial(terrain,
+        Material material = sea ? WaterMaterial(new Color("#306f82"), coastalOptics: true) : TiledFieldMaterial(terrain,
             new Color("#6a894e"), from, to, size.X, FieldGroundGrade(biome),
             fromBiome is { } origin ? FieldGroundGrade(origin) : null,
             toBiome is { } destination ? FieldGroundGrade(destination) : null);
@@ -581,7 +583,8 @@ internal sealed partial class TownSpatialView
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
             : WaterMaterial(marsh ? FieldMarshStyle.Peat : shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
-                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh, sideChannel: sideChannel);
+                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh, sideChannel: sideChannel,
+                coastalOptics: shore && !marsh);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);
