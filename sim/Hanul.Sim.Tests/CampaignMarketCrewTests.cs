@@ -39,11 +39,11 @@ public sealed class CampaignMarketCrewTests
         {
             Character localNewcomer = run.CharacterById(newcomer.Id)!;
             localNewcomer.Region = city.Region;
-            Morning(run, 3);
+            Morning(run, 2);
             Assert.False(run.IsWorkingMarketShift(run.CharacterById(a.Id)!));
             Assert.Equal(newcomerSilver, localNewcomer.Silver);
-            Morning(run, 9);
-            AssertCrew(run, run.CharacterById(a.Id)!, run.CharacterById(b.Id)!, city.Region, day: 9, repeat: true);
+            Morning(run, 3);
+            AssertCrew(run, run.CharacterById(a.Id)!, run.CharacterById(b.Id)!, city.Region, day: 3, repeat: true);
             Assert.Equal(newcomerSilver, localNewcomer.Silver);
         }
         Assert.Equal(Hash(world), Hash(restored));
@@ -65,11 +65,31 @@ public sealed class CampaignMarketCrewTests
         withoutMemory.Meet(otherA, otherB, city.Region, forced: false);
         Assert.Equal(otherA.RelationWith(otherB.Id) + 3, a.RelationWith(b.Id));
         Assert.Equal(otherB.RelationWith(otherA.Id) + 3, b.RelationWith(a.Id));
+        const string reunion = "core:talk/v_zz_market_coworkers";
+        Assert.Equal(reunion, world.TalkList[world.TalksOf(a.Id)[0].Talk].Id.Value);
+        Assert.DoesNotContain(withoutMemory.TalksOf(a.Id), talk => withoutMemory.TalkList[talk.Talk].Id.Value == reunion);
         int gainA = a.RelationWith(b.Id);
         int otherGainA = otherA.RelationWith(otherB.Id);
         world.Meet(a, b, city.Region, forced: false);
         withoutMemory.Meet(otherA, otherB, city.Region, forced: false);
         Assert.Equal(otherA.RelationWith(otherB.Id) - otherGainA, a.RelationWith(b.Id) - gainA);
+        Assert.Single(world.TalksOf(a.Id), talk => world.TalkList[talk.Talk].Id.Value == reunion);
+    }
+
+    [Fact]
+    public void ThePlayerCanOfferWorkAfterTheResidentsAutonomousRestPeriod()
+    {
+        var (world, city, worker, _, hero) = Scene();
+        Morning(world, 0);
+        hero.Region = city.Region;
+        Clock(world, 2 * CampaignWorld.TicksPerDay + 8 * CampaignWorld.TicksPerHour);
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id },
+        });
+        Assert.Null(world.QuoteMarketShift(hero, worker));
+        Clock(world, 3 * CampaignWorld.TicksPerDay + 8 * CampaignWorld.TicksPerHour);
+        Assert.NotNull(world.QuoteMarketShift(hero, worker));
     }
 
     [Fact]
