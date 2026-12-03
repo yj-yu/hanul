@@ -283,6 +283,7 @@ internal sealed partial class TownSpatialView
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
+        ClearActorGroundCache();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
@@ -722,6 +723,7 @@ internal sealed partial class TownSpatialView
         float reach = footprint.Size.X * 0.5f;
         float halfDeck = footprint.Size.Y * 0.5f;
         _fieldBridgeSpans.Add(footprint);
+        ClearActorGroundCache();
 
         const int sections = 10;
         var deck = FieldSurface();
