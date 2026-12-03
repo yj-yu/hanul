@@ -1,0 +1,45 @@
+{
+  "id": "core:saga/zz_graves_10_0",
+  "names": {
+    "ko": "손을 얹은 자리",
+    "en": "Where the Hand Came to Rest"
+  },
+  "text": {
+    "ko": "기도하고 있던 길손을 제지하려던 당번에게 아이가 문기둥의 글을 읽어 주었다. 당번은 문턱에 서서 끝날 때까지 기다렸다.\n\n은려가 그 이야기를 듣고 기둥을 만져 보았다. 이제는 글보다 글 아래, 아이 손이 닿았을 만한 자리가 먼저 눈에 들어왔다.",
+    "en": "A keeper moves to stop a traveler who is praying. A child reads the words on the doorpost aloud. The keeper stays on the threshold and waits for the prayer to end.\n\nWhen Eunryeo hears the story, she touches the post. Now her eyes go first to the wood below the words, where the child's hand might have rested."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_graves_03_0",
+      "core:saga/zz_graves_03_1"
+    ],
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_09_custom",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_09_custom",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_09_custom",
+    "text": {
+      "ko": "문기둥에 예법을 강요하지 않는다는 말을 새겼다. 한 아이가 그 말을 읽어 낯선 기도가 끝날 때까지 문을 지켰다.",
+      "en": "The doorpost said no rite was required. A child read those words aloud and kept the door open until a stranger's prayer was done."
+    }
+  }
+}

@@ -1491,6 +1491,10 @@ for (const [id, { file, scenario }] of scenarios) {
         when.visitMemorial.some(outcome => !story.saga.get(outcome)?.entry.annalsEcho?.memorial))) {
       errors.push(file + ": " + id + " needs a hero and a recorded memorial outcome");
     }
+    if (when.memorialPrayer !== undefined && (typeof when.memorialPrayer !== "boolean" ||
+        !when.visitMemorial?.length || !when.atRest)) {
+      errors.push(file + ": " + id + " needs a boolean memorialPrayer, a memorial visit and a hero at rest");
+    }
     if (when.inscriptionChoiceGroup?.length) {
       const own = story.saga.get(when.readInscription)?.entry.annalsEcho?.beat;
       if (!own || !when.inscriptionChoiceGroup.includes(own) || when.inscriptionChoiceGroup.some(id => {

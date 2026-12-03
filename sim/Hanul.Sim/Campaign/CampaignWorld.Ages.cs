@@ -204,10 +204,11 @@ public sealed partial class CampaignWorld
             command.Prayer ? 1 : 0);
     }
 
-    private bool VisitedAgeMemorial(Character hero, int region, IReadOnlyList<ContentId> outcomes) =>
+    private bool VisitedAgeMemorial(Character hero, int region, IReadOnlyList<ContentId> outcomes, bool? prayer) =>
         ExplorerOf(hero.Id) is { } explorer && _ageSites.Any(mark => mark.Kind == AgeSiteKind.Memorial
             && mark.Outcome is { } outcome && outcomes.Contains(outcome)
-            && _sites[mark.Site].Region == region && explorer.Sites[mark.Site] == SiteKnowledge.Visited);
+            && _sites[mark.Site].Region == region && explorer.Sites[mark.Site] == SiteKnowledge.Visited
+            && (prayer is null || MemorialPrayerOf(hero, mark.Site) == prayer));
 
     private void ChooseAgeMemorials()
     {
