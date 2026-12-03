@@ -1051,6 +1051,8 @@ public sealed class CampaignTwoBellsTests
         AdvanceUntil(world, () => Event(world, "") >= 0, world.Day + 2);
         int decision = Event(world, "");
         SagaEntry entry = world.SagaLog[decision];
+        Assert.Equal(home, entry.Region);
+        Assert.Equal(home, world.LocationOf(hero));
         SagaOption share = world.SagaBeats[entry.Beat].Options[0];
         DailyRecord pack = world.DailyOf(id)!;
         pack.Rations = 0;

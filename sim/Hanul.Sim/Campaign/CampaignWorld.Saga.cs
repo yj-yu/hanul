@@ -540,8 +540,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (when.AtRest && (hero is null || hero.TravelTo >= 0 || IsJailed(hero) || hero.HeldBy >= 0
-            || ArmyById(hero.Army) is { IsAlive: true, Node: < 0 } or { IsAlive: true, State: ArmyState.InBattle }))
+        if (when.AtRest && !AtRestForSaga(hero))
         {
             return false;
         }
@@ -659,6 +658,10 @@ public sealed partial class CampaignWorld
 
         return true;
     }
+
+    private bool AtRestForSaga(Character? hero) =>
+        hero is { IsAlive: true, TravelTo: < 0, HeldBy: < 0 } && !IsJailed(hero)
+        && ArmyById(hero.Army) is not ({ IsAlive: true, Node: < 0 } or { IsAlive: true, State: ArmyState.InBattle });
 
     private bool Reaches(IReadOnlyList<ContentId> places, int f, Character? hero, ref int region)
     {
@@ -935,9 +938,7 @@ public sealed partial class CampaignWorld
 
         if (option.RationCost > 0)
         {
-            // A saga scene can interrupt the hero's local routine, including the night's rest.
-            if (CharacterById(entry.Hero) is not { } donor || LocationOf(donor) != entry.Region
-                || LifeStateObstacle(donor) is not (null or "busy"))
+            if (CharacterById(entry.Hero) is not { } donor || LocationOf(donor) != entry.Region || !AtRestForSaga(donor))
             {
                 return "rationVisit";
             }
