@@ -20,12 +20,13 @@ public sealed partial class BattleFx
     private readonly Dictionary<(int X, int Y), ContactCell> _contactCells = new(ContactCellLimit);
     private readonly List<ContactBurst> _contactBursts = new(ContactBurstLimit);
     private readonly List<ContactBurst> _cavalryWakes = new(CavalryWakeLimit);
-    private Vector2[] _wakeAnchors = [];
+    private CavalrySample[] _wakeSamples = [];
     private Rect2 _contactView;
     private int _contactWindow = -1;
     private int _lastContactKick = -ContactKickGapTicks;
 
     private readonly record struct ContactCell(int Hits, Vector2 Sum);
+    private readonly record struct CavalrySample(int Count, Vector2 Feet, Vector2 Movement);
     private readonly record struct ContactBurst(Vector2 At, Color Tint, float Strength, bool Splash, float Age = 0f);
 
     private void ResetContactBursts(BattleWorld world)
@@ -33,11 +34,7 @@ public sealed partial class BattleFx
         _contactCells.Clear();
         _contactBursts.Clear();
         _cavalryWakes.Clear();
-        _wakeAnchors = new Vector2[world.Squads.Count];
-        foreach (Squad squad in world.Squads)
-        {
-            _wakeAnchors[squad.Id] = Pixels(squad.Anchor);
-        }
+        _wakeSamples = new CavalrySample[world.Squads.Count];
 
         _lastContactKick = -ContactKickGapTicks;
         _contactWindow = -1;
@@ -114,24 +111,35 @@ public sealed partial class BattleFx
         }
     }
 
+    private void MarkCavalryWake(BattleWorld world, in Soldier rider, Vector2 at, Vector2 movement, int localSide)
+    {
+        if (!_contactView.HasPoint(at) || (localSide >= 0 && rider.Side != localSide && world.Squads[rider.SquadId].Hidden))
+        {
+            return;
+        }
+
+        ref CavalrySample sample = ref _wakeSamples[rider.SquadId];
+        sample = new CavalrySample(sample.Count + 1, sample.Feet + at, sample.Movement + movement);
+    }
+
     private void TrackCavalryWakes(BattleWorld world, int localSide)
     {
         foreach (Squad squad in world.Squads)
         {
-            Vector2 at = Pixels(squad.Anchor);
-            Vector2 delta = at - _wakeAnchors[squad.Id];
-            _wakeAnchors[squad.Id] = at;
-            if ((world.Tick / ContactWindowTicks + squad.Id) % 3 != 0 || _cavalryWakes.Count >= CavalryWakeLimit
-                || squad.Alive < 12 || delta.LengthSquared() < 9f
-                || !_contactView.HasPoint(at) || world.UnitTypeOf(squad).Sprite.Mount is null
+            CavalrySample sample = _wakeSamples[squad.Id];
+            _wakeSamples[squad.Id] = default;
+            if (sample.Count < 5 || _cavalryWakes.Count >= CavalryWakeLimit || sample.Movement.LengthSquared() < 4f
                 || (localSide >= 0 && squad.Side != localSide && squad.Hidden))
             {
                 continue;
             }
 
-            Vector2 behind = -delta.Normalized() * 16f;
-            float strength = 0.54f + Math.Min(squad.Alive, 100) * 0.004f;
-            _cavalryWakes.Add(BurstAt(world, at + behind, strength));
+            Vector2 at = sample.Feet / sample.Count - sample.Movement.Normalized() * 14f;
+            if (_contactView.HasPoint(at))
+            {
+                float strength = 0.6f + Math.Min(sample.Count, 35) * 0.012f;
+                _cavalryWakes.Add(BurstAt(world, at, strength));
+            }
         }
     }
 
@@ -156,6 +164,7 @@ public sealed partial class BattleFx
             _contactBursts.Clear();
             _cavalryWakes.Clear();
             _contactCells.Clear();
+            Array.Clear(_wakeSamples);
             return;
         }
 
@@ -201,9 +210,9 @@ public sealed partial class BattleFx
             if (!burst.Splash && Art is { } art)
             {
                 int frame = art.FrameAt("dust", progress * art.Duration("dust"), loop: false);
-                float spread = progress * 8f * burst.Strength;
+                float spread = 3f + progress * 12f * burst.Strength;
                 art.DrawStanding(canvas, "dust", frame, burst.At + new Vector2(-spread, 4f),
-                    new Color(burst.Tint, fade), 1.15f + burst.Strength * 0.9f);
+                    new Color(burst.Tint, fade), 1.35f + burst.Strength * 1.1f);
                 art.DrawStanding(canvas, "dust", frame, burst.At + new Vector2(spread + 7f, 1f),
                     new Color(burst.Tint, fade * 0.66f), 0.8f + burst.Strength * 0.6f, flip: true);
             }

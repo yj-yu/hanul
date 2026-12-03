@@ -610,13 +610,22 @@ public sealed partial class BattleFx
                     Puff(_currPos[i] + new Vector2(Jitter() * 3f, 0), 1);
                 }
 
-                if (!useCavalryWakes && unit.Sprite.Mount is not null && (world.Tick + s.Id) % 9 == 0)
+                if (unit.Sprite.Mount is not null)
                 {
-                    // Horses at speed throw up a painted dust cloud behind them and a clod or two of earth.
-                    Vector2 back = _currPos[i] - _prevPos[i];
-                    back = back.LengthSquared() > 0.01f ? -back.Normalized() * 6f : Vector2.Zero;
-                    Play("dust", _currPos[i] + back + new Vector2(0, 1), ground: true);
-                    Debris(_currPos[i] + back, 1, Earth, 40f);
+                    Vector2 movement = _currPos[i] - _prevPos[i];
+                    if (useCavalryWakes)
+                    {
+                        if ((world.Tick + s.Id) % 4 == 0)
+                        {
+                            MarkCavalryWake(world, in s, _currPos[i], movement, localSide);
+                        }
+                    }
+                    else if ((world.Tick + s.Id) % 9 == 0)
+                    {
+                        Vector2 back = movement.LengthSquared() > 0.01f ? -movement.Normalized() * 6f : Vector2.Zero;
+                        Play("dust", _currPos[i] + back + new Vector2(0, 1), ground: true);
+                        Debris(_currPos[i] + back, 1, Earth, 40f);
+                    }
                 }
             }
 
