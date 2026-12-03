@@ -223,12 +223,14 @@ internal sealed partial class TownSpatialView : Node2D
     {
         // The world view is drawn in logical UI coordinates. Give the 3D renderer twice the samples on each axis
         // without scaling the camera, the UI, or the pixel-art atlas. Preview panels already render at their own size.
+        _projectedFacingOrigin = null;
         _renderDensity = GameOptions.SpatialRenderDensity;
         Vector2I size = RenderSize * _renderDensity;
         if (_viewport.Size != size)
         {
             _viewport.Size = size;
         }
+        _visibleGroundBounds = null;
         TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
         QueueRedraw();
     }
@@ -404,12 +406,12 @@ internal sealed partial class TownSpatialView : Node2D
         return new Vector2(at.X, at.Z / DepthScale);
     }
 
-    internal Rect2 VisibleGround(float margin) =>
+    // Props, watch lights, and roof flags use the same four camera rays with different padding.
+    internal Rect2 VisibleGround(float margin) => (_visibleGroundBounds ??=
         new Rect2(ViewToGround(Vector2.Zero), Vector2.Zero)
             .Expand(ViewToGround(new Vector2(TownView.Width, 0f)))
             .Expand(ViewToGround(new Vector2(0f, TownView.Height)))
-            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
-            .Grow(margin);
+            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))).Grow(margin);
 
     internal const float BillboardAlphaThreshold = 0.4f;
 
