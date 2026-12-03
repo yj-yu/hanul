@@ -35,6 +35,14 @@
     "text": {
       "ko": "두 그릇은 바람재에 모셨다. 어느 쪽이 자기 가족인지 알지 못한 여인은 두 자리 모두에 절했다.",
       "en": "The two vessels were kept at Baramjae. A woman who could not tell which was her family's bowed to both."
+    },
+    "memorial": {
+      "region": "core:region/baramjae",
+      "names": { "ko": "두 그릇의 작은 사당", "en": "The Little Shrine of the Two Vessels" },
+      "text": {
+        "ko": "문을 열면 그릇을 모셨던 받침이 둘 있다. 입구의 돌에는 그릇을 찾은 물길의 이름만 쓰였다. 어느 그릇을 누구 앞으로 놓느냐는 글은 없다.",
+        "en": "Behind the door are two stands for the vessels. The stone at the threshold names the channel where they were found. It says nothing about which household belongs before either stand."
+      }
     }
   }
 }

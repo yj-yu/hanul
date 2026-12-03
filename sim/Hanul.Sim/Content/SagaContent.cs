@@ -172,6 +172,9 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>The hero must stand at a visited memorial raised by one of these inherited outcomes.</summary>
+    public IReadOnlyList<ContentId> VisitMemorial { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>When several choices settle the same custom, use their latest witnessed decision at the site.</summary>
     public IReadOnlyList<ContentId> InscriptionChoiceGroup { get; init; } = Array.Empty<ContentId>();
 
@@ -301,7 +304,11 @@ public sealed record SagaBeatDef
 }
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
-public sealed record SagaAnnalsEcho(ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null);
+public sealed record SagaAnnalsEcho(
+    ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null);
+
+/// <summary>A place left by an attested decision, distinct from the inscription at the place it was made.</summary>
+public sealed record SagaMemorial(ContentId Region, LocalizedText Names, LocalizedText Text);
 
 /// <summary>A meal offered to empty-handed travelers by the place that keeps this decision alive.</summary>
 public sealed record SagaRoadMeal(ContentId Region, int Grain, int Reserve, bool OnlyWithoutSilver = false);
