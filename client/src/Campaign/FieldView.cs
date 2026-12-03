@@ -627,6 +627,7 @@ public partial class FieldView : Control
         _waterTile = _ground?.Tile("water");
         _river = !_sea && data.Terrain == Terrain.River;
         _riverPhase = (float)rng.NextDouble() * Mathf.Tau;
+        _flatRegionRiver = null;
         var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
 
         // Exits: one per neighbour, on the border in the neighbour's direction.
@@ -1817,19 +1818,7 @@ public partial class FieldView : Control
 
         if (_river)
         {
-            int top = (int)Math.Max(0, _camera.Y - 8);
-            int bottom = (int)Math.Min(FieldHeight, _camera.Y + Height + 8);
-            for (int y = top; y < bottom; y += 2)
-            {
-                float x = RiverX(y);
-                float width = RiverHalfAt(y);
-                DrawRect(new Rect2(x - width - 3 + o.X, y + o.Y, width * 2 + 6, 2), new Color("#7a8a52"));
-                DrawRect(new Rect2(x - width + o.X, y + o.Y, width * 2, 2), WaterColor);
-                if ((y + (int)(_time * 12)) % 18 == 0)
-                {
-                    DrawRect(new Rect2(x - 3 + o.X, y + o.Y, 5, 1), WaterHi);
-                }
-            }
+            DrawRegionRiver(o);
         }
     }
 
