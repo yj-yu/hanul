@@ -133,8 +133,6 @@ public partial class TownView : Node2D
         AddChild(_world);
         if (TownSpatialView.ExplorationEnabled)
         {
-            _spatial = new TownSpatialView { Visible = false };
-            AddChild(_spatial);
             _spatialDetails = new TownLayer(PaintSpatialDetails) { Visible = false };
             AddChild(_spatialDetails);
         }

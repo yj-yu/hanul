@@ -24,7 +24,8 @@ public partial class FieldView
     private readonly List<ClearanceSegment> _terrainRoadSegments = new();
     private readonly record struct ClearanceSegment(Vector2 Start, Vector2 Direction, float LengthSquared, Rect2 Bounds);
     private Button? _viewMode;
-    private bool CanSwitchView => _spatial is not null && !GameOptions.LowGraphics;
+    private bool _spatialSupported;
+    private bool CanSwitchView => _spatialSupported && !GameOptions.LowGraphics;
     private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
     private bool SpatialActive => _spatial is { Visible: true };
 
@@ -57,19 +58,17 @@ public partial class FieldView
         _toast!.Size = new Vector2(_viewMode.Position.X - _toast.Position.X - 6f, _toast.Size.Y);
     }
 
-    private void PrepareSpatial()
+    private TownSpatialView CreateSpatial()
     {
-        if (TownSpatialView.ExplorationEnabled)
-        {
-            _spatial = new TownSpatialView { Visible = false, ShowBehindParent = true };
-            AddChild(_spatial);
-        }
+        var view = new TownSpatialView { Visible = false, ShowBehindParent = true };
+        AddChild(view);
+        return view;
     }
 
     private void UpdateSpatial(CampaignWorld world, float delta)
     {
         bool active = UseSpatial;
-        ExplorationViewMode.UpdateButton(_viewMode!, active, CanSwitchView, !InteractionOpen, _spatial is not null);
+        ExplorationViewMode.UpdateButton(_viewMode!, active, CanSwitchView, !InteractionOpen, _spatialSupported);
         if (_spatial is null)
         {
             return;

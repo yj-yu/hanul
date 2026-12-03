@@ -39,6 +39,7 @@ public partial class FieldView : Control
     private static readonly Vector2[] EllipseOutline = EllipseDirections(32);
     private readonly Vector2[] _ellipsePoints = new Vector2[EllipseOutline.Length];
     private readonly List<(Vector2 Centre, Vector2 Radii)> _seas = new();
+    private Vector2[]? _seaWaveOrigins;
     private readonly List<Vector2> _bridges = new();
     private readonly List<Rect2> _solid = new();
     private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
@@ -99,6 +100,7 @@ public partial class FieldView : Control
     private Panel? _headerPlate;
     private string _fieldTitleHint = string.Empty;
     private string _fieldStateHint = string.Empty;
+    private bool _fieldHeaderOnWay;
     private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
     private Label? _prompt;
     private Panel? _fieldActionCaption;
@@ -177,17 +179,19 @@ public partial class FieldView : Control
         ZIndex = 2;
         _fieldHeader = new Control { Name = "FieldHeader", MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_fieldHeader);
-        _headerPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
+        _headerPlate = Widgets.Panel("journey_header", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
         _fieldHeader.AddChild(_headerPlate);
         _headerPlate.Draw += DrawWayProgress;
         _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _header.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
         _headerState = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
         _headerState.AddThemeFontOverride("font", PixelFont.Bold);
-        _headerState.AddThemeFontSizeOverride("font_size", 9);
-        _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
-        _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
-        _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
-        _wayDestinationLabel.AddThemeFontOverride("font", PixelFont.Bold);
+        _headerState.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
+        _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiTheme.JourneySecondary);
+        _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiTheme.JourneySecondary);
+        _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _wayOriginLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
+        _wayDestinationLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
         _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
         _wayOriginLabel.Hide();
         _wayDestinationLabel.Hide();
@@ -209,7 +213,7 @@ public partial class FieldView : Control
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
         AddChild(_road);
-        PrepareSpatial();
+        _spatialSupported = TownSpatialView.ExplorationEnabled;
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
         BuildCard();
@@ -595,7 +599,8 @@ public partial class FieldView : Control
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
         if (UseSpatial)
         {
-            float zoom = _spatial!.FieldZoom;
+            _spatial ??= CreateSpatial();
+            float zoom = _spatial.FieldZoom;
             Vector2 lead = onWay ? new Vector2(58f / zoom, 0f) : Vector2.Zero;
             Vector2 limits = new Vector2(108f, 90f) / zoom;
             Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
@@ -643,6 +648,7 @@ public partial class FieldView : Control
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
+        _seaWaveOrigins = null;
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
@@ -1363,8 +1369,18 @@ public partial class FieldView : Control
         float plateRight = Mathf.Floor(_headerRight * Scale.X);
         float right = Mathf.Max(plateRight - 4f, 3f * gap + inset);
         _headerPlate!.Size = new Vector2(Mathf.Max(16f, plateRight - 3f), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
+        float rowY = OnWay ? FieldHeaderHeight : 1f;
+        float rowHeight = OnWay ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;
+        Label title = _header!;
+        if (_fieldHeaderOnWay != OnWay)
+        {
+            _fieldHeaderOnWay = OnWay;
+            title.AddThemeFontOverride("font", OnWay ? PixelFont.Bold : PixelFont.Title);
+            title.AddThemeFontSizeOverride("font_size", OnWay ? UiTheme.JourneyDetailSize : UiTheme.JourneyPlaceSize);
+            title.AddThemeColorOverride("font_color", OnWay ? UiPalette.Cream : UiPalette.GoldHi);
+        }
         float start = inset;
-        Place(_header!, right * 0.36f, _fieldTitleHint);
+        Place(title, right * (OnWay ? 0.27f : 0.36f), _fieldTitleHint);
         Place(_headerState!, right * 0.34f, _fieldStateHint);
         Place(_headerFacts!, right - start, string.Empty);
         FitWayProgress();
@@ -1373,8 +1389,8 @@ public partial class FieldView : Control
         {
             float textWidth = FieldLabelWidth(label);
             float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
-            label.Position = new Vector2(start, 1f);
-            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
+            label.Position = new Vector2(start, rowY);
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, rowHeight));
             label.TooltipText = textWidth <= width ? hint : hint.Length == 0 ? label.Text : label.Text + "\n" + hint;
             start += width + gap;
         }
@@ -1931,18 +1947,31 @@ public partial class FieldView : Control
 
     private void DrawSeaWaves(Vector2 o)
     {
-        var rng = new Random(_region * 31 + 7);
-        for (int i = 0; i < 90; i++)
+        Vector2[] origins = _seaWaveOrigins ??= PlaceSeaWaves();
+        var view = new Rect2(_camera - Vector2.One * 10f, new Vector2(Width + 20f, Height + 30f));
+        float phase = _time * 1.2f;
+        for (int i = 0; i < origins.Length; i++)
         {
-            var at = new Vector2(rng.Next(FieldWidth), rng.Next(FieldHeight));
-            if (!InView(at, 10))
+            Vector2 at = origins[i];
+            if (at.X <= view.Position.X || at.X >= view.End.X || at.Y <= view.Position.Y || at.Y >= view.End.Y)
             {
                 continue;
             }
 
-            float wave = Mathf.Sin(_time * 1.2f + i) * 3f;
+            float wave = Mathf.Sin(phase + i) * 3f;
             DrawLine(at + o + new Vector2(-5 + wave, 0), at + o + new Vector2(5 + wave, 0), WaterHi, 1f);
         }
+    }
+
+    private Vector2[] PlaceSeaWaves()
+    {
+        var rng = new Random(_region * 31 + 7);
+        var origins = new Vector2[90];
+        for (int i = 0; i < origins.Length; i++)
+        {
+            origins[i] = new Vector2(rng.Next(FieldWidth), rng.Next(FieldHeight));
+        }
+        return origins;
     }
 
     private void DrawEllipse(Vector2 centre, Vector2 radii, Color color)

@@ -86,7 +86,7 @@ internal sealed partial class TownSpatialView
     private float _fogAnchor = -1f;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
-    private readonly Dictionary<string, Texture2D?> _regionalArt = new();
+    private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
     private string? _regionalBackdrop;
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
@@ -226,11 +226,7 @@ internal sealed partial class TownSpatialView
         _regionalBackdrop = file;
         _paintedHorizon = !mountainPass && terrain != Terrain.Forest;
         ResetRidgeFrame();
-        if (!_regionalArt.TryGetValue(file, out Texture2D? texture))
-        {
-            texture = AtmosphereImage(file);
-            _regionalArt.Add(file, texture);
-        }
+        Texture2D? texture = AtmosphereImage(file);
         if (texture is not null)
         {
             _ridgeArt!.SetShaderParameter("painting", texture);
@@ -312,6 +308,17 @@ internal sealed partial class TownSpatialView
     }
 
     private static Texture2D? AtmosphereImage(string name, bool mipmaps = false)
+    {
+        var key = (name, mipmaps);
+        if (!AtmosphereTextures.TryGetValue(key, out Texture2D? texture))
+        {
+            texture = LoadAtmosphereImage(name, mipmaps);
+            AtmosphereTextures.Add(key, texture);
+        }
+        return texture;
+    }
+
+    private static Texture2D? LoadAtmosphereImage(string name, bool mipmaps)
     {
         string path = "res://assets/travel-vistas/" + name;
         if (Godot.FileAccess.FileExists(path))

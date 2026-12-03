@@ -10,7 +10,8 @@ internal sealed partial class TownSpatialView
     private const float FieldMaxZoom = 1.8f;
     private const float DefaultCameraFov = 28f;
     private float _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(DefaultCameraFov * 0.5f));
-    private float _baseCameraYaw = 32f;
+    private const float DefaultTownYaw = 32f;
+    private float _baseCameraYaw = DefaultTownYaw;
     private float _baseCameraTilt = 35f;
     private Vector2 _focusOffset = new(0f, -14f);
     private float _framing = 1f;

@@ -796,6 +796,10 @@ public partial class FieldView
 
         var stone = new Color(_decorationGround.Lerp(new Color("#a99d89"), 0.68f), 0.78f);
         var seam = new Color(stone.Darkened(0.30f), 0.58f);
+        Color cap = way.OldRoad ? stone.Darkened(0.2f) : stone;
+        // Include the sideways stone placement, the rectangle itself and raster snapping at the clip edge.
+        float padding = width * (0.18f + 0.28f) + 3f;
+        var visible = new Rect2(-offset, new Vector2(Width, Height)).Grow(padding);
         for (int i = 0; i < road.Length - 1; i++)
         {
             if (way.OldRoad && (i * 7 % 5) < 2)
@@ -803,14 +807,22 @@ public partial class FieldView
                 continue;
             }
 
-            Vector2 a = road[i] + offset;
-            Vector2 b = road[i + 1] + offset;
+            Vector2 a = road[i];
+            Vector2 b = road[i + 1];
+            if (Mathf.Max(a.X, b.X) < visible.Position.X || Mathf.Min(a.X, b.X) > visible.End.X
+                || Mathf.Max(a.Y, b.Y) < visible.Position.Y || Mathf.Min(a.Y, b.Y) > visible.End.Y)
+            {
+                continue;
+            }
+
+            a += offset;
+            b += offset;
             Vector2 d = (b - a).Normalized();
             Vector2 n = new(-d.Y, d.X);
             for (int k = 0; k < 3; k++)
             {
                 Vector2 c = a.Lerp(b, (k + 0.5f) / 3f) + (n * ((k % 2 == 0 ? -1 : 1) * width * 0.18f));
-                DrawRect(new Rect2(c - new Vector2(width * 0.28f, 2), new Vector2(width * 0.56f, 4)), way.OldRoad ? stone.Darkened(0.2f) : stone);
+                DrawRect(new Rect2(c - new Vector2(width * 0.28f, 2), new Vector2(width * 0.56f, 4)), cap);
                 DrawRect(new Rect2(c - new Vector2(width * 0.28f, 2), new Vector2(width * 0.56f, 1)), seam);
             }
         }
@@ -821,6 +833,10 @@ public partial class FieldView
             for (int i = 6; i < road.Length; i += 12)
             {
                 Vector2 m = road[i] + offset + new Vector2(0, -width - 4);
+                if (m.X < -3f || m.X > Width + 3f || m.Y < -2f || m.Y > Height + 9f)
+                {
+                    continue;
+                }
                 DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 9)), new Color("#9e978a"));
                 DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 1)), new Color("#c8c1b2"));
             }

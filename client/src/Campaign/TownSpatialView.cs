@@ -104,7 +104,7 @@ internal sealed partial class TownSpatialView : Node2D
     private static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
     private readonly List<BillboardSlot> _billboards = new();
     private readonly List<ContactSlot> _contacts = new();
-    private Texture2D? _pixelStone;
+    private static readonly Lazy<Texture2D?> PixelStone = new(LoadPixelStone);
     private readonly StandardMaterial3D _outskirtsMaterial = new()
     {
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
@@ -200,20 +200,19 @@ internal sealed partial class TownSpatialView : Node2D
         };
         _fortifications = new Node3D();
         _viewport.AddChild(_fortifications);
-        if (RoomView)
-        {
-            QueueRedraw();
-            return;
-        }
+        QueueRedraw();
+    }
 
+    private static Texture2D? LoadPixelStone()
+    {
         byte[] data = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
         using var image = new Image();
-        if (data.Length > 0 && image.LoadPngFromBuffer(data) == Error.Ok)
+        if (data.Length == 0 || image.LoadPngFromBuffer(data) != Error.Ok)
         {
-            image.GenerateMipmaps();
-            _pixelStone = ImageTexture.CreateFromImage(image);
+            return null;
         }
-        QueueRedraw();
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
     }
 
     public override void _ExitTree() =>
@@ -265,9 +264,9 @@ internal sealed partial class TownSpatialView : Node2D
         Color masonry = tideCourt ? MaterialColor("#788781")
             : new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
         ShaderMaterial stone = WallMaterial(shader, masonry, new Vector2(8f, 4f), stagger: true);
-        if (_pixelStone is not null)
+        if (PixelStone.Value is { } pixelStone)
         {
-            stone.SetShaderParameter("pixel_stone", _pixelStone);
+            stone.SetShaderParameter("pixel_stone", pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
         bool stonePaving = style?.Street is "flagstone" or "cobble";

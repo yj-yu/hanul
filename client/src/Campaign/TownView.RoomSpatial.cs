@@ -13,7 +13,7 @@ public partial class TownView
     private bool _roomPreparationAttempted;
     private Button? _viewMode;
 
-    private bool CanSwitchView => _spatial is not null && !Building && !GameOptions.LowGraphics &&
+    private bool CanSwitchView => _spatialDetails is not null && !Building && !GameOptions.LowGraphics &&
         (Inside ? !_roomPreparationAttempted || _roomPresented : _ground is not null && _sprites is not null);
 
     private TownSpatialView? CameraView => !Active || !ExplorationViewMode.PreferSpatial ? null : Inside
@@ -23,17 +23,17 @@ public partial class TownView
     private void PrepareSpatialRoom()
     {
         _roomPreparationAttempted = true;
-        if (_spatial is null || _sheets is null ||
+        if (_spatialDetails is null || _sheets is null ||
             InteriorFloor() is not { } roomFloor || _sheets.Piece("in_wall") is not { } wallTile)
         {
             return;
         }
 
-        _roomSpatial ??= new TownSpatialView { RoomView = true, Visible = false };
-        if (_roomSpatial.GetParent() is null)
+        if (_roomSpatial is null)
         {
+            _roomSpatial = new TownSpatialView { RoomView = true, Visible = false };
             AddChild(_roomSpatial);
-            MoveChild(_roomSpatial, _spatial.GetIndex() + 1);
+            MoveChild(_roomSpatial, _spatialDetails.GetIndex());
         }
 
         using var floor = (Image)roomFloor.Duplicate();
