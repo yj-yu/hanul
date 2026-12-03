@@ -32,6 +32,14 @@ public sealed partial class BattleAi
         Squad? enemy = NearestEnemyAnchor(world, squad);
         if (squad.Id == _reserveId && !_reserveReleased)
         {
+            bool infantryContact = enemy is not null && FixVec2.DistanceSquared(squad.Anchor, enemy.Anchor) <= ContactSquared
+                && (world.UnitTypeOf(enemy).Traits & UnitTraits.Mounted) == 0;
+            if (!infantryContact && TryScreenFlank(world, squad, tick, out order))
+            {
+                return true;
+            }
+
+            _reserveScreen = null;
             Squad? relief = ReinforcementTarget(world, squad);
             if (!ReleaseReserve(world, squad, enemy, relief, tick))
             {
