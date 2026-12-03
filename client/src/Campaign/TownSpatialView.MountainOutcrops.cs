@@ -4,6 +4,40 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private void AddRegionalAlpineLedges(List<Vector2> anchors, Func<Vector2, bool> canPlace)
+    {
+        var seams = new List<Transform3D>();
+        var tussocks = new List<Transform3D>();
+        foreach (Vector2 anchor in anchors)
+        {
+            uint roll = TownGround.Hash((int)anchor.X, (int)anchor.Y, 7319);
+            float yaw = 0.58f + (roll % 29 - 14f) * 0.059f;
+            Vector2 axis = new(Mathf.Cos(yaw), -Mathf.Sin(yaw) / DepthScale);
+            float width = 19f + (roll >> 8) % 13;
+            float height = 5f + (roll >> 14) % 6;
+            seams.Add(FieldTransform(anchor, -0.23f, new Vector3(width, height, width * 0.69f), yaw));
+            Vector2 foot = anchor + axis * (width * 0.43f);
+            if (canPlace(foot))
+            {
+                seams.Add(FieldTransform(foot, -0.48f, new Vector3(width * 0.52f, height * 0.61f, width * 0.45f), yaw - 0.15f));
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                uint detail = TownGround.Hash(i, (int)anchor.X, roll);
+                float turn = detail % 71 * 0.138f;
+                Vector2 point = anchor + Vector2.FromAngle(turn) * (13f + (detail >> 9) % 11);
+                if (canPlace(point))
+                {
+                    float size = 3.2f + (detail >> 17) % 5 * 0.68f;
+                    tussocks.Add(FieldTransform(point, -0.13f, new Vector3(size, size * 0.79f, size), turn));
+                }
+            }
+        }
+
+        AddFieldInstances(MountainSlateSlab(CliffRock("#626c59").SurfaceGetMaterial(0)!), seams);
+        AddFieldInstances(GrassTuft("#758653"), tussocks, castShadows: false);
+    }
+
     private void AddMountainPassOutcrops(FieldRelief relief, int width)
     {
         var beds = new List<Transform3D>();
