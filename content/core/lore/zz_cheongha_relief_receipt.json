@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_cheongha_relief_receipt",
+  "names": {
+    "ko": "청하현에 들어온 제방 도구",
+    "en": "Bank Tools Received at Cheongha"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "곡식을 받은 사람의 이름보다 도구가 도착한 날을 먼저 적었다.",
+    "en": "The date of the tools' arrival went in before the names of the people who received grain."
+  },
+  "text": {
+    "ko": "쪽지에 제방 널과 못을 센 수가 남아 있다. 몇 개는 물에 젖어 쓸 수 없었다. 보라는 그 못까지 온 것에 넣으라는 말에 물에 젖은 몫은 따로 적자고 했다. 종이 아래에는 장화를 빌려 준 집과 쌀자루를 말려 준 부엌이 적혔다. 어느 집이 무엇을 믿는지는 적혀 있지 않다.",
+    "en": "The slip records the count of planks and nails. Some were too wet to use. When asked to enter those among the usable tools, Bora gives them a line of their own. Below are the household that lent boots and the kitchen that dried the sacks. The slip gives no account of what either believed."
+  },
+  "source": {
+    "ko": "청하현 제방의 수령표",
+    "en": "The receiving slip from the Cheongha bank"
+  }
+}

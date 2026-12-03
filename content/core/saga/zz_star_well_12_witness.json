@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_star_well_12_witness",
+  "names": {
+    "ko": "국자를 건넨 손",
+    "en": "The Hand That Passed the Ladle"
+  },
+  "text": {
+    "ko": "밀물만으로 건너온 확운관 관측자 달연은 재곶에서 온 배급표를 받았다. 어릴 때 어머니 일을 대신해 우물에 갔다가, 물을 받으려면 어머니가 직접 와야 한다는 말을 들었다고 했다. 달연은 표 아래에 새 칸을 그었다. “곡식을 내준 사람이 여기 서명하면 되겠네요. 받은 사람이 무슨 일로 집을 나왔는지까지 말할 필요는 없어요.”",
+    "en": "Daryeon, a watcher at Hwagungwan, takes the Ashpoint roster. As a child she fetched water for her mother. The clerk would only serve her mother in person. Daryeon rules a space beneath the roster. “The person who measures out the grain can sign here. The person who eats needn't say what drove them from home.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "when": {
+    "reach": [
+      "core:region/tidecove"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_star_well_12_inherited_0",
+      "core:saga/zz_star_well_12_inherited_1",
+      "core:saga/zz_star_well_12_inherited_2"
+    ]
+  }
+}

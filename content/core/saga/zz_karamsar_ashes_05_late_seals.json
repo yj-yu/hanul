@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_05_late_seals",
+  "names": {
+    "ko": "우물에 닿지 않은 문서",
+    "en": "The Writ That Did Not Reach the Well"
+  },
+  "text": {
+    "ko": "우물지기는 약속한 문서를 보지 못했다. 누가 오는지 오래 기다린 집도 있었지만, 마침내 새 줄을 공동으로 꼬아 난간에 묶었다. 꼭 새 문서가 있어야 값을 매길 수 있다는 장터 서리에게, 사르벤은 처음 물을 받은 사람부터 물어 보라고 했다. 미르자반에서는 이 일을 문서가 아직 전해지지 않은 일로 적어 두었다.",
+    "en": "The well keeper never sees the promised writ. Some households wait a long time to see who is coming. Eventually they twist a new rope together and tie it to the rail. A market clerk says only the new notice can set its price. Sarven tells him to ask the person who drew first. Mirzavan records that the notice is still undelivered."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "option": 0
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_04_seals",
+        "days": 47
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_karamsar_ashes_seals"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_03_well",
+    "text": {
+      "ko": "새 우물 문서는 기한 안에 도착하지 않았다. 기다리던 집들은 함께 줄을 꼬았고, 미르자반 장부에는 문서가 건너오지 않았다고 적혔다.",
+      "en": "The well writ did not arrive by its deadline. The households twisted a rope together and Mirzavan recorded that the writ had never come."
+    }
+  }
+}

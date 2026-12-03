@@ -44,7 +44,8 @@ public sealed class BattleWalls
     public FxArt? Fx { get; set; }
 
     /// <summary>Draws the wall within the camera's view; does nothing on a field without walls.</summary>
-    public void Draw(CanvasItem canvas, BattleWorld world, Camera2D camera, bool relief = false, Vector2? gateHealth = null)
+    public void Draw(CanvasItem canvas, BattleWorld world, Camera2D camera, bool relief = false, Vector2? gateHealth = null,
+        bool modeledEngines = false)
     {
         if (!world.IsSiege)
         {
@@ -62,9 +63,12 @@ public sealed class BattleWalls
         {
             DrawWall(canvas, world, camera);
         }
-        foreach (SiegeEngine engine in world.Engines)
+        if (!modeledEngines)
         {
-            DrawEngine(canvas, world, engine);
+            foreach (SiegeEngine engine in world.Engines)
+            {
+                DrawEngine(canvas, world, engine);
+            }
         }
     }
 

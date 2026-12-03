@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_maenaru_flood",
+  "names": {
+    "ko": "두 물때의 나루",
+    "en": "A Landing with Two Calls"
+  },
+  "summary": {
+    "ko": "매나루의 옛 물길 판결을 읽고, 범람을 알리는 두 신앙의 사람을 만난다. 물이 들면 누구에게 배를 먼저 보낼지 정한다.",
+    "en": "Read Maenaru's old rulings and meet two faiths that warn of rising water. When the flood comes, decide whom the boats will reach first."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "garam_river"
+}

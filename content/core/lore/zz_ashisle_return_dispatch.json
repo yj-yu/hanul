@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_ashisle_return_dispatch",
+  "names": {
+    "ko": "재섬에서 건너온 사본",
+    "en": "The Copy Carried from Ashisle"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "물때를 적은 쪽과 사람이 답을 받은 날을 적은 쪽이 한 기록관에 닿았다.",
+    "en": "The tide and the day a household heard back reached the same archive."
+  },
+  "text": {
+    "ko": "재섬 말씨를 아는 사람이 날짜를 읽었다. 기록관이 베낀 것은 종이 앞뒤에 쓰인 숫자와 그 숫자를 어디서 보았는지 적은 몇 줄이었다. 소연은 물이 오기로 한 날도 남기고, 그날 물을 보지 못한 집의 말도 그 아래 붙이라고 했다. 그래야 기다린 시간이 사본을 만드는 사이에 또 사라지지 않는다고 했다.",
+    "en": "Someone who knew the speech of Ashisle read the dates aloud. The archive copied the figures on both sides of the sheet and the lines giving the place where each was taken. Soyeon asked them to keep the day the water was due and add, below it, the words of the household that never saw it that day. Otherwise the interval spent waiting could disappear again in the copying."
+  },
+  "source": {
+    "ko": "태경 기록관의 접수장",
+    "en": "The Taegyeong archive intake book"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_two_bells_08_signed_late",
+  "names": {
+    "ko": "밑줄이 닳도록",
+    "en": "The Worn Underline"
+  },
+  "text": {
+    "ko": "태경의 임지완이 장부를 내어 준다. 처음 청원을 보냈을 때 그은 밑줄이 손때에 닳았다. 기다리는 동안 수차에 걸린 곡식은 다른 고을에서 빻았다. 임지완은 거기까지 곡식을 실어 간 날도 빠짐없이 적어 두었다.",
+    "en": "Im Jiwan brings out her book in Taegyeong. The line she drew when she first sent the petition has worn under her thumb. While she waited, she had the grain taken elsewhere to be ground. She has kept a note of every day it went by cart."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "knowsNone": ["core:lore/zz_two_bells_signed_hearing_evidence"],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_07_signed_notice",
+        "days": 50
+      }
+    ]
+  },
+  "lore": [
+    "core:lore/zz_two_bells_signed_hearing_evidence"
+  ]
+}

@@ -8,7 +8,13 @@ internal sealed partial class TownSpatialView
 {
     private const float FieldMinZoom = 0.76f;
     private const float FieldMaxZoom = 1.8f;
-    private float _baseCameraYaw = 32f;
+    private const float DefaultCameraFov = 28f;
+    private const float ScenicCameraFov = 40f;
+    private const float ScenicTilt = 21f;
+    private float _viewFov = DefaultCameraFov;
+    private float _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(DefaultCameraFov * 0.5f));
+    private const float DefaultTownYaw = 32f;
+    private float _baseCameraYaw = DefaultTownYaw;
     private float _baseCameraTilt = 35f;
     private Vector2 _focusOffset = new(0f, -14f);
     private float _framing = 1f;
@@ -16,6 +22,8 @@ internal sealed partial class TownSpatialView
     private bool _followReady;
     private float _orbitYaw;
     private float _orbitTilt;
+    private float _storedOrbitTilt;
+    private bool _scenicView;
     private float _fieldZoom = 1f;
     private float _opticalZoom = 1f;
     private bool _orbitDragging;
@@ -121,13 +129,36 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private Rect2? _visibleGroundBounds;
+    private Transform3D? _visibleGroundPose;
+
+    private void SetCameraFov(float degrees)
+    {
+        _viewFov = _camera.Fov = degrees;
+        _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(degrees * 0.5f));
+    }
+
     private void TrackCamera(Vector2 centre, float zoom, float delta)
     {
-        Transform3D cameraTransform = ApplyCameraOrbit();
+        _projectedFacingOrigin = null;
+        if (_outdoorEnvironment is not null && !RoomView)
+        {
+            float fov = EaseLens(_viewFov, _scenicView ? ScenicCameraFov : DefaultCameraFov, delta);
+            if (fov != _viewFov)
+            {
+                SetCameraFov(fov);
+            }
+        }
+        Transform3D cameraTransform = ApplyCameraOrbit(delta);
         float commandedZoom = zoom * _fieldZoom;
-        _opticalZoom = !_followReady || delta <= 0f
-            ? commandedZoom
-            : Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
+        if (!_followReady || delta <= 0f)
+        {
+            _opticalZoom = commandedZoom;
+        }
+        else if (_opticalZoom != commandedZoom)
+        {
+            _opticalZoom = Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
+        }
         Vector3 target = GroundSpatial(centre + _focusOffset * (zoom / _opticalZoom));
         if (_fieldRelief is { MountainPass: true })
         {
@@ -140,27 +171,42 @@ internal sealed partial class TownSpatialView
             _followFocus = target;
             _followReady = true;
         }
-        else
+        else if (difference != Vector3.Zero)
         {
             // Frame-rate independent damping. Catch up more quickly when moving at travelling speed.
             float rate = 9.5f + Mathf.SmoothStep(24f, 68f, difference.Length()) * 6f;
             _followFocus = _followFocus.Lerp(target, 1f - Mathf.Exp(-rate * delta));
         }
-        float halfSlope = Mathf.Tan(Mathf.DegToRad(_camera.Fov * 0.5f));
-        float distance = TownView.Height * _framing / (_opticalZoom * 2f * halfSlope);
+        float distance = TownView.Height * _framing / (_opticalZoom * 2f * _cameraHalfSlope);
         Vector3 position = _followFocus + cameraTransform.Basis.Z * distance;
         if (cameraTransform.Origin != position)
         {
             _camera.Position = position;
         }
-        FrameAtmosphere(distance, halfSlope);
+        var pose = new Transform3D(cameraTransform.Basis, position);
+        if (_visibleGroundPose != pose)
+        {
+            _visibleGroundPose = pose;
+            _visibleGroundBounds = null;
+        }
+        FrameAtmosphere(distance, _cameraHalfSlope);
     }
 
-    private Transform3D ApplyCameraOrbit()
+    private static float EaseLens(float current, float target, float delta) =>
+        delta <= 0f || Mathf.Abs(target - current) < 0.03f
+            ? target : Mathf.Lerp(current, target, 1f - Mathf.Exp(-12f * delta));
+
+    private float OrbitBaseTilt => _scenicView ? ScenicTilt : _baseCameraTilt;
+    private float MinimumOrbitTilt(bool mountain) => _scenicView || mountain ? ScenicTilt : 26f;
+
+    private Transform3D ApplyCameraOrbit(float delta = 0f)
     {
         bool mountain = _fieldRelief is { MountainPass: true };
         float yaw = mountain ? Mathf.Clamp(_orbitYaw, -52f, 52f) : _orbitYaw;
-        float tilt = Mathf.Clamp(_baseCameraTilt + _orbitTilt, mountain ? 21f : 26f, mountain ? 56f : 68f);
+        float targetTilt = Mathf.Clamp(OrbitBaseTilt + _orbitTilt, MinimumOrbitTilt(mountain), mountain ? 56f : 68f);
+        float tilt = _scenicView || _viewFov != DefaultCameraFov
+            ? EaseLens(-(_appliedCameraOrbit?.Degrees.X ?? -targetTilt), targetTilt, _orbitDragging ? 0f : delta)
+            : targetTilt;
         var degrees = new Vector3(-tilt, _baseCameraYaw + yaw, 0f);
         Transform3D transform = _camera.Transform;
         // Compare the live camera as well as the last command. Preview views can position it directly.
@@ -178,8 +224,8 @@ internal sealed partial class TownSpatialView
     {
         bool mountain = _fieldRelief is { MountainPass: true };
         _orbitYaw = RoomView ? Mathf.Clamp(_orbitYaw + yaw, -48f, 35f) : mountain ? Mathf.Clamp(_orbitYaw + yaw, -52f, 52f) : Mathf.Wrap(_orbitYaw + yaw, -180f, 180f);
-        _orbitTilt = Mathf.Clamp(_baseCameraTilt + _orbitTilt + tilt, mountain ? 21f : 26f, mountain ? 56f : 68f)
-            - _baseCameraTilt;
+        float basis = OrbitBaseTilt;
+        _orbitTilt = Mathf.Clamp(basis + _orbitTilt + tilt, MinimumOrbitTilt(mountain), mountain ? 56f : 68f) - basis;
     }
 
     internal void EndCameraDrag() => _orbitDragging = false;
@@ -189,6 +235,8 @@ internal sealed partial class TownSpatialView
         _orbitDragging = false;
         _orbitYaw = 0f;
         _orbitTilt = 0f;
+        _storedOrbitTilt = 0f;
+        _scenicView = false;
         _fieldZoom = 1f;
         _followReady = false;
         _appliedCameraOrbit = null;
@@ -236,6 +284,24 @@ internal sealed partial class TownSpatialView
             ResetCamera();
             return true;
         }
+        if (key.Keycode == Key.F7 && !RoomView && _outdoorEnvironment is not null)
+        {
+            if (!key.Echo)
+            {
+                if (_scenicView)
+                {
+                    _orbitTilt = _storedOrbitTilt;
+                }
+                else
+                {
+                    _storedOrbitTilt = _orbitTilt;
+                    _orbitTilt = 0f;
+                }
+                _scenicView = !_scenicView;
+            }
+            return true;
+        }
+
         if (key.PhysicalKeycode is Key.Bracketleft or Key.Bracketright || key.Keycode is Key.Bracketleft or Key.Bracketright)
         {
             bool increase = key.PhysicalKeycode == Key.Bracketright || key.Keycode == Key.Bracketright;

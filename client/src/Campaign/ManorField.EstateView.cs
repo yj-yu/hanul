@@ -6,30 +6,10 @@ namespace Hanul.Client.Campaign;
 
 public partial class ManorField
 {
-    private Button? _estateToggle;
     private TownSpatialView? _estateView;
-    private bool _preferEstate3D = true;
+    private bool _estateSpatialSupported;
     private ulong _estateGeometry;
-    private bool EstateSpatial => Ghost < 0 && _estateView is { Visible: true };
-
-    private void SetUpEstateView()
-    {
-        if (!TownSpatialView.ExplorationEnabled)
-        {
-            return;
-        }
-
-        _estateToggle = Widgets.Button("3D", new Vector2(Width - 34f, 4f), new Vector2(30f, 18f), small: true);
-        _estateToggle.TooltipText = Loc.T("휠 드래그 시점, 휠 확대, Home 기본 시점");
-        _estateToggle.Pressed += () =>
-        {
-            _preferEstate3D = !_preferEstate3D;
-            SetHover(new Vector2I(-1, -1));
-            UpdateEstateView();
-            QueueRedraw();
-        };
-        AddChild(_estateToggle);
-    }
+    private bool EstateSpatial => _estateView is { Visible: true };
 
     public override void _Input(InputEvent @event)
     {
@@ -55,16 +35,8 @@ public partial class ManorField
 
     private void UpdateEstateView()
     {
-        if (_estateToggle is null || Run is not { } run || Manor is not { } manor)
+        if (!_estateSpatialSupported || Run is not { } run || Manor is not { } manor)
         {
-            return;
-        }
-
-        _estateToggle.Visible = !GameOptions.LowGraphics && Ghost < 0;
-        _estateToggle.Text = _preferEstate3D ? "3D" : "2D";
-        if (!_estateToggle.Visible || !_preferEstate3D)
-        {
-            _estateView?.SetActive(false);
             return;
         }
 
@@ -134,6 +106,31 @@ public partial class ManorField
         else
         {
             DrawPolyline(new[] { a, b, c, d, a }, color, 1f);
+        }
+    }
+
+    private Vector2 EstateOverlayPoint(Vector2 world) => EstateSpatial
+        ? _estateView!.GroundToView(world)
+        : world;
+
+    private void DrawEstatePlacement(Rect2 footprint, int usableWidth)
+    {
+        var boundary = new Rect2(0f, 0f, usableWidth * Tile, Height);
+        DrawLotMark(boundary, new Color(UiPalette.CreamLo, 0.55f));
+        Color outline = GhostFits ? UiPalette.Jade : UiPalette.Vermilion;
+        DrawLotMark(footprint, new Color(outline, 0.3f), fill: true);
+        DrawLotMark(footprint, outline);
+
+        // Measure from the same projected footprint that resolves the world-space order.
+        for (float x = footprint.Position.X + Tile; x < footprint.End.X; x += Tile)
+        {
+            DrawLine(EstateOverlayPoint(new Vector2(x, footprint.Position.Y)),
+                EstateOverlayPoint(new Vector2(x, footprint.End.Y)), new Color(outline, 0.48f));
+        }
+        for (float y = footprint.Position.Y + Tile; y < footprint.End.Y; y += Tile)
+        {
+            DrawLine(EstateOverlayPoint(new Vector2(footprint.Position.X, y)),
+                EstateOverlayPoint(new Vector2(footprint.End.X, y)), new Color(outline, 0.48f));
         }
     }
 }

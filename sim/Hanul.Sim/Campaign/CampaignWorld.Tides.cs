@@ -66,13 +66,18 @@ public sealed partial class CampaignWorld
     public bool IsHighTide(int tick) => TideAt(tick) > HighWater;
 
     /// <summary>The first tick at which a low-tide entrance changes its access from now.</summary>
-    public int NextLowTideChange(int tick)
+    public int NextLowTideChange(int tick) => NextTideChange(tick, low: true);
+
+    /// <summary>The first tick at which the nominated tide starts or ends.</summary>
+    public int NextTideChange(int tick, bool low)
     {
-        bool open = IsLowTide(tick);
-        // Even the smallest tidal swing crosses LowWater within one full period.
+        int boundary = low ? LowWater : HighWater;
+        bool OpenAt(int at) => low ? TideAt(at) < boundary : TideAt(at) > boundary;
+        bool open = OpenAt(tick);
+        // Even a neap tide crosses both water thresholds within one period.
         for (int offset = 1; offset < TidePeriodTicks; offset++)
         {
-            if (IsLowTide(tick + offset) != open)
+            if (OpenAt(tick + offset) != open)
             {
                 return tick + offset;
             }

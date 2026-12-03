@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_01_sealed",
+  "names": {
+    "ko": "번호 둘 사이의 이름",
+    "en": "A Name Between Two Numbers"
+  },
+  "text": {
+    "ko": "비문을 읽고 나서 바람재 서리가 장부 두 장을 보여 주었다. 옛 백수관에서는 봉인 번호를 새 장부로 옮길 때마다 번호 뒤에 처음 받은 고을을 적었다. 지금은 그런 난이 없다. 바람재와 백수관에서 같은 번호를 쓰니, 어느 쪽에서 값을 치렀는지 한 장만 보고는 알 수 없다.\n\n정여울이 어머니 이름이 적힌 영수증을 내밀었다. 어머니는 새 둑에서 일하다 죽었다. 여울은 품삯을 받았다는 기록 때문에 청구를 두 번 돌려받았다. 영수증을 꺼내 보이기 싫어진 건 어머니 옆에 적힌 고을 이름 탓이라고 했다. 빚을 피해 어린 여울을 데리고 떠났던 집이 바로 그 고을에 있었다.",
+    "en": "After you read the stone, a Baramjae clerk shows you two pages. When old Baeksu clerks copied a seal number, they wrote down which district first took the claim. The new book has no such column. Baeksu and Baramjae use the same numbers. One page alone cannot tell you where the money was paid.\n\nJeong Yeoul offers a receipt bearing her mother's name. Her mother died working on the new embankment. Yeoul has had her claim returned twice because the book says it was paid. The reason she has grown reluctant to show the receipt is the district written beside her mother's name. That is where the household lived that her mother fled with Yeoul when she was small, to get away from a debt."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_17_sealed_wages_1"
+  }
+}

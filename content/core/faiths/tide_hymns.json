@@ -5,8 +5,8 @@
     "en": "The Tide Hymns"
   },
   "description": {
-    "ko": "해인 물궁정의 바다 신앙. 밀물과 썰물마다 물님께 노래를 바친다.",
-    "en": "The sea faith of the Haein Tide Court. Every flood and every ebb, they sing to the tide."
+    "ko": "해인 물궁정에서는 밀물과 썰물마다 물님께 노래를 바친다. 물 돌아오는 때를 알려 이웃 배가 제때 닻을 거두게 하는 것 역시 예법이다. 첫 소절은 다른 나루에서 온 사공도 함께 부를 수 있도록 남겨 둔다.",
+    "en": "The Haein Tide Court sings to the tide as it rises and recedes. Calling out the turn so a neighboring crew can weigh anchor in time is also a rite. The first line is kept familiar so crews from other landings can join in."
   },
   "order": 12,
   "family": "core:faithfamily/spiritways",

@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_baeksu_threshold_02_public_notice",
+  "names": {
+    "ko": "주소 난을 뺀 청원서",
+    "en": "The Missing Line for an Address"
+  },
+  "text": {
+    "ko": "차모은이 청원서에 빠진 줄을 세었다. 묵은 집 주소, 말을 전해 준 이의 주소. “그걸 빼면 찾아갈 데는 없어요. 대신 우리 쪽에서 다음 편지도 붙잡아 두면, 이번에는 누가 그걸 따질 수 있는지 남기세요.”\n\n태경 서리에게 당신이 가져갈 증거는 문 앞에서 두 번 되돌려 보낸 봉투와 아진이 손수 쓴 진술이다. 아진은 아들이 반드시 돌아와야 한다는 말을 쓰다가 지웠다. 자기가 받을 수 있는 말조차 누군가 정한다는 점을 그 자리에 적었다.",
+    "en": "Moeun counts the lines missing from the petition: where the shelter is, where its messenger lives. “Leave those out and the clerk won't have anywhere to go looking. But if we hold another letter, put down who will have the right to question us next time.”\n\nYou are taking two envelopes sent back from the door and Ajin's own statement to the Taegyeong clerk. She wrote that her son must come back, then scratched the line out. In its place, she wrote that someone else has been deciding which words she is allowed to receive."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_threshold_01_door",
+        "option": 1
+      }
+    ]
+  },
+  "quest": "core:quest/zz_baeksu_threshold_public_letter",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

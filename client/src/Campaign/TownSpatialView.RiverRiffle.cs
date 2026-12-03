@@ -7,11 +7,12 @@ internal sealed partial class TownSpatialView
     private const string RiffleShader = """
         shader_type spatial;
         render_mode cull_disabled, blend_mix, depth_draw_never, specular_disabled;
+        uniform float water_motion = 1.0;
 
         void fragment() {
             float along = UV.y;
             float cross = abs(UV.x * 2.0 - 1.0);
-            float surface = sin(along * 28.0 - TIME * 5.6 + cross * cross * 4.0);
+            float surface = sin(along * 28.0 - TIME * water_motion * 5.6 + cross * cross * 4.0);
             float spread = mix(0.54, 1.0, smoothstep(0.0, 0.56, along));
             float band = smoothstep(0.22, 0.87, surface);
             float edge = 1.0 - smoothstep(spread * 0.66, spread, cross);
@@ -51,7 +52,9 @@ internal sealed partial class TownSpatialView
 
         AddFieldInstances(CliffRock("#687063"), shelves);
         _riffleShader ??= new Shader { Code = RiffleShader };
-        AddFieldSurface(foam, new ShaderMaterial { Shader = _riffleShader });
+        var material = new ShaderMaterial { Shader = _riffleShader };
+        TrackWaterMotion(material);
+        AddFieldSurface(foam, material);
 
         void FoamStrip(Vector2 stone, float width)
         {

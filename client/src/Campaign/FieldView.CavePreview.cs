@@ -12,6 +12,7 @@ public partial class FieldView
     private TownSpatialView? _cavePreview;
     private CampaignWorld? _entranceTideWorld;
     private int _entranceTideTick = -1;
+    private bool _entranceTideLow;
     private (int Site, int Room, bool Emptied, int Hero, bool EntranceFlooded) _cavePreviewScene =
         (-1, -1, false, -1, false);
 
@@ -60,26 +61,33 @@ public partial class FieldView
         RefitSiteCard(cave: false);
     }
 
-    private string CaveTideText(CampaignWorld world)
+    private string SiteTideText(CampaignWorld world, bool low)
     {
-        if (_entranceTideWorld != world || world.Tick >= _entranceTideTick)
+        if (_entranceTideWorld != world || _entranceTideLow != low || world.Tick >= _entranceTideTick)
         {
             _entranceTideWorld = world;
-            _entranceTideTick = world.NextLowTideChange(world.Tick);
+            _entranceTideLow = low;
+            _entranceTideTick = world.NextTideChange(world.Tick, low);
         }
 
         int hour = CampaignWorld.TicksPerHour;
         int minutes = ((_entranceTideTick - world.Tick) * 60 + hour - 1) / hour;
         string duration = minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
-        return world.IsLowTide(world.Tick) ? Loc.F("{0} 뒤 입구 닫힘", duration) : Loc.F("썰물까지 {0}", duration);
+        if (low)
+        {
+            return world.IsLowTide(world.Tick) ? Loc.F("{0} 뒤 입구 닫힘", duration) : Loc.F("썰물까지 {0}", duration);
+        }
+
+        return world.IsHighTide(world.Tick) ? Loc.F("밀물은 {0} 뒤 물러난다", duration) : Loc.F("밀물까지 {0}", duration);
     }
 
     private void RefitSiteCard(bool cave)
     {
         bool detour = _cardDetour is { Visible: true };
-        int width = cave ? CaveCardWidth : _cardSurvey is { Visible: true } || detour ? 400 : StandardSiteCardWidth;
+        bool inscription = _inscriptionScroll is { Visible: true };
+        int width = cave ? CaveCardWidth : inscription || _cardSurvey is { Visible: true } || detour ? 400 : StandardSiteCardWidth;
         int textWidth = cave ? 222 : width - 24;
-        int height = cave ? 196 : 166;
+        int height = cave ? 196 : inscription ? 192 : 166;
         _card!.Size = new Vector2(width, height + (detour ? 28 : 0));
         if (detour)
         {
@@ -92,11 +100,15 @@ public partial class FieldView
         _cardTitle!.Size = new Vector2(textWidth, 16f);
         _cardSub!.Size = new Vector2(textWidth, 12f);
         _cardBody!.Size = new Vector2(textWidth, cave ? 49f : 40f);
+        if (inscription)
+        {
+            _inscriptionScroll!.Size = new Vector2(textWidth, 104f);
+        }
         _cardState!.Position = new Vector2(12f, cave ? 92f : 82f);
         _cardState.Size = new Vector2(textWidth, cave ? 47f : 36f);
-        _cardWhy!.Position = new Vector2(12f, cave ? 141f : 118f);
+        _cardWhy!.Position = new Vector2(12f, cave ? 141f : inscription ? 146f : 118f);
         _cardWhy.Size = new Vector2(textWidth, 12f);
-        _cardActions!.Position = new Vector2(12f, cave ? 162f : 130f);
+        _cardActions!.Position = new Vector2(12f, cave ? 162f : inscription ? 158f : 130f);
         _cardActions.Size = new Vector2(width - 24f, 31f);
     }
 }

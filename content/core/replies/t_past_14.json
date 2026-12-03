@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/t_past_14",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "learned_at_independent_school",
+      "with": true,
+      "days": 45
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "{where}에서 그대에게 {lesson:을} 배운 뒤로 틈나는 대로 익히고 있소.",
+      "en": "I've been practising {lesson} whenever I get the chance, ever since you taught me in {where}."
+    }
+  ]
+}

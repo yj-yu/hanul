@@ -1,0 +1,66 @@
+{
+  "id": "core:saga/zz_star_well_16_cold_pot",
+  "names": {
+    "ko": "봄 이레의 빈 솥",
+    "en": "An Empty Pot on the Seventh Day"
+  },
+  "text": {
+    "ko": "재곶 창고지기 은률은 솥 밑 장작부터 걷었다. “곳간에 곡식은 남았습니다. 배급 삯이 끊겨 지금 열면 빠진 몫을 제가 갚아야 해요. 저 쌀로 씨를 받을 집도 있고요.”\n\n검은 달의 부엌지기 가온이 행렬 맨 뒤의 아이를 불렀다. “굶어 보니 내일 밤까지 참으라는 말이 제일 무서웠어요.”\n가온은 나루 상인이 지금 쌀을 팔겠다고 했고, 외상은 받지 않는다고 전했다.",
+    "en": "Eunryul pulls the wood from under the pot. “There's grain in the stores. With no pay for the distribution, I'll be billed for every sack I open. Some of that grain is promised for seed.”\n\nGaon, the Black Moon cook, beckons to a child at the back. “I've gone hungry. The worst thing to hear is that you'll have to wait until tomorrow night.” The dock merchant can sell rice now, for silver up front."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "missedLocalFestival": "core:festival/zz_zz_ashpoint_ladle"
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "곳간에서 씨앗 몫을 꺼내 솥을 연다",
+        "en": "Open the pot with seed grain"
+      },
+      "text": {
+        "ko": "은률이 열두 몫을 들여보내며 자기 이름을 적었다. 씨를 받기로 한 집에도 빠진 양을 바로 알렸다. 가온은 떠나는 사람마다 길에 먹을 몫을 싸 줬다.",
+        "en": "Eunryul sends twelve measures to the kitchen and signs for them. She tells the families who were promised seed how much has gone. Gaon packs food for the road."
+      },
+      "observanceAid": {
+        "grain": 12
+      },
+      "piety": 4
+    },
+    {
+      "names": {
+        "ko": "사비로 나루의 쌀을 산다",
+        "en": "Buy the dock merchant's rice yourself"
+      },
+      "text": {
+        "ko": "나루 상인은 은을 세어 보고 자루를 날랐다. 가온은 오늘의 품삯까지 영수증에 적었다. 은률은 자기 곳간에 남은 자루를 세어 내일 아침 씨앗을 줄 수 있다고 전했다.",
+        "en": "The dock merchant counts the money and carries the sacks over. Gaon puts today's wages on the receipt. Eunryul counts the sacks still in her care and sends word that the seed can be collected tomorrow."
+      },
+      "observanceAid": {},
+      "personalCost": 24,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "내 몫은 약속하지 않고 기다린 사람을 기억한다",
+        "en": "Make no pledge and remember those who waited"
+      },
+      "text": {
+        "ko": "은률은 지금 보낼 수 있는 사람이 누구인지 물었다. 가온은 자기 이름을 대면서, 배고픈 채 떠난 아이의 이름은 묻지 않았다고 했다.",
+        "en": "Eunryul asks who can carry word to the waiting people. Gaon gives her own name. She never asked the name of the child who left hungry."
+      },
+      "stress": 2
+    }
+  ]
+}

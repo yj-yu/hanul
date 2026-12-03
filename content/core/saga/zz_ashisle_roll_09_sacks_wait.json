@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_ashisle_roll_09_sacks_wait",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "식은 솥 옆에서",
+    "en": "Beside the Cold Pot"
+  },
+  "text": {
+    "ko": "장작이 먼저 떨어졌다. 재인은 화덕에 불을 넣는 대신 오늘 들어온 가루를 그대로 나눠 주었다. 끝에 선 남자는 묵는 방에 화덕이 없다고 했다. 오겸은 곡식이 있는 집인지 묻다가 말을 바꿔, 해 지기 전 어디서 불을 쓸 수 있는지 아느냐고 물었다.\n\n재인은 남자를 자기 집 화덕으로 데려갔다. 오겸은 남은 가루 무게 옆에 불 땔 곳이 없는 사람 수도 적었다. 내일은 자루를 받은 것까지 확인하기로 했다. 밥을 먹었다는 표시는 솥을 다시 걸고 나서 쓰기로 하고.",
+    "en": "The firewood runs out first. Jaein gives out flour as it comes in instead of lighting the oven. The man at the end of the line says there is no hearth in the room he rents. Ogyeom starts to ask whether there is grain where he lives. He asks instead whether the man knows somewhere to light a fire before dark.\n\nJaein takes him to her own hearth. Beside the weight of the remaining flour, Ogyeom counts the people who have nowhere to cook. Tomorrow they will check who has taken a sack. They will mark who has eaten when the pot goes back over the fire."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+    "text": {
+      "ko": "가루를 받아도 불을 구하지 못한 사람이 있었다. 부엌은 자루를 받았다는 표시와 끼니를 마쳤다는 표시를 따로 남겼다.",
+      "en": "Some who received flour had nowhere to cook it. The kitchen began recording sacks received and meals eaten on separate lines."
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/zz_karamsar_ashes_keeper",
+  "names": {
+    "ko": "사피간 우물지기의 첫 영수증",
+    "en": "The First Safigan Well Receipt"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "우린이 처음 품삯을 받았다. 새 줄값은 옆에 따로 적었다. 우물문에 붙인 영수증에는 어느 교단을 섬기는지 적는 칸이 없다.",
+    "en": "Urin received her first wages and wrote the cost of the new rope separately. The receipt at the well has no place to enter the name of a church."
+  },
+  "text": {
+    "ko": "우린이 처음 품삯을 받았다. 새 줄값은 옆에 따로 적었다. 우물문에 붙인 영수증에는 어느 교단을 섬기는지 적는 칸이 없다.",
+    "en": "Urin received her first wages and wrote the cost of the new rope separately. The receipt at the well has no place to enter the name of a church."
+  },
+  "order": 140
+}

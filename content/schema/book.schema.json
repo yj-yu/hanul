@@ -59,6 +59,20 @@
       "uniqueItems": true,
       "description": "Town structures that lend it to read for the hours alone."
     },
+    "archiveCopies": {
+      "type": "array",
+      "description": "Named copies offered before the rotating stock of a town structure.",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["region", "structure"],
+        "additionalProperties": false,
+        "properties": {
+          "region": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+          "structure": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:structure/[a-z][a-z0-9_-]*$" }
+        }
+      }
+    },
     "soldAt": {
       "type": "array",
       "items": {

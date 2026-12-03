@@ -14,6 +14,8 @@ public sealed class CampaignRefugeeReturnTests
     [Theory]
     [InlineData("true relief", true)]
     [InlineData("two legs", true)]
+    [InlineData("spouse waits", true)]
+    [InlineData("child waits", false)]
     [InlineData("remote news", false)]
     [InlineData("fabricated news", false)]
     [InlineData("legacy news", false)]
@@ -39,6 +41,25 @@ public sealed class CampaignRefugeeReturnTests
         Character courier = world.RulerOf(0)!;
         Character refugee = world.People.First(world.MayTravel);
         refugee.Region = route.Shelter;
+        refugee.Spouse = -1;
+        refugee.Children = 0;
+        Character? family = null;
+        if (news is "spouse waits" or "child waits")
+        {
+            family = world.People.First(person => person.Id != refugee.Id && world.MayTravel(person));
+            family.Region = route.Shelter;
+            world.SoulOf(family.Id)!.RestUntil = 12;
+            if (news == "spouse waits")
+            {
+                refugee.Spouse = family.Id;
+                family.Spouse = refugee.Id;
+            }
+            else
+            {
+                family = world.BearChild(refugee, family, -5 * world.DaysPerYear);
+            }
+        }
+
         Soul soul = world.SoulOf(refugee.Id)!;
         soul.RestUntil = 2;
         soul.Remember(new Memory(0, MemoryKind.DisplacedByHardship, -1, route.Home, hardship));
@@ -47,6 +68,14 @@ public sealed class CampaignRefugeeReturnTests
             world.BreakOut(route.Home, hardship);
         }
         StepUntil(world, CampaignWorld.TicksPerDay);
+        if (news == "spouse waits")
+        {
+            family!.Region = route.Shelter;
+            family.TravelTo = -1;
+            family.ArriveTick = -1;
+            world.LifeOrNew(family).BusyUntil = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        }
+
         Rumour rumour = world.StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, route.Home, courier.Faction, 3,
             planter: news == "fabricated news" ? courier.Id : -1)!;
         if (news != "legacy news")
@@ -63,6 +92,51 @@ public sealed class CampaignRefugeeReturnTests
         soul.Since = world.Day;
         soul.RestUntil = 0;
         int end = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        if (family is not null)
+        {
+            while (!soul.Memories.Any(item => item.Kind == MemoryKind.StayedWithFamilyAfterRelief) && world.Tick < end)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+
+            Memory stayed = Assert.Single(soul.Memories, item => item.Kind == MemoryKind.StayedWithFamilyAfterRelief);
+            Assert.InRange(stayed.Day, 1, world.Day);
+            Assert.Equal(new Memory(stayed.Day, MemoryKind.StayedWithFamilyAfterRelief, courier.Id, route.Home, route.Shelter), stayed);
+            Assert.Equal(-1, refugee.TravelTo);
+            Assert.Equal(route.Ordinary, soul.Target);
+            StepUntil(world, world.Tick + CampaignWorld.TicksPerDay);
+            Assert.Equal(-1, refugee.TravelTo);
+            Assert.Single(soul.Memories, item => item.Kind == MemoryKind.StayedWithFamilyAfterRelief);
+            var held = new SimWriter();
+            world.Save(held);
+            CampaignWorld reloaded = CampaignWorld.Create(setup);
+            reloaded.Load(new SimReader(held.WrittenMemory));
+            Assert.Equal(Hash(world), Hash(reloaded));
+            Assert.Contains(stayed, reloaded.SoulOf(refugee.Id)!.Memories);
+
+            ReplyDef personal = content.Replies.Single(item => item.Id.Name == "t_past_zz_refuge_family_courier");
+            Assert.True(Replies.Fits(reloaded, personal, "past", true, reloaded.CharacterById(refugee.Id)!,
+                reloaded.CharacterById(courier.Id)!, strict: true));
+            Assert.False(Replies.Fits(world, personal, "past", true, refugee, world.RulerOf(1)!, strict: true));
+            Assert.Equal(-1, world.RefugeeReturnDestination(refugee));
+            if (news == "child waits")
+            {
+                StepUntil(world, (stayed.Day + 4) * CampaignWorld.TicksPerDay);
+                int resumesBy = world.Tick + 2 * CampaignWorld.TicksPerDay;
+                while (refugee.TravelTo < 0 && world.Tick < resumesBy)
+                {
+                    world.Advance(Array.Empty<SimCommand>());
+                }
+
+                Assert.Equal(route.Ordinary, refugee.TravelTo);
+                Assert.Equal(-1, world.RefugeeReturnDestination(refugee));
+                return;
+            }
+
+            family.Region = route.Home;
+            end = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        }
+
         while (refugee.TravelTo < 0 && world.Tick < end)
         {
             world.Advance(Array.Empty<SimCommand>());
@@ -71,10 +145,12 @@ public sealed class CampaignRefugeeReturnTests
         if (returns)
         {
             Assert.Equal(distance - 1, world.Hops(refugee.TravelTo, route.Home));
+            Assert.Equal(route.Home, world.RefugeeReturnDestination(refugee));
         }
         else
         {
             Assert.Equal(route.Ordinary, refugee.TravelTo);
+            Assert.Equal(-1, world.RefugeeReturnDestination(refugee));
         }
         Assert.Equal(route.Ordinary, soul.Target);
         if (!returns)

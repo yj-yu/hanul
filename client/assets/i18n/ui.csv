@@ -1,4 +1,12 @@
 ko,en
+{0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
+{0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
+밀물에 탐색,Search at high tide
+썰물에 탐색,Search at low tide
+지금 조사 가능,Ready to search
+지금 해안 탐색,Search the coast now
+지금 명소 방문,Visit the landmark now
+{0}에서 {1}에 들른다.,Visit {1} in {0}.
 \n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다,\nDuel: the loser loses fame and may be scarred
 \n배울 것: {0},\nTo learn: {0}
 \n배울 것이 없다,\nNothing to learn
@@ -945,7 +953,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}까지 가 보았다,travelled as far as {0}
 "{0}까지 가는 길, {1}시간","On the road to {0}, {1} h"
 {0}까지 심부름,courier to {0}
-{0}까지 행군 {1},March to {0}: {1}
 "보급 필요, 휴대 {0:0.##} / 소모 {1:0.##}일분","Resupply needed, {0:0.##}d carried / {1:0.##}d used"
 "군량, 휴대 {0:0.##} / 소모 {1:0.##}일분","Rations, {0:0.##}d carried / {1:0.##}d used"
 {0}까지 호위,escort to {0}
@@ -1243,7 +1250,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 가벼운 세,Light tax
 "가벼운 세 {0}, 무거운 세 {1}, 전쟁 중 {2}","Light tax {0}, Heavy tax {1}, At war {2}"
 가벼움,light
-가볍게 (저사양),Light (low-spec PCs)
+가볍게 (전투 2D),Light (2D battles)
 가보,Heirl.
 이곳 깊은 곳에 {0} 묻혀 있다고 한다.,They say {0} is buried somewhere deep inside.
 가장 깊은 곳에 닿았다,reached the heart
@@ -1629,7 +1636,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
 "그래픽, {0}","Graphics, {0}"
-"전장 지형 (다음 전투), {0}","Battle terrain (next battle), {0}"
+균형 (3D 유지),Balanced (3D)
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
 그런 일은 하지 않는다,They do not do that
@@ -1691,6 +1698,8 @@ E {0}에게 인사한다,E Greet {0}
 식량 나누기를 요청했다.,Food gift requested.
 길에서 {0}에게 {1} 한 몫을 받았다.,Received one portion of {1} from {0} on the road.
 먹을 것을 나누면 이 길손이 기억한다.,This traveller will remember a gift of food.
+{0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.,Returning to {0} after hearing that relief reached home.
+{0}에 구호가 닿았다는 소식을 듣고 가족이 있는 {1}에 남았다,Heard that relief reached {0} and stayed with family in {1}
 인사를 나눈다,Greet
 "{0} 나누기, 1개","Share {0}, 1"
 {0}에게 {1} 한 몫을 건넸다.,You shared one portion of {1} with {0}.
@@ -2904,10 +2913,10 @@ E {0} 사냥터,E {0} hunting ground
 구호 수레 보내기,Send a relief wagon
 구호 수레의 출발 조건이 바뀌었다.,The relief offer has changed.
 구호 수레 출발을 요청했다.,Relief wagon requested.
-{0}(으)로 구호 수레를 보냈다.,Sent a relief wagon to {0}.
+{0}행 구호 수레를 보냈다.,Sent a relief wagon to {0}.
 이 장터에서는 지금 보낼 수 있는 구호 수레가 없다.,No relief deliveries are available from this market.
 이 장터의 여유 식량으로 접경 고을을 돕는다. 교역은 닫혀 있어도 구호 수레는 갈 수 있다.,Buy surplus food for a border town in need. This wagon can travel while trade is closed.
-"{0} {1}개, 은 {2}, {3} 예정","{1} × {0}, {2} silver, due {3}"
+"{0} {1}짐, 은 {2}, {3} 예정","{1} loads of {0}, {2} silver, due {3}"
 "다른 고을, {0}/{1}","Other towns, {0}/{1}"
 "구호 수레, {0}, {1}","Relief cart, {0}, {1}"
 {0} → {1} 구호,{0} → relief for {1}
@@ -3019,7 +3028,6 @@ E 물때표 읽기,E Read tide staff
 "아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다.",No plots and no hooks yet. Appoint a spymaster to uncover the secrets of your court and of courts your spy network reaches.
 아직 다시 쓸 수 없다,Not ready to use again
 아직 답이 나오지 않았다.,No answer has been given yet.
-아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.,A crossroads not yet answered. Choose on the story card.
 아직 들이지 않은 용병단이다,This band is not hired yet
 아직 뚜렷하지 않다,not yet formed
 아직 물러날 나이가 아니다 — 뒤를 맡길 사람을 먼저 정하자,Too young to step back — name a successor first
@@ -3677,6 +3685,23 @@ E 싸움터 위령비,E Battlefield memorial
 장수,General
 장수 {0},general {0}
 장수 보기,Find general
+Home:장수 보기,Home:Find general
+Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
+전장 시점,Camera angle
+축소,Zoom out
+카메라를 장수에게 되돌린다,Return the camera to your general
+"{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화","{0}/{1} orbit, {2}/{3} tilt, {4} reset"
+"전술 시점, 낮은 시점, 기본 시점을 전환합니다.","Cycle between tactical, low and default angles."
+Alt와 가운데 드래그로 시점을 조절합니다.,Hold Alt and drag the middle mouse button to adjust the view.
+기울기 {0}°,Tilt {0}°
+Alt+가운데 드래그:회전과 기울기,Alt+Middle drag:Orbit and tilt
+[ ]:회전|Shift+[ ]:기울기,[ ]:Orbit|Shift+[ ]:Tilt
+왼쪽으로 회전,Orbit left
+오른쪽으로 회전,Orbit right
+시점 낮추기,Lower view angle
+시점 높이기,Raise view angle
+확대,Zoom in
+휠:확대와 축소|가운데 드래그:카메라 이동,Wheel:Zoom|Middle drag:Pan
 장수 없음,no general
 장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다,Switch between the general and command mode. Hold Alt and point at the ground to inspect terrain effects.
 "지형, {0}","Terrain, {0}"
@@ -3722,7 +3747,8 @@ D 식량 보태기,D Give food
 "식량 구호, 소지 {0}, 최대 {1} 보태기, 재고 {2} / 수요 {3}, 보상 없음","Food relief, Carrying {0}, Give up to {1}, Stock {2} / demand {3}, No payment"
 Shift+D 1개 보태기,Shift+D Give one
 D 가능한 만큼 보태기,D Give as much as needed
-"식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳","Food stocks {0}% of demand, Trade routes closed by war {1}"
+"식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳","Food stock {0}% of demand, war closures {1}"
+"들은 소식, {0} 장터 식량 재고 {1}%","Reported {0}, market food stock {1}%"
 {0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
 식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
 식량이 다시 들어오자 고향에 돌아왔다.,Returned home after the food supply recovered.
@@ -3739,6 +3765,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 {0}에서 {1} 함께 짐을 날라 은 {2}냥을 벌었다,Earned {2} silver hauling goods with {1} in {0}
 고을 금고가 두 사람에게 각각 {0}냥을 지급한다.,The town pays each worker {0} silver.
 공동 근무 시작,Start shared shift
+{0} (장터 근무 중),{0} (working at the market)
 공동 근무를 할 수 없다.,The shared shift is unavailable.
 장터 공동 근무,Share a market shift
 장터에서 다시 일하기,Another market shift
@@ -3791,12 +3818,14 @@ D 가능한 만큼 보태기,D Give as much as needed
 전군 돌격!,All charge!
 전군에 내리는 작전을 펼친다,Show the army stratagems
 동시 협공,Coordinated assault
-기병이 양옆으로 이동하는 동안 정면은 대기한다. 기병이 도착하거나 {0}초가 지나면 함께 공격한다.,The front holds while cavalry flanks. They attack together on arrival or after {0} seconds.
+기병이 우회하는 동안 정면은 대기한다. 기병이 도착하거나 최대 {0}초가 지나면 함께 공격한다.,The front holds while cavalry goes around. All attack on arrival or after at most {0} seconds.
 협공 신호를 보냈다,Assault signal sent
 "협공 신호, 집결 {0}/{1}","Signal assault, ready {0}/{1}"
 동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
 동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
-"동시 협공 준비, {0}개 부대","Preparing a coordinated assault, {0} squads"
+"{0}개 부대 협공 준비, 우회 약 {1}초","{0} squads preparing, flank march about {1}s"
+기병이 돌아갈 길을 찾지 못했다,The cavalry found no route around the enemy
+제때 우회할 기병이 부족해 협공할 수 없다,Too few riders can reach the flank in time for a coordinated attack
 엄호 후퇴,Covered withdrawal
 앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.,Frontline infantry cover the withdrawal. They fall back when the others arrive or after {0} seconds.
 엄호 후퇴는 야전에서만 가능하다,Covered withdrawal is available in field battles
@@ -3999,6 +4028,8 @@ D 가능한 만큼 보태기,D Give as much as needed
 "지난 달 결산, 일과 {0}번 했고 {1}번 걸렀다","Last month, {0} done, {1} skipped"
 지난 일: ,Lately: 
 지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.,A follow-up offered to you for your last task. E to take it.
+나에게 온 구호 의뢰다. E로 맡을 수 있다.,This relief mission was offered to you. Press E to take it.
+다른 사람에게 맡긴 구호다.,This relief mission was offered to someone else.
 지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다.,"A follow-up offered to whoever finished the last task, so you cannot take it."
 지난번 게임이 갑자기 끝났습니다,The last session ended unexpectedly
 지난번에 군사들이 녹봉을 받지 못했다,The soldiers went unpaid at the last reckoning
@@ -4454,10 +4485,12 @@ D 가능한 만큼 보태기,D Give as much as needed
 "후보 {0}/{1}: {2}, 재주 {3} ({4}{5}), 충성 {6}, {7}, {8}","Candidate {0}/{1}: {2}, skill {3} ({4}{5}), loyalty {6}, {7}, {8}"
 후퇴,Retreat
 훈련 끝!,Drill's over!
-"휠 드래그 시점, 휠 확대, Home 기본 시점","Middle-drag orbit, Scroll zoom, Home reset"
-"회전 [ ], 기울기 Shift+[ ]","Orbit [ ], Tilt Shift+[ ]"
+"회전 [ ], 기울기 Shift+[ ], 풍경 시점 F7","Orbit [ ], Tilt Shift+[ ], Scenic view F7"
 "휠 드래그, 휠 확대, Home 초기화","Middle-drag, Scroll zoom, Home reset"
 시점 초기화,Reset camera
+전장 지도,Battle map
+전장 전체와 카메라 위치를 본다,View the battlefield and the camera position
+지도에서 클릭하거나 끌어 시점을 옮긴다,Click or drag the map to move the camera
 "휠 확대, 가운데 드래그/방향키 이동, Home 전체 보기, 적과 마주치면 Enter 직접 지휘, A 자동 전투","Wheel Zoom, Middle-drag/arrow keys Pan, Home Whole map, When you meet an enemy, Enter to command, A to auto-resolve"
 휴식사기{0},rest morale {0}
 "휴양, 쉬며 몸을 돌본다","Rest, look after yourself"
@@ -4477,7 +4510,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 공성 장비 및 출격 {0},Siege engines / Sorties {0}
 북쪽 성벽,North wall
 남쪽 성벽,South wall
-침입 {0},"Breached, {0}"
+성 안에 적 {0}명,{0} enemies inside
 충차 타격 중,Ram battering the gate
 충차 접근 중,Ram approaching the gate
 선택하면 위협 장비를 장비 지휘창에 표시한다.,Select to bring up the threatening engine in the equipment panel.
@@ -4502,6 +4535,23 @@ D 가능한 만큼 보태기,D Give as much as needed
 선택한 부대가 이 탑을 따라가고 다리가 내려오면 차례로 건넌다.,Selected squads follow this tower and cross in order once its bridge is down.
 "공성탑 {0}호, 진입 명령 {1}개 부대","Siege tower {0}, Assault order for {1} squads"
 공성탑 다리 손상,Tower bridge damaged
+투입한 예비대를 고른다,Choose a deployed reserve
+배치 전환,Redirect
+복귀,Recall
+지금 고른 부대를 처음 출발한 자리로 돌려보낸다,Send the selected squad back to its original post
+"{0}개 배치, 도착 약 {1}초","{0} posted, next in ~{1}s"
+도착 약 {0}초,Arrives in ~{0}s
+예비대 {0}개 배치,{0} reserve squads posted
+대기 예비대 없음,No reserves available
+투입 시 약 {0}초,~{0}s if deployed
+"우선 방어, {0}","Priority, {0}"
+복귀 중,Returning
+복귀까지 약 {0}초,Back in ~{0}s
+"{0}번 부대, {1}","Squad {0}, {1}"
+"{0}으로 이동, 약 {1}초","Move to {0}, ~{1}s"
+배치 완료,In position
+{0}번 부대를 원래 자리로 돌려보낸다,Squad {0} ordered back to its original post
+{0}번 부대를 {1}으로 보낸다,Squad {0} redirected to {1}
 손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.,Troops cross the wall more slowly on a damaged bridge.
 안정,Secure
 "인근 병력, 적 {0}명 / 아군 {1}명","Nearby, {0} enemy / {1} friendly"
@@ -4511,7 +4561,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 "견고한 성문, 일반 무기 피해 {0}% 적용, 충차와 공병은 감소 없음","Reinforced gate, ordinary weapons deal {0}% damage, rams and sappers deal full damage"
 선택한 부대 {0}개,{0} squads selected
 선택한 부대 1개,1 squad selected
-"자동 투입, {0} ({1}명)","Auto-dispatch, {0} ({1} troops)"
+"투입 대기, {0} ({1}명)","Available, {0} ({1} troops)"
 투입 가능한 예비대 없음,No reserve available to reinforce
 부대를 고르지 않으면 알맞은 부대를 보낸다,Select a squad or let the game choose
 예비대 투입,Send reserve
@@ -4529,6 +4579,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 사다리 설치,Ladder ready
 공성탑 접근 중,Tower moving
 등반 장비 없음,No siege gear
+"{0}, {1}, 부대 1개","{0}, {1}, 1 squad"
 "{0}, {1}, {2}개 부대","{0}, {1}, {2} squads"
 이 성벽에 쓸 등반 장비가 없다,No climbing gear on this wall
 성문 돌파에 투입할 부대가 없다,No eligible squads for a gate assault
@@ -4617,12 +4668,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "공성탑 위치 변경, 우회 경로를 다시 고른다","Tower redeployed, choose the approach again"
 "공성탑 다리 접힘, 진입 명령 취소","Bridge raised, crossing order cancelled"
 공성탑 대기,Tower holding
-2D 보기로 바꾸기,Switch to 2D
-3D 보기로 바꾸기,Switch to 3D
-"2D/3D 전환, [ ] 회전, Shift+[ ] 기울기, 가운데 버튼 드래그, Home 초기화","Switch 2D/3D, [ ] orbit, Shift+[ ] tilt, Middle button drag, Home reset"
-저사양 그래픽 설정에서 2D를 사용합니다. 설정에서 바꿀 수 있습니다.,Light graphics uses 2D. Change it in Settings.
-이 실행에서는 2D 탐험만 사용할 수 있습니다.,Only 2D exploration is available for this launch.
-이 화면에서는 2D를 사용합니다.,This view uses 2D.
 출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
 선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
 출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.
@@ -4652,7 +4697,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 여행 화면을 넓게 보거나 기본 배치로 돌아간다,Expand the exploration view or restore the standard layout
 "WASD, 방향키, 클릭","WASD, Arrows, Click"
 길잡이,Guide
-마우스 휠,Mouse wheel
 상호작용,Interact
 수색,Search
 여행 재개,Resume journey
@@ -4663,7 +4707,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 카메라 회전,Orbit camera
 탐험 조작,Exploration controls
 행동 찾기,Find actions
-확대와 축소,Zoom
 길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다.,The guide compares leads and destinations for a travelling character.
 지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자.,No leads right now. Hear the news in town or explore further.
 길잡이에게 의견을 듣는다,Ask the guide
@@ -4699,6 +4742,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 "예상, 기한 여유 {0}시간",Estimated margin {0}h
 이 경로로 출발,Start this route
 {0}까지 가는 길,Road to {0}
+{0} (얼음길),{0} (ice road)
 "최근 지나온 길, {0} → {1}","Recent crossing, {0} → {1}"
 "되돌아가는 길 보기, {0}",Review return to {0}
 "지난 이동, 실제 {0}, 당시 예상 {1}","Last crossing, actual {0}, originally expected {1}"
@@ -4820,7 +4864,10 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 찻집 수업 조건이 바뀌었다.,The tea-house lesson is no longer available.
 "찻집 주인 {0}에게 {1} 숙련을 배운다. 수업료 은 {2}은 주인에게 가고 찻집 수입에 잡힌다. {3}시간, 숙련 최대 +{4}.","Learn {1} from tea-house owner {0}. The {2} silver goes to the owner and counts as shop earnings. {3} hr, Up to +{4} practice."
 여울은 {0}일 뒤에 열린다.,The crossing opens in {0} days.
+얼음길은 {0}일 뒤에 열린다.,The ice road opens in {0} days.
+내년 {0},{0} next year
 물이 차오르기 전에 건너기 어렵다.,The water will rise before you reach the far shore.
+얼음길이 닫히기 전에 건너기 어렵다.,There isn't enough time to cross before the ice road closes.
 다음 세계에 반영 안 함 (C),"Carry history forward (Off, C)"
 다음 세계에 반영 중 (C),"Carry history forward (On, C)"
 {0} ({2}일) {1},{0} ({2} days) {1}
@@ -4841,7 +4888,7 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 군주는 걸을 수 없는 길,Not a road for a ruler
 군주만 걸을 수 있는 길,Only a ruler can walk this road
 군주의 길,Ruler's road
-길마다 걷는 사람,Who walks each road
+숙원별 인원,People by aspiration
 나라 곳간,Treasury
 나라의 번영,Realm's prosperity
 나의 숙원,My Life's Work
@@ -4905,8 +4952,11 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 {0} {1} 자리를 잃어 숙원을 내려놓았다. 이전 숙원은 '{2}'이었다.,{0} {1} set aside {2} after losing their seat.
 {0} {1} 숙원을 내려놓았다. 이전 숙원은 '{2}'이었다.,{0} {1} set aside the aspiration {2}.
 내일({0})부터 이 여울을 건널 수 있다.,You can cross this ford tomorrow ({0}).
+내일({0})부터 얼음길을 건널 수 있다.,The ice road opens tomorrow ({0}).
 이 여울은 {0}부터 건널 수 있다. {1}일 남았다.,You can cross this ford from {0}. {1} days to go.
+얼음길은 {0}부터 건널 수 있다. {1}일 남았다.,The ice road opens on {0}. {1} days to go.
 여울길을 지도에 표시,Mark the ford on the map
+얼음길을 지도에 표시,Show the ice road on the map
 비문에는 ‘{0}’라는 칭호가 남아 있다.,The inscription still bears the title ‘{0}’.
 천추사 원본과 백업을 읽을 수 없다.,Neither copy of the annals could be read.
 {0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.,{0} ({1} troops) can reach the enemy in about {2} seconds.
@@ -4966,3 +5016,118 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 {0} 나루,{0} Harbour
 {0}까지 가는 해로,Sea route to {0}
 E 해도를 본다,E Read sea chart
+농가 터,Farmstead
+공동 마당,Shared courtyard
+낮은 돌담,Low stone wall
+절벽,Cliff
+절벽은 통과할 수 없다,Cliffs cannot be crossed
+ (국고 {0}푼), ({0} silver from the treasury)
+이 고을을 다스리는 조정만 판결을 집행할 수 있다.,Only the court that rules this town may carry out the judgment.
+국고가 부족하다.,The treasury is short.
+ (소지금 {0}푼), ({0} silver from your purse)
+소지금이 부족하다.,You are short on silver.
+부엌에서 {0}끼,{0} from the kitchen
+ (길양식 {0}끼), ({0} packed meals)
+이 고을에 머물러야 길양식을 건넬 수 있다.,Stay in this town to share the packed meals.
+챙겨 둔 길양식이 부족하다.,You have too few meals packed.
+{0}에서 {1}끼,{1} from {0}
+{0} {1} {2}에서 길양식 한 끼를 받았다,{0} {1} was given a meal for the road at {2}
+ (곳간 식량 {0}), ({0} grain from the stores)
+현장에 있어야 배급을 도울 수 있다.,You must be there to help distribute rations.
+이미 다른 사람이 배급을 열었다.,Someone else has already opened the rations.
+곳간에 배급할 식량이 부족하다.,There is too little grain in the stores.
+곳간에 식량 {0}을 남겨야 한다.,Keep {0} food in the granary.
+"곳간에 식량 {0}을 남긴다. 지역 질서 {1:+0;-0;0}","Keeps {0} food in the granary. Local order {1:+0;-0;0}"
+"피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}","Up to {0} fewer days of hardship, local order {1:+0;-0;0}"
+지역 질서 {0:+0;-0;0},Local order {0:+0;-0;0}
+이 고을의 재해가 이미 끝났다.,The hardship in this town has already ended.
+다른 사람이 이미 구호를 맡았다.,Someone else has already taken this relief mission.
+지금은 이 재해에 새 구호 의뢰를 낼 수 없다.,No new relief mission can be posted for this hardship now.
+단서: {0}에서 필사본을 읽을 수 있다.,Clue: a copy can be read at {0}.
+단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.,Clue: once you know all the related accounts you can hear the testimony at {0}.
+가까이 가면 비문을 읽을 수 있다.,Go closer to read the inscription.
+비문을 읽는다 (1),Read the inscription (1)
+고인을 기린다 (1),Pay respects (1)
+이곳에서 기도를 올렸다.,You offered a prayer here.
+이곳에서 말없이 고인을 기렸다.,You kept a moment of silence here.
+말없이 곁에 머문다,Keep a moment of silence
+내 믿음의 예법으로 기린다,Pray according to my faith
+따르는 신앙이 없다.,You do not follow a faith.
+스트레스 {0} 감소,Stress reduced by {0}
+"스트레스 {0} 감소, 신앙심 +{1}","Stress reduced by {0}, piety +{1}"
+돌에 새겨진 이름 가운데 아는 이는 없다. 그래도 잠시 곁을 지킬 수 있다.,You know no one named on the stone. You can still keep them company for a while.
+{0}에서 고인을 위해 기도했다,Prayed for the dead at {0}
+{0}에서 말없이 고인을 기렸다,Kept a moment of silence at {0}
+지금은 대업에 이 조건을 적용할 수 없다.,These terms cannot be applied to the great work now.
+이 대업의 조건은 이미 정해졌다.,The great work already has its terms.
+지금은 이 관문으로 구호 수레를 보낼 수 없다.,A relief wagon cannot use this gate right now.
+양쪽 관문을 드나들 수 있는 사람이 수레를 보내야 한다.,The wagon needs a sponsor both gates will admit.
+"대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}","Great work holding time {0:+0;-0;0} days, local order {1:+0;-0;0}"
+천추사에 후일담을 덧붙였다.,Added later testimony to the annals.
+{0} {1}에서 {2} 열렸다,{0} {2} took place in {1}
+"해마다 {0} {1}일, {2}","Every {0}, day {1}, {2}"
+밀물이 되어야 둘러볼 수 있다,Visit at high tide
+밀물까지 기다린다 (1),Wait for high tide (1)
+밀물은 {0} 뒤 물러난다,High tide ends in {0}
+밀물까지 {0},High tide in {0}
+"공사 기간 {0}일 연장","Add {0} days to construction"
+"5 궁궐 서고","5 Palace archive"
+"답장까지 공사 중단, 회의일부터 최대 {0}일","Pause work until the reply, up to {0} days from the hearing"
+공사 중단 최대 {0}일,Work paused up to {0} days
+{0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
+{0}부터 {1}에서 {2}로 곧장 가면 된다.,Travel directly from {1} to {2} on or after {0}.
+{0}부터 {1}에서 배를 타고 {2} 지나 {3}에 닿는다.,Sail from {1} through the {2} to {3} on or after {0}.
+출항 가능,Ready to sail
+{0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
+{0}에 가면 약속한 사람을 만날 수 있다.,The promised meeting can now take place in {0}.
+{0} {1} {2}일,"{0}, {1} day {2}"
+" ({0}일 공사)"," ({0}d to build)"
+다른 선택지,More choices
+Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
+구호 수레 확인하기,Check relief wagons
+"{0}행 구호 수레가 이동 중이다. {1} 입고 예정","A relief wagon is heading to {0}, due to post on {1}"
+"{0}에 {1} {2}짐을 전했다. 현재 식량 재고 {3}%","Delivered {2} loads of {1} to {0}. Food stock is now {3}%"
+{0}행 구호 수레가 도적에 털렸다.,Bandits robbed the relief wagon bound for {0}.
+{0} 입고가 막혀 구호 수레가 돌아왔다.,The relief wagon returned after delivery to {0} was blocked.
+{0}의 구호 수레가 {1} {2}짐을 들여왔다,A wagon from {0} delivered {2} loads of {1}
+"{0}, 선택까지 {1}일","{0}, choose within {1} days"
+{0}에서 배를 타고 {1} 지나 {2}에 닿는다.,Sail from {0} through the {1} to {2}.
+{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.,You can meet them now by traveling straight from {0} to {1}.
+방문 가능,Ready to visit
+선택하기,Choose an answer
+연대기에서 읽기,Read in the chronicle
+나중에 선택,Decide later
+기한이 지나면 답이 정해집니다.,An answer is chosen when time runs out.
+"{0} 장터 입고 예정, {1}","Due at the {0} market on {1}"
+지난번에 이어 오늘도 {0} 장터 짐을 나르고 있어요.,I hauled goods with {0} last time too. We are working together again today.
+오늘은 {0} 장터 짐을 나르기로 했어요.,I am hauling goods at the market with {0} today.
+"며칠 전 {0} 여기서 짐을 날라 은 {1}냥을 벌었어요.","I earned {1} silver hauling goods with {0} here the other day."
+장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요.,I came home when I heard the market was getting food again.
+{0}에 먹을 게 떨어져 이리로 피란 왔어요.,I came here for refuge after {0} ran out of food.
+도보 통과 불가,Foot units blocked
+도보 경로,Foot route
+기병 통과 불가,Mounted units blocked
+기병 경로,Mounted route
+"{0}, 식량 재고 {1}%","{0}, food stock {1}%"
+"현지 시세, {0} 1짐에 {1}푼","Local price, {1} coin per load of {0}"
+구호 수레를 호위한다,Escort the relief wagon
+{0} 구호 수레를 호위하기로 했다,{0} I agreed to escort the relief wagon
+"{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}","{0} I escorted the relief wagon to {1}. Wages {2} silver, town gratitude {3}"
+{0} (교역 중단),{0} (trade closed)
+적군이 고을에 접근해 화물 통행이 중단됐다.,Enemy troops near town have stopped cargo traffic.
+두 조정이 전쟁 중이라 상단이 이 길을 쓰지 못한다.,Merchants cannot use this road while the two courts are at war.
+{0} 외 {1}곳,{0} and {1} more
+교역 중단 지역 {0},Trade closed to {0}
+{0} {1}짐 보내기,Send {1} loads of {0}
+알려 주신 길 덕분에 무사히 집으로 돌아왔어요.,I made it home safely thanks to the road you showed me.
+{0} 덕에 {1}에 무사히 돌아왔다.,I made it safely back to {1} thanks to {0}.
+"은 {0}, 예상 식량 재고 {1}%","{0} silver, projected food {1}%"
+현재 장터 보기,View current market
+장터에 식량을 보태기로 했다.,Offered to donate food to the market.
+"장터에 {0} {1}개를 보탰다, 식량 재고 {2}%","Donated {1} {0} to the market, food stock {2}%"
+그때 보태 주신 식량 덕에 장터가 한숨 돌렸어요.,The food you brought then gave our market some breathing room.
+길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요.,A traveller brought food and we had something in the market again for a while.
+{0}에서 {1}의 구호로 장터 식량 재고가 {2}%에 이른 것을 보았다.,Saw the food at {0}'s market reach {2}% thanks to {1}'s aid.
+풍경 시점,Scenic view
+"풍경 시점, 확대와 축소","Scenic view, zoom"
+"F7, 마우스 휠","F7, mouse wheel"

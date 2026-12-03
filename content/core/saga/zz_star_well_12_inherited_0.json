@@ -1,0 +1,19 @@
+{
+  "id": "core:saga/zz_star_well_12_inherited_0",
+  "names": {
+    "ko": "서명이 다른 두 사람",
+    "en": "Two Different Names"
+  },
+  "text": {
+    "ko": "{region}의 비문에는 수위를 잰 이와 곡식을 간 이가 서로 다른 이름으로 남아 있었다. 재곶에서 온 짐꾼 나율은 글을 베껴 달라고 했다. 재곶 관아는 죽을 받아 간 사람에게 어느 집에 사는지까지 쓰게 한다. 나율이 비문의 두 이름을 짚었다. “우리 장부에도 국자를 든 사람만 이름을 쓰면 안 됩니까?” 나율은 밀물만에 들르면 확운관에서 건너온 관측자 달연을 만날 수 있다고 했다.",
+    "en": "The inscription at {region} gives separate names for the watcher who measured the water and the miller who ground the grain. Nayul, a porter from Ashpoint, asks you to copy it. At home, anyone who takes a bowl must give their address. Nayul points to the two names. “Could our clerk put down the name of whoever holds the ladle?” Nayul says Daryeon, a watcher from Hwagungwan, is staying in Tidecove."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "black_sails_sea",
+  "when": {
+    "atRest": true,
+    "readInscription": "core:saga/zz_star_well_11_0"
+  }
+}

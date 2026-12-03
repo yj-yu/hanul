@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_03_1",
+  "names": {
+    "ko": "답을 쓸 집이 없는 쪽지",
+    "en": "The Slip with No House to Answer"
+  },
+  "text": {
+    "ko": "백수관에서 편지 한 장이 돌아왔다. 서린을 기른 집에서 오래전 누가 줄을 잡을지 적어 둔 것이었다. 뜻을 묻자 이제는 대답할 사람이 없었다. 서린은 빈 종이에 그 집에서 배웠던 밥 짓는 법을 써서 화진에게 맡겼다. 화진은 그 종이를 허락장과 따로 걸었다. 종을 칠 사람이 정해지지 않은 날에도 읽을 수 있는 글이 하나 생겼다.",
+    "en": "A letter comes back from Baeksu. Long ago the people who raised Seorin wrote down who would take their rope. There is nobody left to ask what they would want now. Seorin writes down how they taught her to cook rice and leaves the sheet with Hwajin. Hwajin hangs it apart from the authorizations. There is something to read aloud even on a day when nobody has been named to ring."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_02",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_02",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_families_02",
+    "text": {
+      "ko": "기다리는 집이 종을 맡길 이를 적었다. 뜻을 다시 물을 사람이 없는 집을 위해서는 같이 살 때 배운 말을 따로 걸었다.",
+      "en": "Households named who could hold their rope. For a house with nobody left to ask, they hung up words learned while living together."
+    }
+  }
+}

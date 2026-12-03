@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_yunhae_tide_04_marks",
+  "names": {
+    "ko": "비문 곁의 빈 수레",
+    "en": "The Empty Cart beside the Stone"
+  },
+  "text": {
+    "ko": "옛왕터 비문에는 밤 하역을 옮긴 뒤 일을 잃은 이들의 이름도 새겨 있다. 잠긴궁의 제방지기 해진은 맨 아래 이름 하나를 손가락으로 짚었다. 아버지를 물에서 건져 낸 뱃사공 오륜이라고 했다. 해진은 다른 이름을 읽을 때마다, 아버지를 업고 나온 이가 그해 겨울 어디서 먹고 잤는지 생각한다고 했다.\n\n잠긴궁에서 밤 짐을 올리던 길은 이제 썰물뻘 헛간까지 이어진다. 그곳 사공들이 헛간을 밤 피난집으로 쓰기로 했다. 해진은 잠긴궁 부두에서 물자국을 옮겨 적고 갈 테니, 가는 길이면 기둥 앞에서 만나자고 했다.",
+    "en": "The Oldkingstead stone also names those who lost their work when night unloading moved uphill. Haejin, the bank keeper at Sunkencourt, touches a name near the bottom. Oryun was the boatman who pulled his father out of the water. As Haejin reads the other names he wonders where the man who carried his father out ate and slept that winter.\n\nThe road from the upper landing now runs as far as a shed at Ebbtideflats. The ferrymen mean to use it as a night refuge. Haejin will stop to copy the flood mark at Sunkencourt. He asks you to meet him by the post if you are going that way."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/oldkingstead"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_yunhae_tide_03_marks"
+  }
+}

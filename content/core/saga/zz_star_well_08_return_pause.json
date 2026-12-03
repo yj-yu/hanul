@@ -1,0 +1,37 @@
+{
+  "id": "core:saga/zz_star_well_08_return_pause",
+  "names": {
+    "ko": "소리를 잃은 때와 물을 잃은 때",
+    "en": "When the Sound Failed and When the Water Did"
+  },
+  "text": {
+    "ko": "태경으로 돌아와 은소의 세 줄을 펼치니 연일이 받은 시각 옆에 읽은 시각도 적었다. 소연은 마지막 줄을 석공에게 직접 보여 주었다. 일을 언제 시작했든, 줄이 걸린 위치의 돌은 직접 내려가 확인하고 덮기로 했다. 연일은 보면 보았다고 적는 칸을 석공 몫으로 하나 더 만들었다.",
+    "en": "In Taegyeong, Yeonil puts the hour he read Eunso's three lines beside the hour he received them. Soyeon shows the last line to the stonecutters in person. Whenever work started again, they will go down to see where the line caught before putting a stone over it. Yeonil gives the cutter who looks a place to say so."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_star_well_07_pause"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_06_new_warning",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_06_new_warning",
+    "text": {
+      "ko": "확운관의 답을 받아 소리와 물, 줄이 걸린 위치를 따로 적었다. 읽은 사람이 석공에게 직접 세 번째 줄을 전했다.",
+      "en": "The reply from Hwagungwan recorded sound, water and the place the line caught separately. The reader took the third line to the stonecutters in person."
+    }
+  }
+}

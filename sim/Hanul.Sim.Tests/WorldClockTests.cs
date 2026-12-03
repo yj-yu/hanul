@@ -205,6 +205,10 @@ public sealed class WorldClockTests
 
         turn = day * CampaignWorld.TicksPerDay;
         Assert.Equal(AutoPauseKind.Year | AutoPauseKind.Season, AutoPauseRules.Calendar(world, turn - 1, turn));
+        Assert.True(day < world.DaysPerYear);
+        Assert.Equal(world.StrifeBase, world.StrifeYearOf(day - 1));
+        Assert.Equal(world.StrifeBase + 1, world.StrifeYearOf(day));
+        Assert.Equal(WorldDate.Of(world, turn).StrifeYear, world.StrifeYearOf(day));
     }
 
     [Fact]

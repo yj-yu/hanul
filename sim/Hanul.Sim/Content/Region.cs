@@ -37,6 +37,8 @@ public sealed record SeasonalCrossing
 {
     public required ContentId Region { get; init; }
     public required string Season { get; init; }
+
+    public bool IceRoad { get; init; }
 }
 
 public sealed record RegionLink

@@ -481,31 +481,50 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.FamilyMovedIn, home, -1, -1, -1, hero.Id, spouse.Id));
     }
 
-    private int RationsToPack(Character hero, DailyRecord? record, int ticksOnTheRoad)
+    private (int Bought, int Given, int Grain) RationsToPack(Character hero, DailyRecord? record, int ticksOnTheRoad)
     {
         if (record is null || !FeelsNeeds(hero) || !HasTown(hero.Region))
         {
-            return 0;
+            return default;
+        }
+
+        int grain = 0;
+        if (record.Rations == 0 && AgeRoadMealAt(hero.Region) is { } meal
+            && (!meal.OnlyWithoutSilver || hero.Silver < MealPrice)
+            && HasRoadMealGrain(hero.Region, meal) && !WarIn(hero.Region))
+        {
+            grain = meal.Grain;
         }
 
         // Pack one ration for every interval and one to spare, as far as the purse and bag allow.
+        int given = grain > 0 ? 1 : 0;
         int hours = (ticksOnTheRoad + TicksPerHour - 1) / TicksPerHour;
         int wanted = hours / HoursPerRation + 1;
-        return Math.Max(0, Math.Min(Math.Min(wanted, MaxRations) - record.Rations, hero.Silver / MealPrice));
+        int bought = Math.Max(0, Math.Min(Math.Min(wanted, MaxRations) - record.Rations - given, hero.Silver / MealPrice));
+        return (bought, given, grain);
     }
 
     private void PackRations(Character hero, int ticksOnTheRoad)
     {
         DailyRecord? record = DailyOf(hero.Id);
-        int bought = RationsToPack(hero, record, ticksOnTheRoad);
-        if (bought == 0)
+        (int bought, int given, int grain) = RationsToPack(hero, record, ticksOnTheRoad);
+        if (bought + given == 0)
         {
             return;
         }
 
         hero.Silver -= bought * MealPrice;
-        record!.Rations += bought;
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Packed, hero.Region, -1, -1, -1, hero.Id, Value: hero.TravelTo, Amount: bought));
+        record!.Rations += bought + given;
+        if (given > 0)
+        {
+            _regions[hero.Region].Food -= grain;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.RoadMealGiven, hero.Region, -1, -1, -1, hero.Id, Value: hero.TravelTo));
+        }
+
+        if (bought > 0)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.Packed, hero.Region, -1, -1, -1, hero.Id, Value: hero.TravelTo, Amount: bought));
+        }
     }
 
     /// <summary>Once a day the needs take their toll: a weary or hungry hero frets, a starving one loses face.</summary>

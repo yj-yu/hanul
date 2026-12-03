@@ -33,5 +33,9 @@
   },
   "quest": "core:quest/zz_two_bells_public_roll",
   "questRegion": "core:region/taegyeong",
-  "localSponsor": true
+  "localSponsor": true,
+  "lore": [
+    "core:lore/era_18_black_moon_rises",
+    "core:lore/black_moon_night_roll"
+  ]
 }

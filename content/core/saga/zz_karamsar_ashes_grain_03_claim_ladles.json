@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_03_claim_ladles",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "누구의 손에 받은 곡식",
+    "en": "Whose Hand Gave the Grain"
+  },
+  "text": {
+    "ko": "엘렌은 벨타사르에서 썼던 국자를 가져왔다. 이번에는 두 교단 모두 추수 감사 예배를 자기 부엌 앞에서 먼저 열고 싶어 했다. 그러면 오래 솥을 지킨 사람의 공이 남겠지만, 먼저 줄에 설 수 있는 사람도 교단마다 달라질 터였다.\n\n사르벤은 아이 적에 어머니가 낯선 부엌 앞에서 배급을 받고, 아무도 아는 이가 없어 저녁이 다 식을 때까지 감사 인사를 연습하던 일을 말했다. 잠자코 듣던 아렐이 국자를 들어 보고는 물었다. ‘그 사람이 받으러 오면, 누가 준 걸로 써요?’",
+    "en": "Ellen brings the ladle they used at Beltasar. Both churches now want to offer harvest thanksgiving outside their own kitchen first. The people who tended the pots for months would be remembered. The church outside which the rite is held would also decide who may stand first.\n\nSarven remembers his mother coming for rations at an unfamiliar kitchen. She knew nobody there and practiced her thanks until the supper went cold. Arel listens and lifts the ladle. “If she comes for food, whose gift do you write it down as?”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "autumn",
+    "after": [
+      "core:saga/zz_karamsar_ashes_grain_02_ladles"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "days": 36
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "option": 3
+      }
+    ]
+  },
+  "promisedVisit": true
+}

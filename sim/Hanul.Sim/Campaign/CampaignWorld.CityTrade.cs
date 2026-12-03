@@ -3,6 +3,8 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Sim.Campaign;
 
+public enum WartimeTradeClosure { None, GuardedGates, HostileCourts }
+
 /// <summary>
 /// Trade between towns: merchants buy where a commodity is cheap and sell where it is dear, along the land roads and
 /// across the sea between harbours (from one continent to another when the lanes reach). Roads between courts at
@@ -139,17 +141,21 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private bool WartimeTradeBlocked(int from, int to)
+    private bool WartimeTradeBlocked(int from, int to) =>
+        TradeWarClosureBetween(from, to) != WartimeTradeClosure.None;
+
+    /// <summary>The reason merchants cannot cross, using the same rule as trade and cargo delivery.</summary>
+    public WartimeTradeClosure TradeWarClosureBetween(int from, int to)
     {
-        // Towns close their gates to freight while an enemy army is in the fields.
         if (_cities[from] is { Peril: >= 2 } || _cities[to] is { Peril: >= 2 })
         {
-            return true;
+            return WartimeTradeClosure.GuardedGates;
         }
 
         int source = _regions[from].Owner;
         int destination = _regions[to].Owner;
-        return source >= 0 && destination >= 0 && source != destination && AtWar(source, destination);
+        return source >= 0 && destination >= 0 && source != destination && AtWar(source, destination)
+            ? WartimeTradeClosure.HostileCourts : WartimeTradeClosure.None;
     }
 
     /// <summary>Units a day merchants can carry on a road: a tenth of both towns' merchants and what their markets and harbours add.</summary>

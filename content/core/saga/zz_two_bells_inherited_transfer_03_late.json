@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_transfer_03_late",
+  "names": {
+    "ko": "한 묶음 모자란 마초",
+    "en": "One Bundle of Fodder Short"
+  },
+  "text": {
+    "ko": "백수관 마구간에서 늙은 당번이 마초를 내준 장부를 보여 주었다. 남보다 한 묶음 더 가져간 수레를 따로 적어 놓았다고 했다. 해가 지기 전에 다음 고개를 오르겠다고 나서던 수레였다. 그 집의 이름은 없었고 수레의 도착 시각과 떠난 시각만 남았다.",
+    "en": "An old stable keeper in Baeksu brings out the fodder account. He marked a cart that took one bundle more than the others. Its driver meant to climb the next pass before sunset. The book gives the cart's arrival and departure, with no name for the household it came from."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_transfer_02_notice",
+        "days": 36
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_two_bells_inherited_transfer_fodder"
+    ]
+  },
+  "lore": [
+    "core:lore/zz_two_bells_inherited_transfer_fodder"
+  ]
+}

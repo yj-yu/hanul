@@ -376,6 +376,8 @@ public partial class BattleTopHud : Control
     /// <summary>The portrait's picture size.</summary>
     public const int PortraitSize = 34;
 
+    public string? Location { get; init; }
+
     private const int PanelX = 58;
     private const int BarWidth = 92;
     private const int SlotSize = 20;
@@ -438,7 +440,7 @@ public partial class BattleTopHud : Control
         _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 14, 4), 30, HorizontalAlignment.Left, UiPalette.Cream);
         _kills = SmallLabel(new Vector2(PanelX + BarWidth + 14, 14), 30, HorizontalAlignment.Left, UiPalette.GoldHi);
 
-        Panel centre = Widgets.Panel("panel_glass", new Vector2(BalanceX - 40, 3), new Vector2(BalanceWidth + 80, 28));
+        Panel centre = Widgets.Panel("panel_glass", new Vector2(BalanceX - 40, 3), new Vector2(BalanceWidth + 80, Location is null ? 28 : 37));
         AddChild(centre);
         AddChild(new ColorRect { Position = new Vector2(BalanceX - 1, 8), Size = new Vector2(BalanceWidth + 2, 7), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
         _us = new ColorRect { Position = new Vector2(BalanceX, 9), Size = new Vector2(BalanceWidth / 2f, 5), MouseFilter = MouseFilterEnum.Ignore };
@@ -449,6 +451,12 @@ public partial class BattleTopHud : Control
         _usCount = SmallLabel(new Vector2(BalanceX - 38, 5), 34, HorizontalAlignment.Right, UiPalette.Cream);
         _themCount = SmallLabel(new Vector2(BalanceX + BalanceWidth + 4, 5), 34, HorizontalAlignment.Left, UiPalette.Cream);
         _clock = SmallLabel(new Vector2(BalanceX, 16), BalanceWidth, HorizontalAlignment.Center, UiPalette.CreamLo);
+        if (Location is { } name)
+        {
+            Label location = SmallLabel(new Vector2(BalanceX - 34, 27), BalanceWidth + 68, HorizontalAlignment.Center, UiPalette.Cream);
+            location.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            location.Text = name;
+        }
 
         _toast = Widgets.Chip();
         _toast.Modulate = new Color(1f, 1f, 1f, 0f);
@@ -466,7 +474,7 @@ public partial class BattleTopHud : Control
             float alpha = _toastAge < 1.6 ? Mathf.Clamp((float)_toastAge / 0.12f, 0f, 1f) : Mathf.Clamp(1f - ((float)_toastAge - 1.6f) / 0.5f, 0f, 1f);
             _toast.Modulate = new Color(1f, 1f, 1f, alpha);
             float drop = _toastAge < 0.2 ? (float)(1.0 - _toastAge / 0.2) * -6f : 0f;
-            _toast.Position = new Vector2(MathF.Round((640 - _toast.Size.X) / 2f), MathF.Round(36 + drop));
+            _toast.Position = new Vector2(MathF.Round((640 - _toast.Size.X) / 2f), MathF.Round((Location is null ? 36 : 45) + drop));
         }
     }
 

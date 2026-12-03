@@ -4,7 +4,11 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    internal static readonly Color BoatWakeFoam = new("#aedcd0");
     private Node3D? _travellerBoat;
+    private MeshInstance3D? _travellerWake;
+    private StandardMaterial3D? _wakeMaterial;
+    private ArrayMesh? _wakeMesh;
     private Vector2 _boatLastPoint;
     private float _boatHeading;
     private Mesh[]? _fieldBoatMeshes;
@@ -57,7 +61,7 @@ internal sealed partial class TownSpatialView
         _fortifications.AddChild(vessel);
     }
 
-    internal Vector3 MoveTravellerBoat(Vector2 at, float animationTime, float delta)
+    internal Vector3 MoveTravellerBoat(Vector2 at, float animationTime, float delta, float wakeStrength)
     {
         if (_travellerBoat is not { } boat || !GodotObject.IsInstanceValid(boat) || boat.GetParent() != _fortifications)
         {
@@ -67,6 +71,14 @@ internal sealed partial class TownSpatialView
             AddPiece(_travellerBoat, new Vector3(6.3f, 11.1f, 0f), new Vector3(0.64f, 21.2f, 0.64f), timber);
             AddSailingCanvas(_travellerBoat, timber);
             _fortifications.AddChild(_travellerBoat);
+            _travellerWake = new MeshInstance3D
+            {
+                Name = "TravellerWake",
+                Mesh = _wakeMesh ??= BuildBoatWake(),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Visible = false,
+            };
+            _fortifications.AddChild(_travellerWake);
             _boatLastPoint = at;
             _boatHeading = Mathf.Pi * 0.18f;
         }
@@ -81,7 +93,63 @@ internal sealed partial class TownSpatialView
         _travellerBoat.Position = Spatial(at, 0.23f + bob);
         _travellerBoat.Rotation = new Vector3(Mathf.Sin(animationTime * 1.5f) * 0.020f, _boatHeading,
             Mathf.Sin(animationTime * 1.12f) * 0.016f);
+        // The foam follows the heading but stays on the water while the hull rolls and pitches.
+        _travellerWake!.Visible = wakeStrength > 0.005f;
+        if (_travellerWake.Visible)
+        {
+            _travellerWake.Position = Spatial(at, 0.18f);
+            _travellerWake.Rotation = Vector3.Up * _boatHeading;
+            var tint = new Color(BoatWakeFoam, wakeStrength);
+            if (_wakeMaterial!.AlbedoColor != tint)
+            {
+                _wakeMaterial.AlbedoColor = tint;
+            }
+        }
         return _travellerBoat.Transform * new Vector3(-9.5f, 1.2f, 0f);
+    }
+
+    private ArrayMesh BuildBoatWake()
+    {
+        _wakeMaterial = new StandardMaterial3D
+        {
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+            VertexColorUseAsAlbedo = true,
+            AlbedoColor = BoatWakeFoam,
+        };
+        var surface = FieldSurface();
+        // Distance behind the hull, spread to one side, and opacity at the crest.
+        Vector3[] profile =
+        {
+            new(14f, 4.5f, 0.05f), new(24f, 7f, 0.72f), new(33f, 11f, 0.60f),
+            new(45f, 15f, 0.32f), new(58f, 18f, 0f),
+        };
+        for (int side = -1; side <= 1; side += 2)
+        {
+            for (int i = 1; i < profile.Length; i++)
+            {
+                Vector3 a = profile[i - 1];
+                Vector3 b = profile[i];
+                for (int edge = -1; edge <= 1; edge += 2)
+                {
+                    Point(a, 0);
+                    Point(a, edge);
+                    Point(b, 0);
+                    Point(b, 0);
+                    Point(a, edge);
+                    Point(b, edge);
+                }
+            }
+
+            void Point(Vector3 section, int edge)
+            {
+                surface.SetColor(new Color(1f, 1f, 1f, edge == 0 ? section.Z : 0f));
+                surface.AddVertex(new Vector3(-section.X, 0f, side * (section.Y + edge * 2.1f)));
+            }
+        }
+        return FinishFieldSurface(surface, _wakeMaterial);
     }
 
     private static void AddSailingCanvas(Node3D boat, Material timber)

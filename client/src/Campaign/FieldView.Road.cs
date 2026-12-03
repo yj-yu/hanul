@@ -33,6 +33,8 @@ public partial class FieldView
     private int _cardRider = -1;
     private bool _cardBandits;
     private Passer? _nearPasser;
+    private readonly List<Passer> _activeRoadPassers = new();
+    private (CampaignWorld World, int Way, int Tick, int Count, int LastId)? _roadPasserStamp;
     private bool _heldShown;
 
     private bool RoadCardOpen => _roadCard is { Visible: true };
@@ -54,15 +56,28 @@ public partial class FieldView
 
     private Vector2 CampPos => RoadAt(0.5f) + new Vector2(6, -30);
 
-    private IEnumerable<Passer> PassersHere(CampaignWorld world)
+    private List<Passer> PassersHere(CampaignWorld world)
     {
-        foreach (Passer passer in world.Passers)
+        IReadOnlyList<Passer> traffic = world.Passers;
+        int count = traffic.Count;
+        // IDs arrive in order. The tail also catches replacements at the same tick, including new relief wagons.
+        var stamp = (world, _way, world.Tick, count, count == 0 ? -1 : traffic[count - 1].Id);
+        if (_roadPasserStamp is { } previous && previous == stamp)
         {
+            return _activeRoadPassers;
+        }
+
+        _roadPasserStamp = stamp;
+        _activeRoadPassers.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            Passer passer = traffic[i];
             if (passer.Way == _way && world.OnTheRoad(passer))
             {
-                yield return passer;
+                _activeRoadPassers.Add(passer);
             }
         }
+        return _activeRoadPassers;
     }
 
     /// <summary>Each frame on the way: who is near enough to talk to, and the bandits' card when they bar the road.</summary>
@@ -103,21 +118,19 @@ public partial class FieldView
         }
     }
 
-    private string? RoadPrompt(CampaignWorld world, Character hero)
+    private string? RoadPrompt(CampaignWorld world, Character hero, out int? namedRider)
     {
-        if (world.WayfarerOf(hero.Id) is { Held: true })
-        {
-            return Loc.T("E 산적과 마주한다");
-        }
-
+        namedRider = null;
         if (NearbyRoadRider(world) is { } rider)
         {
             if (world.QuoteRoadFoodGift(hero, rider.Person) is not null)
             {
+                namedRider = rider.Person.Id;
                 return Loc.F("E {0}에게 말을 건다", rider.Person.Shown());
             }
             if (world.QuoteRoadGreeting(hero, rider.Person) is not null)
             {
+                namedRider = rider.Person.Id;
                 return Loc.F("E {0}에게 인사한다", rider.Person.Shown());
             }
         }
@@ -262,7 +275,9 @@ public partial class FieldView
 
             _roadTitle!.Text = rider.Shown();
             _roadSub!.Text = Loc.F("{0}로 가는 길", _run.RegionName(rider.TravelTo));
-            _roadBody!.Text = gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
+            int home = world.RefugeeReturnDestination(rider);
+            _roadBody!.Text = home >= 0 ? Loc.F("{0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.", _run.RegionName(home))
+                : gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
             if (greeting is { } hello)
             {
                 Add(Loc.T("인사를 나눈다"), null, () => CommitRiderChoice(() => _run.GreetRoadRider(hello)));
@@ -282,6 +297,11 @@ public partial class FieldView
                 : string.Empty;
             _roadSub!.Text = Loc.F("{0}에서 {1}(으)로{2}", _run.RegionName(passer.From), _run.RegionName(passer.To), goods);
             _roadBody!.Text = def.Lines.Count > 0 ? "“" + def.Lines[passer.Line % def.Lines.Count].Local() + "”" : string.Empty;
+            if (def.Role == "relief")
+            {
+                int day = CampaignWorld.RoadPostingTick(passer) / CampaignWorld.TicksPerDay;
+                _roadBody.Text = Loc.F("{0} 장터 입고 예정, {1}", _run.RegionName(passer.To), _run.DayText(day));
+            }
             int id = passer.Id;
             if (def.Offers.Contains("trade"))
             {
@@ -314,7 +334,9 @@ public partial class FieldView
 
             if (def.Offers.Contains("escort"))
             {
-                Add(Loc.F("호위해 함께 간다, 은 {0}", world.ForecastEscortPay(passer)), world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
+                string label = def.Role == "relief" ? Loc.T("구호 수레를 호위한다")
+                    : Loc.F("호위해 함께 간다, 은 {0}", world.ForecastEscortPay(passer));
+                Add(label, world.PasserObstacle(hero, id, PasserAct.Escort), () => _run.MeetPasser(id, PasserAct.Escort));
             }
 
             if (def.Offers.Contains("alms"))
@@ -679,7 +701,10 @@ public partial class FieldView
             if (def.Role is "caravan" or "relief")
             {
                 Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader) + Vector2.Down * 8f;
-                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id);
+                var cargo = (uint)passer.Goods >= (uint)world.CommodityList.Count ? TownSpatialView.RoadCargo.Empty
+                    : world.CommodityList[passer.Goods].Kind == CommodityKind.Staple ? TownSpatialView.RoadCargo.Sacks
+                    : TownSpatialView.RoadCargo.Crates;
+                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id, cargo, passer.Units, relief: def.Role == "relief");
                 _spatialRoadCarts.Add(passer.Id, feet);
             }
             foreach (RoadFolk member in PasserParty(def))
@@ -773,111 +798,150 @@ public partial class FieldView
         DrawLine(foot + new Vector2(0, -height), foot + new Vector2(2, -height - 4), new Color("#5a4630"), 1f);
     }
 
+    private PavingStrip? _flatPaving;
+    private sealed record PavingStrip(Vector2[] Road, float Width, bool Broken, Color Ground, List<PavingSection> Sections);
+    private readonly record struct PavingSection(Rect2 Bounds, ArrayMesh Mesh);
+
     /// <summary>A highway's laid stones, or the broken ones of an old road the grass has taken back.</summary>
-    private void DrawRoadRibbon(Vector2[] points, float width, Color dirt, float opacity, bool wheelTracks)
-    {
-        if (points.Length < 2)
-        {
-            return;
-        }
-
-        bool detailed = !GameOptions.LowGraphics;
-        if (detailed)
-        {
-            DrawPolyline(points, new Color(RoadEdge.Darkened(0.15f), opacity * 0.37f), width + 6f);
-        }
-        DrawPolyline(points, new Color(RoadEdge, opacity * 0.86f), width + 3f);
-        DrawPolyline(points, new Color(dirt, opacity), width);
-        if (!detailed)
-        {
-            return;
-        }
-
-        // Short, staggered marks keep the wear aligned to the route on curves.
-        var strokes = new List<Vector2>();
-        var visible = new Rect2(0f, 0f, Width, Height).Grow(width);
-        float travelled = 0f;
-        float nextMark = 5f;
-        bool left = false;
-        for (int segment = 1; segment < points.Length && strokes.Count < 120; segment++)
-        {
-            Vector2 from = points[segment - 1];
-            Vector2 delta = points[segment] - from;
-            float length = delta.Length();
-            if (length <= 0.001f)
-            {
-                continue;
-            }
-            Vector2 heading = delta / length;
-            var cross = new Vector2(-heading.Y, heading.X);
-            float end = travelled + length;
-            while (nextMark < end && strokes.Count < 120)
-            {
-                Vector2 middle = from + heading * (nextMark - travelled);
-                Vector2 side = cross * (width * 0.23f);
-                Mark(middle + (left ? side : -side), heading);
-                if (wheelTracks)
-                {
-                    Mark(middle + (left ? -side : side) + heading, heading);
-                }
-                left = !left;
-                nextMark += 11f;
-            }
-            travelled = end;
-        }
-        if (strokes.Count > 0)
-        {
-            DrawMultiline(strokes.ToArray(), new Color(dirt.Darkened(0.29f), opacity * 0.48f), 1f);
-        }
-
-        void Mark(Vector2 at, Vector2 heading)
-        {
-            if (!visible.HasPoint(at))
-            {
-                return;
-            }
-            strokes.Add(at.Round());
-            strokes.Add((at + heading * (wheelTracks ? 3f : 2f)).Round());
-        }
-    }
-
-    private void DrawPaving(Vector2[] shifted, Way way, float width)
+    private void DrawPaving(Vector2[] road, Vector2 offset, Way way, float width)
     {
         if (!way.Paved && !way.OldRoad)
         {
             return;
         }
 
-        var stone = new Color("#c9bea6");
-        var seam = new Color("#8f8470");
-        for (int i = 0; i < shifted.Length - 1; i++)
+        if (_flatPaving is not { } paving || paving.Road != road || paving.Width != width
+            || paving.Broken != way.OldRoad || paving.Ground != _decorationGround)
         {
-            if (way.OldRoad && (i * 7 % 5) < 2)
-            {
-                continue;
-            }
+            _flatPaving = paving = BakePaving(road, width, way.OldRoad, _decorationGround);
+        }
 
-            Vector2 a = shifted[i];
-            Vector2 b = shifted[i + 1];
-            Vector2 d = (b - a).Normalized();
-            Vector2 n = new(-d.Y, d.X);
-            for (int k = 0; k < 3; k++)
+        var visible = new Rect2(-offset, new Vector2(Width, Height)).Grow(1f);
+        var translation = new Transform2D(0f, offset);
+        foreach (PavingSection section in paving.Sections)
+        {
+            if (section.Bounds.Intersects(visible))
             {
-                Vector2 c = a.Lerp(b, (k + 0.5f) / 3f) + (n * ((k % 2 == 0 ? -1 : 1) * width * 0.18f));
-                DrawRect(new Rect2(c - new Vector2(width * 0.28f, 2), new Vector2(width * 0.56f, 4)), way.OldRoad ? stone.Darkened(0.2f) : stone);
-                DrawRect(new Rect2(c - new Vector2(width * 0.28f, 2), new Vector2(width * 0.56f, 1)), seam);
+                DrawMesh(section.Mesh, texture: null, transform: translation);
             }
         }
 
         if (way.Paved)
         {
             // A milestone every so often.
-            for (int i = 6; i < shifted.Length; i += 12)
+            var marker = new Color(paving.Ground.Lerp(new Color("#8c8270"), 0.62f), 0.90f);
+            Color crown = marker.Lightened(0.26f);
+            for (int i = 6; i < road.Length; i += 12)
             {
-                Vector2 m = shifted[i] + new Vector2(0, -width - 4);
-                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 9)), new Color("#9e978a"));
-                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 1)), new Color("#c8c1b2"));
+                Vector2 m = road[i] + offset + new Vector2(0, -width - 4);
+                if (m.X < -3f || m.X > Width + 3f || m.Y < -2f || m.Y > Height + 9f)
+                {
+                    continue;
+                }
+                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 9)), marker);
+                DrawRect(new Rect2(m - new Vector2(2, 8), new Vector2(4, 1)), crown);
             }
+        }
+    }
+
+    private static PavingStrip BakePaving(Vector2[] road, float width, bool broken, Color ground)
+    {
+        const int segmentsPerSection = 8;
+        const int rowsPerSegment = 3;
+        const int quadsPerSection = segmentsPerSection * rowsPerSegment * 2;
+        var sections = new List<PavingSection>();
+        var points = new List<Vector2>(quadsPerSection * 4);
+        var colors = new List<Color>(quadsPerSection * 4);
+        var indices = new List<int>(quadsPerSection * 6);
+        Color stone = ground.Lerp(new Color("#918878"), broken ? 0.43f : 0.67f);
+        float opacity = broken ? 0.48f : 0.63f;
+        ulong salt = road.Length == 0 ? 0UL : TownGround.Hash(road.Length, (int)road[0].Y, 417UL);
+        Rect2 bounds = default;
+
+        for (int start = 0; start < road.Length - 1; start += segmentsPerSection)
+        {
+            int end = Math.Min(start + segmentsPerSection, road.Length - 1);
+            for (int i = start; i < end; i++)
+            {
+                if (broken && (TownGround.Hash(i / 3, 0, salt) & 7u) < 2u)
+                {
+                    continue;
+                }
+
+                Vector2 a = road[i];
+                Vector2 b = road[i + 1];
+                Vector2 segment = b - a;
+                float cellLength = segment.Length() / rowsPerSegment;
+                if (cellLength <= 0.01f)
+                {
+                    continue;
+                }
+
+                Vector2 d = segment.Normalized();
+                Vector2 n = new(-d.Y, d.X);
+                for (int row = 0; row < rowsPerSegment; row++)
+                {
+                    bool broad = (TownGround.Hash(i, row, salt ^ 654UL) & 3u) == 0u;
+                    int slabs = broad ? 1 : 2;
+                    for (int lane = 0; lane < slabs; lane++)
+                    {
+                        uint seed = TownGround.Hash(i, row * 2 + lane, salt);
+                        if ((seed & 15u) < (broken ? 6u : 1u))
+                        {
+                            continue;
+                        }
+
+                        // Alternate broad stones with pairs, leaving earth visible in the joints.
+                        float shift = ((seed >> 4) & 15u) / 15f;
+                        float length = ((seed >> 8) & 15u) / 15f;
+                        float tone = ((seed >> 12) & 15u) / 15f;
+                        float along = (row + (lane == 0 ? 0.39f : 0.61f) + (shift - 0.5f) * 0.18f) / rowsPerSegment;
+                        float across = width * ((broad ? 0f : lane == 0 ? -0.18f : 0.18f) + (tone - 0.5f) * 0.12f);
+                        Vector2 at = a.Lerp(b, along) + n * across;
+                        Vector2 halfLength = d * (cellLength * Mathf.Lerp(broken ? 0.23f : 0.28f, 0.44f, length));
+                        Vector2 halfWidth = n * (width * Mathf.Lerp(broad ? 0.26f : 0.12f, broad ? 0.38f : 0.22f, shift));
+                        Vector2 skew = halfLength * ((tone - 0.5f) * 0.32f);
+                        Color cap = ground.Lerp(stone, 0.72f + tone * 0.28f).Lightened(tone * 0.08f);
+                        AddSlab(at - halfLength - halfWidth, at + halfLength - halfWidth + skew,
+                            at - halfLength + halfWidth - skew, at + halfLength + halfWidth,
+                            new Color(cap.Lightened(0.08f), opacity), new Color(cap.Darkened(0.14f), opacity));
+                    }
+                }
+            }
+
+            if (points.Count > 0)
+            {
+                sections.Add(new PavingSection(bounds, ShoreMesh(points.ToArray(), colors.ToArray(), indices.ToArray())));
+                points.Clear();
+                colors.Clear();
+                indices.Clear();
+            }
+        }
+
+        return new PavingStrip(road, width, broken, ground, sections);
+
+        void AddSlab(Vector2 backLeft, Vector2 backRight, Vector2 frontLeft, Vector2 frontRight, Color light, Color shade)
+        {
+            int v = points.Count;
+            if (v == 0)
+            {
+                bounds = new Rect2(backLeft, Vector2.Zero);
+            }
+            bounds = bounds.Expand(backLeft).Expand(backRight).Expand(frontLeft).Expand(frontRight);
+            points.Add(backLeft);
+            points.Add(backRight);
+            points.Add(frontLeft);
+            points.Add(frontRight);
+            colors.Add(light);
+            colors.Add(light);
+            colors.Add(shade);
+            colors.Add(shade);
+            indices.Add(v);
+            indices.Add(v + 1);
+            indices.Add(v + 2);
+            indices.Add(v + 2);
+            indices.Add(v + 1);
+            indices.Add(v + 3);
         }
     }
 

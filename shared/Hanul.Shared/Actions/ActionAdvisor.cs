@@ -222,7 +222,19 @@ public sealed class ActionAdvisor
 
         List<ActionOption> options = Options(context);
         var reasons = new HashSet<int>();
-        foreach (ActionOption option in options)
+        bool hungry = Stat(context, "hunger") is >= CampaignWorld.HungryHunger;
+        bool weary = Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue;
+        // When the recommendation slots are scarce, direct relief of an urgent physical
+        // need comes before contextual bonuses and other needs. Preserve score order within each tier.
+        IEnumerable<ActionOption> ranked = hungry || weary
+            ? options.OrderByDescending(option => option.Entry.Builtin?.Verb switch
+            {
+                "dine" => hungry,
+                "sleep" => weary,
+                _ => false,
+            })
+            : options;
+        foreach (ActionOption option in ranked)
         {
             if (option.Open && option.Reason >= 0 && !IsPreparationOnly(option) && reasons.Add(option.Reason))
             {
@@ -236,8 +248,7 @@ public sealed class ActionAdvisor
 
         // An optional pastime must not compete with food or sleep when the hero is already suffering.
         // Use the same thresholds as the urgent daily-life HUD, and respect needs-disabled games.
-        if (Stat(context, "hunger") is >= CampaignWorld.HungryHunger
-            || Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue)
+        if (hungry || weary)
         {
             return picked;
         }

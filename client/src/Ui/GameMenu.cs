@@ -248,9 +248,12 @@ public sealed partial class GameMenu : CanvasLayer
                 AddOption(() => Loc.F("창 크기, {0}×{1}", GameOptions.WindowSizes[GameOptions.WindowSize].X, GameOptions.WindowSizes[GameOptions.WindowSize].Y), step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
                 AddOption(() => Loc.F("수직 동기화, {0}", GameOptions.VSync ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.VSync = !GameOptions.VSync);
                 AddOption(() => Loc.F("프레임 제한, {0}", GameOptions.FrameCaps[GameOptions.FrameCap] == 0 ? Loc.T("없음") : GameOptions.FrameCaps[GameOptions.FrameCap].ToString(System.Globalization.CultureInfo.InvariantCulture)), step => GameOptions.FrameCap = Wrap(GameOptions.FrameCap + step, GameOptions.FrameCaps.Count));
-                AddOption(() => Loc.F("그래픽, {0}", GameOptions.LowGraphics ? Loc.T("가볍게 (저사양)") : Loc.T("높게")), _ => GameOptions.LowGraphics = !GameOptions.LowGraphics);
-                AddOption(() => Loc.F("전장 지형 (다음 전투), {0}",
-                    GameOptions.BattleRelief ? "HD-2D" : "2D"), _ => GameOptions.BattleRelief = !GameOptions.BattleRelief);
+                AddOption(() => Loc.F("그래픽, {0}", GameOptions.Graphics switch
+                {
+                    GameOptions.GraphicsMode.Light => Loc.T("가볍게 (전투 2D)"),
+                    GameOptions.GraphicsMode.Balanced => Loc.T("균형 (3D 유지)"),
+                    _ => Loc.T("높게"),
+                }), step => GameOptions.Graphics = (GameOptions.GraphicsMode)Wrap((int)GameOptions.Graphics + step, 3));
                 AddOption(() => Loc.F("화면 흔들림, {0}", GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
                 AddOption(() => Loc.F("자동 저장, {0}", GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays)), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
                 AddOption(() => Loc.F("전체 음량, {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));

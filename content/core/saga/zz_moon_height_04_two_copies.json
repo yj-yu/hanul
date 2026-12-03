@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_moon_height_04_two_copies",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "빈칸이 같은 장부",
+    "en": "The Same Blank in Both Books"
+  },
+  "text": {
+    "ko": "수림이 두 장을 겹치니 빈칸 위로 밖의 빛이 비쳤다. 젊은 서리가 위쪽에는 ‘별일 없음’, 아래쪽에는 ‘아직 모름’을 넣으면 어떻겠느냐고 물었다. 수림은 비운 칸이 한 군데면 가져가 설명할 수 있다고 했다. 둘이 서로 다른 말을 하면 자기가 또 두 번 걸어야 한다고 했다. 서리는 저녁까지만 책을 빌려 달라고 했다. 자기 아버지에게도 이 빈칸을 읽어 주고 싶다고 했다.",
+    "en": "Surim holds the sheets together and lets the daylight through the blank. A young clerk proposes writing “Nothing happened” in the upper copy and “Still unknown” in the lower. Surim says one blank is something she can carry and explain. Two different entries would send her out to explain twice. He asks to borrow a book until evening. He wants to read the blank to his father too."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_height_03_hearing",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_moon_height_03_hearing",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_moon_height_03_hearing",
+    "text": {
+      "ko": "관아와 교단의 사본에 같은 수를 썼고 확인하지 못한 날짜도 같은 자리에 비워 두었다.",
+      "en": "The office and the order kept the same figures and left the unverified day blank in both copies."
+    }
+  }
+}

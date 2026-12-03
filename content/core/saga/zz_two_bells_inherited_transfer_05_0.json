@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_transfer_05_0",
+  "names": {
+    "ko": "계속 이어지는 장부",
+    "en": "The Book Left Open"
+  },
+  "text": {
+    "ko": "미로가 고개에서 돌아왔다. 찻집 주인이 겨울에 지나간 빈 수레를 보았다고 했다. 사람이 내렸는지, 처음부터 없었는지는 몰랐다. 미로는 이 말이 어머니에게는 나쁜 소식일 수도 있다고 했다. 그래도 종이를 접어 집으로 가져갔다. 백수관 장부에는 그다음 칸을 비워 두었고, 실종 날짜를 사망 날짜로 옮기는 사람은 없었다.",
+    "en": "Miro comes back from the pass. A tea seller saw an empty cart go by in winter. Nobody knows whether a man got down from it or whether it was empty all along. It may be bad news for her mother, Miro says. She folds the sheet and takes it home all the same. Baeksu leaves the next line open. Nobody copies the date of disappearance into the death register."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_transfer_04_hearing",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_transfer_04_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_transfer_04_hearing",
+    "text": {
+      "ko": "미로가 고개에서 가져온 말은 수레가 비어 있었다는 것뿐이었다. 백수관 장부는 다음 증언을 받을 자리를 비워 두었다.",
+      "en": "Miro brought back only the report of an empty cart. Baeksu left a line open for the next witness."
+    }
+  }
+}

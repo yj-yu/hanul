@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_ashisle_roll_05_mill_neighbors",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "두 집의 뒤주",
+    "en": "Two Grain Chests"
+  },
+  "text": {
+    "ko": "다음번 방아가 설 때 리하는 당번표에 다시 이름을 썼다. 물을 늦게 연 날에도 이웃이 아끼던 가루를 돌렸지만, 끝집에 갔을 때는 자루를 털어도 반죽할 만큼 나오지 않았다. 이번에는 도로 걸어와 방앗간 주인에게 그 집까지 같이 가 보자고 했다.\n\n두 사람은 빈 자루를 들고 갔다. 끝집 사람은 남은 반죽을 나눌 생각으로 화덕을 피워 둔 참이었다. 해온은 불이 꺼질 때까지 같이 앉았다가, 다음 장날에는 몇 집이 밥을 받았는지와 몇 집이 기다렸는지를 한 장에 적기로 했다.",
+    "en": "Riha puts her name back on the rota the next time the mill stops. The neighbors pass around the flour they have been saving, but when she shakes the sack at the last house there is too little to make dough. This time she goes back and asks the miller to walk there with her.\n\nThey bring the empty sack. The people at the last house have lit the oven, intending to share what dough they have left. Haeon sits with them until the fire goes out. On the next market day he will put the number who ate and the number still waiting on the same sheet."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_04_mill",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_04_mill",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_roll_04_mill",
+    "text": {
+      "ko": "이웃의 가루가 마지막 집까지 닿지 않았다. 방앗간 앞의 장부에 밀가루를 받은 집과 기다린 집을 함께 세기 시작했다.",
+      "en": "The neighbors' flour did not reach the last house. The mill ledger began counting the households that waited as well as the ones that received a share."
+    }
+  }
+}

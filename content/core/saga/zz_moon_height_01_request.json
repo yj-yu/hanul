@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_moon_height_01_request",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "하늘이 낮아졌다는 말",
+    "en": "Word That the Sky Had Lowered"
+  },
+  "text": {
+    "ko": "천추가 다시 선 뒤, 백수관의 검은 달 부엌에는 아무도 뜯지 않은 종이가 붙었다. 천추각 들보가 예전보다 세 치 낮고, 바람재 폭포의 무지개도 한 단 내려왔다는 말이었다. 배동해는 밤중에 종을 치자고 했지만 한수림이 종채에 먼저 손을 올렸다. 누가 어느 자리에서 봤는지 적힌 데가 없었다.\n\n연서는 돌골 베틀의 한쪽 발이 닳자 같은 천에도 다른 줄이 생겼던 일을 떠올렸다. 누각에서는 옛 눈금이 남아 있는 받침을 보고, 폭포에서는 사람들이 예부터 하늘을 올려다봤다는 두 자리를 견줘 보자고 했다. 동해는 자기가 틀렸다는 결론을 가져와도 읽겠다고 했다. 다만 어느 날까지 살펴본 일인지는 써 달라고 했다.",
+    "en": "After Heavenspire rises, a notice goes unopened in the Black Moon kitchen at Baeksu. It says the beam at the pavilion is three inches lower than before, and the rainbow at the Baramjae falls has dropped one step. Bae Donghae wants to ring the bell at night. Han Surim lays a hand on the striker first. The paper says nothing about who saw it or where they stood.\n\nYeonseo remembers how a loom with one worn foot began making a different stripe in the same cloth. At the pavilion, look at the plinth where the old marks survive. At the falls, compare the two places where people have long looked up at the sky. Donghae will read your account even if it says he was wrong. He asks that it give the last day you actually looked."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "mapRegions": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterAny": [
+      "core:saga/zz_baeksu_departure_02_same_road",
+      "core:saga/zz_baeksu_departure_02_keepers_roll",
+      "core:saga/zz_baeksu_departure_02_empty_hook"
+    ],
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 5
+      },
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 7
+      }
+    ]
+  }
+}

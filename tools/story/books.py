@@ -12,7 +12,7 @@ BOOKS = []
 SETS = []
 
 
-def B(name, ko, en, author, genre, pages, read=(), sold=(), found=(), cultures=(), price=10, teaches=(), reveals=()):
+def B(name, ko, en, author, genre, pages, read=(), sold=(), found=(), cultures=(), price=10, teaches=(), reveals=(), archives=()):
     # A library stands only where a court has built one, so what it lends is also kept at schools and palaces; the tea
     # house belongs to some town styles only, so its books are sung and read in taverns too.
     read = list(read)
@@ -26,6 +26,7 @@ def B(name, ko, en, author, genre, pages, read=(), sold=(), found=(), cultures=(
         genre=genre,
         pages=[dict(ko=p[0], en=p[1]) for p in pages],
         readAt=["core:structure/" + s for s in read],
+        archiveCopies=[dict(region="core:region/" + region, structure="core:structure/" + structure) for region, structure in archives],
         soldAt=["core:structure/" + s for s in sold],
         foundIn=list(found),
         cultures=["core:culture/" + c for c in cultures],
@@ -269,6 +270,28 @@ S("ways_of_war", "싸움의 네 갈래", "Four Ways of War",
   ("넷 모두 칼보다 먼저 땅과 날짜를 보라고 했다. 얼음이 녹는 날, 보급이 끊기는 날, 곳간이 비는 날, 진형이 바뀌는 날. 싸움은 그날을 먼저 아는 쪽이 이긴다. 이제 너는 군사를 부릴 때 그날을 본다.",
    "All four said to look at the ground and the calendar before the sword: the day the ice melts, the day supply runs out, the day the granary empties, the day the formation changes. The side that knows that day first wins. Now, when you lead troops, you see it."),
   war, abilities={"command": 1}, skill="arms", levels=1, fame=10)
+
+B("oath_by_the_threshold", "문턱 아래 접힌 쪽지", "A Folded Note at the Threshold",
+  ("바람재 큰 절 문지기가 새벽마다 받아 적은 말. 부엌에서 밥을 짓지 못한 날마다 검은 점을 찍었다.",
+   "Words recorded at dawn by the doorkeeper of Baramjae Temple. A black dot marks each day the kitchen went cold."),
+  "letter",
+  [("문을 열어 주고 나면 우리가 그 사람을 안다고 생각하기 쉽다. 먹고 난 자리에 그 집 숟가락 자국이 남아도, 그 집 사정을 다 안다고 여기지 마시오. 우리가 놓아 준 사람 가운데 다른 집에 들어가 거기 사람을 끌고 나온 자도 있었소.",
+    "Once you open your door to someone, it is easy to think you know them. Even if their spoon leaves a mark on your table, do not suppose you know the whole of their story. We have let people go who later went into other houses and dragged someone out."),
+   ("문을 열자고 했던 사람한테 우리가 어찌할지를 물었소. 그는 밥을 더 하자고 했소. 한 사람 몫만 지으면 문 앞에 누가 왔을 때 어느 사람한테 먹일지 또 우리가 정하게 된다고 했소.",
+    "I asked the woman who first proposed opening the door what we should do. She said to put more rice on. If we cooked for only one, then every time someone came to the door it would be up to us again to decide who got fed.")],
+  read=["shrine"], found=["shrine", "cave"], price=10, teaches=["era_18_black_moon_rises", "black_moon_widows_oath"],
+  archives=[("baramjae", "temple")])
+
+B("night_sluice_roll", "날짜를 지우지 않은 장부", "The Ledger with Both Dates",
+  ("태경 궁궐에 남은 수로계 서리 유명하의 사본. 아들의 이름은 한 줄도 쓰지 않았다.",
+   "The copy kept at Taegyeong Palace by Yu Myeongha, a water clerk. His son's name appears nowhere in it."),
+  "chronicle",
+  [("상류 장부에는 초열흘, 하류 장부에는 열이틀. 사흘 동안 물을 받은 적 없다는 밭에서도 아침마다 수문 당번을 냈다. 그 집들이 낸 당번 이름을 베꼈다. 조정에서 정한 물의 양은 베끼지 않았다.",
+    "The upper ledger says the tenth, the lower one the twelfth. Down at the fields that saw no water for three days, families still sent someone every morning to take a turn at the sluice. I copied the names of those they sent. I did not copy the amount of water the court said we had received."),
+   ("아들이 쓰던 도장이 돌아왔다. 무슨 뜻으로 이 도장이 돌아왔느냐고 물었다. 가져온 사람은 대답 대신 그것을 놓고 나갔다. 나도 그의 이름은 묻지 않았다. 이제는 그 이름을 물을 기회가 있었던 것이 생각난다.",
+    "My son's seal came back. I asked what it meant to bring it back like this. The man who brought it set it down and left. I did not ask his name either. Now I remember that I had the chance.")],
+  read=["library"], found=["ruin"], price=12, teaches=["era_18_black_moon_rises", "black_moon_night_roll"],
+  archives=[("taegyeong", "palace")])
 
 # ---------------------------------------------------------------- the leaves of the Unlit (thievery, charm)
 

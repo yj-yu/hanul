@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_star_well_03_compare",
+  "names": {
+    "ko": "받았다는 말과 읽었다는 말",
+    "en": "Received and Read"
+  },
+  "text": {
+    "ko": "미르자반 장부에는 그해 품삯을 지급한 날짜가 있었다. 타미르가 써 준 날짜와 맞았다. 나리크는 문지기가 받았다고 쓴 글을 짚었다. 그 사람은 경고를 읽을 수 없는 자리에서 자기 일을 다했다. 타미르는 자기가 빈칸을 그대로 베껴서 늦게라도 두 장부를 대볼 수 있었다고 했다.\n\n타미르가 허락한 범위에서 날짜와 이름을 함께 보낼 수 있다. 이름은 빼고 두 장부의 날짜와 각자의 일을 적어 보낼 수도 있다. 한쪽이 사람이 잘못됐다는 증거로 읽힐까 타미르는 염려했다. 나리크는 이름 없이 받은 글을 또 읽지 않고 넘길까 봐 염려했다.",
+    "en": "The Mirzavan pay date matches what Tamir wrote. Narik points to the gatekeeper's receipt. That man did his job at a post where he could not read a warning. Tamir copied the empty space. It is why anyone can compare the books now.\n\nYou can send the dates with the names Tamir permits, or send the dates and each person's role alone. Tamir worries that someone will use the names to assign blame. Narik worries another unsigned paper will go unread."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_star_well_02_zaigan"
+    ],
+    "knowsAll": [
+      "core:lore/zz_star_well_well_roll"
+    ]
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "동의를 얻은 이름과 날짜를 함께 적는다",
+        "en": "Send the names with consent"
+      },
+      "text": {
+        "ko": "타미르는 배달한 사람의 자리에 이름을 썼다. 자기 이름으로 읽은 사람의 자리를 메우지 말아 달라는 말도 적었다. 벨타사르 쪽에서 오는 사본과 대조하고 나서 태경에 보낼 참이다.",
+        "en": "Tamir signs as the bearer and asks again that his name not fill the place left for a reader. The copy from Beltasar will be checked before the papers go to Taegyeong."
+      },
+      "repute": 5,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "사람 이름을 빼고 맡은 일과 날짜를 적는다",
+        "en": "Send the roles and dates alone"
+      },
+      "text": {
+        "ko": "나리크는 집 앞에 서 있던 문지기의 일과 책상에서 봉인을 열 수 있는 서리의 일을 따로 적었다. 이름을 묻지 않아도 어느 쪽의 답이 비었는지 확인할 수 있게 했다. 첫 사본은 자이간에서 다시 읽기로 했다.",
+        "en": "Narik distinguishes the keeper at the gate from the clerk at the desk who could open a seal. A reader can tell whose answer is missing without knowing the names. They will read the first copy over at Zaigan."
+      },
+      "piety": 5,
+      "stress": 3
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

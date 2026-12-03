@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_haein_inherited_01_shared_3",
+  "names": {
+    "ko": "손이 빠진 장부",
+    "en": "The Roll without the Raised Hand"
+  },
+  "text": {
+    "ko": "태경의 비문에는 바람재에서 물을 기다리며 든 손도 기록에 들어갔다고 적혀 있다. 날마다 베끼는 표에는 손을 들면 그 사람이 받을 물을 포기했다는 표시가 붙는다. 바람재 당번 우겸은 고치려면 자기 고을의 인장이 필요하다는 답을 들었다. 그 인장은 물을 먼저 받은 쪽 당번이 들고 있었다.",
+    "en": "The Taegyeong stone says that a hand raised while waiting at Baramjae went into the record. On the daily copies a raised hand now means the keeper gave up a turn. Ugyeom, a gate keeper from Baramjae, was told he would need his town's seal to correct it. The keeper who had drawn first held the seal."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_12_shared_3",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_11_central_commission",
+      "core:saga/zz_two_bells_11_shared_commission"
+    ]
+  }
+}

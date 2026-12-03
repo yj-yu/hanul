@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_03_central",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "축원문 밖의 이름",
+    "en": "A Name Outside the Blessing"
+  },
+  "text": {
+    "ko": "백수관에서 수림은 표의 마지막 줄을 읽다가 멈추고, 물이 늦게 온 집은 낮에 이미 물을 빌렸다는 말을 보탰다. 좌중의 한 사람이 천추를 다시 세우길 잘했다는 말도 적어 달라고 했다. 수림은 그런 말은 자기가 들은 적 없다고 했다. 소연은 수림이 직접 본 말까지만 증언란에 적고 태경에서 나누는 곡식 날짜를 새로 불렀다.\n\n배동해는 자리 뒤에서 딸이 가져온 물을 마셨다. 수림이 오늘 적은 것을 교단에 전해도 되느냐고 묻자 그는 적힌 대로 가져오라고 했다. 축원문을 달라고 하지는 않았다.",
+    "en": "At Baeksu, Surim stops at the last line of her table to say that the household where the water came late had already fetched some elsewhere before noon. A man in the audience asks the clerk to add that raising Heavenspire was the right thing to do. Surim says she heard no such remark. Soyeon writes down only what Surim saw and reads out the new date for the capital's grain issue.\n\nDonghae stands behind the benches and drinks the water his daughter brought. When Surim asks if she can tell the order what was entered today, he asks her to bring the words as they are. He does not ask to see the blessing."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "days": 22
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 5
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_central_commission",
+    "text": {
+      "ko": "수림의 수위표가 준공 장부에 들어갔다. 그 말을 들은 조정은 배급 날짜를 다시 불렀고, 수림의 이름은 축원문에 넣지 않았다.",
+      "en": "Surim's readings entered the commissioning book. The court announced a new ration date and left her name out of the blessing."
+    }
+  }
+}

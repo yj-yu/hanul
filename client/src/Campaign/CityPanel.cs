@@ -715,7 +715,8 @@ public partial class CityPanel : Panel
                 break;
         }
 
-        PaintCityHeader(_run.RegionName(_region), facts);
+        MarketFoodStatus? market = _page == Page.Market ? world.MarketFoodAt(_region) : null;
+        PaintCityHeader(_run.RegionName(_region), facts, market);
         SetFestivalContest(world, _page == Page.Overview ? world.Regions[_region].Owner : -1);
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
@@ -742,9 +743,18 @@ public partial class CityPanel : Panel
             Page.Roads => RoadDetail(world, row),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
-        if (_page == Page.Market && world.MarketFoodAt(_region) is { Demand: > 0 } supply)
+        if (market is { BlockedRoads: > 0 } supply)
         {
-            _detail.Text = Loc.F("식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳", supply.Coverage, supply.BlockedRoads) + "\n" + _detail.Text;
+            string destinations = string.Join(", ", world.TradeRoutes
+                .Where(route => !route.BySea && (route.A == _region || route.B == _region)
+                    && world.TradeWarClosureBetween(route.A, route.B) != WartimeTradeClosure.None)
+                .Take(3)
+                .Select(route => _run.RegionName(route.A == _region ? route.B : route.A)));
+            if (supply.BlockedRoads > 3)
+            {
+                destinations = Loc.F("{0} 외 {1}곳", destinations, supply.BlockedRoads - 3);
+            }
+            _detail.Text = Loc.F("교역 중단 지역 {0}", destinations) + "\n" + _detail.Text;
         }
         if (_foodAid is { } foodAid)
         {

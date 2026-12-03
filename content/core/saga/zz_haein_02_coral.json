@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_haein_02_coral",
+  "names": {
+    "ko": "마른 뻘의 매듭",
+    "en": "A Knot above the Water"
+  },
+  "text": {
+    "ko": "산호못 사공 로은이 오래된 매듭줄을 난간에 가로로 걸었다. 깨진 밤에 다들 바다만 보느라, 뻘에 주저앉은 배에 아이가 남은 걸 한참 뒤에 알아챘다고 했다. 아이를 끌어내다 로은의 형이 팔을 다쳤다. 형은 끝내 배에 돌아오지 못했고, 로은은 배를 탈 때면 아직도 형이 쓰던 쪽을 한 자리 비워 둔다.\n\n“한 소절은 똑똑히 들었소. 우리가 배를 묶은 뒤였지. 다만 그게 나마궁 사람의 목소리였는지는 모릅니다.” 로은은 엉킨 줄을 풀어 나마궁의 글과 함께 가져가라고 했다. 두 이야기를 놓고 답할 자리는 깊은궁에 마련하기로 했다.",
+    "en": "Roeun hangs an old knotted line on the rail at Corallagoon. On the night of the breaking everyone watched the water. It took a long time to notice the child in a boat that had settled in the mud. Roeun's brother hurt his arm pulling the child free. He never worked a boat again. Roeun still leaves his brother's place aboard empty.\n\n“I heard a verse clearly. It was after we tied up. Whether it was someone from Nama Palace, I couldn't say.” Roeun untangles the old rope for you to take with the Nama account. The people at Deeppalace will give both accounts a hearing."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/corallagoon"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/hi1_missing_verse"
+    ]
+  },
+  "lore": [
+    "core:lore/zz_haein_coral_witness"
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_03_delivery",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "쇠못을 받은 날",
+    "en": "The Day the Nails Came"
+  },
+  "text": {
+    "ko": "제방지기가 짐을 받아 못을 세었다. 선오는 자기 몫의 장화는 아직 못 찾았지만 물이 빠지면 이 못으로 계단을 다시 놓을 수 있겠다고 했다. 한예담은 누가 기도를 했는지 묻던 사람에게 도구를 받아 못을 세는 일부터 같이 하자고 했다. 모은은 젖은 천을 벗겨 아직 쓸 수 있는 자루를 골랐다. 보라는 오늘 온 물자에 오늘 날짜를 쓰고, 어제까지 쓰지 못한 줄은 남겨 두었다.",
+    "en": "The bank keeper takes the load and counts the nails. Seono has not found his boots, but these nails can rebuild the steps once the water goes. When someone asks who said the prayers, Yedam asks him to help count what came in first. Moeun strips away the wet covering and saves the sacks they can use again. Bora puts today's date beside the things that arrived and leaves yesterday's empty lines alone."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "deliveredReliefFor": "core:hardship/zz_cheongha_broken_bell",
+    "chose": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "option": 1
+      }
+    ]
+  },
+  "lore": [
+    "core:lore/zz_cheongha_relief_receipt"
+  ],
+  "annalsEcho": {
+    "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+    "text": {
+      "ko": "도구가 실제로 청하현에 도착했다. 보라는 도착 날짜와 아직 비어 있는 줄을 함께 남겼다.",
+      "en": "The bank tools actually reached Cheongha. Bora kept both the arrival date and the lines that were still empty."
+    }
+  }
+}

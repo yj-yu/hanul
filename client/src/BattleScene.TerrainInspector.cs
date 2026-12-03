@@ -8,7 +8,7 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
-    private const int FordInspectionRadius = 8;
+    private const int TerrainInspectionRadius = 8;
     private static readonly Color FordContourColor = UiPalette.Jade.Lerp(UiPalette.Sky, 0.4f);
 
     private PanelContainer? _terrainInspector;
@@ -20,9 +20,10 @@ public partial class BattleScene
     private Label? _terrainCharge;
     private Vector2 _terrainPointer;
     private Ground _terrainGround;
-    private Battlefield? _fordContourField;
-    private Vector2I _fordContourCell;
-    private Vector2[] _fordContour = [];
+    private Battlefield? _terrainContourField;
+    private Vector2I _terrainContourCell;
+    private Ground? _terrainContourKind;
+    private Vector2[] _terrainContour = [];
     private (Squad Squad, int Tick)? _waterRosterKey;
     private string? _waterRosterLanguage;
     private int _waterRosterWet;
@@ -65,7 +66,7 @@ public partial class BattleScene
             return;
         }
         if (!_commandMode || World.IsOver || !Input.IsKeyPressed(Key.Alt) || _leftDragFrom.HasValue ||
-            _rightDragFrom.HasValue || _panFrom.HasValue || GetViewport().GuiGetHoveredControl() is not null)
+            _rightDragFrom.HasValue || _panningBattle || GetViewport().GuiGetHoveredControl() is not null)
         {
             _terrainInspector.Hide();
             return;
@@ -82,9 +83,15 @@ public partial class BattleScene
 
         Ground ground = World.GroundAt(tile);
         _terrainGround = ground;
-        if (ground is Ground.Ford or Ground.Water)
+        Ground? contour = ground switch
         {
-            UpdateFordContour(World.Field, new Vector2I(tile.X.FloorToInt(), tile.Y.FloorToInt()));
+            Ground.Ford or Ground.Water => Ground.Ford,
+            Ground.Cliff => Ground.Cliff,
+            _ => null,
+        };
+        if (contour is Ground kind)
+        {
+            UpdateTerrainContour(World.Field, new Vector2I(tile.X.FloorToInt(), tile.Y.FloorToInt()), kind);
         }
         int slowest = int.MaxValue, fastest = 0, leastExposed = int.MaxValue, mostExposed = 0;
         bool chargingUnit = false;
@@ -108,12 +115,15 @@ public partial class BattleScene
 
         bool selected = slowest != int.MaxValue;
         _terrainHeading!.Text = Loc.F("지형, {0}", BattleGroundName(ground));
-        _terrainMovement!.Text = ground == Ground.Gate
-            ? Loc.T("성문이 닫혀 통과할 수 없다")
-            : selected
+        _terrainMovement!.Text = ground switch
+        {
+            Ground.Gate => Loc.T("성문이 닫혀 통과할 수 없다"),
+            Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
+            _ => selected
                 ? Loc.F("선택 부대 이동 배율 {0}%", ReadoutRange(slowest, fastest))
                 : Loc.F("이동 배율, 보병 {0}%, 기병 {1}%",
-                    Percent(Battlefield.SpeedFactor(ground, mounted: false)), Percent(Battlefield.SpeedFactor(ground, mounted: true)));
+                    Percent(Battlefield.SpeedFactor(ground, mounted: false)), Percent(Battlefield.SpeedFactor(ground, mounted: true))),
+        };
         if (!selected)
         {
             leastExposed = mostExposed = Percent(Battlefield.CoverFactor(Ground.Open, ground));
@@ -141,7 +151,7 @@ public partial class BattleScene
     private void UpdateTerrainWading(Ground ground, FixVec2 pointer, Squad? squad)
     {
         if (squad is null || ground is not (Ground.Water or Ground.Ford)
-            || FixVec2.DistanceSquared(pointer, squad.Anchor) > Fix64.FromInt(FordInspectionRadius * FordInspectionRadius)
+            || FixVec2.DistanceSquared(pointer, squad.Anchor) > Fix64.FromInt(TerrainInspectionRadius * TerrainInspectionRadius)
             || World.GroundAt(squad.Anchor) is not (Ground.Water or Ground.Ford))
         {
             _terrainWading!.Hide();
@@ -199,35 +209,40 @@ public partial class BattleScene
         Ground.Ford => Loc.T("여울"),
         Ground.Water => Loc.T("물"),
         Ground.Marsh => Loc.T("습지"),
+        Ground.Hamlet => Loc.T("농가 터"),
+        Ground.Courtyard => Loc.T("공동 마당"),
+        Ground.StoneBank => Loc.T("낮은 돌담"),
+        Ground.Cliff => Loc.T("절벽"),
         Ground.Wall => Loc.T("성벽"),
         Ground.Gate => Loc.T("성문"),
         _ => Loc.T("평지"),
     };
 
-    private void UpdateFordContour(Battlefield field, Vector2I cell)
+    private void UpdateTerrainContour(Battlefield field, Vector2I cell, Ground kind)
     {
-        if (ReferenceEquals(field, _fordContourField) && cell == _fordContourCell)
+        if (ReferenceEquals(field, _terrainContourField) && cell == _terrainContourCell && kind == _terrainContourKind)
         {
             return;
         }
 
-        _fordContourField = field;
-        _fordContourCell = cell;
-        _fordContour = BuildFordContour(field, cell);
+        _terrainContourField = field;
+        _terrainContourCell = cell;
+        _terrainContourKind = kind;
+        _terrainContour = BuildTerrainContour(field, cell, kind);
     }
 
-    private static Vector2[] BuildFordContour(Battlefield field, Vector2I cell)
+    private static Vector2[] BuildTerrainContour(Battlefield field, Vector2I cell, Ground kind)
     {
-        int left = Math.Max(0, cell.X - FordInspectionRadius);
-        int top = Math.Max(0, cell.Y - FordInspectionRadius);
-        int right = Math.Min(field.Size - 1, cell.X + FordInspectionRadius);
-        int bottom = Math.Min(field.Size - 1, cell.Y + FordInspectionRadius);
+        int left = Math.Max(0, cell.X - TerrainInspectionRadius);
+        int top = Math.Max(0, cell.Y - TerrainInspectionRadius);
+        int right = Math.Min(field.Size - 1, cell.X + TerrainInspectionRadius);
+        int bottom = Math.Min(field.Size - 1, cell.Y + TerrainInspectionRadius);
         var edges = new List<Vector2>();
         for (int y = top; y <= bottom; y++)
         {
             for (int x = left; x <= right; x++)
             {
-                if (field.At(x, y) != Ground.Ford)
+                if (field.At(x, y) != kind)
                 {
                     continue;
                 }
@@ -249,7 +264,7 @@ public partial class BattleScene
 
         void AddEdge(int x, int y, Vector2 from, Vector2 to)
         {
-            if (field.At(x, y) != Ground.Ford)
+            if (field.At(x, y) != kind)
             {
                 edges.Add(from);
                 edges.Add(to);
@@ -257,12 +272,13 @@ public partial class BattleScene
         }
     }
 
-    private void DrawFordContour(float pixel)
+    private void DrawTerrainContour(float pixel)
     {
-        if (_terrainInspector is { Visible: true } && _terrainGround is Ground.Ford or Ground.Water && _fordContour.Length > 0)
+        if (_terrainInspector is { Visible: true } && _terrainGround is Ground.Ford or Ground.Water or Ground.Cliff && _terrainContour.Length > 0)
         {
-            DrawMultiline(_fordContour, new Color(UiPalette.Ink, 0.82f), 3f * pixel);
-            DrawMultiline(_fordContour, new Color(FordContourColor, 0.94f), 1.25f * pixel);
+            DrawMultiline(_terrainContour, new Color(UiPalette.Ink, 0.82f), 3f * pixel);
+            Color edge = _terrainGround == Ground.Cliff ? UiPalette.Vermilion.Lerp(UiPalette.GoldHi, 0.35f) : FordContourColor;
+            DrawMultiline(_terrainContour, new Color(edge, 0.94f), 1.25f * pixel);
         }
     }
 

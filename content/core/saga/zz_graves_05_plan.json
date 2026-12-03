@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_graves_05_plan",
+  "names": {
+    "ko": "도면을 다시 내어 준 날",
+    "en": "When the Plan Was Opened Again"
+  },
+  "text": {
+    "ko": "태경의 새 석공들이 도면에 찍힌 두 자리를 찾아갔지만, 물이 도는 날에는 어느 쪽에서도 다가갈 수 없었다. 은려는 비석 앞에서 원본을 베끼며 내일 공사에 쓰는 종이에도 그 자리를 남긴다고 했다. 거기에는 이름을 쓸 공간만 줄어들었다.",
+    "en": "The new stonecutters in Taegyeong follow the two marks on the plan. When the channel is running, they cannot get near from either side. Eunryeo makes a copy at the inscription. She says the crew will keep both marks on tomorrow's sheet. There will be a little less space for names."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "readInscription": "core:saga/zz_graves_03_2"
+  }
+}

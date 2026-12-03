@@ -17,7 +17,11 @@ internal sealed partial class TownSpatialView
             Band(x0, x1, 0f, 0.44f);
             Band(x0, x1, 0.44f, 1f);
         }
-        AddFieldSurface(shore, RoadMaterial("#746d4d", TerrainMaterial.RiverbankSilt, 0.36f, feathered: true));
+        // Use the same feathered ground cover as a path, with darker silt at the waterline.
+        var bankMaterial = RoadMaterial("#857858", TerrainMaterial.RiverbankSilt, 0.30f);
+        bankMaterial.SetShaderParameter("graded_road", true);
+        bankMaterial.SetShaderParameter("verge_pigment", new Color("#495956"));
+        AddFieldSurface(shore, bankMaterial);
 
         var ledges = new List<Transform3D>();
         var gravel = new List<Transform3D>();
@@ -97,9 +101,10 @@ internal sealed partial class TownSpatialView
             float margin = 12f + Mathf.Sin(x * 0.056f) * 3.3f + Mathf.Sin(x * 0.127f + 1.28f) * 2.5f;
             float start = -1.8f + Mathf.Sin(x * 0.14f) * 1.41f;
             Vector2 at = new(x, ShoreY(x) + Mathf.Lerp(start, margin, band));
-            float cover = band < 0.01f ? 0.18f : band > 0.99f ? 0f : 0.94f;
+            float cover = band < 0.01f ? 0.24f : band > 0.99f ? 0f : 0.91f;
+            float dry = Mathf.SmoothStep(0.02f, 0.72f, band);
             float height = Mathf.Max(TravelChannelLevel, FieldSurfaceLevel(at)) + 0.07f;
-            shore.SetColor(new Color(cover, 0f, 0f));
+            shore.SetColor(new Color(cover, dry, 0f));
             FieldVertex(shore, at, height);
         }
     }

@@ -32,7 +32,7 @@ public partial class CampaignScene
     {
         _treasury?.Refresh();
         _stratagems?.Refresh();
-        if (_eventWindow is null || _run is null || _encounterCard is { Visible: true })
+        if (_eventWindow is null || _run is null || StoryShowing() || _encounterCard is { Visible: true })
         {
             return;
         }

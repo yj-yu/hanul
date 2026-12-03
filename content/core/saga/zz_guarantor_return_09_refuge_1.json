@@ -1,0 +1,46 @@
+{
+  "id": "core:saga/zz_guarantor_return_09_refuge_1",
+  "names": {
+    "ko": "한 끼를 남겨 둔 사람",
+    "en": "The Meal He Put Aside"
+  },
+  "text": {
+    "ko": "수림은 서완이 떠난 뒤 빈 국그릇 옆에서 남은 새끼줄 한 토막을 발견했다. 서완은 다음 장날에 남긴 한 끼를 누구와 먹었는지 적어 보냈다. 주연에게도 같은 말을 전하고 싶지만, 관아 성이 바뀌어 직접 가기 어려워 다녀가는 사람에게 부탁했다고 덧붙였다.",
+    "en": "After Seowan leaves, Surim finds a piece of twine beside the empty bowl. At the next market he sends word of who shared the meal he saved. He wanted Juyeon to know too. With the court changed, he asked someone passing by to carry it for him."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_07_refuge",
+    "text": {
+      "ko": "서완은 꾸러미의 한 끼를 집에서 나눴다. 부엌지기는 그의 답을 제때 받았다.",
+      "en": "Seowan shared one meal at home. His note reached the kitchen keeper in time."
+    },
+    "roadMeal": {
+      "region": "core:region/baeksugwan",
+      "grain": 2,
+      "reserve": 12,
+      "onlyWithoutSilver": true
+    }
+  }
+}

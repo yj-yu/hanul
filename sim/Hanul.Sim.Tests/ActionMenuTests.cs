@@ -252,6 +252,37 @@ public sealed class ActionMenuTests
         Assert.DoesNotContain(advisor.Recommended(context, 100), o => o.Reason == eat);
     }
 
+    [Theory]
+    [InlineData(CampaignWorld.HungryHunger, 0, 1)]
+    [InlineData(0, CampaignWorld.WearyFatigue, 1)]
+    [InlineData(CampaignWorld.HungryHunger, CampaignWorld.WearyFatigue, 2)]
+    public void LimitedAdviceSlotsPreferDirectUrgentRelief(int hunger, int fatigue, int count)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        hero.Silver = 8; // The earn intent is stronger than either threshold-level physical need.
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Hunger = hunger;
+        daily.Fatigue = fatigue;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero };
+
+        List<ActionOption> picks = advisor.Recommended(context, count);
+        Assert.Equal(count, picks.Count);
+        Assert.All(picks, o => Assert.True(o.Open));
+        if (hunger > 0)
+        {
+            Assert.Contains(picks, o => o.Entry.Key == "core:action/dine");
+        }
+        if (fatigue > 0)
+        {
+            Assert.Contains(picks, o => o.Entry.Key == "core:action/sleep");
+        }
+    }
+
     [Fact]
     public void RoadFoodAndHomeActionsReflectTheActualDailyObstacles()
     {

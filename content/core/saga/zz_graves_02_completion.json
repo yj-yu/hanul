@@ -1,0 +1,36 @@
+{
+  "id": "core:saga/zz_graves_02_completion",
+  "names": {
+    "ko": "남은 땅을 보러 온 날",
+    "en": "The Day They Came to See the Ground"
+  },
+  "text": {
+    "ko": "천추가 서고 온혜가 돌값 장부를 덮었다. 담솔은 묘자리에 쓰던 종이를 달라고 했다. 기원은 종이를 들고 공사장을 나와, 그날 무엇을 약속했는지 처음부터 다시 읽어 주었다.",
+    "en": "Heavenspire stands, and Ohnye closes the stone ledger. Damsol asks for the sheets from the burials. Giwon takes them outside and reads again what they promised that day."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_graves_01_cut",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_graves_01_cut",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_graves_01_cut",
+        "option": 2
+      }
+    ]
+  }
+}

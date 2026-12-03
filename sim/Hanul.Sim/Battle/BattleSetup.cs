@@ -216,7 +216,8 @@ public sealed class BattleSetup
         GeneralStats? rightGeneral = null,
         BattleWeather weather = BattleWeather.Clear,
         IReadOnlyList<int>? leftVeterans = null,
-        IReadOnlyList<int>? rightVeterans = null)
+        IReadOnlyList<int>? rightVeterans = null,
+        Battlefield? field = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(left);
@@ -233,7 +234,7 @@ public sealed class BattleSetup
             new ArmySetup(0, leftCulture, LayOut(content, left, side: 0, leftVeterans)),
             new ArmySetup(1, rightCulture, LayOut(content, right, side: 1, rightVeterans)),
             generals,
-            field: FieldFor(seed, terrain),
+            field: field ?? FieldFor(seed, terrain),
             weather: weather);
     }
 

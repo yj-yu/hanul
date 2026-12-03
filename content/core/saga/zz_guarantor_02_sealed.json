@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_guarantor_02_sealed",
+  "names": {
+    "ko": "스승이 빼고도 쓸 수 있는 말",
+    "en": "What the Schoolmaster Can Leave Out"
+  },
+  "text": {
+    "ko": "태경의 훈장 조의가 돈을 보낸 이름과 날짜를 확인했다. 주소를 적는 칸은 비웠다. “그 글씨를 남긴 사람에게서 제가 직접 돈을 받았습니다. 아이에게 어디 사는지 물은 적은 없고요.” 훈장은 죽은 도윤이 서당에 맡겨 둔 먹을 꺼냈다. 아직 반도 닳지 않았다.",
+    "en": "Jo Ui, the Taegyeong schoolmaster, verifies the name and date of the payment. He leaves the address blank. “The man who cut those characters paid me himself. I never asked where his child lives.” The schoolmaster takes out the ink Doyun left at the school. Less than half is used."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "throne_hall",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_guarantor_01_sealed"
+    ],
+    "knowsAll": [
+      "core:lore/zz_guarantor_slate_rubbing"
+    ]
+  }
+}

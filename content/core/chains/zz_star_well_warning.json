@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_star_well_warning",
+  "names": {
+    "ko": "우물에서 온 세 통의 경고",
+    "en": "Three Warnings from the Well"
+  },
+  "summary": {
+    "ko": "별우물과 자이간을 찾아 우물지기의 표와 별의 학당이 보낸 경고를 대조한다.",
+    "en": "Visit the Star Well and Zaigan and compare the well keeper's marks with the warnings the Star Academy sent."
+  },
+  "scope": "hero",
+  "kind": "tale",
+  "scene": "karamsar_domes"
+}

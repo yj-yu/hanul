@@ -8,7 +8,7 @@ public sealed partial class CampaignWorld
     public const int SeasonalEbbDays = 6;
 
     // Ordinary roads retain their original indices in wilds, trade, and saves.
-    private readonly Dictionary<(int From, int To), (string Season, Fix64 Length)> _seasonalCrossings = new();
+    private readonly Dictionary<(int From, int To), (string Season, Fix64 Length, bool IceRoad)> _seasonalCrossings = new();
     private readonly Dictionary<int, int[]> _travelLinks = new();
     private readonly List<(int From, int To)> _seasonalCrossingEdges = new();
 
@@ -38,8 +38,8 @@ public sealed partial class CampaignWorld
                 }
 
                 Fix64 length = FixVec2.Distance(_regionData[from].Position.ToFixVec2(), _regionData[to].Position.ToFixVec2());
-                _seasonalCrossings.Add((from, to), (crossing.Season, length));
-                _seasonalCrossings.Add((to, from), (crossing.Season, length));
+                _seasonalCrossings.Add((from, to), (crossing.Season, length, crossing.IceRoad));
+                _seasonalCrossings.Add((to, from), (crossing.Season, length, crossing.IceRoad));
                 _seasonalCrossingEdges.Add((from, to));
             }
         }
@@ -55,6 +55,9 @@ public sealed partial class CampaignWorld
 
     public string? SeasonalCrossingSeason(int from, int to) =>
         _seasonalCrossings.TryGetValue((from, to), out var crossing) ? crossing.Season : null;
+
+    public bool IsIceRoad(int from, int to) =>
+        _seasonalCrossings.TryGetValue((from, to), out var crossing) && crossing.IceRoad;
 
     public int? SeasonalCrossingDaysUntilOpen(int from, int to)
     {

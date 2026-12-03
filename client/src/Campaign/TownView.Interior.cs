@@ -34,10 +34,10 @@ public partial class TownView
 
     private static float RoomWidth => RoomCols * Tile;
 
-    private int RoomKeeperWorkPose(ContentId culture, string? venue) => RoomWorkPose(culture, venue, _nearKeeperFeet == _keeper);
+    private int RoomKeeperWorkPose(ContentId culture, string? venue) => VenueWorkPose(culture, venue, _nearKeeperFeet == _keeper);
 
 
-    private int RoomWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
+    private int VenueWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
     {
         if (UiFx.Still || close)
         {
@@ -69,7 +69,7 @@ public partial class TownView
     {
         if (patron.Trade == "market" && culture.Name == "misttower")
         {
-            return RoomWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
+            return VenueWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
         }
 
         if (patron.Trade != RoomPractice || UiFx.Still || Hour is < 6f or >= 20f ||
@@ -89,6 +89,7 @@ public partial class TownView
     {
         ForgetInteriorFloor();
         _inside = venue;
+        _npcActionCaption!.Hide();
         _streetHero = _hero;
         _streetZoom = _zoom;
         ClearWalk();

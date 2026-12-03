@@ -202,13 +202,36 @@ public sealed partial class CampaignWorld
 
     private void NoteMarketHomecoming(Character person, int region)
     {
-        if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { Region: var home } && region == home
+        if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { } exile && region == exile.Region
             && CanWelcome(region, FoodStatus(_cities[region]!, 0)))
         {
-            var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, -1, region, 0);
+            int guide = MarketHomeGuide(soul, exile);
+            if (guide >= 0)
+            {
+                person.ChangeRelation(guide, 3);
+            }
+            var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, guide, region, 0);
             soul.Remember(memory);
             TellTown(MarketMovementNews(person.Id, memory));
         }
+    }
+
+    private int MarketHomeGuide(Soul soul, Memory exile)
+    {
+        for (int index = soul.Memories.Count - 1; index >= 0; index--)
+        {
+            Memory memory = soul.Memories[index];
+            if (memory == exile)
+            {
+                break;
+            }
+            if (memory.Kind == MemoryKind.ShownMarketHomeRoad && memory.Region == exile.Region
+                && CharacterById(memory.Other) is { IsAlive: true })
+            {
+                return memory.Other;
+            }
+        }
+        return -1;
     }
 
     private static LifeNote MarketMovementNews(int person, Memory memory) =>

@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/zz_yunhae_tide_08_watch",
+  "names": {
+    "ko": "바람을 가린 손",
+    "en": "A Hand against the Wind"
+  },
+  "text": {
+    "ko": "겨울 첫 당번이 등잔 둘을 들고 썰물뻘 나루로 내려왔다. 나루지기 시호는 아이가 뒤따라 지붕 없는 자리에 서자 자기 등잔을 불어 끄고 아이의 불부터 손으로 가렸다. 어느 해 자신도 멀리서 배를 타고 와 불빛을 잘못 셌다고 했다. 그때 자리를 비운 밤지기는 굶는 조카에게 자기 몫을 가져다주러 갔었다.\n\n시호는 올해 순번을 적은 종이에 작은 칸을 하나씩 더 냈다. 일이 생긴 밤에는 누구와 바꿀 수 있는지 옆에 적으려는 것이었다. 아이가 제 이름을 먼저 써도 되느냐고 하자, 시호는 몇 해 뒤에 자기가 못 서는 밤을 대신 맡아 달라고 했다.",
+    "en": "The first winter watch comes down to the Ebbtideflats landing with two lamps. When a child follows and stands out from under the roof, Siho blows out his own lamp and shields the child's flame first. He once came on a boat from far away and counted the lights wrong. The keeper that night had gone to give his own share of grain to a hungry nephew.\n\nSiho adds a little space beside each name on this year's roster. It is for someone who can take over when life interrupts a watch. The child asks to write her name first. Siho asks her to take the nights he can no longer stand a few years from now."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/ebbtideflats"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_yunhae_tide_07_watch",
+    "localFestival": "core:festival/zz_yunhae_refuge_watch"
+  }
+}

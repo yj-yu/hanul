@@ -1,0 +1,35 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_23_delivery",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "받은 자루만 적는다",
+    "en": "Only the Sacks They Received"
+  },
+  "text": {
+    "ko": "수레가 백수관 장터에 자루를 내리고 나자 은해는 먼저 수레꾼에게 물을 건넸다. 민제는 돌골에서 보낸 표를 보고 수신란에 도장을 찍었다. 누이가 받아 든 첫 그릇을 보다가 문득, 그릇을 낸 사람이 자기 장부 맨 앞에는 없다는 것을 알았다.\n\n온서는 온 자루의 수를 적고, 아직 길을 오지 못한 자루의 수를 옆에 남겼다. 은해는 그 종이를 솥 곁에 걸었다. 이번 일을 자기 조정이 한 일로 써 달라는 말도, 돌골 사람이 조정에 굴복했다고 써 달라는 말도 받지 않았다. 민제는 자루를 들여온 수레꾼 이름을 그대로 읽었다.",
+    "en": "After the wagon unloads in Baeksu market, Eunha offers the carter water first. Minje checks the mark from Dolgol and stamps the receiving line. Watching his sister take her first bowl, he realizes that the name of the person who served her is nowhere near the front of his register.\n\nOnseo enters the sacks that came and leaves room beside them for those that are still missing. Eunha hangs the paper by the pot. She takes no instruction to give her court the credit or enter Dolgol's people as having yielded to it. Minje reads out the carter's name."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "escortedReliefFrom": "core:region/dolgol",
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+    "text": {
+      "ko": "돌골에서 출발한 구호 수레가 백수관 장터에 짐을 내렸다. 장부에는 먹을 것을 가져온 사람이 남았다.",
+      "en": "A relief wagon from Dolgol unloaded at Baeksu market. The ledger kept the names of the people who brought food."
+    }
+  }
+}

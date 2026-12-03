@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_03_claim_seed",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "붉은 실의 약속",
+    "en": "What the Red Thread Promised"
+  },
+  "text": {
+    "ko": "사르벤은 씨앗 자루에 매어 두었던 붉은 실을 타작마당으로 가져왔다. 굶던 날 어머니가 빌린 보리는 어머니가 죽고 나서도 이 집 장부에 남아 있었다고 했다. 그래서 이번 자루에는 받을 사람의 이름만 달았다. 그런데 지주들은 파종을 도왔으니 타작할 때 먼저 받아야 한다고 했다.\n\n굶주리던 때 빈 그릇을 들고 왔던 아이는 아렐이라고 이름을 댔다. 아렐의 어머니는 남의 밭에서 거둔 품삯으로 빚을 갚고, 집에 남은 보리를 씨로 쓰려 했다. 아렐은 두 몫이 같은 자루에 담겨 있다면 어느 쪽부터 꺼내야 하느냐고 물었다.",
+    "en": "Sarven brings the red thread from the seed sacks to the threshing floor. The barley his mother borrowed in the hungry year stayed in the household's account even after she died. This time he tied on only the recipient's name. The landowners say they helped with sowing and have first claim at threshing.\n\nThe child who came with an empty bowl during the famine gives her name: Arel. Her mother means to pay her debts with wages from another field and keep what barley the house has for seed. Arel asks which share she should take out first if they are both in the same sack."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "autumn",
+    "after": [
+      "core:saga/zz_karamsar_ashes_grain_02_seed"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "days": 36
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true
+}
