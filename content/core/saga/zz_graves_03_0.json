@@ -35,6 +35,14 @@
     "text": {
       "ko": "천추의 물길은 두 묘자리를 돌아갔다. 뒤에 찾아온 사람은 가족이 아닌 옛 교대자였다.",
       "en": "The Heavenspire channel bends around the two burials. The person who came to see them later had shared the old watch with one of the workers."
+    },
+    "memorial": {
+      "region": "core:region/taegyeong",
+      "names": { "ko": "물길이 비켜 간 두 자리", "en": "The Two Graves the Water Goes Around" },
+      "text": {
+        "ko": "새 수로가 묘자리 둘을 돌아 나간다. 좁은 돌길 끝에는 어느 집이든 찾아가서 읽을 수 있게 석공들이 위패의 모양을 새겨 뒀다. 사람 이름은 채우지 않았다.",
+        "en": "The newer channel curves away from two graves. At the end of the narrow path, the stonecutters carved the outline of the tablet for anyone to come and read. They left the name unfilled."
+      }
     }
   }
 }

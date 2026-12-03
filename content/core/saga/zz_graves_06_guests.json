@@ -1,0 +1,59 @@
+{
+  "id": "core:saga/zz_graves_06_guests",
+  "names": {
+    "ko": "누구 앞에 길을 열어 둘 것인가",
+    "en": "Who May Come to the Stones"
+  },
+  "text": {
+    "ko": "은려가 작은 걸상을 문 옆으로 옮겼다. 관아는 문을 더 오래 열려면 당번 둘의 삯을 내야 한다고 했다. “먼 데서 온 사람이 이름을 모르는 날에도 앉아서 기다리려면 이게 있어야 해요.”\n\n유족 가운데 하나는 남이 문을 열어 두면 자기가 오지 못하는 날에도 찾아오는 사람 앞에 이름이 드러날까 걱정했다. 은려는 장부에 적으려던 줄을 내려다봤다. 오늘 문을 열 사람 이름과, 여기까지 찾아온 사람 이름이 한 칸에 들어 있었다.",
+    "en": "Eunryeo moves a small bench beside the door. The court says keeping the door open longer will mean paying two keepers. “People who come a long way need somewhere to wait, even if they don't know a name.”\n\nOne of the families fears that if someone else keeps the door, their name will be given out on a day they cannot come. Eunryeo looks down at the line she was about to fill. It has one space for the keeper who opens the door and the person who comes to visit."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "visitMemorial": ["core:saga/zz_graves_03_0", "core:saga/zz_graves_03_1"],
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterAny": [
+      "core:saga/zz_graves_05_path",
+      "core:saga/zz_graves_05_vessels"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "당번에게 삯을 주고 방문객 이름란은 지운다",
+        "en": "Pay the keepers and strike out the visitor names"
+      },
+      "text": {
+        "ko": "은려가 문을 열 두 사람의 이름을 적었다. 찾아온 사람의 칸은 줄을 그었다. 유족은 자기가 오지 않는 날에도 그 빈칸을 그대로 두겠다는 말을 듣고서야 문턱을 비켜섰다.",
+        "en": "Eunryeo writes down the two keepers and strikes out the visitor column. The family member steps aside only after she promises to leave that space empty on the days they stay away."
+      },
+      "regionalJudgment": {
+        "cost": 30,
+        "order": 4
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "유족이 돌아가며 문을 열게 한다",
+        "en": "Let the families take turns opening the door"
+      },
+      "text": {
+        "ko": "유족은 자기 차례인 날을 정했다. 은려는 멀리서 온 사람이 빈 문을 보고 돌아가지 않도록, 문을 열 날부터 겉에 붙이겠다고 했다.",
+        "en": "The families choose their turns. Eunryeo says she will post the open days before anything else, so a traveler will not come all this way to a shut door."
+      },
+      "repute": 3
+    }
+  ]
+}

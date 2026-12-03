@@ -47,6 +47,7 @@ public static class AgeText
             AgeSiteKind.Tomb when mark.Entry < age.People.Count => Loc.F("{0}의 무덤", age.People[mark.Entry].Names.Local()),
             AgeSiteKind.Field when mark.Entry < age.Fields.Count => Loc.F("원혼이 깃든 {0}의 들판", RegionName(world.Content, age.Fields[mark.Entry].Region)),
             AgeSiteKind.Inscription => Loc.T("옛 결정을 새긴 비석"),
+            AgeSiteKind.Memorial => world.MemorialOf(mark)?.Names.Local() ?? Loc.T("옛 자취"),
             _ => world.KindOf(world.Sites[mark.Site]).Names.Local(),
         };
     }
@@ -57,6 +58,18 @@ public static class AgeText
         if (world.AgeOf(mark.Age) is not { } age)
         {
             return string.Empty;
+        }
+
+        if (mark.Kind == AgeSiteKind.Memorial && (uint)mark.Entry < (uint)age.Decisions.Count)
+        {
+            if (!visited)
+            {
+                return Loc.T("가까이 가면 비문을 읽을 수 있다.");
+            }
+
+            return world.MemorialOf(mark) is { } memorial
+                ? memorial.Text.Local() + "\n\n" + DecisionLine(age.Decisions[mark.Entry])
+                : DecisionLine(age.Decisions[mark.Entry]);
         }
 
         string line = mark.Kind switch

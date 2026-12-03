@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -631,6 +632,7 @@ public sealed class CampaignTwoBellsTests
         unaffordable.Factions[sponsor].Silver = 20;
         Assert.Equal("silver", unaffordable.SagaChoiceObstacle(entry, choices[1]));
 
+        AgeRecord? preserved = null;
         for (int answer = 0; answer < 3; answer++)
         {
             CampaignWorld path = Reload(world, setup);
@@ -657,7 +659,121 @@ public sealed class CampaignTwoBellsTests
                 AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
             Assert.Equal(ContentId.Parse("core:saga/zz_graves_03_" + answer),
                 Assert.Single(memory.Decisions, decision => decision.Beat == burial).EchoBeat);
+            if (answer == 0)
+            {
+                preserved = memory;
+                CheckCampaignWithoutMemorialLayout(setup, memory);
+            }
+
+            CheckBurialMemorial(setup, memory, answer, answer == 0 ? null : preserved);
         }
+    }
+
+    private static void CheckBurialMemorial(CampaignSetup setup, AgeRecord memory, int burial, AgeRecord? earlier)
+    {
+        AgeRecord[] ages = earlier is null ? [memory] : [earlier, memory with { Number = earlier.Number + 1 }];
+        var legacy = new WorldLegacy(ages);
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes()));
+        (CampaignWorld world, Character hero) = Start(inherited);
+        int id = hero.Id;
+        int capital = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int village = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        int intended = burial == 1 ? village : capital;
+        ContentId hearingBeat = ContentId.Parse("core:saga/zz_graves_06_guests");
+        int Event(CampaignWorld current, string suffix) =>
+            Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(i => current.SagaLog[i].Hero == id
+                && current.SagaLog[i].Beat == current.BeatIndex(ContentId.Parse("core:saga/zz_graves_" + suffix)), -1);
+        AgeSite written = Assert.Single(world.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription && world.Sites[mark.Site].Region == capital);
+        RideTo(world, hero, capital);
+        ReadMemorial(world, hero, written.Site);
+        AdvanceUntil(world, () => world.Day >= 7, Math.Max(8, world.Day + 1));
+        Assert.Equal(-1, Event(world, "06_guests"));
+
+        if (burial == 2)
+        {
+            Assert.DoesNotContain(world.AgeSites, mark => mark.Kind == AgeSiteKind.Memorial);
+            Assert.True(Event(world, "05_plan") >= 0);
+            return;
+        }
+
+        AgeSite monument = Assert.Single(world.AgeSites, mark => mark.Kind == AgeSiteKind.Memorial);
+        Assert.Equal(intended, world.Sites[monument.Site].Region);
+        Assert.NotNull(world.MemorialOf(monument));
+        Assert.True(monument.Site > written.Site);
+        Assert.NotEqual(written.Site, monument.Site);
+        RideTo(world, hero, intended);
+        AdvanceUntil(world, () => world.Day >= 10, Math.Max(11, world.Day + 1));
+        Assert.Equal(-1, Event(world, burial == 0 ? "05_path" : "05_vessels"));
+        ReadMemorial(world, hero, monument.Site);
+        world = Reload(world, inherited);
+        hero = world.CharacterById(id)!;
+        AgeSite stored = Assert.Single(world.AgeSites, mark => mark.Kind == AgeSiteKind.Memorial);
+        Assert.Equal(monument, stored);
+        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[stored.Site]);
+
+        AdvanceUntil(world, () => Event(world, "06_guests") >= 0, world.Day + 2);
+        int hearing = Event(world, "06_guests");
+        int court = world.Regions[intended].Owner;
+        Assert.Equal(court, world.SagaLog[hearing].Court);
+        int day = world.SagaLog[hearing].Day;
+        world.Factions[court].Silver = 60;
+        world.RealmOf(intended).Order = 50;
+        Answer(world, hero, hearing, burial);
+        Assert.Equal(burial == 0 ? 30 : 60, world.Factions[court].Silver);
+        Assert.Equal(burial == 0 ? 54 : 50, world.RealmOf(intended).Order);
+        RideTo(world, hero, burial == 0 ? village : capital);
+        AdvanceUntil(world, () => world.Day > day + 18, day + 21);
+        Assert.Equal(-1, Event(world, "07_" + burial));
+        RideTo(world, hero, intended);
+        AdvanceUntil(world, () => Event(world, "07_" + burial) >= 0, world.Day + 2);
+        AgeRecord memoryOfGuests = WorldLegacy.Record(world, "memorial-guests", "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ContentId.Parse("core:saga/zz_graves_07_" + burial),
+            Assert.Single(memoryOfGuests.Decisions, choice => choice.Beat == hearingBeat).EchoBeat);
+    }
+
+    private static void ReadMemorial(CampaignWorld world, Character hero, int site)
+    {
+        AdvanceUntil(world, () => world.ExploreObstacle(hero, site) is null, world.Day + 7);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, Site = site, Press = true,
+        } });
+        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(hero.Id)!.Sites[site]);
+    }
+
+    private static void CheckCampaignWithoutMemorialLayout(CampaignSetup modern, AgeRecord memory)
+    {
+        string core = Path.Combine(RepoPaths.ContentRoot, "core");
+        ContentDatabase before = ContentDatabase.Load(Directory.EnumerateFiles(core, "*.json", SearchOption.AllDirectories)
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_graves_05_", StringComparison.Ordinal)
+                && Path.GetFileName(path) is not ("zz_graves_06_guests.json" or "zz_graves_07_0.json" or "zz_graves_07_1.json"))
+            .Select(path =>
+            {
+                string relative = Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/');
+                byte[] bytes = File.ReadAllBytes(path);
+                if (relative is "core/saga/zz_graves_03_0.json" or "core/saga/zz_graves_03_1.json")
+                {
+                    JsonObject beat = JsonNode.Parse(bytes)!.AsObject();
+                    Assert.True(beat["annalsEcho"]!.AsObject().Remove("memorial"));
+                    bytes = System.Text.Encoding.UTF8.GetBytes(beat.ToJsonString());
+                }
+
+                return new ContentFile(relative, bytes);
+            }));
+        var legacy = new WorldLegacy(new[] { memory });
+        (CampaignWorld old, Character hero) = Start(Setup(711, before).WithLegacy(legacy));
+        int capital = old.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int id = hero.Id;
+        RideTo(old, hero, capital);
+        AgeSite written = Assert.Single(old.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription && old.Sites[mark.Site].Region == capital);
+        ReadMemorial(old, hero, written.Site);
+
+        CampaignWorld loaded = Reload(old, modern.WithLegacy(legacy));
+        Assert.Equal(old.Sites.Count, loaded.Sites.Count);
+        Assert.Equal(old.AgeSites, loaded.AgeSites);
+        Assert.Equal(SiteKnowledge.Visited, loaded.ExplorerOf(id)!.Sites[written.Site]);
+        Assert.DoesNotContain(loaded.AgeSites, mark => mark.Kind == AgeSiteKind.Memorial);
     }
 
     private static void PlayCommission(CampaignWorld world, CampaignSetup setup, int heroId, int sponsor, int seat,

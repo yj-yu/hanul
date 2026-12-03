@@ -1487,6 +1487,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
+    if (when.visitMemorial?.length && (scope !== "hero" ||
+        when.visitMemorial.some(outcome => !story.saga.get(outcome)?.entry.annalsEcho?.memorial))) {
+      errors.push(file + ": " + id + " needs a hero and a recorded memorial outcome");
+    }
     if (when.inscriptionChoiceGroup?.length) {
       const own = story.saga.get(when.readInscription)?.entry.annalsEcho?.beat;
       if (!own || !when.inscriptionChoiceGroup.includes(own) || when.inscriptionChoiceGroup.some(id => {
@@ -1582,6 +1586,10 @@ for (const [id, { file, scenario }] of scenarios) {
       }
     }
     if (entry.annalsEcho) {
+      const memorial = entry.annalsEcho.memorial;
+      if (memorial && (scope !== "hero" || !regions.has(memorial.region) || regions.get(memorial.region).region.kind === "sea")) {
+        errors.push(file + ": " + id + " needs a hero and a land region for a memorial");
+      }
       const meal = entry.annalsEcho.roadMeal;
       if (meal && (scope !== "hero" || !regions.has(meal.region) || regions.get(meal.region).region.kind === "sea")) {
         errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
