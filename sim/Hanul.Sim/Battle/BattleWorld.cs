@@ -1628,7 +1628,7 @@ public sealed partial class BattleWorld : SimWorld
         return (apron || rampart) && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true);
     }
 
-    /// <summary>Computes the next march's waypoints without changing the squad's current orders or path.</summary>
+    /// <summary>Computes the next march's waypoints without changing the squad's orders. An unreachable goal leaves the list empty.</summary>
     public void PreviewMarchRoute(Squad squad, FixVec2 target, List<FixVec2> route)
     {
         ArgumentNullException.ThrowIfNull(squad);
@@ -1636,14 +1636,13 @@ public sealed partial class BattleWorld : SimWorld
         route.Clear();
         FixVec2 goal = MarchDestination(target, squad.Anchor);
         bool mounted = (UnitTypeOf(squad).Traits & UnitTraits.Mounted) != 0;
-        if (!DirectSiegeMarch(squad, goal, mounted) && !_paths.LineIsClear(squad.Anchor, goal, mounted))
-        {
-            _paths.Find(squad.Anchor, goal, mounted, route);
-        }
-
-        if (route.Count == 0)
+        if (DirectSiegeMarch(squad, goal, mounted) || _paths.LineIsClear(squad.Anchor, goal, mounted))
         {
             route.Add(goal);
+        }
+        else
+        {
+            _paths.Find(squad.Anchor, goal, mounted, route);
         }
     }
 

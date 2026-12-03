@@ -963,6 +963,7 @@ public partial class BattleScene
     private (BattleWorld World, int Squad, int X, int Y, int FromX, int FromY, int TickSlot, bool Gate)? _marchPreviewKey;
     private ulong _nextMarchPreview;
     private bool _showMarchPreview;
+    private Vector2 _marchPreviewCursor;
 
     private void UpdateMarchPreview()
     {
@@ -982,7 +983,8 @@ public partial class BattleScene
                 lead = candidate;
             }
         }
-        FixVec2 goal = ToTiles(GetGlobalMousePosition());
+        Vector2 cursor = GetGlobalMousePosition();
+        FixVec2 goal = ToTiles(cursor);
         int x = goal.X.FloorToInt();
         int y = goal.Y.FloorToInt();
         if (lead is null || (uint)x >= World.FieldSize || (uint)y >= World.FieldSize)
@@ -1005,7 +1007,8 @@ public partial class BattleScene
             _nextMarchPreview = now + 80;
         }
 
-        _showMarchPreview = _marchPreview.Count > 0;
+        _marchPreviewCursor = cursor;
+        _showMarchPreview = true;
     }
 
     private void DrawMarchPreview()
@@ -1016,6 +1019,12 @@ public partial class BattleScene
         }
 
         float unit = 1f / _camera!.Zoom.X;
+        if (_marchPreview.Count == 0)
+        {
+            DrawBlockedMarchPoint(_marchPreviewCursor, unit);
+            return;
+        }
+
         Color ink = new(PlanColor, 0.92f);
         Vector2 from = ToPixels(World.Squads[preview.Squad].Anchor);
         foreach (FixVec2 waypoint in _marchPreview)
@@ -1028,6 +1037,30 @@ public partial class BattleScene
 
         DrawCircle(from, 6f * unit, RouteOutline, filled: false, width: 3f * unit);
         DrawCircle(from, 6f * unit, ink, filled: false, width: 1.2f * unit);
+
+        if (World.Field.At(preview.X, preview.Y) == Ground.Cliff)
+        {
+            Vector2 requested = _marchPreviewCursor;
+            Vector2 separation = requested - from;
+            float length = separation.Length();
+            if (length > 17f * unit)
+            {
+                Vector2 direction = separation / length;
+                DrawDashedLine(from + direction * (7f * unit), requested - direction * (7f * unit),
+                    new Color(EnemyHover, 0.62f), unit, 4f * unit);
+            }
+            DrawBlockedMarchPoint(requested, unit);
+        }
+    }
+
+    private void DrawBlockedMarchPoint(Vector2 point, float unit)
+    {
+        DrawCircle(point, 7f * unit, RouteOutline, filled: false, width: 3f * unit);
+        DrawCircle(point, 7f * unit, EnemyHover, filled: false, width: 1.2f * unit);
+        Vector2 first = new Vector2(2.4f, 2.4f).Rotated(_viewYawRadians) * unit;
+        Vector2 second = new(-first.Y, first.X);
+        DrawLine(point - first, point + first, EnemyHover, 1.4f * unit, antialiased: true);
+        DrawLine(point - second, point + second, EnemyHover, 1.4f * unit, antialiased: true);
     }
 
     private void DrawCommandOverlay()
