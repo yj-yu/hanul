@@ -30,7 +30,7 @@ internal sealed partial class TownSpatialView
         """;
 
     private Shader? _willowShader;
-    private Texture2D[]? _willowTextures;
+    private static readonly Lazy<Texture2D[]> SharedWillowTextures = new(LoadWillowTextures);
 
     private void AddWillows(IReadOnlyList<(Vector2 Feet, float Height, uint Seed)> willows, bool onField)
     {
@@ -187,19 +187,17 @@ internal sealed partial class TownSpatialView
         return false;
     }
 
-    private Texture2D[] WillowTextures()
+    private static Texture2D[] WillowTextures() => SharedWillowTextures.Value;
+
+    private static Texture2D[] LoadWillowTextures()
     {
-        if (_willowTextures is not null)
-        {
-            return _willowTextures;
-        }
         const string path = "res://assets/travel-vistas/willow-sprays-2x2.png";
         using var sheet = new Image();
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
         if (bytes.Length == 0 || sheet.LoadPngFromBuffer(bytes) != Error.Ok
             || sheet.GetWidth() != 512 || sheet.GetHeight() != 512)
         {
-            return _willowTextures = Array.Empty<Texture2D>();
+            return Array.Empty<Texture2D>();
         }
         var tiles = new Texture2D[4];
         for (int i = 0; i < tiles.Length; i++)
@@ -208,6 +206,6 @@ internal sealed partial class TownSpatialView
             tile.GenerateMipmaps();
             tiles[i] = ImageTexture.CreateFromImage(tile);
         }
-        return _willowTextures = tiles;
+        return tiles;
     }
 }

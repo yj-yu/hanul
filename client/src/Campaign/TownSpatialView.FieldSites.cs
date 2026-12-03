@@ -221,9 +221,9 @@ internal sealed partial class TownSpatialView
     {
         _siteStoneShader ??= new Shader { Code = WallShader };
         ShaderMaterial material = WallMaterial(_siteStoneShader, color, new Vector2(6.3f, 4.2f), stagger: true, jointWidth: 0.24f);
-        if (_pixelStone is not null)
+        if (PixelStone.Value is { } pixelStone)
         {
-            material.SetShaderParameter("pixel_stone", _pixelStone);
+            material.SetShaderParameter("pixel_stone", pixelStone);
             material.SetShaderParameter("textured_stone", true);
         }
         return material;
