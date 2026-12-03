@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -140,6 +140,30 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (when.TideSurvey is { } tide && when.After.Count == 1)
+            {
+                int surveyEntry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
+                if (surveyEntry >= 0)
+                {
+                    yield return new SagaVisit(surveyEntry, region, Day, Tide: tide);
+                }
+                continue;
+            }
+
+            if (when.VisitedLandmarks.Count == 1 && when.After.Count == 1)
+            {
+                int entry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
+                if (entry >= 0)
+                {
+                    int site = SitesIn(region).FirstOrDefault(id => LandmarkOf(_sites[id])?.Id == when.VisitedLandmarks[0], -1);
+                    if (site >= 0)
+                    {
+                        yield return new SagaVisit(entry, region, Day, Site: site);
+                    }
+                }
+                continue;
+            }
+
             if (when.LocalFestival is { } observance && when.After.Count == 1)
             {
                 int sourceBeat = BeatIndex(when.After[0]);
@@ -171,10 +195,24 @@ public sealed partial class CampaignWorld
                 if (!delay.SameRegion || entry.Region == region)
                 {
                     int from = -1;
-                    if (when.ArriveFrom is { } origin
-                        && (!_regionIndex.TryGetValue(origin, out from) || WayBetween(from, region) < 0))
+                    int via = -1;
+                    if (when.ArriveFrom is { } origin)
                     {
-                        continue;
+                        if (!_regionIndex.TryGetValue(origin, out from))
+                        {
+                            continue;
+                        }
+                        if (when.ArriveViaSea is { } sea)
+                        {
+                            if (!_regionIndex.TryGetValue(sea, out via) || !LinksOf(from).Contains(via) || !LinksOf(via).Contains(region))
+                            {
+                                continue;
+                            }
+                        }
+                        else if (WayBetween(from, region) < 0)
+                        {
+                            continue;
+                        }
                     }
                     int earliest = entry.Day + delay.Days;
                     if (when.Season is { } season)
@@ -190,11 +228,18 @@ public sealed partial class CampaignWorld
                             sourceEntry = invitation;
                         }
                     }
-                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from);
+                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from, ViaRegion: via);
                 }
             }
         }
     }
+
+    public bool CanVisitSagaLandmark(int heroId, SagaVisit visit) => visit.Site >= 0
+        && CharacterById(heroId) is { IsAlive: true } hero && ExploreObstacle(hero, visit.Site) is null;
+
+    public bool CanSurveySagaVisit(int heroId, SagaVisit visit) => visit.Tide is { } tide
+        && CharacterById(heroId) is { } hero && AtRestForSaga(hero) && LocationOf(hero) == visit.Region
+        && TideAllows(tide, Tick) && SearchObstacle(hero) is null;
 
     private int? NextSagaSeasonDay(string id, int fromDay)
     {
@@ -500,7 +545,7 @@ public sealed partial class CampaignWorld
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null
+            if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -577,6 +622,21 @@ public sealed partial class CampaignWorld
                 && Meets(beat, court, hero, 0, out int region) && region == to)
             {
                 FireBeat(b, court, hero, to);
+            }
+        }
+    }
+
+    private void RecordPublicRelief(Character hero, int destination, ContentId hardship)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.DeliveredReliefFor == hardship && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region) && region == destination)
+            {
+                FireBeat(b, court, hero, destination);
             }
         }
     }
@@ -728,7 +788,7 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.AfterDays[0])))
+        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.ArriveViaSea, when.AfterDays[0])))
         {
             return false;
         }
@@ -921,17 +981,27 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private bool ArrivedForSaga(int hero, int destination, ContentId origin, SagaDelayRef delay)
+    private bool ArrivedForSaga(int hero, int destination, ContentId origin, ContentId? sea, SagaDelayRef delay)
     {
         IReadOnlyList<RoadLeg> legs = RecentRoadLegs(hero);
-        if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from)
-            || legs[0].From != from || legs[0].To != destination)
+        if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from) || legs[0].To != destination)
         {
             return false;
         }
 
+        RoadLeg departure = legs[0];
+        if (sea is { } seaId)
+        {
+            if (legs.Count < 2 || !_regionIndex.TryGetValue(seaId, out int via)
+                || legs[0].From != via || legs[1].To != via || legs[1].Arrival > legs[0].Departure)
+            {
+                return false;
+            }
+            departure = legs[1];
+        }
+
         int source = LatestHeroSagaEntry(BeatIndex(delay.Beat), hero);
-        return source >= 0 && legs[0].Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
+        return departure.From == from && source >= 0 && departure.Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
     }
 
     private bool SagaDelayMet(int beat, int court, int hero, int days, int? region)
@@ -1183,6 +1253,12 @@ public sealed partial class CampaignWorld
             return "personalSilver";
         }
 
+        if (option.RequestsPublicRelief && _beatDefs[entry.Beat].When.Hardship is { } hardship
+            && StoryReliefObstacle(entry, hardship) is { } reliefObstacle)
+        {
+            return reliefObstacle;
+        }
+
         if (option.RequiresReliefPassage)
         {
             SagaCondition when = _beatDefs[entry.Beat].When;
@@ -1320,6 +1396,12 @@ public sealed partial class CampaignWorld
             FestivalDef festival = FestivalDefs.First(item => item.Id == beat.When.MissedLocalFestival);
             _regions[entry.Region].Food -= aid.Grain;
             ShareObservance(entry.Region, _regions[entry.Region].Owner, festival, festival.Observance!);
+        }
+
+        if (chosen.RequestsPublicRelief && beat.When.Hardship is { } hardship
+            && OpenStoryRelief(entry, hardship) is null && StoryReliefCrisis(entry, hardship) is { } crisis)
+        {
+            PostReliefFor(entry.Court, crisis, entry.Hero);
         }
 
         if (chosen.RegionalJudgment is { } judgment)

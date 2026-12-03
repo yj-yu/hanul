@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_moon_height_04_public_watch",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "마지막 시각에 적힌 이름",
+    "en": "The Name Beside the Final Hour"
+  },
+  "text": {
+    "ko": "백수관에 도착한 두 표에는 지켜보기 시작한 시각과 그만둔 시각이 있었다. 마지막 칸에 이른 젊은이는 이제 집에 가겠다고 했다. 다음 물을 보려면 다른 사람에게 부탁해야 했다. 모은은 시간을 늘여 적자는 말을 듣고, 이미 일이 끝난 사람에게 먼저 품삯을 건넸다. 동해는 새 표를 하나 들고 낮 동안 자기가 볼 수 있는 만큼만 보겠다고 했다.",
+    "en": "The two tables arrive at Baeksu with a start and a finish hour. The young watcher reaches the last line and says he is going home. Someone else will have to see the next water. When a clerk suggests extending the hour, Moeun pays the man whose watch has already ended. Donghae takes a fresh sheet and offers to record what he can see himself before dark."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_height_03_hearing",
+        "days": 22
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_moon_height_03_hearing",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_moon_height_03_hearing",
+    "text": {
+      "ko": "관아가 관측자의 품삯을 대고 서로 약속한 시각에 관측을 마쳤다. 다음 당번의 이름은 새 표에 적었다.",
+      "en": "The office paid the watchers and honored the agreed end of the watch. The next watcher signed a fresh sheet."
+    }
+  }
+}

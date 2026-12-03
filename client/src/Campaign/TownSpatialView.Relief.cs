@@ -5,6 +5,7 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float FieldBridgeDeckHeight = 0.68f;
+    private const float MaxFieldBridgeCrown = 5.8f;
     private const float MountainTrailRow = 210f;
     private readonly List<Rect2> _fieldBridgeSpans = new();
     private FieldRelief? _fieldRelief;
@@ -30,7 +31,7 @@ internal sealed partial class TownSpatialView
     private static float FieldBridgeSurface(Rect2 span, float x)
     {
         float across = Mathf.Clamp((x - span.Position.X) / span.Size.X * 2f - 1f, -1f, 1f);
-        float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, 5.8f);
+        float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, MaxFieldBridgeCrown);
         return FieldBridgeDeckHeight + (1f - across * across) * crown;
     }
 
@@ -61,8 +62,8 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)
     {
-        Vector2 view = GroundToView(world);
         float height = FieldSurfaceLevel(world);
+        Vector2 view = ProjectToView(Spatial(world, height));
         return ViewToGround(view + screen, height) - ViewToGround(view, height);
     }
 
@@ -74,7 +75,7 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldPointer(Vector2 screen)
     {
-        if (_fieldRelief is null)
+        if (_fieldRelief is not { } relief)
         {
             return ViewToGround(screen);
         }
@@ -82,9 +83,12 @@ internal sealed partial class TownSpatialView
         Vector2 pixel = screen * _renderDensity;
         Vector3 origin = _camera.ProjectRayOrigin(pixel);
         Vector3 step = _camera.ProjectRayNormal(pixel);
-        // Walk down the ray to the first surface, including the top of a cliff above a valley.
-        float previous = (240f - origin.Y) / step.Y;
-        for (int band = 220; band >= -300; band -= 20)
+        // Skip bands above both terrain and bridge decks. Retain the original band grid and first-hit bracket.
+        const int bandHeight = 20;
+        float ceiling = Mathf.Max(relief.PointerCeiling, FieldBridgeDeckHeight + MaxFieldBridgeCrown) + 0.01f;
+        int firstBand = Mathf.FloorToInt(Mathf.Min(220f, ceiling) / bandHeight) * bandHeight;
+        float previous = (firstBand + bandHeight - origin.Y) / step.Y;
+        for (int band = firstBand; band >= -300; band -= bandHeight)
         {
             float next = (band - origin.Y) / step.Y;
             Vector3 point = origin + step * next;
@@ -177,14 +181,20 @@ internal sealed partial class TownSpatialView
         int westSteps = Mathf.Clamp(Mathf.RoundToInt((riverMiddle - start.X) / 14f), 1, terrainColumns - 2);
         int eastSteps = terrainColumns - 1 - westSteps;
         relief.Cache(start, end, terrainColumns, rows);
+        // Keep the full height grid for the normals. Only the sampled strips need GPU vertices.
+        List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows) : null;
+        int meshRows = sampledRows?.Count ?? rows;
         var positions = new Vector3[columns * rows];
-        var normals = new Vector3[positions.Length];
-        var uvs = new Vector2[positions.Length];
+        Vector3[] meshPositions = sampledRows is null ? positions : new Vector3[columns * meshRows];
+        var normals = new Vector3[meshPositions.Length];
+        var uvs = new Vector2[meshPositions.Length];
         bool seasonal = relief.HasSeasonalGround;
         BasaltRidge? volcanicRidge = relief.VolcanicRidge;
-        Color[]? cover = river is not null || seasonal || volcanicRidge is not null ? new Color[positions.Length] : null;
+        Color[]? cover = river is not null || seasonal || volcanicRidge is not null ? new Color[meshPositions.Length] : null;
+        int outputRow = 0;
         for (int y = 0; y < rows; y++)
         {
+            bool keep = sampledRows is null || y == sampledRows[outputRow];
             float across = Mathf.Lerp(start.Y, end.Y, y / (rows - 1f));
             float centre = river?.CentreAt(across) ?? 0f;
             float halfWidth = river?.HalfWidthAt(across) ?? 0f;
@@ -194,8 +204,20 @@ internal sealed partial class TownSpatialView
                 float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(centre, span, x);
                 var at = new Vector2(along, across + (relief.MountainPass ? relief.TrailY(along) - MountainTrailRow : 0f));
                 int i = y * columns + x;
-                positions[i] = Spatial(at, relief.Height(at));
-                uvs[i] = at;
+                Vector3 point = Spatial(at, relief.Height(at));
+                positions[i] = point;
+                if (!keep)
+                {
+                    continue;
+                }
+
+                int vertex = outputRow * columns + x;
+                if (sampledRows is not null)
+                {
+                    meshPositions[vertex] = point;
+                }
+
+                uvs[vertex] = at;
                 if (cover is not null)
                 {
                     float bank = relief.ForestBank is { } woodland ? woodland.Sample(at).Rock : 0f;
@@ -206,32 +228,37 @@ internal sealed partial class TownSpatialView
                         float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
                         bank = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
                     }
-                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f,
+                    cover[vertex] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f,
                         volcanicRidge?.ExposedRock(at) ?? 0f);
                 }
             }
+
+            if (keep)
+            {
+                outputRow++;
+            }
         }
 
-        for (int y = 0; y < rows; y++)
+        for (int row = 0; row < meshRows; row++)
         {
+            int y = sampledRows?[row] ?? row;
             for (int x = 0; x < columns; x++)
             {
-                int i = y * columns + x;
+                int vertex = row * columns + x;
                 Vector3 north = positions[Math.Max(y - 1, 0) * columns + x];
                 Vector3 south = positions[Math.Min(y + 1, rows - 1) * columns + x];
                 Vector3 west = positions[y * columns + Math.Max(x - 1, 0)];
                 Vector3 east = positions[y * columns + Math.Min(x + 1, columns - 1)];
-                normals[i] = (south - north).Cross(east - west).Normalized();
-                if (seasonal && cover is not null && cover[i].G > 0f)
+                normals[vertex] = (south - north).Cross(east - west).Normalized();
+                if (seasonal && cover is not null && cover[vertex].G > 0f)
                 {
-                    float dip = (north.Y + south.Y + west.Y + east.Y) * 0.25f - positions[i].Y;
-                    cover[i].B = Mathf.SmoothStep(0.09f, 0.92f, dip);
+                    float dip = (north.Y + south.Y + west.Y + east.Y) * 0.25f - meshPositions[vertex].Y;
+                    cover[vertex].B = Mathf.SmoothStep(0.09f, 0.92f, dip);
                 }
             }
         }
 
-        List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows) : null;
-        _ground.Mesh = ReliefSurface(material, columns, rows, positions, normals, uvs, cover, sampledRows);
+        _ground.Mesh = ReliefSurface(material, columns, meshRows, meshPositions, normals, uvs, cover);
 
         float ChannelColumn(float centre, float span, int column)
         {
@@ -265,15 +292,15 @@ internal sealed partial class TownSpatialView
     }
 
     private static ArrayMesh ReliefSurface(Material material, int columns, int rows, Vector3[] positions,
-        Vector3[] normals, Vector2[] uvs, Color[]? cover, List<int>? sampledRows = null)
+        Vector3[] normals, Vector2[] uvs, Color[]? cover)
     {
-        int strips = (sampledRows?.Count ?? rows) - 1;
+        int strips = rows - 1;
         var indices = new int[(columns - 1) * strips * 6];
         int index = 0;
         for (int y = 0; y < strips; y++)
         {
-            int near = (sampledRows?[y] ?? y) * columns;
-            int far = (sampledRows?[y + 1] ?? y + 1) * columns;
+            int near = y * columns;
+            int far = near + columns;
             for (int x = 0; x < columns - 1; x++)
             {
                 indices[index++] = near + x;

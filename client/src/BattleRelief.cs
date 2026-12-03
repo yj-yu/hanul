@@ -14,6 +14,9 @@ public partial class BattleRelief : Node2D
     private Godot.Environment _environment = null!;
     private BattleLighting? _lighting;
     private Rect2 _visibleWorld;
+    private Vector2I _renderSize;
+    private int _renderDensity = 1;
+    private Viewport.Msaa _geometryAA;
     private float[] _groundHeights = Array.Empty<float>();
     private int _groundStride;
     private bool _hasFlowingWater;
@@ -58,6 +61,7 @@ public partial class BattleRelief : Node2D
         float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
         _terrain.CustomAabb = new Aabb(new Vector3(-extent, -1f, -extent), new Vector3(extent * 2f, 160f, extent * 2f));
         _terrain.MaterialOverride = material;
+        material.SetShaderParameter("mesh_stretch", MeshStretch);
         SetTerrainProjection(material);
         _lighting = null;
         _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
@@ -78,6 +82,7 @@ public partial class BattleRelief : Node2D
         SetProjectedSun(material, lighting.Direction);
         _sun.LightColor = lighting.Sun;
         _sun.LightEnergy = lighting.Strength;
+        SetHamletShadowStrength(lighting);
         _environment.AmbientLightColor = lighting.Sky;
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
@@ -124,7 +129,7 @@ public partial class BattleRelief : Node2D
         }
     }
 
-    public void Follow(Camera2D camera)
+    public void Follow(Camera2D camera, int soldierCount)
     {
         if (_terrain.Mesh is null)
         {
@@ -139,13 +144,33 @@ public partial class BattleRelief : Node2D
         Vector2 centre = inverse * screen.GetCenter();
         Vector2 size = screen.Size / camera.Zoom;
         var visibleWorld = new Rect2(centre - size * 0.5f, size);
-        if (_visibleWorld == visibleWorld)
+        // Keep the grand-battle fill rate at its existing cost. The camera and command coordinates stay logical.
+        bool standardField = _groundStride <= BattleSetup.GrandFieldSize && soldierCount <= 4000;
+        int density = standardField ? GameOptions.SpatialRenderDensity : 1;
+        Viewport.Msaa aa = standardField && GameOptions.Graphics == GameOptions.GraphicsMode.Balanced
+            ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
+        if (_visibleWorld == visibleWorld && _renderDensity == density && _geometryAA == aa)
         {
             return;
         }
 
         _visibleWorld = visibleWorld;
-        _viewport.Size = new Vector2I(Mathf.RoundToInt(screen.Size.X), Mathf.RoundToInt(screen.Size.Y));
+        if (_renderDensity != density)
+        {
+            _renderDensity = density;
+            TextureFilter = density > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+        }
+        if (_geometryAA != aa)
+        {
+            _geometryAA = aa;
+            _viewport.Msaa3D = aa;
+        }
+        var pixels = new Vector2I(Mathf.RoundToInt(screen.Size.X * density), Mathf.RoundToInt(screen.Size.Y * density));
+        if (_renderSize != pixels)
+        {
+            _renderSize = pixels;
+            _viewport.Size = pixels;
+        }
         float distance = Mathf.Max(180f, size.Y * 1.35f);
         _camera.Far = distance + size.Y + 250f;
         _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;

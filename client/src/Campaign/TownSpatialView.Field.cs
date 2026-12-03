@@ -28,6 +28,7 @@ internal sealed partial class TownSpatialView
         uniform bool carved_banks;
         uniform bool forest_bank;
         uniform bool foothill_way;
+        uniform bool alpine_ground;
         uniform int ground_season;
         varying vec2 season_terrain;
         varying float rock_slope;
@@ -56,15 +57,43 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 at = floor(ground_px);
-            vec3 color = texture(base_tile, ground_px / base_size).rgb * terrain_grade.rgb;
+            vec3 color;
             float from_mix = 0.0;
             float to_mix = 0.0;
             if (approach) {
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
                 from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
                 to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
-                color = mix(color, texture(from_tile, ground_px / from_size).rgb * from_grade.rgb, from_mix);
-                color = mix(color, texture(to_tile, ground_px / to_size).rgb * to_grade.rgb, to_mix);
+                vec2 base_uv = ground_px / base_size;
+                vec2 from_uv = ground_px / from_size;
+                vec2 to_uv = ground_px / to_size;
+                // Resolve the mip gradients before the branches that vary across a draw.
+                vec2 base_dx = dFdx(base_uv);
+                vec2 base_dy = dFdy(base_uv);
+                vec2 from_dx = dFdx(from_uv);
+                vec2 from_dy = dFdy(from_uv);
+                vec2 to_dx = dFdx(to_uv);
+                vec2 to_dy = dFdy(to_uv);
+
+                if (to_mix == 1.0) {
+                    color = textureGrad(to_tile, to_uv, to_dx, to_dy).rgb * to_grade.rgb;
+                } else {
+                    if (from_mix == 1.0) {
+                        color = textureGrad(from_tile, from_uv, from_dx, from_dy).rgb * from_grade.rgb;
+                    } else {
+                        color = textureGrad(base_tile, base_uv, base_dx, base_dy).rgb * terrain_grade.rgb;
+                        if (from_mix > 0.0) {
+                            vec3 origin = textureGrad(from_tile, from_uv, from_dx, from_dy).rgb * from_grade.rgb;
+                            color = mix(color, origin, from_mix);
+                        }
+                    }
+                    if (to_mix > 0.0) {
+                        vec3 destination = textureGrad(to_tile, to_uv, to_dx, to_dy).rgb * to_grade.rgb;
+                        color = mix(color, destination, to_mix);
+                    }
+                }
+            } else {
+                color = texture(base_tile, ground_px / base_size).rgb * terrain_grade.rgb;
             }
             if (ground_detail) {
                 vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 192.0) * 2.0 - 1.0);
@@ -83,6 +112,17 @@ internal sealed partial class TownSpatialView
                     vec3 weathered = mix(color, grit * vec3(0.88, 0.91, 0.73), 0.35);
                     vec3 turf = mix(detail * vec3(0.64, 0.80, 0.47), weathered, 0.27);
                     color = mix(color, mix(weathered, turf, meadow * 0.62), travel);
+                }
+                if (alpine_ground) {
+                    float bed = sin(at.x * 0.067 + at.y * 0.039 + sin(at.y * 0.091) * 0.89);
+                    float pieces = sin(at.x * 0.182 - at.y * 0.107) * cos(at.y * 0.155 + at.x * 0.069);
+                    float shelter = 1.0 - smoothstep(0.09, 0.36, rock_slope);
+                    float moss_cover = smoothstep(0.08, 0.89, patches + bed * 0.40 + pieces * 0.23) * shelter;
+                    float lightness = dot(detail, vec3(0.24, 0.67, 0.09));
+                    vec3 lichen = mix(vec3(0.17, 0.205, 0.115), vec3(0.35, 0.39, 0.19), lightness);
+                    float alpine = (0.82 - 0.49 * max(from_mix, to_mix));
+                    color = mix(color, lichen, moss_cover * alpine);
+                    color *= 0.96 + 0.082 * bed + 0.035 * pieces;
                 }
             }
             if (relief) {
@@ -265,6 +305,8 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _cascadeMist.Clear();
+        _cascadeMotion = null;
         _wayRoadPaint = null;
         ClearWaterMaterials();
         _coastalMistBank = null;
@@ -310,6 +352,7 @@ internal sealed partial class TownSpatialView
             ground.SetShaderParameter("detail_tile", groundDetail);
             ground.SetShaderParameter("ground_detail", true);
             ground.SetShaderParameter("foothill_way", biome == Terrain.Hills && fromBiome.HasValue);
+            ground.SetShaderParameter("alpine_ground", biome == Terrain.Mountain);
         }
         if (relief is not null)
         {

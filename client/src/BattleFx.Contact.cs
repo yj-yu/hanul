@@ -13,13 +13,17 @@ public sealed partial class BattleFx
     private const int ContactBurstsPerWindow = 5;
     private const int ContactBurstLimit = 15;
     private const int CavalryWakeLimit = 10;
+    private const int FordWakeLimit = 8;
     private const int ContactKickGapTicks = 20;
     private const float ContactLife = 0.62f;
     private static readonly Fix64 ContactReachSquared = Fix64.FromInt(9);
+    private static readonly Color WaterWake = new("#b3d9d0");
 
     private readonly Dictionary<(int X, int Y), ContactCell> _contactCells = new(ContactCellLimit);
     private readonly List<ContactBurst> _contactBursts = new(ContactBurstLimit);
     private readonly List<ContactBurst> _cavalryWakes = new(CavalryWakeLimit);
+    private readonly List<ContactBurst> _fordWakes = new(FordWakeLimit);
+    private bool _fieldHasFords;
     private CavalrySample[] _wakeSamples = [];
     private Rect2 _contactView;
     private int _contactWindow = -1;
@@ -34,6 +38,8 @@ public sealed partial class BattleFx
         _contactCells.Clear();
         _contactBursts.Clear();
         _cavalryWakes.Clear();
+        _fordWakes.Clear();
+        _fieldHasFords = world.Field.Cells.Contains((byte)Ground.Ford);
         _wakeSamples = new CavalrySample[world.Squads.Count];
 
         _lastContactKick = -ContactKickGapTicks;
@@ -143,6 +149,32 @@ public sealed partial class BattleFx
         }
     }
 
+    private bool TryFordWake(BattleWorld world, in Soldier soldier, Vector2 feet, int localSide, bool mounted)
+    {
+        if (!_fieldHasFords || !_contactView.HasPoint(feet) || world.Field.At(soldier.Position) != Ground.Ford)
+        {
+            return false;
+        }
+
+        if (_fordWakes.Count < FordWakeLimit && (localSide < 0 || soldier.Side == localSide || !world.Squads[soldier.SquadId].Hidden))
+        {
+            bool nearby = false;
+            foreach (ContactBurst wake in _fordWakes)
+            {
+                if (wake.At.DistanceSquaredTo(feet) < 100f)
+                {
+                    nearby = true;
+                    break;
+                }
+            }
+            if (!nearby)
+            {
+                _fordWakes.Add(new ContactBurst(feet.Round(), WaterWake, mounted ? 0.84f : 0.58f, Splash: true));
+            }
+        }
+        return true;
+    }
+
     private static ContactBurst BurstAt(BattleWorld world, Vector2 at, float strength)
     {
         const int tile = BattleScene.PixelsPerTile;
@@ -163,6 +195,7 @@ public sealed partial class BattleFx
         {
             _contactBursts.Clear();
             _cavalryWakes.Clear();
+            _fordWakes.Clear();
             _contactCells.Clear();
             Array.Clear(_wakeSamples);
             return;
@@ -170,6 +203,7 @@ public sealed partial class BattleFx
 
         AgeBursts(_contactBursts, dt);
         AgeBursts(_cavalryWakes, dt);
+        AgeBursts(_fordWakes, dt);
     }
 
     private static void AgeBursts(List<ContactBurst> bursts, float dt)
@@ -192,12 +226,13 @@ public sealed partial class BattleFx
     private void DrawContactBursts(CanvasItem canvas, Rect2 view, BattleRelief? walls, float cameraYaw)
     {
         _contactView = view;
+        DrawBursts(canvas, view, _fordWakes, 0.76f, walls, cameraYaw, ripple: true);
         DrawBursts(canvas, view, _cavalryWakes, 0.64f, walls, cameraYaw);
         DrawBursts(canvas, view, _contactBursts, 1f, walls, cameraYaw);
     }
 
     private void DrawBursts(CanvasItem canvas, Rect2 view, List<ContactBurst> bursts, float opacity,
-        BattleRelief? walls, float cameraYaw)
+        BattleRelief? walls, float cameraYaw, bool ripple = false)
     {
         foreach (ContactBurst burst in bursts)
         {
@@ -208,6 +243,16 @@ public sealed partial class BattleFx
 
             float progress = burst.Age / ContactLife;
             float fade = (1f - progress) * (0.55f + burst.Strength * 0.21f) * opacity;
+            if (ripple)
+            {
+                Vector2 foot = walls?.ProjectSiegeFoot(burst.At) ?? burst.At;
+                canvas.DrawSetTransform(foot, cameraYaw, new Vector2(1f, 0.44f));
+                float radius = (3.2f + progress * 10.5f) * burst.Strength;
+                canvas.DrawArc(Vector2.Zero, radius, 0.25f, Mathf.Pi - 0.28f, 8, new Color(burst.Tint, fade), 1.05f, antialiased: true);
+                canvas.DrawArc(Vector2.Zero, radius, Mathf.Pi + 0.48f, Mathf.Tau - 0.73f, 6,
+                    new Color(burst.Tint, fade * 0.47f), 1.05f, antialiased: true);
+                canvas.DrawSetTransform(Vector2.Zero);
+            }
             Vector2 at = GroundEffectAnchor(canvas, burst.At, walls, cameraYaw);
             if (!burst.Splash && Art is { } art)
             {
@@ -221,7 +266,8 @@ public sealed partial class BattleFx
 
             if (burst.Splash)
             {
-                for (int i = -3; i <= 3; i++)
+                int spreadCount = ripple ? 2 : 3;
+                for (int i = -spreadCount; i <= spreadCount; i++)
                 {
                     float spread = i * (2f + progress * 9f) * burst.Strength;
                     float rise = Mathf.Sin(progress * Mathf.Pi) * (6f + (3 - Mathf.Abs(i)) * 1.8f);

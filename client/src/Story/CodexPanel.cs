@@ -384,10 +384,11 @@ public partial class CodexPanel : Panel
                     string answer = chosen >= 0 ? SagaText.Option(run, entry, chosen).Name : string.Empty;
                     string place = entry.Region >= 0 ? run.RegionName(entry.Region) : string.Empty;
                     IEnumerable<string> stops = _visits?[i]
-                        .SelectMany(visit => visit.FromRegion >= 0
-                            ? new[] { run.RegionName(visit.Region), run.RegionName(visit.FromRegion) }
-                            : new[] { run.RegionName(visit.Region) }) ?? Array.Empty<string>();
-                    if (!PanelChrome.Matches(filter, [name, answer, place, .. stops]))
+                        .SelectMany(visit => new[] { visit.Region, visit.FromRegion, visit.ViaRegion })
+                        .Where(region => region >= 0).Select(run.RegionName) ?? Array.Empty<string>();
+                    IEnumerable<string> landmarks = _visits?[i].Where(visit => visit.Site >= 0)
+                        .Select(visit => ExploreText.SiteName(world, world.Sites[visit.Site])) ?? Array.Empty<string>();
+                    if (!PanelChrome.Matches(filter, [name, answer, place, .. stops, .. landmarks]))
                     {
                         continue;
                     }

@@ -68,10 +68,48 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        PostReliefFor(faction, crisis);
+    }
+
+    private void PostReliefFor(int faction, Hardship crisis, int offeredTo = -1)
+    {
         ReliefDeliveryProfile profile = DeliveryProfile(crisis.Def);
         int due = Math.Min(crisis.Until - 1, Day + profile.WindowDays);
         Post(new Mission(_nextMissionId++, MissionKind.DeliverRelief, faction, crisis.Region, -1, Day, due,
-            profile.RewardSilver, rewardFame: 3, merit: 6, isPublic: true, reliefCrisis: HardshipList[crisis.Def].Id));
+            profile.RewardSilver, rewardFame: 3, merit: 6, isPublic: true, offeredTo: offeredTo, reliefCrisis: HardshipList[crisis.Def].Id));
+    }
+
+    private Hardship? StoryReliefCrisis(SagaEntry entry, ContentId id) => _hardships
+        .Where(crisis => crisis.Region == entry.Region && crisis.Until - Day > 1 && NeedsRelief(crisis)
+            && HardshipList[crisis.Def].Id == id)
+        .Select(crisis => (Hardship?)crisis)
+        .FirstOrDefault();
+
+    private Mission? OpenStoryRelief(SagaEntry entry, ContentId id) => _missions.FirstOrDefault(item =>
+        item.Kind == MissionKind.DeliverRelief && item.Faction == entry.Court && item.Region == entry.Region
+        && item.ReliefCrisis == id && !item.Closed && Day <= item.DueDay);
+
+    private string? StoryReliefObstacle(SagaEntry entry, ContentId id)
+    {
+        if (!ValidFaction(entry.Court) || (uint)entry.Region >= (uint)_regions.Length
+            || _regions[entry.Region].Owner != entry.Court || RulerOf(entry.Court) is null)
+        {
+            return "held";
+        }
+
+        if (StoryReliefCrisis(entry, id) is not { } crisis)
+        {
+            return "reliefClosed";
+        }
+
+        if (OpenStoryRelief(entry, id) is { } open
+            && ((open.OfferedTo >= 0 && open.OfferedTo != entry.Hero) || (open.Assignee >= 0 && open.Assignee != entry.Hero)))
+        {
+            return "reliefTaken";
+        }
+
+        ReliefDeliveryProfile profile = DeliveryProfile(crisis.Def);
+        return CanFundRelief(entry.Court, profile, profile.RewardSilver) ? null : "silver";
     }
 
     private bool JudgeReliefDelivery(Mission mission, Character? courier)
@@ -105,6 +143,10 @@ public sealed partial class CampaignWorld
         if (StartRumour(RumourKind.ReliefDelivered, courier.Id, -1, mission.Region, mission.Faction, reach: 3) is { } news)
         {
             news.NoteReliefCargo(crisis.Def);
+        }
+        if (IsHero(courier.Id))
+        {
+            RecordPublicRelief(courier, mission.Region, HardshipList[crisis.Def].Id);
         }
         return true;
     }

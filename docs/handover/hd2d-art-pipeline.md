@@ -162,3 +162,7 @@ Build with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPa
 The bound grain sack is an original, single-surface Blender model with dyed cloth, a narrow cord and a wrinkled neck. The cart shows up to five grouped loads from the actual shipment. Relief wagons use a shorter canvas canopy so the load remains visible during travel. Crates represent other trade goods.
 
 Rebuild the 164-triangle asset with `blender --background --python tools/hd2d/blender/bound_grain_sack.py -- client/assets/hd2d/props/bound-grain-sack.glb`. The cloth pigment comes from the GLB's vertex colors.
+
+## Courtyard stone wells
+
+`client/assets/hd2d/props/courtyard-stone-well.glb` is an original Blender mesh for the wells in battlefield hamlets. The four courses, coping stones, mortar and lichen share a single vertex-colour surface. Run `tools/hd2d/blender/courtyard_stone_well.py` in Blender to regenerate it. The 3D renderer draws the lowered water surface and wooden lifting gear separately, and retains a simple basin if it cannot load the mesh. The existing hamlet placement and tactical ground data are unchanged.

@@ -1457,6 +1457,18 @@ for (const [id, { file, scenario }] of scenarios) {
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");
     known(life.hardship, when.hardship, file, "hardship");
+    if (when.deliveredReliefFor !== undefined) {
+      const crisis = life.hardship.get(when.deliveredReliefFor)?.entry;
+      const recipient = regions.get(when.reach?.[0])?.region;
+      const assignment = story.saga.get(when.chose?.[0]?.beat)?.entry;
+      if (entry.scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !recipient?.city || recipient.kind === "sea"
+          || when.chose?.length !== 1 || assignment?.scope !== "hero"
+          || !crisis || crisis.boon || crisis.delivery?.available === false || when.hardship !== undefined
+          || when.tideSurvey !== undefined || when.escortedReliefFrom !== undefined || (when.fallen ?? 0) > 0
+          || entry.promisedVisit || entry.startsHardship !== undefined) {
+        errors.push(`${file}: a public relief delivery scene needs a prior hero choice and the town receiving the supplies`);
+      }
+    }
     known(regions, entry.questRegion, file, "region");
     if (entry.quest) {
       const q = quests.get(entry.quest);
@@ -1508,6 +1520,9 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero at rest beside a defined seasonal crossing");
       }
     }
+    if (when.arriveViaSea !== undefined && when.arriveFrom === undefined) {
+      errors.push(`${file}: a promised sea visit needs a departure port`);
+    }
     if (when.arriveFrom !== undefined) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
@@ -1518,9 +1533,17 @@ for (const [id, { file, scenario }] of scenarios) {
           || when.chose?.length !== 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
           || delay.sameRegion || delay.beat !== choice.beat || departure?.scope !== "hero"
           || departure.when?.reach?.length !== 1 || departure.when.reach[0] !== when.arriveFrom
-          || !from || from.kind === "sea" || !to || to.kind === "sea"
-          || !from.neighbours?.some(link => link.region === to.id)) {
-        errors.push(`${file}: a promised road visit needs a hero choice at the start of a direct land route and a departure date`);
+          || !from || from.kind === "sea" || !to || to.kind === "sea") {
+        errors.push(`${file}: a promised route needs a hero choice at its origin, a destination, and a departure date`);
+      } else if (when.arriveViaSea !== undefined) {
+        const sea = regions.get(when.arriveViaSea)?.region;
+        if (from.id === to.id || !from.port || !to.port || sea?.kind !== "sea"
+            || !from.neighbours?.some(link => link.region === sea.id)
+            || !sea.neighbours?.some(link => link.region === to.id)) {
+          errors.push(`${file}: a promised sea route needs two ports joined by the named sea`);
+        }
+      } else if (!from.neighbours?.some(link => link.region === to.id)) {
+        errors.push(`${file}: a promised road visit needs a direct land route`);
       }
     }
     if (entry.promisedVisit && when.localFestival) {
@@ -1532,6 +1555,21 @@ for (const [id, { file, scenario }] of scenarios) {
           || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised observance visit needs a prior hero scene and the observance's location`);
       }
+    } else if (entry.promisedVisit && when.tideSurvey) {
+      const source = story.saga.get(when.after?.[0])?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "tideSurvey"]);
+      if (source?.scope !== "hero" || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised tide survey needs a prior hero scene and only the destination and tide gates`);
+      }
+    } else if (entry.promisedVisit && when.visitedLandmarks?.length) {
+      const source = story.saga.get(when.after?.[0])?.entry;
+      const landmark = explore.landmark.get(when.visitedLandmarks[0])?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "visitedLandmarks"]);
+      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.after?.length !== 1 || when.visitedLandmarks.length !== 1 || landmark?.region !== when.reach[0]
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised landmark visit needs one prior hero scene and the landmark's location`);
+      }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
@@ -1542,6 +1580,7 @@ for (const [id, { file, scenario }] of scenarios) {
         visitConditions.add("after");
       } else {
         visitConditions.add("arriveFrom");
+        visitConditions.add("arriveViaSea");
       }
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
@@ -1668,6 +1707,14 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!Number.isInteger(personalCost) || personalCost < 0 || (personalCost > 0 &&
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
+      }
+      if (option.requestsPublicRelief) {
+        const crisis = life.hardship.get(when.hardship)?.entry;
+        const town = regions.get(when.reach?.[0])?.region;
+        if (scope !== "hero" || !entry.localSponsor || !when.atRest || when.reach?.length !== 1 || !town?.city || town.kind === "sea"
+            || !crisis || crisis.boon || crisis.delivery?.available === false || option === defaultOption) {
+          errors.push(`${file}: a public relief request needs a local hero decision in a town with a deliverable hardship and a different default`);
+        }
       }
       if (option.requiresReliefPassage && (!when.wartimeFoodFrom || option === defaultOption)) {
         errors.push(`${file}: a relief pledge needs a wartime food hearing and an unrestricted fallback`);

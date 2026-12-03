@@ -67,8 +67,25 @@ public sealed partial class CampaignRun
     public string SagaVisitText(SagaVisit visit)
     {
         string destination = RegionName(visit.Region);
+        if (visit.Site >= 0)
+        {
+            return Loc.F("{0}에서 {1}에 들른다.", destination, SiteName(visit.Site));
+        }
+
+        if (visit.Tide is { } tide)
+        {
+            return tide == "low"
+                ? Loc.F("{0}에서 썰물에 해안을 탐색한다.", destination)
+                : Loc.F("{0}에서 밀물에 해안을 탐색한다.", destination);
+        }
+
+        string? sea = visit.ViaRegion >= 0 ? PeopleText.Object(RegionName(visit.ViaRegion)) : null;
         if (visit.Festival < 0 && World.Day >= visit.EarliestDay)
         {
+            if (sea is not null)
+            {
+                return Loc.F("{0}에서 배를 타고 {1} 지나 {2}에 닿는다.", RegionName(visit.FromRegion), sea, destination);
+            }
             return visit.FromRegion >= 0
                 ? Loc.F("{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.", RegionName(visit.FromRegion), destination)
                 : Loc.F("{0}에 가면 약속한 사람을 만날 수 있다.", destination);
@@ -79,11 +96,23 @@ public sealed partial class CampaignRun
         string date = season is null ? DayText(visit.EarliestDay) : Loc.F("{0} {1} {2}일", year, season.Names.Local(), inSeason + 1);
         if (visit.FromRegion >= 0)
         {
-            return Loc.F("{0}부터 {1}에서 {2}로 곧장 가면 된다.", date, RegionName(visit.FromRegion), destination);
+            return sea is not null
+                ? Loc.F("{0}부터 {1}에서 배를 타고 {2} 지나 {3}에 닿는다.", date, RegionName(visit.FromRegion), sea, destination)
+                : Loc.F("{0}부터 {1}에서 {2}로 곧장 가면 된다.", date, RegionName(visit.FromRegion), destination);
         }
         return visit.Festival >= 0
             ? Loc.F("{0} {1}에서 {2} 의식이 예정돼 있다.", date, destination, World.FestivalDefs[visit.Festival].Names.Local())
             : Loc.F("{0}부터 {1}에서 다시 만날 수 있다.", date, destination);
+    }
+
+    internal string SagaSurveyStatus(SagaVisit visit)
+    {
+        if (World.CanSurveySagaVisit(HeroId, visit))
+        {
+            return Loc.T("지금 조사 가능");
+        }
+
+        return visit.Tide == "low" ? Loc.T("썰물에 탐색") : Loc.T("밀물에 탐색");
     }
 
     /// <summary>Whether an autoplayed run still puts the saga's questions to the viewer (screenshot tooling); otherwise the AI answers them.</summary>
