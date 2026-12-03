@@ -104,8 +104,8 @@ public sealed partial class CampaignWorld
     public int FestivalScore(Character person, FestivalDef def, int day) =>
         EffectiveAbility(person, AbilityOf(def.Contest ?? "charm")) + (((person.Id * 7) + (day * 13) + def.Day) % (FestivalLuck + 1));
 
-    private bool HeldFestivalToday(int region, ContentId festival) => _events.Any(entry => entry.Tick == Tick
-        && entry.Kind == CampaignEventKind.FestivalKept && entry.Region == region && FestivalDefs[entry.Value].Id == festival);
+    private bool FestivalToday(int region, ContentId festival, CampaignEventKind kind) => _events.Any(entry => entry.Tick == Tick
+        && entry.Kind == kind && entry.Region == region && FestivalDefs[entry.Value].Id == festival);
 
     private void FestivalsDaily(int day)
     {
@@ -136,6 +136,7 @@ public sealed partial class CampaignWorld
         {
             if (!ValidFaction(owner) || FestivalHost(owner, site, festival) != FestivalHostStatus.Funded)
             {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.LocalObservanceMissed, site, -1, -1, owner, Value: index, Amount: festival.Cost));
                 return;
             }
             _factions[owner].Silver -= festival.Cost;
@@ -143,6 +144,42 @@ public sealed partial class CampaignWorld
 
         RegionRealm realm = _regionRealm[site];
         realm.Order = Math.Clamp(realm.Order + local.Order, 0, MaxOrder);
+        ShareObservance(site, owner, festival, local);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FestivalKept, site, -1, -1, owner, Value: index, Amount: festival.Cost));
+    }
+
+    private string? ObservanceAidObstacle(SagaEntry entry, SagaObservanceAid aid)
+    {
+        var region = _regions[entry.Region];
+        if (CharacterById(entry.Hero) is not { IsAlive: true, TravelTo: < 0, HeldBy: < 0 } hero
+            || LocationOf(hero) != entry.Region || IsJailed(hero)
+            || (ValidFaction(hero.Faction) && ValidFaction(region.Owner) && AtWar(hero.Faction, region.Owner)))
+        {
+            return "observanceVisit";
+        }
+
+        if (aid.Grain > 0 && (!ValidFaction(entry.Court) || region.Owner != entry.Court))
+        {
+            return "held";
+        }
+
+        ContentId? festival = _beatDefs[entry.Beat].When.MissedLocalFestival;
+        for (int i = _sagaLog.Count - 1; i >= 0 && _sagaLog[i].Day >= entry.Day; i--)
+        {
+            SagaEntry prior = _sagaLog[i];
+            SagaBeatDef beat = _beatDefs[prior.Beat];
+            if (prior.Day == entry.Day && prior.Region == entry.Region && _sagaChosen[i] is >= 0 and var answer
+                && beat.When.MissedLocalFestival == festival && beat.Options[answer].ObservanceAid is not null)
+            {
+                return "observanceShared";
+            }
+        }
+
+        return region.Food < aid.Grain ? "observanceGrain" : null;
+    }
+
+    private void ShareObservance(int site, int owner, FestivalDef festival, LocalObservance local)
+    {
         foreach (Character person in _people)
         {
             if (!person.IsAlive || person.Post == CharacterPost.Prisoner || person.TravelTo >= 0
@@ -162,8 +199,6 @@ public sealed partial class CampaignWorld
                 provisions.Rations = Math.Min(MaxRations, provisions.Rations + local.Rations);
             }
         }
-
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FestivalKept, site, -1, -1, owner, Value: index, Amount: festival.Cost));
     }
 
     private void KeepFestival(int f, int index, int day)

@@ -115,25 +115,111 @@ public sealed class CampaignAshpointBowlsTests
         Assert.True(Entry(successor, traveler.Id, Beat("15_first_ladle")) >= 0);
     }
 
-    private static CampaignSetup Setup()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void AFailedObservanceOffersOneReliefAcrossWitnessesAndPaysTheChosenCost(int answer)
+    {
+        CampaignSetup setup = Setup(withRival: true);
+        var legacy = new WorldLegacy(new[] { RecordedChoice(1, 0, Hearing, Beat("14_bowls_0"), Ashpoint) });
+        CampaignWorld world = CampaignWorld.Create(setup.WithLegacy(legacy));
+        int ashpoint = world.RegionIndexOf(Ashpoint);
+        int tidecove = world.RegionIndexOf(Tidecove);
+        int owner = world.Regions[ashpoint].Owner;
+        int rival = world.Regions[tidecove].Owner;
+        ContentId decision = Beat("16_cold_pot");
+        int local = Enumerable.Range(0, world.FestivalDefs.Count).Single(i => world.FestivalDefs[i].Id == Festival);
+        int date = Assert.Single(Enumerable.Range(0, world.DaysPerYear), day => world.FestivalsOn(day).Contains(local));
+        int first = Claim(world, ashpoint, needs: true).Id;
+        int second = Claim(world, ashpoint, needs: true).Id;
+        AdvanceTo(world, (date + 1) * CampaignWorld.TicksPerDay - 1);
+        Assert.Equal(-1, Entry(world, first, decision));
+        world.Factions[owner].Silver = 0;
+        world.RealmOfFaction(owner).Tax = TaxLevel.Low;
+        world.RealmOf(ashpoint).Development = 1;
+        world.RealmOf(ashpoint).Order = 40;
+        world.ClearEvents();
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.FestivalKept && item.Value == local);
+        Assert.Single(world.Events, item => item.Kind == CampaignEventKind.LocalObservanceMissed && item.Value == local);
+        Assert.Equal(-1, Entry(world, first, Beat("15_first_ladle")));
+        int firstEntry = Entry(world, first, decision);
+        int secondEntry = Entry(world, second, decision);
+        Assert.True(firstEntry >= 0 && secondEntry >= 0);
+        SagaEntry scene = world.SagaLog[firstEntry];
+        Assert.Equal(owner, scene.Court);
+        IReadOnlyList<SagaOption> choices = world.SagaBeats[scene.Beat].Options;
+        world = Reload(world, setup, legacy);
+
+        world.Regions[ashpoint].Food = 11;
+        Assert.Equal("observanceGrain", world.SagaChoiceObstacle(scene, choices[0]));
+        world.CharacterById(first)!.Silver = 23;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(scene, choices[1]));
+        world.CharacterById(first)!.Silver = 24;
+        world.Regions[ashpoint].Food = 30;
+        CampaignWorld captured = Reload(world, setup, legacy);
+        captured.ForceCapture(ashpoint, rival);
+        Assert.True(captured.KeepsFestivalHere(ashpoint, captured.FestivalDefs[local]));
+        Assert.Equal("held", captured.SagaChoiceObstacle(scene, choices[0]));
+        Assert.Null(captured.SagaChoiceObstacle(scene, choices[1]));
+        captured.CharacterById(first)!.Region = tidecove;
+        Assert.Equal("observanceVisit", captured.SagaChoiceObstacle(scene, choices[1]));
+
+        world.DailyOf(first)!.Rations = 0;
+        world.DailyOf(second)!.Rations = 0;
+        int order = world.RealmOf(ashpoint).Order;
+        Choose(world, first, firstEntry, answer);
+        Assert.Equal(answer, world.SagaChosen(firstEntry));
+        Assert.Equal(answer == 0 ? 18 : 30, world.Regions[ashpoint].Food);
+        Assert.Equal(answer == 1 ? 0 : 24, world.CharacterById(first)!.Silver);
+        Assert.Equal(answer < 2 ? 2 : 0, world.DailyOf(first)!.Rations);
+        Assert.Equal(answer < 2 ? 2 : 0, world.DailyOf(second)!.Rations);
+        Assert.Equal(order, world.RealmOf(ashpoint).Order);
+
+        world = Reload(world, setup, legacy);
+        SagaEntry other = world.SagaLog[secondEntry];
+        Assert.Equal(answer < 2 ? "observanceShared" : null, world.SagaChoiceObstacle(other, choices[0]));
+        if (answer < 2)
+        {
+            Choose(world, second, secondEntry, 0);
+            Assert.True(world.SagaWaits(secondEntry));
+            Assert.Equal(answer == 0 ? 18 : 30, world.Regions[ashpoint].Food);
+        }
+
+        WaitUntil(world, scene.Day + 14);
+        Assert.Equal(-1, Entry(world, first, Beat("17_cold_" + answer)));
+        WaitUntil(world, scene.Day + 16);
+        Assert.Single(Enumerable.Range(0, 3), choice => Entry(world, first, Beat("17_cold_" + choice)) >= 0);
+        AgeRecord record = WorldLegacy.Record(world, "cold-pot", "core:scenario/five_continents", first,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Beat("17_cold_" + answer), Assert.Single(record.Decisions, item => item.Beat == decision).EchoBeat);
+    }
+
+    private static CampaignSetup Setup(bool withRival = false)
     {
         ContentDatabase db = Content.Value;
         ContentId culture = ContentId.Parse("core:culture/black_sails");
         CampaignSetup full = CampaignSetup.FromScenario(db, ContentId.Parse("core:scenario/five_continents"), 811);
         FactionSetup host = full.Factions.Single(faction => faction.Culture == culture);
-        return new CampaignSetup(db, full.Seed, new[] { host with { Holds = new[] { Ashpoint, Tidecove } } },
-            Array.Empty<ArmyPlacement>(), full.Regions.Where(region => region.Id == Ashpoint || region.Id == Tidecove).ToArray(),
+        FactionSetup[] factions = withRival
+            ? [host with { Seat = Ashpoint, Holds = new[] { Ashpoint } },
+                full.Factions.First(faction => faction.Culture != culture) with { Seat = Tidecove, Holds = new[] { Tidecove } }]
+            : [host with { Holds = new[] { Ashpoint, Tidecove } }];
+        return new CampaignSetup(db, full.Seed, factions, Array.Empty<ArmyPlacement>(),
+            full.Regions.Where(region => region.Id == Ashpoint || region.Id == Tidecove).ToArray(),
             calendar: full.Calendar, drifters: 2);
     }
 
-    private static AgeRecord FirstWaterRecord(int number, int option)
+    private static AgeRecord FirstWaterRecord(int number, int option) =>
+        RecordedChoice(number, option, Beat("10_verify"), Beat("11_" + option), Tidecove);
+
+    private static AgeRecord RecordedChoice(int number, int option, ContentId decision, ContentId result, ContentId region)
     {
-        ContentId decision = Beat("10_verify");
-        ContentId result = Beat("11_" + option);
         Assert.True(Content.Value.TryGetSagaBeat(decision, out SagaBeatDef? source));
         Assert.True(Content.Value.TryGetSagaBeat(result, out SagaBeatDef? scene));
         // The inscription belongs to the place of the original decision, regardless of where the echo was witnessed.
-        var memory = new AgeDecision(decision, Tidecove, source!.Names, source.Options[option].Names, scene!.AnnalsEcho!.Text, result);
+        var memory = new AgeDecision(decision, region, source!.Names, source.Options[option].Names, scene!.AnnalsEcho!.Text, result);
         return new AgeRecord(number, "water-" + number, "core:scenario/five_continents", 100, AgeEnding.LaidDown,
             new LocalizedText { Ko = "", En = "" }, Array.Empty<AgeRealm>(), Array.Empty<AgePerson>(),
             Array.Empty<AgeRelic>(), Array.Empty<AgeField>()) { Decisions = new[] { memory } };
@@ -141,7 +227,7 @@ public sealed class CampaignAshpointBowlsTests
 
     private static Character Claim(CampaignWorld world, int region, bool needs = false)
     {
-        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+        Character hero = world.People.First(person => person.IsAlive && !world.IsHero(person.Id) && person.Post == CharacterPost.Drifter
             && person.IsAdultAt(world.Day, world.DaysPerYear));
         hero.Region = region;
         hero.Silver = 300;

@@ -590,7 +590,8 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.LocalFestival is { } festival && !HeldFestivalToday(region, festival))
+        if ((when.LocalFestival is { } festival && !FestivalToday(region, festival, CampaignEventKind.FestivalKept))
+            || (when.MissedLocalFestival is { } missed && !FestivalToday(region, missed, CampaignEventKind.LocalObservanceMissed)))
         {
             return false;
         }
@@ -798,7 +799,8 @@ public sealed partial class CampaignWorld
             f = SagaSponsorOf(hero.Id, work);
         }
         else if (hero is not null && beat.LocalSponsor && region >= 0
-            && (!ValidFaction(f) || beat.Options.Any(option => option.RegionalJudgment is not null)))
+            && (!ValidFaction(f) || beat.Options.Any(option => option.RegionalJudgment is not null
+                || option.ObservanceAid is { Grain: > 0 })))
         {
             f = _regions[region].Owner;
         }
@@ -942,7 +944,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return RegionalJudgmentObstacle(entry, option);
+        return option.ObservanceAid is { } aid ? ObservanceAidObstacle(entry, aid) : RegionalJudgmentObstacle(entry, option);
     }
 
     /// <summary>Why the court cannot apply the regional part of this answer, or null when it can.</summary>
@@ -999,6 +1001,13 @@ public sealed partial class CampaignWorld
         SagaEntry entry = _sagaLog[index];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         SagaOption chosen = beat.Options[option];
+        if (chosen.ObservanceAid is { } aid)
+        {
+            FestivalDef festival = FestivalDefs.First(item => item.Id == beat.When.MissedLocalFestival);
+            _regions[entry.Region].Food -= aid.Grain;
+            ShareObservance(entry.Region, _regions[entry.Region].Owner, festival, festival.Observance!);
+        }
+
         if (chosen.RegionalJudgment is { } judgment)
         {
             ApplyRegionalJudgment(entry, beat, judgment);

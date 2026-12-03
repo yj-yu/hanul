@@ -211,6 +211,13 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "waits for a local observance a hero can attend.");
             }
 
+            if (beat.When.MissedLocalFestival is { } missed && (beat.Scope != SagaScope.Hero || !beat.When.AtRest
+                || beat.When.LocalFestival is not null || !_festivals.TryGetValue(missed, out FestivalDef? occasionMissed)
+                || occasionMissed.Cost <= 0 || occasionMissed.Observance is not { Rations: > 0 }))
+            {
+                throw new ContentException(beat.Id.Value, "a missed observance needs a hero at rest and a funded local festival that shares provisions.");
+            }
+
             foreach (ContentId landmark in beat.When.VisitedLandmarks)
             {
                 if (beat.Scope != SagaScope.Hero || !_landmarks.ContainsKey(landmark))
@@ -351,6 +358,13 @@ public sealed partial class ContentDatabase
                 if (option.PersonalCost < 0 || (option.PersonalCost > 0 && (beat.Scope != SagaScope.Hero || option.Silver != 0)))
                 {
                     throw new ContentException(beat.Id.Value, "a personal cost belongs to a hero response and replaces its silver change.");
+                }
+
+                if (option.ObservanceAid is { } aid && (beat.When.MissedLocalFestival is null || aid.Grain is < 0 or > 100
+                    || (aid.Grain > 0) == (option.PersonalCost > 0) || (aid.Grain > 0 && !beat.LocalSponsor)
+                    || beat.Options[beat.Ai].ObservanceAid is not null || option.RegionalJudgment is not null))
+                {
+                    throw new ContentException(beat.Id.Value, "observance aid needs one source of funding and an unrestricted fallback.");
                 }
 
                 if (option.WonderTerms is { } terms && (terms.Days is < -12 or > 12 || terms.Order is < -20 or > 20))
