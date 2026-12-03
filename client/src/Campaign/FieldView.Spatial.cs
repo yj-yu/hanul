@@ -11,7 +11,7 @@ public partial class FieldView
     private static readonly ContentId ZaiganSaltMirror = ContentId.Parse("core:landmark/salt_mirror");
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
-    private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
+    private readonly List<(FieldSite Site, Node3D Model, bool Visible)> _spatialLandmarks = new();
     private readonly HashSet<int> _spatialLandmarkIds = new();
     private readonly HashSet<int> _spatialExitRegions = new();
     private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
@@ -108,11 +108,23 @@ public partial class FieldView
         StageRoadPassers(_spatial, world, actorTint);
         StageTravelCamps(_spatial, world, tint, hour);
         StageMemorial(_spatial);
-        foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
-        {
-            model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);
-        }
+        UpdateSpatialLandmarks();
         _spatial.EndFrame();
+    }
+
+    private void UpdateSpatialLandmarks()
+    {
+        Explorer? explorer = _spatialLandmarks.Count == 0 || Peek ? null : _run?.Explorer;
+        for (int i = 0; i < _spatialLandmarks.Count; i++)
+        {
+            (FieldSite site, Node3D model, bool shown) = _spatialLandmarks[i];
+            bool visible = Peek || (explorer is not null && explorer.Sites[site.Id] >= SiteKnowledge.Found);
+            if (visible != shown)
+            {
+                model.Visible = visible;
+                _spatialLandmarks[i] = (site, model, visible);
+            }
+        }
     }
 
     private void BuildSpatial(CampaignWorld world, TownSpatialView spatial)
@@ -289,7 +301,7 @@ public partial class FieldView
                     saltMirror: site.SaltMirror);
             if (model is not null)
             {
-                _spatialLandmarks.Add((site, model));
+                _spatialLandmarks.Add((site, model, model.Visible));
                 _spatialLandmarkIds.Add(site.Id);
             }
         }

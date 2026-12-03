@@ -94,6 +94,9 @@ internal sealed partial class TownSpatialView
     private float _fogAnchor = -1f;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
+    private float _lastDaylight;
+    private float _lastDawnMist;
+    private bool _seaMistDirty;
     private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
     private string? _regionalBackdrop;
     private bool _mountainBackdrop;
@@ -113,6 +116,11 @@ internal sealed partial class TownSpatialView
         UpdateFoliageWind();
         if (hour == _lastLightHour)
         {
+            if (_seaMistDirty)
+            {
+                UpdateOutdoorMist();
+            }
+
             return;
         }
         _lastLightHour = hour;
@@ -127,7 +135,10 @@ internal sealed partial class TownSpatialView
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
         float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
         _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
-        UpdateCoastalWaterLight(day);
+        _lastDaylight = day;
+        _lastDawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+        Vector3 towardSun = _sun.Basis.Z;
+        UpdateOutdoorMist(towardSun.Normalized());
 
         // Quantize art changes to avoid updating the sky radiance cache on every simulation tick.
         var light = (Darkness: Mathf.Round((1f - day) * 24f) / 24f, Warmth: Mathf.Round(warmth * 24f) / 24f);
@@ -136,7 +147,6 @@ internal sealed partial class TownSpatialView
             _atmosphereLight = light;
             Color mist = new Color("#a9bdc3").Lerp(new Color("#394962"), light.Darkness)
                 .Lerp(new Color("#d6af91"), light.Warmth * 0.64f);
-            Vector3 towardSun = _sun.Basis.Z;
             towardSun.Y = 0f;
             _skyArt?.SetShaderParameter("darkness", light.Darkness);
             _skyArt?.SetShaderParameter("warmth", light.Warmth);
@@ -152,14 +162,18 @@ internal sealed partial class TownSpatialView
                 environment.FogLightColor = mist.Lerp(new Color("#a9afad").Lerp(new Color("#34404e"), light.Darkness), 0.45f);
             }
         }
+    }
 
+    private void UpdateOutdoorMist(Vector3? towardSun = null)
+    {
+        _seaMistDirty = false;
+        UpdateCoastalWaterLight(_lastDaylight, towardSun);
         if (_outdoorEnvironment is { } outdoor)
         {
-            float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
-            SetCoastalMistLight(day, dawnMist);
+            SetCoastalMistLight(_lastDaylight, _lastDawnMist);
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
-            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f)
-                + _seaMist * 0.32f;
+            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * _lastDaylight)
+                + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f;
         }
     }
 
@@ -304,7 +318,7 @@ internal sealed partial class TownSpatialView
         {
             _seaMist = strength;
             _fogAnchor = -1f;
-            _lastLightHour = -1f;
+            _seaMistDirty = true;
         }
     }
 
