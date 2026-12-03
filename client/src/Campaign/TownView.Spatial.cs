@@ -275,7 +275,11 @@ public partial class TownView
         view.UpdateTideStaff(_run!.World.Tide);
         view.UpdateAutumnLeaves(SeasonOverride ?? _run?.World.CurrentSeason?.Id);
         Color tint = TownTint(hour) * _grade;
-        view.BeginFrame(offset, _zoom, tint, hour, delta);
+        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
+        view.SetOutdoorNightAmbient(moon);
+        view.BeginFrame(offset, _zoom, pavingTint, hour, delta);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
 
@@ -286,12 +290,12 @@ public partial class TownView
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
                 AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                    npc.Wait <= 0 && npc.Path.Count > 0, actorTint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
         if (_run!.Hero is { } hero)
         {
-            AddSpatialHero(view, hero, tint);
+            AddSpatialHero(view, hero, actorTint);
         }
         view.EndFrame();
         details.Position = offset;
