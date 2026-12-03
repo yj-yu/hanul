@@ -17,6 +17,7 @@ public sealed partial class TownView
 {
     private const float ChatReach = 34f;
     private const int MaxBarks = 3;
+    private const float AmbientCaptionWidth = 150f;
     private const int FamousAt = 40;
     private const float NpcActionHeight = 16f;
 
@@ -618,81 +619,120 @@ public sealed partial class TownView
             _fontSize = Math.Max(8, _prompt.GetThemeFontSize("font_size"));
         }
 
-        _ambientBubbleBounds.Clear();
-        Rect2? actionCaption = NpcActionBounds();
-        foreach (Bark b in _barks)
-        {
-            if (Chatting)
-            {
-                break;
-            }
-
-            if (actionCaption.HasValue && b.Npc == _nearNpc)
-            {
-                continue;
-            }
-            float fade = Mathf.Clamp(b.Left / 0.4f, 0f, 1f) * Mathf.Clamp((3.6f - b.Left) / 0.2f, 0f, 1f);
-            if (fade > 0f)
-            {
-                DrawBubble(canvas, ToView(b.Npc.Position) - new Vector2(0, 22 * _zoom), b.Text, null, 150f, fade, small: true,
-                    actionCaption: actionCaption);
-            }
-        }
-
+        Rect2? dialogue = null;
         if (_chatNpc is { } npc && _chatIndex < _chatLines.Count)
         {
             string line = _chatLines[_chatIndex];
             int shown = Math.Clamp((int)_chatShown, 0, line.Length);
             string more = _chatIndex + 1 < _chatLines.Count ? " ▸" : string.Empty;
-            DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false);
+            dialogue = DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom),
+                line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f);
+        }
+
+        bool spatialSigns = SpatialActive && !Building;
+        if (spatialSigns)
+        {
+            PaintSpatialSigns(canvas, _spatial!.VisibleGround(36f), dialogue);
+        }
+        if (Chatting)
+        {
+            return;
+        }
+
+        _ambientBubbleBounds.Clear();
+        Rect2? actionCaption = NpcActionBounds();
+        foreach (Bark bark in _barks)
+        {
+            if (actionCaption.HasValue && bark.Npc == _nearNpc)
+            {
+                continue;
+            }
+            float fade = Mathf.Clamp(bark.Left / 0.4f, 0f, 1f) * Mathf.Clamp((3.6f - bark.Left) / 0.2f, 0f, 1f);
+            if (fade > 0f)
+            {
+                DrawBubble(canvas, ToView(bark.Npc.Position) - new Vector2(0, 22 * _zoom), bark.Text, null,
+                    AmbientCaptionWidth, fade, bark, actionCaption, spatialSigns);
+            }
         }
     }
 
-    private void DrawBubble(Node2D canvas, Vector2 tip, string text, string? name, float maxWidth, float alpha, bool small,
-        Rect2? actionCaption = null)
+    private Rect2? DrawBubble(Node2D canvas, Vector2 tip, string text, string? name, float maxWidth, float alpha,
+        Bark? bark = null, Rect2? actionCaption = null, bool spatialSigns = false)
     {
         Font font = _font!;
-        int size = small ? Math.Max(8, _fontSize - 1) : _fontSize;
-        Vector2 textSize = font.GetMultilineStringSize(text.Length == 0 ? " " : text, HorizontalAlignment.Left, maxWidth, size);
+        int size = bark is not null ? Math.Max(8, _fontSize - 1) : _fontSize;
+        (Vector2 textSize, float ascent) = bark is not null
+            ? bark.Measure(font, size)
+            : (font.GetMultilineStringSize(text.Length == 0 ? " " : text, HorizontalAlignment.Left, maxWidth, size), font.GetAscent(size));
         float width = Math.Max(textSize.X, name is null ? 0 : font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X) + 10;
         float nameHeight = name is null ? 0 : size + 3;
         float height = textSize.Y + nameHeight + 6;
         var box = new Rect2(tip.X - width / 2f, tip.Y - height - 5, width, height);
-        box.Position = new Vector2(Mathf.Clamp(box.Position.X, 2, Width - width - 2), Mathf.Clamp(box.Position.Y, 14, Height - height - 16));
-        if (small)
+        box.Position = new Vector2(Mathf.Clamp(box.Position.X, 2, Width - width - 2), Mathf.Clamp(box.Position.Y, HeaderHeight / Scale.Y + 2f, Height - height - 16));
+        bool ambient = bark is not null;
+        Rect2 occupied = box.Grow(2f);
+        if (ambient)
         {
-            var occupied = new Rect2(box.Position - new Vector2(2f, 2f), box.Size + new Vector2(4f, 6f));
-            if (actionCaption is { } action && action.Intersects(occupied))
+            if ((actionCaption is { } action && action.Intersects(occupied)) ||
+                IntersectsCaption(_ambientBubbleBounds, occupied) ||
+                (spatialSigns && IntersectsCaption(_visibleVenueSigns, occupied)))
             {
-                return;
-            }
-            foreach (Rect2 bubble in _ambientBubbleBounds)
-            {
-                if (bubble.Intersects(occupied))
-                {
-                    return;
-                }
+                return null;
             }
             _ambientBubbleBounds.Add(occupied);
         }
-        var fill = new Color(UiPalette.Ink, 0.92f * alpha);
-        var edge = new Color(small ? UiPalette.Line : UiPalette.Gold, alpha);
+        var fill = new Color(UiTheme.JourneyInk, (ambient ? 0.85f : UiTheme.JourneyInk.A) * alpha);
+        Color border = ambient ? UiTheme.HairlineStrong : UiTheme.JourneyBrass;
         canvas.DrawRect(box, fill);
-        canvas.DrawRect(box, edge, filled: false, width: 1f);
-        Vector2 tail = new(Mathf.Clamp(tip.X, box.Position.X + 4, box.End.X - 4), box.End.Y);
-        canvas.DrawColoredPolygon(new[] { tail + new Vector2(-3, -0.5f), tail + new Vector2(3, -0.5f), tail + new Vector2(0, 4) }, fill);
-        float y = box.Position.Y + 3 + font.GetAscent(size);
+        canvas.DrawRect(box, new Color(border, border.A * alpha), filled: false, width: 1f);
+        if (!ambient)
+        {
+            Vector2 tail = new(Mathf.Clamp(tip.X, box.Position.X + 4, box.End.X - 4), box.End.Y);
+            canvas.DrawColoredPolygon(new[] { tail + new Vector2(-3, -0.5f), tail + new Vector2(3, -0.5f), tail + new Vector2(0, 4) }, fill);
+            occupied.Size += new Vector2(0f, 4f);
+        }
+        float y = box.Position.Y + 3 + ascent;
         if (name is not null)
         {
             canvas.DrawString(font, new Vector2(box.Position.X + 5, y), name, HorizontalAlignment.Left, -1, size, new Color(UiPalette.GoldHi, alpha));
             y += nameHeight;
         }
 
-        canvas.DrawMultilineString(font, new Vector2(box.Position.X + 5, y), text, HorizontalAlignment.Left, maxWidth, size, -1, new Color(UiPalette.Cream, alpha));
+        canvas.DrawMultilineString(font, new Vector2(box.Position.X + 5, y), text, HorizontalAlignment.Left, maxWidth, size,
+            -1, new Color(ambient ? UiTheme.JourneySecondary : UiPalette.Cream, alpha));
+        return occupied;
+    }
+
+    private static bool IntersectsCaption(List<Rect2> bounds, Rect2 candidate)
+    {
+        foreach (Rect2 caption in bounds)
+        {
+            if (caption.Intersects(candidate))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private sealed class Bark
     {
+        private Font? _measuredFont;
+        private int _measuredSize;
+        private (Vector2 Size, float Ascent) _layout;
+
+        public (Vector2 Size, float Ascent) Measure(Font font, int size)
+        {
+            if (_measuredFont != font || _measuredSize != size)
+            {
+                _layout = (font.GetMultilineStringSize(Text.Length == 0 ? " " : Text, HorizontalAlignment.Left,
+                    AmbientCaptionWidth, size), font.GetAscent(size));
+                _measuredFont = font;
+                _measuredSize = size;
+            }
+            return _layout;
+        }
+
         public Bark(Npc npc, string text)
         {
             Npc = npc;

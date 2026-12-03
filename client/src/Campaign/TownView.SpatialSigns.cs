@@ -31,13 +31,13 @@ public partial class TownView
         _townSignText.Clear();
     }
 
-    private void PaintSpatialSigns(Node2D canvas, Rect2 visible)
+    private void PaintSpatialSigns(Node2D canvas, Rect2 visible, Rect2? dialogue)
     {
         Rect2? actionCaption = NpcActionBounds();
         _visibleVenueSigns.Clear();
         _venueSign ??= SignStyle(false);
         _activeVenueSign ??= SignStyle(true);
-        float scale = 1f / _zoom;
+        Vector2 offset = _world!.Position;
         Rid item = canvas.GetCanvasItem();
         if (_atDoor is { } active)
         {
@@ -59,7 +59,7 @@ public partial class TownView
             }
 
             Vector2 roof = new(door.X * Tile + Tile / 2f, placed.Position.Y - 4f);
-            Vector2 point = (PlacedVisualPoint(placed, roof) * _zoom + canvas.Position).Round();
+            Vector2 point = (PlacedVisualPoint(placed, roof) * _zoom + offset).Round();
             if (point.X < 0f || point.X > Width || point.Y < 0f || point.Y > Height - 14f)
             {
                 return;
@@ -69,43 +69,27 @@ public partial class TownView
             float width = caption.Width + 10f;
             const float signHeight = 13f;
             point.X = Mathf.Clamp(point.X, width * 0.5f, Width - width * 0.5f);
-            point.Y = Mathf.Clamp(point.Y, 14f, Height - 15f - signHeight);
-            Vector2 anchor = point - canvas.Position;
-            Rect2 area = new(new Vector2(-width * 0.5f, 0f).Round(), new Vector2(width, signHeight));
-            Rect2 occupied = new(point + area.Position, area.Size);
-            if (actionCaption is { } action && action.Intersects(occupied))
+            point.Y = Mathf.Clamp(point.Y, HeaderHeight / Scale.Y + 2f, Height - 15f - signHeight);
+            Rect2 occupied = new(point + new Vector2(-width * 0.5f, 0f).Round(), new Vector2(width, signHeight));
+            if ((actionCaption is { } action && action.Intersects(occupied)) ||
+                (dialogue is { } speech && speech.Intersects(occupied)))
             {
                 return;
             }
-            if (!focused)
+            if (!focused && IntersectsCaption(_visibleVenueSigns, occupied))
             {
-                foreach (Rect2 sign in _visibleVenueSigns)
-                {
-                    if (sign.Intersects(occupied))
-                    {
-                        return;
-                    }
-                }
+                return;
             }
 
             _visibleVenueSigns.Add(occupied.Grow(2f));
-            // Follow the projected roof while keeping the text the same size at every town zoom.
-            canvas.DrawSetTransform(anchor * scale, 0f, Vector2.One * scale);
-            canvas.DrawStyleBox(style, area);
-            caption.Line.Draw(item, area.Position + new Vector2(5f, 9f - caption.Ascent), UiPalette.Cream);
-            canvas.DrawSetTransform(Vector2.Zero);
+            canvas.DrawStyleBox(style, occupied);
+            caption.Line.Draw(item, occupied.Position + new Vector2(5f, 9f - caption.Ascent),
+                focused ? UiPalette.GoldHi : UiPalette.Cream);
         }
     }
 
-    private static StyleBoxFlat SignStyle(bool focused)
-    {
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.065f, 0.058f, 0.069f, focused ? 0.91f : 0.74f),
-            BorderColor = new Color(0.88f, 0.72f, 0.40f, focused ? 0.92f : 0.29f),
-        };
-        style.SetCornerRadiusAll(3);
-        style.SetBorderWidthAll(1);
-        return style;
-    }
+    private static StyleBoxFlat SignStyle(bool focused) => UiTheme.Flat(
+        focused ? UiTheme.JourneyInk : new Color(UiTheme.JourneyInk, 0.79f),
+        focused ? UiTheme.JourneyBrass : UiTheme.HairlineStrong,
+        UiTheme.RadiusSmall);
 }
