@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_40_register_claims",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "공사가 끝난 뒤 도착한 글",
+    "en": "The Letter That Reached a Finished Work"
+  },
+  "text": {
+    "ko": "문이령이 태경에서 베낀 글 끝에 관청이 문을 연 날짜가 남아 있었다. 집을 비운 사람의 청구는 그날 아침 가장 먼저 읽혔다. 방을 빌릴 돈이 없어 성문 밖으로 간 그 사람은 정작 그 자리에 없었다. 이령은 바람재에서도 청구할 날을 하루만 정하면, 강 건너에 머무는 사람의 말은 해가 지고 나서 도착할 수 있다고 했다. 날짜 옆에 빈 줄을 길게 그었다. 이령은 봄에 물길이 열리면 바람재 나루로 와 달라고 했다.",
+    "en": "At the end of the page Mun Iryeong copies in Taegyeong is the day the office opened. The evicted household's claim was the first read out that morning. The claimant had no money for a room, had gone outside the walls, and was not there to hear it. If Baramjae gives people only a day to file, Iryeong says, a reply from across the river may come after dark. She leaves a long blank beside the date. Iryeong asks you to meet her at the Baramjae ferry when the channel opens in spring."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_harvest_35_claims"
+  }
+}

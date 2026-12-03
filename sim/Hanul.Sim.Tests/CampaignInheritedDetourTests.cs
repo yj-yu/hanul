@@ -426,7 +426,79 @@ public sealed class CampaignInheritedDetourTests
             AgeRecord annals = WorldLegacy.Record(current, "works-housing", "core:scenario/border_war", heroId,
                 AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
             Assert.Equal(outcome, Assert.Single(annals.Decisions, item => item.Beat == hearing).EchoBeat);
+            if (suffix != "35_claims" || precedent == 0)
+            {
+                CheckInheritedHousingRegister(setup, annals, suffix);
+            }
         }
+    }
+
+    private static void CheckInheritedHousingRegister(CampaignSetup setup, AgeRecord preceding, string inherited)
+    {
+        var archived = new WorldLegacy();
+        archived.Add(preceding);
+        WorldLegacy history = WorldLegacy.FromBytes(archived.ToBytes());
+        CampaignSetup successor = setup.WithLegacy(history);
+        CampaignWorld world = CampaignWorld.Create(successor);
+        int archive = world.RegionIndexOf(Archive);
+        int riverside = Region(world, "baramjae");
+        Character hero = Claim(world, archive);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        ContentId hearing = Story("41_where_they_sleep");
+        string[] readings = ["assessment", "hearth", "rent", "claims"];
+        Assert.All(readings, outcome => Assert.Equal(-1, Entry(world, hero.Id, Story("40_register_" + outcome))));
+        var stone = Assert.Single(world.AgeSites, candidate =>
+            candidate.Kind == AgeSiteKind.Inscription && world.Sites[candidate.Site].Region == archive);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Site = stone.Site, Press = true } });
+        WaitDay(world);
+        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(hero.Id)!.Sites[stone.Site]);
+        Assert.Equal(inherited, "35_" + Assert.Single(readings, outcome => Entry(world, hero.Id, Story("40_register_" + outcome)) >= 0));
+
+        world = Reload(world, successor);
+        RideTo(world, world.CharacterById(hero.Id)!, riverside);
+        var evaluate = typeof(CampaignWorld).GetMethod("SagaDaily", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        int winter = Enumerable.Range(world.Day, world.DaysPerYear + 1)
+            .First(day => world.SeasonOf(day) is { Season.Id: "winter", Day: 0 });
+        JumpToMorning(world, winter);
+        evaluate.Invoke(world, null);
+        Assert.Equal(-1, Entry(world, hero.Id, hearing));
+        int spring = Enumerable.Range(winter + 1, world.DaysPerYear)
+            .First(day => world.SeasonOf(day) is { Season.Id: "spring", Day: 0 });
+        JumpToMorning(world, spring);
+        evaluate.Invoke(world, null);
+        int question = Entry(world, hero.Id, hearing);
+        Assert.True(question >= 0);
+        world = Reload(world, successor);
+
+        int option = inherited == "35_assessment" ? 0 : inherited == "35_hearth" ? 1 : 2;
+        SagaEntry entry = world.SagaLog[question];
+        var options = world.SagaBeats[entry.Beat].Options;
+        world.Factions[entry.Court].Silver = 51;
+        Assert.Equal("silver", world.SagaChoiceObstacle(entry, options[0]));
+        world.Regions[riverside].Food = 33;
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(entry, options[1]));
+        world.Factions[entry.Court].Silver = 62;
+        world.Regions[riverside].Food = 34;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = question, Option = option } });
+        Assert.Equal(option, world.SagaChosen(question));
+        Assert.Equal(option == 0 ? 10 : 62, world.Factions[entry.Court].Silver);
+        Assert.Equal(option == 1 ? 24 : 34, world.Regions[riverside].Food);
+
+        ContentId ending = Story(new[] { "42_room", "42_meal", "42_witness" }[option]);
+        var visit = new SagaVisit(question, riverside, entry.Day + 12);
+        Assert.Contains(visit, world.PromisedSagaVisits(hero.Id));
+        JumpToMorning(world, visit.EarliestDay);
+        evaluate.Invoke(world, null);
+        Assert.True(Entry(world, hero.Id, ending) >= 0);
+
+        AgeRecord record = WorldLegacy.Record(world, "river-lodging", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ending, Assert.Single(record.Decisions, decision => decision.Beat == hearing).EchoBeat);
+        history.Add(record);
+        WorldLegacy continued = WorldLegacy.FromBytes(history.ToBytes());
+        CampaignWorld later = CampaignWorld.Create(setup.WithLegacy(continued));
+        Assert.Equal(option == 0, later.AgeSites.Any(site => site.Kind == AgeSiteKind.Memorial && site.Outcome == ending
+            && later.Sites[site.Site].Region == riverside));
     }
 
     private static (CampaignSetup Setup, CampaignWorld World, Character Hero, int Question, int Pass, int Supply) WartimeKitchen()

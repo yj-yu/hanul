@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_40_register_rent",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "열쇠를 받고도 자지 못한 밤",
+    "en": "A Key and Nowhere to Sleep"
+  },
+  "text": {
+    "ko": "태경 비문을 베낀 장에 날짜가 두 개 있었다. 문이령은 열쇠를 받은 날과 실제로 묵은 날 사이에 닷새가 빈 것을 보고 손가락으로 짚었다. 그 닷새 동안 무슨 일이 있었는지는 남아 있지 않았다. 이령은 바람재에서 어머니가 열쇠를 쥔 채 방 앞에 서 있던 날을 기억했다. 그 안에서 자던 사람이 아직 일어나지 않았다고 했다. 이령은 봄에 물길이 열리면 바람재 나루로 와 달라고 했다.",
+    "en": "The copy of the Taegyeong stone shows two dates. Mun Iryeong puts a finger on the five days between receiving the key and first sleeping in the room. No one wrote down what happened in between. She remembers her mother standing outside a room in Baramjae with a key in her hand. The person sleeping inside had yet to wake. Iryeong asks you to meet her at the Baramjae ferry when the channel opens in spring."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_harvest_35_rent"
+  }
+}
