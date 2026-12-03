@@ -5,18 +5,19 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const string WillowLeavesShader = """
+    internal const string WillowLeavesShader = """
         shader_type spatial;
         render_mode cull_disabled, diffuse_toon, specular_disabled;
         uniform sampler2D spray : source_color, filter_linear_mipmap, repeat_disable;
         uniform float leaf_snow;
+        uniform float wind_motion = 1.0;
 
         void vertex() {
             vec2 base = MODEL_MATRIX[3].xz;
             float tip = clamp(-VERTEX.y, 0.0, 1.0);
             float breeze = sin(TIME * 1.12 + dot(base, vec2(0.067, 0.14)));
-            VERTEX.x += breeze * tip * tip * 0.075;
-            VERTEX.z += sin(TIME * 0.8 + base.y * 0.062) * tip * 0.042;
+            VERTEX.x += breeze * tip * tip * 0.075 * wind_motion;
+            VERTEX.z += sin(TIME * 0.8 + base.y * 0.062) * tip * 0.042 * wind_motion;
         }
 
         void fragment() {
@@ -30,7 +31,8 @@ internal sealed partial class TownSpatialView
         """;
 
     private Shader? _willowShader;
-    private static readonly Lazy<Texture2D[]> SharedWillowTextures = new(LoadWillowTextures);
+    private static readonly Lazy<Texture2D[]> SharedWillowTextures =
+        new(() => LoadFoliageTiles("res://assets/travel-vistas/willow-sprays-2x2.png"));
 
     private void AddWillows(IReadOnlyList<(Vector2 Feet, float Height, uint Seed)> willows, bool onField)
     {
@@ -140,7 +142,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static ArrayMesh WillowSprayMesh(Material material)
+    internal static ArrayMesh WillowSprayMesh(Material material)
     {
         var surface = FieldSurface();
         surface.SetMaterial(material);
@@ -187,11 +189,10 @@ internal sealed partial class TownSpatialView
         return false;
     }
 
-    private static Texture2D[] WillowTextures() => SharedWillowTextures.Value;
+    internal static Texture2D[] WillowTextures() => SharedWillowTextures.Value;
 
-    private static Texture2D[] LoadWillowTextures()
+    internal static Texture2D[] LoadFoliageTiles(string path)
     {
-        const string path = "res://assets/travel-vistas/willow-sprays-2x2.png";
         using var sheet = new Image();
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
         if (bytes.Length == 0 || sheet.LoadPngFromBuffer(bytes) != Error.Ok

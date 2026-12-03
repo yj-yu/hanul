@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const string BirchBarkShader = """
+    internal const string BirchBarkShader = """
         shader_type spatial;
         render_mode diffuse_toon, specular_disabled;
 
