@@ -132,7 +132,8 @@ public sealed partial class NextUp : Control
         _catcher!.Visible = true;
         _flyout!.Visible = true;
         _flyout.Size = _flyout.GetCombinedMinimumSize();
-        Vector2 at = Position + new Vector2(Width - ListWidth, (_button?.Size.Y ?? Height) + 3);
+        // Leave the clock and the region panel clear on the right.
+        Vector2 at = Position + new Vector2(4 - ListWidth, (_button?.Size.Y ?? Height) + 3);
         at.X = Math.Clamp(at.X, 4, 640 - 4 - ListWidth);
         _flyout.Position = at - new Vector2(0, 6);
         _flyout.Modulate = new Color(1f, 1f, 1f, 0f);
