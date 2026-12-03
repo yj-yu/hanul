@@ -5,6 +5,7 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float FieldBridgeDeckHeight = 0.68f;
+    private const float MountainTrailRow = 210f;
     private readonly List<Rect2> _fieldBridgeSpans = new();
     private FieldRelief? _fieldRelief;
     private Texture2D? _fieldRockAlbedo;
@@ -166,7 +167,7 @@ internal sealed partial class TownSpatialView
 
     }
 
-    private static ArrayMesh BakeFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
+    private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
     {
         FieldRiverChannel? river = relief.River;
         int terrainColumns = Mathf.CeilToInt((end.X - start.X) / 14f) + 1;
@@ -183,7 +184,6 @@ internal sealed partial class TownSpatialView
         bool seasonal = relief.HasSeasonalGround;
         BasaltRidge? volcanicRidge = relief.VolcanicRidge;
         Color[]? cover = river is not null || seasonal || volcanicRidge is not null ? new Color[positions.Length] : null;
-        var indices = new int[(columns - 1) * (rows - 1) * 6];
         for (int y = 0; y < rows; y++)
         {
             float across = Mathf.Lerp(start.Y, end.Y, y / (rows - 1f));
@@ -193,7 +193,7 @@ internal sealed partial class TownSpatialView
             for (int x = 0; x < columns; x++)
             {
                 float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(centre, span, x);
-                var at = new Vector2(along, across + (relief.MountainPass ? relief.TrailY(along) - 210f : 0f));
+                var at = new Vector2(along, across + (relief.MountainPass ? relief.TrailY(along) - MountainTrailRow : 0f));
                 int i = y * columns + x;
                 positions[i] = Spatial(at, relief.Height(at));
                 uvs[i] = at;
@@ -213,7 +213,6 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        int index = 0;
         for (int y = 0; y < rows; y++)
         {
             for (int x = 0; x < columns; x++)
@@ -229,17 +228,61 @@ internal sealed partial class TownSpatialView
                     float dip = (north.Y + south.Y + west.Y + east.Y) * 0.25f - positions[i].Y;
                     cover[i].B = Mathf.SmoothStep(0.09f, 0.92f, dip);
                 }
-                if (x == columns - 1 || y == rows - 1)
-                {
-                    continue;
-                }
+            }
+        }
 
-                indices[index++] = i;
-                indices[index++] = i + 1;
-                indices[index++] = i + columns;
-                indices[index++] = i + columns;
-                indices[index++] = i + 1;
-                indices[index++] = i + columns + 1;
+        List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows) : null;
+        _ground.Mesh = ReliefSurface(material, columns, rows, positions, normals, uvs, cover, sampledRows);
+
+        float ChannelColumn(float centre, float span, int column)
+        {
+            if (column <= westSteps)
+            {
+                return Mathf.Lerp(start.X, centre - span, column / (float)westSteps);
+            }
+            int across = column - westSteps;
+            if (across <= channelSteps)
+            {
+                return Mathf.Lerp(centre - span, centre + span, across / (float)channelSteps);
+            }
+            return Mathf.Lerp(centre + span, end.X, (across - channelSteps) / (float)eastSteps);
+        }
+    }
+
+    private static List<int> MountainSurfaceRows(float start, float end, int rows)
+    {
+        // Keep the ledge, stream and main valley slopes at their original resolution.
+        // Only the extended backdrop beyond them needs fewer strips.
+        var rowsToDraw = new List<int>(rows);
+        for (int row = 0; row < rows; row++)
+        {
+            float across = Mathf.Lerp(start, end, row / (rows - 1f));
+            if (Mathf.Abs(across - MountainTrailRow) <= 330f || row % 4 == 0 || row == rows - 1)
+            {
+                rowsToDraw.Add(row);
+            }
+        }
+        return rowsToDraw;
+    }
+
+    private static ArrayMesh ReliefSurface(Material material, int columns, int rows, Vector3[] positions,
+        Vector3[] normals, Vector2[] uvs, Color[]? cover, List<int>? sampledRows = null)
+    {
+        int strips = (sampledRows?.Count ?? rows) - 1;
+        var indices = new int[(columns - 1) * strips * 6];
+        int index = 0;
+        for (int y = 0; y < strips; y++)
+        {
+            int near = (sampledRows?[y] ?? y) * columns;
+            int far = (sampledRows?[y + 1] ?? y + 1) * columns;
+            for (int x = 0; x < columns - 1; x++)
+            {
+                indices[index++] = near + x;
+                indices[index++] = near + x + 1;
+                indices[index++] = far + x;
+                indices[index++] = far + x;
+                indices[index++] = near + x + 1;
+                indices[index++] = far + x + 1;
             }
         }
 
@@ -257,19 +300,5 @@ internal sealed partial class TownSpatialView
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, channels);
         mesh.SurfaceSetMaterial(0, material);
         return mesh;
-
-        float ChannelColumn(float centre, float span, int column)
-        {
-            if (column <= westSteps)
-            {
-                return Mathf.Lerp(start.X, centre - span, column / (float)westSteps);
-            }
-            int across = column - westSteps;
-            if (across <= channelSteps)
-            {
-                return Mathf.Lerp(centre - span, centre + span, across / (float)channelSteps);
-            }
-            return Mathf.Lerp(centre + span, end.X, (across - channelSteps) / (float)eastSteps);
-        }
     }
 }
