@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
@@ -8,7 +9,7 @@ public partial class ManorField
     private TownSpatialView? _estateView;
     private bool _estateSpatialSupported;
     private ulong _estateGeometry;
-    private bool EstateSpatial => Ghost < 0 && _estateView is { Visible: true };
+    private bool EstateSpatial => _estateView is { Visible: true };
 
     public override void _Input(InputEvent @event)
     {
@@ -36,12 +37,6 @@ public partial class ManorField
     {
         if (!_estateSpatialSupported || Run is not { } run || Manor is not { } manor)
         {
-            return;
-        }
-
-        if (Ghost >= 0)
-        {
-            _estateView?.SetActive(false);
             return;
         }
 
@@ -111,6 +106,31 @@ public partial class ManorField
         else
         {
             DrawPolyline(new[] { a, b, c, d, a }, color, 1f);
+        }
+    }
+
+    private Vector2 EstateOverlayPoint(Vector2 world) => EstateSpatial
+        ? _estateView!.GroundToView(world)
+        : world;
+
+    private void DrawEstatePlacement(Rect2 footprint, int usableWidth)
+    {
+        var boundary = new Rect2(0f, 0f, usableWidth * Tile, Height);
+        DrawLotMark(boundary, new Color(UiPalette.CreamLo, 0.55f));
+        Color outline = GhostFits ? UiPalette.Jade : UiPalette.Vermilion;
+        DrawLotMark(footprint, new Color(outline, 0.3f), fill: true);
+        DrawLotMark(footprint, outline);
+
+        // Measure from the same projected footprint that resolves the world-space order.
+        for (float x = footprint.Position.X + Tile; x < footprint.End.X; x += Tile)
+        {
+            DrawLine(EstateOverlayPoint(new Vector2(x, footprint.Position.Y)),
+                EstateOverlayPoint(new Vector2(x, footprint.End.Y)), new Color(outline, 0.48f));
+        }
+        for (float y = footprint.Position.Y + Tile; y < footprint.End.Y; y += Tile)
+        {
+            DrawLine(EstateOverlayPoint(new Vector2(footprint.Position.X, y)),
+                EstateOverlayPoint(new Vector2(footprint.End.X, y)), new Color(outline, 0.48f));
         }
     }
 }
