@@ -43,6 +43,8 @@ At nine in the morning, towns take turns offering one paid shift to two availabl
 
 At a friendly first reunion, the pair can also discuss taking the next shift together. The exchange appears on the existing conversations page and survives saving through the ordinary talk log. Its talk ID sits after the older talk IDs so existing saves still resolve their conversation indices.
 
+Autonomous shifts have a three-day recovery window for both workers. A shift shared with a played hero keeps its existing seven-day window.
+
 To write another remembered exchange, add a bilingual answer to the matching topic in `tools/talk/topics.py`. Give it a recall cue for the existing simulation memory. Set the cue's listener flag for shared events and choose how long the event stays relevant. `prefer_recent_memory=True` lets the newest matching memory lead the answer and puts its topic ahead of generic suggestions. Add a recall detail token only when a line needs a number or name that the memory already stores.
 
 The first examples use the wages and town from a market shift, the refuge and destination from return-road advice, and the skill demonstrated in an independent school lesson. The subject index keeps the cost of a conversation proportional to the replies authored for its topics.

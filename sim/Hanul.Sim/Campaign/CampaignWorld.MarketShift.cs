@@ -14,6 +14,7 @@ public sealed partial class CampaignWorld
     private const int MarketShiftCost = 2 * MarketShiftWage * 100;
     private const int MarketCrewHour = 9;
     private const int MarketCrewInterval = 3;
+    private const int MarketCrewRestDays = 3;
     private const int MarketCrewCandidates = 8;
     private const int CoworkerMemoryDays = 45;
     private List<Character>?[]? _marketCrewScratch;
@@ -44,7 +45,7 @@ public sealed partial class CampaignWorld
         LifeAsked? last = LastMarketShift(heroLife, MarketShiftPartnerKey);
         LifeAsked? lastPartner = LastMarketShift(partnerLife, MarketShiftPartnerKey);
         if ((last is { } mine && Day - mine.Day < MarketShiftRestDays)
-            || (lastPartner is { } theirs && Day - theirs.Day < MarketShiftRestDays))
+            || (lastPartner is { } theirs && Day - theirs.Day < MarketPartnerRestDays(theirs)))
         {
             return null;
         }
@@ -111,7 +112,7 @@ public sealed partial class CampaignWorld
                 || CityAt(region) is not { Peril: 0, Hard: 0, Coffer: >= MarketShiftCost }
                 || person.TravelTo >= 0 || !HasOwnWill(person) || !MayTravel(person) || IsAsleep(person)
                 || person.Silver > int.MaxValue - MarketShiftWage || MissionOf(person.Id) is not null
-                || LastMarketShift(LifeOf(person.Id), MarketShiftPartnerKey) is { } last && Day - last.Day < MarketShiftRestDays
+                || LastMarketShift(LifeOf(person.Id), MarketShiftPartnerKey) is { } last && Day - last.Day < MarketPartnerRestDays(last)
                 || ActivityObstacle(person, work) is not null)
             {
                 continue;
@@ -129,6 +130,8 @@ public sealed partial class CampaignWorld
             }
         }
     }
+
+    private int MarketPartnerRestDays(LifeAsked last) => IsHero(last.Other) ? MarketShiftRestDays : MarketCrewRestDays;
 
     private (Character A, Character B, bool Returning)? ChooseMarketCrew(List<Character> crew)
     {
