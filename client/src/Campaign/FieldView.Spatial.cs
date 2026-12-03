@@ -18,6 +18,7 @@ public partial class FieldView
     private bool _spatialDirty = true;
     private bool _spatialWayCamp;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
+    private readonly List<WayNode> _spatialGatherSprites = new();
     private const float RoadClearanceMargin = 29f;
     private const float TerrainBlendMargin = 45f;
     private const float TerrainRoadReach = RoadClearanceMargin + TerrainBlendMargin;
@@ -147,6 +148,7 @@ public partial class FieldView
         _spatialExitRegions.Clear();
         _spatialLandingBoats.Clear();
         _spatialGatherModels.Clear();
+        _spatialGatherSprites.Clear();
         _memorialModel = null;
         FieldRiverChannel? channel = _river ? new FieldRiverChannel(RiverX, RiverHalfAt) : null;
         FieldRelief? relief = _sea ? null :
@@ -296,7 +298,12 @@ public partial class FieldView
             uint key = TownGround.Hash((int)node.Feet.X, (int)node.Feet.Y, world.Seed);
             if (spatial.AddWayGatherModel(node.Look, node.Feet, key, node.Water) is { } model)
             {
+                model.Visible = !node.Used;
                 _spatialGatherModels.Add(node, model);
+            }
+            else
+            {
+                _spatialGatherSprites.Add(node);
             }
         }
 
