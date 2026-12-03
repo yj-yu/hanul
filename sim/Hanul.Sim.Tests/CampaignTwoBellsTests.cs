@@ -29,7 +29,8 @@ public sealed class CampaignTwoBellsTests
         static bool IsWaterDispute(string path) => path.StartsWith("core/saga/zz_two_bells_", StringComparison.Ordinal)
                 ? string.CompareOrdinal(path, "core/saga/zz_two_bells_07_") >= 0
                 : path is "core/quests/zz_two_bells_signed_petition.json" or "core/quests/zz_two_bells_divided_petition.json"
-                    or "core/lore/zz_two_bells_signed_hearing_evidence.json" or "core/lore/zz_two_bells_divided_hearing_evidence.json";
+                    or "core/lore/zz_two_bells_signed_hearing_evidence.json" or "core/lore/zz_two_bells_divided_hearing_evidence.json"
+                    or "core/festivals/zz_second_bell_public.json" or "core/festivals/zz_second_bell_families.json";
     }
 
     [Theory]

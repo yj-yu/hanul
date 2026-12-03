@@ -199,6 +199,12 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.When.LocalFestival is { } festival && (beat.Scope != SagaScope.Hero
+                || !_festivals.TryGetValue(festival, out FestivalDef? occasion) || occasion.Observance is null))
+            {
+                throw new ContentException(beat.Id.Value, "waits for a local observance a hero can attend.");
+            }
+
             if (beat.When.ReadInscription is { } inscription
                 && (beat.Scope != SagaScope.Hero || !_saga.TryGetValue(inscription, out SagaBeatDef? outcome)
                     || outcome.AnnalsEcho is null))

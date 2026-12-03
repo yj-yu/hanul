@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_public_03_1",
+  "names": {
+    "ko": "물이 닿지 않은 해의 눈금",
+    "en": "A Mark for the Year Without Water"
+  },
+  "text": {
+    "ko": "태경은 당번과 일준이 함께 적은 눈금을 인정했다. 다음 달에는 수문을 한 차례 더 확인하기로 했다. 아름이 바람재 장터로 회답을 가져온 날, 일준은 이미 남의 배를 타고 일을 찾아 떠난 뒤였다. 품을 쉬고 우물 앞에 섰던 값을 누가 갚는지는 청원에 묻지 않았다. 아름은 다음 방에 ‘일하느라 못 오는 사람은 이웃이 먼저 알려 달라’고 써 붙였다.",
+    "en": "Taegyeong accepts the mark made together by Iljun and the keeper, and promises a second visit to the sluice next month. By the time Areum brings the reply to the Baramjae market, Iljun has already gone to look for work on another man's boat. The petition never asked who would pay for the morning he gave up at the well. Areum puts up a new notice asking neighbors to come forward for people who cannot leave work."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_public_02",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_public_02",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_public_02",
+    "text": {
+      "ko": "일준과 당번이 찍은 눈금이 증거가 됐다. 답이 왔을 때 일준은 일을 찾아 떠난 뒤였고, 다음 방은 이웃에게 먼저 말을 전해 달라고 했다.",
+      "en": "The mark Iljun made with the keeper was accepted. Iljun had left to find work by the time the reply came. The next notice asked neighbors to speak first for those who could not come."
+    }
+  }
+}

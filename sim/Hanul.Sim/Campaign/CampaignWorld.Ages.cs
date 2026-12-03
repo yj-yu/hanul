@@ -131,26 +131,39 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        foreach (AgeSite mark in _ageSites)
+        {
+            Site site = _sites[mark.Site];
+            if (mark.Kind == AgeSiteKind.Inscription && site.Region == region && KindOf(site).Id == AgeInscriptionKind
+                && explorer.Sites[mark.Site] == SiteKnowledge.Visited)
+            {
+                return HasRegionalLegacyOutcome(_regionData[region].Id, outcome);
+            }
+        }
+
+        return false;
+    }
+
+    private bool HasRegionalLegacyOutcome(ContentId region, ContentId outcome)
+    {
+        if (_legacy is null)
+        {
+            return false;
+        }
+
         int beat = BeatIndex(outcome);
         if (beat < 0 || SagaBeats[beat].AnnalsEcho is not { } echo)
         {
             return false;
         }
 
-        foreach (AgeSite mark in _ageSites)
+        int oldest = Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand);
+        for (int i = _legacy.Ages.Count - 1; i >= oldest; i--)
         {
-            Site site = _sites[mark.Site];
-            if (mark.Kind != AgeSiteKind.Inscription || site.Region != region || KindOf(site).Id != AgeInscriptionKind
-                || explorer.Sites[mark.Site] != SiteKnowledge.Visited)
+            foreach (AgeDecision decision in _legacy.Ages[i].Decisions)
             {
-                continue;
-            }
-
-            foreach (var (_, decision) in InscribedDecisions(mark))
-            {
-                if (decision.Beat == echo.Beat && decision.Echo is not null)
+                if (decision.Region == region && decision.Beat == echo.Beat && decision.Echo is not null)
                 {
-                    // For a repeated decision only the newest witnessed outcome sets the precedent.
                     // Old annals can match by the witnessed words they stored before outcome IDs.
                     return decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text;
                 }

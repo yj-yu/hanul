@@ -1,0 +1,21 @@
+{
+  "id": "core:festival/zz_second_bell_public",
+  "names": {
+    "ko": "둘째 종 청원일",
+    "en": "Petitions of the Second Bell"
+  },
+  "description": {
+    "ko": "가을 아흐레 바람재에서 둘째 종을 울리고, 물을 받지 못한 고을의 편지를 받는다.",
+    "en": "On the ninth day of autumn, Baramjae rings its second bell and takes petitions from places still waiting for water."
+  },
+  "season": "autumn",
+  "day": 9,
+  "cost": 16,
+  "calm": 4,
+  "observance": {
+    "region": "core:region/baramjae",
+    "outcome": "core:saga/zz_two_bells_15_rope_public",
+    "order": 5,
+    "quiet": true
+  }
+}

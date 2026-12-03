@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_public_01",
+  "names": {
+    "ko": "비문 뒤에 붙은 방",
+    "en": "The Notice Behind the Stone"
+  },
+  "text": {
+    "ko": "바람재 비문 뒤에 해마다 새 종이가 붙는다. 가을 아흐레, 둘째 종이 울리면 아랫길에서 물을 받지 못한 집이 청원하러 온다. 오래된 청원에는 빗물에 남은 글 몇 자도 받아 줬다고 쓰여 있는데, 올해 붙인 방 아래에는 이름과 도장을 준비하라는 말이 있다.\n\n목수 고일준이 빈 종이 한 장을 손에 들고 있다. 손끝에 먹이 묻었지만 적힌 말은 없다. 배를 띄우던 사람이 지금은 둑에서 일을 얻으려 다닌다고 했다. 글씨를 대신 써 줄 사람이 있다곤 했으나, 그 사람에게 자기 집의 일을 설명하고 싶지는 않다고 했다.",
+    "en": "Every year a fresh sheet goes up behind the Baramjae stone. On the ninth day of autumn, the second bell calls households from downriver whose water has failed. The old petition book says the clerk took even the few words left on a sheet spoiled by rain. The notice below it now says to bring a name and a seal.\n\nThe carpenter Go Iljun holds a blank sheet. There is ink on his fingertips but no writing on the paper. He used to ferry people across. Now he asks for work on the embankment. He knows someone who could write for him, he says, but he does not want to tell that person what is happening in his house."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_15_rope_public"
+  }
+}

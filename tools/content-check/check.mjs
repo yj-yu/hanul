@@ -1276,6 +1276,13 @@ for (const [id, { file, festival }] of festivals) {
   for (const culture of festival.cultures ?? []) {
     if (!cultures.has(culture)) errors.push(`${file}: festival ${id} is kept by unknown culture ${culture}`);
   }
+  if (festival.observance) {
+    const local = festival.observance;
+    const site = regions.get(local.region)?.region;
+    if (!site || site.kind === "sea" || !story.saga.get(local.outcome)?.entry.annalsEcho || festival.contest || festival.cultures?.length) {
+      errors.push(`${file}: festival ${id} needs a land region and a witnessed outcome for its local observance`);
+    }
+  }
   const day = festival.day ?? 1;
   const fits = [...calendars.values()].some(({ calendar }) => (calendar.seasons ?? []).some((season) => season.id === festival.season && day <= season.days));
   if (calendars.size > 0 && !fits) errors.push(`${file}: festival ${id} falls on day ${day} of ${festival.season}, which no calendar has`);
@@ -1462,6 +1469,9 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.fame && (entry.scope ?? "world") !== "hero") errors.push(`${file}: only a hero beat gives renown (${id})`);
     known(story.chain, entry.chain, file, "chain");
     const scope = entry.scope ?? "world";
+    if (when.localFestival && (scope !== "hero" || !festivals.get(when.localFestival)?.festival.observance)) {
+      errors.push(`${file}: localFestival requires a hero and a local observance`);
+    }
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
