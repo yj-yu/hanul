@@ -1164,6 +1164,10 @@ public partial class FieldView
 
             _run.GatherWild(_way, node.Def);
             node.Used = true;
+            if (_spatialGatherModels.TryGetValue(node, out Node3D? model))
+            {
+                model.Hide();
+            }
             Toast(node.Look == "fish" ? Loc.T("찌가 물결에 가볍게 흔들린다…") : Loc.T("허리를 굽혀 거둔다…"));
             GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
         }
@@ -1725,13 +1729,9 @@ public partial class FieldView
 
     private void StageFieldWayNodes(TownSpatialView spatial)
     {
-        foreach (WayNode node in _nodes)
+        foreach (WayNode node in _spatialGatherSprites)
         {
-            if (_spatialGatherModels.TryGetValue(node, out Node3D? model))
-            {
-                model.Visible = !node.Used;
-            }
-            else if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
+            if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
             {
                 spatial.AddSprite(GroundedDecoration(sprite.Sheet), sprite.Source, node.Feet,
                     new Vector2(0f, sprite.Source.Size.Y * 0.5f - sprite.Feet), Colors.White);
@@ -1740,6 +1740,17 @@ public partial class FieldView
     }
 
     private (Texture2D Sheet, Rect2 Source, float Feet)? WayNodeArt(WayNode node)
+    {
+        if (!node.ArtResolved)
+        {
+            node.Art = ResolveWayNodeArt(node);
+            node.ArtResolved = true;
+        }
+
+        return node.Art;
+    }
+
+    private (Texture2D Sheet, Rect2 Source, float Feet)? ResolveWayNodeArt(WayNode node)
     {
         string art = "node_" + node.Look;
         if (_wildArt is not null && _wildArt.Has(art))
@@ -1917,5 +1928,9 @@ public partial class FieldView
         public Vector2? Water { get; }
 
         public bool Used { get; set; }
+
+        public bool ArtResolved { get; set; }
+
+        public (Texture2D Sheet, Rect2 Source, float Feet)? Art { get; set; }
     }
 }

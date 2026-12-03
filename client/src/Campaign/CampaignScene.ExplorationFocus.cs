@@ -10,8 +10,8 @@ public partial class CampaignScene
     private const string MouseCameraHint = "휠 드래그, 휠 확대, Home 초기화";
     private static readonly Vector2 ExplorationPosition = new(7f, 31f);
     private const float ExplorationWidth = ViewWidth - 14f;
-    // Leave room for the portrait on the right while aligning the clock with the exploration header.
-    private static readonly Vector2 FocusedClockPosition = new(CampaignHud.PortraitLeft - UiTheme.Space2 - TimeBar.BarWidth, ExplorationPosition.Y + 1f);
+    private static readonly Vector2 FocusedClockPosition = new(
+        CampaignHud.PortraitLeft - UiTheme.Space2 - TimeBar.BarWidth, ExplorationPosition.Y + 1f);
     private const float ExplorationDockRight = 634f;
     private const float ExplorationDockTop = 338f;
     private const int ExplorationDockHeight = 18;
@@ -167,14 +167,14 @@ public partial class CampaignScene
             float scale = focused ? ExplorationWidth / TownView.Width : 1f;
             town.Scale = Vector2.One * scale;
             town.Position = viewPosition;
-            town.PlaceViewModeButton(ModeButtonRight(TownView.Width, scale));
+            town.PlaceHeader(HeaderRight(TownView.Width, scale));
         }
         if (_fieldView is { } field)
         {
             float scale = focused ? ExplorationWidth / FieldView.Width : 1f;
             field.Scale = Vector2.One * scale;
             field.Position = viewPosition;
-            field.PlaceViewModeButton(ModeButtonRight(FieldView.Width, scale));
+            field.PlaceHeader(HeaderRight(FieldView.Width, scale));
         }
         if (_timeBar is { } clock)
         {
@@ -182,8 +182,8 @@ public partial class CampaignScene
         }
         UpdateExplorationFocusLabel();
 
-        float ModeButtonRight(int width, float scale) => focused && _timeBar is not null
-            ? FocusedClockPosition.X - ExplorationPosition.X - UiTheme.Space3 : width * scale - 1f;
+        float HeaderRight(int width, float scale) => focused && _timeBar is not null
+            ? (FocusedClockPosition.X - ExplorationPosition.X - 7f) / scale : width - 1f;
     }
 
     private void ToggleFocusGuide()

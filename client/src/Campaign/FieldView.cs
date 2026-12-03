@@ -104,7 +104,7 @@ public partial class FieldView : Control
     private string _fieldTitleHint = string.Empty;
     private string _fieldStateHint = string.Empty;
     private bool _fieldHeaderOnWay;
-    private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 1f - UiTheme.Space3;
+    private float _headerRight = Width - 7f;
     private Label? _prompt;
     private Panel? _fieldActionCaption;
     private string? _fieldActionText;
@@ -222,8 +222,6 @@ public partial class FieldView : Control
         _road.Visible = false;
         AddChild(_road);
         _spatialSupported = TownSpatialView.ExplorationEnabled;
-        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
-        _fieldHeader.AddChild(_viewMode);
         BuildCard();
         Visible = false;
     }
@@ -1408,7 +1406,7 @@ public partial class FieldView : Control
         const float gap = 10f;
         // The focused view can scale the landscape by a fractional amount. Keep text at the HUD's native scale.
         _fieldHeader!.Scale = Vector2.One / Scale;
-        float plateRight = _headerRight;
+        float plateRight = Mathf.Floor(_headerRight * Scale.X);
         float right = Mathf.Max(plateRight - 4f, 3f * gap + inset);
         float rowY = OnWay ? FieldHeaderHeight : 1f;
         float rowHeight = OnWay ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;

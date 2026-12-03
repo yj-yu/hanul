@@ -92,10 +92,10 @@ public partial class BattleScene
                     }
                     return true;
                 case "battle.camera_angle" when _groundLayer?.Relief is not null:
-                    _viewPitchTarget = _viewPitchTarget >= 50f ? BattleRelief.DefaultPitch : 55f;
+                    _viewPitchTarget = _viewPitchTarget >= 50f ? _defaultBattlePitch : 55f;
                     return true;
                 case "battle.camera_reset" when _groundLayer?.Relief is not null:
-                    AdjustView(-_viewYawTarget, BattleRelief.DefaultPitch - _viewPitchTarget);
+                    ResetBattleView();
                     return true;
             }
         }
@@ -182,11 +182,7 @@ public partial class BattleScene
         float easing = 1f - Mathf.Exp(-15f * dt);
         _viewYaw = EaseAngle(_viewYaw, _viewYawTarget, easing);
         _viewPitch = EaseAngle(_viewPitch, _viewPitchTarget, easing);
-        _viewYawRadians = Mathf.DegToRad(_viewYaw);
-        _camera!.Rotation = _viewYawRadians;
-        _feet!.Rotation = _viewYawRadians;
-        relief.SetView(_viewPitch, _viewYaw);
-        UpdateAngleButton();
+        ApplyBattleView(relief);
     }
 
     private static float EaseAngle(float current, float target, float weight) =>

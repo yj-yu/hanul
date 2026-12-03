@@ -744,6 +744,7 @@ public partial class CampaignScene : Node2D
         }
         if (!fresh)
         {
+            OpenStartupWalkViews();
             return;
         }
 
@@ -835,80 +836,7 @@ public partial class CampaignScene : Node2D
             GD.Print(error is null ? $"saved {saveTo} {DescribeSnapshot(World)}" : $"save {saveTo} failed: {error}");
         }
 
-        if (_walkCulture is { } townKey && _walkRegion < 0)
-        {
-            int cultureMatch = -1;
-            for (int r = 0; r < World.Regions.Count; r++)
-            {
-                Region data = World.RegionData(r);
-                if (data.IsSea)
-                {
-                    continue;
-                }
-                if (data.Id.Name.Equals(townKey, StringComparison.OrdinalIgnoreCase))
-                {
-                    _walkRegion = r;
-                    break;
-                }
-                if (cultureMatch < 0 && data.Culture.Name == townKey)
-                {
-                    cultureMatch = r;
-                }
-            }
-            _walkRegion = _walkRegion >= 0 ? _walkRegion : cultureMatch;
-        }
-
-        if (_enterTown && _run.HeroMode && _walkRegion >= 0 && _townView is not null)
-        {
-            _townView.Enter(_run, _sprites, _walkRegion);
-            _townView.ShowForScreenshot(_walkSquare, _townBuild, _walkInside);
-            if (_townZoom != 1f)
-            {
-                _townView.ZoomTo(_townZoom);
-            }
-
-            if (_townTalk)
-            {
-                _townView.TalkForScreenshot();
-            }
-
-            if (_townSpot)
-            {
-                _townView.SpotForScreenshot();
-            }
-        }
-        else if (_enterTown && _run.HeroMode)
-        {
-            EnterTown();
-            if (_openInn)
-            {
-                _townView?.ShowInn();
-            }
-
-            if (_openDoor is not null)
-            {
-                OpenDoorCard(_openDoor);
-            }
-        }
-
-        if (_mapWays && _run.Hero is { } shown)
-        {
-            ShowWaysForScreenshot(shown.Region);
-        }
-
-        if (_enterFields && _run.HeroMode && _fieldView is not null)
-        {
-            _fieldView.Peek = _fieldsPeek;
-            EnterFields();
-            if (_fieldsWay is not null)
-            {
-                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard, _fieldsRoad);
-            }
-            else if (_fieldsCard)
-            {
-                _fieldView.OpenFirstCard();
-            }
-        }
+        OpenStartupWalkViews();
 
         if (_pingOnStart >= 0)
         {
@@ -2093,6 +2021,7 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         layer.AddChild(_explorePanel);
         _explorePanel.JournalMapRequested += OpenRoadMap;
+        _explorePanel.JournalStoryRequested += OpenChronicleBeat;
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);
@@ -2134,6 +2063,89 @@ public partial class CampaignScene : Node2D
 
         _explorePanel?.Close();
         _peoplePanel.Open(_run);
+    }
+
+    private void OpenStartupWalkViews()
+    {
+        if (_run is not { HeroMode: true } run)
+        {
+            return;
+        }
+
+        if (_walkCulture is { } townKey && _walkRegion < 0)
+        {
+            int cultureMatch = -1;
+            for (int r = 0; r < World.Regions.Count; r++)
+            {
+                Region data = World.RegionData(r);
+                if (data.IsSea)
+                {
+                    continue;
+                }
+                if (data.Id.Name.Equals(townKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    _walkRegion = r;
+                    break;
+                }
+                if (cultureMatch < 0 && data.Culture.Name == townKey)
+                {
+                    cultureMatch = r;
+                }
+            }
+            _walkRegion = _walkRegion >= 0 ? _walkRegion : cultureMatch;
+        }
+
+        if (_enterTown && _walkRegion >= 0 && _townView is not null)
+        {
+            _townView.Enter(run, _sprites, _walkRegion);
+            _townView.ShowForScreenshot(_walkSquare, _townBuild, _walkInside);
+            if (_townZoom != 1f)
+            {
+                _townView.ZoomTo(_townZoom);
+            }
+
+            if (_townTalk)
+            {
+                _townView.TalkForScreenshot();
+            }
+
+            if (_townSpot)
+            {
+                _townView.SpotForScreenshot();
+            }
+        }
+        else if (_enterTown)
+        {
+            EnterTown();
+            if (_openInn)
+            {
+                _townView?.ShowInn();
+            }
+
+            if (_openDoor is not null)
+            {
+                OpenDoorCard(_openDoor);
+            }
+        }
+
+        if (_mapWays && run.Hero is { } shown)
+        {
+            ShowWaysForScreenshot(shown.Region);
+        }
+
+        if (_enterFields && _fieldView is not null)
+        {
+            _fieldView.Peek = _fieldsPeek;
+            EnterFields();
+            if (_fieldsWay is not null)
+            {
+                _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard, _fieldsRoad);
+            }
+            else if (_fieldsCard)
+            {
+                _fieldView.OpenFirstCard();
+            }
+        }
     }
 
     /// <summary>The hero walks out into the open country of the region they stand in.</summary>

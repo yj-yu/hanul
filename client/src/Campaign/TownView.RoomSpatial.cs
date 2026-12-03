@@ -11,13 +11,12 @@ public partial class TownView
     private ImageTexture? _flatRoomFloor;
     private bool _roomPresented;
     private bool _roomPreparationAttempted;
-    private Button? _viewMode;
 
-    private bool CanSwitchView => _spatialDetails is not null && !Building && !GameOptions.LowGraphics &&
+    private bool CanUseSpatialView => _spatialDetails is not null &&
         (Inside ? !_roomPreparationAttempted || _roomPresented : _ground is not null && _sprites is not null);
 
-    private TownSpatialView? CameraView => !Active || !ExplorationViewMode.PreferSpatial ? null : Inside
-        ? !GameOptions.LowGraphics && _roomSpatial is { Visible: true } room ? room : null
+    private TownSpatialView? CameraView => !Active ? null : Inside
+        ? _roomSpatial is { Visible: true } room ? room : null
         : SpatialActive ? _spatial : null;
 
     private void PrepareSpatialRoom()
