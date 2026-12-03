@@ -167,6 +167,7 @@ public partial class CampaignScene
         }
 
         bool interactionOpen = menuOpen || _run?.AwaitingBattle is not null || _campProvisionCard is { IsOpen: true }
+            || _reliefWagonCard is { IsOpen: true }
             || _town is { Visible: true }
             || _fieldView is { Active: true, InteractionOpen: true };
         button.Visible = focused && !interactionOpen;

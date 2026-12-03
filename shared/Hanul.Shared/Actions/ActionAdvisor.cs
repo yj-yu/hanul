@@ -316,6 +316,12 @@ public sealed class ActionAdvisor
             return world.DailyObstacle(actor);
         }
 
+        if (def.Hotkey == "hero.relief_wagon")
+        {
+            return world.DailyObstacle(actor) ?? (world.LinksOf(world.LocationOf(actor))
+                .Any(to => world.QuoteFrontierReliefWagon(actor, to) is not null) ? null : "target");
+        }
+
         return def.Verb switch
         {
             "pack" => world.PackObstacle(actor),

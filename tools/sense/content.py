@@ -266,6 +266,8 @@ ACTIONS = [
          text=("돈을 주고 무리를 모은다.", "Pay to gather a band."), mode="hero"),
     dict(name="camp_provisions", category="war", hotkey="hero.camp_provisions", ko="주민 보급대", en="Civilian supply",
          text=("도움을 준 우방 마을에 야영군의 곡식을 부탁한다.", "Ask an allied town you have helped to supply your camp."), mode="hero"),
+    dict(name="relief_wagon", category="life", hotkey="hero.relief_wagon", ko="구호 수레 보내기", en="Send a relief wagon",
+         text=("남는 식량을 사서 전쟁으로 교역이 막힌 접경 장터에 수레를 보낸다.", "Buy surplus food and send it by wagon to a nearby market cut off by war."), mode="hero"),
     dict(name="contract", category="work", hotkey="hero.contract", ko="의뢰 받기", en="Take a contract",
          text=("세력에 무리를 빌려주고 삯을 받는다.", "Hire your band out to a power for pay."), mode="hero"),
     dict(name="quest_board", category="work", hotkey="map.court", ko="방 보고 임무 받기", en="Read the quest board",

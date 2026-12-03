@@ -1407,6 +1407,9 @@ public sealed partial class CampaignWorld : SimWorld
             case BuyMarketFoodCommand buyMarketFood:
                 BuyMarketFood(buyMarketFood);
                 break;
+            case SendFrontierReliefWagonCommand reliefWagon:
+                SendFrontierReliefWagon(reliefWagon);
+                break;
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;

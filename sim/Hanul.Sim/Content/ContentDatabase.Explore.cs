@@ -220,7 +220,7 @@ public sealed partial class ContentDatabase
 
     private void ValidatePassers()
     {
-        string[] roles = { "peddler", "caravan", "pilgrim", "hunter", "courier", "refugee", "bandit" };
+        string[] roles = { "peddler", "caravan", "pilgrim", "hunter", "courier", "refugee", "bandit", "relief" };
         string[] offers = { "trade", "news", "escort", "alms", "toll" };
         string[] needs = { "road", "wild", "war" };
         foreach (PasserDef passer in _passers.Values)

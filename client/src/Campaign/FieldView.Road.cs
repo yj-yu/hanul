@@ -512,6 +512,7 @@ public partial class FieldView
         switch (def.Role)
         {
             case "caravan":
+            case "relief":
                 yield return new("merchant", Vector2.Zero, 0);
                 yield return new("porter", new Vector2(-46, 4), 1);
                 break;
@@ -543,7 +544,7 @@ public partial class FieldView
         PasserDef def = world.PasserKindOf(passer);
         ContentId culture = world.RegionData(passer.From).Culture;
         RoadPose pose = PasserPose(world, passer);
-        if (def.Role == "caravan" && RoadCart() is { } wagon)
+        if (def.Role is "caravan" or "relief" && RoadCart() is { } wagon)
         {
             Vector2 feet = FieldPoint(RoadPartyPoint(at, pose.Heading, CartBehindLeader), offset);
             DrawCart(wagon, feet, pose.Left);
@@ -628,7 +629,7 @@ public partial class FieldView
             PasserDef def = world.PasserKindOf(passer);
             ContentId culture = world.RegionData(passer.From).Culture;
             RoadPose pose = PasserPose(world, passer);
-            if (def.Role == "caravan")
+            if (def.Role is "caravan" or "relief")
             {
                 Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader) + Vector2.Down * 8f;
                 view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id);

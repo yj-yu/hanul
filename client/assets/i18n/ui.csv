@@ -2890,6 +2890,14 @@ E {0} 사냥터,E {0} hunting ground
 심부름,Courier
 구호 물자 전달,Relief delivery
 구호 물자,Relief supplies
+구호 수레 보내기,Send a relief wagon
+구호 수레의 출발 조건이 바뀌었다.,The relief offer has changed.
+구호 수레 출발을 요청했다.,Relief wagon requested.
+{0}(으)로 구호 수레를 보냈다.,Sent a relief wagon to {0}.
+이 장터에서는 지금 보낼 수 있는 구호 수레가 없다.,No relief deliveries are available from this market.
+이 장터의 여유 식량으로 접경 고을을 돕는다. 교역은 닫혀 있어도 구호 수레는 갈 수 있다.,Buy surplus food for a border town in need. This wagon can travel while trade is closed.
+{0} {1}개 · 은 {2} · {3} 예정,{1} × {0} · {2} silver · due {3}
+다른 고을 · {0}/{1},Other towns · {0}/{1}
 구호 수레 · {0} · {1},Relief cart · {0} · {1}
 {0} → {1} 구호,{0} → relief for {1}
 구호 약속,relief promise
