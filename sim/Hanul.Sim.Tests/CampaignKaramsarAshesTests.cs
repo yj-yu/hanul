@@ -389,7 +389,12 @@ public sealed class CampaignKaramsarAshesTests
             Assert.Null(branch.RoadMealAt(nurdos));
             Assert.Equal(option == 1 ? 26 : 38, meal.Reserve);
             Assert.Equal(option == 1, meal.OnlyWithoutSilver);
-            branch.DailyOf(heroId)!.Rations = 0;
+            branch.Advance(new SimCommand[] { new ClaimHeroCommand
+            {
+                Tick = branch.Tick, PlayerId = player, Sequence = 0, CharacterId = heroId, Needs = true
+            } });
+            DailyRecord daily = Assert.IsType<DailyRecord>(branch.DailyOf(heroId));
+            daily.Rations = 0;
             branch.Regions[beltasar].Food = meal.Reserve + meal.Grain;
             hero.Silver = CampaignWorld.MealPrice;
             Assert.Equal(option == 2 ? 1 : 0, Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos)).GivenRations);
@@ -397,9 +402,9 @@ public sealed class CampaignKaramsarAshesTests
             branch.Regions[beltasar].Food--;
             Assert.Equal(0, Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos)).GivenRations);
             branch.Regions[beltasar].Food++;
-            branch.DailyOf(heroId)!.Rations = 1;
+            daily.Rations = 1;
             Assert.Equal(0, Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos)).GivenRations);
-            branch.DailyOf(heroId)!.Rations = 0;
+            daily.Rations = 0;
             RoadDepartureQuote quote = Assert.IsType<RoadDepartureQuote>(branch.QuoteRoadDeparture(hero, nurdos));
             Assert.Equal(1, quote.GivenRations);
             Assert.Equal(meal.Place, quote.GivenRationSource);
@@ -412,7 +417,7 @@ public sealed class CampaignKaramsarAshesTests
             CampaignEvent evt = Assert.Single(branch.Events, item => item.Kind == CampaignEventKind.RoadMealGiven);
             Assert.Equal(heroId, evt.CharacterA);
             Assert.Equal(meal.Place, evt.RoadMealSource);
-            Assert.Equal(1, branch.DailyOf(heroId)!.Rations);
+            Assert.Equal(1, daily.Rations);
             Assert.Equal(meal.Reserve, branch.Regions[beltasar].Food);
         }
     }
