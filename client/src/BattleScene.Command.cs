@@ -402,7 +402,7 @@ public partial class BattleScene
     {
         if (_session is LocalBattleSession && World.Tick == 0 && !World.IsOver && CampaignHandoff.TakeDefensiveOpening())
         {
-            _fx.Sync(World, LocalGeneralId);
+            _fx.Sync(World, LocalGeneralId, LocalSide);
             RunPlan("battle.plan.line", defensiveOpening: true);
         }
         AdvanceSiegeManeuvers();
