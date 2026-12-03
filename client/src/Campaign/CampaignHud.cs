@@ -21,6 +21,7 @@ public sealed partial class CampaignHud : Control
     private const int InfoWidth = 128;
     private const int InfoHeight = 162;
     private const int LogLines = 2;
+    private const int HeadingLineHeight = 14;
     private const int PromptWidth = 300;
     private const int PromptHeight = 104;
     private const int FieldPromptHeight = 146;
@@ -41,6 +42,8 @@ public sealed partial class CampaignHud : Control
     private readonly List<(TextureRect Icon, Label Value)> _stats = new();
     private Label? _infoTitle;
     private Label? _infoSub;
+    private ColorRect? _infoHeaderRule;
+    private int _infoTitleExtra;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
@@ -108,9 +111,16 @@ public sealed partial class CampaignHud : Control
         _infoTitle = AddClippedLine(info, string.Empty, TextStyle.Heading, new Rect2(9, 5, InfoWidth - 18, 16),
             UiPalette.Cream, UiTheme.CampaignHeadingSize);
         _infoTitle.MouseFilter = MouseFilterEnum.Pass;
+        _infoTitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _infoTitle.MaxLinesVisible = 2;
         _infoSub = AddClippedLine(info, string.Empty, TextStyle.Small, new Rect2(9, 22, InfoWidth - 18, 11), UiTheme.JourneySecondary);
         _infoSub.MouseFilter = MouseFilterEnum.Pass;
-        info.AddChild(new ColorRect { Position = new Vector2(8, 34), Size = new Vector2(InfoWidth - 16, 1), Color = UiTheme.CampaignDivider, MouseFilter = MouseFilterEnum.Ignore });
+        _infoHeaderRule = new ColorRect
+        {
+            Position = new Vector2(8, 34), Size = new Vector2(InfoWidth - 16, 1),
+            Color = UiTheme.CampaignDivider, MouseFilter = MouseFilterEnum.Ignore,
+        };
+        info.AddChild(_infoHeaderRule);
         _statGrid = new GridContainer { Columns = 2, Position = new Vector2(9, 38), Size = new Vector2(InfoWidth - 18, 24), MouseFilter = MouseFilterEnum.Ignore };
         _statGrid.AddThemeConstantOverride("h_separation", 6);
         _statGrid.AddThemeConstantOverride("v_separation", 1);
@@ -376,7 +386,20 @@ public sealed partial class CampaignHud : Control
             const int heading = UiTheme.CampaignHeadingSize;
             int size = PixelFont.Title.GetStringSize(title, fontSize: heading).X > InfoWidth - 18 ? heading - 2 : heading;
             _infoTitle.AddThemeFontSizeOverride("font_size", size);
-            _infoTitle.TooltipText = PixelFont.Title.GetStringSize(title, fontSize: size).X > InfoWidth - 18 ? title : string.Empty;
+            int lines = _infoTitle.GetLineCount();
+            while (lines > 2 && size > 10)
+            {
+                _infoTitle.AddThemeFontSizeOverride("font_size", --size);
+                lines = _infoTitle.GetLineCount();
+            }
+
+            _infoTitleExtra = lines > 1 ? HeadingLineHeight : 0;
+            _infoTitle.Size = new Vector2(InfoWidth - 18, 16 + _infoTitleExtra);
+            _infoTitle.TooltipText = lines > 2 ? title : string.Empty;
+
+            _infoSub!.Position = new Vector2(9, 22 + _infoTitleExtra);
+            _infoHeaderRule!.Position = new Vector2(8, 34 + _infoTitleExtra);
+            _statGrid!.Position = new Vector2(9, 38 + _infoTitleExtra);
         }
 
         if (_infoSub!.Text != subtitle)
@@ -399,7 +422,7 @@ public sealed partial class CampaignHud : Control
             }
         }
 
-        float top = stats.Count == 0 ? 38 : stats.Count <= 2 ? 52 : 64;
+        float top = (stats.Count == 0 ? 38 : stats.Count <= 2 ? 52 : 64) + _infoTitleExtra;
         int footer = localActions ? 46 : hint.Length > 0 ? 30 : 8;
         _infoScroll!.Position = new Vector2(9, top);
         _infoScroll.Size = new Vector2(InfoWidth - 18, InfoHeight - top - footer - 3);
