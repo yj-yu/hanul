@@ -1532,6 +1532,12 @@ for (const [id, { file, scenario }] of scenarios) {
           || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised observance visit needs a prior hero scene and the observance's location`);
       }
+    } else if (entry.promisedVisit && when.tideSurvey) {
+      const source = story.saga.get(when.after?.[0])?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "tideSurvey"]);
+      if (source?.scope !== "hero" || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised tide survey needs a prior hero scene and only the destination and tide gates`);
+      }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];

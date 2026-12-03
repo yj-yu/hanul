@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -140,6 +140,16 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (when.TideSurvey is { } tide && when.After.Count == 1)
+            {
+                int surveyEntry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
+                if (surveyEntry >= 0)
+                {
+                    yield return new SagaVisit(surveyEntry, region, Day, Tide: tide);
+                }
+                continue;
+            }
+
             if (when.LocalFestival is { } observance && when.After.Count == 1)
             {
                 int sourceBeat = BeatIndex(when.After[0]);
@@ -195,6 +205,10 @@ public sealed partial class CampaignWorld
             }
         }
     }
+
+    public bool CanSurveySagaVisit(int heroId, SagaVisit visit) => visit.Tide is { } tide
+        && CharacterById(heroId) is { } hero && AtRestForSaga(hero) && LocationOf(hero) == visit.Region
+        && TideAllows(tide, Tick) && SearchObstacle(hero) is null;
 
     private int? NextSagaSeasonDay(string id, int fromDay)
     {

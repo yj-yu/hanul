@@ -12,6 +12,7 @@
     "ko": "재섬의 밀물은 나루 바깥에서 떠오던 것들을 돌담 쪽으로 밀어 넣었다. 해진이 보낸 것과 같은 색의 돛 조각 하나가 지난주에 이미 들어왔다는 말도 들었다. 해진이 찾는 배는 그 뒤에 떠났다. 윤재는 두 물때에 직접 본 것만 골라 붙이자고 했다. 그렇게 하자 배가 언제 뒤집혔는지 적었던 줄은 비었다.",
     "en": "At high tide Ashisle's water pushes things from outside the landing toward the stone wall. Someone says a scrap the color of Haejin's sail came in last week too. The boat she is looking for sailed afterward. Yunjae puts together only what you saw at the two tides. The line for when the boat capsized is left empty."
   },
+  "promisedVisit": true,
   "when": {
     "atRest": true,
     "reach": [

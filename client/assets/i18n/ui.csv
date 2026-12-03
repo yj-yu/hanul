@@ -1,4 +1,10 @@
 ko,en
+{0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
+{0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
+밀물에 탐색,Search at high tide
+썰물에 탐색,Search at low tide
+지금 조사 가능,Ready to search
+지금 해안 탐색,Search the coast now
 \n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다,\nDuel: the loser loses fame and may be scarred
 \n배울 것: {0},\nTo learn: {0}
 \n배울 것이 없다,\nNothing to learn

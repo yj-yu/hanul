@@ -278,7 +278,7 @@
     },
     "promisedVisit": {
       "type": "boolean",
-      "description": "Show this hero follow-up in the chronicle after a matching choice, using its single destination and delay."
+      "description": "Show the single destination of a timed follow-up, local observance or tide survey in the hero's chronicle."
     },
     "annalsEcho": {
       "type": "object",
