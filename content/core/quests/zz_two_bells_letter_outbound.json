@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_letter_outbound",
+  "names": {
+    "ko": "인하의 편지를 청하현으로",
+    "en": "Inha’s Letter to Cheongha"
+  },
+  "text": {
+    "ko": "인하가 맡긴 편지를 {region} 짐터에 가져간다. 받겠다는 사람에게 겉봉을 건넨다.",
+    "en": "Take Inha’s letter to the yard at {region}. Give it to the person who comes to receive it."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 22,
+  "rewardSilver": 12,
+  "rewardFame": 1,
+  "merit": 1,
+  "rewardLore": [
+    "core:lore/zz_two_bells_letter_at_yard"
+  ],
+  "story": true,
+  "foreignDestination": true
+}
