@@ -7,9 +7,13 @@ public static class TravellerIdlePolicy
         authoredTravel && frameSize == 40 && columns == 9;
 
 
+    /// <summary>Both headings must contain the same number of complete palette rows, including single-row outfits.</summary>
+    public static bool HasMatchingRows(int frameSize, int height, int oppositeHeight) =>
+        frameSize > 0 && height >= frameSize && height % frameSize == 0 && height == oppositeHeight;
+
     /// <summary>Non-founder travellers need matching multi-row palettes in both headings.</summary>
     public static bool CanUseVariedTravel(int frameSize, int height, int oppositeHeight) =>
-        frameSize == 40 && height >= 2 * frameSize && height % frameSize == 0 && height == oppositeHeight;
+        frameSize == 40 && height >= 2 * frameSize && HasMatchingRows(frameSize, height, oppositeHeight);
 
     // Validate actual image geometry for callers that do not go through DirectionalSheet.
     public static bool HasTravelGeometry(int frameSize, int width, int height) =>
