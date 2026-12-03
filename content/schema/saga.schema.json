@@ -336,6 +336,10 @@
       "type": "boolean",
       "description": "An independent hero's local court can sponsor this beat and its quest."
     },
+    "opensRoadKitchen": {
+      "type": "boolean",
+      "description": "Begin serving the road meal from the annals echo at this outcome's destination."
+    },
     "startsHardship": {
       "$ref": "#/$defs/id",
       "description": "A hardship that begins in the court's holding when this beat appears."

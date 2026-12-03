@@ -1579,6 +1579,13 @@ for (const [id, { file, scenario }] of scenarios) {
           || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised landmark visit needs one prior hero scene and the landmark's location`);
       }
+    } else if (entry.promisedVisit && when.season && when.afterAny?.length) {
+      const visitConditions = new Set(["reach", "atRest", "season", "afterAny"]);
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.afterAny.some(beat => story.saga.get(beat)?.entry.scope !== "hero")
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised seasonal visit needs a destination and earlier hero invitations`);
+      }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
@@ -1771,6 +1778,15 @@ for (const [id, { file, scenario }] of scenarios) {
       for (const lang of ["ko", "en"]) {
         const bad = [...option.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
+      }
+    }
+    if (entry.opensRoadKitchen) {
+      const destination = regions.get(when.reach?.[0])?.region;
+      const meal = entry.annalsEcho?.roadMeal;
+      if (!meal || scope !== "hero" || entry.options?.length || !when.atRest
+          || when.reach?.length !== 1 || !destination || destination.kind === "sea"
+          || (meal.region && meal.region !== when.reach[0])) {
+        errors.push(file + ": " + id + " needs one land destination, a witnessed road meal and no further choice to open a road kitchen");
       }
     }
     if (entry.annalsEcho) {

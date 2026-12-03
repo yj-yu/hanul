@@ -331,6 +331,9 @@ public sealed record SagaBeatDef
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
 
+    /// <summary>Start serving the annals echo's road meal as soon as this outcome is witnessed.</summary>
+    public bool OpensRoadKitchen { get; init; }
+
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
 

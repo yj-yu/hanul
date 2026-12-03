@@ -111,6 +111,18 @@ public sealed partial class CampaignWorld
     private bool[] _worldBeats = Array.Empty<bool>();
     private readonly List<SagaKeeper> _keepers = new();
     private readonly List<SagaEntry> _sagaLog = new();
+    private readonly Dictionary<int, SagaRoadMeal> _sagaRoadMeals = new();
+
+    /// <summary>The kitchen serving travelers today, including customs inherited from earlier ages.</summary>
+    public SagaRoadMeal? RoadMealAt(int region) => _sagaRoadMeals.GetValueOrDefault(region) ?? AgeRoadMealAt(region);
+
+    private void RememberSagaRoadMeal(int beat, int region)
+    {
+        if (_beatDefs[beat] is { OpensRoadKitchen: true, AnnalsEcho.RoadMeal: { } meal } && HasTown(region))
+        {
+            _sagaRoadMeals[region] = meal;
+        }
+    }
 
     /// <summary>The codex's entries, in id order; lore indices refer to this list.</summary>
     public IReadOnlyList<LoreDef> LoreDefs => _loreDefs;
@@ -181,6 +193,21 @@ public sealed partial class CampaignWorld
                 if (entry >= 0 && NextLocalObservance(region, observance) is { } date)
                 {
                     yield return new SagaVisit(entry, region, date.Day, date.Festival);
+                }
+                continue;
+            }
+
+            if (when.Season is { } seasonOfVisit && when.AfterAny.Count > 0 && when.AfterDays.Count == 0)
+            {
+                int invitationEntry = -1;
+                foreach (ContentId invitation in when.AfterAny)
+                {
+                    invitationEntry = Math.Max(invitationEntry, LatestHeroSagaEntry(BeatIndex(invitation), heroId));
+                }
+
+                if (invitationEntry >= 0 && NextSagaSeasonDay(seasonOfVisit, Day) is { } date)
+                {
+                    yield return new SagaVisit(invitationEntry, region, date);
                 }
                 continue;
             }
@@ -477,6 +504,7 @@ public sealed partial class CampaignWorld
 
         _keepers.Clear();
         _sagaLog.Clear();
+        _sagaRoadMeals.Clear();
         _sagaChosen.Clear();
         _sagaPending.Clear();
         for (int f = 0; f < _factions.Length; f++)
@@ -1182,6 +1210,7 @@ public sealed partial class CampaignWorld
         }
 
         _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region, subject));
+        RememberSagaRoadMeal(b, region);
         _sagaChosen.Add(-1);
         if (beat.Options.Count > 0)
         {
@@ -1997,6 +2026,7 @@ public sealed partial class CampaignWorld
         _sagaLog.Clear();
         _sagaChosen.Clear();
         _sagaPending.Clear();
+        _sagaRoadMeals.Clear();
         var kept = new List<int>();
         int entries = reader.ReadInt32();
         for (int i = 0; i < entries; i++)
@@ -2011,6 +2041,7 @@ public sealed partial class CampaignWorld
             if (beat >= 0)
             {
                 _sagaLog.Add(new SagaEntry(day, beat, court, hero, region));
+                RememberSagaRoadMeal(beat, region);
                 _sagaChosen.Add(chosen);
             }
         }
