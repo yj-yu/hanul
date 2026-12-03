@@ -1082,7 +1082,7 @@ public partial class BattleScene : Node2D
                     shadowStyle = FootShadowStyle.HorseWedge;
                 }
 
-                var (shadow, anchor) = FootShadow(soldier.Side, shadowStyle);
+                var (shadow, anchor) = FootShadow(soldier.Side, shadowStyle, relief is not null);
                 Color tint = soldier.State == SoldierState.Routing ? new Color(1f, 1f, 1f, 0.45f) : Colors.White;
                 if (UsesTerrainDepth(feet))
                 {
@@ -1482,7 +1482,7 @@ public partial class BattleScene : Node2D
         HorseWedge,
     }
 
-    private readonly Dictionary<(int Side, FootShadowStyle Style), (ImageTexture Texture, Vector2 Anchor)> _footShadows = new();
+    private readonly Dictionary<(int Side, FootShadowStyle Style, bool Relief), (ImageTexture Texture, Vector2 Anchor)> _footShadows = new();
     private FootLayer? _feet;
     private FxArt? _bannerArt;
 
@@ -1519,35 +1519,41 @@ public partial class BattleScene : Node2D
     private BattleLights? _lights;
 
     /// <summary>Ground shadows with friend-or-foe marks.</summary>
-    private (ImageTexture Texture, Vector2 Anchor) FootShadow(int side, FootShadowStyle style)
+    private (ImageTexture Texture, Vector2 Anchor) FootShadow(int side, FootShadowStyle style, bool relief)
     {
-        if (_footShadows.TryGetValue((side, style), out var cached))
+        if (_footShadows.TryGetValue((side, style, relief), out var cached))
         {
             return cached;
         }
 
-        string[] rows = style switch
+        string[] rows = relief ? style switch
+        {
+            FootShadowStyle.HorseWedge => ["....fffff....", "..fsssssssf..", ".rsssssssssr.", "..fsssssssf..", "....fffff...."],
+            FootShadowStyle.Mounted => ["....fffffffff....", "..ffsssssssssff..", ".rfsssssssssssfr.", "..ffsssssssssff..", "....fffffffff...."],
+            _ => ["....fffff....", "..ffsssssff..", ".rfsssssssfr.", "..ffsssssff..", "....fffff...."],
+        } : style switch
         {
             FootShadowStyle.HorseWedge => new[] { "....sssss....", "..sssssssss..", ".rrsssssssrr.", "..sssssssss..", "....sssss...." },
             FootShadowStyle.Mounted => new[] { "...rrrrrrrrrrr...", ".rrsssssssssssrr.", "rssssssssssssssr", ".rrsssssssssssrr.", "...rrrrrrrrrrr..." },
             _ => new[] { "...rrrrrrr...", ".rrsssssssrr.", "rsssssssssssr", ".rrsssssssrr.", "...rrrrrrr..." },
         };
-        // Friend and foe keep their colours, with shorter, fainter marks under tightly packed horses.
-        float rimAlpha = style == FootShadowStyle.HorseWedge ? 0.52f : 0.8f;
+        // HD-2D uses small team-colour tabs at the ends of soft contact shadows.
+        float rimAlpha = relief ? 0.56f : style == FootShadowStyle.HorseWedge ? 0.52f : 0.8f;
         Color rim = side == LocalSide ? new Color(0.36f, 0.66f, 1f, rimAlpha) : new Color(0.95f, 0.3f, 0.25f, rimAlpha);
         var shade = new Color(0.08f, 0.06f, 0.1f, 0.38f);
+        var edge = new Color(shade, 0.16f);
         int width = rows.Max(r => r.Length);
         var image = Image.CreateEmpty(width, rows.Length, false, Image.Format.Rgba8);
         for (int y = 0; y < rows.Length; y++)
         {
             for (int x = 0; x < rows[y].Length; x++)
             {
-                image.SetPixel(x, y, rows[y][x] switch { 'r' => rim, 's' => shade, _ => new Color(0, 0, 0, 0) });
+                image.SetPixel(x, y, rows[y][x] switch { 'r' => rim, 's' => shade, 'f' => edge, _ => Colors.Transparent });
             }
         }
 
         var shadow = (ImageTexture.CreateFromImage(image), new Vector2(width / 2, rows.Length / 2 - 2));
-        _footShadows[(side, style)] = shadow;
+        _footShadows[(side, style, relief)] = shadow;
         return shadow;
     }
 
