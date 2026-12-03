@@ -270,6 +270,26 @@ S("ways_of_war", "싸움의 네 갈래", "Four Ways of War",
    "All four said to look at the ground and the calendar before the sword: the day the ice melts, the day supply runs out, the day the granary empties, the day the formation changes. The side that knows that day first wins. Now, when you lead troops, you see it."),
   war, abilities={"command": 1}, skill="arms", levels=1, fame=10)
 
+B("oath_by_the_threshold", "문턱 아래 접힌 쪽지", "A Folded Note at the Threshold",
+  ("문지기가 새벽마다 받아 적은 말. 날짜 대신 밥을 쉬게 한 날에 검은 점을 찍었다.",
+   "Words a doorkeeper took down at dawn. In place of dates, black dots mark the days the kitchen went cold."),
+  "letter",
+  [("문을 열어 주고 나면 우리가 그 사람을 안다고 생각하기 쉽다. 먹고 난 자리에 그 집 숟가락 자국이 남아도, 그 집 사정을 다 안다고 여기지 마시오. 우리가 놓아 준 사람 가운데 다른 집에 들어가 거기 사람을 끌고 나온 자도 있었소.",
+    "Once you open your door to someone, it is easy to think you know them. Even if their spoon leaves a mark on your table, do not suppose you know the whole of their story. We have let people go who later went into other houses and dragged someone out."),
+   ("문을 열자고 했던 사람한테 우리가 어찌할지를 물었소. 그는 밥을 더 하자고 했소. 한 사람 몫만 지으면 문 앞에 누가 왔을 때 어느 사람한테 먹일지 또 우리가 정하게 된다고 했소.",
+    "I asked the woman who first proposed opening the door what we should do. She said to put more rice on. If we cooked for only one, then every time someone came to the door it would be up to us again to decide who got fed.")],
+  read=["shrine"], found=["shrine", "cave"], price=10, teaches=["era_18_black_moon_rises", "black_moon_widows_oath"])
+
+B("night_sluice_roll", "날짜를 지우지 않은 장부", "The Ledger with Both Dates",
+  ("태경 수로계 서리 유명하의 사본. 아들의 이름은 본문 어느 줄에도 쓰지 않았다.",
+   "A copy kept by Yu Myeongha, a Taegyeong water clerk. His son's name appears nowhere in it."),
+  "chronicle",
+  [("상류 장부에는 초열흘, 하류 장부에는 열이틀. 사흘 동안 물을 받은 적 없다는 밭에서도 아침마다 수문 당번을 냈다. 그 집들이 낸 당번 이름을 베꼈다. 조정에서 정한 물의 양은 베끼지 않았다.",
+    "The upper ledger says the tenth, the lower one the twelfth. Down at the fields that saw no water for three days, families still sent someone every morning to take a turn at the sluice. I copied the names of those they sent. I did not copy the amount of water the court said we had received."),
+   ("아들이 쓰던 도장이 돌아왔다. 무슨 뜻으로 이 도장이 돌아왔느냐고 물었다. 가져온 사람은 대답 대신 그것을 놓고 나갔다. 나도 그의 이름은 묻지 않았다. 이제는 그 이름을 물을 기회가 있었던 것이 생각난다.",
+    "My son's seal came back. I asked what it meant to bring it back like this. The man who brought it set it down and left. I did not ask his name either. Now I remember that I had the chance.")],
+  read=["library"], found=["ruin"], price=12, teaches=["era_18_black_moon_rises", "black_moon_night_roll"])
+
 # ---------------------------------------------------------------- the leaves of the Unlit (thievery, charm)
 
 unlit = [

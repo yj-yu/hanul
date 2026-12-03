@@ -1,0 +1,35 @@
+{
+  "id": "core:book/night_sluice_roll",
+  "names": {
+    "ko": "날짜를 지우지 않은 장부",
+    "en": "The Ledger with Both Dates"
+  },
+  "author": {
+    "ko": "태경 수로계 서리 유명하의 사본. 아들의 이름은 본문 어느 줄에도 쓰지 않았다.",
+    "en": "A copy kept by Yu Myeongha, a Taegyeong water clerk. His son's name appears nowhere in it."
+  },
+  "genre": "chronicle",
+  "pages": [
+    {
+      "ko": "상류 장부에는 초열흘, 하류 장부에는 열이틀. 사흘 동안 물을 받은 적 없다는 밭에서도 아침마다 수문 당번을 냈다. 그 집들이 낸 당번 이름을 베꼈다. 조정에서 정한 물의 양은 베끼지 않았다.",
+      "en": "The upper ledger says the tenth, the lower one the twelfth. Down at the fields that saw no water for three days, families still sent someone every morning to take a turn at the sluice. I copied the names of those they sent. I did not copy the amount of water the court said we had received."
+    },
+    {
+      "ko": "아들이 쓰던 도장이 돌아왔다. 무슨 뜻으로 이 도장이 돌아왔느냐고 물었다. 가져온 사람은 대답 대신 그것을 놓고 나갔다. 나도 그의 이름은 묻지 않았다. 이제는 그 이름을 물을 기회가 있었던 것이 생각난다.",
+      "en": "My son's seal came back. I asked what it meant to bring it back like this. The man who brought it set it down and left. I did not ask his name either. Now I remember that I had the chance."
+    }
+  ],
+  "readAt": [
+    "core:structure/library",
+    "core:structure/school",
+    "core:structure/palace"
+  ],
+  "foundIn": [
+    "ruin"
+  ],
+  "price": 12,
+  "teaches": [
+    "core:lore/era_18_black_moon_rises",
+    "core:lore/black_moon_night_roll"
+  ]
+}
