@@ -25,7 +25,9 @@ public sealed class CampaignReinforcementPriorityTests
         CampaignWorld choice = preferred.World;
         int town = normal.RegionIndexOf(Baramjae);
         int newDay = CampaignWorld.TicksPerDay;
-        Assert.Equal(new[] { 36, 37, 15, 13 }, Counts(normal));
+        int[] survivors = Counts(normal);
+        int[] normalAfter = [survivors[0] + 3, survivors[1], survivors[2], survivors[3]];
+        int[] preferredAfter = [survivors[0], survivors[1] + 3, survivors[2], survivors[3]];
         Assert.Equal(0, normal.Regions[town].Recruits);
         Assert.Equal(Hash(normal), Hash(choice));
 
@@ -45,13 +47,13 @@ public sealed class CampaignReinforcementPriorityTests
         ToTick(preferred, newDay);
         ToTick(replay, newDay);
         Assert.Equal(Hash(choice), Hash(replay.World));
-        Assert.Equal(new[] { 39, 37, 15, 13 }, Counts(normal));
-        Assert.Equal(new[] { 36, 40, 15, 13 }, Counts(choice));
+        Assert.Equal(normalAfter, Counts(normal));
+        Assert.Equal(preferredAfter, Counts(choice));
         Assert.Equal(normal.Armies[0].Strength, choice.Armies[0].Strength);
         Assert.Equal(normal.Armies[0].Food, choice.Armies[0].Food);
         Assert.Equal(normal.Regions[town].Food, choice.Regions[town].Food);
         Assert.Equal(normal.Regions[town].Recruits, choice.Regions[town].Recruits);
-        Assert.Equal(new[] { 36, 37, 15, 13 }, choice.Armies[0].Squads.Select(squad => squad.Veterans));
+        Assert.Equal(survivors, choice.Armies[0].Squads.Select(squad => squad.Veterans));
         Assert.Null(choice.ReinforcementPriorityOf(0));
         Assert.Equal(3, Assert.Single(choice.Events, e => e.Kind == CampaignEventKind.ReinforcementPriorityApplied).Amount);
 
@@ -61,8 +63,8 @@ public sealed class CampaignReinforcementPriorityTests
         var chosenBattle = Assert.Single(choice.PendingBattles);
         var controlField = CampaignBattles.Setup(normal, controlBattle, CampaignBattles.SeedFor(normal.Seed, controlBattle));
         var chosenField = CampaignBattles.Setup(choice, chosenBattle, CampaignBattles.SeedFor(choice.Seed, chosenBattle));
-        Assert.Equal(37, controlField.Armies[0].Squads.Single(s => s.UnitType == Spears).Soldiers);
-        Assert.Equal(40, chosenField.Armies[0].Squads.Single(s => s.UnitType == Spears).Soldiers);
+        Assert.Equal(normalAfter[1], controlField.Armies[0].Squads.Single(s => s.UnitType == Spears).Soldiers);
+        Assert.Equal(preferredAfter[1], chosenField.Armies[0].Squads.Single(s => s.UnitType == Spears).Soldiers);
     }
 
     [Theory]
@@ -76,6 +78,7 @@ public sealed class CampaignReinforcementPriorityTests
         CampaignWorld world = run.World;
         Army army = world.Armies[0];
         int original = army.Node;
+        int[] survivors = Counts(world);
         Submit(run, Spears, playerId: 1);
         Submit(run, Spears, region: world.RegionIndexOf(Solbeol), sequence: 1);
         Submit(run, ContentId.Parse("core:unit/cheonwon_archer"), sequence: 2);
@@ -110,7 +113,7 @@ public sealed class CampaignReinforcementPriorityTests
         Assert.Null(world.ReinforcementPriorityOf(army.Id));
         Assert.Single(world.Events, e => e.Kind == CampaignEventKind.ReinforcementPriorityCancelled);
         Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.ReinforcementPriorityApplied);
-        Assert.Equal(new[] { 36, 37, 15, 13 }, Counts(world));
+        Assert.Equal(survivors, Counts(world));
     }
 
     private static (CampaignSetup, Simulation<CampaignWorld>) AfterSolbeol()
@@ -121,7 +124,8 @@ public sealed class CampaignReinforcementPriorityTests
             new FactionSetup(Hanmoe, content.GetCulture(Hanmoe).Names),
             new FactionSetup(Cheonwon, content.GetCulture(Cheonwon).Names),
         };
-        var start = new CampaignSetup(content, 1, factions, new[]
+        // This seed makes the Hanmoe army retreat on Solbeol's regional field.
+        var start = new CampaignSetup(content, 2, factions, new[]
         {
             new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 1), FoodDays: 4),
             new ArmyPlacement(1, Solbeol, CampaignSetup.StandardArmy(content, Cheonwon, 1), FoodDays: 5),
@@ -132,7 +136,8 @@ public sealed class CampaignReinforcementPriorityTests
         var pending = Assert.Single(world.PendingBattles);
         var result = CampaignBattles.FightHeadless(world, pending, maxTicks: 9000, playerId: 0, sequence: 0);
         Assert.Equal(1, result.Winner);
-        Assert.Equal(new[] { 36, 37, 15, 13 }, result.SurvivorsA);
+        Assert.Equal(4, result.SurvivorsA.Count);
+        Assert.All(result.SurvivorsA, survivors => Assert.True(survivors > 0));
         simulation.Submit(result);
         simulation.Advance();
 

@@ -867,7 +867,13 @@ public partial class BattleScene
             }
         }
 
-        if (!_commandMode || _panFrom is not null)
+        if (!_commandMode)
+        {
+            return;
+        }
+
+        _commandCam = ClampToField(_commandCam);
+        if (_panFrom is not null)
         {
             return;
         }
@@ -1406,9 +1412,10 @@ public partial class BattleScene
         return best;
     }
 
-    private Vector2 ClampToField(Vector2 at)
+    private Vector2 ClampToField(Vector2 centre)
     {
-        float field = World.FieldSize * PixelsPerTile;
-        return new Vector2(Mathf.Clamp(at.X, 0, field), Mathf.Clamp(at.Y, 0, field));
+        var extent = Vector2.One * (World.FieldSize * PixelsPerTile);
+        Vector2 halfView = (GetViewportRect().Size / (2f * _zoom)).Min(extent * 0.5f);
+        return centre.Clamp(halfView, extent - halfView);
     }
 }
