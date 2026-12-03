@@ -417,7 +417,7 @@ public sealed partial class CampaignWorld
                         SagaKeeper keeper = KeeperOf(f)!;
                         if (!keeper.Beats[b] && held[f] > 0 && RulerOf(f) is not null && Fits(beat, _factions[f].Culture)
                             && Meets(beat, f, null, fallen, out int region)
-                            && (beat.StartsHardship is null || !_sagaLog.Any(entry => entry.Beat == b && entry.Region == region)))
+                            && CanStartSagaHardship(beat, b, region))
                         {
                             FireBeat(b, f, null, region);
                         }
@@ -430,7 +430,8 @@ public sealed partial class CampaignWorld
                         Character? hero = CharacterById(_heroes[i]);
                         SagaKeeper? keeper = KeeperOf(HeroKeeperBase + _heroes[i]);
                         if (hero is { IsAlive: true } && keeper is not null && !keeper.Beats[b] && Fits(beat, hero.Culture)
-                            && Meets(beat, ServiceOf(hero), hero, fallen, out int region))
+                            && Meets(beat, ServiceOf(hero), hero, fallen, out int region)
+                            && CanStartSagaHardship(beat, b, region))
                         {
                             FireBeat(b, ServiceOf(hero), hero, region);
                         }
@@ -951,7 +952,13 @@ public sealed partial class CampaignWorld
             return "held";
         }
 
-        if (judgment.ReliefDays > 0 && _beatDefs[entry.Beat].When.Hardship is { } hardship
+        SagaCondition when = _beatDefs[entry.Beat].When;
+        if (when.SponsoredWonder is not null && (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region)))
+        {
+            return "work";
+        }
+
+        if (judgment.ReliefDays > 0 && when.Hardship is { } hardship
             && !_hardships.Any(active => active.Region == entry.Region && active.Until > Day && HardshipList[active.Def].Id == hardship))
         {
             return "spared";
@@ -1120,6 +1127,9 @@ public sealed partial class CampaignWorld
 
         return days;
     }
+
+    private bool CanStartSagaHardship(SagaBeatDef beat, int index, int region) =>
+        beat.StartsHardship is null || !_sagaLog.Any(prior => prior.Beat == index && prior.Region == region);
 
     private bool CompletedWorkAt(int faction, int region) =>
         ValidFaction(faction) && (uint)region < (uint)_regions.Length && _regions[region].Owner == faction

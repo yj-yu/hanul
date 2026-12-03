@@ -1524,9 +1524,11 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: requires an earlier beat of the same scope: ${option.requiresBeat}`);
       }
     }
+    const courtHolding = scope === "court" && when.holds?.length;
+    const wonderDelegate = scope === "hero" && when.sponsoredWonder && when.beforeVictory;
     known(life.hardship, entry.startsHardship, file, "hardship");
-    if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
-      errors.push(file + ": " + id + " must be a court beat with a holding to start a hardship");
+    if (entry.startsHardship && !courtHolding && !wonderDelegate) {
+      errors.push(file + ": " + id + " needs a court holding or sponsored work to start a hardship");
     }
     if (entry.chain && story.chain.has(entry.chain) && (story.chain.get(entry.chain).entry.scope ?? "hero") !== scope) {
       errors.push(`${file}: ${id} is a ${scope} beat in a chain of another scope`);
@@ -1539,11 +1541,10 @@ for (const [id, { file, scenario }] of scenarios) {
     for (const option of entry.options ?? []) {
       ids(option.lore, story.lore, file, "lore");
       if (option.regionalJudgment) {
-        const courtHolding = scope === "court" && when.holds?.length;
         const localDelegate = scope === "hero" && entry.localSponsor && when.reach?.length &&
           !when.sponsoredConstruction && !when.sponsoredWonder && !when.sponsoredWorkVictory;
-        if ((!courtHolding && !localDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
-          errors.push(`${file}: ${id} regional judgment needs a court holding or a local delegate and an unrestricted fallback`);
+        if ((!courtHolding && !localDelegate && !wonderDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
+          errors.push(`${file}: ${id} regional judgment needs a court holding, local delegate or sponsored work and an unrestricted fallback`);
         }
         if ((option.regionalJudgment.reliefDays ?? 0) > 0 && (!when.hardship || life.hardship.get(when.hardship)?.entry.boon)) {
           errors.push(`${file}: ${id} regional judgment needs a named hardship to relieve`);

@@ -188,6 +188,78 @@ public sealed class CampaignStarWellWarningTests
         Assert.Equal(afterReply - 1, world.RealmOf(seat).ProjectDays);
         AgeRecord age = WorldLegacy.Record(world, "warning-reply", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(reply, Assert.Single(age.Decisions, record => record.Beat == warning).EchoBeat);
+
+        CheckFirstWater(world, setup, id, sponsor, seat, building, option);
+    }
+
+    private static void CheckFirstWater(
+        CampaignWorld world, CampaignSetup setup, int id, int sponsor, int seat, int building, int option)
+    {
+        ContentId rations = ContentId.Parse("core:hardship/zz_star_well_late_rations");
+        ContentId opening = Star("09_rations");
+        ContentId hearing = Star("10_verify");
+        Assert.Equal(BeforeLetters.Value.Hardships.Select(def => def.Id),
+            world.HardshipList.Take(world.HardshipList.Count - 1).Select(def => def.Id));
+        while (!world.RealmOf(seat).Buildings.Contains(building))
+        {
+            Assert.Equal(-1, Entry(world, id, opening));
+            Assert.False(world.SuffersHardship(seat, rations));
+            Assert.True(world.RealmOf(seat).ProjectDays > 0);
+            WaitDay(world);
+        }
+
+        int completion = world.RealmOfFaction(sponsor).WonderDay;
+        AdvanceTo(world, completion + 3);
+        int opened = Entry(world, id, opening);
+        Assert.True(opened >= 0);
+        Assert.InRange(world.SagaLog[opened].Day, completion, completion + 1);
+        int entry = Entry(world, id, hearing);
+        Assert.True(entry >= 0);
+        SagaEntry decision = world.SagaLog[entry];
+        Assert.Equal(world.SagaLog[opened].Day + 1, decision.Day);
+        Assert.Equal(seat, decision.Region);
+        Assert.Equal(sponsor, decision.Court);
+        Assert.True(world.HardshipPrices(seat) >= 116);
+        Hardship Before(CampaignWorld current) => Assert.Single(current.HardshipsIn(seat),
+            active => current.HardshipList[active.Def].Id == rations);
+
+        SagaBeatDef beat = world.SagaBeats[decision.Beat];
+        Assert.Equal(option == 0, world.SagaChoiceKnown(decision, beat.Options[0]));
+        Assert.True(world.SagaChoiceKnown(decision, beat.Options[1]));
+        Hardship delayed = Before(world);
+        int player = CampaignWorld.HeroPlayerId(id);
+        CampaignWorld blocked = Reload(world, setup);
+        blocked.Factions[sponsor].Silver = 0;
+        Assert.Equal("silver", blocked.SagaChoiceObstacle(blocked.SagaLog[entry], beat.Options[option]));
+        blocked.Regions[seat].Owner = (sponsor == 0 ? 1 : 0);
+        Assert.Equal("held", blocked.SagaChoiceObstacle(blocked.SagaLog[entry], beat.Options[option]));
+        Assert.Null(blocked.SagaChoiceObstacle(blocked.SagaLog[entry], beat.Options[2]));
+        Answer(blocked, player, entry, 2);
+        Assert.Equal(delayed, Before(blocked));
+
+        world.Factions[sponsor].Silver = 120;
+        world.RealmOf(seat).Order = 50;
+        Answer(world, player, entry, option);
+        Assert.Equal(120 - (option == 0 ? 52 : 22), world.Factions[sponsor].Silver);
+        Assert.Equal(50 + (option == 0 ? 5 : 2), world.RealmOf(seat).Order);
+        Hardship relieved = delayed with { Until = delayed.Until - (option == 0 ? 10 : 5), Relieved = sponsor };
+        Assert.Equal(relieved, Before(world));
+
+        world = Reload(world, setup);
+        Assert.Equal(relieved, Before(world));
+        Assert.Equal(option, world.SagaChosen(entry));
+        Assert.Contains(world.SagaLog, log => log.Hero == id && world.SagaBeats[log.Beat].Options.Any(choice => choice.WonderTerms is not null));
+        Character hero = world.CharacterById(id)!;
+        string destination = option == 0 ? "hwagungwan" : "beltasar";
+        RideTo(world, hero, Region(world, destination));
+        AdvanceTo(world, decision.Day + 17);
+        Assert.Equal(-1, Entry(world, id, Star("11_" + option)));
+        AdvanceTo(world, decision.Day + 19);
+        Assert.False(world.SuffersHardship(seat, rations));
+        Assert.Single(world.SagaLog, log => log.Beat == world.BeatIndex(opening) && log.Region == seat);
+        Assert.Single(Enumerable.Range(0, 3), answer => Entry(world, id, Star("11_" + answer)) >= 0);
+        AgeRecord age = WorldLegacy.Record(world, "first-water", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Star("11_" + option), Assert.Single(age.Decisions, record => record.Beat == hearing).EchoBeat);
     }
 
     private static void Read(CampaignWorld world, Character hero, string venue, string title)
