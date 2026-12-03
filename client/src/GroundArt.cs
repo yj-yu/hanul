@@ -110,10 +110,11 @@ public sealed class GroundArt
             #if LANDSCAPE_DETAIL
             float cliff = smoothstep(0.45, 0.83, m.a + d * 0.09);
             if (cliff > 0.0) {
-                vec3 cliffRock = texture(road_tex, tuv * 0.87).rgb * vec3(1.03, 1.10, 1.25);
+                vec3 seams = texture(road_tex, tuv * 0.87).rgb * vec3(0.91, 1.03, 1.17);
+                vec3 cliffRock = mix(vec3(0.49, 0.48, 0.43), seams, 0.64);
                 float strata = fract(dot(floor(px / 2.0) * 2.0, vec2(0.009, 0.041)));
-                cliffRock *= mix(0.68, 1.30, patch) * (strata > 0.82 ? 0.67 : 1.0);
-                col = mix(col, cliffRock, cliff * 0.87);
+                cliffRock *= mix(0.83, 1.16, patch) * (strata > 0.82 ? 0.79 : 1.0);
+                col = mix(col, cliffRock, cliff * 0.94);
             }
             col *= 1.0 - smoothstep(0.05, 0.52, m.a) * 0.14;
             if (m2.a > 0.08) {
@@ -287,7 +288,13 @@ public sealed class GroundArt
                     .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
                     .Replace("COLOR = vec4(col, 1.0);", """
                         float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
-                        vec3 lit = col * (1.0 + (light - 0.7071) * 1.1);
+                        float directional = 1.0 + (light - 0.7071) * 1.1;
+                        #if LANDSCAPE_DETAIL
+                        // Fill the steep exposed faces with reflected sky light.
+                        float rockFill = smoothstep(0.32, 0.72, m.a);
+                        directional = max(directional, 0.37 + 0.25 * rockFill);
+                        #endif
+                        vec3 lit = col * directional;
                         if (w > 0.28) {
                             float deep = smoothstep(0.36, 0.74, w);
                             float bend = noise(px * 0.024) * 2.5;

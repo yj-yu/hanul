@@ -332,7 +332,7 @@ public partial class BattleRelief
                     continue;
                 }
 
-                Vector2 foot = new((x + 0.5f) * tile, (y + 0.52f) * tile);
+                Vector2 foot = new((x + 0.50f) * tile, (y + 0.70f) * tile);
                 float variance = ((x * 17 + y * 11) % 13) / 12f;
                 Vector3 root = GroundPosition(foot, HeightAt(foot));
                 var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), Scenery.Crag);
@@ -343,7 +343,10 @@ public partial class BattleRelief
                 }
 
                 var basis = new Basis(Vector3.Up, (variance - 0.5f) * 1.4f);
-                instances.Add(new Transform3D(basis.ScaledLocal(new Vector3(15f + 7f * variance, 17f + 15f * variance, 12f + 4f * variance)), root));
+                float height = 23f + 14f * variance;
+                instances.Add(new Transform3D(
+                    basis.ScaledLocal(new Vector3(16f + 8f * variance, height, 13f + 5f * variance)),
+                    root + Vector3.Up * (height * 0.27f)));
             }
         }
     }
@@ -359,7 +362,14 @@ public partial class BattleRelief
         Scenery.FrostedPine => new CylinderMesh { Height = 1f, TopRadius = 0.08f, BottomRadius = 0.5f, RadialSegments = 7, Material = Paint("#a6b5ae") },
         Scenery.Stone => BattlefieldRock("slate", "#767d76"),
         Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
-        Scenery.Crag => BattlefieldRock("boulder", "#9ca095"),
+        Scenery.Crag => new CylinderMesh
+        {
+            Height = 1f,
+            TopRadius = 0.27f,
+            BottomRadius = 0.56f,
+            RadialSegments = 6,
+            Material = Paint("#85897d"),
+        },
         Scenery.BankStone => BankStone(),
         Scenery.LowWall => new BoxMesh { Material = Paint("#69665a") },
         Scenery.LowWallCap => new BoxMesh { Material = Paint("#aaa48f") },
