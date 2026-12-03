@@ -65,11 +65,15 @@ public sealed class CampaignMarketCrewTests
         withoutMemory.Meet(otherA, otherB, city.Region, forced: false);
         Assert.Equal(otherA.RelationWith(otherB.Id) + 3, a.RelationWith(b.Id));
         Assert.Equal(otherB.RelationWith(otherA.Id) + 3, b.RelationWith(a.Id));
+        const string reunion = "core:talk/v_zz_market_coworkers";
+        Assert.Equal(reunion, world.TalkList[world.TalksOf(a.Id)[0].Talk].Id.Value);
+        Assert.DoesNotContain(withoutMemory.TalksOf(a.Id), talk => withoutMemory.TalkList[talk.Talk].Id.Value == reunion);
         int gainA = a.RelationWith(b.Id);
         int otherGainA = otherA.RelationWith(otherB.Id);
         world.Meet(a, b, city.Region, forced: false);
         withoutMemory.Meet(otherA, otherB, city.Region, forced: false);
         Assert.Equal(otherA.RelationWith(otherB.Id) - otherGainA, a.RelationWith(b.Id) - gainA);
+        Assert.Single(world.TalksOf(a.Id), talk => world.TalkList[talk.Talk].Id.Value == reunion);
     }
 
     [Fact]

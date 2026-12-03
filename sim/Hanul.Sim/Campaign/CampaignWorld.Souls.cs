@@ -49,6 +49,8 @@ public sealed partial class CampaignWorld
     private AimDef[] _aimDefs = Array.Empty<AimDef>();
     private RumourDef[] _rumourDefs = Array.Empty<RumourDef>();
     private TalkDef[] _talkDefs = Array.Empty<TalkDef>();
+    private static readonly ContentId MarketCoworkerTalk = ContentId.Parse("core:talk/v_zz_market_coworkers");
+    private int _marketCoworkerTalk = -1;
     private int[][] _rumourLinesOf = Array.Empty<int[]>();
     private short[] _hops = Array.Empty<short>();
     private DeterministicRandom _soulRandom = new(1);
@@ -148,6 +150,7 @@ public sealed partial class CampaignWorld
         _aimDefs = _content.Aims.ToArray();
         _rumourDefs = _content.Rumours.ToArray();
         _talkDefs = _content.Talks.ToArray();
+        _marketCoworkerTalk = Array.FindIndex(_talkDefs, talk => talk.Id == MarketCoworkerTalk);
         int kinds = Enum.GetValues<RumourKind>().Length;
         var lines = new List<int>[kinds];
         for (int k = 0; k < kinds; k++)
@@ -1834,7 +1837,8 @@ public sealed partial class CampaignWorld
     {
         int before = (a.RelationWith(b.Id) + b.RelationWith(a.Id)) / 2;
         int delta = Compatibility(a, b) + (a.Charm + b.Charm) / 25 - 3 + _soulRandom.NextInt(16);
-        if (!forced && RecentSharedMarketDay(a, b) is int shift && _souls[a.Id].LastWith(b.Id, MemoryKind.Met) < shift)
+        bool workReunion = !forced && RecentSharedMarketDay(a, b) is int shift && _souls[a.Id].LastWith(b.Id, MemoryKind.Met) < shift;
+        if (workReunion)
         {
             delta += 3;
         }
@@ -1903,6 +1907,12 @@ public sealed partial class CampaignWorld
         }
 
         int talk = PickTalk(tone, speaker, listener, AimOf(speaker)?.Kind);
+        if (workReunion && _marketCoworkerTalk >= 0
+            && tone is TalkTone.Banter or TalkTone.Friendly or TalkTone.Greeting or TalkTone.Taste or TalkTone.Advice
+            && TalkFitsMind(_talkDefs[_marketCoworkerTalk], speaker, listener))
+        {
+            talk = _marketCoworkerTalk;
+        }
         LogTalk(speaker, listener, region, talk);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SoulsMet, region, -1, -1, -1, speaker.Id, listener.Id, Value: talk, Amount: delta));
 
@@ -2389,7 +2399,8 @@ public sealed partial class CampaignWorld
 
     private int TalkWeight(TalkDef talk, TalkTone tone, Character speaker, Character listener, AimKind? aim)
     {
-        if (talk.Tone != tone || (talk.Aim is { } wanted && wanted != aim) || (talk.Likes.Count > 0 && !BothLove(talk, speaker, listener)))
+        if (talk.Tone != tone || talk.Id == MarketCoworkerTalk || (talk.Aim is { } wanted && wanted != aim)
+            || (talk.Likes.Count > 0 && !BothLove(talk, speaker, listener)))
         {
             return 0;
         }
