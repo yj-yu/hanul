@@ -666,7 +666,7 @@ internal sealed partial class TownSpatialView
 
         _strandShader ??= new Shader { Code = StrandShader };
         var material = new ShaderMaterial { Shader = _strandShader };
-        if (MaterialTile(TerrainMaterial.CoastalShingle) is { } shingles)
+        if (MaterialTile(TerrainMaterial.PaintedShingle) is { } shingles)
         {
             material.SetShaderParameter("shingle", shingles);
             material.SetShaderParameter("textured", true);
