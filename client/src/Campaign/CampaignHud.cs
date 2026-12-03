@@ -250,9 +250,13 @@ public sealed partial class CampaignHud : Control
 
     public void SetExplorationFocus(bool focused, bool exploring)
     {
-        if (_infoPanel is not null)
+        if (_infoPanel is { } info)
         {
-            _infoPanel.Visible = !exploring;
+            if (exploring && info.Visible)
+            {
+                _infoSubject = default;
+            }
+            info.Visible = !exploring;
         }
         if (_log is not null)
         {
