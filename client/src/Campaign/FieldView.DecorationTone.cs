@@ -9,6 +9,42 @@ public partial class FieldView
     private readonly Dictionary<Texture2D, Texture2D> _localArchitecture = new();
     private Color _decorationGround = new("#778360");
     private ImageTexture? _decorationContact;
+    private bool _flatJungleGround;
+    private Texture2D? _flatJungleFloor;
+
+    private Texture2D? FlatGroundTile() =>
+        _flatJungleGround && _tile is { } jungle ? _flatJungleFloor ??= BuildJungleFloor(jungle) : _tile;
+
+    private Texture2D BuildJungleFloor(Texture2D jungle)
+    {
+        using Image? forest = _ground?.Tile("forest")?.GetImage();
+        using Image leaves = jungle.GetImage();
+        if (forest is null || forest.IsEmpty() || leaves.IsEmpty() || forest.GetSize() != leaves.GetSize())
+        {
+            return jungle;
+        }
+
+        // Keep the small litter and moss near the ground, letting the larger leaves read through as patches.
+        forest.ClearMipmaps();
+        leaves.ClearMipmaps();
+        forest.Convert(Image.Format.Rgba8);
+        leaves.Convert(Image.Format.Rgba8);
+        byte[] floor = forest.GetData();
+        byte[] canopy = leaves.GetData();
+        var soil = new Color("#494632");
+        for (int i = 0; i < floor.Length; i += 4)
+        {
+            var litter = new Color(floor[i] / 255f, floor[i + 1] / 255f, floor[i + 2] / 255f);
+            var leaf = new Color(canopy[i] / 255f, canopy[i + 1] / 255f, canopy[i + 2] / 255f);
+            Color ground = litter.Lerp(leaf, 0.30f).Lerp(soil, 0.18f);
+            floor[i] = (byte)Mathf.RoundToInt(ground.R * 255f);
+            floor[i + 1] = (byte)Mathf.RoundToInt(ground.G * 255f);
+            floor[i + 2] = (byte)Mathf.RoundToInt(ground.B * 255f);
+        }
+
+        using Image result = Image.CreateFromData(forest.GetWidth(), forest.GetHeight(), false, Image.Format.Rgba8, floor);
+        return ImageTexture.CreateFromImage(result);
+    }
 
     private void UpdateDecorationGround()
     {

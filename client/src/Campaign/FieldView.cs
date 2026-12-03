@@ -663,6 +663,7 @@ public partial class FieldView : Control
         _sea = world.IsSea(region);
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (region * 7919 + 17)));
         string terrain = data.Terrain.ToString().ToLowerInvariant();
+        _flatJungleGround = !_sea && data.Terrain == Terrain.Jungle;
         _tile = _ground?.Tile(_sea ? "water" : terrain);
         _waterTile = _ground?.Tile("water");
         _river = !_sea && data.Terrain == Terrain.River;
@@ -1917,9 +1918,9 @@ public partial class FieldView : Control
     private void DrawFlatField(Vector2 offset)
     {
         var field = new Rect2(offset, new Vector2(FieldWidth, FieldHeight));
-        if (_tile is not null)
+        if (FlatGroundTile() is { } tile)
         {
-            DrawTextureRect(_tile, field, tile: true);
+            DrawTextureRect(tile, field, tile: true);
         }
         else
         {
