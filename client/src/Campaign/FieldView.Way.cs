@@ -98,7 +98,8 @@ public partial class FieldView
         CampaignWorld world = _run!.World;
         _spatialDirty = true;
         _flatChannelBank = null;
-        _flatChannelReeds = null;
+        Array.Clear(_flatChannelReeds);
+        _stillChannelReeds = null;
         CancelFieldWalk();
         _resuming = false;
         _way = way;
