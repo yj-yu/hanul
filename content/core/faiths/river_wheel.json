@@ -5,8 +5,8 @@
     "en": "The River Wheel"
   },
   "description": {
-    "ko": "가람의 왕들은 큰 강이 바퀴처럼 돌아 다시 바다에서 하늘로 오른다고 믿는다. 강을 다스리는 자가 믿음도 다스린다.",
-    "en": "The Garam kings believe the great river turns like a wheel, climbing back from the sea into the sky. Whoever rules the river rules the faith."
+    "ko": "가람의 왕들은 강이 바다를 지나 하늘로 돌아간다고 믿는다. 물때를 셈하고 범람을 알리는 일은 왕이 제관으로서 지는 의무다. 제방 마을에서는 아랫마을에 물이 닿는지 살펴야 맡은 몫을 다했다고 말한다.",
+    "en": "The Garam kings believe the river turns through the sea and back into the sky. As priests, they must reckon the waters and warn of the flood. Villages along the dyke say a king has yet to do his part until he knows whether the water reaches the villages below."
   },
   "order": 17,
   "family": "core:faithfamily/wheel",

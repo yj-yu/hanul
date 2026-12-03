@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_maenaru_flood_01_deferred",
+  "names": {
+    "ko": "기와를 실어 나른 배",
+    "en": "The Boat That Carried Roof Tiles"
+  },
+  "text": {
+    "ko": "밭을 지켰다는 비문 아래, 판 기와 수가 적혀 있었다. 한미령의 할머니는 물값을 내려고 뜯어낸 기와를 배로 날랐다. 물장수가 돈을 받는 날에는 배에 남은 기와를 값으로 치렀다고 한다.\n\n제방지기 구문탁은 옛 나룻기둥에 붙은 차례표를 가져왔다. 밭을 잃은 사람이 적힌 명부보다 낡았지만 이름은 더 많았다. 할머니 이름 옆에 그어진 줄 하나가 지운 것인지, 이미 차례가 왔다는 뜻인지 두 사람 모두 알지 못했다.",
+    "en": "Below the words about the field that was saved, the stone gives the number of roof tiles sold. Han Miryeong's grandmother ferried tiles pulled from roofs to pay for water. On the water seller's rounds she paid her own share with the tiles left aboard.\n\nThe dyke keeper Gu Muntak brings the old list of turns from the ferry post. It is older than the roll of lost fields and carries more names. Neither of them knows whether the line beside her name strikes her off or marks that her turn had come."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "readInscription": "core:saga/zz_maenaru_water_rights_03_deferred"
+  }
+}
