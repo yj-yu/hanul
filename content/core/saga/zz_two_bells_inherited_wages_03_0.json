@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_03_0",
+  "names": {
+    "ko": "아직 받지 못한 사람들",
+    "en": "Those Still Owed"
+  },
+  "text": {
+    "ko": "백수관에서 증인은 여울의 어머니가 쓰던 삽의 길이부터 말했다. 둘이 같은 둑에서 일한 날을 꼽아 보니 장부에 찍힌 돈은 다른 사람 몫이었다. 여울은 어머니의 삯을 받았다. 증인 돈도 봉투에 따로 들어 있었다.\n\n도겸은 다음 청구에도 두 장부에 사람을 붙여야 한다고 적었다. 옆에서 기다리던 사람은 여울의 청구가 끝난 뒤에도 자기 순서가 오지 않자 돌아갔다. 도겸은 그가 앉았던 자리를 봤다. 다음 달에는 어느 집이 왔는지만 먼저 써 놓겠다고 했다.",
+    "en": "At Baeksu the witness starts with the length of the shovel Yeoul's mother used. When he counts the days they worked on the same stretch of bank, the payment in the book turns out to belong to somebody else. Yeoul receives her mother's wages. The witness's pay is in a separate envelope.\n\nDogyeom writes that the next claim will also need people to check both books. A man waiting nearby leaves when his turn still hasn't come after Yeoul's case. Dogyeom looks at the seat he left empty. Next month, he says, he will start by writing down which households came."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_02_hearing",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_02_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_wages_02_hearing",
+    "text": {
+      "ko": "백수관은 삯을 잃고 증언할 사람에게 하루 몫을 내주었다. 여울은 어머니의 삯을 받았고, 자기 차례까지 기다리지 못하고 돌아간 사람이 있었다.",
+      "en": "Baeksu paid a witness for the day he lost. Yeoul received her mother's wages. Someone else went home before his turn came."
+    }
+  }
+}

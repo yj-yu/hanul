@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_03_1",
+  "names": {
+    "ko": "저녁에 문을 열어 둔 집",
+    "en": "The Door Left Open in the Evening"
+  },
+  "text": {
+    "ko": "보름 동안 여울은 두 번 왔다. 두 번째 밤에는 이웃이 다른 영수증을 가져왔다. 돈을 받았다고 쓰인 날짜는 여울의 어머니가 일하기도 전이었다. 도겸은 그날 장부의 줄을 긋고 여울에게 받을 몫을 적어 주었다. 여울은 그 글씨가 번질까 봐 집에 갈 때까지 종이를 접지 않았다.\n\n나루의 증인은 한 번도 오지 못했다. 저녁마다 마지막 배를 묶고 나면 아이를 데리러 가야 했다. 도겸이 문을 닫다가 그의 이름 대신 배 매는 시각을 적었다. 다음 달에는 그보다 이른 때에 장부를 읽으러 나가 보기로 했다.",
+    "en": "Yeoul comes twice in the fortnight. On the second evening a neighbor brings another receipt. The recorded payment was made before Yeoul's mother ever worked on the bank. Dogyeom strikes through that line and writes down what Yeoul is owed. She carries the sheet home unfolded in case the ink smudges.\n\nThe ferry witness never makes it. After he ties up the last boat, he has to collect his child. At closing time Dogyeom writes down the hour the boat is moored. Next month he will try taking the book out a little earlier."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_02_hearing",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_02_hearing",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_wages_02_hearing",
+    "text": {
+      "ko": "바람재의 저녁 장부에서 여울은 어머니 몫을 확인했다. 나루의 증인이 올 수 없는 시각에는 도겸이 장부를 들고 나가기로 했다.",
+      "en": "At the Baramjae evening readings, Yeoul learned what her mother was owed. Dogyeom planned to take the book out at an hour the ferry witness could keep."
+    }
+  }
+}
