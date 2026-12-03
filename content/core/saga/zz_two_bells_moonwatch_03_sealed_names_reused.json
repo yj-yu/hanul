@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_03_sealed_names_reused",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "봉한 장부 앞에서",
+    "en": "In Front of the Sealed Book"
+  },
+  "text": {
+    "ko": "서인하는 장례 날 이후로 처음 봉한 명부를 받아 들었다. 아버지가 막힌 수로에 내려갔던 날의 삯이 나왔는데, 관아에 있는 일꾼 명부로는 줄 사람이 없다고 했다. 옆에서 기다리던 여인은 자기 집에도 같은 일이 있었다며, 아들의 이름을 이번에는 자기 입으로 읽겠다고 했다. 다만 장례 때 함께 봉한 다른 이름들은 그대로 두고 싶다고 했다.\n\n한예담은 자기가 꾸린 일꾼 명부에 이미 죽은 사람 이름이 오른 적이 있다고 했다. 그 삯을 챙긴 사람이 따로 지나간 뒤에는 유족에게 다시 줄 돈이 없었다. “저 봉인이 아직 있는 동안 어디까지 알아볼 수 있겠습니까?”\n\n수림은 아버지와 함께 수로에 내려갔던 사람 하나를 찾았다. 그는 다친 손을 펴 보이면서, 그날 어디까지 같이 내려갔는지는 말하겠다고 했다. 인하가 어떤 기도를 올리는지는 물어본 적도 없다고 했다.",
+    "en": "Seo Inha takes the sealed funeral roll in her hands for the first time since the bells. The wages are finally due for the day her father went down into the blocked channel. The office's work roll gives them nobody to pay. A woman waiting beside her says the same thing happened to her family. This time she'll speak her son's name herself. She asks that the other names they sealed that day stay where they are.\n\nHan Yedam once found a dead man on a work roll he had drawn up. Someone else took the wages, and there was nothing left to give the family. “How much can we find out while that seal stays whole?”\n\nSurim has found a man who went down the channel with Inha's father. He holds out the hand he hurt and says he'll tell them how far he went with him. He has never asked how Inha prays."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_moonwatch_03_central",
+      "core:saga/zz_two_bells_moonwatch_03_shared"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 1
+      }
+    ],
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 2
+      }
+    ],
+    "beforeChoice": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+    "victoryKind": "heavenspire"
+  }
+}

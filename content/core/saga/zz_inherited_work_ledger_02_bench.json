@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_02_bench",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "매듭과 날짜",
+    "en": "Knots and Dates"
+  },
+  "text": {
+    "ko": "돌골 작업장에 가니 이슬이 장부 끝을 손등으로 눌러 두었다. 줄을 꼰 사람마다 하루가 끝나면 끝단에 다른 모양의 매듭을 남겼다. 이슬은 줄을 받아 간 사람의 도장도 읽을 줄 알았다. 그 도장을 읽는 동안에는 매듭을 자기한테 건네 달라고 했다. 날짜 하나씩을 소리 내어 읽고 서로 맞는 데까지만 적어 보기로 했다.",
+    "en": "Iseul holds the ledger flat with the back of her hand. Each ropemaker tied a different knot in the loose end at the close of a day's work. She knows how to read the receiver's seal as well. She asks you to pass her the cord while she reads it. You'll say the dates aloud one by one and enter only what the two accounts agree on."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterAny": [
+      "core:saga/zz_inherited_work_ledger_01_empty_square",
+      "core:saga/zz_inherited_work_ledger_01_worn_seat"
+    ]
+  },
+  "promisedVisit": true
+}

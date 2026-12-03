@@ -1,0 +1,30 @@
+{
+  "id": "core:hardship/zz_cheongha_broken_bell",
+  "names": {
+    "ko": "청하현의 터진 둑",
+    "en": "The Breach at Cheongha"
+  },
+  "text": {
+    "ko": "강둑이 터져 부엌과 나루가 잠겼다. 방을 잃은 집이 고지대의 문을 두드린다.",
+    "en": "The bank breaks and floods the kitchens and landing. Households with nowhere to sleep knock at doors on higher ground."
+  },
+  "delivery": {
+    "cargo": {
+      "ko": "제방 널과 쇠못",
+      "en": "Bank planks and nails"
+    },
+    "supplySilver": 28,
+    "rewardSilver": 10,
+    "food": 9,
+    "order": 5,
+    "shortenDays": 12,
+    "windowDays": 16,
+    "followRiskPercent": 40
+  },
+  "minDays": 26,
+  "maxDays": 26,
+  "food": 64,
+  "order": -4,
+  "flight": 25,
+  "prices": 118
+}

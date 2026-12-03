@@ -350,6 +350,9 @@ public sealed class GroundArt
                         """)
                     .Replace("floor(TIME * 3.0)", "water_frame")
                     .Replace("floor(TIME * 5.0)", "rain_frame")
+                    // Keep coarse dithering on land. On a ford it otherwise breaks a single shallow surface into dark and bright squares.
+                    .Replace("float w = m.g + d * 0.16;", "float w = m.g + d * 0.028;")
+                    .Replace("waterPx = cell;", string.Empty)
                     .Replace("px = VERTEX;", """
                         px = UV;
                         vec2 slope = vec2(NORMAL.x, NORMAL.z * mesh_stretch);
@@ -379,9 +382,6 @@ public sealed class GroundArt
                         if (w > 0.28) {
                             float deep = smoothstep(0.50, 0.86, w);
                             vec2 wave_px = floor(px);
-                            #if LANDSCAPE_DETAIL
-                            wave_px = cell;
-                            #endif
                             vec2 flow = water_flow;
                             vec2 along = vec2(dot(wave_px, flow), dot(wave_px, vec2(flow.y, -flow.x)));
                             float phase = water_frame * (ocean ? 0.34 : 0.23);

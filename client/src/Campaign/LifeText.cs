@@ -44,6 +44,7 @@ public static class LifeText
         null => string.Empty,
         "self" => Loc.T("세상을 떠났다"),
         "state" => Loc.T("지금 처지로는 할 수 없다"),
+        "storyActivity" => Loc.T("지금 맡은 이야기 작업이 없다"),
         "jailed" => Loc.T("옥에 갇혀 있다"),
         "travel" => Loc.T("길을 가는 중이다"),
         "place" => Loc.T("고을에 있지 않다"),

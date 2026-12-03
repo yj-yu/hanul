@@ -341,17 +341,27 @@ public partial class TownView
         }
 
         Rect2 visible = _spatial!.VisibleGround(36f);
-        foreach (var flag in _gateFlags)
+        foreach (GateFlag flag in _gateFlags)
         {
-            if (!visible.HasPoint(flag.Foot))
+            if (_spatialBuildings.TryGetValue(flag.Lot, out TownSpatialView.Building building))
             {
-                continue;
+                Vector2 ridge = building.Bounds.GetCenter();
+                if (visible.HasPoint(ridge))
+                {
+                    Vector2 foot = (_spatial!.ProjectHeight(ridge, building.RoofHeight) - canvas.Position) / _zoom;
+                    DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+                }
             }
-
-            Vector2 foot = flag.Roof is { } roof
-                ? (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom
-                : VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
-            DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+            else if (flag.Roof is { } roof && visible.HasPoint(roof))
+            {
+                Vector2 foot = (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom;
+                DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+            }
+            else if (flag.Roof is null && visible.HasPoint(flag.Foot))
+            {
+                Vector2 foot = VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
+                DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+            }
         }
 
         foreach (Npc npc in _npcs)

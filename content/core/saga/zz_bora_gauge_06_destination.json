@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_bora_gauge_06_destination",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "어디서 물을 볼까",
+    "en": "Where to Watch the Water"
+  },
+  "text": {
+    "ko": "보라는 판을 세워 놓고, 자기가 돌골의 작업장에서 일거리를 더 배우기로 했다고 선오에게 썼다. 청하현에 다시는 가지 않겠다는 말은 없었다. 선오는 나루에 이 판을 세우면 보라가 볼 때마다 다시 와서 손질해야 하느냐고 물었다. 보라는 자기 없는 날에도 고칠 사람이 있어야 한다고 했다.\n\n보라가 만든 판의 본을 내어 청하현으로 보내면 강가에서 처음부터 쓰고 고쳐 볼 수 있다. 돌골에 그대로 두고 다음 배울 사람이 먼저 손으로 읽어 보게 할 수도 있다. 보라는 자기가 일할 곳은 정했으니 판을 가지고 갈 사람만 골라 달라고 했다.",
+    "en": "Bora sets the board upright and writes to Seono that she has agreed to learn more work at the Dolgol shop. Her letter does not say she will never come back to Cheongha. If they set up the gauge at the landing, Seono asks, will Bora have to come and mend it whenever something wears away? She says somebody needs to be able to mend it when she is gone.\n\nA copy could go to Cheongha so the people at the river can use it and learn to repair it. Or the board can stay in Dolgol for the next learner to read by hand. Bora has chosen where she will work. She asks you only to decide who takes the board."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterAny": [
+      "core:saga/zz_bora_gauge_03_fee_arrival",
+      "core:saga/zz_bora_gauge_05_work_witnessed"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_bora_gauge_02_support",
+        "days": 26
+      }
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "청하현 나루에 가져갈 눈금판을 만든다",
+        "en": "Make a copy for the Cheongha landing"
+      },
+      "text": {
+        "ko": "나무와 운반비를 댔다. 연서는 청하현에서 나무를 대 줄 사람의 이름을 빈 종이에 쓰게 했다. 보라가 거기 없어도 고칠 수 있게 하려는 것이었다. 열나흘 뒤 청하현 나루에서 판을 본다.",
+        "en": "You pay for wood and transport. Yeonseo leaves a sheet for the name of whoever will work on the wood at Cheongha. She wants them to be able to mend it when Bora is away. In fourteen days, see the gauge at the Cheongha landing."
+      },
+      "personalCost": 12
+    },
+    {
+      "names": {
+        "ko": "돌골에 두고 다음 배우는 사람에게 읽게 한다",
+        "en": "Leave it in Dolgol for the next learner"
+      },
+      "text": {
+        "ko": "보라는 자기가 손을 어디에 두면 판이 흔들리는지 가장 먼저 보여 주기로 했다. 나루에 빈 판을 보내겠다는 말은 하지 않았다. 열나흘 뒤 돌골 작업장에서 첫 사람을 만난다.",
+        "en": "Bora will begin by showing the learner where her hand made the board shift. She makes no promise to send an unfinished board to the landing. In fourteen days, meet the first learner at the Dolgol shop."
+      }
+    }
+  ]
+}
