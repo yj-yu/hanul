@@ -51,7 +51,7 @@ public partial class CampaignScene : Node2D
     private static readonly Color BattleColor = new("#c8321e");
     private static readonly Color PathColor = new("#4a3a2a");
     private static readonly Color Sea = new("#1a3862");
-    private static readonly Color LabelHalo = new("#efe6d0");
+    private readonly MapRegionLabels _regionLabels = new(MapFrame);
 
     private readonly Dictionary<int, Color> _factionColor = new();
 
@@ -171,6 +171,8 @@ public partial class CampaignScene : Node2D
     private int _frames;
 
     private CampaignWorld World => _run!.World;
+
+    public override void _ExitTree() => _regionLabels.Release();
 
     public override void _Ready()
     {
@@ -1929,6 +1931,7 @@ public partial class CampaignScene : Node2D
         DrawHero(canvas);
         DrawJourneyTerrain(canvas);
         DrawLegends(canvas);
+        _regionLabels.Draw(canvas, pins: true);
         _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
     }
@@ -2750,6 +2753,7 @@ public partial class CampaignScene : Node2D
         Rect2 view = MapArea.Grow(40);
         Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
+        bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, _hoverRegion, destination);
         for (int r = 0; r < World.RegionCount; r++)
         {
             Region data = World.RegionData(r);
@@ -2795,11 +2799,21 @@ public partial class CampaignScene : Node2D
                 canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
             }
 
-            if (labels || (seat && capitalLabels) || r == _hoverRegion || r == destination)
+            if (placeLabels && (labels || (seat && capitalLabels) || r == _hoverRegion || r == destination))
             {
-                DrawLabel(canvas, new Vector2(p.X - 40, p.Y + radius + 12), data.Names.Local(), 80);
+                MapRegionLabels.Rank rank = r == _hoverRegion ? MapRegionLabels.Rank.Hover
+                    : r == destination ? MapRegionLabels.Rank.Destination
+                    : seat ? MapRegionLabels.Rank.Capital : MapRegionLabels.Rank.Town;
+                _regionLabels.Add(p, radius, data.Names.Local(), rank);
             }
         }
+
+        if (placeLabels)
+        {
+            _regionLabels.Place();
+        }
+
+        _regionLabels.Draw(canvas, pins: false);
     }
 
     /// <summary>A troop ship under an army at sea: a dark hull rocking on the swell with a wake behind.</summary>
@@ -2895,20 +2909,6 @@ public partial class CampaignScene : Node2D
         canvas.DrawSetTransform(at + new Vector2(0, 2), 0f, new Vector2(1f, 0.45f));
         canvas.DrawArc(Vector2.Zero, radius, 0, Mathf.Tau, 28, colour, 1.6f);
         canvas.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-    }
-
-    /// <summary>Small centred text with a light halo so it reads on any terrain.</summary>
-    private void DrawLabel(CanvasItem canvas, Vector2 at, string text, float width)
-    {
-        if (_art is not null)
-        {
-            foreach (Vector2 offset in new[] { new Vector2(-1, 0), new Vector2(1, 0), new Vector2(0, -1), new Vector2(0, 1) })
-            {
-                canvas.DrawString(PixelFont.Small, at + offset, text, HorizontalAlignment.Center, width, PixelFont.SmallSize, LabelHalo);
-            }
-        }
-
-        canvas.DrawString(PixelFont.Small, at, text, HorizontalAlignment.Center, width, PixelFont.SmallSize, Ink);
     }
 
     private static readonly Color HardshipColor = new("#e0a040");
