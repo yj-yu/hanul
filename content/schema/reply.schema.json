@@ -165,7 +165,8 @@
               "displaced_by_hardship",
               "returned_after_relief",
               "displaced_by_market_hunger",
-              "returned_after_market_recovery"
+              "returned_after_market_recovery",
+              "received_road_food"
             ]
           },
           "with": {

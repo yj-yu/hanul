@@ -1683,6 +1683,15 @@ protocol {0} · content {1} · 5초 전투 해시 {2:x16},protocol {0} · conten
 “{0} 장터에 먹을 것이 모자라오. 전쟁으로 막힌 길도 있소.”,“Food is scarce at the {0} market. War has closed some of the roads.”
 길에서 들은 {0} 장터 소식 · 당시 식량은 필요량의 {1}%,News from the {0} market · food covered {1}% of demand when heard
 E {0}에게 인사한다,E Greet {0}
+{0}로 가는 길,Heading to {0}
+망태에서 {0} 한 몫,One portion of {0} from the satchel
+식량을 나눌 조건이 바뀌었다.,That food gift is no longer available.
+식량 나누기를 요청했다.,Food gift requested.
+길에서 {0}에게 {1} 한 몫을 받았다.,Received one portion of {1} from {0} on the road.
+먹을 것을 나누면 이 길손이 기억한다.,This traveller will remember a gift of food.
+인사를 나눈다,Greet
+{0} 나누기 · 1개,Share {0} · 1
+{0}에게 {1} 한 몫을 건넸다.,You shared one portion of {1} with {0}.
 {0} · 길에서 {1}로 간다고 했다 ({2}),{0} · Said they were headed to {1} when we met on the road ({2})
 {0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
 길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.,"Met {0} on the road. At the time, they were headed to {1}."

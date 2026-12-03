@@ -1303,6 +1303,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA bought Amount of commodity Value in the local market for People silver.</summary>
     MarketFoodBought,
+
+    /// <summary>CharacterA gave one unit of commodity Amount to the named traveller CharacterB on way Value.</summary>
+    RoadFoodGiven,
 }
 
 /// <summary>Why a band's contract ended.</summary>
