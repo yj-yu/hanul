@@ -1,3 +1,4 @@
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -41,12 +42,12 @@ public sealed partial class CampaignRun
     /// <summary>Faith events of other courts stay out of the chronicle, save heresies, heads of faith and holy wars on the player.</summary>
     private bool QuietFaithEvent(CampaignEvent e)
     {
-        bool mine = e.Faction == ViewFaction || (HeroId >= 0 && e.CharacterA == HeroId);
+        bool mine = FaithChroniclePolicy.IsOwnEvent(e.Faction, e.CharacterA, ViewFaction, HeroId);
         return e.Kind switch
         {
             CampaignEventKind.GreatRite or CampaignEventKind.PilgrimageBegun or CampaignEventKind.PilgrimageDone or CampaignEventKind.Atoned
                 or CampaignEventKind.RegionConverted => !mine,
-            CampaignEventKind.HolyWarCalled => !mine && e.Amount != ViewFaction,
+            CampaignEventKind.HolyWarCalled => !mine && !FaithChroniclePolicy.IsOwnFaction(e.Amount, ViewFaction),
             CampaignEventKind.Excommunicated or CampaignEventKind.FaithAdopted => !mine && (ViewFaction < 0 || World.FaithOfFaction(ViewFaction) != e.Value),
             CampaignEventKind.HeadOfFaith => ViewFaction < 0 || World.FaithOfFaction(ViewFaction) != e.Value,
             _ => false,
