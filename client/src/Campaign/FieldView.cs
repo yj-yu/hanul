@@ -107,6 +107,7 @@ public partial class FieldView : Control
     private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
     private Label? _prompt;
     private Panel? _fieldActionCaption;
+    private PanelContainer? _fieldActionKey;
     private string? _fieldActionText;
     private Panel? _fieldNotice;
     private Label? _toast;
@@ -199,10 +200,13 @@ public partial class FieldView : Control
         _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
         _wayOriginLabel.Hide();
         _wayDestinationLabel.Hide();
-        _fieldActionCaption = Widgets.Panel("map_card", Vector2.Zero, Vector2.Zero);
+        _fieldActionCaption = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
         _fieldActionCaption.Name = "FieldAction";
         _fieldActionCaption.Hide();
         AddChild(_fieldActionCaption);
+        _fieldActionKey = Widgets.KeyCap("E");
+        _fieldActionKey.Hide();
+        _fieldActionCaption.AddChild(_fieldActionKey);
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 3f), color: UiPalette.Cream, align: HorizontalAlignment.Center);
         _prompt.AddThemeFontOverride("font", PixelFont.Bold);
         _prompt.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
@@ -1314,17 +1318,37 @@ public partial class FieldView : Control
         {
             _fieldActionText = text;
             const float maxWidth = 205f;
+            const float inset = 6f;
             const int fontSize = PixelFont.SmallSize;
-            float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(text, fontSize: fontSize).X) + 2f;
-            float width = Mathf.Min(maxWidth, textWidth);
-            bool wrapped = textWidth > maxWidth || text.Contains('\n');
+            bool hasKey = text.Length > 2 && text[1] == ' ' && text[0] is 'E' or 'R';
+            PanelContainer key = _fieldActionKey!;
+            key.Visible = hasKey;
+            if (hasKey)
+            {
+                key.GetChild<Label>(0).Text = text[..1];
+                key.Size = key.GetCombinedMinimumSize();
+            }
+
+            string caption = hasKey ? text[2..] : text;
+            float keySpace = hasKey ? key.Size.X + UiTheme.Space2 : 0f;
+            float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(caption, fontSize: fontSize).X) + 2f;
+            float width = Mathf.Min(maxWidth - keySpace, textWidth);
+            bool wrapped = textWidth > width || caption.Contains('\n');
             float height = wrapped
-                ? PixelFont.Bold.GetMultilineStringSize(text, width: width, fontSize: fontSize).Y + 2f
+                ? PixelFont.Bold.GetMultilineStringSize(caption, width: width, fontSize: fontSize).Y + 2f
                 : Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
-            _prompt!.Text = text;
+            if (hasKey)
+            {
+                height = Mathf.Max(height, key.Size.Y);
+                key.Position = new Vector2(inset, Mathf.Round((height - key.Size.Y) / 2f) + 3f);
+            }
+
+            _prompt!.Text = caption;
+            _prompt.HorizontalAlignment = hasKey ? HorizontalAlignment.Left : HorizontalAlignment.Center;
             _prompt.AutowrapMode = wrapped ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+            _prompt.Position = new Vector2(inset + keySpace, 3f);
             _prompt.Size = new Vector2(width, height);
-            panel.Size = _prompt.Size + new Vector2(12f, 6f);
+            panel.Size = new Vector2(width + keySpace + inset * 2f, height + 6f);
         }
 
         panel.Scale = Vector2.One / Scale;
