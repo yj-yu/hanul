@@ -216,6 +216,121 @@ public class BattleAiTests
         return (world, ai);
     }
 
+    [Fact]
+    public void FootArchersMoveBehindPikesThenResumeFireFromCover()
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena();
+        Squad archers = world.Squads[0];
+        Squad pikes = world.Squads[1];
+        Squad riders = world.Squads[2];
+
+        SquadOrderCommand takeCover = ArcherOrder(world, ai);
+        Assert.Equal(SquadOrderKind.MoveTo, takeCover.Order);
+        Assert.True(takeCover.TargetPosition.X > pikes.Anchor.X);
+        Assert.True(takeCover.TargetPosition.Y > archers.Anchor.Y);
+
+        FixVec2 original = archers.Anchor;
+        world.Advance(new SimCommand[] { takeCover });
+        AdvanceToDecision(world);
+        Assert.True(archers.Anchor.Y > original.Y);
+        SquadOrderCommand hold = ArcherOrder(world, ai);
+        Assert.Equal(SquadOrderKind.Hold, hold.Order);
+
+        world.Advance(new SimCommand[] { hold });
+        AdvanceToDecision(world);
+        riders.Facing = Fix64.Pi;
+        Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
+    }
+
+    [Theory]
+    [InlineData("hidden")]
+    [InlineData("turning away")]
+    [InlineData("passing to one side")]
+    [InlineData("routed pikes")]
+    [InlineData("distant pikes")]
+    [InlineData("separated by water")]
+    public void ArchersStandWhenTheyCannotUseAVisibleAndReachableScreen(string condition)
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena(water: condition == "separated by water");
+        Squad pikes = world.Squads[1];
+        Squad riders = world.Squads[2];
+        switch (condition)
+        {
+            case "hidden":
+                riders.Hidden = true;
+                break;
+            case "turning away":
+                riders.Facing = Fix64.Pi;
+                break;
+            case "passing to one side":
+                riders.Facing = Fix64.Half;
+                break;
+            case "routed pikes":
+                pikes.State = SquadState.Routing;
+                break;
+            case "distant pikes":
+                pikes.Anchor = FixVec2.FromInts(117, 126);
+                break;
+        }
+
+        Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
+    }
+
+    [Fact]
+    public void ArchersCanMoveBehindAnInfantrySquare()
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena(square: true);
+        SquadOrderCommand order = ArcherOrder(world, ai);
+        Assert.Equal(SquadOrderKind.MoveTo, order.Order);
+        Assert.True(order.TargetPosition.X > world.Squads[1].Anchor.X);
+    }
+
+    [Fact]
+    public void ArchersAlreadyScreenedByPikesDoNotStepOutToChaseCavalry()
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena();
+        world.Squads[1].Anchor = FixVec2.FromInts(98, 100);
+        world.Squads[0].Order = SquadOrderKind.Attack;
+        Assert.Equal(SquadOrderKind.Hold, ArcherOrder(world, ai).Order);
+    }
+
+    private static SquadOrderCommand ArcherOrder(BattleWorld world, BattleAi ai) =>
+        Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == 0);
+
+    private static (BattleWorld World, BattleAi Ai) ArcherScreenArena(bool water = false, bool square = false)
+    {
+        Battlefield field = Battlefield.Flat(200);
+        if (water)
+        {
+            byte[] cells = field.Cells.ToArray();
+            Array.Fill(cells, (byte)Ground.Water, 103 * 200, 8 * 200);
+            field = Battlefield.FromCells(200, Terrain.River, cells);
+        }
+
+        var arrows = new ArmySetup(0, Hanmoe, new[]
+        {
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_archer"), 24, FixVec2.FromInts(102, 100), Fix64.Pi),
+            new SquadSetup(ContentId.Parse(square ? "core:unit/cheonwon_infantry" : "core:unit/cheonwon_spear"),
+                26, FixVec2.FromInts(100, 106), Fix64.Pi, square ? FormationKind.Square : FormationKind.Line),
+        });
+        var horses = new ArmySetup(1, Cheonwon, new[]
+        {
+            new SquadSetup(ContentId.Parse("core:unit/hanmoe_cavalry"), 22, FixVec2.FromInts(58, 100), Fix64.Zero),
+        });
+        var world = BattleWorld.Create(new BattleSetup(Content.Value, Seed, arrows, horses, field: field));
+        var ai = new BattleAi(0, 0, Seed, keepReserve: false);
+        ai.Think(world);
+        for (int tick = 0; tick < BattleAi.StaggerTicks; tick++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        world.Squads[2].Anchor = FixVec2.FromInts(86, 100);
+        world.Squads[2].Order = SquadOrderKind.Attack;
+        world.Squads[2].TargetSquadId = 0;
+        return (world, ai);
+    }
+
     private static void AdvanceToDecision(BattleWorld world)
     {
         while (world.Tick % SimClock.BattleTicksPerSecond != 0)
