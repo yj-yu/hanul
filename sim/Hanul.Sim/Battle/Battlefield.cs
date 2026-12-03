@@ -327,7 +327,7 @@ public sealed partial class Battlefield
         painter.Ponds(profile.Ponds, oasis: terrain == Terrain.Desert);
         if (profile.Coast)
         {
-            painter.Coast(site?.Shore ?? ShoreEdge.Unspecified);
+            painter.Coast(site?.Shore ?? ShoreEdge.Unspecified, site?.Coast ?? ShoreForm.Classic);
         }
 
         RoadApproach? road = site?.Road;
@@ -720,11 +720,17 @@ public sealed partial class Battlefield
             }
         }
 
-        public void Coast(ShoreEdge edge)
+        public void Coast(ShoreEdge edge, ShoreForm form)
         {
             if (edge == ShoreEdge.Unspecified)
             {
                 edge = _rng.NextBool() ? ShoreEdge.North : ShoreEdge.South;
+            }
+
+            if (form != ShoreForm.Classic)
+            {
+                RegionalCoast(edge, form);
+                return;
             }
 
             int dMin = System.Math.Max(2, _size * 3 / 100);
@@ -733,17 +739,7 @@ public sealed partial class Battlefield
             for (int x = 0; x < _size; x++)
             {
                 depth = System.Math.Clamp(depth + _rng.NextInt(-1, 2), dMin, dMax);
-                for (int k = 0; k < depth + 2; k++)
-                {
-                    (int sx, int sy) = edge switch
-                    {
-                        ShoreEdge.West => (k, x),
-                        ShoreEdge.East => (_size - 1 - k, x),
-                        ShoreEdge.South => (x, _size - 1 - k),
-                        _ => (x, k),
-                    };
-                    Set(sx, sy, k < depth ? Ground.Water : Ground.Ford);
-                }
+                PaintShoreColumn(edge, x, depth, 2);
             }
         }
 
@@ -794,8 +790,8 @@ public sealed partial class Battlefield
                 }
                 else
                 {
-                    rowWidth = ChannelSample(channel.Width, channel.Span, y);
-                    int offset = ChannelSample(channel.Bend, channel.Span, y);
+                    rowWidth = SampleProfile(channel.Width, channel.Span, y);
+                    int offset = SampleProfile(channel.Bend, channel.Span, y);
                     // Keep the river out of both formations even at the outside of the widest bend.
                     xc = Math.Clamp(_size / 2 + offset, _size * 42 / 100 + rowWidth / 2, _size * 58 / 100 - rowWidth / 2);
                 }

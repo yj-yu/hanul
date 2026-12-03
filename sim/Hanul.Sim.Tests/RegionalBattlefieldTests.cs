@@ -244,6 +244,32 @@ public sealed class RegionalBattlefieldTests
     }
 
     [Fact]
+    public void ShoreExpandsIntoTidalFlatsWhereItMeetsARiver()
+    {
+        ContentDatabase content = Content.Value;
+        Region sea = content.Regions.First(r => r.IsSea);
+        Region river = content.Regions.First(r => r.Terrain == Terrain.River && !r.IsSea);
+        Region coast = content.Regions.First(r => r.Terrain == Terrain.Coast && !r.IsSea) with
+        {
+            Position = new MapPoint(sea.Position.X + 20, sea.Position.Y),
+            Neighbours = [new RegionLink { Region = sea.Id }],
+        };
+        Battlefield bay = Battlefield.GenerateRegional(42, coast, content);
+        Battlefield estuary = Battlefield.GenerateRegional(42, coast with
+        {
+            Neighbours = [new RegionLink { Region = sea.Id }, new RegionLink { Region = river.Id, Road = true }],
+        }, content);
+
+        Assert.True(estuary.Count(Ground.Ford) > bay.Count(Ground.Ford) * 2);
+        Assert.True(estuary.Count(Ground.Road) > 0);
+        for (int y = 0; y < estuary.Size; y++)
+        {
+            Assert.Equal(Ground.Water, estuary.At(0, y));
+            Assert.DoesNotContain(Enumerable.Range(28, 172), x => estuary.At(x, y) is Ground.Water or Ground.Ford);
+        }
+    }
+
+    [Fact]
     public void MapWaterOrientsTheCoastAndRegionalMountainsHaveUsableDryDeploymentZones()
     {
         ContentDatabase content = Content.Value;
