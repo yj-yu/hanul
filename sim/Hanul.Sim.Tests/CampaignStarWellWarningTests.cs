@@ -281,7 +281,11 @@ public sealed class CampaignStarWellWarningTests
     internal static bool IsBeforeLettersFile(string path)
     {
         string name = Path.GetFileName(path);
-        return !name.StartsWith("zz_star_well_", StringComparison.Ordinal) && name != "zz_zz_ashpoint_ladle.json";
+        return !name.StartsWith("zz_star_well_", StringComparison.Ordinal)
+            && !name.StartsWith("zz_hookisle_vow_", StringComparison.Ordinal)
+            && !name.StartsWith("zz_ashisle_tide_", StringComparison.Ordinal)
+            && !name.StartsWith("zz_ashisle_roll_", StringComparison.Ordinal)
+            && name is not ("zz_zz_ashpoint_ladle.json" or "zz_ashisle_buried_incense.json");
     }
 
     internal static ContentFile BeforeLettersFile(string path)
@@ -296,7 +300,7 @@ public sealed class CampaignStarWellWarningTests
             bytes = System.Text.Encoding.UTF8.GetBytes(restoration.ToJsonString());
         }
 
-        return new ContentFile(relative, bytes);
+        return CampaignAshisleRestorationTests.WithoutInheritedTableChoices(new ContentFile(relative, bytes));
     }
 
     private static ContentId Star(string suffix) => ContentId.Parse("core:saga/zz_star_well_" + suffix);
