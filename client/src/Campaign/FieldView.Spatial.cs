@@ -548,12 +548,9 @@ public partial class FieldView
             {
                 continue;
             }
-            order.Add((piece.Feet.Y, _flatDecorationDrawers[i] ??= FlatDecorationDraw(ground, piece)));
+            order.Add((piece.Feet.Y, _flatDecorationDrawers[i] ??= PrepareFlatDecoration(ground, piece)));
         }
     }
-
-    private Action FlatDecorationDraw(GroundArt ground, GroundArt.Decoration piece) =>
-        () => DrawNaturalDecoration(ground, piece, _flatDecorationOffset);
 
     private void AddUpstreamRiffle(TownSpatialView spatial)
     {

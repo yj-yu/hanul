@@ -98,27 +98,44 @@ public partial class FieldView
         return total / (steps * steps);
     }
 
-    private void DrawNaturalDecoration(GroundArt ground, GroundArt.Decoration piece, Vector2 offset)
+    private Action PrepareFlatDecoration(GroundArt ground, GroundArt.Decoration piece)
     {
+        // The layout rebuild clears the draw cache when the terrain or water footprint changes.
         Texture2D sheet = GroundedDecoration(ground.SheetOf(piece));
         Rect2 destination = piece.Destination;
-        destination.Position += offset;
+        Rect2 source = piece.Source;
         if (destination.Size.Y >= 16f && piece.Name is not ("reeds" or "lily") && !IsWater(piece.Feet))
         {
-            DrawDecorationContact(piece.Feet + offset, destination.Size.X);
+            ImageTexture contact = _decorationContact ??= PaintDecorationContact();
+            Rect2 bounds = DecorationContactBounds(piece.Feet, destination.Size.X);
+            Color shade = DecorationContactShade();
+            return () =>
+            {
+                DrawTextureRect(contact, Offset(bounds), false, shade);
+                DrawTextureRectRegion(sheet, Offset(destination), source);
+            };
         }
-        DrawTextureRectRegion(sheet, destination, piece.Source);
+
+        return () => DrawTextureRectRegion(sheet, Offset(destination), source);
+
+        Rect2 Offset(Rect2 rect) => new(rect.Position + _flatDecorationOffset, rect.Size);
     }
 
     private void DrawDecorationContact(Vector2 feet, float spriteWidth)
     {
         UpdateDecorationGround();
         _decorationContact ??= PaintDecorationContact();
+        DrawTextureRect(_decorationContact, DecorationContactBounds(feet, spriteWidth), false, DecorationContactShade());
+    }
+
+    private Color DecorationContactShade() => new(_decorationGround.Darkened(0.65f), 0.58f);
+
+    private static Rect2 DecorationContactBounds(Vector2 feet, float spriteWidth)
+    {
         float width = Mathf.Clamp(spriteWidth * 0.72f, 8f, 64f);
         float height = Mathf.Clamp(width * 0.24f, 3f, 9f);
         Vector2 baseAt = feet + new Vector2(width * 0.08f, 0.5f);
-        Color shade = new(_decorationGround.Darkened(0.65f), 0.58f);
-        DrawTextureRect(_decorationContact, new Rect2(baseAt - new Vector2(width, height) / 2, new Vector2(width, height)), false, shade);
+        return new Rect2(baseAt - new Vector2(width, height) / 2, new Vector2(width, height));
     }
 
     private static ImageTexture PaintDecorationContact()
