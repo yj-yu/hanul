@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_goods_02_paid",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "대패만 내어 준 날",
+    "en": "The Day They Released the Plane"
+  },
+  "text": {
+    "ko": "맹정은 상자에서 날이 넓은 대패 하나를 꺼냈다. 아들이 아플 때 유란의 남편이 밤새 침상 다리를 고쳐 준 적이 있다고 했다. 그래도 받은 돈을 밀린 값과 바꿔 적는 동안에는 붓을 두 번 놓았다. 자기도 내일 갚아야 할 돈이 있었다.\n\n유란은 대패 자루의 묵은 나뭇밥을 털었다. 예전에는 해길이 왼손으로 잡기 편하게 매만졌던 손잡이다. 그녀는 그 자국을 다 깎아내지 않고 반대편을 자기 손에 맞게 깎았다. 맹정은 장부에 대패가 어느 손에 돌아갔는지 적고, 누가 옛 빚을 졌는지는 그 옆에 그대로 두었다.",
+    "en": "Jeong takes a plane with a wide blade from the chest. When his son was ill, he says, Yuran's husband spent a night fixing the legs of the boy's bed. Even so, he puts down the brush twice while he enters the payment against the debt. He has money to pay back himself tomorrow.\n\nYuran shakes old shavings from the handle, which Haegil once shaped for his left hand. She leaves those marks and cuts the other side to fit her own. Jeong records whose hand the plane has gone back to and leaves the old debtor's name beside it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+    "text": {
+      "ko": "고유란은 대패를 돌려받아 자기 손에 맞게 고쳤다. 남편의 빚은 장부에 남았고, 도구가 돌아간 날을 사람의 귀환 날짜로 적지 않았다.",
+      "en": "Go Yuran got her plane back and reshaped its handle. The debt remained on the roll, and the day the tool came back was kept apart from the day Haegil might return."
+    }
+  }
+}
