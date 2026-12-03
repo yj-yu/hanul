@@ -209,6 +209,41 @@ public sealed class RegionalBattlefieldTests
     }
 
     [Fact]
+    public void RegionalRiverReadsItsValleyAndKeepsTheCrossingWalkable()
+    {
+        ContentDatabase content = Content.Value;
+        Region river = content.GetRegion(ContentId.Parse("core:region/cheonghahyeon"));
+        Region highland = content.Regions.First(r => r.Terrain == Terrain.Mountain && !r.IsSea);
+        Region lowland = content.Regions.First(r => r.Terrain == Terrain.Plain && !r.IsSea);
+        Battlefield gorge = Battlefield.GenerateRegional(211, river with
+        {
+            Neighbours = [new RegionLink { Region = highland.Id, Road = true }],
+        }, content);
+        Region basin = river with { Neighbours = [new RegionLink { Region = lowland.Id, Road = true }] };
+        Battlefield floodplain = Battlefield.GenerateRegional(211, basin, content);
+        Assert.True(floodplain.Count(Ground.Water) > gorge.Count(Ground.Water) * 2);
+        Assert.Equal(floodplain.Checksum, Battlefield.GenerateRegional(211, basin, content).Checksum);
+
+        foreach (Battlefield field in new[] { gorge, floodplain })
+        {
+            Assert.True(field.Count(Ground.Ford) > 0);
+            var paths = new FieldPaths(field);
+            var route = new List<FixVec2>();
+            FixVec2 from = FixVec2.FromInts(65, 100);
+            FixVec2 to = FixVec2.FromInts(135, 100);
+            Assert.True(paths.Find(from, to, mounted: true, route));
+            Assert.Equal(to, route[^1]);
+            foreach (FixVec2 leg in route)
+            {
+                Assert.True(paths.LineIsClear(from, leg, mounted: true));
+                from = leg;
+            }
+            Assert.All(Enumerable.Range(0, field.Size), y =>
+                Assert.Contains(Enumerable.Range(84, 32), x => field.At(x, y) is Ground.Water or Ground.Ford));
+        }
+    }
+
+    [Fact]
     public void MapWaterOrientsTheCoastAndRegionalMountainsHaveUsableDryDeploymentZones()
     {
         ContentDatabase content = Content.Value;

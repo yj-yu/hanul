@@ -8,11 +8,12 @@ public sealed partial class Battlefield
 {
     public const int HamletPlotSize = 3;
 
+    private enum ChannelForm { Classic, Gorge, Meander, Floodplain }
     private enum ShoreEdge { Unspecified, North, South, West, East }
 
     // Road endpoints in percent of field size from the centre line. The army deployment axis remains west–east.
     private readonly record struct RoadApproach(int West, int East);
-    private readonly record struct RegionalSite(RoadApproach? Road, ShoreEdge Shore);
+    private readonly record struct RegionalSite(RoadApproach? Road, ShoreEdge Shore, ChannelForm Channel);
 
     /// <summary>Draws the same land each time armies meet in this region of the campaign.</summary>
     internal static Battlefield GenerateRegional(ulong worldSeed, Region region, ContentDatabase content)
@@ -27,11 +28,19 @@ public sealed partial class Battlefield
         MapPoint? east = null;
         MapPoint? northSouth = null;
         MapPoint? sea = null;
+        int upland = 0;
+        int lowland = 0;
         // Sorting makes equal geographic choices independent of the order of links in the authored file.
         foreach (RegionLink link in region.Neighbours.OrderBy(link => link.Region))
         {
             Region neighbour = content.GetRegion(link.Region);
             var offset = new MapPoint(neighbour.Position.X - region.Position.X, neighbour.Position.Y - region.Position.Y);
+            if (!neighbour.IsSea)
+            {
+                upland += neighbour.Terrain is Terrain.Mountain or Terrain.Hills ? 1 : 0;
+                lowland += neighbour.Terrain is Terrain.Coast or Terrain.Plain or Terrain.River ? 1 : 0;
+            }
+
             if (neighbour.IsSea)
             {
                 if (sea is null || LengthSquared(offset) < LengthSquared(sea.Value))
@@ -65,7 +74,16 @@ public sealed partial class Battlefield
             road = new RoadApproach(westY, eastY);
         }
 
-        return new RegionalSite(road, region.Terrain == Terrain.Coast && sea.HasValue ? EdgeOf(sea.Value) : ShoreEdge.Unspecified);
+        ChannelForm channel = region.Terrain switch
+        {
+            Terrain.Mountain => ChannelForm.Gorge,
+            Terrain.River when upland > lowland => ChannelForm.Gorge,
+            Terrain.River when lowland > upland => ChannelForm.Floodplain,
+            Terrain.River => ChannelForm.Meander,
+            _ => ChannelForm.Classic,
+        };
+        ShoreEdge shore = region.Terrain == Terrain.Coast && sea.HasValue ? EdgeOf(sea.Value) : ShoreEdge.Unspecified;
+        return new RegionalSite(road, shore, channel);
     }
 
     private static long LengthSquared(MapPoint point) => (long)point.X * point.X + (long)point.Y * point.Y;
@@ -109,6 +127,38 @@ public sealed partial class Battlefield
             Ellipse(northX - 9, northY + 4, 7, 6, Ground.Forest, OverOpen);
             Ellipse(southX, southY, 10, 8, Ground.Forest, OverOpen);
             Ellipse(southX + 10, southY - 3, 9, 5, Ground.Forest, OverOpen);
+        }
+
+        private (int[] Bend, int[] Width, int Span) ChannelProfile(ChannelForm form)
+        {
+            (int reach, int swing, int broad, int narrow) = form switch
+            {
+                ChannelForm.Gorge => (36, 5, 5, 3),
+                ChannelForm.Floodplain => (54, 10, 15, 9),
+                _ => (45, 11, 10, 6),
+            };
+            int span = _rng.NextInt(reach - 7, reach + 8);
+            int points = (_size - 1) / span + 2;
+            var bend = new int[points];
+            var widths = new int[points];
+            int flank = _rng.NextBool() ? -1 : 1;
+            for (int i = 0; i < points; i++)
+            {
+                bend[i] = flank * _rng.NextInt(2, swing + 1);
+                flank = -flank;
+                widths[i] = _rng.NextInt(narrow, broad + 1);
+            }
+
+            return (bend, widths, span);
+        }
+
+        private static int ChannelSample(int[] points, int span, int row)
+        {
+            int index = row / span;
+            int progress = row % span;
+            // Integer smoothstep joins successive bends without a corner or a broken bank.
+            int eased = progress * progress * (3 * span - 2 * progress);
+            return points[index] + (points[index + 1] - points[index]) * eased / (span * span * span);
         }
 
         public void RegionalRoad(RoadApproach approach, int crossingRow, ShoreEdge shore)
