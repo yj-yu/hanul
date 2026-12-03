@@ -377,15 +377,15 @@ public sealed partial class CampaignWorld
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(def);
+        if (def.Story && ReadyStoryActivity(person, def.Id) < 0)
+        {
+            return "storyActivity";
+        }
+
         string? state = LifeStateObstacle(person);
         if (state is not null)
         {
             return state;
-        }
-
-        if (def.Story && ReadyStoryActivity(person, def.Id) < 0)
-        {
-            return "storyActivity";
         }
 
         if (def.Crime && person.Post == CharacterPost.Ruler && _regions[LocationOf(person)].Owner == person.Faction)

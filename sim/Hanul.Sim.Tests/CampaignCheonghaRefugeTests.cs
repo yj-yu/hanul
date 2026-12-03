@@ -209,6 +209,7 @@ public sealed class CampaignCheonghaRefugeTests
             Assert.True(Entry(world, id, cutting) >= 0);
             Assert.DoesNotContain(world.PromisedSagaVisits(id), item => item.Activity == activity);
             Assert.False(world.CanPerformSagaActivity(id, work));
+            Assert.DoesNotContain(task, world.ActivitiesFor(hero));
             DoWork(world);
             Assert.Single(world.SagaLog, entry => entry.Hero == id && entry.Beat == world.BeatIndex(cutting));
             world = Reload(world, setup);
