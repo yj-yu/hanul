@@ -1465,6 +1465,16 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
+    if (when.sponsoredWonder) {
+      const source = story.saga.get(when.sponsoredWonder)?.entry;
+      if (scope !== "hero" || when.sponsoredWonder === id || source?.scope !== "hero" || !source.options?.some(option => option.greatWorkDays !== undefined)) {
+        errors.push(`${file}: sponsoredWonder requires an earlier hero design choice`);
+      }
+    }
+    if (entry.options?.some(option => option.wonderTerms) &&
+        (!when.sponsoredWonder || !when.beforeVictory || entry.options[entry.ai ?? 0]?.wonderTerms)) {
+      errors.push(`${file}: wonder terms require a sponsored work before victory and an unrestricted fallback`);
+    }
     known(life.hardship, entry.startsHardship, file, "hardship");
     if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
       errors.push(file + ": " + id + " must be a court beat with a holding to start a hardship");

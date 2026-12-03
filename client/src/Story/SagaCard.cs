@@ -182,17 +182,7 @@ public partial class SagaCard : Panel
 
             var answerSize = new Vector2(CardWidth - 32, 26);
             Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), answerSize, primary: i == 0);
-            string? obstacle = run.World.RegionalJudgmentObstacle(entry, choice);
-            answer.Disabled = obstacle is not null;
-            answer.TooltipText = obstacle switch
-            {
-                "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
-                "silver" => Loc.T("국고가 부족하다."),
-                "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
-                _ when choice.RegionalJudgment is { ReliefDays: > 0 } local => Loc.F("피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}", local.ReliefDays, local.Order),
-                _ when choice.RegionalJudgment is { Order: not 0 } local => Loc.F("지역 질서 {0:+0;-0;0}", local.Order),
-                _ => string.Empty,
-            };
+            SetChoiceAvailability(answer, choice, run.World.SagaChoiceObstacle(entry, choice));
             answer.Alignment = HorizontalAlignment.Left;
             answer.ClipText = true;
             answer.Size = answerSize;
@@ -200,6 +190,23 @@ public partial class SagaCard : Panel
             AddChild(answer);
             _answers.Add(answer);
         }
+    }
+
+    private static void SetChoiceAvailability(Button button, SagaOption choice, string? obstacle)
+    {
+        button.Disabled = obstacle is not null;
+        button.TooltipText = obstacle switch
+        {
+            "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
+            "silver" => Loc.T("국고가 부족하다."),
+            "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
+            "work" => Loc.T("지금은 대업에 이 조건을 적용할 수 없다."),
+            "workTerms" => Loc.T("이 대업의 조건은 이미 정해졌다."),
+            _ when choice.WonderTerms is { } terms => Loc.F("대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}", terms.Days, terms.Order),
+            _ when choice.RegionalJudgment is { ReliefDays: > 0 } local => Loc.F("피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}", local.ReliefDays, local.Order),
+            _ when choice.RegionalJudgment is { Order: not 0 } local => Loc.F("지역 질서 {0:+0;-0;0}", local.Order),
+            _ => string.Empty,
+        };
     }
 
     /// <summary>The viewer answers the question on the card: the choice goes to the war, and the card tells what came of it.</summary>
@@ -249,6 +256,19 @@ public partial class SagaCard : Panel
             if (Visible)
             {
                 ShowCount();
+                if (_asking)
+                {
+                    SagaEntry current = log[_showing];
+                    var options = run.World.SagaBeats[current.Beat].Options;
+                    for (int i = 0; i < _answers.Count; i++)
+                    {
+                        string? obstacle = run.World.SagaChoiceObstacle(current, options[i]);
+                        if (_answers[i].Disabled || obstacle is not null)
+                        {
+                            SetChoiceAvailability(_answers[i], options[i], obstacle);
+                        }
+                    }
+                }
             }
 
             return false;

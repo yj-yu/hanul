@@ -511,6 +511,15 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (when.SponsoredWonder is { } work)
+        {
+            f = hero is not null ? SagaSponsorOf(hero.Id, work) : -1;
+            if (!CompletedWorkAt(f, region))
+            {
+                return false;
+            }
+        }
+
         if (when.AtRest && (hero is null || hero.TravelTo >= 0 || IsJailed(hero) || hero.HeldBy >= 0
             || ArmyById(hero.Army) is { IsAlive: true, Node: < 0 } or { IsAlive: true, State: ArmyState.InBattle }))
         {
@@ -720,7 +729,7 @@ public sealed partial class CampaignWorld
         for (int option = 0; option < beat.Options.Count; option++)
         {
             long score = Inclination(beat.Options[option]);
-            if (score > bestScore && RegionalJudgmentObstacle(entry, beat.Options[option]) is null)
+            if (score > bestScore && SagaChoiceObstacle(entry, beat.Options[option]) is null)
             {
                 best = option;
                 bestScore = score;
@@ -735,7 +744,11 @@ public sealed partial class CampaignWorld
     private void FireBeat(int b, int f, Character? hero, int region)
     {
         SagaBeatDef beat = _beatDefs[b];
-        if (hero is not null && beat.LocalSponsor && !ValidFaction(f) && region >= 0)
+        if (hero is not null && beat.When.SponsoredWonder is { } work)
+        {
+            f = SagaSponsorOf(hero.Id, work);
+        }
+        else if (hero is not null && beat.LocalSponsor && !ValidFaction(f) && region >= 0)
         {
             f = _regions[region].Owner;
         }
@@ -820,13 +833,32 @@ public sealed partial class CampaignWorld
         SagaBeatDef beat = _beatDefs[entry.Beat];
         bool allowed = beat.Scope == SagaScope.Hero ? HeroOf(command.PlayerId) == entry.Hero : command.PlayerId == entry.Court;
         if (!allowed || command.Option < 0 || command.Option >= beat.Options.Count
-            || RegionalJudgmentObstacle(entry, beat.Options[command.Option]) is not null)
+            || SagaChoiceObstacle(entry, beat.Options[command.Option]) is not null)
         {
             return;
         }
 
         _sagaPending.RemoveAt(at);
         ApplySagaChoice(command.Entry, command.Option);
+    }
+
+    /// <summary>Why a choice is unavailable to its keeper, or null while it can be made.</summary>
+    public string? SagaChoiceObstacle(SagaEntry entry, SagaOption option)
+    {
+        if (option.WonderTerms is not null)
+        {
+            if (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region))
+            {
+                return "work";
+            }
+
+            if (SagaWonderTermsOf(entry.Court) is not null)
+            {
+                return "workTerms";
+            }
+        }
+
+        return RegionalJudgmentObstacle(entry, option);
     }
 
     /// <summary>Why the court cannot apply the regional part of this answer, or null when it can.</summary>
@@ -882,6 +914,12 @@ public sealed partial class CampaignWorld
             ApplyRegionalJudgment(entry, beat, judgment);
         }
 
+        if (chosen.WonderTerms is { } terms)
+        {
+            RegionRealm realm = _regionRealm[entry.Region];
+            realm.Order = Math.Clamp(realm.Order + terms.Order, 0, MaxOrder);
+        }
+
         _sagaChosen[index] = option;
         SagaKeeper? keeper = beat.Scope == SagaScope.Hero ? KeeperOf(HeroKeeperBase + entry.Hero) : KeeperOf(entry.Court);
         if (keeper is not null)
@@ -926,6 +964,43 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SagaChosen, entry.Region, -1, -1, entry.Court, entry.Hero, Amount: option, Value: entry.Beat));
+    }
+
+    private int SagaSponsorOf(int hero, ContentId source)
+    {
+        int beat = BeatIndex(source);
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = _sagaLog[i];
+            if (entry.Hero == hero && entry.Beat == beat && _sagaChosen[i] >= 0)
+            {
+                return entry.Court;
+            }
+        }
+
+        return -1;
+    }
+
+    private bool CompletedWorkAt(int faction, int region) =>
+        ValidFaction(faction) && (uint)region < (uint)_regions.Length && _regions[region].Owner == faction
+        && _factionRealm[faction].WonderDay >= 0 && _regionRealm[region].Buildings.Any(building =>
+            _buildingDefs[building].Wonder && _buildingDefs[building].Culture == _factions[faction].Culture);
+
+
+    private SagaWonderTerms? SagaWonderTermsOf(int faction)
+    {
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = _sagaLog[i];
+            int option = _sagaChosen[i];
+            if (entry.Court == faction && (uint)option < (uint)_beatDefs[entry.Beat].Options.Count
+                && _beatDefs[entry.Beat].Options[option].WonderTerms is { } terms && CompletedWorkAt(entry.Court, entry.Region))
+            {
+                return terms;
+            }
+        }
+
+        return null;
     }
 
     private int SagaGreatWorkDays(int faction)

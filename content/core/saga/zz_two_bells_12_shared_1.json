@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_shared_1",
+  "names": {
+    "ko": "물통을 내려놓고",
+    "en": "When the Jar Went Down"
+  },
+  "text": {
+    "ko": "배급 날짜를 고치는 동안 수도에서는 보리를 빌렸다. 바람재에서는 물통을 든 아이가 자기가 사는 고을의 당번을 처음 봤다. 물이 넘치기 전 당번이 문을 닫자 아이는 젖은 돌 위에 물통을 내려놓고 엄마를 부르러 갔다. 그날 빌린 보리를 누가 먼저 갚을지는 수위표에 적지 못했다. 예담이 빚 장부를 따로 들고 찾아왔다.",
+    "en": "While the notices were changing date the capital borrowed barley. In Baramjae the child with the jar sees the keeper from her own town for the first time. When he closes the gate before the well overflows, she leaves the jar on a wet stone and runs to fetch her mother. The well sheet has no place to say who owes the first barley back. Yedam comes with a separate book for the debt."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "바람재 당번이 직접 수문을 닫아 봤다. 그사이 수도에서 빌린 보리는 예담이 따로 빚으로 적었다.",
+      "en": "The Baramjae keeper tested the gate himself. The capital borrowed barley in the meantime, and Yedam entered it in a separate book of debts."
+    }
+  }
+}

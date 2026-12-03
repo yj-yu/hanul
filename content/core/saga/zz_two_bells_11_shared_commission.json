@@ -1,0 +1,98 @@
+{
+  "id": "core:saga/zz_two_bells_11_shared_commission",
+  "names": {
+    "ko": "세 번째 열쇠",
+    "en": "The Third Key"
+  },
+  "text": {
+    "ko": "{region}에 대업이 서자, 각 고을의 수문 당번이 열쇠를 하나씩 가져왔다. 가장 늦게 온 바람재의 송리하는 열쇠를 내려놓는 대신 손바닥을 펴 보였다. 지난번 상류에 물이 몰렸을 때 문짝을 붙들었던 손이다. “제 고을이 물을 잠가도 된다는 설계에는 이름을 썼습니다. 오늘 거기 없던 사람들 몫까지 제가 여기서 허락할 수는 없어요.”\n\n한예담은 태경 곳간의 배급표를 펴 놓았다. 마을마다 새 동의를 받을 때까지 기다리면 물을 받아 수차를 돌릴 날짜도 밀린다. 예담은 한 차례만 임시 당번표로 열자며, 자기 도장 옆에 처음 스스로 물을 열었던 고을 이름부터 적었다.\n\n리하는 부엌에서 가져온 작은 물통을 책상 밑에서 꺼냈다. “어제 이걸 든 애가 문을 닫을 권리가 대체 몇 시에 생기냐고 하더군요. 한 번만이라도 우리가 직접 닫아 보고 나서 시작하고 싶습니다.”",
+    "en": "When the great work stands in {region}, each district sends a keeper with a key. Song Riha is the last to arrive from Baramjae. Instead of putting down a key, she shows the hand that held the gate last time the water rose upstream. “I signed the design that gave my town the right to shut its water. I cannot grant permission here for people who were never asked.”\n\nHan Yedam spreads out the capital's ration roll. If they wait for a fresh answer from each district, the day Taegyeong gets enough water to turn its mills will move back too. Yedam proposes opening once under a temporary rota. Beside his seal he writes the names of the towns that first opened their own water.\n\nRiha takes a child's water jar from under the desk where she left it on her way from the kitchen. “Yesterday the child carrying this wanted to know what time the right to close a gate actually starts. I want us to try closing it with our own hands once before we begin.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "after": [
+      "core:saga/zz_two_bells_05_shared"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 1
+      }
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true,
+    "atRest": true
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "임시 당번표로 한 차례 먼저 연다",
+        "en": "Open once on a temporary rota"
+      },
+      "text": {
+        "ko": "예담은 물을 받기로 한 순서를 문에 붙였다. 리하는 그 아래에 임시 당번표가 끝나는 시각을 직접 썼다. 첫날에는 자기 열쇠를 예담에게 주지 않았다.",
+        "en": "Yedam posts the order in which the districts will draw. Riha writes the time the temporary rota expires beneath it herself. On the first day she does not give her key to Yedam."
+      },
+      "wonderTerms": {
+        "days": -4,
+        "order": -9
+      },
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 9
+        },
+        {
+          "facet": "sociability",
+          "value": 8
+        }
+      ],
+      "fame": 2,
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "각 고을이 직접 닫아 본 뒤 함께 연다",
+        "en": "Let each town test its own gate before opening"
+      },
+      "text": {
+        "ko": "리하가 시험할 첫 수문을 적는다. 예담은 이미 적어 붙인 배급 날짜 위에 새 종이를 덧붙이는 일을 맡았다. 두 사람 다 자기 손으로 고칠 일이 있다는 말을 했다.",
+        "en": "Riha writes down which gate will close for the first test. Yedam takes on the job of pasting a new date over the ration notices. Both say there is something they will have to put right themselves."
+      },
+      "wonderTerms": {
+        "days": 6,
+        "order": 14
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 12
+        },
+        {
+          "facet": "honor",
+          "value": 7
+        }
+      ],
+      "piety": 7,
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "누가 열쇠를 받았는지 먼저 기록한다",
+        "en": "Record who received the keys"
+      },
+      "text": {
+        "ko": "당신은 열쇠를 든 사람이 누구를 대신해 왔는지 적는다. 새 의식 날짜는 정하지 않았다. 리하는 대리할 사람의 이름을 고른 고을이 어디까지인지 손가락으로 짚어 확인했다.",
+        "en": "You record whom each keeper came on behalf of. You set no new date for the rite. Riha counts off the towns that have actually chosen someone to speak for them."
+      },
+      "fame": 1,
+      "stress": 2
+    }
+  ],
+  "ai": 2,
+  "wait": 7
+}

@@ -77,7 +77,7 @@ public sealed partial class CampaignRun
 
         SagaEntry entry = World.SagaLog[logIndex];
         SagaBeatDef beat = World.SagaBeats[entry.Beat];
-        if ((uint)option >= (uint)beat.Options.Count || World.RegionalJudgmentObstacle(entry, beat.Options[option]) is not null)
+        if ((uint)option >= (uint)beat.Options.Count || World.SagaChoiceObstacle(entry, beat.Options[option]) is not null)
         {
             return;
         }
