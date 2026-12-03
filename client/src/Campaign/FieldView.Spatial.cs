@@ -359,6 +359,11 @@ public partial class FieldView
         spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
             !onWay && _hasTown ? _townAt : null,
             point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        if (onWay && biome == Terrain.Hills)
+        {
+            spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>
+                Walkable(point) && !NearRoad(point, 24f) && ClearForDecoration(point));
+        }
         IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome);
