@@ -56,7 +56,7 @@ public sealed partial class TimeBar : Control
         _year = AddLine(TextStyle.Small, new Rect2(Edge, 2, BarWidth - 2 * Edge, 9), UiTheme.JourneySecondary);
         _hour = AddLine(TextStyle.Body, new Rect2(BarWidth - Edge - hourWidth, 10, hourWidth, 14), UiPalette.Cream, HorizontalAlignment.Right);
         _hour.AddThemeFontOverride("font", PixelFont.Bold);
-        _day = AddLine(TextStyle.Heading, new Rect2(Edge, 10, BarWidth - 2 * Edge - hourWidth - 4, 14), UiPalette.GoldHi,
+        _day = AddLine(TextStyle.Heading, new Rect2(Edge, 10, BarWidth - 2 * Edge - hourWidth - UiTheme.Space1, 14), UiPalette.GoldHi,
             fontSize: UiTheme.CampaignHeadingSize);
         _status = AddLine(TextStyle.Small, new Rect2(Edge, 39, BarWidth - 2 * Edge, 10), UiTheme.JourneySecondary,
             fontSize: UiTheme.JourneyDetailSize);
@@ -94,7 +94,7 @@ public sealed partial class TimeBar : Control
         {
             _day.Text = day;
             int size = UiTheme.CampaignHeadingSize;
-            while (size > 10 && PixelFont.Title.GetStringSize(day, fontSize: size).X > _day.Size.X)
+            while (size > UiTheme.JourneyDetailSize && PixelFont.Title.GetStringSize(day, fontSize: size).X > _day.Size.X)
             {
                 size--;
             }
