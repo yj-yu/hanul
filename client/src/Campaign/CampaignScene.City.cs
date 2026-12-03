@@ -1,3 +1,5 @@
+using Hanul.Sim.Campaign.People;
+
 namespace Hanul.Client.Campaign;
 
 /// <summary>The campaign map's hook for the town screen (고을 살림): Shift+N opens the town the player runs or points at.</summary>
@@ -34,6 +36,22 @@ public partial class CampaignScene
         }
 
         opened = true;
+    }
+
+    private void OpenReportedMarket(int region)
+    {
+        if (_run?.Explorer is not { } explorer || (uint)region >= (uint)explorer.Regions.Length
+            || explorer.Regions[region] == RegionKnowledge.Unknown)
+        {
+            return;
+        }
+
+        bool opened = false;
+        OpenCityPanel(region, ref opened);
+        if (opened)
+        {
+            _city!.ShowMarket();
+        }
     }
 
     private void OpenConsignmentCity(int region)

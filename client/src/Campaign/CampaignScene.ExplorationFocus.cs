@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 
 public partial class CampaignScene
 {
-    private const string KeyboardCameraHint = "회전 [ ], 기울기 Shift+[ ]";
+    private const string KeyboardCameraHint = "회전 [ ], 기울기 Shift+[ ], 풍경 시점 F7";
     private const string MouseCameraHint = "휠 드래그, 휠 확대, Home 초기화";
     private static readonly Vector2 ExplorationPosition = new(7f, 31f);
     private const float ExplorationWidth = ViewWidth - 14f;

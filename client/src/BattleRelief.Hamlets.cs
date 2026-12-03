@@ -9,7 +9,7 @@ public partial class BattleRelief
     private Node3D? _hamlets;
     private static ImageTexture? _hamletTiles;
 
-    internal void PresentHamlets(Terrain terrain, Vector2[] houses, Vector2[] courts)
+    internal void PresentHamlets(Terrain terrain, Vector2[] houses, Vector2[] courts, BattleLighting lighting)
     {
         if (_hamlets is not null)
         {
@@ -17,6 +17,7 @@ public partial class BattleRelief
             _hamlets = null;
         }
 
+        ClearHamletShadows();
         if (houses.Length == 0)
         {
             return;
@@ -34,37 +35,73 @@ public partial class BattleRelief
         Mesh body = new BoxMesh { Material = Paint(plaster) };
         Mesh stone = new BoxMesh { Material = Paint("#918570") };
         Mesh beam = new BoxMesh { Material = Paint("#56402d") };
-        Mesh window = new BoxMesh { Material = Paint("#d7ae6d") };
-        Mesh timber = new BoxMesh { Material = HamletTimber() };
+        Mesh window = new BoxMesh { Material = Paint(terrain is Terrain.Mountain or Terrain.Hills ? "#aa8869" : "#b88e60") };
+        Mesh doorIron = new BoxMesh { Material = Paint("#362e29") };
+        Material timberGrain = HamletTimber();
+        Mesh timber = new BoxMesh { Material = timberGrain };
+        bool coastal = terrain == Terrain.Coast;
+        Mesh shade = SceneryMesh(Scenery.Shadow);
         float hip = terrain is Terrain.Coast or Terrain.River ? 0.20f : terrain == Terrain.Steppe ? 0.04f : 0.10f;
         float curl = terrain is Terrain.Coast or Terrain.River ? 0.145f : 0.075f;
         const float BarnHip = 0.12f;
         Mesh roof = HamletRoof(new Color(roofing), hip, curl);
         Mesh barnRoof = HamletRoof(new Color(roofing).Darkened(0.12f), BarnHip, 0.09f);
-        Mesh basin = new CylinderMesh { Height = 1f, RadialSegments = 10, Material = Paint("#a69e82") };
-        Mesh water = new CylinderMesh { Height = 1f, RadialSegments = 10, Material = Paint("#335854") };
-        Mesh tree = Crown("#788c56", 8, 5);
+        Mesh? wellMasonry = PropMeshes.LoadGlb("res://assets/hd2d/props/courtyard-stone-well.glb");
+        if (wellMasonry?.SurfaceGetMaterial(0) is BaseMaterial3D stoneFaces)
+        {
+            stoneFaces.VertexColorUseAsAlbedo = true;
+            stoneFaces.VertexColorIsSrgb = false;
+            stoneFaces.DiffuseMode = BaseMaterial3D.DiffuseModeEnum.Toon;
+        }
+        Mesh basin = wellMasonry ?? new CylinderMesh { Height = 1f, RadialSegments = 10, Material = Paint("#a69e82") };
+        Mesh water = new CylinderMesh { Height = 1f, RadialSegments = 12, Material = Paint("#335854") };
+        Mesh rope = new CylinderMesh { Height = 1f, RadialSegments = 6, Material = Paint("#ad925f") };
+        Mesh pail = new CylinderMesh { Height = 1f, TopRadius = 0.49f, BottomRadius = 0.38f, RadialSegments = 8, Material = timberGrain };
+        Mesh pailBand = new CylinderMesh { Height = 1f, RadialSegments = 8, Material = Paint("#50483d") };
+        bool riverTree = terrain == Terrain.River;
+        bool uplandTree = terrain is Terrain.Mountain or Terrain.Hills;
+        TreeBark courtyardBark = riverTree ? TreeBark.Willow : uplandTree ? TreeBark.Conifer : TreeBark.Broadleaf;
+        Mesh trunk = BarkTrunk(courtyardBark);
+        Mesh treeCore = riverTree ? SceneryMesh(Scenery.WillowCrown) : uplandTree
+            ? SceneryMesh(Scenery.Pine) : Crown(coastal ? "#64774b" : "#647b49", 8, 4);
+        Mesh treeSprays = riverTree ? SceneryMesh(Scenery.WillowSpray) : uplandTree
+            ? SceneryMesh(Scenery.PineBough) : CompactBroadleaf("#6c824a", 0.22f);
         Mesh grass = Crown("#82965b", 7, 4);
         Mesh barrel = new CylinderMesh { Height = 1f, RadialSegments = 8, Material = Paint("#8f623a") };
         Mesh stool = new BoxMesh { Material = Paint("#9b794d") };
         var batches = new Dictionary<Mesh, List<GroundedTransform>>();
+        using var castShadows = new SurfaceTool();
+        castShadows.Begin(Mesh.PrimitiveType.Triangles);
         for (int i = 0; i < houses.Length; i++)
         {
             Vector2 foot = houses[i];
             Vector3 at = RestGroundPosition(foot, HeightAt(foot));
             bool storehouse = BattleHamletArt.IsStorehouse(foot, courts);
             float width = storehouse ? 38f : 29f + i % 3 * 2.5f;
-            float floor = terrain == Terrain.Coast ? 4f : 2f;
+            float deck = !coastal ? 0f : storehouse ? 7.2f : 5.4f;
             float baseY = storehouse ? 18f : 13f + i % 2 * 1.3f;
             float depth = storehouse ? 31f : 25f + i % 3 * 1.2f;
             float roofHeight = storehouse ? 10.5f : terrain is Terrain.Mountain or Terrain.Hills ? 11.5f : 9.2f;
             float yaw = storehouse ? 0.04f : (i % 4 - 1.5f) * 0.115f;
+            if (coastal && courts.Length > 0 && foot.Y > courts.MinBy(foot.DistanceSquaredTo).Y)
+            {
+                yaw += Mathf.Pi;
+            }
             Basis orientation = new(Vector3.Up, yaw);
-            RegisterTroopCover(foot, width * 0.5f + roofHeight);
+            RegisterTroopCover(foot, width * 0.5f + roofHeight + deck);
+            AddHouseShadow(castShadows, foot, new Vector2(width + 1.8f, depth + 1.8f),
+                baseY + roofHeight * 0.65f + deck, yaw, lighting.Direction);
 
             void Fit(Mesh mesh, Vector3 offset, Vector3 scale) =>
-                Place(mesh, at, offset, scale, orientation);
-            Fit(stone, new Vector3(0f, floor * 0.5f, 0f), new Vector3(width + 3f, floor, depth + 3f));
+                Place(mesh, at, offset + Vector3.Up * deck, scale, orientation);
+            if (coastal)
+            {
+                AddCoastalFoundation();
+            }
+            else
+            {
+                Fit(stone, new Vector3(0f, 1f, 0f), new Vector3(width + 3f, 2f, depth + 3f));
+            }
             Fit(body, new Vector3(0f, baseY * 0.5f, 0f), new Vector3(width, baseY, depth));
             float eaves = width + 8.6f;
             Fit(storehouse ? barnRoof : roof, new Vector3(0f, baseY, 0f), new Vector3(eaves, roofHeight, depth + 9.4f));
@@ -72,39 +109,184 @@ public partial class BattleRelief
             float ridge = eaves * (1f - 2f * (storehouse ? BarnHip : hip));
             Fit(beam, new Vector3(0f, baseY + roofHeight + 0.25f, 0f), new Vector3(ridge + 1.8f, 1.45f, 2.0f));
             float face = depth * 0.5f;
-            Fit(beam, new Vector3(0f, 6.0f, face + 0.25f), new Vector3(8.4f, 10.8f, 1.65f));
-            Fit(timber, new Vector3(0f, 5.9f, face + 1.16f), new Vector3(6.4f, 8.9f, 0.76f));
-            Fit(beam, new Vector3(0f, 6.0f, face + 1.60f), new Vector3(0.69f, 8.5f, 0.48f));
-            Fit(stone, new Vector3(0f, 1.3f, depth * 0.5f + 2.8f), new Vector3(10.2f, 2.6f, 6.4f));
+            float jamb = storehouse ? 13.8f : 8.4f;
+            float lintel = storehouse ? 13.4f : 10.8f;
+            float doorY = lintel * 0.5f + 0.45f;
+            Fit(beam, new Vector3(0f, doorY, face + 0.25f), new Vector3(jamb, lintel, 1.65f));
+            Fit(timber, new Vector3(0f, doorY - 0.10f, face + 1.16f), new Vector3(jamb - 2f, lintel - 1.9f, 0.76f));
+            Fit(beam, new Vector3(0f, doorY, face + 1.60f), new Vector3(0.69f, lintel - 2.3f, 0.48f));
+            if (!coastal)
+            {
+                Fit(stone, new Vector3(0f, 1.3f, face + 2.8f), new Vector3(jamb + 1.8f, 2.6f, 6.4f));
+            }
             foreach (float sign in new[] { -1f, 1f })
             {
-                Fit(beam, new Vector3(0f, baseY - 1.30f, sign * (face + 1.55f)), new Vector3(width + 2.6f, 1.4f, 1.55f));
-                Fit(beam, new Vector3(sign * (width * 0.5f - 1.1f), baseY * 0.5f, face + 0.2f), new Vector3(1.6f, baseY, 1.4f));
-                float windowX = sign * width * 0.28f;
-                float windowY = baseY * 0.54f;
-                Fit(beam, new Vector3(windowX, windowY, face + 0.35f), new Vector3(6.2f, 5.3f, 1.34f));
-                Fit(window, new Vector3(windowX, windowY, face + 1.1f), new Vector3(4.5f, 3.7f, 0.46f));
-                Fit(beam, new Vector3(windowX, windowY, face + 1.43f), new Vector3(0.8f, 3.8f, 0.34f));
+                float railY = baseY - 1.30f;
+                Fit(beam, new Vector3(0f, railY, sign * (face + 0.58f)), new Vector3(width + 2.6f, 1.4f, 1.55f));
+                Fit(beam, new Vector3(sign * (width * 0.5f + 0.34f), railY, 0f), new Vector3(1.55f, 1.4f, depth + 2f));
+                foreach (float end in new[] { -1f, 1f })
+                {
+                    Fit(beam, new Vector3(sign * (width * 0.5f - 0.48f), baseY * 0.5f, end * (face - 0.38f)),
+                        new Vector3(2.0f, baseY, 2.0f));
+                }
+
+                float windowY = storehouse ? baseY * 0.70f : baseY * 0.53f;
+                float windowX = sign * width * 0.29f;
+                AddOpening(new Vector3(windowX, windowY, face), 1f, 0f, storehouse);
+                if (storehouse)
+                {
+                    Fit(doorIron, new Vector3(sign * 1.55f, doorY - 0.25f, face + 1.67f), new Vector3(0.85f, 1.16f, 0.48f));
+                }
+                else
+                {
+                    AddOpening(new Vector3(sign * width * 0.5f, windowY, sign * 2.1f), sign, Mathf.Pi * 0.5f, false);
+                }
+            }
+
+            if (storehouse)
+            {
+                AddOpening(new Vector3(0f, baseY * 0.72f, -face), -1f, 0f, true);
+            }
+            else
+            {
+                float backX = (i % 2 == 0 ? -1f : 1f) * width * 0.19f;
+                AddOpening(new Vector3(backX, baseY * 0.56f, -face), -1f, 0f, false);
+            }
+
+            void AddOpening(Vector3 centre, float outward, float wallAngle, bool vent)
+            {
+                Basis wall = new(Vector3.Up, wallAngle + (outward < 0f ? Mathf.Pi : 0f));
+                Basis aligned = orientation * wall;
+                Vector3 anchor = at + orientation * (centre + Vector3.Up * deck);
+                void Trim(Mesh mesh, Vector3 offset, Vector3 size) =>
+                    Place(mesh, anchor, offset, size, aligned, elevation: at.Y);
+
+                float openingWidth = vent ? 5.6f : 6.8f;
+                float height = vent ? 2.95f : 4.95f;
+                Trim(beam, new Vector3(0f, 0f, 0.38f), new Vector3(openingWidth, height, 1.38f));
+                Trim(vent ? doorIron : window, new Vector3(0f, 0f, 1.08f), new Vector3(openingWidth - 1.28f, height - 1.0f, 0.30f));
+                Trim(beam, new Vector3(0f, 0f, 1.31f), new Vector3(0.58f, height - 0.88f, 0.46f));
+                Trim(beam, new Vector3(0f, 0f, 1.31f), new Vector3(openingWidth - 1.11f, 0.53f, 0.42f));
+                Trim(stone, new Vector3(0f, -height * 0.49f, 0.98f), new Vector3(openingWidth + 0.76f, 0.82f, 1.92f));
+            }
+
+            void AddCoastalFoundation()
+            {
+                Place(shade, at, Vector3.Up * 0.18f,
+                    new Vector3(width + 9f, 1f, depth + 8f), orientation);
+                Place(timber, at, new Vector3(0f, deck - 0.55f, 1.2f),
+                    new Vector3(width + 4.5f, 1.1f, depth + 5.4f), orientation);
+                foreach (float edge in new[] { -1f, 1f })
+                {
+                    float x = edge * (width * 0.5f - 2f);
+                    foreach (float end in new[] { -1f, 1f })
+                    {
+                        float z = end * (depth * 0.5f - 1.7f);
+                        Place(stone, at, new Vector3(x, 0.55f, z), new Vector3(4.3f, 1.5f, 4.4f), orientation);
+                        Place(beam, at, new Vector3(x, (deck + 0.6f) * 0.5f, z),
+                            new Vector3(2.9f, deck - 0.2f, 2.7f), orientation);
+                        Vector3 braceFoot = new(x, 1.55f, z);
+                        Vector3 top = new(x - edge * 4.8f, deck - 0.58f, z);
+                        Vector3 span = top - braceFoot;
+                        float angle = Mathf.Atan2(-span.X, span.Y);
+                        Basis brace = orientation * new Basis(Vector3.Back, angle);
+                        // Rotate the brace about its centre as its ends meet the deck and piling.
+                        Place(beam, at + orientation * ((braceFoot + top) * 0.5f), Vector3.Zero,
+                            new Vector3(1.25f, span.Length(), 1.30f), brace, elevation: at.Y);
+                    }
+
+                    Place(beam, at, new Vector3(x, deck - 1.24f, 0f),
+                        new Vector3(1.75f, 1.25f, depth + 1.2f), orientation);
+                }
+
+                const int steps = 4;
+                for (int step = 1; step <= steps; step++)
+                {
+                    float rise = deck * step / steps;
+                    float z = depth * 0.5f + 3.2f + (steps - step) * 2.35f;
+                    Place(timber, at, new Vector3(0f, rise - 0.46f, z),
+                        new Vector3(storehouse ? 11.5f : 9.4f, 0.92f, 2.65f), orientation);
+                }
             }
         }
 
         foreach (Vector2 court in courts)
         {
-            RegisterTroopCover(court + new Vector2(-55f, -4f / MeshStretch), 23f);
+            Vector2 treeFoot = court + new Vector2(-55f, -4f / MeshStretch);
+            RegisterTroopCover(treeFoot, 23f);
+            Vector3 treeAt = RestGroundPosition(treeFoot, HeightAt(treeFoot));
             Vector3 at = RestGroundPosition(court, HeightAt(court));
-            Place(basin, at, new Vector3(37f, 3f, -4f), new Vector3(15f, 6f, 15f));
-            Place(water, at, new Vector3(37f, 6.05f, -4f), new Vector3(11.4f, 0.4f, 11.4f));
-            Place(beam, at, new Vector3(37f, 14f, -4f), new Vector3(18f, 1.2f, 2.2f));
-            Place(beam, at, new Vector3(29f, 9f, -4f), new Vector3(2f, 11f, 2f));
-            Place(beam, at, new Vector3(45f, 9f, -4f), new Vector3(2f, 11f, 2f));
+            Vector3 well = new(37f, 0f, -4f);
+            Place(basin, at, well + Vector3.Up * (wellMasonry is null ? 3f : 0f), new Vector3(16.8f, 6.1f, 16.8f));
+            float waterLevel = wellMasonry is null ? 6.12f : 4.05f;
+            Place(water, at, well + Vector3.Up * waterLevel, new Vector3(10.8f, 0.38f, 10.8f));
+            Place(beam, at, well + Vector3.Up * 14.2f, new Vector3(20.2f, 1.5f, 2.2f));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Place(stone, at, well + new Vector3(side * 8.9f, 0.54f, 0f), new Vector3(3.5f, 1.08f, 3.2f));
+                Place(timber, at, well + new Vector3(side * 8.9f, 7.6f, 0f), new Vector3(1.8f, 13.1f, 1.8f));
+                Place(beam, at, well + new Vector3(side * 1.45f, 9.3f, 0f), new Vector3(0.35f, 1.9f, 0.45f));
+            }
+            var axle = new Basis(Vector3.Back, Mathf.Pi * 0.5f);
+            Place(pailBand, at, well + Vector3.Up * 13f, new Vector3(2.7f, 3.9f, 2.7f), axle);
+            Place(rope, at, well + Vector3.Up * 11.02f, new Vector3(0.39f, 3.7f, 0.39f));
+            Place(pail, at, well + Vector3.Up * 7.5f, new Vector3(3.95f, 2.7f, 3.95f));
+            Place(pailBand, at, well + Vector3.Up * 8.4f, new Vector3(3.75f, 0.42f, 3.75f));
+            Place(pailBand, at, well + Vector3.Up * 6.8f, new Vector3(3.35f, 0.34f, 3.35f));
 
-            Place(beam, at, new Vector3(-55f, 10f, -4f), new Vector3(4.4f, 20f, 4.4f));
-            Place(tree, at, new Vector3(-55f, 24f, -4f), new Vector3(32f, 24f, 27f));
-            Place(tree, at, new Vector3(-43f, 21f, -2f), new Vector3(17f, 14f, 15f));
+            float turn = (court.X + court.Y * 0.37f) * 0.019f;
+            Basis yaw = new(Vector3.Up, court.X * 0.016f + court.Y * 0.008f);
+            Place(shade, treeAt, new Vector3(1.8f, 0.18f, 1.5f), new Vector3(14f, 1f, 12f), yaw);
+            Place(trunk, treeAt, new Vector3(0f, 12.2f, 0f), new Vector3(4.5f, 26f, 4.5f),
+                yaw * new Basis(Vector3.Back, -0.10f));
+            if (riverTree)
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = i * 2.39996f;
+                    Basis facing = yaw * new Basis(Vector3.Up, angle);
+                    float rise = 26.0f + i % 3 * 1.7f;
+                    Vector3 origin = new(1f, rise, 0.5f);
+                    Vector3 tip = origin + facing.X * (6.0f + (i % 2) * 2.5f);
+                    Place(treeCore, treeAt, tip, new Vector3(14.5f, 7.2f, 13.0f), facing);
+                    Place(treeSprays, treeAt, tip + facing.X * 2.4f,
+                        new Vector3(11.4f, 18f + i % 3 * 2f, 9.2f), facing * new Basis(Vector3.Right, (i % 2 - 0.5f) * 0.45f));
+                    Place(treeSprays, treeAt, tip + Vector3.Up * 2.5f,
+                        new Vector3(10.8f, 11.4f, 10f), facing * new Basis(Vector3.Right, -0.93f));
+                }
+            }
+            else if (uplandTree)
+            {
+                for (int tier = 0; tier < 3; tier++)
+                {
+                    float spread = 22f - tier * 5.5f;
+                    var crown = new Vector3(1f, 19f + tier * 6.4f, 0f);
+                    Place(treeCore, treeAt, crown, new Vector3(spread * 0.70f, 16f, spread * 0.70f), yaw);
+                    for (int branch = 0; branch < 4; branch++)
+                    {
+                        Basis branchYaw = yaw * new Basis(Vector3.Up, tier * 0.72f + branch * Mathf.Pi * 0.5f);
+                        Basis bough = branchYaw * new Basis(Vector3.Back, -0.16f)
+                            * new Basis(Vector3.Right, branch % 2 == 0 ? -0.38f : 0.52f);
+                        Place(treeSprays, treeAt, crown - Vector3.Up * 5.1f, Vector3.One * (spread * 0.56f), bough);
+                    }
+                }
+            }
+            else
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    Basis branch = yaw * new Basis(Vector3.Up, i * 2.39996f);
+                    Vector3 crown = branch.X * (4.5f + i * 0.65f) + Vector3.Up * (26f + i * 2.8f);
+                    Place(treeCore, treeAt, crown, new Vector3(14f, 8f, 12f), branch);
+                    Place(treeSprays, treeAt, crown - Vector3.Up * 1.6f, new Vector3(22f, 14f, 21f), branch);
+                }
+            }
             Place(grass, at, new Vector3(-62f, 3.4f, 3f), new Vector3(12f, 6.8f, 10f));
             Place(barrel, at, new Vector3(54f, 3.5f, 4f), new Vector3(7f, 7f, 7f));
             Place(barrel, at, new Vector3(63f, 2.7f, 6f), new Vector3(6f, 5.4f, 6f));
-            Place(stool, at, new Vector3(-36f, 2.2f, 9f), new Vector3(14f, 4.4f, 5f));
+            Place(timber, at, new Vector3(-36f, 4.25f, 9f), new Vector3(14f, 1.25f, 5f));
+            Place(stool, at, new Vector3(-40.8f, 1.85f, 9f), new Vector3(1.7f, 3.7f, 3.7f));
+            Place(stool, at, new Vector3(-31.2f, 1.85f, 9f), new Vector3(1.7f, 3.7f, 3.7f));
 
             foreach (float sign in new[] { -1f, 1f })
             {
@@ -116,7 +298,7 @@ public partial class BattleRelief
             }
         }
 
-        void Place(Mesh mesh, Vector3 origin, Vector3 offset, Vector3 scale, Basis? rotated = null)
+        void Place(Mesh mesh, Vector3 origin, Vector3 offset, Vector3 scale, Basis? rotated = null, float? elevation = null)
         {
             if (!batches.TryGetValue(mesh, out List<GroundedTransform>? instances))
             {
@@ -125,7 +307,7 @@ public partial class BattleRelief
             }
 
             Basis alignment = rotated ?? Basis.Identity;
-            instances.Add(new GroundedTransform(new Transform3D(alignment.ScaledLocal(scale), origin + alignment * offset), origin.Y));
+            instances.Add(new GroundedTransform(new Transform3D(alignment.ScaledLocal(scale), origin + alignment * offset), elevation ?? origin.Y));
         }
 
         foreach ((Mesh mesh, List<GroundedTransform> instances) in batches)
@@ -133,6 +315,7 @@ public partial class BattleRelief
             AddGroundedBatch(_hamlets, mesh, instances);
         }
 
+        PresentHamletShadows(castShadows, lighting);
         RefreshTerrain();
     }
 

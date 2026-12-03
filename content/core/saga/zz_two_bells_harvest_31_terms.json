@@ -32,6 +32,10 @@
     "subjectFrom": "core:saga/zz_two_bells_harvest_30_homecoming"
   },
   "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "그때 빈방을 보러 다닐 동안 그 집 아이가 제 보따리를 맡아 줬어요. 덕분에 골목 두 개는 더 돌아볼 수 있었죠.",
+    "en": "That child watched my bundle while I looked for a room. I managed to try two more streets because of it."
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
     "text": {

@@ -32,6 +32,10 @@
     "subjectFrom": "core:saga/zz_two_bells_harvest_30_homecoming"
   },
   "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "문턱에 그어 둔 키 자국은 두 줄 다 남겨 뒀어요. 그 아이가 또 놀러 오면 얼마나 컸나 재 보려고요.",
+    "en": "I kept both height marks by the door. If the child comes to visit, I'd like to see how much taller they've grown."
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
     "text": {

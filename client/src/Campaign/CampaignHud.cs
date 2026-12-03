@@ -203,7 +203,7 @@ public sealed partial class CampaignHud : Control
         _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 132, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
-        _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
+        _dock = new CommandDock { Position = new Vector2(6, ViewHeight - UiTheme.CommandDockHeight - 4), Size = new Vector2(ViewWidth - 12, UiTheme.CommandDockHeight) };
         AddChild(_dock);
         _dock.Build(scopes);
 
@@ -629,7 +629,8 @@ public sealed partial class CampaignHud : Control
         Bind(6, camera ? Loc.T("카메라 회전") : string.Empty, "[  ]");
         Bind(7, camera ? Loc.T("카메라 기울기") : string.Empty, "Shift + [  ]");
         Bind(8, camera ? Loc.T("시점 초기화") : string.Empty, "Home");
-        Bind(9, camera && !town ? Loc.T("확대와 축소") : string.Empty, Loc.T("마우스 휠"));
+        Bind(9, camera ? town ? Loc.T("풍경 시점") : Loc.T("풍경 시점, 확대와 축소") : string.Empty,
+            town ? "F7" : Loc.T("F7, 마우스 휠"));
         Bind(10, !town && !onRoad ? Loc.T("길잡이") : string.Empty, "G");
         Bind(11, !town && !onRoad ? Loc.T("잡은 것 판매") : string.Empty, "M");
         int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();

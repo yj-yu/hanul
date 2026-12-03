@@ -32,6 +32,10 @@
     "subjectFrom": "core:saga/zz_two_bells_harvest_30_homecoming"
   },
   "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "함께 먹는 날엔 이제 제가 숟가락부터 놓아요. 따로 먹고 싶은 날은 서로 눈치 보지 않고 말하고요.",
+    "en": "I set out the spoons now on the nights we share supper. If either of us wants to eat alone, we've learned to say so."
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
     "text": {

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_05_two_books",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "두 장부를 고친 날",
+    "en": "The Day Both Books Were Corrected"
+  },
+  "text": {
+    "ko": "우물 곁에서 물건을 팔던 사람이 새벽에 물을 먼저 떴다며 수림의 표를 고쳐 달라고 했다. 관아에 낸 종이에는 싸움이 나면 자기 이름을 읽지 말아 달라는 말도 있었다. 수림은 자기가 도착한 시각이 틀렸다고 인정하고, 물을 먼저 뜬 사람 이름은 그 사람이 원할 때까지 두 장부에서 비워 뒀다.\n\n예담은 해마다 물을 처음 재는 날, 축원문을 읽기 전에 이 두 장부터 펼치자고 했다. 수림은 그날 기도에 들지 않는 사람도 제 손으로 틀린 줄을 짚어 줄 수 있게 해 달라고 했다.",
+    "en": "A trader at the well asks Surim to correct her table: he drew water first, before dawn. His note to the office also asks them to keep his name quiet if trouble follows. Surim acknowledges her arrival time was wrong. Both copies leave the first drawer's name blank until he wants it read.\n\nYedam proposes opening these two pages before the blessing on the first day water is measured each year. Surim asks that anyone who stays out of the prayers still be allowed to put a finger on a line that is wrong."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+    "text": {
+      "ko": "두 장부를 대조하고 첫 시각을 고쳤다. 백수관은 해마다 축원문을 펴기 전에, 절하지 않는 사람에게도 두 사본을 읽어 주기로 했다.",
+      "en": "The two books were compared and the first hour corrected. Each year Baeksu will read both copies to people who do not bow before it opens the blessing."
+    }
+  }
+}

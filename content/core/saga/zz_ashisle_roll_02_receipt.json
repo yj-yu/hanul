@@ -19,10 +19,14 @@
     ],
     "afterAny": [
       "core:saga/zz_ashisle_roll_01_common",
-      "core:saga/zz_ashisle_roll_01_local"
+      "core:saga/zz_ashisle_roll_01_local",
+      "core:saga/zz_ashisle_roll_01_return_guarantee",
+      "core:saga/zz_ashisle_roll_01_return_grave",
+      "core:saga/zz_ashisle_roll_01_return_letters"
     ],
-    "knowsAll": [
-      "core:lore/zz_ashisle_roll_tide_clause"
+    "knowsAny": [
+      "core:lore/zz_ashisle_roll_tide_clause",
+      "core:lore/zz_ashisle_return_dispatch"
     ],
     "beforeChoice": "core:saga/zz_two_bells_04_restoration",
     "beforeVictory": true

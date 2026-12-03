@@ -5,6 +5,7 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float FieldBridgeDeckHeight = 0.68f;
+    private const float MaxFieldBridgeCrown = 5.8f;
     private const float MountainTrailRow = 210f;
     private readonly List<Rect2> _fieldBridgeSpans = new();
     private FieldRelief? _fieldRelief;
@@ -30,7 +31,7 @@ internal sealed partial class TownSpatialView
     private static float FieldBridgeSurface(Rect2 span, float x)
     {
         float across = Mathf.Clamp((x - span.Position.X) / span.Size.X * 2f - 1f, -1f, 1f);
-        float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, 5.8f);
+        float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, MaxFieldBridgeCrown);
         return FieldBridgeDeckHeight + (1f - across * across) * crown;
     }
 
@@ -79,8 +80,8 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)
     {
-        Vector2 view = GroundToView(world);
         float height = FieldSurfaceLevel(world);
+        Vector2 view = ProjectToView(Spatial(world, height));
         return ViewToGround(view + screen, height) - ViewToGround(view, height);
     }
 
@@ -92,7 +93,7 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldPointer(Vector2 screen)
     {
-        if (_fieldRelief is null)
+        if (_fieldRelief is not { } relief)
         {
             return ViewToGround(screen);
         }
@@ -100,9 +101,12 @@ internal sealed partial class TownSpatialView
         Vector2 pixel = screen * _renderDensity;
         Vector3 origin = _camera.ProjectRayOrigin(pixel);
         Vector3 step = _camera.ProjectRayNormal(pixel);
-        // Walk down the ray to the first surface, including the top of a cliff above a valley.
-        float previous = (240f - origin.Y) / step.Y;
-        for (int band = 220; band >= -300; band -= 20)
+        // Skip bands above both terrain and bridge decks. Retain the original band grid and first-hit bracket.
+        const int bandHeight = 20;
+        float ceiling = Mathf.Max(relief.PointerCeiling, FieldBridgeDeckHeight + MaxFieldBridgeCrown) + 0.01f;
+        int firstBand = Mathf.FloorToInt(Mathf.Min(220f, ceiling) / bandHeight) * bandHeight;
+        float previous = (firstBand + bandHeight - origin.Y) / step.Y;
+        for (int band = firstBand; band >= -300; band -= bandHeight)
         {
             float next = (band - origin.Y) / step.Y;
             Vector3 point = origin + step * next;
@@ -164,6 +168,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(timber, posts);
         AddFieldInstances(timber, rails);
 
+        var caveSteps = new List<Transform3D>(14);
         foreach (float x in new[] { 271f, width - 271f })
         {
             float y = relief.TrailY(x);
@@ -174,15 +179,13 @@ internal sealed partial class TownSpatialView
             for (int step = 0; step < 7; step++)
             {
                 Vector2 foot = new(x, y - valley * (22f + step * 3.7f));
-                _fortifications.AddChild(new MeshInstance3D
-                {
-                    Mesh = new BoxMesh { Size = new Vector3(25f, 1f + step * 0.63f, 6.3f),
-                        Material = FieldMaterial(new Color(step % 2 == 0 ? "#807783" : "#908278")) },
-                    Position = GroundSpatial(foot, 0.4f + step * 0.31f),
-                });
+                caveSteps.Add(FieldTransform(foot, 0.4f + step * 0.31f,
+                    new Vector3(25f, 1f + step * 0.63f, 6.3f), 0f));
             }
         }
-
+        var tread = (ShaderMaterial)CliffRock("#66685b").SurfaceGetMaterial(0)!.Duplicate();
+        tread.SetShaderParameter("texture_weight", 0.46f);
+        AddFieldInstances(new BoxMesh { Material = tread }, caveSteps);
     }
 
     private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)

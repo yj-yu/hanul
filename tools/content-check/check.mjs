@@ -1495,6 +1495,10 @@ for (const [id, { file, scenario }] of scenarios) {
         || !story.saga.get(when.subjectFrom)?.entry.when?.marketHomecomingAfter)) {
       errors.push(`${file}: a returning saga subject needs a choice at the scene that first bound that resident`);
     }
+    if (entry.subjectGreeting && (!when.subjectFrom || when.reach?.length !== 1
+        || entry.options?.length || !regions.get(when.reach[0])?.region.city)) {
+      errors.push(`${file}: a subject greeting needs a named outcome in one town`);
+    }
     if (when.closedSeasonalCrossingTo !== undefined) {
       const bank = regions.get(when.reach?.[0])?.region;
       const other = regions.get(when.closedSeasonalCrossingTo)?.region;
@@ -1503,6 +1507,9 @@ for (const [id, { file, scenario }] of scenarios) {
               && !other.seasonalLinks?.some(link => link.region === bank.id))) {
         errors.push(file + ": " + id + " needs a hero at rest beside a defined seasonal crossing");
       }
+    }
+    if (when.arriveViaSea !== undefined && when.arriveFrom === undefined) {
+      errors.push(`${file}: a promised sea visit needs a departure port`);
     }
     if (when.arriveFrom !== undefined) {
       const delay = when.afterDays?.[0];
@@ -1514,9 +1521,17 @@ for (const [id, { file, scenario }] of scenarios) {
           || when.chose?.length !== 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
           || delay.sameRegion || delay.beat !== choice.beat || departure?.scope !== "hero"
           || departure.when?.reach?.length !== 1 || departure.when.reach[0] !== when.arriveFrom
-          || !from || from.kind === "sea" || !to || to.kind === "sea"
-          || !from.neighbours?.some(link => link.region === to.id)) {
-        errors.push(`${file}: a promised road visit needs a hero choice at the start of a direct land route and a departure date`);
+          || !from || from.kind === "sea" || !to || to.kind === "sea") {
+        errors.push(`${file}: a promised route needs a hero choice at its origin, a destination, and a departure date`);
+      } else if (when.arriveViaSea !== undefined) {
+        const sea = regions.get(when.arriveViaSea)?.region;
+        if (from.id === to.id || !from.port || !to.port || sea?.kind !== "sea"
+            || !from.neighbours?.some(link => link.region === sea.id)
+            || !sea.neighbours?.some(link => link.region === to.id)) {
+          errors.push(`${file}: a promised sea route needs two ports joined by the named sea`);
+        }
+      } else if (!from.neighbours?.some(link => link.region === to.id)) {
+        errors.push(`${file}: a promised road visit needs a direct land route`);
       }
     }
     if (entry.promisedVisit && when.localFestival) {
@@ -1528,6 +1543,12 @@ for (const [id, { file, scenario }] of scenarios) {
           || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised observance visit needs a prior hero scene and the observance's location`);
       }
+    } else if (entry.promisedVisit && when.tideSurvey) {
+      const source = story.saga.get(when.after?.[0])?.entry;
+      const visitConditions = new Set(["reach", "atRest", "after", "tideSurvey"]);
+      if (source?.scope !== "hero" || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a promised tide survey needs a prior hero scene and only the destination and tide gates`);
+      }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
@@ -1538,6 +1559,7 @@ for (const [id, { file, scenario }] of scenarios) {
         visitConditions.add("after");
       } else {
         visitConditions.add("arriveFrom");
+        visitConditions.add("arriveViaSea");
       }
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
@@ -1695,7 +1717,7 @@ for (const [id, { file, scenario }] of scenarios) {
         if (option.silver) errors.push(`${file}: ${id} regional judgment uses its own treasury cost`);
       }
       for (const lang of ["ko", "en"]) {
-        const bad = [...option.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+        const bad = [...option.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
       }
     }
@@ -1729,7 +1751,7 @@ for (const [id, { file, scenario }] of scenarios) {
       else if ((prior.entry.options ?? []).length <= chose.option) errors.push(`${file}: ${id} follows option ${chose.option} of ${chose.beat}, which has no such option`);
     }
     for (const lang of ["ko", "en"]) {
-      const unknown = [...entry.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+      const unknown = [...entry.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
       if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
     }
   }

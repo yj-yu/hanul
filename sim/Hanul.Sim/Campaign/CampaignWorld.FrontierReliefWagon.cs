@@ -82,6 +82,27 @@ public sealed partial class CampaignWorld
             loads, silver, PasserTravelTicks(_ways[way], from, to, wagon));
     }
 
+    /// <summary>Food coverage if this shipment were added to the destination's current stock.</summary>
+    public int FrontierReliefCoverage(FrontierReliefWagonQuote offer)
+    {
+        if (CityAt(offer.To) is not { } market)
+        {
+            return 100;
+        }
+
+        MarketFoodStatus current = FoodStatus(market, blocked: 0);
+        int commodity = offer.Commodity;
+        if ((uint)commodity >= (uint)_commodityDefs.Length || offer.Units <= 0
+            || _commodityDefs[commodity].Kind is not (CommodityKind.Staple or CommodityKind.Food))
+        {
+            return current.Coverage;
+        }
+
+        long needed = Math.Max(0, market.Desired[commodity] - market.Stock[commodity]);
+        long delivered = Math.Min(needed, offer.Units * 1000L);
+        return (current with { Stock = current.Stock + delivered }).Coverage;
+    }
+
     private bool CanSponsorFrontierRelief(int service, int sourceOwner, int targetOwner) =>
         service < 0 || (!AtWar(service, sourceOwner) && !AtWar(service, targetOwner));
 
