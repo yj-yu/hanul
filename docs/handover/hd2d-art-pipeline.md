@@ -148,3 +148,9 @@ The original Blender dry-stone segment uses three uneven courses with separate s
 Rebuild the single-surface GLB with Blender 5.3 using `blender --background --python tools/hd2d/blender/battlefield_stone_bank.py -- client/assets/hd2d/props/battlefield-stone-bank.glb`.
 
 The native Windows Geonjeongju fixture rendered 24 cells on a 6,288-soldier field. The HD-2D and lightweight captures matched at tick 105 with hash `ee75b35066823635`.
+
+## Relief cargo on the road
+
+The bound grain sack is an original, single-surface Blender model with dyed cloth, a narrow cord and a wrinkled neck. The cart shows up to five grouped loads from the actual shipment. Its rear canvas is rolled short on relief wagons so the load remains visible during travel. Crates represent other trade goods.
+
+Rebuild the 164-triangle asset with `blender --background --python tools/hd2d/blender/bound_grain_sack.py -- client/assets/hd2d/props/bound-grain-sack.glb`. The cloth pigment comes from the GLB's vertex colors.

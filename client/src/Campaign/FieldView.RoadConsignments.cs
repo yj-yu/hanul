@@ -67,7 +67,8 @@ public partial class FieldView
         {
             if (candidate is { } cart && InView(cart.Feet, 68))
             {
-                view.PlaceRoadCart(cart.Feet, cart.Pose.Heading, cart.Pose.Walked, cart.Manor);
+                view.PlaceRoadCart(cart.Feet, cart.Pose.Heading, cart.Pose.Walked, cart.Manor,
+                    TownSpatialView.RoadCargo.Crates, cart.Order.Quantity);
             }
         }
     }

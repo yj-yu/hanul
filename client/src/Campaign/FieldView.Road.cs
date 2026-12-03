@@ -701,7 +701,10 @@ public partial class FieldView
             if (def.Role is "caravan" or "relief")
             {
                 Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader) + Vector2.Down * 8f;
-                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id, relief: def.Role == "relief");
+                var cargo = (uint)passer.Goods >= (uint)world.CommodityList.Count ? TownSpatialView.RoadCargo.Empty
+                    : world.CommodityList[passer.Goods].Kind == CommodityKind.Staple ? TownSpatialView.RoadCargo.Sacks
+                    : TownSpatialView.RoadCargo.Crates;
+                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id, cargo, passer.Units, relief: def.Role == "relief");
                 _spatialRoadCarts.Add(passer.Id, feet);
             }
             foreach (RoadFolk member in PasserParty(def))
