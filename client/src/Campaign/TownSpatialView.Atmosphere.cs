@@ -53,6 +53,7 @@ internal sealed partial class TownSpatialView
         uniform float art_span;
         uniform bool painted_horizon;
         uniform float land_protection;
+        uniform vec2 town_extent;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
@@ -68,14 +69,21 @@ internal sealed partial class TownSpatialView
             vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = VERTEX.z - scene.z / scene.w;
             float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
+            float town_land = 0.0;
             if (painted_horizon && land_protection > 0.0 && depth > 0.00001 && separation > 16.0) {
                 vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
-                float height = (INV_VIEW_MATRIX * view_point).y;
+                vec3 world_point = (INV_VIEW_MATRIX * view_point).xyz;
+                float land = smoothstep(-6.7, -2.5, world_point.y);
                 // Keep the panorama behind solid ground and trees when the camera turns along the coast.
-                separation -= land_protection * smoothstep(-6.7, -2.5, height);
+                separation -= land_protection * land;
+                if (town_extent.x > 0.0) {
+                    // Buildings and people should stay attached to the same visible town terrain.
+                    vec2 outside = max(-world_point.xz, world_point.xz - town_extent);
+                    town_land = land * (1.0 - smoothstep(0.0, 48.0, max(outside.x, outside.y)));
+                }
             }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
-            ALPHA = lower_fade * distance_fade * opacity;
+            ALPHA = lower_fade * distance_fade * opacity * (1.0 - town_land);
         }
         """;
 
@@ -190,9 +198,10 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f, Vector2 townExtent = default)
     {
         _ridgeArt!.SetShaderParameter("land_protection", landProtection);
+        _ridgeArt.SetShaderParameter("town_extent", townExtent);
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
         {
