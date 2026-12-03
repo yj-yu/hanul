@@ -7,6 +7,8 @@ internal sealed partial class TownSpatialView
     internal enum RoadCargo { Empty, Sacks, Crates }
 
     private const float RoadWheelRadius = 3.65f;
+    private const float RoadAxleOffset = 5.8f;
+    private const float RoadWheelOffset = 7.9f;
     private readonly List<RoadCart> _roadCarts = new();
     private int _roadCartsUsed;
     private Mesh? _roadWheelMesh;
@@ -27,8 +29,19 @@ internal sealed partial class TownSpatialView
         RoadCart cart = _roadCarts[_roadCartsUsed++];
         float wheelTurn = travelled / RoadWheelRadius;
         float sway = Mathf.Sin(wheelTurn * 1.13f + wagon) * 0.17f;
-        cart.Body.Position = GroundSpatial(feet, 0.12f + sway);
-        cart.Body.Rotation = new Vector3(0f, TravelYaw(forward), sway * 0.13f);
+        var heading = new Basis(Vector3.Up, TravelYaw(forward));
+        Vector2 axle = GroundOffset(heading.X) * RoadAxleOffset;
+        Vector2 side = GroundOffset(heading.Z) * RoadWheelOffset;
+        float frontLeft = FieldSurfaceLevel(feet + axle - side);
+        float frontRight = FieldSurfaceLevel(feet + axle + side);
+        float backLeft = FieldSurfaceLevel(feet - axle - side);
+        float backRight = FieldSurfaceLevel(feet - axle + side);
+        float height = (frontLeft + frontRight + backLeft + backRight) * 0.25f;
+        float pitch = Grade(frontLeft + frontRight - backLeft - backRight, RoadAxleOffset);
+        float roll = Grade(frontLeft + backLeft - frontRight - backRight, RoadWheelOffset);
+        float suspension = 0.08f + sway * 0.28f;
+        cart.Body.Position = Spatial(feet, height + suspension);
+        cart.Body.Basis = heading * new Basis(Vector3.Back, pitch) * new Basis(Vector3.Right, roll);
         foreach (MeshInstance3D wheel in cart.Wheels)
         {
             wheel.Rotation = Vector3.Back * -wheelTurn;
@@ -50,6 +63,12 @@ internal sealed partial class TownSpatialView
         cart.Body.Show();
     }
 
+    private static Vector2 GroundOffset(Vector3 axis) => new(axis.X, axis.Z / DepthScale);
+
+    // Opposite sums average the two wheel tracks. Limit the lean across abrupt banks and bridge seams.
+    private static float Grade(float difference, float offset) =>
+        Mathf.Clamp(Mathf.Atan2(difference, offset * 4f), -0.35f, 0.35f);
+
     internal void EndRoadTraffic()
     {
         for (int i = _roadCartsUsed; i < _roadCarts.Count; i++)
@@ -70,13 +89,13 @@ internal sealed partial class TownSpatialView
         var wheels = new List<MeshInstance3D>(4);
         var frames = new List<Transform3D>();
         var boards = new List<Transform3D>();
-        foreach (float axle in new[] { -5.8f, 5.8f })
+        foreach (float axle in new[] { -RoadAxleOffset, RoadAxleOffset })
         {
             Frame(new Vector3(axle, 3.65f, 0f), new Vector3(1.8f, 1.75f, 17.2f));
             foreach (float side in new[] { -1f, 1f })
             {
                 var wheel = new MeshInstance3D { Mesh = _roadWheelMesh,
-                    Position = new Vector3(axle, RoadWheelRadius, side * 7.9f) };
+                    Position = new Vector3(axle, RoadWheelRadius, side * RoadWheelOffset) };
                 root.AddChild(wheel);
                 wheels.Add(wheel);
             }
