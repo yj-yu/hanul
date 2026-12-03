@@ -1438,6 +1438,8 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(entry.cultures, cultures, file, "culture");
     ids(when.holds, regions, file, "region");
     ids(when.reach, regions, file, "region");
+    ids(when.knowsAny, story.lore, file, "lore");
+    ids(when.knowsAll, story.lore, file, "lore");
     ids(entry.lore, story.lore, file, "lore");
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");

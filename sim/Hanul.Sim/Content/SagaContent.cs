@@ -151,6 +151,9 @@ public sealed record SagaCondition
     /// <summary>When given, any one of these records must already be known to the keeper.</summary>
     public IReadOnlyList<ContentId> KnowsAny { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>Every named record must be known before this beat appears.</summary>
+    public IReadOnlyList<ContentId> KnowsAll { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 

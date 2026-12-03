@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_baeksu_witness",
+  "names": {
+    "ko": "장부에 돌아온 사람",
+    "en": "The Man Who Came Back to the Roll"
+  },
+  "summary": {
+    "ko": "검은 달의 첫 등장에 관한 두 기록을 대조한 뒤, 백수관에서 실종된 수리공의 행방을 듣는다.",
+    "en": "Read both accounts of the Black Moon's first appearance, then learn at Baeksu Pass what became of one missing sluice worker."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "gate_rain"
+}
