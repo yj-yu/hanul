@@ -145,6 +145,9 @@ public sealed record SagaCondition
     /// <summary>The hero must stand at the finished work held by the sponsor of this earlier choice.</summary>
     public ContentId? SponsoredWonder { get; init; }
 
+    /// <summary>The hero stands at a great work still being built by the sponsor of this design.</summary>
+    public ContentId? SponsoredConstruction { get; init; }
+
     /// <summary>The sponsor of this earlier hero design must have won by holding its great work.</summary>
     public ContentId? SponsoredWorkVictory { get; init; }
 
@@ -321,6 +324,9 @@ public sealed record SagaOption
     /// <summary>Terms for recognizing the finished work, while the sponsor still holds it.</summary>
     public SagaWonderTerms? WonderTerms { get; init; }
 
+    /// <summary>A treasury-funded test while the great work is being built.</summary>
+    public SagaConstructionTrial? ConstructionTrial { get; init; }
+
     /// <summary>A court's judgment affecting the place named by its beat.</summary>
     public SagaRegionalJudgment? RegionalJudgment { get; init; }
 
@@ -333,6 +339,9 @@ public sealed record SagaOption
 
 /// <summary>Changes to a finished work's required standing days and the order of its host region.</summary>
 public sealed record SagaWonderTerms(int Days, int Order);
+
+/// <summary>Silver spent and days added to the active building project.</summary>
+public sealed record SagaConstructionTrial(int Cost, int Days);
 
 /// <summary>One local decision's treasury cost, public order change and relief for the triggering hardship.</summary>
 public sealed record SagaRegionalJudgment
