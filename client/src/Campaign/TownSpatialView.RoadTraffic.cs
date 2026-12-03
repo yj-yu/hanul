@@ -4,16 +4,21 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    internal enum RoadCargo { Empty, Sacks, Crates }
+
     private const float RoadWheelRadius = 3.65f;
     private readonly List<RoadCart> _roadCarts = new();
     private int _roadCartsUsed;
     private Mesh? _roadWheelMesh;
     private Mesh? _roadHoodMesh;
+    private Mesh? _roadReliefHoodMesh;
+    private Mesh? _roadSackMesh;
+    private Mesh? _roadCargoCrate;
     private Mesh? _roadReliefPennantMesh;
 
     internal void BeginRoadTraffic() => _roadCartsUsed = 0;
 
-    internal void PlaceRoadCart(Vector2 feet, Vector2 forward, float travelled, int wagon, bool relief = false)
+    internal void PlaceRoadCart(Vector2 feet, Vector2 forward, float travelled, int wagon, RoadCargo cargo, int units, bool relief = false)
     {
         if (_roadCartsUsed == _roadCarts.Count)
         {
@@ -28,6 +33,18 @@ internal sealed partial class TownSpatialView
         {
             wheel.Rotation = Vector3.Back * -wheelTurn;
         }
+        int loads = cargo == RoadCargo.Empty || units <= 0 ? 0 : (Math.Min(units, 10) + 1) / 2;
+        if (cart.Cargo != cargo || cart.Loads != loads)
+        {
+            cart.Cargo = cargo;
+            cart.Loads = loads;
+            for (int index = 0; index < cart.Sacks.Length; index++)
+            {
+                cart.Sacks[index].Visible = cargo == RoadCargo.Sacks && index < loads;
+                cart.Crates[index].Visible = cargo == RoadCargo.Crates && index < loads;
+            }
+        }
+        cart.Hood.Mesh = relief ? _roadReliefHoodMesh : _roadHoodMesh;
         cart.ReliefPennant.Visible = relief;
         cart.ReliefPennant.Rotation = Vector3.Up * (0.12f * Mathf.Sin(wheelTurn * 0.57f + wagon));
         cart.Body.Show();
@@ -46,7 +63,10 @@ internal sealed partial class TownSpatialView
         var root = new Node3D { Visible = false };
         _viewport.AddChild(root);
         _roadWheelMesh ??= BuildRoadWheel();
-        _roadHoodMesh ??= BuildRoadHood();
+        _roadHoodMesh ??= BuildRoadHood(-8.8f);
+        _roadReliefHoodMesh ??= BuildRoadHood(-2.8f);
+        _roadSackMesh ??= LoadRoadSack();
+        _roadCargoCrate ??= BuildRoadCargoCrate();
         var wheels = new List<MeshInstance3D>(4);
         var frames = new List<Transform3D>();
         var boards = new List<Transform3D>();
@@ -82,11 +102,33 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = TravelTimber() }, frames, root);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#826446")) }, boards, root);
 
-        var sack = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 7, Rings = 3,
-            Material = FieldMaterial(new Color("#a58456")) };
-        root.AddChild(new MeshInstance3D { Mesh = sack, Position = new Vector3(-6.8f, 7.25f, 1.8f), Scale = new Vector3(6.0f, 3.0f, 4.7f) });
-        root.AddChild(new MeshInstance3D { Mesh = sack, Position = new Vector3(5.5f, 7.8f, -1.6f), Scale = new Vector3(4.7f, 4.0f, 5.0f) });
-        root.AddChild(new MeshInstance3D { Mesh = _roadHoodMesh });
+        var sacks = new MeshInstance3D[5];
+        var crates = new MeshInstance3D[5];
+        for (int index = 0; index < sacks.Length; index++)
+        {
+            float x = -7.9f + index / 2 * 4.0f;
+            float z = index % 2 == 0 ? 2.8f : -2.8f;
+            Vector3 at = new(x, 6.02f, z);
+            sacks[index] = new MeshInstance3D
+            {
+                Mesh = _roadSackMesh,
+                Position = at + Vector3.Up * (_roadSackMesh is CapsuleMesh ? 1.6f : 0f),
+                Rotation = Vector3.Up * (index * 0.61f - 0.28f),
+                Scale = new Vector3(4.2f, 4.0f, 4.6f),
+                Visible = false,
+            };
+            crates[index] = new MeshInstance3D
+            {
+                Mesh = _roadCargoCrate,
+                Position = at + Vector3.Up * 1.85f,
+                Scale = new Vector3(3.5f, 3.7f, 4.4f),
+                Visible = false,
+            };
+            root.AddChild(sacks[index]);
+            root.AddChild(crates[index]);
+        }
+        var hood = new MeshInstance3D { Mesh = _roadHoodMesh };
+        root.AddChild(hood);
         var lanternGlass = new StandardMaterial3D
         {
             AlbedoColor = new Color("#edb268"),
@@ -106,7 +148,7 @@ internal sealed partial class TownSpatialView
             Visible = false,
         };
         root.AddChild(reliefPennant);
-        return new RoadCart(root, wheels, reliefPennant);
+        return new RoadCart(root, wheels, reliefPennant, hood, sacks, crates);
 
         void Frame(Vector3 centre, Vector3 size) =>
             frames.Add(new Transform3D(Basis.Identity.ScaledLocal(size), centre));
@@ -132,7 +174,51 @@ internal sealed partial class TownSpatialView
         return surface.Commit();
     }
 
-    private static Mesh BuildRoadHood()
+    private static Mesh LoadRoadSack()
+    {
+        if (PropMeshes.LoadGlb("res://assets/hd2d/props/bound-grain-sack.glb") is { } mesh
+            && mesh.SurfaceGetMaterial(0) is BaseMaterial3D cloth)
+        {
+            cloth.VertexColorUseAsAlbedo = true;
+            return mesh;
+        }
+
+        return new CapsuleMesh { Radius = 0.35f, Height = 1.05f, RadialSegments = 7, Rings = 3,
+            Material = FieldMaterial(new Color("#ba995f")) };
+    }
+
+    private static Mesh BuildRoadCargoCrate()
+    {
+        var surface = FieldSurface();
+        surface.SetMaterial(FabricMaterial());
+        using var cube = new BoxMesh { Size = Vector3.One };
+        Godot.Collections.Array arrays = cube.GetMeshArrays();
+        Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        int[] indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+        // Colour the boards and their straps in one instanced surface.
+        var wood = new Color("#8b6947");
+        var strap = new Color("#bd9b66");
+        Box(Vector3.Zero, Vector3.One, wood);
+        foreach (float end in new[] { -0.32f, 0.32f })
+        {
+            Box(new Vector3(end, 0.46f, 0f), new Vector3(0.13f, 0.11f, 1.035f), strap);
+            Box(new Vector3(end, 0f, -0.49f), new Vector3(0.13f, 1.02f, 0.08f), strap);
+            Box(new Vector3(end, 0f, 0.49f), new Vector3(0.13f, 1.02f, 0.08f), strap);
+        }
+        surface.GenerateNormals();
+        return surface.Commit();
+
+        void Box(Vector3 at, Vector3 size, Color pigment)
+        {
+            foreach (int index in indices)
+            {
+                surface.SetColor(pigment);
+                surface.AddVertex(at + vertices[index] * size);
+            }
+        }
+    }
+
+    private static Mesh BuildRoadHood(float rear)
     {
         var surface = FieldSurface();
         surface.SetMaterial(FabricMaterial());
@@ -144,8 +230,8 @@ internal sealed partial class TownSpatialView
             float angle1 = (section + 1) * Mathf.Pi / 8f;
             for (int panel = 0; panel < 5; panel++)
             {
-                float from = Mathf.Lerp(-8.8f, 8.2f, panel / 5f);
-                float to = Mathf.Lerp(-8.8f, 8.2f, (panel + 1) / 5f);
+                float from = Mathf.Lerp(rear, 8.2f, panel / 5f);
+                float to = Mathf.Lerp(rear, 8.2f, (panel + 1) / 5f);
                 float hem = panel is 0 or 4 ? 0.26f : 0.13f;
                 Panel(from, from + hem, angle0, angle1, binding);
                 Panel(from + hem, to, angle0, angle1, cloth.Darkened((panel + section % 3) * 0.017f));
@@ -227,5 +313,10 @@ internal sealed partial class TownSpatialView
         Roughness = 1f,
     };
 
-    private sealed record RoadCart(Node3D Body, List<MeshInstance3D> Wheels, MeshInstance3D ReliefPennant);
+    private sealed record RoadCart(Node3D Body, List<MeshInstance3D> Wheels, MeshInstance3D ReliefPennant,
+        MeshInstance3D Hood, MeshInstance3D[] Sacks, MeshInstance3D[] Crates)
+    {
+        internal RoadCargo Cargo { get; set; }
+        internal int Loads { get; set; }
+    }
 }

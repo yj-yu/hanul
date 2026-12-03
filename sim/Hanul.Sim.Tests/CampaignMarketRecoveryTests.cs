@@ -248,12 +248,14 @@ public sealed class CampaignMarketRecoveryTests
         int player = CampaignWorld.HeroPlayerId(hero.Id);
         var show = new ShowMarketHomeRoadCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = offer };
         int silver = hero.Silver;
+        int relation = resident.RelationWith(hero.Id);
         Step(world, show, show with { Sequence = 2 });
         Assert.Equal(home.Region, resident.TravelTo);
         Assert.Equal(refuge.Region, resident.Region);
         Assert.Equal(-1, hero.TravelTo);
         Assert.Equal(silver, hero.Silver);
         Assert.Equal(7_500, home.Stock[fish]);
+        Assert.Equal(relation, resident.RelationWith(hero.Id));
         Assert.Single(history, m => m.Kind == MemoryKind.ShownMarketHomeRoad && m.Other == hero.Id);
         Assert.DoesNotContain(history, m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery);
 
@@ -270,7 +272,12 @@ public sealed class CampaignMarketRecoveryTests
         Step(restored);
         Assert.Equal(Hash(world), Hash(restored));
         Assert.Equal(home.Region, again.Region);
-        Assert.Single(restored.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery);
+        Assert.Equal(relation + 3, again.RelationWith(hero.Id));
+        Memory homecoming = Assert.Single(restored.SoulOf(resident.Id)!.Memories,
+            m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery);
+        Assert.Equal(hero.Id, homecoming.Other);
+        Step(restored);
+        Assert.Equal(relation + 3, again.RelationWith(hero.Id));
     }
 
     [Fact]
