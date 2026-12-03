@@ -56,15 +56,43 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 at = floor(ground_px);
-            vec3 color = texture(base_tile, ground_px / base_size).rgb * terrain_grade.rgb;
+            vec3 color;
             float from_mix = 0.0;
             float to_mix = 0.0;
             if (approach) {
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
                 from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
                 to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
-                color = mix(color, texture(from_tile, ground_px / from_size).rgb * from_grade.rgb, from_mix);
-                color = mix(color, texture(to_tile, ground_px / to_size).rgb * to_grade.rgb, to_mix);
+                vec2 base_uv = ground_px / base_size;
+                vec2 from_uv = ground_px / from_size;
+                vec2 to_uv = ground_px / to_size;
+                // Resolve the mip gradients before the branches that vary across a draw.
+                vec2 base_dx = dFdx(base_uv);
+                vec2 base_dy = dFdy(base_uv);
+                vec2 from_dx = dFdx(from_uv);
+                vec2 from_dy = dFdy(from_uv);
+                vec2 to_dx = dFdx(to_uv);
+                vec2 to_dy = dFdy(to_uv);
+
+                if (to_mix == 1.0) {
+                    color = textureGrad(to_tile, to_uv, to_dx, to_dy).rgb * to_grade.rgb;
+                } else {
+                    if (from_mix == 1.0) {
+                        color = textureGrad(from_tile, from_uv, from_dx, from_dy).rgb * from_grade.rgb;
+                    } else {
+                        color = textureGrad(base_tile, base_uv, base_dx, base_dy).rgb * terrain_grade.rgb;
+                        if (from_mix > 0.0) {
+                            vec3 origin = textureGrad(from_tile, from_uv, from_dx, from_dy).rgb * from_grade.rgb;
+                            color = mix(color, origin, from_mix);
+                        }
+                    }
+                    if (to_mix > 0.0) {
+                        vec3 destination = textureGrad(to_tile, to_uv, to_dx, to_dy).rgb * to_grade.rgb;
+                        color = mix(color, destination, to_mix);
+                    }
+                }
+            } else {
+                color = texture(base_tile, ground_px / base_size).rgb * terrain_grade.rgb;
             }
             if (ground_detail) {
                 vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 192.0) * 2.0 - 1.0);
