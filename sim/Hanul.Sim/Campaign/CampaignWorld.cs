@@ -1047,6 +1047,7 @@ public sealed partial class CampaignWorld : SimWorld
             throw new InvalidDataException("Unexpected campaign snapshot section.");
         }
         _events.Clear();
+        RestoreMarketMovementNews();
     }
 
     protected override void Apply(SimCommand command)
@@ -1406,11 +1407,17 @@ public sealed partial class CampaignWorld : SimWorld
             case BuyMarketFoodCommand buyMarketFood:
                 BuyMarketFood(buyMarketFood);
                 break;
+            case SendFrontierReliefWagonCommand reliefWagon:
+                SendFrontierReliefWagon(reliefWagon);
+                break;
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;
             case GreetRoadRiderCommand greet:
                 GreetRoadRider(greet);
+                break;
+            case GiveRoadFoodCommand giveRoadFood:
+                GiveRoadFood(giveRoadFood);
                 break;
             case FaceBanditsCommand face:
                 FaceBandits(face);

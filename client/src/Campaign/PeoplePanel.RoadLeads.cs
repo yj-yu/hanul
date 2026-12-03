@@ -23,6 +23,7 @@ public partial class PeoplePanel
     private int _mapRoadDestination = -1;
     private string? _mapRoadReason;
     private bool _showContinuationOnly;
+    private bool _showSailingOnly;
     private (int Junction, RoadItinerary Route)? _queuedRoad;
     private int _queuedDestination = -1;
     private int _roadArrival = -1;
@@ -70,7 +71,7 @@ public partial class PeoplePanel
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
 
-    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null)
+    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false)
     {
         if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero)
         {
@@ -79,9 +80,9 @@ public partial class PeoplePanel
 
         bool reachable = continuationOnly
             ? QuoteRoadContinuation(run, hero, region) is not null
-            : (run.World.TravelObstacle(hero, region) == "seasonal_crossing"
+            : (!sailingOnly && run.World.TravelObstacle(hero, region) == "seasonal_crossing"
                 && run.World.ForecastSeasonalDeparture(hero, region) is not null)
-                || run.World.RoadItineraries(hero, region).Count > 0;
+                || RoadRoutes(run.World, hero, region, sailingOnly).Count > 0;
         if (!reachable)
         {
             return false;
@@ -91,6 +92,7 @@ public partial class PeoplePanel
         Open(run);
         _mapRoadDestination = region;
         _showContinuationOnly = continuationOnly;
+        _showSailingOnly = sailingOnly;
         _mapRoadReason = reason;
         Rebuild();
         return true;
@@ -116,7 +118,10 @@ public partial class PeoplePanel
             int destination = _mapRoadDestination;
             var entry = new VBoxContainer();
             _rows!.AddChild(entry);
-            Add(Loc.F("{0}까지 가는 길", run.RegionName(destination)), UiPalette.GoldHi, wrap: true, entry: entry);
+            string title = _showSailingOnly
+                ? Loc.F("{0}까지 가는 해로", run.RegionName(destination))
+                : Loc.F("{0}까지 가는 길", run.RegionName(destination));
+            Add(title, UiPalette.GoldHi, wrap: true, entry: entry);
             if (_mapRoadReason is { } reason)
             {
                 Add(reason, UiPalette.Sky, wrap: true, entry: entry);
@@ -127,8 +132,11 @@ public partial class PeoplePanel
             }
             else
             {
-                AddSeasonalRoute(entry, run, hero, destination);
-                AddRouteChoices(entry, run, hero, destination, null, () => _mapRoadDestination == destination);
+                if (!_showSailingOnly)
+                {
+                    AddSeasonalRoute(entry, run, hero, destination);
+                }
+                AddRouteChoices(entry, run, hero, destination, null, () => _mapRoadDestination == destination, _showSailingOnly);
             }
             Button close = HotkeyButtons.Make(Loc.T("경로 접기"));
             close.Pressed += () =>
@@ -137,6 +145,11 @@ public partial class PeoplePanel
                 Rebuild();
             };
             entry.AddChild(close);
+            if (_showSailingOnly)
+            {
+                return;
+            }
+
             entry.AddChild(new HSeparator());
         }
         RoadLead[] leads = world.RoadLeads(hero, _roadIntent).ToArray();
@@ -276,12 +289,24 @@ public partial class PeoplePanel
                 current.Kind == lead.Kind && current.Id == lead.Id && current.Region == lead.Region));
     }
 
-    private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination, RoadLead? lead, Func<bool> available)
+    private static IReadOnlyList<RoadItinerary> RoadRoutes(CampaignWorld world, Character hero, int destination, bool sailingOnly) =>
+        sailingOnly ? world.SailingItineraries(hero).Where(route => route.Regions[^1] == destination).ToArray()
+            : world.RoadItineraries(hero, destination);
+
+    private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
+        RoadLead? lead, Func<bool> available, bool sailingOnly = false)
     {
+        IReadOnlyList<RoadItinerary> routes = RoadRoutes(run.World, hero, destination, sailingOnly);
+        if (sailingOnly && routes.Count == 0)
+        {
+            Add(Loc.T("지금 이 나루에서 확인할 수 있는 해로가 없다."), UiPalette.Muted, wrap: true, entry: entry);
+            return;
+        }
+
         var comparison = new HBoxContainer();
         comparison.AddThemeConstantOverride("separation", 5);
         entry.AddChild(comparison);
-        foreach (RoadItinerary route in run.World.RoadItineraries(hero, destination))
+        foreach (RoadItinerary route in routes)
         {
             var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             card.AddThemeStyleboxOverride("panel", UiKit.Box("well", 5));
@@ -292,6 +317,7 @@ public partial class PeoplePanel
             string name = route.Kind switch
             {
                 RoadItineraryKind.Fastest => Loc.T("가장 빠른 길"),
+                RoadItineraryKind.Sailing => Loc.T("나루에서 확인한 해로"),
                 RoadItineraryKind.LowestToll => Loc.T("통행료가 가장 적은 길"),
                 RoadItineraryKind.FewerBanditReports => Loc.T("산적 제보가 적은 길"),
                 _ => Loc.T("다른 길"),
@@ -354,7 +380,7 @@ public partial class PeoplePanel
             void SelectRoute(RoadChoice choice)
             {
                 if (!available() || hero.TravelTo >= 0 || choice == RoadChoice.Depart && run.World.TravelObstacle(hero, next) is not null ||
-                    !run.World.RoadItineraries(hero, destination).Any(current =>
+                    !RoadRoutes(run.World, hero, destination, sailingOnly).Any(current =>
                         current.GateToll == route.GateToll && current.Regions.SequenceEqual(route.Regions)))
                 {
                     Rebuild();

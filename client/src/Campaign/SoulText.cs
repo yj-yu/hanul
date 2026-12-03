@@ -241,6 +241,8 @@ public static class SoulText
             MemoryKind.DisplacedByMarketHunger => Loc.F("{0}에 식량이 떨어져 {1}으로 피란길에 올랐다.", run.RegionName(memory.Region), run.RegionName(memory.Value)),
             MemoryKind.ReturnedAfterMarketRecovery => Loc.F("식량 사정이 나아진 {0}에 돌아왔다.", run.RegionName(memory.Region)),
             MemoryKind.ShownMarketHomeRoad => Loc.F("{1}에게 {0}(으)로 돌아가는 길을 들었다", where, other),
+            MemoryKind.ReceivedRoadFood when (uint)memory.Value < (uint)run.World.CommodityList.Count =>
+                Loc.F("길에서 {0}에게 {1} 한 몫을 받았다.", other, run.World.CommodityList[memory.Value].Names.Local()),
             MemoryKind.DisplacedByHardship when (uint)memory.Value < (uint)run.World.HardshipList.Count =>
                 Loc.F("{0}에서 겪은 재해로 피신했다 · {1}", where, run.World.HardshipList[memory.Value].Names.Local()),
             MemoryKind.ReturnedAfterRelief => Loc.F("{0} 구호 소식을 듣고 {1}에 돌아왔다", PeopleText.Subject(other), where),

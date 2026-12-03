@@ -173,8 +173,7 @@ public partial class FieldView
 
     private bool ClickRoadRider(Vector2 pointer)
     {
-        if (_run?.Hero is not { } hero || InteractionOpen || NearbyRoadRider(_run.World) is not { } rider ||
-            _run.World.QuoteRoadGreeting(hero, rider.Person) is not { } greeting)
+        if (_run?.Hero is not { } hero || InteractionOpen || NearbyRoadRider(_run.World) is not { } rider)
         {
             return false;
         }
@@ -185,12 +184,23 @@ public partial class FieldView
                 new Vector2(0f, 3f - SpriteSize / 2f), out Vector2 pixel, out _) &&
                 pixel.X is > 9f and < 31f && pixel.Y > 5f
             : new Rect2(feet - _camera - new Vector2(10f, 32f), new Vector2(20f, 35f)).HasPoint(pointer);
-        if (!hit)
+        return hit && UseRoadRider(_run, hero, rider.Person);
+    }
+
+    private bool UseRoadRider(CampaignRun run, Character hero, Character rider)
+    {
+        if (run.World.QuoteRoadFoodGift(hero, rider) is not null)
+        {
+            OpenRoadCard(rider: rider.Id);
+            return true;
+        }
+
+        if (run.World.QuoteRoadGreeting(hero, rider) is not { } greeting)
         {
             return false;
         }
 
-        _run.GreetRoadRider(greeting);
+        run.GreetRoadRider(greeting);
         return true;
     }
 

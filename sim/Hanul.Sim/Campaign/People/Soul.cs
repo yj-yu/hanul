@@ -118,6 +118,7 @@ public enum MemoryKind : byte
     PilgrimAccountHeard,
     DisplacedByMarketHunger,
     ReturnedAfterMarketRecovery,
+    ReceivedRoadFood,
 
     /// <summary>In refuge Value, Other told the resident that the road to Region could take them home.</summary>
     ShownMarketHomeRoad,

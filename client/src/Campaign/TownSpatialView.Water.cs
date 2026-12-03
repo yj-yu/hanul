@@ -11,6 +11,7 @@ internal sealed partial class TownSpatialView
         uniform bool has_shore;
         uniform bool has_bed;
         uniform bool quiet_pool;
+        uniform bool side_channel;
         uniform sampler2D bed_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform float flow_speed;
         uniform vec2 flow_direction = vec2(0.0, 1.0);
@@ -47,6 +48,9 @@ internal sealed partial class TownSpatialView
             float broken = smoothstep(0.29, 0.74, noise2(moving * vec2(0.097, 0.15)));
             float reach = length(fwidth(p));
             float ripple_detail = (1.0 - smoothstep(1.7, 5.0, reach)) * (quiet_pool ? 0.59 : 1.0);
+            if (side_channel) {
+                ripple_detail *= 0.72;
+            }
             float softness = clamp(fwidth(crest), 0.023, 0.32);
             float lines = smoothstep(0.64 - softness, 0.92 + softness, crest) * mix(0.25, 1.0, broken) * ripple_detail;
             float pool = basin * 0.71 + warp * 0.29;
@@ -94,6 +98,9 @@ internal sealed partial class TownSpatialView
             }
             // Place the shine on the wave surface so the sun and lamps follow the scene light as the camera turns.
             vec3 wave_normal = vec3(cross_wave * 0.071, 0.0, long_wave * 0.097) * ripple_detail;
+            if (side_channel) {
+                wave_normal *= 0.40;
+            }
             NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * wave_normal);
             EMISSION = ALBEDO * 0.033;
             if (has_local_lamp) {
@@ -103,19 +110,23 @@ internal sealed partial class TownSpatialView
                 EMISSION += vec3(0.69, 0.30, 0.076) * light_pool;
             }
             ROUGHNESS = quiet_pool ? mix(0.58, 0.79, shallow) : mix(0.37, 0.64, shallow);
-            SPECULAR = has_local_lamp ? 0.0 : 0.24;
+            SPECULAR = has_local_lamp ? 0.0 : side_channel ? 0.15 : 0.24;
         }
         """;
 
     private Shader? _waterShader;
 
     private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null,
-        TerrainMaterial? bed = null, bool quietPool = false)
+        TerrainMaterial? bed = null, bool quietPool = false, bool sideChannel = false)
     {
         _waterShader ??= new Shader { Code = WaterShader };
         var material = new ShaderMaterial { Shader = _waterShader };
         material.SetShaderParameter("deep_color", quietPool ? deep : new Color("#286a70").Lerp(deep, 0.46f));
         material.SetShaderParameter("has_shore", hasShore);
+        if (sideChannel)
+        {
+            material.SetShaderParameter("side_channel", true);
+        }
         if (quietPool)
         {
             material.SetShaderParameter("quiet_pool", true);

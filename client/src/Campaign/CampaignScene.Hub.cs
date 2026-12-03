@@ -31,6 +31,9 @@ public partial class CampaignScene
             case "market":
                 _townView.Card.Open(MarketCounterCard);
                 return true;
+            case "harbour" when World.RegionData(_townView.Region).Port:
+                _townView.Card.Open(HarbourCounterCard);
+                return true;
             case "office":
                 _townView.Card.Open(OfficeCard);
                 return true;

@@ -538,14 +538,20 @@ public sealed class CampaignMapArt
 
             string name = file[..^".json".Length];
             ImageTexture? picture = LoadPng(Root + name + ".png", mipmaps: true);
-            ImageTexture? ids = LoadPng(Root + name + "_ids.png");
-            if (picture is null || ids is null)
+            if (picture is null)
             {
                 continue;
             }
 
-            ImageTexture? data = Godot.FileAccess.FileExists(Root + name + "_data.png") ? LoadPng(Root + name + "_data.png") : null;
-            ImageTexture? detail = Godot.FileAccess.FileExists(Root + "detail.png") ? LoadPng(Root + "detail.png") : null;
+            ImageTexture? ids = LoadPng(Root + name + "_ids.png");
+            if (ids is null)
+            {
+                picture.Dispose();
+                continue;
+            }
+
+            ImageTexture? data = LoadPng(Root + name + "_data.png");
+            ImageTexture? detail = LoadPng(Root + "detail.png");
             bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
             return new CampaignMapArt(side, picture, ids, data, detail, regionOfId, seaOfId);
         }
@@ -630,7 +636,8 @@ public sealed class CampaignMapArt
             return null;
         }
 
-        var image = new Image();
+        // FileAccess reads the kept PNG in both the editor and the exported pack.
+        using var image = new Image();
         Error error = image.LoadPngFromBuffer(bytes);
         if (error != Error.Ok)
         {

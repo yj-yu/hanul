@@ -618,7 +618,9 @@ public partial class CouncilScreen : Panel
 
     private Control Portrait(CampaignWorld world, Character? person, int size, Vector2 at, Color trim, Control? parent = null)
     {
-        Texture2D? face = person is null ? null : FaceArt.Fit(FaceArt.Of(world, person), size) ?? PortraitArt.General(person.Culture, size);
+        Texture2D? face = person is null ? null
+            : FaceArt.ForHud(PortraitArt.ForCharacter(world, person, _run!.HeroId, 64))
+                ?? PortraitArt.General(person.Culture, 64);
         var frame = Widgets.Panel("well", at, new Vector2(size + 2, size + 2));
         frame.AddChild(new ColorRect { Position = Vector2.Zero, Size = new Vector2(size + 2, 1), Color = trim, MouseFilter = MouseFilterEnum.Ignore });
         if (face is not null)
@@ -627,7 +629,7 @@ public partial class CouncilScreen : Panel
             var picture = new TextureRect
             {
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 TextureFilter = TextureFilterEnum.Nearest,
                 ClipContents = true,
                 MouseFilter = MouseFilterEnum.Ignore,
@@ -637,7 +639,7 @@ public partial class CouncilScreen : Panel
             picture.Size = new Vector2(size, size);
             frame.ClipContents = true;
             frame.AddChild(picture);
-            PortraitLife.Attach(picture, face);
+            PortraitLife.Attach(picture, face, animate: false);
         }
         else
         {

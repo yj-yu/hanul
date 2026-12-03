@@ -1,0 +1,23 @@
+{
+  "id": "core:passer/zz_relief_wagon",
+  "names": {
+    "ko": "식량 구호 수레",
+    "en": "Relief wagon"
+  },
+  "role": "relief",
+  "look": "merchant",
+  "speed": 1500,
+  "weight": 1,
+  "units": 12,
+  "guards": 2,
+  "silver": 0,
+  "offers": [
+    "news"
+  ],
+  "lines": [
+    {
+      "ko": "장터에 먹을 것을 내려놓으러 가오. 자루는 받은 수대로 넘길 거요.",
+      "en": "We're taking food to the market. Every sack goes to the town."
+    }
+  ]
+}

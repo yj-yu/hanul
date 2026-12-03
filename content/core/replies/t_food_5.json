@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/t_food_5",
+  "on": [
+    "food"
+  ],
+  "recalls": [
+    {
+      "kind": "received_road_food",
+      "with": true,
+      "days": 48
+    }
+  ],
+  "weight": 14,
+  "lines": [
+    {
+      "ko": "길에서 그대가 나눠 준 한 몫을 기억하오. 인사를 제대로 못 했는데, 고마웠소.",
+      "en": "I remember the portion you shared on the road. I never thanked you properly."
+    },
+    {
+      "ko": "그날 길에서 먹을 것을 건네 주었지요. 나도 누군가에게 그런 인심을 베풀고 싶소.",
+      "en": "You gave me something to eat on the road that day. I'd like to do the same for someone."
+    }
+  ]
+}

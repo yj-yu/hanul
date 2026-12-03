@@ -258,6 +258,10 @@ TOPICS = {
                          ("{where}에서 곡식 자루가 하나씩 비어 갔소. 마지막 한 줌은 길에서 끓여 먹었지.", "In {where}, the grain sacks emptied one by one. I cooked the last handful on the road."),
                          ("{where}에서 끼니를 잇기 어려워 길을 나섰소. 낯선 고을에서 누가 내민 따뜻한 죽 한 그릇은 오래 잊지 못할 거요.", "I left {where} when I could no longer count on the next meal. I won't forget the bowl of warm porridge a stranger offered me."),
                      ]),
+                     (dict(recalls=[("received_road_food", True, 48)], weight=14), [
+                         ("길에서 그대가 나눠 준 한 몫을 기억하오. 인사를 제대로 못 했는데, 고마웠소.", "I remember the portion you shared on the road. I never thanked you properly."),
+                         ("그날 길에서 먹을 것을 건네 주었지요. 나도 누군가에게 그런 인심을 베풀고 싶소.", "You gave me something to eat on the road that day. I'd like to do the same for someone."),
+                     ]),
                  ]),
     "place": dict(names=("이 고을", "This place"), ko=["여기는 어떤 곳이오?", "이 고을 어떻소?", "살기 좋소?", "여기 볼만한 게 뭐요?", "이 동네는 처음이오"],
                   en=["what's this place like", "is it good living here", "what should I see here", "I'm new in town", "tell me about this town"],

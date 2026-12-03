@@ -1,3 +1,4 @@
+using Hanul.Shared.Actions;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -75,6 +76,89 @@ public sealed class CampaignRoadGreetingTests
         Assert.DoesNotContain(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.NamedRoadGreeting);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStoppedHeroCanShareOneFoodAndTheTravellerRemembersAcrossSave(bool opposite)
+    {
+        var (setup, world, hero, traveller) = Prepare(opposite);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        int timber = world.CommodityIndexOf(ContentId.Parse("core:commodity/timber"));
+        Assert.Null(world.QuoteRoadFoodGift(hero, traveller));
+        Halt(world, hero);
+        world.WayfarerOf(hero.Id)!.Satchel[fish] = 2;
+        world.WayfarerOf(hero.Id)!.Satchel[timber] = 4;
+        RoadGreeting greeting = Assert.IsType<RoadGreeting>(world.QuoteRoadGreeting(hero, traveller));
+        Greet(world, hero, greeting);
+        Assert.Null(world.QuoteRoadGreeting(hero, traveller));
+        RoadFoodGift gift = Assert.IsType<RoadFoodGift>(world.QuoteRoadFoodGift(hero, traveller));
+        Assert.Equal(fish, gift.Commodity);
+        int travellerRegard = traveller.RelationWith(hero.Id);
+        CampaignWorld restored = Reload(setup, Save(world));
+        Give(world, hero, gift);
+        Give(restored, restored.CharacterById(hero.Id)!, gift);
+
+        Assert.Equal(1, world.WayfarerOf(hero.Id)!.Satchel[fish]);
+        Assert.Equal(4, world.WayfarerOf(hero.Id)!.Satchel[timber]);
+        Assert.Equal(gift.Contact.Arrival, traveller.ArriveTick);
+        Assert.Equal(travellerRegard + 3, traveller.RelationWith(hero.Id));
+        Assert.Contains(world.SoulOf(traveller.Id)!.Memories, memory => memory.Kind == MemoryKind.ReceivedRoadFood &&
+            memory.Other == hero.Id && memory.Value == fish);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.RoadFoodGiven &&
+            item.CharacterA == hero.Id && item.CharacterB == traveller.Id && item.Amount == fish);
+        Assert.Equal(Save(world), Save(restored));
+        Assert.Equal(Hash(world), Hash(restored));
+
+        Assert.Null(world.QuoteRoadFoodGift(hero, traveller));
+        Give(world, hero, gift);
+        Assert.Equal(1, world.WayfarerOf(hero.Id)!.Satchel[fish]);
+        Assert.Equal(travellerRegard + 3, traveller.RelationWith(hero.Id));
+    }
+
+    [Fact]
+    public void AChangedLegOrMissingFoodDoesNotConsumeAnythingOrEarnRegard()
+    {
+        var (_, world, hero, traveller) = Prepare(opposite: true);
+        Halt(world, hero);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        int[] satchel = world.WayfarerOf(hero.Id)!.Satchel;
+        satchel[fish] = 1;
+        int regard = traveller.RelationWith(hero.Id);
+        RoadFoodGift quote = Assert.IsType<RoadFoodGift>(world.QuoteRoadFoodGift(hero, traveller));
+        traveller.ArriveTick++;
+        Give(world, hero, quote);
+        Assert.Equal(1, satchel[fish]);
+
+        quote = Assert.IsType<RoadFoodGift>(world.QuoteRoadFoodGift(hero, traveller));
+        satchel[fish] = 0;
+        Give(world, hero, quote);
+        Assert.Equal(0, satchel[fish]);
+        Assert.Equal(regard, traveller.RelationWith(hero.Id));
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.RoadFoodGiven);
+    }
+
+    [Fact]
+    public void TheActionMenuOnlyOffersAnExactFoodGiftToTheNearbyTraveller()
+    {
+        var (_, world, hero, traveller) = Prepare(opposite: true);
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot)));
+        var context = new ActionContext { World = world, Actor = hero, Person = traveller };
+        const string action = "share_road_food";
+        Assert.DoesNotContain(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
+
+        Halt(world, hero);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        world.WayfarerOf(hero.Id)!.Satchel[fish] = 1;
+        ActionOption share = Assert.Single(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
+        Assert.True(share.Open);
+        Assert.Equal(traveller.Id, share.Person);
+        Assert.Equal(world.QuoteRoadFoodGift(hero, traveller), share.RoadFood);
+        Assert.Equal(fish, share.RoadFood!.Value.Commodity);
+
+        Give(world, hero, share.RoadFood.Value);
+        Assert.DoesNotContain(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Traveller) Prepare(bool opposite)
     {
         var setup = CampaignSetup.BorderWar(Content.Value, 630, ContentId.Parse("core:culture/hanmoe"),
@@ -101,6 +185,18 @@ public sealed class CampaignRoadGreetingTests
         world.Advance(new SimCommand[]
         {
             new GreetRoadRiderCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Greeting = quote },
+        });
+
+    private static void Halt(CampaignWorld world, Character hero) =>
+        world.Advance(new SimCommand[]
+        {
+            new HaltOnWayCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick },
+        });
+
+    private static void Give(CampaignWorld world, Character hero, RoadFoodGift quote) =>
+        world.Advance(new SimCommand[]
+        {
+            new GiveRoadFoodCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Gift = quote },
         });
 
     private static byte[] Save(CampaignWorld world)

@@ -55,7 +55,8 @@
         "hunter",
         "courier",
         "refugee",
-        "bandit"
+        "bandit",
+        "relief"
       ]
     },
     "look": {

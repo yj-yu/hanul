@@ -581,7 +581,7 @@ internal sealed partial class TownSpatialView
             ? RoadMaterial("#6e624e", TerrainMaterial.Silt, 0.34f, feathered: true)
             : WaterMaterial(marsh ? FieldMarshStyle.Peat : shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
-                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh);
+                bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh, sideChannel: sideChannel);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);

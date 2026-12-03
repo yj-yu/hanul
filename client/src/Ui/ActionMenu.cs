@@ -792,13 +792,15 @@ public partial class ActionMenu : Control
         card.AddChild(name);
         name.SetDeferred(Control.PropertyName.Size, new Vector2(CardWidth - 60, 13));
         bool recommended = _picks.Contains(option);
-        string detail = option.ReliefHandoff is { } handoff && _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery
-            ? Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region))
-            : ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대"));
-        if (option.HomeRoad is { } road && _run is { } homeRun)
+        string detail = option switch
         {
-            detail = Loc.F("귀향할 고을 · {0}", homeRun.RegionName(road.Home));
-        }
+            { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
+                Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
+            { RoadFood: { } gift } when _run is { } run =>
+                Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
+            { HomeRoad: { } road } when _run is { } run => Loc.F("귀향할 고을 · {0}", run.RegionName(road.Home)),
+            _ => ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")),
+        };
         var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
             option.Open ? recommended ? UiPalette.Gold : UiPalette.Muted : UiPalette.Vermilion);
         meta.ClipText = true;
@@ -817,7 +819,7 @@ public partial class ActionMenu : Control
         if (option.Entry.Text is { } text)
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
-            if (option.ReliefHandoff.HasValue || option.HomeRoad.HasValue)
+            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue)
             {
                 card.TooltipText += "\n" + detail;
             }

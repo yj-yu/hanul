@@ -357,7 +357,9 @@ public partial class FieldView
             int g = here[i % here.Count];
             if (OpenSpot(rng, 0.08f, 0.94f, 30) is { } spot)
             {
-                _nodes.Add(new WayNode(g, spot, kind.Gathers[g].Look));
+                string look = kind.Gathers[g].Look;
+                WaterGatherBank? bank = look is "fish" or "trap" or "shell" ? FindWaterGatherBank(spot) : null;
+                _nodes.Add(new WayNode(g, bank?.Feet ?? spot, look, bank?.Water));
             }
         }
     }
@@ -738,7 +740,7 @@ public partial class FieldView
         }
         else if (_nearNode is { } node)
         {
-                        string subject = node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local();
+            string subject = node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local();
             text = $"E {subject}";
         }
         else if (RoadPrompt(world, _run.Hero!) is { } talk)
@@ -1049,14 +1051,18 @@ public partial class FieldView
             {
                 WildGatherDef def = kind.Gathers[node.Def];
                 _cardTitle!.Text = def.Names.Local();
-                _cardSub!.Text = Loc.F("{0}{1} · {2}시간", Loc.T("채집"), def.Rare ? Loc.T(" · 귀한 것") : string.Empty, def.Hours);
-                _cardBody!.Text = Loc.F("얻을 것: 약 {0}", WildText.Yield(world, def.Commodity, def.Units));
+                _cardSub!.Text = Loc.F("{0}{1} · {2}시간", node.Look == "fish" ? Loc.T("낚시") : Loc.T("채집"),
+                    def.Rare ? Loc.T(" · 귀한 것") : string.Empty, def.Hours);
+                string yield = WildText.Yield(world, def.Commodity, def.Units);
+                _cardBody!.Text = node.Look == "fish"
+                    ? Loc.F("잔물이 도는 가장자리에 낚싯줄을 던진다. 얻을 것: 약 {0}", yield)
+                    : Loc.F("얻을 것: 약 {0}", yield);
             }
 
             _cardState!.Text = Loc.F("망태 {0}/{1}", world.WayfarerOf(hero.Id)?.Carried ?? 0, Wayfarer.SatchelSize);
             string? why = world.GatherObstacle(hero, _way, node.Def);
             _cardWhy!.Text = why is null ? string.Empty : WildText.Obstacle(why);
-            _cardPress!.Text = Loc.T("거둔다 (1)");
+            _cardPress!.Text = node.Look == "fish" ? Loc.T("낚싯줄 던지기 (1)") : Loc.T("거둔다 (1)");
             _cardPress.Disabled = why is not null;
             _cardLeave!.Visible = false;
         }
@@ -1107,7 +1113,7 @@ public partial class FieldView
 
             _run.GatherWild(_way, node.Def);
             node.Used = true;
-            Toast(Loc.T("허리를 굽혀 거둔다…"));
+            Toast(node.Look == "fish" ? Loc.T("찌가 물결에 가볍게 흔들린다…") : Loc.T("허리를 굽혀 거둔다…"));
             GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
         }
 
@@ -1602,6 +1608,7 @@ public partial class FieldView
             DrawGatherGlint(feet, node);
             return;
         }
+        DrawFlatFishingLine(node, o);
         if (WayNodeArt(node) is { } sprite)
         {
             if (!SpatialActive)
@@ -1714,11 +1721,12 @@ public partial class FieldView
     /// <summary>Something to gather lying on the way (-1: the leavings of a battle).</summary>
     private sealed class WayNode
     {
-        public WayNode(int def, Vector2 feet, string look)
+        public WayNode(int def, Vector2 feet, string look, Vector2? water = null)
         {
             Def = def;
             Feet = feet;
             Look = look;
+            Water = water;
         }
 
         public int Def { get; }
@@ -1726,6 +1734,8 @@ public partial class FieldView
         public Vector2 Feet { get; }
 
         public string Look { get; }
+
+        public Vector2? Water { get; }
 
         public bool Used { get; set; }
     }

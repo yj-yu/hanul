@@ -111,6 +111,10 @@ public sealed partial class CampaignRun
         {
             return RunLocalCraftSale(option.CraftSale);
         }
+        if (entry.Builtin?.Verb == "share_road_food" && option.Open)
+        {
+            return RunRoadFoodGift(option.RoadFood);
+        }
         if (entry.Builtin?.Verb == "retire_with_relief" && option.Open
             && (option.ReliefHandoff is not { } handoff || World.ReliefHandoffOf(context.Actor) != handoff))
         {
