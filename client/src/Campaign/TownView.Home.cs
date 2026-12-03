@@ -5,11 +5,10 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
+    private readonly List<Placed> _townDoors = new();
     private Placed? _homeDoor;
     private bool _hasHomeHere;
     private string? _homeSign;
-
-    private bool IsTownDoor(Placed placed) => placed.Venue is not null || placed == _homeDoor;
 
     private string? TownDoorName(Placed placed) => placed == _homeDoor ? _homeSign : placed.Name;
 
@@ -27,7 +26,7 @@ public partial class TownView
         _homeDoor = null;
         if (!own)
         {
-            RefreshTownSignDoors();
+            RefreshTownDoors();
             return;
         }
 
@@ -46,7 +45,19 @@ public partial class TownView
                 _homeDoor = placed;
             }
         }
-        RefreshTownSignDoors();
+        RefreshTownDoors();
+    }
+
+    private void RefreshTownDoors()
+    {
+        _townDoors.Clear();
+        foreach (Placed placed in _placed)
+        {
+            if (placed.Door is not null && (placed.Venue is not null || placed == _homeDoor))
+            {
+                _townDoors.Add(placed);
+            }
+        }
     }
 
     private void OpenHomeDoor()
