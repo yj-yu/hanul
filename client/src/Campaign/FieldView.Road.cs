@@ -19,6 +19,10 @@ public partial class FieldView
     private const float PasserReach = 24f;
     private const float FirstRoadPoint = 0.02f;
     private const float LastRoadPoint = 0.98f;
+    private const int RoadWalkCacheSize = 128;
+    private readonly RoadWalkSample?[] _roadWalkSamples = new RoadWalkSample?[RoadWalkCacheSize];
+    private float _firstRoadDistance;
+    private float _lastRoadDistance;
     private static readonly Vector2 CartBehindLeader = new(-23f, 0f);
     private readonly Dictionary<int, Vector2> _spatialRoadCarts = new();
     private readonly List<Button> _roadButtons = new();
@@ -522,6 +526,7 @@ public partial class FieldView
 
     // ---------------------------------------------------------------- drawing
 
+    private readonly record struct RoadWalkSample(float Progress, Vector2 Heading, float Distance);
     private readonly record struct RoadPose(Vector2 Heading, bool Left, bool Rear, float Walked, bool Moving);
     private readonly record struct RoadFolk(string Role, Vector2 Offset, int Variation, bool Female = false);
 
@@ -565,15 +570,36 @@ public partial class FieldView
 
     private RoadPose RoadTravellerPose(bool returning, float roadPosition)
     {
-        Vector2 heading = (RoadAt(roadPosition + 0.01f) - RoadAt(roadPosition - 0.01f)).Normalized();
-        heading = returning ? -heading : heading;
+        bool running = _run!.Time.Running;
+        RoadWalkSample sample = running ? SampleRoadWalk(roadPosition) : CachedRoadWalk(roadPosition);
+        Vector2 heading = returning ? -sample.Heading : sample.Heading;
         Vector2 direction = FieldScreenDirection(heading);
         bool left = Math.Abs(direction.X) > 0.1f ? direction.X < 0f : returning;
         bool rear = direction.Y < -0.1f;
-        float distance = RoadDistance(Mathf.Clamp(roadPosition, FirstRoadPoint, LastRoadPoint));
-        float walked = returning ? RoadDistance(LastRoadPoint) - distance : distance - RoadDistance(FirstRoadPoint);
-        bool moving = _run!.Time.Running && roadPosition is > FirstRoadPoint and < LastRoadPoint;
+        float walked = returning ? _lastRoadDistance - sample.Distance : sample.Distance - _firstRoadDistance;
+        bool moving = running && roadPosition is > FirstRoadPoint and < LastRoadPoint;
         return new RoadPose(heading, left, rear, walked, moving);
+    }
+
+    private RoadWalkSample CachedRoadWalk(float progress)
+    {
+        // The path stays fixed when the camera or animation clock changes.
+        int slot = HashCode.Combine(progress) & (RoadWalkCacheSize - 1);
+        if (_roadWalkSamples[slot] is { } cached && cached.Progress == progress)
+        {
+            return cached;
+        }
+
+        var sample = SampleRoadWalk(progress);
+        _roadWalkSamples[slot] = sample;
+        return sample;
+    }
+
+    private RoadWalkSample SampleRoadWalk(float progress)
+    {
+        Vector2 heading = (RoadAt(progress + 0.01f) - RoadAt(progress - 0.01f)).Normalized();
+        float distance = RoadDistance(Mathf.Clamp(progress, FirstRoadPoint, LastRoadPoint));
+        return new RoadWalkSample(progress, heading, distance);
     }
 
     private static IEnumerable<RoadFolk> PasserParty(PasserDef def)
