@@ -598,7 +598,7 @@ public partial class FieldView
         }
         if (_sea)
         {
-            Vector3 deck = view.MoveTravellerBoat(_hero, _time, delta);
+            Vector3 deck = view.MoveTravellerBoat(_hero, _time, delta, _boatWakeStrength * (world.IsNight ? 0.55f : 1f));
             var (sheet, source) = FieldPersonArt(world, hero.Culture, hero, walked: 0f, moving: false);
             if (sheet is not null)
             {
