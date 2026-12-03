@@ -1595,8 +1595,8 @@ public partial class FieldView
 
         const float inset = 9f;
         const float gap = 10f;
-        float right = _headerPlate!.Position.X + _headerPlate.Size.X - inset;
-        float maxWidth = (right - inset) * 0.32f;
+        float right = Mathf.Max(inset, _headerPlate!.Position.X + _headerPlate.Size.X - inset);
+        float maxWidth = (right - inset) * 0.35f;
         float originWidth = PlaceEndpoint(origin, FieldLabelWidth(origin), maxWidth, inset);
         float destinationWidth = FieldLabelWidth(destination);
         float destinationX = right - Mathf.Min(destinationWidth, maxWidth);
@@ -1632,9 +1632,9 @@ public partial class FieldView
         plate.DrawLine(left, end, UiTheme.HairlineStrong, 1f, antialiased: true);
         if (_journeyTrackProgress > 0f)
         {
-            plate.DrawLine(left, current, UiTheme.JourneyBrass, 1f, antialiased: true);
+            plate.DrawLine(left, current, new Color(UiPalette.GoldHi, 0.75f), 1f, antialiased: true);
         }
-        plate.DrawCircle(end, 1.25f, UiTheme.JourneyBrass, antialiased: true);
+        plate.DrawCircle(end, 1.5f, UiTheme.JourneyBrass, antialiased: true);
         const float diamondRadius = 2f;
         plate.DrawColoredPolygon(new[]
         {

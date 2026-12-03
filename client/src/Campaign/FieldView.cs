@@ -1408,37 +1408,60 @@ public partial class FieldView : Control
         // The focused view can scale the landscape by a fractional amount. Keep text at the HUD's native scale.
         _fieldHeader!.Scale = Vector2.One / Scale;
         float plateRight = Mathf.Floor(_headerRight * Scale.X);
-        float right = Mathf.Max(plateRight - 4f, 3f * gap + inset);
+        float right = Mathf.Max(plateRight - (OnWay ? inset : 4f), 3f * gap + inset);
         float rowY = OnWay ? FieldHeaderHeight : 1f;
         float rowHeight = OnWay ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;
         Label title = _header!;
+        Label state = _headerState!;
+        Label facts = _headerFacts!;
         if (_fieldHeaderOnWay != OnWay)
         {
             _fieldHeaderOnWay = OnWay;
+            state.HorizontalAlignment = OnWay ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             title.AddThemeFontOverride("font", OnWay ? PixelFont.Bold : PixelFont.Title);
             title.AddThemeFontSizeOverride("font_size", OnWay ? UiTheme.JourneyDetailSize : UiTheme.JourneyPlaceSize);
             title.AddThemeColorOverride("font_color", OnWay ? UiPalette.Cream : UiPalette.GoldHi);
         }
+
         float start = inset;
-        Place(title, right * (OnWay ? 0.27f : 0.36f), _fieldTitleHint);
-        Place(_headerState!, right * 0.34f, _fieldStateHint);
-        Place(_headerFacts!, right - start, string.Empty);
-        float end = OnWay ? plateRight : Mathf.Min(plateRight, start);
-        _headerPlate!.Size = new Vector2(Mathf.Max(16f, end - _headerPlate.Position.X), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
-        FitWayProgress();
+        float end;
+        if (OnWay)
+        {
+            float stateWidth = Mathf.Min(FieldLabelWidth(state), right * 0.40f);
+            float stateX = right - stateWidth;
+            Place(state, stateX, stateWidth, _fieldStateHint);
+            start += Place(title, start, right * 0.25f, _fieldTitleHint) + gap;
+            Place(facts, start, stateX - start - gap, string.Empty);
+            end = plateRight;
+        }
+        else
+        {
+            start += Place(title, start, right * 0.36f, _fieldTitleHint) + gap;
+            start += Place(state, start, right * 0.34f, _fieldStateHint) + gap;
+            start += Place(facts, start, right - start, string.Empty) + gap;
+            end = Mathf.Min(plateRight, start);
+        }
+
+        Panel plate = _headerPlate!;
+        Vector2 size = new(Mathf.Max(16f, end - plate.Position.X), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
+        if (plate.Size != size)
+        {
+            plate.Size = size;
+            FitWayProgress();
+        }
         if (_toastLeft > 0)
         {
             FitFieldNotice();
         }
 
-        void Place(Label label, float maxWidth, string hint)
+        float Place(Label label, float x, float maxWidth, string hint)
         {
             float textWidth = FieldLabelWidth(label);
             float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
-            label.Position = new Vector2(start, rowY);
+            label.Position = new Vector2(x, rowY);
             label.SetDeferred(Control.PropertyName.Size, new Vector2(width, rowHeight));
             label.TooltipText = textWidth <= width ? hint : hint.Length == 0 ? label.Text : label.Text + "\n" + hint;
-            start += width + gap;
+            return width;
         }
     }
 
