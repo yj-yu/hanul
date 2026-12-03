@@ -114,7 +114,6 @@ public partial class FieldView
         _resuming = false;
         _way = way;
         _wayHeaderStamp = null;
-        _toast!.Position = new Vector2(_toast.Position.X, WayHeaderHeight + 4f);
         _wayFrom = from;
         _wayTo = to;
         _exits.Clear();
