@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_two_bells_13_shared_victory",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "열쇠를 돌려준 날",
+    "en": "The Day Riha Brought Back the Key"
+  },
+  "text": {
+    "ko": "대업을 지켜 승리한 뒤, 송리하는 축하하러 태경에서 내려오며 바람재 수문 열쇠를 가져왔다. 궁궐에 걸어 둘 만큼 오래된 열쇠는 아니었다. 이가 하나 이지러졌는데, 처음으로 고을 사람이 물을 잠가 본 날에 부러졌다.\n\n태경에서 내려온 악공이 오늘부터 모든 고을에서 같은 종을 치느냐고 묻자 리하는 아직 자기 고을에만 물어봤다고 했다. 그리고 일을 마친 손으로 바람재 우물에서 물을 길었다. 악공은 조용히 옆에 섰다가 제 몫의 바가지를 받아 마셨다. 둘째 종을 언제 울릴지는 두 사람 모두 아직 듣지 못했다.",
+    "en": "After the victory, Song Riha comes back from the celebrations in Taegyeong with Baramjae's sluice key. It is hardly old enough to hang in the palace. One tooth broke the first day a keeper from the village shut the gate.\n\nA musician down from Taegyeong asks whether every town will sound the same bell from now on. Riha says she has only asked her own town. She draws water from the well with the hands that have just finished their work. The musician waits quietly beside her, then drinks when she brings him a dipper. Neither of them has heard when the second bell is meant to sound."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_05_shared"
+    ],
+    "sponsoredWorkVictory": "core:saga/zz_two_bells_04_restoration"
+  }
+}

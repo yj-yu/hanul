@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_14_bowls_0",
+  "names": {
+    "ko": "솥 앞에서 부르는 이름",
+    "en": "The Names Called at the Pot"
+  },
+  "text": {
+    "ko": "나율은 장부를 낭독하는 동안 고개를 들지 않았다. 부른 이름은 단희와 서람, 그리고 다음 차례의 두 사람이었다. 나율은 이제 그 이름을 외우지 않아도 된다고 했다. 다음에도 문에 붙은 종이를 읽어 달라고 다른 집에 부탁할 수 있어서였다.",
+    "en": "Nayul keeps her head down while the ledger is read out. They call Danhui and Seoram, then the two who will take the next turn. Nayul says she needn't memorize the names. Next time she can ask any neighbor to read the notice at the door."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "black_sails_sea",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_13_bowls",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_13_bowls",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_13_bowls",
+    "text": {
+      "ko": "재곶 장부에는 곡식을 내준 당번의 이름을 적었다. 솥 앞에서 기다린 사람에게는 이름을 묻지 않았다.",
+      "en": "Ashpoint entered the names of those who served the grain and asked no name of those waiting at the pot."
+    }
+  }
+}

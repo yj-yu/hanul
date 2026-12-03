@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_bowl_03_1",
+  "names": {
+    "ko": "마지막 배가 떠난 뒤",
+    "en": "After the Last Boat"
+  },
+  "text": {
+    "ko": "나루에서 밥을 얻은 여자는 다른 사람 몫을 싣고 먼저 건너갔다. 그날 마지막 배가 떠난 뒤에야 남쪽 길에서 아이 하나가 왔다. 무언은 배를 다시 부를 수 없었다. 윤설이 안쪽 마루에 눕자고 했고, 아이는 문을 닫지 않을 거냐고 먼저 물었다.\n\n이튿날 나루에는 배 시간 옆에 밥을 남겨 두는 시각도 붙었다. 빈 주머니로 길을 떠나는 사람에게는 마지막에 한 그릇을 내 주기로 했다. 어제처럼 늦으면 누가 문을 열어 줄지는 그날 당번 이름 아래 적었다.",
+    "en": "The woman who took a bowl at the ferry carries somebody else's share across before evening. A child comes up the south road only after the last boat has gone. Mueon cannot call it back. Yunseol offers a place on the inner floor. The child first asks whether the door will be left open.\n\nNext day the notice gives the hour at which a meal is set aside as well as the boat times. They agree to save a bowl for anyone leaving with empty pockets. Below the keeper's name they write who will answer the door if someone comes as late as the child did."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_bowl_02_door",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_bowl_02_door",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_bowl_02_door",
+    "text": {
+      "ko": "나루는 배 시간과 밥을 남겨 두는 시각을 함께 붙였다. 빈 주머니로 떠나는 이에게는 마지막 한 그릇을 건넸다.",
+      "en": "The ferry posted the hour a meal would be saved beside its sailing times. It gave the last bowl to those leaving with empty pockets."
+    },
+    "roadMeal": {
+      "grain": 2,
+      "reserve": 12,
+      "onlyWithoutSilver": true,
+      "place": {
+        "ko": "바람재 나루 부엌",
+        "en": "the Baramjae ferry kitchen"
+      }
+    }
+  }
+}

@@ -137,6 +137,22 @@ def read_table():
     return rows
 
 
+def check_display_punctuation():
+    files = [
+        TABLE,
+        *(ROOT / "client" / "src").rglob("*.cs"),
+        *(ROOT / "content" / "core").rglob("*.json"),
+    ]
+    offenders = []
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        if "\u00b7" in text or "\u22c5" in text or r"\cdot" in text:
+            offenders.append(path.relative_to(ROOT))
+    for path in sorted(offenders):
+        print(f"display text contains a middle-dot separator: {path}")
+    return len(offenders)
+
+
 def main():
     check = "--check" in sys.argv
     used = keys()
@@ -148,8 +164,9 @@ def main():
             print(f"missing English: {encode(k)!r} ({used[k]})")
         for k in stale:
             print(f"unused row: {encode(k)!r}")
-        print(f"i18n: {len(used)} keys, {len(missing)} missing, {len(stale)} unused")
-        sys.exit(1 if missing or stale else 0)
+        punctuation = check_display_punctuation()
+        print(f"i18n: {len(used)} keys, {len(missing)} missing, {len(stale)} unused, {punctuation} punctuation violations")
+        sys.exit(1 if missing or stale or punctuation else 0)
 
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")

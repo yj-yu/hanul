@@ -8,7 +8,6 @@ public partial class TownView
 {
     private const string TownGuideCommand = "hero.town_guide";
     private const int TownGuidePageSize = DoorCard.MaxChoices - 2;
-    private const int TownGuideButtonWidth = 96;
     private Button? _townGuideButton;
     private int _townGuidePage;
 
@@ -16,21 +15,24 @@ public partial class TownView
 
     private void BuildTownGuide()
     {
-        _townGuideButton = HotkeyButtons.ForId(TownGuideCommand);
-        _townGuideButton.Size = new Vector2(TownGuideButtonWidth, 12);
+        string title = Loc.T("마을 길잡이");
+        float width = Mathf.Ceil(PixelFont.Bold.GetStringSize(title, fontSize: PixelFont.SmallSize).X) + 16f;
+        _townGuideButton = Widgets.Button(title, Vector2.Zero, new Vector2(width, HeaderHeight), small: true, padding: 2);
+        _townGuideButton.TooltipText = $"{title}  [{Hotkeys.Caption(TownGuideCommand)}]";
+        _townGuideButton.Pressed += () => HotkeyButtons.Press(TownGuideCommand);
         _townGuideButton.Hide();
-        AddChild(_townGuideButton);
+        _townHeader!.AddChild(_townGuideButton);
     }
 
     private void PlaceTownGuide()
     {
-        if (_townGuideButton is not { } guide || _viewMode is not { } mode)
+        if (_townGuideButton is not { } guide)
         {
             return;
         }
 
         bool show = CanOpenTownGuide;
-        Vector2 position = new(mode.Position.X - TownGuideButtonWidth - 5, mode.Position.Y);
+        Vector2 position = new(Mathf.Floor(_headerRight * Scale.X) - guide.Size.X - 5f, 1f);
         if (guide.Visible != show || guide.Position != position)
         {
             guide.Visible = show;
@@ -54,7 +56,7 @@ public partial class TownView
     private (string, string, IReadOnlyList<DoorChoice>) TownGuideChoices()
     {
         string title = Loc.T("마을 길잡이");
-        Placed[] venues = _placed.Where(place => place is { Venue: not null, Door: not null })
+        Placed[] venues = _townDoors.Where(place => place.Venue is not null)
             .OrderBy(place => _hero.DistanceSquaredTo(VenueDoor(place)))
             .GroupBy(place => place.Venue)
             .Select(group => group.First())
@@ -67,7 +69,7 @@ public partial class TownView
         int pages = (venues.Length + TownGuidePageSize - 1) / TownGuidePageSize;
         _townGuidePage = Math.Clamp(_townGuidePage, 0, pages - 1);
         string town = _run!.RegionName(_region);
-        string body = pages == 1 ? town : $"{town} · {_townGuidePage + 1}/{pages}";
+        string body = pages == 1 ? town : $"{town}, {_townGuidePage + 1}/{pages}";
         var choices = new List<DoorChoice>(DoorCard.MaxChoices);
         foreach (Placed venue in venues.Skip(_townGuidePage * TownGuidePageSize).Take(TownGuidePageSize))
         {

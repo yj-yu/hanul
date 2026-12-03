@@ -122,7 +122,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.EstateBuilt => Loc.F("{0} {1} 장원에 {2} 들어섰다", when, where, PeopleText.Subject(World.EstateList[e.Value].Names.Local())),
             CampaignEventKind.CommonerPromoted => Loc.F("{0} {1} 장원의 백성 {2} 관직에 올라 새 가문을 열었다", when, where, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.ManorMustered => Loc.F("{0} {1} 장원의 장정 {2}명이 군에 들어갔다", when, where, e.Amount),
-            CampaignEventKind.ManorSacked => Loc.F("{0} {1} 장원이 약탈당했다 · 곳간이 털리고 백성이 흩어졌다", when, where),
+            CampaignEventKind.ManorSacked => Loc.F("{0} {1} 장원이 약탈당했다, 곳간이 털리고 백성이 흩어졌다", when, where),
             CampaignEventKind.ManorInherited => Loc.F("{0} {1} {2}의 {3} 장원을 물려받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), where),
             CampaignEventKind.CommonerArrived => Loc.F("{0} {1} 장원에 새 백성이 들어왔다", when, where),
             CampaignEventKind.CommonerLeft => Loc.F("{0} {1} 장원의 백성이 떠났다", when, where),

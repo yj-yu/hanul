@@ -211,23 +211,13 @@ public partial class BattleScene
                 continue;
             }
 
-            Vector2 origin = ToPixels(engine.Position);
-            Rect2 body = engine.Kind switch
-            {
-                SiegeEngineKind.Tower => new Rect2(origin + new Vector2(-25, -76), new Vector2(50, 93)),
-                SiegeEngineKind.Ram => new Rect2(origin + new Vector2(-24, -21), new Vector2(54, 37)),
-                _ => new Rect2(origin + new Vector2(-9, -28), new Vector2(28, 38)),
-            };
-            if (!body.HasPoint(point))
-            {
-                continue;
-            }
-
-            float distance = point.DistanceSquaredTo(body.GetCenter());
-            if (distance < closest)
+            float? distance = _groundLayer?.Relief is { HasSiegeEquipment: true } relief
+                ? relief.SiegeEquipmentHit(engine, point)
+                : PaintedEngineHit(engine, point);
+            if (distance is { } depth && depth < closest)
             {
                 picked = i;
-                closest = distance;
+                closest = depth;
             }
         }
 
@@ -268,7 +258,7 @@ public partial class BattleScene
         _sortieReadout.Visible = sorties + returning > 0;
         if (_sortieReadout.Visible)
         {
-            _sortieReadout.Text = Loc.F("출격 {0} · 복귀 중 {1}", sorties, returning);
+            _sortieReadout.Text = Loc.F("출격 {0}, 복귀 중 {1}", sorties, returning);
         }
         _enginePanel!.Visible = hasEngines || _sortieReadout.Visible;
         _enginePicker.Visible = hasEngines;
@@ -311,7 +301,7 @@ public partial class BattleScene
             {
                 SiegeEngine listed = World.Engines[choices[i]];
                 string sector = SiegeSectorName(SiegeOrders.SectorOf(World, listed.Dock));
-                string label = $"{EngineDisplayName(listed)} · {sector}";
+                string label = $"{EngineDisplayName(listed)}, {sector}";
                 if (_enginePicker.GetItemText(i) != label)
                 {
                     _enginePicker.SetItemText(i, label);
@@ -366,14 +356,14 @@ public partial class BattleScene
             SiegeEngineState.Withdrawn => Loc.T("후방 대기"),
             _ => Loc.T("이동 중"),
         };
-        string readout = Loc.F("{0} · 내구도 {1}/{2}", status, engine.Hp, SiegeRules.MaxHp(engine.Kind));
-        _engineReadout.TooltipText = Loc.F("현재 위치 {0} · 목표 {1}",
+        string readout = Loc.F("{0}, 내구도 {1}/{2}", status, engine.Hp, SiegeRules.MaxHp(engine.Kind));
+        _engineReadout.TooltipText = Loc.F("현재 위치 {0}, 목표 {1}",
             SiegeSectorName(SiegeOrders.SectorOf(World, engine.Position)), SiegeSectorName(SiegeOrders.SectorOf(World, engine.Dock)));
         int? ramBreachTicks = null;
         if (engine.Kind == SiegeEngineKind.Ram)
         {
             readout += "\n" + (World.GateStands
-                ? Loc.F("성문 {0}/{1} · 충차 단독 {2}회", World.GateHp, World.GateStartingHp, SiegeRules.RamBlowsToBreach(World.GateResistance))
+                ? Loc.F("성문 {0}/{1}, 충차 단독 {2}회", World.GateHp, World.GateStartingHp, SiegeRules.RamBlowsToBreach(World.GateResistance))
                 : Loc.T("성문 돌파 완료"));
             if (World.GateStands)
             {
@@ -434,7 +424,7 @@ public partial class BattleScene
 
             if (waiting + crossing > 0)
             {
-                _engineReadout.TooltipText += "\n" + Loc.F("다리 앞 대기 {0} · 진입 중 {1}", waiting, crossing);
+                _engineReadout.TooltipText += "\n" + Loc.F("다리 앞 대기 {0}, 진입 중 {1}", waiting, crossing);
             }
         }
 
@@ -455,7 +445,7 @@ public partial class BattleScene
 
             if (_engineVolleys.Count > 0)
             {
-                readout += "\n" + Loc.F("집중 사격 · 사정권 {0} · 대기 {1}", inRange, _engineVolleys.Count - inRange);
+                readout += "\n" + Loc.F("집중 사격, 사정권 {0}, 대기 {1}", inRange, _engineVolleys.Count - inRange);
             }
         }
 
@@ -489,7 +479,7 @@ public partial class BattleScene
             if (archers.Length > 0)
             {
                 int inRange = archers.Count(squad => EngineArcherInRange(squad, engine));
-                _engineLead.TooltipText += "\n" + Loc.F("명령 대상 · 사정권 안 {0}부대 / 밖 {1}부대", inRange, archers.Length - inRange);
+                _engineLead.TooltipText += "\n" + Loc.F("명령 대상, 사정권 안 {0}부대 / 밖 {1}부대", inRange, archers.Length - inRange);
             }
 
             _engineSecond.Text = Loc.T("장비 파괴");
@@ -500,7 +490,7 @@ public partial class BattleScene
             int incomingDamage = World.IncomingEngineArrowDamage(engine);
             if (incomingDamage > 0)
             {
-                string forecast = Loc.F("날아가는 화살 · 예상 피해 {0}", incomingDamage);
+                string forecast = Loc.F("날아가는 화살, 예상 피해 {0}", incomingDamage);
                 bool lethal = incomingDamage >= engine.Hp;
                 string? timing = null;
                 if (lethal && ramBreachTicks is int deadline)
@@ -575,7 +565,7 @@ public partial class BattleScene
                 if (_engineCrossingPreview.HasValue)
                 {
                     int thickness = World.WallInsideX(row) - World.WallFaceX(row);
-                    _engineLead.TooltipText += "\n" + Loc.F("집결지에서 성 안까지 진입로 표시 · 성벽 폭 {0}칸", thickness);
+                    _engineLead.TooltipText += "\n" + Loc.F("집결지에서 성 안까지 진입로 표시, 성벽 폭 {0}칸", thickness);
                     Fix64 crossingSeconds = Fix64.Zero;
                     foreach (Squad squad in TowerAssaultSquads())
                     {
@@ -585,7 +575,7 @@ public partial class BattleScene
 
                     if (crossingSeconds > Fix64.Zero)
                     {
-                        string crossingHint = Loc.F("선택 부대 선두의 성벽 통과 약 {0}초 · 가장 느린 부대 기준",
+                        string crossingHint = Loc.F("선택 부대 선두의 성벽 통과 약 {0}초, 가장 느린 부대 기준",
                             Fix64.Ceiling(crossingSeconds).FloorToInt());
                         _engineLead.TooltipText += "\n" + crossingHint;
                         if (row == engine.Dock.Y.FloorToInt())
@@ -615,7 +605,7 @@ public partial class BattleScene
             _engineSecond.Disabled = !canOrder || engine.State is SiegeEngineState.Holding or SiegeEngineState.Withdrawn;
             if (bridgeOccupants > 0)
             {
-                string warning = Loc.F("성벽 위 아군 {0}명 · 다리를 걷어 올린다.", bridgeOccupants);
+                string warning = Loc.F("성벽 위 아군 {0}명, 다리를 걷어 올린다.", bridgeOccupants);
                 _engineSecond.TooltipText += "\n" + warning;
                 _engineWithdraw.TooltipText += "\n" + warning;
                 if (!_engineLead.Disabled && _engineDestinations.GetSelectedId() != engine.Dock.Y.FloorToInt())
@@ -665,7 +655,7 @@ public partial class BattleScene
         {
             _pendingMove = false;
             _swallowLeft = true;
-            _lastOrder = Loc.F("궁병 망루 배치 · {0}개 부대", _bastionAssignments.Count);
+            _lastOrder = Loc.F("궁병 망루 배치, {0}개 부대", _bastionAssignments.Count);
         }
     }
 
@@ -695,7 +685,7 @@ public partial class BattleScene
 
         _pendingMove = false;
         _swallowLeft = true;
-        _lastOrder = Loc.F("공성탑 {0}호 · 진입 명령 {1}개 부대", tower.Id + 1, squads.Length);
+        _lastOrder = Loc.F("공성탑 {0}호, 진입 명령 {1}개 부대", tower.Id + 1, squads.Length);
         UpdateEnginePanel(canOrder: true, defending: false);
     }
 
@@ -722,7 +712,7 @@ public partial class BattleScene
         UpdateDestinations(engine);
         _engineDestinations.Select(Array.IndexOf(_engineRows, row));
         UpdateEnginePanel(_session!.AcceptsInput, defending: false);
-        _lastOrder = Loc.F("접안 지점 선택 · {0}", EngineDockLabel(row));
+        _lastOrder = Loc.F("접안 지점 선택, {0}", EngineDockLabel(row));
         return true;
     }
 
@@ -781,8 +771,8 @@ public partial class BattleScene
     {
         int centre = World.GateCentre.Y.FloorToInt();
         string name = row == centre ? Loc.T("성문 중앙") : row < centre ? Loc.T("북쪽") : Loc.T("남쪽");
-        string label = Loc.F("{0} · {1}칸", name, Math.Abs(row - centre));
-        return row == _recommendedEngineRow ? Loc.F("{0} · 추천 지점", label) : label;
+        string label = Loc.F("{0}, {1}칸", name, Math.Abs(row - centre));
+        return row == _recommendedEngineRow ? Loc.F("{0}, 추천 지점", label) : label;
     }
 
     private void RefreshEngineAdvice(SiegeEngine engine, bool refresh = false)
@@ -857,7 +847,7 @@ public partial class BattleScene
                 Order = primary ? SiegeEngineOrderKind.Deploy : SiegeEngineOrderKind.Hold,
             });
             string action = primary ? Loc.T("장비 전진") : Loc.T("장비 정지");
-            _lastOrder = $"{EngineName(engine.Kind)} · {action}";
+            _lastOrder = $"{EngineName(engine.Kind)}, {action}";
         }
         else if (LocalSide == 1)
         {
@@ -879,7 +869,7 @@ public partial class BattleScene
         {
             Tick = 0, PlayerId = 0, Sequence = 0, EngineId = engine.Id, Row = -1, Order = SiegeEngineOrderKind.Withdraw,
         });
-        _lastOrder = $"{EngineDisplayName(engine)} · {Loc.T("장비 후퇴")}";
+        _lastOrder = $"{EngineDisplayName(engine)}, {Loc.T("장비 후퇴")}";
     }
 
     private IEnumerable<Squad> EngineDefenseSquads(SiegeEngine engine, SquadOrderKind order, int exitRow = -1, bool all = false)
@@ -893,7 +883,7 @@ public partial class BattleScene
         }
 
         bool Available(Squad squad) => Eligible(squad) && squad != World.GateBraceBuilder
-            && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id);
+            && !HasSiegeAssignment(squad);
         Fix64 Distance(Squad squad) => FixVec2.DistanceSquared(squad.Anchor, engine.Position);
         IEnumerable<Squad> candidates = order == SquadOrderKind.BurnEngine
             ? World.Squads.Where(s => s.Order == SquadOrderKind.Hold && Available(s))
@@ -998,9 +988,9 @@ public partial class BattleScene
         _engineSecond.Disabled = reserves.Length == 0;
         _engineSecond.TooltipText = reserves.Length == 0
             ? Loc.T("출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.")
-            : string.Join(" · ", _sortiePreview.OrderBy(entry => entry.Key).Select(entry =>
+            : string.Join(", ", _sortiePreview.OrderBy(entry => entry.Key).Select(entry =>
                 Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value.Squads)
-                + (entry.Value.Threat.ExitScreened ? " · " + Loc.T("출구 앞 적군") : string.Empty)))
+                + (entry.Value.Threat.ExitScreened ? ", " + Loc.T("출구 앞 적군") : string.Empty)))
                 + "\n" + Loc.T("선택한 장비를 부순 뒤 복귀한다.");
         if (_sortiePreview.Keys.Any(exit => exit >= 0))
         {
@@ -1066,8 +1056,8 @@ public partial class BattleScene
         if (_sortieReturnReadout.Visible)
         {
             string routes = string.Join("\n", _sortieReturns.Select(entry =>
-                Loc.F("복귀로 · {0}", Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value.Squads))
-                + (entry.Value.Screened ? " · " + Loc.T("출구 앞 적군") : string.Empty)));
+                Loc.F("복귀로, {0}", Loc.F("{0} {1}개 부대", SortieRouteName(entry.Key), entry.Value.Squads))
+                + (entry.Value.Screened ? ", " + Loc.T("출구 앞 적군") : string.Empty)));
             bool underFire = _sortieReturnMarches.Any(squad => SortieReturnMarchLine(squad).FireSpans.Count > 0);
             _sortieReturnReadout.Text = underFire ? routes + "\n" + Loc.T("복귀로가 적 궁병의 사정권에 들어갑니다.") : routes;
             _sortieReturnReadout.AddThemeColorOverride("font_color",
@@ -1106,9 +1096,9 @@ public partial class BattleScene
         string action = fire ? Loc.T("불화살 집중") : Loc.T("장비 파괴");
         if (!fire && eligible.Length == 1)
         {
-            action += " · " + SortieRouteName(exitRow >= 0 ? exitRow : World.PreviewSortieExitRow(eligible[0], engine) ?? -1);
+            action += ", " + SortieRouteName(exitRow >= 0 ? exitRow : World.PreviewSortieExitRow(eligible[0], engine) ?? -1);
         }
-        _lastOrder = Loc.F("{0} · {1} · {2}개 부대", action, EngineDisplayName(engine), eligible.Length);
+        _lastOrder = Loc.F("{0}, {1}, {2}개 부대", action, EngineDisplayName(engine), eligible.Length);
     }
 
     private void RefreshEngineRoutePreview(SiegeEngine engine)
@@ -1216,6 +1206,48 @@ public partial class BattleScene
         foreach (EngineRouteThreats.Span span in march.FireSpans)
         {
             DrawLine(ToPixels(span.From), ToPixels(span.To), UiPalette.Vermilion, 1.5f / _zoom);
+        }
+    }
+
+    private static float? PaintedEngineHit(SiegeEngine engine, Vector2 point)
+    {
+        Vector2 origin = ToPixels(engine.Position);
+        Rect2 body = engine.Kind switch
+        {
+            SiegeEngineKind.Tower => new Rect2(origin + new Vector2(-25, -76), new Vector2(50, 93)),
+            SiegeEngineKind.Ram => new Rect2(origin + new Vector2(-24, -21), new Vector2(54, 37)),
+            _ => new Rect2(origin + new Vector2(-9, -28), new Vector2(28, 38)),
+        };
+        return body.HasPoint(point) ? point.DistanceSquaredTo(body.GetCenter()) : null;
+    }
+
+    private void DrawSiegeEquipmentEffects()
+    {
+        if (_groundLayer?.Relief is not { HasSiegeEquipment: true } relief || _fxArt is not { } art)
+        {
+            return;
+        }
+
+        float seconds = (World.Tick + _session!.TickFraction) / Hanul.Sim.Core.SimClock.BattleTicksPerSecond;
+        foreach (SiegeEngine engine in World.Engines)
+        {
+            if (engine.Stands && engine.Hp * 2 >= SiegeRules.MaxHp(engine.Kind))
+            {
+                continue;
+            }
+
+            Vector3 height = new(-3f, !engine.Stands ? 4f : engine.Kind == SiegeEngineKind.Tower ? 25f : 15f, 0f);
+            if (relief.SiegeEquipmentEffectAt(engine, height) is not { } anchor)
+            {
+                continue;
+            }
+
+            string name = engine.Stands ? "flame" : "smoke";
+            int frame = art.FrameAt(name, seconds + engine.Id * 0.53f, loop: true);
+            DrawSetTransform(anchor.Round(), _viewYawRadians, Vector2.One);
+            art.DrawStanding(this, name, frame, Vector2.Zero, engine.Stands ? Colors.White : new Color(1f, 1f, 1f, 0.65f),
+                engine.Stands ? 0.85f : 0.72f);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
         }
     }
 

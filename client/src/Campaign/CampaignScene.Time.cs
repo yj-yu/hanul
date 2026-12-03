@@ -7,6 +7,12 @@ namespace Hanul.Client.Campaign;
 /// <summary>The campaign scene's side of the world clock: what holds it each frame and the time bar that shows it.</summary>
 public partial class CampaignScene
 {
+    private readonly record struct ClockFrame(CampaignRun Run, int Tick, string Language, int Faction, int CultureAge,
+        int Level, int ActiveLevel, bool PlayerPaused, ClockHold Holds, AutoPauseKind LastStop, int Stops,
+        CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited, bool StoryShowing);
+
+    private ClockFrame? _shownClock;
+
     /// <summary>The old --speed=N ticks-per-half-second values mapped onto the clock's four speeds.</summary>
     private static int ClockLevelOf(int speed) => speed switch
     {
@@ -39,19 +45,36 @@ public partial class CampaignScene
 
         CampaignRun run = _run;
         CampaignWorld world = run.World;
-        WorldDate date = WorldDate.Of(world, world.Tick);
-        _timeBar.Show(run.Time, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date), run.StopLine(), run.Sleeping, run.FightingElsewhere, delta);
+        WorldClock clock = run.Time;
+        int faction = run.FocusFaction;
+        int age = faction >= 0 && world.AgeList.Count > 0
+            ? Math.Clamp(world.CultureAgeOf(faction), 0, world.AgeList.Count - 1)
+            : -1;
+        int activeLevel = clock.ActiveLevel;
+        bool sleeping = clock.Running && activeLevel > clock.Level && run.Sleeping;
+        var frame = new ClockFrame(run, world.Tick, Loc.Language, faction, age, clock.Level, activeLevel,
+            clock.PlayerPaused, clock.Holds, clock.LastStop, clock.Stops, run.StoppedBy, sleeping,
+            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing());
+        if (_shownClock == frame && !_timeBar.NeedsRefresh)
+        {
+            return;
+        }
+
+        _shownClock = frame;
+        WorldDate date = WorldDate.Of(world, frame.Tick);
+        _timeBar.Show(clock, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date, faction, age),
+            run.StopLine(), frame.Sleeping, frame.FightingElsewhere, frame.StoryShowing, delta);
     }
 
     /// <summary>The tooltip's era lines: the age of strife, the year of this war, the month, and the age the realm's culture stands in.</summary>
-    private string EraLine(CampaignRun run, WorldDate date)
+    private string EraLine(CampaignRun run, WorldDate date, int faction, int age)
     {
         CampaignWorld world = run.World;
-        string line = Loc.F("{0} · 이 판 {1}년째 · {2}", TimeText.YearName(date), date.Year - world.YearOf(0) + 1, run.HeroMode ? run.MonthName(world.Tick) : _scenarioName);
-        int faction = run.FocusFaction;
-        if (faction >= 0 && world.AgeList.Count > 0)
+        string year = TimeText.YearName(date);
+        string line = Loc.F("{0}, 이 판 {1}년째, {2}", year, date.Year - world.YearOf(0) + 1,
+            run.HeroMode ? TimeText.MonthName(date) : _scenarioName);
+        if (age >= 0)
         {
-            int age = Math.Clamp(world.CultureAgeOf(faction), 0, world.AgeList.Count - 1);
             line += "\n" + Loc.F("{0}의 시대: {1}", run.FactionName(faction), world.AgeList[age].Names.Local());
         }
 

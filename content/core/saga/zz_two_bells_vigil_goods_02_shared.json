@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_goods_02_shared",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "빈 작업대 두 칸",
+    "en": "Two Empty Shifts"
+  },
+  "text": {
+    "ko": "고유란은 처음 맡은 일로 우물 두레박의 손잡이를 바꾸었다. 작업대 아래에는 주인이 제각각인 연장이 세 자루 있었는데, 날을 갈았다는 표를 달아 둔 것은 하나뿐이었다. 유란은 그 하나로 일을 시작했다. 우물을 먼저 쓰게 된 집이 약속했던 곡식 가운데 일부를 곳간으로 돌려보냈다.\n\n해가 기울자 유란은 대패를 다 쓰지 않았어도 자리를 비웠다. 아랫마을에서 온 사람이 한참 뒤에야 문 앞에 나타났다. 그 사람은 자기가 가져온 나무를 두고 다음 빈 시간에 와도 되느냐고 물었다. 유란은 그 사람이 돌아설 때 문을 닫을 시간을 먼저 알려 주었다.",
+    "en": "On her first job Yuran replaces the well bucket's handle. Three tools underneath the bench belong to different people. Only one has a mark showing the edge has been sharpened. She starts with that one. The first houses able to use the well send part of the grain they promised back to the granary.\n\nLate in the day Yuran clears the bench, even though she could still use the plane. A man from the lower village arrives much later. Can he leave his wood and come back for the next open shift? Before he turns away she tells him when the door closes."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localFood": 6,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_vigil_goods_01_claim",
+    "text": {
+      "ko": "바람재가 공동 작업대를 열었고 유란은 우물 손잡이를 고쳤다. 집에 돌아오지 않은 사람의 연장을 찾기 전에도 일을 맡을 자리가 생겼다.",
+      "en": "Baramjae opened a shared bench and Yuran repaired the well bucket. A person could take on work while still waiting for a missing household member's tools."
+    }
+  }
+}

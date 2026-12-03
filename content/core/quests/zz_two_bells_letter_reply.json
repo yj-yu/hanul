@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_letter_reply",
+  "names": {
+    "ko": "접은 답장을 바람재로",
+    "en": "The Folded Reply to Baramjae"
+  },
+  "text": {
+    "ko": "받는 이가 직접 쓴 답장을 {region}에 있는 인하에게 가져간다.",
+    "en": "Carry the reply, in the recipient’s own hand, to Inha at {region}."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 21,
+  "rewardSilver": 12,
+  "rewardFame": 1,
+  "merit": 1,
+  "rewardLore": [
+    "core:lore/zz_two_bells_letter_at_home"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

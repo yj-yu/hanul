@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_baeksu_inherited_oath_private_02_0",
+  "names": {
+    "ko": "증인이 앉던 자리",
+    "en": "Where the Witness Sat"
+  },
+  "text": {
+    "ko": "바람재 장터에서 미진은 손님들이 뽑은 사람이 쓴 그릇 수를 보고 쌀을 더 내기로 했다. 꾸준히 오던 사람 중 하나는 그 뒤로 문간까지 왔다가 두 번 돌아갔다. 증인을 처음 봤을 때 자기를 쫓던 부역 감독의 조카라는 것을 알아봤기 때문이다. 채령은 자기가 그 사실을 모르고 증인 자리를 권했다고 했다. 그날부터 그 사람 몫의 밥은 문 밖 낮은 담에 놓았다.",
+    "en": "At the Baramjae market, Mijin reads the counts signed by someone the guests chose and agrees to send more rice. One regular comes within sight of the door twice and turns away. The witness is the nephew of the levy overseer who once came after her. Chaeryeong says she had no idea when she suggested him. From then on she puts the woman's supper on the low wall outside."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_inherited_oath_private_01",
+        "days": 23
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_inherited_oath_private_01",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_inherited_oath_private_01",
+    "text": {
+      "ko": "손님들이 뽑은 이가 그릇을 세자 쌀이 더 들어왔다. 그를 알아보고 들어오지 못한 사람 몫은 문 밖 담에 놓였다.",
+      "en": "More rice came once the guests chose someone to count the bowls. The supper of a guest who recognized the witness was left on a wall outside."
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_maenaru_relief_01_2",
+  "names": {
+    "ko": "불을 켠 집의 쌀독",
+    "en": "The Rice Jar in the House with a Light"
+  },
+  "text": {
+    "ko": "비문에 나온 등불을 따라 사람들이 담 너머에 마른 자리가 있는지 물었다. 지선재의 집에서는 제방이 다시 보일 때까지 다섯 사람이 함께 잤다. 이불은 다 돌려받았지만 쌀독은 그달에 바닥을 보였다.\n\n목인하는 도움을 받은 집이 거둘 몫을 적으려고 붓을 들었다. 선재는 그날 집에 들어온 사람 가운데 물이 빠져도 돌아갈 집이 없던 이가 있었다고 했다. 인하는 장부에서 집 주소를 적는 칸을 한참 보다가, 그 사람은 어디에 적어야 하느냐고 물었다.",
+    "en": "People followed the lights from the inscription and asked if there was dry room beyond the wall. Five people slept under Seonjae's roof until the dyke could be seen again. Every blanket was returned. By the end of that month the rice jar was empty.\n\nInha takes up her brush to write down what the sheltered households should give back. Seonjae says that one of the people he let in had no house to return to when the water fell. Inha looks at the column for home addresses for a long while before asking where she should put that person."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "readInscription": "core:saga/zz_maenaru_flood_04_2"
+  }
+}

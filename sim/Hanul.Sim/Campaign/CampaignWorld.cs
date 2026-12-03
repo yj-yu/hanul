@@ -1693,6 +1693,9 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case HonorMemorialCommand honor:
+                HonorMemorialCommanded(honor);
+                break;
             case MournFieldCommand mourn:
                 MournFieldCommanded(mourn);
                 break;
@@ -1771,6 +1774,10 @@ public sealed partial class CampaignWorld : SimWorld
             DisbandRemnants();
             DailyHourly();
             AgendaHourly();
+            if ((Tick + 1) % TicksPerDay == MarketCrewHour * TicksPerHour)
+            {
+                StartLocalMarketCrews();
+            }
         }
 
         if ((Tick + 1) % TicksPerDay == 0)

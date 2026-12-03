@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_shared_4",
+  "names": {
+    "ko": "자를 늦게 돌려준 사람",
+    "en": "The Keeper Who Returned the Gauge Late"
+  },
+  "text": {
+    "ko": "바람재 당번은 마지막 고을의 아이가 수문을 직접 닫아 볼 때까지 자를 돌려주지 않았다. 태경 서리는 회람 날짜를 하루 지나 적었다. 리하는 날짜를 고치러 온 그에게 물통보다 먼저 자를 내밀었다. 그제야 서리도 아이가 물에 손을 넣지 않고는 어디까지 찼는지 못 봤다는 말을 들었다.",
+    "en": "The Baramjae keeper holds on to the gauge until a child from the last town has tried closing the sluice herself. The Taegyeong clerk writes the receipt a day late. When he comes to correct it, Riha hands him the gauge before the water jar. Only then does he hear that the child could not see where the water stood without putting her hand in."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 4
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "같은 자가 마지막 고을에 닿자 그곳에서도 수문을 닫았다. 날짜를 고치러 온 서리가 그곳의 물 높이부터 물었다.",
+      "en": "When the same gauge reached the last town, it closed its own sluice. The clerk who came to correct the dates asked how high its water stood first."
+    }
+  }
+}

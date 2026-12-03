@@ -204,7 +204,7 @@ public sealed class FreeTalk
     public List<TopicDef> Suggest(CampaignWorld world, Character speaker, Character hero, int count = 3)
     {
         ArgumentNullException.ThrowIfNull(world);
-        var ranked = new List<(TopicDef Topic, int Weight, int Order)>();
+        var ranked = new List<(TopicDef Topic, bool Personal, int Weight, int Order)>();
         for (int i = 0; i < Topics.Count; i++)
         {
             TopicDef topic = Topics[i];
@@ -214,22 +214,26 @@ public sealed class FreeTalk
             }
 
             int weight = 0;
-            foreach (ReplyDef reply in world.Content.Replies)
+            bool personal = false;
+            foreach (ReplyDef reply in world.Content.RepliesOn(topic.Name))
             {
                 bool bound = reply.Recalls.Count > 0 || reply.Aims.Count > 0 || reply.When.Count > 0 || reply.Lifestyles.Count > 0;
-                if (bound && reply.Weight > weight && Replies.Fits(world, reply, topic.Name, true, speaker, hero, strict: true))
+                if (bound && (reply.Weight > weight || reply.PreferRecentMemory && !personal)
+                    && Replies.Fits(world, reply, topic.Name, true, speaker, hero, strict: true))
                 {
-                    weight = reply.Weight;
+                    weight = Math.Max(weight, reply.Weight);
+                    personal |= reply.PreferRecentMemory;
                 }
             }
 
             if (weight > 0)
             {
-                ranked.Add((topic, weight, i));
+                ranked.Add((topic, personal, weight, i));
             }
         }
 
-        return ranked.OrderByDescending(r => r.Weight).ThenBy(r => r.Order).Take(count).Select(r => r.Topic).ToList();
+        return ranked.OrderByDescending(r => r.Personal).ThenByDescending(r => r.Weight)
+            .ThenBy(r => r.Order).Take(count).Select(r => r.Topic).ToList();
     }
 
     /// <summary>A lift for each telling word found: Korean stems anywhere, English words at word starts.</summary>

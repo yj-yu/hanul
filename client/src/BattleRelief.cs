@@ -1,17 +1,18 @@
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
 /// <summary>Renders the battlefield relief under the existing sprites and tactical controls.</summary>
 public partial class BattleRelief : Node2D
 {
-    private const float Pitch = 38f;
-    private static readonly float GroundStretch = 1f / Mathf.Sin(Mathf.DegToRad(Pitch));
-    private static readonly float HeightOffset = Mathf.Cos(Mathf.DegToRad(Pitch));
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
     private MeshInstance3D _terrain = null!;
+    private DirectionalLight3D _sun = null!;
+    private Godot.Environment _environment = null!;
+    private BattleLighting? _lighting;
     private Rect2 _visibleWorld;
     private float[] _groundHeights = Array.Empty<float>();
     private int _groundStride;
@@ -35,22 +36,52 @@ public partial class BattleRelief : Node2D
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
-            RotationDegrees = new Vector3(-Pitch, 0f, 0f),
             Current = true,
         };
         _viewport.AddChild(_camera);
         _terrain = new MeshInstance3D();
         _viewport.AddChild(_terrain);
+        _sun = new DirectionalLight3D();
+        _viewport.AddChild(_sun);
+        _environment = new Godot.Environment
+        {
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+        };
+        _viewport.AddChild(new WorldEnvironment { Environment = _environment });
+        SetView(DefaultPitch, 0f);
     }
 
     public void Present(Battlefield field, ShaderMaterial material)
     {
+        ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
+        float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
+        _terrain.CustomAabb = new Aabb(new Vector3(-extent, -1f, -extent), new Vector3(extent * 2f, 160f, extent * 2f));
         _terrain.MaterialOverride = material;
+        SetTerrainProjection(material);
+        _lighting = null;
         _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
         _hasRainPuddles = false;
         _waterFrame = ulong.MaxValue;
         _rainFrame = ulong.MaxValue;
+        RefreshTerrain();
+    }
+
+    internal void SetLighting(BattleLighting lighting)
+    {
+        if (_lighting == lighting || _terrain.MaterialOverride is not ShaderMaterial material)
+        {
+            return;
+        }
+
+        _lighting = lighting;
+        SetProjectedSun(material, lighting.Direction);
+        _sun.LightColor = lighting.Sun;
+        _sun.LightEnergy = lighting.Strength;
+        _environment.AmbientLightColor = lighting.Sky;
+        _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
+        material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
+        material.SetShaderParameter("sun_strength", lighting.Strength);
         RefreshTerrain();
     }
 
@@ -105,9 +136,9 @@ public partial class BattleRelief : Node2D
         Viewport view = GetViewport();
         Rect2 screen = view.GetVisibleRect();
         Transform2D inverse = GetGlobalTransformWithCanvas().AffineInverse();
-        Vector2 origin = inverse * screen.Position;
-        Vector2 size = inverse * screen.End - origin;
-        var visibleWorld = new Rect2(origin, size);
+        Vector2 centre = inverse * screen.GetCenter();
+        Vector2 size = screen.Size / camera.Zoom;
+        var visibleWorld = new Rect2(centre - size * 0.5f, size);
         if (_visibleWorld == visibleWorld)
         {
             return;
@@ -115,7 +146,6 @@ public partial class BattleRelief : Node2D
 
         _visibleWorld = visibleWorld;
         _viewport.Size = new Vector2I(Mathf.RoundToInt(screen.Size.X), Mathf.RoundToInt(screen.Size.Y));
-        Vector2 centre = _visibleWorld.GetCenter();
         float distance = Mathf.Max(180f, size.Y * 1.35f);
         _camera.Far = distance + size.Y + 250f;
         _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
@@ -128,7 +158,8 @@ public partial class BattleRelief : Node2D
     {
         if (_visibleWorld.HasArea())
         {
-            DrawTextureRect(_viewport.GetTexture(), _visibleWorld, false);
+            DrawSetTransform(_visibleWorld.GetCenter(), Mathf.DegToRad(_yaw), Vector2.One);
+            DrawTextureRect(_viewport.GetTexture(), new Rect2(-_visibleWorld.Size * 0.5f, _visibleWorld.Size), false);
         }
     }
 
@@ -136,6 +167,13 @@ public partial class BattleRelief : Node2D
     {
         int stride = field.Size + 1;
         var heights = new float[stride * stride];
+        float[]? cliffs = field.HasCliffs ? new float[heights.Length] : null;
+        float slopeHeight = field.Terrain switch
+        {
+            Terrain.Mountain => 8.5f,
+            Terrain.Hills => 5.8f,
+            _ => 3.2f,
+        };
         for (int y = 0; y < stride; y++)
         {
             for (int x = 0; x < stride; x++)
@@ -148,13 +186,30 @@ public partial class BattleRelief : Node2D
                         int cellX = x + dx;
                         int cellY = y + dy;
                         if (cellX >= 0 && cellX < field.Size && cellY >= 0 && cellY < field.Size
-                            && field.At(cellX, cellY) == Ground.Hill)
+                            && field.At(cellX, cellY) is Ground.Hill or Ground.Cliff)
                         {
                             hills++;
+                            if (cliffs is not null && field.At(cellX, cellY) == Ground.Cliff)
+                            {
+                                cliffs[y * stride + x] += 16.5f;
+                            }
                         }
                     }
                 }
-                heights[y * stride + x] = hills * 3.2f;
+                heights[y * stride + x] = hills * slopeHeight;
+            }
+        }
+
+        if (field.Size < BattleSetup.GrandFieldSize && field.Terrain is Terrain.Hills or Terrain.Mountain)
+        {
+            SoftenRidges(heights, stride, field.Terrain == Terrain.Mountain);
+        }
+
+        if (cliffs is not null)
+        {
+            for (int i = 0; i < heights.Length; i++)
+            {
+                heights[i] += cliffs[i];
             }
         }
 
@@ -173,8 +228,10 @@ public partial class BattleRelief : Node2D
                 float dx = heights[row + Math.Min(x + 1, field.Size)] - heights[row + Math.Max(x - 1, 0)];
                 float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
-                positions[sample] = GroundPosition(at, heights[sample]);
-                normals[sample] = new Vector3(-dx, 2f * tile, -dz / GroundStretch).Normalized();
+                float height = heights[sample];
+                // The vertex shader reprojects this mesh using its original ground coordinates in UV.
+                positions[sample] = new Vector3(at.X, height, (at.Y + MeshHeightOffset * height) * MeshStretch);
+                normals[sample] = new Vector3(-dx, 2f * tile, -dz / MeshStretch).Normalized();
                 uv[sample] = at;
             }
         }
@@ -209,8 +266,38 @@ public partial class BattleRelief : Node2D
         return mesh;
     }
 
-    private static Vector3 GroundPosition(Vector2 at, float height) =>
-        new(at.X, height, (at.Y + HeightOffset * height) * GroundStretch);
+    private static void SoftenRidges(float[] heights, int stride, bool highland)
+    {
+        // A separable five-tap filter makes the slope climb across several tiles. Broad stone ribs break up flat crests.
+        var horizontal = new float[heights.Length];
+        const float weight = 1f / 9f;
+        for (int y = 0; y < stride; y++)
+        {
+            int row = y * stride;
+            for (int x = 0; x < stride; x++)
+            {
+                horizontal[row + x] = (heights[row + Math.Max(x - 2, 0)] + 2f * heights[row + Math.Max(x - 1, 0)]
+                    + 3f * heights[row + x] + 2f * heights[row + Math.Min(x + 1, stride - 1)]
+                    + heights[row + Math.Min(x + 2, stride - 1)]) * weight;
+            }
+        }
+
+        for (int y = 0; y < stride; y++)
+        {
+            int north = Math.Max(y - 2, 0) * stride;
+            int above = Math.Max(y - 1, 0) * stride;
+            int row = y * stride;
+            int below = Math.Min(y + 1, stride - 1) * stride;
+            int south = Math.Min(y + 2, stride - 1) * stride;
+            for (int x = 0; x < stride; x++)
+            {
+                float slope = (horizontal[north + x] + 2f * horizontal[above + x] + 3f * horizontal[row + x]
+                    + 2f * horizontal[below + x] + horizontal[south + x]) * weight;
+                float rib = Mathf.Sin(x * 0.23f + y * 0.15f) * (highland ? 0.16f : 0.09f);
+                heights[row + x] = slope * (1f + rib);
+            }
+        }
+    }
 
     private float HeightAt(Vector2 at)
     {

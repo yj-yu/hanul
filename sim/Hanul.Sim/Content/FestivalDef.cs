@@ -13,6 +13,9 @@ public sealed record FestivalDef
 
     public LocalizedText? Description { get; init; }
 
+    /// <summary>An annual local ceremony carried from a witnessed outcome.</summary>
+    public LocalObservance? Observance { get; init; }
+
     /// <summary>Season id of the calendar the festival falls in.</summary>
     public required string Season { get; init; }
 
@@ -37,3 +40,6 @@ public sealed record FestivalDef
     /// <summary>Renown the contest's winner gains.</summary>
     public int Fame { get; init; } = 4;
 }
+
+/// <summary>The place and precedent of a local ceremony, with its effects on order and the provisions it shares.</summary>
+public sealed record LocalObservance(ContentId Region, ContentId Outcome, int Order = 0, bool Quiet = false, int Rations = 0);

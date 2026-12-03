@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_02_rope",
+  "names": {
+    "ko": "물을 길어 온 줄",
+    "en": "The Rope That Drew the Water"
+  },
+  "text": {
+    "ko": "사피간의 물장수 우린은 공동 우물에서 제일 먼저 끊어지는 것은 표가 아니라 줄이라고 했다. 언니와 둘이 그 줄을 꼬던 해에는 먼 순례단이 세 차례 지나갔다. 하나의 불을 섬기는 집도, 첫빛을 따르는 집도 줄값을 나눠 내지 않았다. 우물에 붙어 있던 헌물 표에는 두 줄 모두 교단의 이름만 남았다.\n\n우린은 아무에게나 물을 주는 우물이 오래 가길 바랐다. 그래서 작년에 자기 집 식구가 며칠 물을 나르지 못했는지 미르자반에서 먼저 세어 달라고 했다. “우리도 목이 마를 때는 줄부터 잡았어요. 그 줄이 누구 불을 섬기는지는 물어본 적 없고요.”",
+    "en": "Urin, a water seller at Safigan, says the first thing to break at a public well is the rope. The year she twisted that rope with her sister, three pilgrim parties came through. Neither the houses of the One Flame nor those of the First Light contributed to it. Only the names of the two churches made it onto the well's offering board.\n\nUrin wants a well that gives water to anyone to last. She asks Mirzavan to count the days her own household could not carry water last year. “When we were thirsty, we reached for the rope. We never asked whose flame it served.”"
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "moraeiri_dunes",
+  "when": {
+    "reach": [
+      "core:region/safigan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_karamsar_ashes_01_jar"
+    ]
+  }
+}

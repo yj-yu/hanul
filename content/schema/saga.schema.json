@@ -50,6 +50,10 @@
           "type": "integer",
           "minimum": -1
         },
+        "season": {
+          "type": "string",
+          "minLength": 1
+        },
         "after": {
           "$ref": "#/$defs/idList",
           "description": "Beats that must have happened first (world beats, or beats of the same scope)."
@@ -66,7 +70,8 @@
             "additionalProperties": false,
             "properties": {
               "beat": { "$ref": "#/$defs/id" },
-              "days": { "type": "integer", "minimum": 1, "maximum": 3650 }
+              "days": { "type": "integer", "minimum": 1, "maximum": 3650 },
+              "sameRegion": { "type": "boolean", "description": "Require the hero to return to the earlier beat's region." }
             }
           }
         },
@@ -80,9 +85,21 @@
           "$ref": "#/$defs/idList",
           "description": "Regions the court must hold, all of them."
         },
+        "mapRegions": {
+          "$ref": "#/$defs/idList",
+          "description": "Regions that must all be on the current campaign map."
+        },
         "reach": {
           "$ref": "#/$defs/idList",
           "description": "Regions the hero stands in, or the court's armies stand in (any)."
+        },
+        "arriveFrom": {
+          "$ref": "#/$defs/id",
+          "description": "Land region at the start of the direct route, which the hero must take on or after the promised date."
+        },
+        "tideSurvey": {
+          "enum": ["low", "high"],
+          "description": "Record this scene when the hero searches the port region at the named tide."
         },
         "atRest": {
           "type": "boolean",
@@ -98,8 +115,29 @@
         "wonder": {
           "type": "boolean"
         },
+        "sponsoredWonder": {
+          "$ref": "#/$defs/id",
+          "description": "The hero must stand at a completed work held by the sponsor of the earlier design choice."
+        },
+        "constructionProgressDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Minimum days advanced on the sponsored work's current schedule."
+        },
+        "sponsoredConstruction": {
+          "$ref": "#/$defs/id",
+          "description": "The hero must stand at a great work still being built by the sponsor of the earlier design choice."
+        },
+        "sponsoredWorkVictory": {
+          "$ref": "#/$defs/id",
+          "description": "The sponsor of the earlier hero design must have won by holding its finished work."
+        },
         "victory": {
           "type": "boolean"
+        },
+        "victoryKind": {
+          "enum": ["conquest", "prosperity", "heavenspire"],
+          "description": "Require a victory of this kind."
         },
         "beforeVictory": {
           "type": "boolean"
@@ -107,6 +145,50 @@
         "knowsAny": {
           "$ref": "#/$defs/idList",
           "description": "Any one of these records must be known to the keeper."
+        },
+        "knowsAll": {
+          "$ref": "#/$defs/idList",
+          "description": "Every named record must be known to the keeper."
+        },
+        "knowsNone": {
+          "$ref": "#/$defs/idList",
+          "description": "The keeper must not know any of these records."
+        },
+        "localFestival": {
+          "$ref": "#/$defs/id",
+          "description": "The hero must be in the region when this local observance is held."
+        },
+        "roadMealShortage": {
+          "type": "boolean",
+          "description": "An inherited kitchen cannot give a road meal without drawing down its grain reserve."
+        },
+        "missedLocalFestival": {
+          "$ref": "#/$defs/id",
+          "description": "The hero must be present when this local observance goes unfunded."
+        },
+        "inscriptionChoiceGroup": {
+          "$ref": "#/$defs/idList",
+          "description": "Use the latest witnessed choice among these decisions at the inscription's location."
+        },
+        "visitedLandmarks": {
+          "$ref": "#/$defs/idList",
+          "description": "All landmarks the hero must have entered or explored."
+        },
+        "memorialPrayer": {
+          "type": "boolean",
+          "description": "Require prayer when true, or silence when false, at the same memorial named in visitMemorial."
+        },
+        "visitMemorial": {
+          "$ref": "#/$defs/idList",
+          "description": "The hero must stand at a visited memorial of one of these inherited outcomes."
+        },
+        "readInscription": {
+          "$ref": "#/$defs/id",
+          "description": "A hero must have visited an inscription in this region that records this past outcome."
+        },
+        "hardship": {
+          "$ref": "#/$defs/id",
+          "description": "The named place must be suffering this hardship."
         },
         "atWar": {
           "type": "boolean"
@@ -141,25 +223,17 @@
         },
         "chose": {
           "type": "array",
-          "description": "Earlier answers this beat follows.",
-          "items": {
-            "type": "object",
-            "required": [
-              "beat",
-              "option"
-            ],
-            "additionalProperties": false,
-            "properties": {
-              "beat": {
-                "$ref": "#/$defs/id"
-              },
-              "option": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 3
-              }
-            }
-          }
+          "description": "All these answers must already have been given by the same keeper.",
+          "items": { "$ref": "#/$defs/choiceRef" }
+        },
+        "beforeChoice": {
+          "$ref": "#/$defs/id",
+          "description": "This beat can only happen while the same keeper has not answered the named question."
+        },
+        "choseAny": {
+          "type": "array",
+          "description": "At least one of these answers must already have been given by the same keeper.",
+          "items": { "$ref": "#/$defs/choiceRef" }
         },
         "hallWon": {
           "type": "string",
@@ -182,6 +256,42 @@
     "questRegion": {
       "$ref": "#/$defs/id"
     },
+    "promisedVisit": {
+      "type": "boolean",
+      "description": "Show this hero follow-up in the chronicle after a matching choice, using its single destination and delay."
+    },
+    "annalsEcho": {
+      "type": "object",
+      "description": "Text carried into the next age after this follow-up has happened.",
+      "required": ["beat", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "beat": { "$ref": "#/$defs/id" },
+        "text": { "$ref": "#/$defs/localized" },
+        "memorial": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["region", "names", "text"],
+          "properties": {
+            "region": { "$ref": "#/$defs/id" },
+            "names": { "$ref": "#/$defs/localized" },
+            "text": { "$ref": "#/$defs/localized" }
+          }
+        },
+        "roadMeal": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["grain", "reserve"],
+          "properties": {
+            "region": { "$ref": "#/$defs/id", "description": "Defaults to the region where the recorded choice was made." },
+            "grain": { "type": "integer", "minimum": 1, "maximum": 30 },
+            "reserve": { "type": "integer", "minimum": 0, "maximum": 200 },
+            "onlyWithoutSilver": { "type": "boolean" },
+            "place": { "$ref": "#/$defs/localized" }
+          }
+        }
+      }
+    },
     "keepInAnnals": {
       "type": "boolean",
       "description": "Keep the resolved decision in this age's annals."
@@ -189,6 +299,16 @@
     "localSponsor": {
       "type": "boolean",
       "description": "An independent hero's local court can sponsor this beat and its quest."
+    },
+    "startsHardship": {
+      "$ref": "#/$defs/id",
+      "description": "A hardship that begins in the court's holding when this beat appears."
+    },
+    "localFood": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Food added to the local granary when the beat happens, up to capacity."
     },
     "localOrder": {
       "type": "integer",
@@ -207,7 +327,7 @@
     "options": {
       "type": "array",
       "minItems": 2,
-      "maxItems": 4,
+      "maxItems": 9,
       "description": "Answers the keeper chooses between (court and hero beats only). Later beats may follow one answer through when.chose.",
       "items": {
         "type": "object",
@@ -242,6 +362,57 @@
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "requiresBeat": {
+            "$ref": "#/$defs/id",
+            "description": "The keeper must have witnessed this earlier beat to use the response."
+          },
+          "wonderTerms": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["days", "order"],
+            "properties": {
+              "days": { "type": "integer", "minimum": -12, "maximum": 12 },
+              "order": { "type": "integer", "minimum": -20, "maximum": 20 }
+            }
+          },
+          "constructionTrial": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cost", "days"],
+            "properties": {
+              "cost": { "type": "integer", "minimum": 1, "maximum": 500 },
+              "days": { "type": "integer", "minimum": 0, "maximum": 12 }
+            }
+          },
+          "constructionHold": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["releaseBeat", "days"],
+            "properties": {
+              "releaseBeat": { "$ref": "#/$defs/id" },
+              "days": { "type": "integer", "minimum": 1, "maximum": 12 }
+            }
+          },
+          "personalCost": { "type": "integer", "minimum": 0 },
+          "rationCost": { "type": "integer", "minimum": 0, "maximum": 6 },
+          "observanceAid": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "grain": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+          },
+          "regionalJudgment": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "cost": { "type": "integer", "minimum": 0, "maximum": 500 },
+              "order": { "type": "integer", "minimum": -30, "maximum": 30 },
+              "reliefDays": { "type": "integer", "minimum": 0, "maximum": 30 },
+              "grain": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "grainReserve": { "type": "integer", "minimum": 0, "maximum": 200 }
+            }
+          },
           "leans": {
             "type": "array",
             "items": {
@@ -263,7 +434,7 @@
     "ai": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 3,
+      "maximum": 8,
       "description": "The fallback when nobody answers in time and the available dispositions do not favour another option."
     },
     "wait": {
@@ -279,6 +450,15 @@
     }
   },
   "$defs": {
+    "choiceRef": {
+      "type": "object",
+      "required": ["beat", "option"],
+      "additionalProperties": false,
+      "properties": {
+        "beat": { "$ref": "#/$defs/id" },
+        "option": { "type": "integer", "minimum": 0, "maximum": 8 }
+      }
+    },
     "localized": {
       "type": "object",
       "required": [

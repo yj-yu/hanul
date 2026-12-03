@@ -44,7 +44,7 @@ public static class Terms
         {
             if (Explain(term) is { } line)
             {
-                lines.Add("· " + line);
+                lines.Add(", " + line);
             }
         }
 

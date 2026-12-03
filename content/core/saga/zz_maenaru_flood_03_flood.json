@@ -1,0 +1,73 @@
+{
+  "id": "core:saga/zz_maenaru_flood_03_flood",
+  "names": {
+    "ko": "배에 먼저 실을 것",
+    "en": "What Goes into the Boats First"
+  },
+  "text": {
+    "ko": "범람이 나룻기둥을 덮었다. 논 주인은 물을 빼는 사람을 먼저 보내 달라고 했다. 낮은 나룻길에 있다가 종소리를 못 들은 아이는, 물 건너 논둑에 남은 동생을 가리켰다. 미령은 배가 한 번에 닿을 수 있는 곳은 한 곳뿐이라고 했다.\n\n배와 목재를 함께 빌리면 사람을 옮기고 막힌 물길도 손볼 수 있다. 그러려면 신전 마당을 빌려 짐을 내리고, 제물 나르는 배까지 불러야 한다. 나룻사공에게 삯을 주고 사람부터 옮길 수도 있다. 민가에 문을 열어 달라고 청하면 배가 오기 전에 가까운 사람부터 지붕 아래로 들일 수 있다.",
+    "en": "The flood covers the ferry post. A farmer asks for people to drain the fields first. A child on the low path missed the bell. She points across the water to her sister on the paddy bank. Miryeong can send the ferry to only one place at a time.\n\nHiring boats and buying timber would let crews move people and clear part of the choked channel. The temple yard would have to take the cargo, and even the boat that carries offerings would be called in. You can also pay ferrymen to go for people first, or ask nearby households to take people in while the boats are still on their way."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "hardship": "core:hardship/flood",
+    "afterAny": [
+      "core:saga/zz_maenaru_flood_notice_shared",
+      "core:saga/zz_maenaru_flood_notice_separate"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 5,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "배와 목재를 마련해 사람과 물길을 함께 돌본다",
+        "en": "Hire boats and buy timber for the channel"
+      },
+      "text": {
+        "ko": "미령이 제물 나르는 배의 빈자리에 목재를 놓았다. 제관은 마당에서 배를 묶을 줄을 내줬다. 물이 먼저 빠지는 논에서는 누가 제사에 쓸 곡식도 그만큼 먼저 낼 것인지 물었다.",
+        "en": "Miryeong stacks timber in the space where the offerings usually go. The priest brings out a line to moor the boat in the yard. In the first field to drain, someone asks if they must now also be first to pay grain for the rite."
+      },
+      "regionalJudgment": {
+        "cost": 34,
+        "order": 1,
+        "reliefDays": 5
+      }
+    },
+    {
+      "names": {
+        "ko": "사공에게 삯을 주고 사람부터 옮긴다",
+        "en": "Pay the ferrymen to carry people first"
+      },
+      "text": {
+        "ko": "미령이 발이 젖은 두 아이부터 배에 올렸다. 뒷자리에 어른 둘이 타자 배를 한 번 더 보내야 했다. 문탁은 물이 그대로 고인 밭 앞에 서서 다음 배가 돌아올 시각을 말해 주었다.",
+        "en": "Miryeong boards the two children with wet feet first. Two adults fill the stern and the ferry must come back again. Muntak stands by the still flooded field and tells the farmer when the boat will return."
+      },
+      "regionalJudgment": {
+        "cost": 16,
+        "order": 4,
+        "reliefDays": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "가까운 집에 마른 자리를 내 달라고 청한다",
+        "en": "Ask nearby households to offer dry shelter"
+      },
+      "text": {
+        "ko": "제방 옆집에서 이불을 장롱 위로 올리고 문을 열었다. 물 건너 사람에게는 아직 그 문이 보이지 않았다. 미령은 해가 질 때도 들을 수 있도록 배 위에서 나루 이름을 몇 번 불렀다.",
+        "en": "A household by the dyke lifts its bedding onto a chest and opens the door. People across the water still cannot see it. Miryeong calls out the landing's name from the boat so they can hear it as the light goes."
+      },
+      "repute": 2
+    }
+  ]
+}

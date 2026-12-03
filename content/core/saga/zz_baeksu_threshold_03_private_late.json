@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/zz_baeksu_threshold_03_private_late",
+  "names": {
+    "ko": "절에서 보낸 두 번째 종이",
+    "en": "A Second Slip from the Temple"
+  },
+  "text": {
+    "ko": "바람재 문지기가 아진이 맡겨 둔 답장을 보관하고 있다. 아진은 나루를 떠나면서도 절에 답장이 남아 있는지 물었다고 한다. 문지기가 봉투를 내어 주며 ‘백수관에 있는 사람에게 돌려 달라는 말만 전하셨습니다’라고 했다.",
+    "en": "The Baramjae doorkeeper still has the reply Ajin left. She asked whether it was safe even as she was leaving the ferry. He hands you the envelope. ‘All she asked was that it find its way back to someone at Baeksu Pass.’"
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "knowsNone": [
+      "core:lore/zz_baeksu_threshold_private_answer"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_threshold_02_private_notice",
+        "days": 47
+      }
+    ]
+  },
+  "lore": [
+    "core:lore/zz_baeksu_threshold_private_answer"
+  ]
+}

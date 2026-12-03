@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_baeksu_threshold_04_public_return",
+  "names": {
+    "ko": "빈집에 온 다음 손님",
+    "en": "The Next Guest at the Empty House"
+  },
+  "text": {
+    "ko": "백수관에서 회답을 읽은 차모은은 아진의 아들이 맡긴 말을 그날 내줬다. 류아진은 집 주소도 돌아올 날짜도 받지 못했다. 저녁에 기침을 덜 한다는 말을 한 문장 받았다. 그 문장이 누구 뜻으로 쓰였는지는 아진이 먼저 물었다.\n\n태경 회답이 돌고 나서 부엌을 드나드는 사람을 세려는 이들이 생겼다. 모은은 두 달 동안 그곳에서 밥을 할 수 없었다. 문을 닫은 첫 주에 그 문까지 두 번 갔다가 돌아섰다는 사람이 비를 맞으며 백수관에 왔다. 새 부엌의 주소는 아직 아무도 그에게 알려 줄 수 없었다. 백수관 문지기는 자기 솥을 열었다.",
+    "en": "Moeun reads the ruling at Baeksu and releases the words Ajin's son gave her. Ajin gets no address and no day of return. She gets one sentence about how little he coughs at night now. The first thing she asks is whose wish it was to write it.\n\nAfter the ruling got around, people began counting who came and went at the kitchen. Moeun could not cook there for two months. In the first week after it closed, a man who had found the door shut twice came to Baeksu Pass in the rain. Nobody could give him the address of the new kitchen yet. The pass keeper opened his own pot."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_threshold_02_public_notice",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_threshold_01_door",
+        "option": 1
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_baeksu_threshold_public_answer"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_threshold_01_door",
+    "text": {
+      "ko": "류아진은 아들이 내보내기로 한 한 문장을 받았다. 옛 부엌이 문을 닫고 다음 손님이 몸을 피할 곳을 찾던 밤, 백수관 문지기는 자기 솥을 열었다.",
+      "en": "Ryu Ajin received the one sentence her son chose to send. When the old kitchen closed and the next guest looked for shelter, the pass keeper opened his own pot."
+    }
+  }
+}

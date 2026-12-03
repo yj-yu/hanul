@@ -27,6 +27,7 @@ public partial class FieldView
     private int _riderHeroId = -1;
     private int _riderFrom = -1;
     private int _riderTo = -1;
+    private int? _roadActionRider;
 
     private bool StillOnThisRoad(RoadRider rider, CampaignWorld world) =>
         rider.Person.Region == (rider.Returning ? _wayTo : _wayFrom) &&
@@ -95,6 +96,10 @@ public partial class FieldView
 
     private void AddRoadRiderDrawables(List<(float Y, Action Draw)> order, Vector2 offset, CampaignWorld world)
     {
+        if (SpatialActive)
+        {
+            return;
+        }
         foreach (RoadRider rider in _roadRiders)
         {
             if (!StillOnThisRoad(rider, world))
@@ -103,7 +108,7 @@ public partial class FieldView
             }
 
             Vector2 feet = RoadRiderFeet(rider, world);
-            if (!SpatialActive && InView(feet, 60))
+            if (InView(feet, 60))
             {
                 order.Add((feet.Y, () => DrawRoadRider(rider, world, feet + offset)));
             }
@@ -206,7 +211,8 @@ public partial class FieldView
 
     private void DrawNearbyRiderName(Vector2 offset, CampaignWorld world)
     {
-        if (NearbyRoadRider(world) is not { } near || InteractionOpen)
+        if (InteractionOpen || _postcardFrame || NearbyRoadRider(world) is not { } near
+            || (_fieldActionCaption is { Visible: true } && _roadActionRider == near.Person.Id))
         {
             return;
         }
@@ -215,7 +221,12 @@ public partial class FieldView
         string name = near.Person.Shown();
         Vector2 measure = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
         Vector2 text = (FieldPoint(feet, offset) - new Vector2(measure.X / 2f, SpriteSize + 1)).Round();
-        DrawRect(new Rect2(text - new Vector2(4f, measure.Y - 1f), measure + new Vector2(8f, 5f)), new Color(0.05f, 0.045f, 0.06f, 0.85f));
+        var bounds = new Rect2(text - new Vector2(4f, measure.Y - 1f), measure + new Vector2(8f, 5f));
+        if (FieldActionOverlaps(bounds))
+        {
+            return;
+        }
+        DrawRect(bounds, new Color(0.05f, 0.045f, 0.06f, 0.85f));
         DrawString(PixelFont.Small, text, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
     }
 

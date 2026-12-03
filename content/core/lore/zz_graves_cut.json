@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_graves_cut",
+  "names": {
+    "ko": "수로 아래의 두 묘자리",
+    "en": "Two Graves beneath the Channel"
+  },
+  "summary": {
+    "ko": "현장 기록은 무덤에 남은 두 물건을 적었다. 누가 묻혔는지는 확인하지 못했다.",
+    "en": "The works recorded two objects left at the burials. They could not establish who was buried there."
+  },
+  "text": {
+    "ko": "한 자리에서는 나무 위패가, 다른 자리에서는 짧은 물 긷는 줄이 나왔다. 위패의 겉에는 집 이름이 남았지만 안쪽 글씨는 물에 불었다. 줄에는 손에 맞춰 다시 묶은 매듭이 둘 있었다. 수로의 옛 품삯 장부와 맞는 날짜는 찾지 못했다.",
+    "en": "One grave held a wooden tablet, the other a short well rope. A household name survived on the tablet's outer face. Water had swollen the characters inside. The rope had been knotted twice to fit someone's hand. No date could be matched to the old wage roll."
+  },
+  "category": "history",
+  "source": {
+    "ko": "천추 수로의 굴착 일지",
+    "en": "The Heavenspire channel excavation log"
+  },
+  "order": 120
+}

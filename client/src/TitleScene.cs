@@ -198,7 +198,7 @@ public partial class TitleScene : Node2D
             _menuItems.Add(button);
         }
 
-        string tagText = _latest?.Header is { } saved ? saved.Subtitle : Demo.Active ? Loc.T("국경 전쟁 · 가을") : Loc.T("다섯 대륙 · 봄");
+        string tagText = _latest?.Header is { } saved ? saved.Subtitle : Demo.Active ? Loc.T("국경 전쟁, 가을") : Loc.T("다섯 대륙, 봄");
         var tag = Widgets.Text(tagText, TextStyle.Overlay, new Vector2(Width - 236, top - 14), new Vector2(210, 12), align: HorizontalAlignment.Right);
         tag.ClipText = true;
         layer.AddChild(tag);
@@ -210,7 +210,7 @@ public partial class TitleScene : Node2D
         _hint = hints;
         _menuItems.Add(hints);
 
-        var credit = Widgets.Text($"v{ProjectSettings.GetSetting("application/config/version")} · " + Loc.T("시안 · 그림과 음악은 생성 초안"), TextStyle.Overlay, new Vector2(Width - 338, 6), new Vector2(330, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
+        var credit = Widgets.Text($"v{ProjectSettings.GetSetting("application/config/version")}, " + Loc.T("시안, 그림과 음악은 생성 초안"), TextStyle.Overlay, new Vector2(Width - 338, 6), new Vector2(330, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
         layer.AddChild(credit);
         Select(0);
 
@@ -357,7 +357,7 @@ public partial class TitleScene : Node2D
         Panel card = Widgets.Panel("panel_title", new Vector2((Width - W) / 2f, (Height - H) / 2f), new Vector2(W, H));
         shade.AddChild(card);
         card.AddChild(Widgets.Text(Loc.T("설정"), TextStyle.Heading, new Vector2(14, 8), color: UiPalette.GoldHi));
-        card.AddChild(Widgets.Text(Loc.T("언어") + " · Language", TextStyle.Small, new Vector2(14, 32)));
+        card.AddChild(Widgets.Text(Loc.T("언어") + ", Language", TextStyle.Small, new Vector2(14, 32)));
         for (int i = 0; i < Loc.Languages.Count; i++)
         {
             (string code, string label) = Loc.Languages[i];
@@ -381,7 +381,7 @@ public partial class TitleScene : Node2D
             OpenAchievements();
         };
         card.AddChild(deeds);
-        Button display = Widgets.Button(Loc.T("화면 · 소리"), new Vector2(14, H - 32), new Vector2(96, 22), small: true);
+        Button display = Widgets.Button(Loc.T("화면, 소리"), new Vector2(14, H - 32), new Vector2(96, 22), small: true);
         display.Pressed += () =>
         {
             CloseSettings();
@@ -677,7 +677,7 @@ public partial class TitleScene : Node2D
         {
             PanelContainer demo = Widgets.Chip("chip_gold");
             demo.Position = new Vector2(2, ruleY + 44);
-            demo.AddChild(Widgets.Text(Loc.F("체험판 · 국경 전쟁 {0}일", Demo.CampaignDays), TextStyle.Small, Vector2.Zero, color: UiPalette.OnGold));
+            demo.AddChild(Widgets.Text(Loc.F("체험판, 국경 전쟁 {0}일", Demo.CampaignDays), TextStyle.Small, Vector2.Zero, color: UiPalette.OnGold));
             logo.AddChild(demo);
         }
 

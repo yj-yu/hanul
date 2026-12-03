@@ -193,13 +193,26 @@ public sealed partial class CampaignWorld
             return (-1, false);
         }
 
-        ContentId culture = _regionData[region].Culture;
+        Region town = _regionData[region];
+        var archive = new BookArchiveCopy(town.Id, structure);
+        List<int>? named = null;
         var lend = new List<int>();
         var sell = new List<int>();
         for (int b = 0; b < _bookDefs.Length; b++)
         {
             BookDef def = _bookDefs[b];
-            if (HasRead(person.Id, b) || (def.Cultures.Count > 0 && !def.Cultures.Contains(culture)))
+            if (HasRead(person.Id, b))
+            {
+                continue;
+            }
+
+            if (def.ArchiveCopies.Contains(archive))
+            {
+                (named ??= new List<int>()).Add(b);
+                continue;
+            }
+
+            if (def.Cultures.Count > 0 && !def.Cultures.Contains(town.Culture))
             {
                 continue;
             }
@@ -212,6 +225,11 @@ public sealed partial class CampaignWorld
             {
                 sell.Add(b);
             }
+        }
+
+        if (named is { Count: > 0 })
+        {
+            return (named[(Day + region) % named.Count], false);
         }
 
         if (lend.Count > 0)

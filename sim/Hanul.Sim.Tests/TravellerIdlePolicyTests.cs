@@ -63,6 +63,21 @@ public sealed class TravellerIdlePolicyTests
     }
 
     [Theory]
+    [InlineData(true, 40, 40, true)]
+    [InlineData(true, 40, 160, false)]
+    [InlineData(true, 40, 0, false)]
+    [InlineData(false, 40, 40, false)]
+    [InlineData(false, 80, 80, true)]
+    [InlineData(false, 160, 160, true)]
+    [InlineData(false, 160, 120, false)]
+    [InlineData(false, 0, 0, false)]
+    public void StoryPreferenceIsConsistentWhenTurning(bool authoredCharacter, int height, int opposite, bool expected)
+    {
+        Assert.Equal(expected, TravellerIdlePolicy.PreferStoryTravel(authoredCharacter, 40, height, opposite));
+        Assert.Equal(expected, TravellerIdlePolicy.PreferStoryTravel(authoredCharacter, 40, opposite, height));
+    }
+
+    [Theory]
     [InlineData(1f, 1f, true)]
     [InlineData(0f, 1f, false)]
     [InlineData(1f, 0f, false)]

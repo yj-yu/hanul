@@ -123,6 +123,9 @@ public enum JournalKind : byte
 
     /// <summary>Heard about a shortage in Region. Value is the share of food demand covered when the news was heard.</summary>
     MarketShortageReport,
+
+    /// <summary>Paid respects at an inherited memorial. Value is one if the hero prayed.</summary>
+    MemorialHonored,
 }
 
 /// <summary>One line of the travel journal.</summary>

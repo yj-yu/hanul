@@ -56,5 +56,5 @@ public sealed partial class CampaignRun
     }
 
     private string MarketFoodBoughtLine(CampaignEvent sale) =>
-        Loc.F("{0} {1}개를 망태에 넣었다 · 은 {2}", World.CommodityList[sale.Value].Names.Local(), sale.Amount, sale.People);
+        Loc.F("{0} {1}개를 망태에 넣었다, 은 {2}", World.CommodityList[sale.Value].Names.Local(), sale.Amount, sale.People);
 }

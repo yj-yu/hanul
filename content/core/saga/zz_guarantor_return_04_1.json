@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_guarantor_return_04_1",
+  "names": {
+    "ko": "잠깐만 건넨 노",
+    "en": "The Oar on Loan"
+  },
+  "text": {
+    "ko": "서완의 편지를 읽은 조정은 사흘 뒤라는 지시를 거뒀다. 주연이 그 소식을 전하자 서완은 누나의 노를 살피러 집에 다녀오겠다고 했다. 노를 잃어버리지 말라고, 잠깐 주연에게 자기 노를 건넸다.",
+    "en": "After reading Seowan's letter the court lifts the three-day hold. When Juyeon tells him, he says he'll go home to see his sister's oar. He leaves his own with her for a moment and asks her not to lose it."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "option": 1
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_guarantor_return_letter"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_02_choice",
+    "text": {
+      "ko": "사공의 편지가 닿은 뒤 조정은 남아 있으라는 지시를 거뒀다. 그날은 사공이 자기 노를 주연에게 잠깐 맡겼다.",
+      "en": "After the boatman's letter arrived the court lifted its hold. That day he left his oar with Juyeon for a moment."
+    }
+  }
+}

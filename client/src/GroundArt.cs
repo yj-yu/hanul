@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -25,6 +26,16 @@ public sealed class GroundArt
         uniform sampler2D shallow_tex : filter_nearest, repeat_enable;
         uniform sampler2D road_tex : filter_nearest, repeat_enable;
         uniform sampler2D marsh_tex : filter_nearest, repeat_enable;
+        #if LANDSCAPE_DETAIL
+        uniform vec3 dry_tint = vec3(0.64, 0.50, 0.27);
+        uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
+        uniform bool farmland = false;
+        uniform bool rock_ridges = false;
+        #endif
+        uniform bool ocean = false;
+        #if RELIEF_GROUND
+        uniform bool has_cliffs = false;
+        #endif
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
         uniform float wet : hint_range(0.0, 1.0) = 0.0;
@@ -61,11 +72,42 @@ public sealed class GroundArt
             vec2 tuv = floor(px) / tile_px;
             float d = dither(px);
             vec3 col = texture(base_tex, tuv).rgb;
+            #if LANDSCAPE_DETAIL
+            float patch = m2.b + d * 0.055;
+            float dry = smoothstep(0.52, 0.76, patch);
+            float lush = 1.0 - smoothstep(0.26, 0.49, patch);
+            col = mix(col, dry_tint, dry * 0.70);
+            col = mix(col, lush_tint, lush * 0.60);
+            if (farmland && m.b < 0.1 && m.r < 0.1 && m2.g < 0.1 && m.g < 0.07 && m2.r < 0.1) {
+                float strip = smoothstep(0.61, 0.78, patch);
+                vec2 grain = floor(px / 2.0) * 2.0;
+                float stubble = step(0.52, fract(dot(grain, vec2(0.016, 0.048))));
+                col *= 1.0 - strip * (0.06 + 0.20 * stubble);
+            }
+            #endif
             if (m.b + d * 0.3 > 0.5) {
+                #if LANDSCAPE_DETAIL
+                if (rock_ridges) {
+                    vec3 exposed = texture(road_tex, tuv * 1.33).rgb * vec3(0.94, 0.96, 1.04);
+                    col = mix(col, exposed, 0.31 + dry * 0.40);
+                }
+                #endif
+                #if LANDSCAPE_DETAIL
+                if (ocean) {
+                    col = mix(col, vec3(0.55, 0.51, 0.38), 0.24) * 1.03;
+                } else {
+                    col = col * 1.10 + vec3(0.03);
+                }
+                #else
                 col = col * 1.10 + vec3(0.03);
+                #endif
             }
             if (m.b > 0.5 && m.b + d * 0.1 < 0.6) {
+                #if LANDSCAPE_DETAIL
+                col = ocean ? col * 1.04 : col * 1.12 + vec3(0.05);
+                #else
                 col = col * 1.12 + vec3(0.05);
+                #endif
             }
             if (m.b + d * 0.1 > 0.3 && m.b <= 0.5) {
                 col *= 0.74;
@@ -73,12 +115,54 @@ public sealed class GroundArt
             if (m.r + d * 0.35 > 0.5) {
                 col = texture(forest_tex, tuv).rgb;
             }
+            #if LANDSCAPE_DETAIL
+            else {
+                col *= 1.0 - 0.35 * m.r;
+            }
+            #endif
             if (m2.r + d * 0.35 > 0.5) {
                 col = texture(marsh_tex, tuv).rgb;
             }
+            #if LANDSCAPE_DETAIL
+            #if !RELIEF_GROUND
+            float cliff = smoothstep(0.45, 0.83, m.a + d * 0.09);
+            if (cliff > 0.0) {
+                vec3 seams = texture(road_tex, tuv * 0.87).rgb * vec3(0.91, 1.03, 1.17);
+                vec3 cliffRock = mix(vec3(0.49, 0.48, 0.43), seams, 0.64);
+                float strata = fract(dot(floor(px / 2.0) * 2.0, vec2(0.009, 0.041)));
+                cliffRock *= mix(0.83, 1.16, patch) * (strata > 0.82 ? 0.79 : 1.0);
+                col = mix(col, cliffRock, cliff * 0.94);
+            }
+            #endif
+            col *= 1.0 - smoothstep(0.05, 0.52, m.a) * 0.14;
+            if (m2.a > 0.08) {
+                vec3 yard = texture(road_tex, tuv * 1.35).rgb * vec3(1.05, 1.05, 0.98);
+                float court = 1.0 - smoothstep(0.52, 0.80, m2.a);
+                yard = mix(yard, vec3(0.59, 0.51, 0.40), court * 0.38);
+                col = mix(col, yard, smoothstep(0.08, 0.54, m2.a) * 0.89);
+            }
+            float shoulder = smoothstep(0.12, 0.51, m2.g + d * 0.12);
+            if (shoulder > 0.0) {
+                vec3 track = texture(road_tex, tuv).rgb * mix(0.91, 1.15, patch);
+                track = mix(track, dry_tint, (1.0 - m2.g) * 0.34);
+                col = mix(col, track, shoulder);
+            }
+            #else
             if (m2.g + d * 0.3 > 0.5) {
                 col = texture(road_tex, tuv).rgb;
             }
+            #endif
+            #if RELIEF_GROUND
+            if (has_cliffs && m.a > 0.36) {
+                float cliffMask = smoothstep(0.39, 0.79, m.a + d * 0.08);
+                float grain = dot(col, vec3(0.3, 0.55, 0.15));
+                vec3 stone = mix(vec3(0.29, 0.32, 0.33), vec3(grain) * vec3(0.96, 1.02, 1.06), 0.74);
+                // Offset the horizontal layers with existing stone grain so faces break into irregular shelves.
+                float strata = fract(dot(floor(px / 2.0) * 2.0, vec2(0.007, 0.047)) + grain * 0.52);
+                stone *= mix(1.0, 0.73, smoothstep(0.75, 0.90, strata));
+                col = mix(col, stone, cliffMask * 0.93);
+            }
+            #endif
             // Weather settles on the land: rain darkens the earth and pools in puddles that ripple and catch the sky,
             // snow lies in drifts that thin under trees and on the trodden road. Both grow as the battle goes on.
             bool land = m.g + d * 0.16 <= 0.2;
@@ -109,13 +193,35 @@ public sealed class GroundArt
             }
             float w = m.g + d * 0.16;
             if (w > 0.2 && w <= 0.28) {
+                #if LANDSCAPE_DETAIL
+                vec3 bank = mix(dry_tint * 0.77, vec3(0.62, 0.63, 0.51), smoothstep(0.21, 0.28, w));
+                col = mix(col, bank, 0.64);
+                #else
                 col = mix(col, vec3(0.80, 0.74, 0.55), 0.85);
+                #endif
             } else if (w > 0.28) {
                 vec2 drift = vec2(floor(TIME * 3.0), 0.0);
-                col = texture(shallow_tex, (floor(px) + drift) / tile_px).rgb;
-                if (w > 0.62) {
-                    col = texture(water_tex, (floor(px) + drift * 2.0) / tile_px).rgb;
+                vec2 waterPx = floor(px);
+                #if LANDSCAPE_DETAIL
+                waterPx = cell;
+                drift = floor(drift * 0.5) * 2.0;
+                #endif
+                col = texture(shallow_tex, (waterPx + drift) / tile_px).rgb;
+                #if LANDSCAPE_DETAIL
+                if (w > 0.56) {
+                    vec3 deepWater = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
+                    col = mix(col, deepWater, smoothstep(0.56, 0.76, w));
                 }
+                if (ocean && w < 0.56) {
+                    float breakLine = sin(dot(waterPx, vec2(0.068, 0.037)) - drift.x * 0.19);
+                    float spray = smoothstep(0.28, 0.40, w) * (1.0 - smoothstep(0.44, 0.56, w));
+                    col += vec3(0.22, 0.31, 0.29) * spray * smoothstep(0.24, 0.92, breakLine);
+                }
+                #else
+                if (w > 0.62) {
+                    col = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
+                }
+                #endif
             }
             COLOR = vec4(col, 1.0);
         }
@@ -123,8 +229,7 @@ public sealed class GroundArt
 
     private readonly Manifest _manifest;
     private readonly Dictionary<string, ImageTexture?> _tiles = new(StringComparer.Ordinal);
-    private Shader? _fieldShader;
-    private Shader? _reliefShader;
+    private readonly Dictionary<(bool Relief, bool Detail), Shader> _fieldShaders = new();
 
     private readonly Dictionary<string, (Texture2D Sheet, DecorCell Cell)> _drawn = new(StringComparer.Ordinal);
 
@@ -219,34 +324,94 @@ public sealed class GroundArt
     public ShaderMaterial FieldMaterial(Battlefield field, string terrain, bool relief = false)
     {
         ArgumentNullException.ThrowIfNull(field);
-        Shader shader = relief
-            ? (_reliefShader ??= new Shader
+        bool detail = field.Size < BattleSetup.GrandFieldSize;
+        if (!_fieldShaders.TryGetValue((relief, detail), out Shader? shader))
+        {
+            string code = FieldShaderCode.Replace("shader_type canvas_item;",
+                $"shader_type canvas_item;\n#define LANDSCAPE_DETAIL {(detail ? 1 : 0)}\n#define RELIEF_GROUND {(relief ? 1 : 0)}");
+            if (relief)
             {
-                Code = FieldShaderCode
+                code = code
                     .Replace("shader_type canvas_item;", "shader_type spatial; render_mode unshaded, cull_disabled;")
-                    .Replace("varying vec2 px;", "varying vec2 px; varying vec3 ground_normal; uniform float water_frame; uniform float rain_frame;")
+                    .Replace("varying vec2 px;", """
+                        varying vec2 px;
+                        varying vec3 ground_normal;
+                        uniform float water_frame;
+                        uniform vec2 water_flow;
+                        uniform float rain_frame;
+                        uniform vec3 sun_direction;
+                        uniform vec3 sun_tint;
+                        uniform float sun_strength;
+                        uniform float ground_stretch;
+                        uniform float ground_offset;
+                        uniform vec2 ground_right;
+                        uniform vec2 ground_depth;
+                        uniform float mesh_stretch;
+                        """)
                     .Replace("floor(TIME * 3.0)", "water_frame")
                     .Replace("floor(TIME * 5.0)", "rain_frame")
-                    .Replace("px = VERTEX;", "px = UV; ground_normal = NORMAL;")
+                    .Replace("px = VERTEX;", """
+                        px = UV;
+                        vec2 slope = vec2(NORMAL.x, NORMAL.z * mesh_stretch);
+                        ground_normal = vec3(dot(slope, ground_right), NORMAL.y, dot(slope, ground_depth) / ground_stretch);
+                        VERTEX.x = dot(px, ground_right);
+                        VERTEX.z = (dot(px, ground_depth) + ground_offset * VERTEX.y) * ground_stretch;
+                        """)
                     .Replace("COLOR = vec4(col, 1.0);", """
-                        float light = dot(normalize(ground_normal), normalize(vec3(-0.8, 1.0, -0.6)));
-                        vec3 lit = col * (1.0 + (light - 0.7071) * 1.1);
+                        float light = dot(normalize(ground_normal), sun_direction);
+                        float slopeLight = light - sun_direction.y;
+                        float directional = 1.0 + slopeLight * (0.58 + 0.89 * sun_strength);
+                        // Fill the steep exposed faces with reflected sky light.
+                        float rockFill = smoothstep(0.32, 0.72, m.a);
+                        #if LANDSCAPE_DETAIL
+                        directional = max(directional, 0.37 + 0.25 * rockFill);
+                        if (ocean) {
+                            directional = min(directional, 1.24);
+                        }
+                        #else
+                        if (has_cliffs && m.b > 0.18) {
+                            directional = max(directional, 0.38 + 0.25 * rockFill);
+                        }
+                        #endif
+                        float warmFace = smoothstep(-0.08, 0.43, slopeLight) * sun_strength;
+                        vec3 bounced = mix(vec3(0.81, 0.92, 1.0), vec3(1.13, 1.11, 1.08) * sun_tint, warmFace);
+                        vec3 lit = col * directional * mix(vec3(1.0), bounced, min(abs(slopeLight) * 0.95, 0.57));
                         if (w > 0.28) {
-                            float deep = smoothstep(0.36, 0.74, w);
-                            float bend = noise(px * 0.024) * 2.5;
-                            float current = sin(dot(px, vec2(0.044, 0.075)) + bend - water_frame * 0.19);
-                            float movement = sin(dot(px, vec2(-0.092, 0.21)) + current * 0.71 + water_frame * 0.33);
-                            float foam = smoothstep(0.65, 0.95, movement) * smoothstep(0.48, 0.93, current);
-                            vec3 shelf = vec3(0.27, 0.48, 0.43);
-                            vec3 channel = vec3(0.12, 0.31, 0.39);
-                            vec3 water = mix(shelf, channel, deep);
-                            lit = mix(water, lit, 0.52) * (0.99 + 0.085 * current);
-                            lit += vec3(0.20, 0.28, 0.25) * foam * (0.47 - 0.17 * deep);
+                            float deep = smoothstep(0.50, 0.86, w);
+                            vec2 wave_px = floor(px);
+                            #if LANDSCAPE_DETAIL
+                            wave_px = cell;
+                            #endif
+                            vec2 flow = water_flow;
+                            vec2 along = vec2(dot(wave_px, flow), dot(wave_px, vec2(flow.y, -flow.x)));
+                            float phase = water_frame * (ocean ? 0.34 : 0.23);
+                            float curl = noise(along * vec2(0.027, 0.043) - vec2(phase * 0.092, 0.0));
+                            float broad = sin(along.x * (ocean ? 0.10 : 0.065) + along.y * 0.039 + curl * 4.7 - phase);
+                            float ripple = sin(along.x * 0.26 - along.y * 0.094 + broad * 1.7 + curl * 2.6 - phase * 1.7);
+                            float streams = smoothstep(0.25, 0.74, curl) * smoothstep(0.41, 0.94, broad);
+                            float glint = streams * smoothstep(0.68, 0.99, ripple);
+
+                            vec3 shelf = ocean ? vec3(0.21, 0.46, 0.41) : vec3(0.24, 0.43, 0.34);
+                            vec3 channel = ocean ? vec3(0.085, 0.27, 0.37) : vec3(0.084, 0.24, 0.32);
+                            vec3 water = mix(shelf, channel, deep) * (0.93 + 0.15 * curl + broad * 0.045);
+                            // Keep the painted wash underneath the irregular reflections and shelf colour.
+                            lit = mix(water, lit, 0.24);
+                            lit += mix(vec3(0.14, 0.25, 0.22), sun_tint * 0.25, sun_strength * 0.65) * glint;
+
+                            float edge = smoothstep(0.28, 0.35, w) * (1.0 - smoothstep(0.43, 0.55, w));
+                            float wash = smoothstep(ocean ? 0.08 : 0.34, 0.91, broad) * edge;
+                            float lace = 1.0 - smoothstep(0.018, 0.065,
+                                abs(w - (0.36 + ripple * 0.031 + broad * 0.026)));
+                            lit += vec3(0.25, 0.37, 0.32) * wash * mix(0.20, 0.79, lace);
                         }
                         ALBEDO = lit;
-                        """),
-            })
-            : (_fieldShader ??= new Shader { Code = FieldShaderCode });
+                        """);
+            }
+
+            shader = new Shader { Code = code };
+            _fieldShaders[(relief, detail)] = shader;
+        }
+
         var material = new ShaderMaterial { Shader = shader };
         SetTexture(material, "base_tex", Tile(terrain));
         SetTexture(material, "forest_tex", Tile(terrain == "jungle" ? "jungle" : "forest"));
@@ -254,12 +419,64 @@ public sealed class GroundArt
         SetTexture(material, "shallow_tex", Tile("shallow"));
         SetTexture(material, "road_tex", Tile("road"));
         SetTexture(material, "marsh_tex", Tile("marsh"));
-        (ImageTexture cells, ImageTexture cells2) = CellTextures(field);
+        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, detail);
         material.SetShaderParameter("cells", cells);
         material.SetShaderParameter("cells2", cells2);
         material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
         material.SetShaderParameter("tile_px", (float)_manifest.Tile);
+        material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
+        if (relief)
+        {
+            material.SetShaderParameter("water_flow", WaterFlow(field));
+            material.SetShaderParameter("has_cliffs", field.HasCliffs);
+        }
+        if (detail)
+        {
+            (Color dry, Color lush) = LandscapePalette(field.Terrain);
+            material.SetShaderParameter("dry_tint", new Vector3(dry.R, dry.G, dry.B));
+            material.SetShaderParameter("lush_tint", new Vector3(lush.R, lush.G, lush.B));
+            material.SetShaderParameter("farmland", field.Terrain == Terrain.Plain);
+            material.SetShaderParameter("rock_ridges", field.Terrain is Terrain.Hills or Terrain.Mountain);
+        }
         return material;
+    }
+
+    private static Vector2 WaterFlow(Battlefield field)
+    {
+        if (field.Terrain != Terrain.Coast)
+        {
+            return new Vector2(0.16f, 0.99f).Normalized();
+        }
+
+        // Regional coasts can meet the battlefield along any edge. Detect the sea edge once when the material is set up.
+        Span<int> sea = stackalloc int[4];
+        sea.Clear();
+        int last = field.Size - 1;
+        for (int sample = 1; sample <= 7; sample++)
+        {
+            int at = sample * last / 8;
+            sea[0] += field.At(0, at) == Ground.Water ? 1 : 0;
+            sea[1] += field.At(last, at) == Ground.Water ? 1 : 0;
+            sea[2] += field.At(at, 0) == Ground.Water ? 1 : 0;
+            sea[3] += field.At(at, last) == Ground.Water ? 1 : 0;
+        }
+
+        int edge = 0;
+        for (int i = 1; i < sea.Length; i++)
+        {
+            if (sea[i] > sea[edge])
+            {
+                edge = i;
+            }
+        }
+        Vector2 inland = edge switch
+        {
+            0 => Vector2.Right,
+            1 => Vector2.Left,
+            2 => Vector2.Down,
+            _ => Vector2.Up,
+        };
+        return (inland + new Vector2(-inland.Y, inland.X) * 0.22f).Normalized();
     }
 
     /// <summary>
@@ -282,6 +499,9 @@ public sealed class GroundArt
         string[]? marsh = Pieces("marsh", terrain, out int marshChance);
         string[]? shore = Pieces("shore", terrain, out int shoreChance);
         string[]? hill = Pieces("hill", terrain, out int hillChance);
+        string[] cliffs = ["boulder", "scree", "standing_stones"];
+        string[] verge = terrain == "plain" ? ["tall_grass", "flowers", "flowers", "berry_bush", "rock"] : ["bush", "rock", "reeds"];
+        bool floweringVerge = field.Size < BattleSetup.GrandFieldSize && terrain is "plain" or "river";
         int size = field.Size;
         for (int y = 0; y < size; y++)
         {
@@ -300,8 +520,14 @@ public sealed class GroundArt
                     case Ground.Hill:
                         (pieces, perThousand) = (hill, hillChance * 10);
                         break;
-                    case Ground.Open when BesideWater(field, x, y):
+                    case Ground.Cliff:
+                        (pieces, perThousand) = (cliffs, 105);
+                        break;
+                    case Ground.Open when Adjacent(field, x, y, Ground.Water):
                         (pieces, perThousand) = (shore, shoreChance * 10);
+                        break;
+                    case Ground.Open when floweringVerge && Adjacent(field, x, y, Ground.Road):
+                        (pieces, perThousand) = (verge, 130);
                         break;
                     case Ground.Open:
                         (pieces, perThousand) = (open?.Pieces, open?.PerThousandTiles ?? 0);
@@ -340,8 +566,8 @@ public sealed class GroundArt
     public Decoration? Piece(string name, Vector2 feet) =>
         Cell(name, out Texture2D? sheet, out DecorCell? cell) ? new Decoration(feet, new Rect2(cell!.X, cell.Y, cell.W, cell.H), cell.Feet, sheet) { Name = name } : null;
 
-    private static bool BesideWater(Battlefield field, int x, int y) =>
-        field.At(x - 1, y) == Ground.Water || field.At(x + 1, y) == Ground.Water || field.At(x, y - 1) == Ground.Water || field.At(x, y + 1) == Ground.Water;
+    private static bool Adjacent(Battlefield field, int x, int y, Ground ground) =>
+        field.At(x - 1, y) == ground || field.At(x + 1, y) == ground || field.At(x, y - 1) == ground || field.At(x, y + 1) == ground;
 
     private string[]? Pieces(string feature, string terrain, out int perHundred)
     {
@@ -355,11 +581,32 @@ public sealed class GroundArt
         return spec.Pieces.TryGetValue(terrain, out string[]? pieces) ? pieces : spec.Pieces.GetValueOrDefault("default");
     }
 
-    private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field)
+    private static (Color Dry, Color Lush) LandscapePalette(Terrain terrain) => terrain switch
+    {
+        Terrain.Coast => (new Color("#c9b689"), new Color("#586d51")),
+        Terrain.River => (new Color("#a39559"), new Color("#426149")),
+        Terrain.Forest or Terrain.Jungle => (new Color("#86804c"), new Color("#344c31")),
+        Terrain.Hills => (new Color("#9b8f65"), new Color("#556942")),
+        Terrain.Mountain => (new Color("#9c9488"), new Color("#535e59")),
+        Terrain.Steppe => (new Color("#bc9b5d"), new Color("#777543")),
+        Terrain.Desert => (new Color("#d1a777"), new Color("#99704e")),
+        _ => (new Color("#aea05d"), new Color("#506b40")),
+    };
+
+    private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field, bool detail)
     {
         int size = field.Size;
         var cells = new byte[size * size * 4];
         var cells2 = new byte[size * size * 4];
+        // Bake landscape-scale pigment into a spare channel. Both renderers use the same field map and texture fetches.
+        var random = new Random(unchecked((int)field.Checksum));
+        var wide = new byte[9 * 9];
+        var grain = new byte[23 * 23];
+        if (detail)
+        {
+            random.NextBytes(wide);
+            random.NextBytes(grain);
+        }
         for (int y = 0; y < size; y++)
         {
             for (int x = 0; x < size; x++)
@@ -368,17 +615,37 @@ public sealed class GroundArt
                 int i = (y * size + x) * 4;
                 cells[i] = ground == Ground.Forest ? (byte)255 : (byte)0;
                 cells[i + 1] = ground == Ground.Water ? (byte)255 : ground == Ground.Ford ? (byte)128 : (byte)0;
-                cells[i + 2] = ground == Ground.Hill ? (byte)255 : (byte)0;
-                cells[i + 3] = 255;
+                cells[i + 2] = ground is Ground.Hill or Ground.Cliff ? (byte)255 : (byte)0;
+                cells[i + 3] = ground == Ground.Cliff ? (byte)255 : ground == Ground.StoneBank ? (byte)82 : (byte)0;
                 cells2[i] = ground == Ground.Marsh ? (byte)255 : (byte)0;
                 cells2[i + 1] = ground == Ground.Road ? (byte)255 : (byte)0;
-                cells2[i + 3] = 255;
+                if (detail)
+                {
+                    float pigment = Sample(wide, 9, x, y, size) * 0.72f + Sample(grain, 23, x, y, size) * 0.28f;
+                    cells2[i + 2] = (byte)pigment;
+                }
+                cells2[i + 3] = ground == Ground.Hamlet ? (byte)255 : ground == Ground.Courtyard ? (byte)135 : (byte)0;
             }
         }
 
         return (
             ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells)),
             ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells2)));
+    }
+
+    private static float Sample(byte[] lattice, int stride, int x, int y, int fieldSize)
+    {
+        float u = (float)x * (stride - 1) / fieldSize;
+        float v = (float)y * (stride - 1) / fieldSize;
+        int ix = (int)u;
+        int iy = (int)v;
+        float tx = u - ix;
+        float ty = v - iy;
+        tx = tx * tx * (3f - 2f * tx);
+        ty = ty * ty * (3f - 2f * ty);
+        int origin = iy * stride + ix;
+        return Mathf.Lerp(Mathf.Lerp(lattice[origin], lattice[origin + 1], tx),
+            Mathf.Lerp(lattice[origin + stride], lattice[origin + stride + 1], tx), ty);
     }
 
     private static void SetTexture(ShaderMaterial material, string name, ImageTexture? texture)

@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_central_3",
+  "names": {
+    "ko": "돌 아래에 남은 글씨",
+    "en": "The Writing Below the Stone"
+  },
+  "text": {
+    "ko": "푸른곶에 도착한 첫 수위표에 두 관측대를 세웠던 자리가 맞닿은 글씨로 적혀 있었다. 소담의 이름은 적히지 않았다. 대신 태경에서 온 석공이 어떤 돌을 깎았는지 그 밑에 남겼다. 나루의 미렌은 다음번에도 눈금을 읽을 사람의 이름을 자기 손으로 쓸 자리를 빌려 달라고 했다.",
+    "en": "The first water sheet at Bluepoint names the sites of both gauges in two hands touching. Sodam's name is missing. The stonecutter from Taegyeong has written down which stone he cut instead. Miren asks for a place to write the name of the person who will read the mark next, in her own hand."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/bluepoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 3
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_central_commission",
+    "text": {
+      "ko": "해안과 태경의 자리를 맞춰 첫 물을 열었다. 다음 관측자를 적을 자리에는 이름을 쓸 손까지 남겨 두었다.",
+      "en": "The first water opened after both gauge positions were aligned. The next space was left for the next watcher to fill in their own hand."
+    }
+  }
+}

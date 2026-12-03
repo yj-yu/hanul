@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_guarantor_return_01_2",
+  "names": {
+    "ko": "돌려 준 서류 끝에",
+    "en": "At the Foot of the Returned Papers"
+  },
+  "text": {
+    "ko": "태경 비문에는 다음 증언을 받을 사람이 비어 있었다고 적혔다. 청하현에서 온 뱃사공 진서완도 갈 사람 이름을 쓰지 않은 채 돌아온 서류가 있었다. 그는 어디로 갔느냐는 물음에 여러 날 답했고, 이제 집에 가도 되느냐는 물음에는 아무도 답하지 않았다고 했다. 먼저 사공이 되어 살다 간 누나의 빈 노를 아침마다 꺼내 놓은 사람이 아직 자기 집에 있었다.",
+    "en": "The stone says the name of whoever would hear the next testimony was left blank. Jin Seowan, a Cheongha boatman, has papers returned with that line unfilled. He answered for days when asked where he had been. Nobody answered when he asked whether he could go home. Someone at his house still lays out his late sister's spare oar every morning."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "readInscription": "core:saga/zz_guarantor_04_guarantee_2"
+  }
+}

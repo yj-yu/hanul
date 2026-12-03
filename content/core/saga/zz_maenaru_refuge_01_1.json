@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_01_1",
+  "names": {
+    "ko": "장부의 다음 장을 들고",
+    "en": "With the Next Page of the Book"
+  },
+  "text": {
+    "ko": "비문에는 먼저 갚은 곡식이 곳간에 들었다고 적혀 있었다. 나루에서 돛을 꿰매던 백유하는 어머니 이름이 끝내 지워지지 않은 쪽을 꺼냈다. 어머니는 건너편 나루에서 품을 얻고서도 매나루로 돌아가야 그 쌀을 갚을 수 있다고 믿었다.\n\n유하는 배가 닿는 곳부터 사람이 사는 곳이라고 했다. 어머니가 갚고 싶은 마음까지 없애고 싶지는 않지만, 갚으려면 돌아오라는 말로 들리지 않게 해 달라고 했다.",
+    "en": "The inscription records the first grain that came back to the store. Baek Yuha, mending a sail at the landing, brings out the page where her mother's name was never struck through. Even after finding work across the water, her mother believed she had to return to Maenaru to repay the rice.\n\nYuha says the place where the boat lands can be a person's home. She does not want to take away her mother's wish to repay it. She asks that repayment not be made to sound like an order to come home."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "mapRegions": [
+      "core:region/iwaminato"
+    ],
+    "readInscription": "core:saga/zz_maenaru_relief_03_1"
+  }
+}

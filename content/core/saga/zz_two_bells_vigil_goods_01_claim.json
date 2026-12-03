@@ -1,0 +1,73 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_goods_01_claim",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "돌아갈 공구",
+    "en": "The Tools That Can Go Home"
+  },
+  "text": {
+    "ko": "바람재 사당의 밤 당번에게 고유란이 낡은 톱집을 가져왔다. 남편 문해길이 백수관에서 빚을 지고 연장을 맡긴 뒤로는, 유란도 일감을 못 받고 있었다. 두 사람이 나란히 쓰던 대패가 그 상자에 들었다. 관아에서는 남편이 죽었다고 신고하면 남아 있는 도구를 아내 몫으로 나눌 수 있다고 했다. 유란은 톱집을 접으며 말했다. “그 사람이 언제 올지는 묻지 않을게요. 제가 내일 일할 수 있는지는 오늘 알아야 해요.”\n\n수영은 그날 밤 사당에 온 사람이 대패를 돌려줘도 좋다고 한 말을, 그 사람의 허락을 받아 전했다. 누가 문을 드나드는지 관아에 적지 않기로 한 뒤 처음으로, 문 안에서 허락받은 일이 문밖 장부의 줄 하나를 바꾸게 됐다.\n\n돈을 빌려준 맹정은 백수관에서 기다린다. 밀린 값의 일부를 우리 손으로 먼저 치르면 대패를 내주되 나머지 빚은 두겠다고 했다. 바람재 곳간에서 곡식을 내어 공동 작업대의 자릿값을 치르면 대패를 돌려받지 않고도 유란이 당장 일을 할 수 있다. 이웃이 쓰지 않는 톱 한 자루를 먼저 빌리는 길도 있다.",
+    "en": "Go Yuran brings an old saw case to the keeper of the Baramjae night shrine. Since her husband Mun Haegil pledged the tools against a debt at Baeksu, she has been unable to take on work. The plane they used side by side is in that chest. The office says it could assign her a share of the tools if she declared him dead. Yuran folds the case. “I won't ask when he's coming home. I need to know today if I can take a job tomorrow.”\n\nWith a visitor's permission, Suyeong passes on the words he said that night: the plane may go home. Since the shrine agreed to keep its doors out of the office's book, this is the first time something said inside with permission will change a line outside.\n\nMaeng Jeong, who lent the money, waits at Baeksu. If you cover part of the overdue sum, he can release the plane and leave the balance outstanding. Baramjae can also pay for a place at the shared workbench in grain, so Yuran can take work while the plane stays pledged. Or a neighbor can lend her a saw that is sitting idle."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "mapRegions": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_03_shrine",
+        "days": 4
+      }
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "내 돈으로 밀린 값을 일부 갚는다",
+        "en": "Pay part of the debt yourself"
+      },
+      "text": {
+        "ko": "유란은 대패를 받으면 자기 몫을 어디에 쓸지 먼저 적었다. 맹정은 받은 금액과 아직 받지 못한 금액을 따로 써 보내겠다고 했다. 보름 뒤 백수관에서 대패를 받기로 했다.",
+        "en": "Yuran writes down what she will do with her share once the plane comes back. Jeong will write down what was paid and what is still owed on separate lines. In fifteen days, collect the plane at Baeksu."
+      },
+      "personalCost": 24
+    },
+    {
+      "names": {
+        "ko": "고을 곡식으로 공동 작업대를 빌린다",
+        "en": "Pay for the shared bench in grain"
+      },
+      "text": {
+        "ko": "곳간지기는 씨앗 자루를 남겨 두고 일할 때 낼 몫을 따로 덜었다. 유란은 빈 시간을 두 칸만 달라고 했다. 다른 이가 가져오는 연장도 쓸 수 있게 자리를 비워 두겠다고 했다. 보름 뒤 바람재에서 첫 작업을 본다.",
+        "en": "The granary keeper leaves the seed sacks untouched and sets aside the charge for the workbench. Yuran asks for just two open shifts. She will leave the bench clear for the tools others bring in. In fifteen days, visit Baramjae to see the first job."
+      },
+      "regionalJudgment": {
+        "grain": 12,
+        "grainReserve": 35,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "이웃에게 남는 톱을 빌린다",
+        "en": "Borrow a neighbor’s spare saw"
+      },
+      "text": {
+        "ko": "이웃이 톱을 빌려주며 문짝 정도까지는 자를 수 있다고 했다. 유란은 먼저 자기 집 문이 닫히지 않는 데부터 손보겠다고 했다. 보름 뒤 바람재에서 톱을 돌려주기로 했다.",
+        "en": "A neighbor offers a saw that will do for a door board. Yuran says she will start with her own door, which has stopped closing. They will bring back the saw in fifteen days at Baramjae."
+      },
+      "stress": 2
+    }
+  ]
+}

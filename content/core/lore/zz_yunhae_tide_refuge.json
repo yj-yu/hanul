@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_yunhae_tide_refuge",
+  "names": {
+    "ko": "피난집에서 읽는 두 장",
+    "en": "The Two Papers Read at the Refuge"
+  },
+  "category": "people",
+  "summary": {
+    "ko": "산호섬에서는 조상을 모시는 밤이면 죽을 나누며 피난집의 두 기록을 읽는다.",
+    "en": "On the night they remember their ancestors, the Coralisle crews share porridge and read the two refuge papers."
+  },
+  "text": {
+    "ko": "등잔 곁에 놓인 첫 종이에는 문이 닫혔으면 밀고 들어오라는 말이 있다. 두 번째 종이에는 지난겨울 곡식을 나눈 양이 날짜마다 적혔다. 산호섬 사공들은 조상을 모시는 밤이면 두 장을 함께 읽는다. 예전에는 돌아가신 집안 어른의 만류를 뿌리치거나 제사상에 놓을 몫을 덜어내는 일이 불경하다고 여겼다. 피난집을 맡았던 한 노인은 아버지가 생전에 쓰던 국자로 길손의 죽을 뜨며, 아버지가 대문을 열던 손을 자기가 기억하는 한 제사는 끝나지 않았다고 말했다.",
+    "en": "The first paper by the lamp says to push the door open if it is shut. The second records the grain given out on each day of last winter. The crews of Coralisle read both on the night they remember their ancestors. Once it was considered impious to set aside a household elder's injunction or take from the meal laid out for the dead. An old refuge keeper used his father's ladle to serve a traveler. As long as he remembered how his father put his hand to the door, he said, the rite wasn't over."
+  },
+  "source": {
+    "ko": "썰물뻘 사공이 옮겨 적은 산호섬의 낭독문",
+    "en": "The Coralisle reading, copied by an Ebbtideflats boatman"
+  },
+  "order": 135
+}

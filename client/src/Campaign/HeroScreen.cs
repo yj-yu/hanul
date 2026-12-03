@@ -330,7 +330,7 @@ public sealed partial class HeroScreen : Panel
         {
             int index = i;
             float y = 44 + i * 40;
-            Label time = Widgets.Text($"{i + 1} · {parts[i]} {CampaignWorld.AgendaHours[i]:00}{Loc.T("시")}", TextStyle.Small, new Vector2(MidX, y), new Vector2(MidW, 11), UiPalette.Muted);
+            Label time = Widgets.Text($"{i + 1}, {parts[i]} {CampaignWorld.AgendaHours[i]:00}{Loc.T("시")}", TextStyle.Small, new Vector2(MidX, y), new Vector2(MidW, 11), UiPalette.Muted);
             AddChild(time);
             Panel box = Widgets.Panel("card", new Vector2(MidX, y + 11), new Vector2(MidW, 15));
             box.MouseFilter = MouseFilterEnum.Stop;
@@ -407,7 +407,7 @@ public sealed partial class HeroScreen : Panel
             _pickLabels.Add(label);
         }
 
-        Label hint = Widgets.Text(Loc.T("↑↓ 고르기 · Enter 정하기 · Esc 그만두기"), TextStyle.Small, new Vector2(6, H - 72), new Vector2(MidW, 12), UiPalette.Muted);
+        Label hint = Widgets.Text(Loc.T("↑↓ 고르기, Enter 정하기, Esc 그만두기"), TextStyle.Small, new Vector2(6, H - 72), new Vector2(MidW, 12), UiPalette.Muted);
         _picker.AddChild(hint);
     }
 
@@ -452,13 +452,13 @@ public sealed partial class HeroScreen : Panel
 
     private void FillPerson(CampaignWorld world, Character hero)
     {
-        _banner!.Text = NewMonth ? Loc.F("{0} · 새 달이 밝았다", _run!.MonthName(world.Tick)) : Loc.T("내 장수");
-        _date!.Text = $"{_run!.Clock(world.Tick)} · {_run.RegionName(world.LocationOf(hero))}";
+        _banner!.Text = NewMonth ? Loc.F("{0}, 새 달이 밝았다", _run!.MonthName(world.Tick)) : Loc.T("내 장수");
+        _date!.Text = $"{_run!.Clock(world.Tick)}, {_run.RegionName(world.LocationOf(hero))}";
         _name!.Text = hero.Shown();
         _title!.Text = StandingTitle(world, hero) + LineageLine(world, hero);
         int age = hero.AgeAt(world.Day, world.DaysPerYear);
         string house = hero.House >= 0 && hero.House < world.Houses.Count ? Loc.F("{0} 가문", world.Houses[hero.House].Name) : string.Empty;
-        _about!.Text = $"{Loc.F("{0}세", age)} · {PeopleText.Sex(hero.Sex)} · {_run.Content.GetCulture(hero.Culture).Names.Local()}\n{PeopleText.Traits(hero)}  {house}";
+        _about!.Text = $"{Loc.F("{0}세", age)}, {PeopleText.Sex(hero.Sex)}, {_run.Content.GetCulture(hero.Culture).Names.Local()}\n{PeopleText.Traits(hero)}  {house}";
         for (int a = 0; a < Character.AbilityCount; a++)
         {
             int value = world.EffectiveAbility(hero, (Ability)a);
@@ -470,8 +470,8 @@ public sealed partial class HeroScreen : Panel
 
         string rank = hero.Faction >= 0 ? _run.RankTitle(hero) : Loc.T("관직 없음");
         int nextMerit = hero.Rank < Character.MaxRank ? Character.RankMerit[hero.Rank + 1] : hero.Merit;
-        _purse!.Text = Loc.F("은 {0} · 명성 {1} · 공적 {2}/{3}", hero.Silver, hero.Fame, hero.Merit, nextMerit) + "\n"
-            + Loc.F("{0} · 싸움 {1}번에 {2}번 이김", rank, hero.Battles, hero.Victories) + BandLine(world, hero);
+        _purse!.Text = Loc.F("은 {0}, 명성 {1}, 공적 {2}/{3}", hero.Silver, hero.Fame, hero.Merit, nextMerit) + "\n"
+            + Loc.F("{0}, 싸움 {1}번에 {2}번 이김", rank, hero.Battles, hero.Victories) + BandLine(world, hero);
         DailyRecord? daily = world.DailyOf(hero.Id);
         int[] needs = { daily?.Hunger ?? 0, daily?.Fatigue ?? 0, hero.Stress };
         for (int n = 0; n < needs.Length; n++)
@@ -488,7 +488,7 @@ public sealed partial class HeroScreen : Panel
     private string LineageLine(CampaignWorld world, Character hero)
     {
         List<LineageEntry> line = world.LineOf(hero.Id);
-        return line.Count < 2 ? string.Empty : " · " + Loc.F("{0}대 · 시조 {1}", line[^1].Generation, _run!.PersonName(line[0].Hero));
+        return line.Count < 2 ? string.Empty : ", " + Loc.F("{0}대, 시조 {1}", line[^1].Generation, _run!.PersonName(line[0].Hero));
     }
 
     /// <summary>The band the hero captains: its men, how many are veterans, and whether a day of drill is open.</summary>
@@ -508,14 +508,14 @@ public sealed partial class HeroScreen : Panel
             veterans += squad.Veterans;
         }
 
-        string drill = world.DrillObstacle(hero) is null ? Loc.T(" · 오늘 조련할 수 있다 (/ 전쟁)") : string.Empty;
-        return "\n" + Loc.F("무리 {0}명 · 노련병 {1}명", men, veterans) + drill;
+        string drill = world.DrillObstacle(hero) is null ? Loc.T(", 오늘 조련할 수 있다 (/ 전쟁)") : string.Empty;
+        return "\n" + Loc.F("무리 {0}명, 노련병 {1}명", men, veterans) + drill;
     }
 
     private void FillMonth(CampaignWorld world, Character hero)
     {
         int left = world.MonthStart(world.Day) + world.MonthDays - world.Day;
-        _monthHead!.Text = Loc.F("{0} 일과 · {1}일 남음", _run!.MonthName(world.Tick), left);
+        _monthHead!.Text = Loc.F("{0} 일과, {1}일 남음", _run!.MonthName(world.Tick), left);
         for (int i = 0; i < _slots.Length; i++)
         {
             (Label time, Panel box, Label choice, Label detail) = _slotRows[i];
@@ -530,7 +530,7 @@ public sealed partial class HeroScreen : Panel
         var lines = new List<string>();
         if (agenda?.Last is { } last)
         {
-            lines.Add(Loc.F("지난 달 결산 · 일과 {0}번 했고 {1}번 걸렀다", last.Done, last.Skipped));
+            lines.Add(Loc.F("지난 달 결산, 일과 {0}번 했고 {1}번 걸렀다", last.Done, last.Skipped));
             var moved = new List<string>();
             AddDelta(moved, Loc.T("은전"), last.Silver);
             AddDelta(moved, Loc.T("명성"), last.Fame);
@@ -547,7 +547,7 @@ public sealed partial class HeroScreen : Panel
                 moved.Add(Loc.F("승리 {0}", last.Victories));
             }
 
-            lines.Add(moved.Count > 0 ? string.Join(" · ", moved) : Loc.T("달라진 것이 없다"));
+            lines.Add(moved.Count > 0 ? string.Join(", ", moved) : Loc.T("달라진 것이 없다"));
             if (last.Met.Count > 0)
             {
                 lines.Add(Loc.F("만난 사람: {0}", string.Join(", ", last.Met.Take(4).Select(_run.PersonName))));
@@ -562,7 +562,7 @@ public sealed partial class HeroScreen : Panel
         if (agenda is not null)
         {
             lines.Add(string.Empty);
-            string skip = CampaignWorld.SkipCode(agenda.LastSkip) is { } code ? Loc.F(" · 마지막으로 거른 까닭: {0}", ObstacleText(code)) : string.Empty;
+            string skip = CampaignWorld.SkipCode(agenda.LastSkip) is { } code ? Loc.F(", 마지막으로 거른 까닭: {0}", ObstacleText(code)) : string.Empty;
             lines.Add(Loc.F("이번 달 {0}번 했고 {1}번 걸렀다{2}", agenda.Done, agenda.Skipped, skip));
             if (agenda.MetThisMonth.Count > 0)
             {
@@ -589,8 +589,8 @@ public sealed partial class HeroScreen : Panel
         _ties!.Text = Ties(world, hero);
         _due!.Text = Dues(world, hero);
         _guide!.Text = world.AgendaOf(hero.Id)?.Last is null
-            ? Loc.T("처음이라면: R로 추천 일과를 받고 Space로 한 달을 보낸다 · Esc 지도에서 우클릭으로 이웃 고을로 · J로 고을 주인을 섬기면 출사로 공적을 쌓는다")
-            : Loc.T("1~3 일과 바꾸기 · R 추천 일과 · Space 한 달을 보낸다 · Q/Esc 지도");
+            ? Loc.T("처음이라면: R로 추천 일과를 받고 Space로 한 달을 보낸다, Esc 지도에서 우클릭으로 이웃 고을로, J로 고을 주인을 섬기면 출사로 공적을 쌓는다")
+            : Loc.T("1~3 일과 바꾸기, R 추천 일과, Space 한 달을 보낸다, Q/Esc 지도");
     }
 
     private void FillActions(CampaignWorld world, Character hero)
@@ -701,7 +701,7 @@ public sealed partial class HeroScreen : Panel
             AgendaSlot hovered = _choices[_pickIndex];
             string? why = world.AgendaObstacle(hero, hovered);
             _report!.Text = string.Empty;
-            _pickHead.TooltipText = SlotDetail(world, hero, hovered) + (why is null ? string.Empty : " · " + ObstacleText(why));
+            _pickHead.TooltipText = SlotDetail(world, hero, hovered) + (why is null ? string.Empty : ", " + ObstacleText(why));
             _pickLabels[Math.Clamp(_pickIndex - _pickScroll, 0, PickRows - 1)].TooltipText = _pickHead.TooltipText;
         }
     }
@@ -828,11 +828,11 @@ public sealed partial class HeroScreen : Panel
     private string SlotName(CampaignWorld world, AgendaSlot slot) => slot.Kind switch
     {
         AgendaKind.None => Loc.T("자유 (손수 한다)"),
-        AgendaKind.Serve => Loc.T("출사 · 관아에 나가 일한다"),
-        AgendaKind.Visit => Loc.T("교유 · 사람을 찾아간다"),
-        AgendaKind.Rest => Loc.T("휴양 · 쉬며 몸을 돌본다"),
+        AgendaKind.Serve => Loc.T("출사, 관아에 나가 일한다"),
+        AgendaKind.Visit => Loc.T("교유, 사람을 찾아간다"),
+        AgendaKind.Rest => Loc.T("휴양, 쉬며 몸을 돌본다"),
         _ => slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def
-            ? $"{def.Names.Local()} · {LifeText.Venue(def.Venue)}"
+            ? $"{def.Names.Local()}, {LifeText.Venue(def.Venue)}"
             : "?",
     };
 
@@ -842,13 +842,13 @@ public sealed partial class HeroScreen : Panel
         string? why = world.AgendaObstacle(hero, slot);
         if (why is not (null or "busy" or "weary"))
         {
-            return "· " + ObstacleText(why);
+            return ", " + ObstacleText(why);
         }
 
         return slot.Kind switch
         {
             AgendaKind.Activity when slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def =>
-                Loc.F("{0}시간", def.Hours) + (def.Check is null ? string.Empty : $" · {world.CheckChance(hero, def.Check)}%") + (def.Cost > 0 ? Loc.F(" · 은 {0}", def.Cost) : string.Empty),
+                Loc.F("{0}시간", def.Hours) + (def.Check is null ? string.Empty : $", {world.CheckChance(hero, def.Check)}%") + (def.Cost > 0 ? Loc.F(", 은 {0}", def.Cost) : string.Empty),
             AgendaKind.Serve => Loc.F("{0}시간", CampaignWorld.ServeHours),
             AgendaKind.Visit => Loc.F("{0}시간", CampaignWorld.VisitHours),
             AgendaKind.Rest => Loc.F("{0}시간", CampaignWorld.RestHours),
@@ -861,14 +861,14 @@ public sealed partial class HeroScreen : Panel
         switch (slot.Kind)
         {
             case AgendaKind.Activity when slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def:
-                string chance = def.Check is null ? string.Empty : $" · {world.CheckChance(hero, def.Check)}%";
-                return $"{Loc.F("{0}시간", def.Hours)}{chance} · {LifeText.Effects(world, def.Success)}";
+                string chance = def.Check is null ? string.Empty : $", {world.CheckChance(hero, def.Check)}%";
+                return $"{Loc.F("{0}시간", def.Hours)}{chance}, {LifeText.Effects(world, def.Success)}";
             case AgendaKind.Serve:
-                return Loc.F("공적 +1~2 · 녹봉 은 {0} · 주군과 가까워진다", 1 + hero.Rank);
+                return Loc.F("공적 +1~2, 녹봉 은 {0}, 주군과 가까워진다", 1 + hero.Rank);
             case AgendaKind.Visit:
-                return Loc.F("이 고을 사람 {0}명 · 매력으로 사이 +1~4", world.CallablePeople(hero).Count);
+                return Loc.F("이 고을 사람 {0}명, 매력으로 사이 +1~4", world.CallablePeople(hero).Count);
             case AgendaKind.Rest:
-                return Loc.T("피로 -15 · 시름 -3");
+                return Loc.T("피로 -15, 시름 -3");
             default:
                 return Loc.T("이 때는 비워 두고 손수 움직인다");
         }
@@ -897,12 +897,12 @@ public sealed partial class HeroScreen : Panel
 
     public static string StandingName(HeroStanding standing) => standing switch
     {
-        HeroStanding.Drifter => Loc.T("재야 · 떠돌이"),
+        HeroStanding.Drifter => Loc.T("재야, 떠돌이"),
         HeroStanding.Chief => Loc.T("산채 두령"),
         HeroStanding.Captain => Loc.T("용병대장"),
-        HeroStanding.Retainer => Loc.T("사관 · 갓 섬긴 이"),
+        HeroStanding.Retainer => Loc.T("사관, 갓 섬긴 이"),
         HeroStanding.Officer => Loc.T("장수"),
-        HeroStanding.Lord => Loc.T("영주 · 봉토를 받은 이"),
+        HeroStanding.Lord => Loc.T("영주, 봉토를 받은 이"),
         HeroStanding.Governor => Loc.T("태수"),
         _ => Loc.T("군주"),
     };
@@ -914,7 +914,7 @@ public sealed partial class HeroScreen : Panel
     {
         string standing = StandingName(world.StandingOf(hero));
         int court = world.ServiceOf(hero);
-        return court >= 0 ? $"{_run!.FactionName(court)} · {standing}" : standing;
+        return court >= 0 ? $"{_run!.FactionName(court)}, {standing}" : standing;
     }
 
     private string NextStep(CampaignWorld world, Character hero, HeroStanding now)
@@ -926,10 +926,10 @@ public sealed partial class HeroScreen : Panel
             HeroStanding.Chief => Loc.T("다음: 사면금을 내고 J 입조하면 죄를 씻고 장수가 된다"),
             HeroStanding.Captain => Loc.T("다음: K 의뢰로 급료를 받으며 이름을 쌓고, J 입조하면 그 궁정의 장수가 된다"),
             HeroStanding.Retainer => Loc.F("다음: 출사와 임무로 공적 {0}/{1}을 채우면 장수로 오른다", hero.Merit, Character.RankMerit[2]),
-            HeroStanding.Officer => Loc.F("다음: 공적 {0}/{1}이면 봉토를 받을 만하다 · 싸움과 임무가 지름길", hero.Merit, fiefMerit),
+            HeroStanding.Officer => Loc.F("다음: 공적 {0}/{1}이면 봉토를 받을 만하다, 싸움과 임무가 지름길", hero.Merit, fiefMerit),
             HeroStanding.Lord => Loc.T("다음: 주군의 신임을 얻어 고을을 맡거나, 명분을 쌓아 왕좌를 노린다 (C 궁정 → 음모)"),
             HeroStanding.Governor => Loc.T("다음: 왕좌는 이어받거나 명분 전쟁으로 빼앗는다"),
-            _ => Loc.T("N 나라를 다스린다 · 천하를 하나로"),
+            _ => Loc.T("N 나라를 다스린다, 천하를 하나로"),
         };
     }
 
@@ -1007,26 +1007,26 @@ public sealed partial class HeroScreen : Panel
         if (hero.TravelTo >= 0)
         {
             int hours = Math.Max(1, (hero.ArriveTick - world.Tick) / CampaignWorld.TicksPerHour);
-            lines.Add(Loc.F("{0}까지 가는 길 · {1}시간", _run!.RegionName(hero.TravelTo), hours));
+            lines.Add(Loc.F("{0}까지 가는 길, {1}시간", _run!.RegionName(hero.TravelTo), hours));
         }
 
         foreach (Mission mission in world.Missions)
         {
             if (mission.Assignee == hero.Id && mission.State == MissionState.Taken)
             {
-                lines.Add(Loc.F("{0} · {1}일 남음", PeopleText.MissionName(mission.Kind), Math.Max(0, mission.DueDay - world.Day)));
+                lines.Add(Loc.F("{0}, {1}일 남음", PeopleText.MissionName(mission.Kind), Math.Max(0, mission.DueDay - world.Day)));
             }
         }
 
         if (world.ArmyById(hero.Army) is { IsAlive: true, Employer: >= 0 } band && band.General == hero.Id)
         {
-            lines.Add(Loc.F("{0}의 의뢰 · {1}일 남음", _run!.FactionName(band.Employer), Math.Max(0, band.ContractUntil - world.Day)));
+            lines.Add(Loc.F("{0}의 의뢰, {1}일 남음", _run!.FactionName(band.Employer), Math.Max(0, band.ContractUntil - world.Day)));
         }
 
         if (world.OathOf(hero.Id) is { } oath)
         {
             string name = _run!.Content.Oaths.FirstOrDefault(o => o.Id == oath.Oath)?.Names.Local() ?? Loc.T("서약");
-            lines.Add(Loc.F("서약 {0} · {1}일 남음", name, Math.Max(0, oath.Until - world.Day)));
+            lines.Add(Loc.F("서약 {0}, {1}일 남음", name, Math.Max(0, oath.Until - world.Day)));
         }
 
         if (world.DailyOf(hero.Id) is { } daily && daily.LodgedUntilDay > world.Day)
@@ -1041,11 +1041,11 @@ public sealed partial class HeroScreen : Panel
     {
         int where = world.LocationOf(hero);
         int owner = where >= 0 ? world.Regions[where].Owner : -1;
-        string place = Loc.F("{0} · {1}의 땅", _run!.RegionName(where), _run.FactionName(owner));
+        string place = Loc.F("{0}, {1}의 땅", _run!.RegionName(where), _run.FactionName(owner));
         string doing = world.IsAsleep(hero) ? Loc.T("잠든 중")
             : hero.TravelTo >= 0 ? Loc.T("길 위")
             : hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true } army ? Loc.F("군사 {0}명을 이끈다", army.Strength)
-            : world.IsBusy(hero) ? Loc.F("일하는 중 · {0}시간", Math.Max(1, world.BusyHoursLeft(hero) ))
+            : world.IsBusy(hero) ? Loc.F("일하는 중, {0}시간", Math.Max(1, world.BusyHoursLeft(hero) ))
             : Loc.T("한가하다");
         return $"{place}\n{doing}";
     }

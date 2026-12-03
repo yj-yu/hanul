@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_public_02",
+  "names": {
+    "ko": "말로 가져온 청원",
+    "en": "A Petition Brought in Words"
+  },
+  "text": {
+    "ko": "방을 보고 온 사람들은 둘째 종이 울리기 전에 관아 처마 밑에 모였다. 청원을 맡은 백아름은 고일준이 들고 온 종이를 돌려주며 무슨 일이 있었는지부터 물었다. 물을 빌려 간 집의 사정을 빼고 말하면 자기 집 우물이 마른 까닭을 설명할 수 없다고 일준이 대답했다.\n\n아름은 처음 부임했을 때 말을 받아 적어 준 적이 있었다. 청원이 올라간 뒤 장정 이름을 확인하러 온 관리는, 기록을 대신 써 준 사람은 증인이 될 수 없다고 했다. 그 뒤로 아름은 준비된 종이만 받아 왔다. “저희 집에서도 제가 쓴 글을 어머니가 읽으실 수 없었어요. 그래도 관아의 다른 사람은 오늘 이 말을 증거로 받지 않을 겁니다.”\n\n당신은 듣는 두 사람이 함께 적어 말로 한 청원을 올리게 할 수 있다. 또는 수문 당번과 우물을 직접 확인하고 그 결과를 청원으로 보낼 수도 있다. 첫 방법은 오늘 접수할 수 있고, 둘째는 일준이 내일도 찾아와야 한다.",
+    "en": "People who read the notice gather under the office eaves before the second bell. Baek Areum, who receives petitions, gives Iljun his paper back and asks him what happened. He says he cannot explain why his well is dry without talking about the house that borrowed its water.\n\nEarly in her posting, Areum wrote down a man's spoken complaint. After she sent it up, an official came to check names for the levy and told her nobody who took dictation could serve as a witness. Since then she has accepted only finished papers. “My own mother couldn't read what I wrote at home. The next official at this desk will still refuse to take today's words as proof.”\n\nYou can have two listeners write down a spoken petition together. Or you can ask a sluice keeper to inspect the well and send on what they see. The first can be filed today. For the second, Iljun will have to come back tomorrow."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_inherited_public_01"
+    ],
+    "localFestival": "core:festival/zz_second_bell_public"
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "두 증인이 들은 말을 함께 적는다",
+        "en": "Have two witnesses record his words"
+      },
+      "text": {
+        "ko": "아름이 증인 두 사람에게 서로 다른 붓을 주었다. 일준은 물을 빌린 집의 사정을 적어도 좋지만 그 집 주소를 부르진 않겠다고 했다.",
+        "en": "Areum gives the listeners two separate brushes. Iljun agrees to put the borrowing household's circumstances on record but keeps its address to himself."
+      },
+      "piety": 4,
+      "repute": 5,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "당번과 우물을 확인해 청원에 붙인다",
+        "en": "Have the keeper inspect the well"
+      },
+      "text": {
+        "ko": "일준은 내일 반나절 품을 포기하고 우물 앞에 서겠다고 했다. 아름은 도장 자리 대신 물을 재는 시각부터 쓰고 종이를 접었다.",
+        "en": "Iljun agrees to give up half a day of work and stand beside his well tomorrow. Areum writes down the hour for measuring the water before folding the sheet."
+      },
+      "repute": 7,
+      "stress": 5
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

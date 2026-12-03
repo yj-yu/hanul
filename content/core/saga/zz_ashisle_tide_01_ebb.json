@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_ashisle_tide_01_ebb",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "썰물에 드러난 홈",
+    "en": "The Notch at Low Water"
+  },
+  "text": {
+    "ko": "물이 빠져서야 재섬 나루 아래 바위까지 갈 수 있었다. 돌의 홈에 남은 물과 나루의 물이 어디에서 갈라지는지 직접 봤다. 소미란이 가리킨 옛 눈금은 생각보다 낮았다.",
+    "en": "Only when the tide recedes can you reach the rock beneath the Ashisle landing. You see where the pool in the notch parts from the water in the harbour. The old mark Miran pointed out is lower than you expected."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "after": [
+      "core:saga/zz_ashisle_tide_01_request"
+    ],
+    "tideSurvey": "low"
+  }
+}

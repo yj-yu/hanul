@@ -14,6 +14,7 @@ public sealed partial class ContentDatabase
     private readonly SortedDictionary<ContentId, AmbitionDef> _ambitions = new();
     private readonly SortedDictionary<ContentId, LifestyleDef> _lifestyles = new();
     private readonly SortedDictionary<ContentId, ReplyDef> _replies = new();
+    private readonly Dictionary<string, SortedDictionary<ContentId, ReplyDef>> _repliesBySubject = new(StringComparer.Ordinal);
     private readonly SortedDictionary<ContentId, StratagemDef> _stratagems = new();
     private readonly SortedDictionary<ContentId, RumourTwistDef> _rumourTwists = new();
     private readonly SortedDictionary<ContentId, AspirationDef> _aspirations = new();
@@ -29,6 +30,10 @@ public sealed partial class ContentDatabase
 
     /// <summary>What people say back to the hero, in ascending id order.</summary>
     public IEnumerable<ReplyDef> Replies => _replies.Values;
+
+    /// <summary>Replies that explicitly name this subject, in the same order as the full catalog.</summary>
+    public IEnumerable<ReplyDef> RepliesOn(string subject) => _repliesBySubject.TryGetValue(subject, out var replies)
+        ? replies.Values : Enumerable.Empty<ReplyDef>();
 
     /// <summary>Lifestyles in ascending id order; people name theirs by index in this order.</summary>
     public IEnumerable<LifestyleDef> Lifestyles => _lifestyles.Values;
@@ -180,7 +185,22 @@ public sealed partial class ContentDatabase
                     throw new ContentException(file.RelativePath, "a reply needs at least one line and a positive weight.");
                 }
 
+                if (reply.PreferRecentMemory && (reply.On.Count == 0 || reply.Recalls.Count == 0))
+                {
+                    throw new ContentException(file.RelativePath, "preferRecentMemory requires a subject and a memory cue.");
+                }
+
                 AddSoul(_replies, reply, d => d.Id, "reply");
+                foreach (string subject in reply.On)
+                {
+                    if (!_repliesBySubject.TryGetValue(subject, out var group))
+                    {
+                        group = new SortedDictionary<ContentId, ReplyDef>();
+                        _repliesBySubject.Add(subject, group);
+                    }
+
+                    group.TryAdd(reply.Id, reply);
+                }
                 break;
             }
 

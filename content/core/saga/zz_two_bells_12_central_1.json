@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_central_1",
+  "names": {
+    "ko": "자 하나를 나눠 쓴 날",
+    "en": "The Day They Shared a Ruler"
+  },
+  "text": {
+    "ko": "바람재에서 온 관측자가 태경 사람이 두고 간 자로 우물을 쟀다. 그가 써 준 물의 양을 보고 예담은 새 배급 명부에서 고을 하나를 더 올렸다. 소연은 닷새를 기다린 아이가 보리를 받는 것도 보았다. 아이는 자에 묻은 진흙을 보고 새 천추 밑에도 물웅덩이가 있느냐고 물었다.",
+    "en": "A watcher from Baramjae takes the well's measure with a ruler left by someone from Taegyeong. When Yedam sees the reading he adds one more town to the ration roll. Soyeon also sees a child who has waited five days get his barley. The child notices the mud on the ruler and asks if there are puddles beneath the new work as well."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_central_commission",
+    "text": {
+      "ko": "수도를 먹일 곡식이 늦었고, 변방 관측자는 자기 눈금을 직접 적었다. 그 기록으로 배급을 받을 고을 하나가 늘었다.",
+      "en": "Grain was late to the capital. A border watcher wrote in his own reading, and that record added another town to the ration roll."
+    }
+  }
+}

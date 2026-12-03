@@ -315,7 +315,7 @@ public partial class RealmPanel : Panel
             string? why = world.ReliefObstacle(f, stricken);
             if (why is null)
             {
-                Notice(Loc.F("{0}에 곳간을 푼다 (은 {1}) · 재해가 {2}일 일찍 걷힌다", _run!.RegionName(stricken), world.ReliefPrice(stricken), CampaignWorld.ReliefDays));
+                Notice(Loc.F("{0}에 곳간을 푼다 (은 {1}), 재해가 {2}일 일찍 걷힌다", _run!.RegionName(stricken), world.ReliefPrice(stricken), CampaignWorld.ReliefDays));
                 _run.Relief(stricken);
                 GameAudio.Play("handleCoins1", -6f, 100);
             }
@@ -332,7 +332,7 @@ public partial class RealmPanel : Panel
             int wait = world.FocusWait(land);
             if (wait > 0)
             {
-                Notice(Loc.F("방침을 바꾼 지 얼마 안 됐다 · {0}일 뒤에 다시", wait));
+                Notice(Loc.F("방침을 바꾼 지 얼마 안 됐다, {0}일 뒤에 다시", wait));
                 return true;
             }
 
@@ -374,7 +374,7 @@ public partial class RealmPanel : Panel
             if (world.CanHurry(f, _region))
             {
                 _run!.HurryBuild(_region);
-                Notice(Loc.F("은 {0}을 들여 공사를 서두른다 · 내일 끝난다", price));
+                Notice(Loc.F("은 {0}을 들여 공사를 서두른다, 내일 끝난다", price));
             }
             else
             {
@@ -440,7 +440,7 @@ public partial class RealmPanel : Panel
             if (world.RealmOfFaction(f).Edicts.Contains(e))
             {
                 _run!.Edict(def.Id, enact: false);
-                Notice(Loc.F("{0}을(를) 거둔다 · {1}일 동안 다시 펼 수 없다", def.Names.Local(), def.Cooldown));
+                Notice(Loc.F("{0}을(를) 거둔다, {1}일 동안 다시 펼 수 없다", def.Names.Local(), def.Cooldown));
             }
             else if (world.CanEnact(f, e))
             {
@@ -549,38 +549,38 @@ public partial class RealmPanel : Panel
         long debt = world.DebtOf(f);
         if (debt > 0)
         {
-            money += " · " + Loc.F("상단 빚 은 {0}", CityText.Silver(debt));
+            money += ", " + Loc.F("상단 빚 은 {0}", CityText.Silver(debt));
         }
 
         switch (_page)
         {
             case Page.Lands:
                 CollectLands(world, f);
-                _title!.Text = Loc.F("{0} 영지 · {1}고을 · {2} · {3}", court, world.RegionsHeld(f), money, CampaignRun.TaxName(realm.Tax));
+                _title!.Text = Loc.F("{0} 영지, {1}고을, {2}, {3}", court, world.RegionsHeld(f), money, CampaignRun.TaxName(realm.Tax));
                 break;
             case Page.Works:
                 CollectWorks(world, f);
                 _title!.Text = _region >= 0
-                    ? Loc.F("{0} 건설 · 건물 {1}/{2} · 개발 {3} · {4}", _run.RegionName(_region), world.RealmOf(_region).Buildings.Count, world.SlotsOf(_region), world.RealmOf(_region).Development, money)
+                    ? Loc.F("{0} 건설, 건물 {1}/{2}, 개발 {3}, {4}", _run.RegionName(_region), world.RealmOf(_region).Buildings.Count, world.SlotsOf(_region), world.RealmOf(_region).Development, money)
                     : Loc.T("건설");
                 break;
             case Page.Doctrines:
                 CollectDoctrines(world, f);
-                _title!.Text = Loc.F("{0} 교리 · 학문 {1} (+{2}/일) · 세운 교리 {3}", court, realm.Learning, world.LearningPerDay(f), realm.Doctrines.Count) + AgeNote(world, f, realm.Doctrines.Count);
+                _title!.Text = Loc.F("{0} 교리, 학문 {1} (+{2}/일), 세운 교리 {3}", court, realm.Learning, world.LearningPerDay(f), realm.Doctrines.Count) + AgeNote(world, f, realm.Doctrines.Count);
                 break;
             case Page.Edicts:
                 CollectEdicts(world, f);
-                _title!.Text = Loc.F("{0} 칙령 · 자리 {1}/{2} · {3}", court, realm.Edicts.Count, world.EdictSlotsOf(f), money);
+                _title!.Text = Loc.F("{0} 칙령, 자리 {1}/{2}, {3}", court, realm.Edicts.Count, world.EdictSlotsOf(f), money);
                 break;
             case Page.Affairs:
                 CollectAffairs(world, f);
-                _title!.Text = Loc.F("{0} 나랏일 · 기다리는 일 {1}", court, _rows.Count);
+                _title!.Text = Loc.F("{0} 나랏일, 기다리는 일 {1}", court, _rows.Count);
                 break;
             default:
                 CollectVictory(world, f);
                 _title!.Text = world.Victor >= 0
                     ? $"{_run.FactionName(world.Victor)} {CampaignRun.VictoryName(world.VictoryKind)} ({_run.DayText(world.VictoryDay)})"
-                    : Loc.F("승리의 길 · 정복 {0}% · 번영 {1} · 대업 {2}일", world.Victory.ConquestPercent, world.ProsperityTarget, world.Victory.WonderDays);
+                    : Loc.F("승리의 길, 정복 {0}%, 번영 {1}, 대업 {2}일", world.Victory.ConquestPercent, world.ProsperityTarget, world.WonderDaysNeeded(f));
                 break;
         }
 
@@ -598,12 +598,12 @@ public partial class RealmPanel : Panel
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, f, _rows[_selected]);
         _footer!.Text = _page switch
         {
-            Page.Lands => Loc.T("↑↓ 고르기 · Enter 그 고을 건설로 · F 방침 바꾸기 · R 그 고을에서 군대 일으키기 · J 재해 든 고을 구휼 · 지도 위 고을에 마우스를 두고 G · T 세율 · Tab 다음 쪽 · N/Esc 닫기"),
-            Page.Works => Loc.T("↑↓ 고르기 · Enter 짓기 · H 은으로 서두르기 · X 공사 멈추기 · ←→ 다른 고을 · 개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다 · Tab 다음 쪽"),
-            Page.Doctrines => Loc.T("Enter 이 교리에 학문 모으기 · 교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T) · 마지막 교리가 천추의 대업을 연다 · Tab 다음 쪽"),
-            Page.Edicts => Loc.T("Enter 반포/거두기 · 칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다 · 거둔 칙령은 한동안 다시 펼 수 없다 · Tab 다음 쪽"),
-            Page.Affairs => Loc.T("↑↓ 일 고르기 · 1~4 답하기 · 기한까지 답하지 않으면 첫째 답으로 정해진다 · Tab 다음 쪽"),
-            _ => Loc.T("정복: 땅의 몫을 차지 · 번영: 개발도 합과 고른 질서 · 천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다 · Tab 다음 쪽 · N/Esc 닫기"),
+            Page.Lands => Loc.T("↑↓ 고르기  /  Enter 그 고을 건설로  /  F 방침 바꾸기  /  R 그 고을에서 군대 일으키기  /  J 재해 든 고을 구휼  /  지도 위 고을에 마우스를 두고 G  /  T 세율  /  Tab 다음 쪽  /  N/Esc 닫기"),
+            Page.Works => Loc.T("↑↓ 고르기  /  Enter 짓기  /  H 은으로 서두르기  /  X 공사 멈추기  /  ←→ 다른 고을  /  개발도가 오르면 자리가 늘고, 도읍은 자리가 둘 더 있다  /  Tab 다음 쪽"),
+            Page.Doctrines => Loc.T("Enter 이 교리에 학문 모으기  /  교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T)  /  마지막 교리가 천추의 대업을 연다  /  Tab 다음 쪽"),
+            Page.Edicts => Loc.T("Enter 반포/거두기  /  칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다  /  거둔 칙령은 한동안 다시 펼 수 없다  /  Tab 다음 쪽"),
+            Page.Affairs => Loc.T("↑↓ 일 고르기  /  1~4 답하기  /  기한까지 답하지 않으면 첫째 답으로 정해진다  /  Tab 다음 쪽"),
+            _ => Loc.T("정복: 땅의 몫을 차지  /  번영: 개발도 합과 고른 질서  /  천추: 문화의 마지막 교리로 대업을 세우고 지켜낸다  /  Tab 다음 쪽  /  N/Esc 닫기"),
         };
         Lay();
         if (_footer.Text != _actionsFor)
@@ -625,8 +625,8 @@ public partial class RealmPanel : Panel
 
         int age = world.CultureAgeOf(f);
         return age + 1 < world.AgeList.Count
-            ? " · " + Loc.F("{0}, 다음 시대까지 교리 {1}개", world.AgeList[age].Names.Local(), Math.Max(0, world.AgeList[age + 1].Doctrines - known))
-            : " · " + world.AgeList[age].Names.Local();
+            ? ", " + Loc.F("{0}, 다음 시대까지 교리 {1}개", world.AgeList[age].Names.Local(), Math.Max(0, world.AgeList[age + 1].Doctrines - known))
+            : ", " + world.AgeList[age].Names.Local();
     }
 
     private string EmptyText() => _page switch
@@ -664,23 +664,27 @@ public partial class RealmPanel : Panel
             RegionRealm realm = world.RealmOf(r);
             string trend = realm.OrderTarget > realm.Order ? "↑" : realm.OrderTarget < realm.Order ? "↓" : string.Empty;
             string project = realm.Project >= 0 ? Loc.F("{0} {1}일", world.BuildingList[realm.Project].Names.Local(), realm.ProjectDays) : "-";
+            if (world.ConstructionHoldDays(r) is > 0 and var hold)
+            {
+                project = world.BuildingList[realm.Project].Names.Local() + " " + Loc.F("공사 중단 최대 {0}일", hold);
+            }
             string goods = string.Join(" ", world.RealmGoodsOf(r).Select(g => world.GoodsList[g].Names.Local()));
             string hard = LifeText.HardshipsOf(world, r, boons: false);
             string good = LifeText.HardshipsOf(world, r, boons: true);
             if (good.Length > 0)
             {
-                goods = goods.Length > 0 ? $"{good} · {goods}" : good;
+                goods = goods.Length > 0 ? $"{good}, {goods}" : good;
             }
 
             string memory = LifeText.MemoryOf(world, r);
             if (memory.Length > 0)
             {
-                goods = goods.Length > 0 ? $"{memory} · {goods}" : memory;
+                goods = goods.Length > 0 ? $"{memory}, {goods}" : memory;
             }
 
             if (hard.Length > 0)
             {
-                goods = goods.Length > 0 ? $"{hard} · {goods}" : hard;
+                goods = goods.Length > 0 ? $"{hard}, {goods}" : hard;
             }
 
             Color tint = hard.Length > 0 && realm.Order < 40 ? UiPalette.Vermilion : realm.Order < CampaignWorld.RebelOrder ? UiPalette.Vermilion : realm.Order < 40 ? UiPalette.Gold : UiPalette.Cream;
@@ -727,7 +731,9 @@ public partial class RealmPanel : Panel
         {
             BuildingDef def = world.BuildingList[b];
             BuildCheck check = world.CanBuild(f, _region, b);
-            string state = realm.Project == b ? Loc.F("공사 중 {0}일", realm.ProjectDays) : CheckText(world, f, _region, b, check);
+            string state = realm.Project != b ? CheckText(world, f, _region, b, check)
+                : world.ConstructionHoldDays(_region) is > 0 and var hold ? Loc.F("공사 중단 최대 {0}일", hold)
+                : Loc.F("공사 중 {0}일", realm.ProjectDays);
             Color tint = check is BuildCheck.Ok ? UiPalette.Cream : check is BuildCheck.Silver or BuildCheck.NoSlot or BuildCheck.Busy ? UiPalette.CreamLo : UiPalette.Muted;
             Row(b, def.Wonder ? UiPalette.GoldHi : tint, (def.Wonder ? "◆ " : string.Empty) + def.Names.Local(), world.BuildPrice(f, b).ToString(), world.BuildDays(f, b).ToString(), def.Upkeep.ToString(), Effects(def.Effects), state);
         }
@@ -832,12 +838,14 @@ public partial class RealmPanel : Panel
             int wonder = Enumerable.Range(0, world.BuildingList.Count).FirstOrDefault(b => world.BuildingList[b].Wonder && world.BuildingList[b].Culture == world.Factions[g].Culture, -1);
             if (realm.WonderDay >= 0)
             {
-                work = Loc.F("서 있음 {0}/{1}일", world.Day - realm.WonderDay, world.Victory.WonderDays);
+                work = Loc.F("서 있음 {0}/{1}일", world.Day - realm.WonderDay, world.WonderDaysNeeded(g));
             }
             else if (wonder >= 0 && Enumerable.Range(0, world.RegionCount).Any(r => world.RealmOf(r).Project == wonder))
             {
                 int at = Enumerable.Range(0, world.RegionCount).First(r => world.RealmOf(r).Project == wonder);
-                work = Loc.F("짓는 중 {0}일 남음", world.RealmOf(at).ProjectDays);
+                work = world.ConstructionHoldDays(at) is > 0 and var hold
+                    ? Loc.F("공사 중단 최대 {0}일", hold)
+                    : Loc.F("짓는 중 {0}일 남음", world.RealmOf(at).ProjectDays);
             }
             else if (wonder >= 0 && world.BuildingList[wonder].Doctrine is { } apex && realm.Known[world.DoctrineIndexOf(apex)])
             {
@@ -866,15 +874,15 @@ public partial class RealmPanel : Panel
         if (faith >= 0 && faith < world.FaithList.Count)
         {
             line += faith == world.FaithOfFaction(f)
-                ? Loc.F(" · 신앙 {0} (같은 믿음)", world.FaithList[faith].Names.Local())
-                : Loc.F(" · 신앙 {0} (다른 믿음)", world.FaithList[faith].Names.Local());
+                ? Loc.F(", 신앙 {0} (같은 믿음)", world.FaithList[faith].Names.Local())
+                : Loc.F(", 신앙 {0} (다른 믿음)", world.FaithList[faith].Names.Local());
         }
 
         if (culture != world.Factions[f].Culture && accepted < CampaignWorld.FullAcceptance)
         {
             line += world.GovernedByKin(region)
-                ? Loc.T(" · 이 땅 출신 태수가 융화를 앞당긴다")
-                : Loc.T(" · 이 땅 출신을 태수로 두면 융화가 빨라진다");
+                ? Loc.T(", 이 땅 출신 태수가 융화를 앞당긴다")
+                : Loc.T(", 이 땅 출신을 태수로 두면 융화가 빨라진다");
         }
 
         return line;
@@ -893,7 +901,7 @@ public partial class RealmPanel : Panel
                 Add(parts, Loc.T("도읍"), o.Seat);
                 Add(parts, Loc.T("태수"), o.Governor);
                 Add(parts, Loc.T("세율"), o.Tax);
-                Add(parts, Loc.T("건물·교리·칙령"), o.Works);
+                Add(parts, Loc.T("건물, 교리, 칙령"), o.Works);
                 Add(parts, Loc.T("산물"), o.Goods);
                 Add(parts, Loc.T("신앙"), o.Faith);
                 Add(parts, Loc.T("전쟁 피로"), o.Weariness);
@@ -903,11 +911,11 @@ public partial class RealmPanel : Panel
                 Add(parts, Loc.T("넓은 영토"), o.Sprawl);
                 Add(parts, Loc.T("마을 어울림"), o.Town);
                 string buildings = realm.Buildings.Count == 0 ? Loc.T("없음") : string.Join(", ", realm.Buildings.Select(b => world.BuildingList[b].Names.Local()));
-                return Loc.F("{0} · 질서가 {1}로 향한다: {2}\n", world.RegionData(row).Names.Local(), Math.Clamp(o.Total, 0, 100), string.Join(" · ", parts))
-                    + Loc.F("건물: {0} · 성장 +{1}/일 · 장정 {2} (+{3}/일) · 성벽 {4}\n", buildings, world.GrowthPerDay(row), world.Regions[row].Recruits, world.RecruitsPerDay(row), world.WallsOf(row))
+                return Loc.F("{0}, 질서가 {1}로 향한다: {2}\n", world.RegionData(row).Names.Local(), Math.Clamp(o.Total, 0, 100), string.Join(", ", parts))
+                    + Loc.F("건물: {0}, 성장 +{1}/일, 장정 {2} (+{3}/일), 성벽 {4}\n", buildings, world.GrowthPerDay(row), world.Regions[row].Recruits, world.RecruitsPerDay(row), world.WallsOf(row))
                     + (realm.Focus >= 0 ? Loc.F("방침 {0}: {1}", world.FocusList[realm.Focus].Names.Local(), Effects(world.FocusList[realm.Focus].Effects)) : Loc.T("방침 없음 (F로 정하기)"))
-                    + (world.FocusWait(row) > 0 ? Loc.F(" · {0}일 뒤 바꿀 수 있음 · ", world.FocusWait(row)) : " · ")
-                    + Loc.F("군대 {0}/{1} · 이 고을에서 일으키면 은 {2} · 병사 녹봉 하루 {3}", world.FieldArmiesOf(f), world.ArmyCapOf(f), world.RaisePrice(f, row), world.WagesOf(f))
+                    + (world.FocusWait(row) > 0 ? Loc.F(", {0}일 뒤 바꿀 수 있음, ", world.FocusWait(row)) : ", ")
+                    + Loc.F("군대 {0}/{1}, 이 고을에서 일으키면 은 {2}, 병사 녹봉 하루 {3}", world.FieldArmiesOf(f), world.ArmyCapOf(f), world.RaisePrice(f, row), world.WagesOf(f))
                     + "\n" + PeopleLine(world, f, row)
                     + (realm.Order < CampaignWorld.RebelOrder ? Loc.T("\n질서가 무너지면 반란이 일어나고, 더 떨어지면 옛 주인에게 돌아설 수 있다.") : string.Empty);
             }
@@ -946,7 +954,7 @@ public partial class RealmPanel : Panel
                     needs.Add(Loc.T("도읍"));
                 }
 
-                return Loc.F("{0}: {1}\n효과 {2}{3}", def.Names.Local(), def.Description?.Local(), Effects(def.Effects), (needs.Count > 0 ? Loc.T(" · 조건: ") + string.Join(", ", needs) : string.Empty))
+                return Loc.F("{0}: {1}\n효과 {2}{3}", def.Names.Local(), def.Description?.Local(), Effects(def.Effects), (needs.Count > 0 ? Loc.T(", 조건: ") + string.Join(", ", needs) : string.Empty))
                     + (def.Wonder ? Loc.T("\n천추의 대업: 세우고 지켜 내면 천추 승리. 세상에 하나뿐이다.") : string.Empty);
             }
 
@@ -954,15 +962,15 @@ public partial class RealmPanel : Panel
             {
                 DoctrineDef def = world.DoctrineList[row];
                 return Loc.F("{0} ({1} {2}단): {3}\n효과 {4}", def.Names.Local(), BranchName(def.Branch), def.Tier, def.Description?.Local(), Effects(def.Effects))
-                    + (def.Requires.Count > 0 ? Loc.T(" · 선행 ") + string.Join(", ", def.Requires.Select(r => world.DoctrineList[world.DoctrineIndexOf(r)].Names.Local())) : string.Empty)
+                    + (def.Requires.Count > 0 ? Loc.T(", 선행 ") + string.Join(", ", def.Requires.Select(r => world.DoctrineList[world.DoctrineIndexOf(r)].Names.Local())) : string.Empty)
                     + Opens(world, def.Id);
             }
 
             case Page.Edicts:
             {
                 EdictDef def = world.EdictList[row];
-                return Loc.F("{0}: {1}\n효과 {2} · 하루 은 {3} · 거두면 {4}일 뒤에 다시", def.Names.Local(), def.Description?.Local(), Effects(def.Effects), def.Upkeep, def.Cooldown)
-                    + (def.Doctrine is { } d ? Loc.F(" · 교리 {0} 필요", world.DoctrineList[world.DoctrineIndexOf(d)].Names.Local()) : string.Empty);
+                return Loc.F("{0}: {1}\n효과 {2}, 하루 은 {3}, 거두면 {4}일 뒤에 다시", def.Names.Local(), def.Description?.Local(), Effects(def.Effects), def.Upkeep, def.Cooldown)
+                    + (def.Doctrine is { } d ? Loc.F(", 교리 {0} 필요", world.DoctrineList[world.DoctrineIndexOf(d)].Names.Local()) : string.Empty);
             }
 
             case Page.Affairs:
@@ -981,7 +989,7 @@ public partial class RealmPanel : Panel
             default:
             {
                 FactionRealm realm = world.RealmOfFaction(row);
-                return Loc.F("{0}: 고을 {1} · 번영 {2} · 평균 질서 {3} · 교리 {4} · 칙령 {5} · {6} · 하루 수입 {7}, 유지 {8}, 녹봉 {9}", _run!.FactionName(row), world.RegionsHeld(row), world.ProsperityOf(row), world.AverageOrder(row), realm.Doctrines.Count, realm.Edicts.Count, CampaignRun.TaxName(realm.Tax), realm.LastIncome, realm.LastUpkeep, realm.LastWages);
+                return Loc.F("{0}: 고을 {1}, 번영 {2}, 평균 질서 {3}, 교리 {4}, 칙령 {5}, {6}, 하루 수입 {7}, 유지 {8}, 녹봉 {9}", _run!.FactionName(row), world.RegionsHeld(row), world.ProsperityOf(row), world.AverageOrder(row), realm.Doctrines.Count, realm.Edicts.Count, CampaignRun.TaxName(realm.Tax), realm.LastIncome, realm.LastUpkeep, realm.LastWages);
             }
         }
 

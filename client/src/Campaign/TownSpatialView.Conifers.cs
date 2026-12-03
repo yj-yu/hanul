@@ -92,7 +92,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static ArrayMesh ConiferBoughMesh(Material material)
+    internal static ArrayMesh ConiferBoughMesh(Material material)
     {
         var surface = FieldSurface();
         surface.SetMaterial(material);

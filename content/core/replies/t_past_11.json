@@ -10,6 +10,7 @@
       "days": 180
     }
   ],
+  "preferRecentMemory": true,
   "weight": 14,
   "lines": [
     {

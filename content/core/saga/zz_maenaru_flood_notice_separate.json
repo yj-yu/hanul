@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zz_maenaru_flood_notice_separate",
+  "names": {
+    "ko": "종보다 앞서 들린 소절",
+    "en": "A Line Heard before the Bell"
+  },
+  "text": {
+    "ko": "배에서 올린 첫 소절을 듣고, 낮은 곳에서 그물을 말리던 사람들이 먼저 걷어 들였다. 제방의 종은 한참 뒤에 울렸다. 중간 높이에 사는 집에서는 처음 소리를 물을 길어도 된다는 뜻으로 알아들었다. 문탁은 울린 시각을 적었고, 미령은 사람들이 들은 뜻도 그 옆에 적게 했다.",
+    "en": "People drying nets on low ground hear the boats sing the first line and take them in. The dyke bell rings much later. Halfway up the bank, one household takes the first call to mean that it is their turn to draw water. Muntak records the hour. Miryeong asks him to write down what people thought the call meant beside it."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "hardship": "core:hardship/flood",
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_flood_02_watch",
+        "option": 1
+      }
+    ]
+  }
+}

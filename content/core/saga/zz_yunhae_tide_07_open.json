@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_yunhae_tide_07_open",
+  "names": {
+    "ko": "하루치가 모자란 밤",
+    "en": "The Night One Day's Food Ran Short"
+  },
+  "text": {
+    "ko": "잠긴섬 나루에서 빈 솥 두 개를 실은 수레와 마주쳤다. 썰물뻘 문을 먼저 민 사람들은 이름을 댈 새도 없이 몸을 녹였다. 늦게 온 이들에게 돌아갈 죽이 없어서 도희가 제 솥을 하나 더 걸었다. 수레를 끄는 사공은 장에 올 때마다 설거지한 솥을 다시 언덕으로 갖다 준다고 했다. 그러고 보니 자기 집 솥도 요 며칠 언덕에 있었다며, 두 솥 가운데 작은 쪽을 손으로 쳤다.",
+    "en": "At the Sunkenisle landing you meet a cart carrying two empty pots. At Ebbtideflats the first people through the door warmed themselves before anyone had asked their names. When there was no porridge for the late arrivals, Dohui put her own pot on as well. The boatman drawing the cart says he takes the clean pots back up the hill every time he comes to market. Come to think of it, his own pot has been up there several days. He taps the smaller of the two."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/sunkenisle"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_06_door",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_06_door",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_yunhae_tide_06_door",
+    "text": {
+      "ko": "썰물뻘 문은 이름을 묻지 않고 열렸다. 죽이 모자란 밤부터는 사공들이 집에서 쓰던 솥을 돌아가며 내놓았다.",
+      "en": "The Ebbtideflats door opened without asking a name. After the night the porridge ran short, the crews took turns lending their own pots."
+    }
+  }
+}

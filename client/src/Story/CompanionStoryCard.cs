@@ -102,19 +102,19 @@ public partial class CompanionStoryCard : Panel
         Character? companion = world.CharacterById(story.Person);
         int chapter = world.ChapterOf(def);
         _chip!.Text = chapter > 1
-            ? Loc.F("동료의 사연 · {0}장 · {1}", chapter, run.PersonName(story.Person))
-            : Loc.F("동료의 사연 · {0}", run.PersonName(story.Person));
+            ? Loc.F("동료의 사연, {0}장, {1}", chapter, run.PersonName(story.Person))
+            : Loc.F("동료의 사연, {0}", run.PersonName(story.Person));
         _chipBox!.Size = Vector2.Zero;
         _title!.Text = def.Names.Local();
         _scene!.Texture = StoryScenes.Get(def.Scene ?? "inn_lamp");
         _text!.Text = def.Text.Local();
-        string test = Loc.F("함께 시험할 능력: {0} · 목표 {1}", def.Ability == "valour" ? Loc.T("무용") : CityText.AbilityName(def.Ability), def.Difficulty);
+        string test = Loc.F("함께 시험할 능력: {0}, 목표 {1}", def.Ability == "valour" ? Loc.T("무용") : CityText.AbilityName(def.Ability), def.Difficulty);
         if (run.Hero is { } hero && companion is not null)
         {
-            test += Loc.F(" · 오늘의 점수 {0}", world.StoryScore(hero, companion, def, world.Day));
+            test += Loc.F(", 오늘의 점수 {0}", world.StoryScore(hero, companion, def, world.Day));
         }
 
-        _test!.Text = test + (def.Cost > 0 ? Loc.F(" · 은 {0}", def.Cost) : string.Empty);
+        _test!.Text = test + (def.Cost > 0 ? Loc.F(", 은 {0}", def.Cost) : string.Empty);
         bool silver = run.Hero is { } h && h.Silver < def.Cost;
         _help!.Disabled = silver;
         _help.Text = silver ? Loc.F("1. 돕는다 (은이 {0} 모자라다)", def.Cost - run.Hero!.Silver) : Loc.T("1. 돕는다");

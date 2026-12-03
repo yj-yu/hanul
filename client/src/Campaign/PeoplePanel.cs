@@ -241,7 +241,7 @@ public partial class PeoplePanel : Control
             }
         }
 
-        _summary!.Text = Loc.F("{0} · 뜻을 품은 이 {1} · 길 위에 {2} · 떠도는 소문 {3} · 오간 대화 {4}",
+        _summary!.Text = Loc.F("{0}, 뜻을 품은 이 {1}, 길 위에 {2}, 떠도는 소문 {3}, 오간 대화 {4}",
             _run.RegionName(here), aims, roads, world.Rumours.Count, world.Talks.Count);
         switch (_page)
         {
@@ -292,7 +292,7 @@ public partial class PeoplePanel : Control
                 _ => UiPalette.Cream,
             };
             Add($"「{SoulText.RumourAt(_run!, rumour, here)}」", color, wrap: true);
-            Add($"    {_run!.Clock(rumour.Day * CampaignWorld.TicksPerDay)} · {from}", UiPalette.Muted);
+            Add($"    {_run!.Clock(rumour.Day * CampaignWorld.TicksPerDay)}, {from}", UiPalette.Muted);
             if (hero is not null)
             {
                 AddRumourInquiry(world, hero, rumour, here);
@@ -310,7 +310,7 @@ public partial class PeoplePanel : Control
                 Add(Loc.T("내 조사 기록"), UiPalette.GoldHi);
                 foreach (Memory report in reports)
                 {
-                    Add(Loc.F("{0} · {1}", _run.RegionName(report.Region), RumourFinding(report)), UiPalette.Cream, wrap: true);
+                    Add(Loc.F("{0}, {1}", _run.RegionName(report.Region), RumourFinding(report)), UiPalette.Cream, wrap: true);
                 }
             }
         }
@@ -333,7 +333,7 @@ public partial class PeoplePanel : Control
         if (report is null)
         {
             row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.Investigate,
-                Loc.T("증언을 대조한다"), Loc.F("은 {0} · {1}시간", CampaignWorld.RumourInquiryFee, CampaignWorld.RumourInquiryHours)));
+                Loc.T("증언을 대조한다"), Loc.F("은 {0}, {1}시간", CampaignWorld.RumourInquiryFee, CampaignWorld.RumourInquiryHours)));
         }
         else if (report is { Kind: MemoryKind.RumourFabricated } proof)
         {
@@ -433,7 +433,7 @@ public partial class PeoplePanel : Control
             TalkDef def = world.TalkList[talk.Talk];
             var head = new HBoxContainer();
             head.AddThemeConstantOverride("separation", 6);
-            head.AddChild(Widgets.Text($"{_run!.Clock(talk.Day * CampaignWorld.TicksPerDay)} · {_run.RegionName(talk.Region)} · {SoulText.Tone(def.Tone)}", TextStyle.Small, Vector2.Zero, new Vector2(230, 12), ToneColor(def.Tone)));
+            head.AddChild(Widgets.Text($"{_run!.Clock(talk.Day * CampaignWorld.TicksPerDay)}, {_run.RegionName(talk.Region)}, {SoulText.Tone(def.Tone)}", TextStyle.Small, Vector2.Zero, new Vector2(230, 12), ToneColor(def.Tone)));
             head.AddChild(NameButton(talk.A));
             head.AddChild(NameButton(talk.B));
             _rows!.AddChild(head);
@@ -465,21 +465,21 @@ public partial class PeoplePanel : Control
             var head = new HBoxContainer();
             head.AddThemeConstantOverride("separation", 6);
             head.AddChild(NameButton(person.Id));
-            string standing = $"{PeopleText.Post(person.Post)} · {PeopleText.Traits(person)}";
+            string standing = $"{PeopleText.Post(person.Post)}, {PeopleText.Traits(person)}";
             string nature = SoulText.Nature(world, person);
             if (nature.Length > 0)
             {
-                standing += $" · {nature}";
+                standing += $", {nature}";
             }
 
             if (self is not null && self.Id != person.Id)
             {
                 BondKind bond = world.BondOf(self, person);
                 int opinion = world.OpinionOf(self, person);
-                standing += Loc.F(" · 나의 호감 {0}", Signed(opinion));
+                standing += Loc.F(", 나의 호감 {0}", Signed(opinion));
                 if (bond != BondKind.None)
                 {
-                    standing += $" · {SoulText.Bond(bond)}";
+                    standing += $", {SoulText.Bond(bond)}";
                 }
             }
 
@@ -548,7 +548,7 @@ public partial class PeoplePanel : Control
         string? obstacle = world.SupportPilgrimObstacle(hero, person);
         string label = obstacle == "pilgrim_sponsored"
             ? Loc.T("순례 여비를 이미 받았다")
-            : Loc.F("{0} 순례 여비 보태기 · 은 {1} · {2}시간",
+            : Loc.F("{0} 순례 여비 보태기, 은 {1}, {2}시간",
                 _run!.RegionName(shrine), CampaignWorld.PilgrimSupportSilver, CampaignWorld.PilgrimSupportHours);
         Button support = HotkeyButtons.Make(label);
         support.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -578,7 +578,7 @@ public partial class PeoplePanel : Control
         Character? self = Self(_run!);
         var head = new HBoxContainer();
         head.AddThemeConstantOverride("separation", 6);
-        head.AddChild(Widgets.Text(Loc.F("{0} · {1}", focus.Shown(), PeopleText.Traits(focus)), TextStyle.Body, Vector2.Zero, new Vector2(240, 14), UiPalette.GoldHi));
+        head.AddChild(Widgets.Text(Loc.F("{0}, {1}", focus.Shown(), PeopleText.Traits(focus)), TextStyle.Body, Vector2.Zero, new Vector2(240, 14), UiPalette.GoldHi));
         if (self is not null && self.Id != focus.Id)
         {
             Button back = Widgets.Button(Loc.T("나에게로"), Vector2.Zero, new Vector2(70, 16), small: true);
@@ -661,7 +661,7 @@ public partial class PeoplePanel : Control
 
         string nature = SoulText.Nature(world, person);
         string voice = SoulText.Voice(world, person);
-        Add(Loc.F("기질: {0}", nature.Length > 0 ? nature : Loc.T("무난함")) + (voice.Length > 0 ? Loc.F(" · 말투: {0}", voice) : string.Empty), UiPalette.GoldHi, wrap: true);
+        Add(Loc.F("기질: {0}", nature.Length > 0 ? nature : Loc.T("무난함")) + (voice.Length > 0 ? Loc.F(", 말투: {0}", voice) : string.Empty), UiPalette.GoldHi, wrap: true);
         foreach (string line in SoulText.Facets(world, person))
         {
             Add("    " + line, UiPalette.CreamLo);
@@ -683,7 +683,7 @@ public partial class PeoplePanel : Control
                 _ => Loc.T("황혼: 야망을 내려놓고 하늘을 본다"),
             };
             string reign = person.Post == CharacterPost.Ruler && person.Faction >= 0
-                ? " · " + Loc.F("재위 {0}년", world.ReignYearsOf(person.Faction)) : string.Empty;
+                ? ", " + Loc.F("재위 {0}년", world.ReignYearsOf(person.Faction)) : string.Empty;
             Add("    " + stage + reign, UiPalette.CreamLo, wrap: true);
             if (person.Post == CharacterPost.Ruler && person.Faction >= 0 && _run!.AmbitionLine(person.Faction) is { Length: > 0 } vow)
             {
@@ -696,7 +696,7 @@ public partial class PeoplePanel : Control
         int dread = world.DreadOf(person);
         if (dread >= 10)
         {
-            Add("    " + Loc.F("공포 {0} · 이 사람을 두려워하는 이는 맞서려 하지 않는다", dread), UiPalette.Vermilion, wrap: true);
+            Add("    " + Loc.F("공포 {0}, 이 사람을 두려워하는 이는 맞서려 하지 않는다", dread), UiPalette.Vermilion, wrap: true);
         }
 
         if (Self(_run!) is { } self && self.Id != person.Id)
@@ -747,7 +747,7 @@ public partial class PeoplePanel : Control
             words.Add($"{SoulText.Reason(part.Reason)} {Signed(part.Value)}");
         }
 
-        Add(indent + string.Join(" · ", words), UiPalette.Muted, wrap: true);
+        Add(indent + string.Join(", ", words), UiPalette.Muted, wrap: true);
     }
 
     private Button NameButton(int person)
@@ -772,7 +772,7 @@ public partial class PeoplePanel : Control
         string next = won < def.Perks.Count
             ? Loc.F("다음 재주 {0} ({1}/{2})", def.Perks[won].Names.Local(), world.LifestyleXpOf(person.Id), world.NextPerkCost(person.Id, path))
             : Loc.T("이 길의 끝에 이르렀다");
-        Add("    " + Loc.F("삶의 길: {0} · 재주 {1}/{2} · {3}", def.Names.Local(), won, def.Perks.Count, next), UiPalette.Jade, wrap: true);
+        Add("    " + Loc.F("삶의 길: {0}, 재주 {1}/{2}, {3}", def.Names.Local(), won, def.Perks.Count, next), UiPalette.Jade, wrap: true);
 
         var perks = new List<string>();
         for (int l = 0; l < world.LifestyleDefs.Count; l++)

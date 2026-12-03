@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_guarantor_slate_rubbing",
+  "names": {
+    "ko": "아이의 거처 없이 이름을 확인한다",
+    "en": "Verify the Name without the Address"
+  },
+  "text": {
+    "ko": "{region}의 서당 지불 장부에서 나무판의 두 글자를 대조한다. 연도윤이 수로의 품삯을 어디에 보냈는지 확인한다. 아이가 사는 곳은 보고에 넣지 않는다.",
+    "en": "Compare the two characters from the slate with the school payment roll at {region}. Verify where Doyun sent his sluice wages, leaving the child's address out of the report."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 44,
+  "rewardSilver": 20,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_guarantor_slate_rubbing"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

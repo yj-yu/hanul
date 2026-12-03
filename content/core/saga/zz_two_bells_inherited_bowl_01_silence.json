@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_bowl_01_silence",
+  "names": {
+    "ko": "침묵 뒤에 들린 빗장",
+    "en": "The Bolt After the Silence"
+  },
+  "text": {
+    "ko": "당신이 빈 그릇 앞에서 아무 말 없이 앉아 있는데, 나루지기 강무언이 그릇에 고인 빗물을 비웠다. 건너편에 있는 검은 달의 집에서는 해가 지자 빗장 소리가 났다. 무언은 여동생이 그 집에서 열흘을 지냈다고 했다. 관아 사람을 피한 것은 고마웠지만, 동생은 자신이 언제 나갈 수 있는지 나중까지 몰랐다고 했다.\n\n“누가 문을 잠그는지는 들어가는 사람이 먼저 알아야지요.” 무언은 사람의 이름을 물은 적이 없었다. 문이 안에서 열리는지는 동생이 돌아온 날부터 꼭 묻는다고 했다.",
+    "en": "While you sit in silence at the empty bowl, the ferry keeper Kang Mueon tips out the rainwater. Across the way, a bolt slides shut at a Black Moon shelter as the sun goes down. His sister spent ten days there. She was grateful to escape the court's men, he says. It took her longer to find out when she would be allowed to leave.\n\n“The person walking in ought to know who locks the door.” Mueon has never asked anyone for a name. Whether the door opens from inside is something he has asked since his sister came home."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_two_bells_inherited_transfer_05_1"
+    ],
+    "memorialPrayer": false
+  }
+}

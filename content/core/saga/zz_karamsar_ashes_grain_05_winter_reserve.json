@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_05_winter_reserve",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "자루보다 먼저 온 사람",
+    "en": "Those Who Came Before the Sacks"
+  },
+  "text": {
+    "ko": "장터 문을 먼저 열어 겨울 몫을 나누었다. 우린은 돌아오는 수레가 늦자 밥을 기다리는 사람을 물건 상자에 앉혔다. 사르벤은 곳간에 돌아가 아직 실이 달린 자루를 세었다.\n\n아렐은 이번에는 어머니가 쓸 씨앗을 들고 그대로 집에 갔다. 배급을 기다리던 늙은 베틀꾼은 옆자리를 한 칸 밀어 놓고 수레가 오는 소리를 들었다.",
+    "en": "They opened the market gate first and began handing out the winter share. When the returning cart was late, Urin sat the people waiting on packing crates. Sarven went back to count the sacks still tied with thread.\n\nThis time Arel carried her mother's seed straight home. An old weaver waiting for supper moved over to make a seat and listened for the cart."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "winter",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+    "text": {
+      "ko": "곳간에서 겨울 먹을 몫을 먼저 내어 마을의 씨앗을 지켰다.",
+      "en": "The granary issued a winter share early, leaving the village's seed intact."
+    }
+  }
+}

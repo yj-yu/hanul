@@ -236,8 +236,7 @@ public sealed partial class CommanderArt
         int oppositeHeight = story is null ? 0
             : DirectionalSheet(_directionalTravel, prefix, DirectionalKey(person, !rear), 9)?.GetHeight() ?? 0;
         bool pairedStory = TravellerIdlePolicy.HasMatchingRows(_frameSize, storyHeight, oppositeHeight);
-        if (pairedStory && (HasAuthoredTravel(world, person)
-            || TravellerIdlePolicy.CanUseVariedTravel(_frameSize, storyHeight, oppositeHeight)))
+        if (TravellerIdlePolicy.PreferStoryTravel(HasAuthoredTravel(world, person), _frameSize, storyHeight, oppositeHeight))
         {
             return story;
         }

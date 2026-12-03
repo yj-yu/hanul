@@ -8,7 +8,10 @@ internal sealed partial class TownSpatialView
 {
     private const float FieldMinZoom = 0.76f;
     private const float FieldMaxZoom = 1.8f;
-    private float _baseCameraYaw = 32f;
+    private const float DefaultCameraFov = 28f;
+    private float _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(DefaultCameraFov * 0.5f));
+    private const float DefaultTownYaw = 32f;
+    private float _baseCameraYaw = DefaultTownYaw;
     private float _baseCameraTilt = 35f;
     private Vector2 _focusOffset = new(0f, -14f);
     private float _framing = 1f;
@@ -121,13 +124,28 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private Rect2? _visibleGroundBounds;
+    private Transform3D? _visibleGroundPose;
+
+    private void SetCameraFov(float degrees)
+    {
+        _camera.Fov = degrees;
+        _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(degrees * 0.5f));
+    }
+
     private void TrackCamera(Vector2 centre, float zoom, float delta)
     {
+        _projectedFacingOrigin = null;
         Transform3D cameraTransform = ApplyCameraOrbit();
         float commandedZoom = zoom * _fieldZoom;
-        _opticalZoom = !_followReady || delta <= 0f
-            ? commandedZoom
-            : Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
+        if (!_followReady || delta <= 0f)
+        {
+            _opticalZoom = commandedZoom;
+        }
+        else if (_opticalZoom != commandedZoom)
+        {
+            _opticalZoom = Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
+        }
         Vector3 target = GroundSpatial(centre + _focusOffset * (zoom / _opticalZoom));
         if (_fieldRelief is { MountainPass: true })
         {
@@ -140,20 +158,25 @@ internal sealed partial class TownSpatialView
             _followFocus = target;
             _followReady = true;
         }
-        else
+        else if (difference != Vector3.Zero)
         {
             // Frame-rate independent damping. Catch up more quickly when moving at travelling speed.
             float rate = 9.5f + Mathf.SmoothStep(24f, 68f, difference.Length()) * 6f;
             _followFocus = _followFocus.Lerp(target, 1f - Mathf.Exp(-rate * delta));
         }
-        float halfSlope = Mathf.Tan(Mathf.DegToRad(_camera.Fov * 0.5f));
-        float distance = TownView.Height * _framing / (_opticalZoom * 2f * halfSlope);
+        float distance = TownView.Height * _framing / (_opticalZoom * 2f * _cameraHalfSlope);
         Vector3 position = _followFocus + cameraTransform.Basis.Z * distance;
         if (cameraTransform.Origin != position)
         {
             _camera.Position = position;
         }
-        FrameAtmosphere(distance, halfSlope);
+        var pose = new Transform3D(cameraTransform.Basis, position);
+        if (_visibleGroundPose != pose)
+        {
+            _visibleGroundPose = pose;
+            _visibleGroundBounds = null;
+        }
+        FrameAtmosphere(distance, _cameraHalfSlope);
     }
 
     private Transform3D ApplyCameraOrbit()

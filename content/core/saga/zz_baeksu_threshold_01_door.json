@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_baeksu_threshold_01_door",
+  "names": {
+    "ko": "문턱 안에서 보낸 말",
+    "en": "Words from Inside the Door"
+  },
+  "text": {
+    "ko": "유경이 돌아온 뒤 백수관에 류아진이 찾아왔다. 아들이 숨어 지내는 집에 안부를 전해 달라고 두 번 부탁했다. 봉투는 두 번 그대로 돌아왔다. “살아 있다는 말은 들었습니다. 그 말도 아들이 전하라고 한 건지 알고 싶어요.”\n\n검은 달의 부엌을 맡은 차모은이 문간에 섰다. 모은의 어머니는 예전에 이름 하나가 건너간 뒤 관아에 끌려갔다. 자기에게 다시 묻거든 ‘여기엔 아무도 없다’고 답하라는 게 마지막 부탁이었다. “그래서 지금도 누가 찾아오면 아무도 없다고 합니다. 아드님이 보내 달라고 쓴 말도 품에 넣고 나왔다가 두 번 도로 갖다 놓았어요.”\n\n모은은 빈 그릇을 하나 앞으로 밀었다. “사제는 밖에 한마디 닿으면 이름이 따라 나간다고 했습니다. 제 어머니 때도 그랬지요.” 아진은 마른 손으로 그릇을 받았다. “그 애를 돌려보내 달라는 게 아니에요. 제게 말할 수 있는 것까지 누가 대신 정하는지 묻는 겁니다.”\n\n모은은 아들의 허락을 받은 쪽지 한 장을 집 밖으로 보낼 수 있다고 했다. 아진은 이번 일을 자기 이름으로 관아에 따질 수도 있다. 그 경우에도 아들의 이름과 거처는 청원서에서 뺄 수 있다.",
+    "en": "After Gyeong comes back, Ryu Ajin arrives at Baeksu Pass. Twice she asked for a letter to be carried to the house where her son is hiding. Twice the envelope came back unopened. “I've heard he's alive. I want to know if he asked anyone to tell me that.”\n\nCha Moeun, who keeps a Black Moon kitchen, stops at the door. Her mother was once taken in by the authorities after a single name passed from one person to another. Her last request was that Moeun say there was nobody here if they came asking again. “I still say nobody's here when anyone calls. Twice I tucked a message your son wanted sent inside my coat. Twice I put it back.”\n\nMoeun slides an empty bowl forward. “The priest says once a word reaches the outside, a name follows it. It did with my mother.” Ajin takes the bowl in her dry hands. “I'm asking who gets to decide what he can say to me. I haven't asked you to send him home.”\n\nMoeun says she can send a note with his permission. Ajin could also take the matter to the magistrate under her own name. The petition could still leave out her son's name and where he lives."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_baeksu_witness_02_named",
+      "core:saga/zz_baeksu_witness_02_held"
+    ]
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "본인이 고른 말만 문밖으로 보낸다",
+        "en": "Carry out only the words he chooses"
+      },
+      "text": {
+        "ko": "모은은 쪽지의 빈 뒷면을 보여 주었다. 누가 어디에 묵었는지는 누구에게도 적어 주지 않겠다고 했다. 아진에게 돌아올 답장의 종이도 한 장 건넸다.",
+        "en": "Moeun shows you the blank back of the slip. She will give nobody a record of who stayed where. She gives you a second sheet for Ajin's reply."
+      },
+      "piety": 5,
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "거처는 밝히지 않고 편지를 막은 일에 이의를 낸다",
+        "en": "Challenge the withheld letters without giving the address"
+      },
+      "text": {
+        "ko": "아진은 애가 사는 곳을 공개하겠다는 뜻이 아니냐고 물었다. 당신이 주소를 쓰는 난부터 빼자, 아진은 자기 이름으로 청원하겠다고 했다. 모은은 쌀자루를 옮기면서 누가 태경에서 당신을 맞을지 알려 주었다.",
+        "en": "Ajin asks whether you mean to make her son's home public. You strike out the space for his address first. She agrees to petition in her own name. As Moeun moves the rice sacks, she tells you who will meet you in Taegyeong."
+      },
+      "repute": 6,
+      "stress": 6
+    }
+  ],
+  "ai": 0,
+  "wait": 10
+}

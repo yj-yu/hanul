@@ -1,0 +1,68 @@
+{
+  "id": "core:saga/zz_guarantor_return_02_choice",
+  "names": {
+    "ko": "답을 받기 전에 돌아갈 수 있는가",
+    "en": "May He Leave Before the Answer"
+  },
+  "text": {
+    "ko": "청하현 관문에서 서완이 노를 담보로 내놓았다. 관문 서리 주연은 그걸 받지 않았다. 자기도 노를 젓다 팔을 다친 뒤에야 관아에서 일하기 시작했다고 했다.\n\n“사흘을 더 머물라는 예전 지시가 있습니다. 이 사람 말을 들으려면 붙들어 두라고요.” 주연은 새 종이를 폈다. “돌아갈 날짜를 당사자가 쓰게 하면 우리는 언제 불러야 할지 알게 됩니다. 그 종이를 관아에서 받아 줄지는 태경에 물어야 합니다.”",
+    "en": "At the Cheongha gate, Seowan offers his oar as a pledge. Clerk Juyeon won't take it. She came to work at the gate after an injury ended her time at the oars.\n\n“The standing order says keep him three more days so the court can speak to him.” She opens a blank sheet. “If he writes the day he can come back, we'll know when to call. Taegyeong must decide whether it will accept his word.”"
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterAny": [
+      "core:saga/zz_guarantor_return_01_0",
+      "core:saga/zz_guarantor_return_01_1",
+      "core:saga/zz_guarantor_return_01_2"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 8,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "본인이 고른 날짜를 적고 관아의 통행장을 청한다",
+        "en": "Ask the court to honor his chosen date"
+      },
+      "text": {
+        "ko": "서완이 자기가 올 수 있는 날에 동그라미를 쳤다. 주연은 옛 소환 날짜를 별지에 두고 태경에 가져갈 통행장에 새 날을 적었다.",
+        "en": "Seowan circles the day he can come. Juyeon sets the original summons aside and writes the new date on the writ for Taegyeong."
+      },
+      "regionalJudgment": {
+        "cost": 36,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "서완의 말을 내 돈으로 태경에 전한다",
+        "en": "Pay to take Seowan's words to Taegyeong"
+      },
+      "text": {
+        "ko": "당신이 종이와 노잣돈을 댔다. 서완은 오래 미뤄 온 일을 적어도 되느냐고 물었다. 주연은 그가 쓰는 동안 종이 위를 보지 않았다.",
+        "en": "You pay for the paper and the journey. Seowan asks if he can write down something he has put off for a long time. Juyeon keeps her eyes off the page while he writes."
+      },
+      "personalCost": 18,
+      "piety": 4
+    },
+    {
+      "names": {
+        "ko": "사흘 지시와 서완의 이의를 나란히 적는다",
+        "en": "Record his objection beside the standing order"
+      },
+      "text": {
+        "ko": "주연은 원래 지시 옆에 서완이 오늘 집으로 가고 싶다고 했다고 적었다. 열쇠를 건네받은 다음 당번에게도 그 줄을 보여 주었다.",
+        "en": "Juyeon writes beside the standing order that Seowan asked to go home today. She shows that line to the next keeper when handing over the keys."
+      }
+    }
+  ]
+}

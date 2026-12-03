@@ -5,8 +5,8 @@
     "en": "The Black Moon"
   },
   "description": {
-    "ko": "천추가 다시 세워져선 안 된다고 믿는 비밀 교단. 검은 달이 뜬 밤에 거리에 있었다는 소문만 남는다.",
-    "en": "A secret order sworn that the Heavenspire must never rise again. All anyone knows is a rumour: they walk abroad on the nights of the black moon."
+    "ko": "천추가 다시 서면 하늘이 낮아져 땅의 생명을 짓누른다고 믿는 비밀 교단. 그믐의 맹세에 따라 이름을 묻지 않고 사람을 숨겨 준다. 그 맹세가 숨은 사람을 붙들어 둘 권리까지 주는지를 두고 교단 안에서도 말이 갈린다.",
+    "en": "A secret order that believes a restored Heavenspire would bring the sky down upon all life. An oath to Geumeum binds them to shelter people without asking their names. The order is divided over whether that oath gives them the right to keep a guest from leaving."
   },
   "order": 23,
   "family": "core:faithfamily/unlit",

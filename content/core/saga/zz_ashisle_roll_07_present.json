@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/zz_ashisle_roll_07_present",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "아는 데까지",
+    "en": "As Far as We Know"
+  },
+  "text": {
+    "ko": "오겸이 받은 사람의 이름을 적을 칸 위에 자를 얹었다. 창고 문을 지키던 사람은 두 저울을 한 데 놓은 적이 없다고 했다. 재인은 저울 옆에 빈 자루 하나를 펴 두었다. 그것을 누가 들고 갔는지는 아직 묻지 않았다.",
+    "en": "Ogyeom lays a ruler across the column for the households' names. The warehouse guard says nobody set the two scales side by side. Jaein spreads an empty sack by the kitchen scale. No one yet asks who carried it away."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_06_stone",
+        "days": 1
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_06_stone",
+        "option": 1
+      }
+    ]
+  }
+}

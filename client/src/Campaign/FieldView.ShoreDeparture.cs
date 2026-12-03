@@ -33,7 +33,7 @@ public partial class FieldView
         CampaignWorld world = run.World;
         Character hero = run.Hero!;
         string destination = run.RegionName(exit.Region);
-        string title = Loc.F("{0} 방면 · 해안길", destination);
+        string title = Loc.F("{0} 방면, 해안길", destination);
         string body = Loc.T("해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.");
         RoadDepartureQuote? shore = world.QuoteRoadDeparture(hero, exit.Region);
         RoadDepartureQuote? cliff = world.QuoteRoadDeparture(hero, exit.Region, cliffPath: true);
@@ -64,9 +64,14 @@ public partial class FieldView
         int silver = quote.RationSilver + quote.GateSilver;
         if (silver > 0)
         {
-            details += " · " + Loc.F("은 {0}", silver);
+            details += ", " + Loc.F("은 {0}", silver);
         }
-        return risk is null ? details : details + " · " + risk;
+        if (quote.GivenRations > 0)
+        {
+            details += ", " + LifeText.GivenRoadMeal(quote);
+        }
+
+        return risk is null ? details : details + ", " + risk;
     }
 
     private void StartShoreRide(Exit exit, bool cliffPath)
@@ -82,7 +87,7 @@ public partial class FieldView
         }
 
         run.Travel(exit.Region, cliffPath);
-        Toast(Loc.F("{0}(으)로 길을 잡는다 · {1}시간", run.RegionName(exit.Region),
+        Toast(Loc.F("{0}(으)로 길을 잡는다, {1}시간", run.RegionName(exit.Region),
             (quote.TravelTicks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour));
         GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
     }

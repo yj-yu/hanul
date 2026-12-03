@@ -60,6 +60,7 @@ public partial class TownView
         {
             npc.Position = SpacedStreetSpawn(near: true);
         }
+        UpdateResidentMarketShift(npc, person);
         _npcs.Add(npc);
     }
 
@@ -161,8 +162,9 @@ public partial class TownView
                 continue;
             }
 
-            if (ResidentStillHere(npc))
+            if (run.World.CharacterById(npc.Id) is { } resident && CanShowResident(resident))
             {
+                UpdateResidentMarketShift(npc, resident);
                 named++;
                 continue;
             }
@@ -187,6 +189,22 @@ public partial class TownView
             _npcs.RemoveAt(i);
         }
 
+        if (_marketDoor.HasValue && named < ResidentSlots + VisitorSlots)
+        {
+            IReadOnlyList<LifeNote> news = run.World.TownNewsOf(_region);
+            for (int i = news.Count - 1; i >= 0 && named < ResidentSlots + VisitorSlots; i--)
+            {
+                LifeNote note = news[i];
+                if (note.Kind == LifeNoteKind.Activity && note.Other >= 0 &&
+                    (uint)note.Def < (uint)run.World.ActivityList.Count &&
+                    run.World.ActivityList[note.Def].Id == CampaignWorld.MarketShiftActivity)
+                {
+                    BringWorker(note.Person);
+                    BringWorker(note.Other);
+                }
+            }
+        }
+
         foreach ((int id, int from) in _arrivingResidents)
         {
             if (named >= ResidentSlots + VisitorSlots)
@@ -201,5 +219,16 @@ public partial class TownView
             }
         }
         _arrivingResidents.Clear();
+
+        void BringWorker(int id)
+        {
+            if (named < ResidentSlots + VisitorSlots && run.World.CharacterById(id) is { } worker
+                && run.World.IsWorkingMarketShift(worker) && CanShowResident(worker)
+                && !_npcs.Exists(npc => npc.Id == id))
+            {
+                AddNamedResident(worker);
+                named++;
+            }
+        }
     }
 }

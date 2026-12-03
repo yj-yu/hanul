@@ -113,10 +113,11 @@ internal sealed partial class TownSpatialView
     private void AddHarbourGroves(Vector2 size, float westShore, float eastShore, int region,
         Material bark, Func<Vector2, float> heightAt)
     {
-        var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
-        var outcrops = new List<Transform3D>();
+        Mesh cliff = CliffRock("#73766b");
         for (int side = 0; side < 2; side++)
         {
+            var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
+            var outcrops = new List<Transform3D>();
             float direction = side == 0 ? -1f : 1f;
             float border = side == 0 ? 0f : size.X;
             float shore = side == 0 ? westShore : eastShore;
@@ -144,8 +145,10 @@ internal sealed partial class TownSpatialView
                     outcrops.Add(new Transform3D(turn.ScaledLocal(scale), Spatial(at, heightAt(at) + 1.8f)));
                 }
             }
+
+            // A MultiMesh is culled as one object. Keep each shore's bounds on its own side of town.
+            AddBroadleafTrees(trees, bark, onField: false, heightAt: heightAt);
+            AddFieldInstances(cliff, outcrops);
         }
-        AddBroadleafTrees(trees, bark, onField: false, heightAt: heightAt);
-        AddFieldInstances(CliffRock("#73766b"), outcrops);
     }
 }

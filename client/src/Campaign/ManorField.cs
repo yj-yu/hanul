@@ -74,7 +74,7 @@ public partial class ManorField : Control
         MouseFilter = MouseFilterEnum.Stop;
         _art = ManorArt.Load();
         _groundArt = GroundArt.Load();
-        SetUpEstateView();
+        _estateSpatialSupported = TownSpatialView.ExplorationEnabled;
     }
 
     public override void _Process(double delta)
@@ -155,6 +155,8 @@ public partial class ManorField : Control
         if (EstateSpatial)
         {
             DrawMarks(world, manor);
+            DrawGhost(world, manor);
+            DrawHarmony(world, manor);
             return;
         }
         int usable = world.UsableWidth(manor);
@@ -209,7 +211,8 @@ public partial class ManorField : Control
             string text = score > 0 ? "+" + score : score.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Color colour = score > 0 ? good : score < 0 ? bad : UiPalette.CreamLo;
             float width = 4 + text.Length * 4;
-            var at = new Vector2((b.X + def.Width / 2f) * Tile, (b.Y + def.Height) * Tile - 5);
+            Vector2 at = EstateOverlayPoint(new Vector2((b.X + def.Width / 2f) * Tile,
+                (b.Y + def.Height) * Tile)) - new Vector2(0f, 5f);
             DrawRect(new Rect2(at.X - width / 2, at.Y - 4, width, 8), new Color(0.06f, 0.05f, 0.08f, 0.78f));
             DrawRect(new Rect2(at.X - width / 2, at.Y - 4, width, 8), new Color(colour, 0.9f), false, 1f);
             DrawString(font, new Vector2(at.X - width / 2 + 2, at.Y + 3), text, HorizontalAlignment.Left, -1, PixelFont.SmallSize, colour);
@@ -222,14 +225,15 @@ public partial class ManorField : Control
 
         EstateDef ghost = world.EstateList[Ghost];
         Vector2I origin = GhostOrigin(ghost);
-        var from = new Vector2((origin.X + ghost.Width / 2f) * Tile, (origin.Y + ghost.Height / 2f) * Tile);
+        Vector2 from = EstateOverlayPoint(new Vector2((origin.X + ghost.Width / 2f) * Tile,
+            (origin.Y + ghost.Height / 2f) * Tile));
         float pulse = 0.65f + 0.35f * Mathf.Sin(_time * 5f);
         int total = 0;
         var labelled = new HashSet<(int, bool)>();
         foreach (HarmonyLink link in world.ManorHarmonyAt(manor, cells, Ghost, origin.X, origin.Y))
         {
             total += link.Points;
-            var to = new Vector2((link.X + 0.5f) * Tile, (link.Y + 0.5f) * Tile);
+            Vector2 to = EstateOverlayPoint(new Vector2((link.X + 0.5f) * Tile, (link.Y + 0.5f) * Tile));
             Color colour = link.Points > 0 ? good : bad;
             DrawDashedLine(from, to, new Color(colour, 0.8f * pulse), 1f, 3f);
             DrawCircle(to, 2f, colour);
@@ -466,10 +470,16 @@ public partial class ManorField : Control
 
         EstateDef def = world.EstateList[Ghost];
         Vector2I at = GhostOrigin(def);
+        var footprint = new Rect2(at.X * Tile, at.Y * Tile, def.Width * Tile, def.Height * Tile);
+        if (EstateSpatial)
+        {
+            DrawEstatePlacement(footprint, world.UsableWidth(manor));
+            return;
+        }
+
         ManorPiece piece = _art!.Get(def.Art ?? def.Id.Value[(def.Id.Value.IndexOf('/') + 1)..]);
         float bottom = (at.Y + def.Height) * Tile;
         Color tint = GhostFits ? new Color(0.75f, 1f, 0.8f, 0.8f) : new Color(1f, 0.55f, 0.5f, 0.6f);
-        var footprint = new Rect2(at.X * Tile, at.Y * Tile, def.Width * Tile, def.Height * Tile);
         DrawRect(footprint, GhostFits ? new Color(UiPalette.Jade, 0.25f) : new Color(UiPalette.Vermilion, 0.3f));
         if (piece.Texture is not null)
         {

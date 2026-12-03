@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_ashisle_roll_09_sacks_account",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "돌려받은 한 자루",
+    "en": "One Sack Returned"
+  },
+  "text": {
+    "ko": "창고지기는 돌려온 자루를 다음날 다른 고을에 내줬다고 했다. 곡식은 옮겼는데 값을 고친 장부는 보내지 않은 것이다. 오겸은 서명이 남은 두 사람 몫으로 책임을 물었다. 처음 장부에 도장을 댄 자기에게도 같은 줄을 내줬다.\n\n부엌에서는 돌려받은 값으로 곡식을 사서 일부를 곳간에 돌렸다. 첫 사발을 받으러 온 해준 어머니는 아들이 증언한 일을 몰랐다. 재인이 그릇을 내밀자 여자는 꿰맨 자루를 거꾸로 들어 실이 어디서 끊어졌는지부터 보여 줬다.",
+    "en": "The warehouse keeper says he sent the returned sack to another town the next day. The grain went on its way, but the correction to the payment never did. Ogyeom charges the two people whose signatures remain. He puts his own name on the same line, since his was the first seal on the roll.\n\nThe kitchen buys grain with the recovered payment and returns part to the granary. Haejun's mother comes for the first bowl without knowing her son testified. Jaein hands it to her. She turns a mended sack upside down and shows Jaein where the thread first broke."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localFood": 10,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_roll_08_sacks_hearing",
+    "text": {
+      "ko": "짐의 행방을 본 사람이 스스로 증언했다. 곡식값을 돌려받았고 밥을 먹으러 온 사람들의 이름은 요구하지 않았다.",
+      "en": "The porter testified of his own accord. The payment was recovered without demanding the names of those who had eaten."
+    }
+  }
+}

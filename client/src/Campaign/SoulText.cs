@@ -215,7 +215,7 @@ public static class SoulText
             MemoryKind.RumourCorrected or MemoryKind.RumourNamed => Loc.F("{0}에서 꾸며진 소문을 정정했다", where),
             MemoryKind.ReputationDefended => Loc.F("{0} {1}에서 내 흉을 보던 거짓말을 바로잡았다", PeopleText.Subject(other), where),
             MemoryKind.DefendedReputation => Loc.F("{0}에서 {1}에 관한 거짓말을 바로잡았다", where, other),
-            MemoryKind.MetOnRoad => Loc.F("이동 중 {1} 인사를 나눴다 · {0}", run.WayName(memory.Value, memory.Region), PeopleText.With(other)),
+            MemoryKind.MetOnRoad => Loc.F("이동 중 {1} 인사를 나눴다, {0}", run.WayName(memory.Value, memory.Region), PeopleText.With(other)),
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
@@ -244,8 +244,10 @@ public static class SoulText
             MemoryKind.ReceivedRoadFood when (uint)memory.Value < (uint)run.World.CommodityList.Count =>
                 Loc.F("길에서 {0}에게 {1} 한 몫을 받았다.", other, run.World.CommodityList[memory.Value].Names.Local()),
             MemoryKind.DisplacedByHardship when (uint)memory.Value < (uint)run.World.HardshipList.Count =>
-                Loc.F("{0}에서 겪은 재해로 피신했다 · {1}", where, run.World.HardshipList[memory.Value].Names.Local()),
+                Loc.F("{0}에서 겪은 재해로 피신했다, {1}", where, run.World.HardshipList[memory.Value].Names.Local()),
             MemoryKind.ReturnedAfterRelief => Loc.F("{0} 구호 소식을 듣고 {1}에 돌아왔다", PeopleText.Subject(other), where),
+            MemoryKind.StayedWithFamilyAfterRelief => Loc.F("{0}에 구호가 닿았다는 소식을 듣고 가족이 있는 {1}에 남았다",
+                where, run.RegionName(memory.Value)),
             MemoryKind.WonDuel => Loc.F("결투에서 {0} 꺾었다", PeopleText.Object(other)),
             MemoryKind.LostDuel => Loc.F("결투에서 {0}에게 졌다", other),
             MemoryKind.SwornKin => Loc.F("{0}하고 의형제를 맺었다", other),
@@ -272,7 +274,7 @@ public static class SoulText
         };
     }
 
-    /// <summary>The ends of the facets the person is plainly marked by, strongest first ("대담 · 냉혹"), or an empty string.</summary>
+    /// <summary>The ends of the facets the person is plainly marked by, strongest first ("대담, 냉혹"), or an empty string.</summary>
     public static string Nature(CampaignWorld world, Character person)
     {
         if (world.SoulOf(person.Id) is not { Tempered: true } soul)
@@ -290,7 +292,7 @@ public static class SoulText
             }
         }
 
-        return string.Join(" · ", marked.OrderByDescending(m => m.Strength).Take(4).Select(m => m.Word));
+        return string.Join(", ", marked.OrderByDescending(m => m.Strength).Take(4).Select(m => m.Word));
     }
 
     /// <summary>The realm's character (기풍): its marked facets in words, strongest first.</summary>
@@ -306,12 +308,12 @@ public static class SoulText
             }
         }
 
-        return string.Join(" · ", marked.OrderByDescending(m => m.Strength).Take(4).Select(m => m.Word));
+        return string.Join(", ", marked.OrderByDescending(m => m.Strength).Take(4).Select(m => m.Word));
     }
 
     /// <summary>What an estate wants in a ruler, in words: the ends of the facets it weighs.</summary>
     public static string Likes(CampaignWorld world, IReadOnlyList<FacetValue> likes) =>
-        string.Join(" · ", likes.OrderByDescending(l => Math.Abs(l.Value)).Select(l => world.FacetName(l.Facet) is { } names ? (l.Value > 0 ? names.High : names.Low).Local() : l.Facet.ToString()));
+        string.Join(", ", likes.OrderByDescending(l => Math.Abs(l.Value)).Select(l => world.FacetName(l.Facet) is { } names ? (l.Value > 0 ? names.High : names.Low).Local() : l.Facet.ToString()));
 
     /// <summary>Every facet with its value, in two short lines.</summary>
     public static List<string> Facets(CampaignWorld world, Character person)
@@ -334,7 +336,7 @@ public static class SoulText
         return lines;
     }
 
-    /// <summary>How the person weighs choices (the AI's reading of them), the marked values only: "대담 +62 · 복수심 +41".</summary>
+    /// <summary>How the person weighs choices (the AI's reading of them), the marked values only: "대담 +62, 복수심 +41".</summary>
     public static string Judgement(CampaignWorld world, Character person)
     {
         AiPersonality p = world.PersonalityOf(person);
@@ -356,7 +358,7 @@ public static class SoulText
         Add(Loc.T("복수심"), p.Vengefulness);
         Add(Loc.T("열의"), p.Zeal);
         Add(Loc.T("활력"), p.Energy);
-        return string.Join(" · ", parts.OrderByDescending(x => x.Strength).Take(5).Select(x => x.Text));
+        return string.Join(", ", parts.OrderByDescending(x => x.Strength).Take(5).Select(x => x.Text));
     }
 
     /// <summary>A facet as a little five-step gauge and its value: "■■■□□ +24".</summary>
@@ -398,7 +400,7 @@ public static class SoulText
     public static string Voice(CampaignWorld world, Character person) =>
         world.SoulOf(person.Id) is { Voice: >= 0 } soul && soul.Voice < world.VoiceList.Count ? world.VoiceList[soul.Voice].Names.Local() : string.Empty;
 
-    /// <summary>Where two people's tastes meet or clash: pairs of their quirks, as "술고래 · 노래꾼" lines.</summary>
+    /// <summary>Where two people's tastes meet or clash: pairs of their quirks, as "술고래, 노래꾼" lines.</summary>
     public static (List<string> Meet, List<string> Clash) Tastes(CampaignWorld world, Character a, Character b)
     {
         var meet = new List<string>();
@@ -419,7 +421,7 @@ public static class SoulText
 
                 QuirkDef x = world.QuirkList[qa];
                 QuirkDef y = world.QuirkList[qb];
-                string pair = qa == qb ? x.Names.Local() : Loc.F("{0} · {1}", x.Names.Local(), y.Names.Local());
+                string pair = qa == qb ? x.Names.Local() : Loc.F("{0}, {1}", x.Names.Local(), y.Names.Local());
                 if (qa == qb || x.Likes.Intersect(y.Likes).Any())
                 {
                     meet.Add(pair);

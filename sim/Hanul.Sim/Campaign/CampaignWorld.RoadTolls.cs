@@ -50,8 +50,8 @@ public sealed partial class CampaignWorld
             && (_regions[way.A].Owner == way.TollBy || _regions[way.B].Owner == way.TollBy);
     }
 
-    /// <summary>Silver a hero pays at the gate when setting out over the way (nothing on their own court's road).</summary>
-    public int HeroToll(Character hero, int wayIndex)
+    /// <summary>Silver due for the directed leg, using the hero's current departure if no direction or time is supplied.</summary>
+    public int HeroToll(Character hero, int wayIndex, int destination = -1, int? departureTick = null)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (wayIndex < 0 || wayIndex >= _ways.Count)
@@ -60,7 +60,26 @@ public sealed partial class CampaignWorld
         }
 
         Way way = _ways[wayIndex];
-        return !HasActiveToll(way) || hero.Faction == way.TollBy ? 0 : way.Toll * 3;
+        if (!HasActiveToll(way) || hero.Faction == way.TollBy)
+        {
+            return 0;
+        }
+
+        if (destination < 0)
+        {
+            destination = hero.Region == way.A ? way.B : hero.Region == way.B ? way.A : -1;
+        }
+
+        return (destination == way.A || destination == way.B)
+            && HasDestinationTollWrit(hero, way.TollBy, destination, (departureTick ?? Tick) / TicksPerDay) ? 0 : way.Toll * 3;
+    }
+
+    private bool HasDestinationTollWrit(Character hero, int issuer, int destination, int day)
+    {
+        return _regions[destination].Owner == issuer && (!ValidFaction(hero.Faction) || !AtWar(hero.Faction, issuer))
+            && MissionOf(hero.Id) is { Kind: MissionKind.Courier } mission
+            && mission.Faction == issuer && mission.Region == destination && day <= mission.DueDay
+            && QuestOf(mission) is { DestinationTollWrit: true };
     }
 
     /// <summary>Why the court cannot set the toll: "faction", "way", "hold" (holds neither end), "road" (not a highway or road), "rate", "gate" (another court keeps the gate); null when it can.</summary>
@@ -180,13 +199,14 @@ public sealed partial class CampaignWorld
         way.TollTaken += fee;
     }
 
-    private int PayableHeroToll(Character hero, int way, int silver) => Math.Clamp(silver, 0, HeroToll(hero, way));
+    private int PayableHeroToll(Character hero, int way, int destination, int silver) =>
+        Math.Clamp(silver, 0, HeroToll(hero, way, destination));
 
     /// <summary>The hero passes the gate as they set out.</summary>
     private void HeroPaysToll(Character hero)
     {
         int w = WayOfTraveller(hero);
-        int fee = PayableHeroToll(hero, w, hero.Silver);
+        int fee = PayableHeroToll(hero, w, hero.TravelTo, hero.Silver);
         if (fee <= 0)
         {
             return;

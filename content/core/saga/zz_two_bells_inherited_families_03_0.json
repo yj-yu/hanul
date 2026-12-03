@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_03_0",
+  "names": {
+    "ko": "어느 집 사람이라 묻지 않았다",
+    "en": "Nobody Asked Whose House"
+  },
+  "text": {
+    "ko": "백수관으로 다니던 아이가 나루를 건너 새 집에 들었다. 양식을 나르러 온 서린을 보고 그 아이는 자기가 누굴 위해 종을 울렸는지 말하려다가 멈췄다. 서린은 이름을 물을 때까지 기다리지 않아도 된다고 했다. 화진은 그해 장부에 종을 울린 횟수만 적었다. 며칠 뒤 조카를 찾으러 온 사람은 그 장부에서 아무 이름도 읽지 못했다. 아이를 구한 약속이 누구의 물음까지 가리는지는 아무도 한 번에 답할 수 없었다.",
+    "en": "The child who used to pass through Baeksu crosses the ferry and comes into a new house. Seeing Seorin bring provisions, she starts to say who she rang for, then stops. Seorin says she need not wait to be asked a name. That year Hwajin writes only how often the bell rang. A few days later someone comes looking for a niece and finds no name in the book. Nobody there can say at once whose questions the promise that sheltered the child now keeps from being answered."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_02",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_02",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_families_02",
+    "text": {
+      "ko": "기다리는 사람이 누구든 종을 칠 수 있었다. 화진이 울린 횟수만 적은 장부에는 그 뒤로도 사람 이름이 남지 않았다.",
+      "en": "Anyone still waiting could ring. Hwajin kept only the count, and no names went into the book afterward."
+    }
+  }
+}

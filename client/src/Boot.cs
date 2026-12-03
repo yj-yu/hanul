@@ -26,7 +26,7 @@ public partial class Boot : Node2D
                 ContentId.Parse("core:culture/cheonwon"));
             var simulation = new Simulation<BattleWorld>(BattleWorld.Create(setup));
             simulation.Run(SimClock.BattleTicks(5));
-            status = Loc.F("protocol {0} · content {1} · 5초 전투 해시 {2:x16}", ProtocolVersion.Current, content.Version, simulation.LastHash);
+            status = Loc.F("protocol {0}, content {1}, 5초 전투 해시 {2:x16}", ProtocolVersion.Current, content.Version, simulation.LastHash);
         }
         catch (System.IO.IOException ex)
         {

@@ -69,7 +69,7 @@ public sealed partial class DoorCard : Panel
         AddChild(_notice);
         Button close = PanelChrome.CloseButton(CardWidth, "Esc", Close);
 
-        close.TooltipText = Loc.T("↑↓ 고르기 · Enter/숫자 하기 · Esc 닫기");
+        close.TooltipText = Loc.T("↑↓ 고르기, Enter/숫자 하기, Esc 닫기");
         AddChild(close);
         Visible = false;
     }
@@ -241,7 +241,7 @@ public sealed partial class DoorCard : Panel
 
             DoorChoice choice = _choices[i];
             string mark = i == _selected ? "▶" : " ";
-            string reason = choice.Blocked is { } why ? $"  · {why}" : choice.Hint is { } hint ? $"  · {hint}" : string.Empty;
+            string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
             row.Text = $"{mark}{i + 1}  {choice.Label}{reason}";
             row.TooltipText = choice.Label + reason;
             row.Position = new Vector2(10, rowTop + i * RowHeight);

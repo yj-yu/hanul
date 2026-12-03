@@ -463,4 +463,8 @@ TALKS.update({
         ("b", "축하해야 하나, 위로해야 하나?", "Should I congratulate you or console you?"),
         ("a", "나도 모르겠소. 술이나 한잔 합시다.", "I don't know myself. Let's just have a drink."),
     ]},
+    "zz_market_coworkers": {"tone": "banter", "recalls": [("shared_market_shift", True, 45)], "lines": [
+        ("a", "지난번에 그대가 자루 반대쪽을 들어 줘서 허리를 폈소. 다음 일감도 같이 맡겠소?", "My back held out last time because you took the other end of the sacks. Shall we take the next shift together?"),
+        ("b", "좋소. 이번엔 무거운 자루부터 둘이 나릅시다.", "Gladly. Let's carry the heavy ones together first this time."),
+    ]},
 })

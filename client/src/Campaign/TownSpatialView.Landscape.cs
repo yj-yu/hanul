@@ -373,6 +373,7 @@ internal sealed partial class TownSpatialView
             PlaceArch(CoastalWestArchBend, 1f);
             PlaceArch(CoastalEastArchBend, 0.86f);
             AddCoastalShelf(centre, radii, inland, berths);
+            AddCoastalMistBank(centre, radii, inland);
         }
         else if (radii.X >= 190f)
         {
@@ -385,7 +386,7 @@ internal sealed partial class TownSpatialView
         void PlaceArch(float bend, float scale)
         {
             Vector2 direction = Vector2.FromAngle(inland.Angle() + bend);
-            Vector2 baseAt = centre + direction * radii * 0.88f;
+            Vector2 baseAt = centre + direction * radii * CoastalArchWaterline;
             if (NearBerth(baseAt, 73f * scale))
             {
                 return;
@@ -574,7 +575,8 @@ internal sealed partial class TownSpatialView
         var material = new ShaderMaterial { Shader = _cliffShader };
         material.SetShaderParameter("stone", new Color(color));
         Texture2D? moss = damp ? MossstoneAlbedo() : null;
-        if ((moss ?? FieldRockAlbedo()) is { } albedo)
+        Texture2D? layers = _fieldBiome == Terrain.Hills ? MaterialTile(TerrainMaterial.PaintedLayers) : null;
+        if ((moss ?? layers ?? FieldRockAlbedo()) is { } albedo)
         {
             material.SetShaderParameter("rock_albedo", albedo);
             material.SetShaderParameter("textured", true);

@@ -152,13 +152,36 @@ public static class Replies
         ArgumentNullException.ThrowIfNull(interaction);
         var fits = new List<ReplyDef>();
         int total = 0;
-        foreach (ReplyDef reply in world.Content.Replies)
+        int newest = int.MinValue;
+        Soul? speakerSoul = strict ? world.SoulOf(speaker.Id) : null;
+        foreach (ReplyDef reply in strict ? world.Content.RepliesOn(interaction) : world.Content.Replies)
         {
-            if (Fits(world, reply, interaction, success, speaker, hero, strict))
+            if (!Fits(world, reply, interaction, success, speaker, hero, strict))
             {
-                fits.Add(reply);
-                total += reply.Weight * reply.Lines.Count;
+                continue;
             }
+
+            if (strict && reply.PreferRecentMemory && speakerSoul is not null
+                && world.RecalledBy(speakerSoul, reply.Recalls, hero.Id) is { Day: var day })
+            {
+                if (day < newest)
+                {
+                    continue;
+                }
+                if (day > newest)
+                {
+                    newest = day;
+                    fits.Clear();
+                    total = 0;
+                }
+            }
+            else if (newest != int.MinValue)
+            {
+                continue;
+            }
+
+            fits.Add(reply);
+            total += reply.Weight * reply.Lines.Count;
         }
 
         if (total == 0)

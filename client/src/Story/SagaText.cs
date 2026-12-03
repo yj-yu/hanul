@@ -57,7 +57,7 @@ public static class SagaText
     public static string Act(int act) => Loc.F("제{0}막", act);
 
     /// <summary>The year of Strife a day of the war falls in.</summary>
-    public static string Year(CampaignWorld world, int day) => Loc.F("난세 {0}년", world.StrifeBase + day / world.DaysPerYear);
+    public static string Year(CampaignWorld world, int day) => Loc.F("난세 {0}년", world.StrifeYearOf(day));
 
     /// <summary>A beat's text with its court, ruler, hero, region and year filled in.</summary>
     public static string Fill(CampaignRun run, SagaEntry entry)
@@ -70,7 +70,7 @@ public static class SagaText
         string ruler = courtOf >= 0 && world.RulerOf(courtOf) is { } person ? person.Shown() : court;
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
-        string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
         return Tokens(beat.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero));
     }
 
@@ -83,7 +83,7 @@ public static class SagaText
         string ruler = entry.Court >= 0 && world.RulerOf(entry.Court) is { } person ? person.Shown() : court;
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
-        string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
         return (chosen.Names.Local(), Tokens(chosen.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero)));
     }
 
@@ -107,10 +107,12 @@ public static class SagaText
     }
 
     /// <summary>Where an unknown entry may be found, so the codex reads as a list of things to go and see.</summary>
-    public static string Hint(CampaignRun run, LoreDef lore) => Hint(run.World.Content, run.World.SagaBeats, run.HeroMode, lore);
+    public static string Hint(CampaignRun run, LoreDef lore) =>
+        Hint(run.World.Content, run.World.SagaBeats, run.HeroMode, lore, id => run.World.RegionIndexOf(id) >= 0);
 
     /// <summary>Where an unknown entry may be found, from the content alone (the title's codex).</summary>
-    public static string Hint(ContentDatabase content, IEnumerable<SagaBeatDef> beats, bool heroMode, LoreDef lore)
+    public static string Hint(ContentDatabase content, IEnumerable<SagaBeatDef> beats, bool heroMode, LoreDef lore,
+        System.Func<ContentId, bool>? inScenario = null)
     {
         if (lore.Regions.Count > 0)
         {
@@ -131,10 +133,32 @@ public static class SagaText
             return Loc.F("단서: {0}의 터전에 가 보면 알게 된다.", folk.Names.Local());
         }
 
+        if (heroMode)
+        {
+            string[] archives = content.Books.Where(book => book.Teaches.Contains(lore.Id)).SelectMany(book => book.ArchiveCopies)
+                .Distinct().Where(copy => inScenario?.Invoke(copy.Region) != false).Take(2)
+                .Select(copy => Loc.F("{0} {1}", content.GetRegion(copy.Region).Names.Local(), content.GetStructure(copy.Structure).Names.Local()))
+                .ToArray();
+            if (archives.Length > 0)
+            {
+                return Loc.F("단서: {0}에서 필사본을 읽을 수 있다.", string.Join(", ", archives));
+            }
+        }
+
         foreach (SagaBeatDef beat in beats)
         {
             if (beat.Lore.Contains(lore.Id) || beat.Options.Any(o => o.Lore.Contains(lore.Id)))
             {
+                if (heroMode && beat.When.KnowsAll.Count > 0)
+                {
+                    string[] towns = beat.When.Reach.Where(id => inScenario?.Invoke(id) != false).Take(2)
+                        .Select(id => content.GetRegion(id).Names.Local()).ToArray();
+                    if (towns.Length > 0)
+                    {
+                        return Loc.F("단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.", string.Join(", ", towns));
+                    }
+                }
+
                 return Loc.F("단서: {0}에 이야기가 흘러가면 드러난다.", Act(beat.Act));
             }
         }

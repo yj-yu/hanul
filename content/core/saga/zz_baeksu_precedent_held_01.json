@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_baeksu_precedent_held_01",
+  "names": {
+    "ko": "열리지 않은 궤",
+    "en": "The Chest That Stayed Shut"
+  },
+  "text": {
+    "ko": "비문에 남은 열쇠 이야기를 꺼내자 서담희가 서고로 안내한다. 궤에 붙은 봉인에는 이름이 없고 일한 날과 돈의 액수만 있다. 장부를 맡긴 서리는 후임에게 ‘밀린 품삯을 받는 사람이 나타날 때까지’라고 적어 두었다. 그뒤 궤를 넘겨받은 사람은 다섯이었다.\n\n검은 달의 집에서 죽을 끓이는 호연이 빗물에 젖은 신을 벗고 들어온다. 호연은 옛 장부의 증인 난을 보며 말한다. “도망쳐 온 사람들한테 이름을 묻지 않아서 저도 그 집에 남았어요. 여기 적힌 일꾼이 다른 이름으로 늙었을 수도 있지요. 그 사람을 아는 이가 한 명이라도 살아 있을 때 다시 궤를 맡겨야 해요.”\n\n담희는 수문에서 떼어 온 녹슨 경첩을 창턱에 놓는다. “아랫집 애가 물을 뜨러 갔다가 판자 사이에 발이 끼었어요. 목수는 새 경첩 값을 먼저 달라고 해요. 이 돈을 빌리면 누가 찾아오든 백수관에서 갚겠다고 써 둘 수 있어요. 장계에 제 이름을 함께 올리겠습니다.”\n\n호연은 잠시 경첩을 들어 본다. 저녁이면 자기도 그 수문을 건너 아이네 집에 밥을 가져다준다고 한다.",
+    "en": "When you mention the key described on the stone, Damhui takes you into the archive. The chest's seal bears no name. It lists days worked and a sum. The clerk who left it wrote “until someone comes for the wages owed.” Five keepers have taken the chest into their care since then.\n\nHoyeon, who cooks at the Black Moon house, slips out of her wet shoes at the door. She looks at the space for witnesses in the old book. “They let those who fled come in without asking their names. That's why I stayed, too. The person in this book might have grown old under another name. We should entrust the chest to someone new while even one person who knew the worker might still be alive.”\n\nDamhui sets a rusted sluice hinge on the sill. “A child from downriver went for water and got his foot caught between the boards. The carpenter wants payment for a new hinge up front. If we borrow from the chest, we can put it in writing that Baeksu Pass will pay whoever comes to claim it. I'll put my name on the report.”\n\nHoyeon picks up the hinge for a moment. She crosses that same sluice each evening, she says, to bring the family their supper."
+  },
+  "scope": "hero",
+  "act": 3,
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_baeksu_witness_02_held"
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "품삯 궤를 새 보관인에게 맡긴다",
+        "en": "Entrust the sealed wages to a new keeper"
+      },
+      "text": {
+        "ko": "호연이 새 보관인 자리에 서명한다. 담희는 수문을 건너지 말라는 종이를 써서 서고 문에 붙인다. 호연이 그 옆에 지름길을 그려 넣는다.",
+        "en": "Hoyeon signs as the new keeper. Damhui writes a warning to stay off the sluice and pins it to the archive door. Hoyeon draws a shortcut beside it."
+      },
+      "piety": 5,
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "수문을 고치고 품삯을 갚겠다고 공증한다",
+        "en": "Repair the sluice and record the debt in public"
+      },
+      "text": {
+        "ko": "담희가 궤에서 빌린 돈을 세어 목수에게 보낸다. 호연은 별지에 증인으로 이름을 쓰고 공증문의 사본을 하나 청한다. 검은 달의 집에도 원본과 똑같은 말이 있어야 한다고 한다.",
+        "en": "Damhui counts what she borrows from the chest and sends it to the carpenter. Hoyeon signs as witness on a separate sheet and asks for a copy. The Black Moon house, she says, needs the same words as the original."
+      },
+      "repute": 5,
+      "stress": 5
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

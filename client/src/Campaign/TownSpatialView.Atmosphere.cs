@@ -52,7 +52,8 @@ internal sealed partial class TownSpatialView
         uniform float opacity;
         uniform float art_span;
         uniform bool painted_horizon;
-        uniform bool protect_town_ground;
+        uniform float land_protection;
+        uniform vec2 town_extent;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
@@ -68,14 +69,21 @@ internal sealed partial class TownSpatialView
             vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = VERTEX.z - scene.z / scene.w;
             float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
-            if (painted_horizon && protect_town_ground && depth > 0.00001 && separation > 16.0) {
+            float town_land = 0.0;
+            if (painted_horizon && land_protection > 0.0 && depth > 0.00001 && separation > 16.0) {
                 vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
-                float height = (INV_VIEW_MATRIX * view_point).y;
-                // Keep the original panorama on the channel and sea, and blend it farther behind the solid bank.
-                separation -= 83.0 * smoothstep(-6.7, -2.5, height);
+                vec3 world_point = (INV_VIEW_MATRIX * view_point).xyz;
+                float land = smoothstep(-6.7, -2.5, world_point.y);
+                // Keep the panorama behind solid ground and trees when the camera turns along the coast.
+                separation -= land_protection * land;
+                if (town_extent.x > 0.0) {
+                    // Buildings and people should stay attached to the same visible town terrain.
+                    vec2 outside = max(-world_point.xz, world_point.xz - town_extent);
+                    town_land = land * (1.0 - smoothstep(0.0, 48.0, max(outside.x, outside.y)));
+                }
             }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
-            ALPHA = lower_fade * distance_fade * opacity;
+            ALPHA = lower_fade * distance_fade * opacity * (1.0 - town_land);
         }
         """;
 
@@ -86,11 +94,15 @@ internal sealed partial class TownSpatialView
     private float _fogAnchor = -1f;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
-    private readonly Dictionary<string, Texture2D?> _regionalArt = new();
+    private float _lastDaylight;
+    private float _lastDawnMist;
+    private bool _seaMistDirty;
+    private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
     private string? _regionalBackdrop;
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
+    private float _seaMist;
     private (float Distance, float HalfSlope)? _ridgeGeometry;
     private bool _ridgeStyleDirty;
     private float? _ridgeOpacity;
@@ -99,8 +111,16 @@ internal sealed partial class TownSpatialView
     private void SetOutdoorLight(float hour)
     {
         SetValleyMotion();
+        UpdateWetlandReedWind();
+        UpdateWaterMotion();
+        UpdateFoliageWind();
         if (hour == _lastLightHour)
         {
+            if (_seaMistDirty)
+            {
+                UpdateOutdoorMist();
+            }
+
             return;
         }
         _lastLightHour = hour;
@@ -115,6 +135,10 @@ internal sealed partial class TownSpatialView
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
         float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
         _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
+        _lastDaylight = day;
+        _lastDawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+        Vector3 towardSun = _sun.Basis.Z;
+        UpdateOutdoorMist(towardSun.Normalized());
 
         // Quantize art changes to avoid updating the sky radiance cache on every simulation tick.
         var light = (Darkness: Mathf.Round((1f - day) * 24f) / 24f, Warmth: Mathf.Round(warmth * 24f) / 24f);
@@ -123,7 +147,6 @@ internal sealed partial class TownSpatialView
             _atmosphereLight = light;
             Color mist = new Color("#a9bdc3").Lerp(new Color("#394962"), light.Darkness)
                 .Lerp(new Color("#d6af91"), light.Warmth * 0.64f);
-            Vector3 towardSun = _sun.Basis.Z;
             towardSun.Y = 0f;
             _skyArt?.SetShaderParameter("darkness", light.Darkness);
             _skyArt?.SetShaderParameter("warmth", light.Warmth);
@@ -139,12 +162,18 @@ internal sealed partial class TownSpatialView
                 environment.FogLightColor = mist.Lerp(new Color("#a9afad").Lerp(new Color("#34404e"), light.Darkness), 0.45f);
             }
         }
+    }
 
+    private void UpdateOutdoorMist(Vector3? towardSun = null)
+    {
+        _seaMistDirty = false;
+        UpdateCoastalWaterLight(_lastDaylight, towardSun);
         if (_outdoorEnvironment is { } outdoor)
         {
-            float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+            SetCoastalMistLight(_lastDaylight, _lastDawnMist);
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
-            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f);
+            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * _lastDaylight)
+                + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f;
         }
     }
 
@@ -155,6 +184,7 @@ internal sealed partial class TownSpatialView
         _mountainBackdrop = false;
         _paintedHorizon = false;
         _wetAir = false;
+        _seaMist = 0f;
         _fogAnchor = -1f;
         _lastLightHour = -1f;
         _atmosphereLight = (-1f, -1f);
@@ -182,9 +212,10 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, bool protectTownGround = false)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f, Vector2 townExtent = default)
     {
-        _ridgeArt!.SetShaderParameter("protect_town_ground", protectTownGround);
+        _ridgeArt!.SetShaderParameter("land_protection", landProtection);
+        _ridgeArt.SetShaderParameter("town_extent", townExtent);
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
         {
@@ -218,11 +249,7 @@ internal sealed partial class TownSpatialView
         _regionalBackdrop = file;
         _paintedHorizon = !mountainPass && terrain != Terrain.Forest;
         ResetRidgeFrame();
-        if (!_regionalArt.TryGetValue(file, out Texture2D? texture))
-        {
-            texture = AtmosphereImage(file);
-            _regionalArt.Add(file, texture);
-        }
+        Texture2D? texture = AtmosphereImage(file);
         if (texture is not null)
         {
             _ridgeArt!.SetShaderParameter("painting", texture);
@@ -237,8 +264,9 @@ internal sealed partial class TownSpatialView
         if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
         {
             _fogAnchor = anchor;
-            environment.FogDepthEnd = anchor + (_mountainBackdrop ? 450f : 520f);
-            environment.FogDepthBegin = anchor + (_mountainBackdrop ? 120f : 145f);
+            // Sea fog shortens the far view without washing over the hero and nearby road surface.
+            environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, 32f, _seaMist));
+            environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist);
         }
         if (_ridge is not { Visible: true } ridge)
         {
@@ -282,6 +310,18 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    internal void SetSeaMist(float strength)
+    {
+        // Quantize transitions so the camera and lighting caches update only when visible.
+        strength = Mathf.Round(strength * 24f) / 24f;
+        if (strength != _seaMist)
+        {
+            _seaMist = strength;
+            _fogAnchor = -1f;
+            _seaMistDirty = true;
+        }
+    }
+
     private void ResetRidgeFrame()
     {
         _ridgeGeometry = null;
@@ -291,6 +331,17 @@ internal sealed partial class TownSpatialView
     }
 
     private static Texture2D? AtmosphereImage(string name, bool mipmaps = false)
+    {
+        var key = (name, mipmaps);
+        if (!AtmosphereTextures.TryGetValue(key, out Texture2D? texture))
+        {
+            texture = LoadAtmosphereImage(name, mipmaps);
+            AtmosphereTextures.Add(key, texture);
+        }
+        return texture;
+    }
+
+    private static Texture2D? LoadAtmosphereImage(string name, bool mipmaps)
     {
         string path = "res://assets/travel-vistas/" + name;
         if (Godot.FileAccess.FileExists(path))

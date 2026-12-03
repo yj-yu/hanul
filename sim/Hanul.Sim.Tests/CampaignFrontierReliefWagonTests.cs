@@ -61,8 +61,12 @@ public sealed class CampaignFrontierReliefWagonTests
             Assert.True(fork.AtWar(0, 1));
             Assert.Equal(20_000, fork.CityAt(route.A)!.Stock[rice]);
             Assert.Equal(10_000, fork.CityAt(route.B)!.Stock[rice]);
-            Assert.Equal(10, Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id).Amount);
-            Assert.Equal(0, Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == regular.Id).Amount);
+            CampaignEvent delivered = Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id);
+            Assert.Equal(10, delivered.Amount);
+            Assert.Equal(new FrontierReliefCargo(route.A, rice), delivered.ReliefCargo);
+            CampaignEvent blocked = Assert.Single(fork.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == regular.Id);
+            Assert.Equal(0, blocked.Amount);
+            Assert.Null(blocked.ReliefCargo);
         }
         Assert.Equal(Hash(world), Hash(restored));
     }
@@ -95,7 +99,68 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Null(world.PasserById(wagon.Id));
         Assert.Equal(30_000, source.Stock[rice]);
         Assert.Equal(0, target.Stock[rice]);
-        Assert.Equal(0, Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id).Amount);
+        CampaignEvent returned = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id);
+        Assert.Equal(0, returned.Amount);
+        Assert.Equal(new FrontierReliefCargo(route.A, rice), returned.ReliefCargo);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheEscortEarnsLocalThanksOnlyWhenTheFoodIsDelivered(bool sieged)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        Send(world, hero, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B)));
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[]
+        {
+            new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = world.Tick, Region = route.B },
+        });
+        Assert.Null(world.PasserObstacle(hero, wagon.Id, PasserAct.Escort));
+        int fare = wagon.Silver;
+        Assert.Equal(fare, world.ForecastEscortPay(wagon));
+
+        world.Advance(new SimCommand[]
+        {
+            new MeetPasserCommand { Tick = world.Tick, PlayerId = player, Sequence = world.Tick, Passer = wagon.Id, Act = PasserAct.Escort },
+        });
+        Assert.Equal(hero.Id, wagon.Escort);
+        Assert.Equal(0, world.GratitudeOf(hero.Id, route.B));
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+
+        foreach (CampaignWorld fork in new[] { world, restored })
+        {
+            Passer shipment = fork.PasserById(wagon.Id)!;
+            Character escort = fork.CharacterById(hero.Id)!;
+            int purse = escort.Silver;
+            escort.Region = route.B;
+            escort.TravelTo = -1;
+            shipment.Arrive = fork.Tick;
+            fork.CityAt(route.B)!.Peril = sieged ? 2 : 0;
+            Arrive(fork);
+            Assert.Equal(sieged ? 0 : 6, fork.GratitudeOf(escort.Id, route.B));
+            Assert.Equal(purse + (sieged ? 0 : fare), escort.Silver);
+            Assert.Equal(sieged ? 0 : 10_000, fork.CityAt(route.B)!.Stock[rice]);
+            CampaignEvent[] wages = fork.Events.Where(item => item.Kind == CampaignEventKind.EscortPaid
+                && item.Value == wagon.Id).ToArray();
+            if (sieged)
+            {
+                Assert.Empty(wages);
+            }
+            else
+            {
+                CampaignEvent paid = Assert.Single(wages);
+                Assert.Equal(new FrontierReliefCargo(route.A, rice), paid.ReliefCargo);
+                Assert.Equal(escort.Id, paid.CharacterA);
+            }
+        }
+        Assert.Equal(Hash(world), Hash(restored));
     }
 
     private static (CampaignSetup Setup, CampaignWorld World, TradeRoute Route, Character Hero, int Rice) Border()

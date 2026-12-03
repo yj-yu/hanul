@@ -586,7 +586,7 @@ public partial class FaithScreen : Panel
                 : Loc.F("깨진 밤의 기록 『{0}』 (아직 못 들음)", world.LoreDefs[breaking].Names.Local()));
         }
 
-        return parts.Count == 0 ? string.Empty : string.Join(" · ", parts) + (unheard ? Loc.T(" · 성지를 순례하면 다른 계통의 이야기를 듣고 온다") : string.Empty);
+        return parts.Count == 0 ? string.Empty : string.Join(", ", parts) + (unheard ? Loc.T(", 성지를 순례하면 다른 계통의 이야기를 듣고 온다") : string.Empty);
     }
 
     private bool ReadLore(int lore)
@@ -634,7 +634,7 @@ public partial class FaithScreen : Panel
             bits.Add(Loc.F("열의 {0}{1}", tenet.Fervor > 0 ? "+" : string.Empty, tenet.Fervor));
         }
 
-        return string.Join(" · ", bits);
+        return string.Join(", ", bits);
     }
 
     // ---------------------------------------------------------------- drawing
@@ -672,21 +672,21 @@ public partial class FaithScreen : Panel
             child.QueueFree();
         }
 
-        _title!.Text = Loc.F("신앙 · {0}", world.FaithList[faith].Names.Local());
+        _title!.Text = Loc.F("신앙, {0}", world.FaithList[faith].Names.Local());
         string footer;
         switch (_page)
         {
             case Page.Mine:
                 DrawMine(world, me, faith);
-                footer = Loc.T("R 큰 제례 · ↑↓ 성지 고르기 · P 순례 · H 성전 선포 · A 속죄 · M 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽");
+                footer = Loc.T("R 큰 제례  /  ↑↓ 성지 고르기  /  P 순례  /  H 성전 선포  /  A 속죄  /  M 창세 이야기  /  B 깨진 밤의 기록  /  Tab 다음 쪽");
                 break;
             case Page.World:
                 DrawWorld(world, me, faith);
-                footer = Loc.T("↑↓←→ 신앙 고르기 · Enter 귀의 (신앙심이 든다) · M 그 믿음의 창세 이야기 · B 깨진 밤의 기록 · Tab 다음 쪽");
+                footer = Loc.T("↑↓←→ 신앙 고르기  /  Enter 귀의 (신앙심이 든다)  /  M 그 믿음의 창세 이야기  /  B 깨진 밤의 기록  /  Tab 다음 쪽");
                 break;
             default:
                 DrawRealm(world, faith);
-                footer = Loc.T("↑↓ 성전 대상 고르기 · Enter 성전 선포 · 포교는 조정의 대제관 직무가 맡는다 · Tab 다음 쪽");
+                footer = Loc.T("↑↓ 성전 대상 고르기  /  Enter 성전 선포  /  포교는 조정의 대제관 직무가 맡는다  /  Tab 다음 쪽");
                 break;
         }
 
@@ -729,7 +729,7 @@ public partial class FaithScreen : Panel
         int level = CampaignWorld.PietyLevelOf(piety);
         int from = CampaignWorld.PietyLevels[level];
         int to = level + 1 < CampaignWorld.PietyLevels.Length ? CampaignWorld.PietyLevels[level + 1] : from;
-        _piety!.Text = Loc.F("신앙심 {0} · {1}  (+{2}/열흘)", piety, PietyLevel(level), world.PietyPerTick(me));
+        _piety!.Text = Loc.F("신앙심 {0}, {1}  (+{2}/열흘)", piety, PietyLevel(level), world.PietyPerTick(me));
         _pietyFill!.Size = new Vector2(to > from ? 102f * Math.Clamp(piety - from, 0, to - from) / (to - from) : 102f, 4);
     }
 
@@ -829,7 +829,7 @@ public partial class FaithScreen : Panel
         _body!.AddChild(card);
         card.AddChild(new ColorRect { Position = new Vector2(1, 1), Size = new Vector2(3, 84), Color = tint, MouseFilter = MouseFilterEnum.Ignore });
         Text(def.Names.Local(), TextStyle.Heading, new Vector2(10, 2), new Vector2(276, 14), tint, parent: card);
-        Text(FamilyName(world, def) + (def.HeresyOf is { } parent ? " · " + Loc.F("{0}에서 갈라짐", world.FaithList[world.FaithIndexOf(parent)].Names.Local()) : string.Empty),
+        Text(FamilyName(world, def) + (def.HeresyOf is { } parent ? ", " + Loc.F("{0}에서 갈라짐", world.FaithList[world.FaithIndexOf(parent)].Names.Local()) : string.Empty),
             TextStyle.Muted, new Vector2(10, 16), new Vector2(276, 10), parent: card);
         Wrapped(def.Description?.Local() ?? string.Empty, TextStyle.Small, new Vector2(10, 27), new Vector2(276, 36), UiPalette.Cream, card);
         var chips = new HBoxContainer { Position = new Vector2(8, 66), MouseFilter = MouseFilterEnum.Ignore };
@@ -871,7 +871,7 @@ public partial class FaithScreen : Panel
         string title = def.HeadTitle?.Local() ?? HeadName(def.Head);
         Text(def.Head == FaithHead.None ? Loc.T("이 믿음에는 수장이 없다") : head is null ? Loc.F("{0}: 비어 있다", title) : Loc.F("{0}: {1}", title, head.Shown()),
             TextStyle.Small, new Vector2(32, 3), new Vector2(256, 11), UiPalette.Cream, parent: hc);
-        Text(head is null ? Loc.T("수장이 없으면 열의가 식는다") : head.Faction >= 0 ? _run!.FactionName(head.Faction) + (head.Id == me.Id ? " · " + Loc.T("바로 당신") : string.Empty) : string.Empty,
+        Text(head is null ? Loc.T("수장이 없으면 열의가 식는다") : head.Faction >= 0 ? _run!.FactionName(head.Faction) + (head.Id == me.Id ? ", " + Loc.T("바로 당신") : string.Empty) : string.Empty,
             TextStyle.Muted, new Vector2(32, 15), new Vector2(256, 11), parent: hc);
 
         DrawMe(world, me, faith);
@@ -887,7 +887,7 @@ public partial class FaithScreen : Panel
         Portrait(world, me, 30, new Vector2(5, 5), banned ? UiPalette.Vermilion : UiPalette.Gold, card);
         Text(me.Shown(), TextStyle.Body, new Vector2(42, 2), new Vector2(150, 14), parent: card);
         int renown = world.RenownLevelOf(me);
-        Text(Loc.F("명성 {0} · {1}", me.Fame, RenownLevel(renown)), TextStyle.Small, new Vector2(42, 17), new Vector2(150, 11), UiPalette.Sky, parent: card);
+        Text(Loc.F("명성 {0}, {1}", me.Fame, RenownLevel(renown)), TextStyle.Small, new Vector2(42, 17), new Vector2(150, 11), UiPalette.Sky, parent: card);
         int from = CampaignWorld.RenownLevels[renown];
         int to = renown + 1 < CampaignWorld.RenownLevels.Length ? CampaignWorld.RenownLevels[renown + 1] : from;
         Meter(new Vector2(42, 30), 100, to > from ? me.Fame - from : 1, to > from ? to - from : 1, UiPalette.Sky, card);
@@ -898,17 +898,17 @@ public partial class FaithScreen : Panel
         Color ink = UiPalette.Cream;
         if (banned)
         {
-            status = Loc.F("파문당했다 · A 속죄 (신앙심 {0}, 은 {1})", CampaignWorld.AtonePiety, CampaignWorld.AtoneSilver);
+            status = Loc.F("파문당했다, A 속죄 (신앙심 {0}, 은 {1})", CampaignWorld.AtonePiety, CampaignWorld.AtoneSilver);
             ink = UiPalette.Vermilion;
         }
         else if (world.PilgrimageOf(me) is { } trip)
         {
-            status = Loc.F("성지 {0} 순례 중 · {1}일 뒤 돌아온다", _run!.RegionName(trip.Site), Math.Max(0, trip.ReturnDay - world.Day));
+            status = Loc.F("성지 {0} 순례 중, {1}일 뒤 돌아온다", _run!.RegionName(trip.Site), Math.Max(0, trip.ReturnDay - world.Day));
             ink = UiPalette.Jade;
         }
         else if (world.IsHeadOfFaith(me))
         {
-            status = Loc.T("믿음의 수장이다 · 신앙심이 더 빨리 쌓인다");
+            status = Loc.T("믿음의 수장이다, 신앙심이 더 빨리 쌓인다");
             ink = UiPalette.GoldHi;
         }
         else if (Rules(world))
@@ -949,7 +949,7 @@ public partial class FaithScreen : Panel
             row.AddChild(new ColorRect { Position = new Vector2(1, 1), Size = new Vector2(2, 21), Color = hostility == 0 ? tint : HostilityColor(hostility), MouseFilter = MouseFilterEnum.Ignore });
             Text(_run.RegionName(site) + (i == 0 && world.FaithList[faith].Head == FaithHead.Temporal ? " ★" : string.Empty), TextStyle.Small, new Vector2(7, 1), new Vector2(110, 11), UiPalette.Cream, parent: row);
             string holder = owner < 0 ? Loc.T("주인 없는 땅") : owner == f ? Loc.T("우리 땅") : _run.FactionName(owner);
-            Text(holder + (ownerFaith >= 0 && owner != f ? " · " + Hostility(hostility) : string.Empty), TextStyle.Muted, new Vector2(7, 11), new Vector2(150, 10), owner == f ? UiPalette.Jade : HostilityColor(hostility), parent: row);
+            Text(holder + (ownerFaith >= 0 && owner != f ? ", " + Hostility(hostility) : string.Empty), TextStyle.Muted, new Vector2(7, 11), new Vector2(150, 10), owner == f ? UiPalette.Jade : HostilityColor(hostility), parent: row);
             string? why = world.PilgrimageObstacle(me, site, walker);
             string? war = f >= 0 && owner != f ? world.HolyWarObstacle(f, site) : "target";
             if (index == _site && (why is null || (walker && why == "there" && me.TravelTo < 0)))
@@ -992,7 +992,7 @@ public partial class FaithScreen : Panel
             }
             else
             {
-                second = Loc.F("순례: 은 {0}, {1}일 · 돌아오면 신앙심과 명성이 오르고 근심이 풀린다", CampaignWorld.PilgrimageSilver, CampaignWorld.PilgrimageDays);
+                second = Loc.F("순례: 은 {0}, {1}일, 돌아오면 신앙심과 명성이 오르고 근심이 풀린다", CampaignWorld.PilgrimageSilver, CampaignWorld.PilgrimageDays);
             }
 
             _detail!.Text = Loc.T("같은 믿음이 지키는 성지가 많을수록 교세와 군주의 신앙심이 오른다.") + "\n" + second
@@ -1049,7 +1049,7 @@ public partial class FaithScreen : Panel
             string head = def.Head == FaithHead.None ? HeadName(def.Head) : (def.HeadTitle?.Local() ?? HeadName(def.Head)) + " " + (headId >= 0 ? _run!.PersonName(headId) : Loc.T("(빈자리)"));
             string cost = _faith == mine ? Loc.T("우리가 지키는 믿음") : def.Secret ? Loc.T("숨은 신앙") : Loc.F("Enter 귀의: 신앙심 {0}", world.ConversionCostOf(me, _faith));
             _detail!.Text = Loc.F("{0} ({1}) — {2}", def.Names.Local(), FamilyName(world, def), def.Description?.Local() ?? string.Empty)
-                + "\n" + Loc.F("교의 {0} · 성지 {1} · {2} · {3} · {4}", tenets, sites, head, StanceName(def.Stance), cost)
+                + "\n" + Loc.F("교의 {0}, 성지 {1}, {2}, {3}, {4}", tenets, sites, head, StanceName(def.Stance), cost)
                 + "\n" + MythLine(world, _faith);
         }
     }
@@ -1077,10 +1077,10 @@ public partial class FaithScreen : Panel
         int pace = world.ConversionPerDay(f);
         if (target >= 0)
         {
-            Text(Loc.F("포교 중: {0} ({1}) · 하루 +{2}", _run.RegionName(target), _run.FaithName(world.FaithOfRegion(target)), pace), TextStyle.Small, new Vector2(6, 21), new Vector2(280, 11), pace > 0 ? UiPalette.Jade : UiPalette.Muted, parent: card);
+            Text(Loc.F("포교 중: {0} ({1}), 하루 +{2}", _run.RegionName(target), _run.FaithName(world.FaithOfRegion(target)), pace), TextStyle.Small, new Vector2(6, 21), new Vector2(280, 11), pace > 0 ? UiPalette.Jade : UiPalette.Muted, parent: card);
             Meter(new Vector2(6, 35), 280, world.ConversionOf(target), CampaignWorld.ConvertAt, UiPalette.Jade, card);
             int days = pace > 0 ? (CampaignWorld.ConvertAt - world.ConversionOf(target) + pace - 1) / pace : -1;
-            Text(days >= 0 ? Loc.F("{0}/{1} · 약 {2}일 뒤 돌아선다", world.ConversionOf(target), CampaignWorld.ConvertAt, days) : Loc.T("포교하는 이가 없다 · 대제관에게 포교를 맡기라"),
+            Text(days >= 0 ? Loc.F("{0}/{1}, 약 {2}일 뒤 돌아선다", world.ConversionOf(target), CampaignWorld.ConvertAt, days) : Loc.T("포교하는 이가 없다, 대제관에게 포교를 맡기라"),
                 TextStyle.Muted, new Vector2(6, 44), new Vector2(280, 10), parent: card);
         }
         else
@@ -1130,7 +1130,7 @@ public partial class FaithScreen : Panel
         if (_targets.Count == 0)
         {
             Wrapped(Loc.T("지금 성전을 걸 땅이 없다. 성전은 우리 믿음의 성지나 우리 믿음을 지키는 고을이 이교도의 손에 있을 때 부른다."), TextStyle.Small, new Vector2(x, Top + 22), new Vector2(W - x - 12, 40), UiPalette.Muted);
-            _detail!.Text = Loc.T("성전을 부르면 신앙심을 바치고, 그 땅에 대한 성전 명분으로 전쟁이 열린다 · 승단과 열의가 오른다");
+            _detail!.Text = Loc.T("성전을 부르면 신앙심을 바치고, 그 땅에 대한 성전 명분으로 전쟁이 열린다, 승단과 열의가 오른다");
             return;
         }
 
@@ -1149,13 +1149,13 @@ public partial class FaithScreen : Panel
             Clickable(row, () => _target = index);
             bool holy = sites.Contains(r);
             Text(_run!.RegionName(r) + (holy ? " ✦" : string.Empty), TextStyle.Small, new Vector2(6, 1), new Vector2(120, 11), holy ? UiPalette.GoldHi : UiPalette.Cream, parent: row);
-            Text(_run.FactionName(owner) + " · " + _run.FaithName(world.FaithOfFaction(owner)), TextStyle.Muted, new Vector2(6, 11), new Vector2(180, 10), HostilityColor(hostility), parent: row);
+            Text(_run.FactionName(owner) + ", " + _run.FaithName(world.FaithOfFaction(owner)), TextStyle.Muted, new Vector2(6, 11), new Vector2(180, 10), HostilityColor(hostility), parent: row);
             string? why = world.HolyWarObstacle(f, r);
             Text(why is null ? Loc.T("Enter 선포") : HolyWarWhy(world, f, why), TextStyle.Muted, new Vector2(150, 6), new Vector2(row.Size.X - 156, 10), why is null ? UiPalette.GoldHi : UiPalette.Vermilion, HorizontalAlignment.Right, row);
         }
 
         int chosen = _targets[_target];
-        _detail!.Text = Loc.F("{0} · {1}의 땅 · {2}", _run!.RegionName(chosen), _run.FactionName(world.Regions[chosen].Owner), sites.Contains(chosen) ? Loc.T("우리 믿음의 성지") : Loc.T("우리 믿음을 지키는 고을"))
-            + "\n" + Loc.T("성전을 부르면 신앙심을 바치고, 그 땅에 대한 성전 명분으로 전쟁이 열린다 · 승단과 열의가 오른다");
+        _detail!.Text = Loc.F("{0}, {1}의 땅, {2}", _run!.RegionName(chosen), _run.FactionName(world.Regions[chosen].Owner), sites.Contains(chosen) ? Loc.T("우리 믿음의 성지") : Loc.T("우리 믿음을 지키는 고을"))
+            + "\n" + Loc.T("성전을 부르면 신앙심을 바치고, 그 땅에 대한 성전 명분으로 전쟁이 열린다, 승단과 열의가 오른다");
     }
 }

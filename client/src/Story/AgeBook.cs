@@ -11,7 +11,7 @@ namespace Hanul.Client.Story;
 /// <summary>
 /// 천추사 on this computer: the annals of every game the player finished, kept in user://annals.hleg, and the switch
 /// that carries them into new worlds (on by default). A game is written in when a court wins it, when the played line
-/// ends, or when the player lays the age down from the pause menu; writing the same game again replaces its age.
+/// ends, or when the player lays the age down from the pause menu. Later testimony can be added to a finished age.
 /// </summary>
 public static class AgeBook
 {
@@ -105,28 +105,39 @@ public static class AgeBook
     }
 
     /// <summary>Writes the game into the annals as it stands; returns an error message, or null when it worked.</summary>
-    public static string? Record(CampaignRun run)
+    public static string? Record(CampaignRun run) => Write(run, conclusion: false).Error;
+
+    /// <summary>Records the end of the age once, then adds matching testimony from later play.</summary>
+    public static (AgeArchiveChange Change, string? Error) RecordConclusion(CampaignRun run) => Write(run, conclusion: true);
+
+    private static (AgeArchiveChange Change, string? Error) Write(CampaignRun run, bool conclusion)
     {
         ArgumentNullException.ThrowIfNull(run);
-        AgeRecord age = WorldLegacy.Record(
-            run.World,
-            KeyOf(run),
-            run.ScenarioKey,
-            run.HeroMode ? run.HeroId : -1,
-            WorldLegacy.EndingOf(run.World, run.LineEnded),
-            new ClientNames(run));
+        string path = ProjectSettings.GlobalizePath(FilePath);
+        string key = KeyOf(run);
+        int hero = run.HeroMode ? run.HeroId : -1;
+        AgeEnding ending = WorldLegacy.EndingOf(run.World, run.LineEnded);
+        var names = new ClientNames(run);
         try
         {
-            _annals = WorldLegacyFile.Record(ProjectSettings.GlobalizePath(FilePath), _ => age);
-            return null;
+            if (conclusion)
+            {
+                var (archive, change) = WorldLegacyFile.RecordConclusion(path, run.World, key, run.ScenarioKey, hero, ending, names);
+                _annals = archive;
+                return (change, null);
+            }
+
+            AgeRecord age = WorldLegacy.Record(run.World, key, run.ScenarioKey, hero, ending, names);
+            _annals = WorldLegacyFile.Record(path, _ => age);
+            return (AgeArchiveChange.Recorded, null);
         }
         catch (InvalidDataException)
         {
-            return Loc.T("천추사 원본과 백업을 읽을 수 없다.");
+            return (AgeArchiveChange.Unchanged, Loc.T("천추사 원본과 백업을 읽을 수 없다."));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ex.Message;
+            return (AgeArchiveChange.Unchanged, ex.Message);
         }
     }
 

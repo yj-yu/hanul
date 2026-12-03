@@ -59,11 +59,11 @@ public partial class CampaignScene
             CampProvisionQuote delivered = order.Quote;
             string body = order.Status switch
             {
-                CampProvisionStatus.Preparing => Loc.F("{0} 주민이 수레를 준비 중이다\n{1} · 은 {2}까지\n도착 예정 {3}",
+                CampProvisionStatus.Preparing => Loc.F("{0} 주민이 수레를 준비 중이다\n{1}, 은 {2}까지\n도착 예정 {3}",
                     run.RegionName(delivered.Source), CampProvisionGrain(delivered), delivered.MaxSilver, run.Clock(delivered.DueTick)),
-                CampProvisionStatus.Delivered => Loc.F("{0} 보급 도착 · {1} 받음 · 은 {2} 지급\n부대 군량과 장터 장부에 반영됐다",
+                CampProvisionStatus.Delivered => Loc.F("{0} 보급 도착, {1} 받음, 은 {2} 지급\n부대 군량과 장터 장부에 반영됐다",
                     run.RegionName(delivered.Source), CampProvisionGrain(delivered), order.PaidSilver),
-                _ => Loc.F("{0} 보급 취소 · 결제 없음\n{1}", run.RegionName(delivered.Source), CampProvisionReason(order.Block)),
+                _ => Loc.F("{0} 보급 취소, 결제 없음\n{1}", run.RegionName(delivered.Source), CampProvisionReason(order.Block)),
             };
             if (order.Status != CampProvisionStatus.Preparing)
             {
@@ -85,7 +85,7 @@ public partial class CampaignScene
         {
             var (quote, block) = world.QuoteCampProvisions(hero, army.Id, _campProvisionSource);
             string body = quote is null ? CampProvisionReason(block)
-                : Loc.F("{0} · {1}\n예상 은 {2} · 도착 예정 {3}", run.RegionName(quote.Source), CampProvisionGrain(quote), quote.MaxSilver, run.Clock(quote.DueTick));
+                : Loc.F("{0}, {1}\n예상 은 {2}, 도착 예정 {3}", run.RegionName(quote.Source), CampProvisionGrain(quote), quote.MaxSilver, run.Clock(quote.DueTick));
             if (quote is not null)
             {
                 choices.Add(new DoorChoice(Loc.T("이 조건으로 주문"), block == CampProvisionBlock.None ? null : CampProvisionReason(block),

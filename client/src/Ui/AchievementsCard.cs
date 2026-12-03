@@ -63,7 +63,7 @@ public partial class AchievementsCard : Control
         Button close = Widgets.Button(Loc.T("닫기") + "  Esc", new Vector2(W - 110, H - 32), new Vector2(96, 22), small: true);
         close.Pressed += Close;
         card.AddChild(close);
-        card.AddChild(Widgets.Text(Loc.T("↑↓ · 휠: 넘기기"), TextStyle.Muted, new Vector2(14, H - 28)));
+        card.AddChild(Widgets.Text(Loc.T("↑↓, 휠: 넘기기"), TextStyle.Muted, new Vector2(14, H - 28)));
     }
 
     public void Open()

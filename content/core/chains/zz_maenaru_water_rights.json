@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_maenaru_water_rights",
+  "names": {
+    "ko": "제방 아래 남은 밭",
+    "en": "The Fields Below the Dyke"
+  },
+  "summary": {
+    "ko": "매나루의 가뭄이 오래 묻어 둔 물길 분쟁을 끌어올린다. 조정이 정한 공사 몫을 다음 세대가 다시 읽는다.",
+    "en": "Drought brings an old water dispute in Maenaru to the surface. The next generation will read how the court divided the cost."
+  },
+  "kind": "realm",
+  "scope": "court",
+  "scene": "garam_river"
+}

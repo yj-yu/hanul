@@ -5,8 +5,8 @@
     "en": "Who Decides Where the Water Goes"
   },
   "text": {
-    "ko": "천추 복원안이 태경의 기록관 책상에 올랐다. 백리 소연의 주석은 소명제가 변방의 물을 되돌리려고 천추를 풀었다고 증언한다. 단 모의 옛 회람에는 다른 숫자가 적혀 있다. 맥이 한 번 더 멎으면 태경의 어느 곳간부터 문을 닫아야 하는지까지 적혀 있다.\n\n해온의 마지막 편지에는 이렇게 적혀 있었다. “우물 하나라도 먼저 돌려보낸 뒤 도장을 찍으시오. 다음 장례까지 기다리라는 말은 그만 듣고 싶소.” 두 설계 가운데 어느 쪽을 조정에 넘길지 마지막 인장을 당신에게 맡겼다.",
-    "en": "A plan to restore Heavenspire lies on a desk in the Taegyeong archive. Baekri Soyeon's notes record Somyeong's order to unbind the Spire so the borderlands could have their water back. An old circular signed by Dan Mo offers a different reckoning, down to which Taegyeong granary must close first if the veins fail again.\n\n“Give one well back before you sign,” Haeon writes in his last letter. “I don't want to be told to wait for another funeral.” You have been entrusted with the last seal. One of the two designs will go to the court."
+    "ko": "천추 복원안이 태경의 기록관 책상에 올랐다. 백리 소연의 주석은 소명제가 변방의 물을 되돌리려고 천추를 풀었다고 증언한다. 단 모의 옛 회람에는 다른 숫자가 적혀 있다. 맥이 한 번 더 멎으면 태경의 어느 곳간부터 문을 닫아야 하는지까지 적혀 있다.\n\n해온이 태경에 보낸 편지에는 이렇게 적혀 있었다. “우물 하나라도 먼저 돌려보낸 뒤 도장을 찍으시오. 다음 장례까지 기다리라는 말은 그만 듣고 싶소.” 소연은 서로 다른 고을에서 물을 잰 기록이나, 읽고 답한 경고문을 가져오면 공사에 앞서 새 시험안도 올릴 수 있다고 했다. 조정에 넘길 설계의 마지막 인장을 당신에게 맡겼다.",
+    "en": "A plan to restore Heavenspire lies on a desk in the Taegyeong archive. Baekri Soyeon's notes record Somyeong's order to unbind the Spire so the borderlands could have their water back. An old circular signed by Dan Mo offers a different reckoning, down to which Taegyeong granary must close first if the veins fail again.\n\n“Give one well back before you sign,” Haeon writes from the border. “I don't want to be told to wait for another funeral.” Soyeon says that records taken in different districts, or a warning that was read and answered, could also give the court a new way to test the work. It falls to you to seal the design that goes forward."
   },
   "scope": "hero",
   "keepInAnnals": true,
@@ -27,7 +27,12 @@
     "knowsAny": [
       "core:lore/zz_two_bells_open_evidence",
       "core:lore/zz_two_bells_sealed_evidence",
-      "core:lore/zz_two_bells_survey"
+      "core:lore/zz_two_bells_survey",
+      "core:lore/zz_haein_coast_appendix",
+      "core:lore/zz_star_well_accepted_warning",
+      "core:lore/zz_guarantor_review",
+      "core:lore/zz_ashisle_roll_tide_clause",
+      "core:lore/zz_two_bells_harvest_letters"
     ],
     "beforeVictory": true,
     "reach": [
@@ -80,6 +85,67 @@
         {
           "facet": "temperance",
           "value": 5
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "공사와 함께 두 곳에서 물길을 시험한다",
+        "en": "Test both reaches while building"
+      },
+      "text": {
+        "ko": "당신이 태경과 바람재 당번의 첫 삯을 냈다. 각자 어느 물이 끊겼는지 적고 자기 수문을 닫을 수 있게 한다. 공사는 본래 일정대로 시작한다. 열이틀 뒤 태경에서 첫 시험 기록을 함께 보기로 했다.",
+        "en": "You pay the first watch at Taegyeong and Baramjae. Each keeper can record where water failed and shut their own sluice. Construction starts on its regular schedule. In twelve days both towns will bring the first test records to Taegyeong."
+      },
+      "greatWorkDays": 0,
+      "requiresBeat": "core:saga/zz_two_bells_03_joint_test",
+      "personalCost": 54,
+      "leans": [
+        {
+          "facet": "curiosity",
+          "value": 12
+        },
+        {
+          "facet": "honor",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "첫 회신을 받고 다음 수문을 연다",
+        "en": "Wait for the first water report"
+      },
+      "text": {
+        "ko": "당신은 물을 보러 갈 사람과 보고를 들고 올 사람의 삯을 냈다. 첫 수문은 제때 연다. 다음 수문은 물을 기다리던 집에서 회신이 올 때까지 멈춘다. 공사에는 회신을 연습하고 당번을 맞출 시간이 필요하다. 열여드레 뒤 바람재에서 첫 회신을 보기로 했다.",
+        "en": "You pay the watcher and the messenger. The first gate will open on time. The next one waits until a household due water sends word. Construction needs time to rehearse the reports and set the watches. In eighteen days Baramjae will show you the first reply."
+      },
+      "greatWorkDays": 5,
+      "requiresBeat": "core:saga/zz_ashisle_roll_02_receipt",
+      "personalCost": 36,
+      "piety": 6,
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "통행하는 사람에게 먼저 알린다",
+        "en": "Give notice to people on the road"
+      },
+      "text": {
+        "ko": "당신은 먼저 공사 구간을 돌며 공고를 읽어 줄 당번들의 삯을 냈다. 관아 문에 붙인 글 옆에는 나루에서 말을 받아 오는 시각도 적는다. 고을이 자기 수문을 닫을 권리는 설계에 남겼다. 열여드레 뒤 바람재에서 첫 공고를 함께 읽는다.",
+        "en": "You pay the keepers who will go out and read the notice before work starts. The notice at the court also gives the hour the ferry will send back objections. Each town keeps its right to shut its own sluice. In eighteen days, hear the first notice at Baramjae."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_03_harvest_notice",
+      "personalCost": 32,
+      "greatWorkDays": 6,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 10
+        },
+        {
+          "facet": "compassion",
+          "value": 8
         }
       ]
     }

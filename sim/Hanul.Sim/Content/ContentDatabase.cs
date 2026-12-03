@@ -1282,6 +1282,14 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (festival.Observance is { } observance && (!_regions.TryGetValue(observance.Region, out Region? site) || site.IsSea
+                || !_saga.TryGetValue(observance.Outcome, out SagaBeatDef? outcome) || outcome.AnnalsEcho is null
+                || festival.Contest is not null || festival.Cultures.Count > 0 || observance.Order is < -12 or > 12
+                || observance.Rations is < 0 or > Campaign.CampaignWorld.MaxRations))
+            {
+                throw new ContentException(festival.Id.Value, "a local observance needs a land region and witnessed outcome, with local order from -12 to 12 and travel rations from 0 to 6.");
+            }
+
             if (_calendars.Count > 0 && !_calendars.Values.Any(c => c.Seasons.Any(season => season.Id == festival.Season && festival.Day <= season.Days)))
             {
                 throw new ContentException(festival.Id.Value, $"falls on day {festival.Day} of {festival.Season}, which no calendar has.");
@@ -1301,6 +1309,16 @@ public sealed partial class ContentDatabase
             if (quest.ForeignDestination && (!quest.Story || quest.Kind != QuestKind.Courier))
             {
                 throw new ContentException(quest.Id.Value, "a foreign destination belongs to a story courier.");
+            }
+
+            if (quest.DestinationTollWrit && (!quest.Story || quest.Kind != QuestKind.Courier || quest.ForeignDestination))
+            {
+                throw new ContentException(quest.Id.Value, "a toll writ belongs to a story courier with a domestic destination.");
+            }
+
+            if (quest.DestinationLostLore is { } lost && (!quest.DestinationTollWrit || !_lore.ContainsKey(lost)))
+            {
+                throw new ContentException(quest.Id.Value, "a lost destination record requires a toll writ and known lore.");
             }
 
             if (quest.Kind == QuestKind.Escort && quest.NeedsMen <= 0)

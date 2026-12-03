@@ -145,7 +145,7 @@ public sealed partial class BattleFx
     public Vector2 ShakeOffset { get; private set; }
 
     /// <summary>Reads the world once per frame: binds a new battle, and on a new tick shifts the snapshots and spawns the feedback.</summary>
-    public void Sync(BattleWorld world, int localGeneral)
+    public void Sync(BattleWorld world, int localGeneral, int localSide)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (!ReferenceEquals(world, _world))
@@ -157,7 +157,7 @@ public sealed partial class BattleFx
         FallenThisTick = 0;
         if (world.Tick != _tick)
         {
-            Advance(world, localGeneral);
+            Advance(world, localGeneral, localSide);
             AdvanceSpells(world);
             _tick = world.Tick;
         }
@@ -217,6 +217,7 @@ public sealed partial class BattleFx
 
         UpdateSpells((float)delta);
         float dt = (float)Math.Min(delta, 0.1);
+        UpdateContactBursts(dt);
         for (int i = _particles.Count - 1; i >= 0; i--)
         {
             Particle p = _particles[i];
@@ -358,25 +359,30 @@ public sealed partial class BattleFx
     }
 
     /// <summary>Draws the dust raised by moving mounts under their sprites.</summary>
-    public void DrawMarchDust(CanvasItem canvas, Rect2 view)
+    internal void DrawMarchDust(CanvasItem canvas, Rect2 view, BattleRelief? relief, float cameraYaw)
     {
-        if (Art is not { } art)
+        BattleRelief? walls = relief?.HasSiegeWalls == true ? relief : null;
+        DrawContactBursts(canvas, view, walls, cameraYaw);
+        if (Art is { } art)
         {
-            return;
-        }
-
-        foreach (Effect e in _effects)
-        {
-            if (e.Ground && view.HasPoint(e.P))
+            foreach (Effect e in _effects)
             {
-                int frame = art.FrameAt(e.Name, e.Age, loop: false);
-                art.DrawStanding(canvas, e.Name, frame, e.P, new Color(1f, 1f, 1f, 0.66f));
+                if (e.Ground && view.HasPoint(e.P))
+                {
+                    int frame = art.FrameAt(e.Name, e.Age, loop: false);
+                    Vector2 at = GroundEffectAnchor(canvas, e.P, walls, cameraYaw);
+                    art.DrawStanding(canvas, e.Name, frame, at, new Color(1f, 1f, 1f, 0.66f));
+                }
             }
+        }
+        if (cameraYaw != 0f)
+        {
+            canvas.DrawSetTransform(Vector2.Zero);
         }
     }
 
     /// <summary>Draws impacts, slashes and shouted words over the soldiers.</summary>
-    public void Draw(CanvasItem canvas, Font font)
+    public void Draw(CanvasItem canvas, Font font, float cameraYaw)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(font);
@@ -423,10 +429,12 @@ public sealed partial class BattleFx
             Callout c = _callouts[i];
             float t = c.Life / CalloutSeconds;
             float alpha = t > 0.7f ? 1f : t / 0.7f;
-            var at = new Vector2(MathF.Round(c.P.X - 20f), MathF.Round(c.P.Y));
+            canvas.DrawSetTransform(c.P.Round(), cameraYaw, Vector2.One);
+            var at = new Vector2(-20f, 0f);
             canvas.DrawStringOutline(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, 2, new Color(0f, 0f, 0f, 0.9f * alpha));
             canvas.DrawString(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, new Color(c.C, alpha));
         }
+        canvas.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     /// <summary>
@@ -548,6 +556,7 @@ public sealed partial class BattleFx
         }
 
         _particles.Clear();
+        ResetContactBursts(world);
         _callouts.Clear();
         _slashes.Clear();
         _shake = 0;
@@ -556,9 +565,15 @@ public sealed partial class BattleFx
     // Retain the last drawn view near a quadrant boundary, where tiny aim corrections would flip a sprite.
     private static readonly Fix64 FacingMargin = Fix64.FromFraction(1, 8);
 
-    private void Advance(BattleWorld world, int localGeneral)
+    private void Advance(BattleWorld world, int localGeneral, int localSide)
     {
         ReadOnlySpan<Soldier> soldiers = world.Soldiers;
+        bool showContact = !GameOptions.LowGraphics && !_contactView.Size.IsZeroApprox();
+        bool useCavalryWakes = showContact && soldiers.Length >= 1500;
+        if (showContact)
+        {
+            FlushContacts(world, localSide, useCavalryWakes);
+        }
         int fallen = 0;
         _diedAt.Clear();
         for (int i = 0; i < soldiers.Length; i++)
@@ -568,6 +583,11 @@ public sealed partial class BattleFx
             _currPos[i] = Pixels(s.Position);
             _soldierWalk[i].Advance(_prevPos[i].DistanceTo(_currPos[i]));
             bool wasAlive = _prevState[i] is SoldierState.Fighting or SoldierState.Routing;
+            if (showContact && wasAlive && s.Hp < _prevHp[i] && (uint)s.TargetId < (uint)soldiers.Length)
+            {
+                MarkContact(world, in s, in soldiers[s.TargetId], _currPos[i], localSide);
+            }
+
             if (wasAlive && s.State == SoldierState.Dead)
             {
                 fallen++;
@@ -596,13 +616,22 @@ public sealed partial class BattleFx
                     Puff(_currPos[i] + new Vector2(Jitter() * 3f, 0), 1);
                 }
 
-                if (unit.Sprite.Mount is not null && (world.Tick + s.Id) % 9 == 0)
+                if (unit.Sprite.Mount is not null)
                 {
-                    // Horses at speed throw up a painted dust cloud behind them and a clod or two of earth.
-                    Vector2 back = _currPos[i] - _prevPos[i];
-                    back = back.LengthSquared() > 0.01f ? -back.Normalized() * 6f : Vector2.Zero;
-                    Play("dust", _currPos[i] + back + new Vector2(0, 1), ground: true);
-                    Debris(_currPos[i] + back, 1, Earth, 40f);
+                    Vector2 movement = _currPos[i] - _prevPos[i];
+                    if (useCavalryWakes)
+                    {
+                        if ((world.Tick + s.Id) % 4 == 0)
+                        {
+                            MarkCavalryWake(world, in s, _currPos[i], movement, localSide);
+                        }
+                    }
+                    else if ((world.Tick + s.Id) % 9 == 0)
+                    {
+                        Vector2 back = movement.LengthSquared() > 0.01f ? -movement.Normalized() * 6f : Vector2.Zero;
+                        Play("dust", _currPos[i] + back + new Vector2(0, 1), ground: true);
+                        Debris(_currPos[i] + back, 1, Earth, 40f);
+                    }
                 }
             }
 
@@ -611,7 +640,7 @@ public sealed partial class BattleFx
         }
 
         FallenThisTick = fallen;
-        if (fallen >= 3)
+        if (fallen >= 3 && soldiers.Length < 1500)
         {
             Kick(Math.Min(4.5f, 0.7f * fallen));
         }
