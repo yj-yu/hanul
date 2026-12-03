@@ -283,6 +283,7 @@ public sealed class CampaignStarWellWarningTests
         string name = Path.GetFileName(path);
         return !name.StartsWith("zz_star_well_", StringComparison.Ordinal)
             && !name.StartsWith("zz_hookisle_vow_", StringComparison.Ordinal)
+            && !name.StartsWith("zz_geumeum_road_", StringComparison.Ordinal)
             && !name.StartsWith("zz_ashisle_tide_", StringComparison.Ordinal)
             && !name.StartsWith("zz_ashisle_roll_", StringComparison.Ordinal)
             && name is not ("zz_zz_ashpoint_ladle.json" or "zz_ashisle_buried_incense.json");
