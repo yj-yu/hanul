@@ -945,7 +945,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}까지 가 보았다,travelled as far as {0}
 "{0}까지 가는 길, {1}시간","On the road to {0}, {1} h"
 {0}까지 심부름,courier to {0}
-{0}까지 행군 {1},March to {0}: {1}
 "보급 필요, 휴대 {0:0.##} / 소모 {1:0.##}일분","Resupply needed, {0:0.##}d carried / {1:0.##}d used"
 "군량, 휴대 {0:0.##} / 소모 {1:0.##}일분","Rations, {0:0.##}d carried / {1:0.##}d used"
 {0}까지 호위,escort to {0}

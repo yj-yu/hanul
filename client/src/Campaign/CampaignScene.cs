@@ -1013,13 +1013,13 @@ public partial class CampaignScene : Node2D
             _marksTick = World.Tick;
         }
         UpdateExplorationFocus();
-        bool inTown = _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
+        bool exploring = _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
         if (_clip is not null)
         {
-            _clip.Visible = !inTown;
+            _clip.Visible = !exploring;
         }
 
-        if (!inTown)
+        if (!exploring)
         {
             PanWithKeys((float)delta);
             PlaceArmies();
@@ -1046,7 +1046,7 @@ public partial class CampaignScene : Node2D
             CancelMarchWaypoint();
         }
 
-        UpdateHud();
+        UpdateHud(exploring);
         if (_run.AwaitingBattle is not null)
         {
             _campProvisionCard?.Close();
@@ -3541,7 +3541,7 @@ public partial class CampaignScene : Node2D
         BuildEventWindow(layer);
     }
 
-    private void UpdateHud()
+    private void UpdateHud(bool exploring)
     {
         CampaignRun run = _run!;
         Character? face = run.HeroMode ? run.Hero : World.RulerOf(run.PlayerFaction);
@@ -3555,6 +3555,25 @@ public partial class CampaignScene : Node2D
             _hudView!.Portrait(PortraitArt.ForCharacter(World, face, run.HeroId, 64) ?? PortraitArt.General(culture, 64), accent);
         }
 
+        string standing = run.HeroMode ? HeroStanding(run) : RealmStanding(run);
+        _hudView!.Tally("purse", Purse(run));
+        _hudView.Chip("standing", run.HeroMode ? "star" : "crown", standing);
+        _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
+        _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
+        _hudView.Chip("winner", "crown", run.LineEnded ? Loc.T("이야기가 끝났다 — 뒤를 이을 사람이 없다") : run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
+
+        if (!exploring)
+        {
+            UpdateMapInfo(run);
+        }
+
+        UpdateNextUp();
+        UpdateMarchCard();
+        _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
+    }
+
+    private string RealmStanding(CampaignRun run)
+    {
         int owned = 0;
         for (int r = 0; r < World.RegionCount; r++)
         {
@@ -3564,28 +3583,19 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        string standing = run.HeroMode ? HeroStanding(run) : Loc.F("{0}, 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
-        _hudView!.Tally("purse", Purse(run));
-        _hudView.Chip("standing", run.HeroMode ? "star" : "crown", standing);
-        _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
-        _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
-        _hudView.Chip("winner", "crown", run.LineEnded ? Loc.T("이야기가 끝났다 — 뒤를 이을 사람이 없다") : run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
+        return Loc.F("{0}, 영토 {1}/{2}", run.FactionName(run.PlayerFaction), owned, World.LandRegions.Count);
+    }
 
+    private void UpdateMapInfo(CampaignRun run)
+    {
         var info = new StringBuilder();
         var stats = new List<(string Icon, string Value)>();
         string title;
         string subtitle;
-        bool walkingTown = _townView is { Active: true };
-        bool walkingField = _fieldView is { Active: true, Visible: true };
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
         bool localActions = false;
-        if (walkingTown || walkingField)
-        {
-            title = string.Empty;
-            subtitle = string.Empty;
-        }
-        else if (traveller is not null)
+        if (traveller is not null)
         {
             title = Loc.T("길 위");
             subtitle = $"{run.RegionName(World.LocationOf(traveller))} → {run.RegionName(traveller.TravelTo)}";
@@ -3684,11 +3694,8 @@ public partial class CampaignScene : Node2D
             info.Append(Loc.T("고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다"));
         }
 
-        string nextStep = NextStepHint(run, army, traveller, walkingTown || walkingField || localActions);
-        _hudView.Info(title, subtitle, stats, info.ToString().TrimEnd(), nextStep, localActions, armyStats: army is not null);
-        UpdateNextUp();
-        UpdateMarchCard();
-        _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
+        string nextStep = NextStepHint(run, army, traveller, localActions);
+        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), nextStep, localActions, armyStats: army is not null);
     }
 
     /// <summary>

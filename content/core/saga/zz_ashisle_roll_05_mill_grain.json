@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_ashisle_roll_05_mill_grain",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "붉은 실이 남은 자루",
+    "en": "The Sacks with Red Thread"
+  },
+  "text": {
+    "ko": "리하는 새 당번의 손등에 자기 열쇠의 이빨을 대 봤다. 지난번 문을 닫았을 때는 가루를 받은 집 수만큼은 제대로 셀 수 있었다. 그런데 장날에 처음 일하러 온 두 사람은 바람재 집이 없어서 명부에 들어가지 못했다. 한 사람은 다시 올 말을 못 하고 삽을 씻었다.\n\n해온은 두 몫을 자기 이름 아래 얹으려다가 그 자리에 고을 밖에서 온 사람 몫이라고만 적었다. 그다음 당번이 그 줄도 물려받을 수 있게. 붉은 실을 맨 자루는 봄에 그대로 밭으로 갔다.",
+    "en": "Riha presses the teeth of her key against the new keeper's hand. When the gate last closed, at least they could count how many houses had received flour. But two people who came looking for work on market day had no household in Baramjae and never made the roll. One washed his spade without saying if he would come back.\n\nHaeon starts to put both shares under his own name. Instead he writes a line for people from outside town, so the next keeper will inherit it too. In spring, the sacks tied with red thread go to the fields as they are."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_04_mill",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_roll_04_mill",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_roll_04_mill",
+    "text": {
+      "ko": "바람재는 씨앗 자루를 남기고 방아가 쉬는 날에 곡식을 냈다. 해온은 집이 없는 사람도 배급을 받을 수 있도록 명부에 한 줄을 보탰다.",
+      "en": "Baramjae issued grain when the mill stopped and kept the seed sacks. Haeon added a line to the roll so people without a house in town could draw a share."
+    },
+    "roadMeal": {
+      "grain": 3,
+      "reserve": 50,
+      "onlyWithoutSilver": true,
+      "place": {
+        "ko": "바람재 방앗간",
+        "en": "the Baramjae mill"
+      }
+    }
+  }
+}

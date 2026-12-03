@@ -1,0 +1,32 @@
+{
+  "id": "core:saga/zz_two_bells_letter_01_offer",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "수신인을 적지 않은 편지",
+    "en": "A Letter with No Name on It"
+  },
+  "text": {
+    "ko": "청하현에서 온 나룻배 수리공이 태경의 편지함을 찾아왔다. 바람재에서 왔다는 사람이 물병 아래에 수위를 새기는 버릇이 있다고 했다. 그 사람은 예전에 평상 한 자리를 물병 높이만큼 들어 올려 물이 차도 아이는 잘 수 있도록 했다고 한다. 인하는 아버지가 낮잠 자던 자기 자리를 그렇게 고쳐 준 걸 기억했다.\n\n소연은 아직 이름만으로 관아의 사람을 보내지 않았다. 인하는 아이가 부르는 노래를 넣은 편지를 다시 받아 들고 겉봉을 새로 썼다. 받겠다는 사람이 나타나면 그때 전해 달라고 했다. 수리공이 청하현에 머무는 동안, 편지를 맡아 가져갈 수 있다.",
+    "en": "A boat repairer from Cheongha comes to the letter box in Taegyeong. He has worked beside a man from Baramjae who cuts marks for water levels into the bottoms of jars. The man once raised a sleeping platform by the height of a jar, so a girl could sleep even when the water came in. Inha remembers her father doing that for the place where she used to nap.\n\nSoyeon does not send anyone from the office on the strength of a name alone. Inha takes back the letter with her child's song in it and addresses it again. Give it to him if he comes to receive it, she says. You can take the letter while the repairer is still in Cheongha."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "mapRegions": [
+      "core:region/cheonghahyeon",
+      "core:region/baeksugwan",
+      "core:region/baramjae"
+    ],
+    "after": [
+      "core:saga/zz_two_bells_vigil_03_letters"
+    ]
+  },
+  "localSponsor": true,
+  "quest": "core:quest/zz_two_bells_letter_outbound",
+  "questRegion": "core:region/cheonghahyeon"
+}
