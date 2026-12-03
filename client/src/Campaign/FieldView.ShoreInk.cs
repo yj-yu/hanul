@@ -7,25 +7,25 @@ public partial class FieldView
 {
     private static readonly (float Depth, Color Pigment)[] TidalBeach =
     {
-        (-15f, Colors.Transparent),
-        (-9f, new Color("#b8a279", 0.78f)),
-        (-4f, new Color("#96987b", 0.94f)),
-        (0f, new Color("#8da895", 0.92f)),
-        (5f, new Color("#6da39b", 0.88f)),
-        (16f, new Color("#4a928f", 0.64f)),
-        (33f, new Color("#327c85", 0.39f)),
+        (-19f, Colors.Transparent),
+        (-12f, new Color("#b8a279", 0.50f)),
+        (-6f, new Color("#a69170", 0.84f)),
+        (0f, new Color("#788d7c", 0.87f)),
+        (7f, new Color("#69a195", 0.75f)),
+        (19f, new Color("#4a928f", 0.57f)),
+        (36f, new Color("#327c85", 0.34f)),
         (61f, Colors.Transparent),
     };
 
     private static readonly (float Depth, Color Pigment)[] Breakers =
     {
-        (-1f, Colors.Transparent),
-        (0f, new Color("#e0e4b7", 0.81f)),
-        (1.5f, new Color("#c7e9d9", 0.72f)),
-        (3.5f, Colors.Transparent),
-        (8f, Colors.Transparent),
-        (10f, new Color("#b5e3d5", 0.42f)),
-        (12f, Colors.Transparent),
+        (-0.5f, Colors.Transparent),
+        (0.6f, new Color("#e3e8ca", 0.73f)),
+        (1.9f, new Color("#c7dfd3", 0.53f)),
+        (4.2f, Colors.Transparent),
+        (9f, Colors.Transparent),
+        (11f, new Color("#afcdc5", 0.36f)),
+        (14f, Colors.Transparent),
     };
 
     private static readonly (float Depth, Color Pigment)[] SeaMist =
@@ -48,7 +48,7 @@ public partial class FieldView
     private void DrawFlatShore(Vector2 centre, Vector2 radii, Vector2 offset)
     {
         Vector2 onScreen = centre + offset;
-        DrawEllipse(onScreen, radii + new Vector2(8f, 6f), new Color("#bfb087"));
+        DrawEllipse(onScreen, radii + new Vector2(8f, 6f), new Color("#aa9b78"));
         if (_waterTile is { } tile)
         {
             DrawTexturedEllipse(onScreen, radii, tile, new Color("#9dd7cf"));
@@ -170,7 +170,17 @@ public partial class FieldView
             float edge = -radii.Y * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u));
             float drift = 1.3f * Mathf.Sin(x * 0.037f) + 0.7f * Mathf.Sin(x * 0.119f);
             float breakup = Mathf.Sin(x * 0.055f) * Mathf.Cos(x * 0.019f);
-            float density = foam ? Mathf.SmoothStep(-0.51f, 0.50f, breakup) : 0.87f + breakup * 0.13f;
+            float density = 0.87f + breakup * 0.13f;
+            float secondBreak = 0f;
+            float secondDrift = 0f;
+            if (foam)
+            {
+                // The next breaker crests in different places from the foam already washing ashore.
+                density = Mathf.SmoothStep(-0.36f, 0.61f, breakup);
+                float offshore = Mathf.Sin(x * 0.039f + 1.3f) * Mathf.Cos(x * 0.016f - 0.8f);
+                secondBreak = Mathf.SmoothStep(-0.49f, 0.55f, offshore);
+                secondDrift = 1.2f * Mathf.Sin(x * 0.061f - 0.9f);
+            }
             if (mist)
             {
                 // Long banks break into gaps and drift inland at different points along the shore.
@@ -182,8 +192,9 @@ public partial class FieldView
             {
                 int v = column * rows + row;
                 (float depth, Color tint) = bands[row];
-                points[v] = new Vector2(x, edge + depth + drift);
-                colors[v] = new Color(tint, tint.A * density);
+                bool outerFoam = foam && depth >= 9f;
+                points[v] = new Vector2(x, edge + depth + drift + (outerFoam ? secondDrift : 0f));
+                colors[v] = new Color(tint, tint.A * (outerFoam ? secondBreak : density));
                 if (column < columns - 1 && row < rows - 1)
                 {
                     indices[index++] = v;
