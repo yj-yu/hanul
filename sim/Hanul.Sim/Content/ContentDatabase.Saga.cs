@@ -160,6 +160,7 @@ public sealed partial class ContentDatabase
             CheckCultures(beat.Id, beat.Cultures);
             CheckRegions(beat.Id, beat.When.Holds);
             CheckRegions(beat.Id, beat.When.Reach);
+            CheckRegions(beat.Id, beat.When.MapRegions);
             foreach (ContentId lore in beat.Lore)
             {
                 if (!_lore.ContainsKey(lore))

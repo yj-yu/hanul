@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_03_late",
+  "names": {
+    "ko": "떠난 회의의 걸상",
+    "en": "The Bench after the Meeting"
+  },
+  "text": {
+    "ko": "곳간 회의는 이미 끝났다. 이소베 아키라는 매나루에 보낼 짐표를 봉한 장부에 더 끼울 수 없다고 했다. 그는 걸상을 도로 내놓고, 여기 머무를 사람의 사정은 지금도 들을 수 있다고 했다.\n\n유하의 어머니는 오래 깁던 돛 위에 손바닥을 얹었다. “배는 불러 놓고 그 배에 타야만 빚을 갚은 셈이라고 할까 봐 겁이 났어요.” 아키라는 걸상에 앉을 사람이 누구인지는 묻지 않고 그 말을 받아 적었다.",
+    "en": "The store meeting is over. Isobe Akira says he cannot add a voucher for Maenaru to a sealed book. He brings the bench back out and says there is still time to hear from people who wish to stay here.\n\nYuha's mother lays her palm on the sail she has been mending. “I was afraid they'd send a boat and say I hadn't repaid what I owed unless I got on.” Akira writes her words before asking who will sit on the bench."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/iwaminato"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_refuge_02_roll",
+        "days": 24
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_maenaru_refuge_receipt"
+    ]
+  }
+}

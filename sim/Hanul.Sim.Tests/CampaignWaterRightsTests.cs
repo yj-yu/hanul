@@ -319,6 +319,134 @@ public sealed class CampaignWaterRightsTests
         AgeDecision result = Assert.Single(next.Decisions, item => item.Beat == Beat("02_grain"));
         Assert.Equal(Beat(aftermath), result.EchoBeat);
         Assert.Equal(Maenaru, result.Region);
+        AgeRecord witness = next with { Number = 1, Decisions = [result] };
+        CheckRefugeAcrossTheWater(CampaignSetup.WorldWar(Content.Value, setup.Seed), witness, answer);
+        if (answer == 2)
+        {
+            CheckRefugeAcrossTheWater(setup, witness, answer, withCrossing: false);
+        }
+    }
+
+    private static void CheckRefugeAcrossTheWater(CampaignSetup setup, AgeRecord prior, int answer, bool withCrossing = true)
+    {
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy([prior]).ToBytes()));
+        CampaignWorld world = CampaignWorld.Create(inherited);
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter
+            && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        int id = hero.Id;
+        int port = world.RegionIndexOf(Maenaru);
+        Assert.Equal(withCrossing, world.TryGetRegionIndex(ContentId.Parse("core:region/iwaminato"), out int refuge));
+        hero.Region = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        hero.Silver = 100;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, CharacterId = id,
+        } });
+        RideTo(world, hero, port);
+        AgeSite stone = Assert.Single(world.AgeSites, mark =>
+            mark.Kind == AgeSiteKind.Inscription && world.Sites[mark.Site].Region == port);
+        ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_maenaru_refuge_" + suffix);
+        int Event(CampaignWorld current, string suffix)
+        {
+            int beat = current.BeatIndex(Beat(suffix));
+            return Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(i =>
+                current.SagaLog[i].Beat == beat && current.SagaLog[i].Hero == id, -1);
+        }
+        CampaignWorld Copy()
+        {
+            var saved = new SimWriter();
+            world.Save(saved);
+            CampaignWorld copy = CampaignWorld.Create(inherited);
+            copy.Load(new SimReader(saved.WrittenMemory));
+            return copy;
+        }
+
+        Assert.Equal(-1, Event(world, "02_roll"));
+        AdvanceUntil(world, () => world.ExploreObstacle(hero, stone.Site) is null, world.Day + 6);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Site = stone.Site, Press = true,
+        } });
+        if (!withCrossing)
+        {
+            int later = world.Day + 2;
+            AdvanceUntil(world, () => world.Day >= later, later + 1);
+            Assert.Equal(-1, Event(world, "01_" + answer));
+            Assert.Equal(-1, Event(world, "02_roll"));
+            return;
+        }
+
+        AdvanceUntil(world, () => Event(world, "02_roll") >= 0, world.Day + 3);
+        Assert.True(Event(world, "01_" + answer) >= 0);
+        Assert.Single(Enumerable.Range(0, 3), option => Event(world, "01_" + option) >= 0);
+        ContentId quest = ContentId.Parse("core:quest/zz_maenaru_refuge_roll");
+        Mission mission = Assert.Single(world.Missions, item => item.Quest == quest);
+        Assert.Equal(id, mission.OfferedTo);
+        Assert.Equal(refuge, mission.Region);
+        Assert.Equal(world.Regions[port].Owner, mission.Faction);
+        world.Advance(new SimCommand[] { new TakeMissionCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, CharacterId = id, MissionId = mission.Id,
+        } });
+        Assert.Equal(MissionState.Taken, mission.State);
+        world = Copy();
+        mission = Assert.Single(world.Missions, item => item.Quest == quest);
+        hero = world.CharacterById(id)!;
+        if (answer == 2)
+        {
+            int due = mission.DueDay;
+            AdvanceUntil(world, () => mission.State == MissionState.Failed, due + 2);
+        }
+
+        RideTo(world, hero, refuge);
+        AdvanceUntil(world, () => Event(world, "04_hearing") >= 0, world.Day + 4);
+        Assert.Equal(answer == 2 ? MissionState.Failed : MissionState.Done, mission.State);
+        Assert.True(Event(world, answer == 2 ? "03_late" : "03_receipt") >= 0);
+        Assert.Equal(-1, Event(world, answer == 2 ? "03_receipt" : "03_late"));
+        int hearing = Event(world, "04_hearing");
+        SagaEntry entry = world.SagaLog[hearing];
+        Assert.Equal(refuge, entry.Region);
+        int court = world.Regions[refuge].Owner;
+        Assert.Equal(court, entry.Court);
+        SagaOption shipment = world.SagaBeats[entry.Beat].Options[1];
+        Assert.Equal(answer != 2, world.SagaChoiceKnown(entry, shipment));
+        world.Factions[court].Silver = 60;
+        world.RealmOf(refuge).Order = 50;
+        world.Regions[refuge].Food = 34;
+        world.Regions[port].Food = 14;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 1, Entry = hearing, Option = answer,
+        } });
+        Assert.Equal(answer, world.SagaChosen(hearing));
+        Assert.Equal(new[] { 42, 38, 60 }[answer], world.Factions[court].Silver);
+        Assert.Equal(new[] { 22, 20, 34 }[answer], world.Regions[refuge].Food);
+        Assert.Equal(new[] { 54, 51, 50 }[answer], world.RealmOf(refuge).Order);
+        Assert.Equal(14, world.Regions[port].Food);
+
+        string outcome = "05_" + answer;
+        int dueDay = entry.Day + (answer == 1 ? 7 : 19);
+        int destination = answer == 1 ? port : refuge;
+        int other = answer == 1 ? refuge : port;
+        RideTo(world, hero, other);
+        AdvanceUntil(world, () => world.Day > dueDay, dueDay + 4);
+        Assert.Equal(-1, Event(world, outcome));
+        RideTo(world, hero, destination);
+        AdvanceUntil(world, () => (world.Tick + 1) % CampaignWorld.TicksPerDay == 0, world.Day + 2);
+        world.Regions[port].Food = 0;
+        CampaignWorld elsewhere = Copy();
+        elsewhere.CharacterById(id)!.Region = other;
+        elsewhere.Advance(Array.Empty<SimCommand>());
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.True(Event(world, outcome) >= 0);
+        Assert.Equal(destination, world.SagaLog[Event(world, outcome)].Region);
+        Assert.Equal(-1, Event(elsewhere, outcome));
+        Assert.Equal(elsewhere.Regions[port].Food + (answer == 1 ? 14 : 0), world.Regions[port].Food);
+
+        AgeRecord record = WorldLegacy.Record(world, "maenaru-crossing", "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision choice = Assert.Single(record.Decisions, item => item.Beat == Beat("04_hearing"));
+        Assert.Equal(Beat(outcome), choice.EchoBeat);
     }
 
     private static (CampaignWorld World, CampaignSetup Setup, int Region, int Court, int Entry) Hearing()

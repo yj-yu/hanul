@@ -473,7 +473,8 @@ public sealed partial class CampaignWorld
         SagaCondition when = beat.When;
         region = hero is not null ? LocationOf(hero) : ValidFaction(f) ? CapitalOf(f) : -1;
         if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen
-            || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0))
+            || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
+            || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))
         {
             return false;
         }
