@@ -50,13 +50,31 @@ internal sealed partial class TownSpatialView
         return _fieldRockAlbedo;
     }
 
+    private const int FacingProjectionCapacity = 48;
     private Vector2? _projectedFacingOrigin;
+    private readonly Dictionary<Vector2, Vector2> _projectedFacingDirections = new();
+
+    private void InvalidateFacingProjection()
+    {
+        _projectedFacingOrigin = null;
+        _projectedFacingDirections.Clear();
+    }
 
     internal Vector2 FieldDirection(Vector2 direction)
     {
-        // The direction endpoint changes with each actor. Their reference point is shared by this camera.
+        if (_projectedFacingDirections.TryGetValue(direction, out Vector2 projected))
+        {
+            return projected;
+        }
+
         Vector2 origin = _projectedFacingOrigin ??= ProjectToView(_followFocus);
-        return ProjectToView(_followFocus + Spatial(direction)) - origin;
+        projected = ProjectToView(_followFocus + Spatial(direction)) - origin;
+        if (_projectedFacingDirections.Count < FacingProjectionCapacity)
+        {
+            _projectedFacingDirections.Add(direction, projected);
+        }
+
+        return projected;
     }
 
     internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)

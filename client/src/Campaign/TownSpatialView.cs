@@ -222,7 +222,7 @@ internal sealed partial class TownSpatialView : Node2D
     {
         // The world view is drawn in logical UI coordinates. Give the 3D renderer twice the samples on each axis
         // without scaling the camera, the UI, or the pixel-art atlas. Preview panels already render at their own size.
-        _projectedFacingOrigin = null;
+        InvalidateFacingProjection();
         _renderDensity = GameOptions.SpatialRenderDensity;
         // Balanced smooths geometry edges at the logical resolution while the sprite atlas stays nearest-sampled.
         _viewport.Msaa3D = GameOptions.Graphics == GameOptions.GraphicsMode.Balanced

@@ -204,7 +204,7 @@ internal sealed partial class TownSpatialView
 
         _roomRotation = _camera.Rotation;
         _roomCameraZoom = zoom;
-        _projectedFacingOrigin = null;
+        InvalidateFacingProjection();
         Basis basis = _camera.Basis;
         UpdateRoomCutaway(basis.Z.X);
         Vector3 origin = Spatial(_roomBounds.GetCenter(), _roomWallHeight / 2f);
