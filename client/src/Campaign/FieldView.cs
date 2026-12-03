@@ -34,6 +34,8 @@ public partial class FieldView : Control
     private static readonly Color Sand = new("#d8c494");
 
     private readonly List<Exit> _exits = new();
+    private readonly List<(Exit Exit, float Priority)> _exitTagCandidates = new();
+    private readonly List<(Exit Exit, Rect2 Bounds)> _drawnExitTags = new();
     private readonly List<FieldSite> _sites = new();
     private readonly List<GroundArt.Decoration> _decor = new();
     private readonly List<(float Y, Action Draw)> _drawOrder = new();
@@ -702,6 +704,7 @@ public partial class FieldView : Control
         _leavings.Clear();
         _region = region;
         _exits.Clear();
+        _drawnExitTags.Clear();
         _sites.Clear();
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
@@ -2190,28 +2193,58 @@ public partial class FieldView : Control
         }
     }
 
-    private void DrawExitTags(Vector2 o)
+    private void DrawExitTags(Vector2 offset)
     {
+        _drawnExitTags.Clear();
         if (_postcardFrame)
         {
             return;
         }
+
+        _exitTagCandidates.Clear();
         foreach (Exit exit in _exits)
         {
-            if (!ExitInView(exit))
+            if (ExitInView(exit))
+            {
+                float priority = exit == _nearExit ? -1f : exit.Point.DistanceSquaredTo(_hero);
+                _exitTagCandidates.Add((exit, priority));
+            }
+        }
+        _exitTagCandidates.Sort(static (a, b) =>
+        {
+            int order = a.Priority.CompareTo(b.Priority);
+            return order != 0 ? order : a.Exit.Region.CompareTo(b.Exit.Region);
+        });
+
+        foreach (var candidate in _exitTagCandidates)
+        {
+            Exit exit = candidate.Exit;
+            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, offset));
+            if (FieldActionOverlaps(bounds) || ExitTagCrowded(bounds))
             {
                 continue;
             }
+
             bool near = exit == _nearExit;
-            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, o));
-            if (!FieldActionOverlaps(bounds))
+            StyleBoxFlat surface = near
+                ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
+                : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
+            DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+            _drawnExitTags.Add((exit, bounds));
+        }
+    }
+
+    private bool ExitTagCrowded(Rect2 bounds)
+    {
+        Rect2 padded = bounds.Grow(3f);
+        foreach (var drawn in _drawnExitTags)
+        {
+            if (padded.Intersects(drawn.Bounds))
             {
-                StyleBoxFlat surface = near
-                    ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
-                    : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
-                DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+                return true;
             }
         }
+        return false;
     }
 
     private Exit? ExitAtTag(Vector2 pointer)
@@ -2220,21 +2253,17 @@ public partial class FieldView : Control
         {
             return null;
         }
-        // Later tags are painted above earlier ones.
-        for (int i = _exits.Count - 1; i >= 0; i--)
+        // Use the displayed frame so a suppressed sign never intercepts a click.
+        foreach (var drawn in _drawnExitTags)
         {
-            Exit exit = _exits[i];
-            if (ExitInView(exit))
+            if (drawn.Bounds.HasPoint(pointer) && !FieldActionOverlaps(drawn.Bounds))
             {
-                Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, -_camera));
-                if (bounds.HasPoint(pointer) && !FieldActionOverlaps(bounds))
-                {
-                    return exit;
-                }
+                return drawn.Exit;
             }
         }
         return null;
     }
+
 
     private bool ExitInView(Exit exit) => !SpatialActive || InView(exit.Point, 12f);
 
