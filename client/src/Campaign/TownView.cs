@@ -1339,6 +1339,22 @@ public partial class TownView : Node2D
         _npcs.Clear();
         CampaignWorld world = _run!.World;
         int count = AddRoadAcquaintances(_run);
+        if (_marketDoor.HasValue)
+        {
+            foreach (Character person in world.People)
+            {
+                if (count >= ResidentSlots)
+                {
+                    break;
+                }
+                if (person.Region == _region && world.IsWorkingMarketShift(person) && CanShowResident(person)
+                    && !_npcs.Exists(npc => npc.Id == person.Id))
+                {
+                    AddNamedResident(person);
+                    count++;
+                }
+            }
+        }
         foreach (Character person in world.People)
         {
             if (count >= ResidentSlots)
@@ -1594,6 +1610,7 @@ public partial class TownView : Node2D
             {
                 if (npc.PaidMarketShift)
                 {
+                    FaceMarketWork(npc);
                     continue;
                 }
 
@@ -2015,7 +2032,10 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0, look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null, trade: n.CostumeTrade, rear: n.FaceRear, paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0,
+                        look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null,
+                        trade: n.CostumeTrade, rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
+                        paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
                     if (n.Role == NpcRole.Watch)
                     {
                         DrawWatchLantern(canvas, n);
@@ -2474,6 +2494,8 @@ public partial class TownView : Node2D
         public bool AtWork { get; set; }
 
         public Vector2I? PaidMarketDoor { get; set; }
+
+        public int PaidMarketPartner { get; set; } = -1;
 
         public Vector2I? PaidMarketStand { get; set; }
 

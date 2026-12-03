@@ -61,6 +61,11 @@ public sealed partial class CampaignWorld
     public bool IsWorkingMarketShift(Character person) =>
         IsBusy(person) && LastMarketShift(LifeOf(person.Id), MarketShiftRegionKey) is { Day: var end } && Tick < end;
 
+    /// <summary>The current coworker, for presentation of a shift already in progress.</summary>
+    public int? ActiveMarketPartnerOf(Character person) => IsWorkingMarketShift(person)
+        ? LastMarketShift(LifeOf(person.Id), MarketShiftPartnerKey)?.Other
+        : null;
+
     private static LifeAsked? LastMarketShift(LifeRecord? life, int key)
     {
         if (life is null)
