@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_moon_carry_03_late",
+  "names": {
+    "ko": "다시 펼친 옷",
+    "en": "The Clothes Unfolded Again"
+  },
+  "text": {
+    "ko": "부엌지기 한수림은 옷을 접는 날 문을 열어 두었다가 저녁이 되어서야 처마의 등불을 내렸다고 했다. 해진은 제때 오지 못했다. 한 번 접은 옷을 다시 펴 본 적이 있느냐는 해진의 말에 수림은 옷을 싸 둔 종이를 바로 풀었다.\n\n해진은 동생이 소맷부리 안에 꿰매 둔 실밥을 찾아냈다. 어릴 때 남한테 물려주기 싫은 옷에 남기던 표시였다. “이건 제가 들고 갈게요.” 수림은 새 종이를 펼치고 옷을 가져갈 사람의 이름을 묻지 않았다.",
+    "en": "Han Surim, the cook, says she left the door open on the day she folded the clothes and took the lamp down only at dusk. Haejin did not come in time. When she asks if anyone ever unfolds the clothes afterwards, Surim unwraps them at once.\n\nHaejin finds a stitch her brother left inside the cuff. As a child he marked the clothes he couldn't bear to hand down. “I'll carry this.” Surim lays out fresh paper and asks for no name."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_carry_01_sleeve",
+        "days": 26
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_moon_carry_cloth"
+    ]
+  }
+}
