@@ -89,6 +89,7 @@ public partial class TownView
     {
         ForgetInteriorFloor();
         _inside = venue;
+        _npcActionCaption!.Hide();
         _streetHero = _hero;
         _streetZoom = _zoom;
         ClearWalk();
