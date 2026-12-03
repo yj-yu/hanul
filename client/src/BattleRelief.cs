@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -136,6 +137,12 @@ public partial class BattleRelief : Node2D
     {
         int stride = field.Size + 1;
         var heights = new float[stride * stride];
+        float slopeHeight = field.Terrain switch
+        {
+            Terrain.Mountain => 8.5f,
+            Terrain.Hills => 5.8f,
+            _ => 3.2f,
+        };
         for (int y = 0; y < stride; y++)
         {
             for (int x = 0; x < stride; x++)
@@ -154,7 +161,7 @@ public partial class BattleRelief : Node2D
                         }
                     }
                 }
-                heights[y * stride + x] = hills * 3.2f;
+                heights[y * stride + x] = hills * slopeHeight;
             }
         }
 
