@@ -12,6 +12,17 @@
     "description": { "$ref": "#/$defs/localized" },
     "season": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
     "day": { "type": "integer", "minimum": 1, "maximum": 400 },
+    "observance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "outcome"],
+      "properties": {
+        "region": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+        "outcome": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:saga/[a-z][a-z0-9_-]*$" },
+        "order": { "type": "integer", "minimum": -12, "maximum": 12 },
+        "quiet": { "type": "boolean" }
+      }
+    },
     "cultures": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$" }, "uniqueItems": true },
     "cost": { "type": "integer", "minimum": 0, "maximum": 500 },
     "calm": { "type": "integer", "minimum": 0, "maximum": 50 },

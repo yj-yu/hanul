@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_02",
+  "names": {
+    "ko": "이름을 빌리지 않고",
+    "en": "Without Borrowing a Name"
+  },
+  "text": {
+    "ko": "둘째 종이 울리는 가을 저녁, 윤서린이 매듭 아래로 짧은 줄 하나를 더 걸었다. 나루에서 자기를 길러 준 사람이 물을 건너오지 못한 날에 잡고 싶었던 줄이다. 오늘 처음 올라온 아이가 자기 잘 곳을 내준 사람을 위해 잡아도 되느냐고 묻는다.\n\n화진이 종루 계단으로 이 아이를 데리러 온 적이 있다고 했다. 그때 낯선 남자가 조카라고 나섰고, 아이는 화진 뒤에 숨었다. “가족이라 말한 사람 뜻대로만 하면 저 애가 숨을 곳이 없어집니다. 그래도 여기서 종을 쳤다는 말로 자신이 누군가의 집안일을 대신 정할 수 있다고 나서는 사람도 있었어요.”\n\n기다리는 사람이면 누구나 종을 울리되 누가 쳤는지 공개하지 않는 날을 만들 수 있다. 또는 기다리는 집이 누가 자기 대신 종을 잡을지 미리 적게 해, 일이 생겼을 때 그 뜻을 살필 수 있다.",
+    "en": "On the evening of the autumn bell, Seorin hangs a short length of rope below the knot. It is what she wanted to hold on the day the man who raised her could not cross the ferry. A child who has never been up the steps asks if she may hold it for the person who once let her stay.\n\nHwajin says somebody once came to these steps for that same child. A stranger called himself her uncle, and she hid behind Hwajin. “If we did as anyone claiming family told us, that child would have had nowhere to hide. There have also been people who rang the bell and then claimed the right to act for another household.”\n\nYou can let anyone who is waiting ring, without publishing who did. Or the households can name who should hold the rope in their place in advance, so the belfry knows their wishes when the time comes."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_inherited_families_01"
+    ],
+    "localFestival": "core:festival/zz_second_bell_families"
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "기다리는 사람이면 누구나 줄을 잡는다",
+        "en": "Let anyone still waiting hold the rope"
+      },
+      "text": {
+        "ko": "서린이 아이에게 줄을 건넨다. 화진은 아이 이름을 물었던 사람에게 오늘 종쳤다는 말만으로는 어느 집 사람도 대신할 수 없다고 했다.",
+        "en": "Seorin gives the child the rope. Hwajin tells the person asking for the child's name that ringing today gives nobody the right to act for a household."
+      },
+      "piety": 7,
+      "stress": -2
+    },
+    {
+      "names": {
+        "ko": "기다리는 집이 줄을 맡길 사람을 정한다",
+        "en": "Let each household name who holds its rope"
+      },
+      "text": {
+        "ko": "아이를 받아 준 집은 목록 첫 줄에 아이가 물 길으러 오는 시각만 적었다. 서린은 그 말을 나중에 다시 확인할 사람이 누구인지 화진과 의논했다.",
+        "en": "The house that took in the child puts only the hour she comes for water on its first slip. Seorin and Hwajin agree on who can check what the household meant later."
+      },
+      "repute": 6,
+      "stress": 3
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

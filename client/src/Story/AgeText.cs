@@ -87,6 +87,16 @@ public static class AgeText
                 line = string.Join("\n\n", periods.Select(period => AgeTitle(period.Key) + "\n"
                     + string.Join("\n\n", period.Select(record => DecisionLine(record.Decision)))));
             }
+
+            if (visited)
+            {
+                string dates = string.Join("\n", world.LocalObservancesAt(world.Sites[mark.Site].Region).Select(observance =>
+                    Loc.F("해마다 {0} {1}일, {2}", observance.Season.Names.Local(), observance.Festival.Day, observance.Festival.Names.Local())));
+                if (dates.Length > 0)
+                {
+                    line = dates + "\n\n" + line;
+                }
+            }
         }
 
         if (mark.Relic >= 0 && mark.Relic < age.Relics.Count && !world.IsEmptied(world.Sites[mark.Site]))

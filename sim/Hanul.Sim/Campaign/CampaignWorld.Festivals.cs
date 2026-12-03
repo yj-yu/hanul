@@ -32,7 +32,9 @@ public sealed partial class CampaignWorld
 
         for (int i = 0; i < FestivalDefs.Count; i++)
         {
-            if (FestivalDefs[i].Season == season.Id && FestivalDefs[i].Day == dayOfSeason + 1)
+            FestivalDef festival = FestivalDefs[i];
+            if (festival.Season == season.Id && festival.Day == dayOfSeason + 1
+                && (festival.Observance is null || ObservanceSite(festival.Observance) >= 0))
             {
                 due.Add(i);
             }
@@ -60,23 +62,98 @@ public sealed partial class CampaignWorld
         return (-1, -1);
     }
 
-    /// <summary>True when the court's culture keeps the festival.</summary>
-    public bool Keeps(int faction, FestivalDef def) =>
-        faction >= 0 && faction < _factions.Length && (def.Cultures.Count == 0 || def.Cultures.Contains(_factions[faction].Culture));
+    /// <summary>True when the court keeps the festival or governs its inherited place.</summary>
+    public bool Keeps(int faction, FestivalDef def)
+    {
+        if (!ValidFaction(faction) || (def.Cultures.Count > 0 && !def.Cultures.Contains(_factions[faction].Culture)))
+        {
+            return false;
+        }
+
+        return def.Observance is not { } local || (ObservanceSite(local) is >= 0 and var site && _regions[site].Owner == faction);
+    }
+
+    /// <summary>Whether this place keeps the festival, including a local observance on its ancestral site.</summary>
+    public bool KeepsFestivalHere(int region, FestivalDef festival) =>
+        festival.Observance is { } local ? ObservanceSite(local) == region && region >= 0
+            : (uint)region < (uint)_regions.Length && Keeps(_regions[region].Owner, festival);
+
+    /// <summary>The annual observances this place inherited, with their dates in the current calendar.</summary>
+    public IEnumerable<(FestivalDef Festival, Season Season)> LocalObservancesAt(int region)
+    {
+        if (Calendar is not { } calendar || (uint)region >= (uint)_regions.Length)
+        {
+            yield break;
+        }
+
+        foreach (FestivalDef festival in FestivalDefs)
+        {
+            if (festival.Observance is { } local && ObservanceSite(local) == region
+                && calendar.Seasons.FirstOrDefault(season => season.Id == festival.Season && festival.Day <= season.Days) is { } date)
+            {
+                yield return (festival, date);
+            }
+        }
+    }
+
+    private int ObservanceSite(LocalObservance local) =>
+        _regionIndex.TryGetValue(local.Region, out int site) && !_regionData[site].IsSea
+            && HasRegionalLegacyOutcome(local.Region, local.Outcome) ? site : -1;
 
     /// <summary>A contestant's score: their ability plus the day's luck, a fixed mix of who they are and the day.</summary>
     public int FestivalScore(Character person, FestivalDef def, int day) =>
         EffectiveAbility(person, AbilityOf(def.Contest ?? "charm")) + (((person.Id * 7) + (day * 13) + def.Day) % (FestivalLuck + 1));
 
+    private bool HeldFestivalToday(int region, ContentId festival) => _events.Any(entry => entry.Tick == Tick
+        && entry.Kind == CampaignEventKind.FestivalKept && entry.Region == region && FestivalDefs[entry.Value].Id == festival);
+
     private void FestivalsDaily(int day)
     {
         foreach (int i in FestivalsOn(day))
         {
+            if (FestivalDefs[i].Observance is { } local)
+            {
+                int site = ObservanceSite(local);
+                if (site >= 0)
+                {
+                    KeepObservance(i, site, local);
+                }
+                continue;
+            }
+
             for (int f = 0; f < _factions.Length; f++)
             {
                 KeepFestival(f, i, day);
             }
         }
+    }
+
+    private void KeepObservance(int index, int site, LocalObservance local)
+    {
+        FestivalDef festival = FestivalDefs[index];
+        int owner = _regions[site].Owner;
+        if (festival.Cost > 0)
+        {
+            if (!ValidFaction(owner) || FestivalHost(owner, site, festival) != FestivalHostStatus.Funded)
+            {
+                return;
+            }
+            _factions[owner].Silver -= festival.Cost;
+        }
+
+        RegionRealm realm = _regionRealm[site];
+        realm.Order = Math.Clamp(realm.Order + local.Order, 0, MaxOrder);
+        foreach (Character person in _people)
+        {
+            if (festival.Calm > 0 && person.IsAlive && person.Post != CharacterPost.Prisoner && person.TravelTo < 0
+                && !IsJailed(person) && person.HeldBy < 0 && LocationOf(person) == site
+                && (!ValidFaction(owner) || !ValidFaction(person.Faction) || !AtWar(person.Faction, owner)))
+            {
+                AddStress(person, -festival.Calm);
+            }
+        }
+
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FestivalKept, site, -1, -1, owner, Value: index, Amount: festival.Cost));
     }
 
     private void KeepFestival(int f, int index, int day)

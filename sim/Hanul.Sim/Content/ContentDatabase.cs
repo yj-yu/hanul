@@ -1282,6 +1282,13 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (festival.Observance is { } observance && (!_regions.TryGetValue(observance.Region, out Region? site) || site.IsSea
+                || !_saga.TryGetValue(observance.Outcome, out SagaBeatDef? outcome) || outcome.AnnalsEcho is null
+                || festival.Contest is not null || festival.Cultures.Count > 0 || observance.Order is < -12 or > 12))
+            {
+                throw new ContentException(festival.Id.Value, "a local observance needs a land region and witnessed outcome, with local order from -12 to 12.");
+            }
+
             if (_calendars.Count > 0 && !_calendars.Values.Any(c => c.Seasons.Any(season => season.Id == festival.Season && festival.Day <= season.Days)))
             {
                 throw new ContentException(festival.Id.Value, $"falls on day {festival.Day} of {festival.Season}, which no calendar has.");

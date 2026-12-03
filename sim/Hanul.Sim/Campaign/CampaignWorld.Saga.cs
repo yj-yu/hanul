@@ -575,6 +575,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.LocalFestival is { } festival && !HeldFestivalToday(region, festival))
+        {
+            return false;
+        }
+
         if (when.Hardship is { } hardship && !SuffersHardship(region, hardship))
         {
             return false;

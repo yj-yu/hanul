@@ -124,6 +124,10 @@
           "$ref": "#/$defs/idList",
           "description": "The keeper must not know any of these records."
         },
+        "localFestival": {
+          "$ref": "#/$defs/id",
+          "description": "The hero must be in the region when this local observance is held."
+        },
         "readInscription": {
           "$ref": "#/$defs/id",
           "description": "A hero must have visited an inscription in this region that records this past outcome."
