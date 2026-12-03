@@ -104,7 +104,7 @@ public partial class FieldView : Control
     private string _fieldTitleHint = string.Empty;
     private string _fieldStateHint = string.Empty;
     private bool _fieldHeaderOnWay;
-    private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
+    private float _headerRight = Width - 7f;
     private Label? _prompt;
     private Panel? _fieldActionCaption;
     private string? _fieldActionText;
@@ -223,8 +223,6 @@ public partial class FieldView : Control
         _road.Visible = false;
         AddChild(_road);
         _spatialSupported = TownSpatialView.ExplorationEnabled;
-        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
-        AddChild(_viewMode);
         BuildCard();
         Visible = false;
     }
@@ -2168,7 +2166,6 @@ public partial class FieldView : Control
 
         var local = GetGlobalTransformWithCanvas().AffineInverse();
         Rect2 clock = ExitTagObstacle(ClockOverlay?.Invoke(), local);
-        Rect2 viewMode = ExitTagObstacle(_viewMode, local);
         Rect2 notice = ExitTagObstacle(_fieldNotice, local);
         _exitTagCandidates.Clear();
         foreach (Exit exit in _exits)
@@ -2188,7 +2185,7 @@ public partial class FieldView : Control
         foreach ((Exit exit, _) in _exitTagCandidates)
         {
             Rect2 anchor = ExitTag(exit, FieldPoint(exit.Point, o));
-            if (!PlaceExitTag(anchor, top, clock, viewMode, notice, out Rect2 bounds))
+            if (!PlaceExitTag(anchor, top, clock, notice, out Rect2 bounds))
             {
                 continue;
             }
@@ -2202,7 +2199,7 @@ public partial class FieldView : Control
         }
     }
 
-    private bool PlaceExitTag(Rect2 anchor, float top, Rect2 clock, Rect2 viewMode, Rect2 notice, out Rect2 bounds)
+    private bool PlaceExitTag(Rect2 anchor, float top, Rect2 clock, Rect2 notice, out Rect2 bounds)
     {
         const float gap = 3f;
         float step = Mathf.Ceil(anchor.Size.Y + gap);
@@ -2214,7 +2211,6 @@ public partial class FieldView : Control
             bounds = new Rect2(anchor.Position + Vector2.Down * (offset * step), anchor.Size);
             if (bounds.Position.Y < top || bounds.End.Y > bottom || FieldActionOverlaps(bounds)
                 || (clock.HasArea() && bounds.Intersects(clock))
-                || (viewMode.HasArea() && bounds.Intersects(viewMode))
                 || (notice.HasArea() && bounds.Intersects(notice)))
             {
                 continue;

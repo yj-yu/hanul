@@ -73,3 +73,11 @@ The Windows OpenGL client at `8ddaa5e` ran the 6,288-soldier rainy river setup w
 - The move preview shows the clicked cliff and the walkable endpoint separately. A disconnected crossing shows the blocked target marker. The confirmed move goes through the usual squad order. [March preview](https://github.com/yj-yu/hanul/pull/945)
 
 The Windows build at `e87da620` reached tick 140 with hash `77d8a2717acd4fb5` in both graphics modes. Use `--skirmish --autoplay --siege-days=16 --scale=8 --terrain=mountain --seed=7 --hour=8 --weather=clear --screenshot-tick=140 --screenshot=<path>`. Repeat with `--flat-battle` for the 2D comparison.
+
+## Camera and commands in the combined build
+
+Press M to open the tactical overview. Drag the map to move the battlefield camera and press Escape to close it. Hidden enemies stay outside the overview. Use Alt and the middle mouse button to orbit. Shift+F8 restores the terrain's default angle. The river, coast, mountain pass and forest start from different pitches and bearings.
+
+The Windows client tested a 6,288-soldier battle at 37° yaw and 29° pitch. The normal pointer order handler picked the same squad and sent it to world point (154, 81) in both renderers. Both runs reached tick 140 with hash `30924043c6428e53`. Mouse orders round to a 1/16 world-pixel grid before conversion to fixed point, so tiny differences in the camera's inverse transform do not change the recorded order.
+
+The forest scenario's scenery scan fell from 6,772 candidates to 783 in HD-2D and from 7,843 to 404 in 2D. The visible decoration indices and their order matched within each renderer. These counts measure candidate selection during the sampled camera frame.

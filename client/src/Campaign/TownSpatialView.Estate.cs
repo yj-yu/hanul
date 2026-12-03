@@ -212,6 +212,7 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 EstatePick(Vector2 screen)
     {
+        FrameEstateCamera();
         Vector2 feet = ViewToGround(screen);
         float closest = 0f;
         foreach ((Rect2 lot, float roof) in _estateRoofBounds)

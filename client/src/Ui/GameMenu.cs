@@ -250,7 +250,7 @@ public sealed partial class GameMenu : CanvasLayer
                 AddOption(() => Loc.F("프레임 제한, {0}", GameOptions.FrameCaps[GameOptions.FrameCap] == 0 ? Loc.T("없음") : GameOptions.FrameCaps[GameOptions.FrameCap].ToString(System.Globalization.CultureInfo.InvariantCulture)), step => GameOptions.FrameCap = Wrap(GameOptions.FrameCap + step, GameOptions.FrameCaps.Count));
                 AddOption(() => Loc.F("그래픽, {0}", GameOptions.Graphics switch
                 {
-                    GameOptions.GraphicsMode.Light => Loc.T("가볍게 (저사양)"),
+                    GameOptions.GraphicsMode.Light => Loc.T("가볍게 (전투 2D)"),
                     GameOptions.GraphicsMode.Balanced => Loc.T("균형 (3D 유지)"),
                     _ => Loc.T("높게"),
                 }), step => GameOptions.Graphics = (GameOptions.GraphicsMode)Wrap((int)GameOptions.Graphics + step, 3));
