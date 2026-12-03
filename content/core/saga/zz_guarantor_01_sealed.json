@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_guarantor_01_sealed",
+  "names": {
+    "ko": "수업을 마친 아이",
+    "en": "A Child Finishes His Lesson"
+  },
+  "text": {
+    "ko": "백수관에서 해온은 조카가 쓰던 나무판을 내려놓았다. 서당에 돈을 맡길 때 도윤이 새긴 두 글자가 보였다. 아이는 그 글자가 무슨 뜻인지 아직 몰랐다. 도윤이 수로에서 번 품삯으로 서당에 맡겼던 돈을 찾아도 되겠냐고 아이가 물었다. 해온은 자기 동생이 그 아이에게 무엇을 가르쳐 주려 했는지부터 생각하느라 곧 대답하지 못했다.\n\n“판만 가져가시오. 어디서 묵는지 물으면 그건 아이가 직접 대답할 일입니다.”",
+    "en": "At Baeksu Pass, Haeon puts down his nephew's writing slate. Doyun cut two characters into it when he paid the school. The child still does not know what they mean. The child has asked to recover the money Doyun paid the school out of his wages at the sluice. Haeon pauses, thinking first of what his brother had hoped to teach him.\n\n“Take the slate. If they ask where he sleeps, that's a question for him to answer.”"
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_02_sealed_names"
+    ]
+  },
+  "quest": "core:quest/zz_guarantor_slate_rubbing",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

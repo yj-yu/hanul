@@ -189,6 +189,16 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (국고 {0}푼)", trial.Cost);
             }
 
+            if (choice.PersonalCost > 0)
+            {
+                name += Loc.F(" (소지금 {0}푼)", choice.PersonalCost);
+            }
+
+            if (choice.ObservanceAid is { Grain: > 0 } aid)
+            {
+                name += Loc.F(" (곳간 식량 {0})", aid.Grain);
+            }
+
             var answerSize = new Vector2(CardWidth - 32, 26);
             Button answer = Widgets.Button(string.Empty, new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), answerSize, primary: i == 0);
             SetChoiceAvailability(answer, choice, run.World.SagaChoiceObstacle(entry, choice));
@@ -209,9 +219,14 @@ public partial class SagaCard : Panel
         {
             "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
             "silver" => Loc.T("국고가 부족하다."),
+            "personalSilver" => Loc.T("소지금이 부족하다."),
+            "observanceVisit" => Loc.T("현장에 있어야 배급을 도울 수 있다."),
+            "observanceShared" => Loc.T("이미 다른 사람이 배급을 열었다."),
+            "observanceGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
             "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
             "work" => Loc.T("지금은 대업에 이 조건을 적용할 수 없다."),
             "workTerms" => Loc.T("이 대업의 조건은 이미 정해졌다."),
+            _ when choice.ConstructionHold is { } hold => Loc.F("답장까지 공사 중단, 회의일부터 최대 {0}일", hold.Days),
             _ when choice.ConstructionTrial is { Days: > 0 } trial => Loc.F("공사 기간 {0}일 연장", trial.Days),
             _ when choice.WonderTerms is { } terms => Loc.F("대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}", terms.Days, terms.Order),
             _ when choice.RegionalJudgment is { ReliefDays: > 0 } local => Loc.F("피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}", local.ReliefDays, local.Order),

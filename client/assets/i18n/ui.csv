@@ -3678,6 +3678,16 @@ E 싸움터 위령비,E Battlefield memorial
 장수,General
 장수 {0},general {0}
 장수 보기,Find general
+Home:장수 보기,Home:Find general
+Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
+높은 시점,High angle
+비스듬한 시점,Low angle
+비스듬한 시점과 위에서 보는 시점을 전환한다,Switch between low and high camera angles
+전장 시점,Camera angle
+축소,Zoom out
+카메라를 장수에게 되돌린다,Return the camera to your general
+확대,Zoom in
+휠:확대와 축소|가운데 드래그:카메라 이동,Wheel:Zoom|Middle drag:Pan
 장수 없음,no general
 장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다,Switch between the general and command mode. Hold Alt and point at the ground to inspect terrain effects.
 "지형, {0}","Terrain, {0}"
@@ -4996,6 +5006,12 @@ E 해도를 본다,E Read sea chart
  (국고 {0}푼), ({0} silver from the treasury)
 이 고을을 다스리는 조정만 판결을 집행할 수 있다.,Only the court that rules this town may carry out the judgment.
 국고가 부족하다.,The treasury is short.
+ (소지금 {0}푼), ({0} silver from your purse)
+소지금이 부족하다.,You are short on silver.
+ (곳간 식량 {0}), ({0} grain from the stores)
+현장에 있어야 배급을 도울 수 있다.,You must be there to help distribute rations.
+이미 다른 사람이 배급을 열었다.,Someone else has already opened the rations.
+곳간에 배급할 식량이 부족하다.,There is too little grain in the stores.
 "피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}","Up to {0} fewer days of hardship, local order {1:+0;-0;0}"
 지역 질서 {0:+0;-0;0},Local order {0:+0;-0;0}
 이 고을의 재해가 이미 끝났다.,The hardship in this town has already ended.
@@ -5014,3 +5030,6 @@ E 해도를 본다,E Read sea chart
 밀물은 {0} 뒤 물러난다,High tide ends in {0}
 밀물까지 {0},High tide in {0}
 "공사 기간 {0}일 연장","Add {0} days to construction"
+"5 궁궐 서고","5 Palace archive"
+"답장까지 공사 중단, 회의일부터 최대 {0}일","Pause work until the reply, up to {0} days from the hearing"
+공사 중단 최대 {0}일,Work paused up to {0} days

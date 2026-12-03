@@ -57,8 +57,6 @@ public partial class BattleScene
     private float _zoomTarget = 1f;
     private Vector2? _leftDragFrom;
     private Vector2? _rightDragFrom;
-    private Vector2? _panFrom;
-    private Vector2 _panCamFrom;
     private Panel? _battleControls;
     private VBoxContainer? _battleControlRows;
     private PanelContainer? _commandPlate;
@@ -84,7 +82,9 @@ public partial class BattleScene
         _aide = _session is { } session && session.LocalSide >= 0 ? new BattleAide(session.LocalSide, _seed ^ 0xC3UL) : null;
         _leftDragFrom = null;
         _rightDragFrom = null;
-        _panFrom = null;
+        _panningBattle = false;
+        _zoomAnchor = null;
+        _angleChangePending = false;
     }
 
     /// <summary>
@@ -104,6 +104,7 @@ public partial class BattleScene
         column.AddChild(_battlePauseButton);
         column.AddChild(_battleSpeedButton);
         column.AddChild(CommandButton("battle.aide", Loc.T("고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다")));
+        column.AddChild(BuildBattleCameraControls());
 
         // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
         var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
@@ -306,11 +307,20 @@ public partial class BattleScene
         {
             rows.AddChild(Widgets.KeyHints(hint));
         }
+        rows.AddChild(Widgets.KeyHints(Loc.T("휠:확대와 축소|가운데 드래그:카메라 이동")));
+        rows.AddChild(Widgets.KeyHints(_groundLayer?.Relief is null
+            ? Loc.T("Home:장수 보기")
+            : Loc.T("Home:장수 보기|F8:전장 시점")));
+        float height = Mathf.Max(115f, rows.GetCombinedMinimumSize().Y + 35f);
+        _battleControls!.Size = new Vector2(240f, height);
+        _battleControls.Position = new Vector2(6f, 331f - height);
     }
 
     private void ToggleCommandMode()
     {
         _commandMode = !_commandMode;
+        _panningBattle = false;
+        _zoomAnchor = null;
         _leftDragFrom = null;
         _rightDragFrom = null;
         if (_commandMode)
@@ -435,35 +445,10 @@ public partial class BattleScene
         return general;
     }
 
-    /// <summary>Wheel zoom anywhere; in command mode, the mouse picks and orders squads. True when the event was used.</summary>
+    /// <summary>In command mode the mouse picks and orders squads.</summary>
     private bool HandleCommandMouse(InputEvent @event)
     {
-        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
-        {
-            float step = wheel.ButtonIndex == MouseButton.WheelUp ? 1.15f : 1f / 1.15f;
-            _zoomTarget = Mathf.Clamp(_zoomTarget * step, MinZoom, MaxZoom);
-            return true;
-        }
-
-        if (!_commandMode)
-        {
-            return false;
-        }
-
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle)
-        {
-            _panFrom = middle.Pressed ? middle.Position : null;
-            _panCamFrom = _commandCam;
-            return true;
-        }
-
-        if (@event is InputEventMouseMotion motion && _panFrom is { } from)
-        {
-            _commandCam = ClampToField(_panCamFrom - (motion.Position - from) / _zoom);
-            return true;
-        }
-
-        if (@event is not InputEventMouseButton button)
+        if (!_commandMode || _panningBattle || @event is not InputEventMouseButton button)
         {
             return false;
         }
@@ -874,13 +859,7 @@ public partial class BattleScene
     /// <summary>Zoom easing and, in command mode, the free camera: WASD pans it, Home brings it back to the general.</summary>
     private void UpdateCommandCamera(double delta)
     {
-        _zoom = Mathf.Lerp(_zoom, _zoomTarget, 1f - Mathf.Exp(-12f * (float)delta));
-        if (Mathf.Abs(_zoom - _zoomTarget) < 0.002f)
-        {
-            _zoom = _zoomTarget;
-        }
-
-        _camera!.Zoom = new Vector2(_zoom, _zoom);
+        AdvanceBattleZoom((float)delta);
         UpdateCommandColumn();
         UpdateOddsCard();
 
@@ -902,7 +881,7 @@ public partial class BattleScene
         }
 
         _commandCam = ClampToField(_commandCam);
-        if (_panFrom is not null)
+        if (_panningBattle)
         {
             return;
         }
@@ -969,10 +948,7 @@ public partial class BattleScene
     /// <summary>Puts the camera back on the general (Home).</summary>
     private void LookAtGeneral()
     {
-        if (LocalGeneralId >= 0)
-        {
-            _commandCam = _fx.GeneralAt(LocalGeneralId, _session!.TickFraction);
-        }
+        _commandCam = GeneralViewPoint(_session!.TickFraction);
     }
 
     /// <summary>What command mode draws over the field: hover rings, queued routes, the line being drawn, the box, the lieutenant's marks.</summary>

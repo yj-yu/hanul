@@ -65,7 +65,7 @@ internal sealed partial class TownSpatialView
             return;
         }
 
-        float density = _seaMist * 0.34f + dawnMist * 0.09f;
+        float density = _seaMist * 0.40f + dawnMist * 0.09f;
         bank.Visible = density > 0.008f;
         if (bank.Visible)
         {

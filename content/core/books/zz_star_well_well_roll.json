@@ -1,0 +1,31 @@
+{
+  "id": "core:book/zz_star_well_well_roll",
+  "names": {
+    "ko": "줄값을 받은 우물 장부",
+    "en": "The Well Book That Paid for the Line"
+  },
+  "author": {
+    "ko": "미르자반 궁에 보관한 서리 나리크의 우물 작업장",
+    "en": "Well clerk Narik's work book, kept at Mirzavan Palace"
+  },
+  "genre": "log",
+  "pages": [
+    {
+      "ko": "일곱 번째 새 줄이 들어오기 전에 오래 쓴 쇠바늘이 휘었다. 그날도 어느 집이 물을 먼저 길었는지, 누가 바늘을 가져갔는지, 아랫방에서 무슨 소리가 났는지 한 장에 다 적었다. 그 소리를 들은 집은 각자 다른 해의 얘기라고 했다.",
+      "en": "The old iron needle bent before the seventh new line came in. I put down who drew first, who took the needle and what came up from below, all on one sheet. The households who heard it placed the sound in different years."
+    },
+    {
+      "ko": "세 번째 배달의 품삯은 수령했다. 받았다는 표시는 문지기의 것이다. 문지기는 밀봉을 뜯을 수 없고, 보낸 사람이 쓴 이름도 볼 수 없다. 글을 보낸 사람에게 받았다고 전했는지는 적지 않았다.",
+      "en": "We were paid for the third delivery. The receipt bears the gatekeeper's mark. A gatekeeper cannot break a seal or see the names written inside. There is no entry for whether he told the sender it had arrived."
+    }
+  ],
+  "archiveCopies": [
+    {
+      "region": "core:region/mirzavan",
+      "structure": "core:structure/palace"
+    }
+  ],
+  "teaches": [
+    "core:lore/zz_star_well_well_roll"
+  ]
+}

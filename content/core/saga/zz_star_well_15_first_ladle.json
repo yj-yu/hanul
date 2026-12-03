@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_star_well_15_first_ladle",
+  "names": {
+    "ko": "빈 그릇의 자리",
+    "en": "Room for an Empty Bowl"
+  },
+  "text": {
+    "ko": "재곶의 봄 장부에서 단희의 이름은 보이지 않았다. 그가 쓰던 국자가 아직 솥 곁에 걸려 있었다. 아이 하나가 이름을 말하려다가 먼저 배고프다고 했다. 오늘 당번은 빈 그릇을 내밀었다. “그 말이면 됩니다.” 아이는 다 먹고 나서야 이 집 이름을 물었다.",
+    "en": "Danhui's name is gone from the Ashpoint spring ledger. Her ladle still hangs beside the pot. A child starts to give a name, then says they're hungry. Today's keeper holds out an empty bowl. “That's enough.” Only after eating does the child ask the name of this house."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "black_sails_sea",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "localFestival": "core:festival/zz_zz_ashpoint_ladle"
+  }
+}

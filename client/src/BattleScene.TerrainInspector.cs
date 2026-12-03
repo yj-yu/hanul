@@ -65,7 +65,7 @@ public partial class BattleScene
             return;
         }
         if (!_commandMode || World.IsOver || !Input.IsKeyPressed(Key.Alt) || _leftDragFrom.HasValue ||
-            _rightDragFrom.HasValue || _panFrom.HasValue || GetViewport().GuiGetHoveredControl() is not null)
+            _rightDragFrom.HasValue || _panningBattle || GetViewport().GuiGetHoveredControl() is not null)
         {
             _terrainInspector.Hide();
             return;

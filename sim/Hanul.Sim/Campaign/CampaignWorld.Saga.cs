@@ -417,7 +417,7 @@ public sealed partial class CampaignWorld
                         SagaKeeper keeper = KeeperOf(f)!;
                         if (!keeper.Beats[b] && held[f] > 0 && RulerOf(f) is not null && Fits(beat, _factions[f].Culture)
                             && Meets(beat, f, null, fallen, out int region)
-                            && (beat.StartsHardship is null || !_sagaLog.Any(entry => entry.Beat == b && entry.Region == region)))
+                            && CanStartSagaHardship(beat, b, region))
                         {
                             FireBeat(b, f, null, region);
                         }
@@ -430,7 +430,8 @@ public sealed partial class CampaignWorld
                         Character? hero = CharacterById(_heroes[i]);
                         SagaKeeper? keeper = KeeperOf(HeroKeeperBase + _heroes[i]);
                         if (hero is { IsAlive: true } && keeper is not null && !keeper.Beats[b] && Fits(beat, hero.Culture)
-                            && Meets(beat, ServiceOf(hero), hero, fallen, out int region))
+                            && Meets(beat, ServiceOf(hero), hero, fallen, out int region)
+                            && CanStartSagaHardship(beat, b, region))
                         {
                             FireBeat(b, ServiceOf(hero), hero, region);
                         }
@@ -589,7 +590,8 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.LocalFestival is { } festival && !HeldFestivalToday(region, festival))
+        if ((when.LocalFestival is { } festival && !FestivalToday(region, festival, CampaignEventKind.FestivalKept))
+            || (when.MissedLocalFestival is { } missed && !FestivalToday(region, missed, CampaignEventKind.LocalObservanceMissed)))
         {
             return false;
         }
@@ -797,7 +799,8 @@ public sealed partial class CampaignWorld
             f = SagaSponsorOf(hero.Id, work);
         }
         else if (hero is not null && beat.LocalSponsor && region >= 0
-            && (!ValidFaction(f) || beat.Options.Any(option => option.RegionalJudgment is not null)))
+            && (!ValidFaction(f) || beat.Options.Any(option => option.RegionalJudgment is not null
+                || option.ObservanceAid is { Grain: > 0 })))
         {
             f = _regions[region].Owner;
         }
@@ -903,6 +906,12 @@ public sealed partial class CampaignWorld
             return "evidence";
         }
 
+        if (option.PersonalCost > 0
+            && (CharacterById(entry.Hero) is not { IsAlive: true } payer || payer.Silver < option.PersonalCost))
+        {
+            return "personalSilver";
+        }
+
         if (option.WonderTerms is not null)
         {
             if (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region))
@@ -916,25 +925,26 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (option.ConstructionTrial is { } trial)
+        if (option.ConstructionTrial is not null || option.ConstructionHold is not null)
         {
-            if (_victor >= 0 || !BuildingWorkAt(entry.Court, entry.Region))
+            if (_victor >= 0 || !BuildingWorkAt(entry.Court, entry.Region)
+                || (option.ConstructionHold is { } hold && Day >= entry.Day + hold.Days))
             {
                 return "work";
             }
 
-            if (ConstructionTrialApplied(entry))
+            if (ConstructionTermsApplied(entry))
             {
                 return "workTerms";
             }
 
-            if (_factions[entry.Court].Silver < trial.Cost)
+            if (option.ConstructionTrial is { } trial && _factions[entry.Court].Silver < trial.Cost)
             {
                 return "silver";
             }
         }
 
-        return RegionalJudgmentObstacle(entry, option);
+        return option.ObservanceAid is { } aid ? ObservanceAidObstacle(entry, aid) : RegionalJudgmentObstacle(entry, option);
     }
 
     /// <summary>Why the court cannot apply the regional part of this answer, or null when it can.</summary>
@@ -950,7 +960,13 @@ public sealed partial class CampaignWorld
             return "held";
         }
 
-        if (judgment.ReliefDays > 0 && _beatDefs[entry.Beat].When.Hardship is { } hardship
+        SagaCondition when = _beatDefs[entry.Beat].When;
+        if (when.SponsoredWonder is not null && (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region)))
+        {
+            return "work";
+        }
+
+        if (judgment.ReliefDays > 0 && when.Hardship is { } hardship
             && !_hardships.Any(active => active.Region == entry.Region && active.Until > Day && HardshipList[active.Def].Id == hardship))
         {
             return "spared";
@@ -985,6 +1001,13 @@ public sealed partial class CampaignWorld
         SagaEntry entry = _sagaLog[index];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         SagaOption chosen = beat.Options[option];
+        if (chosen.ObservanceAid is { } aid)
+        {
+            FestivalDef festival = FestivalDefs.First(item => item.Id == beat.When.MissedLocalFestival);
+            _regions[entry.Region].Food -= aid.Grain;
+            ShareObservance(entry.Region, _regions[entry.Region].Owner, festival, festival.Observance!);
+        }
+
         if (chosen.RegionalJudgment is { } judgment)
         {
             ApplyRegionalJudgment(entry, beat, judgment);
@@ -1030,7 +1053,7 @@ public sealed partial class CampaignWorld
 
             if (beat.Scope == SagaScope.Hero)
             {
-                person.Silver = Math.Max(0, person.Silver + chosen.Silver);
+                person.Silver = Math.Max(0, person.Silver + chosen.Silver - chosen.PersonalCost);
             }
         }
 
@@ -1068,7 +1091,7 @@ public sealed partial class CampaignWorld
         && _regionRealm[region].Project is >= 0 and var project && _regionRealm[region].ProjectDays > 0
         && _buildingDefs[project].Wonder && _buildingDefs[project].Culture == _factions[faction].Culture;
 
-    private bool ConstructionTrialApplied(SagaEntry entry)
+    private bool ConstructionTermsApplied(SagaEntry entry)
     {
         for (int i = 0; i < _sagaLog.Count; i++)
         {
@@ -1076,7 +1099,7 @@ public sealed partial class CampaignWorld
             int choice = _sagaChosen[i];
             if (prior.Beat == entry.Beat && prior.Region == entry.Region && prior.Court == entry.Court
                 && (uint)choice < (uint)_beatDefs[prior.Beat].Options.Count
-                && _beatDefs[prior.Beat].Options[choice].ConstructionTrial is not null)
+                && _beatDefs[prior.Beat].Options[choice] is { ConstructionTrial: not null } or { ConstructionHold: not null })
             {
                 return true;
             }
@@ -1084,6 +1107,44 @@ public sealed partial class CampaignWorld
 
         return false;
     }
+
+    /// <summary>Days left before a hold expires, unless its reply arrives sooner.</summary>
+    public int ConstructionHoldDays(int region)
+    {
+        if (_victor >= 0 || (uint)region >= (uint)_regions.Length)
+        {
+            return 0;
+        }
+
+        int sponsor = _regions[region].Owner;
+        if (!BuildingWorkAt(sponsor, region))
+        {
+            return 0;
+        }
+
+        int days = 0;
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = _sagaLog[i];
+            if (Day - entry.Day >= SagaConstructionHold.MaxDays)
+            {
+                break;
+            }
+
+            int choice = _sagaChosen[i];
+            if (entry.Region == region && entry.Court == sponsor && (uint)choice < (uint)_beatDefs[entry.Beat].Options.Count
+                && _beatDefs[entry.Beat].Options[choice].ConstructionHold is { } hold
+                && !BeatHappened(BeatIndex(hold.ReleaseBeat), sponsor, entry.Hero))
+            {
+                days = Math.Max(days, entry.Day + hold.Days - Day);
+            }
+        }
+
+        return days;
+    }
+
+    private bool CanStartSagaHardship(SagaBeatDef beat, int index, int region) =>
+        beat.StartsHardship is null || !_sagaLog.Any(prior => prior.Beat == index && prior.Region == region);
 
     private bool CompletedWorkAt(int faction, int region) =>
         ValidFaction(faction) && (uint)region < (uint)_regions.Length && _regions[region].Owner == faction

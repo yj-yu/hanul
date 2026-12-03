@@ -148,7 +148,7 @@ public partial class BattleRelief
 
                 float length = height * shadeLength * lighting.Strength;
                 Vector2 shift = shadeDirection * (length * 0.62f);
-                Vector2 at = piece.Feet + new Vector2(shift.X, shift.Y / GroundStretch);
+                Vector2 at = piece.Feet + new Vector2(shift.X, shift.Y / _groundStretch);
                 float elevation = HeightAt(at);
                 if (Mathf.Abs(elevation - root.Y) <= 1f)
                 {

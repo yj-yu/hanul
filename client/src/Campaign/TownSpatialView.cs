@@ -173,7 +173,7 @@ internal sealed partial class TownSpatialView : Node2D
             Projection = RoomView || EstateView || PreviewSize != Vector2I.Zero
                 ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
             KeepAspect = Camera3D.KeepAspectEnum.Height,
-            Fov = 28f,
+            Fov = DefaultCameraFov,
             Near = 6f,
             RotationDegrees = new Vector3(-Tilt, Azimuth, 0f),
             Current = true,

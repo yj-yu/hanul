@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_star_well_07_pause",
+  "names": {
+    "ko": "우물이 울리지 않던 순간",
+    "en": "The Moment the Well Went Quiet"
+  },
+  "text": {
+    "ko": "확운관의 우물지기 은소는 소리가 끊긴 때에 물을 길을 수 있었는지부터 물어 달라고 했다. 그 시간에도 물을 받아 간 집이 두 곳 있었다. 은소의 언니는 반대로, 물이 잘 올라온다는 이유로 젖은 줄이 깊은 곳에서 걸리는 것을 아무도 적지 않았다고 했다.\n\n은소는 빈칸을 그대로 두지 않았다. 소리가 끊긴 시각, 물이 올라왔던 양, 줄이 걸린 위치를 서로 다른 줄에 적어 내주었다. 어느 것도 태경에서 공사를 멈추라거나 다시 시작하라는 말로 대신 쓰지 말라고 했다.",
+    "en": "At Hwagungwan, the well keeper Eunso asks whether people could still draw when the sound stopped. Two households did. Her sister remembers that because water still came up, nobody wrote down how the wet line caught below.\n\nEunso does not leave the sheet blank. She enters the hour the sound broke, how much water came, and where the line caught on separate lines. None of it is an order to stop or restart the works in Taegyeong."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/hwagungwan"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_06_new_warning",
+        "option": 0
+      }
+    ]
+  }
+}

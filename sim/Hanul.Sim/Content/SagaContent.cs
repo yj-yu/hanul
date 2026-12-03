@@ -178,6 +178,9 @@ public sealed record SagaCondition
     /// <summary>The hero must take part in this local observance on the day it is held.</summary>
     public ContentId? LocalFestival { get; init; }
 
+    /// <summary>The hero must be present when this local observance goes unfunded.</summary>
+    public ContentId? MissedLocalFestival { get; init; }
+
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 
@@ -311,6 +314,12 @@ public sealed record SagaOption
     /// <summary>Silver for the hero, or for the court's treasury.</summary>
     public int Silver { get; init; }
 
+    /// <summary>Silver the hero must have and pay in full to choose this answer.</summary>
+    public int PersonalCost { get; init; }
+
+    /// <summary>Share the missed observance's provisions using either personal silver or local grain.</summary>
+    public SagaObservanceAid? ObservanceAid { get; init; }
+
     /// <summary>Stress for the hero or the ruler; negative eases it.</summary>
     public int Stress { get; init; }
 
@@ -330,6 +339,9 @@ public sealed record SagaOption
     /// <summary>A treasury-funded test while the great work is being built.</summary>
     public SagaConstructionTrial? ConstructionTrial { get; init; }
 
+    /// <summary>Pause great-work progress until a witnessed reply or the review deadline.</summary>
+    public SagaConstructionHold? ConstructionHold { get; init; }
+
     /// <summary>A court's judgment affecting the place named by its beat.</summary>
     public SagaRegionalJudgment? RegionalJudgment { get; init; }
 
@@ -348,6 +360,15 @@ public sealed record SagaWonderTerms(int Days, int Order);
 
 /// <summary>Silver spent and days added to the active building project.</summary>
 public sealed record SagaConstructionTrial(int Cost, int Days);
+
+/// <summary>The release beat and the maximum wait measured from the review's day.</summary>
+public sealed record SagaConstructionHold(ContentId ReleaseBeat, int Days)
+{
+    public const int MaxDays = 12;
+}
+
+/// <summary>Regional food spent reopening an unfunded observance. Zero uses the answer's personal cost instead.</summary>
+public sealed record SagaObservanceAid(int Grain = 0);
 
 /// <summary>One local decision's treasury cost, public order change and relief for the triggering hardship.</summary>
 public sealed record SagaRegionalJudgment

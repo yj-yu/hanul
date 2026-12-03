@@ -7,9 +7,13 @@ namespace Hanul.Client;
 /// <summary>Renders the battlefield relief under the existing sprites and tactical controls.</summary>
 public partial class BattleRelief : Node2D
 {
-    private const float Pitch = 38f;
-    private static readonly float GroundStretch = 1f / Mathf.Sin(Mathf.DegToRad(Pitch));
-    private static readonly float HeightOffset = Mathf.Cos(Mathf.DegToRad(Pitch));
+    private const float LowPitch = 38f;
+    private const float HighPitch = 55f;
+    private static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(LowPitch));
+    private static readonly float MeshHeightOffset = Mathf.Cos(Mathf.DegToRad(LowPitch));
+    private float _groundStretch;
+    private float _heightOffset;
+    internal bool HighAngle { get; private set; }
     private SubViewport _viewport = null!;
     private Camera3D _camera = null!;
     private MeshInstance3D _terrain = null!;
@@ -39,10 +43,10 @@ public partial class BattleRelief : Node2D
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
-            RotationDegrees = new Vector3(-Pitch, 0f, 0f),
             Current = true,
         };
         _viewport.AddChild(_camera);
+        SetPitch(LowPitch);
         _terrain = new MeshInstance3D();
         _viewport.AddChild(_terrain);
         _sun = new DirectionalLight3D();
@@ -58,12 +62,40 @@ public partial class BattleRelief : Node2D
     {
         _terrain.Mesh = BuildMesh(field);
         _terrain.MaterialOverride = material;
+        SetTerrainProjection(material);
         _lighting = null;
         _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
         _hasRainPuddles = false;
         _waterFrame = ulong.MaxValue;
         _rainFrame = ulong.MaxValue;
         RefreshTerrain();
+    }
+
+    internal void ChangeAngle()
+    {
+        HighAngle = !HighAngle;
+        SetPitch(HighAngle ? HighPitch : LowPitch);
+        if (_terrain.MaterialOverride is ShaderMaterial material)
+        {
+            SetTerrainProjection(material);
+        }
+        _visibleWorld = default;
+        RefreshTerrain();
+    }
+
+    private void SetTerrainProjection(ShaderMaterial material)
+    {
+        material.SetShaderParameter("ground_stretch", _groundStretch);
+        material.SetShaderParameter("ground_offset", _heightOffset);
+        material.SetShaderParameter("normal_depth_scale", MeshStretch / _groundStretch);
+    }
+
+    private void SetPitch(float degrees)
+    {
+        float angle = Mathf.DegToRad(degrees);
+        _camera.RotationDegrees = new Vector3(-degrees, 0f, 0f);
+        _groundStretch = 1f / Mathf.Sin(angle);
+        _heightOffset = Mathf.Cos(angle);
     }
 
     internal void SetLighting(BattleLighting lighting)
@@ -228,8 +260,10 @@ public partial class BattleRelief : Node2D
                 float dx = heights[row + Math.Min(x + 1, field.Size)] - heights[row + Math.Max(x - 1, 0)];
                 float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
-                positions[sample] = GroundPosition(at, heights[sample]);
-                normals[sample] = new Vector3(-dx, 2f * tile, -dz / GroundStretch).Normalized();
+                float height = heights[sample];
+                // The shallow angle bounds both views. The vertex shader reprojects this mesh using its ground UVs.
+                positions[sample] = new Vector3(at.X, height, (at.Y + MeshHeightOffset * height) * MeshStretch);
+                normals[sample] = new Vector3(-dx, 2f * tile, -dz / MeshStretch).Normalized();
                 uv[sample] = at;
             }
         }
@@ -297,8 +331,8 @@ public partial class BattleRelief : Node2D
         }
     }
 
-    private static Vector3 GroundPosition(Vector2 at, float height) =>
-        new(at.X, height, (at.Y + HeightOffset * height) * GroundStretch);
+    private Vector3 GroundPosition(Vector2 at, float height) =>
+        new(at.X, height, (at.Y + _heightOffset * height) * _groundStretch);
 
     private float HeightAt(Vector2 at)
     {
