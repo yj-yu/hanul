@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -181,10 +181,24 @@ public sealed partial class CampaignWorld
                 if (!delay.SameRegion || entry.Region == region)
                 {
                     int from = -1;
-                    if (when.ArriveFrom is { } origin
-                        && (!_regionIndex.TryGetValue(origin, out from) || WayBetween(from, region) < 0))
+                    int via = -1;
+                    if (when.ArriveFrom is { } origin)
                     {
-                        continue;
+                        if (!_regionIndex.TryGetValue(origin, out from))
+                        {
+                            continue;
+                        }
+                        if (when.ArriveViaSea is { } sea)
+                        {
+                            if (!_regionIndex.TryGetValue(sea, out via) || !LinksOf(from).Contains(via) || !LinksOf(via).Contains(region))
+                            {
+                                continue;
+                            }
+                        }
+                        else if (WayBetween(from, region) < 0)
+                        {
+                            continue;
+                        }
                     }
                     int earliest = entry.Day + delay.Days;
                     if (when.Season is { } season)
@@ -200,7 +214,7 @@ public sealed partial class CampaignWorld
                             sourceEntry = invitation;
                         }
                     }
-                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from);
+                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from, ViaRegion: via);
                 }
             }
         }
@@ -742,7 +756,7 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.AfterDays[0])))
+        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.ArriveViaSea, when.AfterDays[0])))
         {
             return false;
         }
@@ -935,17 +949,27 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private bool ArrivedForSaga(int hero, int destination, ContentId origin, SagaDelayRef delay)
+    private bool ArrivedForSaga(int hero, int destination, ContentId origin, ContentId? sea, SagaDelayRef delay)
     {
         IReadOnlyList<RoadLeg> legs = RecentRoadLegs(hero);
-        if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from)
-            || legs[0].From != from || legs[0].To != destination)
+        if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from) || legs[0].To != destination)
         {
             return false;
         }
 
+        RoadLeg departure = legs[0];
+        if (sea is { } seaId)
+        {
+            if (legs.Count < 2 || !_regionIndex.TryGetValue(seaId, out int via)
+                || legs[0].From != via || legs[1].To != via || legs[1].Arrival > legs[0].Departure)
+            {
+                return false;
+            }
+            departure = legs[1];
+        }
+
         int source = LatestHeroSagaEntry(BeatIndex(delay.Beat), hero);
-        return source >= 0 && legs[0].Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
+        return departure.From == from && source >= 0 && departure.Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
     }
 
     private bool SagaDelayMet(int beat, int court, int hero, int days, int? region)

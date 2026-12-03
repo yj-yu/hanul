@@ -1508,6 +1508,9 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero at rest beside a defined seasonal crossing");
       }
     }
+    if (when.arriveViaSea !== undefined && when.arriveFrom === undefined) {
+      errors.push(`${file}: a promised sea visit needs a departure port`);
+    }
     if (when.arriveFrom !== undefined) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
@@ -1518,9 +1521,17 @@ for (const [id, { file, scenario }] of scenarios) {
           || when.chose?.length !== 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
           || delay.sameRegion || delay.beat !== choice.beat || departure?.scope !== "hero"
           || departure.when?.reach?.length !== 1 || departure.when.reach[0] !== when.arriveFrom
-          || !from || from.kind === "sea" || !to || to.kind === "sea"
-          || !from.neighbours?.some(link => link.region === to.id)) {
-        errors.push(`${file}: a promised road visit needs a hero choice at the start of a direct land route and a departure date`);
+          || !from || from.kind === "sea" || !to || to.kind === "sea") {
+        errors.push(`${file}: a promised route needs a hero choice at its origin, a destination, and a departure date`);
+      } else if (when.arriveViaSea !== undefined) {
+        const sea = regions.get(when.arriveViaSea)?.region;
+        if (from.id === to.id || !from.port || !to.port || sea?.kind !== "sea"
+            || !from.neighbours?.some(link => link.region === sea.id)
+            || !sea.neighbours?.some(link => link.region === to.id)) {
+          errors.push(`${file}: a promised sea route needs two ports joined by the named sea`);
+        }
+      } else if (!from.neighbours?.some(link => link.region === to.id)) {
+        errors.push(`${file}: a promised road visit needs a direct land route`);
       }
     }
     if (entry.promisedVisit && when.localFestival) {
@@ -1548,6 +1559,7 @@ for (const [id, { file, scenario }] of scenarios) {
         visitConditions.add("after");
       } else {
         visitConditions.add("arriveFrom");
+        visitConditions.add("arriveViaSea");
       }
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion

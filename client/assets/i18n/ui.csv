@@ -5071,6 +5071,8 @@ E 해도를 본다,E Read sea chart
 공사 중단 최대 {0}일,Work paused up to {0} days
 {0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
 {0}부터 {1}에서 {2}로 곧장 가면 된다.,Travel directly from {1} to {2} on or after {0}.
+{0}부터 {1}에서 배를 타고 {2} 경유로 {3}에 닿는다.,Sail from {1} through the {2} to {3} on or after {0}.
+출항 가능,Ready to sail
 {0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
 {0}에 가면 약속한 사람을 만날 수 있다.,The promised meeting can now take place in {0}.
 {0} {1} {2}일,"{0}, {1} day {2}"
@@ -5084,6 +5086,7 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0} 입고가 막혀 구호 수레가 돌아왔다.,The relief wagon returned after delivery to {0} was blocked.
 {0}의 구호 수레가 {1} {2}짐을 들여왔다,A wagon from {0} delivered {2} loads of {1}
 "{0}, 선택까지 {1}일","{0}, choose within {1} days"
+{0}에서 배를 타고 {1} 경유로 {2}에 닿는다.,Sail from {0} through the {1} to {2}.
 {0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.,You can meet them now by traveling straight from {0} to {1}.
 방문 가능,Ready to visit
 선택하기,Choose an answer
