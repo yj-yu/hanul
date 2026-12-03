@@ -493,14 +493,32 @@ public partial class ExplorePanel : Control
     private bool BuildPromisedVisits(CampaignWorld world)
     {
         CampaignRun run = _run!;
-        bool found = false;
-        foreach (SagaVisit visit in run.StoryVisits())
+        IReadOnlyList<SagaVisit> visits = run.StoryVisits();
+        foreach (var group in visits.GroupBy(visit => visit.SourceEntry))
         {
-            found = true;
-            SagaEntry source = world.SagaLog[visit.SourceEntry];
+            SagaEntry source = world.SagaLog[group.Key];
             var row = new VBoxContainer();
             _rows!.AddChild(row);
             row.AddChild(Row(world.SagaBeats[source.Beat].Names.Local(), UiPalette.GoldHi, wrap: true));
+            foreach (SagaVisit visit in group)
+            {
+                AddVisit(row, visit);
+            }
+
+            Button story = HotkeyButtons.Make(Loc.T("연대기에서 읽기"), "book");
+            story.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            story.Pressed += () =>
+            {
+                Close();
+                JournalStoryRequested?.Invoke(group.Key);
+            };
+            row.AddChild(story);
+        }
+
+        return visits.Count > 0;
+
+        void AddVisit(VBoxContainer row, SagaVisit visit)
+        {
             row.AddChild(Row(run.SagaVisitText(visit), UiPalette.Cream, wrap: true));
             if (world.CanSurveySagaVisit(run.HeroId, visit))
             {
@@ -541,17 +559,7 @@ public partial class ExplorePanel : Control
                 JournalMapRequested?.Invoke(mapRegion);
             };
             row.AddChild(map);
-            Button story = HotkeyButtons.Make(Loc.T("연대기에서 읽기"), "book");
-            story.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            story.Pressed += () =>
-            {
-                Close();
-                JournalStoryRequested?.Invoke(visit.SourceEntry);
-            };
-            row.AddChild(story);
         }
-
-        return found;
     }
 
     private void BuildFeats(CampaignWorld world, Explorer explorer)
