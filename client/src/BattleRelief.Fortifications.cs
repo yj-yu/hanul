@@ -114,11 +114,11 @@ public partial class BattleRelief
             if (row % 2 == 0)
             {
                 Batch(contact, new Vector2(front - 3.0f, at.Y), 0.15f,
-                    new Vector3(16.9f + wallHeight * 0.29f, 1f, tile * GroundStretch * 2.52f));
+                    new Vector3(16.9f + wallHeight * 0.29f, 1f, tile * _groundStretch * 2.52f));
             }
             if (palisade)
             {
-                Batch(timber, at, 4.2f, new Vector3(depth - 1.4f, 8.4f, tile * GroundStretch + 0.2f));
+                Batch(timber, at, 4.2f, new Vector3(depth - 1.4f, 8.4f, tile * _groundStretch + 0.2f));
                 for (int pole = 0; pole < 4; pole++)
                 {
                     float lift = 14.8f + Mathf.Sin(row * 2.1f + pole * 1.5f) * 2.4f;
@@ -128,12 +128,12 @@ public partial class BattleRelief
             }
             else
             {
-                Batch(masonry, at, (wallHeight - 1.1f) * 0.5f, new Vector3(depth, wallHeight + 1.1f, tile * GroundStretch + 0.12f));
-                Batch(border, at, wallHeight, new Vector3(depth + 1.55f, 1.5f, tile * GroundStretch + 0.11f));
+                Batch(masonry, at, (wallHeight - 1.1f) * 0.5f, new Vector3(depth, wallHeight + 1.1f, tile * _groundStretch + 0.12f));
+                Batch(border, at, wallHeight, new Vector3(depth + 1.55f, 1.5f, tile * _groundStretch + 0.11f));
                 Batch(masonry, at + Vector2.Left * (depth * 0.5f - 2.75f), wallHeight + 3.25f,
-                    new Vector3(6.8f, 6.5f, tile * 0.55f * GroundStretch));
+                    new Vector3(6.8f, 6.5f, tile * 0.55f * _groundStretch));
                 Batch(border, at + Vector2.Right * (depth * 0.5f - 1.7f), wallHeight + 1.6f,
-                    new Vector3(3.7f, 3.2f, tile * GroundStretch + 0.12f));
+                    new Vector3(3.7f, 3.2f, tile * _groundStretch + 0.12f));
             }
             if (posterns.Contains(row))
             {
@@ -156,8 +156,8 @@ public partial class BattleRelief
             float lift = depth >= 40f ? 26f : 22f;
             Tower(new Vector2(midX, (gateTop - 0.66f) * tile), depth + 4.8f, lift + 9f);
             Tower(new Vector2(midX, (gateBottom + 0.66f) * tile), depth + 4.8f, lift + 9f);
-            Batch(masonry, new Vector2(midX, y), lift + 3.3f, new Vector3(depth + 5.6f, 6.3f, gateLength * GroundStretch));
-            Batch(border, new Vector2(midX, y), lift + 7.0f, new Vector3(depth + 7.0f, 1.5f, gateLength * GroundStretch + 1.1f));
+            Batch(masonry, new Vector2(midX, y), lift + 3.3f, new Vector3(depth + 5.6f, 6.3f, gateLength * _groundStretch));
+            Batch(border, new Vector2(midX, y), lift + 7.0f, new Vector3(depth + 7.0f, 1.5f, gateLength * _groundStretch + 1.1f));
             SiegeGateHealthAnchor = new Vector2(front - 8f, gateTop * tile - tile * 3f - 10f);
 
             _siegeGateLeaves = new Node3D();
@@ -169,11 +169,11 @@ public partial class BattleRelief
             foreach (float side in new[] { -1f, 1f })
             {
                 Vector2 panel = new(front + 2.1f, y + side * gateLength * 0.25f);
-                Piece(_siegeGateLeaves, timber, panel, lift * 0.49f, new Vector3(4.2f, lift, gateLength * 0.48f * GroundStretch));
+                Piece(_siegeGateLeaves, timber, panel, lift * 0.49f, new Vector3(4.2f, lift, gateLength * 0.48f * _groundStretch));
                 for (int ironRow = 0; ironRow < 3; ironRow++)
                 {
                     Piece(_siegeGateLeaves, iron, panel + Vector2.Left * 2.2f, 4.1f + ironRow * (lift * 0.28f),
-                        new Vector3(0.68f, 1.2f, gateLength * 0.48f * GroundStretch));
+                        new Vector3(0.68f, 1.2f, gateLength * 0.48f * _groundStretch));
                 }
                 Piece(_siegeGateCracks, iron, panel + Vector2.Left * 2.6f, lift * (0.51f + side * 0.11f),
                     new Vector3(0.64f, 6.8f, 2.1f), new Basis(Vector3.Right, side * 0.63f));
@@ -213,11 +213,11 @@ public partial class BattleRelief
         void Tower(Vector2 at, float depth, float height)
         {
             float width = Mathf.Max(21f, depth + 6.3f);
-            Batch(masonry, at, height * 0.48f, new Vector3(width, height, 25f * GroundStretch));
-            Batch(border, at, height * 0.78f, new Vector3(width + 1.9f, 2.3f, 27f * GroundStretch));
-            Batch(trim, at, height - 0.5f, new Vector3(width + 6.0f, 1.8f, 32f * GroundStretch));
-            Batch(roof, at, height + 5.1f, new Vector3(width + 7.1f, 10.0f, 33f * GroundStretch));
-            Batch(trim, at, height + 10.0f, new Vector3(1.85f, 1.4f, 33.7f * GroundStretch));
+            Batch(masonry, at, height * 0.48f, new Vector3(width, height, 25f * _groundStretch));
+            Batch(border, at, height * 0.78f, new Vector3(width + 1.9f, 2.3f, 27f * _groundStretch));
+            Batch(trim, at, height - 0.5f, new Vector3(width + 6.0f, 1.8f, 32f * _groundStretch));
+            Batch(roof, at, height + 5.1f, new Vector3(width + 7.1f, 10.0f, 33f * _groundStretch));
+            Batch(trim, at, height + 10.0f, new Vector3(1.85f, 1.4f, 33.7f * _groundStretch));
         }
 
         ShaderMaterial Stone(Color color, Vector2 course)
