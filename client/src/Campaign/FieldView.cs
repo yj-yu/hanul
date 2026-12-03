@@ -132,6 +132,7 @@ public partial class FieldView : Control
 
     internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen;
     internal Func<bool>? WorldInputBlocked { get; init; }
+    internal Func<Control?>? ClockOverlay { get; init; }
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && Active && Visible && SpatialActive && !InteractionOpen;
@@ -682,6 +683,7 @@ public partial class FieldView : Control
         _leavings.Clear();
         _region = region;
         _exits.Clear();
+        _paintedExitTags.Clear();
         _sites.Clear();
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
@@ -2129,6 +2131,8 @@ public partial class FieldView : Control
         }
     }
 
+    private readonly List<(Exit Exit, float Distance)> _exitTagCandidates = new();
+    private readonly List<(Exit Exit, Rect2 Bounds)> _paintedExitTags = new();
     private StyleBoxFlat? _fieldTagSurface;
     private StyleBoxFlat? _exitTagSurface;
     private StyleBoxFlat? _nearExitTagSurface;
@@ -2156,45 +2160,111 @@ public partial class FieldView : Control
 
     private void DrawExitTags(Vector2 o)
     {
-        if (_postcardFrame)
+        _paintedExitTags.Clear();
+        if (_postcardFrame || _exits.Count == 0)
         {
             return;
         }
+
+        var local = GetGlobalTransformWithCanvas().AffineInverse();
+        Rect2 clock = ExitTagObstacle(ClockOverlay?.Invoke(), local);
+        Rect2 viewMode = ExitTagObstacle(_viewMode, local);
+        Rect2 notice = ExitTagObstacle(_fieldNotice, local);
+        _exitTagCandidates.Clear();
         foreach (Exit exit in _exits)
         {
-            if (!ExitInView(exit))
+            if (ExitInView(exit))
+            {
+                _exitTagCandidates.Add((exit, exit == _nearExit ? -1f : exit.Point.DistanceSquaredTo(_hero)));
+            }
+        }
+        _exitTagCandidates.Sort(static (left, right) =>
+        {
+            int distance = left.Distance.CompareTo(right.Distance);
+            return distance != 0 ? distance : left.Exit.Region.CompareTo(right.Exit.Region);
+        });
+
+        float top = (OnWay ? WayHeaderHeight : FieldHeaderHeight) + 2f;
+        foreach ((Exit exit, _) in _exitTagCandidates)
+        {
+            Rect2 anchor = ExitTag(exit, FieldPoint(exit.Point, o));
+            if (!PlaceExitTag(anchor, top, clock, viewMode, notice, out Rect2 bounds))
             {
                 continue;
             }
+
             bool near = exit == _nearExit;
-            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, o));
-            if (!FieldActionOverlaps(bounds))
+            StyleBoxFlat surface = near
+                ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
+                : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
+            DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+            _paintedExitTags.Add((exit, bounds));
+        }
+    }
+
+    private bool PlaceExitTag(Rect2 anchor, float top, Rect2 clock, Rect2 viewMode, Rect2 notice, out Rect2 bounds)
+    {
+        const float gap = 3f;
+        float step = Mathf.Ceil(anchor.Size.Y + gap);
+        float bottom = Height - 14f;
+        // Try the anchor first, then slide along the edge without giving a distant sign the near exit's place.
+        for (int attempt = 0; attempt < 7; attempt++)
+        {
+            int offset = (attempt + 1) / 2 * (attempt % 2 == 0 ? -1 : 1);
+            bounds = new Rect2(anchor.Position + Vector2.Down * (offset * step), anchor.Size);
+            if (bounds.Position.Y < top || bounds.End.Y > bottom || FieldActionOverlaps(bounds)
+                || (clock.HasArea() && bounds.Intersects(clock))
+                || (viewMode.HasArea() && bounds.Intersects(viewMode))
+                || (notice.HasArea() && bounds.Intersects(notice)))
             {
-                StyleBoxFlat surface = near
-                    ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
-                    : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
-                DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+                continue;
+            }
+
+            var padded = bounds.Grow(gap);
+            bool fits = true;
+            foreach ((_, Rect2 previous) in _paintedExitTags)
+            {
+                if (padded.Intersects(previous))
+                {
+                    fits = false;
+                    break;
+                }
+            }
+            if (fits)
+            {
+                return true;
             }
         }
+
+        bounds = default;
+        return false;
+    }
+
+    private static Rect2 ExitTagObstacle(Control? obstacle, Transform2D local)
+    {
+        if (obstacle is null || !obstacle.IsVisibleInTree())
+        {
+            return default;
+        }
+
+        Transform2D transform = local * obstacle.GetGlobalTransformWithCanvas();
+        Vector2 origin = transform * Vector2.Zero;
+        return new Rect2(origin, transform * obstacle.Size - origin).Grow(3f);
     }
 
     private Exit? ExitAtTag(Vector2 pointer)
     {
-        if (_postcardFrame || pointer.Y < (OnWay ? WayHeaderHeight : FieldHeaderHeight) || pointer.Y >= Height - 14f)
+        if (_postcardFrame)
         {
             return null;
         }
-        // Later tags are painted above earlier ones.
-        for (int i = _exits.Count - 1; i >= 0; i--)
+
+        // Use the painted placements so staggered plaques keep their real destinations.
+        foreach ((Exit exit, Rect2 bounds) in _paintedExitTags)
         {
-            Exit exit = _exits[i];
-            if (ExitInView(exit))
+            if (bounds.HasPoint(pointer) && !FieldActionOverlaps(bounds))
             {
-                Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, -_camera));
-                if (bounds.HasPoint(pointer) && !FieldActionOverlaps(bounds))
-                {
-                    return exit;
-                }
+                return exit;
             }
         }
         return null;
