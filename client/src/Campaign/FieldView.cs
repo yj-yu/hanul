@@ -209,7 +209,7 @@ public partial class FieldView : Control
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
         AddChild(_road);
-        PrepareSpatial();
+        _spatialSupported = TownSpatialView.ExplorationEnabled;
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
         BuildCard();
@@ -595,7 +595,8 @@ public partial class FieldView : Control
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
         if (UseSpatial)
         {
-            float zoom = _spatial!.FieldZoom;
+            _spatial ??= CreateSpatial();
+            float zoom = _spatial.FieldZoom;
             Vector2 lead = onWay ? new Vector2(58f / zoom, 0f) : Vector2.Zero;
             Vector2 limits = new Vector2(108f, 90f) / zoom;
             Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
