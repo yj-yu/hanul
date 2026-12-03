@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_work_01",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "어느 날을 적습니까",
+    "en": "Which Day Do We Write Down?"
+  },
+  "text": {
+    "ko": "바람재 비문을 베껴 적는 아이가 장부에 날짜를 두 번 썼다. 한쪽은 수문을 닫은 날이고 한쪽은 삯을 받은 날이라고 했다. 스승이 와서 고쳐 주려다가, 두 칸을 누가 만들었는지 먼저 물어봤다. 아이는 종루에 있는 책상 서랍에서 그런 종이를 보았다고 했다.\n\n서랍에 남은 종이 맨 아래에는 내년 가을 열이틀에도 같은 자리에 앉겠다는 말이 쓰여 있다. 종을 기다리지 못하는 배꾼이 있으면 먼저 시각을 듣고, 그 사람이 간 뒤에는 말을 맡았던 사람의 이름을 적어 두기로 했다.",
+    "en": "A child copying the Baramjae stone puts two dates in her book. One is the day the sluice closed, she says, and the other is when the wages came. Her teacher starts to correct her, then asks who drew the two boxes. The child says she saw a sheet like that in the belfry desk.\n\nAt the bottom of the sheet in the drawer, someone promises to sit here again on the twelfth day of autumn. If a boatman cannot wait for the bell, they will ask his hour first. After he leaves, they will write down who took his words."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_15_rope_work"
+  }
+}

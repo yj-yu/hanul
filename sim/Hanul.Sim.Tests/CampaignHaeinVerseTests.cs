@@ -15,9 +15,11 @@ public sealed class CampaignHaeinVerseTests
     private static readonly Lazy<ContentDatabase> BeforeVerses = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_haein_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_two_bells_inherited_work_", StringComparison.Ordinal)
                 && Path.GetFileName(path) is not ("zz_two_bells_12_central_3.json" or "zz_two_bells_12_central_4.json"
                     or "zz_two_bells_12_shared_3.json" or "zz_two_bells_12_shared_4.json"
-                    or "zz_two_bells_12_shared_5.json" or "zz_two_bells_12_shared_6.json"))
+                    or "zz_two_bells_12_shared_5.json" or "zz_two_bells_12_shared_6.json"
+                    or "zz_two_bells_13_work_petition.json" or "zz_two_bells_15_rope_work.json" or "zz_second_bell_work.json"))
             .Select(OlderFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Opening = ContentId.Parse("core:saga/hi1_missing_verse");
@@ -328,7 +330,48 @@ public sealed class CampaignHaeinVerseTests
             AgeRecord saved = WorldLegacy.Record(world, "stoppage-wages", Scenario.Value, id,
                 AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
             Assert.Equal(result, Assert.Single(saved.Decisions, item => item.Beat == beat.Id).EchoBeat);
+            if (option == 5)
+            {
+                CheckWorkRiteAfterVictory(world, setup, id, entry.Court);
+            }
         }
+    }
+
+    private static void CheckWorkRiteAfterVictory(CampaignWorld world, CampaignSetup setup, int id, int sponsor)
+    {
+        Character hero = world.CharacterById(id)!;
+        ContentId testimony = Bells("13_work_petition");
+        ContentId decision = Bells("14_the_second_rope");
+        ContentId outcome = Bells("15_rope_work");
+        Assert.Equal(-1, Entry(world, id, testimony));
+        Until(world, world.Day + world.WonderDaysNeeded(sponsor) + 3, () => world.Victor >= 0);
+        Assert.Equal(sponsor, world.Victor);
+        Assert.Equal(VictoryKind.Heavenspire, world.VictoryKind);
+
+        int home = Region(world, "baramjae");
+        RideTo(world, hero, home);
+        Until(world, world.Day + 2, () => Entry(world, id, decision) >= 0);
+        int hearing = Entry(world, id, decision);
+        Assert.InRange(Entry(world, id, testimony), 0, hearing - 1);
+        SagaEntry entry = world.SagaLog[hearing];
+        Assert.True(world.SagaChoiceKnown(entry, world.SagaBeats[entry.Beat].Options[2]));
+        Answer(world, CampaignWorld.HeroPlayerId(id), hearing, 2);
+
+        world = Reload(world, setup);
+        var visit = new SagaVisit(hearing, home, entry.Day + 21);
+        Assert.Contains(visit, world.PromisedSagaVisits(id));
+        Until(world, visit.EarliestDay, () => world.Day >= visit.EarliestDay);
+        Assert.Equal(-1, Entry(world, id, outcome));
+        Until(world, visit.EarliestDay + 2, () => Entry(world, id, outcome) >= 0);
+        Assert.Equal(-1, Entry(world, id, Bells("15_rope_public")));
+        Assert.Equal(-1, Entry(world, id, Bells("15_rope_families")));
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+
+        AgeRecord saved = WorldLegacy.Record(world, "work-rite", Scenario.Value, id, AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
+        Assert.Equal(outcome, Assert.Single(saved.Decisions, item => item.Beat == decision).EchoBeat);
+        CampaignWorld future = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy(new[] { saved }).ToBytes())));
+        var local = Assert.Single(future.LocalObservancesAt(home), item => item.Festival.Id.Name.StartsWith("zz_second_bell_", StringComparison.Ordinal));
+        Assert.Equal(ContentId.Parse("core:festival/zz_second_bell_work"), local.Festival.Id);
     }
 
     private static ContentFile OlderFile(string path)
@@ -342,7 +385,8 @@ public sealed class CampaignHaeinVerseTests
             Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == Appendix.Value)));
             bytes = System.Text.Encoding.UTF8.GetBytes(restoration.ToJsonString());
         }
-        else if (relative is "core/saga/zz_two_bells_11_central_commission.json" or "core/saga/zz_two_bells_11_shared_commission.json")
+        else if (relative is "core/saga/zz_two_bells_11_central_commission.json" or "core/saga/zz_two_bells_11_shared_commission.json"
+            or "core/saga/zz_two_bells_14_the_second_rope.json")
         {
             JsonObject commission = JsonNode.Parse(bytes)!.AsObject();
             JsonArray options = commission["options"]!.AsArray();

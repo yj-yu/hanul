@@ -69,6 +69,30 @@
           "value": 7
         }
       ]
+    },
+    {
+      "names": {
+        "ko": "일하는 사람의 말을 듣고 둘째 종을 울린다",
+        "en": "Hear the workers before ringing the second bell"
+      },
+      "text": {
+        "ko": "관아는 첫 종의 의식표를 그대로 뒀다. 둘째 종 앞에는 글을 쓸 책상과 앉아서 말할 걸상을 내놓았다. 구정은 먼저 물을 못 받은 사람의 말을 듣고, 자기가 일한 시각은 그 다음에 적겠다고 했다. 스물한 날 뒤 바람재에서 첫 장부를 펼친다.",
+        "en": "The magistrate keeps the order of service for the first bell. Before the second, they set out a desk for writing and a bench for whoever comes to speak. Gujeong says he will hear the households that went without water before he adds the hours he worked. In twenty-one days Baramjae will open the first book."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_13_work_petition",
+      "piety": 3,
+      "repute": 5,
+      "stress": 4,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 11
+        },
+        {
+          "facet": "compassion",
+          "value": 9
+        }
+      ]
     }
   ]
 }
