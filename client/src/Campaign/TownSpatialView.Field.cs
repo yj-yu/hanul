@@ -27,6 +27,7 @@ internal sealed partial class TownSpatialView
         uniform bool mountain_pass;
         uniform bool carved_banks;
         uniform bool forest_bank;
+        uniform bool foothill_way;
         uniform int ground_season;
         varying vec2 season_terrain;
         varying float rock_slope;
@@ -72,6 +73,17 @@ internal sealed partial class TownSpatialView
                 float cover = mix(0.14, 0.45, smoothstep(-0.65, 0.60, patches));
                 vec3 detail = texture(detail_tile, mirrored).rgb * terrain_grade.rgb;
                 color = mix(color, detail, cover * (1.0 - max(from_mix, to_mix)));
+                if (foothill_way) {
+                    float slope = smoothstep(0.10, 0.49, rock_slope);
+                    float bands = sin(at.x * 0.048 + cos(at.y * 0.067) * 1.14)
+                        * sin(at.y * 0.083 - at.x * 0.022);
+                    float meadow = smoothstep(-0.43, 0.67, bands) * (1.0 - slope * 0.74);
+                    float travel = mix(0.34, 1.0, 1.0 - max(from_mix, to_mix));
+                    float grit = dot(color, vec3(0.22, 0.70, 0.08));
+                    vec3 weathered = mix(color, grit * vec3(0.88, 0.91, 0.73), 0.35);
+                    vec3 turf = mix(detail * vec3(0.64, 0.80, 0.47), weathered, 0.27);
+                    color = mix(color, mix(weathered, turf, meadow * 0.62), travel);
+                }
             }
             if (relief) {
                 float broad = 0.5 + 0.5 * sin(at.x * 0.019 + sin(at.y * 0.024) * 1.5);
@@ -297,6 +309,7 @@ internal sealed partial class TownSpatialView
         {
             ground.SetShaderParameter("detail_tile", groundDetail);
             ground.SetShaderParameter("ground_detail", true);
+            ground.SetShaderParameter("foothill_way", biome == Terrain.Hills && fromBiome.HasValue);
         }
         if (relief is not null)
         {
