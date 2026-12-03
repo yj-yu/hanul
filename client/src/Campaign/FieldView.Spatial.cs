@@ -95,10 +95,10 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
-        float moon = TownSpatialView.FieldNightStrength(hour);
-        Color groundTint = TownSpatialView.FieldGroundMoonlight(tint, moon);
-        Color actorTint = TownSpatialView.FieldActorMoonlight(tint, moon);
-        _spatial.SetFieldNightAmbient(moon);
+        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        Color groundTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
+        _spatial.SetOutdoorNightAmbient(moon);
         string? season = world.CurrentSeason?.Id;
         _spatial.UpdateAutumnLeaves(season);
         _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
