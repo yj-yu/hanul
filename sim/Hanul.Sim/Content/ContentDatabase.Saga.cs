@@ -199,6 +199,13 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.When.ReadInscription is { } inscription
+                && (beat.Scope != SagaScope.Hero || !_saga.TryGetValue(inscription, out SagaBeatDef? outcome)
+                    || outcome.AnnalsEcho is null))
+            {
+                throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
+            }
+
             foreach (SagaDelayRef delay in beat.When.AfterDays)
             {
                 if (delay.Days is < 1 or > 3650)
@@ -280,6 +287,13 @@ public sealed partial class ContentDatabase
                         throw new ContentException(beat.Id.Value, $"an option reveals unknown lore {lore}.");
                     }
                 }
+            }
+
+            if (beat.AnnalsEcho is { } echo && (!_saga.TryGetValue(echo.Beat, out SagaBeatDef? source) || !source.KeepInAnnals
+                || source.Scope != beat.Scope || !beat.When.Chose.Any(choice => choice.Beat == echo.Beat)
+                || string.IsNullOrWhiteSpace(echo.Text.Ko) || string.IsNullOrWhiteSpace(echo.Text.En)))
+            {
+                throw new ContentException(beat.Id.Value, "an annals echo must follow a recorded choice of the same scope and give text in both languages.");
             }
 
             foreach (SagaChoiceRef chose in beat.When.Chose)

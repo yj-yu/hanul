@@ -94,5 +94,12 @@
     }
   ],
   "ai": 1,
-  "wait": 10
+  "wait": 10,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_04_restoration",
+    "text": {
+      "ko": "태경이 새 물을 받던 날, 서인하는 다시 마른 우물에서 아버지가 남긴 눈금을 읽었다. 아버지가 돌아온 날짜는 적을 수 없었다.",
+      "en": "On the day Taegyeong drew its new water, Seo Inha read her father's marks at the well that had run dry again. She had no date to give for his return."
+    }
+  }
 }

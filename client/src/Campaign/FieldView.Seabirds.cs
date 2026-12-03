@@ -62,7 +62,7 @@ public partial class FieldView
         var (bay, radius) = _seas[0];
         bool still = GameOptions.LowGraphics || UiFx.Still;
         float time = still ? 0f : _time;
-        var view = new Rect2(8f, 30f, Width - 16f, Height - 39f);
+        var view = new Rect2(8f, WayHeaderHeight + 3f, Width - 16f, Height - WayHeaderHeight - 12f);
         for (int flock = 0; flock < 4; flock++)
         {
             float course = time * (0.17f + flock * 0.011f) + flock * 1.75f;

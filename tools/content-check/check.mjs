@@ -1440,6 +1440,7 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(when.reach, regions, file, "region");
     ids(when.knowsAny, story.lore, file, "lore");
     ids(when.knowsAll, story.lore, file, "lore");
+
     ids(entry.lore, story.lore, file, "lore");
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");
@@ -1460,6 +1461,9 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.fame && (entry.scope ?? "world") !== "hero") errors.push(`${file}: only a hero beat gives renown (${id})`);
     known(story.chain, entry.chain, file, "chain");
     const scope = entry.scope ?? "world";
+    if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
+      errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
+    }
     known(life.hardship, entry.startsHardship, file, "hardship");
     if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
       errors.push(file + ": " + id + " must be a court beat with a holding to start a hardship");
@@ -1486,6 +1490,12 @@ for (const [id, { file, scenario }] of scenarios) {
       for (const lang of ["ko", "en"]) {
         const bad = [...option.text[lang].matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
         if (bad.length) errors.push(`${file}: ${id} option uses unknown token(s) ${bad.join(", ")} in ${lang}`);
+      }
+    }
+    if (entry.annalsEcho) {
+      const source = story.saga.get(entry.annalsEcho.beat)?.entry;
+      if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !(when.chose ?? []).some(choice => choice.beat === entry.annalsEcho.beat)) {
+        errors.push(file + ": " + id + " must follow a recorded choice of the same scope to carry an annals echo");
       }
     }
     for (const chose of when.chose ?? []) {
