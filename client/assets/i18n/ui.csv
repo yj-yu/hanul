@@ -1690,7 +1690,7 @@ E {0}에게 인사한다,E Greet {0}
 길에서 {0}에게 {1} 한 몫을 받았다.,Received one portion of {1} from {0} on the road.
 먹을 것을 나누면 이 길손이 기억한다.,This traveller will remember a gift of food.
 인사를 나눈다,Greet
-{0} 나누기 · 1개,Share {0} · 1
+{0} 한 몫 나누기,Share one portion of {0}
 {0}에게 {1} 한 몫을 건넸다.,You shared one portion of {1} with {0}.
 {0} · 길에서 {1}로 간다고 했다 ({2}),{0} · Said they were headed to {1} when we met on the road ({2})
 {0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
