@@ -166,6 +166,9 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>The hero must have entered or explored each of these landmarks.</summary>
+    public IReadOnlyList<ContentId> VisitedLandmarks { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>The hero must take part in this local observance on the day it is held.</summary>
     public ContentId? LocalFestival { get; init; }
 

@@ -1,0 +1,61 @@
+{
+  "id": "core:saga/zz_yunhae_tide_02_line",
+  "names": {
+    "ko": "물이 올라온 데까지",
+    "en": "As Far as the Water Came"
+  },
+  "text": {
+    "ko": "썰물에 옥좌로 오르는 길을 지나오자, 가람의 마유가 돌계단에 손을 대고 있었다. 위쪽 돌에는 큰 물이 닿은 자국 곁에 ‘이 아래는 물이 가져갈 자리’라는 말이 남아 있었다. 아래쪽의 새 눈금은 부두에서 짐을 받기 좋은 수위였다. 새 눈금을 쓰는 사람들 중에 옛 글씨를 읽을 수 있는 이는 적었다.\n\n나려는 종이 한 번 더 울리면 가장 낮은 두 집부터 찾아가라고 아버지가 가르쳤던 일을 기억했다. 오륜은 자기 형이 그 두 집에서 품을 팔았다고 했다. 낮은 부두를 없애면 그 골목에서 일하는 사람부터 일거리를 잃는다며, 가장 높은 물자국 아래에 나뭇가지를 댔다. 마유는 밤마다 산길에 남은 등잔을 살피고 왔다. 물이 오르던 날에는 누구도 자기를 기다리지 않았다고 했다.\n\n옛 물자국을 새길 곳을 정하고 그 아래에서 밤 짐을 받지 않게 할 수 있다. 품이 끊긴 이들을 위해 높은 길에 일터를 내는 데 은이 든다. 아니면 낮은 부두는 두고 언덕길에 등잔과 피난할 집을 마련할 수 있다. 그 집에 사람이 돌아왔는지 밤마다 확인할 사람이 필요하다.",
+    "en": "At ebb you make your way up to the throne. Mayu of the Garam runs a hand along the steps. Beside the highest old mark are words cut into the stone: “Below here belongs to the water.” A newer mark much lower down shows a good height for unloading a boat. Few of the people who use it can read the old line.\n\nNaryeo remembers her father teaching her to go to the two lowest houses first if she heard the bell once more. Oryun says his brother used to work for those households. He sets a twig below the old mark. If the lower landing closes, he says, the people who work on that lane will be the first to lose their wages. Mayu has been coming back from the hill each evening after checking its last lamp. On the day the water came up, nobody waited for her.\n\nYou can mark where the old water reached and end night unloading below it. It will take silver to set up work higher on the road. Or you can keep the lower landing and put lamps and a refuge on the hill. Someone will need to count who has made it there each night."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/oldkingstead"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_yunhae_tide_01_bell"
+    ],
+    "visitedLandmarks": [
+      "core:landmark/throne_of_yunhae"
+    ]
+  },
+  "lore": [
+    "core:lore/zz_yunhae_tide_mark"
+  ],
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "옛 물자국을 새겨 밤 하역을 높은 곳으로 옮긴다",
+        "en": "Mark the old flood line and move night unloading uphill"
+      },
+      "text": {
+        "ko": "오륜이 부두 기둥에 물 높이를 옮겨 적는다. 마유는 잠긴궁 쪽 높은 길에 새 하역장을 낼 자리를 보러 가기로 했다. 나려가 돌아가기 전에 높은 돌 하나를 짚었다. 누구든 위쪽에서 표식을 보고 길을 알아야 한다고 했다.",
+        "en": "Oryun transfers the height of the old water to a post. Mayu will look for a place to unload along the high road toward the Sunken Court. Before leaving, Naryeo points to an upper rock. Anyone approaching from above, she says, must be able to read the mark and find the way."
+      },
+      "silver": -40,
+      "repute": 7,
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "낮은 부두는 두고 언덕에 피난할 집을 마련한다",
+        "en": "Keep the landing and open a refuge on the hill"
+      },
+      "text": {
+        "ko": "마유는 산호섬 언덕에 머물며, 자기보다 먼저 도착해 피난집 문을 열 사람부터 구하기로 했다. 오륜은 부두에 남아 배를 묶은 뒤 마지막으로 오르기로 했다. 나려는 피난집을 열 때 종소리를 세다가 멈추지 말고, 다음 사람이 오도록 불도 켜라고 했다.",
+        "en": "Mayu will stay on the hill on Coral Isle and find someone who can reach the refuge and open it before her. Oryun will tie up the boats and come up last. Naryeo says that whenever they open the house they should light a lamp for the next person as well as listening for the bell."
+      },
+      "silver": -20,
+      "piety": 7,
+      "stress": 5
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

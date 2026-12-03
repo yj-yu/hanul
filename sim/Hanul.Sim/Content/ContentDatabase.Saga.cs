@@ -205,6 +205,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "waits for a local observance a hero can attend.");
             }
 
+            foreach (ContentId landmark in beat.When.VisitedLandmarks)
+            {
+                if (beat.Scope != SagaScope.Hero || !_landmarks.ContainsKey(landmark))
+                {
+                    throw new ContentException(beat.Id.Value, $"waits for a hero to visit unknown landmark {landmark}.");
+                }
+            }
+
             if (beat.When.ReadInscription is { } inscription
                 && (beat.Scope != SagaScope.Hero || !_saga.TryGetValue(inscription, out SagaBeatDef? outcome)
                     || outcome.AnnalsEcho is null))

@@ -276,7 +276,7 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
-        _run?.StopEbbWait();
+        _run?.StopTideWait();
         _run?.StopBanditDusk();
         Active = false;
         Visible = false;
@@ -294,7 +294,7 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
-        _run?.StopEbbWait();
+        _run?.StopTideWait();
         _run?.StopBanditDusk();
         Visible = false;
         _spatial?.SetActive(false);
@@ -1555,7 +1555,7 @@ public partial class FieldView : Control
 
     private void CloseCard()
     {
-        _run?.StopEbbWait();
+        _run?.StopTideWait();
         _card!.Visible = false;
         _cardSurvey?.Hide();
         _cardDetour?.Hide();
@@ -1580,18 +1580,18 @@ public partial class FieldView : Control
         }
 
         int site = _cardSite.Id;
-        if (!survey && !detour && _run.IsWaitingForEbb(site))
+        if (!survey && !detour && _run.IsWaitingForSiteTide(site))
         {
-            _run.StopEbbWait();
+            _run.StopTideWait();
             RefreshCard();
             return;
         }
 
         if (_run.World.ExploreObstacle(hero, site) is { } why)
         {
-            if (!survey && !detour && why == "tide")
+            if (!survey && !detour && why is "tide" or "flood")
             {
-                _run.WaitForEbb(site);
+                _run.WaitForSiteTide(site);
                 RefreshCard();
                 return;
             }
@@ -1673,6 +1673,7 @@ public partial class FieldView : Control
             }
         }
 
+        string? siteTide = world.SiteTide(site);
         bool delving = explorer.DelveSite == site.Id;
         string state = string.Empty;
         if (delving)
@@ -1687,9 +1688,9 @@ public partial class FieldView : Control
         {
             state = Loc.T("이미 다녀온 곳이다.");
         }
-        else if (kind.TidalEntrance)
+        else if (siteTide is not null)
         {
-            state = CaveTideText(world);
+            state = SiteTideText(world, low: siteTide == "low");
         }
 
         if (!inscription && explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
@@ -1700,15 +1701,16 @@ public partial class FieldView : Control
 
         _cardState!.Text = state;
         string? why = readInscription ? null : world.ExploreObstacle(hero, site.Id);
-        bool waiting = _run.IsWaitingForEbb(site.Id);
-        bool canWait = why == "tide";
+        bool waiting = _run.IsWaitingForSiteTide(site.Id);
+        bool canWait = why is "tide" or "flood";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
         bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
         _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
             : risk is int chance
                 ? lastWound ? Loc.F("부상 위험 {0}%, 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
-        _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
+        _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)")
+            : why == "flood" ? Loc.T("밀물까지 기다린다 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
             : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
             : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
         _cardPress.Visible = !readInscription;
@@ -1734,7 +1736,7 @@ public partial class FieldView : Control
                 : Loc.T("부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.");
         }
         _cardLeave!.Visible = delving;
-        bool entranceFlooded = !delving && kind.TidalEntrance && !world.IsLowTide(world.Tick);
+        bool entranceFlooded = !delving && siteTide == "low" && !world.IsLowTide(world.Tick);
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site), entranceFlooded);
         RefitSiteCard(cave: _cavePreview is { Visible: true });
     }
