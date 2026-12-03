@@ -102,6 +102,84 @@ public sealed class CampaignHaeinVerseTests
         Assert.False(Knows(world, id, "zz_two_bells_survey"));
         Answer(world, player, restore, 1 - option);
         Assert.Equal(1 - option, world.SagaChosen(restore));
+
+        CheckConstructionTrial(world, setup, id, restore, option);
+    }
+
+    private static void CheckConstructionTrial(CampaignWorld world, CampaignSetup setup, int id, int restore, int option)
+    {
+        ContentId trialBeat = Verse("work_01_trial");
+        int sponsor = world.SagaLog[restore].Court;
+        int player = CampaignWorld.HeroPlayerId(id);
+        int seat = world.CapitalOf(sponsor);
+        Character hero = world.CharacterById(id)!;
+        RideTo(world, hero, seat);
+        WaitDay(world);
+        Assert.Equal(-1, Entry(world, id, trialBeat));
+
+        BuildingDef project = world.BuildingList.First(building => building.Wonder && building.Culture == world.Factions[sponsor].Culture);
+        int building = Enumerable.Range(0, world.BuildingList.Count).Single(index => world.BuildingList[index].Id == project.Id);
+        int doctrine = world.DoctrineIndexOf(project.Doctrine!.Value);
+        world.RealmOfFaction(sponsor).Known[doctrine] = true;
+        world.RealmOfFaction(sponsor).Doctrines.Add(doctrine);
+        world.RealmOf(seat).Buildings.Clear();
+        world.RealmOf(seat).Development = 10;
+        world.Factions[sponsor].Silver = 5000;
+        Assert.Equal(BuildCheck.Ok, world.CanBuild(sponsor, seat, building));
+        world.Advance(new SimCommand[] { new BuildCommand { Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = seat, Building = project.Id } });
+        Assert.Equal(building, world.RealmOf(seat).Project);
+
+        Until(world, world.Day + 2, () => Entry(world, id, trialBeat) >= 0);
+        int trial = Entry(world, id, trialBeat);
+        Assert.True(world.SagaWaits(trial));
+        world = Reload(world, setup);
+        SagaEntry entry = world.SagaLog[trial];
+        Assert.Equal(sponsor, entry.Court);
+        Assert.Equal(seat, entry.Region);
+        var choice = world.SagaBeats[entry.Beat].Options[option];
+        Assert.Null(world.SagaChoiceObstacle(entry, choice));
+
+        if (option == 1)
+        {
+            CampaignWorld broke = Reload(world, setup);
+            broke.Factions[sponsor].Silver = 0;
+            Assert.Equal("silver", broke.SagaChoiceObstacle(entry, choice));
+            int unchanged = broke.RealmOf(seat).ProjectDays;
+            broke.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = broke.Tick, PlayerId = player, Sequence = 0, Entry = trial, Option = option } });
+            Assert.True(broke.SagaWaits(trial));
+            Assert.Equal(unchanged, broke.RealmOf(seat).ProjectDays);
+            Until(broke, broke.Day + 8, () => !broke.SagaWaits(trial));
+            Assert.Equal(2, broke.SagaChosen(trial));
+
+            CampaignWorld cancelled = Reload(world, setup);
+            cancelled.Advance(new SimCommand[] { new CancelBuildCommand { Tick = cancelled.Tick, PlayerId = sponsor, Sequence = 0, Region = seat } });
+            Assert.Equal("work", cancelled.SagaChoiceObstacle(entry, choice));
+            Answer(cancelled, player, trial, 2);
+            Assert.Equal(-1, cancelled.RealmOf(seat).Project);
+            int day = cancelled.SagaLog[trial].Day;
+            Until(cancelled, day + 14, () => Entry(cancelled, id, Verse("work_02_filed")) >= 0);
+        }
+
+        int silver = world.Factions[sponsor].Silver;
+        int before = world.RealmOf(seat).ProjectDays;
+        int commissioned = world.WonderDaysNeeded(sponsor);
+        Answer(world, player, trial, option);
+        Assert.Equal(silver - (option == 0 ? 72 : 28), world.Factions[sponsor].Silver);
+        Assert.Equal(before + (option == 0 ? 0 : 5), world.RealmOf(seat).ProjectDays);
+        Assert.Equal(commissioned, world.WonderDaysNeeded(sponsor));
+        Assert.Equal("workTerms", world.SagaChoiceObstacle(entry, choice));
+        world = Reload(world, setup);
+        Assert.Equal("workTerms", world.SagaChoiceObstacle(entry, choice));
+        Assert.Equal(before + (option == 0 ? 0 : 5), world.RealmOf(seat).ProjectDays);
+
+        RideTo(world, world.CharacterById(id)!, Region(world, option == 0 ? "bluepoint" : "corallagoon"));
+        int trialDay = entry.Day;
+        ContentId result = Verse(option == 0 ? "work_02_parallel" : "work_02_shared");
+        Until(world, Math.Max(world.Day + 2, trialDay + 15), () => Entry(world, id, result) >= 0);
+        Assert.True(world.SagaLog[Entry(world, id, result)].Day >= trialDay + 12);
+        Assert.Equal(-1, Entry(world, id, Verse("work_02_filed")));
+        AgeRecord annals = WorldLegacy.Record(world, "coastal-trial", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(result, Assert.Single(annals.Decisions, decision => decision.Beat == trialBeat).EchoBeat);
     }
 
     private static ContentFile OlderFile(string path)

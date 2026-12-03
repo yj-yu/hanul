@@ -520,6 +520,15 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.SponsoredConstruction is { } design)
+        {
+            f = hero is not null ? SagaSponsorOf(hero.Id, design) : -1;
+            if (!BuildingWorkAt(f, region))
+            {
+                return false;
+            }
+        }
+
         if (when.SponsoredWonder is { } work)
         {
             f = hero is not null ? SagaSponsorOf(hero.Id, work) : -1;
@@ -783,7 +792,7 @@ public sealed partial class CampaignWorld
     private void FireBeat(int b, int f, Character? hero, int region)
     {
         SagaBeatDef beat = _beatDefs[b];
-        if (hero is not null && (beat.When.SponsoredWonder ?? beat.When.SponsoredWorkVictory) is { } work)
+        if (hero is not null && (beat.When.SponsoredConstruction ?? beat.When.SponsoredWonder ?? beat.When.SponsoredWorkVictory) is { } work)
         {
             f = SagaSponsorOf(hero.Id, work);
         }
@@ -897,6 +906,24 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (option.ConstructionTrial is { } trial)
+        {
+            if (_victor >= 0 || !BuildingWorkAt(entry.Court, entry.Region))
+            {
+                return "work";
+            }
+
+            if (ConstructionTrialApplied(entry))
+            {
+                return "workTerms";
+            }
+
+            if (_factions[entry.Court].Silver < trial.Cost)
+            {
+                return "silver";
+            }
+        }
+
         return RegionalJudgmentObstacle(entry, option);
     }
 
@@ -959,6 +986,12 @@ public sealed partial class CampaignWorld
             realm.Order = Math.Clamp(realm.Order + terms.Order, 0, MaxOrder);
         }
 
+        if (chosen.ConstructionTrial is { } trial)
+        {
+            _factions[entry.Court].Silver -= trial.Cost;
+            _regionRealm[entry.Region].ProjectDays += trial.Days;
+        }
+
         _sagaChosen[index] = option;
         SagaKeeper? keeper = beat.Scope == SagaScope.Hero ? KeeperOf(HeroKeeperBase + entry.Hero) : KeeperOf(entry.Court);
         if (keeper is not null)
@@ -1018,6 +1051,28 @@ public sealed partial class CampaignWorld
         }
 
         return -1;
+    }
+
+    private bool BuildingWorkAt(int faction, int region) =>
+        ValidFaction(faction) && (uint)region < (uint)_regions.Length && _regions[region].Owner == faction
+        && _regionRealm[region].Project is >= 0 and var project && _regionRealm[region].ProjectDays > 0
+        && _buildingDefs[project].Wonder && _buildingDefs[project].Culture == _factions[faction].Culture;
+
+    private bool ConstructionTrialApplied(SagaEntry entry)
+    {
+        for (int i = 0; i < _sagaLog.Count; i++)
+        {
+            SagaEntry prior = _sagaLog[i];
+            int choice = _sagaChosen[i];
+            if (prior.Beat == entry.Beat && prior.Region == entry.Region && prior.Court == entry.Court
+                && (uint)choice < (uint)_beatDefs[prior.Beat].Options.Count
+                && _beatDefs[prior.Beat].Options[choice].ConstructionTrial is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private bool CompletedWorkAt(int faction, int region) =>

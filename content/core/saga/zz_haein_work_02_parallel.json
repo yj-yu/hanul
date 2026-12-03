@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_haein_work_02_parallel",
+  "names": {
+    "ko": "자가 둘이면",
+    "en": "When There Are Two Gauges"
+  },
+  "text": {
+    "ko": "푸른곶에서 새 자를 뽑아 기둥에 대자 첫 표와 손가락 한 마디만큼 차이가 났다. 사공은 자를 세운 바닥이 밤새 내려앉았다고 했다. 공사는 예정대로 이어졌지만 현장으로 돌아갈 첫 표에는 읽은 시각만큼이나 자를 댄 자리가 크게 적혔다. 소담은 석공의 손으로 적은 위치를 그대로 회신에 옮겼다.",
+    "en": "At Bluepoint, they lift the new gauge against its post and find a finger's width between the two readings. The ferryman says the bed beneath the gauge sank overnight. Work went on as planned, but the first report back gives as much space to where the gauge stood as to the time of the reading. Sodam copies the stonecutter's note into the reply."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/bluepoint"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_haein_work_01_trial",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_haein_work_01_trial",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_haein_work_01_trial",
+    "text": {
+      "ko": "공사는 이어갔고 해안에 자를 따로 보냈다. 첫 회신에는 물을 잰 시각 곁에 자를 댄 자리도 적었다.",
+      "en": "Work continued and a second gauge went to the coast. The first reply recorded both the time and the place of the reading."
+    }
+  }
+}

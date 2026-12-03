@@ -1477,7 +1477,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
-    for (const sponsored of [when.sponsoredWonder, when.sponsoredWorkVictory]) {
+    for (const sponsored of [when.sponsoredConstruction, when.sponsoredWonder, when.sponsoredWorkVictory]) {
       if (!sponsored) continue;
       const source = story.saga.get(sponsored)?.entry;
       if (scope !== "hero" || sponsored === id || source?.scope !== "hero" || !source.options?.some(option => option.greatWorkDays !== undefined)) {
@@ -1490,6 +1490,13 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options?.some(option => option.wonderTerms) &&
         (!when.sponsoredWonder || !when.beforeVictory || entry.options[entry.ai ?? 0]?.wonderTerms)) {
       errors.push(`${file}: wonder terms require a sponsored work before victory and an unrestricted fallback`);
+    }
+    if (when.sponsoredConstruction && (when.sponsoredWonder || when.sponsoredWorkVictory)) {
+      errors.push(`${file}: an active construction cannot require a completed work or its victory`);
+    }
+    if (entry.options?.some(option => option.constructionTrial) &&
+        (!when.sponsoredConstruction || !when.beforeVictory || entry.options[entry.ai ?? 0]?.constructionTrial)) {
+      errors.push(`${file}: a construction trial requires a sponsored project before victory and an unrestricted fallback`);
     }
     known(life.hardship, entry.startsHardship, file, "hardship");
     if (entry.startsHardship && (scope !== "court" || !when.holds?.length)) {
