@@ -1458,6 +1458,74 @@ public sealed class CampaignTwoBellsTests
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         AgeDecision saved = Assert.Single(age.Decisions, item => item.Beat == Id("saga", decisionName));
         Assert.Equal(Id("saga", ending), saved.EchoBeat);
+
+        if (funeralChoice == 1)
+        {
+            PlayInheritedWages(setup, age, answer);
+        }
+    }
+
+    private static void PlayInheritedWages(CampaignSetup setup, AgeRecord age, int precedent)
+    {
+        WorldLegacy legacy = WorldLegacy.FromBytes(new WorldLegacy(new[] { age }).ToBytes());
+        CampaignSetup inherited = setup.WithLegacy(legacy);
+        (CampaignWorld world, Character hero) = Start(inherited);
+        int home = hero.Region;
+        const string hearing = "inherited_wages_02_hearing";
+        string opening = precedent == 0 ? "inherited_wages_01_home" : "inherited_wages_01_sealed";
+        string alternative = precedent == 0 ? "inherited_wages_01_sealed" : "inherited_wages_01_home";
+        AdvanceUntil(world, () => world.Day >= 3, 4);
+        Assert.Equal(-1, Entry(world, opening, hero));
+        Assert.Equal(-1, Entry(world, hearing, hero));
+
+        AgeSite marker = Assert.Single(world.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription
+            && world.Sites[mark.Site].Region == home);
+        Assert.Contains(world.InscribedDecisions(marker), item => item.Decision.EchoBeat == Id("saga", $"17_sealed_wages_{precedent}"));
+        ReadMemorial(world, hero, marker.Site);
+        AdvanceUntil(world, () => Entry(world, hearing, hero) >= 0, world.Day + 2);
+        Assert.True(Entry(world, opening, hero) >= 0);
+        Assert.Equal(-1, Entry(world, alternative, hero));
+
+        int entryIndex = Entry(world, hearing, hero);
+        SagaEntry entry = world.SagaLog[entryIndex];
+        SagaBeatDef beat = world.SagaBeats[entry.Beat];
+        int owner = world.Regions[home].Owner;
+        Assert.Equal(owner, entry.Court);
+        int cost = beat.Options[0].RegionalJudgment!.Cost;
+        world.Factions[owner].Silver = cost - 1;
+        Assert.Equal("silver", world.SagaChoiceObstacle(entry, beat.Options[0]));
+        Assert.Null(world.SagaChoiceObstacle(entry, beat.Options[1]));
+
+        int answer = 1 - precedent;
+        int silver = answer == 0 ? cost + 20 : cost - 1;
+        world.Factions[owner].Silver = silver;
+        int order = world.RealmOf(home).Order = 50;
+        Answer(world, hero, entryIndex, answer);
+        Assert.Equal(answer == 0 ? silver - cost : silver, world.Factions[owner].Silver);
+        Assert.Equal(answer == 0 ? order + beat.Options[0].RegionalJudgment!.Order : order, world.RealmOf(home).Order);
+        int destination = answer == 0 ? world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan")) : home;
+        var visit = new SagaVisit(entryIndex, destination, entry.Day + 14);
+        Assert.Contains(visit, world.PromisedSagaVisits(hero.Id));
+
+        world = Reload(world, inherited);
+        hero = world.CharacterById(hero.Id)!;
+        Assert.Contains(visit, world.PromisedSagaVisits(hero.Id));
+        AdvanceUntil(world, () => world.Day >= visit.EarliestDay, visit.EarliestDay + 1);
+        string ending = $"inherited_wages_03_{answer}";
+        Assert.Equal(-1, Entry(world, ending, hero));
+        if (destination != home)
+        {
+            AdvanceUntil(world, () => world.Day > visit.EarliestDay, visit.EarliestDay + 2);
+            Assert.Equal(-1, Entry(world, ending, hero));
+            RideTo(world, hero, destination);
+        }
+
+        AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, world.Day + 2);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(hero.Id));
+        Assert.Equal(-1, Entry(world, $"inherited_wages_03_{1 - answer}", hero));
+        AgeRecord next = WorldLegacy.Record(world, "two-bells-wages", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id("saga", ending), Assert.Single(next.Decisions, item => item.Beat == Id("saga", hearing)).EchoBeat);
     }
 
     [Fact]
