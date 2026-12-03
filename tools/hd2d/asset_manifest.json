@@ -264,6 +264,38 @@
       "modifications": "Removed source textures, triangulated and normalized the ground-anchored mesh, and applied a muted timber palette.",
       "output": "client/assets/hd2d/props/kaykit-market-barrel.obj",
       "output_sha256": "0a83a5bd9381c9d3e80f0cd37beb6bd40f8fb93d9cf78e6d1be2be7d1ddab614"
+    },
+    {
+      "id": "kaykit-round-ridge",
+      "source": "kaykit-hexagon",
+      "author": "Kay Lousberg",
+      "version": "Medieval Hexagon Pack 1.0 (84fa4e91af6a88989be7c99e0891cede11f2ca38)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/hill_single_B.obj",
+      "download": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/hill_single_B.obj",
+      "archive": "hill_single_B.obj",
+      "sha256": "dc65f7ee0c1ecf11849037267c73529c58b67cd594a328059f7e1abdbe347236",
+      "license_file": "KayKit-LICENSE.txt",
+      "license_sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "license": "CC0-1.0",
+      "modifications": "Removed source textures, triangulated and normalized; reshaped and retinted at runtime for hills and steppe.",
+      "output": "client/assets/hd2d/props/kaykit-round-ridge.obj",
+      "output_sha256": "3e4014f86485be8edf5827adf4d6edf77fc7dbfc244143298399df43802243d2"
+    },
+    {
+      "id": "kaykit-split-ridge",
+      "source": "kaykit-hexagon",
+      "author": "Kay Lousberg",
+      "version": "Medieval Hexagon Pack 1.0 (84fa4e91af6a88989be7c99e0891cede11f2ca38)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/hill_single_C.obj",
+      "download": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/nature/hill_single_C.obj",
+      "archive": "hill_single_C.obj",
+      "sha256": "1de58381a9c4e38851f5aca23fd25c15dbb1e10a9a54c74e0d56c0f1500cb858",
+      "license_file": "KayKit-LICENSE.txt",
+      "license_sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "license": "CC0-1.0",
+      "modifications": "Removed source textures, triangulated and normalized; reshaped and retinted at runtime for hills and steppe.",
+      "output": "client/assets/hd2d/props/kaykit-split-ridge.obj",
+      "output_sha256": "e03b1bdcf300de2d4a16c52cee9d085ea3f356cfc0ae7227c26b37c5203f8b20"
     }
   ]
 }

@@ -197,6 +197,9 @@ internal sealed partial class TownSpatialView
         var bases = new List<Transform3D>();
         var faces = new List<Transform3D>();
         var crowns = new List<Transform3D>();
+        var roundedRidges = new List<Transform3D>();
+        var splitRidges = new List<Transform3D>();
+        var chips = new List<Transform3D>();
         for (int index = 0; index < anchors.Count; index++)
         {
             Vector2 centre = anchors[index];
@@ -205,11 +208,29 @@ internal sealed partial class TownSpatialView
             float height = (terrain == Terrain.Desert ? 55f : terrain == Terrain.Hills ? 35f : 17f)
                 * (0.61f + roll % 16 * 0.044f);
             Vector2 ridge = Vector2.FromAngle(yaw);
-            Vector2 crown = centre - ridge * 5f;
-            // Interlock the slabs so the upper silhouette and lower foot read as a single outcrop.
-            bases.Add(FieldTransform(centre, height * 0.12f, new Vector3(58f, height * 0.58f, 39f), yaw));
-            faces.Add(FieldTransform(centre, height * 0.36f, new Vector3(49f, height * 0.63f, 32f), yaw));
-            crowns.Add(FieldTransform(crown, height * 0.60f, new Vector3(39f, height * 0.48f, 25f), yaw));
+            if (terrain == Terrain.Desert)
+            {
+                bool needle = roll % 3 == 0;
+                float spread = needle ? 0.57f : 1f;
+                Vector2 crown = centre - ridge * (needle ? 2.7f : 5f);
+                // Wide mesas and narrow sandstone fins use the same sediment bands.
+                bases.Add(FieldTransform(centre, height * 0.12f, new Vector3(58f * spread, height * 0.58f, 39f * spread), yaw));
+                faces.Add(FieldTransform(centre, height * 0.36f, new Vector3(49f * spread, height * 0.63f, 32f * spread), yaw));
+                crowns.Add(FieldTransform(crown, height * 0.60f, new Vector3(39f * spread, height * 0.48f, 25f * spread), yaw));
+            }
+            else
+            {
+                bool hills = terrain == Terrain.Hills;
+                bool split = (roll & 2) != 0;
+                var ridgeScale = new Vector3(hills ? 62f : 53f, height * (hills ? 0.83f : 0.47f), hills ? 43f : 31f);
+                (split ? splitRidges : roundedRidges).Add(FieldTransform(centre, -0.36f, ridgeScale, yaw));
+                Vector2 shoulder = centre - ridge * 17f;
+                if (canPlace(shoulder))
+                {
+                    var shoulderScale = new Vector3(27f, height * (hills ? 0.34f : 0.22f), 21f);
+                    (split ? roundedRidges : splitRidges).Add(FieldTransform(shoulder, -0.52f, shoulderScale, yaw + 0.32f));
+                }
+            }
             for (int stone = 0; stone < 4; stone++)
             {
                 float side = stone % 2 == 0 ? -1f : 1f;
@@ -220,12 +241,26 @@ internal sealed partial class TownSpatialView
                     continue;
                 }
                 float width = 8f + (roll + (uint)(stone * 3)) % 9;
-                bases.Add(FieldTransform(foot, 0.9f, new Vector3(width, width * 0.44f, width * 0.78f), yaw + stone));
+                chips.Add(FieldTransform(foot, -0.15f, new Vector3(width, width * 0.44f, width * 0.78f), yaw + stone));
             }
         }
-        AddFieldInstances(CliffRock(baseColor), bases);
-        AddFieldInstances(CliffRock(strata), faces);
-        AddFieldInstances(CliffRock(summit), crowns);
+        if (bases.Count != 0)
+        {
+            AddFieldInstances(CliffRock(baseColor), bases);
+            AddFieldInstances(CliffRock(strata), faces);
+            AddFieldInstances(CliffRock(summit), crowns);
+        }
+        if (roundedRidges.Count != 0 || splitRidges.Count != 0)
+        {
+            string roundTone = terrain == Terrain.Hills ? "#758058" : "#8b805a";
+            string splitTone = terrain == Terrain.Hills ? "#656f54" : "#786f55";
+            AddFieldInstances(PropMeshes.Load("kaykit-round-ridge", FieldMaterial(new Color(roundTone))) ?? CliffRock(roundTone), roundedRidges);
+            AddFieldInstances(PropMeshes.Load("kaykit-split-ridge", FieldMaterial(new Color(splitTone))) ?? CliffRock(splitTone), splitRidges);
+        }
+        if (chips.Count != 0)
+        {
+            AddFieldInstances(PropMeshes.Load("battlefield-slate", FieldMaterial(new Color(baseColor))) ?? CliffRock(baseColor), chips);
+        }
     }
 
     private void AddFieldGrove(Terrain terrain, List<Vector2> anchors, Func<Vector2, bool> canPlace)

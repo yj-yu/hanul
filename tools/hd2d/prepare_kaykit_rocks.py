@@ -42,6 +42,8 @@ if __name__ == "__main__":
     convert(args.source / "waterplant_B.obj", args.output / "kaykit-shore-fan.obj")
     convert(args.source / "waterlily_A.obj", args.output / "kaykit-lily-pad.obj")
     convert(args.source / "waterlily_B.obj", args.output / "kaykit-lily-cluster.obj")
+    convert(args.source / "hill_single_B.obj", args.output / "kaykit-round-ridge.obj")
+    convert(args.source / "hill_single_C.obj", args.output / "kaykit-split-ridge.obj")
     if args.market_source:
         convert(args.market_source / "crate_A_big.obj", args.output / "kaykit-market-crate.obj")
         convert(args.market_source / "crate_open.obj", args.output / "kaykit-market-basket.obj")
