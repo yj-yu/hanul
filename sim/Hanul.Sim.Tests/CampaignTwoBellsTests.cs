@@ -879,6 +879,10 @@ public sealed class CampaignTwoBellsTests
             AgeRecord record = WorldLegacy.Record(world, "memorial-custom-result-" + chapter + option,
                 "core:scenario/border_war", id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
             Assert.Equal(Beat(outcome), Assert.Single(record.Decisions, choice => choice.Beat == Beat(chapter)).EchoBeat);
+            if (carved)
+            {
+                CheckBlackMoonClothes(world, next, hero, intended, elsewhere, onTime: option == 0);
+            }
 
             if (option == 0)
             {
@@ -890,6 +894,77 @@ public sealed class CampaignTwoBellsTests
                 Assert.DoesNotContain(after.SagaLog, entry => entry.Hero == successor.Id && entry.Beat == after.BeatIndex(Beat(chapter)));
             }
         }
+    }
+
+    private static void CheckBlackMoonClothes(CampaignWorld world, CampaignSetup setup, Character hero,
+        int home, int elsewhere, bool onTime)
+    {
+        int id = hero.Id;
+        int pass = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        ContentId quest = ContentId.Parse("core:quest/zz_moon_carry_sleeve");
+        ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_moon_carry_" + suffix);
+        int Event(string suffix) => Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(i =>
+            world.SagaLog[i].Hero == id && world.SagaLog[i].Beat == world.BeatIndex(Beat(suffix)), -1);
+
+        AdvanceUntil(world, () => Event("01_sleeve") >= 0, world.Day + 2);
+        Mission mission = Assert.Single(world.Missions, item => item.Quest == quest);
+        Assert.Equal(id, mission.OfferedTo);
+        Assert.Equal(pass, mission.Region);
+        Assert.Equal(world.Regions[home].Owner, mission.Faction);
+        Assert.Equal(MissionState.Open, mission.State);
+        world.Advance(new SimCommand[] { new TakeMissionCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, MissionId = mission.Id, CharacterId = id,
+        } });
+        Assert.Equal(MissionState.Taken, mission.State);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        mission = Assert.Single(world.Missions, item => item.Quest == quest);
+        Assert.Equal(mission.Id, world.MissionOf(id)!.Id);
+
+        if (!onTime)
+        {
+            int due = mission.DueDay;
+            AdvanceUntil(world, () => mission.State == MissionState.Failed, due + 2);
+            Assert.Equal(-1, Event("03_late"));
+        }
+        RideTo(world, hero, pass);
+        string arrival = onTime ? "02_arrived" : "03_late";
+        AdvanceUntil(world, () => Event(arrival) >= 0, world.Day + 3);
+        Assert.Equal(pass, world.SagaLog[Event(arrival)].Region);
+        Assert.Equal(-1, Event(onTime ? "03_late" : "02_arrived"));
+        Assert.Equal(onTime ? MissionState.Done : MissionState.Failed, mission.State);
+        Assert.Equal(onTime, KnowsStoryLore(world, id, "zz_moon_carry_cloth"));
+
+        RideTo(world, hero, elsewhere);
+        AdvanceUntil(world, () => world.Day >= world.SagaLog[Event(arrival)].Day + 2,
+            world.SagaLog[Event(arrival)].Day + 4);
+        Assert.Equal(-1, Event("04_bell"));
+        RideTo(world, hero, home);
+        AdvanceUntil(world, () => Event("04_bell") >= 0, world.Day + 2);
+        int rite = Event("04_bell");
+        SagaEntry entry = world.SagaLog[rite];
+        Assert.Equal(home, entry.Region);
+        world.Factions[entry.Court].Silver = 60;
+        world.RealmOf(home).Order = 50;
+        hero.Stress = 40;
+        int choice = onTime ? 0 : 1;
+        Answer(world, hero, rite, choice);
+        Assert.Equal(onTime ? 42 : 60, world.Factions[entry.Court].Silver);
+        Assert.Equal(onTime ? 52 : 50, world.RealmOf(home).Order);
+        Assert.Equal(onTime ? 40 : 37, hero.Stress);
+
+        string outcome = "05_" + choice;
+        Assert.Equal(-1, Event(outcome));
+        RideTo(world, hero, elsewhere);
+        AdvanceUntil(world, () => world.Day >= entry.Day + 22, entry.Day + 24);
+        Assert.Equal(-1, Event(outcome));
+        RideTo(world, hero, home);
+        AdvanceUntil(world, () => Event(outcome) >= 0, world.Day + 2);
+        Assert.Equal(-1, Event("05_" + (1 - choice)));
+        AgeRecord age = WorldLegacy.Record(world, "moon-clothes-" + choice, "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Beat(outcome), Assert.Single(age.Decisions, item => item.Beat == Beat("04_bell")).EchoBeat);
     }
 
     private static void HonorMemorial(CampaignWorld world, Character hero, int site, bool prayer)
@@ -916,6 +991,7 @@ public sealed class CampaignTwoBellsTests
         ContentDatabase before = ContentDatabase.Load(Directory.EnumerateFiles(core, "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_graves_05_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_graves_inherited_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_moon_carry_", StringComparison.Ordinal)
                 && Path.GetFileName(path) is not ("zz_graves_06_guests.json" or "zz_graves_07_0.json" or "zz_graves_07_1.json"
                     or "zz_graves_08_silence.json" or "zz_graves_08_prayer.json" or "zz_graves_09_custom.json"
                     or "zz_graves_10_0.json" or "zz_graves_10_1.json"))

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_moon_carry_05_1",
+  "names": {
+    "ko": "서로의 속도로 걸은 길",
+    "en": "The Road They Walked at Their Own Pace"
+  },
+  "text": {
+    "ko": "함께 걸었던 두 사람은 다음에 누가 같은 일을 부탁하면 그 길을 알려 줘도 좋다고 했다. 해진은 그들이 떠나기 전에 동생이 늘 서두르다가 힘들면 괜히 조개껍데기를 줍던 사람이라고 말했다. 한 사람은 병든 뒤에도 젓가락 받침이라며 조개껍데기를 닦았다고 답했다.\n\n이튿날 장터의 한 여자가 왜 자기에게 마중 가는 일을 알려 주지 않았느냐고 물었다. 해진은 ‘다음에는 내가 소식을 전하겠다’고 대답하고 그 여자가 장사를 마칠 때까지 함께 기다렸다.",
+    "en": "The two who walked with Haejin say she can show the same road to anyone else who asks. Before they leave, she tells them her brother always hurried and used to stop to pick up shells when he got tired. One says he still polished shells after he fell ill, calling them chopstick rests.\n\nThe next day a woman at the market asks why nobody told her about the walk. “Next time I'll bring you word,” Haejin says. She waits with the woman until the market day is done."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_carry_04_bell",
+        "days": 21,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_moon_carry_04_bell",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_moon_carry_04_bell",
+    "text": {
+      "ko": "옷을 들어 돌아오는 길에는 종을 울리지 않았다. 함께 걷지 못한 이에게 다음에는 먼저 소식을 전하기로 했다.",
+      "en": "No bell rang as the clothes were carried home. They promised that next time they would tell a neighbor who had missed the walk."
+    }
+  }
+}
