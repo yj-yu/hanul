@@ -72,7 +72,7 @@ public partial class CampaignScene
         CampaignWorld world = run.World;
         string year = TimeText.YearName(date);
         string line = Loc.F("{0}, 이 판 {1}년째, {2}", year, date.Year - world.YearOf(0) + 1,
-            run.HeroMode ? $"{year} {TimeText.MonthName(date)}" : _scenarioName);
+            run.HeroMode ? TimeText.MonthName(date) : _scenarioName);
         if (age >= 0)
         {
             line += "\n" + Loc.F("{0}의 시대: {1}", run.FactionName(faction), world.AgeList[age].Names.Local());

@@ -101,7 +101,7 @@ internal sealed partial class TownSpatialView
     {
         SetValleyMotion();
         UpdateWetlandReedWind();
-        UpdateCoastalWaterMotion();
+        UpdateWaterMotion();
         UpdateFoliageWind();
         if (hour == _lastLightHour)
         {
