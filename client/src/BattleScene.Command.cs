@@ -617,7 +617,8 @@ public partial class BattleScene
 
         foreach (PlannedMove move in moves)
         {
-            Give(move.Id, new[] { QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing) }, queue);
+            FixVec2 target = World.MarchDestination(move.Target, World.Squads[move.Id].Anchor);
+            Give(move.Id, new[] { QueuedStep.MoveTo(target), QueuedStep.FaceTo(move.Facing) }, queue);
         }
 
         _lastOrder = line

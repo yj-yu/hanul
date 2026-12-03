@@ -108,7 +108,14 @@ public sealed class GroundArt
                 col = texture(marsh_tex, tuv).rgb;
             }
             #if LANDSCAPE_DETAIL
-            col *= 1.0 - smoothstep(0.05, 0.7, m.a) * 0.14;
+            float cliff = smoothstep(0.45, 0.83, m.a + d * 0.09);
+            if (cliff > 0.0) {
+                vec3 cliffRock = texture(road_tex, tuv * 0.87).rgb * vec3(1.03, 1.10, 1.25);
+                float strata = fract(dot(floor(px / 2.0) * 2.0, vec2(0.009, 0.041)));
+                cliffRock *= mix(0.68, 1.30, patch) * (strata > 0.82 ? 0.67 : 1.0);
+                col = mix(col, cliffRock, cliff * 0.87);
+            }
+            col *= 1.0 - smoothstep(0.05, 0.52, m.a) * 0.14;
             if (m2.a > 0.08) {
                 vec3 yard = texture(road_tex, tuv * 1.35).rgb * vec3(1.05, 1.05, 0.98);
                 float court = 1.0 - smoothstep(0.52, 0.80, m2.a);
@@ -344,6 +351,7 @@ public sealed class GroundArt
         string[]? marsh = Pieces("marsh", terrain, out int marshChance);
         string[]? shore = Pieces("shore", terrain, out int shoreChance);
         string[]? hill = Pieces("hill", terrain, out int hillChance);
+        string[] cliffs = ["boulder", "scree", "standing_stones"];
         string[] verge = terrain == "plain" ? ["tall_grass", "flowers", "flowers", "berry_bush", "rock"] : ["bush", "rock", "reeds"];
         bool floweringVerge = field.Size < BattleSetup.GrandFieldSize && terrain is "plain" or "river";
         int size = field.Size;
@@ -363,6 +371,9 @@ public sealed class GroundArt
                         break;
                     case Ground.Hill:
                         (pieces, perThousand) = (hill, hillChance * 10);
+                        break;
+                    case Ground.Cliff:
+                        (pieces, perThousand) = (cliffs, 105);
                         break;
                     case Ground.Open when Adjacent(field, x, y, Ground.Water):
                         (pieces, perThousand) = (shore, shoreChance * 10);
@@ -456,8 +467,8 @@ public sealed class GroundArt
                 int i = (y * size + x) * 4;
                 cells[i] = ground == Ground.Forest ? (byte)255 : (byte)0;
                 cells[i + 1] = ground == Ground.Water ? (byte)255 : ground == Ground.Ford ? (byte)128 : (byte)0;
-                cells[i + 2] = ground == Ground.Hill ? (byte)255 : (byte)0;
-                cells[i + 3] = ground == Ground.StoneBank ? (byte)255 : (byte)0;
+                cells[i + 2] = ground is Ground.Hill or Ground.Cliff ? (byte)255 : (byte)0;
+                cells[i + 3] = ground == Ground.Cliff ? (byte)255 : ground == Ground.StoneBank ? (byte)82 : (byte)0;
                 cells2[i] = ground == Ground.Marsh ? (byte)255 : (byte)0;
                 cells2[i + 1] = ground == Ground.Road ? (byte)255 : (byte)0;
                 if (detail)

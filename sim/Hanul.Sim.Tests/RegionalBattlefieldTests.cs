@@ -1,6 +1,7 @@
 using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
 using Xunit;
@@ -135,6 +136,76 @@ public sealed class RegionalBattlefieldTests
         Assert.True(wet.Count(Ground.Ford) > 0);
         Assert.Contains(Enumerable.Range(30, 140), y =>
             Enumerable.Range(86, 28).All(x => wet.At(x, y) is Ground.Road or Ground.Ford));
+    }
+
+    [Fact]
+    public void RockFacesBlockDirectMovementAndLetOrdersLeadAroundEitherEnd()
+    {
+        const int size = 200;
+        var cells = new byte[size * size];
+        for (int y = 92; y < 108; y++)
+        {
+            for (int x = 76; x < 80; x++)
+            {
+                cells[y * size + x] = (byte)Ground.Cliff;
+            }
+        }
+
+        Battlefield field = Battlefield.FromCells(size, Terrain.Mountain, cells);
+        Assert.True(field.HasCliffs);
+        Assert.False(field.HasWalls);
+        var paths = new FieldPaths(field);
+        FixVec2 near = FixVec2.FromInts(70, 100);
+        FixVec2 otherSide = FixVec2.FromInts(87, 100);
+        var route = new List<FixVec2>();
+        foreach (bool mounted in new[] { false, true })
+        {
+            Assert.False(paths.LineIsClear(near, otherSide, mounted));
+            Assert.True(paths.Find(near, otherSide, mounted, route));
+            Assert.False(paths.Find(near, FixVec2.FromInts(78, 100), mounted, new List<FixVec2>()));
+            FixVec2 last = near;
+            foreach (FixVec2 waypoint in route)
+            {
+                Assert.True(paths.CliffsClear(last, waypoint));
+                last = waypoint;
+            }
+        }
+
+        ContentDatabase content = Content.Value;
+        var standard = BattleSetup.Skirmish(content, 42, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+        var setup = new BattleSetup(content, 42, standard.Armies[0], standard.Armies[1], standard.Generals, field: field);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        BattleWorld world = sim.World;
+        FixVec2 beside = world.MarchDestination(FixVec2.FromInts(77, 100), near);
+        Assert.Equal(Ground.Open, field.At(beside));
+        Assert.True(beside.X < Fix64.FromInt(76));
+        sim.Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = 0, Order = SquadOrderKind.MoveTo, TargetPosition = otherSide });
+        for (int tick = 0; tick < 650; tick++)
+        {
+            sim.Submit(new GeneralInputCommand { Tick = world.Tick, PlayerId = 0, Sequence = 1, GeneralId = 0, Move = FixVec2.UnitX, Aim = FixVec2.UnitX });
+            sim.Advance();
+            Assert.NotEqual(Ground.Cliff, field.At(world.Generals[0].Position));
+            Assert.NotEqual(Ground.Cliff, field.At(world.Squads[0].Anchor));
+        }
+
+        Assert.Equal(otherSide, world.Squads[0].Anchor);
+        Assert.True(world.Generals[0].Position.X < Fix64.FromInt(76));
+        Assert.True(world.Generals[0].Position.X > Fix64.FromInt(75));
+        foreach (ref readonly Soldier soldier in world.Soldiers)
+        {
+            Assert.NotEqual(Ground.Cliff, field.At(soldier.Position));
+        }
+    }
+
+    [Fact]
+    public void MountainRegionsPutBrokenCliffsAboveOpenValleyRoutes()
+    {
+        ContentDatabase content = Content.Value;
+        Region region = content.GetRegion(ContentId.Parse("core:region/brimstonewilds"));
+        Battlefield field = Battlefield.GenerateRegional(211, region, content);
+        Assert.InRange(field.Count(Ground.Cliff), 8, 180);
+        Assert.Equal(0, Battlefield.GenerateRegional(211, region with { Terrain = Terrain.Plain }, content).Count(Ground.Cliff));
+        Assert.Equal(0, Battlefield.Generate(211, Terrain.Mountain).Count(Ground.Cliff));
     }
 
     [Fact]
