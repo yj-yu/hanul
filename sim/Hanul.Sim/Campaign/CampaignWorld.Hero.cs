@@ -491,7 +491,7 @@ public sealed partial class CampaignWorld
         int grain = 0;
         if (record.Rations == 0 && AgeRoadMealAt(hero.Region) is { } meal
             && (!meal.OnlyWithoutSilver || hero.Silver < MealPrice)
-            && _regions[hero.Region].Food >= meal.Reserve + meal.Grain && !WarIn(hero.Region))
+            && HasRoadMealGrain(hero.Region, meal) && !WarIn(hero.Region))
         {
             grain = meal.Grain;
         }

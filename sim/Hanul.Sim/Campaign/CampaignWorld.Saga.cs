@@ -592,6 +592,12 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.RoadMealShortage && (!HasTown(region) || AgeRoadMealAt(region) is not { } kitchen
+            || HasRoadMealGrain(region, kitchen)))
+        {
+            return false;
+        }
+
         if (when.VisitedLandmarks.Count > 0 && (hero is null || !VisitedSagaLandmarks(hero.Id, when.VisitedLandmarks)))
         {
             return false;
@@ -927,6 +933,21 @@ public sealed partial class CampaignWorld
             return "personalSilver";
         }
 
+        if (option.RationCost > 0)
+        {
+            // A saga scene can interrupt the hero's local routine, including the night's rest.
+            if (CharacterById(entry.Hero) is not { } donor || LocationOf(donor) != entry.Region
+                || LifeStateObstacle(donor) is not (null or "busy"))
+            {
+                return "rationVisit";
+            }
+
+            if (DailyOf(donor.Id) is not { } pack || pack.Rations < option.RationCost)
+            {
+                return "packedRations";
+            }
+        }
+
         if (option.WonderTerms is not null)
         {
             if (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region))
@@ -1016,6 +1037,11 @@ public sealed partial class CampaignWorld
         SagaEntry entry = _sagaLog[index];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         SagaOption chosen = beat.Options[option];
+        if (chosen.RationCost > 0)
+        {
+            DailyOf(entry.Hero)!.Rations -= chosen.RationCost;
+        }
+
         if (chosen.ObservanceAid is { } aid)
         {
             FestivalDef festival = FestivalDefs.First(item => item.Id == beat.When.MissedLocalFestival);

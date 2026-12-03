@@ -194,6 +194,11 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (소지금 {0}푼)", choice.PersonalCost);
             }
 
+            if (choice.RationCost > 0)
+            {
+                name += Loc.F(" (길양식 {0}끼)", choice.RationCost);
+            }
+
             if (choice.ObservanceAid is { Grain: > 0 } aid)
             {
                 name += Loc.F(" (곳간 식량 {0})", aid.Grain);
@@ -220,6 +225,8 @@ public partial class SagaCard : Panel
             "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
             "silver" => Loc.T("국고가 부족하다."),
             "personalSilver" => Loc.T("소지금이 부족하다."),
+            "rationVisit" => Loc.T("이 고을에 머물러야 길양식을 건넬 수 있다."),
+            "packedRations" => Loc.T("챙겨 둔 길양식이 부족하다."),
             "observanceVisit" => Loc.T("현장에 있어야 배급을 도울 수 있다."),
             "observanceShared" => Loc.T("이미 다른 사람이 배급을 열었다."),
             "observanceGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),

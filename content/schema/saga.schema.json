@@ -138,6 +138,10 @@
           "$ref": "#/$defs/id",
           "description": "The hero must be in the region when this local observance is held."
         },
+        "roadMealShortage": {
+          "type": "boolean",
+          "description": "An inherited kitchen cannot give a road meal without drawing down its grain reserve."
+        },
         "missedLocalFestival": {
           "$ref": "#/$defs/id",
           "description": "The hero must be present when this local observance goes unfunded."
@@ -356,6 +360,7 @@
             }
           },
           "personalCost": { "type": "integer", "minimum": 0 },
+          "rationCost": { "type": "integer", "minimum": 0, "maximum": 6 },
           "observanceAid": {
             "type": "object",
             "additionalProperties": false,

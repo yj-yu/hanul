@@ -1016,6 +1016,7 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(1, offered.GivenRations);
         Assert.Equal(choice == 0 ? "종루 부엌" : "이웃집 부엌", offered.GivenRationSource!.Ko);
         Assert.Equal(grain + reserve, world.Regions[home].Food);
+        CheckMoonKitchenShortage(world, inherited, id, home, elsewhere, choice);
         world = Reload(world, inherited);
         hero = world.CharacterById(id)!;
         Assert.Equal(offered, world.QuoteRoadDeparture(hero, destination)!.Value);
@@ -1028,6 +1029,59 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(reserve, world.Regions[home].Food);
         CampaignEvent meal = Assert.Single(world.Events, item => item.Kind == CampaignEventKind.RoadMealGiven && item.CharacterA == id);
         Assert.Equal(home, meal.Region);
+    }
+
+    private static void CheckMoonKitchenShortage(CampaignWorld source, CampaignSetup setup, int id,
+        int home, int elsewhere, int choice)
+    {
+        CampaignWorld world = Reload(source, setup);
+        Character hero = world.CharacterById(id)!;
+        ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_moon_carry_shortage" + suffix);
+        int Event(CampaignWorld current, string suffix) =>
+            Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(i => current.SagaLog[i].Hero == id
+                && current.SagaLog[i].Beat == current.BeatIndex(Beat(suffix)), -1);
+
+        world.Regions[home].Food = 120;
+        AdvanceUntil(world, () => world.Day >= 2, Math.Max(3, world.Day + 1));
+        Assert.Equal(-1, Event(world, ""));
+        int famine = Enumerable.Range(0, world.HardshipList.Count)
+            .Single(i => world.HardshipList[i].Id == ContentId.Parse("core:hardship/famine"));
+        world.BreakOut(home, famine);
+        world.Regions[home].Food = 0;
+        AdvanceUntil(world, () => Event(world, "") >= 0, world.Day + 2);
+        int decision = Event(world, "");
+        SagaEntry entry = world.SagaLog[decision];
+        SagaOption share = world.SagaBeats[entry.Beat].Options[0];
+        DailyRecord pack = world.DailyOf(id)!;
+        pack.Rations = 0;
+        Assert.Equal("packedRations", world.SagaChoiceObstacle(entry, share));
+        pack.Rations = 2;
+        hero.Region = elsewhere;
+        Assert.Equal("rationVisit", world.SagaChoiceObstacle(entry, share));
+        hero.Region = home;
+        LifeRecord life = world.LifeOrNew(hero);
+        life.BusyUntil = Math.Max(life.BusyUntil, world.Tick + 1);
+        Assert.Null(world.SagaChoiceObstacle(entry, share));
+        int food = world.Regions[home].Food;
+        Answer(world, hero, decision, choice);
+        Assert.Equal(choice == 0 ? 1 : 2, pack.Rations);
+        Assert.Equal(food, world.Regions[home].Food);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(choice == 0 ? 1 : 2, world.DailyOf(id)!.Rations);
+        Assert.False(world.SagaWaits(decision));
+
+        string outcome = "_" + choice;
+        Assert.Equal(-1, Event(world, outcome));
+        RideTo(world, hero, elsewhere);
+        AdvanceUntil(world, () => world.Day > entry.Day + 13, entry.Day + 16);
+        Assert.Equal(-1, Event(world, outcome));
+        RideTo(world, hero, home);
+        AdvanceUntil(world, () => Event(world, outcome) >= 0, world.Day + 2);
+        Assert.Equal(-1, Event(world, "_" + (1 - choice)));
+        AgeRecord memory = WorldLegacy.Record(world, "moon-kitchen-shortage-" + choice, "core:scenario/border_war", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Beat(outcome), Assert.Single(memory.Decisions, item => item.Beat == Beat("")).EchoBeat);
     }
 
     private static void HonorMemorial(CampaignWorld world, Character hero, int site, bool prayer)
