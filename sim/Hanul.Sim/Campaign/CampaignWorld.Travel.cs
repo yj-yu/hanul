@@ -8,6 +8,7 @@ namespace Hanul.Sim.Campaign;
 public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver)
 {
     public int GivenRations { get; init; }
+    public LocalizedText? GivenRationSource { get; init; }
 }
 
 /// <summary>The first regular bedtime stop on an immediate leg, based on the rider's current fatigue.</summary>
@@ -189,7 +190,11 @@ public sealed partial class CampaignWorld
         int rationSilver = bought * MealPrice;
         int way = WayBetween(hero.Region, destination);
         int gateSilver = PayableHeroToll(hero, way, destination, hero.Silver - rationSilver);
-        return new RoadDepartureQuote(ticks, bought + given, rationSilver, gateSilver) { GivenRations = given };
+        return new RoadDepartureQuote(ticks, bought + given, rationSilver, gateSilver)
+        {
+            GivenRations = given,
+            GivenRationSource = given > 0 ? AgeRoadMealAt(hero.Region)?.Place : null,
+        };
     }
 
     private void Travel(TravelCommand command)

@@ -1600,7 +1600,8 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero and a land region for a memorial");
       }
       const meal = entry.annalsEcho.roadMeal;
-      if (meal && (scope !== "hero" || !regions.has(meal.region) || regions.get(meal.region).region.kind === "sea")) {
+      if (meal && (scope !== "hero" || (meal.region &&
+          (!regions.has(meal.region) || regions.get(meal.region).region.kind === "sea")))) {
         errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
       }
       const source = story.saga.get(entry.annalsEcho.beat)?.entry;

@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/zz_moon_carry_inherited_0",
+  "names": {
+    "ko": "종 아래 걸어 둔 바가지",
+    "en": "A Ladle beneath the Bell"
+  },
+  "text": {
+    "ko": "비문의 글을 읽고 종루 안으로 들어가니 기둥에 바가지가 걸려 있었다. 처음 솥을 걸었던 날에는 해진의 동생을 기억하는 사람들이 저마다 쌀 한 줌을 가져왔다고 한다. 이제는 장터를 지나 먼 길을 가는 사람도, 짐에 양식이 없으면 한 끼를 얻어 갈 수 있다.\n\n당번은 빈 바가지를 보여 주며 말했다. “쌀독 밑바닥이 보이면 이걸 걸어 둬요. 없다는 걸 먼 데서 온 사람에게 두 번 말할 필요는 없으니까요.”",
+    "en": "Inside the bell tower a ladle hangs from a post. The first time a pot was hung there, each person who remembered Haejin's brother brought a handful of rice. Now anyone passing through the market on a long road can take a meal if they've packed none.\n\nThe keeper holds up the empty ladle. “When you can see the bottom of the rice jar, we hang it here. No need to make a traveler come all this way and ask twice.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "readInscription": "core:saga/zz_moon_carry_05_0"
+  }
+}

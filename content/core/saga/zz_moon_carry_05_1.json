@@ -37,6 +37,15 @@
     "text": {
       "ko": "옷을 들어 돌아오는 길에는 종을 울리지 않았다. 함께 걷지 못한 이에게 다음에는 먼저 소식을 전하기로 했다.",
       "en": "No bell rang as the clothes were carried home. They promised that next time they would tell a neighbor who had missed the walk."
+    },
+    "roadMeal": {
+      "grain": 2,
+      "reserve": 10,
+      "onlyWithoutSilver": true,
+      "place": {
+        "ko": "이웃집 부엌",
+        "en": "a neighbor's kitchen"
+      }
     }
   }
 }

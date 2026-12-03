@@ -423,8 +423,9 @@ public sealed partial class ContentDatabase
             }
 
             if (beat.AnnalsEcho?.RoadMeal is { } meal && (beat.Scope != SagaScope.Hero
-                || !_regions.TryGetValue(meal.Region, out Region? kitchen) || kitchen.IsSea
-                || meal.Grain is < 1 or > 30 || meal.Reserve is < 0 or > 200))
+                || (meal.Region is { } mealRegion && (!_regions.TryGetValue(mealRegion, out Region? kitchen) || kitchen.IsSea))
+                || meal.Grain is < 1 or > 30 || meal.Reserve is < 0 or > 200
+                || (meal.Place is { } placeName && (string.IsNullOrWhiteSpace(placeName.Ko) || string.IsNullOrWhiteSpace(placeName.En)))))
             {
                 throw new ContentException(beat.Id.Value, "an inherited road meal needs a land region and valid grain costs.");
             }

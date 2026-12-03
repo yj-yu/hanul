@@ -68,7 +68,7 @@ public partial class FieldView
         }
         if (quote.GivenRations > 0)
         {
-            details += ", " + LifeText.GivenRoadMeal(quote.GivenRations);
+            details += ", " + LifeText.GivenRoadMeal(quote);
         }
 
         return risk is null ? details : details + ", " + risk;

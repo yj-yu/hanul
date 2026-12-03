@@ -1951,7 +1951,8 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1} 살아 넘긴 풋내기 {2}명이 노련병이 됐다", when, ArmyLabel(e.ArmyA), e.Amount),
             CampaignEventKind.Drilled => Loc.F("{0} {1} 하루 내내 무리를 조련했다 — 풋내기 {2}명이 노련병이 됐다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
-            CampaignEventKind.RoadMealGiven => Loc.F("{0} {1} {2}에서 길양식 한 끼를 받았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.RoadMealGiven => Loc.F("{0} {1} {2}에서 길양식 한 끼를 받았다", when,
+                PeopleText.Subject(PersonName(e.CharacterA)), World.AgeRoadMealAt(e.Region)?.Place?.Local() ?? where),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Camped => e.Amount > 0
                 ? (e.Value >= 1 ? Loc.F("{0} {1} 길벗 {2}명과 불가에 둘러앉아 밤을 난다 — 이야기가 오가며 정이 든다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길벗 {2}명과 빈속으로 한데서 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount))

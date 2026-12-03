@@ -329,7 +329,8 @@ public sealed partial class CampaignWorld
         PlaceAgeSites(seed);
     }
 
-    private SagaRoadMeal? AgeRoadMealAt(int region)
+    /// <summary>The inherited custom that can supply departing travelers in this region.</summary>
+    public SagaRoadMeal? AgeRoadMealAt(int region)
     {
         if (_legacy is null)
         {
@@ -339,12 +340,24 @@ public sealed partial class CampaignWorld
         if (_ageRoadMeals is null)
         {
             _ageRoadMeals = new Dictionary<int, SagaRoadMeal>();
+            int oldest = Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand);
+            ContentId[] decisionRegions = _legacy.Ages.Skip(oldest).SelectMany(age => age.Decisions)
+                .Where(decision => decision.Echo is not null).Select(decision => decision.Region).Distinct().ToArray();
             foreach (SagaBeatDef beat in SagaBeats)
             {
-                if (beat.AnnalsEcho?.RoadMeal is { } meal && _regionIndex.TryGetValue(meal.Region, out int site)
-                    && HasRegionalLegacyOutcome(meal.Region, beat.Id))
+                if (beat.AnnalsEcho?.RoadMeal is not { } meal)
                 {
-                    _ageRoadMeals.TryAdd(site, meal);
+                    continue;
+                }
+
+                ContentId[] locations = meal.Region is { } fixedRegion ? [fixedRegion] : decisionRegions;
+                foreach (ContentId location in locations)
+                {
+                    if (_regionIndex.TryGetValue(location, out int site) && !_sea[site]
+                        && HasRegionalLegacyOutcome(location, beat.Id))
+                    {
+                        _ageRoadMeals.TryAdd(site, meal);
+                    }
                 }
             }
         }
