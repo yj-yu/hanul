@@ -5107,3 +5107,5 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0} {1}짐 보내기,Send {1} loads of {0}
 알려 주신 길 덕분에 무사히 집으로 돌아왔어요.,I made it home safely thanks to the road you showed me.
 {0} 덕에 {1}에 무사히 돌아왔다.,I made it safely back to {1} thanks to {0}.
+장터에 식량을 보태기로 했다.,Offered to donate food to the market.
+"장터에 {0} {1}개를 보탰다, 식량 재고 {2}%","Donated {1} {0} to the market, food stock {2}%"
