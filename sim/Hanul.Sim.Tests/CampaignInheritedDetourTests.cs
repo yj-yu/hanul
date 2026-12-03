@@ -335,7 +335,9 @@ public sealed class CampaignInheritedDetourTests
         Assert.Equal(resident.Id, world.SagaLog[accounting].Subject);
         Assert.DoesNotContain(visit, world.PromisedSagaVisits(hero.Id));
         CampaignWorld restored = Reload(world, setup);
-        Assert.Equal(resident.Id, restored.SagaLog[accounting].Subject);
+        SagaEntry restoredAccount = restored.SagaLog[accounting];
+        Assert.Equal(resident.Id, restoredAccount.Subject);
+        Assert.NotNull(restored.SagaBeats[restoredAccount.Beat].SubjectGreeting);
         AgeRecord age = WorldLegacy.Record(restored, "homecoming", "core:scenario/border_war", hero.Id,
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(ending, Assert.Single(age.Decisions, decision => decision.Beat == hearing).EchoBeat);

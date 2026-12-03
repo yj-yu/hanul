@@ -322,6 +322,9 @@ public sealed record SagaBeatDef
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
 
+    /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
+    public LocalizedText? SubjectGreeting { get; init; }
+
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
 
