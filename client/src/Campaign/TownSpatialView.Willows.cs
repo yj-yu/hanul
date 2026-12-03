@@ -104,7 +104,7 @@ internal sealed partial class TownSpatialView
         }
 
         var branchMesh = new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f, RadialSegments = 6,
-            Material = FieldMaterial(new Color("#63523e")) };
+            Material = TreeBarkMaterials.Of(TreeBark.Willow) ?? FieldMaterial(new Color("#63523e")) };
         AddFieldInstances(branchMesh, wood);
         ArrayMesh crownMesh = CanopyVolume(FoliageMaterial(new Color("#4e6138"), seasonal: !onField));
         AddFieldInstances(crownMesh, crowns);
