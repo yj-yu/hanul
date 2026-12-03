@@ -67,7 +67,7 @@ public sealed partial class TimeBar : Control
     }
 
     /// <summary>Shows the clock and the date; called every frame by the campaign scene.</summary>
-    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping, bool fightingElsewhere, float delta)
+    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping, bool fightingElsewhere, bool storyShowing, float delta)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
@@ -100,7 +100,8 @@ public sealed partial class TimeBar : Control
         }
 
         _flash = Math.Max(0f, _flash - delta);
-        TooltipText = Tooltip(clock, era, status, stopLine, date);
+        MouseFilter = storyShowing ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
+        TooltipText = storyShowing ? string.Empty : Tooltip(clock, era, status, stopLine, date);
         QueueRedraw();
     }
 
