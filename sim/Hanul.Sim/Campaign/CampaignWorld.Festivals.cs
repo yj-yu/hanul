@@ -145,11 +145,21 @@ public sealed partial class CampaignWorld
         realm.Order = Math.Clamp(realm.Order + local.Order, 0, MaxOrder);
         foreach (Character person in _people)
         {
-            if (festival.Calm > 0 && person.IsAlive && person.Post != CharacterPost.Prisoner && person.TravelTo < 0
-                && !IsJailed(person) && person.HeldBy < 0 && LocationOf(person) == site
-                && (!ValidFaction(owner) || !ValidFaction(person.Faction) || !AtWar(person.Faction, owner)))
+            if (!person.IsAlive || person.Post == CharacterPost.Prisoner || person.TravelTo >= 0
+                || IsJailed(person) || person.HeldBy >= 0 || LocationOf(person) != site
+                || (ValidFaction(owner) && ValidFaction(person.Faction) && AtWar(person.Faction, owner)))
+            {
+                continue;
+            }
+
+            if (festival.Calm > 0)
             {
                 AddStress(person, -festival.Calm);
+            }
+
+            if (local.Rations > 0 && DailyOf(person.Id) is { } provisions)
+            {
+                provisions.Rations = Math.Min(MaxRations, provisions.Rations + local.Rations);
             }
         }
 

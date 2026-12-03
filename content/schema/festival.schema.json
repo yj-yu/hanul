@@ -20,7 +20,8 @@
         "region": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
         "outcome": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:saga/[a-z][a-z0-9_-]*$" },
         "order": { "type": "integer", "minimum": -12, "maximum": 12 },
-        "quiet": { "type": "boolean" }
+        "quiet": { "type": "boolean" },
+        "rations": { "type": "integer", "minimum": 0, "maximum": 6 }
       }
     },
     "cultures": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$" }, "uniqueItems": true },

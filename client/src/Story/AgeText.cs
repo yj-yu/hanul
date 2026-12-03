@@ -90,8 +90,12 @@ public static class AgeText
 
             if (visited)
             {
-                string dates = string.Join("\n", world.LocalObservancesAt(world.Sites[mark.Site].Region).Select(observance =>
-                    Loc.F("해마다 {0} {1}일, {2}", observance.Season.Names.Local(), observance.Festival.Day, observance.Festival.Names.Local())));
+                string dates = string.Join("\n\n", world.LocalObservancesAt(world.Sites[mark.Site].Region).Select(observance =>
+                {
+                    FestivalDef festival = observance.Festival;
+                    string date = Loc.F("해마다 {0} {1}일, {2}", observance.Season.Names.Local(), festival.Day, festival.Names.Local());
+                    return festival.Description is { } description ? date + "\n" + description.Local() : date;
+                }));
                 if (dates.Length > 0)
                 {
                     line = dates + "\n\n" + line;

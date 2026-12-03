@@ -15,7 +15,8 @@ public sealed class CampaignYunhaeTideTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeTides = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_yunhae_tide", StringComparison.Ordinal))
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_yunhae_tide", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_yunhae_refuge", StringComparison.Ordinal))
             .Select(BeforeTideFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Heard = Beat("01_bell");
@@ -183,6 +184,95 @@ public sealed class CampaignYunhaeTideTests
         AgeDecision history = Assert.Single(later.Decisions, decision => decision.Beat == door);
         Assert.Equal(result, history.EchoBeat);
         Assert.Equal(world.SagaBeats[world.BeatIndex(result)].AnnalsEcho!.Text, history.Echo);
+
+        AssertInheritedObservance(setup, age, later with { Decisions = new[] { history } }, option);
+    }
+
+    private static void AssertInheritedObservance(CampaignSetup scenario, AgeRecord first, AgeRecord second, int option)
+    {
+        // Join shortly before the observances so this regression can cover a full three-age journey.
+        Calendar calendar = scenario.Calendar!;
+        int autumn = Enumerable.Range(0, calendar.Seasons.Count).Single(index => calendar.Seasons[index].Id == "autumn");
+        var setup = new CampaignSetup(scenario.Content, scenario.Seed, scenario.Factions, scenario.Armies,
+            scenario.Regions, scenario.LevyPercent, calendar, startSeason: autumn, drifters: scenario.Drifters);
+        var legacy = WorldLegacy.FromBytes(new WorldLegacy(new[] { first, second }).ToBytes());
+        CampaignWorld world = CampaignWorld.Create(setup.WithLegacy(legacy));
+        int home = Region(world, "ebbtideflats");
+        int neighbor = Region(world, "sunkenisle");
+        string route = option == 0 ? "open" : "watch";
+        string alternate = option == 0 ? "watch" : "open";
+        ContentId festivalId = ContentId.Parse("core:festival/zz_yunhae_refuge_" + route);
+        FestivalDef rite = Assert.Single(world.LocalObservancesAt(home)).Festival;
+        Assert.Equal(festivalId, rite.Id);
+        Assert.Empty(world.LocalObservancesAt(neighbor));
+        CampaignWorld withoutSecondAge = CampaignWorld.Create(setup.WithLegacy(new WorldLegacy(new[] { first })));
+        Assert.Empty(withoutSecondAge.LocalObservancesAt(home));
+        int festival = Enumerable.Range(0, world.FestivalDefs.Count).Single(i => world.FestivalDefs[i] == rite);
+        int date = Assert.Single(Enumerable.Range(0, world.DaysPerYear), day => world.FestivalsOn(day).Contains(festival));
+        Assert.Contains(festival, world.FestivalsOn(date + world.DaysPerYear));
+
+        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        hero.Region = neighbor;
+        hero.Silver = 3000;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id, Needs = true
+        } });
+        RideTo(world, hero, home);
+        AgeSite marker = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Inscription && world.Sites[site.Site].Region == home);
+        Assert.Equal(second.Decisions[0], Assert.Single(world.InscribedDecisions(marker)).Decision);
+        Explore(world, player, marker.Site);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        int closeOfDate = (date + 1) * CampaignWorld.TicksPerDay;
+        AdvanceToTick(world, closeOfDate - 1);
+
+        ContentId scene = Beat("08_" + route);
+        ContentId absent = Beat("08_" + alternate);
+        Assert.Equal(-1, Entry(world, id, scene));
+        Assert.Equal(-1, Entry(world, id, absent));
+        world.DailyOf(id)!.Rations = 1;
+        world.RealmOf(home).Order = 50;
+        if (option == 0)
+        {
+            CampaignWorld near = Reload(world, setup);
+            near.DailyOf(id)!.Rations = CampaignWorld.MaxRations - 1;
+            near.Advance(Array.Empty<SimCommand>());
+            Assert.Equal(CampaignWorld.MaxRations, near.DailyOf(id)!.Rations);
+
+            CampaignWorld away = Reload(world, setup);
+            away.CharacterById(id)!.Region = neighbor;
+            away.Advance(Array.Empty<SimCommand>());
+            Assert.Equal(1, away.DailyOf(id)!.Rations);
+            Assert.Equal(-1, Entry(away, id, scene));
+        }
+
+        world.ClearEvents();
+        world.Advance(Array.Empty<SimCommand>());
+        CampaignEvent held = Assert.Single(world.Events, entry => entry.Kind == CampaignEventKind.FestivalKept && entry.Value == festival);
+        Assert.Equal(home, held.Region);
+        Assert.Equal(option == 0 ? 3 : 1, world.DailyOf(id)!.Rations);
+        if (option == 1)
+        {
+            Assert.InRange(world.RealmOf(home).Order, 53, 57);
+        }
+
+        Assert.True(Entry(world, id, scene) >= 0);
+        Assert.Equal(-1, Entry(world, id, absent));
+        world = Reload(world, setup);
+        Assert.Equal(option == 0 ? 3 : 1, world.DailyOf(id)!.Rations);
+        Assert.True(Entry(world, id, scene) >= 0);
+    }
+
+    private static void AdvanceToTick(CampaignWorld world, int tick)
+    {
+        while (world.Tick < tick)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
     }
 
     private static ContentFile BeforeTideFile(string path)
