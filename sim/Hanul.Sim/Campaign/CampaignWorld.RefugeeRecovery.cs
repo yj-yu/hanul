@@ -7,6 +7,7 @@ public sealed partial class CampaignWorld
 {
     private const int RefugeeReturnDays = 90;
     private const int RefugeeReturnLegs = 3;
+    private const int RefugeeSettleDays = 4;
 
     private int RefugeeReturnHop(Character person, Soul soul, int planned)
     {
@@ -17,6 +18,13 @@ public sealed partial class CampaignWorld
             if (memory.Kind == MemoryKind.ReturnedAfterRelief)
             {
                 break;
+            }
+
+            if (!displacedAgain && memory.Kind == MemoryKind.StayedWithFamilyAfterRelief
+                && memory.Value == person.Region && Day - memory.Day <= RefugeeReturnDays
+                && MissionOf(person.Id) is null && CanStayWithRefugeFamily(person))
+            {
+                return Day - memory.Day < RefugeeSettleDays ? -1 : planned;
             }
 
             if (!displacedAgain && memory.Kind == MemoryKind.ReturningAfterRelief && Day - memory.Day <= FreshTalkDays)
@@ -52,6 +60,12 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
+                if (CanStayWithRefugeFamily(person))
+                {
+                    soul.Remember(new Memory(Day, MemoryKind.StayedWithFamilyAfterRelief, news.Subject, memory.Region, person.Region));
+                    return -1;
+                }
+
                 soul.Memories.RemoveAll(item => item.Kind == MemoryKind.ReturningAfterRelief);
                 soul.Remember(new Memory(Day, MemoryKind.ReturningAfterRelief, news.Subject, memory.Region, memory.Value));
                 return hop;
@@ -59,6 +73,51 @@ public sealed partial class CampaignWorld
         }
 
         return planned;
+    }
+
+    private bool CanStayWithRefugeFamily(Character person)
+    {
+        int refuge = person.Region;
+        if (WarIn(refuge) || _hardships.Any(h => h.Region == refuge && h.Until > Day && !HardshipList[h.Def].Boon))
+        {
+            return false;
+        }
+
+        bool Here(Character member) => member.IsAlive && member.TravelTo < 0 && LocationOf(member) == refuge;
+        if (CharacterById(person.Spouse) is { } spouse && Here(spouse))
+        {
+            return true;
+        }
+
+        return person.Children > 0 && _people.Any(child => (child.Father == person.Id || child.Mother == person.Id)
+            && !child.IsAdultAt(Day, DaysPerYear) && Here(child));
+    }
+
+    /// <summary>Where this traveler is headed after hearing trustworthy relief news, or -1 on an ordinary journey.</summary>
+    public int RefugeeReturnDestination(Character person)
+    {
+        if (person.TravelTo < 0 || SoulOf(person.Id) is not { } soul)
+        {
+            return -1;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (memory.Kind is MemoryKind.DisplacedByHardship or MemoryKind.StayedWithFamilyAfterRelief or MemoryKind.ReturnedAfterRelief)
+            {
+                return -1;
+            }
+
+            if (memory.Kind == MemoryKind.ReturningAfterRelief)
+            {
+                return (uint)memory.Region < (uint)_regions.Length && Day - memory.Day <= FreshTalkDays
+                    && Hops(person.TravelTo, memory.Region) < Hops(person.Region, memory.Region)
+                    ? memory.Region : -1;
+            }
+        }
+
+        return -1;
     }
 
     private int RefugeeHomeHop(int here, int home, int hardship)
@@ -99,7 +158,7 @@ public sealed partial class CampaignWorld
         for (int i = soul.Memories.Count - 1; i >= 0; i--)
         {
             Memory memory = soul.Memories[i];
-            if (memory.Kind is MemoryKind.DisplacedByHardship or MemoryKind.ReturnedAfterRelief)
+            if (memory.Kind is MemoryKind.DisplacedByHardship or MemoryKind.StayedWithFamilyAfterRelief or MemoryKind.ReturnedAfterRelief)
             {
                 return;
             }
