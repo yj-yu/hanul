@@ -1,0 +1,76 @@
+using Hanul.Shared.Presentation;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class NextUpQueueTests
+{
+    private static NextUpItem Row(string text, bool urgent = false, Action? go = null,
+        string group = "tasks", string icon = "scroll") =>
+        new(group, icon, text, go ?? (() => { }), urgent);
+
+    [Fact]
+    public void UrgentTasksRemainVisibleAheadOfTwelveRoutineTasks()
+    {
+        var queue = new NextUpQueue();
+        var items = Enumerable.Range(0, 12).Select(i => Row($"routine {i}")).ToList();
+        items.Insert(4, Row("first urgent", true));
+        items.Add(Row("second urgent", true));
+
+        Assert.True(queue.Refresh(items));
+        Assert.Equal(14, queue.Count);
+        Assert.Equal("first urgent", queue[0].Text);
+        Assert.Equal("second urgent", queue[1].Text);
+        Assert.Equal("routine 0", queue[2].Text);
+        Assert.Equal("routine 11", queue[13].Text);
+    }
+
+    [Fact]
+    public void IdenticalVisibleRowsUseLatestActionWithoutRebuilding()
+    {
+        var queue = new NextUpQueue();
+        int selected = -1;
+        Assert.True(queue.Refresh(new[] { Row("same name", go: () => selected = 1) }));
+        Assert.False(queue.Refresh(new[] { Row("same name", go: () => selected = 2) }));
+        Assert.True(queue.GoAt(0));
+        Assert.Equal(2, selected);
+    }
+
+    [Fact]
+    public void FirstShortcutUsesSameUrgentOrderingAsRows()
+    {
+        var queue = new NextUpQueue();
+        int selected = -1;
+        queue.Refresh(new[] { Row("routine", go: () => selected = 1),
+            Row("urgent", true, () => selected = 2) });
+        Assert.True(queue.GoAt(0));
+        Assert.Equal(2, selected);
+        Assert.True(queue.GoAt(1));
+        Assert.Equal(1, selected);
+    }
+
+    [Theory]
+    [InlineData("changed", "scroll", "name", false)]
+    [InlineData("tasks", "food", "name", false)]
+    [InlineData("tasks", "scroll", "changed", false)]
+    [InlineData("tasks", "scroll", "name", true)]
+    public void ChangingAnyVisibleFieldRequiresRebuild(string group, string icon, string text, bool urgent)
+    {
+        var queue = new NextUpQueue();
+        queue.Refresh(new[] { Row("name") });
+        Assert.True(queue.Refresh(new[] { Row(text, urgent, group: group, icon: icon) }));
+    }
+
+    [Fact]
+    public void RemovedRowsCannotBeInvoked()
+    {
+        var queue = new NextUpQueue();
+        int calls = 0;
+        queue.Refresh(new[] { Row("old", go: () => calls++) });
+        Assert.True(queue.Refresh(Array.Empty<NextUpItem>()));
+        Assert.False(queue.GoAt(0));
+        Assert.False(queue.GoAt(-1));
+        Assert.Equal(0, calls);
+        Assert.False(queue.Refresh(Array.Empty<NextUpItem>()));
+    }
+}
