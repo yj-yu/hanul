@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// The state of the ways drawn on the campaign map: highways the folk wore hard laid as stone over the wild,
-/// old roads as a faint trace, a court's toll gates in its colours near the end it keeps, and bandit camps as tents
+/// old roads as a faint trace, closures marked across trade roads, a court's toll gates in its colours near the end it keeps, and bandit camps as tents
 /// and a fire halfway along (with a gold glint while a reward stands on them). Presentation only, read live from the
 /// world each frame.
 /// </summary>
@@ -17,6 +17,8 @@ public sealed class WayMarks
     private static readonly Color Faded = new(0.85f, 0.8f, 0.68f, 0.35f);
     private static readonly Color Tent = new("#9a4a32");
     private static readonly Color TentLight = new("#c9774e");
+    private static readonly Color ClosureRed = new("#ae543e");
+    private static readonly Color ClosureInk = new("#f5d6a8");
     private static readonly Color Pole = new("#3b2a1e");
     private static readonly Color Fire = new("#ffb03a");
     private static readonly Color Gold = new("#ffd860");
@@ -56,7 +58,15 @@ public sealed class WayMarks
             bool stone = way.Paved && !road;
             bool trace = way.OldRoad && !way.Paved && !road;
             bool gate = _world.HasActiveToll(way);
-            if ((!stone && !trace && way.Camp <= 0 && !gate) || !known(way.A) || !known(way.B))
+            bool hasWayMark = stone || trace || way.Camp > 0 || gate;
+            bool checkClosure = road && unit >= 0.35f;
+            if ((!hasWayMark && !checkClosure) || !known(way.A) || !known(way.B))
+            {
+                continue;
+            }
+
+            bool closed = checkClosure && _world.TradeWarClosureBetween(way.A, way.B) != WartimeTradeClosure.None;
+            if (!hasWayMark && !closed)
             {
                 continue;
             }
@@ -77,6 +87,16 @@ public sealed class WayMarks
             if (stone || trace)
             {
                 DrawSurface(canvas, screen, a, b, bend, stone, px);
+            }
+
+            if (closed)
+            {
+                float at = way.Camp > 0 ? 0.37f : 0.5f;
+                Vector2 p = screen(OnWay(a, b, bend, at)).Round();
+                float radius = Math.Min(4.5f * px, 10f);
+                canvas.DrawCircle(p, radius + 1f, Pole, antialiased: true);
+                canvas.DrawCircle(p, radius, ClosureRed, antialiased: true);
+                canvas.DrawLine(p - Vector2.Right * radius * 0.52f, p + Vector2.Right * radius * 0.52f, ClosureInk, 1.5f, true);
             }
 
             if (gate)

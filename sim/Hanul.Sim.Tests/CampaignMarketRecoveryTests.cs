@@ -116,6 +116,7 @@ public sealed class CampaignMarketRecoveryTests
         Assert.Equal(0, target.Stock[fish]);
         Assert.Equal(0, Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == shipment.Id).Amount);
         Assert.False(world.RouteOpen(road));
+        Assert.Equal(WartimeTradeClosure.HostileCourts, world.TradeWarClosureBetween(road.A, road.B));
         Assert.True(world.MarketFoodAt(road.B).BlockedRoads > 0);
         target.Stock[fish] = 5_800;
         Assert.True(world.MarketFoodAt(road.B).InCrisis);
@@ -135,6 +136,11 @@ public sealed class CampaignMarketRecoveryTests
         DiplomaticOffer peace = Assert.Single(world.Offers, offer => offer.Action == DiplomaticAction.OfferPeace);
         Step(world, new AnswerOfferCommand { Tick = world.Tick, PlayerId = 1, Sequence = 1, OfferId = peace.Id, Accept = true });
         Assert.True(world.RouteOpen(road));
+        Assert.Equal(WartimeTradeClosure.None, world.TradeWarClosureBetween(road.A, road.B));
+        target.Peril = 2;
+        Assert.False(world.RouteOpen(road));
+        Assert.Equal(WartimeTradeClosure.GuardedGates, world.TradeWarClosureBetween(road.A, road.B));
+        target.Peril = 0;
         target.Stock[fish] = 5_800;
         Assert.False(world.MarketFoodAt(road.B).InCrisis);
         target.Stock[fish] = 0;
