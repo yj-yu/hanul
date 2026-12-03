@@ -15,7 +15,7 @@ internal sealed partial class TownSpatialView
     private Mesh? _roadWheelMesh;
     private Mesh? _roadHoodMesh;
     private Mesh? _roadReliefHoodMesh;
-    private Mesh? _roadSackMesh;
+    private Mesh? _grainSackMesh;
     private Mesh? _roadCargoCrate;
     private Mesh? _roadReliefPennantMesh;
 
@@ -96,7 +96,7 @@ internal sealed partial class TownSpatialView
         _roadWheelMesh ??= BuildRoadWheel();
         _roadHoodMesh ??= BuildRoadHood(-8.8f);
         _roadReliefHoodMesh ??= BuildRoadHood(-2.8f);
-        _roadSackMesh ??= LoadRoadSack();
+        _grainSackMesh ??= LoadGrainSack();
         _roadCargoCrate ??= BuildRoadCargoCrate();
         var wheels = new List<MeshInstance3D>(4);
         var frames = new List<Transform3D>();
@@ -142,8 +142,8 @@ internal sealed partial class TownSpatialView
             Vector3 at = new(x, 6.02f, z);
             sacks[index] = new MeshInstance3D
             {
-                Mesh = _roadSackMesh,
-                Position = at + Vector3.Up * (_roadSackMesh is CapsuleMesh ? 1.6f : 0f),
+                Mesh = _grainSackMesh,
+                Position = at + Vector3.Up * (_grainSackMesh is CapsuleMesh ? 1.6f : 0f),
                 Rotation = Vector3.Up * (index * 0.61f - 0.28f),
                 Scale = new Vector3(4.2f, 4.0f, 4.6f),
                 Visible = false,
@@ -216,7 +216,7 @@ internal sealed partial class TownSpatialView
         return surface.Commit();
     }
 
-    private static Mesh LoadRoadSack()
+    private static Mesh LoadGrainSack()
     {
         if (PropMeshes.LoadGlb("res://assets/hd2d/props/bound-grain-sack.glb") is { } mesh
             && mesh.SurfaceGetMaterial(0) is BaseMaterial3D cloth)
