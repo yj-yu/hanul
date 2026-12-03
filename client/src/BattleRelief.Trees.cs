@@ -26,13 +26,22 @@ public partial class BattleRelief
         TownSpatialView.LoadFoliageTiles("res://assets/travel-vistas/conifer-sprays-2x2.png"));
     private Shader? _battleNeedleShader;
 
+    private static Mesh BarkTrunk(TreeBark species) => new CylinderMesh
+    {
+        Height = 1f,
+        TopRadius = 0.36f,
+        BottomRadius = 0.5f,
+        RadialSegments = 6,
+        Material = TreeBarkMaterials.Of(species) ?? Paint("#6b5840"),
+    };
+
     private static Mesh BirchTrunk() => new CylinderMesh
     {
         Height = 1f,
         TopRadius = 0.30f,
         BottomRadius = 0.5f,
         RadialSegments = 6,
-        Material = new ShaderMaterial { Shader = new Shader { Code = TownSpatialView.BirchBarkShader } },
+        Material = TownSpatialView.BirchBark(),
     };
 
     private static Mesh WillowLeafSpray()

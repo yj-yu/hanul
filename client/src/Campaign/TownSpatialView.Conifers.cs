@@ -74,7 +74,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new CylinderMesh
         {
             Height = 1f, TopRadius = 0.19f, BottomRadius = 0.5f, RadialSegments = 6,
-            Material = FieldMaterial(new Color("#5c493a")),
+            Material = TreeBarkMaterials.Of(TreeBark.Conifer) ?? FieldMaterial(new Color("#5c493a")),
         }, wood);
         AddFieldInstances(CanopyVolume(FoliageMaterial(foliage.Darkened(0.12f), seasonal: false)), crowns);
         if (_coniferAtlas is { } needles)
