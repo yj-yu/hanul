@@ -178,9 +178,16 @@ public sealed class GroundArt
                 drift = floor(drift * 0.5) * 2.0;
                 #endif
                 col = texture(shallow_tex, (waterPx + drift) / tile_px).rgb;
+                #if LANDSCAPE_DETAIL
+                if (w > 0.56) {
+                    vec3 deepWater = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
+                    col = mix(col, deepWater, smoothstep(0.56, 0.76, w));
+                }
+                #else
                 if (w > 0.62) {
                     col = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
                 }
+                #endif
             }
             COLOR = vec4(col, 1.0);
         }

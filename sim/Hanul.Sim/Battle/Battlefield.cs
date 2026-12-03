@@ -802,15 +802,19 @@ public sealed partial class Battlefield
 
                 int left = xc - rowWidth / 2;
                 int right = left + rowWidth - 1;
-                bool ford = false;
+                int fordDistance = int.MaxValue;
                 for (int k = 0; k < fords; k++)
                 {
-                    ford |= System.Math.Abs(y - fordRows[k]) <= 3;
+                    fordDistance = Math.Min(fordDistance, Math.Abs(y - fordRows[k]));
                 }
 
                 for (int x = left; x <= right; x++)
                 {
-                    Set(x, y, ford ? Ground.Ford : Ground.Water);
+                    // Leave five full rows for formations. Extend the gravel fan at the banks and stagger its outer edge.
+                    int shoulder = Math.Min(x - left, right - x);
+                    int depth = form == ChannelForm.Classic ? 3
+                        : (shoulder < 2 ? 4 : 3) + ((x + y / 3) % 4 == 0 ? 1 : 0);
+                    Set(x, y, fordDistance <= depth ? Ground.Ford : Ground.Water);
                 }
 
                 _riverMin = System.Math.Min(_riverMin, left);
