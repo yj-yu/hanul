@@ -9,7 +9,7 @@ public partial class CampaignScene
 {
     private readonly record struct ClockFrame(CampaignRun Run, int Tick, string Language, int Faction, int CultureAge,
         int Level, int ActiveLevel, bool PlayerPaused, ClockHold Holds, AutoPauseKind LastStop, int Stops,
-        CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited);
+        CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited, bool StoryShowing);
 
     private ClockFrame? _shownClock;
 
@@ -54,7 +54,7 @@ public partial class CampaignScene
         bool sleeping = clock.Running && activeLevel > clock.Level && run.Sleeping;
         var frame = new ClockFrame(run, world.Tick, Loc.Language, faction, age, clock.Level, activeLevel,
             clock.PlayerPaused, clock.Holds, clock.LastStop, clock.Stops, run.StoppedBy, sleeping,
-            run.FightingElsewhere, clock.Lag > 0.34);
+            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing());
         if (_shownClock == frame && !_timeBar.NeedsRefresh)
         {
             return;
@@ -63,7 +63,7 @@ public partial class CampaignScene
         _shownClock = frame;
         WorldDate date = WorldDate.Of(world, frame.Tick);
         _timeBar.Show(clock, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date, faction, age),
-            run.StopLine(), frame.Sleeping, frame.FightingElsewhere, delta);
+            run.StopLine(), frame.Sleeping, frame.FightingElsewhere, frame.StoryShowing, delta);
     }
 
     /// <summary>The tooltip's era lines: the age of strife, the year of this war, the month, and the age the realm's culture stands in.</summary>

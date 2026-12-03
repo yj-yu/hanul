@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_divided_hearing_evidence",
+  "names": {
+    "ko": "같은 물에 적힌 두 날짜",
+    "en": "Two Dates for the Same Water"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "두 장부가 가리키는 물은 같았다. 새날을 세는 시각이 달랐다.",
+    "en": "The books record the same water. They begin the new day at different hours."
+  },
+  "text": {
+    "ko": "백수관의 징수 장부에는 새벽에 사람과 짐을 다시 셌다. 바람재 당번은 저녁 종을 치면 새날로 적었다. 상가에서는 그 종에 맞춰 망자를 보낼 준비를 했다. 두 장부에서 빗물에 밀린 나무 수문이 돌아간 자국까지 같다.",
+    "en": "Baeksu Pass begins a fresh count of people and goods at dawn. Baramjae begins the new day with the evening bell. Bereaved families use the bell to mark when to make ready for the dead. Both water books describe the same mark left where rain drove the wooden gate back."
+  },
+  "source": {
+    "ko": "백수관 서고에서 대조한 수문 장부 두 권",
+    "en": "Two sluice books compared in the Baeksu archive"
+  },
+  "order": 127
+}

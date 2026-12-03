@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_two_bells_09_divided_hearing",
+  "names": {
+    "ko": "저녁 종과 새벽 도장",
+    "en": "The Evening Bell and the Dawn Seal"
+  },
+  "text": {
+    "ko": "백수관 서리가 두 고을 장부가 같이 들어온 날에 붉은 줄을 긋는다. 바람재에서는 저녁 종이 울린 뒤부터 다음 날이다. 태경 서리는 새벽 교대 때 날짜를 바꾼다. 두 사람이 같은 물을 보고 서로 다른 날짜에 적었다.\n\n바람재에서 온 연해온이 장례의 저녁 종은 어두워지기 전에 망자를 보낼 준비를 알리는 종이라고 말한다. “물길 장부는 새벽부터 세어도 되오. 다만 저 종이 울릴 때 적은 날짜로 장례에 오기로 한 사람들이 있소. 그 날짜까지 틀렸다고 하면 어디로 가야 합니까.” 태경 서리는 밤새 고친 판자를 언제 넘겨받았는지 양쪽이 한눈에 알아야 한다고 말한다. 같은 실수가 나면 먼저 다치는 것은 새벽 당번이다.\n\n수문 장부에만 새벽 날짜를 함께 쓰게 하거나, 두 장부에 각자의 날짜를 남기고 수문을 열 때 두 고을의 당번이 같은 표를 남기게 할 수 있다.",
+    "en": "The Baeksu clerk draws a red line under the day both books came in. In Baramjae the day changes at the evening bell. The Taegyeong clerk changes the date at the dawn watch. Two people saw the same water and put it down under different dates.\n\nHaeon explains that the evening bell warns the bereaved to make ready before dark. “Count from dawn in the water book if you must. Some people promised to come to funerals by the date that bell rang. If you tell them that date is wrong too, where will they go?” The Taegyeong clerk says both sides need to see at once when they took charge of a board repaired during the night. The dawn watch will be the first to get hurt if the error happens again.\n\nThe water books could both carry the dawn date. Or they could keep their dates and require both keepers to leave the same tally when they open the gate."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_07_divided_notice"
+    ],
+    "knowsAll": [
+      "core:lore/zz_two_bells_divided_hearing_evidence"
+    ]
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "수문 장부에 공통 날짜를 적는다",
+        "en": "Add a common date to the water books"
+      },
+      "text": {
+        "ko": "서리가 새벽 날짜를 쓸 칸만 새로 긋는다. 해온은 장례 날짜를 손대지 않겠다는 말도 첫 장에 적어 달라고 한다.",
+        "en": "The clerk rules a new column for the dawn date. Haeon asks for a line on the first page saying the funeral dates will stay as they are."
+      },
+      "repute": 7,
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "두 날짜를 두고 수문을 연 표를 맞춘다",
+        "en": "Keep both dates and match the keepers’ tallies"
+      },
+      "text": {
+        "ko": "당번 두 사람이 나무 조각을 맞대어 홈을 판다. 어느 날 한 사람이 오지 못하면 누가 대신 와 줄지 다음 당번표에 써 두기로 한다.",
+        "en": "The two keepers fit pieces of wood together and cut the same notch across them. They agree to write a substitute's name on the next rota in case one of them cannot come."
+      },
+      "piety": 6,
+      "repute": 2,
+      "stress": 4
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

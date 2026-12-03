@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_07_divided_notice",
+  "names": {
+    "ko": "첫 물의 날짜가 다른 두 장부",
+    "en": "The Two Books of First Water"
+  },
+  "text": {
+    "ko": "바람재 당번이 태경에서 돌려받은 사본을 내민다. 두 고을 장부에 같은 수위가 적혀 있는데 날짜가 하루 다르다. 그 하루 때문에 누가 먼저 물을 썼는지가 바뀐다. 어느 쪽도 자기 고을 도장부터 지울 수 없다고 한다.\n\n백수관에는 두 고을 장부가 함께 들어온 날을 적은 서고가 있다. 당번은 그곳에서 두 권을 펼쳐 보자고 한다. “내가 틀렸으면 내 글씨 밑에 적을게요. 어느 고을 도장을 받을지부터 정하라면 여기서 밤새고도 못 나갑니다.”",
+    "en": "The Baramjae keeper holds out the copy returned from Taegyeong. The books give the same level but dates a day apart. That day decides who had the water first. Neither town will strike out an entry under its own seal.\n\nThe archive at Baeksu Pass recorded the day the two books came in together. The keeper asks you to open them there. “If I'm wrong, I'll write it under my own hand. If we have to settle whose seal goes on it first, I'll still be in this room by morning.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_06_public_central",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_06_public_shared",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_06_sealed_central",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_06_sealed_shared",
+        "option": 1
+      }
+    ]
+  },
+  "quest": "core:quest/zz_two_bells_divided_petition",
+  "questRegion": "core:region/baeksugwan",
+  "localSponsor": true
+}

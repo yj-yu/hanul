@@ -71,7 +71,8 @@ public sealed partial class TimeBar : Control
     }
 
     /// <summary>Shows a changed clock or date, or advances an active notification pulse.</summary>
-    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping, bool fightingElsewhere, float delta)
+    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping,
+        bool fightingElsewhere, bool storyShowing, float delta)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
@@ -108,7 +109,8 @@ public sealed partial class TimeBar : Control
         }
 
         _flash = Math.Max(0f, _flash - delta);
-        TooltipText = Tooltip(clock, era, status, stopLine, date);
+        MouseFilter = storyShowing ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
+        TooltipText = storyShowing ? string.Empty : Tooltip(clock, era, status, stopLine, date);
         _shownHover = _hover;
         QueueRedraw();
     }

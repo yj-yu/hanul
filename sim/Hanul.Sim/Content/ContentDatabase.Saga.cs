@@ -191,7 +191,7 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "regional judgments require a court, a holding, and a fallback without a judgment.");
             }
 
-            foreach (ContentId lore in beat.When.KnowsAny.Concat(beat.When.KnowsAll))
+            foreach (ContentId lore in beat.When.KnowsAny.Concat(beat.When.KnowsAll).Concat(beat.When.KnowsNone))
             {
                 if (!_lore.ContainsKey(lore))
                 {
@@ -296,9 +296,10 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "an annals echo must follow a recorded choice of the same scope and give text in both languages.");
             }
 
-            foreach (SagaChoiceRef chose in beat.When.Chose)
+            foreach (SagaChoiceRef chose in beat.When.Chose.Concat(beat.When.ChoseAny))
             {
-                if (!_saga.TryGetValue(chose.Beat, out SagaBeatDef? prior) || prior.Options.Count <= chose.Option || chose.Option < 0 || prior.Scope != beat.Scope)
+                if (chose.Beat == beat.Id || !_saga.TryGetValue(chose.Beat, out SagaBeatDef? prior)
+                    || prior.Options.Count <= chose.Option || chose.Option < 0 || prior.Scope != beat.Scope)
                 {
                     throw new ContentException(beat.Id.Value, $"follows option {chose.Option} of {chose.Beat}, which is no choice of the same scope.");
                 }

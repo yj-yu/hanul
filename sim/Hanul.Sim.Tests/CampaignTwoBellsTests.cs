@@ -12,15 +12,24 @@ public sealed class CampaignTwoBellsTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
     private static readonly string[] Hearings = ["public_central", "public_shared", "sealed_central", "sealed_shared"];
-    private static readonly Lazy<ContentDatabase> EarlierContent = new(() =>
+    private static readonly Lazy<ContentDatabase> EarlierContent = new(() => BeforeWaterDispute(includeHearing: false));
+    private static readonly Lazy<ContentDatabase> PriorWaterContent = new(() => BeforeWaterDispute(includeHearing: true));
+
+    private static ContentDatabase BeforeWaterDispute(bool includeHearing)
     {
         string pack = Path.Combine(RepoPaths.ContentRoot, "core");
         return ContentDatabase.Load(Directory.EnumerateFiles(pack, "*.json", SearchOption.AllDirectories)
             .Select(path => (Path: path, Relative: Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/')))
-            .Where(file => !file.Relative.StartsWith("core/saga/zz_two_bells_06_", StringComparison.Ordinal)
-                && file.Relative is not ("core/lore/zz_two_bells_signed_waters.json" or "core/lore/zz_two_bells_divided_waters.json"))
+            .Where(file => !IsWaterDispute(file.Relative) && (includeHearing
+                || (!file.Relative.StartsWith("core/saga/zz_two_bells_06_", StringComparison.Ordinal)
+                    && file.Relative is not ("core/lore/zz_two_bells_signed_waters.json" or "core/lore/zz_two_bells_divided_waters.json"))))
             .Select(file => new ContentFile(file.Relative, File.ReadAllBytes(file.Path))));
-    });
+
+        static bool IsWaterDispute(string path) => path.StartsWith("core/saga/zz_two_bells_", StringComparison.Ordinal)
+                ? string.CompareOrdinal(path, "core/saga/zz_two_bells_07_") >= 0
+                : path is "core/quests/zz_two_bells_signed_petition.json" or "core/quests/zz_two_bells_divided_petition.json"
+                    or "core/lore/zz_two_bells_signed_hearing_evidence.json" or "core/lore/zz_two_bells_divided_hearing_evidence.json";
+    }
 
     [Theory]
     [InlineData(0, 0, "public_names", "public_roll", "open_evidence", -16, "central")]
@@ -130,7 +139,7 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(-1, Entry(world, rebuild == 0 ? "05_shared" : "05_central", hero));
 
         // Resume a campaign that has both decisions but predates the four hearings.
-        setup = Setup(711);
+        setup = Setup(711, PriorWaterContent.Value);
         world = Reload(world, setup);
         hero = world.CharacterById(heroId)!;
         Assert.Equal(option, world.SagaChosen(Entry(world, "01_funeral", hero)));
@@ -156,6 +165,86 @@ public sealed class CampaignTwoBellsTests
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         AgeDecision lastWord = Assert.Single(nextAge.Decisions, decision => decision.Beat == Id("saga", hearing));
         Assert.Equal(world.RegionData(baramjae).Id, lastWord.Region);
+
+        setup = Setup(711);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Equal(response, world.SagaChosen(Entry(world, hearing, hero)));
+        PlayWaterDispute(world, setup, hero, response, answer: rebuild, takePetition: option == 0);
+    }
+
+    private static void PlayWaterDispute(CampaignWorld world, CampaignSetup setup, Character hero,
+        int response, int answer, bool takePetition)
+    {
+        string track = response == 0 ? "signed" : "divided";
+        string other = response == 0 ? "divided" : "signed";
+        string noticeName = $"07_{track}_notice";
+        AdvanceUntil(world, () => Entry(world, noticeName, hero) >= 0, world.Day + 2);
+        int noticeDay = world.SagaLog[Entry(world, noticeName, hero)].Day;
+        Assert.Equal(-1, Entry(world, $"07_{other}_notice", hero));
+
+        Mission petition = Assert.Single(world.Missions, m => m.Quest == Id("quest", track + "_petition"));
+        int destination = world.RegionIndexOf(ContentId.Parse(response == 0 ? "core:region/taegyeong" : "core:region/baeksugwan"));
+        Assert.Equal(destination, petition.Region);
+        Assert.Equal(hero.Id, petition.OfferedTo);
+        int evidence = world.LoreIndex(Id("lore", track + "_hearing_evidence"));
+        Assert.False(world.KnowsLore(evidence, -1, hero.Id));
+        if (takePetition)
+        {
+            world.Advance(new SimCommand[] { new TakeMissionCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0,
+                MissionId = petition.Id, CharacterId = hero.Id,
+            } });
+            Assert.Equal(MissionState.Taken, petition.State);
+        }
+
+        RideTo(world, hero, destination);
+        string dispute = $"09_{track}_hearing";
+        string late = $"08_{track}_late";
+        if (takePetition)
+        {
+            AdvanceUntil(world, () => petition.State == MissionState.Done, world.Day + 2);
+        }
+        else
+        {
+            AdvanceUntil(world, () => world.Day >= noticeDay + 49, noticeDay + 50);
+            Assert.Equal(-1, Entry(world, dispute, hero));
+            Assert.False(world.KnowsLore(evidence, -1, hero.Id));
+            AdvanceUntil(world, () => Entry(world, late, hero) >= 0, noticeDay + 52);
+        }
+
+        Assert.True(world.KnowsLore(evidence, -1, hero.Id));
+        AdvanceUntil(world, () => Entry(world, dispute, hero) >= 0, world.Day + 2);
+        int hearing = Entry(world, dispute, hero);
+        int hearingDay = world.SagaLog[hearing].Day;
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        int silverBefore = hero.Silver;
+        int reputeBefore = world.ReputeIn(hero.Id, destination);
+        Answer(world, hero, hearing, answer);
+        if (response == 0 && answer == 1)
+        {
+            Assert.Equal(silverBefore - 35, hero.Silver);
+        }
+        else
+        {
+            Assert.Equal(reputeBefore + (answer == 0 ? 7 : 2), world.ReputeIn(hero.Id, destination));
+        }
+
+        string ending = $"10_{track}_{answer}";
+        AdvanceUntil(world, () => world.Day >= hearingDay + 22, hearingDay + 23);
+        Assert.Equal(-1, Entry(world, ending, hero));
+        AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, hearingDay + 25);
+        Assert.Equal(-1, Entry(world, $"10_{track}_{1 - answer}", hero));
+        Assert.Equal(-1, Entry(world, $"09_{other}_hearing", hero));
+
+        AdvanceUntil(world, () => world.Day > noticeDay + 50, noticeDay + 52);
+        Assert.Equal(!takePetition, Entry(world, late, hero) >= 0);
+        AgeRecord age = WorldLegacy.Record(world, "two-bells-water", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        AgeDecision decision = Assert.Single(age.Decisions, saved => saved.Beat == Id("saga", dispute));
+        Assert.Equal(Id("saga", ending), decision.EchoBeat);
     }
 
     [Fact]

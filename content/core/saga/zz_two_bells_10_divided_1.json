@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_two_bells_10_divided_1",
+  "names": {
+    "ko": "홈 하나를 더 판 밤",
+    "en": "One More Notch in the Night"
+  },
+  "text": {
+    "ko": "몸살로 나오지 못한 당번 대신 사제가 왔다. 바람재 예배당에서 수문 일을 맡지 말라고 하던 사람이다. 태경 당번과 나란히 홈을 하나 파고 나서도 바람재 날짜는 저녁 종으로 적었다. 둘이 다 올 때까지 수문을 늦게 연 탓에 밤 배가 한 번 쉬었다. 사제는 나루에 가서 자기가 늦었다고 말했다.",
+    "en": "A priest comes in for a keeper taken ill. He used to tell the congregation in Baramjae to keep out of the sluice work. He cuts a notch alongside the Taegyeong keeper and still writes the Baramjae date by the evening bell. Waiting for both keepers cost the ferry one crossing. The priest goes to the quay and says he was the one who was late."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_09_divided_hearing",
+        "days": 23
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_09_divided_hearing",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_09_divided_hearing",
+    "text": {
+      "ko": "태경과 바람재의 당번은 날짜를 달리 적었다. 나무에 함께 판 홈 하나와 나루에서 건너뛴 밤 배 한 차례가 그날의 기록이 됐다.",
+      "en": "The Taegyeong and Baramjae keepers wrote different dates. One shared notch and one missed ferry made up the record of that night."
+    }
+  }
+}
