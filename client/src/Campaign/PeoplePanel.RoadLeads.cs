@@ -99,6 +99,7 @@ public partial class PeoplePanel
         _summary!.Text = run.RegionName(here);
         if (run.Hero is not { IsAlive: true } hero)
         {
+            StopRoadAdvice();
             Add(Loc.T("길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다."), UiPalette.Muted, wrap: true);
             return;
         }
@@ -179,15 +180,25 @@ public partial class PeoplePanel
             ask.Disabled = _roadAdvice is not null;
             ask.Pressed += () =>
             {
-                if (_roadAdvice is not null || _run != run)
+                if (_roadAdvice is not null || _run != run || !BookOpen || _page != RoadPage
+                    || run.Hero is not { IsAlive: true } currentHero || currentHero.Id != hero.Id)
                 {
                     return;
                 }
 
-                _adviceSnapshot = new RoadAdviceSnapshot(run, hero.Id, here, _roadIntent, Loc.IsEnglish, leads, facts);
+                RoadLead[] current = world.RoadLeads(currentHero, _roadIntent).ToArray();
+                if (current.Length < 2)
+                {
+                    Rebuild();
+                    return;
+                }
+
+                string[] currentFacts = current.Select(lead => LeadText(run, lead)).ToArray();
+                _adviceSnapshot = new RoadAdviceSnapshot(run, currentHero.Id, world.LocationOf(currentHero),
+                    _roadIntent, Loc.IsEnglish, current, currentFacts);
                 _suggestedIndex = null;
                 _roadAdviceCancel = new CancellationTokenSource();
-                var card = new RoadAdviceCard(AimName(_roadIntent), facts, Loc.IsEnglish);
+                var card = new RoadAdviceCard(AimName(_roadIntent), currentFacts, Loc.IsEnglish);
                 _roadAdvice = mind.PickRoadLeadAsync(card, _roadAdviceCancel.Token);
                 Rebuild();
             };
