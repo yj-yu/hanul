@@ -1,0 +1,15 @@
+{
+  "id": "core:action/food_market",
+  "category": "life",
+  "names": {
+    "ko": "장터 식량 살피기",
+    "en": "Market provisions"
+  },
+  "text": {
+    "ko": "여유 식량을 망태에 담거나, 부족한 고을에 가진 식량을 보탠다.",
+    "en": "Buy surplus food for your satchel, or give food to a town in need."
+  },
+  "target": "self",
+  "mode": "hero",
+  "hotkey": "hero.food_market"
+}

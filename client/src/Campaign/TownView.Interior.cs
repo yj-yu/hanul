@@ -48,6 +48,7 @@ public partial class TownView
         {
             (_, "smithy") => (6.8f, 5.5f),
             (_, "market") => (10f, 6f),
+            ("haein_tidecourt", "harbour") => (11.4f, 5f),
             ("misttower", "temple") => (12f, 5f),
             ("amanagi", "tavern") => (10f, 6f),
             _ => (0f, 0f),

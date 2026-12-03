@@ -252,7 +252,9 @@ internal sealed partial class TownSpatialView : Node2D
         _autumnCanopy.Clear();
         var shader = new Shader { Code = WallShader };
         TownColors? colors = style?.Colors;
-        Color masonry = new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
+        bool tideCourt = style?.Culture.Name == "haein_tidecourt";
+        Color masonry = tideCourt ? MaterialColor("#788781")
+            : new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
         ShaderMaterial stone = WallMaterial(shader, masonry, new Vector2(8f, 4f), stagger: true);
         if (_pixelStone is not null)
         {
@@ -262,7 +264,7 @@ internal sealed partial class TownSpatialView : Node2D
         bool stonePaving = style?.Street is "flagstone" or "cobble";
         ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region,
             stonePaving);
-        Color roof = MaterialColor(colors?.Roof ?? "#476b73");
+        Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
         {
             roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
@@ -280,13 +282,15 @@ internal sealed partial class TownSpatialView : Node2D
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
             point => NearTownWater(plan, tile, point));
         AddTownProps(townProps, stone, gateTimber, irrigatedPaddies: style?.Culture.Name == "cheonwon");
+        // Fortifications and the sea steps share the town's salt-weathered masonry.
+        Material fortCap = tideCourt ? RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile") : coping;
         AddQuays(plan, tile, buildings, stone, gateTimber);
         if (HasOpenHarbour(plan))
         {
             AddHarbourReefs(new Vector2(plan.Width * tile, plan.Height * tile), region);
         }
         AddTownSkirts(plan, tile, terrain, region);
-        AddTownPerimeter(plan, tile, style, stone, gateTimber, coping);
+        AddTownPerimeter(plan, tile, style, stone, gateTimber, fortCap);
     }
 
     private static Color MaterialColor(string hex)

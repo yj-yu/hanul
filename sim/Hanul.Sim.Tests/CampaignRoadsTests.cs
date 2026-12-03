@@ -453,6 +453,83 @@ public sealed class CampaignRoadsTests
         Assert.DoesNotContain(loaded.ExplorerOf(other.Id)!.Journal, entry => entry.Kind == JournalKind.BanditReport);
     }
 
+    [Theory]
+    [InlineData("peddler", true, true)]
+    [InlineData("caravan", true, true)]
+    [InlineData("refugee", true, true)]
+    [InlineData("hunter", true, false)]
+    [InlineData("peddler", false, false)]
+    public void MarketNewsComesFromTheTravellersOwnTownAndKeepsTheHeardStock(string role, bool shortageAtSource, bool reportExpected)
+    {
+        const ulong seed = 8;
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int from = hero.Region;
+        int to = world.LinksOf(from).First(r => world.HasTown(r) && !world.IsSea(r));
+        int route = world.WayBetween(from, to);
+        int kind = Enumerable.Range(0, world.PasserList.Count).Single(i => world.PasserList[i].Role == role);
+        foreach (Way way in world.Ways)
+        {
+            way.Camp = 0;
+        }
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = to });
+
+        var passer = new Passer(99_000, kind, route, to, from)
+        {
+            Start = world.Tick,
+            Arrive = world.Tick + CampaignWorld.TicksPerHour * 12,
+        };
+        Assert.IsAssignableFrom<IList<Passer>>(world.Passers).Add(passer);
+        City otherEnd = world.CityAt(from)!;
+        City source = world.CityAt(to)!;
+        foreach (int food in Enumerable.Range(0, world.CommodityList.Count)
+            .Where(i => world.CommodityList[i].Kind is CommodityKind.Food or CommodityKind.Staple))
+        {
+            otherEnd.Stock[food] = 0;
+            source.Stock[food] = shortageAtSource ? source.Desired[food] / 5 : source.Desired[food];
+        }
+        MarketFoodStatus status = world.MarketFoodAt(to);
+        Assert.True(world.MarketFoodAt(from).InCrisis);
+        Assert.Equal(shortageAtSource, status.InCrisis);
+        Assert.Null(world.PasserObstacle(hero, passer.Id, PasserAct.News));
+        int day = world.Day;
+        Submit(simulation, new MeetPasserCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence, Passer = passer.Id, Act = PasserAct.News,
+        });
+
+        CampaignEvent heard = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.PasserNews && e.CharacterB == passer.Id);
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        if (!reportExpected)
+        {
+            Assert.NotEqual((int)PasserNewsKind.MarketShortage, heard.Amount);
+            Assert.NotEqual((int)PasserNewsKind.MarketShortageWithClosures, heard.Amount);
+            Assert.DoesNotContain(explorer.Journal, entry => entry.Kind == JournalKind.MarketShortageReport);
+            return;
+        }
+
+        Assert.Equal((int)(status.BlockedRoads > 0 ? PasserNewsKind.MarketShortageWithClosures : PasserNewsKind.MarketShortage), heard.Amount);
+        Assert.Equal(to, heard.Value);
+        JournalEntry report = Assert.Single(explorer.Journal, entry => entry.Kind == JournalKind.MarketShortageReport);
+        Assert.Equal(new JournalEntry(day, JournalKind.MarketShortageReport, to, -1, status.Coverage), report);
+        for (int i = 0; i < source.Stock.Length; i++)
+        {
+            source.Stock[i] = source.Desired[i];
+        }
+        Assert.False(world.MarketFoodAt(to).InCrisis);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld loaded = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        loaded.Load(new SimReader(writer.WrittenMemory));
+        // This fixture sets market stock directly, outside the normal economy's cached hash invalidation.
+        var roundTrip = new SimWriter();
+        loaded.Save(roundTrip);
+        Assert.Equal(writer.ToArray(), roundTrip.ToArray());
+        Assert.Contains(report, loaded.ExplorerOf(hero.Id)!.Journal);
+    }
+
     [Fact]
     public void ACaravanCanPackItsLastFoodUnitAsARealTravelRation()
     {

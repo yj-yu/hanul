@@ -14,7 +14,7 @@ public partial class TownView
     private Button? _viewMode;
 
     private bool CanSwitchView => _spatial is not null && !Building && !GameOptions.LowGraphics &&
-        (Inside ? _roomPresented : _ground is not null && _sprites is not null);
+        (Inside ? !_roomPreparationAttempted || _roomPresented : _ground is not null && _sprites is not null);
 
     private TownSpatialView? CameraView => !Active || !ExplorationViewMode.PreferSpatial ? null : Inside
         ? !GameOptions.LowGraphics && _roomSpatial is { Visible: true } room ? room : null

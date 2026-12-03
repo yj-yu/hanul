@@ -17,7 +17,8 @@ internal sealed partial class TownSpatialView
     {
         "thatch" or "palm" => new(RoofFamily.Thatch, new Vector2(71f, 71f), new Vector2(57f, 126f), 0f, 1f),
         "sail" or "hide" or "felt" => new(RoofFamily.Fabric, new Vector2(32f, 36f), new Vector2(94f, 119f), 0.34f, 0.85f),
-        "flat" or "dome" or "shell" or "terrace" => new(RoofFamily.Mineral, new Vector2(110f, 110f), new Vector2(89f, 105f), 0f, 1f),
+        "flat" or "dome" or "terrace" => new(RoofFamily.Mineral, new Vector2(110f, 110f), new Vector2(89f, 105f), 0f, 1f),
+        "shell" => new(RoofFamily.Tile, new Vector2(6.4f, 8.6f), new Vector2(86f, 97f), 0.67f, 0.75f, true),
         "shingle" => new(RoofFamily.Wood, new Vector2(8f, 6.5f), new Vector2(79f, 102f), 0.42f, 0.72f, true),
         "slate" => new(RoofFamily.Mineral, new Vector2(8f, 6.5f), new Vector2(79f, 102f), 0.35f, 0.80f, true),
         _ => new(RoofFamily.Tile, new Vector2(4.3f, 9.8f), new Vector2(101f, 124f), 0.54f, 0.73f),

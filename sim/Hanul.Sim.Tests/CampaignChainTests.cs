@@ -37,10 +37,13 @@ public sealed class CampaignChainTests
     }
 
     [Theory]
-    [InlineData(0, "core:event/zz_road_soldier_last_in_line")]
-    [InlineData(1, "core:event/zz_road_soldier_back_foot")]
-    [InlineData(2, null)]
-    public void TheOldSoldierFollowsThroughOnTheLessonActuallyChosen(int option, string? followUp)
+    [InlineData("core:event/road_old_soldier", 0, "core:event/zz_road_soldier_last_in_line", 3)]
+    [InlineData("core:event/road_old_soldier", 1, "core:event/zz_road_soldier_back_foot", 3)]
+    [InlineData("core:event/road_old_soldier", 2, null, 0)]
+    [InlineData("core:event/road_lost_child", 0, "core:event/zz_road_waymark_child_escort", 2)]
+    [InlineData("core:event/road_lost_child", 1, "core:event/zz_road_waymark_child_ferryman", 2)]
+    [InlineData("core:event/road_lost_child", 2, null, 0)]
+    public void ATravellerOnlySeesTheFollowUpToTheirActualChoice(string eventId, int option, string? followUp, int days)
     {
         var setup = CampaignSetup.BorderWar(Content.Value, 81, Hanmoe, Cheonwon);
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
@@ -51,7 +54,7 @@ public sealed class CampaignChainTests
         simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = hero.Id });
         simulation.Step();
 
-        var first = ContentId.Parse("core:event/road_old_soldier");
+        var first = ContentId.Parse(eventId);
         world.FireChainStep(Content.Value.GetCourtEvent(first), hero, new ScheduledCourtEvent(first, hero.Id, -1, -1, world.Day));
         Choose(simulation, first, option, ref sequence, player);
         if (followUp is null)
@@ -62,7 +65,7 @@ public sealed class CampaignChainTests
 
         var expected = ContentId.Parse(followUp);
         ScheduledCourtEvent next = Assert.Single(world.ScheduledCourtEvents);
-        Assert.Equal(new ScheduledCourtEvent(expected, hero.Id, -1, -1, world.Day + 3), next);
+        Assert.Equal(new ScheduledCourtEvent(expected, hero.Id, -1, -1, world.Day + days), next);
         var writer = new SimWriter();
         world.Save(writer);
         CampaignWorld restored = CampaignWorld.Create(setup);

@@ -87,6 +87,9 @@ public partial class FieldView : Control
     private Label? _cardDetourTradeoff;
     private Button? _cardLeave;
     private Label? _header;
+    private Label? _headerState;
+    private Label? _headerFacts;
+    private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
     private Label? _prompt;
     private Label? _toast;
     private Label? _road;
@@ -157,12 +160,11 @@ public partial class FieldView : Control
         MouseFilter = MouseFilterEnum.Stop;
         TextureRepeat = TextureRepeatEnum.Enabled;
         ZIndex = 2;
-        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.78f), MouseFilter = MouseFilterEnum.Ignore };
+        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = UiTheme.SurfaceRaised, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(top);
-        _header = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1),
-            new Vector2(Width - 12 - ExplorationViewMode.ButtonWidth, 12), UiPalette.GoldHi);
-        _header.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        AddChild(_header);
+        _header = MakeFieldHeaderLabel(UiPalette.GoldHi);
+        _headerState = MakeFieldHeaderLabel(UiPalette.Cream);
+        _headerFacts = MakeFieldHeaderLabel(UiPalette.CreamLo);
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
         _prompt.Visible = false;
         AddChild(_prompt);
@@ -174,14 +176,6 @@ public partial class FieldView : Control
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
         AddChild(_road);
-        foreach (Node child in GetChildren())
-        {
-            if (child is Control control)
-            {
-                control.MouseFilter = MouseFilterEnum.Ignore;
-            }
-        }
-
         PrepareSpatial();
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
         AddChild(_viewMode);
@@ -417,8 +411,13 @@ public partial class FieldView : Control
 
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
-            Vector2 at = FieldWorld(click.Position);
             AcceptEvent();
+            if (click.Position.Y < (_way >= 0 ? 26f : 14f))
+            {
+                return;
+            }
+
+            Vector2 at = FieldWorld(click.Position);
             CancelFieldWalk();
             _resuming = false;
             if (_way >= 0)
@@ -526,7 +525,7 @@ public partial class FieldView : Control
             }
 
             UpdateNear();
-            UpdateHeader(world, hero);
+            UpdateHeader(world);
             if (_cardSite is not null && CardOpen)
             {
                 RefreshCard();
@@ -1116,7 +1115,7 @@ public partial class FieldView : Control
         }
 
         FaceTravel(travelled);
-        _walked += travelled.Length();
+        AdvanceFieldStride(travelled.Length());
         if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
         {
             _trail.Insert(0, _hero);
@@ -1124,6 +1123,16 @@ public partial class FieldView : Control
             {
                 _trail.RemoveAt(_trail.Count - 1);
             }
+        }
+    }
+
+    // Use the same 24-pixel gait cycle as UnitSprites.WalkFrame and the town walker.
+    private void AdvanceFieldStride(float distance)
+    {
+        bool onLand = !_sea && !(_way >= 0 && _waySea);
+        if (FieldStepCadence.Advance(ref _walked, distance, onLand))
+        {
+            GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.06f, first: 0);
         }
     }
 
@@ -1230,7 +1239,7 @@ public partial class FieldView : Control
         _prompt.Position = new Vector2(Mathf.Clamp(feet.X - 100f, 0f, Width - 200f), Mathf.Clamp(y, header, Height - 30f));
     }
 
-    private void UpdateHeader(CampaignWorld world, Character hero)
+    private void UpdateHeader(CampaignWorld world)
     {
         Region data = world.RegionData(_region);
         string where = _run!.RegionName(_region);
@@ -1249,8 +1258,63 @@ public partial class FieldView : Control
         }
 
         string terrain = _sea ? Loc.T("바다") : CampaignScene.TerrainName(data.Terrain);
-        string guide = _run.Explorer is { } ex && ex.Guided(world.Day) ? Loc.F(" · 길잡이 {0}일", ex.GuideUntil - world.Day) : string.Empty;
-        _header!.Text = Loc.F("{0} · {1} · 찾은 자리 {2}/{3}{4} · 은 {5}", where, terrain, found, total, guide, hero.Silver);
+        string facts = Loc.F("찾은 장소 {0}/{1}", found, total);
+        if (_run.Explorer is { } ex && ex.Guided(world.Day))
+        {
+            facts += "  |  " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
+        }
+
+        SetFieldHeader(where, terrain, facts, UiPalette.Cream);
+    }
+
+    private Label MakeFieldHeaderLabel(Color color)
+    {
+        Label label = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 1f), color: color);
+        label.ClipText = true;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        label.MouseFilter = MouseFilterEnum.Pass;
+        AddChild(label);
+        return label;
+    }
+
+    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null)
+    {
+        if (_header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
+            && _headerState.GetThemeColor("font_color") == stateColor)
+        {
+            return;
+        }
+
+        _header.Text = title;
+        _headerState!.Text = state;
+        _headerState.AddThemeColorOverride("font_color", stateColor);
+        _headerFacts!.Text = facts;
+        _headerState.TooltipText = stateHint ?? string.Empty;
+        FitFieldHeader();
+    }
+
+    private void FitFieldHeader()
+    {
+        const float inset = 6f;
+        const float gap = 8f;
+        float right = Mathf.Max(_headerRight, 3f * gap + inset);
+        float start = inset;
+        Place(_header!, right * 0.34f);
+        Place(_headerState!, right * 0.33f);
+        Place(_headerFacts!, right - start);
+
+        void Place(Label label, float maxWidth)
+        {
+            float textWidth = Mathf.Ceil(PixelFont.Small.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
+            float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
+            label.Position = new Vector2(start, 1f);
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, 12f));
+            if (label != _headerState || label.TooltipText.Length == 0)
+            {
+                label.TooltipText = textWidth > width ? label.Text : string.Empty;
+            }
+            start += width + gap;
+        }
     }
 
     // ---------------------------------------------------------------- actions

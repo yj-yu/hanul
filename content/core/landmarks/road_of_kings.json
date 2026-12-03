@@ -10,5 +10,9 @@
   },
   "region": "core:region/reedstead",
   "kind": "core:sitekind/wonder",
+  "lore": {
+    "ko": "물길이 열린 뒤에야 나란히 패인 두 줄이 드러난다. 짐수레가 한 번 지날 때마다 짐꾼은 다음 수레를 위해 갈대 다발을 한 움큼 놓았고, 사람들은 그 간격으로 평평한 구간을 알아보았다.",
+    "en": "Two parallel grooves appear once the water draws back. At each crossing, a carter left a small bundle of reeds for the next driver. The distance between the bundles told them where the road stayed level."
+  },
   "fame": 8
 }

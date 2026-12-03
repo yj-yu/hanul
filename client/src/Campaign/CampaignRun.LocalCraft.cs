@@ -4,12 +4,12 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
-    private string RunLocalCraftSale(LocalCraftSaleQuote? chosen)
+    private ActionExecution RunLocalCraftSale(LocalCraftSaleQuote? chosen)
     {
         if (chosen is not { } quote || Hero is not { } seller
             || !World.CanSellLocalCraft(seller, quote.Buyer, quote.Item, quote.Region, quote.Silver, quote.EquippedBySeller))
         {
-            return Loc.T("장비 거래 조건이 바뀌었다.");
+            return new(Loc.T("장비 거래 조건이 바뀌었다."), Blocked: true);
         }
 
         _simulation.Submit(new SellLocalCraftCommand
@@ -21,7 +21,7 @@ public sealed partial class CampaignRun
 
         if (Time.Running)
         {
-            return Loc.T("장비 거래를 요청했다.");
+            return new(Loc.T("장비 거래를 요청했다."));
         }
 
         bool settled = false;
@@ -34,9 +34,9 @@ public sealed partial class CampaignRun
         EventSeen += Observe;
         try
         {
-            if (!StepOnce())
+            if (!StepOnce(wait: false))
             {
-                return Loc.T("장비 거래를 요청했다.");
+                return new(Loc.T("장비 거래를 요청했다."));
             }
         }
         finally
@@ -45,7 +45,7 @@ public sealed partial class CampaignRun
         }
 
         return settled
-            ? Loc.F("{0}에게 {1} 판매 · 은 {2}", PersonName(quote.Buyer), quote.Gear.Names.Local(), quote.Silver)
-            : Loc.T("장비 거래 조건이 바뀌었다.");
+            ? new(Loc.F("{0}에게 {1} 판매 · 은 {2}", PersonName(quote.Buyer), quote.Gear.Names.Local(), quote.Silver))
+            : new(Loc.T("장비 거래 조건이 바뀌었다."), Blocked: true);
     }
 }

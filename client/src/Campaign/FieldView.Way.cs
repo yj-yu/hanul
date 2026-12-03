@@ -503,10 +503,7 @@ public partial class FieldView
         bool halted = world.IsHalted(hero);
         bool busy = world.IsBusy(hero);
         int? restUntil = world.RoadRestUntil(hero);
-        _road!.Visible = restUntil is null && !halted && !SpatialActive;
-        _road.Text = halted
-            ? string.Empty
-            : Loc.F("{0}(으)로 가는 길 · {1}시간 남음 · 길을 벗어나면 멈춘다", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+        _road!.Hide();
         bool keys = !InteractionOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
             || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
         if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
@@ -535,14 +532,13 @@ public partial class FieldView
         {
             Vector2 target = RoadAt(WayProgress());
             Vector2 step = _hero.MoveToward(target, HeroSpeed * 3f * delta) - _hero;
+            _hero += step;
             _moving = step.LengthSquared() > 0.0004f;
             if (_moving)
             {
                 FaceTravel(step);
             }
-
-            _hero += step;
-            _walked += step.Length();
+            AdvanceFieldStride(step.Length());
             if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
             {
                 _trail.Insert(0, _hero);
@@ -766,21 +762,54 @@ public partial class FieldView
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
         Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
-        string state = restUntil is int wake ? Loc.F("야영 · {0} 기상", _run!.Clock(wake))
-            : busy ? Loc.T("일하는 중") : halted ? Loc.T("멈춰 섬") : Loc.T("길 가는 중");
-        string blessed = wayfarer is { } w && w.BlessedUntil > world.Day ? Loc.F(" · 영물의 가호 {0}일", w.BlessedUntil - world.Day) : string.Empty;
-        _header!.Text = Loc.F("{0} · {1} · 발길 {2} · 짐승 {3} · 망태 {4}/{5}{6} · 은 {7}",
-            _run!.WayName(_way, _wayFrom), state, Bar(way.Worn), Bar(way.Game), wayfarer?.Carried ?? 0, Wayfarer.SatchelSize, blessed + RoadTag(way) + TideTag(world), hero.Silver);
-        _ = kind;
+        bool held = wayfarer is { Held: true };
+        bool moving = !held && restUntil is null && !busy && !halted;
+        string state = held ? Loc.T("산적과 대치")
+            : restUntil is int wake ? Loc.F("야영 중, {0} 기상", _run!.Clock(wake))
+            : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
+            : halted ? Loc.T("멈춰 섬")
+            : Loc.F("{0}시간 남음", world.TravelHoursLeft(hero));
+        var facts = new List<string>(8);
+        if (way.Camp > 0)
+        {
+            facts.Add(Loc.T("산적 소굴"));
+        }
+        if (world.HasActiveToll(way))
+        {
+            facts.Add(Loc.F("관문 통행세 {0}", way.Toll * 3));
+        }
+        if (TideNote(world, kind) is { } tide)
+        {
+            facts.Add(tide);
+        }
+        if (way.Reward > 0)
+        {
+            facts.Add(Loc.F("현상금 은 {0}", way.Reward));
+        }
+        if (way.Paved || way.OldRoad)
+        {
+            facts.Add(way.Paved ? Loc.T("큰길") : Loc.T("옛길"));
+        }
+        facts.Add(Loc.F("발길 {0}/4", WayLevel(way.Worn)));
+        facts.Add(Loc.F("짐승 {0}/4", WayLevel(way.Game)));
+        facts.Add(Loc.F("망태 {0}/{1}", wayfarer?.Carried ?? 0, Wayfarer.SatchelSize));
+        if (wayfarer is { } w && w.BlessedUntil > world.Day)
+        {
+            facts.Add(Loc.F("영물의 가호 {0}일", w.BlessedUntil - world.Day));
+        }
+
+        SetFieldHeader(kind.Names.Local(), state, string.Join("  |  ", facts),
+            held ? UiPalette.Vermilion.Lightened(0.22f) : moving ? UiPalette.Cream : UiPalette.Gold,
+            moving ? Loc.T("길을 벗어나면 멈춘다.") : null);
     }
 
-    private static string Bar(int permille) => permille switch
+    private static int WayLevel(int permille) => permille switch
     {
-        >= 800 => "●●●●",
-        >= 550 => "●●●○",
-        >= 300 => "●●○○",
-        >= 100 => "●○○○",
-        _ => "○○○○",
+        >= 800 => 4,
+        >= 550 => 3,
+        >= 300 => 2,
+        >= 100 => 1,
+        _ => 0,
     };
 
     // ---------------------------------------------------------------- input
@@ -830,10 +859,6 @@ public partial class FieldView
                 if (_run!.Hero is { } hero && _run.World.IsHalted(hero) && _run.World.RoadRestUntil(hero) is null)
                 {
                     _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
-                    if (_resuming)
-                    {
-                        GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
-                    }
                     return true;
                 }
 
@@ -1326,10 +1351,7 @@ public partial class FieldView
     {
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
         float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
-        Color bank = _wayPeatPonds ? new Color("#847654") : Sand;
-        Color tint = _wayPeatPonds ? new Color("#9c9f84") : Colors.White;
-        Color water = _wayPeatPonds ? new Color("#526559") : WaterColor;
-        Color ripple = _wayPeatPonds ? new Color("#899389") : WaterHi;
+
         foreach ((Vector2 centre, Vector2 radii) in _seas)
         {
             Vector2 c = centre + new Vector2(0, -tide);
@@ -1338,14 +1360,20 @@ public partial class FieldView
                 continue;
             }
 
-            DrawEllipse(c + o, radii + new Vector2(8, 6), bank);
+            if (_wayPeatPonds)
+            {
+                DrawFlatPeatPool(c, radii, o);
+                continue;
+            }
+
+            DrawEllipse(c + o, radii + new Vector2(8, 6), Sand);
             if (_waterTile is not null)
             {
-                DrawTexturedEllipse(c + o, radii, _waterTile, tint);
+                DrawTexturedEllipse(c + o, radii, _waterTile, Colors.White);
             }
             else
             {
-                DrawEllipse(c + o, radii, water);
+                DrawEllipse(c + o, radii, WaterColor);
             }
 
             int waves = _waySea ? 60 : 4;
@@ -1353,9 +1381,51 @@ public partial class FieldView
             {
                 float a = i / (float)waves * Mathf.Tau + _time * 0.05f;
                 Vector2 at = c + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.6f);
-                float wave = _wayPeatPonds ? Mathf.Sin(_time * 0.65f + i) * 1.5f : Mathf.Sin(_time * 1.5f + i) * 3f;
-                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), ripple, 1f);
+                float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
+                DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
             }
+        }
+    }
+
+    private readonly Vector2[] _peatContour = new Vector2[36];
+
+    private void DrawFlatPeatPool(Vector2 centre, Vector2 radii, Vector2 offset)
+    {
+        float phase = FieldMarshStyle.Phase(centre);
+        Vector2 at = centre + offset;
+        for (int ring = 0; ring < 3; ring++)
+        {
+            for (int i = 0; i < _peatContour.Length; i++)
+            {
+                float angle = i * Mathf.Tau / _peatContour.Length;
+                float deposit = FieldMarshStyle.SiltAt(angle, phase);
+                float seam = FieldMarshStyle.EdgeAt(angle, phase);
+                float distance = ring switch
+                {
+                    0 => 2.8f + 5.3f * deposit + seam,
+                    1 => 0.3f + 1.5f * deposit,
+                    _ => -2.4f - 4.8f * deposit,
+                };
+                _peatContour[i] = at + Vector2.FromAngle(angle) * (radii + Vector2.One * distance);
+            }
+
+            DrawColoredPolygon(_peatContour, ring switch
+            {
+                0 => new Color(FieldMarshStyle.Silt, 0.74f),
+                1 => FieldMarshStyle.Shelf,
+                _ => FieldMarshStyle.Peat,
+            });
+        }
+
+        // Short reflections stay in the quiet basin as the water moves.
+        for (int i = 0; i < 4; i++)
+        {
+            float angle = phase + i * Mathf.Tau / 4f;
+            Vector2 ripple = at + Vector2.FromAngle(angle) * radii * new Vector2(0.42f, 0.34f);
+            float motion = Mathf.Sin(_time * 0.82f + angle);
+            float length = 3.5f + 1.2f * motion;
+            DrawLine(ripple - new Vector2(length, 0), ripple + new Vector2(length, 0),
+                new Color(FieldMarshStyle.Ripple, 0.20f + 0.11f * motion), 1f);
         }
     }
 
@@ -1385,7 +1455,7 @@ public partial class FieldView
 
     private void DrawWayProgress()
     {
-        float right = _viewMode is { Visible: true } mode ? mode.Position.X - 6f : Width - 4f;
+        float right = _headerRight;
         const float textMargin = 8f;
         float textWidth = Mathf.Min(85f, (right - textMargin * 2f) * 0.24f);
         float barLeft = textMargin + textWidth + 6f;

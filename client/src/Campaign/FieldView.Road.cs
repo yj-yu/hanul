@@ -267,7 +267,15 @@ public partial class FieldView
 
             if (def.Offers.Contains("news"))
             {
-                Add(Loc.T("소식을 묻는다"), world.PasserObstacle(hero, id, PasserAct.News), () => _run.MeetPasser(id, PasserAct.News));
+                Add(Loc.T("소식을 묻는다"), world.PasserObstacle(hero, id, PasserAct.News), () =>
+                {
+                    CloseRoadCard();
+                    _run.MeetPasser(id, PasserAct.News);
+                    if (!_run.Time.Running)
+                    {
+                        _run.StepOnce();
+                    }
+                });
             }
 
             if (def.Offers.Contains("escort"))
@@ -406,7 +414,7 @@ public partial class FieldView
             case CampaignEventKind.NamedRoadGreeting when e.Value == _way:
                 Toast(_run.RoadGreetingLine(e.CharacterB, e.Region));
                 break;
-            case CampaignEventKind.PasserMet:
+            case CampaignEventKind.PasserMet when e.Amount != (int)PasserAct.News:
                 Toast(e.Amount switch
                 {
                     (int)PasserAct.Buy => Loc.F("값을 치르고 망태에 넣었다 · 은 {0}", e.People),
@@ -853,21 +861,17 @@ public partial class FieldView
     }
 
     /// <summary>The tide words for the header of a shore path: in or out, and spring or neap.</summary>
-    private string TideTag(CampaignWorld world)
+    private static string? TideNote(CampaignWorld world, WildDef kind)
     {
-        if (_way < 0 || !world.WildOf(world.Ways[_way]).Tidal)
+        if (!kind.Tidal)
         {
-            return string.Empty;
+            return null;
         }
 
         string water = world.IsLowTide(world.Tick) ? Loc.T("썰물") : world.IsHighTide(world.Tick) ? Loc.T("밀물") : world.TideRising(world.Tick) ? Loc.T("들물") : Loc.T("날물");
         string moon = world.IsSpringTide(world.Day) ? Loc.T("사리") : Loc.T("조금");
-        return Loc.F(" · 물때 {0}({1})", water, moon);
+        return Loc.F("물때 {0} ({1})", water, moon);
     }
-
-    private string RoadTag(Way way) =>
-        (way.Paved ? Loc.T(" · 큰길") : way.OldRoad ? Loc.T(" · 옛길") : string.Empty) + (_run!.World.HasActiveToll(way) ? Loc.F(" · 관문 통행세 {0}", way.Toll * 3) : string.Empty)
-        + (way.Camp > 0 ? Loc.T(" · 산적 소굴") : string.Empty) + (way.Reward > 0 ? Loc.F(" · 현상금 은 {0}", way.Reward) : string.Empty);
 }
 
 /// <summary>Words for the folk of the road: why the hero cannot deal with them, and the news they bring.</summary>
@@ -892,12 +896,14 @@ public static class RoadText
         _ => WildText.Obstacle(why),
     };
 
-    public static string News(CampaignRun run, int kind, int way) => kind switch
+    public static string News(CampaignRun run, int kind, int about) => (PasserNewsKind)kind switch
     {
-        0 => Loc.F("“{0}에 산적이 진을 쳤다오. 조심하시오.”", run.WayName(way)),
-        1 => Loc.F("“{0}에서 영물을 봤다는 사람이 있소.”", run.WayName(way)),
-        2 => Loc.F("“짐승들이 {0}(으)로 몰려갔소.”", run.WayName(way)),
-        3 => Loc.F("“{0}: 이제 큰길이 나서 다니기 편하오.”", run.WayName(way)),
+        PasserNewsKind.Bandits => Loc.F("“{0}에 산적이 진을 쳤다오. 조심하시오.”", run.WayName(about)),
+        PasserNewsKind.Spirit => Loc.F("“{0}에서 영물을 봤다는 사람이 있소.”", run.WayName(about)),
+        PasserNewsKind.Game => Loc.F("“짐승들이 {0}(으)로 몰려갔소.”", run.WayName(about)),
+        PasserNewsKind.Highway => Loc.F("“{0}: 이제 큰길이 나서 다니기 편하오.”", run.WayName(about)),
+        PasserNewsKind.MarketShortage => Loc.F("“{0} 장터에 먹을 것이 모자라오.”", run.RegionName(about)),
+        PasserNewsKind.MarketShortageWithClosures => Loc.F("“{0} 장터에 먹을 것이 모자라오. 전쟁으로 막힌 길도 있소.”", run.RegionName(about)),
         _ => Loc.T("“별다른 일은 없소. 길이나 조심하시오.”"),
     };
 }

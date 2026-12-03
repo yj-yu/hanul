@@ -22,7 +22,6 @@ public static class GameAudio
     private static Node? _host;
     private static bool _releaseHooked;
     private static int _next;
-    private static ulong? _lastInterfaceSound;
     private static uint _jitter = 2463534242u;
 
     /// <summary>Master volume in decibels; -80 is silence.</summary>
@@ -81,7 +80,7 @@ public static class GameAudio
     public static void Play(string name, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f)
         => PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true);
 
-    private static void PlayCore(string name, float volumeDb, int minGapMs, float pitchSpread, bool mayInterrupt)
+    private static void PlayCore(string name, float volumeDb, int minGapMs, float pitchSpread, bool mayInterrupt, string? group = null)
     {
         if (Pool.Count == 0)
         {
@@ -89,7 +88,7 @@ public static class GameAudio
         }
 
         ulong now = Time.GetTicksMsec();
-        if (minGapMs > 0 && LastPlayed.TryGetValue(name, out ulong last) && now - last < (ulong)minGapMs)
+        if (!AudioVoicePolicy.CanPlay(LastPlayed, name, group, now, minGapMs))
         {
             return;
         }
@@ -100,7 +99,7 @@ public static class GameAudio
             return;
         }
 
-        // Reuse a free voice before cutting off a playing sound. Quiet UI clicks never steal a busy voice.
+        // Reuse a free voice before cutting off a playing sound. Quiet UI clicks and walking sounds never steal a busy voice.
         Span<AudioVoicePolicy.VoiceState> voices = stackalloc AudioVoicePolicy.VoiceState[Pool.Count];
         for (int i = 0; i < Pool.Count; i++)
         {
@@ -115,7 +114,7 @@ public static class GameAudio
             return;
         }
 
-        LastPlayed[name] = now;
+        AudioVoicePolicy.RecordPlayed(LastPlayed, name, group, now);
         AudioStreamPlayer player = Pool[selected];
         _next = (selected + 1) % Pool.Count;
         player.Stop();
@@ -126,30 +125,35 @@ public static class GameAudio
     }
 
     /// <summary>Quiet interface feedback with a shared cooldown across menus and buttons.</summary>
-    public static void UiConfirm()
-    {
-        ulong now = Time.GetTicksMsec();
-        if (_lastInterfaceSound is ulong last && now - last < 180)
-        {
-            return;
-        }
+    public static void UiConfirm() => PlayClick("click_003", -20f, 180);
 
-        _lastInterfaceSound = now;
-        PlayCore("click_003", -20f, 180, 0f, mayInterrupt: false);
-    }
+    private static void PlayClick(string name, float volumeDb, int minGapMs)
+        => PlayCore(name, AudioVoicePolicy.ClickVolume(volumeDb), AudioVoicePolicy.ClickGap(minGapMs),
+            0f, mayInterrupt: false, group: AudioVoicePolicy.ClickGroup);
 
-    /// <summary>Plays one of "name1".."nameN" at random, for sounds that come in variations.</summary>
+    /// <summary>Plays a random variation; the minimum gap is shared across the family of sounds.</summary>
     public static void PlayOneOf(string prefix, int count, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f, int first = 1)
     {
         int pick = first + (int)(NextUnit() * count);
-        Play(prefix + Math.Min(first + count - 1, pick).ToString(System.Globalization.CultureInfo.InvariantCulture), volumeDb, minGapMs, pitchSpread);
+        string name = prefix + Math.Min(first + count - 1, pick).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        bool footstep = AudioVoicePolicy.IsFootstepFamily(prefix);
+        PlayCore(name, footstep ? AudioVoicePolicy.FootstepVolume(volumeDb) : volumeDb,
+            footstep ? AudioVoicePolicy.FootstepGap(minGapMs) : minGapMs, pitchSpread,
+            mayInterrupt: !footstep, group: "one:" + prefix);
     }
 
-    /// <summary>Plays one of "prefix_001".."prefix_00N" from the interface pack.</summary>
+    /// <summary>Plays a random interface variation, with one minimum gap for the whole family.</summary>
     public static void PlayInterface(string prefix, int count, float volumeDb = 0f, int minGapMs = 0)
     {
         int pick = 1 + (int)(NextUnit() * count);
-        Play($"{prefix}_{Math.Min(count, pick):000}", volumeDb, minGapMs);
+        string name = $"{prefix}_{Math.Min(count, pick):000}";
+        if (prefix == "click")
+        {
+            PlayClick(name, volumeDb, minGapMs);
+            return;
+        }
+
+        PlayCore(name, volumeDb, minGapMs, 0f, mayInterrupt: true, group: "interface:" + prefix);
     }
 
     /// <summary>

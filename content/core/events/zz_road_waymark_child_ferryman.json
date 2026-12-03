@@ -1,0 +1,35 @@
+{
+  "id": "core:event/zz_road_waymark_child_ferryman",
+  "subject": "road",
+  "chainOnly": true,
+  "tone": "relief",
+  "art": "road",
+  "names": {
+    "ko": "나루에서 온 소식",
+    "en": "Word from the ferry"
+  },
+  "text": {
+    "ko": "나룻길을 오가는 장사꾼이 그날 아이 이야기를 합니다. 나루꾼이 보낸 말을 듣고 아이의 가족이 저녁 전에 데리러 왔다고 합니다.",
+    "en": "A trader who takes the ferry brings news of the child. The ferryman sent word, and the family came before evening."
+  },
+  "options": [
+    {
+      "names": { "ko": "나루꾼에게 고맙다고 전한다", "en": "Send your thanks to the ferryman" },
+      "effects": [{ "kind": "stress", "amount": -3 }],
+      "traits": { "kind": 3, "pious": 1 },
+      "successText": {
+        "ko": "장사꾼은 다음번에 나룻배를 타면 꼭 전하겠다고 합니다.",
+        "en": "The trader will pass it on at the next crossing."
+      }
+    },
+    {
+      "names": { "ko": "잘 돌아갔다는 말만 듣는다", "en": "Hear that the child made it home" },
+      "effects": [],
+      "traits": { "wanderer": 2 },
+      "successText": {
+        "ko": "아이가 집에 갔다는 것만으로 충분합니다. 장사꾼과 서로 길을 비켜 줍니다.",
+        "en": "It is enough to know the child is home. You and the trader make way for each other."
+      }
+    }
+  ]
+}
