@@ -124,6 +124,9 @@ public static class ExploreText
         string site = entry.Site >= 0 && entry.Site < world.Sites.Count ? SiteName(world, world.Sites[entry.Site]) : string.Empty;
         string line = entry.Kind switch
         {
+            JournalKind.MemorialHonored => entry.Value == 1
+                ? Loc.F("{0}에서 고인을 위해 기도했다", site)
+                : Loc.F("{0}에서 말없이 고인을 기렸다", site),
             JournalKind.Began => Loc.F("{0}에서 길을 나섰다", where),
             JournalKind.Region => Loc.F("{0}에 처음 발을 디뎠다", where),
             JournalKind.Landfall => Loc.F("{0} 땅에 처음 닿았다 ({1})", ContinentName(world, entry.Value), where),

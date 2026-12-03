@@ -580,7 +580,8 @@ public partial class FieldView : Control
             for (int i = Math.Max(_lastJournal, explorer.Journal.Count - 2); i < explorer.Journal.Count; i++)
             {
                 JournalEntry entry = explorer.Journal[i];
-                if (entry.Kind is JournalKind.Found or JournalKind.Rumour or JournalKind.Feat or JournalKind.Cleared)
+                if (entry.Kind is JournalKind.Found or JournalKind.Rumour or JournalKind.Feat or JournalKind.Cleared
+                    or JournalKind.MemorialHonored)
                 {
                     Toast(ExploreText.Journal(world, entry, _run.RegionName));
                 }
@@ -1631,6 +1632,16 @@ public partial class FieldView : Control
         }
 
         int site = _cardSite.Id;
+        if (!survey && !detour && _run.World.AgeSiteOf(_run.World.Sites[site])?.Kind == AgeSiteKind.Memorial
+            && _run.Explorer?.Sites[site] == SiteKnowledge.Visited)
+        {
+            if (_run.World.MemorialRiteObstacle(hero, site) is null)
+            {
+                OpenAgeMemorialRite(site);
+            }
+            return;
+        }
+
         if (!survey && !detour && _run.IsWaitingForSiteTide(site))
         {
             _run.StopTideWait();
@@ -1696,6 +1707,8 @@ public partial class FieldView : Control
         bool inscription = kind.Id == CampaignWorld.AgeInscriptionKind;
         bool visited = explorer.Sites[site.Id] == SiteKnowledge.Visited;
         bool readInscription = inscription && visited;
+        bool canHonor = readInscription && world.AgeSiteOf(site)?.Kind == AgeSiteKind.Memorial;
+        bool? prayer = canHonor ? world.MemorialPrayerOf(hero, site.Id) : null;
         _cardBody!.Visible = !inscription;
         _inscriptionScroll!.Visible = inscription;
         var reading = (world, site.Id, visited, Loc.IsEnglish);
@@ -1751,7 +1764,13 @@ public partial class FieldView : Control
         }
 
         _cardState!.Text = state;
-        string? why = readInscription ? null : world.ExploreObstacle(hero, site.Id);
+        if (prayer is { } prayed)
+        {
+            _cardState.Text = prayed ? Loc.T("이곳에서 기도를 올렸다.") : Loc.T("이곳에서 말없이 고인을 기렸다.");
+        }
+
+        string? why = canHonor && prayer is null ? world.MemorialRiteObstacle(hero, site.Id)
+            : readInscription ? null : world.ExploreObstacle(hero, site.Id);
         bool waiting = _run.IsWaitingForSiteTide(site.Id);
         bool canWait = why is "tide" or "flood";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
@@ -1760,11 +1779,12 @@ public partial class FieldView : Control
             : risk is int chance
                 ? lastWound ? Loc.F("부상 위험 {0}%, 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
-        _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)")
+        _cardPress!.Text = canHonor ? Loc.T("고인을 기린다 (1)")
+            : waiting ? Loc.T("기다림 중단 (1)")
             : why == "flood" ? Loc.T("밀물까지 기다린다 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
             : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
             : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
-        _cardPress.Visible = !readInscription;
+        _cardPress.Visible = !readInscription || (canHonor && prayer is null);
         _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;

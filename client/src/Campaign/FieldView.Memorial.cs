@@ -7,6 +7,7 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private DoorCard? _memorialCard;
+    private int? _ageMemorialRiteSite;
     private Node3D? _memorialModel;
     private Vector2? _memorialPlace;
     private Vector2 _memorialModelPlace;
@@ -21,18 +22,29 @@ public partial class FieldView
     {
         Haunt? haunt = !_sea && _way < 0 && hero.TravelTo < 0 && world.LocationOf(hero) == _region
             ? world.HauntOf(_region) : null;
+        if (_ageMemorialRiteSite is int site && world.MemorialRiteObstacle(hero, site) is not null)
+        {
+            _memorialCard?.Close();
+        }
+
         if (haunt is not { Bloom: > 0 } && haunt is not { Spirits: >= CampaignWorld.HauntedAt })
         {
             _fieldHaunt = null;
             _memorialPlace = null;
-            _memorialCard?.Close();
+            if (_ageMemorialRiteSite is null)
+            {
+                _memorialCard?.Close();
+            }
             return;
         }
 
         if (_fieldHaunt?.Region != haunt.Region)
         {
             _memorialPlace = FindQuietFieldPlace(17, 64f);
-            _memorialCard?.Close();
+            if (_ageMemorialRiteSite is null)
+            {
+                _memorialCard?.Close();
+            }
         }
         _fieldHaunt = haunt;
     }
@@ -83,14 +95,46 @@ public partial class FieldView
         {
             return;
         }
+        CancelFieldWalk();
+        MemorialCard().Open(MemorialChoices);
+    }
+
+    private DoorCard MemorialCard()
+    {
         if (_memorialCard is null)
         {
             _memorialCard = new DoorCard { Position = new Vector2((Width - 320f) * 0.5f, 12f), ZIndex = 5 };
+            _memorialCard.Closed += () => _ageMemorialRiteSite = null;
             AddChild(_memorialCard);
         }
-        _walkTo = null;
-        _moving = false;
-        _memorialCard.Open(MemorialChoices);
+        return _memorialCard;
+    }
+
+    private void OpenAgeMemorialRite(int site)
+    {
+        CloseCard();
+        CancelFieldWalk();
+        _ageMemorialRiteSite = site;
+        MemorialCard().Open(() => AgeMemorialChoices(site));
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) AgeMemorialChoices(int site)
+    {
+        CampaignRun run = _run!;
+        CampaignWorld world = run.World;
+        Character hero = run.Hero!;
+        var choices = new List<DoorChoice>
+        {
+            new(Loc.T("말없이 곁에 머문다"), null, () => run.HonorMemorial(site, prayer: false),
+                Loc.F("스트레스 {0} 감소", CampaignWorld.SilentMemorialCalm)),
+            new(Loc.T("내 믿음의 예법으로 기린다"),
+                world.MemorialRiteObstacle(hero, site, prayer: true) == "faith" ? Loc.T("따르는 신앙이 없다.") : null,
+                () => run.HonorMemorial(site, prayer: true),
+                Loc.F("스트레스 {0} 감소, 신앙심 +{1}", CampaignWorld.PrayerMemorialCalm, CampaignWorld.PrayerMemorialPiety)),
+            new(Loc.T("닫기"), null, () => { }),
+        };
+        return (ExploreText.SiteName(world, world.Sites[site]),
+            Loc.T("돌에 새겨진 이름 가운데 아는 이는 없다. 그래도 잠시 곁을 지킬 수 있다."), choices);
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) MemorialChoices()

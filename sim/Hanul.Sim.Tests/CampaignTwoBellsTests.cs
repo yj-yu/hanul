@@ -701,7 +701,15 @@ public sealed class CampaignTwoBellsTests
         Assert.NotNull(world.MemorialOf(monument));
         Assert.True(monument.Site > written.Site);
         Assert.NotEqual(written.Site, monument.Site);
+        if (world.LocationOf(hero) != intended)
+        {
+            Assert.Equal("far", world.MemorialRiteObstacle(hero, monument.Site));
+        }
         RideTo(world, hero, intended);
+        Assert.Equal("unread", world.MemorialRiteObstacle(hero, monument.Site));
+        Assert.Equal("place", world.MemorialRiteObstacle(hero, written.Site));
+        HonorMemorial(world, hero, monument.Site, prayer: false);
+        Assert.Null(world.MemorialPrayerOf(hero, monument.Site));
         AdvanceUntil(world, () => world.Day >= 10, Math.Max(11, world.Day + 1));
         Assert.Equal(-1, Event(world, burial == 0 ? "05_path" : "05_vessels"));
         ReadMemorial(world, hero, monument.Site);
@@ -710,6 +718,25 @@ public sealed class CampaignTwoBellsTests
         AgeSite stored = Assert.Single(world.AgeSites, mark => mark.Kind == AgeSiteKind.Memorial);
         Assert.Equal(monument, stored);
         Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[stored.Site]);
+
+        bool prayed = burial == 1;
+        Assert.Null(world.MemorialRiteObstacle(hero, stored.Site, prayed));
+        hero.Stress = 40;
+        int piety = world.PietyOf(hero);
+        HonorMemorial(world, hero, stored.Site, prayed);
+        Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
+        Assert.Equal(40 - (prayed ? CampaignWorld.PrayerMemorialCalm : CampaignWorld.SilentMemorialCalm), hero.Stress);
+        Assert.Equal(piety + (prayed ? CampaignWorld.PrayerMemorialPiety : 0), world.PietyOf(hero));
+        JournalEntry rite = Assert.Single(world.ExplorerOf(id)!.Journal, entry => entry.Kind == JournalKind.MemorialHonored);
+        Assert.Equal(stored.Site, rite.Site);
+        Assert.Equal(prayed ? 1 : 0, rite.Value);
+        world = Reload(world, inherited);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
+        Assert.Equal("honored", world.MemorialRiteObstacle(hero, stored.Site));
+        HonorMemorial(world, hero, stored.Site, !prayed);
+        Assert.Equal(prayed, world.MemorialPrayerOf(hero, stored.Site));
+        Assert.Single(world.ExplorerOf(id)!.Journal, entry => entry.Kind == JournalKind.MemorialHonored);
 
         AdvanceUntil(world, () => Event(world, "06_guests") >= 0, world.Day + 2);
         int hearing = Event(world, "06_guests");
@@ -730,6 +757,14 @@ public sealed class CampaignTwoBellsTests
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(ContentId.Parse("core:saga/zz_graves_07_" + burial),
             Assert.Single(memoryOfGuests.Decisions, choice => choice.Beat == hearingBeat).EchoBeat);
+    }
+
+    private static void HonorMemorial(CampaignWorld world, Character hero, int site, bool prayer)
+    {
+        world.Advance(new SimCommand[] { new HonorMemorialCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, Site = site, Prayer = prayer,
+        } });
     }
 
     private static void ReadMemorial(CampaignWorld world, Character hero, int site)
