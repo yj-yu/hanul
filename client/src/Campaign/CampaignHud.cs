@@ -526,16 +526,21 @@ public sealed partial class CampaignHud : Control
     }
 
     private readonly List<(Label Action, Label Key)> _explorationBindings = new();
+    private const float ExplorationHelpWidth = 328f;
+    private const float ExplorationHelpRowHeight = 20f;
+    private const float ExplorationHelpColumnWidth = 145f;
+    private const float ExplorationHelpLeft = 13f;
 
     private void BuildExplorationHelp()
     {
-        _explorationHelp = Widgets.Panel("panel_glass", new Vector2(337, 113), new Vector2(296, 218), 1f);
+        _explorationHelp = Widgets.Panel("panel_glass", new Vector2(633f - ExplorationHelpWidth, 172f),
+            new Vector2(ExplorationHelpWidth, 159f));
         _explorationHelp.MouseFilter = MouseFilterEnum.Stop;
         _explorationHelp.ZIndex = 12;
         _explorationHelp.Hide();
         AddChild(_explorationHelp);
         _explorationHelp.AddChild(Widgets.Text(Loc.T("탐험 조작"), TextStyle.Heading, new Vector2(13, 10), color: UiPalette.Cream));
-        var close = Widgets.Button(string.Empty, new Vector2(268, 7), new Vector2(20, 18), small: true);
+        var close = Widgets.Button(string.Empty, new Vector2(ExplorationHelpWidth - 28f, 7), new Vector2(20, 18), small: true);
         close.Text = "×";
         close.TooltipText = Loc.T("닫기");
         close.Pressed += () => _explorationHelp.Hide();
@@ -543,15 +548,19 @@ public sealed partial class CampaignHud : Control
 
         for (int i = 0; i < 12; i++)
         {
-            float x = 13f + i / 6 * 141f;
-            float y = 36f + i % 6 * 28f;
-            var action = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(x, y), new Vector2(129, 11));
+            float x = ExplorationHelpLeft + i / 6 * (ExplorationHelpColumnWidth + 11f);
+            float y = 33f + i % 6 * ExplorationHelpRowHeight;
+            var action = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(x, y), new Vector2(ExplorationHelpColumnWidth, 14f));
             action.ClipText = true;
+            action.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            action.VerticalAlignment = VerticalAlignment.Center;
+            action.MouseFilter = MouseFilterEnum.Pass;
             _explorationHelp.AddChild(action);
-            Panel cap = Widgets.Panel("chip", new Vector2(x, y + 11f), new Vector2(128, 13));
+            Panel cap = Widgets.Panel("well", new Vector2(x, y), new Vector2(25f, 14f));
             cap.MouseFilter = MouseFilterEnum.Ignore;
             _explorationHelp.AddChild(cap);
-            var key = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(4, 0), new Vector2(120, 13), UiPalette.GoldHi, HorizontalAlignment.Center);
+            var key = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(3f, 0f), new Vector2(19f, 14f), UiPalette.GoldHi, HorizontalAlignment.Center);
+            key.VerticalAlignment = VerticalAlignment.Center;
             key.ClipText = true;
             cap.AddChild(key);
             _explorationBindings.Add((action, key));
@@ -578,9 +587,9 @@ public sealed partial class CampaignHud : Control
         Bind(10, !town && !onRoad ? Loc.T("길잡이") : string.Empty, "G");
         Bind(11, !town && !onRoad ? Loc.T("잡은 것 판매") : string.Empty, "M");
         int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();
-        float height = 44f + rows * 28f;
-        _explorationHelp!.Size = new Vector2(296f, height);
-        _explorationHelp.Position = new Vector2(337f, 331f - height);
+        float height = 37f + rows * ExplorationHelpRowHeight;
+        _explorationHelp!.Size = new Vector2(ExplorationHelpWidth, height);
+        _explorationHelp.Position = new Vector2(633f - ExplorationHelpWidth, 331f - height);
         _explorationHelp.Show();
         UiFx.PopIn(_explorationHelp);
 
@@ -589,11 +598,18 @@ public sealed partial class CampaignHud : Control
             var (label, key) = _explorationBindings[index];
             label.Text = action;
             key.Text = shortcut;
+            label.Visible = action.Length > 0;
             Panel cap = key.GetParent<Panel>();
-            cap.Visible = action.Length > 0;
-            float width = Mathf.Clamp(key.GetThemeFont("font").GetStringSize(shortcut, fontSize: key.GetThemeFontSize("font_size")).X + 12f, 22f, 128f);
-            cap.Size = new Vector2(width, 13f);
-            key.Size = new Vector2(width - 8f, 13f);
+            cap.Visible = label.Visible;
+            float keyTextWidth = key.GetThemeFont("font").GetStringSize(shortcut, fontSize: key.GetThemeFontSize("font_size")).X;
+            float width = Mathf.Clamp(Mathf.Ceil(keyTextWidth) + 8f, 20f, 96f);
+            float actionWidth = ExplorationHelpColumnWidth - width - 5f;
+            cap.Position = new Vector2(label.Position.X + ExplorationHelpColumnWidth - width, label.Position.Y);
+            cap.Size = new Vector2(width, 14f);
+            key.Size = new Vector2(width - 6f, 14f);
+            label.Size = new Vector2(actionWidth, 14f);
+            float textWidth = label.GetThemeFont("font").GetStringSize(action, fontSize: label.GetThemeFontSize("font_size")).X;
+            label.TooltipText = textWidth > actionWidth ? action : string.Empty;
         }
     }
 
