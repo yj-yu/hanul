@@ -19,6 +19,13 @@ public static class GameOptions
         Borderless,
     }
 
+    internal enum GraphicsMode
+    {
+        High,
+        Balanced,
+        Light,
+    }
+
     /// <summary>Window sizes on offer: whole multiples of the 640×360 picture, so pixels stay square.</summary>
     public static IReadOnlyList<Vector2I> WindowSizes { get; } = new[] { new Vector2I(1280, 720), new Vector2I(1920, 1080), new Vector2I(2560, 1440) };
 
@@ -63,7 +70,25 @@ public static class GameOptions
     }
 
     private static bool _lowGraphics;
+    private static bool _balancedSpatial;
     internal static event Action? GraphicsQualityChanged;
+
+    internal static GraphicsMode Graphics
+    {
+        get => LowGraphics ? GraphicsMode.Light : _balancedSpatial ? GraphicsMode.Balanced : GraphicsMode.High;
+        set
+        {
+            if (Graphics == value)
+            {
+                return;
+            }
+            _lowGraphics = value == GraphicsMode.Light;
+            _balancedSpatial = value == GraphicsMode.Balanced;
+            GraphicsQualityChanged?.Invoke();
+        }
+    }
+
+    internal static int SpatialRenderDensity => LowGraphics || _balancedSpatial ? 1 : 2;
 
     /// <summary>Use modeled terrain when a battle starts.</summary>
     public static bool BattleRelief { get; set; }
@@ -137,6 +162,7 @@ public static class GameOptions
             FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", 0), 0, FrameCaps.Count - 1);
             ScreenShake = (bool)file.GetValue("display", "shake", true);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
+            _balancedSpatial = (bool)file.GetValue("display", "balanced_spatial", false);
             BattleRelief = (bool)file.GetValue("display", "battle_relief", false);
             SpatialExploration = (bool)file.GetValue("display", "spatial_exploration", true);
             Autosave = Math.Clamp((int)file.GetValue("game", "autosave", 1), 0, AutosaveSteps.Count - 1);
@@ -162,6 +188,7 @@ public static class GameOptions
         file.SetValue("display", "frame_cap", FrameCap);
         file.SetValue("display", "shake", ScreenShake);
         file.SetValue("display", "low_graphics", LowGraphics);
+        file.SetValue("display", "balanced_spatial", _balancedSpatial);
         file.SetValue("display", "battle_relief", BattleRelief);
         file.SetValue("display", "spatial_exploration", SpatialExploration);
         file.SetValue("game", "autosave", Autosave);
