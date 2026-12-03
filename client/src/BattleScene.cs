@@ -116,7 +116,7 @@ public partial class BattleScene : Node2D
         ulong seed = (ulong)Time.GetTicksMsec();
         bool autoplay = false;
         bool hourGiven = false;
-        bool relief = GameOptions.BattleRelief && !GameOptions.LowGraphics;
+        bool relief = !GameOptions.LowGraphics;
         string? connect = null;
         string playerName = "player";
         int preferredSide = -1;
@@ -321,10 +321,7 @@ public partial class BattleScene : Node2D
             Relief = relief && _ground is not null && DisplayServer.GetName() != "headless" ? new BattleRelief() : null,
         };
         AddChild(_groundLayer);
-        if (relief)
-        {
-            GD.Print(_groundLayer.Relief is null ? "Battle terrain: 2D fallback" : "Battle terrain: HD-2D relief");
-        }
+        GD.Print(_groundLayer.Relief is null ? "Battle terrain: 2D fallback" : "Battle terrain: HD-2D relief");
         _feet = new FootLayer { ShowBehindParent = true, TextureFilter = TextureFilterEnum.Nearest };
         AddChild(_feet);
         _crowd = new CrowdLayer { ShowBehindParent = true };

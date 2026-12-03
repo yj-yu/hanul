@@ -254,8 +254,6 @@ public sealed partial class GameMenu : CanvasLayer
                     GameOptions.GraphicsMode.Balanced => Loc.T("균형 (3D 유지)"),
                     _ => Loc.T("높게"),
                 }), step => GameOptions.Graphics = (GameOptions.GraphicsMode)Wrap((int)GameOptions.Graphics + step, 3));
-                AddOption(() => Loc.F("전장 지형 (다음 전투), {0}",
-                    GameOptions.BattleRelief ? "HD-2D" : "2D"), _ => GameOptions.BattleRelief = !GameOptions.BattleRelief);
                 AddOption(() => Loc.F("화면 흔들림, {0}", GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
                 AddOption(() => Loc.F("자동 저장, {0}", GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays)), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
                 AddOption(() => Loc.F("전체 음량, {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));

@@ -90,9 +90,6 @@ public static class GameOptions
 
     internal static int SpatialRenderDensity => LowGraphics || _balancedSpatial ? 1 : 2;
 
-    /// <summary>Use modeled terrain when a battle starts.</summary>
-    public static bool BattleRelief { get; set; }
-
     /// <summary>Keep the preferred presentation across visits and launches. Low graphics may temporarily use 2D.</summary>
     internal static bool SpatialExploration { get; set; } = true;
 
@@ -163,7 +160,6 @@ public static class GameOptions
             ScreenShake = (bool)file.GetValue("display", "shake", true);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
             _balancedSpatial = (bool)file.GetValue("display", "balanced_spatial", false);
-            BattleRelief = (bool)file.GetValue("display", "battle_relief", false);
             SpatialExploration = (bool)file.GetValue("display", "spatial_exploration", true);
             Autosave = Math.Clamp((int)file.GetValue("game", "autosave", 1), 0, AutosaveSteps.Count - 1);
             ClockLevel = Math.Clamp((int)file.GetValue("time", "speed", 1), 1, WorldClock.Levels);
@@ -189,7 +185,6 @@ public static class GameOptions
         file.SetValue("display", "shake", ScreenShake);
         file.SetValue("display", "low_graphics", LowGraphics);
         file.SetValue("display", "balanced_spatial", _balancedSpatial);
-        file.SetValue("display", "battle_relief", BattleRelief);
         file.SetValue("display", "spatial_exploration", SpatialExploration);
         file.SetValue("game", "autosave", Autosave);
         file.SetValue("time", "speed", ClockLevel);
