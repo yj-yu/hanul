@@ -279,8 +279,10 @@ public sealed partial class CampaignWorld
         int oldest = Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand);
         for (int i = _legacy.Ages.Count - 1; i >= oldest; i--)
         {
-            foreach (AgeDecision decision in _legacy.Ages[i].Decisions)
+            IReadOnlyList<AgeDecision> decisions = _legacy.Ages[i].Decisions;
+            for (int entry = decisions.Count - 1; entry >= 0; entry--)
             {
+                AgeDecision decision = decisions[entry];
                 if (decision.Region != region || decision.Echo is null
                     || (choices is { Count: > 0 } ? !choices.Contains(decision.Beat) : decision.Beat != echo.Beat))
                 {

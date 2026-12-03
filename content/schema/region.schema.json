@@ -116,7 +116,8 @@
         "additionalProperties": false,
         "properties": {
           "region": { "type": "string", "pattern": "^[a-z0-9_]+:region/[a-z0-9_]+$" },
-          "season": { "type": "string", "minLength": 1 }
+          "season": { "type": "string", "minLength": 1 },
+          "iceRoad": { "type": "boolean" }
         }
       }
     },
