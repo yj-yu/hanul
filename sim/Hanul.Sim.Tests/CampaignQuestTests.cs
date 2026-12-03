@@ -36,7 +36,8 @@ public sealed class CampaignQuestTests
         IReadOnlyList<int> links = world.LinksOf(from);
         Assert.True(links.Count >= 1, "the hero stands somewhere without a road");
         int to = links[0];
-        int far = Enumerable.Range(0, world.RegionCount).First(r => r != from && !links.Contains(r));
+        IReadOnlyList<int> travelLinks = world.TravelLinksOf(from);
+        int far = Enumerable.Range(0, world.RegionCount).First(r => r != from && !travelLinks.Contains(r));
         Assert.Equal("here", world.TravelObstacle(hero, from));
         Assert.Equal("far", world.TravelObstacle(hero, far));
         Assert.Equal("state", world.TravelObstacle(friend, to));
