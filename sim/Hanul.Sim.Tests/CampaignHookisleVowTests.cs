@@ -139,27 +139,37 @@ public sealed class CampaignHookisleVowTests
         int player = CampaignWorld.HeroPlayerId(id);
         RideTo(world, hero, hook);
         AdvanceTo(world, (world.Day + 1) * CampaignWorld.TicksPerDay);
-        Assert.True(Entry(world, id, "06_missing_crew") >= 0);
+        int request = Entry(world, id, "06_missing_crew");
+        Assert.True(request >= 0);
+        SagaVisit ebb = Assert.Single(world.PromisedSagaVisits(id), visit => visit.SourceEntry == request);
+        Assert.Equal(new SagaVisit(request, hook, world.Day, Tide: "low"), ebb);
         if (!allAnswers)
         {
             return;
         }
 
         CampaignWorld wrongTide = Reload(world, setup);
-        Survey(wrongTide, high: true);
+        Survey(wrongTide, high: true, ebb, expected: false);
         Assert.Equal(-1, Entry(wrongTide, id, "07_hook_ebb"));
-        Survey(world, high: false);
-        Assert.True(Entry(world, id, "07_hook_ebb") >= 0);
+        Assert.Contains(wrongTide.PromisedSagaVisits(id), visit => visit.SourceEntry == request);
+        Survey(world, high: false, ebb, expected: true);
+        int ebbEntry = Entry(world, id, "07_hook_ebb");
+        Assert.True(ebbEntry >= 0);
+        Assert.DoesNotContain(world.PromisedSagaVisits(id), visit => visit.SourceEntry == request);
 
         world = Reload(world, setup);
+        SagaVisit flood = Assert.Single(world.PromisedSagaVisits(id), visit => visit.SourceEntry == ebbEntry);
+        Assert.Equal(new SagaVisit(ebbEntry, ash, world.Day, Tide: "high"), flood);
+        Assert.False(world.CanSurveySagaVisit(id, flood));
         hero = world.CharacterById(id)!;
         RideTo(world, hero, ash);
         wrongTide = Reload(world, setup);
-        Survey(wrongTide, high: false);
+        Survey(wrongTide, high: false, flood, expected: false);
         Assert.Equal(-1, Entry(wrongTide, id, "08_ash_flood"));
         Assert.Equal(-1, Entry(world, id, "09_missing_roll"));
-        Survey(world, high: true);
+        Survey(world, high: true, flood, expected: true);
         Assert.True(Entry(world, id, "08_ash_flood") >= 0);
+        Assert.DoesNotContain(world.PromisedSagaVisits(id), visit => visit.SourceEntry == ebbEntry);
         AdvanceTo(world, (world.Day + 1) * CampaignWorld.TicksPerDay);
         int hearingIndex = Entry(world, id, "09_missing_roll");
         Assert.True(hearingIndex >= 0);
@@ -208,7 +218,7 @@ public sealed class CampaignHookisleVowTests
             Assert.Equal(Beat(endings[option]), Assert.Single(annals.Decisions, item => item.Beat == Beat("09_missing_roll")).EchoBeat);
         }
 
-        void Survey(CampaignWorld current, bool high)
+        void Survey(CampaignWorld current, bool high, SagaVisit visit, bool expected)
         {
             int deadline = current.Tick + 2 * CampaignWorld.TicksPerDay;
             Character traveler = current.CharacterById(id)!;
@@ -219,6 +229,7 @@ public sealed class CampaignHookisleVowTests
                 current.Advance(Array.Empty<SimCommand>());
             }
             Assert.True(Ready(), $"Survey blocked on day {current.Day}: {current.SearchObstacle(traveler)}, tide {current.Tide}");
+            Assert.Equal(expected, current.CanSurveySagaVisit(id, visit));
             current.Advance(new SimCommand[] { new SearchRegionCommand { Tick = current.Tick, PlayerId = player, Sequence = 0 } });
         }
     }

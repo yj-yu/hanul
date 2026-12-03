@@ -288,6 +288,12 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a tide survey needs a preceding scene and an unoccupied hero at a port.");
             }
 
+            if (beat.PromisedVisit && beat.When.TideSurvey is not null
+                && (!_saga.TryGetValue(beat.When.After[0], out SagaBeatDef? surveySource) || surveySource.Scope != SagaScope.Hero))
+            {
+                throw new ContentException(beat.Id.Value, "a promised tide survey needs a prior hero scene.");
+            }
+
             SagaCondition subjectWhen = beat.When;
             if (subjectWhen.MarketHomecomingAfter is { } homecoming
                 && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Reach.Count != 1
