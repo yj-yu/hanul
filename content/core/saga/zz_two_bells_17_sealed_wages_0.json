@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_17_sealed_wages_0",
+  "names": {
+    "ko": "집에서 쓴 영수증",
+    "en": "A Receipt Written at Home"
+  },
+  "text": {
+    "ko": "관아에서 지난달 지출을 읽을 때는 해온이 돈을 받았다고 했다. 아이는 집에서 쓴 영수증을 들고 왔다가 다시 품에 넣었다. 그 뒤로 아이는 해온과 함께 삯을 받은 집을 돌며 글을 모르는 이웃에게 받은 액수를 읽어 주었다. 그 집들 몫을 장부에 적을 때는 해온이 혼자 셈했다. 이번에는 듣는 사람이 맞다고 말할 때까지 다음 줄을 읽지 않았다.",
+    "en": "When the court reads out the month's accounts, it says Haeon collected the money. The boy brings his receipt from home and puts it away again. After that he goes with Haeon to the households that have been paid and reads back the sums to anyone who cannot read. Haeon did the sums alone when the shares went into the book. This time they wait for each person to say the amount is right before reading the next line."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_16_sealed_wages",
+        "days": 26
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_16_sealed_wages",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_16_sealed_wages",
+    "text": {
+      "ko": "관아 장부에는 해온의 이름이 남았다. 집에서 받은 영수증을 품은 아이는 이웃들에게 그들이 받은 액수를 읽어 주었다.",
+      "en": "The court kept Haeon's name in its books. The boy kept his receipt from home and read his neighbors the sums they had received."
+    }
+  }
+}
