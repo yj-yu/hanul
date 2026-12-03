@@ -14,7 +14,8 @@ public sealed class CampaignStarWellWarningTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeLetters = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_star_well_", StringComparison.Ordinal))
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_star_well_", StringComparison.Ordinal)
+                && Path.GetFileName(path) != "zz_zz_ashpoint_ladle.json")
             .Select(OldFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Warning = ContentId.Parse("core:lore/zz_star_well_accepted_warning");
