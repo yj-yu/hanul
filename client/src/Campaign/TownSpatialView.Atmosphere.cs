@@ -114,6 +114,7 @@ internal sealed partial class TownSpatialView
         UpdateWetlandReedWind();
         UpdateWaterMotion();
         UpdateFoliageWind();
+        UpdateCascadeMist();
         if (hour == _lastLightHour)
         {
             if (_seaMistDirty)
