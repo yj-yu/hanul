@@ -964,8 +964,16 @@ public partial class BattleScene
     }
 
     /// <summary>What command mode draws over the field: hover rings, queued routes, the line being drawn, the box, the lieutenant's marks.</summary>
+    private readonly record struct MarchSource(int Squad, int X, int Y)
+    {
+        internal static MarchSource From(Squad? squad) => squad is null
+            ? new MarchSource(-1, 0, 0)
+            : new MarchSource(squad.Id, squad.Anchor.X.FloorToInt(), squad.Anchor.Y.FloorToInt());
+    }
+
     private readonly List<FixVec2> _marchPreview = new();
-    private (BattleWorld World, int Squad, int X, int Y, int FromX, int FromY, int TickSlot, bool Gate)? _marchPreviewKey;
+    private readonly List<FixVec2> _mountedMarchPreview = new();
+    private (BattleWorld World, MarchSource Foot, MarchSource Mounted, int X, int Y, int TickSlot, bool Gate)? _marchPreviewKey;
     private ulong _nextMarchPreview;
     private bool _showMarchPreview;
     private Vector2 _marchPreviewCursor;
@@ -979,26 +987,33 @@ public partial class BattleScene
             return;
         }
 
-        Squad? lead = null;
+        Squad? foot = null, mounted = null;
         foreach (int id in _selectedSquads)
         {
-            if ((uint)id < World.Squads.Count && World.Squads[id] is { IsFighting: true } candidate
-                && candidate.Side == LocalSide && (lead is null || id < lead.Id))
+            if ((uint)id >= World.Squads.Count || World.Squads[id] is not { IsFighting: true } candidate
+                || candidate.Side != LocalSide)
+            {
+                continue;
+            }
+
+            bool rides = (World.UnitTypeOf(candidate).Traits & UnitTraits.Mounted) != 0;
+            ref Squad? lead = ref (rides ? ref mounted : ref foot);
+            if (lead is null || id < lead.Id)
             {
                 lead = candidate;
             }
         }
+
         Vector2 cursor = GetGlobalMousePosition();
         FixVec2 goal = ToTiles(cursor);
         int x = goal.X.FloorToInt();
         int y = goal.Y.FloorToInt();
-        if (lead is null || (uint)x >= World.FieldSize || (uint)y >= World.FieldSize)
+        if ((foot is null && mounted is null) || (uint)x >= World.FieldSize || (uint)y >= World.FieldSize)
         {
             return;
         }
 
-        var stamp = (World, lead.Id, x, y, lead.Anchor.X.FloorToInt(), lead.Anchor.Y.FloorToInt(),
-            World.Tick / 15, World.GateStands);
+        var stamp = (World, MarchSource.From(foot), MarchSource.From(mounted), x, y, World.Tick / 15, World.GateStands);
         if (_marchPreviewKey != stamp)
         {
             ulong now = Time.GetTicksMsec();
@@ -1007,13 +1022,25 @@ public partial class BattleScene
                 return;
             }
 
-            World.PreviewMarchRoute(lead, goal, _marchPreview);
+            FillMarchPreview(foot, goal, _marchPreview);
+            FillMarchPreview(mounted, goal, _mountedMarchPreview);
             _marchPreviewKey = stamp;
             _nextMarchPreview = now + 80;
         }
 
         _marchPreviewCursor = cursor;
         _showMarchPreview = true;
+    }
+
+    private void FillMarchPreview(Squad? squad, FixVec2 target, List<FixVec2> route)
+    {
+        if (squad is null)
+        {
+            route.Clear();
+            return;
+        }
+
+        World.PreviewMarchRoute(squad, target, route);
     }
 
     private void DrawMarchPreview()
@@ -1024,38 +1051,81 @@ public partial class BattleScene
         }
 
         float unit = 1f / _camera!.Zoom.X;
-        if (_marchPreview.Count == 0)
+        if (_marchPreview.Count == 0 && _mountedMarchPreview.Count == 0)
         {
             DrawBlockedMarchPoint(_marchPreviewCursor, unit);
             return;
         }
 
-        Color ink = new(PlanColor, 0.92f);
-        Vector2 from = ToPixels(World.Squads[preview.Squad].Anchor);
-        foreach (FixVec2 waypoint in _marchPreview)
+        bool mixed = preview.Foot.Squad >= 0 && preview.Mounted.Squad >= 0;
+        Color footInk = new(PlanColor, 0.92f);
+        Color horseInk = mixed ? new Color(UiPalette.Sky, 0.92f) : footInk;
+        Vector2? foot = DrawMarchTrail(_marchPreview, preview.Foot.Squad, footInk, unit);
+        Vector2? horse = DrawMarchTrail(_mountedMarchPreview, preview.Mounted.Squad, horseInk, unit);
+
+        if (mixed)
+        {
+            DrawMarchMobility(preview.Foot.Squad, foot is null ? Loc.T("도보 통과 불가") : Loc.T("도보 경로"), footInk, unit);
+            DrawMarchMobility(preview.Mounted.Squad, horse is null ? Loc.T("기병 통과 불가") : Loc.T("기병 경로"), horseInk, unit);
+        }
+        if (foot is { } footAt)
+        {
+            DrawMarchEndpoint(footAt, footInk, unit);
+        }
+        if (horse is { } horseAt && (foot is null || horseAt.DistanceSquaredTo(foot.Value) > 16f * unit * unit))
+        {
+            DrawMarchEndpoint(horseAt, horseInk, unit);
+        }
+
+        if (World.Field.At(preview.X, preview.Y) == Ground.Cliff && (foot ?? horse) is Vector2 reachable)
+        {
+            Vector2 requested = _marchPreviewCursor;
+            Vector2 separation = requested - reachable;
+            float length = separation.Length();
+            if (length > 17f * unit)
+            {
+                Vector2 direction = separation / length;
+                DrawDashedLine(reachable + direction * (7f * unit), requested - direction * (7f * unit),
+                    new Color(EnemyHover, 0.62f), unit, 4f * unit);
+            }
+            DrawBlockedMarchPoint(requested, unit);
+        }
+    }
+
+    private Vector2? DrawMarchTrail(List<FixVec2> route, int squad, Color ink, float unit)
+    {
+        if (route.Count == 0)
+        {
+            return null;
+        }
+
+        Vector2 from = ToPixels(World.Squads[squad].Anchor);
+        foreach (FixVec2 waypoint in route)
         {
             Vector2 to = ToPixels(waypoint);
             DrawDashedLine(from, to, RouteOutline, 4f * unit, 9f * unit);
             DrawDashedLine(from, to, ink, 1.8f * unit, 9f * unit);
             from = to;
         }
+        return from;
+    }
 
-        DrawCircle(from, 6f * unit, RouteOutline, filled: false, width: 3f * unit);
-        DrawCircle(from, 6f * unit, ink, filled: false, width: 1.2f * unit);
+    private void DrawMarchEndpoint(Vector2 at, Color ink, float unit)
+    {
+        DrawCircle(at, 6f * unit, RouteOutline, filled: false, width: 3f * unit);
+        DrawCircle(at, 6f * unit, ink, filled: false, width: 1.2f * unit);
+    }
 
-        if (World.Field.At(preview.X, preview.Y) == Ground.Cliff)
-        {
-            Vector2 requested = _marchPreviewCursor;
-            Vector2 separation = requested - from;
-            float length = separation.Length();
-            if (length > 17f * unit)
-            {
-                Vector2 direction = separation / length;
-                DrawDashedLine(from + direction * (7f * unit), requested - direction * (7f * unit),
-                    new Color(EnemyHover, 0.62f), unit, 4f * unit);
-            }
-            DrawBlockedMarchPoint(requested, unit);
-        }
+    private void DrawMarchMobility(int squad, string label, Color ink, float unit)
+    {
+        Vector2 at = ToPixels(World.Squads[squad].Anchor);
+        DrawSetTransform(at, _viewYawRadians, Vector2.One * unit);
+        int size = PixelFont.SmallSize;
+        float width = Mathf.Ceil(PixelFont.Small.GetStringSize(label, fontSize: size).X);
+        DrawRect(new Rect2(new Vector2(-width / 2f - 4f, -21f), new Vector2(width + 8f, 13f)),
+            new Color(UiPalette.Ink, 0.88f));
+        DrawString(PixelFont.Small, new Vector2(-width / 2f, -12f), label, fontSize: size, modulate: ink);
+        DrawSetTransform(Vector2.Zero);
     }
 
     private void DrawBlockedMarchPoint(Vector2 point, float unit)
