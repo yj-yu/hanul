@@ -197,7 +197,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (when.Season is { } seasonOfVisit && when.AfterAny.Count > 0 && when.AfterDays.Count == 0)
+            if (when.AfterAny.Count > 0 && when.AfterDays.Count == 0)
             {
                 int invitationEntry = -1;
                 foreach (ContentId invitation in when.AfterAny)
@@ -205,9 +205,14 @@ public sealed partial class CampaignWorld
                     invitationEntry = Math.Max(invitationEntry, LatestHeroSagaEntry(BeatIndex(invitation), heroId));
                 }
 
-                if (invitationEntry >= 0 && NextSagaSeasonDay(seasonOfVisit, Day) is { } date)
+                if (invitationEntry >= 0)
                 {
-                    yield return new SagaVisit(invitationEntry, region, date);
+                    int? date = when.Season is { } seasonOfVisit
+                        ? NextSagaSeasonDay(seasonOfVisit, Day) : _sagaLog[invitationEntry].Day;
+                    if (date is { } earliest)
+                    {
+                        yield return new SagaVisit(invitationEntry, region, earliest);
+                    }
                 }
                 continue;
             }

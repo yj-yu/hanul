@@ -1579,12 +1579,12 @@ for (const [id, { file, scenario }] of scenarios) {
           || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised landmark visit needs one prior hero scene and the landmark's location`);
       }
-    } else if (entry.promisedVisit && when.season && when.afterAny?.length) {
+    } else if (entry.promisedVisit && when.afterAny?.length) {
       const visitConditions = new Set(["reach", "atRest", "season", "afterAny"]);
       if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterAny.some(beat => story.saga.get(beat)?.entry.scope !== "hero")
           || Object.keys(when).some(key => !visitConditions.has(key))) {
-        errors.push(`${file}: a promised seasonal visit needs a destination and earlier hero invitations`);
+        errors.push(`${file}: a promised visit needs a destination and earlier hero invitations`);
       }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
