@@ -281,7 +281,8 @@ public sealed class CampaignStarWellWarningTests
     internal static bool IsBeforeLettersFile(string path)
     {
         string name = Path.GetFileName(path);
-        return !name.StartsWith("zz_star_well_", StringComparison.Ordinal)
+        return CampaignKaramsarAshesTests.IsBeforeHarvestTermsFile(path)
+            && !name.StartsWith("zz_star_well_", StringComparison.Ordinal)
             && !name.StartsWith("zz_hookisle_vow_", StringComparison.Ordinal)
             && !name.StartsWith("zz_geumeum_road_", StringComparison.Ordinal)
             && !name.StartsWith("zz_ashisle_tide_", StringComparison.Ordinal)

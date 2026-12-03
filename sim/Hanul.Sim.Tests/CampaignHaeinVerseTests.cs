@@ -23,6 +23,7 @@ public sealed class CampaignHaeinVerseTests
                     or "zz_two_bells_12_shared_3.json" or "zz_two_bells_12_shared_4.json"
                     or "zz_two_bells_12_shared_5.json" or "zz_two_bells_12_shared_6.json"
                     or "zz_two_bells_13_work_petition.json" or "zz_two_bells_15_rope_work.json" or "zz_second_bell_work.json"))
+            .Where(CampaignKaramsarAshesTests.IsBeforeHarvestTermsOutcome)
             .Select(OlderFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Opening = ContentId.Parse("core:saga/hi1_missing_verse");

@@ -142,6 +142,25 @@
         "order": 12
       },
       "repute": 4
+    },
+    {
+      "names": {
+        "ko": "늦게라도 청을 듣고 연다",
+        "en": "Hear late claims first"
+      },
+      "text": {
+        "ko": "예담은 사람들이 나루에서 직접 말을 건넬 수 있도록 저녁 당번을 뒀다. 첫 물을 기다리는 동안 배급하는 일은 자기 이름으로 맡았다. 스무 날 뒤 백수관에서 마지막으로 받은 말을 읽는다.",
+        "en": "Yedam puts a keeper on evening watch so people can speak at the ferry. He takes responsibility for rations while the first water waits. In twenty days, hear the last account received at Baeksu."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_03_harvest_notice",
+      "regionalJudgment": {
+        "cost": 26
+      },
+      "wonderTerms": {
+        "days": 4,
+        "order": 10
+      },
+      "repute": 3
     }
   ],
   "ai": 2,

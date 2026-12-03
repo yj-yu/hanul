@@ -391,9 +391,12 @@ public sealed class CampaignAshisleRestorationTests
         if (file.RelativePath == "core/saga/zz_two_bells_04_restoration.json")
         {
             JsonObject beat = JsonNode.Parse(file.Bytes.Span)!.AsObject();
-            beat["options"]!.AsArray().RemoveAt(3);
+            JsonArray options = beat["options"]!.AsArray();
+            options.RemoveAt(4);
+            options.RemoveAt(3);
             JsonArray evidence = beat["when"]!["knowsAny"]!.AsArray();
             Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == Proof.Value)));
+            Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == CampaignKaramsarAshesTests.WinterNoticeEvidence)));
             return file with { Bytes = System.Text.Encoding.UTF8.GetBytes(beat.ToJsonString()) };
         }
 
@@ -404,10 +407,30 @@ public sealed class CampaignAshisleRestorationTests
             JsonArray choices = beat["when"]!["choseAny"]!.AsArray();
             Assert.True(choices.Remove(Assert.Single(choices, node => node?["beat"]?.GetValue<string>() == Restoration.Value
                 && node?["option"]?.GetValue<int>() == 3)));
+            Assert.True(choices.Remove(Assert.Single(choices, node => node?["beat"]?.GetValue<string>() == Restoration.Value
+                && node?["option"]?.GetValue<int>() == 4)));
+            if (file.RelativePath == "core/saga/zz_two_bells_11_shared_commission.json")
+            {
+                RemoveHarvestCommission(beat);
+            }
+            return file with { Bytes = System.Text.Encoding.UTF8.GetBytes(beat.ToJsonString()) };
+        }
+
+        if (file.RelativePath == "core/saga/zz_two_bells_11_central_commission.json")
+        {
+            JsonObject beat = JsonNode.Parse(file.Bytes.Span)!.AsObject();
+            RemoveHarvestCommission(beat);
             return file with { Bytes = System.Text.Encoding.UTF8.GetBytes(beat.ToJsonString()) };
         }
 
         return file;
+    }
+
+    private static void RemoveHarvestCommission(JsonObject beat)
+    {
+        JsonArray options = beat["options"]!.AsArray();
+        Assert.True(options.Remove(Assert.Single(options, option =>
+            option?["requiresBeat"]?.GetValue<string>() == CampaignKaramsarAshesTests.WinterNoticeHearing)));
     }
 
     private static ContentId Region(string name) => ContentId.Parse("core:region/" + name);

@@ -100,6 +100,11 @@ public sealed class CampaignTwoBellsTests
         SagaEntry council = world.SagaLog[restoration];
         Assert.Equal(-1, Entry(world, "03_joint_test", hero));
         Assert.Equal("evidence", world.SagaChoiceObstacle(council, world.SagaBeats[council.Beat].Options[2]));
+        if (option == 0 && rebuild == 0)
+        {
+            CampaignSetup noticeSetup = Setup(711);
+            PlayHarvestNoticeDesign(Reload(world, noticeSetup), noticeSetup, hero.Id, restoration, building);
+        }
         Answer(world, hero, restoration, rebuild);
 
         world = Reload(world, setup);
@@ -1187,9 +1192,13 @@ public sealed class CampaignTwoBellsTests
         SagaWonderTerms terms = Assert.IsType<SagaWonderTerms>(beat.Options[answer].WonderTerms);
         Assert.Null(world.SagaChoiceObstacle(hearing, beat.Options[answer]));
 
-        if (answer == 0 && design == "central")
+        if (answer == 0)
         {
-            AssertCommissionAfterCapture(Reload(world, setup), heroId, sponsor, seat, entry);
+            PlayHarvestNoticeCommission(Reload(world, setup), setup, heroId, entry, design);
+            if (design == "central")
+            {
+                AssertCommissionAfterCapture(Reload(world, setup), heroId, sponsor, seat, entry);
+            }
         }
 
         world = Reload(world, setup);
@@ -1236,6 +1245,95 @@ public sealed class CampaignTwoBellsTests
         Assert.Equal(expectedVictoryDay, world.VictoryDay);
 
         PlayVictoryAnnals(world, setup, hero.Id, design, answer);
+    }
+
+    private static void PlayHarvestNoticeDesign(CampaignWorld world, CampaignSetup setup, int heroId, int council, int building)
+    {
+        Character hero = world.CharacterById(heroId)!;
+        SagaEntry entry = world.SagaLog[council];
+        SagaOption notice = world.SagaBeats[entry.Beat].Options[4];
+        Assert.Equal("evidence", world.SagaChoiceObstacle(entry, notice));
+        ReadHarvestLettersAtTheArchive(world, hero);
+        Assert.True(world.SagaChoiceKnown(entry, notice));
+        hero.Silver = 31;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, notice));
+        hero.Silver = 32;
+        Assert.Null(world.SagaChoiceObstacle(entry, notice));
+        int duration = world.BuildDays(entry.Court, building);
+        Answer(world, hero, council, 4);
+        Assert.Equal(4, world.SagaChosen(council));
+        Assert.Equal(0, hero.Silver);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Equal(duration + 6, world.BuildDays(entry.Court, building));
+        int pass = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        ContentId outcome = Id("saga", "harvest_01_notice");
+        var visit = new SagaVisit(council, pass, entry.Day + 18);
+        Assert.Contains(visit, world.PromisedSagaVisits(heroId));
+        RideTo(world, hero, pass);
+        Assert.Equal(-1, Entry(world, "harvest_01_notice", hero));
+        AdvanceUntil(world, () => Entry(world, "harvest_01_notice", hero) >= 0, visit.EarliestDay + 2);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(heroId));
+        AgeRecord age = WorldLegacy.Record(world, "harvest-notice", "core:scenario/border_war", heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(outcome, Assert.Single(age.Decisions, decision => decision.Beat == Id("saga", "04_restoration")).EchoBeat);
+
+        RideTo(world, hero, entry.Region);
+        AdvanceUntil(world, () => Entry(world, "05_shared", hero) >= 0, entry.Day + 31);
+        Assert.Equal(-1, Entry(world, "05_central", hero));
+    }
+
+    private static void PlayHarvestNoticeCommission(CampaignWorld world, CampaignSetup setup, int heroId, int question, string design)
+    {
+        Character hero = world.CharacterById(heroId)!;
+        SagaEntry entry = world.SagaLog[question];
+        int answer = design == "central" ? 6 : 8;
+        SagaOption notice = world.SagaBeats[entry.Beat].Options[answer];
+        Assert.Equal("evidence", world.SagaChoiceObstacle(entry, notice));
+        ReadHarvestLettersAtTheArchive(world, hero);
+        Assert.True(world.SagaChoiceKnown(entry, notice));
+        Assert.True(world.SagaWaits(question));
+        SagaRegionalJudgment payment = Assert.IsType<SagaRegionalJudgment>(notice.RegionalJudgment);
+        SagaWonderTerms terms = Assert.IsType<SagaWonderTerms>(notice.WonderTerms);
+        world.Factions[entry.Court].Silver = payment.Cost - 1;
+        Assert.Equal("silver", world.SagaChoiceObstacle(entry, notice));
+        world.Factions[entry.Court].Silver = payment.Cost;
+        int initialOrder = world.RealmOf(entry.Region).Order;
+        int initialDays = world.WonderDaysNeeded(entry.Court);
+        Assert.Null(world.SagaChoiceObstacle(entry, notice));
+        Answer(world, hero, question, answer);
+        Assert.Equal(answer, world.SagaChosen(question));
+        Assert.Equal(0, world.Factions[entry.Court].Silver);
+        Assert.Equal(Math.Clamp(initialOrder + terms.Order, 0, CampaignWorld.MaxOrder), world.RealmOf(entry.Region).Order);
+        Assert.Equal(initialDays + terms.Days, world.WonderDaysNeeded(entry.Court));
+
+        string place = design == "central" ? "baeksugwan" : "baramjae";
+        int destination = world.RegionIndexOf(ContentId.Parse("core:region/" + place));
+        string ending = "harvest_02_" + place;
+        var visit = new SagaVisit(question, destination, entry.Day + 20);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Contains(visit, world.PromisedSagaVisits(heroId));
+        RideTo(world, hero, destination);
+        AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, visit.EarliestDay + 2);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(heroId));
+        AgeRecord age = WorldLegacy.Record(world, "harvest-commission", "core:scenario/border_war", heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id("saga", ending), Assert.Single(age.Decisions, decision => decision.Beat == world.SagaBeats[entry.Beat].Id).EchoBeat);
+    }
+
+    private static void ReadHarvestLettersAtTheArchive(CampaignWorld world, Character hero)
+    {
+        int archive = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int evidence = world.LoreIndex(ContentId.Parse(CampaignKaramsarAshesTests.WinterNoticeEvidence));
+        Assert.Equal(archive, hero.Region);
+        Assert.Equal(-1, Entry(world, "03_harvest_notice", hero));
+        Assert.False(world.KnowsLore(evidence, -1, hero.Id));
+        // The border scenario omits Beltasar. Supply the winter record that a full campaign would carry into this meeting.
+        int winter = world.BeatIndex(ContentId.Parse("core:saga/zz_karamsar_ashes_grain_05_winter_both"));
+        typeof(CampaignWorld).GetMethod("FireBeat", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(world, new object?[] { winter, -1, hero, archive });
+        AdvanceUntil(world, () => Entry(world, "03_harvest_notice", hero) >= 0, world.Day + 2);
+        Assert.True(world.KnowsLore(evidence, -1, hero.Id));
     }
 
     private static void PlayMoonWatch(CampaignWorld world, CampaignSetup setup, int heroId, int sponsor, int seat,
