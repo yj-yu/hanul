@@ -297,6 +297,11 @@ public partial class FieldView
                 : string.Empty;
             _roadSub!.Text = Loc.F("{0}에서 {1}(으)로{2}", _run.RegionName(passer.From), _run.RegionName(passer.To), goods);
             _roadBody!.Text = def.Lines.Count > 0 ? "“" + def.Lines[passer.Line % def.Lines.Count].Local() + "”" : string.Empty;
+            if (def.Role == "relief")
+            {
+                int day = CampaignWorld.RoadPostingTick(passer) / CampaignWorld.TicksPerDay;
+                _roadBody.Text = Loc.F("{0} 장터 입고 예정, {1}", _run.RegionName(passer.To), _run.DayText(day));
+            }
             int id = passer.Id;
             if (def.Offers.Contains("trade"))
             {
@@ -694,7 +699,7 @@ public partial class FieldView
             if (def.Role is "caravan" or "relief")
             {
                 Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader) + Vector2.Down * 8f;
-                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id);
+                view.PlaceRoadCart(feet, pose.Heading, pose.Walked, passer.Id, relief: def.Role == "relief");
                 _spatialRoadCarts.Add(passer.Id, feet);
             }
             foreach (RoadFolk member in PasserParty(def))

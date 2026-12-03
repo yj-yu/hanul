@@ -9,10 +9,11 @@ internal sealed partial class TownSpatialView
     private int _roadCartsUsed;
     private Mesh? _roadWheelMesh;
     private Mesh? _roadHoodMesh;
+    private Mesh? _roadReliefPennantMesh;
 
     internal void BeginRoadTraffic() => _roadCartsUsed = 0;
 
-    internal void PlaceRoadCart(Vector2 feet, Vector2 forward, float travelled, int wagon)
+    internal void PlaceRoadCart(Vector2 feet, Vector2 forward, float travelled, int wagon, bool relief = false)
     {
         if (_roadCartsUsed == _roadCarts.Count)
         {
@@ -27,6 +28,8 @@ internal sealed partial class TownSpatialView
         {
             wheel.Rotation = Vector3.Back * -wheelTurn;
         }
+        cart.ReliefPennant.Visible = relief;
+        cart.ReliefPennant.Rotation = Vector3.Up * (0.12f * Mathf.Sin(wheelTurn * 0.57f + wagon));
         cart.Body.Show();
     }
 
@@ -96,10 +99,37 @@ internal sealed partial class TownSpatialView
             Mesh = new BoxMesh { Size = new Vector3(1.12f, 1.65f, 1.10f), Material = lanternGlass },
             Position = new Vector3(-9.95f, 10.75f, 4.8f),
         });
-        return new RoadCart(root, wheels);
+        var reliefPennant = new MeshInstance3D
+        {
+            Mesh = _roadReliefPennantMesh ??= BuildReliefPennant(),
+            Position = new Vector3(6.8f, 8.5f, 6.2f),
+            Visible = false,
+        };
+        root.AddChild(reliefPennant);
+        return new RoadCart(root, wheels, reliefPennant);
 
         void Frame(Vector3 centre, Vector3 size) =>
             frames.Add(new Transform3D(Basis.Identity.ScaledLocal(size), centre));
+    }
+
+    private static Mesh BuildReliefPennant()
+    {
+        var surface = FieldSurface();
+        surface.SetMaterial(FabricMaterial());
+        var timber = new Color("#66513a");
+        ColoredQuad(surface, new(0.24f, 0f, 0f), new(-0.24f, 0f, 0f),
+            new(0.24f, 12.5f, 0f), new(-0.24f, 12.5f, 0f), timber);
+
+        var cream = new Color("#dac399");
+        var red = new Color("#954d36");
+        ColoredQuad(surface, new(0f, 12f, 0f), new(-3f, 11.7f, -0.45f),
+            new(0f, 6.7f, 0f), new(-3f, 7.7f, -0.45f), red);
+        ColoredQuad(surface, new(-3f, 11.7f, -0.45f), new(-4.7f, 11.5f, -0.55f),
+            new(-3f, 7.7f, -0.45f), new(-4.7f, 8.3f, -0.55f), cream);
+        ColoredQuad(surface, new(-4.7f, 11.5f, -0.55f), new(-8.4f, 11f, 0.24f),
+            new(-4.7f, 8.3f, -0.55f), new(-8.4f, 9.5f, 0.24f), red);
+        surface.GenerateNormals();
+        return surface.Commit();
     }
 
     private static Mesh BuildRoadHood()
@@ -197,5 +227,5 @@ internal sealed partial class TownSpatialView
         Roughness = 1f,
     };
 
-    private sealed record RoadCart(Node3D Body, List<MeshInstance3D> Wheels);
+    private sealed record RoadCart(Node3D Body, List<MeshInstance3D> Wheels, MeshInstance3D ReliefPennant);
 }
