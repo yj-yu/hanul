@@ -318,11 +318,15 @@ public partial class BattleRelief
     private static Mesh GroundProp(string shape, string hue)
     {
         Material paint = Paint(hue);
-        return (Mesh?)PropMeshes.Load(shape, paint) ?? new CylinderMesh
+        if (PropMeshes.Load(shape, paint) is { } imported)
         {
-            Height = 1f, TopRadius = 0.3f, BottomRadius = 0.5f, RadialSegments = 5,
-            CenterOffset = Vector3.Up * 0.5f, Material = paint,
-        };
+            return imported;
+        }
+        using var cylinder = new CylinderMesh { Height = 1f, TopRadius = 0.3f, BottomRadius = 0.5f, RadialSegments = 5 };
+        using var surface = new SurfaceTool();
+        surface.AppendFrom(cylinder, 0, new Transform3D(Basis.Identity, Vector3.Up * 0.5f));
+        surface.SetMaterial(paint);
+        return surface.Commit();
     }
 
     private static Mesh BankStone()

@@ -35,3 +35,5 @@ python tools/hd2d/prepare_kaykit_rocks.py C:/art/kaykit/addons/kaykit_medieval_h
 ```
 
 변환기는 소품의 바닥을 Y=0에 맞추고 가로·세로·깊이를 각각 1로 정규화한다. 렌더러는 배치에 맞게 실제 크기를 조정한다. 전장과 산길은 무광 석재를 쓰고, 마을 연못은 문화별 물빛과 식물 색을 사용한다.
+
+같은 팩의 시장 짐 상자, 열린 진열 상자, 나무통도 변환하려면 위 명령에 `--market-source C:/art/kaykit/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/props`를 덧붙인다.

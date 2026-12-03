@@ -1,4 +1,4 @@
-"""Fit KayKit nature meshes to Hanul's ground-anchored HD-2D props."""
+"""Fit KayKit meshes to Hanul's ground-anchored HD-2D props."""
 
 import argparse
 from pathlib import Path
@@ -32,6 +32,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="KayKit's Assets/obj/decoration/nature directory")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--market-source", type=Path, help="KayKit's Assets/obj/decoration/props directory")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     convert(args.source / "rock_single_B.obj", args.output / "battlefield-slate.obj")
@@ -41,3 +42,7 @@ if __name__ == "__main__":
     convert(args.source / "waterplant_B.obj", args.output / "kaykit-shore-fan.obj")
     convert(args.source / "waterlily_A.obj", args.output / "kaykit-lily-pad.obj")
     convert(args.source / "waterlily_B.obj", args.output / "kaykit-lily-cluster.obj")
+    if args.market_source:
+        convert(args.market_source / "crate_A_big.obj", args.output / "kaykit-market-crate.obj")
+        convert(args.market_source / "crate_open.obj", args.output / "kaykit-market-basket.obj")
+        convert(args.market_source / "barrel.obj", args.output / "kaykit-market-barrel.obj")

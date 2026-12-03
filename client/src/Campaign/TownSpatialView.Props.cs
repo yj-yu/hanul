@@ -21,7 +21,23 @@ internal sealed partial class TownSpatialView
         var fields = new List<Prop>();
         var linenCanopies = new List<Transform3D>();
         var dyedCanopies = new List<Transform3D>();
+        var crates = new List<Transform3D>();
+        var baskets = new List<Transform3D>();
+        var barrels = new List<Transform3D>();
+        ArrayMesh? crate = PropMeshes.Load("kaykit-market-crate", FieldMaterial(new Color("#85664d")));
+        ArrayMesh? basket = PropMeshes.Load("kaykit-market-basket", FieldMaterial(new Color("#99754d")));
+        ArrayMesh? cask = PropMeshes.Load("kaykit-market-barrel", FieldMaterial(new Color("#71543f")));
         var ceramic = new[] { glaze, terracotta, linen };
+        (string plainCloth, string dyedCloth, string clothTrim) = culture switch
+        {
+            "haein_tidecourt" or "black_sails" => ("#b0a887", "#416c72", "#b79c68"),
+            "amanagi" or "hanmoe" => ("#cebb91", "#814a4b", "#e1bf80"),
+            "karamsar" or "mahadipa" => ("#cb9e63", "#884956", "#d4a452"),
+            "solbaram_greatwood" or "misttower" => ("#b9aa7d", "#567052", "#c6a270"),
+            "seorihol" or "eldmark" => ("#c7bba5", "#566077", "#a8956e"),
+            "cheonwon" or "byeotnuri" => ("#cbbb86", "#a1773e", "#7d5b3a"),
+            _ => ("#c3a575", "#a55942", "#d6ae73"),
+        };
 
         foreach (Prop prop in props)
         {
@@ -35,7 +51,7 @@ internal sealed partial class TownSpatialView
             }
             else if (name.Contains("stall") || name is "sq_fruit" or "sq_cloth" or "sq_potter" or "sq_fish" or "st_spices" or "st_carpets")
             {
-                Stall(at, dyed: variation % 3 == 0);
+                Stall(at, dyed: variation % 3 != 0, trade: name);
             }
             else if (name.Contains("cart") || name.Contains("wagon") || name == "st_sled")
             {
@@ -136,12 +152,25 @@ internal sealed partial class TownSpatialView
             }
             else if (name is "prop_crate" or "sq_firewood" or "ok_bees" or "st_forge" or "st_hollow_log")
             {
-                Box(at, 2f, 7f, 4f, 5f, timber);
-                Box(at + new Vector2(-3.4f, 1.6f), 1.2f, 4.5f, 2.4f, 3f, timber);
+                if (name == "prop_crate" && crate is not null)
+                {
+                    crates.Add(CargoAt(at, Deck, new Vector3(7f, 4.6f, 5.3f), variation % 7 * 0.14f));
+                    crates.Add(CargoAt(at + new Vector2(-4.5f, 1.7f), Deck, new Vector3(4.2f, 2.7f, 3.6f), -0.39f));
+                }
+                else
+                {
+                    Box(at, 2f, 7f, 4f, 5f, timber);
+                    Box(at + new Vector2(-3.4f, 1.6f), 1.2f, 4.5f, 2.4f, 3f, timber);
+                }
             }
             else if (name.Contains("barrel") || name.Contains("jar") || name is "prop_pot" or "st_drum" or "st_incense")
             {
                 bool barrel = name.Contains("barrel");
+                if (barrel && cask is not null)
+                {
+                    barrels.Add(CargoAt(at, Deck, new Vector3(5.2f, 5.4f, 5.0f), variation % 17 * 0.37f));
+                    continue;
+                }
                 Pot(at, 2.7f, 5f, 5.4f, barrel ? timber : ceramic[variation % 3]);
                 Pot(at, 4.6f, 5.2f, 0.6f, barrel ? iron : linen);
                 Pot(at, 1.0f, 5.2f, 0.6f, barrel ? iron : terracotta);
@@ -168,15 +197,27 @@ internal sealed partial class TownSpatialView
         }
         if (linenCanopies.Count != 0)
         {
-            AddFieldInstances(StallAwning(new Color("#c3a575")), linenCanopies);
+            AddFieldInstances(StallAwning(new Color(plainCloth), new Color(clothTrim)), linenCanopies);
         }
         if (dyedCanopies.Count != 0)
         {
-            AddFieldInstances(StallAwning(new Color("#a55942")), dyedCanopies);
+            AddFieldInstances(StallAwning(new Color(dyedCloth), new Color(clothTrim)), dyedCanopies);
+        }
+        if (crate is not null)
+        {
+            AddFieldInstances(crate, crates);
+        }
+        if (basket is not null)
+        {
+            AddFieldInstances(basket, baskets);
+        }
+        if (cask is not null)
+        {
+            AddFieldInstances(cask, barrels);
         }
         AddFarmland(fields, stone, timber, culture == "cheonwon");
 
-        void Stall(Vector2 at, bool dyed = false)
+        void Stall(Vector2 at, bool dyed = false, string? trade = null)
         {
             Vector2 centre = at + Vector2.Up * 3f;
             Box(centre, 2.5f, 12f, 5f, 4f, timber);
@@ -188,11 +229,28 @@ internal sealed partial class TownSpatialView
             (dyed ? dyedCanopies : linenCanopies).Add(new Transform3D(Basis.Identity, Spatial(centre)));
             Box(centre + Vector2.Down * 4.15f, 11.62f, 15.0f, 0.62f, 0.85f, timber);
             Box(centre, 13.04f, 15.6f, 0.60f, 0.85f, timber);
-            for (int i = 0; i < 3; i++)
+            if (basket is not null && trade is ("sq_fruit" or "sq_fish" or "st_spices"))
             {
-                Pot(centre + new Vector2(i * 3.2f - 3.2f, 0f), 6.7f, 2.4f, 2.1f, ceramic[i]);
+                baskets.Add(CargoAt(centre + Vector2.Left * 3.4f, 5.7f, new Vector3(5.4f, 2f, 3.8f), -0.12f));
+                Material goods = trade switch { "sq_fruit" => terracotta, "sq_fish" => glaze, _ => grain };
+                for (int i = 0; i < 4; i++)
+                {
+                    Cluster(centre + new Vector2(-4.75f + i * 0.91f, (i % 2 - 0.5f) * 0.93f),
+                        6.93f, new Vector3(1.18f, 0.9f, 1.1f), goods);
+                }
+                Pot(centre + Vector2.Right * 3.0f, 6.7f, 2.4f, 2.1f, ceramic[0]);
+            }
+            else
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    Pot(centre + new Vector2(i * 3.2f - 3.2f, 0f), 6.7f, 2.4f, 2.1f, ceramic[i]);
+                }
             }
         }
+
+        static Transform3D CargoAt(Vector2 at, float height, Vector3 size, float yaw) =>
+            new(new Basis(Vector3.Up, yaw).ScaledLocal(size), Spatial(at, height));
 
         void Wheel(Vector2 at, float height, float radius)
         {

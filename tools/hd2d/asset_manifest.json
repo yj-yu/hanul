@@ -216,6 +216,54 @@
       "modifications": "Removed source textures, triangulated and normalized ground-anchored faceted geometry; recolored with Hanul's scene palettes.",
       "output": "client/assets/hd2d/props/kaykit-lily-cluster.obj",
       "output_sha256": "9a32fd8edbff14d420a137160b8c2aca053a314ce671dc6f9a84e0a15b406e08"
+    },
+    {
+      "id": "kaykit-market-crate",
+      "source": "kaykit-hexagon",
+      "author": "Kay Lousberg",
+      "version": "Medieval Hexagon Pack 1.0 (84fa4e91af6a88989be7c99e0891cede11f2ca38)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/props/crate_A_big.obj",
+      "download": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/props/crate_A_big.obj",
+      "archive": "crate_A_big.obj",
+      "sha256": "091ebc07347d4ad686233e139a1d2e6095ea77db90e9aab78921308e78f3467b",
+      "license_file": "KayKit-LICENSE.txt",
+      "license_sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "license": "CC0-1.0",
+      "modifications": "Removed source textures, triangulated and normalized the ground-anchored mesh, and applied a muted timber palette.",
+      "output": "client/assets/hd2d/props/kaykit-market-crate.obj",
+      "output_sha256": "8cd1f13fda52cd9c940e01d73c28489351a12730c7074870f68fde9a504a561d"
+    },
+    {
+      "id": "kaykit-market-basket",
+      "source": "kaykit-hexagon",
+      "author": "Kay Lousberg",
+      "version": "Medieval Hexagon Pack 1.0 (84fa4e91af6a88989be7c99e0891cede11f2ca38)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/props/crate_open.obj",
+      "download": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/props/crate_open.obj",
+      "archive": "crate_open.obj",
+      "sha256": "4be0972b5b0a03e1c6ea7eb8546125de11e324470e5e51569ead5a3b68788d79",
+      "license_file": "KayKit-LICENSE.txt",
+      "license_sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "license": "CC0-1.0",
+      "modifications": "Removed source textures, triangulated and normalized the ground-anchored mesh, and applied a muted timber palette.",
+      "output": "client/assets/hd2d/props/kaykit-market-basket.obj",
+      "output_sha256": "ab7e462df17ebbf21a948903c3ae11d8e196688632757be872c57e7147adeb14"
+    },
+    {
+      "id": "kaykit-market-barrel",
+      "source": "kaykit-hexagon",
+      "author": "Kay Lousberg",
+      "version": "Medieval Hexagon Pack 1.0 (84fa4e91af6a88989be7c99e0891cede11f2ca38)",
+      "url": "https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/blob/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/props/barrel.obj",
+      "download": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0/84fa4e91af6a88989be7c99e0891cede11f2ca38/addons/kaykit_medieval_hexagon_pack/Assets/obj/decoration/props/barrel.obj",
+      "archive": "barrel.obj",
+      "sha256": "0c478bce59c1464709892862665c04b800f93215dc794802ab6bbce666668a1a",
+      "license_file": "KayKit-LICENSE.txt",
+      "license_sha256": "881e50d3629fba90629bedc65e9e6f47cfab3609598c296dcb7f70ea83174360",
+      "license": "CC0-1.0",
+      "modifications": "Removed source textures, triangulated and normalized the ground-anchored mesh, and applied a muted timber palette.",
+      "output": "client/assets/hd2d/props/kaykit-market-barrel.obj",
+      "output_sha256": "0a83a5bd9381c9d3e80f0cd37beb6bd40f8fb93d9cf78e6d1be2be7d1ddab614"
     }
   ]
 }
