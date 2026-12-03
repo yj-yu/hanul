@@ -21,6 +21,10 @@ public partial class FieldView
     private const int WayWidth = 1500;
     private const int WayHeight = 420;
     private const float BeastReach = 26f;
+    private static readonly Vector2[] TexturedEllipseOutline = EllipseDirections(28);
+    private readonly Vector2[] _texturedEllipsePoints = new Vector2[TexturedEllipseOutline.Length];
+    private readonly Vector2[] _texturedEllipseUv = new Vector2[TexturedEllipseOutline.Length];
+    private readonly Color[] _texturedEllipseColors = new Color[TexturedEllipseOutline.Length];
 
     private readonly List<WayBeast> _beasts = new();
     private readonly List<WayNode> _nodes = new();
@@ -108,11 +112,13 @@ public partial class FieldView
         _exits.Clear();
         _sites.Clear();
         _decor.Clear();
+        _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
         _roads.Clear();
+        _flatRoadSurfaces.Clear();
         _roadIsHighway.Clear();
         _beasts.Clear();
         _nodes.Clear();
@@ -1217,7 +1223,8 @@ public partial class FieldView
         }
 
         DrawExits(o);
-        var order = new List<(float Y, Action Draw)>();
+        var order = _drawOrder;
+        order.Clear();
         OrderFlatDecorations(order, o);
         OrderFlatCairns(order, o);
         OrderFlatShoreArches(order, o);
@@ -1280,6 +1287,7 @@ public partial class FieldView
         {
             draw();
         }
+        order.Clear();
 
         if (_leavings.Count > 0)
         {
@@ -1355,19 +1363,15 @@ public partial class FieldView
 
     private void DrawTexturedEllipse(Vector2 centre, Vector2 radii, Texture2D texture, Color tint)
     {
-        var points = new Vector2[28];
-        var uvs = new Vector2[28];
-        var colors = new Color[28];
         Vector2 size = texture.GetSize();
-        for (int i = 0; i < points.Length; i++)
+        for (int i = 0; i < _texturedEllipsePoints.Length; i++)
         {
-            float a = i / (float)points.Length * Mathf.Tau;
-            points[i] = centre + new Vector2(Mathf.Cos(a) * radii.X, Mathf.Sin(a) * radii.Y);
-            uvs[i] = (points[i] + _camera) / size;
-            colors[i] = tint;
+            _texturedEllipsePoints[i] = centre + TexturedEllipseOutline[i] * radii;
+            _texturedEllipseUv[i] = (_texturedEllipsePoints[i] + _camera) / size;
+            _texturedEllipseColors[i] = tint;
         }
 
-        DrawPolygon(points, colors, uvs, texture);
+        DrawPolygon(_texturedEllipsePoints, _texturedEllipseColors, _texturedEllipseUv, texture);
     }
 
     private void DrawWayWater(Vector2 o, CampaignWorld world)
@@ -1467,26 +1471,11 @@ public partial class FieldView
 
     private void DrawWayRoad(Vector2 o, Way way)
     {
-        var shifted = new Vector2[_wayRoad.Length];
-        for (int i = 0; i < _wayRoad.Length; i++)
-        {
-            shifted[i] = _wayRoad[i] + o;
-        }
-
-        // A beaten highway is broad and pale; a wild way is a thin track the grass is taking back.
-        float wear = way.Worn / 1000f;
+        // Keep minor daily wear changes inside one mesh step.
+        float wear = Mathf.Round(way.Worn / 25f) / 40f;
         float width = 4f + wear * 9f;
-        float alpha = 0.45f + wear * 0.55f;
-        DrawRoadRibbon(shifted, width, wear > 0.5f ? RoadColor : PathColor, alpha, CampaignWorld.IsTrodden(way));
-        DrawPaving(shifted, way, width);
-        if (CampaignWorld.IsWild(way))
-        {
-            for (int i = 1; i < shifted.Length; i++)
-            {
-                Vector2 tuft = shifted[i] + new Vector2(Mathf.Sin(i * 3.1f) * width * 0.4f, Mathf.Cos(i * 1.7f) * 2f);
-                DrawRect(new Rect2(tuft, new Vector2(2, 2)), new Color("#5f8a3c"));
-            }
-        }
+        DrawRoadSurface(_wayRoad, o, width, 0.72f + wear * 0.25f, CampaignWorld.IsTrodden(way));
+        DrawPaving(_wayRoad, o, way, width);
     }
 
     private void DrawWayProgress()

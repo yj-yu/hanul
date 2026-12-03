@@ -26,9 +26,6 @@ public partial class FieldView : Control
     private const float RiverBaseHalf = 10.5f;
     private const string OldTowerSpritePath = "res://assets/explore/old-tower-ledge.png";
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
-    private static readonly Color RoadColor = new("#b99c6b");
-    private static readonly Color RoadEdge = new("#8c7250");
-    private static readonly Color PathColor = new("#a98f62");
     private static readonly Color WaterColor = new("#3f7fae");
     private static readonly Color WaterHi = new("#8cc4e6");
     private static readonly Color Sand = new("#d8c494");
@@ -36,6 +33,9 @@ public partial class FieldView : Control
     private readonly List<Exit> _exits = new();
     private readonly List<FieldSite> _sites = new();
     private readonly List<GroundArt.Decoration> _decor = new();
+    private readonly List<(float Y, Action Draw)> _drawOrder = new();
+    private static readonly Vector2[] EllipseOutline = EllipseDirections(32);
+    private readonly Vector2[] _ellipsePoints = new Vector2[EllipseOutline.Length];
     private readonly List<(Vector2 Centre, Vector2 Radii)> _seas = new();
     private readonly List<Vector2> _bridges = new();
     private readonly List<Rect2> _solid = new();
@@ -608,6 +608,7 @@ public partial class FieldView : Control
         _exits.Clear();
         _sites.Clear();
         _decor.Clear();
+        _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
         _bridges.Clear();
         _solid.Clear();
@@ -615,6 +616,7 @@ public partial class FieldView : Control
         _fieldArchitecture.Clear();
         _fieldArchitectureReady = false;
         _roads.Clear();
+        _flatRoadSurfaces.Clear();
         _roadIsHighway.Clear();
         CampaignWorld world = _run!.World;
         Region data = world.RegionData(region);
@@ -1688,7 +1690,8 @@ public partial class FieldView : Control
         }
 
         DrawExits(o);
-        var order = new List<(float Y, Action Draw)>();
+        var order = _drawOrder;
+        order.Clear();
         OrderFlatDecorations(order, o);
 
         foreach ((Vector2 feet, string name) in _townPieces)
@@ -1756,6 +1759,7 @@ public partial class FieldView : Control
         {
             draw();
         }
+        order.Clear();
 
         if (_walkTo is { } target && hero is { TravelTo: < 0 })
         {
@@ -1847,36 +1851,39 @@ public partial class FieldView : Control
 
     private void DrawEllipse(Vector2 centre, Vector2 radii, Color color)
     {
-        var points = new Vector2[32];
-        for (int i = 0; i < points.Length; i++)
+        for (int i = 0; i < _ellipsePoints.Length; i++)
         {
-            float a = i / (float)points.Length * Mathf.Tau;
-            points[i] = centre + new Vector2(Mathf.Cos(a) * radii.X, Mathf.Sin(a) * radii.Y);
+            _ellipsePoints[i] = centre + EllipseOutline[i] * radii;
         }
 
-        DrawColoredPolygon(points, color);
+        DrawColoredPolygon(_ellipsePoints, color);
+    }
+
+    private static Vector2[] EllipseDirections(int steps)
+    {
+        var outline = new Vector2[steps];
+        for (int i = 0; i < steps; i++)
+        {
+            outline[i] = Vector2.FromAngle(i / (float)steps * Mathf.Tau);
+        }
+        return outline;
     }
 
     private void DrawRoads(Vector2 o)
     {
         if (_hasTown)
         {
+            UpdateDecorationGround();
             Vector2 centre = (_townAt + o).Round() + new Vector2(0, 4);
             var apron = new Vector2(312, 144);
-            DrawTextureRect(WorldLight.Glow, new Rect2(centre - apron / 2f, apron), false, new Color(0.75f, 0.64f, 0.45f, 0.48f));
+            Color dirt = _decorationGround.Lerp(new Color("#978366"), 0.48f);
+            DrawTextureRect(WorldLight.Glow, new Rect2(centre - apron / 2f, apron), false, new Color(dirt, 0.37f));
         }
 
         for (int r = 0; r < _roads.Count; r++)
         {
-            Vector2[] road = _roads[r];
-            var shifted = new Vector2[road.Length];
-            for (int i = 0; i < road.Length; i++)
-            {
-                shifted[i] = road[i] + o;
-            }
-
             bool highway = _roadIsHighway[r];
-            DrawRoadRibbon(shifted, highway ? 10f : 6f, highway ? RoadColor : PathColor, 1f, highway);
+            DrawRoadSurface(_roads[r], o, highway ? 10f : 6f, highway ? 0.94f : 0.86f, highway);
         }
     }
 
