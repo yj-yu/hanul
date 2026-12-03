@@ -286,10 +286,6 @@ internal sealed partial class TownSpatialView
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
         Vector2 opposite = size - corner;
-        Vector2 right = new(opposite.X, corner.Y);
-        Vector2 left = new(corner.X, opposite.Y);
-        var surface = FieldSurface();
-        FieldQuad(surface, corner, right, left, opposite, 0f);
         Material material = sea ? WaterMaterial(new Color("#306f82"), coastalOptics: true) : TiledFieldMaterial(terrain,
             new Color("#6a894e"), from, to, size.X, FieldGroundGrade(biome),
             fromBiome is { } origin ? FieldGroundGrade(origin) : null,
@@ -328,6 +324,10 @@ internal sealed partial class TownSpatialView
         }
         else
         {
+            Vector2 right = new(opposite.X, corner.Y);
+            Vector2 left = new(corner.X, opposite.Y);
+            var surface = FieldSurface();
+            FieldQuad(surface, corner, right, left, opposite, 0f);
             _ground.Mesh = FinishFieldSurface(surface, material);
         }
     }
