@@ -29,7 +29,8 @@
       "core:lore/zz_two_bells_sealed_evidence",
       "core:lore/zz_two_bells_survey",
       "core:lore/zz_haein_coast_appendix",
-      "core:lore/zz_star_well_accepted_warning"
+      "core:lore/zz_star_well_accepted_warning",
+      "core:lore/zz_guarantor_review"
     ],
     "beforeVictory": true,
     "reach": [

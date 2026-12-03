@@ -1,0 +1,77 @@
+{
+  "id": "core:saga/zz_guarantor_03_guarantee",
+  "names": {
+    "ko": "보증인의 이름",
+    "en": "The Guarantor's Name"
+  },
+  "text": {
+    "ko": "백리 소연은 수로 장부 옆에 증언을 놓았다. 일한 사람이 누구였는지부터 바로잡아야 옛 공사 날짜를 다시 셀 수 있다. 관아는 장부에 이의를 제기할 사람이 누군지 적으라고 했다.\n\n해온은 살아 있는 가족에게 또 관문을 넘으라고 하고 싶지 않았다. “그 사람들을 대신해 설 수는 있소. 한데 그 사람이 본 적 없는 일까지 내가 보았다고 쓰면 무슨 소용입니까?”\n\n증인이 다시 올 삯을 관아에서 내게 하거나, 당신이 비용을 걸고 연락을 맡을 수 있다. 읽은 기록만 묶어 조정에 보낼 수도 있다.",
+    "en": "Baekri Soyeon lays the testimony beside the channel roll. She needs to know who did the work before she can check the dates. The court asks for a name to hear any challenge.\n\nHaeon cannot ask another family to cross the gate. “I'll stand for them. What good would it do if I claimed to have seen what they saw?”\n\nThe court can pay the witnesses to return. You can pay to answer for the delivery yourself. Or send the documents you have already checked."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_guarantor_02_public",
+      "core:saga/zz_guarantor_02_sealed"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "증인에게 관아가 삯을 지급하게 한다",
+        "en": "Pay the witnesses from the court treasury"
+      },
+      "text": {
+        "ko": "소연은 누가 어느 날 돌아와서 말할 수 있는지부터 적었다. 해온은 가족이 부탁한 범위를 종이에 더했다. 관아 서리는 질문하러 올 사람이 그 줄부터 읽도록 윗부분을 접었다.",
+        "en": "Soyeon lists who can return to speak, and when. Haeon adds what the family has agreed they may say. The clerk folds the sheet so any examiner reads that line first."
+      },
+      "regionalJudgment": {
+        "cost": 42,
+        "order": 4
+      },
+      "lore": [
+        "core:lore/zz_guarantor_review"
+      ]
+    },
+    {
+      "names": {
+        "ko": "내가 돈을 내고 다시 찾아올 연락을 맡는다",
+        "en": "Pay to serve as the point of contact"
+      },
+      "text": {
+        "ko": "당신의 이름을 도착한 사람을 맞을 자리에 적었다. 소연은 당신의 서명이 무엇을 봤다는 뜻인지 묻자, 그 아래에 전달한 날짜만 적었다.",
+        "en": "You put down your own name for the next messenger. Soyeon asks what your signature attests to, then writes only the date you took delivery."
+      },
+      "personalCost": 20,
+      "stress": 4,
+      "piety": 4,
+      "lore": [
+        "core:lore/zz_guarantor_review"
+      ]
+    },
+    {
+      "names": {
+        "ko": "확인한 기록만 조정에 보낸다",
+        "en": "Send only what you have verified"
+      },
+      "text": {
+        "ko": "소연은 확인한 서류를 묶고, 장부에서 지울 수 없는 다른 말은 바깥쪽에 붙였다. 다음 사람이 가져오는 편지는 누가 받을지 적지 못했다.",
+        "en": "Soyeon bundles the verified papers and attaches the statement the ledger cannot erase. She cannot write who will take the next letter when it comes."
+      },
+      "lore": [
+        "core:lore/zz_guarantor_review"
+      ]
+    }
+  ]
+}
