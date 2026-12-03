@@ -11,6 +11,37 @@ public sealed partial class CampaignRun
     /// <summary>Raised for every event the world reports, as it is reported (the fields listen for the hero's).</summary>
     public event Action<CampaignEvent>? EventSeen;
 
+    internal const string SeaFogHazard = "sea_fog";
+    private (int Hero, int Way, int From, int To, int Start, int End)? _seaFog;
+
+    internal float SeaFogOn(int way, Character hero)
+    {
+        if (_seaFog is not { } fog || fog.Way != way || fog.Hero != hero.Id ||
+            fog.From != hero.Region || fog.To != hero.TravelTo || World.Tick >= fog.End)
+        {
+            return 0f;
+        }
+
+        float remaining = (fog.End - World.Tick) / (float)(fog.End - fog.Start);
+        return Godot.Mathf.SmoothStep(0f, 0.55f, remaining);
+    }
+
+    private void ObserveSeaFog(CampaignEvent e)
+    {
+        if (e.Kind != CampaignEventKind.WildDanger || e.CharacterA != HeroId ||
+            Hero is not { TravelTo: >= 0 } hero || (uint)e.Value >= (uint)World.Ways.Count)
+        {
+            return;
+        }
+
+        WildDef wild = World.WildOf(World.Ways[e.Value]);
+        if (wild.Sea && (uint)e.Amount < (uint)wild.Hazards.Count &&
+            wild.Hazards[e.Amount] is { Key: SeaFogHazard, Delay: > 0 } fog)
+        {
+            _seaFog = (hero.Id, e.Value, hero.Region, hero.TravelTo, e.Tick, e.Tick + fog.Delay * CampaignWorld.TicksPerHour);
+        }
+    }
+
     /// <summary>The hero stops on the road (or walks on again with <paramref name="halt"/> false).</summary>
     public void HaltOnWay(bool halt)
     {

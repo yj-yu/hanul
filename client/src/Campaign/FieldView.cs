@@ -63,6 +63,7 @@ public partial class FieldView : Control
     private Vector2 _gate;
     private Vector2 _hero;
     private Vector2 _camera;
+    private float _seaMist;
     private Vector2? _walkTo;
     private Action? _fieldArrival;
     private bool _faceLeft;
@@ -479,6 +480,9 @@ public partial class FieldView : Control
         _time += (float)delta;
         CampaignWorld world = _run.World;
         bool onWay = ProcessWay((float)delta, hero);
+        float mist = onWay && _waySea ? _run.SeaFogOn(_way, hero) : 0f;
+        _seaMist = UiFx.Still || GameOptions.LowGraphics || !onWay || !_waySea
+            ? mist : Mathf.MoveToward(_seaMist, mist, (float)delta * 0.95f);
         int at = world.LocationOf(hero);
         if (!onWay && at >= 0 && at != _region)
         {

@@ -471,6 +471,7 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            ObserveSeaFog(e);
             EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);

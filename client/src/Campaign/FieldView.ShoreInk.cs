@@ -28,7 +28,21 @@ public partial class FieldView
         (12f, Colors.Transparent),
     };
 
+    private static readonly (float Depth, Color Pigment)[] SeaMist =
+    {
+        (-112f, Colors.Transparent),
+        (-89f, new Color("#a6bec3", 0.13f)),
+        (-70f, new Color("#bed2d0", 0.36f)),
+        (-50f, new Color("#afc9c9", 0.15f)),
+        (-27f, Colors.Transparent),
+        (-12f, new Color("#cadad4", 0.24f)),
+        (8f, new Color("#bcd3d5", 0.48f)),
+        (34f, new Color("#a2bfc9", 0.25f)),
+        (82f, Colors.Transparent),
+    };
+
     private (ArrayMesh Beach, ArrayMesh Foam)? _flatShore;
+    private ArrayMesh? _flatSeaMist;
     private ArrayMesh? _flatSeaArch;
 
     private void DrawFlatShore(Vector2 centre, Vector2 radii, Vector2 offset)
@@ -51,6 +65,20 @@ public partial class FieldView
         DrawMesh(shore.Beach, texture: null, transform: new Transform2D(0f, at));
         float swell = GameOptions.LowGraphics || UiFx.Still ? 0f : Mathf.Sin(_time * 0.79f) * 1.8f;
         DrawMesh(shore.Foam, texture: null, transform: new Transform2D(0f, at + new Vector2(0f, swell)));
+    }
+
+    private void DrawFlatSeaMist(Vector2 offset)
+    {
+        if (_seaMist <= 0f || !_waySea || _seas.Count == 0)
+        {
+            return;
+        }
+
+        (Vector2 centre, Vector2 radii) = _seas[0];
+        ArrayMesh mesh = _flatSeaMist ??= BakeShoreStrip(centre.X, radii, SeaMist, foam: false, mist: true);
+        float drift = GameOptions.LowGraphics || UiFx.Still ? 0f : Mathf.Sin(_time * 0.34f) * 5f;
+        Vector2 at = offset + new Vector2(0f, centre.Y + drift);
+        DrawMesh(mesh, texture: null, transform: new Transform2D(0f, at), modulate: new Color(1f, 1f, 1f, _seaMist));
     }
 
     private void OrderFlatShoreArches(List<(float Y, Action Draw)> order, Vector2 offset)
@@ -125,7 +153,7 @@ public partial class FieldView
             return new Vector2(x, y).Round();
         }
     }
-    private static ArrayMesh BakeShoreStrip(float centre, Vector2 radii, (float Depth, Color Pigment)[] bands, bool foam)
+    private static ArrayMesh BakeShoreStrip(float centre, Vector2 radii, (float Depth, Color Pigment)[] bands, bool foam, bool mist = false)
     {
         // The ground and foam share the gameplay ellipse. Tint the shallow water without moving the path or the bank.
         const int step = 15;
@@ -143,6 +171,13 @@ public partial class FieldView
             float drift = 1.3f * Mathf.Sin(x * 0.037f) + 0.7f * Mathf.Sin(x * 0.119f);
             float breakup = Mathf.Sin(x * 0.055f) * Mathf.Cos(x * 0.019f);
             float density = foam ? Mathf.SmoothStep(-0.51f, 0.50f, breakup) : 0.87f + breakup * 0.13f;
+            if (mist)
+            {
+                // Long banks break into gaps and drift inland at different points along the shore.
+                float bank = Mathf.Sin(x * 0.017f + 0.4f) * Mathf.Cos(x * 0.008f);
+                drift += bank * 14f + Mathf.Sin(x * 0.031f) * 5f;
+                density = 0.34f + Mathf.SmoothStep(-0.65f, 0.68f, bank * 0.80f + breakup * 0.2f) * 0.66f;
+            }
             for (int row = 0; row < rows; row++)
             {
                 int v = column * rows + row;

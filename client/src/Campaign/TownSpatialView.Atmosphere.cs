@@ -91,6 +91,7 @@ internal sealed partial class TownSpatialView
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
+    private float _seaMist;
     private (float Distance, float HalfSlope)? _ridgeGeometry;
     private bool _ridgeStyleDirty;
     private float? _ridgeOpacity;
@@ -145,6 +146,7 @@ internal sealed partial class TownSpatialView
             float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
             outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f);
+            outdoor.FogDensity += _seaMist * 0.46f;
         }
     }
 
@@ -155,6 +157,7 @@ internal sealed partial class TownSpatialView
         _mountainBackdrop = false;
         _paintedHorizon = false;
         _wetAir = false;
+        _seaMist = 0f;
         _fogAnchor = -1f;
         _lastLightHour = -1f;
         _atmosphereLight = (-1f, -1f);
@@ -237,8 +240,8 @@ internal sealed partial class TownSpatialView
         if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
         {
             _fogAnchor = anchor;
-            environment.FogDepthEnd = anchor + (_mountainBackdrop ? 450f : 520f);
-            environment.FogDepthBegin = anchor + (_mountainBackdrop ? 120f : 145f);
+            environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 250f, _seaMist);
+            environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, -50f, _seaMist));
         }
         if (_ridge is not { Visible: true } ridge)
         {
@@ -279,6 +282,18 @@ internal sealed partial class TownSpatialView
         {
             _ridgeOffset = offset;
             art.SetShaderParameter("offset", offset);
+        }
+    }
+
+    internal void SetSeaMist(float strength)
+    {
+        // Quantize transitions so the camera and lighting caches update only when visible.
+        strength = Mathf.Round(strength * 24f) / 24f;
+        if (strength != _seaMist)
+        {
+            _seaMist = strength;
+            _fogAnchor = -1f;
+            _lastLightHour = -1f;
         }
     }
 

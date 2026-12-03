@@ -162,6 +162,8 @@ public partial class FieldView
         _mountainRelief = null;
         _flatMountainScenery = null;
         _flatShore = null;
+        _flatSeaMist = null;
+        _seaMist = 0f;
         if (_wayCliffs)
         {
             MapPoint a = world.RegionData(from).Position;
@@ -772,6 +774,11 @@ public partial class FieldView
             : halted ? Loc.T("길에서 멈춤")
             : Loc.F("{0}시간 남음", world.TravelHoursLeft(hero));
         var facts = new List<string>(8);
+        if (_waySea && _run!.SeaFogOn(_way, hero) > 0f &&
+            kind.Hazards.FirstOrDefault(h => h.Key == CampaignRun.SeaFogHazard) is { } fog)
+        {
+            facts.Add(fog.Names.Local());
+        }
         if (way.Camp > 0)
         {
             facts.Add(Loc.T("산적 소굴"));
@@ -1307,6 +1314,7 @@ public partial class FieldView
         DrawMud(offset);
         DrawWayWater(offset, world);
         DrawWayRoad(offset, way);
+        DrawFlatSeaMist(offset);
     }
 
     private void DrawMud(Vector2 o)
