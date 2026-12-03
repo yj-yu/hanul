@@ -235,6 +235,7 @@ public sealed partial class CampaignRun
                 (int)PasserAct.Buy => Loc.F("{0} 길에서 만난 장사꾼에게 은 {1}을 주고 물건을 샀다", when, e.People),
                 (int)PasserAct.Provisions => Loc.F("{0} 길에서 은 {1}을 내고 여행 식량 한 끼를 마련했다", when, e.People),
                 (int)PasserAct.Sell => Loc.F("{0} 길에서 만난 장사꾼에게 잡은 것을 넘기고 은 {1}을 받았다", when, e.People),
+                (int)PasserAct.Escort when e.ReliefCargo.HasValue => Loc.F("{0} 구호 수레를 호위하기로 했다", when),
                 (int)PasserAct.Escort => Loc.F("{0} 상단의 호위를 맡아 함께 길을 간다", when),
                 (int)PasserAct.Alms => Loc.F("{0} 길에서 만난 이들에게 먹을 것을 나눴다", when),
                 _ => null,
@@ -242,6 +243,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
             CampaignEventKind.NamedRoadGreeting => $"{when} {RoadGreetingLine(e.CharacterB, e.Region)}",
             CampaignEventKind.RoadFoodGiven => $"{when} {RoadFoodLine(e.CharacterB, e.Amount)}",
+            CampaignEventKind.EscortPaid when e.ReliefCargo.HasValue =>
+                Loc.F("{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}", when,
+                    RegionName(e.Region), e.Amount, World.GratitudeOf(e.CharacterA, e.Region)),
             CampaignEventKind.EscortPaid => Loc.F("{0} 상단을 {1}까지 무사히 데려다주고 은 {2}을 받았다", when, RegionName(e.Region), e.Amount),
             CampaignEventKind.BanditsBarred => Loc.F("{0} {1}에서 {2} 길을 막아섰다", when, Way(), PeopleText.Subject(Gang())),
             CampaignEventKind.BanditsPaid => Loc.F("{0} {1}에게 길세 은 {2}을 냈다", when, Gang(), e.Amount),
