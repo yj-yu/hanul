@@ -53,6 +53,9 @@ public partial class BattleRelief
             RemoveGroundedRoot(previous);
         }
         _siegeWallRoot = _siegeGateLeaves = _siegeGateCracks = _siegeGateTimbers = null;
+        _wallFooting = [];
+        BeginWallTroops();
+        CommitWallTroops();
         _siegeGateCondition = -1;
         SiegeGateHealthAnchor = null;
         if (!world.IsSiege)
@@ -69,6 +72,7 @@ public partial class BattleRelief
 
         Node3D walls = CreateGroundedRoot();
         _siegeWallRoot = walls;
+        SetWallFooting(world);
         const int tile = BattleScene.PixelsPerTile;
         BattleWalls.WallPalette palette = BattleWalls.PaletteFor(field.Terrain);
         var shader = new Shader { Code = SiegeStoneShader };
