@@ -117,7 +117,7 @@ internal sealed partial class TownSpatialView
     internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing,
         Vector2? settlement, Func<Vector2, bool> canPlace)
     {
-        if (terrain is Terrain.Coast or Terrain.River or Terrain.Mountain)
+        if (terrain is Terrain.Coast or Terrain.River)
         {
             return;
         }
@@ -152,7 +152,7 @@ internal sealed partial class TownSpatialView
         {
             AddFieldGrove(terrain, anchors, canPlace);
         }
-        else if (terrain is Terrain.Desert or Terrain.Hills or Terrain.Steppe)
+        else if (terrain is Terrain.Desert or Terrain.Hills or Terrain.Steppe or Terrain.Mountain)
         {
             if (settlement is { } centre && terrain != Terrain.Steppe)
             {
@@ -167,7 +167,14 @@ internal sealed partial class TownSpatialView
                     }
                 }
             }
-            AddWeatheredRocks(terrain, anchors, canPlace);
+            if (terrain == Terrain.Mountain)
+            {
+                AddRegionalAlpineLedges(anchors, canPlace);
+            }
+            else
+            {
+                AddWeatheredRocks(terrain, anchors, canPlace);
+            }
         }
         else
         {

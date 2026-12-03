@@ -3752,6 +3752,8 @@ public partial class CampaignScene : Node2D
             {
                 info.Append(Loc.F("{0} 점령 중 {1}%", run.FactionName(state.CapturingFaction), state.CaptureTicks * 100 / World.CaptureTicksRequired(_hoverRegion))).Append('\n');
             }
+
+            info.Append(MapMarketBrief(run, _hoverRegion));
         }
         else if (run.Hero is { IsAlive: true, TravelTo: < 0 } resident
             && World.LocationOf(resident) is >= 0 and var here && !World.IsSea(here))
@@ -3763,6 +3765,7 @@ public partial class CampaignScene : Node2D
             stats.Add(("food", $"{state.Food}/{data.Food}"));
             stats.Add(("men", Loc.F("징집 {0}", state.Recruits)));
             localActions = run.AwaitingBattle is null;
+            info.Append(MapMarketBrief(run, here));
         }
         else
         {
