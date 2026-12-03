@@ -13,8 +13,10 @@ public sealed class CampaignAshisleTideTableTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeTideSurvey = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_ashisle_tide_", StringComparison.Ordinal))
-            .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_ashisle_tide_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_ashisle_roll_", StringComparison.Ordinal))
+            .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))
+            .Select(CampaignAshisleRestorationTests.WithoutInheritedTableChoices)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Ashisle = ContentId.Parse("core:region/ashisle");
     private static readonly ContentId Hookisle = ContentId.Parse("core:region/hookisle");
