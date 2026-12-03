@@ -254,8 +254,10 @@ internal sealed partial class TownSpatialView
         {
             string roundTone = terrain == Terrain.Hills ? "#758058" : "#8b805a";
             string splitTone = terrain == Terrain.Hills ? "#656f54" : "#786f55";
-            AddFieldInstances(PropMeshes.Load("kaykit-round-ridge", FieldMaterial(new Color(roundTone))) ?? CliffRock(roundTone), roundedRidges);
-            AddFieldInstances(PropMeshes.Load("kaykit-split-ridge", FieldMaterial(new Color(splitTone))) ?? CliffRock(splitTone), splitRidges);
+            ArrayMesh roundRock = CliffRock(roundTone);
+            ArrayMesh splitRock = CliffRock(splitTone);
+            AddFieldInstances(PropMeshes.Load("kaykit-round-ridge", roundRock.SurfaceGetMaterial(0)!) ?? roundRock, roundedRidges);
+            AddFieldInstances(PropMeshes.Load("kaykit-split-ridge", splitRock.SurfaceGetMaterial(0)!) ?? splitRock, splitRidges);
         }
         if (chips.Count != 0)
         {

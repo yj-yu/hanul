@@ -436,7 +436,7 @@ public partial class ExplorePanel : Control
 
     private void BuildJournal(CampaignWorld world, Explorer explorer, Character hero)
     {
-        bool hasVisits = BuildPromisedVisits(world, hero);
+        bool hasVisits = BuildPromisedVisits(world);
         bool hasEscorts = BuildEscortEntries(world, hero);
         if (explorer.Journal.Count == 0)
         {
@@ -490,11 +490,11 @@ public partial class ExplorePanel : Control
         }
     }
 
-    private bool BuildPromisedVisits(CampaignWorld world, Character hero)
+    private bool BuildPromisedVisits(CampaignWorld world)
     {
         CampaignRun run = _run!;
         bool found = false;
-        foreach (SagaVisit visit in world.PromisedSagaVisits(hero.Id).OrderBy(visit => visit.EarliestDay))
+        foreach (SagaVisit visit in run.StoryVisits())
         {
             found = true;
             SagaEntry source = world.SagaLog[visit.SourceEntry];
@@ -511,6 +511,14 @@ public partial class ExplorePanel : Control
                 JournalMapRequested?.Invoke(mapRegion);
             };
             row.AddChild(map);
+            Button story = HotkeyButtons.Make(Loc.T("연대기에서 읽기"), "book");
+            story.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            story.Pressed += () =>
+            {
+                Close();
+                JournalStoryRequested?.Invoke(visit.SourceEntry);
+            };
+            row.AddChild(story);
         }
 
         return found;

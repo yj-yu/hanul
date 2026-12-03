@@ -1242,7 +1242,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 가벼운 세,Light tax
 "가벼운 세 {0}, 무거운 세 {1}, 전쟁 중 {2}","Light tax {0}, Heavy tax {1}, At war {2}"
 가벼움,light
-가볍게 (저사양),Light (low-spec PCs)
+가볍게 (전투 2D),Light (2D battles)
 가보,Heirl.
 이곳 깊은 곳에 {0} 묻혀 있다고 한다.,They say {0} is buried somewhere deep inside.
 가장 깊은 곳에 닿았다,reached the heart
@@ -3020,7 +3020,6 @@ E 물때표 읽기,E Read tide staff
 "아직 꾸미는 일도, 쥔 약점도 없다. 첩보 담당을 세우면 궁정과 첩보망이 닿는 궁정의 비밀이 드러난다.",No plots and no hooks yet. Appoint a spymaster to uncover the secrets of your court and of courts your spy network reaches.
 아직 다시 쓸 수 없다,Not ready to use again
 아직 답이 나오지 않았다.,No answer has been given yet.
-아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.,A crossroads not yet answered. Choose on the story card.
 아직 들이지 않은 용병단이다,This band is not hired yet
 아직 뚜렷하지 않다,not yet formed
 아직 물러날 나이가 아니다 — 뒤를 맡길 사람을 먼저 정하자,Too young to step back — name a successor first
@@ -4473,7 +4472,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "후보 {0}/{1}: {2}, 재주 {3} ({4}{5}), 충성 {6}, {7}, {8}","Candidate {0}/{1}: {2}, skill {3} ({4}{5}), loyalty {6}, {7}, {8}"
 후퇴,Retreat
 훈련 끝!,Drill's over!
-"휠 드래그 시점, 휠 확대, Home 기본 시점","Middle-drag orbit, Scroll zoom, Home reset"
 "회전 [ ], 기울기 Shift+[ ]","Orbit [ ], Tilt Shift+[ ]"
 "휠 드래그, 휠 확대, Home 초기화","Middle-drag, Scroll zoom, Home reset"
 시점 초기화,Reset camera
@@ -4657,12 +4655,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "공성탑 위치 변경, 우회 경로를 다시 고른다","Tower redeployed, choose the approach again"
 "공성탑 다리 접힘, 진입 명령 취소","Bridge raised, crossing order cancelled"
 공성탑 대기,Tower holding
-2D 보기로 바꾸기,Switch to 2D
-3D 보기로 바꾸기,Switch to 3D
-"2D/3D 전환, [ ] 회전, Shift+[ ] 기울기, 가운데 버튼 드래그, Home 초기화","Switch 2D/3D, [ ] orbit, Shift+[ ] tilt, Middle button drag, Home reset"
-저사양 그래픽 설정에서 2D를 사용합니다. 설정에서 바꿀 수 있습니다.,Light graphics uses 2D. Change it in Settings.
-이 실행에서는 2D 탐험만 사용할 수 있습니다.,Only 2D exploration is available for this launch.
-이 화면에서는 2D를 사용합니다.,This view uses 2D.
 출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
 선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
 출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.
@@ -5060,7 +5052,6 @@ E 해도를 본다,E Read sea chart
 "5 궁궐 서고","5 Palace archive"
 "답장까지 공사 중단, 회의일부터 최대 {0}일","Pause work until the reply, up to {0} days from the hearing"
 공사 중단 최대 {0}일,Work paused up to {0} days
-{0} 방문,Visit {0}
 {0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
 {0}부터 {1}에서 {2}로 곧장 가면 된다.,Travel directly from {1} to {2} on or after {0}.
 {0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
@@ -5069,3 +5060,10 @@ E 해도를 본다,E Read sea chart
 " ({0}일 공사)"," ({0}d to build)"
 다른 선택지,More choices
 Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
+"{0}, 선택까지 {1}일","{0}, choose within {1} days"
+{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.,You can meet them now by traveling straight from {0} to {1}.
+방문 가능,Ready to visit
+선택하기,Choose an answer
+연대기에서 읽기,Read in the chronicle
+나중에 선택,Decide later
+기한이 지나면 답이 정해집니다.,An answer is chosen when time runs out.

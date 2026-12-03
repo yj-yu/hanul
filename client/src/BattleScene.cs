@@ -528,6 +528,7 @@ public partial class BattleScene : Node2D
             _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
             if (_groundLayer.Relief is { } initialRelief)
             {
+                SetFieldCamera(initialRelief, World);
                 BattleLighting lighting = ApplyBattleLighting(initialRelief);
                 initialRelief.PresentScenery(_decor, World.Field, lighting);
                 initialRelief.PresentSiegeWalls(World);

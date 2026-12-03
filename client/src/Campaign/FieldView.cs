@@ -103,7 +103,7 @@ public partial class FieldView : Control
     private string _fieldTitleHint = string.Empty;
     private string _fieldStateHint = string.Empty;
     private bool _fieldHeaderOnWay;
-    private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
+    private float _headerRight = Width - 7f;
     private Label? _prompt;
     private Panel? _fieldActionCaption;
     private string? _fieldActionText;
@@ -221,8 +221,6 @@ public partial class FieldView : Control
         _road.Visible = false;
         AddChild(_road);
         _spatialSupported = TownSpatialView.ExplorationEnabled;
-        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
-        AddChild(_viewMode);
         BuildCard();
         Visible = false;
     }
