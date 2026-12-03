@@ -103,21 +103,19 @@ public partial class FieldView
         }
     }
 
-    private string? RoadPrompt(CampaignWorld world, Character hero)
+    private string? RoadPrompt(CampaignWorld world, Character hero, out int? namedRider)
     {
-        if (world.WayfarerOf(hero.Id) is { Held: true })
-        {
-            return Loc.T("E 산적과 마주한다");
-        }
-
+        namedRider = null;
         if (NearbyRoadRider(world) is { } rider)
         {
             if (world.QuoteRoadFoodGift(hero, rider.Person) is not null)
             {
+                namedRider = rider.Person.Id;
                 return Loc.F("E {0}에게 말을 건다", rider.Person.Shown());
             }
             if (world.QuoteRoadGreeting(hero, rider.Person) is not null)
             {
+                namedRider = rider.Person.Id;
                 return Loc.F("E {0}에게 인사한다", rider.Person.Shown());
             }
         }
