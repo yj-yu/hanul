@@ -99,6 +99,7 @@ public partial class BattleScene : Node2D
     private CanvasModulate? _light;
     private ColorRect? _postFx;
     private BattleWeather? _lightingWeather;
+    private List<GroundArt.Decoration>? _reliefDecor;
     private float _hour = 12f;
     private Vector2 _camPos;
     private bool _camPlaced;
@@ -525,15 +526,21 @@ public partial class BattleScene : Node2D
                 : null;
             _groundLayer.Present(_ground, _terrain, World.Field, culture);
             _lightingWeather = null;
-            PresentBattleScenery();
+            ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
+            _decor = _ground.Scatter(_terrain, scenerySeed, World.Field, PixelsPerTile);
+            if (_groundLayer.Relief is { } initialRelief)
+            {
+                _reliefDecor = _decor;
+                PresentBattleRelief(initialRelief);
+            }
         }
 
         if (_angleChangePending && _groundLayer?.Relief is { } relief)
         {
             _angleChangePending = false;
-            relief.ChangeAngle(World.Field);
-            relief.PresentHamlets(World.Field.Terrain, BattleHamletArt.HousesOn(World.Field), BattleHamletArt.CourtyardsOn(World.Field));
-            PresentBattleScenery();
+            relief.ChangeAngle();
+            _groundLayer.ReprojectHamlets();
+            PresentBattleRelief(relief);
             UpdateAngleButton();
         }
 
@@ -1959,16 +1966,13 @@ public partial class BattleScene : Node2D
         }
     }
 
-    private void PresentBattleScenery()
+    private void PresentBattleRelief(BattleRelief relief)
     {
-        ulong seed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
-        _decor = _ground!.Scatter(_terrain, seed, World.Field, PixelsPerTile);
-        if (_groundLayer!.Relief is { } relief)
-        {
-            BattleLighting lighting = ApplyBattleLighting(relief);
-            relief.PresentScenery(_decor, World.Field, lighting);
-            relief.PresentSiegeWalls(World);
-        }
+        // PresentScenery removes the decorations promoted to 3D; keep their original placements for later angle changes.
+        _decor = new List<GroundArt.Decoration>(_reliefDecor!);
+        BattleLighting lighting = ApplyBattleLighting(relief);
+        relief.PresentScenery(_decor, World.Field, lighting);
+        relief.PresentSiegeWalls(World);
     }
 
     private BattleLighting ApplyBattleLighting(BattleRelief relief)

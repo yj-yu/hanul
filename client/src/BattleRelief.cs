@@ -9,6 +9,8 @@ public partial class BattleRelief : Node2D
 {
     private const float LowPitch = 38f;
     private const float HighPitch = 55f;
+    private static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(LowPitch));
+    private static readonly float MeshHeightOffset = Mathf.Cos(Mathf.DegToRad(LowPitch));
     private float _groundStretch;
     private float _heightOffset;
     internal bool HighAngle { get; private set; }
@@ -60,6 +62,7 @@ public partial class BattleRelief : Node2D
     {
         _terrain.Mesh = BuildMesh(field);
         _terrain.MaterialOverride = material;
+        SetTerrainProjection(material);
         _lighting = null;
         _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
         _hasRainPuddles = false;
@@ -68,13 +71,23 @@ public partial class BattleRelief : Node2D
         RefreshTerrain();
     }
 
-    internal void ChangeAngle(Battlefield field)
+    internal void ChangeAngle()
     {
         HighAngle = !HighAngle;
         SetPitch(HighAngle ? HighPitch : LowPitch);
-        _terrain.Mesh = BuildMesh(field);
+        if (_terrain.MaterialOverride is ShaderMaterial material)
+        {
+            SetTerrainProjection(material);
+        }
         _visibleWorld = default;
         RefreshTerrain();
+    }
+
+    private void SetTerrainProjection(ShaderMaterial material)
+    {
+        material.SetShaderParameter("ground_stretch", _groundStretch);
+        material.SetShaderParameter("ground_offset", _heightOffset);
+        material.SetShaderParameter("normal_depth_scale", MeshStretch / _groundStretch);
     }
 
     private void SetPitch(float degrees)
@@ -247,8 +260,10 @@ public partial class BattleRelief : Node2D
                 float dx = heights[row + Math.Min(x + 1, field.Size)] - heights[row + Math.Max(x - 1, 0)];
                 float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
-                positions[sample] = GroundPosition(at, heights[sample]);
-                normals[sample] = new Vector3(-dx, 2f * tile, -dz / _groundStretch).Normalized();
+                float height = heights[sample];
+                // The shallow angle bounds both views. The vertex shader reprojects this mesh using its ground UVs.
+                positions[sample] = new Vector3(at.X, height, (at.Y + MeshHeightOffset * height) * MeshStretch);
+                normals[sample] = new Vector3(-dx, 2f * tile, -dz / MeshStretch).Normalized();
                 uv[sample] = at;
             }
         }
