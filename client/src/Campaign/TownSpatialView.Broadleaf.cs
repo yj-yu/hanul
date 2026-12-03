@@ -50,20 +50,11 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private Texture2D? _broadleafAtlas;
-    private bool _broadleafAtlasChecked;
+    private static readonly Lazy<Texture2D?> SharedBroadleafAtlas =
+        new(() => LoadFoliageAtlas("res://assets/travel-vistas/broadleaf-sprays-2x2.png"));
     private Shader? _foliageSprayShader;
 
-    private Texture2D? BroadleafAtlas()
-    {
-        if (_broadleafAtlasChecked)
-        {
-            return _broadleafAtlas;
-        }
-
-        _broadleafAtlasChecked = true;
-        return _broadleafAtlas = LoadFoliageAtlas("res://assets/travel-vistas/broadleaf-sprays-2x2.png");
-    }
+    private static Texture2D? BroadleafAtlas() => SharedBroadleafAtlas.Value;
 
     private static Texture2D? LoadFoliageAtlas(string path)
     {
