@@ -522,7 +522,7 @@ public partial class BattleScene : Node2D
         }
 
         _groundLayer?.Relief?.SyncSiegeWalls(World);
-        _fx.Sync(World, LocalGeneralId);
+        _fx.Sync(World, LocalGeneralId, LocalSide);
         if (_fx.LocalGeneralHit)
         {
             PostFx.Flash(_postFx, new Color(0.55f, 0.04f, 0.04f, 0.30f), 0.3f);
