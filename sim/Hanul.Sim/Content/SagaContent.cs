@@ -114,6 +114,9 @@ public sealed record SagaCondition
     /// <summary>After this day the beat can no longer happen; -1 for never.</summary>
     public int MaxDay { get; init; } = -1;
 
+    /// <summary>The season this scene can open in, by the active calendar's season id.</summary>
+    public string? Season { get; init; }
+
     /// <summary>Beats that must have happened (to the same court or hero, or in the world) first.</summary>
     public IReadOnlyList<ContentId> After { get; init; } = Array.Empty<ContentId>();
 

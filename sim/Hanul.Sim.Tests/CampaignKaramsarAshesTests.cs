@@ -187,7 +187,139 @@ public sealed class CampaignKaramsarAshesTests
 
         AgeRecord age = WorldLegacy.Record(world, "mirzavan-famine", Scenario.Value, heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(result, Assert.Single(age.Decisions, item => item.Beat == decision).EchoBeat);
+
+        PlayHarvest(world, setup, heroId, question, Entry(world, heroId, result), option);
     }
+
+    private static void PlayHarvest(CampaignWorld world, CampaignSetup setup, int heroId, int famineEntry, int invitation, int relief)
+    {
+        int capital = Region(world, "mirzavan");
+        int spring = Region(world, "nurdos");
+        string[] claims = ["seed", "bought", "pots", "ladles"];
+        ContentId hearing = Beat("grain_04_harvest");
+        ContentId claim = Beat("grain_03_claim_" + claims[relief]);
+        SagaVisit appointment = Assert.Single(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == invitation);
+        Assert.Equal(capital, appointment.Region);
+        Assert.Equal("autumn", world.SeasonOf(appointment.EarliestDay).Season?.Id);
+        Assert.True(appointment.EarliestDay >= world.SagaLog[famineEntry].Day + 36);
+        Assert.Equal(-1, Entry(world, heroId, hearing));
+
+        Character hero = world.CharacterById(heroId)!;
+        RideTo(world, hero, spring);
+        if (relief == 3)
+        {
+            AdvanceTo(world, appointment.EarliestDay);
+        }
+        else
+        {
+            AdvanceToCalendarDay(world, appointment.EarliestDay);
+        }
+        Assert.Equal(-1, Entry(world, heroId, claim));
+        if (relief == 1)
+        {
+            // A missed autumn hearing moves to the next harvest, including after loading the game.
+            int winter = DayInSeason(world, "winter", world.Day);
+            AdvanceToCalendarDay(world, winter);
+            world = Reload(world, setup);
+            hero = world.CharacterById(heroId)!;
+            RideTo(world, hero, capital);
+            WaitDay(world);
+            Assert.Equal(-1, Entry(world, heroId, hearing));
+            appointment = Assert.Single(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == invitation);
+            Assert.Equal(DayInSeason(world, "autumn", world.Day), appointment.EarliestDay);
+            Assert.Equal(-1, Entry(world, heroId, claim));
+            AdvanceToCalendarDay(world, appointment.EarliestDay);
+        }
+        else
+        {
+            RideTo(world, hero, capital);
+        }
+        WaitDay(world);
+
+        Assert.True(Entry(world, heroId, claim) >= 0);
+        Assert.Single(claims, other => Entry(world, heroId, Beat("grain_03_claim_" + other)) >= 0);
+        int question = Entry(world, heroId, hearing);
+        Assert.True(question >= 0);
+        SagaEntry entry = world.SagaLog[question];
+        IReadOnlyList<SagaOption> options = world.SagaBeats[entry.Beat].Options;
+        Assert.Equal(new[] { 0, 1, relief + 2 }, Enumerable.Range(0, options.Count)
+            .Where(index => world.SagaChoiceKnown(entry, options[index])).ToArray());
+        Assert.DoesNotContain(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == invitation);
+
+        PlayHarvestAnswer(world, setup, heroId, question, relief + 2);
+        if (relief == 0)
+        {
+            PlayHarvestAnswer(world, setup, heroId, question, 0);
+            PlayHarvestAnswer(world, setup, heroId, question, 1);
+        }
+    }
+
+    private static void PlayHarvestAnswer(CampaignWorld unanswered, CampaignSetup setup, int heroId, int question, int answer)
+    {
+        CampaignWorld world = Reload(unanswered, setup);
+        Character hero = world.CharacterById(heroId)!;
+        SagaEntry entry = world.SagaLog[question];
+        int capital = entry.Region;
+        int sponsor = entry.Court;
+        SagaOption option = world.SagaBeats[entry.Beat].Options[answer];
+        SagaRegionalJudgment? terms = option.RegionalJudgment;
+        if (terms is { Cost: > 0 })
+        {
+            world.Factions[sponsor].Silver = terms.Cost - 1;
+            Assert.Equal("silver", world.SagaChoiceObstacle(entry, option));
+        }
+        world.Factions[sponsor].Silver = 50;
+        if (terms is { Grain: > 0 })
+        {
+            world.Regions[capital].Food = terms.Grain + terms.GrainReserve - 1;
+            Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(entry, option));
+        }
+        world.Regions[capital].Food = 40;
+        world.RealmOf(capital).Order = 50;
+        Assert.Null(world.SagaChoiceObstacle(entry, option));
+        Choose(world, CampaignWorld.HeroPlayerId(heroId), question, answer);
+        Assert.Equal(answer, world.SagaChosen(question));
+        Assert.Equal(50 - (terms?.Cost ?? 0), world.Factions[sponsor].Silver);
+        Assert.Equal(40 - (terms?.Grain ?? 0), world.Regions[capital].Food);
+        Assert.Equal(50 + (terms?.Order ?? 0), world.RealmOf(capital).Order);
+
+        var winter = new SagaVisit(question, answer == 5 ? Region(world, "beltasar") : capital,
+            DayInSeason(world, "winter", entry.Day + 16));
+        Assert.Contains(winter, world.PromisedSagaVisits(heroId));
+        int spring = Region(world, "nurdos");
+        RideTo(world, hero, spring);
+        if (answer == 5)
+        {
+            AdvanceTo(world, winter.EarliestDay);
+        }
+        else
+        {
+            AdvanceToCalendarDay(world, winter.EarliestDay);
+        }
+        string[] endings = ["households", "reserve", "seed", "ox", "glean", "both"];
+        ContentId result = Beat("grain_05_winter_" + endings[answer]);
+        Assert.Equal(-1, Entry(world, heroId, result));
+        RideTo(world, hero, winter.Region);
+        WaitDay(world);
+        Assert.True(Entry(world, heroId, result) >= 0);
+        Assert.Single(endings, candidate => Entry(world, heroId, Beat("grain_05_winter_" + candidate)) >= 0);
+        Assert.DoesNotContain(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == question);
+        AgeRecord age = WorldLegacy.Record(world, "mirzavan-harvest", Scenario.Value, heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(result, Assert.Single(age.Decisions, item => item.Beat == Beat("grain_04_harvest")).EchoBeat);
+    }
+
+    // Advance through the real day transition without simulating every unrelated day on calendar-only branches.
+    private static void AdvanceToCalendarDay(CampaignWorld world, int day)
+    {
+        if (world.Day < day)
+        {
+            typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, day * CampaignWorld.TicksPerDay - 1);
+            AdvanceTo(world, day);
+        }
+    }
+
+    private static int DayInSeason(CampaignWorld world, string season, int fromDay)
+        => Enumerable.Range(fromDay, world.DaysPerYear).First(day => world.SeasonOf(day).Season?.Id == season);
 
     private static ContentId Beat(string suffix) => ContentId.Parse("core:saga/zz_karamsar_ashes_" + suffix);
     private static int Region(CampaignWorld world, string suffix) => world.RegionIndexOf(ContentId.Parse("core:region/" + suffix));

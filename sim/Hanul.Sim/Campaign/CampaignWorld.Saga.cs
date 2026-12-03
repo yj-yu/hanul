@@ -176,10 +176,45 @@ public sealed partial class CampaignWorld
                     {
                         continue;
                     }
-                    yield return new SagaVisit(sourceEntry, region, entry.Day + delay.Days, FromRegion: from);
+                    int earliest = entry.Day + delay.Days;
+                    if (when.Season is { } season)
+                    {
+                        if (when.After.Any(before => !BeatHappened(BeatIndex(before), hero.Faction, heroId))
+                            || NextSagaSeasonDay(season, Math.Max(Day, earliest)) is not { } date)
+                        {
+                            continue;
+                        }
+                        earliest = date;
+                        if (when.After.Count == 1 && LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId) is >= 0 and var invitation)
+                        {
+                            sourceEntry = invitation;
+                        }
+                    }
+                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from);
                 }
             }
         }
+    }
+
+    private int? NextSagaSeasonDay(string id, int fromDay)
+    {
+        if (Calendar is not { } calendar || calendar.IndexOf(id) is not (>= 0 and var index))
+        {
+            return null;
+        }
+
+        int yearDay = (_daysBeforeStart + fromDay) % calendar.YearDays;
+        int start = 0;
+        for (int s = 0; s < index; s++)
+        {
+            start += calendar.Seasons[s].Days;
+        }
+
+        if (yearDay >= start && yearDay < start + calendar.Seasons[index].Days)
+        {
+            return fromDay;
+        }
+        return fromDay + (start - yearDay + calendar.YearDays) % calendar.YearDays;
     }
 
     private int LatestHeroSagaEntry(int beat, int hero) => BeatHappened(beat, -1, hero)
@@ -557,6 +592,7 @@ public sealed partial class CampaignWorld
         SagaCondition when = beat.When;
         region = hero is not null ? LocationOf(hero) : ValidFaction(f) ? CapitalOf(f) : -1;
         if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen
+            || (when.Season is { } season && CurrentSeason?.Id != season)
             || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
             || (when.VictoryKind is { } won && (_victor < 0 || _victoryKind != won))
             || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))

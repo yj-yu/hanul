@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_05_winter_households",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "자루에 남은 이름",
+    "en": "The Name Still on the Sack"
+  },
+  "text": {
+    "ko": "낫을 내려놓을 때까지 곡식은 베어 낸 집에 두었다. 빚을 낸 집은 그 자루에서 겨울 먹을 몫을 숨기지 않고 채권자와 셀 수 있었다. 아렐은 아침에 어머니가 펼쳐 놓은 보리를 함께 골랐다.\n\n밭을 부치지 못하는 이들은 옛 솥의 문을 두드렸다. 우린은 그 문을 열어 줄 사람을 찾다가, 문에 적힌 이름의 주인이 지난달에 마을을 떠났다는 것을 알았다.",
+    "en": "They left the grain with the households that cut it until the sickles were put away. Those in debt could count out what they needed for winter in front of the lender without hiding it. Arel helped her mother sort the barley spread out that morning.\n\nThose who could not work a field knocked at the door of the old kitchen. Urin went looking for someone to open it and learned that the woman whose name hung there had left town the month before."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "winter",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+    "text": {
+      "ko": "곡식은 벤 집에서 겨울을 준비했다. 자기 밭을 부치지 못한 사람은 빈 부엌에 왔다.",
+      "en": "The reapers kept grain for winter. Those with no field to work came to an empty kitchen."
+    }
+  }
+}
