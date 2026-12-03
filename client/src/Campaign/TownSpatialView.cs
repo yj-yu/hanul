@@ -165,7 +165,7 @@ internal sealed partial class TownSpatialView : Node2D
             RotationDegrees = new Vector3(-47f, -38f, 0f),
             ShadowEnabled = true,
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
-            DirectionalShadowMaxDistance = 900f,
+            DirectionalShadowMaxDistance = DefaultShadowDistance,
         };
         _viewport.AddChild(_sun);
         _camera = new Camera3D

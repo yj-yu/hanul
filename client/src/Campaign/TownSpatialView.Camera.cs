@@ -9,6 +9,8 @@ internal sealed partial class TownSpatialView
     private const float FieldMinZoom = 0.76f;
     private const float FieldMaxZoom = 1.8f;
     private const float DefaultCameraFov = 28f;
+    private const float DefaultShadowDistance = 900f;
+    private float _shadowDistance = DefaultShadowDistance;
     private float _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(DefaultCameraFov * 0.5f));
     private const float DefaultTownYaw = 32f;
     private float _baseCameraYaw = DefaultTownYaw;
@@ -177,6 +179,27 @@ internal sealed partial class TownSpatialView
             _visibleGroundBounds = null;
         }
         FrameAtmosphere(distance, _cameraHalfSlope);
+        UpdateCameraShadows(distance);
+    }
+
+    private void UpdateCameraShadows(float focusDistance)
+    {
+        float cutoff = DefaultShadowDistance;
+        if (GameOptions.LowGraphics && !RoomView && !EstateView && PreviewSize == Vector2I.Zero)
+        {
+            // Give the party and nearby terrain room before the fade. Change the map in steps while zooming.
+            const float margin = 144f;
+            const float step = 48f;
+            cutoff = Mathf.Min(DefaultShadowDistance, Mathf.Ceil((focusDistance + margin) / step) * step);
+        }
+        if (_shadowDistance == cutoff)
+        {
+            return;
+        }
+
+        _shadowDistance = cutoff;
+        _sun.DirectionalShadowMaxDistance = cutoff;
+        _sun.DirectionalShadowFadeStart = cutoff == DefaultShadowDistance ? 0.8f : 1f - 96f / cutoff;
     }
 
     private Transform3D ApplyCameraOrbit()
