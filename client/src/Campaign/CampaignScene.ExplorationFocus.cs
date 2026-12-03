@@ -10,8 +10,8 @@ public partial class CampaignScene
     private const string MouseCameraHint = "휠 드래그, 휠 확대, Home 초기화";
     private static readonly Vector2 ExplorationPosition = new(7f, 31f);
     private const float ExplorationWidth = ViewWidth - 14f;
-    private const float SmallClockScale = 0.66f;
-    private static readonly Vector2 FocusedClockPosition = new(522f, 38f);
+    // Leave room for the portrait on the right while aligning the clock with the exploration header.
+    private static readonly Vector2 FocusedClockPosition = new(CampaignHud.PortraitLeft - UiTheme.Space2 - TimeBar.BarWidth, ExplorationPosition.Y + 1f);
     private const float ExplorationDockRight = 634f;
     private const float ExplorationDockTop = 338f;
     private const int ExplorationDockHeight = 18;
@@ -178,13 +178,12 @@ public partial class CampaignScene
         }
         if (_timeBar is { } clock)
         {
-            clock.Scale = Vector2.One * (focused ? SmallClockScale : 1f);
             clock.Position = focused ? FocusedClockPosition : new Vector2(ViewWidth - TimeBar.BarWidth - 4, 47);
         }
         UpdateExplorationFocusLabel();
 
         float ModeButtonRight(int width, float scale) => focused && _timeBar is not null
-            ? (FocusedClockPosition.X - ExplorationPosition.X - 7f) / scale : width - 1f;
+            ? FocusedClockPosition.X - ExplorationPosition.X - UiTheme.Space3 : width * scale - 1f;
     }
 
     private void ToggleFocusGuide()

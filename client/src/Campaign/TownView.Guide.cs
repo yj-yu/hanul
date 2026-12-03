@@ -32,7 +32,7 @@ public partial class TownView
         }
 
         bool show = CanOpenTownGuide;
-        Vector2 position = new(Mathf.Floor(mode.Position.X * Scale.X) - guide.Size.X - 5f, 1f);
+        Vector2 position = new(mode.Position.X - guide.Size.X - 5f, 1f);
         if (guide.Visible != show || guide.Position != position)
         {
             guide.Visible = show;

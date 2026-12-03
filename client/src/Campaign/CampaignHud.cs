@@ -33,6 +33,7 @@ public sealed partial class CampaignHud : Control
     private const int LogFirstRow = 17;
     private const int LogRowHeight = 12;
     private const int PortraitSize = 34;
+    internal const int PortraitLeft = ViewWidth - 44;
     internal static readonly Rect2 TravelNoticeDock = new(InfoX, InfoY + InfoHeight + 11, InfoWidth, 20);
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
@@ -374,7 +375,7 @@ public sealed partial class CampaignHud : Control
     public void Portrait(Texture2D? picture, Color trim)
     {
         _portraitFrame?.QueueFree();
-        _portraitFrame = Widgets.Portrait(FaceArt.ForHud(picture), PortraitSize, trim, new Vector2(ViewWidth - 44, 4), maxHeight: PortraitSize, animate: false);
+        _portraitFrame = Widgets.Portrait(FaceArt.ForHud(picture), PortraitSize, trim, new Vector2(PortraitLeft, 4), maxHeight: PortraitSize, animate: false);
         AddChild(_portraitFrame);
         UiFx.PopIn(_portraitFrame);
     }

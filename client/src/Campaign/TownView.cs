@@ -150,7 +150,7 @@ public partial class TownView : Node2D
         _title = MakeTownHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
         _titleFacts = MakeTownHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
         _viewMode = ExplorationViewMode.CreateButton(Width - 1);
-        AddChild(_viewMode);
+        _townHeader.AddChild(_viewMode);
         BuildTownGuide();
         _footerBand = new ColorRect { Position = new Vector2(0, Height - 14), Size = new Vector2(Width, 14), Color = new Color(0.05f, 0.04f, 0.08f, 0.82f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         AddChild(_footerBand);
@@ -773,7 +773,7 @@ public partial class TownView : Node2D
     private void FitTownHeader()
     {
         _townHeader!.Scale = Vector2.One / Scale;
-        float dockX = _townGuideButton is { Visible: true } guide ? guide.Position.X : Mathf.Floor(_viewMode!.Position.X * Scale.X);
+        float dockX = _townGuideButton is { Visible: true } guide ? guide.Position.X : _viewMode!.Position.X;
         const float padding = 6f;
         float right = dockX - padding;
         float available = Mathf.Max(0f, right - _title!.Position.X - padding);

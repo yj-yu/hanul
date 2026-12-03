@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -48,7 +49,7 @@ public partial class FieldView
     internal void PlaceViewModeButton(float right)
     {
         float buttonX = right - ExplorationViewMode.ButtonWidth;
-        float headerRight = buttonX - 6f;
+        float headerRight = buttonX - UiTheme.Space3;
         if (_viewMode!.Position.X == buttonX && _headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
         {
             return;

@@ -12,7 +12,9 @@ internal static class ExplorationViewMode
 
     public static Button CreateButton(float right)
     {
-        var button = Widgets.Button("3D", new Vector2(right - ButtonWidth, 1), new Vector2(ButtonWidth, 18), small: true, padding: 2);
+        var button = Widgets.Button("3D", new Vector2(right - ButtonWidth, 1), new Vector2(ButtonWidth, 17), small: true, padding: 2);
+        button.TextureFilter = CanvasItem.TextureFilterEnum.Linear;
+        button.AddThemeStyleboxOverride("normal", UiKit.Box("journey_header", 2));
         button.AddThemeStyleboxOverride("disabled", UiKit.Box("map_card", 2));
         button.AddThemeColorOverride("font_disabled_color", UiPalette.CreamLo);
         button.FocusMode = Control.FocusModeEnum.None;
