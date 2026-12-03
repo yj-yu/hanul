@@ -6,10 +6,17 @@ internal sealed partial class TownSpatialView
 {
     private OmniLight3D? _previewTorch;
     private MeshInstance3D? _previewFlame;
+    private MultiMesh? _previewDrips;
+    private MultiMesh? _previewRipples;
+    private readonly CaveDrip[] _caveDripSites = new CaveDrip[3];
+
+    private readonly record struct CaveDrip(Vector3 Contact, float Height, float Period, float Delay);
 
     internal void PresentCavePreview(int site, string kind, int room, bool emptied, ulong worldSeed, bool entranceFlooded)
     {
         ClearWaterMaterials();
+        _previewDrips = null;
+        _previewRipples = null;
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -105,8 +112,9 @@ internal sealed partial class TownSpatialView
         Vector3 torchLight = hearth + new Vector3(0f, 10f, 3f);
         if (flooded)
         {
-            AddCavePool(new Vector3(-18f, 0.17f, 24f), new Color(tidal ? "#297c84" : "#42636b"),
-                stoneTexture, torchLight);
+            var pool = new Vector3(-18f, 0.17f, 24f);
+            AddCavePool(pool, new Color(tidal ? "#297c84" : "#42636b"), stoneTexture, torchLight);
+            AddCaveDrips(pool, seed);
         }
         if (sinkhole)
         {
@@ -411,6 +419,88 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private void AddCaveDrips(Vector3 pool, uint seed)
+    {
+        var splash = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            VertexColorUseAsAlbedo = true,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            RenderPriority = 1,
+        };
+
+        const int sides = 16;
+        using var ring = FieldSurface();
+        ring.SetMaterial(splash);
+        for (int i = 0; i < sides; i++)
+        {
+            var a = Vector2.FromAngle(i * Mathf.Tau / sides);
+            var b = Vector2.FromAngle((i + 1) * Mathf.Tau / sides);
+            ColoredQuad(ring, Point(a, 0.73f), Point(b, 0.73f), Point(a, 1f), Point(b, 1f), Colors.White);
+        }
+        ring.GenerateNormals();
+        _previewRipples = Batch("CaveDripRipples", ring.Commit());
+        _previewDrips = Batch("CaveDrips", new SphereMesh
+        {
+            Radius = 0.35f, Height = 1.45f, RadialSegments = 6, Rings = 3, Material = splash,
+        });
+
+        for (int i = 0; i < _caveDripSites.Length; i++)
+        {
+            uint grain = TownGround.Hash(i, 67, seed);
+            var contact = pool + new Vector3(i * 6.2f - 7.2f, 0.16f, (int)(grain % 14) - 7f);
+            _caveDripSites[i] = new CaveDrip(contact, 25f + grain % 8, 2.1f + i * 0.72f, (grain >> 7) % 140 / 100f);
+        }
+        UpdateCaveDrips(0f);
+
+        MultiMesh Batch(string label, Mesh mesh)
+        {
+            var batch = new MultiMesh
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+                UseColors = true,
+                Mesh = mesh,
+                InstanceCount = _caveDripSites.Length,
+            };
+            _fortifications.AddChild(new MultiMeshInstance3D
+            {
+                Name = label,
+                Multimesh = batch,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+            return batch;
+        }
+
+        static Vector3 Point(Vector2 direction, float radius) => new(direction.X * radius, 0f, direction.Y * radius);
+    }
+
+    private void UpdateCaveDrips(float time)
+    {
+        if (_previewDrips is not { } drops || _previewRipples is not { } ripples)
+        {
+            return;
+        }
+
+        const float fall = 0.73f, rippleTime = 0.79f;
+        for (int i = 0; i < _caveDripSites.Length; i++)
+        {
+            CaveDrip drip = _caveDripSites[i];
+            float phase = Mathf.PosMod(time + drip.Delay, drip.Period);
+            float descent = Math.Min(phase / fall, 1f);
+            float distance = drip.Height * (1f - descent * descent);
+            float ripple = Mathf.Clamp((phase - fall) / rippleTime, 0f, 1f);
+            Vector3 fallScale = new(1f, 1f + descent * 1.0f, 1f);
+            drops.SetInstanceTransform(i, new Transform3D(Basis.Identity.ScaledLocal(fallScale),
+                drip.Contact + Vector3.Up * distance));
+            drops.SetInstanceColor(i, new Color(0.69f, 0.89f, 0.91f, phase < fall ? 0.68f : 0f));
+            float radius = Mathf.Lerp(0.9f, 5.2f, ripple);
+            ripples.SetInstanceTransform(i, new Transform3D(
+                Basis.Identity.ScaledLocal(new Vector3(radius, 1f, radius)), drip.Contact));
+            ripples.SetInstanceColor(i, new Color(0.73f, 0.92f, 0.88f, phase >= fall ? (1f - ripple) * 0.52f : 0f));
+        }
+    }
+
     internal void StageCaveVisitor(Texture2D? sheet, Rect2 source, int room)
     {
         BeginActorFrame();
@@ -427,6 +517,7 @@ internal sealed partial class TownSpatialView
     internal void LightCavePreview(float time)
     {
         UpdateWaterMotion();
+        UpdateCaveDrips(time);
         float flicker = Mathf.Sin(time * 8.4f) * 0.09f + Mathf.Sin(time * 17.2f) * 0.04f;
         if (_previewTorch is { } torch && _previewFlame is { } flame)
         {

@@ -7,6 +7,8 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private const float ZoomStep = 1.15f;
+    private const float LowBattlePitch = 29f;
+    private const float TacticalBattlePitch = 55f;
     private bool _panningBattle;
     private bool _orbitingBattle;
     private float _viewPitch = BattleRelief.DefaultPitch;
@@ -49,7 +51,13 @@ public partial class BattleScene
         controls.AddChild(CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다")));
         if (_groundLayer?.Relief is not null)
         {
-            _cameraAngleButton = CommandButton("battle.camera_angle", Loc.T("Alt와 가운데 드래그로 회전과 기울기를 조절한다. Shift+F8로 초기화한다."));
+            string keys = Loc.F("{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화",
+                Hotkeys.Caption("battle.camera_left"), Hotkeys.Caption("battle.camera_right"),
+                Hotkeys.Caption("battle.camera_lower"), Hotkeys.Caption("battle.camera_raise"),
+                Hotkeys.Caption("battle.camera_reset"));
+            string tip = Loc.T("전술 시점, 낮은 시점, 기본 시점을 전환합니다.") + System.Environment.NewLine + keys
+                + System.Environment.NewLine + Loc.T("Alt와 가운데 드래그로 시점을 조절합니다.");
+            _cameraAngleButton = CommandButton("battle.camera_angle", tip);
             controls.AddChild(_cameraAngleButton);
             UpdateAngleButton();
         }
@@ -92,7 +100,13 @@ public partial class BattleScene
                     }
                     return true;
                 case "battle.camera_angle" when _groundLayer?.Relief is not null:
-                    _viewPitchTarget = _viewPitchTarget >= 50f ? _defaultBattlePitch : 55f;
+                    float pitch = _viewPitchTarget switch
+                    {
+                        >= 50f => LowBattlePitch,
+                        <= LowBattlePitch => _defaultBattlePitch,
+                        _ => TacticalBattlePitch,
+                    };
+                    AdjustView(0f, pitch - _viewPitchTarget);
                     return true;
                 case "battle.camera_reset" when _groundLayer?.Relief is not null:
                     ResetBattleView();
