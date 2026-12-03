@@ -8,7 +8,7 @@ namespace Hanul.Client.Campaign;
 /// <summary>
 /// The time bar in the top right of every campaign screen (map, town, fields, manor): the era year, the month and
 /// day, the hour with the day's progress under it, five speed buttons (pause and 1 to 4) and, while time stands
-/// still, why. It reads the run's world clock each frame and only asks it to change when clicked.
+/// still, why. It reflects the run's world clock and only asks it to change when clicked.
 /// </summary>
 public sealed partial class TimeBar : Control
 {
@@ -33,6 +33,10 @@ public sealed partial class TimeBar : Control
     private int _seenStops;
     private float _flash;
     private int _hover = -1;
+    private int _shownHover = -1;
+    private Color? _statusTone;
+
+    internal bool NeedsRefresh => _flash > 0f || _hover != _shownHover;
 
     /// <summary>Raised with 0 for pause or the speed 1 to 4 when a button is clicked.</summary>
     public event Action<int>? LevelPicked;
@@ -66,8 +70,9 @@ public sealed partial class TimeBar : Control
         MouseExited += () => { _hover = -1; QueueRedraw(); };
     }
 
-    /// <summary>Shows the clock and the date; called every frame by the campaign scene.</summary>
-    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping, bool fightingElsewhere, bool storyShowing, float delta)
+    /// <summary>Shows a changed clock or date, or advances an active notification pulse.</summary>
+    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping,
+        bool fightingElsewhere, bool storyShowing, float delta)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
@@ -90,7 +95,11 @@ public sealed partial class TimeBar : Control
         }
 
         Set(_status, status);
-        _status!.AddThemeColorOverride("font_color", tone);
+        if (_statusTone != tone)
+        {
+            _status!.AddThemeColorOverride("font_color", tone);
+            _statusTone = tone;
+        }
         if (clock.Stops != _seenStops)
         {
             // The clock stopped by itself: the bar flashes so the eye goes to it.
@@ -102,6 +111,7 @@ public sealed partial class TimeBar : Control
         _flash = Math.Max(0f, _flash - delta);
         MouseFilter = storyShowing ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
         TooltipText = storyShowing ? string.Empty : Tooltip(clock, era, status, stopLine, date);
+        _shownHover = _hover;
         QueueRedraw();
     }
 
