@@ -765,6 +765,8 @@ public partial class TownView : Node2D
         _garlandsFor = null;
         PlaceBoard();
         PlaceSpots();
+        _townSpatialDirty = true;
+        _ground = null;
         if (_sheets is not null)
         {
             _groundArt ??= GroundArt.Load();
@@ -775,16 +777,6 @@ public partial class TownView : Node2D
             ulong groundSeed = world.Seed * 31 + (ulong)_region;
             _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
                 TownGround.HasSoftStreets(style?.Street)), groundSeed);
-            if (_ground is not null)
-            {
-                if (_spatial is { } townScene)
-                {
-                    townScene.Present(plan, _ground, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
-                        _groundArt?.Tile(terrain), style, _light, data.Terrain, _region);
-                    townScene.PresentTownChimneys(SpatialChimneys());
-                    townScene.PresentTideStaff(_tideStaff?.Foot);
-                }
-            }
         }
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
