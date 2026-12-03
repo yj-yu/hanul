@@ -1,0 +1,163 @@
+using System.Text.Json.Nodes;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Serialization;
+using Xunit;
+using static Hanul.Sim.Tests.CampaignTestTravel;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignHaeinVerseTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly Lazy<ContentDatabase> BeforeVerses = new(() => ContentDatabase.Load(
+        Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
+            .Where(path => !Path.GetFileName(path).StartsWith("zz_haein_", StringComparison.Ordinal))
+            .Select(OlderFile)));
+    private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
+    private static readonly ContentId Opening = ContentId.Parse("core:saga/hi1_missing_verse");
+    private static readonly ContentId Choice = Verse("03_answer");
+    private static readonly ContentId Appendix = ContentId.Parse("core:lore/zz_haein_coast_appendix");
+
+    [Theory]
+    [InlineData(0, "namapalace", "corallagoon", "namapoint", "04_beat")]
+    [InlineData(1, "corallagoon", "namapalace", "corallagoon", "04_signal")]
+    public void TheCoastalAccountsSurviveAnOlderSaveAndCanSupplyRestorationEvidence(
+        int option, string firstWitness, string secondWitness, string aftermath, string ending)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, Scenario, 932);
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(BeforeVerses.Value, Scenario, 932));
+        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        hero.Region = Region(world, "baramjae");
+        hero.Silver = 3000;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id } });
+        Until(world, 7, () => Entry(world, id, Bells("01_funeral")) >= 0);
+        int funeral = Entry(world, id, Bells("01_funeral"));
+        int funeralDay = world.SagaLog[funeral].Day;
+        Answer(world, player, funeral, option);
+        RideTo(world, hero, Region(world, "bluepoint"));
+        Until(world, world.Day + 12, () => Entry(world, id, Opening) >= 0);
+        Answer(world, player, Entry(world, id, Opening), option);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(option, world.SagaChosen(Entry(world, id, Opening)));
+        int choicePlace = Region(world, "deeppalace");
+        RideTo(world, hero, Region(world, firstWitness));
+        WaitDay(world);
+        Assert.True(Entry(world, id, Witness(firstWitness)) >= 0);
+        Assert.Equal(-1, Entry(world, id, Witness(secondWitness)));
+        RideTo(world, hero, choicePlace);
+        WaitDay(world);
+        Assert.Equal(-1, Entry(world, id, Choice));
+        RideTo(world, hero, Region(world, "sea_blue_dawn_sea"));
+        Assert.True(world.IsSea(hero.Region));
+        RideTo(world, hero, Region(world, secondWitness));
+        WaitDay(world);
+        Assert.True(Entry(world, id, Witness(secondWitness)) >= 0);
+        Assert.True(Knows(world, id, "zz_haein_nama_witness"));
+        Assert.True(Knows(world, id, "zz_haein_coral_witness"));
+        Assert.False(world.KnowsLore(world.LoreIndex(Appendix), -1, id));
+
+        RideTo(world, hero, choicePlace);
+        WaitDay(world);
+        int hearing = Entry(world, id, Choice);
+        Assert.True(hearing >= 0);
+        int hearingDay = world.SagaLog[hearing].Day;
+        Answer(world, player, hearing, option);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+
+        RideTo(world, hero, Region(world, aftermath));
+        Until(world, hearingDay + 20, () => world.Day >= hearingDay + 20);
+        Assert.Equal(-1, Entry(world, id, Verse(ending)));
+        Until(world, hearingDay + 23, () => Entry(world, id, Verse(ending)) >= 0);
+        Assert.Equal(-1, Entry(world, id, Verse(option == 0 ? "04_signal" : "04_beat")));
+        AgeRecord annals = WorldLegacy.Record(world, "haein", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Verse(ending), Assert.Single(annals.Decisions, decision => decision.Beat == Choice).EchoBeat);
+
+        RideTo(world, hero, Region(world, "baramjae"));
+        ContentId funeralAftermath = Bells(option == 0 ? "02_public_names" : "02_sealed_names");
+        Until(world, Math.Max(world.Day + 2, funeralDay + 21), () => Entry(world, id, funeralAftermath) >= 0);
+        ContentId restoration = Bells("04_restoration");
+        Assert.Equal(-1, Entry(world, id, restoration));
+
+        int archive = Region(world, "taegyeong");
+        RideTo(world, hero, archive);
+        world = Reload(world, setup);
+        Until(world, Math.Max(world.Day + 2, funeralDay + 40), () => Entry(world, id, restoration) >= 0);
+        int restore = Entry(world, id, restoration);
+        int receipt = Entry(world, id, Verse("05_receipt"));
+        Assert.InRange(receipt, 0, restore - 1);
+        Assert.True(world.KnowsLore(world.LoreIndex(Appendix), -1, id));
+        Assert.True(world.SagaWaits(restore));
+        Assert.Equal(world.Regions[archive].Owner, world.SagaLog[restore].Court);
+        Assert.False(Knows(world, id, "zz_two_bells_open_evidence"));
+        Assert.False(Knows(world, id, "zz_two_bells_sealed_evidence"));
+        Assert.False(Knows(world, id, "zz_two_bells_survey"));
+        Answer(world, player, restore, 1 - option);
+        Assert.Equal(1 - option, world.SagaChosen(restore));
+    }
+
+    private static ContentFile OlderFile(string path)
+    {
+        string relative = Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/');
+        byte[] bytes = File.ReadAllBytes(path);
+        if (relative == "core/saga/zz_two_bells_04_restoration.json")
+        {
+            JsonObject restoration = JsonNode.Parse(bytes)!.AsObject();
+            JsonArray evidence = restoration["when"]!["knowsAny"]!.AsArray();
+            Assert.True(evidence.Remove(Assert.Single(evidence, node => node?.GetValue<string>() == Appendix.Value)));
+            bytes = System.Text.Encoding.UTF8.GetBytes(restoration.ToJsonString());
+        }
+
+        return new ContentFile(relative, bytes);
+    }
+
+    private static ContentId Witness(string name) => Verse(name == "namapalace" ? "02_nama" : "02_coral");
+    private static ContentId Verse(string suffix) => ContentId.Parse("core:saga/zz_haein_" + suffix);
+    private static ContentId Bells(string suffix) => ContentId.Parse("core:saga/zz_two_bells_" + suffix);
+    private static int Region(CampaignWorld world, string id) => world.RegionIndexOf(ContentId.Parse("core:region/" + id));
+    private static bool Knows(CampaignWorld world, int hero, string lore)
+        => world.KnowsLore(world.LoreIndex(ContentId.Parse("core:lore/" + lore)), -1, hero);
+
+    private static int Entry(CampaignWorld world, int hero, ContentId id)
+        => Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(
+            i => world.SagaLog[i].Hero == hero && world.SagaLog[i].Beat == world.BeatIndex(id), -1);
+
+    private static void Until(CampaignWorld world, int lastDay, Func<bool> condition)
+    {
+        while (!condition() && world.Day < lastDay)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.True(condition(), $"condition unmet on day {world.Day}");
+    }
+
+    private static void WaitDay(CampaignWorld world)
+    {
+        int day = world.Day;
+        Until(world, day + 1, () => world.Day > day);
+    }
+
+    private static void Answer(CampaignWorld world, int player, int entry, int option)
+    {
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = entry, Option = option } });
+        Assert.Equal(option, world.SagaChosen(entry));
+    }
+
+    private static CampaignWorld Reload(CampaignWorld world, CampaignSetup setup)
+    {
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.ToArray()));
+        return restored;
+    }
+}
