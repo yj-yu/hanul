@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_letter_04_reply",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "노래의 틀린 한 줄",
+    "en": "The Line They Got Wrong"
+  },
+  "text": {
+    "ko": "인하는 답장을 펴자마자 아버지가 틀리게 적어 준 노래를 따라 불렀다. 아이가 새로 배운 가락으로 바로잡아 주자 인하는 부르던 대로 한 번만 더 해 보자고 했다. 아이가 방을 나간 뒤에야 손이 어쩌다 다쳤는지 물었다.\n\n그 얘기는 아직 답장에 없다고 당신이 전했다. 인하는 빈 봉투를 놓고 어디로 다시 보내느냐고 묻다가, 이 편지함에서 아버지도 자기 답장을 도로 가져갈 수 있느냐고 물었다. 그럴 수 있다는 말을 듣고는 바로 다음 편지를 쓰지 않았다. 오래 미뤘던 아이의 신을 꿰맸다.",
+    "en": "Inha opens the reply and sings the line as her father wrote it wrong for her. Her child corrects it with the tune they have just learned. Inha asks them to sing it the old way one more time. Only after the child leaves the room does she ask what happened to his hand.\n\nYou tell her that part is still missing from the reply. With an empty envelope in front of her she starts to ask where to send the next one. Then she asks if her father can take his letter back from this box too. When she hears he can, she does not write again straight away. She mends the child's shoes, which she has been putting off."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "after": [
+      "core:saga/zz_two_bells_letter_03_return"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_letter_02_answer",
+        "option": 0
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_two_bells_letter_at_home"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_letter_02_answer",
+    "text": {
+      "ko": "서인하는 아버지가 살아 있다는 답장을 받았다. 그가 어디에 사는지는 자기 입으로 말할 때까지 묻지 않기로 했다.",
+      "en": "Seo Inha received word that her father was alive. She agreed to wait for him to tell her where he lived."
+    }
+  }
+}

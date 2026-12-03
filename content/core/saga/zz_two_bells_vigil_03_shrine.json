@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_03_shrine",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "문턱 안쪽의 물그릇",
+    "en": "The Bowl Just Inside the Door"
+  },
+  "text": {
+    "ko": "온수영은 옷을 들고 들어오는 사람에게 먼저 앉을 곳을 내줬다. 해온은 자기 동생한테 못 했던 말이 있다며 새벽 당번이 올 때까지 있었다. 수영은 그 말을 들으려고 들고 있던 물그릇을 문턱 안쪽에 놓고 물러났다.\n\n바깥에서는 관아의 서리가 당번의 삯을 적었다. 안에서 누구를 불렀는지는 묻지 않았다. 며칠 뒤 인하는 봉투를 넣어 둘 곳이 없느냐고 물었다. 수영은 여기는 밤을 넘기는 곳이라며 따뜻한 물을 다시 내왔다. 인하는 봉투를 품에 넣고 아침 나루로 갔다.",
+    "en": "Suyeong offers a seat to someone who comes in carrying clothes. Haeon says there was something he never got to tell his brother and stays until the dawn keeper comes. Instead of staying to hear it, Suyeong sets her bowl just inside the threshold and steps back.\n\nOutside, the court clerk writes down the keeper's wages. He does not ask who was called inside. A few days later Inha asks if there is somewhere to leave her envelope. Suyeong says this is a place to get through the night and brings her warm water again. Inha puts the envelope inside her coat and takes the morning ferry."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_02_vigil",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_02_vigil",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_vigil_02_vigil",
+    "text": {
+      "ko": "바람재는 밤을 맡은 사람의 삯을 적었다. 누가 와서 어떤 이름을 불렀는지는 사당 밖 장부에 쓰지 않았다.",
+      "en": "Baramjae recorded the night keeper's wages. Those who came and the names they spoke stayed out of the book kept outside the shrine."
+    },
+    "memorial": {
+      "region": "core:region/baramjae",
+      "names": {
+        "ko": "문턱 안의 그릇",
+        "en": "The Bowl Inside the Threshold"
+      },
+      "text": {
+        "ko": "문턱 안쪽에 물그릇 하나를 두었다. 다녀간 가족이 밤 당번에게 자기 이름을 알려 줄 필요는 없었다.",
+        "en": "A bowl sat just inside the threshold. Families who came did not have to give their names to the night keeper."
+      }
+    }
+  }
+}
