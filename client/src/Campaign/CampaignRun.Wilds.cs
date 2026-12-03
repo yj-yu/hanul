@@ -59,6 +59,17 @@ public sealed partial class CampaignRun
         }
     }
 
+    public void GiveRoadFood(RoadFoodGift gift)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new GiveRoadFoodCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Gift = gift,
+            });
+        }
+    }
+
     public void MeetPasser(int passer, PasserAct act)
     {
         if (HeroMode)
@@ -133,6 +144,48 @@ public sealed partial class CampaignRun
     internal string RoadGreetingLine(int person, int destination) =>
         Loc.F("{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.", PersonName(person), RegionName(destination));
 
+    internal string RoadFoodLine(int person, int commodity) =>
+        Loc.F("{0}에게 {1} 한 몫을 건넸다.", PersonName(person), World.CommodityList[commodity].Names.Local());
+
+    private ActionExecution RunRoadFoodGift(RoadFoodGift? chosen)
+    {
+        if (chosen is not { } gift || Hero is not { } hero || World.CharacterById(gift.Contact.Person) is not { } traveller ||
+            World.QuoteRoadFoodGift(hero, traveller) != gift)
+        {
+            return new(Loc.T("식량을 나눌 조건이 바뀌었다."), Blocked: true);
+        }
+
+        GiveRoadFood(gift);
+        if (Time.Running)
+        {
+            return new(Loc.T("식량 나누기를 요청했다."));
+        }
+
+        bool accepted = false;
+        void Observe(CampaignEvent e)
+        {
+            accepted |= e.Kind == CampaignEventKind.RoadFoodGiven && e.CharacterA == hero.Id &&
+                e.CharacterB == traveller.Id && e.Amount == gift.Commodity;
+        }
+
+        EventSeen += Observe;
+        try
+        {
+            if (!StepOnce(wait: false))
+            {
+                return new(Loc.T("식량 나누기를 요청했다."));
+            }
+        }
+        finally
+        {
+            EventSeen -= Observe;
+        }
+
+        return accepted
+            ? new(RoadFoodLine(traveller.Id, gift.Commodity))
+            : new(Loc.T("식량을 나눌 조건이 바뀌었다."), Blocked: true);
+    }
+
     private string? DescribeRoads(CampaignEvent e, string when)
     {
         string Way() => e.Value >= 0 && e.Value < World.Ways.Count ? WayName(e.Value) : string.Empty;
@@ -157,6 +210,7 @@ public sealed partial class CampaignRun
             },
             CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
             CampaignEventKind.NamedRoadGreeting => $"{when} {RoadGreetingLine(e.CharacterB, e.Region)}",
+            CampaignEventKind.RoadFoodGiven => $"{when} {RoadFoodLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.EscortPaid => Loc.F("{0} 상단을 {1}까지 무사히 데려다주고 은 {2}을 받았다", when, RegionName(e.Region), e.Amount),
             CampaignEventKind.BanditsBarred => Loc.F("{0} {1}에서 {2} 길을 막아섰다", when, Way(), PeopleText.Subject(Gang())),
             CampaignEventKind.BanditsPaid => Loc.F("{0} {1}에게 길세 은 {2}을 냈다", when, Gang(), e.Amount),

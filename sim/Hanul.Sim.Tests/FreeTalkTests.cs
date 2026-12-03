@@ -221,6 +221,25 @@ public sealed class FreeTalkTests
     }
 
     [Fact]
+    public void ATravellerThanksThePersonWhoActuallySharedFood()
+    {
+        CampaignWorld world = Border(81);
+        Character donor = world.RulerOf(0)!;
+        Character[] people = world.People.Where(p => p.IsAlive && p.Id != donor.Id && world.SoulOf(p.Id) is not null).Take(2).ToArray();
+        Character traveller = people[0];
+        Character stranger = people[1];
+        var memory = new Memory(world.Day, MemoryKind.ReceivedRoadFood, donor.Id, 2, 0);
+        world.SoulOf(traveller.Id)!.Remember(memory with { Day = world.Day - 49 });
+        ReplyDef reply = Assert.Single(world.Content.Replies, r => r.On.Contains("food") &&
+            r.Recalls.Any(cue => cue.Kind == MemoryKind.ReceivedRoadFood));
+        Assert.False(Replies.Fits(world, reply, "food", true, traveller, donor, strict: true));
+        world.SoulOf(traveller.Id)!.Remember(memory);
+        Assert.True(Replies.Fits(world, reply, "food", true, traveller, donor, strict: true));
+        Assert.False(Replies.Fits(world, reply, "food", true, traveller, stranger, strict: true));
+        Assert.Contains(Enumerable.Range(0, 24), turn => FreeTalk.Answer(world, "food", traveller, donor, turn)?.Memory == memory);
+    }
+
+    [Fact]
     public void EveryTopicIsAnsweredAndTheAnswerFollowsThePerson()
     {
         CampaignWorld world = Border(81);

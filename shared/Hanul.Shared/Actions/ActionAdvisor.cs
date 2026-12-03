@@ -39,6 +39,8 @@ public sealed record ActionOption
     /// <summary>The exact item and terms currently offered for a local crafted gear sale.</summary>
     public LocalCraftSaleQuote? CraftSale { get; init; }
 
+    public RoadFoodGift? RoadFood { get; init; }
+
     /// <summary>The sim's reason it cannot be done now ("silver", "busy" …), or null when it can.</summary>
     public string? Obstacle { get; init; }
 
@@ -148,7 +150,17 @@ public sealed class ActionAdvisor
                 sale = quote;
             }
 
-            string? obstacle = handoff is not null || sale.HasValue ? null : Obstacle(context, entry);
+            RoadFoodGift? food = null;
+            if (entry.Builtin?.Verb == "share_road_food")
+            {
+                if (context.Person is not { } traveller || context.World.QuoteRoadFoodGift(context.Actor, traveller) is not { } gift)
+                {
+                    continue;
+                }
+                food = gift;
+            }
+
+            string? obstacle = handoff is not null || sale.HasValue || food.HasValue ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
             foreach (int intent in entry.Intents)
@@ -173,7 +185,7 @@ public sealed class ActionAdvisor
             options.Add(new ActionOption
             {
                 Entry = entry, Actor = context.Actor.Id, Venue = context.Venue, Person = context.Person?.Id ?? -1,
-                ReliefHandoff = handoff, CraftSale = sale, Obstacle = obstacle, Score = score, Reason = reason,
+                ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, Obstacle = obstacle, Score = score, Reason = reason,
             });
         }
 
@@ -332,6 +344,7 @@ public sealed class ActionAdvisor
             "gamble" => world.GambleObstacle(actor, Math.Max(1, Math.Min(MenuStake, actor.Silver))),
             "hire_companion" => other is null ? "target" : world.CompanionObstacle(actor, other),
             "sell_local_craft" => other is not null && world.OfferLocalCraft(actor, other).HasValue ? null : "target",
+            "share_road_food" => other is not null && world.QuoteRoadFoodGift(actor, other).HasValue ? null : "target",
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "drill" => world.DrillObstacle(actor),
