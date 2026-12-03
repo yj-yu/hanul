@@ -11,6 +11,7 @@ internal sealed partial class TownSpatialView
     private const float RoadWheelOffset = 7.9f;
     private readonly List<RoadCart> _roadCarts = new();
     private int _roadCartsUsed;
+    private int _roadLampsUsed;
     private Mesh? _roadWheelMesh;
     private Mesh? _roadHoodMesh;
     private Mesh? _roadReliefHoodMesh;
@@ -18,7 +19,11 @@ internal sealed partial class TownSpatialView
     private Mesh? _roadCargoCrate;
     private Mesh? _roadReliefPennantMesh;
 
-    internal void BeginRoadTraffic() => _roadCartsUsed = 0;
+    internal void BeginRoadTraffic()
+    {
+        _roadCartsUsed = 0;
+        _roadLampsUsed = 0;
+    }
 
     internal void PlaceRoadCart(Vector2 feet, Vector2 forward, float travelled, int wagon, RoadCargo cargo, int units, bool relief = false)
     {
@@ -60,6 +65,13 @@ internal sealed partial class TownSpatialView
         cart.Hood.Mesh = relief ? _roadReliefHoodMesh : _roadHoodMesh;
         cart.ReliefPennant.Visible = relief;
         cart.ReliefPennant.Rotation = Vector3.Up * (0.12f * Mathf.Sin(wheelTurn * 0.57f + wagon));
+        bool lightLamp = _nightStrength > 0.015f && !GameOptions.LowGraphics && _roadLampsUsed < 2;
+        cart.Lamp.Visible = lightLamp;
+        if (lightLamp)
+        {
+            _roadLampsUsed++;
+            cart.Lamp.LightEnergy = 1.35f * _nightStrength;
+        }
         cart.Body.Show();
     }
 
@@ -155,11 +167,22 @@ internal sealed partial class TownSpatialView
             Emission = new Color("#c87338"),
             EmissionEnergyMultiplier = 0.55f,
         };
+        var lanternAt = new Vector3(-9.95f, 10.75f, 4.8f);
         root.AddChild(new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = new Vector3(1.12f, 1.65f, 1.10f), Material = lanternGlass },
-            Position = new Vector3(-9.95f, 10.75f, 4.8f),
+            Position = lanternAt,
         });
+        var lamp = new OmniLight3D
+        {
+            Position = lanternAt,
+            LightColor = new Color("#f3ac70"),
+            OmniRange = 26f,
+            OmniAttenuation = 1.25f,
+            ShadowEnabled = false,
+            Visible = false,
+        };
+        root.AddChild(lamp);
         var reliefPennant = new MeshInstance3D
         {
             Mesh = _roadReliefPennantMesh ??= BuildReliefPennant(),
@@ -167,7 +190,7 @@ internal sealed partial class TownSpatialView
             Visible = false,
         };
         root.AddChild(reliefPennant);
-        return new RoadCart(root, wheels, reliefPennant, hood, sacks, crates);
+        return new RoadCart(root, wheels, reliefPennant, hood, sacks, crates, lamp);
 
         void Frame(Vector3 centre, Vector3 size) =>
             frames.Add(new Transform3D(Basis.Identity.ScaledLocal(size), centre));
@@ -333,7 +356,7 @@ internal sealed partial class TownSpatialView
     };
 
     private sealed record RoadCart(Node3D Body, List<MeshInstance3D> Wheels, MeshInstance3D ReliefPennant,
-        MeshInstance3D Hood, MeshInstance3D[] Sacks, MeshInstance3D[] Crates)
+        MeshInstance3D Hood, MeshInstance3D[] Sacks, MeshInstance3D[] Crates, OmniLight3D Lamp)
     {
         internal RoadCargo Cargo { get; set; }
         internal int Loads { get; set; }
