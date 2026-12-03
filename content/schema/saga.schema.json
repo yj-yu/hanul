@@ -108,6 +108,10 @@
           "$ref": "#/$defs/idList",
           "description": "Any one of these records must be known to the keeper."
         },
+        "knowsAll": {
+          "$ref": "#/$defs/idList",
+          "description": "Every named record must be known to the keeper."
+        },
         "hardship": {
           "$ref": "#/$defs/id",
           "description": "The named place must be suffering this hardship."

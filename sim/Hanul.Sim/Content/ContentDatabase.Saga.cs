@@ -191,7 +191,7 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "regional judgments require a court, a holding, and a fallback without a judgment.");
             }
 
-            foreach (ContentId lore in beat.When.KnowsAny)
+            foreach (ContentId lore in beat.When.KnowsAny.Concat(beat.When.KnowsAll))
             {
                 if (!_lore.ContainsKey(lore))
                 {

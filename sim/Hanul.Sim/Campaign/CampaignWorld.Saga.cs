@@ -515,7 +515,9 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.KnowsAny.Count > 0 && !when.KnowsAny.Any(id => KnowsLore(LoreIndex(id), f, hero?.Id ?? -1)))
+        int witness = hero?.Id ?? -1;
+        if ((when.KnowsAny.Count > 0 && !when.KnowsAny.Any(id => KnowsLore(LoreIndex(id), f, witness)))
+            || when.KnowsAll.Any(id => !KnowsLore(LoreIndex(id), f, witness)))
         {
             return false;
         }
