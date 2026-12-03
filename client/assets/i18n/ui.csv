@@ -5025,3 +5025,5 @@ E 해도를 본다,E Read sea chart
 밀물까지 {0},High tide in {0}
 "공사 기간 {0}일 연장","Add {0} days to construction"
 "5 궁궐 서고","5 Palace archive"
+"답장까지 공사 중단, 회의일부터 최대 {0}일","Pause work until the reply, up to {0} days from the hearing"
+공사 중단 최대 {0}일,Work paused up to {0} days

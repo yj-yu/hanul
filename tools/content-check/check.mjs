@@ -1503,9 +1503,17 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.sponsoredConstruction && (when.sponsoredWonder || when.sponsoredWorkVictory)) {
       errors.push(`${file}: an active construction cannot require a completed work or its victory`);
     }
-    if (entry.options?.some(option => option.constructionTrial) &&
-        (!when.sponsoredConstruction || !when.beforeVictory || entry.options[entry.ai ?? 0]?.constructionTrial)) {
-      errors.push(`${file}: a construction trial requires a sponsored project before victory and an unrestricted fallback`);
+    const constructionTerms = option => option?.constructionTrial || option?.constructionHold;
+    if (entry.options?.some(constructionTerms) &&
+        (!when.sponsoredConstruction || !when.beforeVictory || constructionTerms(entry.options[entry.ai ?? 0]))) {
+      errors.push(`${file}: construction terms require a sponsored project before victory and an unrestricted fallback`);
+    }
+    for (const option of entry.options ?? []) {
+      if (!option.constructionHold) continue;
+      const release = option.constructionHold.releaseBeat;
+      if (release === id || story.saga.get(release)?.entry.scope !== "hero") {
+        errors.push(`${file}: a construction hold needs a later hero reply`);
+      }
     }
     const defaultOption = entry.options?.[entry.ai ?? 0];
     if (defaultOption?.requiresBeat) errors.push(`${file}: a witnessed response needs an unrestricted fallback`);

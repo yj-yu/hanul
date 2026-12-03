@@ -854,7 +854,7 @@ public sealed partial class CampaignWorld
         }
 
         RegionRealm realm = _regionRealm[region];
-        if (realm.Project < 0 || realm.ProjectDays <= 1)
+        if (realm.Project < 0 || realm.ProjectDays <= 1 || ConstructionHoldDays(region) > 0)
         {
             return -1;
         }
@@ -1083,7 +1083,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (realm.Project >= 0 && !contested && !raided)
+        if (realm.Project >= 0 && !contested && !raided && ConstructionHoldDays(r) == 0)
         {
             realm.ProjectDays--;
             if (realm.ProjectDays <= 0)

@@ -212,6 +212,7 @@ public partial class SagaCard : Panel
             "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
             "work" => Loc.T("지금은 대업에 이 조건을 적용할 수 없다."),
             "workTerms" => Loc.T("이 대업의 조건은 이미 정해졌다."),
+            _ when choice.ConstructionHold is { } hold => Loc.F("답장까지 공사 중단, 회의일부터 최대 {0}일", hold.Days),
             _ when choice.ConstructionTrial is { Days: > 0 } trial => Loc.F("공사 기간 {0}일 연장", trial.Days),
             _ when choice.WonderTerms is { } terms => Loc.F("대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}", terms.Days, terms.Order),
             _ when choice.RegionalJudgment is { ReliefDays: > 0 } local => Loc.F("피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}", local.ReliefDays, local.Order),

@@ -306,6 +306,15 @@
               "days": { "type": "integer", "minimum": 0, "maximum": 12 }
             }
           },
+          "constructionHold": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["releaseBeat", "days"],
+            "properties": {
+              "releaseBeat": { "$ref": "#/$defs/id" },
+              "days": { "type": "integer", "minimum": 1, "maximum": 12 }
+            }
+          },
           "regionalJudgment": {
             "type": "object",
             "additionalProperties": false,

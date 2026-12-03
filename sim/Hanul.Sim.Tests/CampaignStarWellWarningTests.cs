@@ -108,6 +108,86 @@ public sealed class CampaignStarWellWarningTests
             Assert.False(world.KnowsLore(world.LoreIndex(ContentId.Parse("core:lore/" + other)), -1, id));
         }
         Assert.True(world.SagaWaits(restoration));
+
+        CheckConstructionWarning(world, setup, id, restoration, option);
+    }
+
+    private static void CheckConstructionWarning(CampaignWorld world, CampaignSetup setup, int id, int restoration, int option)
+    {
+        int player = CampaignWorld.HeroPlayerId(id);
+        Answer(world, player, restoration, 1 - option);
+        int sponsor = world.SagaLog[restoration].Court;
+        int seat = world.CapitalOf(sponsor);
+        ContentId warning = Star("06_new_warning");
+        Assert.Equal(-1, Entry(world, id, warning));
+        BuildingDef project = world.BuildingList.First(building => building.Wonder && building.Culture == world.Factions[sponsor].Culture);
+        int building = Enumerable.Range(0, world.BuildingList.Count).Single(index => world.BuildingList[index].Id == project.Id);
+        int doctrine = world.DoctrineIndexOf(project.Doctrine!.Value);
+        world.RealmOfFaction(sponsor).Known[doctrine] = true;
+        world.RealmOfFaction(sponsor).Doctrines.Add(doctrine);
+        world.RealmOf(seat).Buildings.Clear();
+        world.RealmOf(seat).Development = 10;
+        world.Factions[sponsor].Silver = 10_000;
+        Assert.Equal(BuildCheck.Ok, world.CanBuild(sponsor, seat, building));
+        world.Advance(new SimCommand[] { new BuildCommand { Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = seat, Building = project.Id } });
+        WaitDay(world);
+        int hearing = Entry(world, id, warning);
+        Assert.True(hearing >= 0);
+        int date = world.SagaLog[hearing].Day;
+        Assert.True(world.CanHurry(sponsor, seat));
+        Answer(world, player, hearing, option);
+        world = Reload(world, setup);
+
+        int remaining = world.RealmOf(seat).ProjectDays;
+        if (option == 0)
+        {
+            Assert.Equal(date + 10 - world.Day, world.ConstructionHoldDays(seat));
+            Assert.False(world.CanHurry(sponsor, seat));
+            int silver = world.Factions[sponsor].Silver;
+            world.Advance(new SimCommand[] { new HurryBuildCommand { Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = seat } });
+            Assert.Equal(remaining, world.RealmOf(seat).ProjectDays);
+            Assert.Equal(silver, world.Factions[sponsor].Silver);
+            WaitDay(world);
+            Assert.Equal(remaining, world.RealmOf(seat).ProjectDays);
+
+            CampaignWorld timedOut = Reload(world, setup);
+            AdvanceTo(timedOut, date + 10);
+            Assert.Equal(0, timedOut.ConstructionHoldDays(seat));
+            Assert.Equal(remaining, timedOut.RealmOf(seat).ProjectDays);
+            Assert.Equal(-1, Entry(timedOut, id, Star("08_return_pause")));
+            WaitDay(timedOut);
+            Assert.Equal(remaining - 1, timedOut.RealmOf(seat).ProjectDays);
+        }
+        else
+        {
+            Assert.Equal(0, world.ConstructionHoldDays(seat));
+            WaitDay(world);
+            Assert.Equal(remaining - 1, world.RealmOf(seat).ProjectDays);
+        }
+
+        string route = option == 0 ? "pause" : "continue";
+        Character hero = world.CharacterById(id)!;
+        RideTo(world, hero, Region(world, option == 0 ? "hwagungwan" : "beltasar"));
+        WaitDay(world);
+        Assert.True(Entry(world, id, Star("07_" + route)) >= 0);
+        RideTo(world, hero, seat);
+        WaitDay(world);
+        ContentId reply = Star("08_return_" + route);
+        Assert.True(Entry(world, id, reply) >= 0);
+        if (option == 0)
+        {
+            Assert.True(world.Day < date + 10);
+            Assert.Equal(remaining, world.RealmOf(seat).ProjectDays);
+            Assert.Equal(-1, Entry(world, id, Star("08_return_continue")));
+        }
+
+        world = Reload(world, setup);
+        Assert.Equal(0, world.ConstructionHoldDays(seat));
+        int afterReply = world.RealmOf(seat).ProjectDays;
+        WaitDay(world);
+        Assert.Equal(afterReply - 1, world.RealmOf(seat).ProjectDays);
+        AgeRecord age = WorldLegacy.Record(world, "warning-reply", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(reply, Assert.Single(age.Decisions, record => record.Beat == warning).EchoBeat);
     }
 
     private static void Read(CampaignWorld world, Character hero, string venue, string title)
