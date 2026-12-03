@@ -14,7 +14,7 @@ public sealed class CampaignStarWellWarningTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly Lazy<ContentDatabase> BeforeLetters = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_star_well_", StringComparison.Ordinal))
+            .Where(IsBeforeLettersFile)
             .Select(BeforeLettersFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Warning = ContentId.Parse("core:lore/zz_star_well_accepted_warning");
@@ -273,6 +273,12 @@ public sealed class CampaignStarWellWarningTests
             Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, Structure = shelf
         }});
         Assert.True(world.HasRead(hero.Id, book));
+    }
+
+    internal static bool IsBeforeLettersFile(string path)
+    {
+        string name = Path.GetFileName(path);
+        return !name.StartsWith("zz_star_well_", StringComparison.Ordinal) && name != "zz_zz_ashpoint_ladle.json";
     }
 
     internal static ContentFile BeforeLettersFile(string path)

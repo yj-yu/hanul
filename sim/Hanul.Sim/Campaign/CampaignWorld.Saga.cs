@@ -904,6 +904,12 @@ public sealed partial class CampaignWorld
             return "evidence";
         }
 
+        if (option.PersonalCost > 0
+            && (CharacterById(entry.Hero) is not { IsAlive: true } payer || payer.Silver < option.PersonalCost))
+        {
+            return "personalSilver";
+        }
+
         if (option.WonderTerms is not null)
         {
             if (_victor >= 0 || !CompletedWorkAt(entry.Court, entry.Region))
@@ -1038,7 +1044,7 @@ public sealed partial class CampaignWorld
 
             if (beat.Scope == SagaScope.Hero)
             {
-                person.Silver = Math.Max(0, person.Silver + chosen.Silver);
+                person.Silver = Math.Max(0, person.Silver + chosen.Silver - chosen.PersonalCost);
             }
         }
 

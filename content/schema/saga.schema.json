@@ -315,6 +315,7 @@
               "days": { "type": "integer", "minimum": 1, "maximum": 12 }
             }
           },
+          "personalCost": { "type": "integer", "minimum": 0 },
           "regionalJudgment": {
             "type": "object",
             "additionalProperties": false,

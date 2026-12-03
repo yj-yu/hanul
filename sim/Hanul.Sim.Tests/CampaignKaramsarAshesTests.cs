@@ -14,7 +14,7 @@ public sealed class CampaignKaramsarAshesTests
     private static readonly Lazy<ContentDatabase> OldContent = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_karamsar_ashes", StringComparison.Ordinal))
-            .Where(path => !Path.GetFileName(path).StartsWith("zz_star_well_", StringComparison.Ordinal))
+            .Where(CampaignStarWellWarningTests.IsBeforeLettersFile)
             .Select(CampaignStarWellWarningTests.BeforeLettersFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Decision = Beat("03_well");

@@ -1540,6 +1540,11 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
       ids(option.lore, story.lore, file, "lore");
+      const personalCost = option.personalCost ?? 0;
+      if (!Number.isInteger(personalCost) || personalCost < 0 || (personalCost > 0 &&
+          (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
+        errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
+      }
       if (option.regionalJudgment) {
         const localDelegate = scope === "hero" && entry.localSponsor && when.reach?.length &&
           !when.sponsoredConstruction && !when.sponsoredWonder && !when.sponsoredWorkVictory;

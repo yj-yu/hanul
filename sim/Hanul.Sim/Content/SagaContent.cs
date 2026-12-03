@@ -311,6 +311,9 @@ public sealed record SagaOption
     /// <summary>Silver for the hero, or for the court's treasury.</summary>
     public int Silver { get; init; }
 
+    /// <summary>Silver the hero must have and pay in full to choose this answer.</summary>
+    public int PersonalCost { get; init; }
+
     /// <summary>Stress for the hero or the ruler; negative eases it.</summary>
     public int Stress { get; init; }
 

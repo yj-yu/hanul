@@ -1,0 +1,19 @@
+{
+  "id": "core:saga/zz_star_well_12_inherited_1",
+  "names": {
+    "ko": "국자가 닿은 시각",
+    "en": "The Hour the Ladle Reached"
+  },
+  "text": {
+    "ko": "{region}의 비문에는 쪽지가 도착한 때와 읽힌 때가 따로 남아 있었다. 재곶에서 온 짐꾼 나율은 순번표를 읽지 못해 마지막 죽을 놓친 적이 있다고 했다. 장부에는 그날 정해진 몫을 다 내주었다고 적혔다. 나율이 들고 온 순번표에는 죽을 받으러 온 때를 적을 자리부터 없었다. 나율은 밀물만에 들르면 확운관에서 건너온 관측자 달연을 만날 수 있다고 했다.",
+    "en": "The inscription at {region} gives one hour for the note's arrival and another for its reading. Nayul, a porter from Ashpoint, once missed the last bowl because she couldn't read the roster. The book said every allotted bowl had been served. The roster she brought has nowhere to say when someone came for a bowl. Nayul says Daryeon, a watcher from Hwagungwan, is staying in Tidecove."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "black_sails_sea",
+  "when": {
+    "atRest": true,
+    "readInscription": "core:saga/zz_star_well_11_1"
+  }
+}
