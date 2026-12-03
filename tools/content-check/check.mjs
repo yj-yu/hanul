@@ -1518,6 +1518,13 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.localFestival && (scope !== "hero" || !festivals.get(when.localFestival)?.festival.observance)) {
       errors.push(`${file}: localFestival requires a hero and a local observance`);
     }
+    if (when.tideSurvey !== undefined) {
+      const shore = regions.get(when.reach?.[0])?.region;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
+          || (when.fallen ?? 0) > 0 || !shore?.port || shore.kind === "sea" || entry.options?.length || entry.startsHardship) {
+        errors.push(`${file}: a tide survey needs a preceding scene and an unoccupied hero at a port`);
+      }
+    }
     if (when.roadMealShortage && (scope !== "hero" || !when.atRest)) {
       errors.push(file + ": " + id + " needs a hero at rest for a road kitchen shortage");
     }
@@ -1554,6 +1561,9 @@ for (const [id, { file, scenario }] of scenarios) {
       if (scope !== "hero" || sponsored === id || source?.scope !== "hero" || !source.options?.some(option => option.greatWorkDays !== undefined)) {
         errors.push(`${file}: a sponsored work requires an earlier hero design choice`);
       }
+    }
+    if ((when.victory || when.victoryKind) && when.beforeVictory) {
+      errors.push(`${file}: a saga beat cannot require a victory and take place before victory`);
     }
     if (when.sponsoredWorkVictory && when.beforeVictory) {
       errors.push(`${file}: a sponsored work victory cannot happen before a victory`);
