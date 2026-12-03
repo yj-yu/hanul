@@ -43,7 +43,7 @@ public static class UiKit
 
         piece = piece switch
         {
-            "map_card" => "panel_glass",
+            "map_card" or "journey_header" => "panel_glass",
             "map_card_selected" => "card_selected",
             "button_selected" => "button_hover",
             _ => piece,

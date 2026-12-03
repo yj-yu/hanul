@@ -6,22 +6,22 @@ namespace Hanul.Client.Ui;
 /// <summary>The kinds of text in the UI kit, from the screen title down to the faint hint.</summary>
 public enum TextStyle
 {
-    /// <summary>Screen titles and banners (Galmuri14).</summary>
+    /// <summary>Screen titles and banners in Song Myung.</summary>
     Title,
 
-    /// <summary>Panel headings (Galmuri11 Bold).</summary>
+    /// <summary>Panel headings in Song Myung.</summary>
     Heading,
 
-    /// <summary>Normal reading text (Galmuri11).</summary>
+    /// <summary>Normal reading text in Pretendard.</summary>
     Body,
 
-    /// <summary>Dense tables and secondary lines (Galmuri9).</summary>
+    /// <summary>Dense tables and secondary lines in Pretendard.</summary>
     Small,
 
-    /// <summary>Labels and hints in the muted lavender (Galmuri9).</summary>
+    /// <summary>Labels and hints with a muted colour.</summary>
     Muted,
 
-    /// <summary>Text floating on the map or the battlefield, with a dark outline instead of a panel (Galmuri9).</summary>
+    /// <summary>Text floating on the map or the battlefield with a dark outline.</summary>
     Overlay,
 }
 

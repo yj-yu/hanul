@@ -99,6 +99,7 @@ public partial class FieldView : Control
     private Panel? _headerPlate;
     private string _fieldTitleHint = string.Empty;
     private string _fieldStateHint = string.Empty;
+    private bool _fieldHeaderOnWay;
     private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
     private Label? _prompt;
     private Panel? _fieldActionCaption;
@@ -177,17 +178,19 @@ public partial class FieldView : Control
         ZIndex = 2;
         _fieldHeader = new Control { Name = "FieldHeader", MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_fieldHeader);
-        _headerPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
+        _headerPlate = Widgets.Panel("journey_header", new Vector2(3f, 1f), new Vector2(_headerRight - 3f, FieldHeaderHeight - 1f));
         _fieldHeader.AddChild(_headerPlate);
         _headerPlate.Draw += DrawWayProgress;
         _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _header.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
         _headerState = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
         _headerState.AddThemeFontOverride("font", PixelFont.Bold);
-        _headerState.AddThemeFontSizeOverride("font_size", 9);
-        _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
-        _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.CreamLo);
-        _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
-        _wayDestinationLabel.AddThemeFontOverride("font", PixelFont.Bold);
+        _headerState.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
+        _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiTheme.JourneySecondary);
+        _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiTheme.JourneySecondary);
+        _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _wayOriginLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
+        _wayDestinationLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
         _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
         _wayOriginLabel.Hide();
         _wayDestinationLabel.Hide();
@@ -1363,8 +1366,18 @@ public partial class FieldView : Control
         float plateRight = Mathf.Floor(_headerRight * Scale.X);
         float right = Mathf.Max(plateRight - 4f, 3f * gap + inset);
         _headerPlate!.Size = new Vector2(Mathf.Max(16f, plateRight - 3f), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
+        float rowY = OnWay ? FieldHeaderHeight : 1f;
+        float rowHeight = OnWay ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;
+        Label title = _header!;
+        if (_fieldHeaderOnWay != OnWay)
+        {
+            _fieldHeaderOnWay = OnWay;
+            title.AddThemeFontOverride("font", OnWay ? PixelFont.Bold : PixelFont.Title);
+            title.AddThemeFontSizeOverride("font_size", OnWay ? UiTheme.JourneyDetailSize : UiTheme.JourneyPlaceSize);
+            title.AddThemeColorOverride("font_color", OnWay ? UiPalette.Cream : UiPalette.GoldHi);
+        }
         float start = inset;
-        Place(_header!, right * 0.36f, _fieldTitleHint);
+        Place(title, right * (OnWay ? 0.27f : 0.36f), _fieldTitleHint);
         Place(_headerState!, right * 0.34f, _fieldStateHint);
         Place(_headerFacts!, right - start, string.Empty);
         FitWayProgress();
@@ -1373,8 +1386,8 @@ public partial class FieldView : Control
         {
             float textWidth = FieldLabelWidth(label);
             float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
-            label.Position = new Vector2(start, 1f);
-            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
+            label.Position = new Vector2(start, rowY);
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, rowHeight));
             label.TooltipText = textWidth <= width ? hint : hint.Length == 0 ? label.Text : label.Text + "\n" + hint;
             start += width + gap;
         }
