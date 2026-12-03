@@ -220,7 +220,7 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
             }
 
-            foreach (ContentId? sponsored in new[] { beat.When.SponsoredWonder, beat.When.SponsoredWorkVictory })
+            foreach (ContentId? sponsored in new[] { beat.When.SponsoredConstruction, beat.When.SponsoredWonder, beat.When.SponsoredWorkVictory })
             {
                 if (sponsored is { } work && (work == beat.Id || beat.Scope != SagaScope.Hero
                     || !_saga.TryGetValue(work, out SagaBeatDef? design) || design.Scope != SagaScope.Hero
@@ -240,6 +240,18 @@ public sealed partial class ContentDatabase
                     || beat.Options[beat.Ai].WonderTerms is not null))
             {
                 throw new ContentException(beat.Id.Value, "wonder terms require a sponsored work before victory and an unrestricted fallback.");
+            }
+
+            if (beat.When.SponsoredConstruction is not null && (beat.When.SponsoredWonder is not null || beat.When.SponsoredWorkVictory is not null))
+            {
+                throw new ContentException(beat.Id.Value, "an active construction cannot also require a completed work or its victory.");
+            }
+
+            if (beat.Options.Any(option => option.ConstructionTrial is not null)
+                && (beat.When.SponsoredConstruction is null || !beat.When.BeforeVictory || (uint)beat.Ai >= (uint)beat.Options.Count
+                    || beat.Options[beat.Ai].ConstructionTrial is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a construction trial requires a sponsored project before victory and an unrestricted fallback.");
             }
 
             foreach (SagaDelayRef delay in beat.When.AfterDays)
@@ -312,6 +324,11 @@ public sealed partial class ContentDatabase
                 if (option.WonderTerms is { } terms && (terms.Days is < -12 or > 12 || terms.Order is < -20 or > 20))
                 {
                     throw new ContentException(beat.Id.Value, "wonder terms change standing days by at most 12 and local order by at most 20.");
+                }
+
+                if (option.ConstructionTrial is { } trial && (trial.Cost is < 1 or > 500 || trial.Days is < 0 or > 12))
+                {
+                    throw new ContentException(beat.Id.Value, "a construction trial costs 1 to 500 silver and adds 0 to 12 project days.");
                 }
 
                 if (option.RegionalJudgment is { } judgment && (judgment.Cost is < 0 or > 500 || judgment.Order is < -30 or > 30

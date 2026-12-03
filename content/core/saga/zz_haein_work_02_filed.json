@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_haein_work_02_filed",
+  "names": {
+    "ko": "튀어나온 종이 끝",
+    "en": "The Edge That Stuck Out"
+  },
+  "text": {
+    "ko": "태경에서 새 도면을 베끼던 견습이 장부 밖으로 튀어나온 종이를 보았다. 두 번째 표에는 공사장 서리가 이미 녹색 먹으로 줄을 그어 두었다. 견습은 옮겨 적던 손을 멈추고, 자기를 부른 석공에게 어느 쪽 시각으로 돌을 깎았는지 물었다. 석공은 손을 씻고 나서야 와서, 물이 돌아오면 두 표를 자기 눈앞에 놓아 달라고 했다.",
+    "en": "An apprentice copying a new plan at Taegyeong notices the paper sticking out of the ledger. The clerk has already ruled a line on the second table in green ink. The apprentice stops copying and asks which time the stonecutter used. The stonecutter washes his hands before coming over. When the water returns, he asks to have both tables where he can see them."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_haein_work_01_trial",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_haein_work_01_trial",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_haein_work_01_trial",
+    "text": {
+      "ko": "공사의 날짜는 바꾸지 않았다. 장부에서 해안의 표를 찾은 견습이 돌에 옮긴 시각부터 물었다.",
+      "en": "The building schedule stayed as it was. An apprentice found the coastal table and began by asking which time had gone into the stone."
+    }
+  }
+}
