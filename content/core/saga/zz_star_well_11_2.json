@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_11_2",
+  "names": {
+    "ko": "누가 다음에 내려가는가",
+    "en": "Who Goes Down Next"
+  },
+  "text": {
+    "ko": "태경에 방앗간이 뒤늦게 돌아가기 시작했다는 보고가 왔다. 누가 첫 물을 확인했느냐는 말에 모진은 수차를 다시 돌린 사람이 자기였다고만 했다. 연일은 답하지 못한 줄을 두 번 봤다. 다음에 같은 말을 들으면 책상을 비우고 직접 물가에 가겠다고 했다. 이번 표 밑에는 갈 사람 이름을 쓰는 칸을 그렸지만, 자기 이름부터 적지는 않았다.",
+    "en": "Word reaches Taegyeong that the mill has started up late. When asked who checked the first water, Mojin says only that he turned the wheel. Yeonil looks twice at the unanswered line. Next time, he says, he will leave his desk and go down to the water. He rules a space for the name of the person who goes, without writing his own first."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_10_verify",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_10_verify",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_10_verify",
+    "text": {
+      "ko": "확인 권한을 정하지 않았다. 물이 돌아온 뒤에도 다음에 내려갈 사람의 자리에는 이름이 비어 있었다.",
+      "en": "No one was given authority to verify the water. When it returned, the space for the next watcher was still blank."
+    }
+  }
+}

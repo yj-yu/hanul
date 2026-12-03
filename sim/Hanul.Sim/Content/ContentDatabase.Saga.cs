@@ -179,20 +179,21 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"waits for unknown hardship {hardship}.");
             }
 
-            if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts)
-                || beat.Scope != SagaScope.Court || beat.When.Holds.Count == 0))
+            bool courtHolding = beat.Scope == SagaScope.Court && beat.When.Holds.Count > 0;
+            bool wonderDelegate = beat.Scope == SagaScope.Hero && beat.When.SponsoredWonder is not null && beat.When.BeforeVictory;
+            if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts) || (!courtHolding && !wonderDelegate)))
             {
-                throw new ContentException(beat.Id.Value, $"cannot start {starts} without a known hardship and a court holding.");
+                throw new ContentException(beat.Id.Value, $"cannot start {starts} without a known hardship and a court holding or sponsored work.");
             }
 
             if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
-                bool courtHolding = beat.Scope == SagaScope.Court && beat.When.Holds.Count > 0;
                 bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor && beat.When.Reach.Count > 0
                     && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
-                if ((!courtHolding && !localDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count || beat.Options[beat.Ai].RegionalJudgment is not null)
+                if ((!courtHolding && !localDelegate && !wonderDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count
+                    || beat.Options[beat.Ai].RegionalJudgment is not null)
                 {
-                    throw new ContentException(beat.Id.Value, "regional judgments require a court holding or a local delegate, and a fallback without a judgment.");
+                    throw new ContentException(beat.Id.Value, "regional judgments require a court holding, local delegate or sponsored work, and a fallback without a judgment.");
                 }
             }
 

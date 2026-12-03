@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_11_1",
+  "names": {
+    "ko": "폐문 뒤에 읽은 쪽지",
+    "en": "The Note Read after the Gate Shut"
+  },
+  "text": {
+    "ko": "벨타사르에서 돌아온 사공은 어떤 날의 물이 먼저 올라왔는지 이제야 알겠다고 했다. 첫 배급은 두 기록을 모은 날까지 밀렸다. 연일은 문 닫을 때쯤 도착한 사공의 글을 다음 장으로 넘기려다가, 그다음 날에 받았다는 표시만은 쓰지 않았다. 읽은 시각이 다를 수 있어도 그 사공이 도착한 때까지 바꿀 일은 없었다.",
+    "en": "A boatman back at Beltasar says he knows at last which day's water rose first. The first ration waited for the day both sheets were gathered. Yeonil nearly puts a boatman's note that arrived at closing time with the next day's papers. He keeps the time it came in. The reading can happen later without moving the hour the boatman reached the gate."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_10_verify",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_10_verify",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_10_verify",
+    "text": {
+      "ko": "수도에서 두 표를 대조한 날 배급이 재개되었다. 늦게 문에 닿은 쪽지는 받은 날짜와 읽은 날짜가 둘 다 남았다.",
+      "en": "Rations resumed when the capital compared the two sheets. The note that came late kept both the date it arrived and the date it was read."
+    }
+  }
+}
