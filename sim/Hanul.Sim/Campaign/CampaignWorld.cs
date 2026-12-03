@@ -1504,6 +1504,9 @@ public sealed partial class CampaignWorld : SimWorld
             case WelcomeInnGuestCommand welcome:
                 WelcomeInnGuest(welcome);
                 break;
+            case ShowMarketHomeRoadCommand homeRoad:
+                ShowMarketHomeRoad(homeRoad);
+                break;
             case TakeCallingCommand takeCalling:
                 TakeCalling(takeCalling);
                 break;

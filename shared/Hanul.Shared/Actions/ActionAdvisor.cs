@@ -41,6 +41,8 @@ public sealed record ActionOption
 
     public RoadFoodGift? RoadFood { get; init; }
 
+    public MarketHomeRoad? HomeRoad { get; init; }
+
     /// <summary>The sim's reason it cannot be done now ("silver", "busy" …), or null when it can.</summary>
     public string? Obstacle { get; init; }
 
@@ -150,6 +152,16 @@ public sealed class ActionAdvisor
                 sale = quote;
             }
 
+            MarketHomeRoad? homeRoad = null;
+            if (entry.Builtin?.Verb == "show_market_home_road")
+            {
+                if (context.Person is not { } resident || context.World.QuoteMarketHomeRoad(context.Actor, resident) is not { } road)
+                {
+                    continue;
+                }
+                homeRoad = road;
+            }
+
             RoadFoodGift? food = null;
             if (entry.Builtin?.Verb == "share_road_food")
             {
@@ -160,7 +172,7 @@ public sealed class ActionAdvisor
                 food = gift;
             }
 
-            string? obstacle = handoff is not null || sale.HasValue || food.HasValue ? null : Obstacle(context, entry);
+            string? obstacle = handoff is not null || sale.HasValue || food.HasValue || homeRoad.HasValue ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
             foreach (int intent in entry.Intents)
@@ -185,7 +197,7 @@ public sealed class ActionAdvisor
             options.Add(new ActionOption
             {
                 Entry = entry, Actor = context.Actor.Id, Venue = context.Venue, Person = context.Person?.Id ?? -1,
-                ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, Obstacle = obstacle, Score = score, Reason = reason,
+                ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, HomeRoad = homeRoad, Obstacle = obstacle, Score = score, Reason = reason,
             });
         }
 
@@ -343,6 +355,7 @@ public sealed class ActionAdvisor
             "sleep" => world.DailyObstacle(actor),
             "gamble" => world.GambleObstacle(actor, Math.Max(1, Math.Min(MenuStake, actor.Silver))),
             "hire_companion" => other is null ? "target" : world.CompanionObstacle(actor, other),
+            "show_market_home_road" => other is not null && world.QuoteMarketHomeRoad(actor, other).HasValue ? null : "target",
             "sell_local_craft" => other is not null && world.OfferLocalCraft(actor, other).HasValue ? null : "target",
             "share_road_food" => other is not null && world.QuoteRoadFoodGift(actor, other).HasValue ? null : "target",
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),

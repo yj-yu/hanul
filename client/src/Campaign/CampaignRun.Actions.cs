@@ -121,6 +121,11 @@ public sealed partial class CampaignRun
             return new(Loc.T("지금은 구호 임무를 넘길 수 없다."), Blocked: true);
         }
 
+        if (entry.Builtin?.Verb == "show_market_home_road" && option.Open)
+        {
+            return RunMarketHomeRoad(option.HomeRoad);
+        }
+
         string? obstacle = ActionAdvisor.Obstacle(context, entry) ?? option.Obstacle;
         if (obstacle is not null)
         {

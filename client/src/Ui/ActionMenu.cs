@@ -445,6 +445,15 @@ public partial class ActionMenu : Control
 
         _category = null;
         List<ActionOption> picks = _run.Advisor.Recommended(_context, 4);
+        if (_options.FirstOrDefault(option => option.HomeRoad.HasValue) is { } road)
+        {
+            picks.Remove(road);
+            picks.Insert(0, road);
+            if (picks.Count > 4)
+            {
+                picks.RemoveAt(4);
+            }
+        }
         _picks = new HashSet<ActionOption>(picks);
         // Do not pad meaningful recommendations with arbitrary available actions.
         // The category buttons and typed search still expose the full catalog.
@@ -789,6 +798,7 @@ public partial class ActionMenu : Control
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
             { RoadFood: { } gift } when _run is { } run =>
                 Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
+            { HomeRoad: { } road } when _run is { } run => Loc.F("귀향할 고을 · {0}", run.RegionName(road.Home)),
             _ => ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")),
         };
         var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
@@ -809,7 +819,7 @@ public partial class ActionMenu : Control
         if (option.Entry.Text is { } text)
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
-            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue)
+            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue)
             {
                 card.TooltipText += "\n" + detail;
             }
