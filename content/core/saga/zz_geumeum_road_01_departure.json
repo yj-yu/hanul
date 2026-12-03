@@ -1,0 +1,59 @@
+{
+  "id": "core:saga/zz_geumeum_road_01_departure",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "문을 닫을 사람",
+    "en": "Who Will Close the Door?"
+  },
+  "text": {
+    "ko": "재곶 부엌에서 지내던 정이연이 새벽에 나가겠다고 했다. 밀물만에 가라앉은 배의 돛이 올라왔다. 어머니가 꿰맨 부분이 남았다면 눈으로 확인하고 싶었다. 이연은 방을 비우겠다는 말을 세 번 했고, 세 번 다 부엌지기 가온은 밥부터 먹자고 했다.\n\n가온은 예전에 함께 지내던 언니도 아침에 문을 나섰다고 했다. 길에서 만난 사람이 부엌 이름을 묻자 언니는 대답했고, 그날 저녁 관가에서 방을 뒤졌다. 이연은 자기가 돌아오지 않더라도 자러 온 사람이 다시 안으로 들어갈 수 있게 문을 열어 두고 싶다고 했다. 가온은 한동안 빈 그릇만 쓸었다. 그믐밤이면 기도 대신 문턱에 물을 두었다고 했다. 오늘 이연은 그 물을 문밖에서도 떠 마실 수 있게 두자고 했다. 당신이 길양식을 내어 함께 고갯길을 넘을 수 있다. 이연이 혼자 갈 길을 고를 수 있도록 두 갈래의 길 사정만 알려 줄 수도 있다.",
+    "en": "Jeong Iyeon, who has been staying above the Ashpoint kitchen, says she will leave at first light. A sunken boat's sail has come up at Tidecove. If the part her mother stitched is still there, she wants to see it for herself. Three times she says she will leave the room. Three times Gaon, the cook, says they should eat first.\n\nGaon's older sister once went out that door in the morning. Someone on the road asked her where she had slept. She told them, and the authorities searched the room that evening. Even if she never comes back, Iyeon says, she'd still like the next person who needs somewhere to sleep to find the door open. For a while Gaon just wipes the empty bowls. On moonless nights, she says, they set water on the threshold in place of a prayer. Iyeon asks her to put it where a person outside can reach it too. You can share your road food and walk the pass with Iyeon, or tell her what you know of the two roads and let her choose."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "mapRegions": [
+      "core:region/tidecove"
+    ],
+    "afterAny": [
+      "core:saga/zz_star_well_15_first_ladle",
+      "core:saga/zz_star_well_17_cold_0",
+      "core:saga/zz_star_well_17_cold_1",
+      "core:saga/zz_star_well_17_cold_2"
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 3,
+  "options": [
+    {
+      "names": {
+        "ko": "길양식 두 끼를 내어 함께 고개를 넘는다",
+        "en": "Share two meals and walk the pass together"
+      },
+      "text": {
+        "ko": "이연은 자기가 앞장서겠다고 했다. 가온은 두 끼를 따로 쌌다. 이튿날부터 재곶에서 밀물만으로 이어지는 고갯길을 바로 건너기로 했다.",
+        "en": "Iyeon says she will lead. Gaon wraps the two meals separately. From the next morning, you can take the direct pass from Ashpoint to Tidecove together."
+      },
+      "rationCost": 2,
+      "piety": 4,
+      "stress": 2
+    },
+    {
+      "names": {
+        "ko": "두 길의 사정을 전하고 이연이 고르게 한다",
+        "en": "Tell Iyeon about both roads and let her choose"
+      },
+      "text": {
+        "ko": "이연은 당신에게 신발 끈 하나를 달라고 했다. 자기가 고른 길에서 끊어지면 쓰겠다고 했다. 가온은 문을 열 때 그 끈이 걸리지 않도록 문턱 옆 못에서 묵은 끈을 걷었다. 엿새 뒤부터 밀물만에서 이연을 다시 만날 수 있다.",
+        "en": "Iyeon asks for a spare shoelace, in case hers breaks on the road she chooses. Gaon takes an old cord off the nail by the threshold so it won't catch when Iyeon opens the door. You can meet her again in Tidecove from the sixth day."
+      },
+      "piety": 2
+    }
+  ]
+}

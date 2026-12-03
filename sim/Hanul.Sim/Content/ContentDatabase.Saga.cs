@@ -227,6 +227,22 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a promised observance visit needs a prior hero scene and the observance's location.");
             }
 
+            if (beat.When.ArriveFrom is { } origin)
+            {
+                SagaCondition when = beat.When;
+                if (beat.Scope != SagaScope.Hero || !beat.PromisedVisit || !when.AtRest || when.Reach.Count != 1
+                    || when.Chose.Count != 1 || when.AfterDays.Count != 1 || when.AfterDays[0].Days < 1
+                    || when.AfterDays[0].SameRegion || when.Chose[0].Beat != when.AfterDays[0].Beat
+                    || !_saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? departure) || departure.Scope != SagaScope.Hero
+                    || departure.When.Reach.Count != 1 || departure.When.Reach[0] != origin
+                    || !_regions.TryGetValue(origin, out Region? from) || from.IsSea
+                    || !_regions.TryGetValue(when.Reach[0], out Region? to) || to.IsSea
+                    || !from.Neighbours.Any(link => link.Region == to.Id))
+                {
+                    throw new ContentException(beat.Id.Value, "a promised road visit needs a hero choice at the start of a direct land route and a departure date.");
+                }
+            }
+
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");

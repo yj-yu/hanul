@@ -5060,6 +5060,7 @@ E 해도를 본다,E Read sea chart
 공사 중단 최대 {0}일,Work paused up to {0} days
 {0} 방문,Visit {0}
 {0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
+{0}부터 {1}에서 {2}로 곧장 가면 된다.,Travel directly from {1} to {2} on or after {0}.
 {0}부터 {1}에서 다시 만날 수 있다.,Meet in {1} from {0}.
 {0}에 가면 약속한 사람을 만날 수 있다.,The promised meeting can now take place in {0}.
 {0} {1} {2}일,"{0}, {1} day {2}"
