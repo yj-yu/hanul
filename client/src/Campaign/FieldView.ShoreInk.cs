@@ -112,10 +112,15 @@ public partial class FieldView
         const int slices = 24;
         const int bands = 5;
         const int faces = slices * (bands - 1);
-        var points = new Vector2[faces * 4];
+        const int contactSteps = 12;
+        const int contactVertices = (contactSteps + 1) * 2;
+        var points = new Vector2[contactVertices + faces * 4];
         var colors = new Color[points.Length];
-        var indices = new int[faces * 6];
-        Color[] stone = { new("#605b50"), new("#827662"), new("#9a876e"), new("#b3a084") };
+        var indices = new int[contactSteps * 6 + faces * 6];
+        Color[] stone = { new("#494e46"), new("#696c57"), new("#92917a"), new("#a7a18a") };
+        var wetStone = new Color("#3e5750");
+        PutFootContact(0, 0f);
+        PutFootContact(1, Mathf.Pi);
         int face = 0;
         for (int slice = 0; slice < slices; slice++)
         {
@@ -124,7 +129,7 @@ public partial class FieldView
             float warmth = 0.81f + 0.19f * Mathf.Sin((first + next) * 0.5f);
             for (int band = 0; band < bands - 1; band++, face++)
             {
-                int v = face * 4;
+                int v = contactVertices + face * 4;
                 points[v] = Rim(first, band);
                 points[v + 1] = Rim(next, band);
                 points[v + 2] = Rim(first, band + 1);
@@ -132,8 +137,12 @@ public partial class FieldView
                 float grain = ((slice * 7 + band * 13) % 11 - 5) * 0.012f;
                 Color lit = stone[band].Darkened(1f - warmth);
                 Color tint = grain >= 0f ? lit.Lightened(grain) : lit.Darkened(-grain);
-                Array.Fill(colors, tint, v, 4);
-                int index = face * 6;
+                for (int corner = 0; corner < 4; corner++)
+                {
+                    float dry = Mathf.SmoothStep(1f, 14f, -points[v + corner].Y);
+                    colors[v + corner] = wetStone.Lerp(tint, 0.18f + dry * 0.82f);
+                }
+                int index = contactSteps * 6 + face * 6;
                 indices[index] = v;
                 indices[index + 1] = v + 1;
                 indices[index + 2] = v + 2;
@@ -143,6 +152,25 @@ public partial class FieldView
             }
         }
         return ShoreMesh(points, colors, indices);
+
+        void PutFootContact(int foot, float angle)
+        {
+            int v = foot * (contactSteps + 1);
+            Vector2 centre = (Rim(angle, 0) + Rim(angle, bands - 1)) * 0.5f + Vector2.Down;
+            var shadow = new Color("#173f49", 0.58f);
+            points[v] = centre;
+            colors[v] = shadow;
+            for (int i = 0; i < contactSteps; i++)
+            {
+                int next = v + 1 + i;
+                points[next] = centre + Vector2.FromAngle(i * Mathf.Tau / contactSteps) * new Vector2(16f, 5f);
+                colors[next] = new Color(shadow, 0f);
+                int triangle = (foot * contactSteps + i) * 3;
+                indices[triangle] = v;
+                indices[triangle + 1] = next;
+                indices[triangle + 2] = v + 1 + (i + 1) % contactSteps;
+            }
+        }
 
         static Vector2 Rim(float angle, int band)
         {
