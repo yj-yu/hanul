@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_bowl_01_prayer",
+  "names": {
+    "ko": "기도가 끝날 때까지",
+    "en": "Until the Prayer Is Done"
+  },
+  "text": {
+    "ko": "당신이 빈 그릇 앞에서 기도를 마치자 사제 남윤설이 처마 밑에서 일어났다. 밤마다 교단이 이곳에 누가 왔는지 살폈지만, 무슨 기도를 했는지까지 들은 사람은 없다고 말했다. 윤설이 처음 그믐의 맹세를 배웠을 때는 자기를 숨겨 준 이가 사흘 동안 이름을 한 번도 묻지 않았다. 그 집을 떠나는 날에는 자기 것보다 큰 신을 빌려 주었다.\n\n“그때 저는 제가 나가겠다고 할 수 있었소. 이제 내가 지키는 집에서 어떤 사람은 나가겠다고 두 번을 말해야 하지.” 윤설은 옆에 앉은 아이가 있는 동안 이유를 더 말하지 않았다.",
+    "en": "When you finish your prayer at the empty bowl, the priest Nam Yunseol rises beneath the eaves. The order watches who comes each night, he says. Nobody listens close enough to hear what they pray. When Yunseol first learned the oath of Geumeum, the person who sheltered him spent three days without asking his name. On the day he left, she lent him shoes bigger than his own.\n\n“Back then I could say I wanted to go. In the house I keep now, some people have to ask twice.” Yunseol says nothing more while a child is still sitting beside him."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_two_bells_inherited_transfer_05_1"
+    ],
+    "memorialPrayer": true
+  }
+}

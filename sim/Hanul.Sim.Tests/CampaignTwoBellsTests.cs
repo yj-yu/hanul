@@ -1564,6 +1564,103 @@ public sealed class CampaignTwoBellsTests
         CampaignWorld future = CampaignWorld.Create(setup.WithLegacy(new WorldLegacy(new[] { age, next })));
         Assert.Equal(answer == 1, future.AgeSites.Any(mark => mark.Kind == AgeSiteKind.Memorial
             && mark.Outcome == Id("saga", ending) && future.Sites[mark.Site].Region == home));
+        if (answer == 1)
+        {
+            PlayInheritedBowl(setup, age, next);
+        }
+    }
+
+    private static void PlayInheritedBowl(CampaignSetup setup, AgeRecord age, AgeRecord transfer)
+    {
+        var legacy = new WorldLegacy(new[] { age, transfer });
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes()));
+        (CampaignWorld opened, Character visitor) = Start(inherited);
+        int home = visitor.Region;
+        AgeSite bowl = Assert.Single(opened.AgeSites, mark => mark.Kind == AgeSiteKind.Memorial
+            && mark.Outcome == Id("saga", "inherited_transfer_05_1"));
+        Assert.Equal(home, opened.Sites[bowl.Site].Region);
+        const string arc = "inherited_bowl_";
+        string hearing = arc + "02_door";
+        ReadMemorial(opened, visitor, bowl.Site);
+        AdvanceUntil(opened, () => opened.Day >= 3, 4);
+        Assert.Equal(-1, Entry(opened, hearing, visitor));
+        Assert.Null(opened.MemorialPrayerOf(visitor, bowl.Site));
+
+        foreach (bool prayer in new[] { true, false })
+        {
+            CampaignWorld world = Reload(opened, inherited);
+            Character hero = world.CharacterById(visitor.Id)!;
+            if (prayer)
+            {
+                world.ForceFaith(hero, world.FaithIndexOf(ContentId.Parse("core:faith/black_moon")));
+            }
+            Assert.Null(world.MemorialRiteObstacle(hero, bowl.Site, prayer));
+            HonorMemorial(world, hero, bowl.Site, prayer);
+            world = Reload(world, inherited);
+            hero = world.CharacterById(visitor.Id)!;
+            Assert.Equal(prayer, world.MemorialPrayerOf(hero, bowl.Site));
+            AdvanceUntil(world, () => Entry(world, hearing, hero) >= 0, world.Day + 2);
+            Assert.True(Entry(world, arc + (prayer ? "01_prayer" : "01_silence"), hero) >= 0);
+            Assert.Equal(-1, Entry(world, arc + (prayer ? "01_silence" : "01_prayer"), hero));
+
+            int question = Entry(world, hearing, hero);
+            SagaEntry entry = world.SagaLog[question];
+            SagaBeatDef beat = world.SagaBeats[entry.Beat];
+            Assert.Equal(world.Regions[home].Owner, entry.Court);
+            SagaRegionalJudgment grant = beat.Options[0].RegionalJudgment!;
+            world.Regions[home].Food = grant.Grain + grant.GrainReserve - 1;
+            Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(entry, beat.Options[0]));
+            Assert.Null(world.SagaChoiceObstacle(entry, beat.Options[1]));
+
+            int answer = prayer ? 0 : 1;
+            int before = world.Regions[home].Food;
+            if (answer == 0)
+            {
+                before = ++world.Regions[home].Food;
+            }
+            Answer(world, hero, question, answer);
+            Assert.Equal(before - (answer == 0 ? grant.Grain : 0), world.Regions[home].Food);
+            var visit = new SagaVisit(question, home, entry.Day + 14);
+            Assert.Contains(visit, world.PromisedSagaVisits(hero.Id));
+            AdvanceUntil(world, () => world.Day >= visit.EarliestDay, visit.EarliestDay + 1);
+            string ending = arc + $"03_{answer}";
+            Assert.Equal(-1, Entry(world, ending, hero));
+            AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, visit.EarliestDay + 2);
+            Assert.Equal(-1, Entry(world, arc + $"03_{1 - answer}", hero));
+            Assert.DoesNotContain(visit, world.PromisedSagaVisits(hero.Id));
+
+            AgeRecord next = WorldLegacy.Record(world, "two-bells-bowl", "core:scenario/border_war", hero.Id,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(Id("saga", ending), Assert.Single(next.Decisions, item => item.Beat == Id("saga", hearing)).EchoBeat);
+            SagaBeatDef oldBowl = Content.Value.Saga.Single(item => item.Id == ContentId.Parse("core:saga/zz_moon_carry_05_1"));
+            SagaBeatDef oldChoice = Content.Value.Saga.Single(item => item.Id == oldBowl.AnnalsEcho!.Beat);
+            var oldMeal = new AgeDecision(oldChoice.Id, world.RegionData(home).Id, oldChoice.Names,
+                oldChoice.Options[1].Names, oldBowl.AnnalsEcho!.Text, oldBowl.Id);
+            AgeRecord competing = transfer with { Decisions = transfer.Decisions.Append(oldMeal).ToArray() };
+            CampaignSetup kitchenSetup = setup.WithLegacy(new WorldLegacy(new[] { age, competing, next }));
+            (CampaignWorld kitchen, Character traveler) = Start(kitchenSetup, needs: true);
+            var meal = kitchen.AgeRoadMealAt(home);
+            Assert.NotNull(meal);
+            Assert.Equal(answer == 0 ? 3 : 2, meal.Grain);
+            Assert.Equal(answer == 0 ? 24 : 12, meal.Reserve);
+            Assert.Equal(answer == 1, meal.OnlyWithoutSilver);
+            kitchen.DailyOf(traveler.Id)!.Rations = 0;
+            int nearby = kitchen.LinksOf(home).First(region => !kitchen.IsSea(region));
+            kitchen.Regions[home].Food = meal.Grain + meal.Reserve;
+            Assert.Equal(answer == 0 ? 1 : 0, kitchen.QuoteRoadDeparture(traveler, nearby)!.Value.GivenRations);
+            traveler.Silver = 0;
+            kitchen.Regions[home].Food--;
+            Assert.Equal(0, kitchen.QuoteRoadDeparture(traveler, nearby)!.Value.GivenRations);
+            kitchen.Regions[home].Food++;
+            Assert.Equal(1, kitchen.QuoteRoadDeparture(traveler, nearby)!.Value.GivenRations);
+            kitchen.Advance(new SimCommand[] { new TravelCommand
+            {
+                Tick = kitchen.Tick, PlayerId = CampaignWorld.HeroPlayerId(traveler.Id), Sequence = 0, Region = nearby,
+            } });
+            Assert.Equal(nearby, traveler.TravelTo);
+            Assert.Equal(meal.Reserve, kitchen.Regions[home].Food);
+            Assert.Equal(1, kitchen.DailyOf(traveler.Id)!.Rations);
+        }
     }
 
     private static void PlayInheritedWages(CampaignSetup setup, AgeRecord age, int precedent)

@@ -343,22 +343,32 @@ public sealed partial class CampaignWorld
         {
             _ageRoadMeals = new Dictionary<int, SagaRoadMeal>();
             int oldest = Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand);
-            ContentId[] decisionRegions = _legacy.Ages.Skip(oldest).SelectMany(age => age.Decisions)
-                .Where(decision => decision.Echo is not null).Select(decision => decision.Region).Distinct().ToArray();
-            foreach (SagaBeatDef beat in SagaBeats)
+            ILookup<ContentId, SagaBeatDef> outcomes = SagaBeats.Where(beat => beat.AnnalsEcho?.RoadMeal is not null)
+                .ToLookup(beat => beat.AnnalsEcho!.Beat);
+            var seen = new HashSet<(int Region, ContentId Beat)>();
+            // Later witnessed customs take precedence when a town has inherited more than one kitchen.
+            for (int age = _legacy.Ages.Count - 1; age >= oldest; age--)
             {
-                if (beat.AnnalsEcho?.RoadMeal is not { } meal)
+                IReadOnlyList<AgeDecision> decisions = _legacy.Ages[age].Decisions;
+                for (int i = decisions.Count - 1; i >= 0; i--)
                 {
-                    continue;
-                }
-
-                ContentId[] locations = meal.Region is { } fixedRegion ? [fixedRegion] : decisionRegions;
-                foreach (ContentId location in locations)
-                {
-                    if (_regionIndex.TryGetValue(location, out int site) && !_sea[site]
-                        && HasRegionalLegacyOutcome(location, beat.Id))
+                    AgeDecision decision = decisions[i];
+                    if (decision.Echo is null || !_regionIndex.TryGetValue(decision.Region, out int site) || _sea[site]
+                        || _ageRoadMeals.ContainsKey(site) || !seen.Add((site, decision.Beat)))
                     {
-                        _ageRoadMeals.TryAdd(site, meal);
+                        continue;
+                    }
+
+                    foreach (SagaBeatDef outcome in outcomes[decision.Beat])
+                    {
+                        SagaAnnalsEcho echo = outcome.AnnalsEcho!;
+                        SagaRoadMeal meal = echo.RoadMeal!;
+                        if ((meal.Region is null || meal.Region == decision.Region)
+                            && (decision.EchoBeat is { } recorded ? recorded == outcome.Id : decision.Echo == echo.Text))
+                        {
+                            _ageRoadMeals.Add(site, meal);
+                            break;
+                        }
                     }
                 }
             }

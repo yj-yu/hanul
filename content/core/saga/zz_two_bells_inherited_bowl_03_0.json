@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_bowl_03_0",
+  "names": {
+    "ko": "스스로 건 문",
+    "en": "The Door She Shut Herself"
+  },
+  "text": {
+    "ko": "보름 뒤 여자는 새벽 배를 타겠다고 먼저 말했다. 윤설이 나루에 누가 있는지 살펴 주었다. 여자는 문을 연 뒤 안에 두고 온 물그릇 때문에 한 번 더 돌아왔다. 무언은 그때 처음으로 여자가 스스로 문을 닫는 것을 봤다고 했다.\n\n다음 당번을 찾을 때에는 묵는 사람을 묻지 않고 곡식이 얼마나 남았는지만 셌다. 눈이 많이 오면 밤을 맡을 사람이 줄고, 곡식이 모자라면 한 방만 열기로 했다. 그래도 길에 나서는 사람에게 줄 밥은 먼저 한 그릇 덜어 두었다.",
+    "en": "In a fortnight the woman says of her own accord that she will take the dawn boat. Yunseol checks who is at the ferry for her. She opens the door, then comes back once for the water bowl she left inside. Mueon says that was the first time he saw her close the door herself.\n\nWhen they look for more keepers they count the grain without asking who is staying. Heavy snow means fewer people for the watch. If grain is short they will open just one room. They still set a bowl aside first for somebody taking to the road."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_bowl_02_door",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_bowl_02_door",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_bowl_02_door",
+    "text": {
+      "ko": "묵는 사람이 스스로 문을 열었다. 밤 당번이 바뀌어도 길을 떠나는 이에게 줄 한 그릇을 먼저 덜었다.",
+      "en": "The guest opened the door herself. When the watch changed they still set aside a bowl for someone on the road."
+    },
+    "roadMeal": {
+      "grain": 3,
+      "reserve": 24,
+      "place": {
+        "ko": "빈 그릇 곁 쉼터",
+        "en": "the shelter beside the empty bowl"
+      }
+    }
+  }
+}
