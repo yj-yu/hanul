@@ -1299,6 +1299,13 @@ public partial class FieldView
             order.Add((FieldDepth(bedding), () => DrawFlatRoadBedding(FieldPoint(bedding, o))));
         }
 
+        // The fire itself is a ground prop; only its light belongs above the night tint.
+        Vector2? trailFire = !SpatialActive ? TrailFireAt(world) : null;
+        if (trailFire is { } fire)
+        {
+            order.Add((FieldDepth(fire), () => DrawFlatMealFire(FieldPoint(fire, o))));
+        }
+
         foreach (Vector2 leaving in _leavings)
         {
             if (InView(leaving, 20))
@@ -1368,9 +1375,9 @@ public partial class FieldView
 
         DrawSeabirds(world, o);
         DrawNight(o);
-        if (!SpatialActive && TrailFireAt(world) is { } fire)
+        if (trailFire is { } light)
         {
-            DrawFlatMealFire(fire + o);
+            DrawFlatMealFireGlow(FieldPoint(light, o));
         }
         DrawSpiritGlow(o);
         StageNearbyRiderCaption(o, world);
