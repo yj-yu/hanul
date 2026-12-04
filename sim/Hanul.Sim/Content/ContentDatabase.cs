@@ -1065,7 +1065,7 @@ public sealed partial class ContentDatabase
                     throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
                 }
 
-                if ((step.Other is "displaced" or "shared_shift" or "road_food") || (step.Other == "same_traveller" && courtEvent.Other is null))
+                if ((step.Other is "displaced" or "shared_shift" or "road_food" or "road_greeting") || (step.Other == "same_traveller" && courtEvent.Other is null))
                 {
                     throw new ContentException(courtEvent.Id.Value, $"cannot carry a traveler into {next.Event} without a named source.");
                 }
@@ -1585,12 +1585,12 @@ public sealed partial class ContentDatabase
             throw new ContentException(def.Id.Value, "a court event needs a positive weight and at least one option.");
         }
 
-        if (def.Other is not null and not "rival" and not "friend" and not "displaced" and not "shared_shift" and not "road_food" and not "same_traveller")
+        if (def.Other is not null and not "rival" and not "friend" and not "displaced" and not "shared_shift" and not "road_food" and not "road_greeting" and not "same_traveller")
         {
             throw new ContentException(def.Id.Value, $"unknown event participant '{def.Other}'.");
         }
 
-        if (def.Other is "displaced" or "shared_shift" or "road_food" or "same_traveller"
+        if (def.Other is "displaced" or "shared_shift" or "road_food" or "road_greeting" or "same_traveller"
             && (def.Subject != CourtEventSubject.Road || def.Artifact || def.ChainOnly != (def.Other == "same_traveller")))
         {
             throw new ContentException(def.Id.Value, "a memory-based meeting starts a road event and the same traveler continues one.");

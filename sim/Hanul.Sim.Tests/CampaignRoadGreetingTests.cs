@@ -177,6 +177,40 @@ public sealed class CampaignRoadGreetingTests
         Assert.Equal(traveller.Id, follow.Other);
     }
 
+    [Theory]
+    [InlineData(0, "_names")]
+    [InlineData(1, "_stones")]
+    public void ARealRoadGreetingTurnsIntoAChoiceAboutTheMemorial(int option, string ending)
+    {
+        var (_, world, hero, traveller) = Prepare(opposite: false);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int town = traveller.TravelTo;
+        Soul resident = world.SoulOf(traveller.Id)!;
+        resident.Aim = Enumerable.Range(0, world.AimList.Count).First(i => world.AimList[i].Kind == AimKind.Fortune);
+        resident.RestUntil = 8;
+
+        Greet(world, hero, Assert.IsType<RoadGreeting>(world.QuoteRoadGreeting(hero, traveller)));
+        ContentId sign = ContentId.Parse("core:event/zzz_living_road_sign");
+        while (world.Day < 4 && !world.PendingCourtEvents.Any(item => item.Subject == hero.Id && item.EventId == sign))
+        {
+            world.Advance([]);
+        }
+
+        PendingCourtEvent scene = Assert.Single(world.PendingCourtEvents,
+            item => item.Subject == hero.Id && item.EventId == sign);
+        Assert.Equal(traveller.Id, scene.Other);
+        Assert.Equal(town, world.LocationOf(hero));
+        Assert.Equal(town, world.LocationOf(traveller));
+        Assert.Contains(world.SoulOf(hero.Id)!.Memories,
+            item => item.Kind == MemoryKind.RoadGreetingDiscussed && item.Other == traveller.Id);
+        int relation = traveller.RelationWith(hero.Id);
+        world.Advance([new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = player, Sequence = world.Tick, EventId = scene.Id, Option = option }]);
+        Assert.Equal(relation + (option == 0 ? 6 : 3), traveller.RelationWith(hero.Id));
+        ScheduledCourtEvent follow = Assert.Single(world.ScheduledCourtEvents, item => item.Subject == hero.Id);
+        Assert.Equal(ContentId.Parse(sign.Value + ending), follow.EventId);
+        Assert.Equal(traveller.Id, follow.Other);
+    }
+
     [Fact]
     public void AChangedLegOrMissingFoodDoesNotConsumeAnythingOrEarnRegard()
     {

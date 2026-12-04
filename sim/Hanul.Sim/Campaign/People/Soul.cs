@@ -140,6 +140,9 @@ public enum MemoryKind : byte
 
     /// <summary>Spoke with the traveler who gave road food on the day in Value.</summary>
     RoadFoodDiscussed,
+
+    /// <summary>Reunited with someone first greeted on the road; Value is the day of that greeting.</summary>
+    RoadGreetingDiscussed,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

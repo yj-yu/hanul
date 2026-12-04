@@ -888,13 +888,13 @@ for (const [id, { file, blood }] of bloods) {
 
 // Court events: a relation with "the other" needs the event to name one.
 for (const [id, { file, courtEvent }] of events) {
-  if (["displaced", "shared_shift", "road_food", "same_traveller"].includes(courtEvent.other)
+  if (["displaced", "shared_shift", "road_food", "road_greeting", "same_traveller"].includes(courtEvent.other)
       && (courtEvent.subject !== "road" || courtEvent.artifact || !!courtEvent.chainOnly !== (courtEvent.other === "same_traveller"))) {
     errors.push(file + ": a memory-based meeting starts a road event and the same traveler continues one");
   }
   for (const option of courtEvent.options) {
     const next = events.get(option.next?.event)?.courtEvent;
-    if (["displaced", "shared_shift", "road_food"].includes(next?.other) || (next?.other === "same_traveller" && !courtEvent.other)) {
+    if (["displaced", "shared_shift", "road_food", "road_greeting"].includes(next?.other) || (next?.other === "same_traveller" && !courtEvent.other)) {
       errors.push(file + ": a road follow-up needs the traveler named by the earlier event");
     }
     for (const effect of option.effects ?? []) {

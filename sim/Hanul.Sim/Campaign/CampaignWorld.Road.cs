@@ -21,6 +21,7 @@ public sealed partial class CampaignWorld
     private List<CourtEventDef>? _ordinaryRoadEventDefs;
     private List<CourtEventDef>? _shiftRoadEventDefs;
     private List<CourtEventDef>? _foodRoadEventDefs;
+    private List<CourtEventDef>? _greetingRoadEventDefs;
     private List<CourtEventDef>? _courtOnlyEventDefs;
 
     /// <summary>The events of the road, in content order.</summary>
@@ -39,10 +40,11 @@ public sealed partial class CampaignWorld
     private void RoadEventsDaily()
     {
         IReadOnlyList<CourtEventDef> ordinary = _ordinaryRoadEventDefs ??= RoadEventDefs
-            .Where(def => def.Other is not ("displaced" or "shared_shift" or "road_food")).ToList();
+            .Where(def => def.Other is not ("displaced" or "shared_shift" or "road_food" or "road_greeting")).ToList();
         IReadOnlyList<CourtEventDef> displaced = _displacementEventDefs ??= RoadEventDefs.Where(def => def.Other == "displaced").ToList();
         IReadOnlyList<CourtEventDef> shifts = _shiftRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "shared_shift").ToList();
         IReadOnlyList<CourtEventDef> gifts = _foodRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_food").ToList();
+        IReadOnlyList<CourtEventDef> greetings = _greetingRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_greeting").ToList();
         Dictionary<int, (Character Person, Memory Flight)>? residents = null;
         Dictionary<(int Town, int Giver), (Character Person, Memory Gift)>? recipients = null;
         for (int i = 0; i < _people.Count; i++)
@@ -81,6 +83,11 @@ public sealed partial class CampaignWorld
                         RememberRoadAccount(recipient.Person.Id, person.Id, recipient.Gift, MemoryKind.RoadFoodDiscussed);
                         continue;
                     }
+                }
+
+                if (greetings.Count > 0 && TryTellGreetingStory(person, region, greetings))
+                {
+                    continue;
                 }
             }
 
@@ -202,6 +209,38 @@ public sealed partial class CampaignWorld
         return null;
     }
 
+    private bool TryTellGreetingStory(Character subject, int region, IReadOnlyList<CourtEventDef> greetings)
+    {
+        if (SoulOf(subject.Id) is not { } soul)
+        {
+            return false;
+        }
+
+        foreach (Memory meeting in RecentRoadAccounts(soul, MemoryKind.MetOnRoad, MemoryKind.RoadGreetingDiscussed))
+        {
+            if (meeting.Other == subject.Id || CharacterById(meeting.Other) is not { } other
+                || IsBusy(other) || !SagaSubjectIsHere(other.Id, region) || SoulOf(other.Id) is not { } witness)
+            {
+                continue;
+            }
+
+            if (witness.LastWith(subject.Id, MemoryKind.RoadGreetingDiscussed) > Day - RoadAccountPairCooldownDays
+                || witness.LastWith(subject.Id, MemoryKind.ReceivedRoadFood) >= meeting.Day
+                || !witness.Memories.Any(item => item.Kind == MemoryKind.MetOnRoad && item.Day == meeting.Day
+                    && item.Other == subject.Id && item.Value == meeting.Value)
+                || !FireRoadEvent(subject, greetings, other.Id))
+            {
+                continue;
+            }
+
+            RememberRoadAccount(subject.Id, other.Id, meeting, MemoryKind.RoadGreetingDiscussed);
+            RememberRoadAccount(other.Id, subject.Id, meeting, MemoryKind.RoadGreetingDiscussed);
+            return true;
+        }
+
+        return false;
+    }
+
     private Dictionary<(int Town, int Giver), (Character Person, Memory Gift)> RoadFoodRecipients()
     {
         var recipients = new Dictionary<(int, int), (Character, Memory)>();
@@ -232,7 +271,7 @@ public sealed partial class CampaignWorld
             Memory source = soul.Memories[i];
             if (source.Kind == sourceKind && source.Day < Day
                 && !soul.Memories.Skip(i + 1).Any(later => later.Kind == discussedKind
-                                        && later.Other == source.Other
+                    && later.Other == source.Other
                     && (Day - later.Day < RoadAccountPairCooldownDays || (later.Value == source.Day && later.Region == source.Region))))
             {
                 yield return source;
