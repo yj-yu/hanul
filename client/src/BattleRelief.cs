@@ -19,10 +19,6 @@ public partial class BattleRelief : Node2D
     private Viewport.Msaa _geometryAA;
     private float[] _groundHeights = Array.Empty<float>();
     private int _groundStride;
-    private bool _hasFlowingWater;
-    private bool _hasRainPuddles;
-    private ulong _waterFrame;
-    private ulong _rainFrame;
 
     public override void _Ready()
     {
@@ -64,10 +60,6 @@ public partial class BattleRelief : Node2D
         material.SetShaderParameter("mesh_stretch", MeshStretch);
         SetTerrainProjection(material);
         _lighting = null;
-        _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
-        _hasRainPuddles = false;
-        _waterFrame = ulong.MaxValue;
-        _rainFrame = ulong.MaxValue;
         RefreshTerrain();
     }
 
@@ -90,43 +82,10 @@ public partial class BattleRelief : Node2D
         RefreshTerrain();
     }
 
-    internal void WeatherChanged(float wet)
-    {
-        _hasRainPuddles = wet > 0f;
-        RefreshTerrain();
-    }
-
-    private void RefreshTerrain()
+    internal void RefreshTerrain()
     {
         // The terrain and scenery share a viewport. Draw it only when the surface or camera changes.
         _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
-    }
-
-    private void AdvanceSurfaceAnimation()
-    {
-        if (!_hasFlowingWater && !_hasRainPuddles)
-        {
-            return;
-        }
-
-        // The ground shader advances rain every 200 ms and water every third of a second.
-        ulong elapsed = Time.GetTicksMsec();
-        var material = (ShaderMaterial)_terrain.MaterialOverride!;
-        ulong waterFrame = elapsed * 3 / 1000;
-        if (_hasFlowingWater && waterFrame != _waterFrame)
-        {
-            _waterFrame = waterFrame;
-            material.SetShaderParameter("water_frame", (float)waterFrame);
-            RefreshTerrain();
-        }
-
-        ulong rainFrame = elapsed / 200;
-        if (_hasRainPuddles && rainFrame != _rainFrame)
-        {
-            _rainFrame = rainFrame;
-            material.SetShaderParameter("rain_frame", (float)rainFrame);
-            RefreshTerrain();
-        }
     }
 
     public void Follow(Camera2D camera, int soldierCount)
@@ -136,7 +95,6 @@ public partial class BattleRelief : Node2D
             return;
         }
 
-        AdvanceSurfaceAnimation();
         camera.ForceUpdateScroll();
         Viewport view = GetViewport();
         Rect2 screen = view.GetVisibleRect();

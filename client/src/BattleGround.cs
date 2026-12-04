@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
 
 namespace Hanul.Client;
@@ -17,6 +18,9 @@ public partial class BattleGround : Node2D
     private BattleFieldFeatures? _features;
     private float _wet;
     private float _snow;
+    private bool _hasFlowingWater;
+    private ulong _waterFrame;
+    private ulong _rainFrame;
 
     public override void _Ready()
     {
@@ -44,7 +48,39 @@ public partial class BattleGround : Node2D
         _wet = wet;
         _snow = snow;
         GroundArt.Settle(_fieldMaterial, wet, snow);
-        Relief?.WeatherChanged(wet);
+        Relief?.RefreshTerrain();
+    }
+
+    internal void AdvanceSurfaceAnimation()
+    {
+        if (UiFx.Still || GameOptions.LowGraphics || _fieldMaterial is null || (!_hasFlowingWater && _wet <= 0f))
+        {
+            return;
+        }
+
+        // Use the same stepped pigment animation in relief and flat battles.
+        ulong elapsed = Time.GetTicksMsec();
+        bool changed = false;
+        ulong waterFrame = elapsed * 3 / 1000;
+        if (_hasFlowingWater && waterFrame != _waterFrame)
+        {
+            _waterFrame = waterFrame;
+            _fieldMaterial.SetShaderParameter("water_frame", (float)waterFrame);
+            changed = true;
+        }
+
+        ulong rainFrame = elapsed / 200;
+        if (_wet > 0f && rainFrame != _rainFrame)
+        {
+            _rainFrame = rainFrame;
+            _fieldMaterial.SetShaderParameter("rain_frame", (float)rainFrame);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            Relief?.RefreshTerrain();
+        }
     }
 
     /// <summary>The field being drawn, so the scene knows when a new battle needs a new ground.</summary>
@@ -57,6 +93,9 @@ public partial class BattleGround : Node2D
         Field = field;
         _fieldPixels = field.Size * BattleScene.PixelsPerTile;
         _fieldMaterial = art.FieldMaterial(field, terrain, Relief is not null);
+        _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
+        _waterFrame = ulong.MaxValue;
+        _rainFrame = ulong.MaxValue;
         _wet = 0f;
         _snow = 0f;
         _hamlets?.QueueFree();
