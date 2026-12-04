@@ -131,6 +131,7 @@ public partial class FieldView
         _solid.Clear();
         _townPieces.Clear();
         _roads.Clear();
+        ClearGateApproach();
         _flatRoadSurfaces.Clear();
         _flatPaving = null;
         _roadIsHighway.Clear();
