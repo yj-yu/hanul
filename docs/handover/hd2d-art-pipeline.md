@@ -212,3 +212,9 @@ Built-in ImageGen created this original lime plaster, red lacquer, aged pine and
 Built-in ImageGen painted the granite headlands, pine canopies, layered islands, and reflected shallows for the coastal horizon. The original 1672 × 941 PNG has SHA-256 68b226ea6cbf743bcc73112ef763e7cd5732a8086e2a50ce5541dec701d00501. [The runtime painting](../../client/assets/travel-vistas/regional/shore-isles.jpg) uses the existing 704 × 396 texture allocation. Fit the source with Lanczos sampling and encode it as RGB JPEG at quality 91 with 4:4:4 chroma and optimized Huffman tables. Its SHA-256 is 3bc95342ebe9b327c2fc13fe2a364a622d561d474b53014f26315915594ce126.
 
 The image shows an original clear-morning coast from a low hillside. Its asymmetric cliffs and quieter central water leave room for the 3D shore and figures in front. The existing camera depth, fog, and day-night grade blend the painting with the playable terrain.
+
+### Amanagi street and market paving
+
+Built-in ImageGen made the four albedo swatches for dressed granite, irregular market cobbles, packed alley gravel and coastal turf. The original 1254 × 1254 PNG has SHA-256 bed591b965153a325c57c3967681ecd433f5d312fba4e6b37f38ff6a7dabf47c. The lossless project master is [amanagi.webp](../../tools/townpaint/paving/src/amanagi.webp) with SHA-256 a56f94c1b89a30f81cba5a5419054e69ce87c833d5762ae0d0d268f3d414252e.
+
+Run python tools/townpaint/paving.py --only amanagi --out client/assets/town/paving to produce the 512 × 128 game strip. The four cells are the street, square, lane and open ground in that order. The [runtime PNG](../../client/assets/town/paving/amanagi.png) has SHA-256 46a878305abda6eb6731ffbc4f6231afafd20f1e4225957e974b05cb0da3dcc8.
