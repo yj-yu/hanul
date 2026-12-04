@@ -188,6 +188,9 @@ public partial class FieldView
         {
             _roadDistance[i] = _roadDistance[i - 1] + road[i - 1].DistanceTo(road[i]);
         }
+        Array.Clear(_roadWalkSamples);
+        _firstRoadDistance = RoadDistance(FirstRoadPoint);
+        _lastRoadDistance = RoadDistance(LastRoadPoint);
         _mountainRelief = null;
         _flatMountainScenery = null;
         _flatShore = null;
