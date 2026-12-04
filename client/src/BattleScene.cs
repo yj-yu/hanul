@@ -312,6 +312,11 @@ public partial class BattleScene : Node2D
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();
         _fxArt = FxArt.Load();
+        if (_fxArt is { } fireArt)
+        {
+            _fireFrameReach = Math.Max(fireArt.FrameReach("flame"),
+                Math.Max(fireArt.FrameReach("smoke"), fireArt.FrameReach("ember")));
+        }
         _fx.Art = _fxArt;
         _fx.Skills = FxArt.Load("skills");
         _bannerArt = FxArt.Load("banners");
@@ -828,12 +833,12 @@ public partial class BattleScene : Node2D
             relief?.HasSiegeEquipment == true);
         DrawSiegeLandmarks();
         DrawSelectedEngine();
-        DrawFires();
-
-        // Draw the troops first so that their standards and orders are readable over the ranks.
         Vector2 halfView = BattleViewHalfExtent();
         Vector2 viewCentre = _camera!.GetScreenCenterPosition();
         Rect2 view = new(viewCentre - halfView, halfView * 2f);
+        DrawFires(view);
+
+        // Draw the troops first so that their standards and orders are readable over the ranks.
         DrawUnits(_session.TickFraction, relief, view.Grow(48f));
         DrawSquadStandards(view);
         DrawCommandOverlay();
@@ -933,23 +938,54 @@ public partial class BattleScene : Node2D
         _groundLayer?.Relief?.ProjectSiegeFoot(point) ?? point;
 
     /// <summary>Burnt woods as ash, and flickering flames with a lick of smoke on every burning cell.</summary>
-    private void DrawFires()
+    private float _fireFrameReach;
+
+    private void DrawFires(Rect2 view)
     {
         BattleFire fires = World.Fires;
-        int size = fires.Size;
-        foreach (int cell in fires.Burnt)
+        IReadOnlyList<int> burning = fires.Burning;
+        IReadOnlyList<int> ash = fires.Burnt;
+        if (burning.Count == 0 && ash.Count == 0)
         {
-            DrawRect(new Rect2(cell % size * PixelsPerTile, cell / size * PixelsPerTile, PixelsPerTile, PixelsPerTile), Ash);
+            return;
         }
 
+        int size = fires.Size;
+        int ashEnd = LastFireRow(view, size);
+        for (int i = FirstFireCell(ash, view, size); i < ash.Count && ash[i] < ashEnd; i++)
+        {
+            int cell = ash[i];
+            float x = cell % size * PixelsPerTile;
+            if (x + PixelsPerTile > view.Position.X && x < view.End.X)
+            {
+                DrawRect(new Rect2(x, cell / size * PixelsPerTile, PixelsPerTile, PixelsPerTile), Ash);
+            }
+        }
+
+        if (burning.Count == 0)
+        {
+            return;
+        }
+
+        FxArt? art = _fxArt;
+        float cycle = art?.Duration("smoke") ?? 0f;
+        // A cell beyond the edge can still send smoke or embers into the camera.
+        float reach = art is null ? 28f : _fireFrameReach + Math.Max(12f, cycle * 10f);
+        Rect2 burningView = view.Grow(PixelsPerTile + reach);
         ulong now = Time.GetTicksMsec();
-        if (_fxArt is { } art)
+        if (art is not null)
         {
             // Painted fire: two tongues of flame per cell on their own beat, a drift of smoke and the odd ember.
             float seconds = now / 1000f;
-            foreach (int cell in fires.Burning)
+            int rowEnd = LastFireRow(burningView, size);
+            for (int i = FirstFireCell(burning, burningView, size); i < burning.Count && burning[i] < rowEnd; i++)
             {
+                int cell = burning[i];
                 float x = cell % size * PixelsPerTile;
+                if (x < burningView.Position.X || x > burningView.End.X)
+                {
+                    continue;
+                }
                 float y = cell / size * PixelsPerTile;
                 DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
                 for (int k = 0; k < 2; k++)
@@ -959,7 +995,6 @@ public partial class BattleScene : Node2D
                     art.DrawStanding(this, "flame", frame, new Vector2(x + 5 + k * 6, y + PixelsPerTile), Colors.White, k == 0 ? 0.75f : 0.6f);
                 }
 
-                float cycle = art.Duration("smoke");
                 float age = (seconds + cell % 13 * 0.37f) % (cycle * 1.6f);
                 if (age < cycle)
                 {
@@ -976,9 +1011,15 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        foreach (int cell in fires.Burning)
+        int fallbackEnd = LastFireRow(burningView, size);
+        for (int i = FirstFireCell(burning, burningView, size); i < burning.Count && burning[i] < fallbackEnd; i++)
         {
+            int cell = burning[i];
             float x = cell % size * PixelsPerTile;
+            if (x < burningView.Position.X || x > burningView.End.X)
+            {
+                continue;
+            }
             float y = cell / size * PixelsPerTile;
             DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
             for (int k = 0; k < 4; k++)
@@ -994,6 +1035,30 @@ public partial class BattleScene : Node2D
             int puff = (int)((now / 140 + (ulong)cell) % 12);
             DrawRect(new Rect2(x + 6 + puff % 3, y - puff * 2, 4, 3), new Color(0.3f, 0.3f, 0.3f, 0.35f * (1f - puff / 12f)));
         }
+    }
+
+    private static int LastFireRow(Rect2 view, int size) =>
+        Math.Clamp(Mathf.CeilToInt(view.End.Y / PixelsPerTile), 0, size) * size;
+
+    private static int FirstFireCell(IReadOnlyList<int> cells, Rect2 view, int size)
+    {
+        // Fire and ash are already sorted by row in the simulation.
+        int firstCell = Math.Clamp(Mathf.FloorToInt(view.Position.Y / PixelsPerTile), 0, size) * size;
+        int first = 0;
+        int past = cells.Count;
+        while (first < past)
+        {
+            int mid = first + (past - first) / 2;
+            if (cells[mid] < firstCell)
+            {
+                first = mid + 1;
+            }
+            else
+            {
+                past = mid;
+            }
+        }
+        return first;
     }
 
     /// <summary>True for an enemy squad lying hidden in the woods: the player sees nothing of it until it is spotted.</summary>
