@@ -5,13 +5,14 @@
     "en": "The promise stone"
   },
   "text": {
-    "ko": "{region}의 갱도 입구에서 돌메 석수가 {hero}를 붙잡는다. 돌메와 거래하려면 이름을 돌에 새겨야 한다. 새긴 이름은 지울 수 없다. 약속을 어기면 돌메의 모든 문이 닫힌다.",
-    "en": "At a shaft mouth in {region}, a Dolme stonecutter stops {hero}. To trade with the Dolme, your name must be cut in stone, and a name cut cannot be erased; break a promise and every Dolme door closes."
+    "ko": "{region}의 갱도 입구에서 석수 브레나가 돌판 위의 가루를 털었다. “겨울을 넘길 외상을 원하면 이름을 새기시오. 이름을 못 새기겠다면 나무패를 사서 하루 손님으로 지내도 되오.” 자기 아버지는 그해 먹을 것을 빌리고 돌에 이름을 남겼는데, 갚았다는 글을 새기기 전에 죽었다고 했다. 브레나는 아버지 이름 아래의 빈 줄을 먼저 쓸었다.",
+    "en": "At the shaft mouth in {region}, the stonecutter Brena brushes dust from a slab. “If you want credit through the winter, carve your name. If you'd rather keep it off the stone, buy a wooden tag and visit as a guest for the day.” Her father borrowed food one year. He died before anyone carved that he had paid for it. Brena wipes the line beneath his name first."
   },
   "scope": "hero",
   "act": 2,
   "chain": "core:chain/dolme_oath_stone",
   "when": {
+    "atRest": true,
     "reach": [
       "core:region/anvilpeak",
       "core:region/irondelve",
@@ -30,8 +31,8 @@
         "en": "Have the name cut"
       },
       "text": {
-        "ko": "망치 소리가 일곱 번 울렸다. 석수가 처음으로 웃었다. \"이제 당신은 산 밑에서도 이름이 있소.\"",
-        "en": "The hammer rang seven times. The stonecutter smiled for the first time: \"Now you have a name under the mountain too.\""
+        "ko": "망치가 일곱 번 울렸다. 브레나는 이름 밑에 빈 줄 하나를 남겼다. “언젠가 와서 이 줄도 마저 써 주시오.”",
+        "en": "The hammer rings seven times. Brena leaves one line below your name. “Come back and fill that line someday.”"
       },
       "fame": 4,
       "lore": [
@@ -44,10 +45,10 @@
         "en": "Ask for a wooden tag instead"
       },
       "text": {
-        "ko": "석수는 혀를 찼다. \"나무는 썩소.\" 그래도 장사는 했다. 값은 두 배였다.",
-        "en": "The stonecutter clucked: \"Wood rots.\" They traded anyway, at twice the price."
+        "ko": "브레나는 패에 당신 이름을 적고 잘 보이게 줄을 달았다. “스카만 장터에 가면 사라를 찾아보시오. 그 사람은 입구에 이름을 새겨 달라 하지 않소.”",
+        "en": "Brena writes your name on a tag and ties on a cord where people can see it. “If you go to the Skabay market, ask for Sara. She won't need your name carved at the door.”"
       },
-      "silver": -10
+      "personalCost": 10
     }
   ],
   "wait": 8

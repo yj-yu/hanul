@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zzz_zzz_oath_hammer_02_guide",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/dolme_oath_stone",
+  "names": {
+    "ko": "풍구 쪽으로 난 길",
+    "en": "The Way to the Bellows"
+  },
+  "text": {
+    "ko": "둠홀에서 석수 브레나가 빗금 탁본을 보고 기름 묻은 천을 걷었다. “저 갈라진 데는 내가 메웠소. 망치가 식기도 전에 돈 받을 사람들 손에 쥐여 줬지. 그때는 다음 달이면 사서 도로 걸 수 있을 줄 알았소.”\n\n그녀는 큰 모루로 들어가는 정문 대신 풍구지기들이 썼던 쪽문을 열어 주었다. 두 사람은 소리가 끊겼던 작업대까지 함께 들어가기로 했다.",
+    "en": "At Dumhall the stonecutter Brena lifts an oilcloth when she sees the rubbing. “I filled that split. I put the hammer into the workers' hands before it had cooled. I thought I could buy it back and hang it up the next month.”\n\nShe opens the bellows crew's door beside the main entrance to the great anvil. She will take you to the bench where work stopped."
+  },
+  "when": {
+    "reach": [
+      "core:region/dumhall"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_oath_hammer_01_market"
+    ]
+  },
+  "promisedVisit": true,
+  "revealLandmark": "core:landmark/deephold_forge"
+}
