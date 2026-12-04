@@ -408,6 +408,8 @@ public partial class CourtPanel : Panel
         _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
+            Page.Court or Page.House when world.RegencyOf(f) is { } regency =>
+                Loc.F("섭정 {0}, 왕위 계승 예정 {1}", ruler?.Shown() ?? Loc.T("공석"), _run.PersonName(regency.Heir)),
             Page.Missions when _missionBoard.HasValue => RoadBoardTitle(world),
             Page.Missions => Loc.F("{0} 임무, 열림 {1}, 진행 {2}, {3}", _run.FactionName(f), _missions.Count(m => m.State == MissionState.Open), _missions.Count(m => m.State == MissionState.Taken), ServiceLine(world, f)),
             Page.Mercenaries => Loc.F("{0} 용병, {1}, 은 {2}", _run.FactionName(f), (ArmyOf(world, f) is { } shown ? _run.ArmyName(shown.Id) + ", " + _run.RegionName(shown.Node) : Loc.T("부대를 고르지 않음")), faction.Silver),
@@ -734,7 +736,11 @@ public partial class CourtPanel : Panel
 
             case Page.Court when key.Keycode == Key.N:
                 Character? lord = world.RulerOf(f);
-                if (lord is null || person.Id == lord.Id)
+                if (world.RegencyOf(f) is not null)
+                {
+                    Notice(Loc.T("섭정은 왕위 계승자를 바꿀 수 없다."));
+                }
+                else if (lord is null || person.Id == lord.Id)
                 {
                     Notice(Loc.T("군주가 자기 핏줄이나 가문 사람을 후계로 세운다"));
                 }
