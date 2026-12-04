@@ -82,8 +82,16 @@ internal sealed partial class TownSpatialView
                 float channel_depth = smoothstep(0.18, 0.95, shore_distance + shoal);
                 ALBEDO *= mix(vec3(1.04, 1.06, 0.98), vec3(0.68, 0.83, 0.84), channel_depth);
                 if (side_channel) {
-                    float reflected_cover = smoothstep(0.30, 0.78, basin + 0.21 * (warp - 0.5));
-                    ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.60, 0.74, 0.69), reflected_cover * (0.36 + sheen * 0.24));
+                    // Slow shadow bands within the current and bright sky in the gaps.
+                    // Stretch the pattern downstream and muffle the fine streaks in the distance.
+                    vec2 across = vec2(-flow_direction.y, flow_direction.x);
+                    vec2 current = vec2(dot(moving, flow_direction), dot(p, across));
+                    float channel = sin(current.y * 0.038 + sin(current.x * 0.018) * 1.59);
+                    float bend = smoothstep(-0.48, 0.77, channel + (basin - 0.5) * 1.27);
+                    vec3 moving_shadow = ALBEDO * vec3(0.48, 0.70, 0.66);
+                    ALBEDO = mix(ALBEDO, moving_shadow, channel_depth * bend * (0.48 + sheen * 0.38));
+                    float broken_light = (0.34 + lines * 0.45 + upper_ripple * 0.21) * (1.0 - bend);
+                    ALBEDO = mix(ALBEDO, reflection, channel_depth * broken_light * (0.26 + sheen * 0.24));
                 }
             }
             if (has_shore) {

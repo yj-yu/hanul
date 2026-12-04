@@ -16,7 +16,7 @@ public sealed partial class CampaignWorld
     public const int RivalRelation = -40;
 
     /// <summary>Has everyone bound to <paramref name="late"/> remember the death, in id order.</summary>
-    private void Mourn(Character late, int where)
+    private void Mourn(Character late, int where, bool battleDeath)
     {
         for (int i = 0; i < _people.Count && i < _souls.Count; i++)
         {
@@ -33,6 +33,11 @@ public sealed partial class CampaignWorld
             }
 
             MemoryKind kind = bond is BondKind.Nemesis or BondKind.Rival ? MemoryKind.OutlivedFoe : MemoryKind.Mourned;
+            if (battleDeath && kind == MemoryKind.Mourned && where >= 0)
+            {
+                kind = MemoryKind.MournedBattleDead;
+            }
+
             _souls[i].Remember(new Memory(Day, kind, late.Id, where, (int)bond));
         }
     }
@@ -69,6 +74,31 @@ public sealed partial class CampaignWorld
         return regard <= RivalRelation ? BondKind.Rival : BondKind.None;
     }
 
+    private int BattleDeadRememberedHere(Character hero, int region)
+    {
+        if ((uint)region >= (uint)_regions.Length || IsSea(region) || SoulOf(hero.Id) is not { } soul)
+        {
+            return -1;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (Day - memory.Day > 48)
+            {
+                break;
+            }
+
+            if (memory.Kind == MemoryKind.MournedBattleDead && memory.Region == region
+                && Day > memory.Day && CharacterById(memory.Other) is { IsAlive: false })
+            {
+                return WarIn(region) ? -1 : memory.Other;
+            }
+        }
+
+        return -1;
+    }
+
     /// <summary>The person lost someone dear within <paramref name="days"/> days (the latest such memory), or null.</summary>
     public Memory? FreshGrief(Character person, int days = 48)
     {
@@ -86,7 +116,7 @@ public sealed partial class CampaignWorld
                 break;
             }
 
-            if (memory.Kind == MemoryKind.Mourned)
+            if (memory.Kind is MemoryKind.Mourned or MemoryKind.MournedBattleDead)
             {
                 return memory;
             }

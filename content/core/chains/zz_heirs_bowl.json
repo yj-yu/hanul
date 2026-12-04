@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_heirs_bowl",
+  "names": {
+    "ko": "물려받은 그릇",
+    "en": "The Bowl We Inherit"
+  },
+  "summary": {
+    "ko": "어릴 적 흉년을 겪은 후계자에게 가문의 첫 제사가 돌아온다.",
+    "en": "A child who lived through a famine grows up to lead the family's first memorial since the handover."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "inn_lamp"
+}

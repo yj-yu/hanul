@@ -90,6 +90,30 @@ public sealed partial class CampaignWorld
     /// <summary>The option chosen at an entry of the saga log; -1 when it had no choice or waits for one.</summary>
     public int SagaChosen(int entry) => entry >= 0 && entry < _sagaChosen.Count ? _sagaChosen[entry] : -1;
 
+    /// <summary>The scene's passage, based on this hero's choice before it opened.</summary>
+    public LocalizedText SagaNarration(int entryIndex)
+    {
+        SagaEntry entry = _sagaLog[entryIndex];
+        SagaBeatDef beat = _beatDefs[entry.Beat];
+        if (beat.RememberedChoice is { } memory)
+        {
+            int earlier = LatestHeroSagaEntry(BeatIndex(memory.Beat), entry.Hero);
+            if (earlier >= 0 && earlier < entryIndex)
+            {
+                int option = SagaChosen(earlier);
+                foreach (SagaChoicePassage passage in memory.Passages)
+                {
+                    if (passage.Option == option)
+                    {
+                        return passage.Text;
+                    }
+                }
+            }
+        }
+
+        return beat.Text;
+    }
+
     /// <summary>Whether an entry of the saga log still waits for its answer.</summary>
     public bool SagaWaits(int entry)
     {
@@ -609,7 +633,7 @@ public sealed partial class CampaignWorld
         {
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
-                || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null
+                || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null || beat.When.CrossTraditionPilgrimage
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -705,13 +729,27 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception)
+    private void RecordCrossTraditionPilgrimage(Character hero, int shrine)
+    {
+        int faith = FaithOf(hero);
+        int local = FaithOfRegion(shrine);
+        if (PublicPilgrimageFaith(faith) && local >= 0 && !_faithDefs[local].Secret && !IsSea(shrine)
+            && _faithFamily[faith] != _faithFamily[local])
+        {
+            RecordHeroSagaAt(hero, shrine, when => when.CrossTraditionPilgrimage);
+        }
+    }
+
+    private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception) =>
+        RecordHeroSagaAt(hero, shrine, when => when.PilgrimAccount == reception, pilgrim.Id);
+
+    private void RecordHeroSagaAt(Character hero, int shrine, Func<SagaCondition, bool> matches, int subject = -1)
     {
         int court = ServiceOf(hero);
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.When.PilgrimAccount == reception && !BeatHappened(b, court, hero.Id)
+            if (matches(beat.When) && !BeatHappened(b, court, hero.Id)
                 && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
                 && Meets(beat, court, hero, 0, out int region) && region == shrine)
             {
@@ -720,7 +758,7 @@ public sealed partial class CampaignWorld
                 {
                     AddKeeper(NewKeeper(keeper, hero.Culture));
                 }
-                RecordSagaBeat(b, court, hero, shrine, pilgrim.Id);
+                RecordSagaBeat(b, court, hero, shrine, subject);
             }
         }
     }
@@ -904,8 +942,13 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.ObservanceNotice is { } notice && (hero is null || !KnowsObservance(hero, region, notice)))
+        {
+            return false;
+        }
+
         if (when.VisitMemorial.Count > 0
-            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer)))
+            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer, when.MemorialTended)))
         {
             return false;
         }
@@ -1161,6 +1204,29 @@ public sealed partial class CampaignWorld
     private bool TrySagaSubject(SagaCondition when, Character hero, int region, out int subject)
     {
         subject = -1;
+        if (when.FreedCaptiveReunion)
+        {
+            subject = ReleasedCaptiveReunitedHere(hero, region);
+            return subject >= 0;
+        }
+
+        if (when.MournedBattleDead)
+        {
+            subject = BattleDeadRememberedHere(hero, region);
+            return subject >= 0;
+        }
+
+        if (when.InheritedReliefLesson is { } lesson)
+        {
+            if (!HasTown(region) || InheritedReliefLessonOf(hero.Id) is not { } childhood || childhood.Response != lesson)
+            {
+                return false;
+            }
+
+            subject = childhood.Teacher;
+            return true;
+        }
+
         if (when.SubjectFrom is { } subjectFrom)
         {
             int sourceEntry = LatestHeroSagaEntry(BeatIndex(subjectFrom), hero.Id);

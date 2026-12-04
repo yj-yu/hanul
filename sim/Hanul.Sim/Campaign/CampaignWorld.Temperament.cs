@@ -75,7 +75,10 @@ public sealed partial class CampaignWorld
         _reactionsOf = new int[kinds][];
         for (int k = 0; k < kinds; k++)
         {
-            _reactionsOf[k] = Enumerable.Range(0, _reactionDefs.Length).Where(r => (int)_reactionDefs[r].Memory == k).ToArray();
+            MemoryKind kind = (MemoryKind)k;
+            _reactionsOf[k] = Enumerable.Range(0, _reactionDefs.Length).Where(r =>
+                _reactionDefs[r].Memory == kind
+                || (kind == MemoryKind.MournedBattleDead && _reactionDefs[r].Memory == MemoryKind.Mourned)).ToArray();
         }
 
         _habitsOfQuirk = new int[_quirkDefs.Length][];
@@ -389,6 +392,7 @@ public sealed partial class CampaignWorld
                         Drift(soul, Facet.Courage, 1);
                         break;
                     case MemoryKind.Mourned:
+                    case MemoryKind.MournedBattleDead:
                         Drift(soul, Facet.Sociability, -1);
                         Drift(soul, Facet.Piety, 1);
                         break;

@@ -853,6 +853,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 일손을 놓았다,{0} put down their tools
 {0} 일을 맡겼다,{0} set to work
 {0} 잃고 슬퍼했다,Mourned {0}
+전투에서 {0} 잃었다,Lost {0} in battle
 {0} 임명,{0} appointed
 "{0} 임무, 열림 {1}, 진행 {2}, {3}","{0} Errands, Open {1}, Under way {2}, {3}"
 "{0} 임무판, {1}, 열림 {2}, 진행 {3}, 심부름, 호위, 천거는 길손도 맡는다","{0} task board, {1}, open {2}, taken {3}, travellers may take courier, escort and introduction tasks"
@@ -3754,6 +3755,7 @@ D 식량 보태기,D Give food
 Shift+D 1개 보태기,Shift+D Give one
 D 가능한 만큼 보태기,D Give as much as needed
 "식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳","Food stock {0}% of demand, war closures {1}"
+식량 품목,Food items
 "들은 소식, {0} 장터 식량 재고 {1}%","Reported {0}, market food stock {1}%"
 {0}에 식량이 떨어져 {1}으로 피란길에 올랐다.,"Food ran short in {0}, so they set out for refuge in {1}."
 식량 사정이 나아진 {0}에 돌아왔다.,Returned to {0} after its food supply recovered.
@@ -5024,6 +5026,7 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 E 해도를 본다,E Read sea chart
 농가 터,Farmstead
 공동 마당,Shared courtyard
+공동 순례처,Shared shrine
 낮은 돌담,Low stone wall
 절벽,Cliff
 절벽은 통과할 수 없다,Cliffs cannot be crossed
@@ -5061,7 +5064,10 @@ E 해도를 본다,E Read sea chart
 따르는 신앙이 없다.,You do not follow a faith.
 스트레스 {0} 감소,Stress reduced by {0}
 "스트레스 {0} 감소, 신앙심 +{1}","Stress reduced by {0}, piety +{1}"
-돌에 새겨진 이름 가운데 아는 이는 없다. 그래도 잠시 곁을 지킬 수 있다.,You know no one named on the stone. You can still keep them company for a while.
+물과 헝겊을 사서 돌을 닦는다,Clean the memorial
+"소지금 {0}푼, 고을 평판 +{1}","{0} silver, local reputation +{1}"
+추모비를 닦았다.,You cleaned the memorial.
+{0}에 들러 돌을 닦았다,Cleaned the memorial at {0}
 {0}에서 고인을 위해 기도했다,Prayed for the dead at {0}
 {0}에서 말없이 고인을 기렸다,Kept a moment of silence at {0}
 지금은 대업에 이 조건을 적용할 수 없다.,These terms cannot be applied to the great work now.
@@ -5111,6 +5117,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요.,I came home when I heard the market was getting food again.
 {0}에 먹을 게 떨어져 이리로 피란 왔어요.,I came here for refuge after {0} ran out of food.
 도보 통과 불가,Foot units blocked
+이 지점까지 이동 경로 없음,No route to this point
+절벽 가장자리에서 멈춤,March stops at the cliff edge
 도보 경로,Foot route
 기병 통과 불가,Mounted units blocked
 기병 경로,Mounted route

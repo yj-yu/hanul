@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_stone_on_the_steps_01_carried",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_stone_on_the_steps",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "누구의 발걸음으로 왔나",
+    "en": "Whose Feet Brought It Here"
+  },
+  "text": {
+    "ko": "{region}에서 순례를 마치고 내려오자 입구에서 처음 듣는 기도 소리가 났다. 그 곁에서 짐꾼 하나가 매끈한 돌을 품에서 꺼냈다. 누나가 걸을 수 있게 되면 여기에 오겠다고 했는데, 이제는 침상에서 돌아눕기도 어렵다고 했다. 돌은 누나가 마지막으로 집 밖에 나갔을 때 주운 것이었다.\n\n당번은 이 고을에서는 아픈 사람 대신 기도할 수 있다고 했다. 하지만 여길 다녀갔다는 표에는 실제로 걸어온 사람 이름만 적어 왔다. 어릴 적 자기 어머니가 그런 표를 받고도 끝내 집에 돌아오지 않은 사람을 기다린 일이 있다고 했다. “걷지 않은 사람을 왔다고 적으면, 누가 이 문까지 왔는지 알 길이 없어요.”\n\n짐꾼은 표가 있어야 누나가 자기가 돌을 끝까지 가져갔다는 말을 믿을 것 같다고 했다. 그러면서도 돌을 두고 가면 누나가 손으로 다시 짚어 볼 것은 아무것도 없다고 했다.",
+    "en": "After your rite at {region}, you descend to the sound of a prayer you haven't heard before. Beside the entrance a porter takes a smooth stone out of his coat. His sister promised to come here as soon as she could walk again. Now she can barely turn in bed. She picked up the stone the last time she went outside.\n\nThe keeper says people here are allowed to pray for the sick. But the slips certifying a visit have always named whoever walked the road. As a child, the keeper watched their mother wait for someone who never came home, even after a slip arrived. “If the slip names someone who stayed home, how will anyone know who made it to this gate?”\n\nThe porter wants a slip his sister can believe. If he leaves the stone here, he says, she will have nothing she can hold for herself."
+  },
+  "when": {
+    "atRest": true,
+    "crossTraditionPilgrimage": true
+  },
+  "keepInAnnals": true,
+  "wait": 8,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "두 사람 이름을 따로 적어 달라고 한다",
+        "en": "Ask for both names separately"
+      },
+      "text": {
+        "ko": "14푼을 내어 짐꾼이 돌아갈 때 잃을 품삯을 보탠다. 당번에게 누가 걸어왔는지, 누구의 부탁을 받아 왔는지 따로 적어 달라고 했다. 짐꾼은 누나에게 돌을 돌려주고 종이를 보여 주기로 했다. 열이틀 뒤 이 성지에서 다시 보기로 한다.",
+        "en": "Pay fourteen silver to cover the work the porter will miss on the way home. Ask the keeper to write who walked and who sent him on separate lines. He will show his sister the sheet and give her back the stone. Meet again here in twelve days."
+      },
+      "personalCost": 14,
+      "repute": 5
+    },
+    {
+      "names": {
+        "ko": "돌을 돌려주고 문 앞에 함께 앉는다",
+        "en": "Give back the stone and sit beside him"
+      },
+      "text": {
+        "ko": "문턱 끝에 돌을 내려놓고 둘이 나란히 앉는다. 짐꾼은 다녀갔다는 표에 자기 이름을 적지 않기로 했다. 대신 누나에게 오늘 들은 기도를 자기 말로 전하겠다고 했다. 아흐레 뒤 다시 이 입구에서 만나기로 한다.",
+        "en": "Put the stone at the edge of the threshold and sit beside him. The porter decides to leave his name off the visitors' roll. He will tell his sister in his own words what prayers he heard that day. Meet again at the entrance in nine days."
+      },
+      "stress": -3
+    }
+  ]
+}

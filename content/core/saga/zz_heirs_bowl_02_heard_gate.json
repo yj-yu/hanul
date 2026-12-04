@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_heirs_bowl_02_heard_gate",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_bowl",
+  "names": {
+    "ko": "문 앞에 놓인 그릇",
+    "en": "A Bowl at the Gate"
+  },
+  "text": {
+    "ko": "부엌 사람 하나가 문 앞으로 나온다. 여태 제삿날 만든 밥을 여기서 먹어 본 건 처음이라고 한다. 그 곁에는 낯선 아이가 서서 뜨거운 그릇을 못 들고 있다. 당신은 그릇을 바닥에 내려주고, 아이가 입을 열 때까지 기다린다.",
+    "en": "One of the cooks steps out to the gate. It's the first time they've eaten the food they make here on memorial days. A child beside them can't pick up the hot bowl. You set it down and wait for the child to speak."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_heard",
+        "days": 8,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_heard",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_bowl_01_heard",
+    "text": {
+      "ko": "제삿날 문 앞에 한 그릇을 내놓았다.",
+      "en": "A bowl was set out at the gate on memorial day."
+    }
+  }
+}

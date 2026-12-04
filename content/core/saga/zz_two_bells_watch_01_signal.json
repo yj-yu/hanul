@@ -1,0 +1,107 @@
+{
+  "id": "core:saga/zz_two_bells_watch_01_signal",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "물길로 뛰어든 사람들",
+    "en": "The People Who Ran Toward the Water"
+  },
+  "text": {
+    "ko": "첫 시험에서 수문 아래 작업대가 기울었다. 검은 달의 석공 기원이 달려오는 물을 보고 종을 쳤다. 방죽 밖에서 그 소리를 들은 일꾼 둘이 소집인 줄 알고 물길 쪽으로 뛰어들었다. 기원이 발판으로 그들을 끌어 올렸지만, 그날 돌을 나르지 못한 삯은 누구도 적지 않았다.\n\n연해온은 두 손으로 종줄을 움켜쥐었다. 아우를 잃은 날에도 사람을 부르는 소리가 먼저 났다. 한예담은 새벽 일손을 고을마다 따로 부르면 첫 물을 약속한 날이 밀린다고 했다. 그러나 기원이 종에 손을 뻗자, 예담도 저 소리를 듣고 누가 달려올지부터 물었다.",
+    "en": "On the first test, the platform below the sluice tilts. Giwon, a Black Moon stonecutter, sees water coming and rings. Two workers beyond the bank hear a summons and run straight toward the channel. Giwon pulls them up onto the staging, but nobody writes down the wages they lose for the stone they cannot carry that day.\n\nYeon Haeon grips the rope in both hands. On the day he lost his brother, the first sound was a call for workers, too. Han Yedam says the first delivery of water will be late if they have to call each district's crew in separately at dawn. Then Giwon reaches for the bell again, and even Yedam asks who will come running when it rings."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredConstruction": "core:saga/zz_two_bells_04_restoration",
+    "constructionProgressDays": 18,
+    "beforeVictory": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_unreckoned_morning_01_bell",
+        "days": 8
+      }
+    ],
+    "afterAny": [
+      "core:saga/zz_unreckoned_morning_02_dawn",
+      "core:saga/zz_unreckoned_morning_02_tools",
+      "core:saga/zz_unreckoned_morning_02_own_time"
+    ]
+  },
+  "rememberedChoice": {
+    "beat": "core:saga/zz_unreckoned_morning_01_bell",
+    "passages": [
+      {
+        "option": 0,
+        "text": {
+          "ko": "첫 시험에서 수문 아래 작업대가 기울었다. 검은 달의 석공 기원이 달려오는 물을 보고 종을 쳤다. 방죽 밖에서 그 소리를 들은 일꾼 둘이 소집인 줄 알고 물길 쪽으로 뛰어들었다. 기원이 발판으로 그들을 끌어 올렸지만, 그날 돌을 나르지 못한 삯은 누구도 적지 않았다.\n\n연해온은 두 손으로 종줄을 움켜쥐었다. 아우를 잃은 날에도 사람을 부르는 소리가 먼저 났다. 한예담은 새벽 일손을 고을마다 따로 부르면 첫 물을 약속한 날이 밀린다고 했다. 그러나 기원이 종에 손을 뻗자, 예담도 저 소리를 듣고 누가 달려올지부터 물었다.\n\n제관이 보내 온 새벽 당번표에는 두 사람의 이름이 있었다. 당번 한 사람이 쉬는 날까지 삯을 치렀기 때문에 둘이었다. 해온은 그대로 가져오면 자기 고을 장부에도 빈 줄 하나가 더 필요하다고 했다.",
+          "en": "On the first test, the platform below the sluice tilts. Giwon, a Black Moon stonecutter, sees water coming and rings. Two workers beyond the bank hear a summons and run straight toward the channel. Giwon pulls them up onto the staging, but nobody writes down the wages they lose for the stone they cannot carry that day.\n\nYeon Haeon grips the rope in both hands. On the day he lost his brother, the first sound was a call for workers, too. Han Yedam says the first delivery of water will be late if they have to call each district's crew in separately at dawn. Then Giwon reaches for the bell again, and even Yedam asks who will come running when it rings.\n\nThe dawn rota sent by the shrine names two people. It took two because the attendant was paid for relief on their day off. Haeon says there will have to be another line in his own town's book if he borrows it."
+        }
+      },
+      {
+        "option": 1,
+        "text": {
+          "ko": "첫 시험에서 수문 아래 작업대가 기울었다. 검은 달의 석공 기원이 달려오는 물을 보고 종을 쳤다. 방죽 밖에서 그 소리를 들은 일꾼 둘이 소집인 줄 알고 물길 쪽으로 뛰어들었다. 기원이 발판으로 그들을 끌어 올렸지만, 그날 돌을 나르지 못한 삯은 누구도 적지 않았다.\n\n연해온은 두 손으로 종줄을 움켜쥐었다. 아우를 잃은 날에도 사람을 부르는 소리가 먼저 났다. 한예담은 새벽 일손을 고을마다 따로 부르면 첫 물을 약속한 날이 밀린다고 했다. 그러나 기원이 종에 손을 뻗자, 예담도 저 소리를 듣고 누가 달려올지부터 물었다.\n\n기원은 고친 문고리가 손 하나만큼 낮아졌다는 말을 듣고, 수문 옆에 매단 표를 내려 달았다. 마른 발판에서 손이 닿는 높이였다. 그러고도 밤에 표를 볼 사람은 따로 있어야 했다.",
+          "en": "On the first test, the platform below the sluice tilts. Giwon, a Black Moon stonecutter, sees water coming and rings. Two workers beyond the bank hear a summons and run straight toward the channel. Giwon pulls them up onto the staging, but nobody writes down the wages they lose for the stone they cannot carry that day.\n\nYeon Haeon grips the rope in both hands. On the day he lost his brother, the first sound was a call for workers, too. Han Yedam says the first delivery of water will be late if they have to call each district's crew in separately at dawn. Then Giwon reaches for the bell again, and even Yedam asks who will come running when it rings.\n\nGiwon hears that the shrine's new handle sits a hand's breadth lower. He moves the signal board down until someone on dry footing can reach it. At night they would still need someone who could see it."
+        }
+      },
+      {
+        "option": 2,
+        "text": {
+          "ko": "첫 시험에서 수문 아래 작업대가 기울었다. 검은 달의 석공 기원이 달려오는 물을 보고 종을 쳤다. 방죽 밖에서 그 소리를 들은 일꾼 둘이 소집인 줄 알고 물길 쪽으로 뛰어들었다. 기원이 발판으로 그들을 끌어 올렸지만, 그날 돌을 나르지 못한 삯은 누구도 적지 않았다.\n\n연해온은 두 손으로 종줄을 움켜쥐었다. 아우를 잃은 날에도 사람을 부르는 소리가 먼저 났다. 한예담은 새벽 일손을 고을마다 따로 부르면 첫 물을 약속한 날이 밀린다고 했다. 그러나 기원이 종에 손을 뻗자, 예담도 저 소리를 듣고 누가 달려올지부터 물었다.\n\n제관이 보낸 종이에는 걸쇠 하나를 조인 시각만 적혀 있었다. 누가 며칠까지 다시 오기로 했는지는 어디에도 없었다. 해온은 제 사람들 가운데서도 수문을 고치는 일만 맡기로 한 이가 있다고 했다.",
+          "en": "On the first test, the platform below the sluice tilts. Giwon, a Black Moon stonecutter, sees water coming and rings. Two workers beyond the bank hear a summons and run straight toward the channel. Giwon pulls them up onto the staging, but nobody writes down the wages they lose for the stone they cannot carry that day.\n\nYeon Haeon grips the rope in both hands. On the day he lost his brother, the first sound was a call for workers, too. Han Yedam says the first delivery of water will be late if they have to call each district's crew in separately at dawn. Then Giwon reaches for the bell again, and even Yedam asks who will come running when it rings.\n\nThe keeper sends a sheet with the hour a single catch was tightened. Nowhere does it say who promised to come back or when. Haeon says some of his own people have agreed to mend the gate and leave it at that."
+        }
+      }
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "경보와 소집을 나누고 교대조를 고용한다",
+        "en": "Separate the alarm and hire relief keepers"
+      },
+      "text": {
+        "ko": "종은 물이 밀려올 때만 울린다. 일꾼은 각 고을에서 따로 부르고, 한 사람이 빠져도 설 수 있게 교대할 사람의 삯까지 댄다. 국고 42푼이 들고 공사는 닷새 늦어진다.",
+        "en": "Ring only for incoming water and have each town call its own crew. Pay relief keepers as well, so a watch can go on when someone steps away. It costs the court 42 silver and adds five days to the works."
+      },
+      "requiresBeat": "core:saga/zz_unreckoned_morning_02_dawn",
+      "constructionTrial": {
+        "cost": 42,
+        "days": 5
+      }
+    },
+    {
+      "names": {
+        "ko": "마른 발판에 누구나 손댈 경보판을 단다",
+        "en": "Hang a warning board anyone on dry ground can reach"
+      },
+      "text": {
+        "ko": "종은 물이 밀려올 때만 쓴다. 낮에는 고친 판을 손으로 돌려 물길이 비었는지 맞은편에서도 보게 한다. 기원은 야간 시험이 있는 날에만 등불 당번을 둔다. 국고 27푼과 사흘이 든다.",
+        "en": "Keep the bell for incoming water. In daylight, turn the repaired board by hand so the far bank can see when the channel is clear. Giwon sets a lamp watch only on nights there is a test. It costs the court 27 silver and adds three days."
+      },
+      "requiresBeat": "core:saga/zz_unreckoned_morning_02_tools",
+      "constructionTrial": {
+        "cost": 27,
+        "days": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "오늘 정한 당번만 쓰고 공사를 잇는다",
+        "en": "Keep today's watch and continue the work"
+      },
+      "text": {
+        "ko": "종을 치기 전에 오늘 당번이 작업대가 비었는지 직접 본다. 다음 조는 자기 차례가 되어야 물길로 간다. 새 사람의 삯을 마련하지 않고 공사 날짜도 그대로 둔다.",
+        "en": "Today's keeper checks that the platform is clear before ringing. The next crew stays clear until called for its own watch. Keep the date, with no additional wages."
+      },
+      "stress": 3
+    }
+  ]
+}

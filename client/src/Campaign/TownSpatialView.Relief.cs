@@ -15,7 +15,7 @@ internal sealed partial class TownSpatialView
     private bool _fieldRockAlbedoLoaded;
 
     private Vector3 GroundSpatial(Vector2 at, float above = 0f) =>
-        Spatial(at, above + FieldSurfaceLevel(at));
+        Spatial(at, above + (TryTownBridgeHeight(at, out float bridge) ? bridge : FieldSurfaceLevel(at)));
 
     // Reuse exact heights for actor placement, shadows, and repeated screen projections.
     // The terrain builder and inverse pointer rays still sample their original surface directly.
@@ -146,56 +146,90 @@ internal sealed partial class TownSpatialView
 
     internal void AddMountainPassScenery(FieldRelief relief, int width)
     {
-        float valley = relief.ValleySide;
-        var posts = new List<Transform3D>();
-        var rails = new List<Transform3D>();
-        Vector3 previousPost = Vector3.Zero;
-        for (int x = -264; x <= width + 260; x += 18)
-        {
-            float trailY = relief.TrailY(x);
-            if (x > 50 && x < width - 48)
-            {
-                Vector2 post = new(x, trailY + valley * (35f + Mathf.Sin(x * 0.031f) * 3f));
-                Vector3 top = GroundSpatial(post, 6.4f);
-                posts.Add(FieldTransform(post, 4f, new Vector3(3.1f, 9f, 3.1f), 0.25f));
-                if (previousPost != Vector3.Zero)
-                {
-                    Vector3 delta = top - previousPost;
-                    var orientation = new Basis(Vector3.Up, -Mathf.Atan2(delta.Z, delta.X));
-                    rails.Add(new Transform3D(orientation.Scaled(new Vector3(delta.Length(), 1.2f, 1.2f)), (top + previousPost) * 0.5f));
-                }
-                previousPost = top;
-            }
-        }
-
+        AddMountainTrailRail(relief, width);
         AddMountainValleyStream(relief, width);
         AddValleyMist(relief, width);
         AddMountainValleyGroves(relief, width);
         AddMountainRoadsideGroves(relief, width);
         AddMountainPassOutcrops(relief, width);
         AddMountainCairns(relief);
-        var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
-        AddFieldInstances(timber, posts);
-        AddFieldInstances(timber, rails);
 
-        var caveSteps = new List<Transform3D>(14);
+        float valley = relief.ValleySide;
+        var darkSteps = new List<Transform3D>();
+        var lightSteps = new List<Transform3D>();
         foreach (float x in new[] { 271f, width - 271f })
         {
             float y = relief.TrailY(x);
             Vector2 entrance = new(x, y - valley * 48f);
-            Node3D cave = AddFieldCave(entrance, Vector2.Down * valley);
+            Node3D cave = AddFieldCave(entrance, Vector2.Down * valley, "echo_cave",
+                TownGround.Hash((int)entrance.X, (int)entrance.Y, 4727));
             cave.Visible = true;
             cave.Scale = new Vector3(1.61f, 1.25f, 1.38f);
             for (int step = 0; step < 7; step++)
             {
                 Vector2 foot = new(x, y - valley * (22f + step * 3.7f));
-                caveSteps.Add(FieldTransform(foot, 0.4f + step * 0.31f,
-                    new Vector3(25f, 1f + step * 0.63f, 6.3f), 0f));
+                Vector3 size = new(25f, 1f + step * 0.63f, 6.3f);
+                var transform = new Transform3D(Basis.FromScale(size), GroundSpatial(foot, 0.4f + step * 0.31f));
+                (step % 2 == 0 ? darkSteps : lightSteps).Add(transform);
             }
         }
-        var tread = (ShaderMaterial)CliffRock("#66685b").SurfaceGetMaterial(0)!.Duplicate();
-        tread.SetShaderParameter("texture_weight", 0.46f);
-        AddFieldInstances(new BoxMesh { Material = tread }, caveSteps);
+
+        BoxMesh dark = CaveTread("#807783");
+        BoxMesh light = CaveTread("#908278");
+        AddFieldInstances(dark, darkSteps)!.Name = "MountainDarkSteps";
+        AddFieldInstances(light, lightSteps)!.Name = "MountainLightSteps";
+
+        BoxMesh CaveTread(string color)
+        {
+            var material = (ShaderMaterial)CliffRock(color).SurfaceGetMaterial(0)!.Duplicate();
+            material.SetShaderParameter("texture_weight", 0.46f);
+            return new BoxMesh { Size = Vector3.One, Material = material };
+        }
+    }
+
+    private void AddMountainTrailRail(FieldRelief relief, int width)
+    {
+        const float margin = 54f;
+        float reach = width - margin * 2f;
+        if (reach <= 0f)
+        {
+            return;
+        }
+
+        float spacing = GameOptions.LowGraphics ? 27f : 21f;
+        int spans = Mathf.CeilToInt(reach / spacing);
+        var posts = new List<Transform3D>(spans + 1);
+        var handrail = new List<Transform3D>(spans);
+        Vector3 previous = Vector3.Zero;
+        for (int i = 0; i <= spans; i++)
+        {
+            float x = margin + reach * i / spans;
+            float edge = 34f + Mathf.Sin(x * 0.033f) * 2.4f;
+            var foot = new Vector2(x, relief.TrailY(x) + relief.ValleySide * edge);
+            float top = 7.1f + Mathf.Sin(i * 2.4f) * 0.5f;
+            posts.Add(FieldTransform(foot, top * 0.5f - 0.55f,
+                new Vector3(2.8f, top + 1.1f, 2.9f), 0.23f + Mathf.Sin(i * 1.7f) * 0.15f));
+
+            Vector3 joint = GroundSpatial(foot, top - 1.8f);
+            if (i > 0)
+            {
+                Vector3 delta = joint - previous;
+                Vector3 along = delta.Normalized();
+                Vector3 side = along.Cross(Vector3.Up).Normalized();
+                Vector3 up = side.Cross(along);
+                var beams = new Basis(delta, up * 1.45f, side * 1.35f);
+                handrail.Add(new Transform3D(beams, (joint + previous) * 0.5f));
+            }
+            previous = joint;
+        }
+
+        // The beam's first axis is the actual post-to-post vector, including the trail's grade.
+        Material postsMaterial = FieldMaterial(new Color("#66564a"));
+        Material railsMaterial = (GameOptions.LowGraphics ? null : WeatheredTimber()) ?? FieldMaterial(new Color("#806b56"));
+        var postsNode = AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = postsMaterial }, posts);
+        var railsNode = AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = railsMaterial }, handrail);
+        postsNode!.Name = "MountainTrailPosts";
+        railsNode!.Name = "MountainTrailRails";
     }
 
     private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)

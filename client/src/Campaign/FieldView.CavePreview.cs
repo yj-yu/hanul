@@ -29,8 +29,8 @@ public partial class FieldView
         {
             _cavePreview = new TownSpatialView
             {
-                PreviewSize = new Vector2I(226, 152),
-                Position = new Vector2(247f, 8f),
+                PreviewSize = new Vector2I(226, 144),
+                Position = new Vector2(247f, 16f),
                 Visible = false,
             };
             _card.AddChild(_cavePreview);

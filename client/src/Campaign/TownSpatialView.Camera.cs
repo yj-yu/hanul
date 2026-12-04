@@ -127,6 +127,12 @@ internal sealed partial class TownSpatialView
             _baseCameraTilt = travelWay ? 27f : 30f;
             _focusOffset = new Vector2(-11f, -13f);
         }
+
+        if (_fieldRelief?.TravelBank is not null)
+        {
+            // Give the opposing shore room to appear over the bank while following the road.
+            _baseCameraTilt = Mathf.Min(_baseCameraTilt, 25f);
+        }
     }
 
     private Rect2? _visibleGroundBounds;

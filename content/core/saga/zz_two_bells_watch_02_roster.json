@@ -1,0 +1,35 @@
+{
+  "id": "core:saga/zz_two_bells_watch_02_roster",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "당번표에 없는 때",
+    "en": "The Hour Left Off the Rota"
+  },
+  "text": {
+    "ko": "첫 물을 열기로 한 날에는 아무도 늦지 않았다. 제분소 주인은 제 시각에 수차가 돌기 시작하자 밀가루를 저울에 올렸다.\n\n저녁에 마지막 조가 떠난 뒤 고랑으로 물이 흘러넘쳤다. 해온이 직접 돌아와 종을 쳤다. 자기가 오늘 당번인 줄 알았느냐고 기원이 묻자 해온은 아니라고 했다. “집으로 가는 길이었어요.” 예담은 그날 밤 누구에게 삯을 줘야 하는지부터 장부에 적었다.",
+    "en": "Nobody is late to the first draw. The miller puts flour on his scale when his wheel begins to turn on time.\n\nThat evening, after the last crew has gone, water spills into the furrows. Haeon comes back and rings himself. Giwon asks if he thought he was the keeper on duty. “No. I was going home.” Yedam first puts down who is owed a wage for that night."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_watch_01_signal",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_watch_01_signal",
+    "text": {
+      "ko": "첫 물은 제때 열었다. 당번이 떠난 뒤 해온이 돌아와 종을 쳤고, 예담은 그 밤의 삯을 적었다.",
+      "en": "The first draw was on time. Haeon came back to ring after the keeper went home. Yedam entered a wage for that night."
+    }
+  }
+}

@@ -361,6 +361,7 @@ public sealed record HonorMemorialCommand : SimCommand
 {
     public int Site { get; init; }
     public bool Prayer { get; init; }
+    public bool Tend { get; init; }
 }
 
 /// <summary>The played hero does good turn Kindness (an index into the good turns) for the town they stand in.</summary>

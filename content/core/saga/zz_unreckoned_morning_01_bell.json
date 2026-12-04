@@ -1,0 +1,63 @@
+{
+  "id": "core:saga/zz_unreckoned_morning_01_bell",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_unreckoned_morning",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "첫 종이 울리기 전에",
+    "en": "Before the First Bell"
+  },
+  "text": {
+    "ko": "첫 종이 울리기 전에 문고리를 감싸고 있던 천을 풀던 사람이 당신을 알아봤다. 감옥 문을 열어 준 뒤로 {subject}의 얼굴을 보는 건 처음이었다. 그 안에서는 첫 종이 나면 기도하는 사람도, 안 하는 사람도 일어나 손을 보여 줘야 했다고 했다.\n\n“아직도 종이 울리기 전에 깨요. 이 동네에 와서도요. 오늘은 누워서 다시 한숨 잤습니다. 겨우 그걸 해 보고 싶었어요.”\n\n문 안의 제관은 새벽 문지기가 물러난 뒤로 누가 먼저 들어왔는지 두고 문 앞에서 자꾸 다툰다고 했다. 전에 그 일을 맡은 딸은 종을 치기 전에 도착한 사람도 들였다. 제관은 딸이 떠난 뒤 자기도 그렇게 문을 열고 싶었지만, 몸이 성한 날이 적다고 했다. {subjectNominative} 하루 종일 문 앞에 있을 수는 없지만 오후라면 문고리 몇 개를 고칠 수 있다고 말했다.",
+    "en": "Someone is unwrapping the cloth around a door handle before the first bell. They recognize you. It is {subject}, the person you last saw when you opened the prison door. Inside, everyone had to get up at the first bell and show their hands, whether they prayed or not.\n\n“I still wake up before it rings. Even here. Today I lay down and slept a little longer. That's all I wanted to try.”\n\nThe shrine keeper says people have been quarrelling over who reached the door first since the dawn attendant left. His daughter used to let people in before the bell. He tried to keep doing what she had done, but there are few days when his body lets him. {subject} says they can't stand at the door all day. They could mend a few handles in the afternoon."
+  },
+  "when": {
+    "atRest": true,
+    "freedCaptiveReunion": true
+  },
+  "keepInAnnals": true,
+  "localSponsor": true,
+  "wait": 8,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "새벽 문을 열 사람의 삯을 관아에서 낸다",
+        "en": "Pay a dawn attendant from the court treasury"
+      },
+      "text": {
+        "ko": "관아에서 24푼을 내고 새벽 당번을 따로 구한다. 제관은 문을 열기 전에 기도할지 물어보지 않기로 한다. 오후에 손볼 문고리는 따로 맡긴다. 다시 만난 날로부터 열나흘 뒤, 문 앞에서 소식을 듣는다.",
+        "en": "Spend 24 silver from the court treasury to hire someone for the dawn shift. The keeper agrees to open the door without asking who means to pray. The handles can be fixed in the afternoon. Hear how it went fourteen days after the reunion."
+      },
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 5
+      },
+      "subjectRelation": 6
+    },
+    {
+      "names": {
+        "ko": "오후에 쓸 연장값을 먼저 건넨다",
+        "en": "Pay for tools and leave the hours to them"
+      },
+      "text": {
+        "ko": "12푼을 내 연장값을 마련한다. 손볼 문고리와 일할 시간은 둘이 알아서 정한다. 새벽 당번은 아직 없다. 다시 만난 날로부터 아흐레 뒤, 문 앞에서 소식을 듣는다.",
+        "en": "Pay twelve silver for tools. Let the two of them settle which handles need mending and when. The dawn shift is still vacant. Come back nine days after the reunion."
+      },
+      "personalCost": 12,
+      "subjectRelation": 12
+    },
+    {
+      "names": {
+        "ko": "두 사람에게 인사하고 자리를 비운다",
+        "en": "Say goodbye and leave them to talk"
+      },
+      "text": {
+        "ko": "당신이 곁에 서 있으면 거절하기 어려울 수도 있다. 제관에게는 다음에 문으로 오겠다고만 말한다. 다시 만난 날로부터 아흐레 뒤에 돌아온다.",
+        "en": "It may be hard for either of them to say no while you stand there. Tell the keeper you'll come by again. Return nine days after the reunion."
+      },
+      "subjectRelation": 2
+    }
+  ]
+}

@@ -15,6 +15,11 @@ public partial class CampaignScene
         string? blocked = world.PackObstacle(hero);
         string body = Loc.F("{0}, 은 {1}, 여행 식량 {2}/{3}",
             run.RegionName(region), hero.Silver, rations, CampaignWorld.MaxRations);
+        MarketFoodStatus food = world.MarketFoodAt(region);
+        if (food.Demand > 0 && (food.InCrisis || food.BlockedRoads > 0))
+        {
+            body += "\n" + Loc.F("식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳", food.Coverage, food.BlockedRoads);
+        }
         List<DoorChoice> choices = new()
         {
             new DoorChoice(Loc.T("장터 소식 보기"), null, () => _town?.OpenMarketNews(run)),
@@ -47,7 +52,7 @@ public partial class CampaignScene
         OpenCityPanel(run.World.LocationOf(hero), ref opened);
         if (opened)
         {
-            _city!.ShowMarket();
+            _city!.ShowMarket(foodOnly: true);
         }
     }
 

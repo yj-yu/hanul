@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_stone_on_the_steps_02_chapel_step",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_stone_on_the_steps",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "누나가 긁어 둔 자국",
+    "en": "The Mark His Sister Made"
+  },
+  "text": {
+    "ko": "짐꾼은 돌을 다시 들고 왔다. 누나는 어디서 무릎을 꿇었는지 듣다가 자기가 돌을 주웠던 날에도 무릎이 아팠다고 했다. 그날 오빠는 먼저 집에 가서 저녁을 차리고 있었다. 돌 한쪽에는 누나가 손톱으로 긁어 놓은 하얀 자국이 새로 났다. “금이 어디까지 가는지 같이 봐 주세요. 제 기도가 맞았냐는 말은 이제 안 물어봐요.” 그는 이번에는 계단을 다 오를 생각이 없다며 처음 앉았던 칸에서 자리를 조금 비켜 주었다.",
+    "en": "The porter brings the stone back. When he told his sister where he knelt, she remembered her knees hurting the day she picked it up. Her brother had gone home ahead to make supper. There is a new white mark where she scratched the stone with her nail. “She asked if we'd look how far the crack goes. She doesn't ask if I got the prayer right anymore.” He says he isn't going all the way up the steps this time, and makes room on the one where he sat before."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_stone_on_the_steps_01_carried",
+        "days": 9,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_stone_on_the_steps_01_carried",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_stone_on_the_steps_01_carried",
+    "text": {
+      "ko": "돌을 가져간 사람도 기다리던 사람도 자기 말로 그날 이야기를 했다. 둘 다 순례를 마쳤다는 표는 남기지 않았다.",
+      "en": "The traveler and the person waiting told the day in their own words. Neither left a slip saying they had finished the pilgrimage."
+    }
+  }
+}

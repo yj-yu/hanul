@@ -10,6 +10,7 @@ internal sealed partial class TownSpatialView
         uniform sampler2D clouds : source_color, repeat_enable, filter_linear;
         uniform float darkness;
         uniform float warmth;
+        uniform float rain_cover;
         uniform vec3 sunlight;
         uniform vec3 mist_tint : source_color;
 
@@ -24,6 +25,8 @@ internal sealed partial class TownSpatialView
             float zenith = clamp(EYEDIR.y * 1.45, 0.0, 1.0);
             vec3 mist = mix(mist_tint, vec3(0.37, 0.52, 0.64), zenith);
             vec3 day = mix(mist, overcast, 0.43);
+            float cloud_grey = dot(overcast, vec3(0.22, 0.69, 0.09));
+            day = mix(day, vec3(0.30, 0.34, 0.38) * (0.78 + cloud_grey * 0.38), rain_cover * 0.76);
             vec3 horizon = normalize(vec3(EYEDIR.x, 0.003, EYEDIR.z));
             float glow = warmth * exp(-abs(EYEDIR.y) * 4.2)
                 * pow(max(dot(horizon, sunlight), 0.0), 2.0);
@@ -94,6 +97,7 @@ internal sealed partial class TownSpatialView
     private float _fogAnchor = -1f;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
+    private float _lastRainCover = -1f;
     private float _lastDaylight;
     private float _lastDawnMist;
     private bool _seaMistDirty;
@@ -115,7 +119,9 @@ internal sealed partial class TownSpatialView
         UpdateWaterMotion();
         UpdateFoliageWind();
         UpdateCascadeMist();
-        if (hour == _lastLightHour)
+        float rainCover = Mathf.Round(Mathf.SmoothStep(0.40f, 1f, _townWetness) * 12f) / 12f;
+        bool rainChanged = _lastRainCover != rainCover;
+        if (hour == _lastLightHour && !rainChanged)
         {
             if (_seaMistDirty)
             {
@@ -125,14 +131,20 @@ internal sealed partial class TownSpatialView
             return;
         }
         _lastLightHour = hour;
+        if (rainChanged)
+        {
+            _lastRainCover = rainCover;
+            _skyArt?.SetShaderParameter("rain_cover", rainCover);
+        }
         SetWindowHour(hour);
         float day = Mathf.SmoothStep(4.75f, 8f, hour) * (1f - Mathf.SmoothStep(16.75f, 20.5f, hour));
         float sunrise = Mathf.SmoothStep(4.5f, 6f, hour) * (1f - Mathf.SmoothStep(6f, 8.4f, hour));
         float sunset = Mathf.SmoothStep(15.75f, 18f, hour) * (1f - Mathf.SmoothStep(18f, 20.5f, hour));
-        float warmth = Mathf.Max(sunrise, sunset);
+        float warmth = Mathf.Max(sunrise, sunset) * (1f - rainCover * 0.57f);
         _sun.LightColor = new Color("#8198c4").Lerp(new Color("#fff0d6"), day)
-            .Lerp(new Color("#efac77"), warmth * 0.62f);
-        _sun.LightEnergy = Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f;
+            .Lerp(new Color("#efac77"), warmth * 0.62f)
+            .Lerp(new Color("#b2c7df"), rainCover * 0.27f);
+        _sun.LightEnergy = (Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f) * (1f - rainCover * 0.29f);
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
         float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
         _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
@@ -188,6 +200,7 @@ internal sealed partial class TownSpatialView
         _seaMist = 0f;
         _fogAnchor = -1f;
         _lastLightHour = -1f;
+        _lastRainCover = -1f;
         _atmosphereLight = (-1f, -1f);
         ResetRidgeFrame();
         environment.FogEnabled = true;
@@ -213,7 +226,8 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f, Vector2 townExtent = default)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f,
+        Vector2 townExtent = default, bool ferryApproach = false)
     {
         _ridgeArt!.SetShaderParameter("land_protection", landProtection);
         _ridgeArt.SetShaderParameter("town_extent", townExtent);
@@ -232,7 +246,7 @@ internal sealed partial class TownSpatialView
             }
         }
         bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && townExtent == Vector2.Zero);
-        string file = windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
+        string file = ferryApproach ? "regional/ferry-far-bank.jpg" : windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
         {
             Terrain.Forest => "regional/woodland.jpg",
             Terrain.Jungle => "regional/jungle.jpg",
@@ -256,6 +270,10 @@ internal sealed partial class TownSpatialView
         if (texture is null && windpassRidges)
         {
             texture = AtmosphereImage(mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg");
+        }
+        if (texture is null && ferryApproach)
+        {
+            texture = AtmosphereImage("regional/river-valley.jpg");
         }
         if (texture is not null)
         {
