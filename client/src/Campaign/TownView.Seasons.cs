@@ -55,7 +55,7 @@ public sealed partial class TownView
     {
         int w = plan.Width * Tile;
         int h = plan.Height * Tile;
-        using Image image = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        var pixels = new byte[w * h * 4];
         var cover = new bool[w * h];
         for (int y = 0; y < h; y++)
         {
@@ -78,6 +78,10 @@ public sealed partial class TownView
             }
         }
 
+        byte[] lit = SnowPixel(SnowLit, 0.95f);
+        byte[] shade = SnowPixel(SnowShade, 0.95f);
+        byte[] sideShade = SnowPixel(SnowShade, 0.85f);
+        byte[] footShade = SnowPixel(SnowEdge, 0.85f);
         for (int y = 0; y < h; y++)
         {
             for (int x = 0; x < w; x++)
@@ -92,12 +96,16 @@ public sealed partial class TownView
                 bool foot = y == h - 1 || !cover[pixel + w];
                 bool side = x == 0 || x == w - 1 || !cover[pixel - 1] || !cover[pixel + 1];
                 // Lit from the top-left: drifts catch light on their upper edge and shade at the foot.
-                Color c = foot ? SnowEdge : side ? SnowShade : top ? SnowLit : (x + y * 3) % 11 == 0 ? SnowShade : SnowLit;
-                image.SetPixel(x, y, new Color(c, foot || side ? 0.85f : 0.95f));
+                byte[] snow = foot ? footShade : side ? sideShade : top || (x + y * 3) % 11 != 0 ? lit : shade;
+                snow.AsSpan().CopyTo(pixels.AsSpan(pixel * 4, 4));
             }
         }
 
+        using Image image = Image.CreateFromData(w, h, false, Image.Format.Rgba8, pixels);
         return ImageTexture.CreateFromImage(image);
+
+        static byte[] SnowPixel(Color color, float alpha) =>
+            [(byte)(color.R * 255f), (byte)(color.G * 255f), (byte)(color.B * 255f), (byte)(alpha * 255f)];
     }
 
     private void BuildSeasonPuddles()

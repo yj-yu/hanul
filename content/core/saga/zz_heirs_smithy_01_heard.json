@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_heirs_smithy_01_heard",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_smithy",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "손에 맞지 않는 자루",
+    "en": "The Handle That Never Fit"
+  },
+  "text": {
+    "ko": "차유란이 낫의 자루에 헝겊을 감았다. 먼 고을에서 온 밭일꾼은 예전에 오른손을 다쳐 새 자루는 왼손에 맞춰 달라고 했다. 주문을 받은 엄대건은 지난번과 같은 자루를 달라는 줄 알았다. 바로 말했으면 나무부터 다르게 골랐을 거라고 했다.\n\n당신도 어릴 적 {region}에서 무엇이 불편한지 제대로 말하지 못했다. {subjectNominative} 망치를 내려놓고 기다려 준 뒤에야 손바닥을 펼쳐 보일 수 있었다. 유란은 일꾼에게 자루를 내밀고 어디가 눌리는지 짚어 달라고 했다. 대건은 빚을 내서 들여온 나무라며 다시 깎으려면 재료값부터 정해야 한다고 했다.",
+    "en": "Cha Yuran wraps cloth around a sickle handle. A farm worker from a distant town hurt her right hand years ago and needs the new handle to fit her left. Eom Daegeon took the order and thought she wanted the same handle as before. If she had told him directly, he says, he would have chosen a different piece of wood.\n\nAs a child in {region}, you could not explain what hurt either. Only when {subject} put the hammer down and waited could you open your palm. Yuran holds out the handle and asks the worker to touch the sore spot. Daegeon bought the wood on credit. If they mean to cut it again, he needs to settle who will pay for it."
+  },
+  "when": {
+    "atRest": true,
+    "inheritedChildhoodReturn": {
+      "example": "smithing",
+      "response": "hearThem"
+    }
+  },
+  "keepInAnnals": true,
+  "wait": 7,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "유란과 손에 맞는 자루를 만들어 본다",
+        "en": "Fit the handle with Yuran"
+      },
+      "text": {
+        "ko": "이 이야기를 나눈 날로부터 사흘 뒤, 이 대장간에 돌아와 유란과 작업한다. 여섯 시간이 걸리고 재료값은 7푼이다. 너무 많이 깎았으면 새 재료로 다시 맞춰 볼 수 있다.",
+        "en": "Return to this smithy three days after this conversation and work with Yuran. It takes six hours and seven silver for materials. If you take too much off, you can try again with new wood."
+      }
+    },
+    {
+      "names": {
+        "ko": "수리를 미루고 일꾼에게 사정을 설명한다",
+        "en": "Explain the delay to the worker"
+      },
+      "text": {
+        "ko": "유란은 아직 맞는 자루가 없다고 일꾼에게 전한다. 이 이야기를 나눈 날로부터 이레 뒤, 대장간에서 일꾼을 다시 만난다.",
+        "en": "Yuran tells the worker there is still no handle that fits. Meet her here again seven days after this conversation."
+      }
+    }
+  ]
+}

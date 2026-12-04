@@ -113,10 +113,14 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(ChildhoodExample.Relief, example.Example);
     }
 
-    [Fact]
-    public void AChildAtTheSmithyLearnsFromRealWorkAndCanCarryTheTradeIntoAdulthood()
+    [Theory]
+    [InlineData(ChildhoodResponse.HearThem, 0)]
+    [InlineData(ChildhoodResponse.HearThem, 1)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 0)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 1)]
+    public void AChildAtTheSmithyLearnsFromRealWorkAndCanCarryTheTradeIntoAdulthood(ChildhoodResponse response, int choice)
     {
-        (_, CampaignWorld world, Character parent, Character child) = Family();
+        (CampaignSetup setup, CampaignWorld world, Character parent, Character child) = Family();
         parent.Silver = 1000;
         parent.Raise(Ability.Valour, 100);
         var forge = world.ActivityList.Single(a => a.Id.Name == "forge_sword");
@@ -130,14 +134,264 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(0, episode.Stage);
         Assert.Contains(world.Items, item => item.Owner == parent.Id && item.Def.Name == "iron_sword");
         AtDay(world, world.Day + 1);
-        Teach(world, parent.Faction, child.Id, 0, ChildhoodResponse.GiveResponsibility);
-        Assert.Equal(ChildhoodResponse.GiveResponsibility, Assert.Single(world.ChildhoodOf(child.Id)).Response);
+        Teach(world, parent.Faction, child.Id, 0, response);
+        Assert.Equal(response, Assert.Single(world.ChildhoodOf(child.Id)).Response);
         int smithing = world.SkillIndex(ContentId.Parse("core:skill/smithing"));
         int before = world.SkillLevel(child.Id, smithing);
         int adult = child.BirthDay + Character.AdultAge * world.DaysPerYear;
         AtDay(world, adult);
         world.PeopleDaily(adult);
-        Assert.True(world.SkillLevel(child.Id, smithing) > before);
+        if (response == ChildhoodResponse.GiveResponsibility)
+        {
+            Assert.True(world.SkillLevel(child.Id, smithing) > before);
+        }
+
+        VerifyHeirAtSmithy(world, setup, parent, child, episode.Region, response, choice, smithing);
+    }
+
+    private static void VerifyHeirAtSmithy(CampaignWorld world, CampaignSetup setup, Character parent, Character child, int smithy,
+        ChildhoodResponse response, int choice, int smithing)
+    {
+        int heir = child.Id;
+        int teacher = parent.Id;
+        int teacherPlayer = CampaignWorld.HeroPlayerId(teacher);
+        int player = CampaignWorld.HeroPlayerId(heir);
+        int nearby = world.LinksOf(smithy).First(region => !world.IsSea(region));
+        child.Region = nearby;
+        child.Army = -1;
+        child.Faction = -1;
+        child.Post = CharacterPost.Drifter;
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = teacherPlayer, Sequence = 0, CharacterId = teacher },
+            new NameSuccessorCommand { Tick = world.Tick, PlayerId = teacherPlayer, Sequence = 1, CharacterId = heir },
+            new RetireCommand { Tick = world.Tick, PlayerId = teacherPlayer, Sequence = 2 },
+        });
+        Assert.True(world.IsHero(heir));
+        Assert.Equal(2, world.GenerationOf(heir));
+        string branch = response == ChildhoodResponse.HearThem ? "heard" : "trusted";
+        string opening = "01_" + branch;
+        AdvanceToDay(world, world.Day + 2);
+        Assert.Equal(-1, Entry(opening));
+        world = Reload(world, setup);
+        child = world.CharacterById(heir)!;
+        CampaignTestTravel.RideTo(world, child, smithy);
+        AdvanceToDay(world, world.Day + 2);
+        int question = Entry(opening);
+        Assert.True(question >= 0);
+        Choose(world, player, question, choice);
+        Assert.Equal(teacher, world.SagaLog[question].Subject);
+        ContentId craft = ContentId.Parse("core:activity/zz_heirs_smithy_" + branch);
+        ActivityDef activity = world.ActivityList.Single(item => item.Id == craft);
+        string outcome = "02_" + branch + (choice == 0 ? "_work" : "_later");
+        int date = world.SagaLog[question].Day + (choice == 1 ? 7 : branch == "heard" ? 3 : 4);
+        SagaVisit visit = Assert.Single(world.PromisedSagaVisits(heir), item => item.SourceEntry == question);
+        Assert.Equal(smithy, visit.Region);
+        Assert.Equal(date, visit.EarliestDay);
+        Assert.Equal(choice == 0 ? craft : (ContentId?)null, visit.Activity);
+        Assert.Equal("storyActivity", world.ActivityObstacle(child, activity));
+
+        CampaignTestTravel.RideTo(world, child, nearby);
+        AdvanceToDay(world, Math.Max(world.Day, date + 1));
+        Assert.Equal(-1, Entry(outcome));
+        Assert.Equal("storyActivity", world.ActivityObstacle(child, activity));
+        world = Reload(world, setup);
+        child = world.CharacterById(heir)!;
+        CampaignTestTravel.RideTo(world, child, smithy);
+        AdvanceToDay(world, world.Day + 2);
+        if (choice == 0)
+        {
+            Assert.Equal(-1, Entry(outcome));
+            WaitUntilFree();
+            child.Silver = activity.Cost - 1;
+            Assert.Equal("silver", world.ActivityObstacle(child, activity));
+            child.Silver = 100;
+            child.Raise(Ability.Valour, 100);
+            int practiceBefore = world.LifeOf(heir)!.Practice[smithing];
+            int reputation = world.ReputeHere(child);
+            for (int retry = 0; retry < 4 && Entry(outcome) < 0; retry++)
+            {
+                Assert.Null(world.ActivityObstacle(child, activity));
+                int before = child.Silver;
+                world.Advance(new SimCommand[] { new DoActivityCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Activity = craft } });
+                Assert.Equal(before - activity.Cost, child.Silver);
+                Assert.True(world.IsBusy(child));
+                if (Entry(outcome) < 0)
+                {
+                    WaitUntilFree();
+                }
+            }
+
+            Assert.True(world.LifeOf(heir)!.Practice[smithing] >= practiceBefore + 4);
+            Assert.Equal(reputation + (branch == "heard" ? 4 : 5), world.ReputeHere(child));
+        }
+
+        Assert.True(Entry(outcome) >= 0);
+        Assert.DoesNotContain(world.PromisedSagaVisits(heir), item => item.SourceEntry == question);
+        Assert.Equal("storyActivity", world.ActivityObstacle(child, activity));
+        AgeRecord age = WorldLegacy.Record(world, "smithy-heir", "core:scenario/border_war", heir,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Story(outcome), Assert.Single(age.Decisions, item => item.Beat == Story(opening)).EchoBeat);
+
+        VerifyWorkshopWaterway(world, setup, heir, workedAtSmithy: choice == 0);
+
+        int Entry(string stage)
+        {
+            int beat = world.BeatIndex(Story(stage));
+            return Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index =>
+                world.SagaLog[index].Hero == heir && world.SagaLog[index].Beat == beat, -1);
+        }
+
+        void WaitUntilFree()
+        {
+            int end = world.Tick + world.BusyHoursLeft(child) * CampaignWorld.TicksPerHour;
+            while (world.Tick < end && world.IsBusy(child))
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+        }
+
+        static ContentId Story(string stage) => ContentId.Parse("core:saga/zz_heirs_smithy_" + stage);
+    }
+
+    private static void VerifyWorkshopWaterway(CampaignWorld world, CampaignSetup setup, int heir, bool workedAtSmithy)
+    {
+        int player = CampaignWorld.HeroPlayerId(heir);
+        int capital = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int pass = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        int village = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        Character witness = world.CharacterById(heir)!;
+        // The funeral and evidence are covered by CampaignTwoBellsTests. Start here with the sealed testimony in hand.
+        witness.Region = village;
+        AdvanceToDay(world, world.Day + 2);
+        int funeral = RestorationEntry(world, heir, "01_funeral");
+        Assert.True(funeral >= 0);
+        Choose(world, player, funeral, 1);
+        AtDay(world, world.SagaLog[funeral].Day + 19);
+        AdvanceToDay(world, world.Day + 1);
+        Assert.True(RestorationEntry(world, heir, "02_sealed_names") >= 0);
+        world.TeachLore(-1, heir, world.LoreIndex(ContentId.Parse("core:lore/zz_two_bells_sealed_evidence")), village);
+
+        witness.Region = capital;
+        AtDay(world, world.SagaLog[funeral].Day + 37);
+        AdvanceToDay(world, world.Day + 1);
+        int restoration = RestorationEntry(world, heir, "04_restoration");
+        Assert.True(restoration >= 0);
+        Choose(world, player, restoration, 1);
+        int sponsor = world.SagaLog[restoration].Court;
+        BuildingDef project = world.BuildingList.Single(item => item.Wonder && item.Culture == world.Factions[sponsor].Culture);
+        int building = Enumerable.Range(0, world.BuildingList.Count).Single(i => world.BuildingList[i].Id == project.Id);
+        int doctrine = world.DoctrineIndexOf(project.Doctrine!.Value);
+        world.RealmOfFaction(sponsor).Known[doctrine] = true;
+        world.RealmOfFaction(sponsor).Doctrines.Add(doctrine);
+        world.RealmOf(capital).Buildings.Clear();
+        world.RealmOf(capital).Development = 10;
+        world.Factions[sponsor].Silver = 50_000;
+        world.Advance(new SimCommand[] { new BuildCommand
+        {
+            Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = capital, Building = project.Id,
+        } });
+        Assert.Equal(building, world.RealmOf(capital).Project);
+        Assert.Equal(-1, Entry(world, "01_stop"));
+        Assert.True(world.CanHurry(sponsor, capital));
+        world.Advance(new SimCommand[] { new HurryBuildCommand
+        {
+            Tick = world.Tick, PlayerId = sponsor, Sequence = 0, Region = capital,
+        } });
+        AdvanceToDay(world, world.Day + 3);
+        Assert.Contains(building, world.RealmOf(capital).Buildings);
+        Assert.Equal(workedAtSmithy, Entry(world, "01_stop") >= 0);
+
+        int shortage = world.HardshipList.ToList().FindIndex(item => item.Id.Name == "zzz_workshop_spillway_closed");
+        int hearing = Entry(world, "02_key");
+        if (!workedAtSmithy)
+        {
+            Assert.Equal(-1, hearing);
+            Assert.DoesNotContain(world.Hardships, item => item.Def == shortage);
+            return;
+        }
+
+        Assert.True(hearing >= 0);
+        Assert.Equal(sponsor, world.SagaLog[hearing].Court);
+        Hardship original = Assert.Single(world.Hardships, item => item.Def == shortage && item.Region == capital);
+        Assert.Equal(18, original.Until - original.Since);
+        Assert.True(world.HardshipPrices(capital) >= 112);
+        int famine = world.HardshipList.ToList().FindIndex(item => item.Id.Name == "famine");
+        var hardships = Assert.IsType<List<Hardship>>(world.Hardships);
+        hardships.RemoveAll(item => item.Def == famine && item.Region == capital);
+        var unrelated = new Hardship(famine, capital, world.Day, world.Day + 50);
+        hardships.Add(unrelated);
+        ContentId work = ContentId.Parse("core:activity/zzz_workshop_spillway_refit");
+        ActivityDef repair = world.ActivityList.Single(item => item.Id == work);
+        string[] endings = ["04_shared", "04_court", "04_wait"];
+        for (int answer = 0; answer < endings.Length; answer++)
+        {
+            CampaignWorld path = Reload(world, setup);
+            Character hero = path.CharacterById(heir)!;
+            Assert.Equal("storyActivity", path.ActivityObstacle(hero, repair));
+            path.Factions[sponsor].Silver = 31;
+            Assert.Equal("silver", path.SagaChoiceObstacle(path.SagaLog[hearing], path.SagaBeats[path.SagaLog[hearing].Beat].Options[1]));
+            path.Factions[sponsor].Silver = 100;
+            Choose(path, player, hearing, answer);
+            Assert.Equal(answer == 1 ? 68 : 100, path.Factions[sponsor].Silver);
+            if (answer == 0)
+            {
+                Assert.Contains(path.PromisedSagaVisits(heir), visit => visit.SourceEntry == hearing && visit.Activity == work);
+                hero.Silver = 100;
+                hero.Raise(Ability.Valour, 100);
+                for (int attempt = 0; attempt < 4 && Entry(path, "03_trial") < 0; attempt++)
+                {
+                    while (path.IsBusy(hero))
+                    {
+                        path.Advance(Array.Empty<SimCommand>());
+                    }
+
+                    Assert.Null(path.ActivityObstacle(hero, repair));
+                    int silver = hero.Silver;
+                    path.Advance(new SimCommand[] { new DoActivityCommand
+                    {
+                        Tick = path.Tick, PlayerId = player, Sequence = 0, Activity = work,
+                    } });
+                    Assert.Equal(silver - repair.Cost, hero.Silver);
+                    while (path.IsBusy(hero))
+                    {
+                        path.Advance(Array.Empty<SimCommand>());
+                    }
+                }
+
+                Assert.True(Entry(path, "03_trial") >= 0);
+                Assert.Equal("storyActivity", path.ActivityObstacle(hero, repair));
+            }
+            else
+            {
+                Assert.Equal("storyActivity", path.ActivityObstacle(hero, repair));
+            }
+
+            int shortened = answer == 0 ? 13 : answer == 1 ? 12 : 0;
+            Assert.Equal(original.Until - shortened, Assert.Single(path.Hardships, item => item.Def == shortage).Until);
+            Assert.Contains(unrelated, path.Hardships);
+            Assert.All(endings, ending => Assert.Equal(-1, Entry(path, ending)));
+
+            path = Reload(path, setup);
+            hero = path.CharacterById(heir)!;
+            CampaignTestTravel.RideTo(path, hero, pass);
+            AdvanceToDay(path, Math.Max(path.Day + 1, path.SagaLog[hearing].Day + 11));
+            Assert.True(Entry(path, endings[answer]) >= 0);
+            Assert.Single(endings, ending => Entry(path, ending) >= 0);
+            Assert.Equal(pass, path.SagaLog[Entry(path, endings[answer])].Region);
+            AgeRecord record = WorldLegacy.Record(path, "spillway", "core:scenario/border_war", heir,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(Beat(endings[answer]), Assert.Single(record.Decisions, choice => choice.Beat == Beat("02_key")).EchoBeat);
+        }
+
+        int Entry(CampaignWorld current, string stage)
+        {
+            int beat = current.BeatIndex(Beat(stage));
+            return Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(i =>
+                current.SagaLog[i].Hero == heir && current.SagaLog[i].Beat == beat, -1);
+        }
+
+        static ContentId Beat(string stage) => ContentId.Parse("core:saga/zzz_workshop_spillway_" + stage);
     }
 
     [Theory]

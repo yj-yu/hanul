@@ -282,6 +282,7 @@ public sealed class CampaignStarWellWarningTests
     {
         string name = Path.GetFileName(path);
         return CampaignKaramsarAshesTests.IsBeforeHarvestTermsFile(path)
+            && CampaignAshisleRestorationTests.IsBeforeInheritedTableChoicesFile(path)
             && !name.StartsWith("zz_star_well_", StringComparison.Ordinal)
             && !name.StartsWith("zz_hookisle_vow_", StringComparison.Ordinal)
             && !name.StartsWith("zz_geumeum_road_", StringComparison.Ordinal)

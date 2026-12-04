@@ -5,42 +5,43 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private GpuParticles3D? _townRain;
+    private GpuParticles3D? _outdoorRain;
 
-    internal void UpdateTownRain(float wetness)
+    private void UpdateOutdoorRain(float wetness)
     {
         if (wetness <= 0.5f || UiFx.Still || GameOptions.LowGraphics)
         {
-            HideTownRain();
+            HideOutdoorRain();
             return;
         }
 
-        _townRain ??= CreateTownRain();
+        _outdoorRain ??= CreateOutdoorRain();
         // Keep new drops near the following camera. Existing drops stay in world space.
-        Vector3 origin = new(Mathf.Round(_followFocus.X / 32f) * 32f, 129f,
+        float altitude = Mathf.Round(_followFocus.Y / 16f) * 16f + 129f;
+        Vector3 origin = new(Mathf.Round(_followFocus.X / 32f) * 32f, altitude,
             Mathf.Round(_followFocus.Z / 32f) * 32f);
-        if (_townRain.Position != origin)
+        if (_outdoorRain.Position != origin)
         {
-            _townRain.Position = origin;
+            _outdoorRain.Position = origin;
         }
 
-        if (!_townRain.Visible)
+        if (!_outdoorRain.Visible)
         {
-            _townRain.Show();
-            _townRain.Emitting = true;
+            _outdoorRain.Show();
+            _outdoorRain.Emitting = true;
         }
     }
 
-    private void HideTownRain()
+    private void HideOutdoorRain()
     {
-        if (_townRain is { Visible: true } rain)
+        if (_outdoorRain is { Visible: true } rain)
         {
             rain.Emitting = false;
             rain.Hide();
         }
     }
 
-    private GpuParticles3D CreateTownRain()
+    private GpuParticles3D CreateOutdoorRain()
     {
         var streak = new StandardMaterial3D
         {
@@ -59,7 +60,7 @@ internal sealed partial class TownSpatialView
         };
         var drops = new GpuParticles3D
         {
-            Name = "TownSummerRain",
+            Name = "OutdoorSummerRain",
             Amount = 460,
             Lifetime = 0.88,
             Preprocess = 0.88,

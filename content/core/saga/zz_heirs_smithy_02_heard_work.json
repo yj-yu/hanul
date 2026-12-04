@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_heirs_smithy_02_heard_work",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_smithy",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "다시 쥔 손",
+    "en": "The Hand That Took It Again"
+  },
+  "text": {
+    "ko": "일꾼은 새 자루를 쥔 채 입구까지 갔다가 두 걸음 물러섰다. 오른손이 아프기 전에는 그렇게 땅을 살피고 일을 시작했다고 했다. 대건은 지난 주문을 남겨 두고 새로 손본 자리 옆에 유란의 이름을 썼다. 다음에 이 자루를 고칠 사람이 물어볼 곳이 생겼다.",
+    "en": "The worker takes the new handle as far as the doorway, then steps back twice. Before her right hand gave out, she would do that to see the ground before starting work. Daegeon leaves the old order in the ledger and enters Yuran's name beside the new fitting. Whoever repairs it next will know whom to ask."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_smithy_01_heard",
+        "days": 3,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_smithy_01_heard",
+        "option": 0
+      }
+    ],
+    "after": [
+      "core:saga/zz_heirs_smithy_01_heard"
+    ],
+    "performedActivity": "core:activity/zz_heirs_smithy_heard"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_smithy_01_heard",
+    "text": {
+      "ko": "일꾼이 손에 맞는 자루를 다시 쥐었다. 주문 장부에는 유란이 손본 자리가 남았다.",
+      "en": "The worker took hold of a handle that fit. The book recorded where Yuran had altered it."
+    }
+  }
+}

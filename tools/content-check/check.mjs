@@ -792,6 +792,9 @@ for (const [id, { file, blood }] of bloods) {
   };
   const lifeEffects = (file, where, effects) => {
     for (const e of effects ?? []) {
+      if (e.hardship && (e.kind !== "relief" || !life.hardship.has(e.hardship) || life.hardship.get(e.hardship).entry.boon)) {
+        errors.push(file + ": " + where + " names a hardship that is not adverse relief (" + e.hardship + ")");
+      }
       if (e.skill && !life.skill.has(e.skill)) errors.push(`${file}: ${where} trains unknown skill ${e.skill}`);
       if (e.item && !items.has(e.item)) errors.push(`${file}: ${where} gives unknown item ${e.item}`);
       if (e.encounter && !life.encounter.has(e.encounter)) errors.push(`${file}: ${where} opens unknown encounter ${e.encounter}`);
@@ -1552,6 +1555,8 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     const returnsToEarlierRegion = !when.reach?.length && when.afterDays?.length === 1
         && when.afterDays[0].sameRegion && when.chose?.length === 1 && when.afterDays[0].beat === when.chose[0].beat;
+    const returnsToWorkshop = when.performedActivity && !when.reach?.length && when.after?.length === 1
+        && when.afterDays?.length === 1 && when.afterDays[0].sameRegion && when.afterDays[0].beat === when.after[0];
     if (entry.subjectGreeting && (!when.subjectFrom || entry.options?.length
         || (!returnsToEarlierRegion && (when.reach?.length !== 1 || !regions.get(when.reach[0])?.region.city)))) {
       errors.push(`${file}: a subject greeting needs a named outcome in one town`);
@@ -1609,9 +1614,12 @@ for (const [id, { file, scenario }] of scenarios) {
     } else if (entry.promisedVisit && when.performedActivity !== undefined) {
       const invitation = story.saga.get(when.after?.[0])?.entry;
       const work = life.activity.get(when.performedActivity)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "after", "performedActivity"]);
-      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
-          || invitation?.scope !== "hero" || !work?.story || Object.keys(when).some(key => !visitConditions.has(key))) {
+      const visitConditions = new Set(["reach", "atRest", "after", "performedActivity", "chose"]);
+      if (returnsToWorkshop) visitConditions.add("afterDays");
+      if (scope !== "hero" || !when.atRest || (when.reach?.length !== 1 && !returnsToWorkshop) || when.after?.length !== 1
+          || invitation?.scope !== "hero" || !work?.story
+          || (when.chose?.length && (when.chose.length !== 1 || when.chose[0].beat !== when.after[0]))
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised story activity needs a prior hero scene, one region, and a story activity`);
       }
     } else if (entry.promisedVisit && when.visitedLandmarks?.length) {
@@ -1656,7 +1664,7 @@ for (const [id, { file, scenario }] of scenarios) {
       usedStoryActivities.add(when.performedActivity);
       const invitation = story.saga.get(when.after?.[0])?.entry;
       const work = life.activity.get(when.performedActivity)?.entry;
-      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.after?.length !== 1
+      if (scope !== "hero" || !when.atRest || (when.reach?.length !== 1 && !returnsToWorkshop) || when.after?.length !== 1
           || invitation?.scope !== "hero" || !work?.story || (when.fallen ?? 0) > 0
           || when.tideSurvey !== undefined || when.escortedReliefFrom !== undefined || when.deliveredReliefFor !== undefined
           || when.localFestival !== undefined || entry.startsHardship !== undefined) {

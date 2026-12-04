@@ -395,6 +395,10 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$"
         },
+        "hardship": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:hardship/[a-z][a-z0-9_-]*$"
+        },
         "encounter": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*:encounter/[a-z][a-z0-9_-]*$"
