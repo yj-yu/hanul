@@ -39,7 +39,11 @@ public partial class BattleScene : Node2D
     private readonly Dictionary<int, int> _standardBearers = new();
     private readonly HashSet<int> _selectedSquads = new();
     private readonly List<(float Y, int Kind, int Index)> _drawOrder = new(2048);
-    private Vector2[] _soldierDrawFeet = Array.Empty<Vector2>();
+    private SoldierDrawPose[] _soldierDrawPoses = [];
+    private SquadDrawFacing[] _squadDrawFacing = [];
+
+    private readonly record struct SoldierDrawPose(Vector2 Feet, bool TerrainDepth);
+    private readonly record struct SquadDrawFacing(bool Rear, bool Right, bool Concealed);
     private UnitSprites? _sprites;
     private readonly bool _previewRear = OS.GetCmdlineUserArgs().Contains("--preview-sprites-32=rear");
     private GroundArt? _ground;
@@ -1046,9 +1050,22 @@ public partial class BattleScene : Node2D
         BattleRelief? scenery = _zoom >= 1f ? relief : null;
         int visibleSoldiers = 0;
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
-        if (_soldierDrawFeet.Length < soldiers.Length)
+        if (_soldierDrawPoses.Length < soldiers.Length)
         {
-            _soldierDrawFeet = new Vector2[soldiers.Length];
+            _soldierDrawPoses = new SoldierDrawPose[soldiers.Length];
+        }
+
+        IReadOnlyList<Squad> squads = World.Squads;
+        if (_squadDrawFacing.Length < squads.Count)
+        {
+            _squadDrawFacing = new SquadDrawFacing[squads.Count];
+        }
+        for (int i = 0; i < squads.Count; i++)
+        {
+            Squad squad = squads[i];
+            var facing = new Vector2((float)squad.FacingCos.ToDouble(), (float)squad.FacingSin.ToDouble());
+            _squadDrawFacing[i] = new SquadDrawFacing(_previewRear || facing.Dot(depth) < 0f,
+                facing.Dot(right) >= 0f, Unseen(squad));
         }
 
         for (int i = 0; i < soldiers.Length; i++)
@@ -1067,25 +1084,26 @@ public partial class BattleScene : Node2D
 
             // The crowd switch uses how many soldiers are in view, including those hidden from this side.
             visibleSoldiers++;
-            if (soldier.IsAlive && Unseen(World.Squads[soldier.SquadId]))
+            if (soldier.IsAlive && _squadDrawFacing[soldier.SquadId].Concealed)
             {
                 continue;
             }
 
             Vector2 feet = where.Round();
-            _soldierDrawFeet[i] = feet;
+            bool terrainDepth = UsesTerrainDepth(feet);
+            _soldierDrawPoses[i] = new SoldierDrawPose(feet, terrainDepth);
             if (soldier.IsAlive)
             {
                 UnitType unit = World.UnitTypeAt(soldier.UnitIndex);
                 FootShadowStyle shadowStyle = unit.Sprite.Mount is null ? FootShadowStyle.Foot : FootShadowStyle.Mounted;
-                if (UsesCompactHorseWedge(World.Squads[soldier.SquadId], unit))
+                if (UsesCompactHorseWedge(squads[soldier.SquadId], unit))
                 {
                     shadowStyle = FootShadowStyle.HorseWedge;
                 }
 
                 var (shadow, anchor) = FootShadow(soldier.Side, shadowStyle, relief is not null);
                 Color tint = soldier.State == SoldierState.Routing ? new Color(1f, 1f, 1f, 0.45f) : Colors.White;
-                if (UsesTerrainDepth(feet))
+                if (terrainDepth)
                 {
                     relief!.AddTerrainFootMark(shadow, anchor, feet, tint);
                 }
@@ -1179,13 +1197,14 @@ public partial class BattleScene : Node2D
             if (kind == 0)
             {
                 ref readonly Soldier soldier = ref soldiers[index];
-                Squad squad = World.Squads[soldier.SquadId];
+                Squad squad = squads[soldier.SquadId];
+                SquadDrawFacing facing = _squadDrawFacing[soldier.SquadId];
+                SoldierDrawPose pose = _soldierDrawPoses[index];
                 UnitType unit = World.UnitTypeAt(soldier.UnitIndex);
-                Vector2 facing = new((float)squad.FacingCos.ToDouble(), (float)squad.FacingSin.ToDouble());
-                var (sheet, directional) = BattleUnitSheet(soldier.UnitIndex, unit.Id, _previewRear || facing.Dot(depth) < 0f);
+                var (sheet, directional) = BattleUnitSheet(soldier.UnitIndex, unit.Id, facing.Rear);
                 float displayScale = SoldierDisplayScale(squad, unit, directional);
-                Vector2 p = _soldierDrawFeet[index];
-                bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : facing.Dot(right) >= 0f;
+                Vector2 p = pose.Feet;
+                bool faceRight = soldier.State == SoldierState.Routing ? soldier.Side != 0 : facing.Right;
                 int frame = SoldierFrame(in soldier, unit, index);
                 if (directional)
                 {
@@ -1202,7 +1221,7 @@ public partial class BattleScene : Node2D
                     tint = new Color(0.75f, 0.85f, 0.75f, 0.5f);
                 }
                 float flash = _fx.Flash(index);
-                if (sheet is not null && UsesTerrainDepth(p))
+                if (sheet is not null && pose.TerrainDepth)
                 {
                     Color shown = flash > 0 ? tint.Lerp(new Color(2.4f, 2.2f, 2.0f, tint.A), flash) : tint;
                     relief!.AddTerrainTroop(sheet, _sprites.FrameRect(frame, sheet, soldier.Id), p, faceRight,
