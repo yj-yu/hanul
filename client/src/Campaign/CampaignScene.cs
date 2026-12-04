@@ -3685,7 +3685,7 @@ public partial class CampaignScene : Node2D
         {
             title = Loc.T("길 위");
             subtitle = $"{run.RegionName(World.LocationOf(traveller))} → {run.RegionName(traveller.TravelTo)}";
-            info.Append(Loc.F("{0}(으)로 가는 길, {1}시간 남음", run.RegionName(traveller.TravelTo), World.TravelHoursLeft(traveller)));
+            info.Append(Loc.F("{0}시간 남음", World.TravelHoursLeft(traveller)));
         }
         else if (army is not null)
         {
@@ -3713,7 +3713,7 @@ public partial class CampaignScene : Node2D
 
             if (army.Raiding)
             {
-                info.Append(Loc.T("약탈 중 (R로 멈춤)")).Append('\n');
+                info.Append(Loc.T("약탈 중")).Append('\n');
             }
 
             if (army.Plundered > 0)
@@ -3743,48 +3743,67 @@ public partial class CampaignScene : Node2D
                 info.Append('\n');
             }
         }
-        else if (_hoverRegion >= 0)
-        {
-            Region data = World.RegionData(_hoverRegion);
-            RegionState state = World.Regions[_hoverRegion];
-            title = data.Names.Local() + (data.Capital ? " ★" : string.Empty);
-            subtitle = $"{TerrainName(data.Terrain)}, {run.FactionName(state.Owner)}";
-            stats.Add(("food", $"{state.Food}/{data.Food}"));
-            stats.Add(("men", Loc.F("징집 {0}", state.Recruits)));
-            stats.Add(("castle", Loc.F("성벽 {0}", data.City.Walls)));
-            if (data.Capital)
-            {
-                stats.Add(("crown", Loc.T("수도")));
-            }
-
-            if (state.CapturingFaction >= 0)
-            {
-                info.Append(Loc.F("{0} 점령 중 {1}%", run.FactionName(state.CapturingFaction), state.CaptureTicks * 100 / World.CaptureTicksRequired(_hoverRegion))).Append('\n');
-            }
-
-            info.Append(MapMarketBrief(run, _hoverRegion));
-        }
-        else if (run.Hero is { IsAlive: true, TravelTo: < 0 } resident
-            && World.LocationOf(resident) is >= 0 and var here && !World.IsSea(here))
-        {
-            title = run.RegionName(here);
-            subtitle = Loc.T("머무는 고을");
-            Region data = World.RegionData(here);
-            RegionState state = World.Regions[here];
-            stats.Add(("food", $"{state.Food}/{data.Food}"));
-            stats.Add(("men", Loc.F("징집 {0}", state.Recruits)));
-            localActions = run.AwaitingBattle is null;
-            info.Append(MapMarketBrief(run, here));
-        }
         else
         {
-            title = Loc.T("지도");
-            subtitle = string.Empty;
-            info.Append(Loc.T("고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다"));
+            int here = run.Hero is { IsAlive: true, TravelTo: < 0 } resident ? World.LocationOf(resident) : -1;
+            int region = _hoverRegion >= 0 && MapKnowsRegion(_hoverRegion) ? _hoverRegion : here;
+            if (region < 0 && !run.HeroMode)
+            {
+                region = World.CapitalOf(run.ViewFaction);
+            }
+
+            if (region >= 0)
+            {
+                (title, subtitle) = MapRegionInfo(run, region, region == here, stats, info);
+                localActions = region == here && !World.IsSea(region) && run.AwaitingBattle is null;
+            }
+            else
+            {
+                title = Loc.T("지도");
+                subtitle = string.Empty;
+            }
         }
 
-        string nextStep = NextStepHint(run, army, traveller, localActions);
-        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), nextStep, localActions, armyStats: army is not null);
+        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), localActions, armyStats: army is not null);
+    }
+
+    private (string Name, string Subtitle) MapRegionInfo(CampaignRun run, int region, bool resident,
+        List<(string Icon, string Value)> stats, StringBuilder info)
+    {
+        string name = run.RegionName(region);
+        if (World.IsSea(region))
+        {
+            return (name, Loc.T("바다"));
+        }
+
+        Region data = World.RegionData(region);
+        RegionState state = World.Regions[region];
+        string location = resident ? Loc.T("머무는 고을") : TerrainName(data.Terrain);
+        stats.Add(("food", $"{state.Food}/{data.Food}"));
+        stats.Add(("men", Loc.F("징집 {0}", state.Recruits)));
+        stats.Add(("castle", Loc.F("성벽 {0}", World.WallsOf(region))));
+        if (World.IsSeat(region))
+        {
+            stats.Add(("crown", Loc.T("수도")));
+        }
+
+        if (state.CapturingFaction >= 0)
+        {
+            info.Append(Loc.F("{0} 점령 중 {1}%", run.FactionName(state.CapturingFaction),
+                state.CaptureTicks * 100 / World.CaptureTicksRequired(region)));
+        }
+
+        string market = MapMarketBrief(run, region);
+        if (market.Length > 0)
+        {
+            if (info.Length > 0)
+            {
+                info.AppendLine();
+            }
+            info.Append(market);
+        }
+
+        return (name, resident ? location : $"{location}, {run.FactionName(state.Owner)}");
     }
 
     /// <summary>
@@ -5537,37 +5556,6 @@ public partial class CampaignScene : Node2D
                     break;
             }
         }
-    }
-
-    /// <summary>What the player can usefully do next, in one line under the info card.</summary>
-    private static string NextStepHint(CampaignRun run, Army? army, Character? traveller, bool hide)
-    {
-        if (hide)
-        {
-            return string.Empty;
-        }
-        if (run.AwaitingBattle is not null)
-        {
-            return Loc.T("가운데 카드에서 전투 방식을 고른다");
-        }
-        if (traveller is not null)
-        {
-            return $"U  {Loc.T("여행 일지")}";
-        }
-        if (army is null)
-        {
-            if (!run.HeroMode)
-            {
-                return Loc.T("지도에서 내 부대를 왼쪽 클릭해 고른다");
-            }
-
-            return run.Hero is { } walker && run.World.MayTravel(walker)
-                ? Loc.T("갈 고을을 우클릭한다") : string.Empty;
-        }
-
-        return army.Node >= 0
-            ? Loc.T("오른쪽 클릭으로 행군하거나 적을 쫓는다")
-            : Loc.T("오른쪽 클릭으로 경로 변경\nH를 눌러 정지");
     }
 
     private void OpenWaitingBattle(bool defensiveOpening = false)

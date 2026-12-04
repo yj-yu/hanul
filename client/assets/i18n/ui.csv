@@ -3075,7 +3075,7 @@ E 물때표 읽기,E Read tide staff
 약점 쥠,Hook held
 "약점은 한 번 쓰면 사라지고, 살인이나 반역 같은 강한 약점은 한 해 뒤에 다시 쓸 수 있다.",A weak hook is spent once used; a strong hook such as murder or treason can be used again a year later.
 약탈,Raid
-약탈 중 (R로 멈춤),Raiding (R to stop)
+약탈 중,Raiding
 약한 약점,weak hook
 양반 마을,Noble quarter
 "양식 {0}/{1}, 물자 {2}/{3}, 무기 {4}/{5}\n어제 먹은 양식 {6}/{7}","Food {0}/{1}, goods {2}/{3}, arms {4}/{5}\nEaten yesterday {6}/{7}"
@@ -4044,7 +4044,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.","Hover a town on the map and press Shift+N, or pick a town you govern with ,/."
 지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다  /  ↑↓ 고르기  /  E 고용  /  D 해산  /  Tab 다음 쪽  /  C/Esc 닫기,Pick one of your armies on the map to see the bands of the peoples living there  /  ↑↓ Select  /  E Hire  /  D Dismiss  /  Tab Next page  /  C/Esc Close
 "지도에서 내 부대를 고른 뒤 열면, 그 부대가 머무는 땅에 사는 겨레의 용병단이 여기 보인다.","Pick one of your armies on the map before opening this, and the bands of the peoples where it stands appear here."
-지도에서 내 부대를 왼쪽 클릭해 고른다,Left-click one of your armies on the map
 지략,Wisdom
 지명,Chosen
 지우기,Clear
@@ -4968,11 +4967,6 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 이 고을에서 모을 수 있는 병사 수,Soldiers available to recruit in this town
 이 고을에 남은 식량과 저장 한도,Town food stores and capacity
 머무는 고을,Current town
-갈 고을을 우클릭한다,Right-click a town to plan your journey
-"고을에 마우스를 올리면 식량과 병력, 성벽을 볼 수 있다","Hover over a town to see its food, recruits and walls"
-가운데 카드에서 전투 방식을 고른다,Choose how to fight in the battle prompt
-오른쪽 클릭으로 행군하거나 적을 쫓는다,Right-click to march or pursue
-오른쪽 클릭으로 경로 변경\nH를 눌러 정지,Right-click to reroute\nPress H to halt
 가문의 위업,House renown
 세대,Generations
 "{0}세, {1}","Age {0}, {1}"
