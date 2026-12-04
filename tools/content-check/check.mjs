@@ -1525,6 +1525,11 @@ for (const [id, { file, scenario }] of scenarios) {
         || when.performedActivity || entry.promisedVisit)) {
       errors.push(`${file}: a pilgrim account needs a hero listening in person and no other trigger`);
     }
+    if (when.mournedBattleDead && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+        || when.marketHomecomingAfter || when.inheritedReliefLesson || when.pilgrimAccount || when.crossTraditionPilgrimage
+        || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: battle mourning needs a hero at rest and no other subject or action trigger`);
+    }
     if (when.inheritedReliefLesson && (scope !== "hero" || !when.atRest || when.subjectFrom
         || when.marketHomecomingAfter || when.pilgrimAccount || when.tideSurvey || when.escortedReliefFrom
         || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
@@ -1533,8 +1538,8 @@ for (const [id, { file, scenario }] of scenarios) {
     const subjectSource = story.saga.get(when.subjectFrom)?.entry.when;
     if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
         || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
-        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount))) {
-      errors.push(`${file}: a returning saga subject needs a choice at the scene that first bound that resident`);
+        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead))) {
+      errors.push(`${file}: a returning saga subject needs a choice at the scene that first named that person`);
     }
     const returnsToEarlierRegion = !when.reach?.length && when.afterDays?.length === 1
         && when.afterDays[0].sameRegion && when.chose?.length === 1 && when.afterDays[0].beat === when.chose[0].beat;
@@ -1766,7 +1771,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
-      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.mournedBattleDead ? ["subject", "subjectTopic", "subjectNominative"] : [])];
     const memory = entry.rememberedChoice;
     if (memory) {
       const earlier = story.saga.get(memory.beat)?.entry;
@@ -1842,7 +1847,8 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (entry.annalsEcho) {
       const memorial = entry.annalsEcho.memorial;
-      if (memorial && (scope !== "hero" || !regions.has(memorial.region) || regions.get(memorial.region).region.kind === "sea")) {
+      if (memorial && (scope !== "hero" || (memorial.region
+          && (!regions.has(memorial.region) || regions.get(memorial.region).region.kind === "sea")))) {
         errors.push(file + ": " + id + " needs a hero and a land region for a memorial");
       }
       const meal = entry.annalsEcho.roadMeal;

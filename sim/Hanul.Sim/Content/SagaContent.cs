@@ -172,6 +172,9 @@ public sealed record SagaCondition
     /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
     public ChildhoodResponse? InheritedReliefLesson { get; init; }
 
+    /// <summary>Bind the dead person from a recent battle loss remembered by this hero here.</summary>
+    public bool MournedBattleDead { get; init; }
+
     /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
 
@@ -401,8 +404,8 @@ public sealed record SagaChoicePassage(int Option, LocalizedText Text);
 public sealed record SagaAnnalsEcho(
     ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null);
 
-/// <summary>A place left by an attested decision, distinct from the inscription at the place it was made.</summary>
-public sealed record SagaMemorial(ContentId Region, LocalizedText Names, LocalizedText Text);
+/// <summary>A place left by an attested decision. An unspecified region uses the place where the choice was made.</summary>
+public sealed record SagaMemorial(ContentId? Region, LocalizedText Names, LocalizedText Text);
 
 /// <summary>A meal offered to empty-handed travelers by the place that keeps this decision alive.</summary>
 public sealed record SagaRoadMeal(int Grain, int Reserve, ContentId? Region = null,

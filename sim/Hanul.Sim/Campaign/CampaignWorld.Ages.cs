@@ -234,10 +234,13 @@ public sealed partial class CampaignWorld
 
                 SagaBeatDef? outcome = outcomes.FirstOrDefault(beat => beat.AnnalsEcho!.Beat == choice.Beat
                     && (choice.EchoBeat is { } recorded ? beat.Id == recorded : beat.AnnalsEcho.Text == choice.Echo));
-                if (outcome?.AnnalsEcho?.Memorial is { } memorial && _regionIndex.TryGetValue(memorial.Region, out int region)
-                    && !_regionData[region].IsSea)
+                if (outcome?.AnnalsEcho?.Memorial is { } memorial)
                 {
-                    _ageMemorials.Add(new MemorialPlacement(age, entry, outcome.Id, memorial.Region));
+                    ContentId placement = memorial.Region ?? choice.Region;
+                    if (_regionIndex.TryGetValue(placement, out int region) && !_regionData[region].IsSea)
+                    {
+                        _ageMemorials.Add(new MemorialPlacement(age, entry, outcome.Id, placement));
+                    }
                 }
             }
         }

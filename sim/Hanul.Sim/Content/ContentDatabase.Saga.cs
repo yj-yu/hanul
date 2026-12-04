@@ -340,6 +340,15 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a market homecoming needs a hero at rest at the same market as its earlier scene.");
             }
 
+            if (subjectWhen.MournedBattleDead && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
+                || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                || subjectWhen.InheritedReliefLesson is not null || subjectWhen.PilgrimAccount is not null || subjectWhen.CrossTraditionPilgrimage
+                || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "battle mourning needs a hero at rest and no other subject or action trigger.");
+            }
+
             if (subjectWhen.InheritedReliefLesson is { } lesson
                 && (lesson is not (ChildhoodResponse.HearThem or ChildhoodResponse.GiveResponsibility)
                     || beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.SubjectFrom is not null
@@ -372,9 +381,9 @@ public sealed partial class ContentDatabase
                     || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
                     || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
                     || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former)
-                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null)))
+                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead)))
             {
-                throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first bound that resident.");
+                throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first named that person.");
             }
 
             bool returnsToEarlierRegion = subjectWhen.Reach.Count == 0 && subjectWhen.AfterDays.Count == 1
@@ -728,7 +737,7 @@ public sealed partial class ContentDatabase
             }
 
             if (beat.AnnalsEcho?.Memorial is { } place && (beat.Scope != SagaScope.Hero
-                || !_regions.TryGetValue(place.Region, out Region? ground) || ground.IsSea
+                || (place.Region is { } placement && (!_regions.TryGetValue(placement, out Region? ground) || ground.IsSea))
                 || string.IsNullOrWhiteSpace(place.Names.Ko) || string.IsNullOrWhiteSpace(place.Names.En)
                 || string.IsNullOrWhiteSpace(place.Text.Ko) || string.IsNullOrWhiteSpace(place.Text.En)))
             {
