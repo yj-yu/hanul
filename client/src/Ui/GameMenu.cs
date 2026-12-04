@@ -11,7 +11,12 @@ public sealed partial class GameMenu : CanvasLayer
 {
     private const int Width = 640;
     private const int Height = 360;
-    private const float PanelWidth = 300;
+    private const float PanelWidth = 308;
+    private const int PanelInset = 16;
+    private const int PanelHeight = 318;
+    private const int RowsTop = 58;
+    private const int RowsBottom = 272;
+    private const string SaveColumnSeparator = "  /  ";
 
     private enum Page
     {
@@ -29,6 +34,9 @@ public sealed partial class GameMenu : CanvasLayer
     private Panel? _panel;
     private Label? _heading;
     private Label? _footnote;
+    private ColorRect? _footerRule;
+    private StyleBox? _rowNormal;
+    private StyleBox? _rowSelected;
     private Label? _toast;
     private Tween? _toastAnimation;
     private VBoxContainer? _list;
@@ -37,7 +45,7 @@ public sealed partial class GameMenu : CanvasLayer
     private string? _armed;
     private readonly List<Button> _buttons = new();
     private readonly HashSet<Button> _primary = new();
-    private readonly Dictionary<Button, (Func<string> Text, Action<int> Change)> _options = new();
+    private readonly Dictionary<Button, (Action Refresh, Action<int> Change)> _options = new();
     private int _selected;
     private readonly List<GeneralKey> _capture = new();
 
@@ -67,31 +75,55 @@ public sealed partial class GameMenu : CanvasLayer
         ProcessMode = ProcessModeEnum.Always;
         _root = new Control { Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
         AddChild(_root);
-        _root.AddChild(new ColorRect { Size = new Vector2(Width, Height), Color = new Color(UiPalette.Void, 0.72f), MouseFilter = Control.MouseFilterEnum.Ignore });
-        _panel = Widgets.Panel("panel", new Vector2((Width - PanelWidth) / 2f, 20), new Vector2(PanelWidth, 318));
+        _root.AddChild(new ColorRect { Size = new Vector2(Width, Height), Color = new Color(UiPalette.Void, 0.57f), MouseFilter = Control.MouseFilterEnum.Ignore });
+        _panel = Widgets.Panel("campaign_plate", new Vector2((Width - PanelWidth) / 2f, 21), new Vector2(PanelWidth, PanelHeight));
         _panel.PivotOffset = _panel.Size / 2f;
         _root.AddChild(_panel);
-        _heading = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(0, 10), new Vector2(PanelWidth, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _heading = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(PanelInset, 15),
+            new Vector2(PanelWidth - 2 * PanelInset, 27), UiPalette.GoldHi);
+        _heading.VerticalAlignment = VerticalAlignment.Center;
+        _heading.AddThemeFontSizeOverride("font_size", PixelFont.TitleSize + 3);
         _panel.AddChild(_heading);
+        AddRule(RowsTop - 8);
+        _footerRule = AddRule(RowsBottom + 6);
         // The rows scroll when a page holds more than fit (settings, key bindings); the selected row is kept in view.
         _scroll = new ScrollContainer
         {
-            Position = new Vector2(16, 44),
-            Size = new Vector2(PanelWidth - 26, 248),
+            Position = new Vector2(PanelInset, RowsTop),
+            Size = new Vector2(PanelWidth - 2 * PanelInset, RowsBottom - RowsTop),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             ProcessMode = ProcessModeEnum.Always,
         };
         _panel.AddChild(_scroll);
-        _list = new VBoxContainer { CustomMinimumSize = new Vector2(PanelWidth - 32, 0) };
-        _list.AddThemeConstantOverride("separation", 3);
+        Widgets.StyleVerticalScroll(_scroll);
+        _list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _list.AddThemeConstantOverride("separation", UiTheme.Space1);
         _scroll.AddChild(_list);
-        _footnote = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(12, 298), new Vector2(PanelWidth - 24, 14), align: HorizontalAlignment.Center);
-        _footnote.ClipText = true;
+        _footnote = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(PanelInset, RowsBottom + 11),
+            new Vector2(PanelWidth - 2 * PanelInset, 22), UiTheme.JourneySecondary);
+        _footnote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _footnote.VerticalAlignment = VerticalAlignment.Center;
         _panel.AddChild(_footnote);
+        var padding = new[] { 9, 2, 9, 2 };
+        _rowNormal = UiTheme.Flat(UiTheme.Tint, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0, content: padding);
+        _rowSelected = UiTheme.Flat(UiTheme.CommandSelected, UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: padding);
         _toast = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(0, 336), new Vector2(Width, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
         _toast.MouseFilter = Control.MouseFilterEnum.Ignore;
         _toast.Hide();
         AddChild(_toast);
+    }
+
+    private ColorRect AddRule(int y)
+    {
+        var rule = new ColorRect
+        {
+            Position = new Vector2(PanelInset, y),
+            Size = new Vector2(PanelWidth - 2 * PanelInset, 1),
+            Color = UiTheme.CampaignDivider,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _panel!.AddChild(rule);
+        return rule;
     }
 
     public void Open(bool toLoad = false, bool toSave = false)
@@ -244,21 +276,21 @@ public sealed partial class GameMenu : CanvasLayer
             case Page.Options:
                 _heading.Text = Loc.T("설정");
                 _footnote.Text = Loc.T("←→ 또는 클릭으로 바꾼다, 바로 저장된다");
-                AddOption(() => Loc.F("화면, {0}", GameOptions.ScreenName(GameOptions.Screen)), step => GameOptions.Screen = (GameOptions.ScreenMode)Wrap((int)GameOptions.Screen + step, 3));
-                AddOption(() => Loc.F("창 크기, {0}×{1}", GameOptions.WindowSizes[GameOptions.WindowSize].X, GameOptions.WindowSizes[GameOptions.WindowSize].Y), step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
-                AddOption(() => Loc.F("수직 동기화, {0}", GameOptions.VSync ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.VSync = !GameOptions.VSync);
-                AddOption(() => Loc.F("프레임 제한, {0}", GameOptions.FrameCaps[GameOptions.FrameCap] == 0 ? Loc.T("없음") : GameOptions.FrameCaps[GameOptions.FrameCap].ToString(System.Globalization.CultureInfo.InvariantCulture)), step => GameOptions.FrameCap = Wrap(GameOptions.FrameCap + step, GameOptions.FrameCaps.Count));
-                AddOption(() => Loc.F("그래픽, {0}", GameOptions.Graphics switch
+                AddOption(Loc.T("표시 모드"), () => GameOptions.ScreenName(GameOptions.Screen), step => GameOptions.Screen = (GameOptions.ScreenMode)Wrap((int)GameOptions.Screen + step, 3));
+                AddOption(Loc.T("창 크기"), () => $"{GameOptions.WindowSizes[GameOptions.WindowSize].X}×{GameOptions.WindowSizes[GameOptions.WindowSize].Y}", step => GameOptions.WindowSize = Wrap(GameOptions.WindowSize + step, GameOptions.WindowSizes.Count));
+                AddOption(Loc.T("수직 동기화"), () => GameOptions.VSync ? Loc.T("켬") : Loc.T("끔"), _ => GameOptions.VSync = !GameOptions.VSync);
+                AddOption(Loc.T("프레임 제한"), () => GameOptions.FrameCaps[GameOptions.FrameCap] == 0 ? Loc.T("없음") : GameOptions.FrameCaps[GameOptions.FrameCap].ToString(System.Globalization.CultureInfo.InvariantCulture), step => GameOptions.FrameCap = Wrap(GameOptions.FrameCap + step, GameOptions.FrameCaps.Count));
+                AddOption(Loc.T("그래픽"), () => GameOptions.Graphics switch
                 {
                     GameOptions.GraphicsMode.Light => Loc.T("가볍게 (전투 2D)"),
                     GameOptions.GraphicsMode.Balanced => Loc.T("균형 (3D 유지)"),
                     _ => Loc.T("높게"),
-                }), step => GameOptions.Graphics = (GameOptions.GraphicsMode)Wrap((int)GameOptions.Graphics + step, 3));
-                AddOption(() => Loc.F("화면 흔들림, {0}", GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔")), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
-                AddOption(() => Loc.F("자동 저장, {0}", GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays)), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
-                AddOption(() => Loc.F("전체 음량, {0}", Meter(GameOptions.MasterVolume)), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
-                AddOption(() => Loc.F("음악, {0}", Meter(GameOptions.MusicVolume)), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
-                AddOption(() => Loc.F("효과음, {0}", Meter(GameOptions.EffectsVolume)), step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
+                }, step => GameOptions.Graphics = (GameOptions.GraphicsMode)Wrap((int)GameOptions.Graphics + step, 3));
+                AddOption(Loc.T("화면 흔들림"), () => GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔"), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
+                AddOption(Loc.T("자동 저장"), () => GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
+                AddOption(Loc.T("전체 음량"), () => Meter(GameOptions.MasterVolume), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
+                AddOption(Loc.T("음악"), () => Meter(GameOptions.MusicVolume), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));
+                AddOption(Loc.T("효과음"), () => Meter(GameOptions.EffectsVolume), step => GameOptions.EffectsVolume = Math.Clamp(GameOptions.EffectsVolume + step, 0, 10));
                 AddEntry(Loc.T("시간 흐름, 빠르기와 자동 멈춤"), null, () => Show(Page.Time), small: true);
                 AddEntry(Loc.T("조작 키, 전장의 장수"), null, () => Show(Page.Keys), small: true);
                 AddEntry(Loc.T("돌아가기"), null, () =>
@@ -334,7 +366,7 @@ public sealed partial class GameMenu : CanvasLayer
             case Page.Save:
             case Page.Load:
                 _heading.Text = page == Page.Save ? Loc.T("어느 칸에 저장할까") : Loc.T("어느 기록을 열까");
-                _footnote.Text = SaveSlots.FolderOnDisk;
+                _footnote.Text = string.Empty;
                 foreach (SaveSlotInfo slot in SaveSlots.List())
                 {
                     AddSlot(slot, page);
@@ -354,18 +386,28 @@ public sealed partial class GameMenu : CanvasLayer
                 break;
         }
 
+        bool hasFootnote = _footnote.Text.Length > 0;
+        _footnote.Visible = hasFootnote;
+        if (_footerRule is not null)
+        {
+            _footerRule.Visible = hasFootnote;
+        }
+        if (_scroll is not null)
+        {
+            int bottom = hasFootnote ? RowsBottom : PanelHeight - PanelInset;
+            _scroll.Size = new Vector2(_scroll.Size.X, bottom - RowsTop);
+        }
         Select(0);
     }
 
     private void AddSlot(SaveSlotInfo slot, Page page)
     {
         string line = slot.Header is { } header
-            ? $"{slot.Label}, {header.Subtitle}, {SaveSlots.Stamp(slot.ModifiedUnix)}"
+            ? $"{slot.Label}{SaveColumnSeparator}{header.Subtitle}{SaveColumnSeparator}{SaveSlots.Stamp(slot.ModifiedUnix)}"
             : slot.Problem is not null ? Loc.F("{0}, 열 수 없는 기록", slot.Label) : Loc.F("{0}, 비어 있음", slot.Label);
         bool disabled = page == Page.Save ? slot.Key == SaveSlots.Auto : slot.Header is null;
         Button button = AddEntry(line, null, () => PickSlot(slot, page), disabled: disabled, small: true);
-        button.Alignment = HorizontalAlignment.Left;
-        button.TooltipText = slot.Problem ?? slot.Header?.Title ?? string.Empty;
+        button.TooltipText = slot.Problem ?? (slot.Header is { } details ? $"{details.Title}\n{line}" : string.Empty);
     }
 
     private void PickSlot(SaveSlotInfo slot, Page page)
@@ -440,14 +482,29 @@ public sealed partial class GameMenu : CanvasLayer
     private void AddOption(Func<string> text, Action<int> change)
     {
         Button button = AddEntry(text(), null, () => Step(+1), small: true);
-        _options[button] = (text, change);
+        _options[button] = (() => button.Text = text(), change);
+    }
+
+    private void AddOption(string name, Func<string> text, Action<int> change)
+    {
+        Button button = AddEntry(name, null, () => Step(+1), small: true);
+        var value = Widgets.Text(text(), TextStyle.Body, Vector2.Zero, color: UiTheme.JourneySecondary,
+            align: HorizontalAlignment.Right);
+        value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        value.VerticalAlignment = VerticalAlignment.Center;
+        button.AddChild(value);
+        value.SetAnchorAndOffset(Side.Left, 0.5f, 0);
+        value.SetAnchorAndOffset(Side.Right, 1f, -10);
+        value.SetAnchorAndOffset(Side.Top, 0, 0);
+        value.SetAnchorAndOffset(Side.Bottom, 1f, 0);
+        _options[button] = (() => value.Text = text(), change);
     }
 
     private void Adjust(int step) => Step(step);
 
     private void Step(int step)
     {
-        if (_selected >= _buttons.Count || !_options.TryGetValue(_buttons[_selected], out (Func<string> Text, Action<int> Change) option))
+        if (_selected >= _buttons.Count || !_options.TryGetValue(_buttons[_selected], out (Action Refresh, Action<int> Change) option))
         {
             return;
         }
@@ -455,7 +512,7 @@ public sealed partial class GameMenu : CanvasLayer
         option.Change(step);
         GameOptions.Apply();
         GameOptions.Save();
-        _buttons[_selected].Text = option.Text();
+        option.Refresh();
         GameAudio.Play("tick_001", -8f, 30);
     }
 
@@ -505,7 +562,7 @@ public sealed partial class GameMenu : CanvasLayer
         Select(row);
     }
 
-    private static string Meter(int level) => new string('■', level) + new string('□', 10 - level);
+    private static string Meter(int level) => $"{level * 10}%";
 
     private static int Wrap(int value, int count) => ((value % count) + count) % count;
 
@@ -532,10 +589,20 @@ public sealed partial class GameMenu : CanvasLayer
 
     private Button AddEntry(string text, string? icon, Action pressed, bool primary = false, bool disabled = false, bool small = false)
     {
-        Button button = Widgets.Button(text, Vector2.Zero, new Vector2(PanelWidth - 32, small ? 22 : 26), primary, icon, small);
-        button.CustomMinimumSize = button.Size;
-        button.ClipText = true; // a long row (or its English) must not widen the list past the panel
+        int rowHeight = small ? 22 : 27;
+        Button button = Widgets.Button(text, Vector2.Zero, new Vector2(0, rowHeight), primary, icon, small);
+        button.CustomMinimumSize = new Vector2(0, rowHeight);
+        button.Alignment = HorizontalAlignment.Left;
         button.ClipText = true;
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        button.AddThemeFontOverride("font", primary ? PixelFont.Bold : PixelFont.Large);
+        button.AddThemeFontSizeOverride("font_size", PixelFont.LargeSize);
+        if (!primary && _rowSelected is { } selected)
+        {
+            button.AddThemeStyleboxOverride("hover", selected);
+            button.AddThemeStyleboxOverride("pressed", selected);
+            button.AddThemeStyleboxOverride("hover_pressed", selected);
+        }
         button.SizeFlagsHorizontal = Control.SizeFlags.Fill;
         button.Disabled = disabled;
         button.ProcessMode = ProcessModeEnum.Always;
@@ -582,11 +649,18 @@ public sealed partial class GameMenu : CanvasLayer
         for (int i = 0; i < _buttons.Count; i++)
         {
             Button button = _buttons[i];
-            button.Modulate = i == _selected || button.Disabled ? Colors.White : new Color(1f, 1f, 1f, 0.88f);
-            if (!_primary.Contains(button))
+            if (_primary.Contains(button))
             {
-                button.AddThemeColorOverride("font_color", i == _selected && !button.Disabled ? UiPalette.GoldHi : UiPalette.Cream);
+                continue;
             }
+
+            bool selected = i == _selected && !button.Disabled;
+            var style = selected ? _rowSelected : _rowNormal;
+            if (style is not null)
+            {
+                button.AddThemeStyleboxOverride("normal", style);
+            }
+            button.AddThemeColorOverride("font_color", selected ? UiPalette.GoldHi : UiPalette.Cream);
         }
     }
 
