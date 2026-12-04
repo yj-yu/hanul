@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_zzz_zz_house_of_ashes_01_signed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/lost_heir",
+  "names": {
+    "ko": "누가 문을 걸었는지",
+    "en": "Who Barred the Gate"
+  },
+  "text": {
+    "ko": "태경 서고 앞에서 한 여인이 판을 읽다가 다율을 불렀다. 거기 적힌 아이들 밥을 자기 어머니가 지었다고 했다. 여인은 {subject}의 집에서 그날 문을 지켰다는 줄을 손끝으로 짚었다. 어머니는 그 이야기를 듣고도 죽을 때까지 그 집에서 밥을 지었다고, 그 말도 밑에 적어 달라고 했다. 다율은 자리가 넉넉한 새 판을 꺼냈다.",
+    "en": "A woman calls Dayul after reading the board outside the archive. Her mother cooked the children's meals, she says. She touches the line about {subject}’s house barring the gate and asks Dayul to add that her mother kept cooking, even after hearing that story. Dayul brings out a fresh board with room for it."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/lh3_adoption",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/lh3_adoption",
+        "option": 0
+      }
+    ],
+    "subjectFrom": "core:saga/lh3_adoption"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/lh3_adoption",
+    "text": {
+      "ko": "태경은 그날 문을 걸었던 집안의 이름과 이후 아이들에게 밥을 지은 시간을 함께 공개했다.",
+      "en": "Taegyeong published the name of the house that barred the gate alongside the years in which someone fed the children."
+    }
+  }
+}

@@ -298,7 +298,7 @@ public partial class TownView
                     if (partner is null || npc.Id < partner.Id || partner.Indoors || !visible.HasPoint(partner.Position))
                     {
                         Vector2 at = MarketLoadPosition(npc, partner, out Vector2 outward);
-                        view.PlaceMarketLoad(at, outward);
+                        view.PlaceMarketLoad(at, outward, MarketSackLift(npc, partner));
                     }
                 }
 

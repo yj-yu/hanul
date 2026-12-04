@@ -134,6 +134,7 @@ internal sealed partial class TownSpatialView
     private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
     private const string WinterHorizon = "regional/winter-woodland.jpg";
     private const string RainyRiverHorizon = "regional/rain-painted-river.jpg";
+    private const string ClearRiverHorizon = "regional/river-painted-clear.jpg";
     private string? _regionalBackdrop;
     private (string File, string? Fallback, bool Painted, bool HasWinter)? _regionalBackdropStyle;
     private bool _winterBackdrop;
@@ -322,7 +323,7 @@ internal sealed partial class TownSpatialView
             Terrain.Jungle => "regional/jungle.jpg",
             Terrain.Desert => "regional/desert.jpg",
             Terrain.Coast => "regional/shore-isles.jpg",
-            Terrain.River => "regional/river-valley.jpg",
+            Terrain.River => ClearRiverHorizon,
             Terrain.Mountain => "regional/alpine.jpg",
             Terrain.Hills => "regional/karst-foothills.jpg",
             Terrain.Steppe => "regional/steppe.jpg",
@@ -331,7 +332,7 @@ internal sealed partial class TownSpatialView
         bool painted = !mountainPass && terrain != Terrain.Forest;
         bool hasWinter = !mountainPass && terrain is Terrain.Forest or Terrain.Hills or Terrain.Mountain;
         string? fallback = windpassRidges ? mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg"
-            : ferryApproach ? "regional/river-valley.jpg" : null;
+            : ferryApproach || terrain == Terrain.River ? "regional/river-valley.jpg" : null;
         _regionalBackdropStyle = (file, fallback, painted, hasWinter);
         _hasRainyRiverHorizon = terrain == Terrain.River && !ferryApproach;
         UpdateRainyHorizon(_lastRainCover);

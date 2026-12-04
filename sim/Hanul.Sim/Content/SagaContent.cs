@@ -191,6 +191,9 @@ public sealed record SagaCondition
     /// <summary>Carry the named person from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
 
+    /// <summary>Meet a local, non-ruling house head who can accept the hero as heir.</summary>
+    public bool LocalHouseHead { get; init; }
+
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
 
@@ -265,6 +268,9 @@ public sealed record SagaCondition
 
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
+
+    /// <summary>The court is at war with the principal court still holding this native capital.</summary>
+    public ContentId? AtWarWithSeat { get; init; }
 
     /// <summary>The market is short of food and this adjoining town's trade road is closed by hostile courts.</summary>
     public ContentId? WartimeFoodFrom { get; init; }
@@ -472,8 +478,14 @@ public sealed record SagaOption
     /// <summary>The rule this court adopts for its next succession.</summary>
     public SuccessionLaw? CourtSuccession { get; init; }
 
+    /// <summary>Treasury silver paid to the named opponent to end the war and begin the standard truce.</summary>
+    public int? PeaceTribute { get; init; }
+
     /// <summary>Change in a named subject's personal relation toward the hero.</summary>
     public int SubjectRelation { get; init; }
+
+    /// <summary>Enter the named person's house as its heir.</summary>
+    public bool JoinSubjectHouse { get; init; }
 
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }

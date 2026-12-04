@@ -5015,6 +5015,8 @@ E 해도를 본다,E Read sea chart
  (국고 {0}푼), ({0} silver from the treasury)
 이 고을을 다스리는 조정만 판결을 집행할 수 있다.,Only the court that rules this town may carry out the judgment.
 국고가 부족하다.,The treasury is short.
+이 조건으로 휴전할 상대가 없다.,There is no opposing court to accept this truce.
+"가주와 같은 고을에 머물러야 하며, 그 가문에 다른 후계자가 없어야 한다.",You must be in the same town as the head of a house with no named heir.
  (소지금 {0}푼), ({0} silver from your purse)
 소지금이 부족하다.,You are short on silver.
 부엌에서 {0}끼,{0} from the kitchen

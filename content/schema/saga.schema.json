@@ -177,6 +177,7 @@
           },
           "description": "Bind the predecessor at the place where the heir experienced the named childhood lesson."
         },
+        "localHouseHead": { "type": "boolean" },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
@@ -293,6 +294,10 @@
         "hardship": {
           "$ref": "#/$defs/id",
           "description": "The named place must be suffering this hardship."
+        },
+        "atWarWithSeat": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+:region/[a-z0-9_]+$"
         },
         "atWar": {
           "type": "boolean"
@@ -487,7 +492,9 @@
             "maximum": 50
           },
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
+          "joinSubjectHouse": { "type": "boolean" },
           "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "peaceTribute": { "type": "integer", "minimum": 1, "maximum": 500 },
           "courtSuccession": { "enum": ["eldest", "elective", "chosen", "strongest", "open_bow", "landed_bow"] },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },

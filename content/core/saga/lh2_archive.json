@@ -1,62 +1,72 @@
 {
   "id": "core:saga/lh2_archive",
-  "names": {
-    "ko": "지워진 족보",
-    "en": "The scraped genealogy"
-  },
-  "text": {
-    "ko": "편지의 인장을 따라 {hero}는 오래된 서고에 닿았다. 족보 한 장의 이름 하나가 칼로 긁혀 있었다. 그 옆에 남은 날짜는 {hero}가 태어난 해였다. 서고지기는 말했다. \"그 집안의 원수는 아직 살아 있소. 지금은 꽤 높은 자리에 있지.\"",
-    "en": "Following the letter's seal, {hero} came to an old archive. On one page of a genealogy a name had been scraped away with a knife; the date left beside it was the year {hero} was born. The archivist said: \"That house's enemy is still alive. Sits rather high these days.\""
-  },
   "scope": "hero",
   "act": 3,
   "chain": "core:chain/lost_heir",
+  "names": {
+    "ko": "지워진 족보",
+    "en": "The Scraped Genealogy"
+  },
+  "text": {
+    "ko": "태경 서고의 다율은 봉투를 보자마자 보관함부터 열었다. 족보에는 이름을 긁어낸 자국이 있었고, 바로 밑에는 한 아이를 내보낸 시각을 다른 먹으로 적었다. 종이를 덮으면 그 아이가 가문의 후계였는지, 나중에 피신시킨 아이였는지 아무도 묻지 않을 터였다. 다율의 스승은 덮으라는 명을 받았던 날부터 두 기록을 다른 상자에 넣어 왔다.\n\n다율은 두 장을 한꺼번에 읽을 수 있게 밀어 놓았다. “그날 문을 맡았던 집안이 태경에 있어요. 소문이 퍼지기 전에 그 집 기록을 보는 방법도 있습니다. 저라면 같은 종이에 적힌 날짜부터 살필 겁니다.”",
+    "en": "Dayul opens the case as soon as she sees the envelope. A name was scraped off the genealogy. Just below the scrape, in a different ink, someone wrote the hour a child was sent out. With the paper shut, no one would ask whether the child was next in line or was simply someone the household hid. Dayul's teacher kept the two records in separate boxes from the day he was ordered to close the case.\n\nShe slides them across so you can read both. “The household that kept the gate that night still lives in Taegyeong. We could ask to see their record before this gets out. I'd start with the dates written on the same sheet.”"
+  },
   "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/lh1_letter",
+        "days": 5
+      }
+    ],
     "chose": [
       {
         "beat": "core:saga/lh1_letter",
         "option": 0
       }
-    ],
-    "minDay": 90
+    ]
   },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 12,
   "options": [
     {
       "names": {
-        "ko": "핏줄을 세상에 밝힌다",
-        "en": "Proclaim the blood"
+        "ko": "두 기록을 장터에 공개한다",
+        "en": "Read both records in the market"
       },
       "text": {
-        "ko": "{hero}는 장터 한가운데서 편지를 읽었다. 사람들이 웅성거렸다. 그날부터 {hero}를 보는 눈이 달라졌다. 어떤 눈은 고개를 숙였고, 어떤 눈은 칼집을 더듬었다.",
-        "en": "{hero} read the letter aloud in the middle of the market. A murmur ran through the crowd. From that day people looked at {hero} differently: some bowed, some reached for their sword hilts."
+        "ko": "다율은 긁힌 곳을 손가락으로 가리지 말아 달라고 했다. 장터에서 두 기록을 다 읽자, 누군가 장터 끝의 찻집에 옛 가신들이 모이는 날을 알려 줬다.",
+        "en": "Dayul asks you to keep your finger off the erased place. After you read both records aloud, someone tells you when the old retainers gather at the tea shop at the end of the market."
       },
-      "fame": 20,
-      "stress": 15
+      "fame": 16,
+      "stress": 12
     },
     {
       "names": {
-        "ko": "원수 곁으로 몰래 들어간다",
-        "en": "Enter the enemy's service in secret"
+        "ko": "그날 문을 맡았던 집안의 기록을 먼저 본다",
+        "en": "First read the gatekeeper household’s record"
       },
       "text": {
-        "ko": "{hero}는 이름을 숨기고 원수의 집 문을 두드렸다. 원수는 {hero}의 솜씨를 마음에 들어 했다. 복수는 가장 가까운 자리에서 하는 것이다.",
-        "en": "Hiding the name, {hero} knocked at the enemy's door. The enemy liked {hero}'s skill. Revenge is best taken from close at hand."
+        "ko": "다율은 문지기가 남긴 주소를 내주었다. 잿더미를 먼저 치운 사람이 자기 손으로 남긴 주소라며, 다른 증언도 같은 자리에서 듣자고 했다.",
+        "en": "Dayul gives you the address the gatekeeper left. It is in the hand of the person who cleared the ashes first. She asks to hear the other account in the same room."
       },
-      "silver": 40,
-      "stress": 10
+      "stress": 5
     },
     {
       "names": {
-        "ko": "족보를 덮는다",
-        "en": "Close the book"
+        "ko": "두 장을 함께 보관하고 자리를 뜬다",
+        "en": "File the two sheets together and leave"
       },
       "text": {
-        "ko": "{hero}는 족보를 덮었다. 이름은 이미 긁혀 나갔다. 긁힌 자리에 새 이름을 쓰는 것은 {hero} 자신의 몫이다.",
-        "en": "{hero} closed the book. The name was already scraped away; writing a new one in its place is {hero}'s own task."
+        "ko": "다율은 묶은 종이 사이에 얇은 천을 끼웠다. 나중에 누가 날짜를 찾으러 오면 두 장을 같이 펼치겠다고 했다.",
+        "en": "Dayul puts a thin cloth between the bound sheets. If anyone comes asking for a date, she says, she will open both of them."
       },
-      "stress": -10
+      "stress": -8
     }
-  ],
-  "ai": 2,
-  "wait": 12
+  ]
 }

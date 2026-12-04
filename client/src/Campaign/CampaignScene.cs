@@ -3507,6 +3507,7 @@ public partial class CampaignScene : Node2D
         _timeBar = new TimeBar { Position = new Vector2(640 - TimeBar.BarWidth - 4, 47) };
         layer.AddChild(_timeBar);
         _fieldView!.CaptionClock = _timeBar;
+        _townView!.CaptionClock = _timeBar;
         _timeBar.LevelPicked += level =>
         {
             if (_run is null)

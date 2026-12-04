@@ -21,6 +21,11 @@ internal sealed partial class TownSpatialView : Node2D
         uniform float joint_width = 0.8;
         uniform sampler2D pixel_stone : filter_linear_mipmap_anisotropic, repeat_enable;
         uniform bool textured_stone = false;
+        uniform bool has_wall_paint = false;
+        uniform sampler2D wall_paint : filter_linear_mipmap, repeat_enable;
+        uniform vec2 wall_paint_span;
+        uniform float wall_paint_mid;
+        uniform float wall_paint_strength;
         uniform bool weathered_tile = false;
         uniform bool roof_surface = false;
         uniform bool vary_roof_pigment = false;
@@ -82,6 +87,12 @@ internal sealed partial class TownSpatialView : Node2D
             if (textured_stone) {
                 float grain = texture(pixel_stone, coord / 48.0).r;
                 face_color *= mix(0.68, 1.27, grain);
+            }
+            if (has_wall_paint) {
+                // The texture carries pigment value. The town culture supplies the wall colour.
+                float value = dot(texture(wall_paint, coord / wall_paint_span).rgb, vec3(0.30, 0.59, 0.11));
+                float pigment = clamp((value - wall_paint_mid) * wall_paint_strength, -0.26, 0.23);
+                face_color *= vec3(1.0 + pigment, 1.0 + pigment * 0.96, 1.0 + pigment * 0.89);
             }
             if (weathered_tile) {
                 float mottling = surface_hash(floor((coord + variation * 3.0) / vec2(18.0, 16.0)));
@@ -275,6 +286,7 @@ internal sealed partial class TownSpatialView : Node2D
         _renderDensity = density;
         _viewport.Msaa3D = sampling;
         _viewport.Size = size;
+        _idleRenderElapsed = OutdoorIdleRenderInterval;
         InvalidateFacingProjections();
         _visibleGroundBounds = null;
         TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
@@ -324,7 +336,7 @@ internal sealed partial class TownSpatialView : Node2D
         Color masonry = tideCourt ? MaterialColor("#788781")
             : new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
         ShaderMaterial stone = WallMaterial(shader, masonry, new Vector2(8f, 4f), stagger: true);
-        if (PixelStone.Value is { } pixelStone)
+        if (!PaintArchitecture(stone, TerrainMaterial.PaintedMasonry) && PixelStone.Value is { } pixelStone)
         {
             stone.SetShaderParameter("pixel_stone", pixelStone);
             stone.SetShaderParameter("textured_stone", true);
@@ -353,6 +365,7 @@ internal sealed partial class TownSpatialView : Node2D
         PrepareTownSeasons(terrainMesh);
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
+        PaintArchitecture(gateTimber, style?.Roof == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
             point => NearTownWater(plan, tile, point));
         AddTownProps(townProps, stone, gateTimber, style?.Culture.Name);
@@ -408,6 +421,28 @@ internal sealed partial class TownSpatialView : Node2D
         return material;
     }
 
+    private bool PaintArchitecture(ShaderMaterial material, TerrainMaterial finish)
+    {
+        if (MaterialTile(finish) is not { } art)
+        {
+            return false;
+        }
+
+        (Vector2 scale, float median, float strength) = finish switch
+        {
+            TerrainMaterial.PaintedPlaster => (new Vector2(64f, 53f), 0.73f, 4.2f),
+            TerrainMaterial.PaintedLacquer => (new Vector2(23f, 49f), 0.32f, 5.4f),
+            TerrainMaterial.PaintedPine => (new Vector2(24f, 58f), 0.43f, 3.4f),
+            _ => (new Vector2(52f, 40f), 0.575f, 3.1f),
+        };
+        material.SetShaderParameter("wall_paint", art);
+        material.SetShaderParameter("wall_paint_span", scale);
+        material.SetShaderParameter("wall_paint_mid", median);
+        material.SetShaderParameter("wall_paint_strength", strength);
+        material.SetShaderParameter("has_wall_paint", true);
+        return true;
+    }
+
     private void AddMasonry(Mesh mesh, List<Vector3> positions)
     {
         if (positions.Count == 0)
@@ -427,6 +462,30 @@ internal sealed partial class TownSpatialView : Node2D
         _fortifications.AddChild(new MultiMeshInstance3D { Multimesh = batch });
     }
 
+    private const float OutdoorIdleRenderInterval = 1f / 30f;
+    private float _idleRenderElapsed;
+
+    private void ScheduleOutdoorRender(float delta, bool cameraMoving)
+    {
+        if (!GameOptions.LowGraphics || cameraMoving || delta <= 0f)
+        {
+            _idleRenderElapsed = 0f;
+            if (_viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Always)
+            {
+                _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+            }
+            return;
+        }
+
+        // Render every frame while following or rotating. A still Light-mode camera only redraws at 30 Hz.
+        _idleRenderElapsed = Mathf.Min(_idleRenderElapsed + delta, OutdoorIdleRenderInterval * 2f);
+        if (_idleRenderElapsed >= OutdoorIdleRenderInterval - 0.00001f || _viewport.RenderTargetUpdateMode == SubViewport.UpdateMode.Always)
+        {
+            _idleRenderElapsed = Mathf.Max(0f, _idleRenderElapsed - OutdoorIdleRenderInterval);
+            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+        }
+    }
+
     internal void SetActive(bool active)
     {
         if (Visible == active)
@@ -440,6 +499,7 @@ internal sealed partial class TownSpatialView : Node2D
             _followReady = false;
             HideOutdoorRain();
         }
+        _idleRenderElapsed = 0f;
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
@@ -447,7 +507,7 @@ internal sealed partial class TownSpatialView : Node2D
     {
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
-        TrackCamera(centre, zoom, delta);
+        ScheduleOutdoorRender(delta, TrackCamera(centre, zoom, delta));
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour, wetness);
         UpdateOutdoorRain(wetness);

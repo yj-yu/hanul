@@ -39,6 +39,18 @@ public sealed partial class TimeBar : Control
     private int _shownHover = -1;
     private Color? _statusTone;
 
+    internal Rect2 CaptionBoundsIn(CanvasItem surface)
+    {
+        if (!IsVisibleInTree())
+        {
+            return default;
+        }
+
+        Transform2D local = surface.GetGlobalTransformWithCanvas().AffineInverse() * GetGlobalTransformWithCanvas();
+        Vector2 start = local * Vector2.Zero;
+        return new Rect2(start, local * Size - start).Abs().Grow(3f);
+    }
+
     internal bool NeedsRefresh => _flash > 0f || _hover != _shownHover;
 
     /// <summary>Raised with 0 for pause or the speed 1 to 4 when a button is clicked.</summary>

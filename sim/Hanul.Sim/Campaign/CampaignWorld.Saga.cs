@@ -190,6 +190,7 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             SagaCondition when = beat.When;
             if (!beat.PromisedVisit || beat.Scope != SagaScope.Hero || !Fits(beat, hero.Culture)
+                || when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))
                 || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId))
             {
                 continue;
@@ -259,12 +260,21 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (when.AfterAny.Count > 0 && when.AfterDays.Count == 0)
+            if ((when.AfterAny.Count > 0 || when.ChoseAny.Count > 0) && when.AfterDays.Count == 0)
             {
                 int invitationEntry = -1;
                 foreach (ContentId invitation in when.AfterAny)
                 {
                     invitationEntry = Math.Max(invitationEntry, LatestHeroSagaEntry(BeatIndex(invitation), heroId));
+                }
+
+                foreach (SagaChoiceRef choice in when.ChoseAny)
+                {
+                    int entry = LatestHeroSagaEntry(BeatIndex(choice.Beat), heroId);
+                    if (entry >= 0 && SagaChosen(entry) == choice.Option)
+                    {
+                        invitationEntry = Math.Max(invitationEntry, entry);
+                    }
                 }
 
                 if (invitationEntry >= 0)
@@ -1061,7 +1071,8 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.AtWar && !AtWarWithLiving(f))
+        if ((when.AtWar && !AtWarWithLiving(f))
+            || (when.AtWarWithSeat is { } seat && SagaWarOpponent(f, seat) < 0))
         {
             return false;
         }
@@ -1299,6 +1310,13 @@ public sealed partial class CampaignWorld
             return true;
         }
 
+        if (when.LocalHouseHead)
+        {
+            Character? head = _people.FirstOrDefault(person => CanJoinSubjectHouse(hero, person, region));
+            subject = head?.Id ?? -1;
+            return subject >= 0;
+        }
+
         if (when.SubjectFrom is { } subjectFrom)
         {
             int sourceEntry = LatestHeroSagaEntry(BeatIndex(subjectFrom), hero.Id);
@@ -1493,6 +1511,18 @@ public sealed partial class CampaignWorld
     public bool SagaChoiceKnown(SagaEntry entry, SagaOption option) => option.RequiresBeat is not { } required
         || BeatHappened(BeatIndex(required), entry.Court, entry.Hero);
 
+    private int SagaWarOpponent(int court, ContentId seat)
+    {
+        if (!ValidFaction(court) || _factions[court].Minor || !_regionIndex.TryGetValue(seat, out int region))
+        {
+            return -1;
+        }
+
+        int opponent = _regions[region].Owner;
+        return ValidFaction(opponent) && !_factions[opponent].Minor && _factions[opponent].Culture == _regionData[region].Culture
+            && RulerOf(opponent) is not null && AtWar(court, opponent) ? opponent : -1;
+    }
+
     /// <summary>Why a choice is unavailable to its keeper, or null while it can be made.</summary>
     public string? SagaChoiceObstacle(SagaEntry entry, SagaOption option)
     {
@@ -1574,6 +1604,29 @@ public sealed partial class CampaignWorld
             {
                 return "silver";
             }
+        }
+
+        if (option.JoinSubjectHouse
+            && (CharacterById(entry.Hero) is not { } heir || CharacterById(entry.Subject) is not { } head
+                || !AtRestForSaga(heir) || LocationOf(heir) != entry.Region || !CanJoinSubjectHouse(heir, head, entry.Region)))
+        {
+            return "houseOffer";
+        }
+
+        if (option.PeaceTribute is { } tribute)
+        {
+            SagaBeatDef beat = _beatDefs[entry.Beat];
+            if ((uint)entry.Region >= (uint)_regions.Length || _regions[entry.Region].Owner != entry.Court)
+            {
+                return "held";
+            }
+
+            if (beat.When.AtWarWithSeat is not { } seat || SagaWarOpponent(entry.Court, seat) < 0)
+            {
+                return "peaceOffer";
+            }
+
+            return _factions[entry.Court].Silver < tribute ? "silver" : null;
         }
 
         return option.ObservanceAid is { } aid ? ObservanceAidObstacle(entry, aid) : RegionalJudgmentObstacle(entry, option);
@@ -1661,6 +1714,16 @@ public sealed partial class CampaignWorld
         if (chosen.RegionalJudgment is { } judgment)
         {
             ApplyRegionalJudgment(entry, beat, judgment);
+        }
+
+        if (chosen.JoinSubjectHouse && CharacterById(entry.Hero) is { } heir && CharacterById(entry.Subject) is { } head)
+        {
+            JoinAsHouseHeir(heir, head);
+        }
+
+        if (chosen.PeaceTribute is { } tribute && beat.When.AtWarWithSeat is { } seat)
+        {
+            MakePeace(entry.Court, SagaWarOpponent(entry.Court, seat), tribute);
         }
 
         if (chosen.WonderTerms is { } terms)
