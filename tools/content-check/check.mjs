@@ -1971,6 +1971,16 @@ for (const [id, { file, scenario }] of scenarios) {
         if ((option.regionalJudgment.reliefDays ?? 0) > 0 && (!when.hardship || life.hardship.get(when.hardship)?.entry.boon)) {
           errors.push(`${file}: ${id} regional judgment needs a named hardship to relieve`);
         }
+        const destination = option.regionalJudgment.grainDestination;
+        if (destination) {
+          const sender = regions.get(when.holds?.[0])?.region;
+          const receiver = regions.get(destination)?.region;
+          if (!courtHolding || !(option.regionalJudgment.grain > 0) || option.regionalJudgment.reliefDays
+              || !when.mapRegions?.includes(destination) || !receiver?.city || receiver.kind === "sea"
+              || destination === sender?.id || !sender?.neighbours?.some(link => link.region === destination)) {
+            errors.push(`${file}: ${id} grain dispatch needs an adjacent town on the map, grain to send, and no local hardship relief`);
+          }
+        }
         if (option.silver) errors.push(`${file}: ${id} regional judgment uses its own treasury cost`);
       }
       for (const lang of ["ko", "en"]) {

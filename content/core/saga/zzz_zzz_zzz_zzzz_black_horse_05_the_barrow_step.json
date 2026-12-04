@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_05_the_barrow_step",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzz_black_horse_road",
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "무덤에 들어가기 전에",
+    "en": "Before Stepping among the Barrows"
+  },
+  "text": {
+    "ko": "흰 무덤을 지키는 집에서 그때 쓰던 작은 등잔을 가져왔다. 문지기는 자기 얼굴보다 아래에 등잔을 두고, 소매를 걷어 바람을 막았다. 돌 사이로 들어가기 전에는 한 번 불을 켜자고 했다. 묘지에서 불을 보면 아이가 먼저 어디로 가야 할지 알 수 있게 하자는 말이었다.",
+    "en": "The barrow keepers bring out a little lamp they used in those years. The keeper sets it below his face and shields it from the wind with his sleeve. Before anyone steps between the stones, he says, light the lamp once. A child who sees it from the graves will know where to go first."
+  },
+  "when": {
+    "reach": [
+      "core:region/white_barrow"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_04_the_unmarked_sacks",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_04_the_unmarked_sacks",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_04_the_unmarked_sacks",
+    "text": {
+      "ko": "돌무덤 사이에 들어가기 전에, 길이 어디로 나는지 알려 주는 불을 올렸다.",
+      "en": "Before stepping among the barrows they lit a lamp that showed where the path began."
+    },
+    "memorial": {
+      "region": "core:region/white_barrow",
+      "names": {
+        "ko": "흰 무덤 어귀의 등잔",
+        "en": "The Lamp at the Barrow Gate"
+      },
+      "text": {
+        "ko": "돌무덤 사이에 들어가기 전에, 길이 어디로 나는지 알려 주는 불을 올렸다.",
+        "en": "Before stepping among the barrows they lit a lamp that showed where the path began."
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_04_the_unmarked_sacks",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzz_black_horse_road",
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "어느 집에 불이 켜졌나",
+    "en": "Which House Had a Light"
+  },
+  "text": {
+    "ko": "검은 골에서 한 아이가 빈 자루를 머리에 뒤집어썼다가 모퉁이만 내렸다. 지난 겨울 밤을 보냈던 집을 어떻게 찾느냐는 질문에 그 아이는 밤에는 깃발이 보이지 않았다고 했다. 문에 물을 데우던 빛은 보였다고 했다.\n\n돌아온 양들의 수를 세던 사란은 흰 돌무덤을 지나 올 때 작은 돌들이 길 옆으로 밀려 있는 것을 봤다. 오래된 울타리를 피해 길을 내면 아이들이 따라갈 수 있는 불집까지 반나절 더 걸린다. 사란은 어느 집에 먼저 새 표시를 알려야 할지 당신에게 물었다.",
+    "en": "A child at Black Vale pulls an empty sack over his head and lowers a corner. Asked how he found the home where he spent that winter night, he says he could not see its banner in the dark. He could see the light where they put the water on.\n\nWhile counting the sheep that made it back, Saran noticed little stones pushed aside where the road passes the white barrows. Keeping the route outside the old fences adds half a day before the children reach a house with a light. Saran asks whom you should tell about the new marks first."
+  },
+  "when": {
+    "reach": [
+      "core:region/black_vale"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_03_the_east_gate",
+        "days": 1
+      }
+    ],
+    "arriveFrom": "core:region/fire_rock"
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "삯을 내고 불을 켠 집으로 돌아가는 길을 잰다",
+        "en": "Pay a guide to measure the road back to the lit house"
+      },
+      "text": {
+        "ko": "사란은 당신이 낸 삯으로 동이 트기 전에 길을 아는 사람을 불렀다. 그 사람은 묘의 돌을 옮기지 않고도 돌아가는 길에 등불을 둘 자리가 있다며 제 발로 걸어 보자고 했다.",
+        "en": "Saran uses your money to call a guide before dawn. There is a place to set a lamp on the longer road without moving a stone from the graves. The guide asks to walk it together."
+      },
+      "personalCost": 22,
+      "fame": 4
+    },
+    {
+      "names": {
+        "ko": "돌무덤을 지키는 집에 아이가 본 불을 먼저 전한다",
+        "en": "Tell the barrow keepers about the light the child saw"
+      },
+      "text": {
+        "ko": "아이와 사란은 흰 무덤을 지키는 집에 갔다. 아이가 창문 높이를 손으로 그리자, 문지기는 자기가 다섯 살 때 바람에 넘어갔던 등불이 그만한 높이였다고 했다.",
+        "en": "The child and Saran go to the family who keep the white barrows. The child shows the height of the window with his hand. The keeper says the lantern that blew over when he was five stood about that high."
+      },
+      "piety": 3
+    }
+  ]
+}

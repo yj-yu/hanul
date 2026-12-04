@@ -1,0 +1,46 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_01_scattered_tents",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/black_horse",
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "names": {
+    "ko": "새로 꿰맨 자루",
+    "en": "The Sack Stitched Anew"
+  },
+  "text": {
+    "ko": "추르간은 봄에 하늘 호수에 왔으나 빈 자루를 가져오지 않았다. 아이들을 다른 울타리에서 재울 때 문에 걸어 두고 왔다고 했다. 모임불 아래 어린 시절 쓰던 씨름띠를 꺼내 땅에 펴 놓았다. 바르추에게 내년에도 자기 아이가 다른 집에서 자도 되는지 물었다. 자기에게 고개를 숙이지 않는 집에도 그렇게 하겠다는 말을 먼저 했다.",
+    "en": "Churgan comes to Sky Lake in spring without the empty sack. He hung it on a door when his children stayed inside somebody else's fence. By the Gathering Fire he spreads out the belt they used for wrestling as boys. He asks if his children may stay with another household next year. He says first that he would do the same for anyone who never bowed to him."
+  },
+  "when": {
+    "holds": [
+      "core:region/sky_lake"
+    ],
+    "mapRegions": [
+      "core:region/fire_rock",
+      "core:region/black_vale"
+    ],
+    "season": "spring",
+    "afterDays": [
+      {
+        "beat": "core:saga/bh1_winter",
+        "days": 7
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/bh1_winter",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/bh1_winter",
+    "text": {
+      "ko": "겨울을 넘긴 집들이 처음 불을 피운 곳은 예전과 달랐다. 추르간은 아이들을 받아 준 집의 이름을 기억했다.",
+      "en": "The households who came through winter lit their first fires in new places. Churgan remembered who took their children in."
+    }
+  }
+}
