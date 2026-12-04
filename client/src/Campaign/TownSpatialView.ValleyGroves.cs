@@ -44,8 +44,8 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        AddFieldInstances(_valleyFir ??= BuildValleyConifer(larch: false), firs, castShadows: false);
-        AddFieldInstances(_valleyLarch ??= BuildValleyConifer(larch: true), larches, castShadows: false);
+        AddFieldSections(_valleyFir ??= BuildValleyConifer(larch: false), firs, castShadows: false);
+        AddFieldSections(_valleyLarch ??= BuildValleyConifer(larch: true), larches, castShadows: false);
     }
 
     private static ArrayMesh BuildValleyConifer(bool larch)

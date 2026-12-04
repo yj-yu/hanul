@@ -118,22 +118,7 @@ internal sealed partial class TownSpatialView
             return;
         }
 
-        // A MultiMesh has one culling bound. Give dense canopies local bounds along the field's long axis.
-        var sections = new Dictionary<int, List<Transform3D>>();
-        foreach (Transform3D crown in crowns)
-        {
-            int section = Mathf.FloorToInt(crown.Origin.X / 384f);
-            if (!sections.TryGetValue(section, out List<Transform3D>? group))
-            {
-                sections.Add(section, group = new List<Transform3D>());
-            }
-            group.Add(crown);
-        }
-        foreach (List<Transform3D> group in sections.Values)
-        {
-            MultiMesh batch = AddFieldInstances(mesh, group)!.Multimesh;
-            // The leaf shader bends the local vertices in the wind.
-            batch.CustomAabb = batch.GetAabb().Grow(4f);
-        }
+        // The leaf shader bends the local vertices in the wind.
+        AddFieldSections(mesh, crowns, boundsPadding: 4f);
     }
 }
