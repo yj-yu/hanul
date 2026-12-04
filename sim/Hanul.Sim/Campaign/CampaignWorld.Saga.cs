@@ -221,9 +221,15 @@ public sealed partial class CampaignWorld
             if (when.PerformedActivity is { } activity && when.After.Count == 1)
             {
                 int entry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
-                if (entry >= 0)
+                if (entry >= 0 && (when.Chose.Count == 0 || SagaChosen(entry) == when.Chose[0].Option))
                 {
-                    yield return new SagaVisit(entry, region, Day, Activity: activity);
+                    SagaEntry invitation = _sagaLog[entry];
+                    int destination = region >= 0 ? region : invitation.Region;
+                    int earliest = region >= 0 ? Day : invitation.Day + when.AfterDays[0].Days;
+                    if (destination >= 0)
+                    {
+                        yield return new SagaVisit(entry, destination, earliest, Activity: activity);
+                    }
                 }
                 continue;
             }
