@@ -104,11 +104,7 @@ internal sealed partial class TownSpatialView
         {
             AddFloodedCaveMouth();
         }
-        var step = new BoxMesh { Material = FieldMaterial(new Color("#695e4b")), Size = new Vector3(25f, 2.8f, 7.3f) };
-        for (int i = 0; i < 4; i++)
-        {
-            Add(step, new Vector3(0f, 0.86f + i * 1.16f, -24f - i * 6.3f));
-        }
+        AddCaveTreads(stoneTexture, new Color(colors.Shelf), seed);
         AddCaveDripstone(seed, room, tidal ? "#8ba7a0" : sinkhole ? "#8e956e" : "#b6a089");
         Vector3 hearth = new(-19f, 9.6f, -8f);
         Vector3 torchLight = hearth + new Vector3(0f, 10f, 3f);
