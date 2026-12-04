@@ -30,7 +30,7 @@ internal sealed class TerrainMaterialAtlas
     // Textures are immutable after upload. Towns, fields, and room previews can share them.
     private static readonly Lazy<TerrainMaterialAtlas?> Shared = new(Load);
 
-    private readonly Image _source;
+    private Image? _source;
     private readonly Dictionary<TerrainMaterial, Texture2D> _tiles = new();
     private readonly Dictionary<int, Image?> _detailSheets = new();
 
@@ -82,6 +82,13 @@ internal sealed class TerrainMaterialAtlas
                 >= FirstDetail => FirstDetail,
                 _ => 0,
             };
+            int across = first == 0 ? Across : DetailAcross;
+            int cellIndex = index - first;
+            if ((uint)cellIndex >= (uint)(across * across))
+            {
+                return null;
+            }
+
             Image? sheet = first == 0 ? _source : DetailSheet(first);
             if (sheet is null)
             {
@@ -104,15 +111,36 @@ internal sealed class TerrainMaterialAtlas
                     _ => null,
                 };
             }
-            int across = first == 0 ? Across : DetailAcross;
             int pixels = TileSize(first);
-            int cellIndex = index - first;
             using Image cell = sheet.GetRegion(new Rect2I(cellIndex % across * pixels, cellIndex / across * pixels, pixels, pixels));
             cell.GenerateMipmaps();
             tile = ImageTexture.CreateFromImage(cell);
             _tiles.Add(material, tile);
+            ReleaseCompletedSheet(first, across, sheet);
         }
         return tile;
+    }
+
+    private void ReleaseCompletedSheet(int first, int across, Image sheet)
+    {
+        // Each Tile owns its mipmapped GPU data. Once all cells are uploaded the decoded atlas is redundant.
+        for (int index = first; index < first + across * across; index++)
+        {
+            if (!_tiles.ContainsKey((TerrainMaterial)index))
+            {
+                return;
+            }
+        }
+
+        if (first == 0)
+        {
+            _source = null;
+        }
+        else
+        {
+            _detailSheets.Remove(first);
+        }
+        sheet.Dispose();
     }
 
     private Image? DetailSheet(int first)
