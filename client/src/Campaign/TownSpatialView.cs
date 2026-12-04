@@ -286,7 +286,7 @@ internal sealed partial class TownSpatialView : Node2D
         _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
         SetRegionalBackdrop(terrain, mountainPass: false, landProtection: 83f,
-            townExtent: new Vector2(plan.Width * tile, plan.Height * tile * DepthScale));
+            groundExtent: new Vector2(plan.Width * tile, plan.Height * tile * DepthScale));
         Material townGround = TownGroundMaterial(texture, terrain);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);

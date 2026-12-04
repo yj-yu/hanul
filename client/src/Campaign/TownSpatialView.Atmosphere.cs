@@ -79,7 +79,8 @@ internal sealed partial class TownSpatialView
         uniform float art_span;
         uniform bool painted_horizon;
         uniform float land_protection;
-        uniform vec2 town_extent;
+        uniform vec2 ground_extent;
+        uniform bool protect_river_water;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec2 artwork_uv = vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y);
@@ -99,22 +100,22 @@ internal sealed partial class TownSpatialView
             vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = VERTEX.z - scene.z / scene.w;
             float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
-            float town_land = 0.0;
+            float local_ground = 0.0;
             if (painted_horizon && land_protection > 0.0 && depth > 0.00001 && separation > 16.0) {
                 vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
                 vec3 world_point = (INV_VIEW_MATRIX * view_point).xyz;
                 float land = smoothstep(-6.7, -2.5, world_point.y);
                 // Keep the panorama behind solid ground and trees when the camera turns along the coast.
                 separation -= land_protection * land;
-                if (town_extent.x > 0.0) {
-                    // Buildings and people should stay attached to the same visible town terrain.
-                    vec2 outside = max(-world_point.xz, world_point.xz - town_extent);
-                    town_land = land * (1.0 - smoothstep(0.0, 48.0, max(outside.x, outside.y)));
+                if (ground_extent.x > 0.0) {
+                    vec2 outside = max(-world_point.xz, world_point.xz - ground_extent);
+                    float coverage = 1.0 - smoothstep(0.0, 48.0, max(outside.x, outside.y));
+                    local_ground = coverage * (protect_river_water ? 1.0 : land);
                 }
             }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
             float sky_blend = smoothstep(0.0, 0.20, UV.y);
-            ALPHA = sky_blend * lower_fade * distance_fade * opacity * (1.0 - town_land);
+            ALPHA = sky_blend * lower_fade * distance_fade * opacity * (1.0 - local_ground);
         }
         """;
 
@@ -290,10 +291,11 @@ internal sealed partial class TownSpatialView
     }
 
     private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f,
-        Vector2 townExtent = default, bool ferryApproach = false)
+        Vector2 groundExtent = default, bool ferryApproach = false, bool protectRiverWater = false)
     {
         _ridgeArt!.SetShaderParameter("land_protection", landProtection);
-        _ridgeArt.SetShaderParameter("town_extent", townExtent);
+        _ridgeArt.SetShaderParameter("ground_extent", groundExtent);
+        _ridgeArt.SetShaderParameter("protect_river_water", protectRiverWater);
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
         {
@@ -307,7 +309,7 @@ internal sealed partial class TownSpatialView
                 environment.FogHeightDensity = mountainPass ? 0.0022f : 0f;
             }
         }
-        bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && townExtent == Vector2.Zero);
+        bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && groundExtent == Vector2.Zero);
         string file = ferryApproach ? "regional/ferry-far-bank.jpg" : windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
         {
             Terrain.Forest => "regional/woodland.jpg",
