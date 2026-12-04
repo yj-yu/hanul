@@ -1908,6 +1908,12 @@ for (const [id, { file, scenario }] of scenarios) {
         || (when.underRegency && when.rulerAfterRegency !== undefined))) {
       errors.push(file + ": " + id + " needs a court scene before or after the completed handover");
     }
+    if (when.rulerFaith !== undefined) {
+      const faith = realm.faith.get(when.rulerFaith)?.entry;
+      if (scope !== "court" || !faith || faith.secret) {
+        errors.push(file + ": a ruler faith condition needs a court and a public faith");
+      }
+    }
     if (entry.options?.some(option => option.courtSuccession || option.courtRegency) && (scope !== "court" || !entry.keepInAnnals
         || entry.cultures?.length !== 1 || !when.holds?.some(id => {
           const seat = regions.get(id)?.region;

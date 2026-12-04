@@ -936,6 +936,7 @@ public sealed partial class CampaignWorld
             || (when.Season is { } season && CurrentSeason?.Id != season)
             || (when.UnderRegency && RegencyOf(f) is not { Regent: >= 0 })
             || (when.RulerAfterRegency is { } since && !RulerCrownedAfterRegency(f, since))
+            || (when.RulerFaith is { } rulerFaith && (RulerOf(f) is not { } reigning || FaithOf(reigning) != FaithIndexOf(rulerFaith)))
             || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
             || (when.VictoryKind is { } won && (_victor < 0 || _victoryKind != won))
             || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))
