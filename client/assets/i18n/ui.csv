@@ -3698,16 +3698,13 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 카메라를 장수에게 되돌린다,Return the camera to your general
 "{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화","{0}/{1} orbit, {2}/{3} tilt, {4} reset"
 "전술 시점, 낮은 시점, 기본 시점을 전환합니다.","Cycle between tactical, low and default angles."
-Alt와 가운데 드래그로 시점을 조절합니다.,Hold Alt and drag the middle mouse button to adjust the view.
 기울기 {0}°,Tilt {0}°
-Alt+가운데 드래그:회전과 기울기,Alt+Middle drag:Orbit and tilt
 [ ]:회전|Shift+[ ]:기울기,[ ]:Orbit|Shift+[ ]:Tilt
 왼쪽으로 회전,Orbit left
 오른쪽으로 회전,Orbit right
 시점 낮추기,Lower view angle
 시점 높이기,Raise view angle
 확대,Zoom in
-휠:확대와 축소|가운데 드래그:카메라 이동,Wheel:Zoom|Middle drag:Pan
 장수 없음,no general
 장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다,Switch between the general and command mode. Hold Alt and point at the ground to inspect terrain effects.
 "지형, {0}","Terrain, {0}"
@@ -5164,3 +5161,7 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 지금 씨름하기,Wrestle now
 만인 전투,Grand Host Battle
 양군이 각각 다섯 군단을 세 전열로 나누어 넓은 전장에서 맞붙는다.,The two armies deploy five corps each in three lines across a wide field.
+휠 버튼을 누르고 드래그하면 시점이 돌아갑니다. Shift를 함께 누르면 카메라가 이동합니다.,Hold the wheel button and drag to orbit. Hold Shift as well to pan.
+휠:확대와 축소|Shift+휠 드래그:카메라 이동,Wheel:Zoom|Shift+middle drag:Pan the camera
+휠 드래그:회전과 기울기|Ctrl+A:전군 선택|Ctrl+1~9:부대 지정,Middle drag:Orbit and tilt|Ctrl+A:Select army|Ctrl+1–9:Assign group
+{0}번 부대 지정,Assigned group {0}

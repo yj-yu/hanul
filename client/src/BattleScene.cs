@@ -387,6 +387,11 @@ public partial class BattleScene : Node2D
         // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
         var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
         AddChild(skyLayer);
+        if (battleDepth)
+        {
+            _battleHorizon = new BattleHorizon();
+            skyLayer.AddChild(_battleHorizon);
+        }
         _sky = new BattleWeatherFx { Art = FxArt.Load("weather") };
         skyLayer.AddChild(_sky);
 
@@ -440,7 +445,19 @@ public partial class BattleScene : Node2D
         AddChild(_result);
     }
 
-    public override void _ExitTree() => _session?.Dispose();
+    public override void _ExitTree()
+    {
+        EndBattleCameraDrag();
+        _session?.Dispose();
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMWindowFocusOut)
+        {
+            EndBattleCameraDrag();
+        }
+    }
 
     private bool _spiritCalled;
 
@@ -483,8 +500,7 @@ public partial class BattleScene : Node2D
 
         if (_panningBattle && !Input.IsMouseButtonPressed(MouseButton.Middle))
         {
-            _panningBattle = false;
-            _orbitingBattle = false;
+            EndBattleCameraDrag();
         }
 
         UpdateOrderBar();
@@ -651,6 +667,7 @@ public partial class BattleScene : Node2D
 
         if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
+            EndBattleCameraDrag();
             if (_cameraAngles is { Visible: true })
             {
                 SetCameraAnglesOpen(false);
@@ -699,7 +716,7 @@ public partial class BattleScene : Node2D
             // The move button armed a target: a left click on the field sends the squads, a right click cancels.
             _pendingMove = false;
             _swallowLeft = true;
-            if (click.ButtonIndex == MouseButton.Left)
+            if (click.ButtonIndex == MouseButton.Left && _battleHorizon?.Covers(click.Position) != true)
             {
                 OrderSelected(SquadOrderKind.MoveTo, ToTiles(PointerToGround(click.Position)));
             }
@@ -720,6 +737,12 @@ public partial class BattleScene : Node2D
 
         if (_session is null || !_session.Ready || !_session.AcceptsInput || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
+            return;
+        }
+
+        if (HandleBattleGroupKey(key))
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -758,7 +781,7 @@ public partial class BattleScene : Node2D
                 _selectedSquads.Clear();
                 foreach (Squad squad in World.Squads)
                 {
-                    if (squad.Side == LocalSide)
+                    if (squad.Side == LocalSide && squad.IsFighting)
                     {
                         _selectedSquads.Add(squad.Id);
                     }
@@ -766,7 +789,10 @@ public partial class BattleScene : Node2D
 
                 break;
             case "battle.move":
-                OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
+                if (_battleHorizon?.Covers(GetViewport().GetMousePosition()) != true)
+                {
+                    OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
+                }
                 break;
             case "battle.attack":
                 OrderSelected(SquadOrderKind.Attack, FixVec2.Zero);
@@ -2497,6 +2523,7 @@ public partial class BattleScene : Node2D
         _session = NewLocalSession();
         ResetCommand();
         _selectedSquads.Clear();
+        Array.Clear(_battleGroups);
         _camPlaced = false;
         _lastOrder = string.Empty;
         PrepareRidgePractice();

@@ -83,9 +83,8 @@ public partial class BattleScene
         _aide = _session is { } session && session.LocalSide >= 0 ? new BattleAide(session.LocalSide, _seed ^ 0xC3UL) : null;
         _leftDragFrom = null;
         _rightDragFrom = null;
-        _panningBattle = false;
+        EndBattleCameraDrag();
         _zoomAnchor = null;
-        _orbitingBattle = false;
         _overview?.Hide();
     }
 
@@ -313,13 +312,13 @@ public partial class BattleScene
         {
             rows.AddChild(Widgets.KeyHints(hint));
         }
-        rows.AddChild(Widgets.KeyHints(Loc.T("휠:확대와 축소|가운데 드래그:카메라 이동")));
+        rows.AddChild(Widgets.KeyHints(Loc.T("휠:확대와 축소|Shift+휠 드래그:카메라 이동")));
         rows.AddChild(Widgets.KeyHints(_groundLayer?.Relief is null
             ? Loc.T("Home:장수 보기")
             : Loc.T("Home:장수 보기|F8:전장 시점")));
         if (_groundLayer?.Relief is not null)
         {
-            rows.AddChild(Widgets.KeyHints(Loc.T("Alt+가운데 드래그:회전과 기울기")));
+            rows.AddChild(Widgets.KeyHints(Loc.T("휠 드래그:회전과 기울기|Ctrl+A:전군 선택|Ctrl+1~9:부대 지정")));
             rows.AddChild(Widgets.KeyHints(Loc.T("[ ]:회전|Shift+[ ]:기울기")));
         }
         float height = Mathf.Max(115f, rows.GetCombinedMinimumSize().Y + 35f);
@@ -330,8 +329,7 @@ public partial class BattleScene
     private void ToggleCommandMode()
     {
         _commandMode = !_commandMode;
-        _panningBattle = false;
-        _orbitingBattle = false;
+        EndBattleCameraDrag();
         _zoomAnchor = null;
         _leftDragFrom = null;
         _rightDragFrom = null;
@@ -463,6 +461,13 @@ public partial class BattleScene
         if (!_commandMode || _panningBattle || @event is not InputEventMouseButton button)
         {
             return false;
+        }
+
+        if (_battleHorizon?.Covers(button.Position) == true)
+        {
+            _leftDragFrom = null;
+            _rightDragFrom = null;
+            return button.ButtonIndex is MouseButton.Left or MouseButton.Right;
         }
 
         Vector2 at = PointerToGround(button.Position);
@@ -986,6 +991,12 @@ public partial class BattleScene
         if (input is InputEventMouse mouse)
         {
             _marchPointerInViewport = mouse.Position;
+        }
+
+        // Keep the drag's motion, release and wheel above HUD input.
+        if (_panningBattle && (input is InputEventMouseMotion or InputEventMouseButton) && HandleBattleCamera(input))
+        {
+            GetViewport().SetInputAsHandled();
         }
     }
 
