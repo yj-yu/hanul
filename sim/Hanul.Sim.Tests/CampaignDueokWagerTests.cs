@@ -23,7 +23,7 @@ public sealed class CampaignDueokWagerTests
         ContentDatabase content = Content.Value;
         var board = CampaignSetup.FromScenario(content, CampaignSetup.DefaultScenario, 170);
         ContentId dueok = ContentId.Parse("core:culture/dueok_fireisles");
-        FactionSetup islanders = board.Factions.First(faction => faction.Culture == dueok && faction.Holds.Contains(Isle));
+        FactionSetup islanders = board.Factions.First(faction => faction.Culture == dueok && faction.Holds?.Contains(Isle) == true);
         var setup = new CampaignSetup(content, board.Seed, [islanders with { Holds = [Isle, Bay] }], [],
             board.Regions.Where(region => region.Id == Isle || region.Id == Bay).ToArray(),
             calendar: board.Calendar, drifters: 4) { Wars = "none" };
@@ -36,7 +36,7 @@ public sealed class CampaignDueokWagerTests
         int player = CampaignWorld.HeroPlayerId(id);
         hero.Region = isle;
         world.ForceFaith(hero, tide);
-        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, CharacterId = id }]);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id }]);
         Through(world, 10);
         int invitation = Entry(world, id, Invitation);
         Assert.True(invitation >= 0);
@@ -107,7 +107,7 @@ public sealed class CampaignDueokWagerTests
         Assert.True(Entry(world, id, ending) >= 0);
         Assert.Equal(lamp == 0, world.PilgrimageSitesOf(tide).Contains(bay));
         hero.Silver = 100;
-        world.Advance([new PilgrimageCommand { Tick = world.Tick, PlayerId = player, Site = Bay }]);
+        world.Advance([new PilgrimageCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Site = Bay }]);
         Assert.Equal(lamp == 0, Entry(world, id, Beat("05_guest_hymn")) >= 0);
 
         AgeRecord record = WorldLegacy.Record(world, "dueok-wager", CampaignSetup.DefaultScenario.Value, id,
@@ -119,7 +119,7 @@ public sealed class CampaignDueokWagerTests
     {
         Assert.Null(world.WrestleObstacle(hero));
         hero.Set(Ability.Valour, win ? 100 : 1);
-        world.Advance([new WrestleCommand { Tick = world.Tick, PlayerId = player }]);
+        world.Advance([new WrestleCommand { Tick = world.Tick, PlayerId = player, Sequence = 0 }]);
     }
 
     private static CampaignWorld Reload(CampaignWorld original, CampaignSetup setup)
@@ -133,7 +133,7 @@ public sealed class CampaignDueokWagerTests
 
     private static void Choose(CampaignWorld world, int player, int entry, int answer)
     {
-        world.Advance([new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Entry = entry, Option = answer }]);
+        world.Advance([new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = entry, Option = answer }]);
         Assert.Equal(answer, world.SagaChosen(entry));
     }
 
