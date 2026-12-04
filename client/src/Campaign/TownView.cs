@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -1274,7 +1275,8 @@ public partial class TownView : Node2D
 
     private void MoveHero(float delta)
     {
-        Vector2 move = WalkStep(WalkDirection());
+        Vector2 keys = WalkDirection();
+        Vector2 move = WalkStep(keys);
         _moving = false;
         if (move == Vector2.Zero)
         {
@@ -1283,7 +1285,7 @@ public partial class TownView : Node2D
 
         Vector2 before = _hero;
         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
-        move = move.Normalized() * Mathf.Min(speed * delta, Math.Max(move.Length(), 0.5f));
+        move = move.Normalized() * TownWalkDistance.Step(speed, delta, move.Length(), keys != Vector2.Zero);
         Vector2 next = _hero + new Vector2(move.X, 0);
         if (!HeroBlocked(next))
         {
