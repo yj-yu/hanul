@@ -237,6 +237,11 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (국고 {0}푼)", trial.Cost);
             }
 
+            if (choice.TaxEdict is { Cost: > 0 } edict)
+            {
+                name += Loc.F(" (국고 {0}푼)", edict.Cost);
+            }
+
             if (choice.PeaceTribute is { } tribute)
             {
                 name += Loc.F(" (국고 {0}푼)", tribute);

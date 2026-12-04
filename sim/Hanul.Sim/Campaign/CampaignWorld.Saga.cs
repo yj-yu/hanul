@@ -1624,6 +1624,16 @@ public sealed partial class CampaignWorld
             return "houseOffer";
         }
 
+        if (option.TaxEdict is { } edict)
+        {
+            if (!_regionIndex.TryGetValue(edict.Region, out int city) || _regions[city].Owner != entry.Court || CityAt(city) is null)
+            {
+                return "held";
+            }
+
+            return _factions[entry.Court].Silver < edict.Cost ? "silver" : null;
+        }
+
         if (option.PeaceTribute is { } tribute)
         {
             SagaBeatDef beat = _beatDefs[entry.Beat];
@@ -1730,6 +1740,15 @@ public sealed partial class CampaignWorld
         if (chosen.JoinSubjectHouse && CharacterById(entry.Hero) is { } heir && CharacterById(entry.Subject) is { } head)
         {
             JoinAsHouseHeir(heir, head);
+        }
+
+        if (chosen.TaxEdict is { } edict)
+        {
+            _factions[entry.Court].Silver -= edict.Cost;
+            CityTax(new CityTaxCommand
+            {
+                Tick = Tick, PlayerId = entry.Court, Sequence = 0, Region = _regionIndex[edict.Region], Tax = edict.Tax, Level = edict.Level,
+            });
         }
 
         if (chosen.PeaceTribute is { } tribute && beat.When.AtWarWithSeat is { } seat)

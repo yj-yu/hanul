@@ -451,12 +451,23 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A grown person of the culture: named by its rules, abilities 15..60 plus 15 for each bias, two traits.</summary>
-    private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null)
+    private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null,
+        OpeningCourtPerson? named = null)
     {
         int birthDay = Day - age * DaysPerYear - Random.NextInt(DaysPerYear);
-        Sex drawn = sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
-        string given = PersonNames.Given(culture, Random);
-        House? house = PickHouse(culture, faction, out string family);
+        Sex drawn = named?.Sex ?? sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
+        string given = named?.Given ?? PersonNames.Given(culture, Random);
+        string family;
+        House? house;
+        if (named is null)
+        {
+            house = PickHouse(culture, faction, out family);
+        }
+        else
+        {
+            family = named.Family;
+            house = null;
+        }
         var person = new Character(_people.Count, culture.Id, drawn, given, family, culture.NameRules.FamilyFirst, culture.NameRules.Separator, birthDay)
         {
             Faction = faction,

@@ -1408,6 +1408,13 @@ for (const [id, { file, scenario }] of scenarios) {
     }
   }
   if (new Set(factions).size !== factions.length) errors.push(`${file}: scenario ${id} lists a culture twice`);
+  const opening = scenario.openingRegency;
+  if (opening && (!cultures.has(opening.culture) || (factions.length && !factions.includes(opening.culture))
+      || !inPlay.some(r => regions.get(r)?.region.capital && regions.get(r).region.culture === opening.culture)
+      || ![...story.era.values()].some(({ entry }) => entry.year === opening.year)
+      || opening.heir.age >= 16 || opening.regent.age < 16)) {
+    errors.push(`${file}: scenario ${id} needs a known year, native court, minor heir and adult regent for its opening regency`);
+  }
   if (scenario.calendar && !calendars.has(scenario.calendar)) errors.push(`${file}: scenario ${id} names unknown calendar ${scenario.calendar}`);
   if (scenario.season) {
     const calendarId = scenario.calendar ?? [...calendars.keys()].sort()[0];
@@ -1918,6 +1925,14 @@ for (const [id, { file, scenario }] of scenarios) {
         if (!(occasion?.observance?.rations > 0) || (grain > 0) === (personalCost > 0) || (grain > 0 && !entry.localSponsor)
             || entry.options[entry.ai ?? 0]?.observanceAid || option.regionalJudgment) {
           errors.push(file + ": " + id + " observance aid needs provisions, one source of funding and an unrestricted fallback");
+        }
+      }
+      if (option.taxEdict) {
+        const { region, tax, level } = option.taxEdict;
+        if (!courtHolding || !when.holds.includes(region) || !regions.get(region)?.region.city
+            || level >= (city.tax.get(tax)?.entry.levels?.length ?? 0)
+            || option === defaultOption || option.regionalJudgment || option.peaceTribute !== undefined || option.silver) {
+          errors.push(file + ": a tax edict needs a held town, a tax level and an unobstructed default");
         }
       }
       if (option.regionalJudgment) {

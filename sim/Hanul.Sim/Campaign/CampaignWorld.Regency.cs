@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 using Hanul.Sim.Hashing;
 using Hanul.Sim.Serialization;
 
@@ -9,6 +10,7 @@ public enum RegencyRule : byte
     None,
     Family,
     Temple,
+    Council,
 }
 
 /// <summary>A minor's claim and the adult temporarily exercising the court's powers.</summary>
@@ -20,6 +22,46 @@ public sealed partial class CampaignWorld
     private readonly SortedDictionary<int, Regency> _regencies = new();
 
     public Regency? RegencyOf(int faction) => _regencies.TryGetValue(faction, out Regency regency) ? regency : null;
+
+    private void StartOpeningRegency(CampaignSetup setup)
+    {
+        if (setup.OpeningRegency is not { } opening)
+        {
+            return;
+        }
+
+        int year = setup.SagaEra is { } era && _content.TryGetSagaEra(era, out SagaEraDef? definition)
+            ? definition!.Year : FirstStrifeYear;
+        int faction = Array.FindIndex(_factions, court => !court.Minor && court.Culture == opening.Culture);
+        if (year != opening.Year || faction < 0)
+        {
+            return;
+        }
+
+        int home = CapitalOf(faction);
+        if (home < 0 || _regions[home].Owner != faction)
+        {
+            return;
+        }
+
+        if (RulerOf(faction) is { } former)
+        {
+            former.Post = CharacterPost.Courtier;
+        }
+
+        Culture culture = _content.GetCulture(opening.Culture);
+        Character heir = NewPerson(culture, faction, opening.Heir.Age, CharacterPost.Child, home, named: opening.Heir);
+        heir.Loyalty = 70;
+        Character regent = NewPerson(culture, faction, opening.Regent.Age, CharacterPost.Ruler, home,
+            bias: new[] { Ability.Governance, Ability.Wisdom }, named: opening.Regent);
+        regent.Fame = 55;
+        regent.Loyalty = Character.MaxLoyalty;
+        _factions[faction].Ruler = regent.Id;
+        _regencies[faction] = new Regency(heir.Id, regent.Id, -1, opening.Rule);
+        House dynasty = HouseOf(heir)!;
+        dynasty.Seat = home;
+        dynasty.Prestige = House.NotablePrestige + OwnedRegions(faction) * 10;
+    }
 
     private RegencyRule RegencyRuleOf(int faction)
     {
@@ -116,10 +158,13 @@ public sealed partial class CampaignWorld
     {
         List<Character> candidates = CourtOf(faction);
         candidates.RemoveAll(person => person.Id == heir.Id || !person.IsAdultAt(Day, DaysPerYear) || person.HeldBy >= 0);
-        Character? regent = regency.Rule == RegencyRule.Family
-            ? candidates.FirstOrDefault(person => person.Id == heir.Father || person.Id == heir.Mother)
-            : Best(candidates.FindAll(person => FaithOf(person) == FaithOfFaction(faction)),
-                person => PietyOf(person) * 2 + person.Wisdom + person.Governance);
+        Character? regent = regency.Rule switch
+        {
+            RegencyRule.Family => candidates.FirstOrDefault(person => person.Id == heir.Father || person.Id == heir.Mother),
+            RegencyRule.Temple => Best(candidates.FindAll(person => FaithOf(person) == FaithOfFaction(faction)),
+                person => PietyOf(person) * 2 + person.Wisdom + person.Governance),
+            _ => null,
+        };
         regent ??= Best(candidates, person => person.Governance + person.Loyalty
             + (regency.Rule == RegencyRule.Family && person.House == heir.House ? 70 : 0));
 
@@ -267,8 +312,8 @@ public sealed partial class CampaignWorld
         {
             int faction = reader.ReadInt32();
             var regency = new Regency(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), (RegencyRule)reader.ReadInt32());
-            if (!ValidFaction(faction) || regency.Rule is not (RegencyRule.Family or RegencyRule.Temple)
-                || CharacterById(regency.Heir) is null || CharacterById(regency.Predecessor) is null
+            if (!ValidFaction(faction) || regency.Rule is not (RegencyRule.Family or RegencyRule.Temple or RegencyRule.Council)
+                || CharacterById(regency.Heir) is null || (regency.Predecessor != -1 && CharacterById(regency.Predecessor) is null)
                 || _factions[faction].Ruler != regency.Regent || (regency.Regent != -1 && CharacterById(regency.Regent) is null)
                 || !_regencies.TryAdd(faction, regency))
             {

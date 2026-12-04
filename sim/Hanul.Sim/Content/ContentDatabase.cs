@@ -1665,6 +1665,21 @@ public sealed partial class ContentDatabase
             throw new ContentException(scenario.Id.Value, "minorLords needs perCulture 0-4, regionsPerLord 1+, holds 1-4 and names with {0}.");
         }
 
+        if (scenario.OpeningRegency is { } opening
+            && (!_cultures.ContainsKey(opening.Culture)
+                || (scenario.Factions is { } factions && !factions.Contains(opening.Culture))
+                || !RegionsOf(scenario).Any(region => region.Capital && region.Culture == opening.Culture)
+                || !_eras.Values.Any(era => era.Year == opening.Year)
+                || opening.Rule is not (Campaign.RegencyRule.Family or Campaign.RegencyRule.Temple or Campaign.RegencyRule.Council)
+                || opening.Heir.Age is < 1 or >= Campaign.People.Character.AdultAge
+                || opening.Regent.Age is < Campaign.People.Character.AdultAge or > 75
+                || string.IsNullOrWhiteSpace(opening.Heir.Given) || string.IsNullOrWhiteSpace(opening.Heir.Family)
+                || string.IsNullOrWhiteSpace(opening.Regent.Given) || string.IsNullOrWhiteSpace(opening.Regent.Family)
+                || !Enum.IsDefined(opening.Heir.Sex) || !Enum.IsDefined(opening.Regent.Sex)))
+        {
+            throw new ContentException(scenario.Id.Value, "an opening regency needs a known year, native court, minor heir and adult regent.");
+        }
+
         if (scenario.FrontierArmies < 0)
         {
             throw new ContentException(scenario.Id.Value, "frontierArmies cannot be negative.");
