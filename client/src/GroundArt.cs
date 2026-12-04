@@ -481,21 +481,32 @@ public sealed class GroundArt
                         }
                         if (w > 0.28) {
                             float deep = smoothstep(0.50, 0.86, w);
-                            vec2 wave_px = floor(px);
-                            vec2 flow = water_flow;
-                            vec2 along = vec2(dot(wave_px, flow), dot(wave_px, vec2(flow.y, -flow.x)));
-                            float phase = water_frame * (ocean ? 0.34 : 0.23);
-                            float curl = noise(along * vec2(0.027, 0.043) - vec2(phase * 0.092, 0.0));
-                            float broad = sin(along.x * (ocean ? 0.10 : 0.065) + along.y * 0.039 + curl * 4.7 - phase);
-                            float ripple = sin(along.x * 0.26 - along.y * 0.094 + broad * 1.7 + curl * 2.6 - phase * 1.7);
-                            float streams = smoothstep(0.25, 0.74, curl) * smoothstep(0.41, 0.94, broad);
-                            float glint = streams * smoothstep(0.68, 0.99, ripple);
+                            // Resolve surf on the bank and nearby water. Offshore, stop drawing waves
+                            // smaller than a logical pixel as the surface recedes toward the horizon.
+                            float wave_detail = ocean ? 1.0 - deep * smoothstep(1.4, 5.0, span) : 1.0;
+                            float curl = 0.5;
+                            float broad = 0.0;
+                            float ripple = 0.0;
+                            float glint = 0.0;
+                            if (wave_detail > 0.01) {
+                                vec2 wave_px = floor(px);
+                                vec2 flow = water_flow;
+                                vec2 along = vec2(dot(wave_px, flow), dot(wave_px, vec2(flow.y, -flow.x)));
+                                float phase = water_frame * (ocean ? 0.34 : 0.23);
+                                curl = noise(along * vec2(0.027, 0.043) - vec2(phase * 0.092, 0.0));
+                                broad = sin(along.x * (ocean ? 0.10 : 0.065) + along.y * 0.039 + curl * 4.7 - phase);
+                                ripple = sin(along.x * 0.26 - along.y * 0.094 + broad * 1.7 + curl * 2.6 - phase * 1.7);
+                                float streams = smoothstep(0.25, 0.74, curl) * smoothstep(0.41, 0.94, broad);
+                                glint = streams * smoothstep(0.68, 0.99, ripple) * wave_detail;
+                                curl = mix(0.5, curl, wave_detail);
+                                broad *= wave_detail;
+                            }
 
                             vec3 shelf = ocean ? vec3(0.26, 0.56, 0.51) : vec3(0.24, 0.43, 0.34);
                             vec3 channel = ocean ? vec3(0.06, 0.24, 0.37) : vec3(0.084, 0.24, 0.32);
                             vec3 water = mix(shelf, channel, deep) * (0.93 + 0.15 * curl + broad * 0.045);
                             // Keep the painted wash underneath the irregular reflections and shelf colour.
-                            lit = mix(water, lit, 0.24);
+                            lit = mix(water, lit, mix(0.12, 0.24, wave_detail));
 
                             // A shallow crossing shows ochre sediment. At grazing angles the sky catches the channel.
                             float bed = (1.0 - deep) * smoothstep(0.32, 0.47, w);
