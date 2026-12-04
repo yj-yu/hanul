@@ -25,7 +25,7 @@
         "en": "Share the offering"
       },
       "text": {
-        "ko": "은전 12닢을 보태 부엌에 솥을 하나 더 건다. 제삿상에는 소박하게 올리고 문 앞에도 한 그릇씩 내놓기로 한다. 제삿날 이곳에서 첫 그릇을 내놓는다.",
+        "ko": "12푼을 보태 부엌에 솥을 하나 더 건다. 제삿상에는 소박하게 올리고 문 앞에도 한 그릇씩 내놓기로 한다. 제삿날 이곳에서 첫 그릇을 내놓는다.",
         "en": "Add twelve silver for a second pot. Set a modest table for the rite and put out bowls by the gate. Return on the day of the rite for the first serving."
       },
       "personalCost": 12,
@@ -37,7 +37,7 @@
         "en": "Pay the cooks"
       },
       "text": {
-        "ko": "제삿상은 약속한 대로 차린다. 은전 8닢으로 밀린 삯을 갚고, 돈을 받은 사람과 그날 한 일을 장부에 적기로 한다. 장부를 정리하는 날 이곳에서 그해의 품삯을 함께 셈한다.",
+        "ko": "제삿상은 약속한 대로 차린다. 8푼으로 밀린 삯을 갚고, 돈을 받은 사람과 그날 한 일을 장부에 적기로 한다. 장부를 정리하는 날 이곳에서 그해의 품삯을 함께 셈한다.",
         "en": "Lay the table as promised. Pay eight silver in overdue wages and enter each worker and their task in the ledger. Return on the day the accounts are due to tally the wages for the rite."
       },
       "personalCost": 8,
