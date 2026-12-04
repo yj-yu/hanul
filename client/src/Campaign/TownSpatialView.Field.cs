@@ -326,13 +326,13 @@ internal sealed partial class TownSpatialView
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
-        ClearActorGroundCache();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
         _windCanopy.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
+        ClearActorGroundCache();
         _fieldSeasonMaterial = null;
         _fieldSeason = null;
         _fieldBiome = biome;
@@ -761,6 +761,7 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldBridge(Rect2 footprint)
     {
+        ClearActorGroundCache();
         Material stone = RoadMaterial("#928a77", TerrainMaterial.Paving, 0.72f);
         Material timber = WeatheredTimber() ?? FieldMaterial(new Color("#6f5238"));
         Material plinth = RoadMaterial("#625946", TerrainMaterial.Granite, 0.65f);
@@ -768,7 +769,6 @@ internal sealed partial class TownSpatialView
         float reach = footprint.Size.X * 0.5f;
         float halfDeck = footprint.Size.Y * 0.5f;
         _fieldBridgeSpans.Add(footprint);
-        ClearActorGroundCache();
 
         const int sections = 10;
         var deck = FieldSurface();
