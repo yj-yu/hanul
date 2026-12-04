@@ -1204,6 +1204,12 @@ public sealed partial class CampaignWorld
     private bool TrySagaSubject(SagaCondition when, Character hero, int region, out int subject)
     {
         subject = -1;
+        if (when.FreedCaptiveReunion)
+        {
+            subject = ReleasedCaptiveReunitedHere(hero, region);
+            return subject >= 0;
+        }
+
         if (when.MournedBattleDead)
         {
             subject = BattleDeadRememberedHere(hero, region);

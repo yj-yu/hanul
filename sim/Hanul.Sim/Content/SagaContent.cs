@@ -175,7 +175,10 @@ public sealed record SagaCondition
     /// <summary>Bind the dead person from a recent battle loss remembered by this hero here.</summary>
     public bool MournedBattleDead { get; init; }
 
-    /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
+    /// <summary>Bind a living former prisoner when they meet the hero who released them in a different region.</summary>
+    public bool FreedCaptiveReunion { get; init; }
+
+    /// <summary>Carry the named person from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
 
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
