@@ -617,11 +617,7 @@ public partial class BattleScene : Node2D
             _shotPausedFrames = 0;
         }
 
-        if (!_fx.Frozen)
-        {
-            // Through a hit-stop the last picture stays up: nothing is redrawn until it lets go.
-            QueueRedraw();
-        }
+        QueueRedraw();
 
         if (_screenshotPath is not null && ((_shotPausedFrames >= 0 && ++_shotPausedFrames > 12) || (_shotPausedFrames < 0 && World.Tick >= _screenshotTick) || (_resultShown && _resultFrames++ > 5)))
         {
