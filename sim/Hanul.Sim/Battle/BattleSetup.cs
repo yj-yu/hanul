@@ -54,8 +54,19 @@ public sealed class BattleSetup
             }
         }
 
-        Seed = seed;
         Armies = new[] { left, right };
+        foreach (GeneralSetup general in Generals)
+        {
+            ArmySetup army = Armies[general.Side];
+            int first = general.Side == 0 ? 0 : left.Squads.Count;
+            if (general.FieldCorps < 0 || general.FieldCorps > 5
+                || (general.FieldCorps == 0 ? general.LeadSquadId != -1
+                    : (uint)(general.LeadSquadId - first) >= army.Squads.Count))
+            {
+                throw new ArgumentException("Field officers must lead a squad on their own side.", nameof(generals));
+            }
+        }
+        Seed = seed;
         FieldSize = fieldSize;
         Field = field ?? Battlefield.Flat(fieldSize);
         Weather = weather;
@@ -258,24 +269,59 @@ public sealed class BattleSetup
 
         int fieldSize = corps == 5 ? GrandFieldSize + 100 : GrandFieldSize;
         int middle = fieldSize / 2;
-        var generals = new[]
+        GeneralStats leftStats = GeneralStatsOf(content, leftCulture);
+        GeneralStats rightStats = GeneralStatsOf(content, rightCulture);
+        var generals = new List<GeneralSetup>
         {
-            new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(middle - 46, middle), Fix64.Zero, GeneralStatsOf(content, leftCulture)),
-            new GeneralSetup(1, PlayerId: 1, FixVec2.FromInts(middle + 46, middle), Fix64.Pi, GeneralStatsOf(content, rightCulture)),
+            new(0, PlayerId: 0, FixVec2.FromInts(middle - 46, middle), Fix64.Zero, leftStats),
+            new(1, PlayerId: 1, FixVec2.FromInts(middle + 46, middle), Fix64.Pi, rightStats),
         };
-
+        var leftLeads = new List<(int Corps, int Squad)>();
+        var rightLeads = new List<(int Corps, int Squad)>();
+        List<SquadSetup> leftArmy = GrandArmy(content, leftCulture, 0, corps, lines, wonders, middle, leftLeads);
+        List<SquadSetup> rightArmy = GrandArmy(content, rightCulture, 1, corps, lines, wonders, middle, rightLeads);
+        if (corps == 5)
+        {
+            AddFieldOfficers(0, leftStats, leftArmy, leftLeads, 0);
+            AddFieldOfficers(1, rightStats, rightArmy, rightLeads, leftArmy.Count);
+        }
         return new BattleSetup(
             content,
             seed,
-            new ArmySetup(0, leftCulture, GrandArmy(content, leftCulture, side: 0, corps, lines, wonders, middle)),
-            new ArmySetup(1, rightCulture, GrandArmy(content, rightCulture, side: 1, corps, lines, wonders, middle)),
+            new ArmySetup(0, leftCulture, leftArmy),
+            new ArmySetup(1, rightCulture, rightArmy),
             generals,
             fieldSize: fieldSize,
             field: terrain is null ? null : Battlefield.Generate(seed, terrain.Value, fieldSize),
             weather: weather);
+
+        void AddFieldOfficers(int side, GeneralStats commander, List<SquadSetup> army,
+            List<(int Corps, int Squad)> leads, int first)
+        {
+            GeneralStats stats = commander with
+            {
+                Hp = Math.Max(1, commander.Hp * 3 / 5),
+                Attack = Math.Max(1, commander.Attack * 2 / 3),
+                Speed = Fix64.Max(commander.Speed, Fix64.FromInt(5)),
+                Skills = Array.Empty<GeneralSkill>(),
+            };
+            foreach ((int corpsNumber, int squadIndex) in leads)
+            {
+                SquadSetup lead = army[squadIndex];
+                FixVec2 behind = FixVec2.FromInts(side == 0 ? -FieldOfficerDistance : FieldOfficerDistance, 0);
+                generals.Add(new GeneralSetup(side, PlayerId: -1, lead.Position + behind, lead.Facing, stats)
+                {
+                    FieldCorps = corpsNumber,
+                    LeadSquadId = first + squadIndex,
+                });
+            }
+        }
     }
 
-    private static List<SquadSetup> GrandArmy(ContentDatabase content, ContentId culture, int side, int corps, int lines, bool wonders, int middle)
+    internal const int FieldOfficerDistance = 5;
+
+    private static List<SquadSetup> GrandArmy(ContentDatabase content, ContentId culture, int side, int corps,
+        int lines, bool wonders, int middle, List<(int Corps, int Squad)> leads)
     {
         IReadOnlyList<UnitType> units = content.UnitsOf(culture);
         if (units.Count == 0)
@@ -306,10 +352,15 @@ public sealed class BattleSetup
                     }
                 }
 
+                int lead = squads.Count;
                 Add(UnitRole.Infantry, 60, 0, 21);
                 Add(UnitRole.Spear, 60, 0, -21);
                 Add(UnitRole.Archer, 40, 9, 0);
                 Add(UnitRole.Cavalry, 30, 14, outward * 34);
+                if (line == 0 && squads.Count > lead)
+                {
+                    leads.Add((c + 1, lead));
+                }
                 if (wonders && line == 0)
                 {
                     // The front line's corps each bring a circle behind the archers and beasts on the inner wing.

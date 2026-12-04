@@ -70,7 +70,11 @@ public sealed record GeneralStats
     }
 }
 
-public sealed record GeneralSetup(int Side, int PlayerId, FixVec2 Position, Fix64 Facing, GeneralStats? Stats = null);
+public sealed record GeneralSetup(int Side, int PlayerId, FixVec2 Position, Fix64 Facing, GeneralStats? Stats = null)
+{
+    public int FieldCorps { get; init; }
+    public int LeadSquadId { get; init; } = -1;
+}
 
 /// <summary>
 /// One tick of player input for a general. The client sends one per tick; the server schedules it for the
@@ -102,6 +106,8 @@ public sealed class General
     public int PlayerId { get; init; }
 
     public GeneralStats Stats { get; init; } = GeneralStats.Default;
+    public int FieldCorps { get; internal set; }
+    public int LeadSquadId { get; internal set; } = -1;
 
     public FixVec2 Position { get; set; }
 
