@@ -11,11 +11,16 @@ namespace Hanul.Sim.Tests;
 
 public sealed class CampaignStarWellWarningTests
 {
-    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.Load(
+        StarWellReleaseFiles().Select(path =>
+            new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
     private static readonly Lazy<ContentDatabase> BeforeLetters = new(() => ContentDatabase.Load(
+        StarWellReleaseFiles().Where(IsBeforeLettersFile).Select(BeforeLettersFile)));
+
+    private static IEnumerable<string> StarWellReleaseFiles() =>
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
-            .Where(IsBeforeLettersFile)
-            .Select(BeforeLettersFile)));
+            // The later spillway release sorts after the Star Well hardship. Keep the two historical snapshots in release order.
+            .Where(path => !Path.GetFileName(path).StartsWith("zzz_workshop_spillway", StringComparison.Ordinal));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Warning = ContentId.Parse("core:lore/zz_star_well_accepted_warning");
     private static readonly ContentId Compare = Star("03_compare");
