@@ -14,6 +14,8 @@ public sealed class CampaignRefugeeReturnTests
     [Theory]
     [InlineData("true relief", true)]
     [InlineData("two legs", true)]
+    [InlineData("reopened road", true)]
+    [InlineData("safe detour", true)]
     [InlineData("spouse waits", true)]
     [InlineData("child waits", false)]
     [InlineData("remote news", false)]
@@ -32,11 +34,21 @@ public sealed class CampaignRefugeeReturnTests
         var route = (from shelter in Enumerable.Range(0, world.RegionCount)
                      where !world.IsSea(shelter)
                      from approach in world.LinksOf(shelter)
-                     where !world.IsSea(approach)
+                     where !world.IsSea(approach) && world.TradeWarClosureBetween(shelter, approach) == WartimeTradeClosure.None
                      from home in (distance == 1 ? new[] { approach } : world.LinksOf(approach).ToArray())
                      where !world.IsSea(home) && world.Regions[home].Owner == 0 && world.Hops(shelter, home) == distance
+                         && world.TradeWarClosureBetween(approach, home) == WartimeTradeClosure.None
                      from ordinary in world.LinksOf(shelter)
                      where !world.IsSea(ordinary) && world.Hops(ordinary, home) >= distance
+                     where news != "reopened road" || world.LinksOf(shelter)
+                         .All(next => world.IsSea(next) || world.WayBetween(shelter, next) >= 0)
+                     where news != "safe detour" || (world.WayBetween(shelter, home) >= 0
+                         && world.Hops(ordinary, home) == 1
+                         && world.Regions[shelter].Owner == world.Regions[home].Owner
+                         && world.Regions[ordinary].Owner == world.Regions[home].Owner
+                         && world.TradeWarClosureBetween(shelter, ordinary) == WartimeTradeClosure.None
+                         && world.TradeWarClosureBetween(ordinary, home) == WartimeTradeClosure.None
+                         && !world.Armies.Any(army => army.IsAlive && army.Node == ordinary))
                      select (Shelter: shelter, Home: home, Ordinary: ordinary)).First();
         Character courier = world.RulerOf(0)!;
         Character refugee = world.People.First(world.MayTravel);
@@ -92,6 +104,32 @@ public sealed class CampaignRefugeeReturnTests
         soul.Since = world.Day;
         soul.RestUntil = 0;
         int end = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        if (news == "safe detour")
+        {
+            world.Ways[world.WayBetween(route.Shelter, route.Home)].Camp = 7;
+        }
+        if (news == "reopened road")
+        {
+            int homeRoad = world.WayBetween(route.Shelter, route.Home);
+            Assert.True(homeRoad >= 0);
+            foreach (int next in world.LinksOf(route.Shelter).Where(next => !world.IsSea(next)))
+            {
+                world.Ways[world.WayBetween(route.Shelter, next)].Camp = 7;
+            }
+            while (!soul.Memories.Any(item => item.Kind == MemoryKind.ReturningAfterRelief) && world.Tick < end)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+
+            Assert.Contains(soul.Memories, item => item.Kind == MemoryKind.ReturningAfterRelief);
+            Assert.Equal(route.Shelter, refugee.Region);
+            Assert.Equal(-1, refugee.TravelTo);
+            Assert.Equal(-1, world.RefugeeReturnDestination(refugee));
+            Assert.Equal(route.Home, world.RefugeeWaitingForHomeRoad(refugee));
+            world.Ways[homeRoad].Camp = 0;
+            Assert.Equal(-1, world.RefugeeWaitingForHomeRoad(refugee));
+            end = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        }
         if (family is not null)
         {
             while (!soul.Memories.Any(item => item.Kind == MemoryKind.StayedWithFamilyAfterRelief) && world.Tick < end)
@@ -144,7 +182,8 @@ public sealed class CampaignRefugeeReturnTests
         Assert.Equal(route.Shelter, refugee.Region);
         if (returns)
         {
-            Assert.Equal(distance - 1, world.Hops(refugee.TravelTo, route.Home));
+            int nextDistance = news == "safe detour" ? distance : distance - 1;
+            Assert.Equal(nextDistance, world.Hops(refugee.TravelTo, route.Home));
             Assert.Equal(route.Home, world.RefugeeReturnDestination(refugee));
         }
         else

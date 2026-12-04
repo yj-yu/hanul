@@ -1635,6 +1635,12 @@ public sealed partial class BattleWorld : SimWorld
         ArgumentNullException.ThrowIfNull(route);
         route.Clear();
         FixVec2 goal = MarchDestination(target, squad.Anchor);
+        if (GroundAt(goal) == Ground.Gate)
+        {
+            // A standing gate stops movement even when the coarse path grid can route to it.
+            return;
+        }
+
         bool mounted = (UnitTypeOf(squad).Traits & UnitTraits.Mounted) != 0;
         if (DirectSiegeMarch(squad, goal, mounted) || _paths.LineIsClear(squad.Anchor, goal, mounted))
         {

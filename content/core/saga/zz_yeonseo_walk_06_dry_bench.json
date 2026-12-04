@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_06_dry_bench",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "걸상 아래의 가장 따뜻한 자리",
+    "en": "The Warmest Place Beneath the Bench"
+  },
+  "text": {
+    "ko": "비가 한 차례 지나고 연서는 신 두 켤레를 걸상 아래로 밀었다. 산에서 내려온 사람 하나가 처음에는 기도하는 사람만 앉는 줄 알았다고 했다. 연서는 신이 다 마르면 저녁 전에 갈 수 있다고 했다. 그 사람이 덥힌 밥 한 덩이를 짐 속에 넣으려다가 둘로 나눠 하나를 접시에 남겼다. 연서는 나중에 올 사람한테 그 말을 전해 주기로 했다.",
+    "en": "After a shower, Yeonseo pushes two pairs of shoes under the bench. A traveler coming down from the mountain says he thought the seats were for people who prayed here. She tells him his shoes will be dry before supper. He starts to pack a warm rice cake, then breaks it and leaves half on the plate. Yeonseo says she'll tell the next person who left it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_05_return",
+        "days": 13
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_05_return",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_yeonseo_walk_05_return",
+    "text": {
+      "ko": "돌골 갈림길에 젖은 신을 말릴 자리와 다음 사람 몫의 밥이 놓였다.",
+      "en": "The Dolgol fork had a place for wet shoes and food for the next traveler."
+    }
+  }
+}

@@ -140,6 +140,7 @@ public partial class FieldView : Control
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && Active && Visible && SpatialActive && !InteractionOpen;
+    internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? _spatial : null;
 
     internal void ResetViewCamera()
     {
@@ -236,6 +237,7 @@ public partial class FieldView : Control
         _prompt = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 3f), color: UiPalette.Cream, align: HorizontalAlignment.Center);
         _prompt.AddThemeFontOverride("font", PixelFont.Bold);
         _prompt.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        _prompt.ClipText = true;
         _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _prompt.VerticalAlignment = VerticalAlignment.Center;
         _fieldActionCaption.AddChild(_prompt);
@@ -1385,19 +1387,28 @@ public partial class FieldView : Control
             float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(caption, fontSize: fontSize).X) + 2f;
             float width = Mathf.Min(maxWidth - keySpace, textWidth);
             bool wrapped = textWidth > width || caption.Contains('\n');
-            float height = wrapped
-                ? PixelFont.Bold.GetMultilineStringSize(caption, width: width, fontSize: fontSize).Y + 2f
-                : Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
+            float height = Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
+            _prompt!.HorizontalAlignment = hasKey ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+            _prompt.Position = new Vector2(inset + keySpace, 3f);
+            // Wrap only after applying the new width so the previous short label cannot force a taller panel.
+            _prompt.AutowrapMode = TextServer.AutowrapMode.Off;
+            _prompt.Size = new Vector2(width, height);
+            _prompt.Text = caption;
+            if (wrapped)
+            {
+                _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                int lines = _prompt.GetLineCount();
+                height = 1f + Math.Max(0, lines - 1) * _prompt.GetThemeConstant("line_spacing");
+                for (int i = 0; i < lines; i++)
+                {
+                    height += _prompt.GetLineHeight(i);
+                }
+            }
             if (hasKey)
             {
                 height = Mathf.Max(height, key.Size.Y);
                 key.Position = new Vector2(inset, Mathf.Round((height - key.Size.Y) / 2f) + 3f);
             }
-
-            _prompt!.Text = caption;
-            _prompt.HorizontalAlignment = hasKey ? HorizontalAlignment.Left : HorizontalAlignment.Center;
-            _prompt.AutowrapMode = wrapped ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-            _prompt.Position = new Vector2(inset + keySpace, 3f);
             _prompt.Size = new Vector2(width, height);
             panel.Size = new Vector2(width + keySpace + inset * 2f, height + 6f);
             _fieldActionSize = panel.Size;

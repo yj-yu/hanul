@@ -974,9 +974,19 @@ public partial class BattleScene
     private readonly List<FixVec2> _marchPreview = new();
     private readonly List<FixVec2> _mountedMarchPreview = new();
     private (BattleWorld World, MarchSource Foot, MarchSource Mounted, int X, int Y, int TickSlot, bool Gate)? _marchPreviewKey;
+    private FixVec2 _marchPreviewGoal;
     private ulong _nextMarchPreview;
     private bool _showMarchPreview;
     private Vector2 _marchPreviewCursor;
+    private Vector2? _marchPointerInViewport;
+
+    public override void _Input(InputEvent input)
+    {
+        if (input is InputEventMouse mouse)
+        {
+            _marchPointerInViewport = mouse.Position;
+        }
+    }
 
     private void UpdateMarchPreview()
     {
@@ -1004,7 +1014,7 @@ public partial class BattleScene
             }
         }
 
-        Vector2 cursor = GetGlobalMousePosition();
+        Vector2 cursor = PointerToGround(_marchPointerInViewport ?? GetViewport().GetMousePosition());
         FixVec2 goal = ToTiles(cursor);
         int x = goal.X.FloorToInt();
         int y = goal.Y.FloorToInt();
@@ -1014,26 +1024,30 @@ public partial class BattleScene
         }
 
         var stamp = (World, MarchSource.From(foot), MarchSource.From(mounted), x, y, World.Tick / 15, World.GateStands);
-        if (_marchPreviewKey != stamp)
+        if (_marchPreviewKey != stamp || _marchPreviewGoal != goal)
         {
             ulong now = Time.GetTicksMsec();
             if (now < _nextMarchPreview)
             {
+                // Retain the last drawn route during fine movement within the same tile.
+                _showMarchPreview = _marchPreviewKey == stamp;
                 return;
             }
 
-            FillMarchPreview(foot, goal, _marchPreview);
-            FillMarchPreview(mounted, goal, _mountedMarchPreview);
+            FillMarchPreview(foot, goal, _marchPreview, _marchCrossings);
+            FillMarchPreview(mounted, goal, _mountedMarchPreview, _mountedMarchCrossings);
             _marchPreviewKey = stamp;
+            _marchPreviewGoal = goal;
+            _marchPreviewCursor = cursor;
             _nextMarchPreview = now + 80;
         }
 
-        _marchPreviewCursor = cursor;
         _showMarchPreview = true;
     }
 
-    private void FillMarchPreview(Squad? squad, FixVec2 target, List<FixVec2> route)
+    private void FillMarchPreview(Squad? squad, FixVec2 target, List<FixVec2> route, List<MarchCrossing> crossings)
     {
+        crossings.Clear();
         if (squad is null)
         {
             route.Clear();
@@ -1041,6 +1055,7 @@ public partial class BattleScene
         }
 
         World.PreviewMarchRoute(squad, target, route);
+        CaptureMarchCrossings(squad.Anchor, route, crossings);
     }
 
     private void DrawMarchPreview()
@@ -1051,9 +1066,16 @@ public partial class BattleScene
         }
 
         float unit = 1f / _camera!.Zoom.X;
+        Ground targetGround = World.GroundAt(_marchPreviewGoal);
         if (_marchPreview.Count == 0 && _mountedMarchPreview.Count == 0)
         {
-            DrawBlockedMarchPoint(_marchPreviewCursor, unit);
+            string label = targetGround switch
+            {
+                Ground.Gate => Loc.T("성문이 닫혀 통과할 수 없다"),
+                Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
+                _ => Loc.T("이 지점까지 이동 경로 없음"),
+            };
+            DrawBlockedMarchTarget(label, unit);
             return;
         }
 
@@ -1062,6 +1084,7 @@ public partial class BattleScene
         Color horseInk = mixed ? new Color(UiPalette.Sky, 0.92f) : footInk;
         Vector2? foot = DrawMarchTrail(_marchPreview, preview.Foot.Squad, footInk, unit);
         Vector2? horse = DrawMarchTrail(_mountedMarchPreview, preview.Mounted.Squad, horseInk, unit);
+        DrawMarchCrossings(mixed, unit);
 
         if (mixed)
         {
@@ -1077,7 +1100,7 @@ public partial class BattleScene
             DrawMarchEndpoint(horseAt, horseInk, unit);
         }
 
-        if (World.Field.At(preview.X, preview.Y) == Ground.Cliff && (foot ?? horse) is Vector2 reachable)
+        if (targetGround == Ground.Cliff && (foot ?? horse) is Vector2 reachable)
         {
             Vector2 requested = _marchPreviewCursor;
             Vector2 separation = requested - reachable;
@@ -1088,7 +1111,7 @@ public partial class BattleScene
                 DrawDashedLine(reachable + direction * (7f * unit), requested - direction * (7f * unit),
                     new Color(EnemyHover, 0.62f), unit, 4f * unit);
             }
-            DrawBlockedMarchPoint(requested, unit);
+            DrawBlockedMarchTarget(Loc.T("절벽 가장자리에서 멈춤"), unit);
         }
     }
 
@@ -1117,25 +1140,18 @@ public partial class BattleScene
     }
 
     private void DrawMarchMobility(int squad, string label, Color ink, float unit)
-    {
-        Vector2 at = ToPixels(World.Squads[squad].Anchor);
-        DrawSetTransform(at, _viewYawRadians, Vector2.One * unit);
-        int size = PixelFont.SmallSize;
-        float width = Mathf.Ceil(PixelFont.Small.GetStringSize(label, fontSize: size).X);
-        DrawRect(new Rect2(new Vector2(-width / 2f - 4f, -21f), new Vector2(width + 8f, 13f)),
-            new Color(UiPalette.Ink, 0.88f));
-        DrawString(PixelFont.Small, new Vector2(-width / 2f, -12f), label, fontSize: size, modulate: ink);
-        DrawSetTransform(Vector2.Zero);
-    }
+        => DrawMarchTag(ToPixels(World.Squads[squad].Anchor), label, ink, unit, -21f);
 
-    private void DrawBlockedMarchPoint(Vector2 point, float unit)
+    private void DrawBlockedMarchTarget(string label, float unit)
     {
+        Vector2 point = _marchPreviewCursor;
         DrawCircle(point, 7f * unit, RouteOutline, filled: false, width: 3f * unit);
         DrawCircle(point, 7f * unit, EnemyHover, filled: false, width: 1.2f * unit);
         Vector2 first = new Vector2(2.4f, 2.4f).Rotated(_viewYawRadians) * unit;
         Vector2 second = new(-first.Y, first.X);
         DrawLine(point - first, point + first, EnemyHover, 1.4f * unit, antialiased: true);
         DrawLine(point - second, point + second, EnemyHover, 1.4f * unit, antialiased: true);
+        DrawMarchTag(point, label, UiPalette.Cream, unit, 10f);
     }
 
     private void DrawCommandOverlay()

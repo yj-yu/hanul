@@ -150,6 +150,32 @@ public class FieldPathTests
         Assert.Empty(squad.Path);
     }
 
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(0, true)]
+    public void MarchPreviewOnlyReachesTheGateWhenOpen(int gateHp, bool reachable)
+    {
+        ContentDatabase content = Content.Value;
+        BattleSetup siege = BattleSetup.Siege(content, 7, Hanmoe, Karamsar, terrain: Terrain.Mountain);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(content, 7, siege.Armies[0], siege.Armies[1],
+            siege.Generals, field: siege.Field) { GateHp = gateHp });
+        Squad squad = world.Squads.First(s => s.Side == 0);
+        squad.Anchor = world.GateCentre - FixVec2.FromInts(8, 0);
+        var route = new List<FixVec2> { squad.Anchor };
+
+        world.PreviewMarchRoute(squad, world.GateCentre, route);
+
+        Assert.Equal(reachable ? Ground.Road : Ground.Gate, world.GroundAt(world.GateCentre));
+        if (reachable)
+        {
+            Assert.Equal(world.GateCentre, route.Last());
+        }
+        else
+        {
+            Assert.Empty(route);
+        }
+    }
+
     [Fact]
     public void OnTheFlatFieldSquadsStillMarchStraight()
     {
