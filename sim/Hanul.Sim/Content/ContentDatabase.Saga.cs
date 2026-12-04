@@ -207,6 +207,21 @@ public sealed partial class ContentDatabase
             }
 
             bool courtHolding = beat.Scope == SagaScope.Court && beat.When.Holds.Count > 0;
+            if (beat.When.AtWarWithSeat is { } enemy && (beat.Scope != SagaScope.Court
+                || !_regions.TryGetValue(enemy, out Region? opposingSeat) || !opposingSeat.Capital
+                || beat.Cultures.Contains(opposingSeat.Culture)))
+            {
+                throw new ContentException(beat.Id.Value, "a court's named opponent must hold a foreign native capital.");
+            }
+
+            if (beat.Options.Any(option => option.PeaceTribute.HasValue)
+                && (!courtHolding || beat.When.AtWarWithSeat is null || beat.Options[beat.Ai].PeaceTribute.HasValue
+                    || beat.Options.Any(option => option.PeaceTribute is { } tribute
+                        && (tribute is < 1 or > 500 || option.RegionalJudgment is not null || option.Silver != 0))))
+            {
+                throw new ContentException(beat.Id.Value, "a peace tribute needs a holding court, a named opponent at war and an unrestricted default.");
+            }
+
             if (beat.Options.Any(option => option.CourtSuccession.HasValue)
                 && (!courtHolding || !beat.KeepInAnnals || beat.Cultures.Count != 1
                     || !beat.When.Holds.Any(id => _regions[id].Capital && _regions[id].Culture == beat.Cultures[0])
