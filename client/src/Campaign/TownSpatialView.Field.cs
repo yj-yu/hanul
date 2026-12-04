@@ -855,6 +855,8 @@ internal sealed partial class TownSpatialView
         var timber = WallMaterial(shader, MaterialColor(style?.Colors.Trim ?? "#805041"), new Vector2(6f, 21f), false);
         string roofStyle = style?.Roof ?? "curved_tile";
         Color roofColor = MaterialColor(style?.Colors.Roof ?? "#506e74");
+        PaintArchitecture(stone, TerrainMaterial.PaintedMasonry);
+        PaintArchitecture(timber, roofStyle == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
         var roof = RoofMaterial(shader, roofColor, roofStyle);
         var buildings = new List<Building>();
         foreach ((Vector2 feet, string name) in pieces)
