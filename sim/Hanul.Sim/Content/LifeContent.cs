@@ -236,6 +236,9 @@ public sealed record LifeEffect
 
     /// <summary>The codex entry a <see cref="LifeEffectKind.Lore"/> effect tells.</summary>
     public ContentId? Lore { get; init; }
+
+    /// <summary>When set, a relief effect shortens only this hardship.</summary>
+    public ContentId? Hardship { get; init; }
 }
 
 /// <summary>

@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zzz_workshop_spillway_01_stop",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zzz_workshop_spillway",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "닫힌 물길",
+    "en": "The Shut Channel"
+  },
+  "text": {
+    "ko": "천추가 다시 물을 댄 뒤 염색장으로 물을 돌리던 빗장이 부러졌다. 백수관에서 천을 받으러 온 명서가 마른 수로에 내려섰다가 손으로 바닥을 짚었다. 아직 진흙에 찬기가 남아 있었다. 장례에 쓸 천을 오늘 가져오겠다고 어제 유족에게 말한 참이었다.\n\n수문을 맡은 도겸은 높은 쪽 물을 잠그고 열쇠를 거두었다. 지난번 물을 댈 때 종이 뜨던 아이가 급히 빠져나오다가 앞니를 부러뜨렸다. 그날 장부에는 작업장에 물이 무사히 닿았다고만 적혔다. 도겸은 그 아래에 자기 이름이 있었다고 말했다. 명서가 물었다. “이번에 고치는 동안 저도 그 곁에 있어도 됩니까?”",
+    "en": "After the restoration brought back the water, the latch that fed the dye works broke. Myeongseo, who had come from Baeksu Pass for cloth, stepped into the dry channel and put a hand to the floor. The mud was still cold. Yesterday she had told a grieving family she would bring the funeral cloth home today.\n\nDogyeom, the keeper, shut off the upper supply and took away the key. When the water last came through, a child making paper broke a front tooth getting out of its way. The register only said that water reached the workshops safely. Dogyeom said his name was under that entry. “Can I stand beside you while it is mended?” Myeongseo asked."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true,
+    "afterAny": [
+      "core:saga/zz_heirs_smithy_02_heard_work",
+      "core:saga/zz_heirs_smithy_02_trusted_work"
+    ]
+  },
+  "startsHardship": "core:hardship/zzz_workshop_spillway_closed"
+}

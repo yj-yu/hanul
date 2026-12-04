@@ -1,0 +1,67 @@
+{
+  "id": "core:saga/zzz_workshop_spillway_02_key",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zzz_workshop_spillway",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "누가 물을 열 것인가",
+    "en": "Who Will Let the Water In"
+  },
+  "text": {
+    "ko": "도겸은 망가진 빗장을 등잔 아래 놓았다. 하중을 풀지 않고 망치를 대면 빗장이 나갈 때 손도 같이 다친다고 했다. 명서는 작업장마다 기척을 살필 사람이 있으니, 수리하는 법을 가르쳐 주면 다음번엔 물이 찰 때까지 손 놓고 기다리지 않아도 된다고 했다. 도겸이 물었다. “그때 먼저 기다리라고 소리칠 사람도 정해 두겠습니까?”\n\n관영 공방에는 바로 쓸 예비 부품이 있다. 비용을 내면 그쪽에 맡길 수 있다. 명서는 서둘러야 할 천을 손가락으로 하나씩 셌다. 손을 다 세고도 둘이 남았다.",
+    "en": "Dogyeom sets the broken latch beneath the lamp. If they strike it before taking the weight off, the hand will go with the latch when it gives. Myeongseo says every workshop has someone who can watch for trouble. Teach them the repair, and next time they can act before the water rises. “Will you also name someone to call out when everyone needs to wait?” asks Dogyeom.\n\nThe court workshop has a spare ready. Pay for it, and its crew can take the job. Myeongseo counts the lengths needed urgently on her fingers. Both hands make ten. There are still two more."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true,
+    "after": [
+      "core:saga/zzz_workshop_spillway_01_stop"
+    ],
+    "hardship": "core:hardship/zzz_workshop_spillway_closed"
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "작업장 사람들과 빗장을 고친다",
+        "en": "Mend it with the workshop crews"
+      },
+      "text": {
+        "ko": "도겸은 물을 올리기 전에 둘이 하류를 돌아보자고 했다. 명서는 그 약속부터 작업장에 알리러 갔다. 재료를 갖춰 태경 대장간에서 빗장을 직접 손볼 수 있다.",
+        "en": "Dogyeom asks to walk the lower channel together before they let the water in. Myeongseo goes to tell the workshops. Bring materials to the Taegyeong smithy to refit the latch yourself."
+      }
+    },
+    {
+      "names": {
+        "ko": "관영 공방의 예비 부품과 수리공을 부른다",
+        "en": "Pay for the court workshop's spare and crew"
+      },
+      "text": {
+        "ko": "도겸은 관영 공방에 예비 빗장을 보내 달라고 했다. 다른 규격을 끼웠다가 다친 일이 있어 열쇠는 그대로 맡겠다고 했다. 명서는 물이 트는 날을 백수관에 먼저 알려 달라고 부탁했다.",
+        "en": "Dogyeom sends for the court's spare latch. Someone was hurt once by a part that did not fit, so he will keep the key. Myeongseo asks him to send word to Baeksu Pass as soon as he knows when the water will return."
+      },
+      "regionalJudgment": {
+        "cost": 32,
+        "order": 3,
+        "reliefDays": 12
+      }
+    },
+    {
+      "names": {
+        "ko": "정기 수리 차례를 기다린다",
+        "en": "Wait for the regular repair crew"
+      },
+      "text": {
+        "ko": "도겸은 오래된 당번표에서 작업장 수로 옆에 줄을 그었다. 명서는 유족에게 어떤 천을 구해 갈 수 있는지 알아보겠다며 일어섰다.",
+        "en": "Dogyeom marks the workshop channel on the standing roster. Myeongseo gets up to find out what cloth she can still bring the families."
+      }
+    }
+  ],
+  "ai": 2,
+  "wait": 7
+}

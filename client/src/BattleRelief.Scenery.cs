@@ -578,14 +578,21 @@ public partial class BattleRelief
         {
             for (int x = 1; x < field.Size - 1; x++)
             {
-                if (field.At(x, y) != Ground.Cliff || ((x + y) & 1) != 0
-                    || (field.At(x, y + 1) == Ground.Cliff && field.At(x + 1, y) == Ground.Cliff))
+                if (field.At(x, y) != Ground.Cliff || ((x + y) & 1) != 0)
                 {
                     continue;
                 }
 
-                Vector2 foot = new((x + 0.50f) * tile, (y + 0.70f) * tile);
-                float variance = ((x * 17 + y * 11) % 13) / 12f;
+                Vector2 centre = new((x + 0.5f) * tile, (y + 0.5f) * tile);
+                Vector2 outward = CliffOutward(field, x, y, centre);
+                if (outward == Vector2.Zero)
+                {
+                    continue;
+                }
+
+                Vector2 foot = centre + outward * (tile * 0.15f);
+                uint strata = (uint)x * 73856093u ^ (uint)y * 19349663u;
+                float variance = (strata & 255u) / 255f;
                 Vector3 root = RestGroundPosition(foot, HeightAt(foot));
                 var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), rock);
                 if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
@@ -594,13 +601,37 @@ public partial class BattleRelief
                     batches.Add(key, instances);
                 }
 
-                var basis = new Basis(Vector3.Up, (variance - 0.5f) * 1.4f);
-                float height = 23f + 14f * variance;
-                Transform3D transform = new(basis.ScaledLocal(new Vector3(16f + 8f * variance, height, 13f + 5f * variance)),
-                    root + Vector3.Up * (height * 0.27f));
+                float yaw = Mathf.Atan2(outward.X, outward.Y) + (variance - 0.5f) * 0.42f;
+                float drop = Mathf.Max(0f, root.Y - HeightAt(centre + outward * tile));
+                var basis = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, 0.12f + variance * 0.19f);
+                float height = 16f + 11f * variance + Mathf.Min(drop, 12f) * 0.40f;
+                Transform3D transform = new(basis.ScaledLocal(new Vector3(22f + 9f * variance, height, 15f + 6f * variance)),
+                    root + Vector3.Up * (height * 0.08f));
                 instances.Add(new GroundedTransform(transform, root.Y));
             }
         }
+    }
+
+    private Vector2 CliffOutward(Battlefield field, int x, int y, Vector2 centre)
+    {
+        ReadOnlySpan<Vector2I> directions = [Vector2I.Down, Vector2I.Left, Vector2I.Right, Vector2I.Up];
+        float lowest = float.PositiveInfinity;
+        Vector2 outward = Vector2.Zero;
+        foreach (Vector2I direction in directions)
+        {
+            if (field.At(x + direction.X, y + direction.Y) == Ground.Cliff)
+            {
+                continue;
+            }
+
+            float height = HeightAt(centre + (Vector2)direction * BattleScene.PixelsPerTile);
+            if (height < lowest)
+            {
+                lowest = height;
+                outward = direction;
+            }
+        }
+        return outward;
     }
 
     private Mesh SceneryMesh(Scenery shape) => shape switch

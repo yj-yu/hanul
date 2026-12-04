@@ -117,9 +117,12 @@ public partial class FieldView
         ref readonly var clock = ref FieldClock(world);
         _spatial.SetOutdoorNightAmbient(clock.Moon);
         _spatial.UpdateAutumnLeaves(clock.Season);
-        _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? clock.Season);
+        string? visualSeason = TownView.SeasonOverride ?? clock.Season;
+        _spatial.UpdateFieldGroundSeason(visualSeason);
+        _spatial.SetRegionalBackdropSeason(visualSeason);
         _spatial.SetCoastalTide(clock.Tide);
         _spatial.SetSeaMist(_seaMist);
+        _spatial.SetSkyMoon(world.MoonCycleDay, clock.Hour);
         _spatial.BeginFrame(-_camera, 1f, clock.GroundTint, clock.Hour, delta);
         StageFieldActors(_spatial, world, clock.ActorTint, delta);
         StageFieldBeasts(_spatial, world, clock.Tint);

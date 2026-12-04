@@ -50,6 +50,14 @@ internal sealed partial class TownSpatialView : Node2D
             return fract(sin(dot(cell, vec2(89.7, 211.3))) * 43758.5453);
         }
 
+        float roof_snow_noise(vec2 p) {
+            vec2 cell = floor(p);
+            vec2 blend = fract(p);
+            blend = blend * blend * (3.0 - 2.0 * blend);
+            return mix(mix(surface_hash(cell), surface_hash(cell + vec2(1.0, 0.0)), blend.x),
+                mix(surface_hash(cell + vec2(0.0, 1.0)), surface_hash(cell + vec2(1.0)), blend.x), blend.y);
+        }
+
         void fragment() {
             vec2 coord = face.y > 0.5 ? position_px.xz
                 : (face.x > 0.5 ? position_px.zy : position_px.xy);
@@ -93,10 +101,20 @@ internal sealed partial class TownSpatialView : Node2D
             float bevel = (1.0 - smoothstep(0.34, 0.48, unit.y)) * tile_lod;
             ALBEDO = face_color * mix(mix(1.0, tile_hi, bevel), roof_joint_shade, joint);
             ALBEDO *= 1.0 - roof_wetness * 0.18;
-            if (roof_snow > 0.01 && roof_slope > 0.25) {
-                float drift = surface_hash(floor(coord / 9.0)) * 0.36 + roof_slope * 0.71;
-                float cover = smoothstep(0.42, 0.72, drift) * roof_snow * 0.92;
-                ALBEDO = mix(ALBEDO, vec3(0.46, 0.54, 0.63), cover);
+            if (roof_snow > 0.01) {
+                vec2 at = position_px.xz;
+                float body = roof_snow_noise(at * vec2(0.067, 0.092));
+                float wind = sin(at.x * 0.41 + sin(at.y * 0.17) * 1.1) * sin(at.y * 0.33);
+                float footing = smoothstep(0.23, 0.89, roof_slope);
+                float drift = body * 0.55 + footing * 0.53 + wind * 0.046;
+                float melt = mix(0.97, 0.58, roof_snow);
+                float edge = clamp(fwidth(drift) * 0.90, 0.024, 0.14);
+                float cover = smoothstep(melt - edge, melt + edge, drift)
+                    * smoothstep(0.25, 0.47, roof_slope) * min(1.0, roof_snow * 1.18);
+                float powder = smoothstep(melt, melt + 0.26, drift);
+                vec3 snow = mix(vec3(0.37, 0.445, 0.53), vec3(0.51, 0.58, 0.66), powder);
+                snow *= 1.0 - joint * (0.09 - powder * 0.07);
+                ALBEDO = mix(ALBEDO, snow, cover);
             }
             ROUGHNESS = 0.94;
         }
@@ -269,7 +287,7 @@ internal sealed partial class TownSpatialView : Node2D
         ConfigureTownCamera(plan, tile, terrain, region);
         SetRegionalBackdrop(terrain, mountainPass: false, landProtection: 83f,
             townExtent: new Vector2(plan.Width * tile, plan.Height * tile * DepthScale));
-        Material townGround = TownGroundMaterial(texture);
+        Material townGround = TownGroundMaterial(texture, terrain);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
@@ -297,7 +315,12 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("textured_stone", true);
         }
         bool stonePaving = style?.Street is "flagstone" or "cobble";
-        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region,
+        bool coast = terrain == Terrain.Coast;
+        Color channelColor = new(coast ? "#286a83" : "#306d66");
+        Material water = WaterMaterial(channelColor, hasShore: true, flow: coast ? 0.65f : 1.6f,
+            bed: coast ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles,
+            coastalOptics: coast, freshwaterChannel: !coast);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, water, terrain, region,
             stonePaving);
         Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
@@ -420,6 +443,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         _lanternPaper.EmissionEnabled = night;
+        SetFieldBridgeLights(night);
         BeginActorFrame();
     }
 
@@ -430,7 +454,8 @@ internal sealed partial class TownSpatialView : Node2D
         Vector2 pixel = view * _renderDensity;
         Vector3 origin = _camera.ProjectRayOrigin(pixel);
         Vector3 direction = _camera.ProjectRayNormal(pixel);
-        Vector3 at = origin + direction * ((height - origin.Y) / direction.Y);
+        float distance = direction.Y < -0.001f ? (height - origin.Y) / direction.Y : _camera.Far;
+        Vector3 at = origin + direction * Mathf.Clamp(distance, 0f, _camera.Far);
         return new Vector2(at.X, at.Z / DepthScale);
     }
 
@@ -589,7 +614,8 @@ internal sealed partial class TownSpatialView : Node2D
         ContactSlot slot = _contacts[index];
         Vector2 at = feet + Vector2.Right;
         Vector3 position = field ? GroundSpatial(at, 0.42f)
-            : Spatial(at, RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
+            : Spatial(at, TryTownBridgeHeight(feet, out float bridge) ? bridge + 0.08f
+                : RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         if (slot.Position != position)
         {
             slot.Node.Position = position;

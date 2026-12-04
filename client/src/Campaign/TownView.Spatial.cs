@@ -274,12 +274,15 @@ public partial class TownView
         view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
         view.SetTownSmokeHour(hour);
         view.UpdateTideStaff(_run!.World.Tide);
-        view.UpdateAutumnLeaves(SeasonOverride ?? _run?.World.CurrentSeason?.Id);
+        string? season = SeasonOverride ?? _run?.World.CurrentSeason?.Id;
+        view.UpdateAutumnLeaves(season);
+        view.SetRegionalBackdropSeason(season);
         Color tint = TownTint(hour) * _grade;
         float moon = TownSpatialView.OutdoorNightStrength(hour);
         Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
         Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
         view.SetOutdoorNightAmbient(moon);
+        view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
         view.BeginFrame(offset, _zoom, pavingTint, hour, delta);
         view.UpdateTownRain(_wetness);
         Rect2 visible = view.VisibleGround(110f);

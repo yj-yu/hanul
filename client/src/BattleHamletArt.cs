@@ -9,12 +9,14 @@ public partial class BattleHamletArt : Node2D
 {
     private readonly Vector2[] _houses;
     private readonly Vector2[] _courts;
+    private readonly Facing[] _entrances;
     private readonly TownSheets? _sheets;
 
     public BattleHamletArt(Vector2[] houses, Vector2[] courts, string culture)
     {
         _houses = houses;
         _courts = courts;
+        _entrances = houses.Select(house => EntranceFacing(house, courts)).ToArray();
         _sheets = TownSheets.For(culture);
     }
 
@@ -48,6 +50,21 @@ public partial class BattleHamletArt : Node2D
     internal static bool IsStorehouse(Vector2 house, Vector2[] courts) =>
         courts.Any(court => house.X == court.X && Mathf.Abs(house.Y - court.Y) <= 4f * BattleScene.PixelsPerTile);
 
+    internal static Facing EntranceFacing(Vector2 house, Vector2[] courts)
+    {
+        if (courts.Length == 0)
+        {
+            return Facing.South;
+        }
+
+        Vector2 towardCourt = courts.MinBy(house.DistanceSquaredTo) - house;
+        if (Mathf.Abs(towardCourt.X) > Mathf.Abs(towardCourt.Y))
+        {
+            return towardCourt.X < 0f ? Facing.West : Facing.East;
+        }
+        return towardCourt.Y < 0f ? Facing.North : Facing.South;
+    }
+
     public override void _Draw()
     {
         if (_sheets is null)
@@ -66,7 +83,9 @@ public partial class BattleHamletArt : Node2D
         for (int i = 0; i < _houses.Length; i++)
         {
             string building = IsStorehouse(_houses[i], _courts) ? "warehouse" : "cottage";
-            TownSprite? sprite = _sheets.Structure(building, Facing.South) ?? _sheets.Structure("cottage", Facing.South);
+            Facing facing = _entrances[i];
+            TownSprite? sprite = _sheets.Structure(building, facing) ?? _sheets.Structure(building, Facing.South)
+                ?? _sheets.Structure("cottage", Facing.South);
             if (sprite is null)
             {
                 continue;

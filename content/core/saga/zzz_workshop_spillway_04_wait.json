@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_workshop_spillway_04_wait",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zzz_workshop_spillway",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "돌려준 이불",
+    "en": "A Quilt Returned"
+  },
+  "text": {
+    "ko": "백수관의 채옥은 유족에게 빌렸던 아이 이불을 도로 갰다. 모서리를 조금 잘랐다가 옆집에서 천을 구해 더 쓰지 않았다. 채옥은 남은 자투리를 부엌에 쌓아 두지 않고, 겨울 옷이 해진 다른 집의 무릎에 덧댔다.\n\n명서는 다음 수리 날짜를 적어 왔다. 채옥은 날짜 밑에 천을 빌려준 집 이름을 차례대로 썼다. 다음번에 누구에게 손을 벌릴지 적는 거냐고 명서가 물었다. 채옥은 고개를 저었다. “물이 돌아오면 이 집들부터 돌려줘야지요.”",
+    "en": "In Baeksu Pass, Chaeok folds up the child's quilt she borrowed from the family. She had cut a little off the corner before a neighbor found enough cloth. She sews the scrap onto the worn knee of another family's winter clothes.\n\nMyeongseo brings a date for the regular repair. Chaeok writes the names of the households that lent cloth under it. Is she making a list of whom to ask next time, Myeongseo wonders. “These are the people we owe when the water comes back.”"
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_workshop_spillway_02_key",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_workshop_spillway_02_key",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_workshop_spillway_02_key",
+    "text": {
+      "ko": "백수관에서는 이웃에게 천을 빌렸고 물이 돌아오면 먼저 갚을 집을 적었다.",
+      "en": "In Baeksu Pass, neighbors lent cloth. Their names were written down so they would be repaid first."
+    }
+  }
+}

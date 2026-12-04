@@ -553,6 +553,10 @@ public sealed class CampaignAshisleRestorationTests
         => Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(i =>
             world.SagaLog[i].Beat == world.BeatIndex(beat) && world.SagaLog[i].Hero == hero, -1);
 
+    internal static bool IsBeforeInheritedTableChoicesFile(string path)
+        // The kitchen chain follows restoration option 3, which this earlier content snapshot removes.
+        => !Path.GetFileName(path).StartsWith("zz_two_bells_kitchen_", StringComparison.Ordinal);
+
     internal static ContentFile WithoutInheritedTableChoices(ContentFile file)
     {
         if (file.RelativePath == "core/saga/zz_two_bells_04_restoration.json")

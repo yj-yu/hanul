@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/zz_heirs_smithy_trusted",
+  "names": {
+    "ko": "시환과 바퀴의 쇠테 맞추기",
+    "en": "Fit the wheel band with Sihwan"
+  },
+  "text": {
+    "ko": "시환이 맞춘 자리를 함께 살피고, 수레꾼이 다음에 고칠 때 어디를 먼저 확인할지 적는다.",
+    "en": "Look over Sihwan's fitting together and note which points the carter should check first next time."
+  },
+  "venue": "smithy",
+  "story": true,
+  "hours": 7,
+  "cost": 6,
+  "check": {
+    "difficulty": 32,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "practice": 3,
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "손님이 쓸 자리에 맞춰 마무리했다.",
+    "en": "The finished piece fits the person who needs it."
+  },
+  "failureText": {
+    "ko": "맞물리는 곳이 어긋났다. 재료를 새로 마련해 다시 맞출 수 있다.",
+    "en": "The fit is off. You can get fresh material and try again."
+  }
+}

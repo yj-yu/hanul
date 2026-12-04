@@ -568,8 +568,11 @@ public sealed partial class CampaignWorld
                     AddRepute(person, where, amount);
                     break;
                 case LifeEffectKind.Relief:
-                    // A hero serving the holder brings the court's own grain; the land will remember it of the court.
-                    if (Relieve(where, amount, where >= 0 && person.Faction >= 0 && person.Faction == _regions[where].Owner ? person.Faction : -1))
+                    // The region credits the court when the hero serves the region's holder.
+                    int benefactor = where >= 0 && person.Faction >= 0 && person.Faction == _regions[where].Owner
+                        ? person.Faction
+                        : -1;
+                    if (Relieve(where, amount, benefactor, effect.Hardship))
                     {
                         WitnessChildhood(person, where, ChildhoodExample.Relief);
                     }

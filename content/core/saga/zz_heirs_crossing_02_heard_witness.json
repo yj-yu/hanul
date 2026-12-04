@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_heirs_crossing_02_heard_witness",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_crossing",
+  "scene": "garam_river",
+  "names": {
+    "ko": "종이 아래 붙인 나뭇조각",
+    "en": "The Chip beneath the Notice"
+  },
+  "text": {
+    "ko": "표를 펴 놓은 아래에 나뭇조각이 매달려 있었다. 글을 못 읽는 이도 기다릴 때와 건널 때를 알 수 있도록 길을 맡은 사람이 방향을 돌려 놓는다고 했다. 그 종이 덕에 어제는 차례를 놓친 사람이 없었다. 부엌 문 옆에 앉은 사람은 오늘도 물은 마실 수 있느냐고 물었다.",
+    "en": "A chip of wood hangs beneath the notice. The keeper turns it to show when people should wait and when they can cross, so the words are not necessary. Yesterday nobody lost their turn. Someone seated beside the kitchen door asks if there will at least be water today."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_heirs_crossing_01_heard",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_heard",
+        "days": 11,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_heard",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_crossing_01_heard",
+    "text": {
+      "ko": "길이 열리는 때를 나무 표식으로 알렸다. 부엌 문 아래에서는 마실 물을 청하는 소리가 남았다.",
+      "en": "The wooden sign told people when they could cross. By the kitchen door, people still asked for drinking water."
+    }
+  }
+}

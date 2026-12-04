@@ -69,7 +69,10 @@ public sealed partial class CampaignRun
         string destination = RegionName(visit.Region);
         if (visit.Activity is { } activity && World.Content.TryGetActivity(activity, out var work) && work is not null)
         {
-            return Loc.F("{0}에서 {1} ({2}시간)", destination, work.Names.Local(), work.Hours);
+            string task = World.Day < visit.EarliestDay
+                ? Loc.F("{0}부터 {1}에서 {2} ({3}시간)", SagaVisitDate(visit.EarliestDay), destination, work.Names.Local(), work.Hours)
+                : Loc.F("{0}에서 {1} ({2}시간)", destination, work.Names.Local(), work.Hours);
+            return work.Cost > 0 ? Loc.F("{0}, 소지금 {1}푼", task, work.Cost) : task;
         }
 
         if (visit.Site >= 0)
@@ -96,9 +99,7 @@ public sealed partial class CampaignRun
                 : Loc.F("{0}에 가면 약속한 사람을 만날 수 있다.", destination);
         }
 
-        string year = Story.SagaText.Year(World, visit.EarliestDay);
-        (Season? season, int inSeason) = World.SeasonOf(visit.EarliestDay);
-        string date = season is null ? DayText(visit.EarliestDay) : Loc.F("{0} {1} {2}일", year, season.Names.Local(), inSeason + 1);
+        string date = SagaVisitDate(visit.EarliestDay);
         if (visit.FromRegion >= 0)
         {
             return sea is not null
@@ -108,6 +109,13 @@ public sealed partial class CampaignRun
         return visit.Festival >= 0
             ? Loc.F("{0} {1}에서 {2} 의식이 예정돼 있다.", date, destination, World.FestivalDefs[visit.Festival].Names.Local())
             : Loc.F("{0}부터 {1}에서 다시 만날 수 있다.", date, destination);
+    }
+
+    private string SagaVisitDate(int day)
+    {
+        (Season? season, int inSeason) = World.SeasonOf(day);
+        return season is null ? DayText(day)
+            : Loc.F("{0} {1} {2}일", Story.SagaText.Year(World, day), season.Names.Local(), inSeason + 1);
     }
 
     internal string SagaSurveyStatus(SagaVisit visit)

@@ -1,0 +1,18 @@
+{
+  "id": "core:hardship/zzz_workshop_spillway_closed",
+  "names": {
+    "ko": "닫힌 작업장 수로",
+    "en": "The Closed Workshop Channel"
+  },
+  "text": {
+    "ko": "태경의 작업장으로 가는 물길이 막혀 염색과 종이 뜨는 일이 밀렸다. 시장에는 묵은 물건만 남고 새 물건값이 올랐다.",
+    "en": "The channel to Taegyeong's workshops is shut. Dyeing and papermaking have fallen behind, and the price of new goods has risen."
+  },
+  "minDays": 18,
+  "maxDays": 18,
+  "order": -4,
+  "prices": 112,
+  "delivery": {
+    "available": false
+  }
+}

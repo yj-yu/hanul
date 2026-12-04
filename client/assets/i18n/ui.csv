@@ -8,6 +8,8 @@ ko,en
 지금 명소 방문,Visit the landmark now
 지금 작업하기,Start work now
 {0}에서 {1} ({2}시간),{1} in {0} ({2} hours)
+{0}부터 {1}에서 {2} ({3}시간),{2} in {1} from {0} ({3} hours)
+"{0}, 소지금 {1}푼","{0}, {1} silver"
 지금 맡은 이야기 작업이 없다,No story work is available here right now
 {0}에서 {1}에 들른다.,Visit {1} in {0}.
 \n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다,\nDuel: the loser loses fame and may be scarred
@@ -220,9 +222,6 @@ E {0} 쫓는다,E stalk the {0}
 E {0}(으)로 떠난다,E set out for {0}
 E {0}에게 말을 건다,E talk to {0}
 "E 고른 물건 착용/해제  /  선물은 궁정 쪽에서 사람을 고르고 I  /  이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다  /  Tab 다음 쪽  /  C/Esc 닫기","E Wear/remove the item  /  To give a gift, pick someone on the Court page and press I  /  Victors take spoils, a ruler who takes a castle opens its vault, heirlooms pass to the head of the house  /  Tab Next page  /  C/Esc Close"
-"E 관아 (출사, 내정, 일거리)","E Office (serve, rule, work)"
-"E 군영 (작전, 출전, 모병)","E Barracks (war room, take the field, levy)"
-"E 들판으로 (사냥, 채집, 길), 성 밖으로 걸어 나가면 마을을 떠난다","E Out to the fields (hunt, gather, roads), walk out past the gate to leave town"
 E 마을로 들어간다,E enter the town
 "E 마을로 들어간다, M 잡은 것 팔기 (은 {0})","E enter the town, M sell the catch ({0} silver)"
 E 막다른 골목 끝을 살펴본다,E Search the end of the lane
@@ -232,9 +231,6 @@ E 물가 계단 밑을 살펴본다,E Search under the water steps
 "E 방(榜) 보기 (소문, 수배, 알림)","E read the notice board (news, wanted, notices)"
 E 산적과 마주한다,E face the bandits
 E 성벽 모퉁이를 살펴본다,E Search the corner of the wall
-"E 주막 (끼니, 방, 일, 노름)","E tavern (meals, rooms, work, gambling)"
-"E 주인에게 (끼니, 방, 일, 노름)","E Speak to the host (meals, rooms, work, gambling)"
-"E 주인에게, {0}","E Speak to the keeper, {0}"
 "E 지도에서 고른 부대의 장수에게 맡기기  /  X 거두기  /  조정은 매일 도적 토벌, 침입자 축출, 공략을 내걸고, 해낸 이에게 은, 명망, 공적을 준다  /  공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다  /  Tab 다음 쪽","E Give it to the general of the army chosen on the map  /  X Withdraw  /  Every day the court posts outlaw hunts, expulsions and conquests and pays silver, fame and merit to whoever does them  /  Merit raises rank, and ranked courtiers can be granted fiefs (F on the Court page)  /  Tab Next page"
 답하는 동안 시간이 멈춘다,Time is paused while you answer
 미뤄 둔 이야기는 저잣거리에서 다시 열 수 있다,Deferred encounters can be reopened from town
@@ -3119,7 +3115,6 @@ E 물때표 읽기,E Read tide staff
 여기 없음,Not here
 여기가 이미 집이다,This is home already
 "여기가 집이다, 잠자리는 공짜","This is home, the bed is free"
-"E 내 집 (식구, 휴식)",E My home (family and rest)
 {0}\n잠자리는 무료다. 식구와 함께 쉬면 사이가 가까워지고 시름이 줄어든다.,{0}\nYour bed is free. Resting with family strengthens your bonds and eases stress.
 내 집,My home
 지금 이곳에서는 집을 쓸 수 없다.,You cannot use your home here now.
@@ -5064,7 +5059,10 @@ E 해도를 본다,E Read sea chart
 따르는 신앙이 없다.,You do not follow a faith.
 스트레스 {0} 감소,Stress reduced by {0}
 "스트레스 {0} 감소, 신앙심 +{1}","Stress reduced by {0}, piety +{1}"
-돌에 새겨진 이름 가운데 아는 이는 없다. 그래도 잠시 곁을 지킬 수 있다.,You know no one named on the stone. You can still keep them company for a while.
+물과 헝겊을 사서 돌을 닦는다,Clean the memorial
+"소지금 {0}푼, 고을 평판 +{1}","{0} silver, local reputation +{1}"
+추모비를 닦았다.,You cleaned the memorial.
+{0}에 들러 돌을 닦았다,Cleaned the memorial at {0}
 {0}에서 고인을 위해 기도했다,Prayed for the dead at {0}
 {0}에서 말없이 고인을 기렸다,Kept a moment of silence at {0}
 지금은 대업에 이 조건을 적용할 수 없다.,These terms cannot be applied to the great work now.
@@ -5095,6 +5093,8 @@ E 해도를 본다,E Read sea chart
 Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 구호 수레 확인하기,Check relief wagons
 "{0}행 구호 수레가 이동 중이다. {1} 입고 예정","A relief wagon is heading to {0}, due to post on {1}"
+"{0}에서 구호 도착, {1} {2}짐","Relief from {0}: {2} loads of {1}"
+"{0}의 구호 수레, {1} 입고 예정","Relief from {0} due {1}"
 "{0}에 {1} {2}짐을 전했다. 현재 식량 재고 {3}%","Delivered {2} loads of {1} to {0}. Food stock is now {3}%"
 {0}행 구호 수레가 도적에 털렸다.,Bandits robbed the relief wagon bound for {0}.
 {0} 입고가 막혀 구호 수레가 돌아왔다.,The relief wagon returned after delivery to {0} was blocked.

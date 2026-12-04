@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_heirs_crossing_02_trusted_kitchen",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_crossing",
+  "scene": "garam_river",
+  "names": {
+    "ko": "솥을 내주는 시각",
+    "en": "The Hour to Hand Over the Pot"
+  },
+  "text": {
+    "ko": "두 번째 집에서 솥을 받으러 온 사람이 먼저 물어본 것은 어제 장작이 얼마나 들었느냐는 것이었다. 첫 번째 집은 젖은 장작을 말리는 데 들인 시간까지 장부에 적어 두었다. 두 사람은 다음번에도 같은 몫을 받을 수 있을지 함께 셈했다. 옆에서 짐표를 세던 아이가 그 마지막 숫자를 소리 내어 읽었다.",
+    "en": "The second household comes for the pot and asks how much wood it took yesterday. The first has even entered the time spent drying wet kindling. Together they work out what it would take to pay each household the same next time. The child counting tallies beside them reads out the last number."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_heirs_crossing_01_trusted",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_trusted",
+        "days": 9,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_trusted",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "opensRoadKitchen": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_crossing_01_trusted",
+    "text": {
+      "ko": "두 집이 같은 삯을 받고 솥을 넘겼다. 가진 것 없이 떠나는 사람 몫을 곡식에서 떼어 두었다.",
+      "en": "The two households earned the same wage and handed over the pot. Grain was set aside for travelers leaving with nothing."
+    },
+    "roadMeal": {
+      "grain": 2,
+      "reserve": 36,
+      "onlyWithoutSilver": true,
+      "place": {
+        "ko": "물가의 교대 부엌",
+        "en": "the households' kitchen by the water"
+      }
+    }
+  }
+}

@@ -1786,7 +1786,7 @@ public partial class FieldView : Control
         if (!survey && !detour && _run.World.AgeSiteOf(_run.World.Sites[site])?.Kind == AgeSiteKind.Memorial
             && _run.Explorer?.Sites[site] == SiteKnowledge.Visited)
         {
-            if (_run.World.MemorialRiteObstacle(hero, site) is null)
+            if (CanOpenAgeMemorial(_run.World, hero, site))
             {
                 OpenAgeMemorialRite(site);
             }
@@ -1860,6 +1860,8 @@ public partial class FieldView : Control
         bool readInscription = inscription && visited;
         bool canHonor = readInscription && world.AgeSiteOf(site)?.Kind == AgeSiteKind.Memorial;
         bool? prayer = canHonor ? world.MemorialPrayerOf(hero, site.Id) : null;
+        bool tended = canHonor && world.MemorialTendedBy(hero, site.Id);
+        bool hasMemorialChoice = canHonor && (prayer is null || !tended);
         _cardBody!.Visible = !inscription;
         _inscriptionScroll!.Visible = inscription;
         var reading = (world, site.Id, visited, Loc.IsEnglish);
@@ -1920,7 +1922,13 @@ public partial class FieldView : Control
             _cardState.Text = prayed ? Loc.T("이곳에서 기도를 올렸다.") : Loc.T("이곳에서 말없이 고인을 기렸다.");
         }
 
-        string? why = canHonor && prayer is null ? world.MemorialRiteObstacle(hero, site.Id)
+        if (tended)
+        {
+            string care = Loc.T("추모비를 닦았다.");
+            _cardState.Text = prayer is null ? care : _cardState.Text + "\n" + care;
+        }
+
+        string? why = hasMemorialChoice && !CanOpenAgeMemorial(world, hero, site.Id) ? world.MemorialRiteObstacle(hero, site.Id)
             : readInscription ? null : world.ExploreObstacle(hero, site.Id);
         bool waiting = _run.IsWaitingForSiteTide(site.Id);
         bool canWait = why is "tide" or "flood";
@@ -1935,7 +1943,7 @@ public partial class FieldView : Control
             : why == "flood" ? Loc.T("밀물까지 기다린다 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
             : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
             : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
-        _cardPress.Visible = !readInscription || (canHonor && prayer is null);
+        _cardPress.Visible = !readInscription || hasMemorialChoice;
         _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
@@ -2266,7 +2274,7 @@ public partial class FieldView : Control
         if (exit.Caption is not { } caption || caption.Language != language)
         {
             exit.Caption?.Line.Dispose();
-            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language, PixelFont.Title, PixelFont.LargeSize);
+            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language, PixelFont.Title, UiTheme.JourneyWaymarkSize);
         }
         return FieldTagBounds(caption, at - new Vector2(0f, 22f));
     }
@@ -2275,26 +2283,30 @@ public partial class FieldView : Control
     {
         var line = new TextLine();
         line.AddString(name, font, fontSize, language);
-        line.Width = Mathf.Min(Mathf.Ceil(line.GetLineWidth()), Width - 18f);
+        line.Width = Mathf.Min(Mathf.Ceil(line.GetLineWidth()), UiTheme.JourneyTagTextWidth);
         line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         return new FieldCaption(name, language, line, new Vector2(line.Width, line.GetSize().Y));
     }
 
     private Rect2 FieldTagBounds(FieldCaption caption, Vector2 bottom)
     {
-        var size = new Vector2(caption.Size.X + 10f, Mathf.Max(13f, caption.Size.Y + 3f));
+        var size = new Vector2(caption.Size.X + UiTheme.Space4, Mathf.Max(15f, caption.Size.Y + UiTheme.Space2)) / Scale;
         float headerBottom = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) + 2f;
         float x = Mathf.Clamp(bottom.X - size.X / 2f, 4f, Width - size.X - 4f);
         float y = Mathf.Clamp(bottom.Y - size.Y, headerBottom, Height - size.Y - 14f);
-        return new Rect2(Mathf.Round(x), Mathf.Round(y), size);
+        return new Rect2((new Vector2(x, y) * Scale).Round() / Scale, size);
     }
 
     private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, StyleBoxFlat? surface = null)
     {
         surface ??= _fieldTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.77f), UiTheme.Hairline, UiTheme.RadiusSmall);
-        DrawStyleBox(surface, bounds);
-        var inset = new Vector2(5f, (bounds.Size.Y - caption.Size.Y) * 0.5f);
-        caption.Line.Draw(GetCanvasItem(), bounds.Position + inset, tint, 2f);
+        // Keep the plaque and glyphs at UI scale while their anchor follows the world camera.
+        Vector2 size = bounds.Size * Scale;
+        DrawSetTransform(bounds.Position, 0f, Vector2.One / Scale);
+        DrawStyleBox(surface, new Rect2(Vector2.Zero, size));
+        var inset = new Vector2(UiTheme.Space2, (size.Y - caption.Size.Y) * 0.5f);
+        caption.Line.Draw(GetCanvasItem(), inset, tint, 2f);
+        DrawSetTransform(Vector2.Zero);
     }
 
     private void DrawSite(FieldSite site, Vector2 o)
@@ -2363,7 +2375,7 @@ public partial class FieldView : Control
             if (site.Caption is not { } caption || caption.Language != language || caption.Text != name)
             {
                 site.Caption?.Line.Dispose();
-                site.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Bold, PixelFont.SmallSize);
+                site.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Bold, UiTheme.JourneyLandmarkSize);
             }
             Rect2 bounds = FieldTagBounds(caption, feet - new Vector2(0f, site.Hit.Size.Y + 4f));
             if (!FieldActionOverlaps(bounds))

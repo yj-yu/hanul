@@ -211,7 +211,8 @@ public sealed partial class ContentDatabase
             if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
                 bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor
-                    && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion || (beat.When.AtRest && beat.When.VisitMemorial.Count > 0))
+                    && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion || beat.When.ShortageAtRoadKitchen.Count > 0
+                        || (beat.When.AtRest && beat.When.VisitMemorial.Count > 0))
                     && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
                 if ((!courtHolding && !localDelegate && !wonderDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count
                     || beat.Options[beat.Ai].RegionalJudgment is not null)
@@ -361,6 +362,19 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "an inherited relief lesson needs a hero at rest, a resolved lesson and no other subject or action trigger.");
             }
 
+            if (subjectWhen.InheritedChildhoodReturn is { } childhoodReturn
+                && (!Enum.IsDefined(childhoodReturn.Example)
+                    || childhoodReturn.Response is not (ChildhoodResponse.HearThem or ChildhoodResponse.GiveResponsibility)
+                    || beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Fallen > 0
+                    || subjectWhen.InheritedReliefLesson is not null || subjectWhen.SubjectFrom is not null
+                    || subjectWhen.MarketHomecomingAfter is not null || subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion
+                    || subjectWhen.PilgrimAccount is not null || subjectWhen.CrossTraditionPilgrimage || subjectWhen.TideSurvey is not null
+                    || subjectWhen.EscortedReliefFrom is not null || subjectWhen.DeliveredReliefFor is not null
+                    || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "an inherited childhood return needs a resolved lesson, a hero at rest and no other subject or action trigger.");
+            }
+
             if (subjectWhen.CrossTraditionPilgrimage && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
                 || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
                 || subjectWhen.PilgrimAccount is not null || subjectWhen.InheritedReliefLesson is not null
@@ -383,7 +397,7 @@ public sealed partial class ContentDatabase
                     || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
                     || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
                     || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former)
-                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion)))
+                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion && former.When.InheritedChildhoodReturn is null)))
             {
                 throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first named that person.");
             }
@@ -391,8 +405,11 @@ public sealed partial class ContentDatabase
             bool returnsToEarlierRegion = subjectWhen.Reach.Count == 0 && subjectWhen.AfterDays.Count == 1
                 && subjectWhen.AfterDays[0].SameRegion && subjectWhen.Chose.Count == 1
                 && subjectWhen.AfterDays[0].Beat == subjectWhen.Chose[0].Beat;
+            bool returnsToWorkshop = subjectWhen.PerformedActivity is not null && subjectWhen.Reach.Count == 0
+                && subjectWhen.After.Count == 1 && subjectWhen.AfterDays.Count == 1
+                && subjectWhen.AfterDays[0].SameRegion && subjectWhen.AfterDays[0].Beat == subjectWhen.After[0];
             if (beat.PromisedVisit && subjectWhen.Reach.Count == 0
-                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || !returnsToEarlierRegion
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || (!returnsToEarlierRegion && !returnsToWorkshop)
                     || subjectWhen.ArriveFrom is not null || subjectWhen.Season is not null))
             {
                 throw new ContentException(beat.Id.Value, "a visit without a fixed destination needs a delay from a choice in the same region.");
@@ -444,9 +461,11 @@ public sealed partial class ContentDatabase
                 }
 
                 SagaCondition when = beat.When;
-                if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1 || when.After.Count != 1
+                if (beat.Scope != SagaScope.Hero || !when.AtRest || (when.Reach.Count != 1 && !returnsToWorkshop) || when.After.Count != 1
                     || !_saga.TryGetValue(when.After[0], out SagaBeatDef? invitation) || invitation.Scope != SagaScope.Hero
                     || !_activities.TryGetValue(activity, out ActivityDef? work) || !work.Story || when.Fallen > 0
+                    || (beat.PromisedVisit && when.Chose.Count > 0
+                        && (when.Chose.Count != 1 || when.Chose[0].Beat != when.After[0]))
                     || when.TideSurvey is not null || when.EscortedReliefFrom is not null || when.DeliveredReliefFor is not null
                     || when.LocalFestival is not null || beat.StartsHardship is not null)
                 {
@@ -457,6 +476,13 @@ public sealed partial class ContentDatabase
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");
+            }
+
+            if (beat.When.ShortageAtRoadKitchen.Count > 0 && (beat.Scope != SagaScope.Hero || !beat.When.AtRest
+                || beat.When.RoadMealShortage || beat.When.ShortageAtRoadKitchen.Any(id =>
+                    !_saga.TryGetValue(id, out SagaBeatDef? kitchen) || !kitchen.OpensRoadKitchen)))
+            {
+                throw new ContentException(beat.Id.Value, "a current kitchen shortage needs a hero at rest and witnessed road kitchen outcomes.");
             }
 
             if (beat.PromisedVisit && beat.When.VisitedLandmarks.Count > 0)
@@ -509,7 +535,7 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a memorial visit needs a hero and a recorded memorial outcome.");
             }
 
-            if (beat.When.MemorialPrayer is not null && (beat.When.VisitMemorial.Count == 0 || !beat.When.AtRest))
+            if ((beat.When.MemorialPrayer is not null || beat.When.MemorialTended) && (beat.When.VisitMemorial.Count == 0 || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a memorial rite needs a corresponding memorial visit and a hero at rest.");
             }
@@ -730,12 +756,17 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "an inherited road meal needs a land region and valid grain costs.");
             }
 
-            if (beat.OpensRoadKitchen && (beat.AnnalsEcho?.RoadMeal is not { } roadMeal
-                || beat.Scope != SagaScope.Hero || beat.Options.Count != 0 || !beat.When.AtRest
-                || beat.When.Reach.Count != 1 || !_regions.TryGetValue(beat.When.Reach[0], out Region? kitchenTown)
-                || kitchenTown.IsSea || (roadMeal.Region is { } address && address != beat.When.Reach[0])))
+            if (beat.OpensRoadKitchen)
             {
-                throw new ContentException(beat.Id.Value, "a current road kitchen needs one land destination, a witnessed road meal and no further choice.");
+                ContentId? address = beat.AnnalsEcho?.RoadMeal?.Region;
+                bool fixedKitchen = beat.When.Reach.Count == 1 && _regions.TryGetValue(beat.When.Reach[0], out Region? kitchenTown)
+                    && !kitchenTown.IsSea && (address is null || address == beat.When.Reach[0]);
+                bool returningKitchen = returnsToEarlierRegion && address is null;
+                if (beat.AnnalsEcho?.RoadMeal is null || beat.Scope != SagaScope.Hero || beat.Options.Count != 0
+                    || !beat.When.AtRest || (!fixedKitchen && !returningKitchen))
+                {
+                    throw new ContentException(beat.Id.Value, "a current road kitchen needs a witnessed land destination, a road meal and no further choice.");
+                }
             }
 
             if (beat.AnnalsEcho?.Memorial is { } place && (beat.Scope != SagaScope.Hero

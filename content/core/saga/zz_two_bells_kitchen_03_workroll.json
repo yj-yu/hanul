@@ -1,0 +1,60 @@
+{
+  "id": "core:saga/zz_two_bells_kitchen_03_workroll",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "일하겠다고 쓴 손",
+    "en": "The Hand That Signed Up"
+  },
+  "text": {
+    "ko": "태경에서 공사 장부를 펴던 한예담은 두 종이의 숫자가 왜 다르냐고 물었다. 답이 돌아올 때까지 한 줄을 비워 두었다. 연해온은 그 자리를 손으로 가렸다. 동생이 마지막으로 나갔던 날에는 빈칸을 채운 사람이 누군지 아무도 알려 주지 않았다고 했다.\n\n예담은 빈 줄만큼 일을 미루면 그날 돌을 나르지 못한 사람도 있다고 했다. 그렇다고 그릇 수만큼 사람을 부르지는 않겠다고 했다. 먼저 자청한 사람만 새 장부로 옮기고, 일이 줄어 손해 볼 교대조의 삯을 관아가 낼 수 있다. 지금 당장은 빈 줄을 그대로 두고, 다음 공사부터 이 일을 고쳐도 된다.",
+    "en": "At Taegyeong, Han Yedam asks why the two counts differ. He leaves a line open until someone answers. Yeon Haeon puts his hand over it. On the day his brother left for the last time, nobody ever told him who filled the empty line.\n\nYedam says that if they delay work for every empty line, people will lose paid shifts hauling stone. He will not call people up by the number of bowls. The court could copy over only the volunteers and cover the shifts lost in the change. Or it could leave the line open for now and change the rules for the next works."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "after": [
+      "core:saga/zz_two_bells_kitchen_02_two_sheets"
+    ],
+    "knowsAll": [
+      "core:lore/zz_two_bells_kitchen_receipt"
+    ],
+    "sponsoredConstruction": "core:saga/zz_two_bells_04_restoration",
+    "constructionProgressDays": 6,
+    "beforeVictory": true
+  },
+  "lore": ["core:lore/zz_two_bells_kitchen_open_line"],
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "자청한 이름만 옮기고 비는 조의 삯을 댄다",
+        "en": "Transfer only volunteers and pay the lost shifts"
+      },
+      "text": {
+        "ko": "국고 24푼에서 일을 못 하게 된 조의 삯을 낸다. 다시 사람을 모집하는 동안 공사는 사흘 더 걸린다. 새 장부 어디에도 밥을 먹었다는 이유만으로 일꾼을 적지 않는다.",
+        "en": "Pay twenty-four silver from the court treasury for the lost shifts. Recruiting again adds three days. Nobody goes on the new work roll merely for taking a meal."
+      },
+      "constructionTrial": {
+        "cost": 24,
+        "days": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "빈 줄을 두고 다음 모집 때 새 약속을 읽는다",
+        "en": "Leave the line open and read the terms at the next hiring"
+      },
+      "text": {
+        "ko": "오늘 장부를 채우지 않는다. 공사는 정한 날대로 두고, 다음에 사람을 모을 때는 먼저 받아 적을 두 종이를 보여 주기로 한다.",
+        "en": "Leave today's line open and keep the schedule. At the next hiring, first show the people the two sheets you'll use."
+      }
+    }
+  ]
+}

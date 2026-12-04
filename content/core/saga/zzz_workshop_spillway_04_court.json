@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_workshop_spillway_04_court",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zzz_workshop_spillway",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "도착한 천",
+    "en": "The Cloth Arrives"
+  },
+  "text": {
+    "ko": "태경에서 온 천은 장례 전날 백수관에 닿았다. 채옥은 두 벌을 갖춰 보내고 남은 천을 다시 접었다. “어제까지는 저 집에서 아이 이불을 내주려고 했어요.”\n\n채옥은 천값과 함께 도겸에게 보낼 쪽지를 넣었다. 다음 단수 때 새 빗장을 보내 달라는 부탁인 줄 알았던 명서가 내용을 읽다가 멈췄다. 채옥은 수리가 필요하다는 말을 언제, 누구에게 전하면 하루라도 덜 기다릴 수 있는지 묻고 있었다.",
+    "en": "The cloth from Taegyeong reaches Baeksu Pass the day before the funeral. Chaeok sends two sets out and folds away what remains. “Until yesterday that family was going to give us their child's quilt.”\n\nWith the payment she encloses a note for Dogyeom. Myeongseo thinks it asks for a spare latch for the next stoppage. She stops halfway through reading it. Chaeok wants to know when to report a fault, and to whom, if it will buy them even one day."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_workshop_spillway_02_key",
+        "days": 6
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_workshop_spillway_02_key",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_workshop_spillway_02_key",
+    "text": {
+      "ko": "관영 수리로 장례 전에 천이 도착했고, 채옥은 다음 고장을 알릴 곳을 물었다.",
+      "en": "The court repair brought the cloth in before the funeral. Chaeok asked whom to tell next time."
+    }
+  }
+}

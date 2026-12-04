@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
@@ -12,6 +13,8 @@ internal sealed partial class TownSpatialView
         uniform float warmth;
         uniform float rain_cover;
         uniform vec3 sunlight;
+        uniform vec3 moon_direction = vec3(0.0, -1.0, 0.0);
+        uniform vec2 moon_terminator = vec2(0.0, -1.0);
         uniform vec3 mist_tint : source_color;
 
         vec3 star_hash(vec2 cell) {
@@ -33,6 +36,24 @@ internal sealed partial class TownSpatialView
             vec3 night = mix(vec3(0.066, 0.107, 0.184), vec3(0.018, 0.028, 0.074), zenith);
             night += overcast * vec3(0.042, 0.061, 0.094);
             COLOR = mix(day, night, darkness) + glow * vec3(0.29, 0.105, 0.015);
+            if (!AT_CUBEMAP_PASS && darkness > 0.21 && moon_direction.y > 0.0) {
+                float cloud_veil = 1.0 - rain_cover * 0.93;
+                float moon_visibility = smoothstep(0.21, 0.78, darkness) * cloud_veil;
+                float aligned = dot(EYEDIR, moon_direction);
+                if (aligned > 0.996) {
+                    vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), moon_direction));
+                    vec3 north = cross(moon_direction, east);
+                    vec2 disc = vec2(dot(EYEDIR, east), dot(EYEDIR, north)) / 0.0105;
+                    float radius = length(disc);
+                    float edge = 1.0 - smoothstep(0.79, 1.17, radius);
+                    float z = sqrt(max(0.0, 1.0 - dot(disc, disc)));
+                    float lit = smoothstep(-0.04, 0.17, dot(vec2(disc.x, z), moon_terminator));
+                    float seas = sin(disc.x * 5.2 + disc.y * 3.0) * sin(disc.y * 6.5 - disc.x * 1.4);
+                    float halo = (1.0 - smoothstep(0.75, 5.25, radius)) * (0.5 + 0.5 * moon_terminator.y);
+                    COLOR += vec3(0.68, 0.78, 0.90) * moon_visibility
+                        * (edge * lit * (0.79 + seas * 0.08) + halo * 0.06);
+                }
+            }
             if (!AT_CUBEMAP_PASS && darkness > 0.68 && EYEDIR.y > 0.008) {
                 vec2 grid = SKY_COORDS * vec2(320.0, 160.0);
                 vec3 star = star_hash(floor(grid));
@@ -86,7 +107,8 @@ internal sealed partial class TownSpatialView
                 }
             }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
-            ALPHA = lower_fade * distance_fade * opacity * (1.0 - town_land);
+            float sky_blend = smoothstep(0.0, 0.20, UV.y);
+            ALPHA = sky_blend * lower_fade * distance_fade * opacity * (1.0 - town_land);
         }
         """;
 
@@ -102,7 +124,10 @@ internal sealed partial class TownSpatialView
     private float _lastDawnMist;
     private bool _seaMistDirty;
     private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
+    private const string WinterHorizon = "regional/winter-woodland.jpg";
     private string? _regionalBackdrop;
+    private (string File, string? Fallback, bool Painted, bool HasWinter)? _regionalBackdropStyle;
+    private bool _winterBackdrop;
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
@@ -111,6 +136,29 @@ internal sealed partial class TownSpatialView
     private float _ridgeYawParallax;
     private float? _ridgeOpacity;
     private float? _ridgeOffset;
+
+    private (int Day, int QuarterHour)? _skyMoon;
+
+    internal void SetSkyMoon(int day, float hour)
+    {
+        var moon = (Day: day, QuarterHour: Mathf.RoundToInt(hour * 4f));
+        if (hour is >= 8f and <= 16f || _skyMoon == moon || _skyArt is null)
+        {
+            return;
+        }
+        _skyMoon = moon;
+
+        float phase = day * (Mathf.Pi / CampaignWorld.SpringTideDays);
+        float sinceRise = Mathf.PosMod(moon.QuarterHour * 0.25f - 6f
+            - day * (12f / CampaignWorld.SpringTideDays), 24f);
+        float altitude = Mathf.DegToRad(Mathf.Sin(sinceRise * Mathf.Pi / 12f) * 15f);
+        float bearing = Mathf.DegToRad(-88f + sinceRise * 15f);
+        var direction = new Vector3(-Mathf.Sin(bearing) * Mathf.Cos(altitude),
+            Mathf.Sin(altitude), -Mathf.Cos(bearing) * Mathf.Cos(altitude));
+
+        _skyArt.SetShaderParameter("moon_direction", direction);
+        _skyArt.SetShaderParameter("moon_terminator", new Vector2(Mathf.Sin(phase), -Mathf.Cos(phase)));
+    }
 
     private void SetOutdoorLight(float hour)
     {
@@ -258,22 +306,48 @@ internal sealed partial class TownSpatialView
             Terrain.Steppe => "regional/steppe.jpg",
             _ => "regional/field-basin.jpg",
         };
-        bool paintedHorizon = !mountainPass && terrain != Terrain.Forest;
-        if (_regionalBackdrop == file && _paintedHorizon == paintedHorizon)
+        bool painted = !mountainPass && terrain != Terrain.Forest;
+        bool hasWinter = !mountainPass && terrain is Terrain.Forest or Terrain.Hills or Terrain.Mountain;
+        string? fallback = windpassRidges ? mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg"
+            : ferryApproach ? "regional/river-valley.jpg" : null;
+        _regionalBackdropStyle = (file, fallback, painted, hasWinter);
+        PresentRegionalBackdrop();
+    }
+
+    internal void SetRegionalBackdropSeason(string? season)
+    {
+        bool winter = season?.EndsWith("winter", StringComparison.Ordinal) == true;
+        if (_winterBackdrop != winter)
+        {
+            _winterBackdrop = winter;
+            PresentRegionalBackdrop();
+        }
+    }
+
+    private void PresentRegionalBackdrop()
+    {
+        if (_regionalBackdropStyle is not { } style)
+        {
+            return;
+        }
+
+        bool winter = _winterBackdrop && style.HasWinter;
+        string file = winter ? WinterHorizon : style.File;
+        if (_regionalBackdrop == file && _paintedHorizon == style.Painted)
         {
             return;
         }
         _regionalBackdrop = file;
-        _paintedHorizon = paintedHorizon;
+        _paintedHorizon = style.Painted;
         ResetRidgeFrame();
         Texture2D? texture = AtmosphereImage(file);
-        if (texture is null && windpassRidges)
+        if (texture is null && winter)
         {
-            texture = AtmosphereImage(mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg");
+            texture = AtmosphereImage(style.File);
         }
-        if (texture is null && ferryApproach)
+        if (texture is null && style.Fallback is { } fallback)
         {
-            texture = AtmosphereImage("regional/river-valley.jpg");
+            texture = AtmosphereImage(fallback);
         }
         if (texture is not null)
         {
