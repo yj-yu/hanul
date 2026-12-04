@@ -20,16 +20,16 @@ internal sealed partial class TownSpatialView
         }
 
         vec3 town_turf(vec3 colour, vec2 at, sampler2D turf_detail) {
-            float grass = smoothstep(0.025, 0.15, colour.g - colour.r)
-                * smoothstep(0.035, 0.23, colour.g - colour.b);
+            float grass = smoothstep(-0.085, 0.065, colour.g - colour.r)
+                * smoothstep(0.045, 0.18, colour.g - colour.b);
             vec2 mirrored = abs(fract((at + vec2(51.0, 31.0)) / 148.0) * 2.0 - 1.0);
             vec3 grain = texture(turf_detail, mirrored).rgb;
             float tufts = smoothstep(0.13, 0.60, dot(grain, vec3(0.24, 0.62, 0.14)));
             float patch = 0.5 + 0.5 * sin(at.x * 0.071 + sin(at.y * 0.062) * 1.18)
                 * sin(at.y * 0.057 - at.x * 0.024);
-            vec3 moss = colour * vec3(0.76, 0.88, 0.94);
-            vec3 dry = colour * vec3(1.03, 0.94, 0.81);
-            vec3 turf = mix(moss, dry, patch) * (0.91 + 0.22 * tufts);
+            vec3 moss = colour * vec3(0.72, 0.86, 0.93);
+            vec3 dry = colour * vec3(1.13, 1.02, 0.83);
+            vec3 turf = mix(moss, dry, patch) * (0.85 + 0.32 * tufts);
             return mix(colour, turf, grass * 0.87);
         }
         """;
