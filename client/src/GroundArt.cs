@@ -20,12 +20,19 @@ public sealed class GroundArt
 
         uniform sampler2D cells : filter_linear, repeat_disable;
         uniform sampler2D cells2 : filter_linear, repeat_disable;
+        #if RELIEF_GROUND
+        uniform sampler2D base_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D forest_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D road_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D marsh_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+        #else
         uniform sampler2D base_tex : filter_nearest, repeat_enable;
         uniform sampler2D forest_tex : filter_nearest, repeat_enable;
-        uniform sampler2D water_tex : filter_nearest, repeat_enable;
-        uniform sampler2D shallow_tex : filter_nearest, repeat_enable;
         uniform sampler2D road_tex : filter_nearest, repeat_enable;
         uniform sampler2D marsh_tex : filter_nearest, repeat_enable;
+        #endif
+        uniform sampler2D water_tex : filter_nearest, repeat_enable;
+        uniform sampler2D shallow_tex : filter_nearest, repeat_enable;
         #if LANDSCAPE_DETAIL
         uniform vec3 dry_tint = vec3(0.64, 0.50, 0.27);
         uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
@@ -65,13 +72,33 @@ public sealed class GroundArt
             return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
         }
 
+        vec3 sample_ground(sampler2D art, vec2 uv, vec2 dx, vec2 dy) {
+            #if RELIEF_GROUND
+            return textureGrad(art, uv, dx, dy).rgb;
+            #else
+            return texture(art, uv).rgb;
+            #endif
+        }
+
         void fragment() {
             vec2 cuv = px / field_px;
             vec4 m = texture(cells, cuv);
             vec4 m2 = texture(cells2, cuv);
             vec2 tuv = floor(px) / tile_px;
             float d = dither(px);
-            vec3 col = texture(base_tex, tuv).rgb;
+            vec2 tile_dx = vec2(0.0);
+            vec2 tile_dy = vec2(0.0);
+            #if RELIEF_GROUND
+            // Preserve the painted texels up close and average them when the camera pulls away.
+            vec2 world_dx = dFdx(px);
+            vec2 world_dy = dFdy(px);
+            float span = max(length(world_dx), length(world_dy));
+            tuv = mix(floor(px) + 0.5, px, smoothstep(0.62, 1.35, span)) / tile_px;
+            tile_dx = world_dx / tile_px;
+            tile_dy = world_dy / tile_px;
+            d *= 1.0 - smoothstep(0.63, 1.8, span);
+            #endif
+            vec3 col = sample_ground(base_tex, tuv, tile_dx, tile_dy);
             #if LANDSCAPE_DETAIL
             float patch = m2.b + d * 0.055;
             float dry = smoothstep(0.52, 0.76, patch);
@@ -88,7 +115,7 @@ public sealed class GroundArt
             if (m.b + d * 0.3 > 0.5) {
                 #if LANDSCAPE_DETAIL
                 if (rock_ridges) {
-                    vec3 exposed = texture(road_tex, tuv * 1.33).rgb * vec3(0.94, 0.96, 1.04);
+                    vec3 exposed = sample_ground(road_tex, tuv * 1.33, tile_dx * 1.33, tile_dy * 1.33) * vec3(0.94, 0.96, 1.04);
                     col = mix(col, exposed, 0.31 + dry * 0.40);
                 }
                 #endif
@@ -113,7 +140,7 @@ public sealed class GroundArt
                 col *= 0.74;
             }
             if (m.r + d * 0.35 > 0.5) {
-                col = texture(forest_tex, tuv).rgb;
+                col = sample_ground(forest_tex, tuv, tile_dx, tile_dy);
             }
             #if LANDSCAPE_DETAIL
             else {
@@ -121,13 +148,13 @@ public sealed class GroundArt
             }
             #endif
             if (m2.r + d * 0.35 > 0.5) {
-                col = texture(marsh_tex, tuv).rgb;
+                col = sample_ground(marsh_tex, tuv, tile_dx, tile_dy);
             }
             #if LANDSCAPE_DETAIL
             #if !RELIEF_GROUND
             float cliff = smoothstep(0.45, 0.83, m.a + d * 0.09);
             if (cliff > 0.0) {
-                vec3 seams = texture(road_tex, tuv * 0.87).rgb * vec3(0.91, 1.03, 1.17);
+                vec3 seams = sample_ground(road_tex, tuv * 0.87, tile_dx * 0.87, tile_dy * 0.87) * vec3(0.91, 1.03, 1.17);
                 vec3 cliffRock = mix(vec3(0.49, 0.48, 0.43), seams, 0.64);
                 float strata = fract(dot(floor(px / 2.0) * 2.0, vec2(0.009, 0.041)));
                 cliffRock *= mix(0.83, 1.16, patch) * (strata > 0.82 ? 0.79 : 1.0);
@@ -136,20 +163,20 @@ public sealed class GroundArt
             #endif
             col *= 1.0 - smoothstep(0.05, 0.52, m.a) * 0.14;
             if (m2.a > 0.08) {
-                vec3 yard = texture(road_tex, tuv * 1.35).rgb * vec3(1.05, 1.05, 0.98);
+                vec3 yard = sample_ground(road_tex, tuv * 1.35, tile_dx * 1.35, tile_dy * 1.35) * vec3(1.05, 1.05, 0.98);
                 float court = 1.0 - smoothstep(0.52, 0.80, m2.a);
                 yard = mix(yard, vec3(0.59, 0.51, 0.40), court * 0.38);
                 col = mix(col, yard, smoothstep(0.08, 0.54, m2.a) * 0.89);
             }
             float shoulder = smoothstep(0.12, 0.51, m2.g + d * 0.12);
             if (shoulder > 0.0) {
-                vec3 track = texture(road_tex, tuv).rgb * mix(0.91, 1.15, patch);
+                vec3 track = sample_ground(road_tex, tuv, tile_dx, tile_dy) * mix(0.91, 1.15, patch);
                 track = mix(track, dry_tint, (1.0 - m2.g) * 0.34);
                 col = mix(col, track, shoulder);
             }
             #else
             if (m2.g + d * 0.3 > 0.5) {
-                col = texture(road_tex, tuv).rgb;
+                col = sample_ground(road_tex, tuv, tile_dx, tile_dy);
             }
             #endif
             #if RELIEF_GROUND
@@ -306,7 +333,7 @@ public sealed class GroundArt
         string key = Array.IndexOf(_manifest.Terrains, terrain) >= 0 ? terrain : "plain";
         if (!_tiles.TryGetValue(key, out ImageTexture? texture))
         {
-            texture = LoadPng(Root + key + ".png");
+            texture = LoadPng(Root + key + ".png", mipmaps: true);
             _tiles[key] = texture;
         }
 
@@ -656,7 +683,7 @@ public sealed class GroundArt
         }
     }
 
-    private static ImageTexture? LoadPng(string path)
+    private static ImageTexture? LoadPng(string path, bool mipmaps = false)
     {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
         if (bytes.Length == 0)
@@ -664,12 +691,17 @@ public sealed class GroundArt
             return null;
         }
 
-        var image = new Image();
+        using var image = new Image();
         Error error = image.LoadPngFromBuffer(bytes);
         if (error != Error.Ok)
         {
             GD.PushError($"Could not decode ground picture {path}: {error}");
             return null;
+        }
+
+        if (mipmaps)
+        {
+            image.GenerateMipmaps();
         }
 
         return ImageTexture.CreateFromImage(image);
