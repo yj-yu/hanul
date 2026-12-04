@@ -5,8 +5,8 @@
     "en": "Kasumino"
   },
   "description": {
-    "ko": "안개 낀 만에 천 개의 사당이 늘어선 열도의 수도. 섬주 회의가 열리고 만령의 큰 제사가 치러진다.",
-    "en": "Capital of the isles, a thousand shrines along a misted bay, where the island lords sit in council and the great rites of the ten thousand spirits are held."
+    "ko": "안개 낀 만에 천 개의 사당이 늘어선 열도의 수도. 섬주 회의가 열리고 만령의 큰 제사가 치러진다. 매나루에서 건너온 한울굿 순례자도 만의 작은 사당에서 예를 올린다.",
+    "en": "Capital of the isles, a thousand shrines along a misted bay, where the island lords sit in council and the great rites of the ten thousand spirits are held. A small shrine by the bay welcomes pilgrims of the Hanul Rites from Maenaru."
   },
   "continent": "core:continent/hanul",
   "culture": "core:culture/amanagi",

@@ -262,6 +262,112 @@ public sealed class CampaignFaithTests
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PilgrimageDone && e.CharacterA == hero.Id && e.Amount == predictedPiety);
     }
 
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void FinishingYourRiteAmongAnotherTraditionOpensThePortersStory(bool anotherFamily, int choice)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 211);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        int sharedShrine = world.RegionIndexOf(ContentId.Parse(choice == 0 ? "core:region/kasumino" : "core:region/maenaru"));
+        var pilgrimage = (from person in world.People
+                          where person.IsAlive && person.Post == CharacterPost.Drifter && person.IsAdultAt(world.Day, world.DaysPerYear)
+                          let faith = world.FaithOf(person)
+                          where faith >= 0 && !world.FaithList[faith].Secret && world.FaithList[faith].Pilgrimage != PilgrimageRule.Forbidden
+                          from site in world.PilgrimageSitesOf(faith)
+                          let local = world.FaithOfRegion(site)
+                          where (!anotherFamily || site == sharedShrine) && !world.IsSea(site)
+                             && world.LinksOf(site).Any(r => !world.IsSea(r))
+                             && local >= 0 && !world.FaithList[local].Secret
+                             && (world.FaithList[faith].Family != world.FaithList[local].Family) == anotherFamily
+                          select (Hero: person, Shrine: site)).First();
+        Character hero = pilgrimage.Hero;
+        int shrine = pilgrimage.Shrine;
+        int homeFaith = world.FaithOf(hero);
+        if (anotherFamily)
+        {
+            Assert.DoesNotContain(shrine, world.HolySitesOf(homeFaith));
+            Assert.Equal("site", world.PilgrimageObstacle(hero, shrine, hero: false));
+        }
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        int neighbour = world.LinksOf(shrine).First(region => !world.IsSea(region));
+        hero.Region = neighbour;
+        hero.Silver = 150;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id, Needs = false } });
+        int hearing = world.BeatIndex(ContentId.Parse("core:saga/zz_stone_on_the_steps_01_carried"));
+        PerformRite();
+        Assert.DoesNotContain(world.Events, entry => entry.Kind == CampaignEventKind.PilgrimageDone && entry.CharacterA == id);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == id && entry.Beat == hearing);
+        CampaignTestTravel.RideTo(world, hero, shrine);
+        ToDay(world.Day + 2);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == id && entry.Beat == hearing);
+
+        int silver = hero.Silver;
+        int faithBefore = world.FaithOf(hero);
+        PerformRite();
+        Assert.Contains(world.Events, entry => entry.Kind == CampaignEventKind.PilgrimageDone && entry.CharacterA == id);
+        Assert.Equal(silver - CampaignWorld.PilgrimageSilver, hero.Silver);
+        Assert.Equal(faithBefore, world.FaithOf(hero));
+        if (!anotherFamily)
+        {
+            Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == id && entry.Beat == hearing);
+            return;
+        }
+
+        PerformRite();
+        SagaEntry scene = Assert.Single(world.SagaLog, entry => entry.Hero == id && entry.Beat == hearing);
+        Assert.Equal(shrine, scene.Region);
+        int index = Enumerable.Range(0, world.SagaLog.Count).Single(i => world.SagaLog[i] == scene);
+        ReloadScene();
+        Assert.True(world.SagaWaits(index));
+        SagaOption written = world.SagaBeats[world.SagaLog[index].Beat].Options[0];
+        hero.Silver = 13;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(world.SagaLog[index], written));
+        hero.Silver = 30;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Entry = index, Option = choice } });
+        Assert.Equal(choice, world.SagaChosen(index));
+        Assert.Equal(choice == 0 ? 16 : 30, hero.Silver);
+        ReloadScene();
+        SagaVisit visit = Assert.Single(world.PromisedSagaVisits(id), item => item.SourceEntry == index);
+        Assert.Equal(new SagaVisit(index, shrine, scene.Day + (choice == 0 ? 12 : 9)), visit);
+
+        int signed = world.BeatIndex(ContentId.Parse("core:saga/zz_stone_on_the_steps_02_two_lines"));
+        int stone = world.BeatIndex(ContentId.Parse("core:saga/zz_stone_on_the_steps_02_chapel_step"));
+        CampaignTestTravel.RideTo(world, hero, neighbour);
+        ToDay(visit.EarliestDay + 1);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == id && (entry.Beat == signed || entry.Beat == stone));
+        Assert.Contains(visit, world.PromisedSagaVisits(id));
+        CampaignTestTravel.RideTo(world, hero, shrine);
+        ToDay(world.Day + 2);
+        Assert.Single(world.SagaLog, entry => entry.Hero == id && entry.Beat == (choice == 0 ? signed : stone));
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == id && entry.Beat == (choice == 0 ? stone : signed));
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+        int record = world.LoreIndex(ContentId.Parse("core:lore/zz_stone_on_the_steps_two_lines"));
+        Assert.Equal(choice == 0, world.KnowsLore(record, -1, id));
+
+        void PerformRite() => world.Advance(new SimCommand[] { new PilgrimageCommand
+            { Tick = world.Tick, PlayerId = player, Sequence = 1, Site = world.RegionData(shrine).Id } });
+
+        void ToDay(int day)
+        {
+            while (world.Day < day)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+        }
+
+        void ReloadScene()
+        {
+            var writer = new SimWriter();
+            world.Save(writer);
+            world = CampaignWorld.Create(setup);
+            world.Load(new SimReader(writer.WrittenMemory));
+            hero = world.CharacterById(id)!;
+        }
+    }
+
     [Fact]
     public void APilgrimWhoKnowsEveryCreationBringsHomeARecordOfTheBreaking()
     {

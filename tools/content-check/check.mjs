@@ -1102,6 +1102,10 @@ for (const [id, { file, entry }] of realm.faith) {
   for (const tnt of entry.tenets) known(realm.tenet, tnt, file, "tenet");
   if (new Set(entry.tenets).size !== entry.tenets.length) errors.push(`${file}: a faith names a tenet twice`);
   for (const r of entry.holySites) known(regions, r, file, "region");
+  if (entry.guestShrines?.length && (entry.secret || entry.pilgrimage === "forbidden" || entry.guestShrines.some(site => {
+    const region = regions.get(site)?.region;
+    return !region || region.kind === "sea" || entry.holySites.includes(site);
+  }))) errors.push(`${file}: guest shrines need a public faith open to pilgrimage and distinct land sites`);
   if ((entry.head === "none") !== (entry.headTitle === undefined)) errors.push(`${file}: a faith with a head names its title, and only then`);
   for (const v of entry.virtues ?? []) if ((entry.sins ?? []).includes(v)) errors.push(`${file}: ${v} is both a virtue and a sin`);
   if (entry.heresyOf) {
@@ -1510,6 +1514,11 @@ for (const [id, { file, scenario }] of scenarios) {
           || when.marketHomecomingAfter === id || when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom) {
         errors.push(`${file}: a market homecoming needs a hero at rest at the same market as its earlier scene`);
       }
+    }
+    if (when.crossTraditionPilgrimage && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+        || when.marketHomecomingAfter || when.pilgrimAccount || when.inheritedReliefLesson || when.tideSurvey
+        || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: a cross-tradition pilgrimage scene needs the hero to complete their own rite with no other trigger`);
     }
     if (when.pilgrimAccount && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
         || when.marketHomecomingAfter || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor

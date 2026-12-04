@@ -113,6 +113,9 @@ public sealed record FaithDef
     /// <summary>Holy sites in order; the first is the seat of a temporal head.</summary>
     public required IReadOnlyList<ContentId> HolySites { get; init; }
 
+    /// <summary>Shrines where traveling heroes can perform a rite as guests of another tradition.</summary>
+    public IReadOnlyList<ContentId> GuestShrines { get; init; } = Array.Empty<ContentId>();
+
     public IReadOnlyList<ContentId> StartCultures { get; init; } = Array.Empty<ContentId>();
 
     /// <summary>The faith this one broke from as a heresy, or null.</summary>

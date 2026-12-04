@@ -633,7 +633,7 @@ public sealed partial class CampaignWorld
         {
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
-                || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null
+                || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null || beat.When.CrossTraditionPilgrimage
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -729,13 +729,27 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception)
+    private void RecordCrossTraditionPilgrimage(Character hero, int shrine)
+    {
+        int faith = FaithOf(hero);
+        int local = FaithOfRegion(shrine);
+        if (PublicPilgrimageFaith(faith) && local >= 0 && !_faithDefs[local].Secret && !IsSea(shrine)
+            && _faithFamily[faith] != _faithFamily[local])
+        {
+            RecordHeroSagaAt(hero, shrine, when => when.CrossTraditionPilgrimage);
+        }
+    }
+
+    private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception) =>
+        RecordHeroSagaAt(hero, shrine, when => when.PilgrimAccount == reception, pilgrim.Id);
+
+    private void RecordHeroSagaAt(Character hero, int shrine, Func<SagaCondition, bool> matches, int subject = -1)
     {
         int court = ServiceOf(hero);
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.When.PilgrimAccount == reception && !BeatHappened(b, court, hero.Id)
+            if (matches(beat.When) && !BeatHappened(b, court, hero.Id)
                 && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
                 && Meets(beat, court, hero, 0, out int region) && region == shrine)
             {
@@ -744,7 +758,7 @@ public sealed partial class CampaignWorld
                 {
                     AddKeeper(NewKeeper(keeper, hero.Culture));
                 }
-                RecordSagaBeat(b, court, hero, shrine, pilgrim.Id);
+                RecordSagaBeat(b, court, hero, shrine, subject);
             }
         }
     }

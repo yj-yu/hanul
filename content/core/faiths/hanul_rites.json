@@ -33,6 +33,7 @@
     "core:region/huinmoe",
     "core:region/nunsuri"
   ],
+  "guestShrines": ["core:region/kasumino"],
   "startCultures": [
     "core:culture/hanmoe"
   ]
