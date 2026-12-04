@@ -474,6 +474,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
             }
 
+            if (beat.When.ObservanceNotice is { } festivalNotice
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || beat.When.ReadInscription is not null || !_festivals.TryGetValue(festivalNotice, out FestivalDef? custom)
+                    || custom.Observance is not { CurrentAge: true } location || location.Region != beat.When.Reach[0]))
+            {
+                throw new ContentException(beat.Id.Value, "an observance notice needs a hero at rest in the town of a current-age observance.");
+            }
+
             if (beat.When.VisitMemorial.Count > 0 && (beat.Scope != SagaScope.Hero
                 || beat.When.VisitMemorial.Any(memorial => !_saga.TryGetValue(memorial, out SagaBeatDef? remembered)
                     || remembered.AnnalsEcho?.Memorial is null)))

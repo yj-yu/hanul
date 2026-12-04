@@ -1282,7 +1282,9 @@ for (const [id, { file, festival }] of festivals) {
   if (festival.observance) {
     const local = festival.observance;
     const site = regions.get(local.region)?.region;
-    if (!site || site.kind === "sea" || !story.saga.get(local.outcome)?.entry.annalsEcho || festival.contest || festival.cultures?.length) {
+    const outcome = story.saga.get(local.outcome)?.entry;
+    if (!site || site.kind === "sea" || !outcome?.annalsEcho || festival.contest || festival.cultures?.length
+        || (local.currentAge && outcome.scope !== "hero")) {
       errors.push(`${file}: festival ${id} needs a land region and a witnessed outcome for its local observance`);
     }
   }
@@ -1669,6 +1671,13 @@ for (const [id, { file, scenario }] of scenarios) {
       if (scope !== "hero" || !when.atRest || when.localFestival || !festival?.observance
           || (festival.cost ?? 20) <= 0) {
         errors.push(file + ": " + id + " needs a hero at rest and a funded local observance");
+      }
+    }
+    if (when.observanceNotice) {
+      const local = festivals.get(when.observanceNotice)?.festival.observance;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.readInscription
+          || !local?.currentAge || local.region !== when.reach[0]) {
+        errors.push(`${file}: an observance notice needs a hero at rest in the town of a current-age observance`);
       }
     }
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {

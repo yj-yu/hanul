@@ -1285,7 +1285,7 @@ public sealed partial class ContentDatabase
             if (festival.Observance is { } observance && (!_regions.TryGetValue(observance.Region, out Region? site) || site.IsSea
                 || !_saga.TryGetValue(observance.Outcome, out SagaBeatDef? outcome) || outcome.AnnalsEcho is null
                 || festival.Contest is not null || festival.Cultures.Count > 0 || observance.Order is < -12 or > 12
-                || observance.Rations is < 0 or > Campaign.CampaignWorld.MaxRations))
+                || observance.Rations is < 0 or > Campaign.CampaignWorld.MaxRations || (observance.CurrentAge && outcome.Scope != SagaScope.Hero)))
             {
                 throw new ContentException(festival.Id.Value, "a local observance needs a land region and witnessed outcome, with local order from -12 to 12 and travel rations from 0 to 6.");
             }

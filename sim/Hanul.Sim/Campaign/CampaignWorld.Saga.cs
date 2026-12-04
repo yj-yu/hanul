@@ -928,6 +928,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.ObservanceNotice is { } notice && (hero is null || !KnowsObservance(hero, region, notice)))
+        {
+            return false;
+        }
+
         if (when.VisitMemorial.Count > 0
             && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer)))
         {
