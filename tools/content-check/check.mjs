@@ -1509,13 +1509,21 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a market homecoming needs a hero at rest at the same market as its earlier scene`);
       }
     }
+    if (when.pilgrimAccount && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+        || when.marketHomecomingAfter || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor
+        || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: a pilgrim account needs a hero listening in person and no other trigger`);
+    }
+    const subjectSource = story.saga.get(when.subjectFrom)?.entry.when;
     if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
         || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
-        || !story.saga.get(when.subjectFrom)?.entry.when?.marketHomecomingAfter)) {
+        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount))) {
       errors.push(`${file}: a returning saga subject needs a choice at the scene that first bound that resident`);
     }
-    if (entry.subjectGreeting && (!when.subjectFrom || when.reach?.length !== 1
-        || entry.options?.length || !regions.get(when.reach[0])?.region.city)) {
+    const returnsToEarlierRegion = !when.reach?.length && when.afterDays?.length === 1
+        && when.afterDays[0].sameRegion && when.chose?.length === 1 && when.afterDays[0].beat === when.chose[0].beat;
+    if (entry.subjectGreeting && (!when.subjectFrom || entry.options?.length
+        || (!returnsToEarlierRegion && (when.reach?.length !== 1 || !regions.get(when.reach[0])?.region.city)))) {
       errors.push(`${file}: a subject greeting needs a named outcome in one town`);
     }
     if (when.closedSeasonalCrossingTo !== undefined) {
@@ -1604,8 +1612,9 @@ for (const [id, { file, scenario }] of scenarios) {
         visitConditions.add("arriveFrom");
         visitConditions.add("arriveViaSea");
       }
-      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
-          || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
+      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest
+          || (returnsToEarlierRegion ? when.arriveFrom || when.season : when.reach?.length !== 1 || delay?.sameRegion)
+          || when.afterDays?.length !== 1 || when.chose?.length !== 1
           || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised visit needs one hero choice, a delay from that choice's beat, and one destination`);
       }
@@ -1734,7 +1743,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
-      ...(when.marketHomecomingAfter || when.subjectFrom ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount ? ["subject", "subjectTopic", "subjectNominative"] : [])];
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
@@ -1743,6 +1752,9 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!Number.isInteger(personalCost) || personalCost < 0 || (personalCost > 0 &&
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
+      }
+      if (option.subjectRelation && (scope !== "hero" || !(when.pilgrimAccount || when.marketHomecomingAfter || when.subjectFrom))) {
+        errors.push(`${file}: a relationship change needs a hero scene with a named subject`);
       }
       if (option.requestsPublicRelief) {
         const crisis = life.hardship.get(when.hardship)?.entry;
