@@ -26,7 +26,7 @@ public sealed partial class CampaignWorld
 
         int refuge = hero.Region;
         int way = WayBetween(refuge, home);
-        if (way < 0 || _ways[way].Camp > 0 || WartimeTradeBlocked(refuge, home)
+        if (way < 0 || !RefugePassageOpen(refuge, home)
             || TravelObstacle(resident, home) is not null || CityAt(home) is not { Peril: 0 } homeMarket
             || !FoodStatus(homeMarket, 0).HasRoomToFeedReturnees)
         {
