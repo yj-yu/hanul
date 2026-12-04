@@ -166,6 +166,9 @@ public sealed record SagaCondition
     /// <summary>Bind the actual traveler when their sponsor hears the completed pilgrimage in person.</summary>
     public PilgrimAccountReception? PilgrimAccount { get; init; }
 
+    /// <summary>The played hero completes their own rite where another public family of faiths is practiced.</summary>
+    public bool CrossTraditionPilgrimage { get; init; }
+
     /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
     public ChildhoodResponse? InheritedReliefLesson { get; init; }
 

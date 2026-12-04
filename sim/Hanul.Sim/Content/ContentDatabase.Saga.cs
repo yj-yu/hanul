@@ -350,6 +350,15 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "an inherited relief lesson needs a hero at rest, a resolved lesson and no other subject or action trigger.");
             }
 
+            if (subjectWhen.CrossTraditionPilgrimage && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
+                || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                || subjectWhen.PilgrimAccount is not null || subjectWhen.InheritedReliefLesson is not null
+                || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "a cross-tradition pilgrimage scene needs a hero completing their own rite and no other trigger.");
+            }
+
             if (subjectWhen.PilgrimAccount is not null && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
                 || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
                 || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null

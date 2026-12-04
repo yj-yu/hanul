@@ -44,7 +44,7 @@ public partial class CampaignScene
                 _townView.Card.Open(() => SchoolDoorCard(venue));
                 return true;
             case "temple" when hero.Post != CharacterPost.Ruler && World.FaithOf(hero) is >= 0 and var faith
-                && World.HolySitesOf(faith).Contains(_townView.Region):
+                && World.PilgrimageSitesOf(faith).Contains(_townView.Region):
                 _townView.Card.Open(PilgrimShrineCard);
                 return true;
             default:
