@@ -297,7 +297,12 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("textured_stone", true);
         }
         bool stonePaving = style?.Street is "flagstone" or "cobble";
-        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region,
+        bool coast = terrain == Terrain.Coast;
+        Color channelColor = new(coast ? "#286a83" : "#306d66");
+        Material water = WaterMaterial(channelColor, hasShore: true, flow: coast ? 0.65f : 1.6f,
+            bed: coast ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles,
+            coastalOptics: coast, freshwaterChannel: !coast);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, water, terrain, region,
             stonePaving);
         Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
