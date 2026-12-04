@@ -368,9 +368,12 @@ internal sealed partial class TownSpatialView
             }
         }
         ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
+        bool coastalField = !sea && biome == Terrain.Coast;
         SetRegionalBackdrop(biome, relief?.MountainPass == true,
             landProtection: sea ? 0f : fromBiome.HasValue ? 145f : 83f,
-            ferryApproach: relief?.TravelBank is not null);
+            ferryApproach: relief?.TravelBank is not null,
+            coastExtent: coastalField ? new Vector2(size.X, size.Y * DepthScale) : Vector2.Zero,
+            coastBearing: coastalField ? new Vector2(shore.X, shore.Y * DepthScale).Normalized() : Vector2.Zero);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
