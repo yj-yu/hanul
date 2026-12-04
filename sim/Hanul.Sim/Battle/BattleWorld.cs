@@ -2895,29 +2895,39 @@ public sealed partial class BattleWorld : SimWorld
     /// </summary>
     private int NearestEnemySoldier(FixVec2 position, int side, Fix64 radius, bool current = false, bool visibleOnly = false)
     {
-        _queryBuffer.Clear();
-        _grid.QueryEnemyCandidates(position, current ? radius + MaxMovePerTick : radius, side, _queryBuffer);
+        var (minX, minY, maxX, maxY) = _grid.CellBounds(position, current ? radius + MaxMovePerTick : radius);
         int best = -1;
         Fix64 bestDistance = radius * radius;
-        for (int k = 0; k < _queryBuffer.Count; k++)
+        for (int y = minY; y <= maxY; y++)
         {
-            int j = _queryBuffer[k];
-            ref readonly Soldier other = ref _soldiers[j];
-            if (other.Side == side || !other.IsAlive)
+            Fix64 rowDistance = current ? Fix64.Zero : _grid.CellAxisDistanceSquared(position.Y, y);
+            for (int x = minX; x <= maxX; x++)
             {
-                continue;
-            }
+                ReadOnlySpan<int> candidates = _grid.EnemyCandidatesInCell(y * _grid.CellsPerSide + x, side);
+                // Only snapshot positions are still inside their indexed cell.
+                if (candidates.IsEmpty || (!current && rowDistance + _grid.CellAxisDistanceSquared(position.X, x) > bestDistance))
+                {
+                    continue;
+                }
 
-            Fix64 d = FixVec2.DistanceSquared(position, current ? other.Position : _tickStartPositions[j]);
-            if (visibleOnly && !CanSee(j, d))
-            {
-                continue;
-            }
+                // Visit the same cells and soldier IDs in the same order, keeping the first exact tie.
+                foreach (int j in candidates)
+                {
+                    ref readonly Soldier other = ref _soldiers[j];
+                    if (other.Side == side || !other.IsAlive)
+                    {
+                        continue;
+                    }
 
-            if (d <= bestDistance && (best < 0 || d < bestDistance))
-            {
-                bestDistance = d;
-                best = j;
+                    Fix64 distance = FixVec2.DistanceSquared(position, current ? other.Position : _tickStartPositions[j]);
+                    if (distance > bestDistance || (best >= 0 && distance == bestDistance) || (visibleOnly && !CanSee(j, distance)))
+                    {
+                        continue;
+                    }
+
+                    bestDistance = distance;
+                    best = j;
+                }
             }
         }
 
