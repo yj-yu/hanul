@@ -1,0 +1,46 @@
+{
+  "id": "core:saga/zz_pilgrim_words_02_thanks_public",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_pilgrim_words",
+  "names": {
+    "ko": "문턱까지라고 쓴 줄",
+    "en": "As Far as the Door"
+  },
+  "text": {
+    "ko": "필사자는 마지막 고개에서 길동무를 만났다는 줄을 펼쳐 두었다. 여백에 남은 {subject}의 쪽지에는 그 사람이 어디서 헤어졌는지도 같은 크기로 써 달라는 말이 있었다. 처음 읽은 사람은 글을 다 보고 나서도 자기 일행이 올 때까지 문 옆에 서 있었다. 나중에 도착한 일행은 함께 안으로 들지 않아도 된다는 말을 듣고서야 신을 벗었다.",
+    "en": "The copyist leaves the sheet open at the line where the pilgrim met company on the last pass. In the margin, a note from {subject} asks for the place they parted to be written just as large. The first reader stays by the door until their party arrives. The last to arrive take off their shoes once they hear that each of them may decide whether to go in."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_pilgrim_words_01_thanks",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_thanks",
+        "days": 12,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_thanks",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "그 줄을 읽고 문 밖에서 친구를 기다렸다는 사람이 있더군요. 제가 기억하는 길도 그랬어요.",
+    "en": "Someone told me they waited for a friend outside after reading that line. That's how I remember the road, too."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_pilgrim_words_01_thanks",
+    "text": {
+      "ko": "길동무가 문까지 함께 왔다고 기록했다. 어디서 헤어졌는지도 같은 크기로 썼다.",
+      "en": "The account says the traveler came as far as the door. It gives the place they parted in letters just as large."
+    }
+  },
+  "lore": [
+    "core:lore/zz_pilgrim_words_two_voices"
+  ]
+}

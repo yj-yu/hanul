@@ -386,7 +386,9 @@ public partial class CodexPanel : Panel
                     IEnumerable<string> stops = _visits?[i]
                         .SelectMany(visit => new[] { visit.Region, visit.FromRegion, visit.ViaRegion })
                         .Where(region => region >= 0).Select(run.RegionName) ?? Array.Empty<string>();
-                    if (!PanelChrome.Matches(filter, [name, answer, place, .. stops]))
+                    IEnumerable<string> landmarks = _visits?[i].Where(visit => visit.Site >= 0)
+                        .Select(visit => ExploreText.SiteName(world, world.Sites[visit.Site])) ?? Array.Empty<string>();
+                    if (!PanelChrome.Matches(filter, [name, answer, place, .. stops, .. landmarks]))
                     {
                         continue;
                     }

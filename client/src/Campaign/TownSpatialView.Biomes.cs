@@ -195,15 +195,14 @@ internal sealed partial class TownSpatialView
 
     private void AddWeatheredRocks(Terrain terrain, List<Vector2> anchors, Func<Vector2, bool> canPlace)
     {
-        (string baseColor, string strata, string summit) = terrain switch
+        string baseColor = terrain switch
         {
-            Terrain.Desert => ("#a97852", "#c49365", "#daa77c"),
-            Terrain.Hills => ("#6b716a", "#858373", "#969281"),
-            _ => ("#6e655c", "#87806c", "#9e8f72"),
+            Terrain.Desert => "#a97852",
+            Terrain.Hills => "#6b716a",
+            _ => "#6e655c",
         };
-        var bases = new List<Transform3D>();
-        var faces = new List<Transform3D>();
-        var crowns = new List<Transform3D>();
+        var mesas = new List<Transform3D>();
+        var fins = new List<Transform3D>();
         var roundedRidges = new List<Transform3D>();
         var splitRidges = new List<Transform3D>();
         var chips = new List<Transform3D>();
@@ -217,13 +216,10 @@ internal sealed partial class TownSpatialView
             Vector2 ridge = Vector2.FromAngle(yaw);
             if (terrain == Terrain.Desert)
             {
-                bool needle = roll % 3 == 0;
-                float spread = needle ? 0.57f : 1f;
-                Vector2 crown = centre - ridge * (needle ? 2.7f : 5f);
-                // Wide mesas and narrow sandstone fins use the same sediment bands.
-                bases.Add(FieldTransform(centre, height * 0.12f, new Vector3(58f * spread, height * 0.58f, 39f * spread), yaw));
-                faces.Add(FieldTransform(centre, height * 0.36f, new Vector3(49f * spread, height * 0.63f, 32f * spread), yaw));
-                crowns.Add(FieldTransform(crown, height * 0.60f, new Vector3(39f * spread, height * 0.48f, 25f * spread), yaw));
+                bool fin = roll % 3 == 0;
+                float breadth = 0.83f + (roll >> 11) % 13 * 0.024f;
+                var scale = new Vector3(fin ? 33f : 72f, height * (fin ? 1.01f : 0.84f), fin ? 29f : 50f);
+                (fin ? fins : mesas).Add(FieldTransform(centre, -1.3f, scale * new Vector3(breadth, 1f, breadth), yaw));
             }
             else
             {
@@ -251,11 +247,13 @@ internal sealed partial class TownSpatialView
                 chips.Add(FieldTransform(foot, -0.15f, new Vector3(width, width * 0.44f, width * 0.78f), yaw + stone));
             }
         }
-        if (bases.Count != 0)
+        if (mesas.Count != 0)
         {
-            AddFieldInstances(CliffRock(baseColor), bases);
-            AddFieldInstances(CliffRock(strata), faces);
-            AddFieldInstances(CliffRock(summit), crowns);
+            AddFieldInstances(DesertStone(fin: false), mesas);
+        }
+        if (fins.Count != 0)
+        {
+            AddFieldInstances(DesertStone(fin: true), fins);
         }
         if (roundedRidges.Count != 0 || splitRidges.Count != 0)
         {

@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_07_small_shelf",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "고갯길의 작은 선반",
+    "en": "The Little Shelf by the Pass"
+  },
+  "text": {
+    "ko": "사르벤은 선반 앞에서 첫 손님의 손을 가만히 보았다. 짐꾼은 곡물 가게에서 거스름돈을 잘못 받아 일곱 닢을 잃었지만, 호주머니에 한 닢이 남아 있었다. 엘렌이 어제는 그 돈으로 이 거리에서 빵을 살 수 있었다며 어느 가게인지 일러 주었다. 오늘 거기까지 갔다 오면 짐을 나를 사람은 벌써 떠나고 없었다.\n\n두 번째 손님은 빈 주머니를 뒤집어 보일 생각도 없이 빵을 받았다. 사르벤은 누굴 의심하자고 정한 규칙은 아니라고 했다. 아렐은 날이 저물기 전까지 팔리지 않은 빵이 남는 가게가 있는지 걸어가 보기로 했다.",
+    "en": "Sarven watches the first guest's hands. The packer lost seven coins to bad change at a grain shop, but he still has one in his pocket. Ellen tells him where that coin would have bought bread yesterday. If he goes there and back today, the people hiring hands will have left.\n\nThe next guest takes bread without thinking to turn out his empty pockets. Sarven says the rule was never meant to make suspects of them. Arel decides to go looking for a shop that still has unsold bread at dusk."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "opensRoadKitchen": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+    "text": {
+      "ko": "벨타사르의 작은 선반에서 은전도 길양식도 없는 사람이 한 끼를 받기 시작했다.",
+      "en": "At Beltasar's little shelf, travelers with neither silver nor rations began to receive a meal."
+    },
+    "roadMeal": {
+      "grain": 2,
+      "reserve": 26,
+      "onlyWithoutSilver": true,
+      "place": {
+        "ko": "고갯길의 작은 선반",
+        "en": "the little shelf by the pass"
+      },
+      "region": "core:region/beltasar"
+    }
+  }
+}

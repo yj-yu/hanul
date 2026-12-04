@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_04_pool",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "못 옆에서 기다렸던 시간",
+    "en": "The Hours She Waited by the Pool"
+  },
+  "text": {
+    "ko": "별조각이 있는 하늘못 앞에서 연서는 어머니가 못에 절을 했는지 하늬에게 물었다. 하늬는 어머니가 매번 아침 물을 떠 갔다고 했다. 자기가 아픈 사람을 돌보느라 기도가 길어질 때, 아래 길에 물동이를 두고 갔다는 말도 했다. “같은 기도를 했는지는 듣지 못했어요. 혼자 있고 싶을 때 먼저 비켜 줬던 건 기억나요.” 연서는 물 한 모금 마실 때까지 아무 말도 하지 않았다.",
+    "en": "At the Sky Pool, where the shard lies, Yeonseo asks Hanui if her mother bowed to the water. Hanui remembers her drawing water there each morning. When prayers for someone sick went long, she would leave a jar on the lower path. “I didn't hear whether she said the same prayer. I remember her being the first to give me room when I needed to be alone.” Yeonseo drinks before saying anything else."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/huinmoe"
+    ],
+    "after": [
+      "core:saga/zz_yeonseo_walk_03_pool"
+    ],
+    "visitedLandmarks": [
+      "core:landmark/sky_pool"
+    ]
+  },
+  "promisedVisit": true
+}

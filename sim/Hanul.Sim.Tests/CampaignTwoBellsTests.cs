@@ -29,10 +29,23 @@ public sealed class CampaignTwoBellsTests
             .Select(path => (Path: path, Relative: Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/')))
             .Where(file => !IsWaterDispute(file.Relative)
                 && !file.Relative.StartsWith("core/saga/zz_haein_inherited_", StringComparison.Ordinal)
+                && !file.Relative.StartsWith("core/saga/zz_moon_height_", StringComparison.Ordinal)
+                && !file.Relative.StartsWith("core/saga/zz_inherited_work_ledger_", StringComparison.Ordinal)
                 && (includeHearing
                 || (!file.Relative.StartsWith("core/saga/zz_two_bells_06_", StringComparison.Ordinal)
                     && file.Relative is not ("core/lore/zz_two_bells_signed_waters.json" or "core/lore/zz_two_bells_divided_waters.json"))))
-            .Select(file => new ContentFile(file.Relative, File.ReadAllBytes(file.Path))));
+            .Select(file =>
+            {
+                byte[] bytes = File.ReadAllBytes(file.Path);
+                if (!includeHearing && file.Relative == "core/saga/zz_two_bells_04_restoration.json")
+                {
+                    JsonObject council = JsonNode.Parse(bytes)!.AsObject();
+                    council.Remove("rememberedChoice");
+                    bytes = System.Text.Encoding.UTF8.GetBytes(council.ToJsonString());
+                }
+
+                return new ContentFile(file.Relative, bytes);
+            }));
 
         static bool IsWaterDispute(string path) => path.StartsWith("core/saga/zz_two_bells_", StringComparison.Ordinal)
                 ? path == "core/saga/zz_two_bells_06_stoppage_ledger.json"
@@ -98,6 +111,15 @@ public sealed class CampaignTwoBellsTests
         BuildingDef project = world.BuildingList[building];
         Assert.Equal(project.Days, world.BuildDays(sponsor, building));
         SagaEntry council = world.SagaLog[restoration];
+        Assert.Equal(world.SagaBeats[council.Beat].Text, world.SagaNarration(restoration));
+        CampaignWorld updated = Reload(world, Setup(711, PriorWaterContent.Value));
+        Assert.True(updated.SagaWaits(restoration));
+        LocalizedText counsel = updated.SagaNarration(restoration);
+        Assert.Contains(option == 0 ? "장례가 끝나자 관아에서 찾아갔던 집" : "조카가 따라 쓸 수 있게", counsel.Ko);
+        Assert.Contains(option == 0 ? "the houses the court visited" : "for the child to copy", counsel.En);
+        Assert.DoesNotContain(option == 0 ? "for the child to copy" : "the houses the court visited", counsel.En);
+        Assert.Equal(updated.SagaBeats[updated.SagaLog[restoration].Beat].RememberedChoice!.Passages[option].Text, counsel);
+        Assert.Equal(updated.SagaBeats[updated.SagaLog[funeral].Beat].Text, updated.SagaNarration(funeral));
         Assert.Equal(-1, Entry(world, "03_joint_test", hero));
         Assert.Equal("evidence", world.SagaChoiceObstacle(council, world.SagaBeats[council.Beat].Options[2]));
         if (option == 0 && rebuild == 0)
@@ -1454,6 +1476,9 @@ public sealed class CampaignTwoBellsTests
             }
 
             AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.SagaLog[entry].Day + 23);
+            int town = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+            Assert.Equal(ContentId.Parse(answer == 0 ? "core:festival/zz_second_bell_public" : "core:festival/zz_second_bell_families"),
+                Assert.Single(world.LocalObservancesAt(town)).Festival.Id);
             if (design == "central" && answer == 0)
             {
                 byte[] beforeRetry = File.ReadAllBytes(path);
@@ -1643,6 +1668,107 @@ public sealed class CampaignTwoBellsTests
         AgeRecord annals = WorldLegacy.Record(world, "return-the-plane", "core:scenario/border_war", heroId,
             AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
         Assert.Equal(Id("saga", result), Assert.Single(annals.Decisions, decision => decision.Beat == Id("saga", hearing)).EchoBeat);
+        RideTo(world, hero, home);
+        AdvanceUntil(world, () => Entry(world, "vigil_gate_01_hearing", hero) >= 0, world.SagaLog[witnessed].Day + 42);
+    }
+
+    [Theory]
+    [InlineData(0, "kitchen", 12)]
+    [InlineData(1, "fare", 16)]
+    [InlineData(2, "companion", 10)]
+    public void ShrineHospitalityLeavesGuestsFreeAndFollowsThroughInTheCampaign(int choice, string ending, int days)
+    {
+        CampaignSetup setup = Setup(711);
+        (CampaignWorld world, Character hero) = Start(setup, needs: true);
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        int home = hero.Region;
+        int harbour = world.RegionIndexOf(ContentId.Parse("core:region/maenaru"));
+        int court = world.Regions[home].Owner;
+        const string question = "vigil_gate_01_hearing";
+        AdvanceUntil(world, () => world.Day >= 2, 3);
+
+        // The full Two Bells campaign tests cover the hearings leading up to the shrine and its first visitor.
+        void Witness(string prior) => typeof(CampaignWorld).GetMethod("FireBeat",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(world, new object?[] { world.BeatIndex(Id("saga", prior)), court, hero, home });
+
+        Witness("vigil_03_shrine");
+        int shrineDay = world.Day;
+        AdvanceUntil(world, () => world.Day >= shrineDay + 25, shrineDay + 26);
+        Assert.Equal(-1, Entry(world, question, hero));
+        Witness("vigil_goods_02_borrowed");
+        AdvanceUntil(world, () => world.Day >= shrineDay + 28, shrineDay + 29);
+        Assert.Equal(-1, Entry(world, question, hero));
+        AdvanceUntil(world, () => Entry(world, question, hero) >= 0, shrineDay + 31);
+        int hearing = Entry(world, question, hero);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        SagaEntry meeting = world.SagaLog[hearing];
+        IReadOnlyList<SagaOption> options = world.SagaBeats[meeting.Beat].Options;
+        Assert.Equal(court, meeting.Court);
+        hero.Silver = 15;
+        world.Regions[home].Food = 39;
+        Assert.Equal("judgmentGrain", world.SagaChoiceObstacle(meeting, options[0]));
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(meeting, options[1]));
+        Assert.Null(world.SagaChoiceObstacle(meeting, options[2]));
+        Assert.Null(world.RoadMealAt(home));
+        hero.Silver = 20;
+        world.Regions[home].Food = 40;
+        Answer(world, hero, hearing, choice);
+        Assert.Equal(choice, world.SagaChosen(hearing));
+        Assert.Equal(choice == 1 ? 4 : 20, hero.Silver);
+        Assert.Equal(choice == 0 ? 30 : 40, world.Regions[home].Food);
+        Assert.Null(world.RoadMealAt(home));
+
+        int destination = choice == 1 ? harbour : home;
+        int wrong = choice == 1 ? home : harbour;
+        string result = "vigil_gate_02_" + ending;
+        var visit = new SagaVisit(hearing, destination, meeting.Day + days);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Contains(visit, world.PromisedSagaVisits(id));
+        hero.Silver = 200;
+        RideTo(world, hero, wrong);
+        AdvanceUntil(world, () => world.Day >= visit.EarliestDay + 1, visit.EarliestDay + 2);
+        Assert.Equal(-1, Entry(world, result, hero));
+        RideTo(world, hero, destination);
+        AdvanceUntil(world, () => Entry(world, result, hero) >= 0, world.Day + 3);
+        Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+        Assert.Single(new[] { "kitchen", "fare", "companion" }, candidate => Entry(world, "vigil_gate_02_" + candidate, hero) >= 0);
+        AgeRecord annals = WorldLegacy.Record(world, "vigil-gate", "core:scenario/border_war", id,
+            AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Id("saga", result), Assert.Single(annals.Decisions, decision => decision.Beat == Id("saga", question)).EchoBeat);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        if (choice != 0)
+        {
+            Assert.Null(world.RoadMealAt(home));
+            return;
+        }
+
+        SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(world.RoadMealAt(home));
+        Assert.Equal(30, meal.Reserve);
+        Assert.Null(world.RoadMealAt(harbour));
+        CampaignWorld next = CampaignWorld.Create(setup.WithLegacy(new WorldLegacy(new[] { annals })));
+        Assert.Equal(meal, next.AgeRoadMealAt(home));
+
+        DailyRecord daily = Assert.IsType<DailyRecord>(world.DailyOf(id));
+        daily.Rations = 0;
+        hero.Silver = 0;
+        world.Regions[home].Food = meal.Reserve + meal.Grain - 1;
+        Assert.Equal(0, Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, harbour)).GivenRations);
+        world.Regions[home].Food++;
+        RoadDepartureQuote quote = Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, harbour));
+        Assert.Equal(1, quote.GivenRations);
+        Assert.Equal(meal.Place, quote.GivenRationSource);
+        world.ClearEvents();
+        world.Advance(new SimCommand[] { new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Region = harbour } });
+        CampaignEvent gift = Assert.Single(world.Events, item => item.Kind == CampaignEventKind.RoadMealGiven && item.CharacterA == id);
+        Assert.Equal(meal.Place, gift.RoadMealSource);
+        Assert.Equal(meal.Reserve, world.Regions[home].Food);
+        Assert.Equal(1, daily.Rations);
     }
 
     private static void PlayInhaLetter(CampaignWorld world, CampaignSetup setup, int heroId, bool arrangeMeeting)

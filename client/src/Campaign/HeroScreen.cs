@@ -720,7 +720,7 @@ public sealed partial class HeroScreen : Panel
         _choices.Add(new AgendaSlot(AgendaKind.Visit));
         _choices.Add(new AgendaSlot(AgendaKind.Rest));
         foreach (ActivityDef def in world.ActivityList
-            .Where(d => !(d.Cost > 0 && d.Success.Any(e => e.Kind == LifeEffectKind.Item)))
+            .Where(d => !d.Story && !(d.Cost > 0 && d.Success.Any(e => e.Kind == LifeEffectKind.Item)))
             .OrderBy(d => Array.IndexOf(VenueOrder, d.Venue) is var v && v >= 0 ? v : VenueOrder.Length)
             .ThenBy(d => d.Crime ? 1 : 0))
         {

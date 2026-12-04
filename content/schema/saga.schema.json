@@ -22,6 +22,28 @@
       "$ref": "#/$defs/localized",
       "description": "{court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife."
     },
+    "rememberedChoice": {
+      "description": "Replace the passage according to an earlier choice by the same hero, after its deadline.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["beat", "passages"],
+      "properties": {
+        "beat": { "$ref": "#/$defs/id" },
+        "passages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["option", "text"],
+            "properties": {
+              "option": { "type": "integer", "minimum": 0, "maximum": 8 },
+              "text": { "$ref": "#/$defs/localized" }
+            }
+          }
+        }
+      }
+    },
     "scope": {
       "type": "string",
       "enum": [
@@ -117,6 +139,14 @@
           "$ref": "#/$defs/id",
           "description": "Bind a resident who returned from market exile after this hero scene in the same market."
         },
+        "pilgrimAccount": {
+          "enum": ["thanks", "referral"],
+          "description": "A supported traveler must tell their sponsor about the completed pilgrimage in person."
+        },
+        "inheritedReliefLesson": {
+          "enum": ["hearThem", "giveResponsibility"],
+          "description": "Bind the prior played hero who taught the current heir their latest childhood lesson about famine relief."
+        },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
@@ -198,6 +228,10 @@
           "$ref": "#/$defs/idList",
           "description": "The hero must stand at a visited memorial of one of these inherited outcomes."
         },
+        "observanceNotice": {
+          "$ref": "#/$defs/id",
+          "description": "At the local observance's town, accept either the hero's witnessed outcome or a visited inscription."
+        },
         "readInscription": {
           "$ref": "#/$defs/id",
           "description": "A hero must have visited an inscription in this region that records this past outcome."
@@ -209,6 +243,14 @@
         "escortedReliefFrom": {
           "$ref": "#/$defs/id",
           "description": "The hero's escorted relief wagon from this market must unload at the scene's market."
+        },
+        "performedActivity": {
+          "$ref": "#/$defs/id",
+          "description": "Record the hero scene when the named story activity succeeds at the destination."
+        },
+        "deliveredReliefFor": {
+          "$ref": "#/$defs/id",
+          "description": "Record this hero scene when a public relief mission for the named hardship is completed at the destination."
         },
         "hardship": {
           "$ref": "#/$defs/id",
@@ -277,6 +319,10 @@
       "$ref": "#/$defs/id",
       "description": "A courier or escort quest the court posts (offered to the hero for a hero beat)."
     },
+    "revealLandmark": {
+      "$ref": "#/$defs/id",
+      "description": "The local landmark the hero's guide shows at this scene."
+    },
     "questRegion": {
       "$ref": "#/$defs/id"
     },
@@ -327,6 +373,10 @@
     "localSponsor": {
       "type": "boolean",
       "description": "An independent hero's local court can sponsor this beat and its quest."
+    },
+    "opensRoadKitchen": {
+      "type": "boolean",
+      "description": "Begin serving the road meal from the annals echo at this outcome's destination."
     },
     "startsHardship": {
       "$ref": "#/$defs/id",
@@ -388,9 +438,14 @@
             "maximum": 50
           },
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
+          "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
-          "requiresReliefPassage": {
+          "requestsPublicRelief": {
+          "type": "boolean",
+          "description": "Post or reuse a public mission for the named local hardship when the hero chooses this option."
+        },
+        "requiresReliefPassage": {
             "type": "boolean",
             "description": "The hero must be able to sponsor relief across the hearing's closed border."
           },

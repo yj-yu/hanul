@@ -186,14 +186,14 @@ public sealed partial class CampaignWorld
         }
 
         int ticks = RideTicksAt(hero, hero.Region, destination, Tick, cliffPath);
-        (int bought, int given, _) = RationsToPack(hero, DailyOf(hero.Id), ticks);
+        (int bought, int given, SagaRoadMeal? meal) = RationsToPack(hero, DailyOf(hero.Id), ticks);
         int rationSilver = bought * MealPrice;
         int way = WayBetween(hero.Region, destination);
         int gateSilver = PayableHeroToll(hero, way, destination, hero.Silver - rationSilver);
         return new RoadDepartureQuote(ticks, bought + given, rationSilver, gateSilver)
         {
             GivenRations = given,
-            GivenRationSource = given > 0 ? AgeRoadMealAt(hero.Region)?.Place : null,
+            GivenRationSource = meal?.Place,
         };
     }
 

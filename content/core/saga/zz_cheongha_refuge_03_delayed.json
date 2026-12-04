@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_03_delayed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "비어 있던 공구함",
+    "en": "The Tool Chest That Stayed Empty"
+  },
+  "text": {
+    "ko": "선오와 함께 기다리던 물자는 제때 닿지 않았다. 선오는 그 사이 모은이 빌린 방에서 보라와 잤다. 보라는 처음 이틀은 아침마다 나루를 내려다보다가, 셋째 날부터 아직 약속이 남은 집의 밥을 푸는 일을 도왔다. 예담은 짐이 오지 못한 줄에 날짜를 쓰고, 그 아래 부엌에 쌀을 내준 집들의 말을 받았다.",
+    "en": "The supplies you and Seono waited for did not arrive in time. In the meantime Seono slept with Bora in a room Moeun had borrowed. For the first two days Bora looked down toward the landing each morning. On the third she began serving rice to the households that still had an agreement with the kitchen. Yedam dates the line for the cargo that never came, then takes down the words of the households that fed them."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "days": 30
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "option": 1
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_cheongha_relief_receipt"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+    "text": {
+      "ko": "제방 도구는 제때 닿지 않았다. 기다리는 동안 가까운 집들이 방과 솥을 빌려 주었다.",
+      "en": "The bank tools did not arrive in time. Neighboring houses lent their rooms and pots while people waited."
+    }
+  }
+}

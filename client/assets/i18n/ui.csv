@@ -5,6 +5,11 @@ ko,en
 썰물에 탐색,Search at low tide
 지금 조사 가능,Ready to search
 지금 해안 탐색,Search the coast now
+지금 명소 방문,Visit the landmark now
+지금 작업하기,Start work now
+{0}에서 {1} ({2}시간),{1} in {0} ({2} hours)
+지금 맡은 이야기 작업이 없다,No story work is available here right now
+{0}에서 {1}에 들른다.,Visit {1} in {0}.
 \n결투: 진 쪽이 명성을 잃고 흉터를 얻을 수 있다,\nDuel: the loser loses fame and may be scarred
 \n배울 것: {0},\nTo learn: {0}
 \n배울 것이 없다,\nNothing to learn
@@ -271,6 +276,7 @@ P 명분 전쟁,P claim war
 P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 다시 길을 간다,R walk on
+여행 진행 {0}%,Journey progress {0}%
 "R 조공 은 {0}: {1}, L {2} 할양: {3}","R tribute of {0} silver: {1}, L cede {2}: {3}"
 R 큰 제례  /  ↑↓ 성지 고르기  /  P 순례  /  H 성전 선포  /  A 속죄  /  M 창세 이야기  /  B 깨진 밤의 기록  /  Tab 다음 쪽,R great rite  /  ↑↓ choose a holy site  /  P pilgrimage  /  H holy war  /  A atone  /  M creation story  /  B record of the breaking  /  Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
@@ -3686,6 +3692,8 @@ E 싸움터 위령비,E Battlefield memorial
 Home:장수 보기,Home:Find general
 Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 전장 시점,Camera angle
+회전과 기울기 조절,Adjust camera rotation and tilt
+회전 {0}°,Turn {0}°
 축소,Zoom out
 카메라를 장수에게 되돌린다,Return the camera to your general
 "{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화","{0}/{1} orbit, {2}/{3} tilt, {4} reset"
@@ -4026,6 +4034,8 @@ D 가능한 만큼 보태기,D Give as much as needed
 "지난 달 결산, 일과 {0}번 했고 {1}번 걸렀다","Last month, {0} done, {1} skipped"
 지난 일: ,Lately: 
 지난 임무를 마친 나에게 이어진 임무다. E로 맡을 수 있다.,A follow-up offered to you for your last task. E to take it.
+나에게 온 구호 의뢰다. E로 맡을 수 있다.,This relief mission was offered to you. Press E to take it.
+다른 사람에게 맡긴 구호다.,This relief mission was offered to someone else.
 지난 임무를 마친 다른 사람에게 이어진 임무라 내가 맡을 수 없다.,"A follow-up offered to whoever finished the last task, so you cannot take it."
 지난번 게임이 갑자기 끝났습니다,The last session ended unexpectedly
 지난번에 군사들이 녹봉을 받지 못했다,The soldiers went unpaid at the last reckoning
@@ -5037,6 +5047,8 @@ E 해도를 본다,E Read sea chart
 "피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}","Up to {0} fewer days of hardship, local order {1:+0;-0;0}"
 지역 질서 {0:+0;-0;0},Local order {0:+0;-0;0}
 이 고을의 재해가 이미 끝났다.,The hardship in this town has already ended.
+다른 사람이 이미 구호를 맡았다.,Someone else has already taken this relief mission.
+지금은 이 재해에 새 구호 의뢰를 낼 수 없다.,No new relief mission can be posted for this hardship now.
 단서: {0}에서 필사본을 읽을 수 있다.,Clue: a copy can be read at {0}.
 단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.,Clue: once you know all the related accounts you can hear the testimony at {0}.
 가까이 가면 비문을 읽을 수 있다.,Go closer to read the inscription.
@@ -5099,6 +5111,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요.,I came home when I heard the market was getting food again.
 {0}에 먹을 게 떨어져 이리로 피란 왔어요.,I came here for refuge after {0} ran out of food.
 도보 통과 불가,Foot units blocked
+이 지점까지 이동 경로 없음,No route to this point
+절벽 가장자리에서 멈춤,March stops at the cliff edge
 도보 경로,Foot route
 기병 통과 불가,Mounted units blocked
 기병 경로,Mounted route
@@ -5125,3 +5139,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 풍경 시점,Scenic view
 "풍경 시점, 확대와 축소","Scenic view, zoom"
 "F7, 마우스 휠","F7, mouse wheel"
+"{0} 장터에 먹을 게 다시 들어왔지만 바로 가는 길에 산적이 있어요.","There is food in {0} again, but bandits are still on the direct road."
+"여울 쪽으로 시점 이동","Look at this ford"
+"{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.","Things have eased in {0}. I will leave when the road home opens."
+깊은 물,Deep water
+카메라,Camera

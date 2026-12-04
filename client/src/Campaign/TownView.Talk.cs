@@ -153,7 +153,7 @@ public sealed partial class TownView
 
             if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
                 (!AddMarketReliefWitness(npc) && !AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
-                    && !AddMarketMovementWitness(npc) && !AddMarketWorkWitness(npc)))
+                    && !AddMarketMovementWitness(npc) && !AddWaitingRefugeeWitness(npc) && !AddMarketWorkWitness(npc)))
             {
                 string topic = PickTopic(npc, trade);
                 if (!AddLines(topic, trade, npc))
@@ -244,12 +244,33 @@ public sealed partial class TownView
             if (memory.Kind == MemoryKind.DisplacedByMarketHunger && memory.Value == _region
                 && (uint)memory.Region < (uint)world.RegionCount)
             {
-                _chatLines.Add(Loc.F("{0}에 먹을 게 떨어져 이리로 피란 왔어요.", run.RegionName(memory.Region)));
+                int home = memory.Region;
+                bool campOnHomeRoad = world.WayBetween(_region, home) is >= 0 and var way
+                    && world.Ways[way].Camp > 0
+                    && world.TradeWarClosureBetween(_region, home) == WartimeTradeClosure.None
+                    && world.CityAt(home) is { Peril: 0 }
+                    && world.MarketFoodAt(home).HasRoomToFeedReturnees;
+                _chatLines.Add(Loc.F(campOnHomeRoad
+                    ? "{0} 장터에 먹을 게 다시 들어왔지만 바로 가는 길에 산적이 있어요."
+                    : "{0}에 먹을 게 떨어져 이리로 피란 왔어요.", run.RegionName(home)));
                 return true;
             }
         }
         return false;
     }
+    private bool AddWaitingRefugeeWitness(Npc npc)
+    {
+        CampaignRun run = _run!;
+        CampaignWorld world = run.World;
+        if (world.CharacterById(npc.Id) is not { } resident || world.RefugeeWaitingForHomeRoad(resident) is not (>= 0 and var home))
+        {
+            return false;
+        }
+
+        _chatLines.Add(Loc.F("{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.", run.RegionName(home)));
+        return true;
+    }
+
     private bool AddMarketWorkWitness(Npc npc)
     {
         CampaignWorld world = _run!.World;

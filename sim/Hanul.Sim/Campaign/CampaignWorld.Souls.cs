@@ -530,6 +530,16 @@ public sealed partial class CampaignWorld
         }
 
         bool road = person.Post == CharacterPost.Drifter;
+        if (road && person.TravelTo < 0 && ReliefReturnIntentOf(soul) is { } returning
+            && person.Region != returning.Region && MissionOf(person.Id) is null
+            && MayTravel(person) && !InnStaysOrReturns(soul) && !InnKeepingRoom(soul))
+        {
+            // Continue a homecoming even if an intermediate stop was also the person's old aim.
+            plan.Hop = RefugeeHomeHop(person.Region, returning.Region, returning.Value);
+            plan.Act = plan.Hop >= 0 ? SoulAct.Ride : SoulAct.None;
+            return plan;
+        }
+
         DeterministicRandom rng = MorningRandom(person.Id);
         if (soul.Aim >= 0 && soul.Aim < _aimDefs.Length)
         {

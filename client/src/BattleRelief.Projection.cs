@@ -22,9 +22,12 @@ public partial class BattleRelief
     private readonly Dictionary<Node3D, GroundedModels> _groundedModels = [];
 
     private readonly record struct GroundedTransform(Transform3D Rest, float Elevation);
+    private const int GroundedTransformStride = 12;
+    private readonly record struct GroundedBatch(MultiMesh Mesh, GroundedTransform[] Poses, float[]? Buffer);
+
     private sealed class GroundedModels
     {
-        internal readonly List<(MultiMesh Batch, GroundedTransform[] Poses)> Batches = [];
+        internal readonly List<GroundedBatch> Batches = [];
         internal readonly List<(MeshInstance3D Node, GroundedTransform Pose)> Pieces = [];
     }
 
@@ -56,15 +59,9 @@ public partial class BattleRelief
         foreach ((Node3D root, GroundedModels models) in _groundedModels)
         {
             root.Basis = _sceneryProjection;
-            foreach ((MultiMesh batch, GroundedTransform[] poses) in models.Batches)
+            foreach (GroundedBatch batch in models.Batches)
             {
-                for (int i = 0; i < poses.Length; i++)
-                {
-                    if (poses[i].Elevation != 0f)
-                    {
-                        batch.SetInstanceTransform(i, Lift(poses[i]));
-                    }
-                }
+                UpdateGroundedBatch(batch);
             }
             foreach ((MeshInstance3D node, GroundedTransform pose) in models.Pieces)
             {
@@ -141,14 +138,71 @@ public partial class BattleRelief
             Mesh = mesh,
             InstanceCount = poses.Count,
         };
+        int liftedCount = poses.Count(static pose => pose.Elevation != 0f);
+        // One buffer upload is cheaper than crossing the managed boundary for every raised prop during a camera orbit.
+        float[]? packed = liftedCount >= 24 ? new float[poses.Count * GroundedTransformStride] : null;
         for (int i = 0; i < poses.Count; i++)
         {
-            batch.SetInstanceTransform(i, Lift(poses[i]));
+            Transform3D transform = Lift(poses[i]);
+            if (packed is null)
+            {
+                batch.SetInstanceTransform(i, transform);
+            }
+            else
+            {
+                StoreGroundedTransform(packed.AsSpan(i * GroundedTransformStride, GroundedTransformStride), transform);
+            }
         }
-        if (poses.Exists(static pose => pose.Elevation != 0f))
+        if (packed is not null)
         {
-            _groundedModels[root].Batches.Add((batch, poses.ToArray()));
+            batch.Buffer = packed;
+        }
+        if (liftedCount != 0)
+        {
+            _groundedModels[root].Batches.Add(new GroundedBatch(batch, poses.ToArray(), packed));
         }
         root.AddChild(new MultiMeshInstance3D { Multimesh = batch, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+    }
+
+    private void UpdateGroundedBatch(GroundedBatch batch)
+    {
+        for (int i = 0; i < batch.Poses.Length; i++)
+        {
+            GroundedTransform pose = batch.Poses[i];
+            if (pose.Elevation == 0f)
+            {
+                continue;
+            }
+            if (batch.Buffer is not { } buffer)
+            {
+                batch.Mesh.SetInstanceTransform(i, Lift(pose));
+                continue;
+            }
+
+            int offset = i * GroundedTransformStride;
+            buffer[offset + 3] = pose.Rest.Origin.X + _sceneryLift.X * pose.Elevation;
+            buffer[offset + 11] = pose.Rest.Origin.Z + _sceneryLift.Z * pose.Elevation;
+        }
+        if (batch.Buffer is { } packed)
+        {
+            batch.Mesh.Buffer = packed;
+        }
+    }
+
+    private static void StoreGroundedTransform(Span<float> elements, Transform3D pose)
+    {
+        // Godot stores three rows of four floats, including each translation component.
+        elements[0] = pose.Basis.X.X;
+        elements[1] = pose.Basis.Y.X;
+        elements[2] = pose.Basis.Z.X;
+        elements[3] = pose.Origin.X;
+        elements[4] = pose.Basis.X.Y;
+        elements[5] = pose.Basis.Y.Y;
+        elements[6] = pose.Basis.Z.Y;
+        elements[7] = pose.Origin.Y;
+        elements[8] = pose.Basis.X.Z;
+        elements[9] = pose.Basis.Y.Z;
+        elements[10] = pose.Basis.Z.Z;
+        elements[11] = pose.Origin.Z;
     }
 }

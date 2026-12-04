@@ -45,7 +45,7 @@ public sealed partial class CampaignRun
         (int, bool) key = (logIndex, Loc.IsEnglish);
         if (!_sagaText.TryGetValue(key, out string? text))
         {
-            text = Story.SagaText.Fill(this, World.SagaLog[logIndex]);
+            text = Story.SagaText.Fill(this, logIndex);
             _sagaText[key] = text;
         }
 
@@ -67,6 +67,16 @@ public sealed partial class CampaignRun
     public string SagaVisitText(SagaVisit visit)
     {
         string destination = RegionName(visit.Region);
+        if (visit.Activity is { } activity && World.Content.TryGetActivity(activity, out var work) && work is not null)
+        {
+            return Loc.F("{0}에서 {1} ({2}시간)", destination, work.Names.Local(), work.Hours);
+        }
+
+        if (visit.Site >= 0)
+        {
+            return Loc.F("{0}에서 {1}에 들른다.", destination, SiteName(visit.Site));
+        }
+
         if (visit.Tide is { } tide)
         {
             return tide == "low"
