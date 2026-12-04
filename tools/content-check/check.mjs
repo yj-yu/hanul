@@ -1570,10 +1570,22 @@ for (const [id, { file, scenario }] of scenarios) {
         || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
       errors.push(`${file}: an inherited childhood return needs a resolved lesson, a hero at rest and no other subject or action trigger`);
     }
+    if (when.localHouseHead && (scope !== "hero" || !when.atRest || when.reach?.length !== 1
+        || !regions.get(when.reach[0])?.region.city || when.subjectFrom || when.marketHomecomingAfter
+        || when.pilgrimAccount || when.mournedBattleDead || when.freedCaptiveReunion || when.inheritedChildhoodReturn
+        || when.inheritedReliefLesson || when.crossTraditionPilgrimage
+        || when.performedActivity || when.guestShrinePilgrimage?.length || when.tideSurvey
+        || when.escortedReliefFrom || when.deliveredReliefFor)) {
+      errors.push(file + ": a local house head needs a hero meeting in one town without another subject or action trigger");
+    }
+    if (entry.options?.some(option => option.joinSubjectHouse)
+        && (!when.localHouseHead || entry.options[entry.ai ?? 0]?.joinSubjectHouse)) {
+      errors.push(file + ": joining a house needs a meeting with its head and a default that does not join");
+    }
     const subjectSource = story.saga.get(when.subjectFrom)?.entry.when;
     if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
         || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
-        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead || subjectSource?.freedCaptiveReunion || subjectSource?.inheritedChildhoodReturn))) {
+        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead || subjectSource?.freedCaptiveReunion || subjectSource?.inheritedChildhoodReturn || subjectSource?.localHouseHead))) {
       errors.push(`${file}: a returning saga subject needs a choice at the scene that first named that person`);
     }
     const returnsToEarlierRegion = !when.reach?.length && when.afterDays?.length === 1
@@ -1681,7 +1693,7 @@ for (const [id, { file, scenario }] of scenarios) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
       const source = story.saga.get(choice?.beat)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose", "subjectFrom"]);
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "chose", "subjectFrom", "localHouseHead"]);
       if (when.season !== undefined) {
         visitConditions.add("season");
         visitConditions.add("after");
@@ -1858,7 +1870,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
-      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.inheritedChildhoodReturn || when.mournedBattleDead || when.freedCaptiveReunion ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.inheritedChildhoodReturn || when.mournedBattleDead || when.freedCaptiveReunion || when.localHouseHead ? ["subject", "subjectTopic", "subjectNominative"] : [])];
     const memory = entry.rememberedChoice;
     if (memory) {
       const earlier = story.saga.get(memory.beat)?.entry;

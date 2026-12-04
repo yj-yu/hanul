@@ -364,6 +364,25 @@ public sealed partial class ContentDatabase
             }
 
             SagaCondition subjectWhen = beat.When;
+            if (subjectWhen.LocalHouseHead
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Reach.Count != 1
+                    || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? houseTown) || houseTown.City is null
+                    || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                    || subjectWhen.PilgrimAccount is not null || subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion
+                    || subjectWhen.InheritedChildhoodReturn is not null || subjectWhen.InheritedReliefLesson is not null
+                    || subjectWhen.CrossTraditionPilgrimage || subjectWhen.PerformedActivity is not null
+                    || subjectWhen.GuestShrinePilgrimage.Count > 0 || subjectWhen.TideSurvey is not null
+                    || subjectWhen.EscortedReliefFrom is not null || subjectWhen.DeliveredReliefFor is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a local house head needs a hero meeting in one town without a second subject or action trigger.");
+            }
+
+            if (beat.Options.Any(option => option.JoinSubjectHouse)
+                && (!subjectWhen.LocalHouseHead || beat.Options[beat.Ai].JoinSubjectHouse))
+            {
+                throw new ContentException(beat.Id.Value, "joining a house needs a meeting with its head and a default that does not join.");
+            }
+
             if (subjectWhen.MarketHomecomingAfter is { } homecoming
                 && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Reach.Count != 1
                     || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? home) || home.City is null
@@ -447,7 +466,7 @@ public sealed partial class ContentDatabase
                     || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
                     || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
                     || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former)
-                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion && former.When.InheritedChildhoodReturn is null)))
+                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion && former.When.InheritedChildhoodReturn is null && !former.When.LocalHouseHead)))
             {
                 throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first named that person.");
             }

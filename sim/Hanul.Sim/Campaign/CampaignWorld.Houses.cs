@@ -322,7 +322,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>When a head dies the house passes to the named heir, else its eldest grown member, else its eldest child.</summary>
+    /// <summary>When a member leaves or dies, clear their nomination or pass their headship to the next member.</summary>
     private void PassHeadship(Character late)
     {
         House? house = HouseOf(late);
@@ -371,10 +371,32 @@ public sealed partial class CampaignWorld
         }
 
         house.Head = next?.Id ?? -1;
-        if (next is not null && (next.Father == late.Id || next.Mother == late.Id))
+        if (next is not null && (next.Father == late.Id || next.Mother == late.Id
+            || (house.Heir == next.Id && EnteredAsHouseHeir(next.Id, late.Id))))
         {
             house.Generations++;
         }
+    }
+
+    private bool EnteredAsHouseHeir(int heir, int head)
+    {
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry entry = _sagaLog[i];
+            if (entry.Hero != heir || entry.Subject != head)
+            {
+                continue;
+            }
+
+            IReadOnlyList<SagaOption> options = _beatDefs[entry.Beat].Options;
+            int choice = SagaChosen(i);
+            if ((uint)choice < (uint)options.Count && options[choice].JoinSubjectHouse)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Once a year every house gathers prestige from its grown members and its seat, and loses a twentieth to time.</summary>
@@ -412,9 +434,33 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        SetHouseHeir(house, ruler, heir);
+    }
+
+    private void SetHouseHeir(House house, Character head, Character heir)
+    {
         house.Heir = heir.Id;
-        Record(heir, DeedKind.NamedHeir, ruler.Id);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.HeirNamed, LocationOf(ruler), -1, -1, f, heir.Id, ruler.Id));
+        Record(heir, DeedKind.NamedHeir, head.Id);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.HeirNamed, LocationOf(head), -1, -1, head.Faction, heir.Id, head.Id));
+    }
+
+    private bool CanJoinSubjectHouse(Character heir, Character head, int region)
+    {
+        return heir.Id != head.Id && heir.IsAlive && heir.Post != CharacterPost.Ruler && heir.IsAdultAt(Day, DaysPerYear)
+            && head.IsAlive && head.Culture == heir.Culture && head.IsAdultAt(Day, DaysPerYear)
+            && LocationOf(head) == region && AtRestForSaga(head)
+            && HouseOf(head) is { Heir: < 0 } house && house.Head == head.Id && house.Id != heir.House && !IsRulingHouse(house);
+    }
+
+    private void JoinAsHouseHeir(Character heir, Character head)
+    {
+        House house = HouseOf(head)!;
+        PassHeadship(heir);
+        JoinHouse(heir, house);
+        heir.FamilyName = house.Name;
+        SetHouseHeir(house, head, heir);
+        heir.ChangeRelation(head.Id, 12);
+        head.ChangeRelation(heir.Id, 12);
     }
 
     // ---------------------------------------------------------------- hash, save, load
