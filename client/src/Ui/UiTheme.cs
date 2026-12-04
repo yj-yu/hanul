@@ -55,6 +55,11 @@ public static class UiTheme
     public const int Space4 = 8;
     public const int Space5 = 12;
 
+    // Trail signs.
+    public const int JourneyWaymarkSize = 12;
+    public const int JourneyLandmarkSize = 10;
+    public const int JourneyTagTextWidth = 184;
+
     // Motion, in seconds.
     public const double Quick = 0.12;
     public const double Normal = 0.20;
