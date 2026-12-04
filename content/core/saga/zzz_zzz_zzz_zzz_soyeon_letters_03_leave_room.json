@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzz_soyeon_letters_03_leave_room",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_zzz_soyeon_letters",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "인장이 닿지 않은 줄",
+    "en": "The Line Without a Seal"
+  },
+  "text": {
+    "ko": "서령의 이름이 든 편지는 태경 기록관 아래 서고에 들어갔다. 공개한 종이에는 들것을 든 시각과 들것에서 내려왔을 때 아직 숨을 쉬던 두 사람이 적혔다. 누가 문을 열라고 했느냐고 묻던 서리는 마지막 줄을 읽고도 대답을 얻지 못했다. 오래 지나 한 사람이 그 두 사람은 들것에서 내려 어디로 갔는지 물었다.\n\n소연은 새 천추를 시험할 때도 종이 두 장을 준비하자고 했다. 한 장은 문을 열라는 명령을 적는 사람에게, 한 장은 안에 남은 사람을 세는 사람에게 주기로 했다. 서령이 그려 준 문은 봉투 밖에 그대로 남겨 두었다.",
+    "en": "The letter bearing Seoryeong's name goes into the lower archive at Taegyeong. The public sheet gives the hour she took the bier and records the two people still breathing when they were put down. The clerk who wants to know who gave the order reads to the last line without finding out. After a long wait, someone asks where the two people went once they were off the bier.\n\nSoyeon asks for two sheets at each test of the new Heavenspire. One goes to whoever records the order opening the door. The other goes to whoever counts the people left inside. The door Seoryeong drew stays on the envelope."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzz_soyeon_letters_02_lifters",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzz_soyeon_letters_02_lifters",
+        "option": 1
+      }
+    ],
+    "arriveFrom": "core:region/cheonghahyeon"
+  },
+  "promisedVisit": true,
+  "lore": [
+    "core:lore/zzz_soyeon_second_key"
+  ],
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzz_soyeon_letters_02_lifters",
+    "text": {
+      "ko": "들것이 오른 시각을 공개하고 증언자의 봉투를 지켰다. 문을 여는 사람 옆에 안에 남은 이를 세는 사람이 섰다.",
+      "en": "They made the hour of the bier public and kept the witness's envelope safe. Someone counted the people inside as another opened the door."
+    },
+    "memorial": {
+      "region": "core:region/taegyeong",
+      "names": {
+        "ko": "문이 그려진 봉투",
+        "en": "The Envelope with a Door"
+      },
+      "text": {
+        "ko": "안에 남아 있던 사람이 자기가 본 데까지만 적었다.",
+        "en": "Someone who remained inside wrote as far as they had seen."
+      }
+    }
+  }
+}

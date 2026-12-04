@@ -14,5 +14,6 @@
   "rewardSilver": 90,
   "rewardFame": 10,
   "merit": 14,
-  "story": true
+  "story": true,
+  "foreignDestination": true
 }
