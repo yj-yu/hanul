@@ -1,0 +1,97 @@
+{
+  "id": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "나루의 빈 자리",
+    "en": "A Place by the Landing"
+  },
+  "text": {
+    "ko": "재섬의 새 물때표 아래에 문서하가 종이 한 장을 더 펼쳤다. 복원 뒤 빈 닻방을 고치면, 배를 기다리던 사람도 조상에게 절하고 갈 수 있게 하자고 했다. 아버지의 제삿날에 육지로 돌아가지 못한 해에는, 사공이 제 몫의 밥을 떼어 상을 차려 주었다고 했다.\n\n해인에서 온 사공 이련은 아우를 잃은 뒤로 첫 물이 들어올 때마다 나루에서 노래를 불렀다. 이제 자리값을 내면 자기 집 노래는 어느 시간에 불러야 하느냐고 물었다. 소미란은 닻방 곁 돌턱을 짚었다. 그 위에는 누구 제삿날인지 모르고도 옆에 앉아 주던 사람이 있었다. 서하가 종이에 날짜를 쓰다 손을 멈췄다. 그녀가 기억한 사공의 이름도 비어 있었다.",
+    "en": "Below the new tide table, Mun Seohwa unfolds a second sheet. If they repair the empty anchor shed, people waiting for boats can make offerings to their ancestors. The year she could not return for her father's memorial, a skipper put part of his own meal on the table for her.\n\nIryeon, a skipper from Haein, has sung here at the first tide since her brother died. If they pay for this place, she asks, when will there be room for her family's song? So Miran touches the low step beside the shed. People used to sit with whoever was waiting, without knowing whose memorial it was. Seohwa stops writing the date. She never learned the skipper's name, either."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "victoryKind": "heavenspire",
+    "mapRegions": [
+      "core:region/hookisle"
+    ],
+    "afterAny": [
+      "core:saga/zz_ashisle_tide_03_local",
+      "core:saga/zz_ashisle_tide_03_common"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_tide_02_comparison",
+        "days": 8
+      }
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "재섬에 두 신앙의 순례 자리를 연다",
+        "en": "Open a shared shrine at Ashisle"
+      },
+      "text": {
+        "ko": "나루 관아가 닻방을 고쳐 두 모임에 내주기로 했다. 문서하는 천명도 사람들이 날짜를 붙이러 오면 물님을 섬기는 사람들의 시간도 나란히 적겠다고 했다. 미란은 이레 뒤 나루로 와서 문 여는 순서를 같이 보자고 했다.",
+        "en": "The Ashisle office agrees to repair the anchor shed and share it between the two congregations. When the Mandate mourners post their hours, Seohwa will put the Tide Hymns' hours beside them. Miran asks you to return in seven days for the opening."
+      },
+      "regionalJudgment": {
+        "cost": 44,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "갈고리섬 물님 신도들의 터를 마련한다",
+        "en": "Help the Tide Hymns open a shrine at Hookisle"
+      },
+      "text": {
+        "ko": "당신은 이련이 갈고리섬의 비어 있는 그물방을 빌릴 수 있게 돈을 보탰다. 미란은 재섬 나루의 돌턱을 맡고, 이련은 자기 일을 끝낸 뒤 그물방의 열쇠를 받기로 했다. 열하루 뒤 갈고리섬에서 어부들과 처음 문을 연다.",
+        "en": "You help Iryeon rent a vacant net shed at Hookisle. Miran will look after the old step at Ashisle. Iryeon can take the key to the shed once her work is done. The fishers open it in eleven days."
+      },
+      "personalCost": 16,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "돌턱은 기다리는 사람에게 그대로 둔다",
+        "en": "Leave the step to the people who wait there"
+      },
+      "text": {
+        "ko": "미란은 종이가 붙을 자리에 소금기만 털어 냈다. 날이 저물면 재섬에서 누가 처음 이 자리에 앉았는지 자기가 기억하는 만큼 들려주겠다고 했다. 닷새 뒤 나루에서 다시 보기로 했다.",
+        "en": "Miran brushes salt from the spot where the sign would have gone. She offers to tell you as much as she can remember of the first people she saw waiting here. Come back to the landing in five days."
+      },
+      "piety": 2
+    }
+  ],
+  "rememberedChoice": {
+    "beat": "core:saga/zz_ashisle_tide_02_comparison",
+    "passages": [
+      {
+        "option": 0,
+        "text": {
+          "ko": "갈고리섬에서 같은 물때표를 펴 들었던 사공들이 재섬으로 왔다. 문서하는 새 표를 붙인 자리에 제사 시간도 써 붙일 수 있겠다고 했다. 제삿날에 뭍으로 돌아가지 못한 해에는 낯선 사공이 제 밥을 떼어 상을 차려 줬다. 다른 나루에서도 예를 올릴 곳을 찾을 수 있으면 좋겠다고 했다.\n\n해인 사공 이련은 아우를 잃고 첫 물이 들 때마다 노래했다. “같은 표를 들고 온 배라도 물이 닿는 깊이는 다르잖아요. 제 노래도 그 표대로 불러야 하나요?” 미란은 두 사람이 볼 수 있게 닻방 문을 열어 두었다. 문 밖의 돌턱에는 오늘도 물을 기다리는 사람이 앉아 있었다.",
+          "en": "The crews who shared a tide table on Hookisle arrive at Ashisle. Mun Seohwa suggests posting worship hours beside it. Once a skipper shared his meal for her father's memorial when she could not get home. She wants others to be able to find a place for an offering at an unfamiliar landing.\n\nIryeon sings at the first tide since her brother died. “Boats carry the same table and draw different depths. Does my song have to follow the table too?” Miran leaves the anchor shed open for both to see. Outside, somebody is already waiting on the step."
+        }
+      },
+      {
+        "option": 1,
+        "text": {
+          "ko": "소미란이 물때 표식에 새 띠를 달자 이련이 끈을 같이 잡았다. 지난번 이들이 본 물을 적을 때에는 누가 곁에서 기다렸는지도 함께 썼다. 이련은 아우가 죽은 뒤 처음 물이 들 때마다 노래했다. 미란은 그때 신발을 말리던 사람들 가운데 누가 옆에서 따라 불렀는지도 기억했다.\n\n문서하는 육지로 가지 못한 제삿날에 사공이 차려 준 밥을 떠올렸다. 빈 닻방을 고쳐 그런 사람에게도 내줄 수 있겠다고 했다. 이련이 노래를 부르려면 어느 때까지 기다려야 하느냐고 물었다. 서하는 쓰던 날짜 아래에 줄을 하나 더 그었다.",
+          "en": "Iryeon holds the cord while So Miran replaces the ribbon on the tide marker. The last report named the people who waited beside it. Iryeon has sung at the first tide since her brother died. Miran remembers who sang along while drying their shoes.\n\nSeohwa remembers the meal a skipper put out for her father's memorial when she could not go ashore. Repair the shed, she says, and someone in that position will have a place. Iryeon asks when she will be able to sing. Seohwa draws another line below the date."
+        }
+      }
+    ]
+  }
+}

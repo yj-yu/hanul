@@ -212,24 +212,7 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        int choice = BeatIndex(echo.Beat);
-        for (int i = _sagaLog.Count - 1; i >= 0; i--)
-        {
-            SagaEntry result = _sagaLog[i];
-            if (result.Day >= beforeDay || _beatDefs[result.Beat].AnnalsEcho?.Beat != echo.Beat)
-            {
-                continue;
-            }
-
-            // The choice establishes the custom in its home town even if its first result was witnessed elsewhere.
-            int origin = LatestHeroSagaEntry(choice, result.Hero);
-            if (origin >= 0 && origin < i && _sagaLog[origin].Region == site)
-            {
-                return result;
-            }
-        }
-
-        return null;
+        return CurrentRegionalSagaOutcome(echo.Beat, site, beforeDay);
     }
 
     /// <summary>A contestant's score: their ability plus the day's luck, a fixed mix of who they are and the day.</summary>
