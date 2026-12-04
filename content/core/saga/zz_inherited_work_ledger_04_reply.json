@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_04_reply",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "종보다 늦은 답장",
+    "en": "A Reply Later Than the Bell"
+  },
+  "text": {
+    "ko": "백수관의 당번은 자기가 새 밧줄을 받은 때 이미 종이 한 번 울렸다고 했다. 종을 당긴 사람이 자다가 늦게 나왔는지, 자기가 몇 번을 놓쳤는지는 몰랐다. 하진은 그 설명을 세 번째 사람 이름 옆에 그대로 적었다. 그 집에서 이미 곡식을 빌려 먹고 다시 일감을 구하러 갔다는 말은 다른 종이에 왔다. 이슬은 답장과 빚을 적은 종이를 같은 끈으로 묶었다.",
+    "en": "The Baeksu keeper says the bell had already sounded once when he took the new rope. He cannot say whether the ringer woke late or whether he missed a toll. Hajin writes that answer beside the third worker's name. A separate sheet says the household has borrowed grain and the worker has gone looking for another job. Iseul ties the reply and the account of the debt with the same cord."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+    "text": {
+      "ko": "받은 사람의 답은 남았으나 날짜는 끝내 맞지 않았다. 기다리는 동안 한 집은 곡식을 빌렸다.",
+      "en": "The receiver's reply survived. The dates never agreed. One household borrowed grain while it waited."
+    }
+  }
+}

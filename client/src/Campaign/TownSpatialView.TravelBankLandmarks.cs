@@ -67,6 +67,15 @@ internal sealed partial class TownSpatialView
             stone.Add(FieldTransform(shore + inland * 8.2f + alongBank * 0.6f, 0.51f,
                 new Vector3(span * 0.54f, 1.03f, 3.45f), angle - 0.10f));
 
+            if (reach < 0.5f)
+            {
+                Vector2 shelter = shore + inland * 15f + alongBank * 8f;
+                if (Fits(shelter, 13f))
+                {
+                    AddFerryPavilion(shelter, angle);
+                }
+            }
+
             Transform3D Placed(Vector2 at, float y, Vector3 size) =>
                 new(new Basis(Vector3.Up, angle).ScaledLocal(size), Spatial(at, y));
 
@@ -101,6 +110,52 @@ internal sealed partial class TownSpatialView
                 }
             }
             return true;
+        }
+    }
+
+    private void AddFerryPavilion(Vector2 at, float yaw)
+    {
+        const float scale = 1.85f;
+        const string path = "res://assets/town/outdoors/ferry-pavilion.glb";
+        if (PropMeshes.LoadGlb(path) is not { } mesh)
+        {
+            return;
+        }
+        if (mesh.SurfaceGetMaterial(0) is BaseMaterial3D paint)
+        {
+            paint.VertexColorUseAsAlbedo = true;
+        }
+
+        var facing = new Basis(Vector3.Up, yaw);
+        Vector3 centre = Spatial(at);
+        Vector2[] piers =
+        [
+            Pier(-5.1f, -2.85f), Pier(5.1f, -2.85f), Pier(-5.1f, 2.85f), Pier(5.1f, 2.85f),
+        ];
+        float floor = piers.Max(FieldSurfaceLevel);
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Name = "FerryPavilion",
+            Mesh = mesh,
+            Position = Spatial(at, floor + 0.18f),
+            Rotation = Vector3.Up * yaw,
+            Scale = Vector3.One * scale,
+        });
+
+        var foundations = new List<Transform3D>(piers.Length);
+        foreach (Vector2 pier in piers)
+        {
+            float ground = FieldSurfaceLevel(pier);
+            float height = floor - ground + 0.9f;
+            Basis footing = facing.ScaledLocal(new Vector3(1.8f, height, 1.8f));
+            foundations.Add(new Transform3D(footing, Spatial(pier, ground + height * 0.5f - 0.35f)));
+        }
+        AddFieldInstances(new BoxMesh { Material = FieldMaterial(new Color("#77715d")) }, foundations);
+
+        Vector2 Pier(float x, float z)
+        {
+            Vector3 foot = centre + facing * new Vector3(x * scale, 0f, z * scale);
+            return new Vector2(foot.X, foot.Z / DepthScale);
         }
     }
 }

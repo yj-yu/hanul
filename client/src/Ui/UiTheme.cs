@@ -38,6 +38,7 @@ public static class UiTheme
     public const int CampaignHeadingSize = 14;
     public const int CampaignReadingSize = 9;
     public const int JourneyPlaceSize = 13;
+    public const int JourneyPlaceCompactSize = 12;
     public const int JourneyDetailSize = 9;
 
     // Radii in design pixels (the window draws them at 2x or more, so they stay round).

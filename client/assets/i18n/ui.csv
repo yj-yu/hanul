@@ -276,6 +276,7 @@ P 명분 전쟁,P claim war
 P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 다시 길을 간다,R walk on
+여행 진행 {0}%,Journey progress {0}%
 "R 조공 은 {0}: {1}, L {2} 할양: {3}","R tribute of {0} silver: {1}, L cede {2}: {3}"
 R 큰 제례  /  ↑↓ 성지 고르기  /  P 순례  /  H 성전 선포  /  A 속죄  /  M 창세 이야기  /  B 깨진 밤의 기록  /  Tab 다음 쪽,R great rite  /  ↑↓ choose a holy site  /  P pilgrimage  /  H holy war  /  A atone  /  M creation story  /  B record of the breaking  /  Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
@@ -5139,3 +5140,4 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 "{0} 장터에 먹을 게 다시 들어왔지만 바로 가는 길에 산적이 있어요.","There is food in {0} again, but bandits are still on the direct road."
 "여울 쪽으로 시점 이동","Look at this ford"
 "{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.","Things have eased in {0}. I will leave when the road home opens."
+깊은 물,Deep water

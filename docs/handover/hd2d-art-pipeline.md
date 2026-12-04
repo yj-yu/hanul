@@ -168,3 +168,5 @@ Rebuild the 164-triangle asset with `blender --background --python tools/hd2d/bl
 ## Courtyard stone wells
 
 `client/assets/hd2d/props/courtyard-stone-well.glb` is an original Blender mesh for the wells in battlefield hamlets. The four courses, coping stones, mortar and lichen share a single vertex-colour surface. Run `tools/hd2d/blender/courtyard_stone_well.py` in Blender to regenerate it. The 3D renderer draws the lowered water surface and wooden lifting gear separately, and retains a simple basin if it cannot load the mesh. The existing hamlet placement and tactical ground data are unchanged.
+
+`client/assets/town/outdoors/ferry-pavilion.glb` is an original Blender model for the ferry road. Its layered thatch, timber braces and bench share one vertex-colour surface. Run `tools/hd2d/blender/ferry_pavilion.py` in Blender to regenerate it. The runtime places the footings to match the height of each corner on the river terrace.

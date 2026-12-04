@@ -200,6 +200,13 @@ public partial class FieldView : Control
         _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
         _wayOriginLabel.Hide();
         _wayDestinationLabel.Hide();
+        _wayProgressHint = new Control
+        {
+            Name = "JourneyProgress",
+            MouseFilter = MouseFilterEnum.Pass,
+            Visible = false,
+        };
+        _fieldHeader.AddChild(_wayProgressHint);
         _fieldActionCaption = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
         _fieldActionCaption.Name = "FieldAction";
         _fieldActionCaption.Hide();
@@ -1508,8 +1515,8 @@ public partial class FieldView : Control
         }
     }
 
-    private static float FieldLabelWidth(Label label) =>
-        Mathf.Ceil(label.GetThemeFont("font").GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X) + 1f;
+    private static float FieldLabelWidth(Label label, int? size = null) =>
+        Mathf.Ceil(label.GetThemeFont("font").GetStringSize(label.Text, fontSize: size ?? label.GetThemeFontSize("font_size")).X) + 1f;
 
     // ---------------------------------------------------------------- actions
 
