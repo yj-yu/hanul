@@ -1,0 +1,36 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_01_guarantor",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "오늘까지만 써 준 이름",
+    "en": "A Name Lent for One Day"
+  },
+  "text": {
+    "ko": "연서는 돌골에서 모은의 보증서를 새 종이에 한 번 더 베꼈다. 문이 열린 날의 날짜를 크게 적어 뒀다. “모은이 저 대신 이름을 대고 나서 아이들을 데리러 가지 못하는 날이 생겼죠. 오늘은 그 이름으로 성소에 들 수 있다는 말을 들었는데, 이번에도 제 몫까지 부탁하지는 않을래요.” 연서는 어머니의 천을 가져왔다. 직접 이름을 내야 하는 곳이 있으면 자기가 말하겠다고 했다.",
+    "en": "Yeonseo makes another copy of Moeun's warrant in Dolgol, writing the date the gate opened in large hand. “After Moeun gave her name for me, there were days she couldn't fetch the children. Someone told me I could enter a shrine on her name too. This time I won't ask her to do my part.” She has brought her mother's cloth. If a place requires a name, she will give her own."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "mapRegions": [
+      "core:region/dolgol",
+      "core:region/huinmoe",
+      "core:region/baramjae",
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_baeksu_departure_02_keepers_roll"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "days": 24
+      }
+    ]
+  }
+}

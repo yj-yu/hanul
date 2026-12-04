@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_01_worn_seat",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "손자국이 닳은 돌",
+    "en": "The Worn Handprint"
+  },
+  "text": {
+    "ko": "한이슬은 돌에 남은 손자국에 자기 손을 올려 봤다. 어머니가 어렸을 때 여기서 증인에게 처음 밥을 내오는 심부름을 했다고 했다. 어머니 기억에는 무릎에 놓았던 사발이 유난히 뜨거웠다. 말을 빨리 끝내고 가라고 재촉했던 사람도 있었다고 했다.\n\n올해에는 밧줄을 꼰 사람이 셋인데, 관아 장부에는 줄을 받은 사람 한 명만 있었다. 줄을 꼬던 날의 매듭은 이슬이 돌골 작업장에 두었다. 오래 말하면 시끄럽다고 쫓겨난 사람도 그곳에서는 끝까지 어느 날 일했는지 말할 수 있다고 했다.",
+    "en": "Han Iseul puts her hand over the worn mark on the stone. As a child her mother brought the first witness a bowl of rice here. She remembered how hot it was on her knees. She remembered someone telling the witness to finish quickly and go home.\n\nThis year three people worked the bell rope. The office book gives the name of the one who took delivery. Iseul has kept the knots from the days they twisted it in Dolgol. Even a person sent away for talking too long, she says, can sit at that bench and finish saying which days they worked."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "visitMemorial": [
+      "core:saga/zz_two_bells_moonwatch_10_wages_witnessed"
+    ]
+  }
+}

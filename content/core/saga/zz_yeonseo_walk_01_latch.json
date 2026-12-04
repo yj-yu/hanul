@@ -1,0 +1,36 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_01_latch",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "찾으러 오지 않았던 사람",
+    "en": "The One Who Did Not Come Looking"
+  },
+  "text": {
+    "ko": "돌골 장이 끝날 때 연서가 먼저 인사를 했다. 묵는 집을 묻지 않았던 게 오래 기억에 남았다고 했다. 모은에게는 자기가 돌아오고 싶어진 날에야 어디로 갔는지 말했다. “오늘은 제가 먼저 길을 물으러 왔어요.” 연서가 접어 온 천을 펴자 안쪽에서 어머니가 씨실을 바꿔 쓴 자리가 드러났다.",
+    "en": "As the Dolgol market closes, Yeonseo comes up to greet you. She still remembers that you didn't ask where she was staying. She told Moeun where she had gone only when she felt ready to come back. “Today I came to ask the way myself.” She unfolds her cloth, showing the spot where her mother changed the weft."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "mapRegions": [
+      "core:region/dolgol",
+      "core:region/huinmoe",
+      "core:region/baramjae",
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_baeksu_departure_02_empty_hook"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "days": 24
+      }
+    ]
+  }
+}
