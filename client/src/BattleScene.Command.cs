@@ -313,6 +313,10 @@ public partial class BattleScene
             rows.AddChild(Widgets.KeyHints(hint));
         }
         rows.AddChild(Widgets.KeyHints(Loc.T("휠:확대와 축소|Shift+휠 드래그:카메라 이동")));
+        if (_commandMode)
+        {
+            rows.AddChild(Widgets.KeyHints(Loc.F("{0} 또는 방향키:카메라 이동|Shift:빠르게 이동", KeyBinds.MoveLabel())));
+        }
         rows.AddChild(Widgets.KeyHints(_groundLayer?.Relief is null
             ? Loc.T("Home:장수 보기")
             : Loc.T("Home:장수 보기|F8:전장 시점")));
@@ -463,7 +467,7 @@ public partial class BattleScene
             return false;
         }
 
-        if (_battleHorizon?.Covers(button.Position) == true)
+        if (PointerIsSky(button.Position))
         {
             _leftDragFrom = null;
             _rightDragFrom = null;
@@ -899,35 +903,37 @@ public partial class BattleScene
         }
 
         _commandCam = ClampToField(_commandCam);
-        if (_panningBattle)
+        if (_panningBattle || Input.IsKeyPressed(Key.Ctrl) || Input.IsKeyPressed(Key.Meta))
         {
             return;
         }
 
         var pan = Vector2.Zero;
-        if (KeyBinds.Held(GeneralKey.Up))
+        if (KeyBinds.Held(GeneralKey.Up) || Input.IsKeyPressed(Key.Up))
         {
             pan.Y -= 1;
         }
 
-        if (KeyBinds.Held(GeneralKey.Down))
+        if (KeyBinds.Held(GeneralKey.Down) || Input.IsKeyPressed(Key.Down))
         {
             pan.Y += 1;
         }
 
-        if (KeyBinds.Held(GeneralKey.Left))
+        if (KeyBinds.Held(GeneralKey.Left) || Input.IsKeyPressed(Key.Left))
         {
             pan.X -= 1;
         }
 
-        if (KeyBinds.Held(GeneralKey.Right))
+        if (KeyBinds.Held(GeneralKey.Right) || Input.IsKeyPressed(Key.Right))
         {
             pan.X += 1;
         }
 
         if (pan != Vector2.Zero)
         {
-            _commandCam = ClampToField(_commandCam + pan.Normalized().Rotated(_viewYawRadians) * (float)(420 * delta) / _zoom);
+            float speed = Input.IsKeyPressed(Key.Shift) ? 700f : 420f;
+            Vector2 motion = pan.Normalized().Rotated(_viewYawRadians) * (float)(speed * delta) / _zoom;
+            _commandCam = ClampToField(_commandCam + (_groundLayer?.Relief?.ExpandBattleDepth(motion) ?? motion));
         }
     }
 
@@ -1004,7 +1010,7 @@ public partial class BattleScene
     {
         _showMarchPreview = false;
         if (!_pendingMove || World.IsOver || _battleControls is { Visible: true }
-            || _battleHorizon?.Covers(_marchPointerInViewport ?? GetViewport().GetMousePosition()) == true
+            || PointerIsSky(_marchPointerInViewport ?? GetViewport().GetMousePosition())
             || GetViewport().GuiGetHoveredControl() is not null)
         {
             return;
@@ -1172,6 +1178,7 @@ public partial class BattleScene
         // One screen pixel of the 640x360 canvas, in world units: overlays keep their weight at any zoom.
         float px = 1f / _zoom;
         float thin = 1.5f * px;
+        Rect2 overlayView = BattleRenderBounds().Grow(96f * px);
         DrawTerrainContour(px);
         foreach (Squad squad in World.Squads)
         {
@@ -1199,7 +1206,7 @@ public partial class BattleScene
                 }
             }
 
-            if (_aide?.Leads(squad.Id) == true && TryStandardPosition(squad, out Vector2 standard))
+            if (_aide?.Leads(squad.Id) == true && TryStandardPosition(squad, out Vector2 standard) && overlayView.HasPoint(standard))
             {
                 // A jade diamond over the bearer: the lieutenant has this squad.
                 Vector2 top = standard + new Vector2(3, -27);
@@ -1259,14 +1266,17 @@ public partial class BattleScene
 
                         Color attackColor = new(EnemyHover, selected ? 1f : 0.7f);
                         DrawDashedLine(previous, foe, attackColor, thin, 4);
-                        DrawArrowHead(previous, foe, attackColor, px);
+                        if (overlayView.HasPoint(foe))
+                        {
+                            DrawArrowHead(previous, foe, attackColor, px);
+                        }
                     }
                 }
 
                 last = step;
             }
 
-            if (last is { Kind: QueuedStepKind.Face } face)
+            if (last is { Kind: QueuedStepKind.Face } face && overlayView.HasPoint(previous))
             {
                 DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), routeColor, px);
             }
@@ -1314,7 +1324,10 @@ public partial class BattleScene
                 Squad squad = World.Squads[move.Id];
                 Vector2 spot = PresentedBattleFoot(ToPixels(move.Target));
                 DrawDashedLine(PresentedBattleFoot(ToPixels(squad.Anchor)), spot, new Color(PlanColor, 0.35f), thin, 4);
-                DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
+                if (overlayView.HasPoint(spot))
+                {
+                    DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
+                }
             }
         }
     }
@@ -1376,7 +1389,9 @@ public partial class BattleScene
         Vector2 side = new(-direction.Y, direction.X);
         float length = 4f * Mathf.Max(1f, px);
         float width = 2.5f * Mathf.Max(1f, px);
-        DrawColoredPolygon(new[] { to, to - direction * length + side * width, to - direction * length - side * width }, color);
+        DrawSetTransform(to, 0f, Vector2.One);
+        DrawColoredPolygon(new[] { Vector2.Zero, -direction * length + side * width, -direction * length - side * width }, color);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     private void DrawCurrentFront(Squad squad, Rect2 bounds, float px)

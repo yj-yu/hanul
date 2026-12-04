@@ -5,11 +5,13 @@ namespace Hanul.Client;
 public partial class BattleRelief
 {
     internal const float DefaultPitch = 38f;
-    internal const float MinPitch = 14f;
-    internal const float MaxPitch = 64f;
+    internal const float MinPitch = 8f;
+    internal const float MaxPitch = 80f;
     internal const float MaxYaw = 180f;
     private static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(DefaultPitch));
     private const float VisibleElevation = 0.93f;
+    private const float PerspectiveStartsAt = 36f;
+    private const float LowFieldOfView = 28f;
 
     private float _pitch;
     private float _yaw;
@@ -18,6 +20,10 @@ public partial class BattleRelief
     private float _heightOnScreen;
     private float _depthScale;
     private Vector2 _projectionCentre;
+    private float _perspectiveInverseDistance;
+    private float _depthTowardCamera;
+    private float _heightTowardCamera;
+    internal bool HasPerspective => _perspectiveInverseDistance > 0f;
     private Vector2 _groundRight = Vector2.Right;
     private Vector2 _groundDepth = Vector2.Down;
     private Basis _sceneryProjection = Basis.Identity;
@@ -43,13 +49,17 @@ public partial class BattleRelief
 
         _pitch = pitch;
         _yaw = yaw;
-        float inclination = Mathf.DegToRad(pitch);
+        // At eye level the optical axis levels off enough to put the geometric horizon inside the view.
+        float opticalPitch = pitch - 3f * (1f - Mathf.SmoothStep(MinPitch, 26f, pitch));
+        float inclination = Mathf.DegToRad(opticalPitch);
         float azimuth = Mathf.DegToRad(yaw);
-        _camera.RotationDegrees = new Vector3(-pitch, 0f, 0f);
+        _camera.RotationDegrees = new Vector3(-opticalPitch, 0f, 0f);
         _depthScale = Mathf.Lerp(0.47f, 1f, Mathf.SmoothStep(MinPitch, DefaultPitch, pitch));
         _groundStretch = _depthScale / Mathf.Sin(inclination);
         _heightOnScreen = Mathf.Cos(inclination) * VisibleElevation;
         _heightOffset = (Mathf.Cos(inclination) - _heightOnScreen) / _depthScale;
+        _depthTowardCamera = Mathf.Cos(inclination) * _groundStretch;
+        _heightTowardCamera = Mathf.Sin(inclination) + _depthTowardCamera * _heightOffset;
         _groundRight = Vector2.FromAngle(azimuth);
         _groundDepth = new Vector2(-_groundRight.Y, _groundRight.X);
 
@@ -111,46 +121,144 @@ public partial class BattleRelief
     private Vector3 GroundPosition(Vector2 at, float height) =>
         new(_groundRight.Dot(at), height, (_groundDepth.Dot(at) + _heightOffset * height) * _groundStretch);
 
-    internal Vector2 ProjectGroundFoot(Vector2 at) =>
-        at + _groundDepth * ((_depthScale - 1f) * _groundDepth.Dot(at - _projectionCentre) - _heightOnScreen * HeightAt(at));
+    private void PlaceTerrainCamera(Vector2 centre, float viewHeight)
+    {
+        float blend = 1f - Mathf.SmoothStep(14f, PerspectiveStartsAt, _pitch);
+        float fov = LowFieldOfView * blend;
+        float distance;
+        if (fov >= 1f)
+        {
+            distance = viewHeight * 0.5f / Mathf.Tan(Mathf.DegToRad(fov * 0.5f));
+            _perspectiveInverseDistance = 1f / distance;
+            float fieldReach = (_groundStride - 1) * BattleScene.PixelsPerTile * 1.42f * _depthTowardCamera;
+            _camera.SetPerspective(fov, Mathf.Max(0.15f, distance * 0.006f), distance + fieldReach + 2f * ReliefMargin);
+            _environment.FogEnabled = true;
+            _environment.FogDensity = 0.53f * blend;
+            _environment.FogDepthBegin = distance * 1.16f;
+            _environment.FogDepthEnd = distance * 3.55f;
+        }
+        else
+        {
+            _perspectiveInverseDistance = 0f;
+            _environment.FogEnabled = false;
+            float halfDepth = viewHeight * 0.5f / Mathf.Tan(Mathf.DegToRad(_pitch));
+            float margin = ReliefMargin / Mathf.Sin(Mathf.DegToRad(_pitch)) + 120f;
+            distance = Mathf.Max(180f, halfDepth + margin);
+            _camera.SetOrthogonal(viewHeight, 0.15f, distance + halfDepth + margin);
+        }
+        _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
+    }
+
+    internal Vector2 ProjectGroundFoot(Vector2 at) => ProjectGroundFoot(at, HeightAt(at));
+
+    private Vector2 ProjectGroundFoot(Vector2 at, float height)
+    {
+        Vector2 delta = at - _projectionCentre;
+        float depth = _groundDepth.Dot(delta);
+        Vector2 offset = delta + _groundDepth * ((_depthScale - 1f) * depth - _heightOnScreen * height);
+        return _projectionCentre + offset * LensScale(depth, height);
+    }
+
+    internal float PerspectiveScaleAt(Vector2 at) =>
+        LensScale(_groundDepth.Dot(at - _projectionCentre), HeightAt(at));
+
+    private float LensScale(float depth, float height)
+    {
+        float relativeDepth = 1f - (depth * _depthTowardCamera + height * _heightTowardCamera) * _perspectiveInverseDistance;
+        return 1f / Mathf.Max(0.006f, relativeDepth);
+    }
+
+    internal bool GroundSpriteInView(Vector2 feet, float margin)
+    {
+        float height = HeightAt(feet);
+        Vector2 at = ProjectGroundFoot(feet, height) - _projectionCentre;
+        Vector2 half = _visibleWorld.Size * 0.5f + Vector2.One * margin;
+        return Mathf.Abs(_groundRight.Dot(at)) <= half.X && Mathf.Abs(_groundDepth.Dot(at)) <= half.Y;
+    }
 
     internal Vector2 ExpandBattleDepth(Vector2 delta) =>
         delta + _groundDepth * (_groundDepth.Dot(delta) * (1f / _depthScale - 1f));
 
     internal Vector2 PickGround(Vector2 at)
     {
-        // Intersect the height field from the near side so a bank or cliff occludes the slope behind it.
-        at = _projectionCentre + ExpandBattleDepth(at - _projectionCentre);
-        float rise = _heightOnScreen / _depthScale;
-        float near = _maxGroundHeight * rise;
-        float far = _minGroundHeight * rise;
-        if (near == far)
+        // Intersect the height field from the near side so the front bank wins over the slope behind it.
+        Vector2 top = GroundAtPlane(at, _maxGroundHeight);
+        Vector2 bottom = GroundAtPlane(at, _minGroundHeight);
+        float rise = _maxGroundHeight - _minGroundHeight;
+        if (rise == 0f)
         {
-            return at + _groundDepth * near;
+            return top;
         }
-        float previous = near;
-        for (float offset = near; ; offset = Mathf.Max(far, offset - 4f))
+        int samples = Mathf.Clamp(Mathf.CeilToInt(top.DistanceTo(bottom) / 3f), 1, 512);
+        for (int i = 0; i <= samples; i++)
         {
-            Vector2 sample = at + _groundDepth * offset;
-            if (offset <= rise * HeightAt(sample) || offset == far)
+            float progress = (float)i / samples;
+            Vector2 sample = top.Lerp(bottom, progress);
+            if (_maxGroundHeight - rise * progress > HeightAt(sample) && i < samples)
             {
-                float lo = offset, hi = previous;
-                for (int i = 0; i < 10; i++)
-                {
-                    float test = (lo + hi) * 0.5f;
-                    if (test < rise * HeightAt(at + _groundDepth * test))
-                    {
-                        lo = test;
-                    }
-                    else
-                    {
-                        hi = test;
-                    }
-                }
-                return at + _groundDepth * ((lo + hi) * 0.5f);
+                continue;
             }
-            previous = offset;
+            float lo = Mathf.Max(0f, (float)(i - 1) / samples);
+            float hi = progress;
+            for (int j = 0; j < 10; j++)
+            {
+                float mid = (lo + hi) * 0.5f;
+                if (_maxGroundHeight - rise * mid > HeightAt(top.Lerp(bottom, mid)))
+                {
+                    lo = mid;
+                }
+                else
+                {
+                    hi = mid;
+                }
+            }
+            return top.Lerp(bottom, (lo + hi) * 0.5f);
         }
+        return bottom;
+    }
+
+    internal bool CanPointAtGround(Vector2 at)
+    {
+        if (!HasPerspective)
+        {
+            return true;
+        }
+        float screenY = _groundDepth.Dot(at - _projectionCentre);
+        if (_depthScale + screenY * _depthTowardCamera * _perspectiveInverseDistance <= 0.025f)
+        {
+            return false;
+        }
+        Vector2 near = GroundAtPlane(at, _maxGroundHeight);
+        Vector2 far = GroundAtPlane(at, _minGroundHeight);
+        float size = (_groundStride - 1) * BattleScene.PixelsPerTile;
+        Vector2 low = near.Min(far);
+        Vector2 high = near.Max(far);
+        return high.X >= 0f && high.Y >= 0f && low.X <= size && low.Y <= size;
+    }
+
+    private Vector2 GroundAtPlane(Vector2 at, float height)
+    {
+        Vector2 screen = at - _projectionCentre;
+        float screenY = _groundDepth.Dot(screen);
+        float denominator = Mathf.Max(0.025f, _depthScale + screenY * _depthTowardCamera * _perspectiveInverseDistance);
+        float depth = (screenY + height * (_heightOnScreen - screenY * _heightTowardCamera * _perspectiveInverseDistance))
+            / denominator;
+        float relativeDepth = 1f - (depth * _depthTowardCamera + height * _heightTowardCamera) * _perspectiveInverseDistance;
+        return _projectionCentre + _groundRight * (_groundRight.Dot(screen) * relativeDepth) + _groundDepth * depth;
+    }
+
+    internal Rect2 PerspectiveGroundBounds()
+    {
+        Vector2 half = _visibleWorld.Size * 0.5f;
+        var bounds = new Rect2(_projectionCentre, Vector2.Zero);
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 corner = _projectionCentre + _groundRight * ((i & 1) == 0 ? -half.X : half.X)
+                + _groundDepth * ((i & 2) == 0 ? -half.Y : half.Y);
+            bounds = bounds.Expand(GroundAtPlane(corner, _minGroundHeight)).Expand(GroundAtPlane(corner, _maxGroundHeight));
+        }
+        float size = (_groundStride - 1) * BattleScene.PixelsPerTile;
+        return bounds.Intersection(new Rect2(0, 0, size, size));
     }
 
     private static Vector3 RestGroundPosition(Vector2 at, float height) => new(at.X, height, at.Y * MeshStretch);

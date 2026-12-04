@@ -7,8 +7,8 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private const float ZoomStep = 1.15f;
-    private const float LowBattlePitch = 29f;
-    private const float TacticalBattlePitch = 55f;
+    private const float LowBattlePitch = 14f;
+    private const float TacticalBattlePitch = 67f;
     private bool _panningBattle;
     private bool _orbitingBattle;
     private bool _capturedOrbit;
@@ -67,17 +67,17 @@ public partial class BattleScene
                 + System.Environment.NewLine + Loc.T("휠 버튼을 누르고 드래그하면 시점이 돌아갑니다. Shift를 함께 누르면 카메라가 이동합니다.");
             _cameraAngleButton = HotkeyButtons.Make(string.Empty);
             _cameraAngleButton.Alignment = HorizontalAlignment.Left;
-            _cameraAngleButton.TooltipText = Loc.T("회전과 기울기 조절") + System.Environment.NewLine + tip;
+            _cameraAngleButton.TooltipText = Loc.T("카메라 시점") + System.Environment.NewLine + tip;
             _cameraAngleButton.Pressed += () => SetCameraAnglesOpen(_cameraAngles is { Visible: false });
             controls.AddChild(_cameraAngleButton);
-            controls.AddChild(BuildCameraAngles(tip));
+            controls.AddChild(BuildCameraAngles());
             UpdateAngleButton();
         }
 
         return controls;
     }
 
-    private Control BuildCameraAngles(string presetTip)
+    private Control BuildCameraAngles()
     {
         var panel = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
         panel.AddThemeConstantOverride("separation", 3);
@@ -86,12 +86,23 @@ public partial class BattleScene
         (_pitchSlider, _pitchValue) = Row(BattleRelief.MinPitch, BattleRelief.MaxPitch,
             value => AdjustView(0f, (float)value - _viewPitchTarget));
 
-        panel.AddChild(CommandButton("battle.camera_angle", presetTip));
-        Button reset = HotkeyButtons.Make(Loc.T("시점 초기화"));
-        reset.Pressed += ResetBattleView;
-        panel.AddChild(reset);
+        var presets = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        presets.AddThemeConstantOverride("separation", 3);
+        AddPreset(Loc.T("지면 시점"), LowBattlePitch);
+        AddPreset(Loc.T("전술 시점"), TacticalBattlePitch);
+        panel.AddChild(presets);
+        panel.AddChild(CommandButton("battle.camera_reset", Loc.T("전장의 기본 회전과 기울기로 돌아갑니다.")));
+        panel.AddChild(Widgets.Text(Loc.T("휠 드래그로 시점 조절"), TextStyle.Small, Vector2.Zero, color: UiPalette.Muted));
         _cameraAngles = panel;
         return panel;
+
+        void AddPreset(string caption, float pitch)
+        {
+            Button preset = HotkeyButtons.Make(caption);
+            preset.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            preset.Pressed += () => AdjustView(0f, pitch - _viewPitchTarget);
+            presets.AddChild(preset);
+        }
 
         (HSlider Slider, Label Value) Row(float minimum, float maximum, Godot.Range.ValueChangedEventHandler change)
         {
@@ -124,7 +135,7 @@ public partial class BattleScene
             panel.Visible = open;
             if (_cameraAngleButton is { } button)
             {
-                button.Text = Loc.F("기울기 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
+                button.Text = Loc.F("시점 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
             }
         }
     }
@@ -135,7 +146,7 @@ public partial class BattleScene
         if (_cameraAngleButton is { } button && _shownPitch != degrees)
         {
             _shownPitch = degrees;
-            button.Text = Loc.F("기울기 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
+            button.Text = Loc.F("시점 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
             _pitchValue!.Text = Loc.F("기울기 {0}°", degrees);
             _pitchSlider!.TooltipText = _pitchValue.Text;
         }
@@ -315,6 +326,9 @@ public partial class BattleScene
     private Vector2 GroundUnder(Vector2 canvasPoint) => _groundLayer?.Relief?.PickGround(canvasPoint) ?? canvasPoint;
 
     private Vector2 PointerToGround(Vector2 at) => GroundUnder(PointerToCanvas(at));
+
+    private bool PointerIsSky(Vector2 at) =>
+        _groundLayer?.Relief?.CanPointAtGround(PointerToCanvas(at)) == false;
 
     private void ZoomBy(float step, Vector2? anchor = null)
     {

@@ -3,7 +3,7 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
-/// <summary>Painted distance above the tactical ground plane as the camera approaches eye level.</summary>
+/// <summary>Opaque regional scenery behind the 3D field and its depth fog.</summary>
 internal sealed partial class BattleHorizon : ColorRect
 {
     private const float SkyStartsAt = 25f;
@@ -15,13 +15,12 @@ internal sealed partial class BattleHorizon : ColorRect
         uniform vec4 sky_tint : source_color;
         uniform float vertical_span;
         uniform float bearing;
-        uniform float strength;
         void fragment() {
-            vec2 at = vec2(0.5 + (UV.x - 0.5) * 0.76 + bearing * 0.105,
-                0.45 + (UV.y - 0.60) * vertical_span);
-            vec3 art = texture(panorama, at).rgb * sky_tint.rgb;
-            float edge = (1.0 - smoothstep(0.64, 1.0, UV.y)) * strength;
-            COLOR = vec4(art, edge);
+            float height = min(UV.y / vertical_span, 1.0);
+            vec2 at = vec2(0.5 + (UV.x - 0.5) * 0.76 + bearing * 0.105, 0.20 + height * 0.46);
+            vec3 art = texture(panorama, at).rgb;
+            vec3 mist = vec3(0.57, 0.65, 0.69);
+            COLOR = vec4(mix(art, mist, smoothstep(0.78, 1.0, height)) * sky_tint.rgb, 1.0);
         }
         """;
 
@@ -72,8 +71,6 @@ internal sealed partial class BattleHorizon : ColorRect
         UpdateBand();
     }
 
-    internal bool Covers(Vector2 at) => Visible && _pitch <= SkyStartsAt - 3f && at.Y < Size.Y * 0.64f;
-
     private void UpdateBand()
     {
         Visible = _pitch < SkyStartsAt;
@@ -94,14 +91,10 @@ internal sealed partial class BattleHorizon : ColorRect
             _sky.SetShaderParameter("panorama", _panorama);
         }
 
-        Vector2 view = GetViewportRect().Size;
+        Size = GetViewportRect().Size;
         float reveal = 1f - Mathf.SmoothStep(BattleRelief.MinPitch, SkyStartsAt, _pitch);
-        Size = new Vector2(view.X, view.Y * Mathf.Lerp(0.10f, 0.30f, reveal));
-        Vector2 imageSize = _panorama.GetSize();
-        float span = Mathf.Clamp(Size.Y / Mathf.Max(1f, view.X) * imageSize.X / imageSize.Y, 0.16f, 0.56f);
-        _sky.SetShaderParameter("vertical_span", span);
+        _sky.SetShaderParameter("vertical_span", Mathf.Lerp(0.16f, 0.26f, reveal));
         _sky.SetShaderParameter("bearing", Mathf.Sin(_yaw));
-        _sky.SetShaderParameter("strength", Mathf.SmoothStep(0f, 0.42f, reveal));
         _sky.SetShaderParameter("sky_tint", _tint);
     }
 }
