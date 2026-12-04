@@ -198,17 +198,42 @@ internal sealed partial class TownSpatialView
             Mesh = buildMesh(material),
             InstanceCount = sprays.Count,
         };
-        for (int i = 0; i < sprays.Count; i++)
-        {
-            instances.SetInstanceTransform(i, sprays[i].Placement);
-            instances.SetInstanceCustomData(i, sprays[i].Variants);
-        }
+        UploadFoliageInstances(instances, sprays);
         _fortifications.AddChild(new MultiMeshInstance3D
         {
             Multimesh = instances,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             ExtraCullMargin = 5f,
         });
+    }
+
+    private static void UploadFoliageInstances(MultiMesh instances,
+        IReadOnlyList<(Transform3D Placement, Color Variants)> sprays)
+    {
+        if (sprays.Count < 64)
+        {
+            for (int i = 0; i < sprays.Count; i++)
+            {
+                instances.SetInstanceTransform(i, sprays[i].Placement);
+                instances.SetInstanceCustomData(i, sprays[i].Variants);
+            }
+            return;
+        }
+
+        // Each instance has a 12-float transform followed by four custom-data channels.
+        const int instanceSize = 16;
+        var buffer = new float[sprays.Count * instanceSize];
+        for (int i = 0; i < sprays.Count; i++)
+        {
+            (Transform3D placement, Color variants) = sprays[i];
+            int offset = i * instanceSize;
+            WriteFieldTransform(buffer, offset, placement);
+            buffer[offset + 12] = variants.R;
+            buffer[offset + 13] = variants.G;
+            buffer[offset + 14] = variants.B;
+            buffer[offset + 15] = variants.A;
+        }
+        instances.Buffer = buffer;
     }
 
     private static ArrayMesh BroadleafSprayMesh(Material material)

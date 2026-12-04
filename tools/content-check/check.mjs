@@ -1290,6 +1290,14 @@ for (const [id, { file, festival }] of festivals) {
     const local = festival.observance;
     const site = regions.get(local.region)?.region;
     const outcome = story.saga.get(local.outcome)?.entry;
+    if (local.route) {
+      const to = regions.get(local.route.to)?.region;
+      const markedLink = site && to && to.id !== site.id && to.kind !== "sea"
+        && (site.neighbours?.some(link => link.region === to.id)
+          || site.seasonalLinks?.some(link => link.region === to.id && link.season === festival.season)
+          || to.seasonalLinks?.some(link => link.region === site.id && link.season === festival.season));
+      if (!markedLink) errors.push(file + ": an observance's route markings need a land link open in its season");
+    }
     if (!site || site.kind === "sea" || !outcome?.annalsEcho || festival.contest || festival.cultures?.length
         || (local.currentAge && outcome.scope !== "hero")) {
       errors.push(`${file}: festival ${id} needs a land region and a witnessed outcome for its local observance`);
@@ -1576,15 +1584,15 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.arriveFrom !== undefined) {
       const delay = when.afterDays?.[0];
       const choice = when.chose?.[0];
-      const departure = story.saga.get(choice?.beat)?.entry;
+      const departure = story.saga.get(delay?.beat)?.entry;
       const from = regions.get(when.arriveFrom)?.region;
       const to = regions.get(when.reach?.[0])?.region;
       if (!entry.promisedVisit || scope !== "hero" || !when.atRest || when.reach?.length !== 1
-          || when.chose?.length !== 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
-          || delay.sameRegion || delay.beat !== choice.beat || departure?.scope !== "hero"
+          || (when.chose?.length ?? 0) > 1 || when.afterDays?.length !== 1 || !(delay?.days >= 1)
+          || delay.sameRegion || (choice && delay.beat !== choice.beat) || departure?.scope !== "hero"
           || departure.when?.reach?.length !== 1 || departure.when.reach[0] !== when.arriveFrom
           || !from || from.kind === "sea" || !to || to.kind === "sea") {
-        errors.push(`${file}: a promised route needs a hero choice at its origin, a destination, and a departure date`);
+        errors.push(`${file}: a promised route needs a hero scene at its origin, a destination, and a departure date`);
       } else if (when.arriveViaSea !== undefined) {
         const sea = regions.get(when.arriveViaSea)?.region;
         if (from.id === to.id || !from.port || !to.port || sea?.kind !== "sea"
@@ -1592,7 +1600,9 @@ for (const [id, { file, scenario }] of scenarios) {
             || !sea.neighbours?.some(link => link.region === to.id)) {
           errors.push(`${file}: a promised sea route needs two ports joined by the named sea`);
         }
-      } else if (!from.neighbours?.some(link => link.region === to.id)) {
+      } else if (!from.neighbours?.some(link => link.region === to.id)
+          && !from.seasonalLinks?.some(link => link.region === to.id)
+          && !to.seasonalLinks?.some(link => link.region === from.id)) {
         errors.push(`${file}: a promised road visit needs a direct land route`);
       }
     }
@@ -1637,6 +1647,11 @@ for (const [id, { file, scenario }] of scenarios) {
           || when.afterAny.some(beat => story.saga.get(beat)?.entry.scope !== "hero")
           || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised visit needs a destination and earlier hero invitations`);
+      }
+    } else if (entry.promisedVisit && when.arriveFrom && !(when.chose?.length)) {
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "arriveFrom", "arriveViaSea"]);
+      if (Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(file + ": a promised route from a witnessed scene needs only a departure and destination");
       }
     } else if (entry.promisedVisit) {
       const delay = when.afterDays?.[0];
