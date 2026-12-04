@@ -6,15 +6,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const string PaintedPixelSampling = """
-        vec2 painted_texels(vec2 p, vec2 dx, vec2 dy) {
-            // Keep sharp clusters on magnified textures and preserve continuous mip selection at a distance.
-            vec2 footprint = clamp(abs(dx) + abs(dy), vec2(0.24), vec2(1.0));
-            vec2 centre = p - vec2(0.5);
-            vec2 edge = clamp(vec2(0.5) + (fract(centre) - vec2(0.5)) / footprint, vec2(0.0), vec2(1.0));
-            return floor(centre) + edge + vec2(0.5);
-        }
-        """;
+    private const string PaintedPixelSampling = GroundArt.PaintedPixelSampling;
 
     private const string FieldGroundShader = """
         shader_type spatial;
