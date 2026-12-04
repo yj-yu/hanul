@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_two_bells_witness_01_sealed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "봉한 장부의 두 번째 열쇠",
+    "en": "The Second Key to the Sealed Roll"
+  },
+  "text": {
+    "ko": "복원 뒤 연해온은 바람재에 남겨 둔 궤짝을 열려고 열쇠를 가져왔다. {subjectTopic} 뚜껑 위에 손을 얹었다. 장례 때 이름을 봉해 둔 덕분에 이 집까지 관아 사람이 찾아오지는 않았다. 그러나 물길을 고친 사람들에게 밀린 삯을 줄 때, 죽은 가족의 이름은 일한 사람 명부에서 또 빠졌다.\n\n“장례 때는 닫아 달라고 했어요. 지금은 저희가 열어 달라고 할 수 있어야죠.” {subjectTopic} 해온의 열쇠를 보다가 자기 손을 폈다. 해온은 예전처럼 자기가 다 맡겠다는 말을 꺼내려다 말았다.",
+    "en": "After the restoration, Yeon Haeon brings a key to the chest left in Baramjae. {subject} rests a hand on its lid. Sealing the names at the funeral kept the court from coming to this house. But when the crews who repaired the waterway were paid, the name of the dead was missing from the work roll again.\n\n“At the funeral we asked you to close it. We ought to be able to ask you to open it now.” {subject} looks at Haeon's key, then opens a palm. Haeon starts to offer to keep it for the family as before. He lets the offer go unsaid."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "localWitness": true,
+    "after": [
+      "core:saga/zz_two_bells_02_sealed_names"
+    ],
+    "sponsoredWorkVictory": "core:saga/zz_two_bells_04_restoration"
+  },
+  "witnessFirstImpression": 4,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 0,
+  "options": [
+    {
+      "names": {
+        "ko": "가족에게 열쇠를 건네고 청구에 필요한 날짜만 적는다",
+        "en": "Give the household the key and record only the dates of its claim"
+      },
+      "text": {
+        "ko": "{subjectTopic} 궤짝을 열어 밀린 삯을 청구할 날짜만 짚었다. 나머지 쪽은 가족이 원할 때 열기로 했다. 아흐레 뒤 바람재에서 접수증을 확인한다.",
+        "en": "{subject} opens the chest and points out only the dates needed to claim the unpaid wages. The family will open the other pages when it wishes. In nine days, look for the receipt in Baramjae."
+      },
+      "subjectRelation": 12
+    },
+    {
+      "names": {
+        "ko": "봉인을 유지하고 서고에 맡겨 항소의 근거로 쓴다",
+        "en": "Keep the seal and entrust the roll to the archive for appeals"
+      },
+      "text": {
+        "ko": "서고는 원본을 보관하고 열람을 청할 때마다 접수증을 내주기로 했다. {subjectTopic} 접수증을 받으면서, 글을 모르는 가족은 누가 대신 문을 두드려 줄지 물었다. 열이틀 뒤 바람재에서 첫 접수 결과를 확인한다.",
+        "en": "The archive will hold the original and issue a receipt for every request to see it. Taking the receipt, {subject} asks who will knock on that door for a family that cannot read. Return to Baramjae in twelve days to hear how the first request went."
+      },
+      "subjectRelation": -4
+    }
+  ]
+}
