@@ -178,6 +178,7 @@ public sealed partial class CampaignWorld
     private void WorkMarketShift(City city, Character lead, Character partner, ActivityDef work, MarketShiftQuote offer)
     {
         city.Coffer -= MarketShiftCost;
+        _cityDirty = true;
         Note(PayShiftWorker(lead, partner, work, offer));
         LifeNote partnerNote = PayShiftWorker(partner, lead, work, offer);
         if (IsHero(lead.Id))
