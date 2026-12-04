@@ -48,7 +48,7 @@ internal sealed partial class TownSpatialView
         var surface = FieldSurface();
         surface.SetSmoothGroup(uint.MaxValue);
         var material = new ShaderMaterial { Shader = new Shader { Code = CoastalStackShader } };
-        if (MaterialTile(TerrainMaterial.Sandstone) is { } texture)
+        if (MaterialTile(TerrainMaterial.PaintedCoastalSchist) is { } texture)
         {
             material.SetShaderParameter("stone_tile", texture);
             material.SetShaderParameter("has_tile", true);
@@ -183,7 +183,7 @@ internal sealed partial class TownSpatialView
         {
             var stone = new StandardMaterial3D
             {
-                AlbedoTexture = MaterialTile(TerrainMaterial.Sandstone),
+                AlbedoTexture = MaterialTile(TerrainMaterial.PaintedCoastalSchist),
                 VertexColorUseAsAlbedo = true,
                 VertexColorIsSrgb = true,
                 Uv1Triplanar = true,

@@ -135,7 +135,8 @@ internal sealed partial class TownSpatialView
             (verge, earthTone, track) = ("#9a8d74", "#877c66", "#6f6958");
         }
         TerrainMaterial tile = shoreTrail ? TerrainMaterial.CoastalShingle : TerrainMaterialAtlas.Palette(_fieldBiome).Road;
-        float tileWeight = shoreTrail ? 0.27f : relief is null ? 0.39f : 0.18f;
+        float tileWeight = shoreTrail ? 0.27f : relief is null ? 0.39f
+            : _fieldBiome == Terrain.Coast ? 0.34f : 0.18f;
         var paint = RoadMaterial(earthTone, tile, tileWeight);
         paint.SetShaderParameter("graded_road", true);
         paint.SetShaderParameter("verge_pigment", new Color(verge));

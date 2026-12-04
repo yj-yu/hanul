@@ -33,6 +33,7 @@ internal sealed partial class TownSpatialView
         uniform bool river_way;
         uniform bool alpine_ground;
         uniform bool coastal_scrub;
+        uniform vec4 coastal_sand_mid : source_color;
         uniform int ground_season;
         varying vec2 season_terrain;
         varying float rock_slope;
@@ -105,12 +106,15 @@ internal sealed partial class TownSpatialView
                     ground_dx / base_size, ground_dy / base_size).rgb * terrain_grade.rgb;
             }
             if (ground_detail) {
-                vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 192.0) * 2.0 - 1.0);
+                float detail_span = coastal_scrub ? 142.0 : 192.0;
+                vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / detail_span) * 2.0 - 1.0);
                 float patches = sin(at.x * 0.039 + sin(at.y * 0.054))
                     * sin(at.y * 0.029 - cos(at.x * 0.032));
                 float cover = mix(0.14, 0.45, smoothstep(-0.65, 0.60, patches));
                 vec3 detail = texture(detail_tile, mirrored).rgb * terrain_grade.rgb;
-                color = mix(color, detail, cover * (1.0 - max(from_mix, to_mix)));
+                if (!coastal_scrub) {
+                    color = mix(color, detail, cover * (1.0 - max(from_mix, to_mix)));
+                }
                 if (foothill_way) {
                     float slope = smoothstep(0.10, 0.49, rock_slope);
                     float bands = sin(at.x * 0.048 + cos(at.y * 0.067) * 1.14)
@@ -136,13 +140,15 @@ internal sealed partial class TownSpatialView
                 }
                 if (coastal_scrub) {
                     // Sheltered sand carries salt-tolerant grass. Exposed rock and open flats stay pale.
-                    float height = smoothstep(0.25, 14.0, altitude);
-                    float shelter = height * (1.0 - smoothstep(0.05, 0.46, rock_slope));
-                    float growth = smoothstep(-0.44, 0.72, patches + shelter * 0.32);
-                    float pigment = dot(detail, vec3(0.22, 0.68, 0.10));
-                    vec3 scrub = mix(vec3(0.115, 0.165, 0.093), vec3(0.38, 0.43, 0.21), pigment);
-                    float scrub_weight = growth * (0.18 + shelter * 0.60) * (1.0 - max(from_mix, to_mix));
-                    color = mix(color, scrub, scrub_weight);
+                    float height = smoothstep(0.10, 10.0, altitude);
+                    float shelter = height * (1.0 - smoothstep(0.075, 0.48, rock_slope));
+                    float joints = dot(detail, vec3(0.10, 0.81, 0.09));
+                    float growth = smoothstep(-0.30, 0.71, patches + shelter * 0.56 + joints * 0.66);
+                    vec3 scrub = detail * vec3(1.17, 1.42, 1.23);
+                    float coastal_mix = 1.0 - max(from_mix, to_mix);
+                    float scrub_weight = growth * (0.14 + height * 0.13 + shelter * 0.68) * coastal_mix;
+                    vec3 sand = mix(color, coastal_sand_mid.rgb, coastal_mix * 0.31);
+                    color = mix(sand, scrub, scrub_weight);
                 }
                 if (alpine_ground) {
                     float bed = sin(at.x * 0.067 + at.y * 0.039 + sin(at.y * 0.091) * 0.89);
@@ -380,7 +386,11 @@ internal sealed partial class TownSpatialView
             ground.SetShaderParameter("ground_detail", true);
             ground.SetShaderParameter("foothill_way", biome == Terrain.Hills && fromBiome.HasValue);
             ground.SetShaderParameter("alpine_ground", biome == Terrain.Mountain);
-            ground.SetShaderParameter("coastal_scrub", biome == Terrain.Coast);
+            if (biome == Terrain.Coast)
+            {
+                ground.SetShaderParameter("coastal_scrub", true);
+                ground.SetShaderParameter("coastal_sand_mid", new Color("#7d6242"));
+            }
         }
         if (relief is not null)
         {
