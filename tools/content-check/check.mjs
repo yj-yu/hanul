@@ -1656,6 +1656,15 @@ for (const [id, { file, scenario }] of scenarios) {
           || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised landmark visit needs one prior hero scene and the landmark's location`);
       }
+    } else if (entry.promisedVisit && when.choseAny?.length) {
+      const visitConditions = new Set(["reach", "atRest", "season", "mapRegions", "choseAny"]);
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || when.choseAny.some(({ beat, option }) => {
+            const source = story.saga.get(beat)?.entry;
+            return source?.scope !== "hero" || !source?.options?.[option];
+          }) || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: this promised visit needs a destination and answers to earlier hero invitations`);
+      }
     } else if (entry.promisedVisit && when.afterAny?.length) {
       const visitConditions = new Set(["reach", "atRest", "season", "afterAny"]);
       if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
