@@ -224,6 +224,22 @@ internal sealed partial class TownSpatialView
             Piece(porch, 8.5f, FaceSize(doorWidth + 2.5f, 12f, 1.8f), timber);
             Piece(porch + front * 0.45f, 8.3f, FaceSize(doorWidth, 10.3f, 1.1f), door);
             Piece(porch + front * 0.6f, 14.8f, FaceSize(doorWidth + 3f, 1.4f, 2.5f), timber);
+            if (roofStyle == "curved_tile" && (building.Civic || building.Shape is StructureShape.Shop or StructureShape.Tavern))
+            {
+                // The stone step leads into a deep lintel, with timber arms carrying the eave.
+                Piece(porch + front * 2.4f, 1.15f, FaceSize(doorWidth + 4.6f, 2.3f, 4.6f), stone);
+                Piece(porch + front * 1.55f, 2.05f, FaceSize(doorWidth + 2.8f, 1.7f, 2.9f), stone);
+                Piece(porch + front * 0.4f, eave - 1.65f, FaceSize(frontWidth * 0.74f, 1.45f, 2.7f), timber);
+                float reach = Mathf.Min(doorWidth * 0.78f, frontWidth * 0.30f);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector2 brace = porch + across * (reach * side);
+                    Piece(brace + front * 0.4f, eave - 5.0f, FaceSize(1.8f, 5.1f, 2.8f), timber);
+                    Piece(brace + front * 1.1f, eave - 3.45f, FaceSize(2.65f, 1.4f, 4.1f), timber);
+                    Piece(brace + front * 1.8f, eave - 2.10f, FaceSize(3.3f, 1.4f, 5.35f), timber);
+                }
+            }
+
             if (frontWidth >= 27f)
             {
                 float reach = Mathf.Clamp(frontWidth * 0.23f, 7.5f, 16f);
