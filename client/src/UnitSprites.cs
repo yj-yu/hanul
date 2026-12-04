@@ -308,7 +308,7 @@ public sealed class UnitSprites
         CivilianDye civilianDye = CivilianDye.None)
     {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(Root + relative);
-        var image = new Image();
+        using var image = new Image();
         Error error = image.LoadPngFromBuffer(bytes);
         if (error != Error.Ok)
         {

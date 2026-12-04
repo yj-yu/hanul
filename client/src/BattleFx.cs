@@ -88,7 +88,7 @@ public sealed partial class BattleFx
 
     private const int MaxEffects = 160;
     private readonly List<Effect> _effects = new(MaxEffects);
-    private readonly List<Particle> _particles = new(900);
+    private readonly List<Particle> _particles = new(MaxParticles);
     private readonly List<Callout> _callouts = new();
     private readonly List<Slash> _slashes = new();
     private readonly Random _random = new(7);
@@ -376,9 +376,15 @@ public sealed partial class BattleFx
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(font);
+        bool cull = GameOptions.LowGraphics && _contactView.HasArea();
         for (int i = 0; i < _particles.Count; i++)
         {
             Particle p = _particles[i];
+            if (cull && !_contactView.HasPoint(p.P))
+            {
+                continue;
+            }
+
             float fade = Math.Min(1f, p.Life / (p.MaxLife * 0.5f));
             float size = MathF.Round(p.Size);
             canvas.DrawRect(new Rect2(MathF.Round(p.P.X), MathF.Round(p.P.Y), size, size), new Color(p.C, p.C.A * fade));
@@ -391,7 +397,7 @@ public sealed partial class BattleFx
             for (int i = 0; i < _effects.Count; i++)
             {
                 Effect e = _effects[i];
-                if (e.Ground)
+                if (e.Ground || (cull && !_contactView.HasPoint(e.P)))
                 {
                     continue;
                 }
@@ -567,7 +573,11 @@ public sealed partial class BattleFx
     private void Advance(BattleWorld world, int localGeneral, int localSide)
     {
         ReadOnlySpan<Soldier> soldiers = world.Soldiers;
-        bool showContact = !GameOptions.LowGraphics && !_contactView.Size.IsZeroApprox();
+        bool hasView = _contactView.HasArea();
+        bool showContact = !GameOptions.LowGraphics && hasView;
+        bool trimDecorations = GameOptions.LowGraphics && hasView;
+        // The last rendered bounds include the camera rotation. Keep a margin for moving particles and pans.
+        Rect2 effectsView = trimDecorations ? _contactView.Grow(128f) : default;
         bool useCavalryWakes = showContact && soldiers.Length >= 1500;
         if (showContact)
         {
@@ -593,22 +603,29 @@ public sealed partial class BattleFx
                 ActivateSoldierTimer(i);
                 _sinceDeath[i] = 0f;
                 _diedAt.Add(_currPos[i]);
-                Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
-                Burst(_currPos[i], 3, blood: false);
-                Play("dust", _currPos[i] + new Vector2(0, 2));
-                Debris(_currPos[i], 2, Earth, 50f);
+                if (!trimDecorations || effectsView.HasPoint(_currPos[i]))
+                {
+                    Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
+                    Burst(_currPos[i], 3, blood: false);
+                    Play("dust", _currPos[i] + new Vector2(0, 2));
+                    Debris(_currPos[i], 2, Earth, 50f);
+                }
             }
             else if (s.IsAlive && s.Hp < _prevHp[i])
             {
                 ActivateSoldierTimer(i);
                 _flash[i] = FlashSeconds;
-                Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
-                if (((uint)(world.Tick + s.Id) % 3) == 0)
+                if (!trimDecorations || effectsView.HasPoint(_currPos[i]))
                 {
-                    Play("spark", _currPos[i] + new Vector2(Jitter() * 3f, -9 + Jitter() * 3f));
+                    Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
+                    if (((uint)(world.Tick + s.Id) % 3) == 0)
+                    {
+                        Play("spark", _currPos[i] + new Vector2(Jitter() * 3f, -9 + Jitter() * 3f));
+                    }
                 }
             }
-            else if (s.IsAlive && s.MovingTicks > 0 && SoldierIsMoving(i))
+            else if (s.IsAlive && s.MovingTicks > 0 && SoldierIsMoving(i)
+                && (!trimDecorations || effectsView.HasPoint(_currPos[i])))
             {
                 UnitType unit = world.UnitTypeAt(s.UnitIndex);
                 bool mounted = unit.Sprite.Mount is not null;

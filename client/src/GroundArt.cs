@@ -718,9 +718,9 @@ public sealed class GroundArt
             }
         }
 
-        return (
-            ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells)),
-            ImageTexture.CreateFromImage(Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells2)));
+        using Image primary = Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells);
+        using Image secondary = Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells2);
+        return (ImageTexture.CreateFromImage(primary), ImageTexture.CreateFromImage(secondary));
     }
 
     private static float Sample(byte[] lattice, int stride, int x, int y, int fieldSize)
