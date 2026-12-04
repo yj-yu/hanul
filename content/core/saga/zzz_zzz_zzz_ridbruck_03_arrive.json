@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_ridbruck_03_arrive",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_first_flame_road",
+  "names": {
+    "ko": "짐을 맡긴 쪽과 짐을 든 쪽",
+    "en": "The Person Who Hired and the Person Who Carried"
+  },
+  "text": {
+    "ko": "미르자반에 닿자 라심은 저울 바깥에 작은 탁자를 놓았다. 니마는 매듭을 풀지 않은 채 탁자에 놓았다. 자기가 들었는지 다른 사람이 들었는지 모르는 자루의 값은 달라고 하지 않겠다고 했다. 라심은 매듭을 풀어 보면 문서에 적을 수 있다며 저울 옆 자릿값으로 은 열여섯 푼을 불렀다. 니마는 그 돈으로 받아 갈 사람의 이름을 먼저 적는다면 자기는 다시 다리로 돌아가겠다고 했다.\n\n오늘 이 자리를 빌려 누구든 장부를 읽어 들을 수 있게 할 수 있다. 아니면 니마와 종이를 접어 리드브루크로 가져간 뒤, 사람을 모으지 않고도 건넨 자루 수를 따로 확인할 수 있다.",
+    "en": "At Mirzavan, Rasim sets a small table beside the scales. Nima lays her knots down without untying them. She will not ask to be paid for a sack if she cannot tell whether she or someone else carried it. Rasim says he could write it down if they undo the knots. He asks sixteen silver for the place at the scales. If the first name written is the person taking that fee, Nima says, she will go back to the bridge.\n\nYou can hire the place today and let anyone hear the ledger read. Or you and Nima can fold the papers and take them to Ridbruck to check the sacks without calling a crowd."
+  },
+  "when": {
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "atRest": true,
+    "arriveFrom": "core:region/ridbruck",
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_ridbruck_02_outbound",
+        "days": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "저울 옆 자리를 빌려 함께 장부를 읽는다",
+        "en": "Hire the place by the scales and read the book together"
+      },
+      "text": {
+        "ko": "라심은 자릿값을 장부 맨 뒤에 적고 받는 사람에게 거기만 서명하게 했다. 앞에서는 니마가 먼저 매듭을 차례로 놓았다. 미르자반에서 다시 모일 때는 이름을 먼저 말하고 싶은 사람부터 부르기로 했다.",
+        "en": "Rasim writes the fee at the back and asks its recipient to sign only there. At the front Nima lays out her knots in order. When they meet again in Mirzavan, people who want to speak their name first will go first."
+      },
+      "personalCost": 16,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "종이를 접어 다리에서 자루 수를 다시 확인한다",
+        "en": "Fold the papers and check the sack count back at the bridge"
+      },
+      "text": {
+        "ko": "니마는 매듭을 풀지 않고 종이와 함께 접었다. 뒷장을 들춰 누구의 땅에 이름을 올리는지 먼저 묻지 않는 집을 찾아, 리드브루크에서 하나씩 짚어 보기로 했다.",
+        "en": "Nima folds the cord in with the papers, leaving the knots in place. In Ridbruck she will look for a household that will go through them without first turning the page to see whose land carries their names."
+      }
+    }
+  ]
+}

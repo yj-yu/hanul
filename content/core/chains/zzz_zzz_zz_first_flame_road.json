@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_zzz_zz_first_flame_road",
+  "names": {
+    "ko": "강을 건너는 장부",
+    "en": "A Book That Crosses the River"
+  },
+  "summary": {
+    "ko": "리드브루크에서 첫 불의 궁정 결정이 남긴 증언을 듣는다. 미르자반까지 직접 다리를 건너, 짐을 들어 올린 사람의 이름을 확인한다.",
+    "en": "Hear what the First Flame council left behind at Ridbruck. Cross to Mirzavan and find who did the work of carrying the load."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "garam_river"
+}
