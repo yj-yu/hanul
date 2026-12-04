@@ -132,7 +132,8 @@ public sealed partial class NextUp : Control
         _catcher!.Visible = true;
         _flyout!.Visible = true;
         _flyout.Size = _flyout.GetCombinedMinimumSize();
-        Vector2 at = Position + new Vector2(Width - ListWidth, (_button?.Size.Y ?? Height) + 3);
+        // Leave the clock and the region panel clear on the right.
+        Vector2 at = Position + new Vector2(4 - ListWidth, (_button?.Size.Y ?? Height) + 3);
         at.X = Math.Clamp(at.X, 4, 640 - 4 - ListWidth);
         _flyout.Position = at - new Vector2(0, 6);
         _flyout.Modulate = new Color(1f, 1f, 1f, 0f);
@@ -202,7 +203,7 @@ public sealed partial class NextUp : Control
         _rows.AddChild(title);
         if (_items.Count == 0)
         {
-            Label none = Widgets.Text(Loc.T("지금은 급한 일이 없다 · 시간을 흘려보내도 된다"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            Label none = Widgets.Text(Loc.T("지금은 급한 일이 없다, 시간을 흘려보내도 된다"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             none.CustomMinimumSize = new Vector2(0, 13);
             _rows.AddChild(none);
             return;

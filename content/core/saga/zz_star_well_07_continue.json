@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_star_well_07_continue",
+  "names": {
+    "ko": "다른 종이 치던 시각",
+    "en": "When Another Bell Was Ringing"
+  },
+  "text": {
+    "ko": "벨타사르에서는 같은 날 우물 소리가 끊겼다는 사람이 없었다. 대신 등잔을 들고 내려가던 사공 하나가, 성문을 닫는 종이 울릴 때 소리가 있는지 한동안 듣지 못했다고 했다. 우물가에 매달린 표에는 아무 일 없다는 뜻으로 붉은 점을 찍어 두었다. 그는 자기가 보지 못한 것을 없었다고 적지는 말아 달라고 했다.\n\n사공은 종이 울린 시각을 옮겨 적어 주었다. 그 시각이 확운관의 기록과 맞는지는 태경에서 함께 대 보기로 했다.",
+    "en": "Nobody at Beltasar reports the well going quiet that day. A boatman who carried a lamp down to it says the gate bell drowned out everything for a while. The water sheet has a red dot for nothing to report. He asks you not to say nothing happened just because he could not hear it.\n\nHe copies the hour the bell rang. You can compare it with Hwagungwan's report at Taegyeong."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_06_new_warning",
+        "option": 1
+      }
+    ]
+  }
+}

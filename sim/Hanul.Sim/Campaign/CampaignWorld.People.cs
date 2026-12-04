@@ -1552,7 +1552,8 @@ public sealed partial class CampaignWorld
     {
         int f = command.PlayerId;
         Character? person = CharacterById(command.CharacterId);
-        if (!ValidFaction(f) || person is null || !person.IsAlive || person.Post != CharacterPost.Drifter || person.Faction >= 0 || person.Region < 0)
+        if (!ValidFaction(f) || person is null || !person.IsAlive || person.Post != CharacterPost.Drifter
+            || person.Faction >= 0 || person.Region < 0 || person.TravelTo >= 0)
         {
             return;
         }

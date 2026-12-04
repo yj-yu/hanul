@@ -45,7 +45,7 @@ public sealed partial class CampaignRun
         }
 
         return settled
-            ? new(Loc.F("{0}에게 {1} 판매 · 은 {2}", PersonName(quote.Buyer), quote.Gear.Names.Local(), quote.Silver))
+            ? new(Loc.F("{0}에게 {1} 판매, 은 {2}", PersonName(quote.Buyer), quote.Gear.Names.Local(), quote.Silver))
             : new(Loc.T("장비 거래 조건이 바뀌었다."), Blocked: true);
     }
 }

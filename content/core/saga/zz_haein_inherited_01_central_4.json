@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_haein_inherited_01_central_4",
+  "names": {
+    "ko": "두레박을 낸 집",
+    "en": "The Household That Lent a Bucket"
+  },
+  "text": {
+    "ko": "비문에는 산호못에서 먼저 물을 나눈 집도 수위표에 이름을 올렸다고 새겨 있다. 태경의 새 장부에는 같은 이름 옆에 물을 받은 양이 지난날의 빚으로 적혔다. 산호못에서 온 연주는 물을 나른 할머니의 손잡이 닳은 두레박을 비문 아래 내려놓았다. 할머니 때의 장부와 자기 집이 이번에 받은 고지서를 같이 봐 달라고 했다.",
+    "en": "The stone names the Corallagoon household that was first to share water. In the new ledger the same name is charged for water as an old debt. Yeonju sets the bucket her grandmother used at the foot of the Taegyeong stone, its handle worn smooth. She asks you to come and compare her grandmother's roll with the notice her house has just received."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_12_central_4",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_11_central_commission",
+      "core:saga/zz_two_bells_11_shared_commission"
+    ]
+  }
+}

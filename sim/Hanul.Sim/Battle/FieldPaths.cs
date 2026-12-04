@@ -23,6 +23,7 @@ public sealed class FieldPaths
     private readonly byte[] _mountCost;
     private readonly bool[] _footBad;
     private readonly bool[] _mountBad;
+    private readonly bool[]? _blocked;
     private readonly int[] _g;
     private readonly int[] _parent;
     private readonly int[] _seen;
@@ -45,6 +46,7 @@ public sealed class FieldPaths
         _mountCost = new byte[cells];
         _footBad = new bool[cells];
         _mountBad = new bool[cells];
+        _blocked = field.HasCliffs ? new bool[cells] : null;
         _g = new int[cells];
         _parent = new int[cells];
         _seen = new int[cells];
@@ -60,6 +62,7 @@ public sealed class FieldPaths
                 int mount = 0;
                 bool footBad = false;
                 bool mountBad = false;
+                bool cliff = false;
                 for (int dy = 0; dy < CellTiles; dy++)
                 {
                     for (int dx = 0; dx < CellTiles; dx++)
@@ -69,6 +72,7 @@ public sealed class FieldPaths
                         mount = System.Math.Max(mount, TileCost(ground, mounted: true));
                         footBad |= IsBad(ground, mounted: false);
                         mountBad |= IsBad(ground, mounted: true);
+                        cliff |= ground == Ground.Cliff;
                     }
                 }
 
@@ -77,13 +81,17 @@ public sealed class FieldPaths
                 _mountCost[index] = (byte)mount;
                 _footBad[index] = footBad;
                 _mountBad[index] = mountBad;
+                if (_blocked is not null)
+                {
+                    _blocked[index] = cliff;
+                }
             }
         }
     }
 
-    /// <summary>Ground a squad steers around when a reasonable way round exists: water, marsh, walls and gates, and woods for mounts.</summary>
+    /// <summary>Ground a squad steers around when a reasonable way round exists: water, marsh, walls and gates, and woods or farm plots for mounts.</summary>
     public static bool IsBad(Ground ground, bool mounted) =>
-        ground is Ground.Water or Ground.Marsh or Ground.Wall or Ground.Gate || (mounted && ground == Ground.Forest);
+        ground is Ground.Water or Ground.Marsh or Ground.Wall or Ground.Gate or Ground.Cliff || (mounted && ground is Ground.Forest or Ground.Hamlet or Ground.StoneBank);
 
     /// <summary>Planning cost of a tile relative to open ground at 10; water and marsh are priced far above their slowness so fords win.</summary>
     public static int TileCost(Ground ground, bool mounted) => ground switch
@@ -91,6 +99,8 @@ public sealed class FieldPaths
         Ground.Road => 8,
         Ground.Hill => 11,
         Ground.Forest => mounted ? 25 : 13,
+        Ground.Hamlet => mounted ? 23 : 12,
+        Ground.StoneBank => mounted ? 80 : 17,
         Ground.Ford => 14,
         Ground.Water => mounted ? 250 : 200,
         Ground.Marsh => mounted ? 35 : 25,
@@ -103,12 +113,18 @@ public sealed class FieldPaths
     /// True when the straight line between two points crosses no tile the squad avoids. Walks the exact segment tile
     /// by tile (Amanatides-Woo), treating a corner touch as crossing both tiles that meet there.
     /// </summary>
-    public bool LineIsClear(FixVec2 from, FixVec2 to, bool mounted, bool allowWalls = false)
+    public bool LineIsClear(FixVec2 from, FixVec2 to, bool mounted, bool allowWalls = false) =>
+        LineIsClear(from, to, mounted, allowWalls, cliffsOnly: false);
+
+    internal bool CliffsClear(FixVec2 from, FixVec2 to) =>
+        LineIsClear(from, to, mounted: false, allowWalls: true, cliffsOnly: true);
+
+    private bool LineIsClear(FixVec2 from, FixVec2 to, bool mounted, bool allowWalls, bool cliffsOnly)
     {
         bool Blocks(int column, int row)
         {
             Ground ground = _field.At(column, row);
-            return !(allowWalls && ground == Ground.Wall) && IsBad(ground, mounted);
+            return cliffsOnly ? ground == Ground.Cliff : !(allowWalls && ground == Ground.Wall) && IsBad(ground, mounted);
         }
 
         int x = TileOf(from.X);
@@ -190,6 +206,11 @@ public sealed class FieldPaths
         bool[] bad = mounted ? _mountBad : _footBad;
         int start = CellOf(from.Y) * _width + CellOf(from.X);
         int goal = CellOf(to.Y) * _width + CellOf(to.X);
+        if (_blocked is not null && _blocked[goal])
+        {
+            return false;
+        }
+
         if (start == goal)
         {
             path.Add(to);
@@ -233,6 +254,11 @@ public sealed class FieldPaths
                     }
 
                     int next = ny * _width + nx;
+                    if (_blocked is not null && _blocked[next])
+                    {
+                        continue;
+                    }
+
                     bool fresh = _seen[next] != _search;
                     if (!fresh && _closed[next])
                     {

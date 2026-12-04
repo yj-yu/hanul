@@ -60,9 +60,9 @@ public sealed partial class TownView
             ? world.DistrictList[project.Def].Names.Local() : world.WorkshopList[project.Def].Names.Local();
         _cityWorkNotice = lacking switch
         {
-            -2 => Loc.F("{0} 공사 · 일손을 기다리는 중", name),
+            -2 => Loc.F("{0} 공사, 일손을 기다리는 중", name),
             >= 0 when lacking < world.CommodityList.Count =>
-                Loc.F("{0} 공사 · {1} 부족", name, world.CommodityList[lacking].Names.Local()),
+                Loc.F("{0} 공사, {1} 부족", name, world.CommodityList[lacking].Names.Local()),
             _ => Loc.F("{0} 공사 중", name),
         };
 
@@ -102,7 +102,8 @@ public sealed partial class TownView
         Vector2? site = null;
         int best = int.MinValue;
         Vector2I centreTile = anchor ?? new Vector2I(plan.CenterX, plan.CenterY);
-        Vector2 foreground = _spatial?.ReliefForeground ?? new Vector2(0.5f, 0.87f);
+        Vector2 foreground = _spatial?.ReliefForeground
+            ?? (_spatialDetails is not null ? TownSpatialView.DefaultReliefForeground : new Vector2(0.5f, 0.87f));
         Vector2 square = (Vector2)centreTile * Tile;
         var nearby = new Rect2(square - Vector2.One * (14 * Tile), Vector2.One * (28 * Tile));
         Vector2[] props = _placed.Select(prop => new Vector2(prop.Position.X + prop.Sprite.Width * 0.5f, prop.FeetY))

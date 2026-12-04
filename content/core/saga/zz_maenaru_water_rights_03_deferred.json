@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_maenaru_water_rights_03_deferred",
+  "names": {
+    "ko": "겨울에 낸 물값",
+    "en": "Water Paid for in Winter"
+  },
+  "text": {
+    "ko": "세림은 밭을 지켰지만 물장수한테 낼 돈이 모자라 지붕의 기와를 팔았다. 포구 아래쪽에서는 이제 어느 집 우물에서 물을 길었는지 장례 명부만큼 꼼꼼히 적는다. 제관은 작은 배를 띄우지 못했다. 대신 첫 물을 기다리는 집에 한 집씩 차례를 매겨 나룻기둥에 걸었다.",
+    "en": "Serim kept the field but sold roof tiles when she could not pay the water seller. Below the harbour they now record whose well they drew from as carefully as they keep the funeral roll. The priest never floated his little boat. Instead he wrote out whose turn came first when water returned and hung the list at the ferry post."
+  },
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_water_rights",
+  "scene": "garam_river",
+  "when": {
+    "holds": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_water_rights_02_ruling",
+        "days": 42
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_water_rights_02_ruling",
+        "option": 2
+      }
+    ]
+  },
+  "localOrder": -4,
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_water_rights_02_ruling",
+    "text": {
+      "ko": "제방을 높이지 않아 유세림은 밭을 지켰다. 그해 물값을 치르느라 지붕에서 내린 기와 수가 밭의 넓이 옆에 적혔다.",
+      "en": "The dyke stayed as it was and Yu Serim kept her field. Beside its size they wrote how many roof tiles she had sold to pay for water that year."
+    }
+  }
+}

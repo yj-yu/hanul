@@ -39,13 +39,13 @@ public partial class CourtPanel
         var shown = world.ShownBlood(person);
         if (shown.Count > 0)
         {
-            text.Append(Loc.T(" · 선천 ")).Append(BloodText.Traits(world, shown));
+            text.Append(Loc.T(", 선천 ")).Append(BloodText.Traits(world, shown));
         }
 
         var carried = world.CarriedBlood(person);
         if (carried.Count > 0)
         {
-            text.Append(Loc.T(" · 보인자 ")).Append(BloodText.Traits(world, carried));
+            text.Append(Loc.T(", 보인자 ")).Append(BloodText.Traits(world, carried));
         }
 
         Character? partner = world.CharacterById(_bloodPin);

@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_baeksu_departure_03_knot",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "누구나 앉을 돌",
+    "en": "A Stone Anyone Can Sit By"
+  },
+  "text": {
+    "ko": "당신이 돌골 갈림길의 돌을 살피는 동안 지게를 벗은 사람이 옆에 앉았다. 저 끈을 건 사람이 누군지 자기도 모른다고 했다. 관문을 통과하는 사람에게만 자리를 내주는 줄 알던 때가 있었다고도 했다. 짐을 다시 들어야 할 때 그 사람은 매듭을 고쳐 묶었다. 자기가 어느 쪽으로 갈지는 말하지 않았다.",
+    "en": "While you look at the stone at the Dolgol fork, a porter sets down his frame and sits beside you. He does not know who tied the cord either. He once thought there was room under the roof only for people going through the gate. When he has to lift his load again, he reties the knot. He mentions no road of his own."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "visitMemorial": [
+      "core:saga/zz_baeksu_departure_02_same_road"
+    ]
+  }
+}

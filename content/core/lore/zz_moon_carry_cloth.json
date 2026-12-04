@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_moon_carry_cloth",
+  "names": {
+    "ko": "같은 천에서 나온 두 조각",
+    "en": "Two Pieces from the Same Cloth"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "백수관 부엌지기는 옷의 주인을 묻는 대신 소맷부리의 바느질을 맞춰 보았다.",
+    "en": "The cook at Baeksugwan checked the stitching on the cuff without asking whose clothes they were."
+  },
+  "text": {
+    "ko": "한수림은 해진이 맡긴 소맷부리와 남겨 둔 소매를 등잔 밑에 나란히 놓았다. 안으로 세 바늘, 밖으로 한 바늘. 자라는 아이의 옷을 늘리던 손에 익은 바느질이었다.\n\n수림은 장부에서 옷을 내주는 날짜만 확인했다. 이 옷을 집에서 입던 때까지 아는 사람에게 돌려주는 일이었다.",
+    "en": "Han Surim sets the cuff Haejin sent beside the sleeve under the lamp. Three stitches go in, then one comes out. Someone who used to let clothes out for a growing child would know the stitch.\n\nSurim checks only the date in the book. The clothes are going back to someone who remembers when they were worn at home."
+  },
+  "source": {
+    "ko": "백수관에서 돌아온 심부름꾼의 말",
+    "en": "Told by the courier who returned from Baeksugwan"
+  },
+  "order": 132
+}

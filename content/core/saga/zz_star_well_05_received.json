@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_star_well_05_received",
+  "names": {
+    "ko": "다음 경고를 읽을 사람",
+    "en": "Who Will Read the Next Warning"
+  },
+  "text": {
+    "ko": "백리 소연은 미르자반에서 온 두 장부의 셋째 경고에 자를 댔다. 같은 날짜에서 글이 끝났다. 문 안에 들어갔다는 증거는 있고, 읽었다는 증거는 없었다. 누가 천추를 깨뜨렸는지 쓰려던 서리에게 소연은 그 칸을 비워 두라고 했다.\n\n그러고는 공사 서류에 빈칸 하나를 더 냈다. 경고를 받았을 때와 읽었을 때를 서로 다른 칸에 쓰고, 읽은 답장이 돌아오기 전에는 다음 경고를 지우지 않기로 했다.",
+    "en": "Baekri Soyeon sets a ruler against the third warning in both books. The two lines end at the same date. There is evidence that it passed the gate and none that it was read. When a clerk begins to write who broke Heavenspire, she asks him to leave the space empty.\n\nThen she adds another box to the restoration papers. The date a warning arrives and the date somebody reads it will have separate spaces. The next warning will stay on the roll until an answer comes."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_star_well_04_signed",
+      "core:saga/zz_star_well_04_roles"
+    ],
+    "beforeVictory": true
+  },
+  "lore": [
+    "core:lore/zz_star_well_accepted_warning"
+  ]
+}

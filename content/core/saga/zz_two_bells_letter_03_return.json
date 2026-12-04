@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_two_bells_letter_03_return",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "주소를 쓰지 않은 답장",
+    "en": "A Reply with No Return Address"
+  },
+  "text": {
+    "ko": "아버지는 편지를 주면서 글씨가 전 같지 않을 거라고 했다. 공사장에서 손을 다친 뒤로는 물병을 왼손으로 들고 오른손으로 글씨를 쓴다. 인하는 원래 그 반대였다는 걸 안다. 그는 그 점도 이야기해 줘도 된다고 했다.",
+    "en": "He hands you the letter and says his handwriting will look different. Since hurting his hand at the works, he holds a jar in his left hand and writes with his right. Inha knows he used to do it the other way round. He says you can tell her that too."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_letter_02_answer",
+        "option": 0
+      }
+    ]
+  },
+  "localSponsor": true,
+  "quest": "core:quest/zz_two_bells_letter_reply",
+  "questRegion": "core:region/baramjae"
+}

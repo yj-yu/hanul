@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_04_roles",
+  "names": {
+    "ko": "아직 이름 없이 온 답",
+    "en": "An Answer without a Name Yet"
+  },
+  "text": {
+    "ko": "자이간 책방에 미르자반에서 읽었다고 적은 쪽지가 먼저 왔다. 누가 쓴 답인지는 없었다. 나리크가 난처해하자 책방 주인은 그 쪽지를 보낸 사람이 시간도 손수 적었다고 했다. 적어도 날짜는 돌아왔다. 두 사람은 다음 답을 받으면 아무도 읽었다고 할 수 없는 자리에서 대신 도장 찍는 일이 없도록, 어느 책상에서 나온 답인지부터 적기로 했다.",
+    "en": "A note reaches the Zaigan bookseller saying the letter was read at Mirzavan. It has no name. Narik frets, until the bookseller points out that whoever sent it wrote down the hour by hand. At least a date came back. For the next reply they will name the desk that sent it, so that nobody at a different post can stamp it on the reader's behalf."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/zaigan"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_03_compare",
+        "option": 1
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_03_compare",
+        "days": 15
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_03_compare",
+    "text": {
+      "ko": "이름을 빼고 맡은 일과 날짜를 보냈다. 처음 돌아온 답에는 날짜만 있어서 다음부터 답을 낸 책상도 적기로 했다.",
+      "en": "The roles and dates went out without names. The first reply gave a date alone, so the next one was to identify the desk that sent it."
+    }
+  }
+}

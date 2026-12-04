@@ -232,7 +232,7 @@ public sealed partial class CampaignRun
 
     private string Detail(MeaningEntry entry) => entry.Kind switch
     {
-        MeaningKind.Menu => Loc.F("화면 · {0}", Hotkeys.Caption(entry.Handle)),
+        MeaningKind.Menu => Loc.F("화면, {0}", Hotkeys.Caption(entry.Handle)),
         MeaningKind.Lore => Loc.T("도감"),
         MeaningKind.Place => World.Regions[int.Parse(entry.Handle)].Owner is int owner and >= 0 ? FactionName(owner) : Loc.T("무주"),
         MeaningKind.Person => _roles.TryGetValue(int.Parse(entry.Handle), out string? role) ? role : string.Empty,

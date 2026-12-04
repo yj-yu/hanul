@@ -18,6 +18,11 @@ public partial class ExplorePanel : Control
 {
     private const int PanelWidth = 560;
     private const int PanelHeight = 300;
+    private const int ArrivalNoticeRight = 627;
+    private const int ArrivalNoticeTop = 300;
+    private const int ArrivalNoticeHeight = 22;
+    private const int ArrivalNoticeMinWidth = 86;
+    private const int ArrivalNoticeMaxWidth = 214;
 
     private static readonly MapMark[] Marks = { MapMark.Star, MapMark.Treasure, MapMark.Danger, MapMark.Question, MapMark.Home, MapMark.Flag };
 
@@ -102,8 +107,13 @@ public partial class ExplorePanel : Control
         _arrival.Visible = false;
         AddChild(_arrival);
 
-        _arrivalNotice = Widgets.Button(string.Empty, new Vector2(413, 300), new Vector2(214, 22), small: true);
+        _arrivalNotice = Widgets.Button(string.Empty, new Vector2(ArrivalNoticeRight - ArrivalNoticeMinWidth, ArrivalNoticeTop),
+            new Vector2(ArrivalNoticeMinWidth, ArrivalNoticeHeight), icon: "map", small: true);
+        _arrivalNotice.Name = "ArrivalNotice";
+        _arrivalNotice.Alignment = HorizontalAlignment.Left;
         _arrivalNotice.ClipText = true;
+        _arrivalNotice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _arrivalNotice.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
         _arrivalNotice.Visible = false;
         _arrivalNotice.Pressed += () =>
         {
@@ -190,15 +200,24 @@ public partial class ExplorePanel : Control
         }
 
         CampaignWorld world = run.World;
+        string place = run.RegionName(entry.Region);
         string title = entry.Kind == JournalKind.Landfall
-            ? Loc.F("새 땅, {0} · {1}", ExploreText.ContinentName(world, entry.Value), run.RegionName(entry.Region))
-            : run.RegionName(entry.Region);
+            ? Loc.F("새 땅, {0}, {1}", ExploreText.ContinentName(world, entry.Value), place)
+            : place;
         if (compact)
         {
             _noticedArrival = (run, entry);
-            _arrivalNotice!.Text = Loc.F("도착 · {0}", title);
-            _arrivalNotice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
-            _arrivalNotice.Visible = true;
+            Button notice = _arrivalNotice!;
+            notice.Text = Loc.F("도착, {0}", place);
+            notice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
+            float labelWidth = PixelFont.Bold.GetStringSize(notice.Text, fontSize: UiTheme.CampaignReadingSize).X;
+            float iconWidth = notice.Icon is { } icon ? icon.GetWidth() + notice.GetThemeConstant("h_separation") : 0f;
+            float padding = notice.GetThemeStylebox("normal").GetMinimumSize().X;
+            float width = Mathf.Clamp(Mathf.Ceil(labelWidth + iconWidth + padding), ArrivalNoticeMinWidth, ArrivalNoticeMaxWidth);
+            notice.Size = new Vector2(width, ArrivalNoticeHeight);
+            notice.Position = new Vector2(ArrivalNoticeRight - width, ArrivalNoticeTop);
+            notice.PivotOffset = notice.Size * 0.5f;
+            notice.Show();
             _arrivalLeft = 9;
             return;
         }
@@ -243,7 +262,12 @@ public partial class ExplorePanel : Control
     {
         _arrivalLeft = 0;
         _noticedArrival = null;
-        _arrivalNotice?.Hide();
+        if (_arrivalNotice is { } notice)
+        {
+            notice.Hide();
+            notice.Text = string.Empty;
+            notice.TooltipText = string.Empty;
+        }
         if (_arrival is not null)
         {
             _arrival.Visible = false;
@@ -385,7 +409,7 @@ public partial class ExplorePanel : Control
             }
         }
 
-        _summary!.Text = Loc.F("다녀간 고을 {0} · 아는 고을 {1}/{2} · 밟은 땅 {3} · 찾은 장소 {4}/{5} · 탐색 {6} · 뱃길 {7} · 업적 {8}/{9}",
+        _summary!.Text = Loc.F("다녀간 고을 {0}, 아는 고을 {1}/{2}, 밟은 땅 {3}, 찾은 장소 {4}/{5}, 탐색 {6}, 뱃길 {7}, 업적 {8}/{9}",
             visited, known, world.RegionCount, explorer.Continents.Count, found, world.Sites.Count, explorer.Delves, explorer.Voyages, explorer.Feats.Count, world.FeatList.Count);
         switch (_page)
         {
@@ -412,10 +436,11 @@ public partial class ExplorePanel : Control
 
     private void BuildJournal(CampaignWorld world, Explorer explorer, Character hero)
     {
+        bool hasVisits = BuildPromisedVisits(world);
         bool hasEscorts = BuildEscortEntries(world, hero);
         if (explorer.Journal.Count == 0)
         {
-            if (!hasEscorts)
+            if (!hasVisits && !hasEscorts)
             {
                 _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
             }
@@ -432,7 +457,7 @@ public partial class ExplorePanel : Control
             if (entry.Kind == JournalKind.BanditCampCleared)
             {
                 cleared.Add(entry.Value);
-                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다 · {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
+                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다, {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
                     _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
                 continue;
             }
@@ -465,6 +490,93 @@ public partial class ExplorePanel : Control
         }
     }
 
+    private bool BuildPromisedVisits(CampaignWorld world)
+    {
+        CampaignRun run = _run!;
+        IReadOnlyList<SagaVisit> visits = run.StoryVisits();
+        foreach (var group in visits.GroupBy(visit => visit.SourceEntry))
+        {
+            SagaEntry source = world.SagaLog[group.Key];
+            var row = new VBoxContainer();
+            _rows!.AddChild(row);
+            row.AddChild(Row(world.SagaBeats[source.Beat].Names.Local(), UiPalette.GoldHi, wrap: true));
+            foreach (SagaVisit visit in group)
+            {
+                AddVisit(row, visit);
+            }
+
+            Button story = HotkeyButtons.Make(Loc.T("연대기에서 읽기"), "book");
+            story.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            story.Pressed += () =>
+            {
+                Close();
+                JournalStoryRequested?.Invoke(group.Key);
+            };
+            row.AddChild(story);
+        }
+
+        return visits.Count > 0;
+
+        void AddVisit(VBoxContainer row, SagaVisit visit)
+        {
+            row.AddChild(Row(run.SagaVisitText(visit), UiPalette.Cream, wrap: true));
+            if (world.CanSurveySagaVisit(run.HeroId, visit))
+            {
+                Button survey = HotkeyButtons.Make(Loc.T("지금 해안 탐색"), "map");
+                survey.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                survey.Pressed += () =>
+                {
+                    if (world.CanSurveySagaVisit(run.HeroId, visit))
+                    {
+                        run.SearchRegion();
+                        Close();
+                    }
+                };
+                row.AddChild(survey);
+            }
+
+            if (world.CanVisitSagaLandmark(run.HeroId, visit))
+            {
+                Button landmark = HotkeyButtons.Make(Loc.T("지금 명소 방문"), "map");
+                landmark.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                landmark.Pressed += () =>
+                {
+                    if (world.CanVisitSagaLandmark(run.HeroId, visit))
+                    {
+                        run.ExploreSite(visit.Site, press: true);
+                        Close();
+                    }
+                };
+                row.AddChild(landmark);
+            }
+
+            if (visit.Activity is { } activity && world.CanPerformSagaActivity(run.HeroId, visit))
+            {
+                Button work = HotkeyButtons.Make(Loc.T("지금 작업하기"), "map");
+                work.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                work.Pressed += () =>
+                {
+                    if (world.CanPerformSagaActivity(run.HeroId, visit))
+                    {
+                        run.DoActivity(activity);
+                        Close();
+                    }
+                };
+                row.AddChild(work);
+            }
+
+            int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
+            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
+            map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            map.Pressed += () =>
+            {
+                Close();
+                JournalMapRequested?.Invoke(mapRegion);
+            };
+            row.AddChild(map);
+        }
+    }
+
     private void BuildFeats(CampaignWorld world, Explorer explorer)
     {
         for (int f = 0; f < world.FeatList.Count; f++)
@@ -490,12 +602,12 @@ public partial class ExplorePanel : Control
             string continent = world.RegionData(site.Region).Continent is { } c ? ContinentNameOf(world, c) : string.Empty;
             if (known < SiteKnowledge.Rumoured)
             {
-                _rows!.AddChild(Row(Loc.F("??? · {0} 어딘가 · {1}", continent, ExploreText.Category(world.KindOf(site).Category)), UiPalette.Muted));
+                _rows!.AddChild(Row(Loc.F("???, {0} 어딘가, {1}", continent, ExploreText.Category(world.KindOf(site).Category)), UiPalette.Muted));
                 continue;
             }
 
             string where = _run!.RegionName(site.Region);
-            string head = $"{ExploreText.Glyph(world.KindOf(site).Category)} {landmark.Names.Local()} · {where}{(landmark.Shard ? Loc.T(" · 별 조각") : string.Empty)}";
+            string head = $"{ExploreText.Glyph(world.KindOf(site).Category)} {landmark.Names.Local()}, {where}{(landmark.Shard ? Loc.T(", 별 조각") : string.Empty)}";
             _rows!.AddChild(Row(head, known == SiteKnowledge.Visited ? UiPalette.GoldHi : known == SiteKnowledge.Found ? UiPalette.Jade : UiPalette.Sky));
             string text = known == SiteKnowledge.Rumoured ? Loc.T("소문만 들었다.") : landmark.Text.Local();
             if (known == SiteKnowledge.Visited && landmark.Lore is { } lore)
@@ -516,7 +628,7 @@ public partial class ExplorePanel : Control
             string? why = world.ChartObstacle(hero, chart.Id);
             var line = new HBoxContainer();
             line.AddThemeConstantOverride("separation", 6);
-            Label label = Widgets.Text($"{chart.Names.Local()} · {Loc.F("은 {0}", chart.Value)}", TextStyle.Small, Vector2.Zero, new Vector2(PanelWidth - 140, 12), why == "owned" ? UiPalette.Muted : UiPalette.Cream);
+            Label label = Widgets.Text($"{chart.Names.Local()}, {Loc.F("은 {0}", chart.Value)}", TextStyle.Small, Vector2.Zero, new Vector2(PanelWidth - 140, 12), why == "owned" ? UiPalette.Muted : UiPalette.Cream);
             label.TooltipText = chart.Description?.Local() ?? string.Empty;
             label.MouseFilter = MouseFilterEnum.Pass;
             line.AddChild(label);
@@ -527,7 +639,7 @@ public partial class ExplorePanel : Control
             buy.Pressed += () =>
             {
                 _run!.BuyChart(id);
-                Notice(Loc.F("{0}을(를) 샀다 · 펼쳐 보면 소문이 지도에 오른다", name));
+                Notice(Loc.F("{0}을(를) 샀다, 펼쳐 보면 소문이 지도에 오른다", name));
                 GameAudio.Play("handleCoins1", -8f, 100);
             };
             line.AddChild(buy);
@@ -579,7 +691,7 @@ public partial class ExplorePanel : Control
 
         foreach (MapNote note in explorer.Notes)
         {
-            _rows!.AddChild(Row($"{MarkGlyph(note.Mark)}  {_run!.RegionName(note.Region)} · {note.Note}", UiPalette.Cream));
+            _rows!.AddChild(Row($"{MarkGlyph(note.Mark)}  {_run!.RegionName(note.Region)}, {note.Note}", UiPalette.Cream));
         }
     }
 

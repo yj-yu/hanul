@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_moon_carry_05_0",
+  "names": {
+    "ko": "종이 울린 뒤에야",
+    "en": "Only After the Bell"
+  },
+  "text": {
+    "ko": "저녁 종을 듣고 선 사람 가운데, 아무도 돌아오지 않은 집이 여럿 있었다. 둘은 해진에게 동생의 이름을 물으러 왔다가 자기 집 사람의 이름부터 말했다. 그날 마당 뒤 골목에 서 있던 검은 달의 두 사람은 끝내 안으로 들지 않았다.\n\n해진은 이튿날 옷을 베개 밑에 넣었다. ‘어제 당신 동생을 보냈다’는 말을 들을 때마다, 동생이 어떤 사람이었는지부터 이야기했다.",
+    "en": "Some who answered the evening bell came from houses still waiting for someone to come home. Two came to ask Haejin her brother's name and spoke their own missing people's names first. The two Black Moon attendants waited in the lane and never came inside.\n\nThe next day Haejin put the clothes beneath her pillow. Each time someone said they had sent her brother on his way, she began by telling them what he had been like."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_carry_04_bell",
+        "days": 21,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_moon_carry_04_bell",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_moon_carry_04_bell",
+    "text": {
+      "ko": "옷 한 벌 앞에 저녁 종을 한 번 더 울렸다. 오래 누구의 이름도 부르지 못하던 집에서 먼저 말을 꺼냈다.",
+      "en": "The evening bell tolled once more for a set of clothes. Houses that had long been unable to name their missing spoke first."
+    },
+    "roadMeal": {
+      "grain": 3,
+      "reserve": 22,
+      "place": {
+        "ko": "종루 부엌",
+        "en": "the bell tower kitchen"
+      }
+    }
+  }
+}

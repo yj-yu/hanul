@@ -20,10 +20,10 @@ public partial class CreditsCard : Control
     /// <summary>Credit rows: a heading, then the lines under it.</summary>
     public static IReadOnlyList<(string Heading, string[] Lines)> Rows() => new (string, string[])[]
     {
-        (Loc.T("천추"), new[] { "HEAVENSPIRE", Loc.T("기획과 감독 · Youngjae"), Loc.T("개발 · Claude (Anthropic)와 함께") }),
-        (Loc.T("엔진"), new[] { Loc.T("Godot Engine · MIT 라이선스"), "© 2014-present Godot Engine contributors, © 2007-2014 Juan Linietsky, Ariel Manzur", Loc.T(".NET 런타임 · MIT 라이선스 · © .NET Foundation and contributors") }),
-        (Loc.T("글꼴"), new[] { Loc.T("갈무리 (Galmuri) · SIL Open Font License 1.1"), "© 2019-2025 Lee Minseo (quiple.dev)" }),
-        (Loc.T("화면 조각과 효과음"), new[] { Loc.T("Kenney · Pixel UI Pack, Interface Sounds 외 · CC0 (공유 저작물)"), "www.kenney.nl" }),
+        (Loc.T("천추"), new[] { "HEAVENSPIRE", Loc.T("기획과 감독, Youngjae"), Loc.T("개발, Claude (Anthropic)와 함께") }),
+        (Loc.T("엔진"), new[] { Loc.T("Godot Engine, MIT 라이선스"), "© 2014-present Godot Engine contributors, © 2007-2014 Juan Linietsky, Ariel Manzur", Loc.T(".NET 런타임, MIT 라이선스, © .NET Foundation and contributors") }),
+        (Loc.T("글꼴"), new[] { Loc.T("갈무리 (Galmuri), SIL Open Font License 1.1"), "© 2019-2025 Lee Minseo (quiple.dev)" }),
+        (Loc.T("화면 조각과 효과음"), new[] { Loc.T("Kenney, Pixel UI Pack, Interface Sounds 외, CC0 (공유 저작물)"), "www.kenney.nl" }),
         (Loc.T("그림과 음악"), new[]
         {
             Loc.T("병사 스프라이트, 대륙 지도, 전장의 땅, 화면 장식은 게임 저장소 안의 생성기로 그렸다."),
@@ -42,7 +42,7 @@ public partial class CreditsCard : Control
         Panel card = Widgets.Panel("panel_title", new Vector2((640 - W) / 2f, (360 - H) / 2f), new Vector2(W, H));
         card.MouseFilter = MouseFilterEnum.Stop;
         AddChild(card);
-        card.AddChild(Widgets.Text(Loc.T("만든 사람들 · 라이선스"), TextStyle.Heading, new Vector2(14, 8), color: UiPalette.GoldHi));
+        card.AddChild(Widgets.Text(Loc.T("만든 사람들, 라이선스"), TextStyle.Heading, new Vector2(14, 8), color: UiPalette.GoldHi));
 
         _scroll = new ScrollContainer
         {
@@ -71,7 +71,7 @@ public partial class CreditsCard : Control
         Button close = Widgets.Button(Loc.T("닫기") + "  Esc", new Vector2(W - 110, H - 32), new Vector2(96, 22), small: true);
         close.Pressed += Close;
         card.AddChild(close);
-        card.AddChild(Widgets.Text(Loc.T("↑↓ · 휠: 넘기기"), TextStyle.Muted, new Vector2(14, H - 28)));
+        card.AddChild(Widgets.Text(Loc.T("↑↓, 휠: 넘기기"), TextStyle.Muted, new Vector2(14, H - 28)));
     }
 
     public void Open()

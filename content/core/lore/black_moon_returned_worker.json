@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/black_moon_returned_worker",
+  "names": {
+    "ko": "돌아온 수리공의 증언",
+    "en": "Testimony of the Returned Worker"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "실종된 수리공 둘 가운데 하나는 관문을 넘어 다른 이름으로 살았다.",
+    "en": "One of the two missing sluice workers crossed the pass and lived under another name."
+  },
+  "text": {
+    "ko": "그해 백수관을 넘은 한 수리공은 자기가 죽었다는 말도, 검은 달이 끌고 갔다는 말도 듣지 못했다고 했다. 열이틀 아침, 물이 들어오기 전에 관문을 넘었다. 문지기는 밥을 주고 어느 고을 사람인지 묻지 않았다. 그 자리에 다른 수리공은 없었다.\n\n수리공은 보름 지나 따로 사람을 보내 손도장을 집에 돌려 달라고 부탁했다. 아버지에게 왜 직접 가지 않았냐고 묻자, 도장을 돌려주면 다시 찾으러 올 사람이 줄어들 줄 알았다고 했다. 도장이 태경에 닿은 날은 그의 계산보다 한참 늦었다.",
+    "en": "One worker who crossed Baeksu Pass that year says he heard neither that he was dead nor that the Black Moon had taken him. He crossed on the morning of the twelfth, before the water came. A doorkeeper fed him without asking where he came from. The other worker was not there.\n\nA fortnight later he asked a messenger to take his seal home. When asked why he did not go back to his father himself, he says he thought fewer people would come looking if he sent the seal. It reached Taegyeong much later than he had reckoned."
+  },
+  "source": {
+    "ko": "백수관 재심에서 들은 한 사람의 증언",
+    "en": "One worker's testimony at the Baeksu hearing"
+  },
+  "accountOf": "core:lore/era_18_black_moon_rises",
+  "order": 98
+}

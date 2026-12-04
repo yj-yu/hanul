@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_guarantor_return_04_2",
+  "names": {
+    "ko": "노를 받지 않은 서리",
+    "en": "The Clerk Who Would Not Take the Oar"
+  },
+  "text": {
+    "ko": "사흘을 기다린 뒤 서완은 노를 들고 곧장 집으로 갔다. 주연은 귀환부 여백에 이의가 있던 날짜를 남겼다. 다음 당번이 손가락을 그 여백에 댔다. 순번을 세는 데 필요 없지 않냐고 했다. 주연은 늦은 날을 세려면 필요한 글이라고 대답했다.",
+    "en": "After three days Seowan picks up his oar and goes straight home. Juyeon dates the objection in the margin. The next keeper puts a finger over it. Do they need that line to count turns? Juyeon says they need it to count the days people lost."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_02_choice",
+    "text": {
+      "ko": "서완은 사흘을 더 기다렸다. 귀환부에는 그가 처음 떠나겠다고 말한 날이 따로 남았다.",
+      "en": "Seowan waited three more days. The return book kept a separate date for when he first asked to leave."
+    }
+  }
+}

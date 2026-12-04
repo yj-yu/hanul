@@ -22,7 +22,10 @@ public partial class CityPanel
             Way way = world.Ways[index];
             int other = way.A == city.Region ? way.B : way.A;
             int tariff = world.CargoTollPermille(way);
-            Row(index, tariff > 0 ? UiPalette.Gold : UiPalette.Cream, _run!.RegionName(other),
+            bool closed = world.TradeWarClosureBetween(way.A, way.B) != WartimeTradeClosure.None;
+            string destination = _run!.RegionName(other);
+            Row(index, closed ? UiPalette.Vermilion : tariff > 0 ? UiPalette.Gold : UiPalette.Cream,
+                closed ? Loc.F("{0} (교역 중단)", destination) : destination,
                 tariff > 0 ? _run.FactionName(way.TollBy) : Loc.T("관문 없음"),
                 (tariff > 0 ? way.Toll : 0).ToString(), CargoRate(tariff), way.TollTaken.ToString("N0"));
         }
@@ -41,7 +44,17 @@ public partial class CityPanel
         }
 
         Way way = world.Ways[index];
+        string status = world.TradeWarClosureBetween(way.A, way.B) switch
+        {
+            WartimeTradeClosure.GuardedGates => Loc.T("적군이 고을에 접근해 화물 통행이 중단됐다."),
+            WartimeTradeClosure.HostileCourts => Loc.T("두 조정이 전쟁 중이라 상단이 이 길을 쓰지 못한다."),
+            _ => string.Empty,
+        };
         string rules = Loc.T("외국 상단이 육로에서 화물을 팔 때 물리는 세율이다. 같은 조정의 화물과 해상 교역은 면세다.");
+        if (status.Length > 0)
+        {
+            rules = status + "\n" + rules;
+        }
         if (_run!.OrderFaction < 0)
         {
             return rules + "\n" + Loc.T("관문세는 세력의 군주만 바꿀 수 있다.");
@@ -56,7 +69,7 @@ public partial class CityPanel
         int current = world.HasActiveToll(way) ? way.Toll : 0;
         int rate = _gateDraft is { } draft && draft.Way == index ? draft.Rate : current;
         string quote = rate == current ? string.Empty
-            : "\n" + Loc.F("시행안 · {0}단 · 외국 화물세 {1}", rate, CargoRate(rate * CampaignWorld.CargoTollPerRate));
+            : "\n" + Loc.F("시행안, {0}단, 외국 화물세 {1}", rate, CargoRate(rate * CampaignWorld.CargoTollPerRate));
         int hour = world.Tick / CampaignWorld.TicksPerHour;
         int court = _run.OrderFaction;
         if (_gateForecast is not { } cached || cached.Hour != hour || cached.Way != index || cached.Rate != rate || cached.Court != court)

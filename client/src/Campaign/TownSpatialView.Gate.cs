@@ -69,17 +69,21 @@ internal sealed partial class TownSpatialView
         Material ceramic, Color roofColor, TownStyleDef? style, Func<Vector2, bool>? nearWater = null)
     {
         TownColors? colors = style?.Colors;
-        Color accent = MaterialColor(colors?.Accent ?? "#a66b53");
-        Material plaster = WallMaterial(shader, MaterialColor(colors?.Wall ?? "#ad8b6b"), new Vector2(17f, 14f), stagger: false);
         string? roofStyle = style?.Roof;
+        bool shells = roofStyle == "shell";
+        Color accent = MaterialColor(shells ? "#aba487" : colors?.Accent ?? "#a66b53");
+        Material plaster = WallMaterial(shader, MaterialColor(shells ? "#aa9680" : colors?.Wall ?? "#ad8b6b"),
+            new Vector2(17f, 14f), stagger: false);
         bool glaze = SurfaceForRoof(roofStyle).Family is RoofFamily.Tile or RoofFamily.Wood || roofStyle == "slate";
-        Material marketRoof = RoofMaterial(shader, roofColor.Lerp(accent, glaze ? 0.53f : 0.47f).Darkened(glaze ? 0.06f : 0.11f), roofStyle);
+        Color marketPigment = roofColor.Lerp(accent, shells ? 0.34f : glaze ? 0.53f : 0.47f);
+        Material marketRoof = RoofMaterial(shader, marketPigment.Darkened(glaze ? 0.06f : 0.11f), roofStyle);
         Material houseRoof = RoofMaterial(shader, roofColor.Darkened(glaze ? 0.08f : 0.16f), roofStyle, varyPigment: glaze);
         Material door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
         var feltDwellings = new List<Building>();
         var blocks = new Dictionary<Material, List<Transform3D>>();
+        var shellRoofs = new Dictionary<Material, List<Transform3D>>();
         Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
         foreach (Building building in buildings)
         {
@@ -109,11 +113,15 @@ internal sealed partial class TownSpatialView
             }
             Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
                 : building.Civic ? ceramic : houseRoof;
-            AddBuilding(building, stone, timber, plaster, roof, door, blocks);
+            AddBuilding(building, stone, timber, plaster, roof, door, blocks, shellRoofs);
         }
         foreach ((Material material, List<Transform3D> pieces) in blocks)
         {
             AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = material }, pieces);
+        }
+        foreach ((Material material, List<Transform3D> roofs) in shellRoofs)
+        {
+            AddFieldInstances(ShellRoof(material), roofs);
         }
         if (feltDwellings.Count != 0)
         {
@@ -122,6 +130,10 @@ internal sealed partial class TownSpatialView
         if (style?.Culture.Name == "amanagi")
         {
             AddAmanagiDoorCloth(buildings);
+        }
+        if (style?.Culture.Name == "haein_tidecourt")
+        {
+            AddTideCourtMarketShades(buildings, timber);
         }
         AddBroadleafTrees(trees, bark, onField: false);
         AddWillows(willows, onField: false);
@@ -184,7 +196,7 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door,
-        Dictionary<Material, List<Transform3D>> blocks)
+        Dictionary<Material, List<Transform3D>> blocks, Dictionary<Material, List<Transform3D>> shellRoofs)
     {
         Rect2 lot = building.Bounds;
         Vector2 centre = lot.GetCenter();
@@ -235,7 +247,8 @@ internal sealed partial class TownSpatialView
             var corner = new Vector2((i & 1) == 0 ? -0.42f : 0.42f, i < 2 ? -0.42f : 0.42f) * lot.Size;
             Piece(centre + corner, 3f + eave / 2f, new Vector3(3f, eave, 3f), timber);
         }
-        Piece(centre, eave + 2f, new Vector3(width + 4f, 3f, depth + 4f), timber);
+        float fascia = eave + (roofStyle == "curved_tile" ? 0.75f : 2f);
+        Piece(centre, fascia, new Vector3(width + 4f, 3f, depth + 4f), timber);
         if (roofStyle == "flat")
         {
             Piece(centre, eave + 4f, new Vector3(width + 6f, 3f, depth + 6f), ceramic);
@@ -243,12 +256,13 @@ internal sealed partial class TownSpatialView
         }
         if (roofStyle == "shell")
         {
-            _fortifications.AddChild(new MeshInstance3D
+            if (!shellRoofs.TryGetValue(ceramic, out List<Transform3D>? roofs))
             {
-                Mesh = ShellRoof(ceramic),
-                Position = Spatial(centre, eave + 3f),
-                Scale = new Vector3(width * 0.5f + 3f, building.Ridge - eave, depth * 0.5f + 3f),
-            });
+                roofs = new List<Transform3D>();
+                shellRoofs.Add(ceramic, roofs);
+            }
+            var size = new Vector3(width * 0.5f + 3f, building.Ridge - eave, depth * 0.5f + 3f);
+            roofs.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(centre, eave + 3f)));
             return;
         }
         if (roofStyle is "dome" or "felt")
@@ -318,14 +332,15 @@ internal sealed partial class TownSpatialView
             roof.AddVertex(Vector3.Up);
         }
         roof.GenerateNormals();
+        roof.Index();
         return roof.Commit();
 
         static Vector3 Point(float angle, float radius)
         {
             float rib = Mathf.Cos(angle * 9f);
-            float hem = radius * (1f + rib * 0.042f * radius);
+            float hem = radius * (1f + rib * 0.026f * radius);
             float dome = Mathf.Sqrt(1f - radius * radius);
-            float arch = dome + rib * Mathf.Sin(radius * 2.4f) * 0.10f;
+            float arch = dome + rib * radius * dome * 0.22f;
             return new Vector3(Mathf.Cos(angle) * hem, arch, Mathf.Sin(angle) * hem);
         }
     }
@@ -367,6 +382,8 @@ internal sealed partial class TownSpatialView
         float[] height = curved ? new[] { 30f, 27f, 33f, GateRidge, 33f, 27f, 30f }
             : new[] { 27f, 30f, 37f, GateRidge, 37f, 30f, 27f };
         float[] x = { -halfWidth, -halfWidth + 6f, halfWidth - 6f, halfWidth };
+        // A tiled roof has a lip and a visible underside when seen from a low angle.
+        Vector3 thickness = Vector3.Up * (curved ? 1.75f : 1.35f);
         Vector3 Point(int column, int row) => new(x[column], height[row] + (curved && column is 0 or 3 ? 2f : 0f), depth[row]);
         for (int column = 0; column < x.Length - 1; column++)
         {
@@ -376,17 +393,40 @@ internal sealed partial class TownSpatialView
                 Vector3 b = Point(column + 1, row);
                 Vector3 c = Point(column, row + 1);
                 Vector3 d = Point(column + 1, row + 1);
-                // Godot considers clockwise triangles front-facing.
-                Vector3 normal = (c - a).Cross(b - a).Normalized();
-                roof.SetNormal(normal);
-                roof.AddVertex(a);
-                roof.AddVertex(b);
-                roof.AddVertex(c);
-                roof.AddVertex(b);
-                roof.AddVertex(d);
-                roof.AddVertex(c);
+                Quad(a, b, c, d);
+                Quad(b - thickness, a - thickness, d - thickness, c - thickness);
+                if (row == 0)
+                {
+                    Quad(b, a, b - thickness, a - thickness);
+                }
+                if (row == depth.Length - 2)
+                {
+                    Quad(c, d, c - thickness, d - thickness);
+                }
+                if (column == 0)
+                {
+                    Quad(a, c, a - thickness, c - thickness);
+                }
+                if (column == x.Length - 2)
+                {
+                    Quad(d, b, d - thickness, b - thickness);
+                }
             }
         }
+        roof.Index();
         return roof.Commit();
+
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            // Godot considers clockwise triangles front-facing.
+            Vector3 normal = (c - a).Cross(b - a).Normalized();
+            roof.SetNormal(normal);
+            roof.AddVertex(a);
+            roof.AddVertex(b);
+            roof.AddVertex(c);
+            roof.AddVertex(b);
+            roof.AddVertex(d);
+            roof.AddVertex(c);
+        }
     }
 }

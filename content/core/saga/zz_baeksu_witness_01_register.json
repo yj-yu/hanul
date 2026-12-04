@@ -1,0 +1,80 @@
+{
+  "id": "core:saga/zz_baeksu_witness_01_register",
+  "names": {
+    "ko": "돌아온 이의 밀린 품삯",
+    "en": "The Returned Man's Unpaid Wages"
+  },
+  "text": {
+    "ko": "두 기록을 나란히 놓자 백수관의 늙은 문지기가 열이틀 날짜를 짚었다. 그날 처음 보는 청년에게 밥을 내주었다고 했다. 청년은 태경 말씨였고, 물길을 하도 오래 고쳐 손끝이 늘 붉었다. 문지기는 자기 집의 수리공을 불렀다. 열세 해가 지나도 물에 손을 담그면 같은 자리부터 붉어졌다.\n\n그는 태경에서 유경이라 불렸다. 서리 유명하의 맏아들이었다. “저는 그날 도망쳤습니다. 품삯은 석 달째 안 나오고, 장부에는 현장에 올라간 적도 없는 숙부까지 부역자로 올라 있었습니다.” 검은 달의 집에서 지낼 때는 누구도 이름을 캐묻지 않았다. 유경은 그 일을 고마워했다. 시간이 지나 교단에 다른 수리공의 소식을 물었을 때에도 아무도 답하지 않았다는 말을 덧붙였다.\n\n백수관 서리가 두 장부를 펼쳤다. 품삯을 유경의 이름으로 받으려면 도망한 일꾼의 부역 명부에도 그 이름이 돌아간다. 품삯만 먼저 따로 떼어 두면 오늘은 돈을 받을 수 없다. 유경은 자기 이름을 이제 쓰고 싶다고 했다. 다만 또 다른 수리공이 어디로 갔는지 모른다는 말은 그대로 적어 달라고 했다.",
+    "en": "When you lay the accounts side by side, an old keeper at Baeksu Pass points to the twelfth. That day he fed a young stranger who spoke like a man from Taegyeong. Years of clearing channels had left his fingertips red. The keeper calls over the man who now repairs his house. Thirteen years on, when the man dips his hands in water, the same places turn red first.\n\nIn Taegyeong they called him Yu Gyeong, eldest son of the clerk Yu Myeongha. “I ran that day. We hadn't been paid in three months. The levy roll had my uncle on it, and he had never even been up to the works.” At the Black Moon house nobody pressed him for a name. He is still grateful for that. He adds that later, when he asked the order what had happened to the other worker, nobody would answer him either.\n\nThe pass clerk opens two books. To claim his wages as Yu Gyeong, he will go back on the roll of workers who deserted the levy. The court could put the wages aside without paying him today. Gyeong says he is ready to use his name again. He only asks that you still write down that he does not know where the other worker went."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "minDay": 12,
+    "knowsAll": [
+      "core:lore/black_moon_widows_oath",
+      "core:lore/black_moon_night_roll"
+    ]
+  },
+  "lore": [
+    "core:lore/black_moon_returned_worker"
+  ],
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "유경의 이름으로 품삯을 청한다",
+        "en": "File the claim in Yu Gyeong's name"
+      },
+      "text": {
+        "ko": "유경이 제 이름을 쓰고 다시 한번 읽어 보았다. 서리는 품삯 청구서를 받아 날짜를 찍었다. 오래전에 돌려준 도장이 아직 아버지에게 있다는 말을 적으려다 유경이 손을 떼었다. 그것만큼은 자기 손으로 받으러 가겠다고 했다.",
+        "en": "Gyeong writes his name and reads it over. The clerk dates and accepts the wage claim. Gyeong almost adds that the seal he returned long ago is still with his father. He takes his hand away. That, he says, he will go and fetch himself."
+      },
+      "fame": 3,
+      "repute": 6,
+      "stress": 6,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 12
+        },
+        {
+          "facet": "courage",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "품삯을 따로 묶어 두고 신원 판정을 미룬다",
+        "en": "Hold the wages and defer the ruling on his name"
+      },
+      "text": {
+        "ko": "서리는 수로에서 일한 날짜와 밀린 품삯을 봉해 별도로 적었다. 누가 가져갈지는 다음 심리에서 정하기로 했다. 유경은 아버지에게 보낼 쪽지에 새 이름을 적을지, 집에서 부르던 이름을 적을지 한동안 망설였다.",
+        "en": "The clerk records the days worked and the wages owed on a separate sealed sheet. A later hearing will decide who can collect them. On the note to his father, Gyeong hesitates between his new name and the one they used at home."
+      },
+      "piety": 4,
+      "repute": 2,
+      "stress": 3,
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 12
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

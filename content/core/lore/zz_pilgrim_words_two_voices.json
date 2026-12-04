@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_pilgrim_words_two_voices",
+  "names": {
+    "ko": "쓰지 않은 기도",
+    "en": "The Unwritten Prayer"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "순례자가 들려준 글에는 길에서 보고 들은 일과 끝내 듣지 못한 말이 함께 남아 있다.",
+    "en": "The pilgrim’s account keeps both what was heard on the road and words that never reached the traveler."
+  },
+  "text": {
+    "ko": "성지에 남겨진 종이 끝에는 순례자가 다시 읽고 고친 흔적이 있다. 함께 걸은 사람과 기도한 사람의 자리가 다르고, 어떤 사람이 끝내 묻지 못한 말은 빈칸으로 남아 있다. 필사자는 누구에게든 이 종이를 내주면서, 빈칸을 보이는 대로 두겠다고 약속했다.",
+    "en": "At the foot of the sheet are corrections made by the traveler on a second reading. The person who walked with them has a line apart from those who joined in prayer. A question the pilgrim could not ask has a space of its own. The copyist lends the sheet to whoever asks and promises to leave the space as they find it."
+  },
+  "source": {
+    "ko": "성지에 남겨 둔 순례자의 사본",
+    "en": "A pilgrim’s copy left at the holy site"
+  }
+}

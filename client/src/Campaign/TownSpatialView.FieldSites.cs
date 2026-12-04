@@ -6,10 +6,12 @@ internal sealed partial class TownSpatialView
 {
     private const string OldTowerMeshPath = "res://assets/town/outdoors/old-tower-ledge.glb";
     private const string FujigamaLanternMeshPath = "res://assets/town/outdoors/fujigama-trail-lanterns.glb";
+    private const string ZaiganSaltMirrorMeshPath = "res://assets/town/outdoors/zaigan-salt-mirror.glb";
+    private const string ZaiganSaltMirrorShaderPath = "res://assets/town/outdoors/zaigan_salt_mirror.gdshader";
     private Shader? _siteStoneShader;
 
     internal Node3D? AddFieldSite(string piece, Vector2 feet, float width, Vector2 outward, uint seed,
-        bool oldTower = false, bool fujigamaLanternRoad = false)
+        bool oldTower = false, bool fujigamaLanternRoad = false, bool saltMirror = false)
     {
         if (piece is not ("ruin" or "great_ruin" or "shrine" or "lair" or "village" or "wonder" or "shard" or "tomb" or "spring" or "relic"))
         {
@@ -44,6 +46,21 @@ internal sealed partial class TownSpatialView
                 Name = "FujigamaTrailLanterns",
                 Mesh = lanterns,
                 Scale = new Vector3(1.20f, 1.30f, 1.15f),
+            });
+            return site;
+        }
+
+        if (saltMirror && LoadFixtureMesh(ZaiganSaltMirrorMeshPath) is { } basin &&
+            GD.Load<Shader>(ZaiganSaltMirrorShaderPath) is { } brine)
+        {
+            site.Scale = Vector3.One;
+            site.AddChild(new MeshInstance3D
+            {
+                Name = "ZaiganSaltMirror",
+                Mesh = basin,
+                Position = Vector3.Up * 0.25f,
+                Scale = new Vector3(2.1f, 1.45f, 2.1f),
+                MaterialOverride = new ShaderMaterial { Shader = brine },
             });
             return site;
         }
@@ -204,9 +221,9 @@ internal sealed partial class TownSpatialView
     {
         _siteStoneShader ??= new Shader { Code = WallShader };
         ShaderMaterial material = WallMaterial(_siteStoneShader, color, new Vector2(6.3f, 4.2f), stagger: true, jointWidth: 0.24f);
-        if (_pixelStone is not null)
+        if (PixelStone.Value is { } pixelStone)
         {
-            material.SetShaderParameter("pixel_stone", _pixelStone);
+            material.SetShaderParameter("pixel_stone", pixelStone);
             material.SetShaderParameter("textured_stone", true);
         }
         return material;

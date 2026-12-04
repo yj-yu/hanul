@@ -47,16 +47,29 @@ public static class AgeText
             AgeSiteKind.Tomb when mark.Entry < age.People.Count => Loc.F("{0}의 무덤", age.People[mark.Entry].Names.Local()),
             AgeSiteKind.Field when mark.Entry < age.Fields.Count => Loc.F("원혼이 깃든 {0}의 들판", RegionName(world.Content, age.Fields[mark.Entry].Region)),
             AgeSiteKind.Inscription => Loc.T("옛 결정을 새긴 비석"),
+            AgeSiteKind.Memorial => world.MemorialOf(mark)?.Names.Local() ?? Loc.T("옛 자취"),
             _ => world.KindOf(world.Sites[mark.Site]).Names.Local(),
         };
     }
 
     /// <summary>What the place remembers, for its card: whose it was, in which age, and what may still lie there.</summary>
-    public static string SiteStory(CampaignWorld world, AgeSite mark)
+    public static string SiteStory(CampaignWorld world, AgeSite mark, bool visited)
     {
         if (world.AgeOf(mark.Age) is not { } age)
         {
             return string.Empty;
+        }
+
+        if (mark.Kind == AgeSiteKind.Memorial && (uint)mark.Entry < (uint)age.Decisions.Count)
+        {
+            if (!visited)
+            {
+                return Loc.T("가까이 가면 비문을 읽을 수 있다.");
+            }
+
+            return world.MemorialOf(mark) is { } memorial
+                ? memorial.Text.Local() + "\n\n" + DecisionLine(age.Decisions[mark.Entry])
+                : DecisionLine(age.Decisions[mark.Entry]);
         }
 
         string line = mark.Kind switch
@@ -68,13 +81,37 @@ public static class AgeText
         };
         if (mark.Kind == AgeSiteKind.Inscription && mark.Entry < age.Decisions.Count)
         {
-            ContentId region = age.Decisions[mark.Entry].Region;
-            line = Loc.F("이 비석은 {0}에 세워졌다.", AgeName(age.Number));
-            foreach (AgeDecision decision in age.Decisions)
+            if (!visited && world.KindOf(world.Sites[mark.Site]).Id == CampaignWorld.AgeInscriptionKind)
             {
-                if (decision.Region == region)
+                return Loc.T("가까이 가면 비문을 읽을 수 있다.");
+            }
+
+            var periods = world.InscribedDecisions(mark).GroupBy(record => record.Age.Number).ToArray();
+            if (periods.Length <= 1)
+            {
+                line = Loc.F("이 비석은 {0}에 세워졌다.", AgeName(age.Number));
+                foreach (var record in periods.SelectMany(period => period))
                 {
-                    line += " " + DecisionLine(decision);
+                    line += "\n\n" + DecisionLine(record.Decision);
+                }
+            }
+            else
+            {
+                line = string.Join("\n\n", periods.Select(period => AgeTitle(period.Key) + "\n"
+                    + string.Join("\n\n", period.Select(record => DecisionLine(record.Decision)))));
+            }
+
+            if (visited)
+            {
+                string dates = string.Join("\n\n", world.LocalObservancesAt(world.Sites[mark.Site].Region).Select(observance =>
+                {
+                    FestivalDef festival = observance.Festival;
+                    string date = Loc.F("해마다 {0} {1}일, {2}", observance.Season.Names.Local(), festival.Day, festival.Names.Local());
+                    return festival.Description is { } description ? date + "\n" + description.Local() : date;
+                }));
+                if (dates.Length > 0)
+                {
+                    line = dates + "\n\n" + line;
                 }
             }
         }
@@ -87,8 +124,11 @@ public static class AgeText
         return line;
     }
 
-    private static string DecisionLine(AgeDecision decision) =>
-        Loc.F("‘{0}’에 남은 결정은 ‘{1}’였다.", decision.Scene.Local(), decision.Choice.Local());
+    private static string DecisionLine(AgeDecision decision)
+    {
+        string line = Loc.F("‘{0}’에 남은 결정은 ‘{1}’였다.", decision.Scene.Local(), decision.Choice.Local());
+        return decision.Echo is { } echo ? line + "\n" + echo.Local() : line;
+    }
 
     private static string PersonLine(AgeRecord age, AgePerson person)
     {

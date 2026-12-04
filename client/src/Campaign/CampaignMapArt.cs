@@ -340,6 +340,7 @@ public sealed class CampaignMapArt
     private readonly Image _owners;
     private readonly ImageTexture _ownersTexture;
     private readonly Color[] _lastColors;
+    private readonly float[] _lastFogOpacity;
 
     private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, ImageTexture? data, ImageTexture? detail, int[] regionOfId, bool[] seaOfId)
     {
@@ -370,6 +371,8 @@ public sealed class CampaignMapArt
         Size = new Vector2I(side.Width, side.Height);
         int width = Math.Max(256, regionOfId.Length + 1);
         _lastColors = new Color[width];
+        _lastFogOpacity = new float[regionOfId.Length];
+        Array.Fill(_lastFogOpacity, -1f);
         _owners = Image.CreateEmpty(width, 3, false, Image.Format.Rgba8);
         _owners.Fill(Colors.Transparent);
         for (int i = 0; i < seaOfId.Length; i++)
@@ -538,14 +541,20 @@ public sealed class CampaignMapArt
 
             string name = file[..^".json".Length];
             ImageTexture? picture = LoadPng(Root + name + ".png", mipmaps: true);
-            ImageTexture? ids = LoadPng(Root + name + "_ids.png");
-            if (picture is null || ids is null)
+            if (picture is null)
             {
                 continue;
             }
 
-            ImageTexture? data = Godot.FileAccess.FileExists(Root + name + "_data.png") ? LoadPng(Root + name + "_data.png") : null;
-            ImageTexture? detail = Godot.FileAccess.FileExists(Root + "detail.png") ? LoadPng(Root + "detail.png") : null;
+            ImageTexture? ids = LoadPng(Root + name + "_ids.png");
+            if (ids is null)
+            {
+                picture.Dispose();
+                continue;
+            }
+
+            ImageTexture? data = LoadPng(Root + name + "_data.png");
+            ImageTexture? detail = LoadPng(Root + "detail.png");
             bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
             return new CampaignMapArt(side, picture, ids, data, detail, regionOfId, seaOfId);
         }
@@ -587,7 +596,15 @@ public sealed class CampaignMapArt
         bool changed = false;
         for (int i = 0; i < _regionOfId.Length; i++)
         {
-            var fog = new Color(Math.Clamp(fogOf(_regionOfId[i]), 0f, 1f), 0, 0, 1);
+            float opacity = Math.Clamp(fogOf(_regionOfId[i]), 0f, 1f);
+            if (_lastFogOpacity[i] == opacity)
+            {
+                continue;
+            }
+
+            // Check the stored byte only when the requested opacity changes.
+            _lastFogOpacity[i] = opacity;
+            var fog = new Color(opacity, 0, 0, 1);
             if (_owners.GetPixel(i + 1, 2).R8 == fog.R8)
             {
                 continue;
@@ -630,7 +647,8 @@ public sealed class CampaignMapArt
             return null;
         }
 
-        var image = new Image();
+        // FileAccess reads the kept PNG in both the editor and the exported pack.
+        using var image = new Image();
         Error error = image.LoadPngFromBuffer(bytes);
         if (error != Error.Ok)
         {

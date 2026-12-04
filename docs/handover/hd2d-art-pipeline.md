@@ -51,6 +51,8 @@ Source SHA-256 `f0af2552d439dfb19212d1c629939f645a4c43159547ef384e1987ba894081fe
 Four original 2×2 ImageGen atlas crops add humid jungle, dusty desert, alpine ridges, and steppe horizons. Each 704×396 JPEG is sampled behind 3D geometry as a gently shifting distant matte. The travel arrival card reuses the jungle, desert and steppe views, along with the existing wooded and hillside art. Mountain passes retain their dedicated cliff panorama.
 
 The source atlas SHA-256 is `415b931eabb3cae8ea6139f0cfd964a0cd792b59582500ffb223d2487ec7cc8e`. Each tile was inset by four pixels on each edge before bicubic resizing and JPEG encoding at quality 88. Runtime files live under `client/assets/travel-vistas/regional/`. The atlas is original artwork created for Hanul.
+
+ImageGen created the original Windpass ridge painting for mountain fields and passes. The source PNG SHA-256 is `9d02cf8c070d22908df41598ccce8822909314f6b3c9477e01e3f6ea8b7c3676`. The shipped `regional/windpass-ridges.jpg` is a 1536 × 512 RGB image saved at JPEG quality 89. Its SHA-256 is `fc079fd08856f19529dcb682507be13bcfda100b8c838e3bc15f02b51b78bac4`. The panorama uses the existing lighting and depth mask.
 The inland river, sea channel, farming basin and karst foothills use a second original ImageGen 2×2 contact sheet. The river and sea receive distinct horizon paintings in town and field views. The arrival cards reuse each location's painting. The source SHA-256 is `f4e5fdbb525a316131f9666e6daf7ad8ed06dcc4919ce73e3c35f18841a42d72`. Each quadrant was trimmed at top and bottom by five pixels and center-cropped to 16:9 before bicubic resize to 704×396 and JPEG encoding at quality 88. No third-party game imagery was used.
 
 ## Working mills
@@ -126,3 +128,45 @@ Rebuild with `blender --background --factory-startup --python tools/hd2d/blender
 The room wall sheet supplies four 16×40 cells for flat and spatial interiors. Pale coral limewash and sparse mineral marks balance the celadon and paper lamp colors. The same tiles preserve the posts, windows and scroll placement in both modes.
 
 Rebuild with `python tools/townpaint/culture.py --only haein_tidecourt --walls-only`. The 68×41 PNG SHA-256 is `23539beeecf70a80d26743011e340f6e7b8a9287e605de3ce3792052ea6d0661`.
+
+## Zaigan Salt Mirror
+
+An original Blender mesh gives the Salt Mirror shallow blue brine, broken salt ledges and the stakes and sledge used by the salt workers. The mesh becomes visible through the existing landmark discovery action. A lightweight shader moves the reflection on the brine and shades the dry parts in the same surface.
+
+Build with `blender --background --factory-startup --python tools/hd2d/blender/zaigan_salt_mirror.py -- --out client/assets/town/outdoors/zaigan-salt-mirror.glb`. Add `--blend <path>` to save the editable scene. Two Blender 5.3.0 exports produced the same 551-triangle GLB, SHA-256 `0155fe49692fd7b20f64fc977fd9fd15dbef43e0e97098ef8a718b13e55acfa4`. The asset uses no third-party artwork.
+
+## Painted ground and shoreline atlas
+
+The four cells in `client/assets/travel-vistas/terrain-painted-verges-2x2.jpg` are foothill turf, weathered limestone, river gravel and coastal shingle. The untouched source was created with built-in ImageGen for HEAVENSPIRE. Its SHA-256 is `3bf893a61ff5bb2c959cf19af95e6cafdc3357f4776c6dd4a936a469ab02c76a`. Run `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-painted-verges-2x2.jpg -Grid 2 -CellSize 256` to crop, feather the edges and build the shipped atlas. The runtime JPEG hash is `e209d029df7362e8f3d7907a298e0cffed8809ae7dfae3f12fc43e4085601d99`.
+
+The foothill and river cells feed the terrain and town-outskirts blend. The limestone cell supplies the regional rock mesh material. The coast cell textures the shallow strand along the waterline. Godot divides the atlas into independent mipmapped textures to avoid sampling colours from adjacent cells.
+
+> Use case: stylized-concept. Make one original square 2×2 terrain albedo atlas for the 3D outdoor terrain of HEAVENSPIRE, an original Korean-inspired historical fantasy RPG with pixel characters. Precisely equal quadrants with hard divisions at 50% width and height, full-bleed textures, four independent seamless-looking tiles. Each cell is perpendicular top-down surface material, edge-to-edge, matte and evenly lit to be relit by the game engine. Hand-painted pixel-art clusters, medium-small details designed to read clearly at 256 pixels per cell, quiet broad value and microstructure with no prominent objects or aggressively repeating marks. Top left: compact gray-ochre foothill earth peppered with low sage and yellow-green meadow cover, a few tiny cream seeds and dark moss. Top right: exposed gray and olive limestone and schist, natural short bedding fractures and thin patches of dry warm buff sediment. Bottom left: grey-green riverbank soil with small flattened rounded gray and brown stones, damp taupe silt and subtle tiny pale flecks. Bottom right: pale slate-gray and sand-colored coastal shingle and worn chalk grains, faint sage moss and restrained small shell flecks. Maintain the same illustration language, hue control and scale across the four tiles while keeping each clearly distinct. No water surfaces, shadows, bright speculars, baked directional lighting, vignettes, borders, gridlines, lettering, actors, scenery objects, perspective, large boulders, logos or borrowed game artwork.
+
+## Regional battlefield dry-stone banks
+
+The original Blender dry-stone segment uses three uneven courses with separate stones, chipped faces and moss-colored vertex paint. It is placed on existing stone-bank cells with one instanced mesh per chunk. Linear gaps continue to mark the original crossings. There are no external assets in the segment.
+
+Rebuild the single-surface GLB with Blender 5.3 using `blender --background --python tools/hd2d/blender/battlefield_stone_bank.py -- client/assets/hd2d/props/battlefield-stone-bank.glb`.
+
+The native Windows Geonjeongju fixture rendered 24 cells on a 6,288-soldier field. The HD-2D and lightweight captures matched at tick 105 with hash `ee75b35066823635`.
+
+## Regional tree bark atlas
+
+The original ImageGen source contains river willow, upland conifer, broadleaf, and birch bark in reading order. Godot splits the runtime sheet into separate mipmapped textures shared by the outdoor and battlefield trees. The bark stays attached to the instanced trunks and branches as the camera orbits. Foliage geometry and the battlefield's cover cells are independent of these materials.
+
+Build with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/tree-bark-2x2.jpg -Grid 2 -CellSize 256`. The source PNG SHA-256 is `96a3e7761e8f21d67ff8e807ea5713e4a3efa7d68cae589b0778111b32cb0556`. The runtime JPEG SHA-256 is `c9a0777eae459c571a1acb4574bde80d7cdf83d85fccb14fdab8705ea40fdd24`. The atlas contains no third-party assets.
+
+> Generate an ORIGINAL material atlas for an indie HD-2D Godot fantasy RPG, seamless tree bark albedo textures. 1024 by 1024 square atlas, exact 2 by 2 matrix with no gutters, no dividers, each 512px panel all-over seamless tileable bark pattern. Top-left river willow bark muted olive-gray and dusty umber with woven slim vertical furrows and sparse sage moss. Top-right upland red pine warm deep umber and soft burnt ochre, medium overlapping vertical plates. Bottom-left temperate old deciduous oak dark cocoa muted gray-brown with irregular vertical channels and restrained leafy olive tint in its valleys. Bottom-right light mountain birch creamy ash-gray with subtle slender black lenticels. Quiet painterly pixel clusters at medium frequency, textured believable wood material, historical temperate east Asian woodland atmosphere, hand painted 3D diorama materials. Direction straight up and down, orthogonal flat macro texture only. Moderate color and midtone contrast, flat neutral indirect light, absolutely no shadows, specular, directional lighting, labels, text, borders, objects, branches, perspective, frames or baked highlights. Fill each tile edge to edge. Creative original pattern.
+
+## Relief cargo on the road
+
+The bound grain sack is an original, single-surface Blender model with dyed cloth, a narrow cord and a wrinkled neck. The cart shows up to five grouped loads from the actual shipment. Relief wagons use a shorter canvas canopy so the load remains visible during travel. Crates represent other trade goods.
+
+Rebuild the 164-triangle asset with `blender --background --python tools/hd2d/blender/bound_grain_sack.py -- client/assets/hd2d/props/bound-grain-sack.glb`. The cloth pigment comes from the GLB's vertex colors.
+
+## Courtyard stone wells
+
+`client/assets/hd2d/props/courtyard-stone-well.glb` is an original Blender mesh for the wells in battlefield hamlets. The four courses, coping stones, mortar and lichen share a single vertex-colour surface. Run `tools/hd2d/blender/courtyard_stone_well.py` in Blender to regenerate it. The 3D renderer draws the lowered water surface and wooden lifting gear separately, and retains a simple basin if it cannot load the mesh. The existing hamlet placement and tactical ground data are unchanged.
+
+`client/assets/town/outdoors/ferry-pavilion.glb` is an original Blender model for the ferry road. Its layered thatch, timber braces and bench share one vertex-colour surface. Run `tools/hd2d/blender/ferry_pavilion.py` in Blender to regenerate it. The runtime places the footings to match the height of each corner on the river terrace.

@@ -78,8 +78,9 @@ public sealed partial class BattleAi
         || world.Squads.Any(enemy => enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden
             && Math.Abs(enemy.Anchor.Y.FloorToInt() - _defenseRow) <= 8 && world.InsideWalls(enemy.Anchor));
 
+    // Damage slows a crossing. A bridge still in place remains open to an attacking squad.
     private static bool OpenBreach(BattleWorld world, SiegeLane lane) =>
-        lane.Gate ? !world.GateStands : lane.Engine is { State: SiegeEngineState.Docked, BridgeDamaged: false };
+        lane.Gate ? !world.GateStands : lane.Engine is { State: SiegeEngineState.Docked };
 
     private FixVec2? SecondaryBreach(BattleWorld world)
     {

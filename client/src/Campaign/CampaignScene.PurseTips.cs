@@ -34,7 +34,7 @@ public partial class CampaignScene
     {
         var tip = new StringBuilder(Loc.T("하루 수지"));
         tip.Append('\n').Append(Loc.F("수입 +{0} (교역 {1}, 물산 {2} 포함)", realm.LastIncome, World.TradeIncome(faction), World.GoodsIncome(faction)));
-        tip.Append('\n').Append(Loc.F("유지비 -{0} · 녹봉 -{1}", realm.LastUpkeep, realm.LastWages));
+        tip.Append('\n').Append(Loc.F("유지비 -{0}, 녹봉 -{1}", realm.LastUpkeep, realm.LastWages));
         if (realm.Unpaid)
         {
             tip.Append('\n').Append(Loc.T("지난번에 군사들이 녹봉을 받지 못했다"));
@@ -68,7 +68,7 @@ public partial class CampaignScene
             }
         }
 
-        var tip = new StringBuilder(Loc.F("질서 · 영지 {0}곳의 평균", count));
+        var tip = new StringBuilder(Loc.F("질서, 영지 {0}곳의 평균", count));
         if (worst >= 0)
         {
             tip.Append('\n').Append(Loc.F("가장 낮은 곳: {0} {1}", _run!.RegionName(worst), World.RealmOf(worst).Order));
@@ -83,11 +83,11 @@ public partial class CampaignScene
     }
 
     private string AuthorityTip(int faction) =>
-        Terms.Annotate(Loc.F("권위 · 하루 +{0}", World.AuthorityPerDay(faction)), "권위");
+        Terms.Annotate(Loc.F("권위, 하루 +{0}", World.AuthorityPerDay(faction)), "권위");
 
     private string PrestigeTip(House house)
     {
-        var tip = new StringBuilder(Loc.F("{0} 가문의 위신 · {1}", house.Shown(), PeopleText.RankName(house.Rank)));
+        var tip = new StringBuilder(Loc.F("{0} 가문의 위신, {1}", house.Shown(), PeopleText.RankName(house.Rank)));
         int next = house.Rank switch
         {
             HouseRank.Common => House.NotablePrestige,

@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_hookisle_vow_05_burial_observed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "먼저 배워 온 것",
+    "en": "What He Learned First"
+  },
+  "text": {
+    "ko": "가을 사흘, 아이의 짝이 어제 물이 돌아온 시각부터 말했다. 할머니는 돌까지 걸어오지 못했지만 누운 채로 그 시각을 가르쳐 줬다고 했다. 다른 아이들이 틀렸다고 하자, 그는 조용히 남쪽 바위에서 잰 물때라고 덧붙였다. 이 나루까지는 물이 조금 더 걸렸다.\n\n아이들은 향을 올리기 전에 남쪽 바위와 여기서 물이 돌아온 시각을 둘 다 적었다. 올해 처음 새긴 것은 태어난 고을의 이름이 아니라 처음으로 물을 잰 곳이었다.",
+    "en": "On the third day of autumn the friend begins with the time yesterday's tide turned. The grandmother couldn't walk to the stone, he says. She taught him the hour while she lay in bed. When the others say he is wrong, he adds that it was the time at the southern rocks. The turn reaches this landing a little later.\n\nBefore offering incense, the children set down both times. The first place they mark this year is where someone first measured the water, regardless of where that person was born."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "after": [
+      "core:saga/zz_hookisle_vow_04_burial_read"
+    ],
+    "localFestival": "core:festival/zz_ashisle_buried_incense"
+  },
+  "promisedVisit": true
+}

@@ -53,7 +53,7 @@ public sealed record AgeRelic(ContentId Def, LocalizedText Names, int Renown, Lo
 public sealed record AgeField(ContentId Region, int Battles);
 
 /// <summary>A decision recorded in the annals with its place and the words used at the time.</summary>
-public sealed record AgeDecision(ContentId Beat, ContentId Region, LocalizedText Scene, LocalizedText Choice);
+public sealed record AgeDecision(ContentId Beat, ContentId Region, LocalizedText Scene, LocalizedText Choice, LocalizedText? Echo = null, ContentId? EchoBeat = null);
 
 /// <summary>
 /// One finished game, as the next worlds remember it: when and how it ended, its courts, its people of renown, its
@@ -136,7 +136,11 @@ public sealed class WorldLegacy
     private const int OriginalVersion = 1;
     private const int HonourVersion = 2;
     private const int DecisionVersion = 3;
-    private const int MaxDecisions = 8;
+    private const int EchoVersion = 4;
+    private const int EchoBeatVersion = 5;
+    private const int WiderDecisionsVersion = 6;
+    private const int OriginalMaxDecisions = 8;
+    private const int MaxDecisions = 32;
 
     private readonly List<AgeRecord> _ages = new();
 
@@ -175,6 +179,76 @@ public sealed class WorldLegacy
         {
             _ages.RemoveAt(0);
         }
+    }
+
+    /// <summary>Registers a finished campaign or adds witnesses to the record of the same ending.</summary>
+    internal AgeArchiveChange RecordConclusion(CampaignWorld world, string key, string scenario, int playedHero, AgeEnding ending, ILegacyNames names)
+    {
+        int index = _ages.FindIndex(age => age.Key == key);
+        if (index < 0)
+        {
+            Add(CaptureConclusion());
+            return AgeArchiveChange.Recorded;
+        }
+
+        AgeRecord archived = _ages[index];
+        if (world.Day < archived.Days)
+        {
+            return AgeArchiveChange.Unchanged;
+        }
+
+        IReadOnlyList<AgeDecision> witnessed = RecordDecisions(world, playedHero);
+        var current = witnessed.ToDictionary(decision => decision.Beat);
+        if (archived.Decisions.Any(saved => !current.TryGetValue(saved.Beat, out AgeDecision? decision) || !AgreesWith(saved, decision)))
+        {
+            return AgeArchiveChange.Unchanged;
+        }
+
+        if (archived.Ending == AgeEnding.LaidDown && ending != AgeEnding.LaidDown)
+        {
+            AgeRecord concluded = CaptureConclusion();
+            _ages[index] = concluded with { Number = archived.Number, Decisions = AddWitnesses(archived, witnessed, current) };
+            return AgeArchiveChange.Recorded;
+        }
+
+        AgeDecision[] decisions = AddWitnesses(archived, witnessed, current);
+        if (archived.Decisions.SequenceEqual(decisions))
+        {
+            return AgeArchiveChange.Unchanged;
+        }
+
+        _ages[index] = archived with { Decisions = decisions };
+        return AgeArchiveChange.Amended;
+
+        AgeRecord CaptureConclusion()
+        {
+            AgeRecord snapshot = Record(world, key, scenario, playedHero, ending, names);
+            return world.VictoryDay >= 0 && (ending is AgeEnding.Conquest or AgeEnding.Prosperity or AgeEnding.Heavenspire)
+                ? snapshot with { Days = world.VictoryDay }
+                : snapshot;
+        }
+    }
+
+    private static bool AgreesWith(AgeDecision saved, AgeDecision current)
+    {
+        if (saved.Region != current.Region || saved.Choice != current.Choice)
+        {
+            return false;
+        }
+
+        return saved.Echo is null || current.Echo is null
+            || (saved.EchoBeat is { } before && current.EchoBeat is { } after ? before == after : saved.Echo == current.Echo);
+    }
+
+    private static AgeDecision[] AddWitnesses(AgeRecord archived, IReadOnlyList<AgeDecision> witnessed,
+        IReadOnlyDictionary<ContentId, AgeDecision> current)
+    {
+        var present = archived.Decisions.Select(decision => decision.Beat).ToHashSet();
+        return archived.Decisions.Select(saved =>
+        {
+            AgeDecision seen = current[saved.Beat];
+            return saved with { Echo = saved.Echo ?? seen.Echo, EchoBeat = saved.EchoBeat ?? seen.EchoBeat };
+        }).Concat(witnessed.Where(decision => !present.Contains(decision.Beat))).Take(MaxDecisions).ToArray();
     }
 
     private void Renumber()
@@ -347,7 +421,7 @@ public sealed class WorldLegacy
         return new AgeRecord(0, key, scenario ?? string.Empty, world.Day, ending, victor,
             realms.Take(MaxRealms).Select(r => r.Realm).ToList(), people, relics, fields)
         {
-            Decisions = RecordDecisions(world, playedHero),
+            Decisions = RecordDecisions(world, playedHero).TakeLast(MaxDecisions).ToArray(),
         };
 
         static int Rank(RealmFate fate) => fate switch
@@ -397,12 +471,32 @@ public sealed class WorldLegacy
             chosen[entry.Beat] = i;
         }
 
-        return chosen.Values.Order().TakeLast(MaxDecisions).Select(index =>
+        return chosen.Values.Order().Select(index =>
         {
             SagaEntry entry = world.SagaLog[index];
             SagaBeatDef beat = world.SagaBeats[entry.Beat];
-            return new AgeDecision(beat.Id, RegionId(world, entry.Region), beat.Names, beat.Options[world.SagaChosen(index)].Names);
+            int option = world.SagaChosen(index);
+            var echo = RecordDecisionEcho(world, index, entry, beat, option);
+            return new AgeDecision(beat.Id, RegionId(world, entry.Region), beat.Names, beat.Options[option].Names,
+                echo?.Text, echo?.Beat);
         }).ToArray();
+    }
+
+    private static (ContentId Beat, LocalizedText Text)? RecordDecisionEcho(CampaignWorld world, int index, SagaEntry decision, SagaBeatDef source, int option)
+    {
+        for (int i = world.SagaLog.Count - 1; i > index; i--)
+        {
+            SagaEntry followup = world.SagaLog[i];
+            bool sameKeeper = source.Scope == SagaScope.Hero ? followup.Hero == decision.Hero : followup.Court == decision.Court;
+            SagaBeatDef beat = world.SagaBeats[followup.Beat];
+            if (sameKeeper && beat.Scope == source.Scope && beat.AnnalsEcho is { } echo && echo.Beat == source.Id
+                && beat.When.Chose.Any(choice => choice.Beat == source.Id && choice.Option == option))
+            {
+                return (beat.Id, echo.Text);
+            }
+        }
+
+        return null;
     }
 
     private static ContentId RegionId(CampaignWorld world, int region) =>
@@ -429,7 +523,10 @@ public sealed class WorldLegacy
     {
         var writer = new SimWriter(8 * 1024);
         writer.WriteUInt32(Magic);
-        int version = _ages.Any(age => age.Decisions.Count > 0) ? DecisionVersion
+        int version = _ages.Any(age => age.Decisions.Count > OriginalMaxDecisions) ? WiderDecisionsVersion
+            : _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null && decision.EchoBeat.HasValue)) ? EchoBeatVersion
+            : _ages.Any(age => age.Decisions.Any(decision => decision.Echo is not null)) ? EchoVersion
+            : _ages.Any(age => age.Decisions.Count > 0) ? DecisionVersion
             : _ages.Any(age => age.People.Any(person => person.Honour is not null)) ? HonourVersion : OriginalVersion;
         writer.WriteInt32(version);
         Write(writer, version);
@@ -448,7 +545,7 @@ public sealed class WorldLegacy
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or HonourVersion or DecisionVersion))
+            if (version is not (OriginalVersion or HonourVersion or DecisionVersion or EchoVersion or EchoBeatVersion or WiderDecisionsVersion))
             {
                 throw new InvalidDataException($"Annals format {version} is not readable by this build.");
             }
@@ -540,6 +637,18 @@ public sealed class WorldLegacy
                     writer.WriteString(decision.Region.Value ?? string.Empty);
                     WriteText(writer, decision.Scene);
                     WriteText(writer, decision.Choice);
+                    if (version >= EchoVersion)
+                    {
+                        writer.WriteBool(decision.Echo is not null);
+                        if (decision.Echo is { } echo)
+                        {
+                            WriteText(writer, echo);
+                            if (version >= EchoBeatVersion)
+                            {
+                                writer.WriteString(decision.EchoBeat?.Value ?? string.Empty);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -611,7 +720,7 @@ public sealed class WorldLegacy
             var age = new AgeRecord(number, key, scenario, days, ending, victor, realms, people, relics, fields);
             if (version >= DecisionVersion)
             {
-                int decisionCount = Count(reader, MaxDecisions);
+                int decisionCount = Count(reader, version >= WiderDecisionsVersion ? MaxDecisions : OriginalMaxDecisions);
                 var decisions = new List<AgeDecision>(decisionCount);
                 for (int i = 0; i < decisionCount; i++)
                 {
@@ -621,7 +730,11 @@ public sealed class WorldLegacy
                     {
                         throw new InvalidDataException("A choice in the annals is missing its scene.");
                     }
-                    decisions.Add(new AgeDecision(beat, region, ReadText(reader), ReadText(reader)));
+                    LocalizedText scene = ReadText(reader);
+                    LocalizedText choice = ReadText(reader);
+                    LocalizedText? echo = version >= EchoVersion && reader.ReadBool() ? ReadText(reader) : null;
+                    ContentId echoBeat = version >= EchoBeatVersion && echo is not null ? Id(reader.ReadString()) : default;
+                    decisions.Add(new AgeDecision(beat, region, scene, choice, echo, echoBeat.Value is null ? null : echoBeat));
                 }
                 age = age with { Decisions = decisions };
             }

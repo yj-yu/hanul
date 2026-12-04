@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_maenaru_relief_03_0",
+  "names": {
+    "ko": "날짜를 쓰지 않은 영수증",
+    "en": "The Receipt without a Due Date"
+  },
+  "text": {
+    "ko": "배를 타고 온 사람이 이전에 곡식을 받아 갔다며 창고 앞에서 돈을 꺼냈다. 인하는 영수증을 펴서 거기에 갚을 날짜가 없다는 것을 보여 주었다. 그 사람은 돈을 다시 넣고, 시장에서 먼저 쌀을 외상으로 사 줬던 집으로 갔다.\n\n선재는 저녁에 장부를 보러 돌아왔다. 남은 은으로 배 밑에 새 널을 대자던 말은 다음 회의까지 미뤘다. 그는 그 배에 내일도 사람이 탈 거라고 했다.",
+    "en": "Someone who came by boat takes out money at the store, saying they received grain before. Inha opens the receipt and shows them there is no date to pay it back. They put the money away and go to the house that first sold them market rice on credit.\n\nSeonjae comes back to see the ledger that evening. They put off a proposal to replace the boards under the boat with what silver remains. He says people will still use that boat tomorrow."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_relief_02_grain",
+        "days": 34,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_relief_02_grain",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_relief_02_grain",
+    "text": {
+      "ko": "국고로 곡식값을 치르고 갚을 날을 적지 않았다. 남은 은으로 고칠 배는 다음 회의에서 다시 물었다.",
+      "en": "The treasury paid for grain and named no repayment date. The next hearing would have to ask again which boat could be repaired."
+    }
+  }
+}

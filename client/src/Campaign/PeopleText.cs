@@ -28,7 +28,7 @@ public static class PeopleText
         "stone_footed" => Loc.T("돌격의 충격을 받지 않고 언덕에서 더 세게 친다"),
         "forest_born" => Loc.T("숲에서 제 속도로 달리고 화살의 절반만 맞는다"),
         "terrifying" => Loc.T("이들 손에 쓰러진 병사는 아군 사기를 두 배로 꺾는다"),
-        "amphibious" => Loc.T("여울·물·늪을 뭍처럼 달리고 물에서 더 세게 친다"),
+        "amphibious" => Loc.T("여울과 늪, 깊은 물에서도 뭍처럼 움직이고 물속에서 더 강하다"),
         "swift" => Loc.T("열린 땅과 길에서 2할 더 빠르다"),
         "elusive" => Loc.T("화살이 3분의 1만큼 덜 맞는다"),
         "giant" => Loc.T("돌격에 밀리지 않지만 화살은 늘 맞는다"),
@@ -113,7 +113,7 @@ public static class PeopleText
     public static string Abilities(Character person) =>
         Loc.F("무{0,2} 지{1,2} 통{2,2} 정{3,2} 매{4,2}", person.Valour, person.Wisdom, person.Command, person.Governance, person.Charm);
 
-    public static string Traits(Character person) => $"{Trait(person.TraitA)}·{Trait(person.TraitB)}";
+    public static string Traits(Character person) => $"{Trait(person.TraitA)}, {Trait(person.TraitB)}";
 
     public static string RankName(HouseRank rank) => rank switch
     {
@@ -183,7 +183,7 @@ public static class PeopleText
     };
 
     /// <summary>
-    /// Picks the particle by the sound the word ends on: 범을·비결를, 범이·비결가. Closing brackets and quotes are
+    /// Picks the particle by the sound the word ends on: 범을, 비결를, 범이, 비결가. Closing brackets and quotes are
     /// skipped, digits read as their Korean numerals, and anything else keeps the written "을(를)" form.
     /// </summary>
     public static string Josa(string word, string afterFinal, string afterVowel)
@@ -250,7 +250,7 @@ public static class PeopleText
     };
 
     public static string? WarBannerBonus(Item item) => CampaignWorld.WarBannerStitches(item) is int stitches
-        ? Loc.F("승전 자수 {0}/{1} · 장착 시 휴식 사기 회복 +{2}%", stitches,
+        ? Loc.F("승전 자수 {0}/{1}, 장착 시 휴식 사기 회복 +{2}%", stitches,
             CampaignWorld.WarBannerStitchLimit, stitches * CampaignWorld.WarBannerMoralePerStitch)
         : null;
 

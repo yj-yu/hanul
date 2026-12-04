@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_03_claim_pots",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "울타리를 세운 집",
+    "en": "The House That Put Up a Fence"
+  },
+  "text": {
+    "ko": "큰 솥을 내주었던 집이 수확을 마치기 전에 밭 가장자리에 울타리를 세웠다. 주인은 굶주리던 때 장작을 다 쓰고 자기 밭의 보리를 담보로 빚을 냈다고 했다. 이삭을 주우러 밭에 들어온 사람을 채권자가 보면 갚을 몫부터 세러 올 것이다.\n\n엘렌은 주인에게 울타리 한쪽을 열어 달라고 부탁했다. 주인은 그녀가 자기 집 솥을 지켜 주던 밤을 기억한다고 했다. ‘그때도 내가 부탁하기 전에 와 줬지. 이번에는 내 빚이 얼만지부터 좀 물어봐 주오.’",
+    "en": "The house that lent its great pot puts up a fence before the reaping is done. Its owner used all her firewood during the famine and pledged the barley in her field to borrow more. If the lender sees gleaners enter, he will come to count his share first.\n\nEllen asks her to leave one side of the fence open. The woman remembers the night Ellen minded her pot. “You came before I asked you then. This time, would you ask how much I owe first?”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "autumn",
+    "after": [
+      "core:saga/zz_karamsar_ashes_grain_02_pots"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "days": 36
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true
+}

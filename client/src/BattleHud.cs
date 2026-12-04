@@ -128,7 +128,7 @@ public partial class BattleHud : Control
             card.Name.Text = Loc.Of(unit.Names);
             string? alert = SquadAlert(squad);
             card.Alert.Visible = alert is not null;
-            card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + " · " + alert;
+            card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
             if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
@@ -302,7 +302,7 @@ public partial class BattleHud : Control
             int at = _cards.Count;
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
-            panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다 · Ctrl+클릭으로 더한다 · 위 막대는 병력, 아래 막대는 사기"), "사기");
+            panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다, Ctrl+클릭으로 더한다, 위 막대는 병력, 아래 막대는 사기"), "사기");
             panel.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -376,6 +376,8 @@ public partial class BattleTopHud : Control
     /// <summary>The portrait's picture size.</summary>
     public const int PortraitSize = 34;
 
+    public string? Location { get; init; }
+
     private const int PanelX = 58;
     private const int BarWidth = 92;
     private const int SlotSize = 20;
@@ -438,7 +440,7 @@ public partial class BattleTopHud : Control
         _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 14, 4), 30, HorizontalAlignment.Left, UiPalette.Cream);
         _kills = SmallLabel(new Vector2(PanelX + BarWidth + 14, 14), 30, HorizontalAlignment.Left, UiPalette.GoldHi);
 
-        Panel centre = Widgets.Panel("panel_glass", new Vector2(BalanceX - 40, 3), new Vector2(BalanceWidth + 80, 28));
+        Panel centre = Widgets.Panel("panel_glass", new Vector2(BalanceX - 40, 3), new Vector2(BalanceWidth + 80, Location is null ? 28 : 37));
         AddChild(centre);
         AddChild(new ColorRect { Position = new Vector2(BalanceX - 1, 8), Size = new Vector2(BalanceWidth + 2, 7), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
         _us = new ColorRect { Position = new Vector2(BalanceX, 9), Size = new Vector2(BalanceWidth / 2f, 5), MouseFilter = MouseFilterEnum.Ignore };
@@ -449,6 +451,12 @@ public partial class BattleTopHud : Control
         _usCount = SmallLabel(new Vector2(BalanceX - 38, 5), 34, HorizontalAlignment.Right, UiPalette.Cream);
         _themCount = SmallLabel(new Vector2(BalanceX + BalanceWidth + 4, 5), 34, HorizontalAlignment.Left, UiPalette.Cream);
         _clock = SmallLabel(new Vector2(BalanceX, 16), BalanceWidth, HorizontalAlignment.Center, UiPalette.CreamLo);
+        if (Location is { } name)
+        {
+            Label location = SmallLabel(new Vector2(BalanceX - 34, 27), BalanceWidth + 68, HorizontalAlignment.Center, UiPalette.Cream);
+            location.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            location.Text = name;
+        }
 
         _toast = Widgets.Chip();
         _toast.Modulate = new Color(1f, 1f, 1f, 0f);
@@ -466,7 +474,7 @@ public partial class BattleTopHud : Control
             float alpha = _toastAge < 1.6 ? Mathf.Clamp((float)_toastAge / 0.12f, 0f, 1f) : Mathf.Clamp(1f - ((float)_toastAge - 1.6f) / 0.5f, 0f, 1f);
             _toast.Modulate = new Color(1f, 1f, 1f, alpha);
             float drop = _toastAge < 0.2 ? (float)(1.0 - _toastAge / 0.2) * -6f : 0f;
-            _toast.Position = new Vector2(MathF.Round((640 - _toast.Size.X) / 2f), MathF.Round(36 + drop));
+            _toast.Position = new Vector2(MathF.Round((640 - _toast.Size.X) / 2f), MathF.Round((Location is null ? 36 : 45) + drop));
         }
     }
 
@@ -553,7 +561,7 @@ public partial class BattleTopHud : Control
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
             // A skill grown along a path shows its rank as stars and the path in the tooltip.
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
-            string tip = skill.Path is null ? Loc.Of(skill.Names) : Loc.F("{0} · {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
+            string tip = skill.Path is null ? Loc.Of(skill.Names) : Loc.F("{0}, {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
             Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)) + stars, general.SkillCooldowns[k], total, tip);
         }
 
@@ -567,7 +575,7 @@ public partial class BattleTopHud : Control
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
-        slot.Panel.TooltipText = tooltip.StartsWith(name, StringComparison.Ordinal) ? $"{tooltip}  [{key}]" : $"{name} · {tooltip}  [{key}]";
+        slot.Panel.TooltipText = tooltip.StartsWith(name, StringComparison.Ordinal) ? $"{tooltip}  [{key}]" : $"{name}, {tooltip}  [{key}]";
         ((Label)slot.Key.GetChild(0)).Text = key;
         slot.Name.Text = name;
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)cooldown / total, 0f, 1f);

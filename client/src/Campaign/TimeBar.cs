@@ -8,18 +8,20 @@ namespace Hanul.Client.Campaign;
 /// <summary>
 /// The time bar in the top right of every campaign screen (map, town, fields, manor): the era year, the month and
 /// day, the hour with the day's progress under it, five speed buttons (pause and 1 to 4) and, while time stands
-/// still, why. It reads the run's world clock each frame and only asks it to change when clicked.
+/// still, why. It reflects the run's world clock and only asks it to change when clicked.
 /// </summary>
 public sealed partial class TimeBar : Control
 {
     public const int BarWidth = 128;
     public const int BarHeight = 50;
-    private const int ButtonWidth = 22;
+    private const int Edge = 7;
+    private const int ButtonWidth = (BarWidth - 2 * Edge) / (WorldClock.Levels + 1);
+    private const int ButtonInset = (BarWidth - ButtonWidth * (WorldClock.Levels + 1)) / 2;
     private const int ButtonHeight = 13;
     private const int ButtonY = 26;
 
     private StyleBox? _box;
-    private StyleBox? _buttonBox;
+    private StyleBox? _speedTray;
     private StyleBox? _buttonHoverBox;
     private StyleBox? _buttonActiveBox;
     private StyleBox? _buttonPacedBox;
@@ -33,6 +35,10 @@ public sealed partial class TimeBar : Control
     private int _seenStops;
     private float _flash;
     private int _hover = -1;
+    private int _shownHover = -1;
+    private Color? _statusTone;
+
+    internal bool NeedsRefresh => _flash > 0f || _hover != _shownHover;
 
     /// <summary>Raised with 0 for pause or the speed 1 to 4 when a button is clicked.</summary>
     public event Action<int>? LevelPicked;
@@ -41,35 +47,61 @@ public sealed partial class TimeBar : Control
     {
         Size = new Vector2(BarWidth, BarHeight);
         MouseFilter = MouseFilterEnum.Stop;
-        _box = UiKit.Box("panel_title", alpha: 0.97f);
-        _buttonBox = UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall);
-        _buttonHoverBox = UiTheme.Flat(UiTheme.SurfaceRaised.Lightened(0.09f), UiTheme.Accent, UiTheme.RadiusSmall);
-        _buttonActiveBox = UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall);
+        _box = UiKit.Box("campaign_plate");
+        _speedTray = UiTheme.Flat(UiTheme.Sunk, UiTheme.Hairline, UiTheme.RadiusSmall + 1);
+        _buttonHoverBox = UiTheme.Flat(UiTheme.TintHover, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0);
+        _buttonActiveBox = UiTheme.Flat(UiTheme.AccentSoft, UiTheme.JourneyBrass, UiTheme.RadiusSmall);
         _buttonPacedBox = UiTheme.Flat(UiTheme.Surface, UiPalette.Sky, UiTheme.RadiusSmall);
-        _year = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(7, 3), new Vector2(60, 11));
-        _year.ClipText = true;
-        AddChild(_year);
-        _hour = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarWidth - 52, 3), new Vector2(45, 11), UiPalette.Cream, HorizontalAlignment.Right);
-        AddChild(_hour);
-        _day = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(7, 11), new Vector2(BarWidth - 14, 12), UiPalette.GoldHi);
-        _day.ClipText = true;
-        AddChild(_day);
-        _status = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(7, 39), new Vector2(BarWidth - 14, 10));
-        _status.ClipText = true;
-        AddChild(_status);
+        const int hourWidth = 29;
+        _year = AddLine(TextStyle.Small, new Rect2(Edge, 2, BarWidth - 2 * Edge, 9), UiTheme.JourneySecondary);
+        _hour = AddLine(TextStyle.Body, new Rect2(BarWidth - Edge - hourWidth, 10, hourWidth, 14), UiPalette.Cream, HorizontalAlignment.Right);
+        _hour.AddThemeFontOverride("font", PixelFont.Bold);
+        _day = AddLine(TextStyle.Heading, new Rect2(Edge, 10, BarWidth - 2 * Edge - hourWidth - UiTheme.Space1, 14), UiPalette.GoldHi,
+            fontSize: UiTheme.CampaignHeadingSize);
+        _status = AddLine(TextStyle.Small, new Rect2(Edge, 39, BarWidth - 2 * Edge, 10), UiTheme.JourneySecondary,
+            fontSize: UiTheme.JourneyDetailSize);
         MouseExited += () => { _hover = -1; QueueRedraw(); };
+
+        Label AddLine(TextStyle style, Rect2 rect, Color color, HorizontalAlignment align = HorizontalAlignment.Left, int fontSize = 0)
+        {
+            Label label = Widgets.Text(string.Empty, style, rect.Position, color: color, align: align);
+            if (fontSize > 0)
+            {
+                label.AddThemeFontSizeOverride("font_size", fontSize);
+            }
+            label.VerticalAlignment = VerticalAlignment.Center;
+            label.ClipText = true;
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            label.TextureFilter = TextureFilterEnum.Linear;
+            label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+            AddChild(label);
+            label.Size = rect.Size;
+            return label;
+        }
     }
 
-    /// <summary>Shows the clock and the date; called every frame by the campaign scene.</summary>
-    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping, bool fightingElsewhere, float delta)
+    /// <summary>Shows a changed clock or date, or advances an active notification pulse.</summary>
+    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping,
+        bool fightingElsewhere, bool storyShowing, float delta)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
         _progress = dayProgress;
         _hourNow = date.Hour;
         Set(_year, TimeText.YearName(date));
-        Set(_day, TimeText.DayName(date));
-        Set(_hour, $"{TimeText.DayPart(date.Hour)} {TimeText.HourName(date)}");
+        string day = TimeText.DayName(date);
+        if (_day!.Text != day)
+        {
+            _day.Text = day;
+            int size = UiTheme.CampaignHeadingSize;
+            while (size > UiTheme.JourneyDetailSize && PixelFont.Title.GetStringSize(day, fontSize: size).X > _day.Size.X)
+            {
+                size--;
+            }
+
+            _day.AddThemeFontSizeOverride("font_size", size);
+        }
+        Set(_hour, TimeText.HourName(date));
 
         string status = TimeText.HeldBy(clock);
         Color tone = UiPalette.GoldHi;
@@ -84,7 +116,11 @@ public sealed partial class TimeBar : Control
         }
 
         Set(_status, status);
-        _status!.AddThemeColorOverride("font_color", tone);
+        if (_statusTone != tone)
+        {
+            _status!.AddThemeColorOverride("font_color", tone);
+            _statusTone = tone;
+        }
         if (clock.Stops != _seenStops)
         {
             // The clock stopped by itself: the bar flashes so the eye goes to it.
@@ -94,7 +130,9 @@ public sealed partial class TimeBar : Control
         }
 
         _flash = Math.Max(0f, _flash - delta);
-        TooltipText = Tooltip(clock, era, status, stopLine);
+        MouseFilter = storyShowing ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
+        TooltipText = storyShowing ? string.Empty : Tooltip(clock, era, status, stopLine, date);
+        _shownHover = _hover;
         QueueRedraw();
     }
 
@@ -134,22 +172,26 @@ public sealed partial class TimeBar : Control
         }
 
         // The day's progress: night blue to day gold, with a mark for the sun.
-        var track = new Rect2(7, 24, BarWidth - 14, 1);
-        DrawRect(track, new Color(UiPalette.Line, 0.9f));
+        var track = new Rect2(Edge, 24, BarWidth - 2 * Edge, 1);
+        DrawRect(track, UiTheme.CampaignDivider);
         float sun = (float)(track.Size.X * _progress);
         bool day = _hourNow is >= 6 and < 19;
         DrawRect(new Rect2(track.Position, new Vector2(sun, 1)), day ? UiPalette.Gold : UiPalette.Sky);
         DrawCircle(new Vector2(track.Position.X + sun, track.Position.Y + 0.5f), 1.6f, day ? UiPalette.GoldHi : UiPalette.Cream);
 
+        DrawStyleBox(_speedTray!, new Rect2(Edge, ButtonY, BarWidth - 2 * Edge, ButtonHeight));
         bool paused = !_clock.Running;
         for (int b = 0; b <= WorldClock.Levels; b++)
         {
             Rect2 box = ButtonRect(b);
             bool on = b == 0 ? paused : !paused && b == _clock.ActiveLevel;
             bool paced = b > 0 && b == _clock.Level && b != _clock.ActiveLevel && !paused;
-            StyleBox style = (on ? _buttonActiveBox : paced ? _buttonPacedBox : _hover == b ? _buttonHoverBox : _buttonBox)!;
-            DrawStyleBox(style, box);
-            Color glyph = on ? UiPalette.OnGold : UiPalette.Cream;
+            StyleBox? style = on ? _buttonActiveBox : paced ? _buttonPacedBox : _hover == b ? _buttonHoverBox : null;
+            if (style is not null)
+            {
+                DrawStyleBox(style, box.Grow(-1f));
+            }
+            Color glyph = on ? UiPalette.GoldHi : UiPalette.Cream;
             Vector2 mid = box.GetCenter();
             if (b == 0)
             {
@@ -180,13 +222,13 @@ public sealed partial class TimeBar : Control
         }
     }
 
-    private static Rect2 ButtonRect(int button) => new(7 + button * (ButtonWidth + 1.5f), ButtonY, ButtonWidth, ButtonHeight);
+    private static Rect2 ButtonRect(int button) => new(ButtonInset + button * ButtonWidth, ButtonY, ButtonWidth, ButtonHeight);
 
     private static int ButtonAt(Vector2 at)
     {
         for (int b = 0; b <= WorldClock.Levels; b++)
         {
-            if (ButtonRect(b).Grow(1).HasPoint(at))
+            if (ButtonRect(b).HasPoint(at))
             {
                 return b;
             }
@@ -195,7 +237,39 @@ public sealed partial class TimeBar : Control
         return -1;
     }
 
-    private string Tooltip(WorldClock clock, string era, string status, string stopLine)
+    public override Control? _MakeCustomTooltip(string forText)
+    {
+        if (string.IsNullOrEmpty(forText))
+        {
+            return null;
+        }
+
+        string[] lines = forText.Split('\n');
+        float width = 0f;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            Font font = i == 0 ? PixelFont.Bold : PixelFont.Small;
+            width = Mathf.Max(width, font.GetStringSize(lines[i], fontSize: PixelFont.SmallSize).X);
+        }
+        width = Mathf.Clamp(Mathf.Ceil(width) + 2f, 76f, 144f);
+        var contents = new VBoxContainer { CustomMinimumSize = new Vector2(width, 0f), MouseFilter = MouseFilterEnum.Ignore };
+        contents.AddThemeConstantOverride("separation", 2);
+        for (int i = 0; i < lines.Length; i++)
+        {
+            var label = Widgets.Text(lines[i], TextStyle.Small, Vector2.Zero, color: i == 0 ? UiPalette.GoldHi : UiPalette.Cream);
+            if (i == 0)
+            {
+                label.AddThemeFontOverride("font", PixelFont.Bold);
+            }
+            label.CustomMinimumSize = new Vector2(width, 0f);
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+            contents.AddChild(label);
+        }
+        return contents;
+    }
+
+    private string Tooltip(WorldClock clock, string era, string status, string stopLine, WorldDate date)
     {
         var lines = new System.Text.StringBuilder();
         if (_hover == 0)
@@ -212,6 +286,8 @@ public sealed partial class TimeBar : Control
             lines.Append(era).Append('\n');
         }
 
+        lines.Append(TimeText.DayName(date)).Append('\n');
+        lines.Append(TimeText.DayPart(date.Hour)).Append(' ').Append(TimeText.HourName(date)).Append('\n');
         if (stopLine.Length > 0)
         {
             lines.Append(stopLine).Append('\n');

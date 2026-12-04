@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
@@ -21,6 +22,7 @@ public partial class SagaCard : Panel
     private const int CardHeight = 178 + Lift;
     private const int TextHeight = 80;
     private const int AnswerStride = 32;
+    private const int VisibleAnswers = 4;
     private const int MaxReadingHeight = 340;
 
     private readonly Queue<int> _waiting = new();
@@ -31,14 +33,18 @@ public partial class SagaCard : Panel
     private Label? _title;
     private Label? _text;
     private ScrollContainer? _textScroll;
+    private ScrollContainer? _answerScroll;
+    private VBoxContainer? _answerRows;
+    private Button? _moreAnswers;
     private Label? _more;
     private Button? _read;
     private Button? _go;
+    private Button? _defer;
     private Button? _readMore;
     private HBoxContainer? _hints;
     private Panel? _well;
     private TextureRect? _scene;
-    private readonly List<Button> _answers = new();
+    private readonly List<(int Option, Button Button)> _answers = new();
     private bool _asking;
     private Tween? _tween;
 
@@ -96,6 +102,18 @@ public partial class SagaCard : Panel
         _text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _textScroll.AddChild(_text);
 
+        _answerScroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true,
+            Visible = false,
+        };
+        AddChild(_answerScroll);
+        Widgets.StyleVerticalScroll(_answerScroll);
+        _answerRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _answerRows.AddThemeConstantOverride("separation", AnswerStride - 26);
+        _answerScroll.AddChild(_answerRows);
+
         Button read = Widgets.Button(Loc.T("도감에서 보기"), new Vector2(CardWidth - 214, CardHeight - 30), new Vector2(110, 22), icon: "book", small: true);
         _read = read;
         read.Pressed += () =>
@@ -110,6 +128,11 @@ public partial class SagaCard : Panel
         go.Pressed += Next;
         _go = go;
         AddChild(go);
+        _defer = Widgets.Button(Loc.T("나중에 선택"), Vector2.Zero, new Vector2(118, 22), small: true);
+        _defer.TooltipText = Loc.T("기한이 지나면 답이 정해집니다.");
+        _defer.Pressed += Next;
+        _defer.Hide();
+        AddChild(_defer);
         HBoxContainer hints = Widgets.KeyHints(Loc.T("Enter:계속|G:도감"), 5);
         hints.Position = new Vector2(14, CardHeight - 25);
         _hints = hints;
@@ -120,6 +143,18 @@ public partial class SagaCard : Panel
         _readMore.TooltipText = "Page Down";
         _readMore.Pressed += () => _textScroll.ScrollVertical += ReadingPage;
         _readMore.Hide();
+
+        _moreAnswers = Widgets.Button(Loc.T("다른 선택지"), Vector2.Zero, new Vector2(104, 22), small: true);
+        _moreAnswers.FocusMode = FocusModeEnum.None;
+        _moreAnswers.TooltipText = Loc.T("Tab 키로 선택지를 이동합니다.");
+        _moreAnswers.Pressed += () =>
+        {
+            VScrollBar bar = _answerScroll.GetVScrollBar();
+            _answerScroll.ScrollVertical = bar.Value + bar.Page < bar.MaxValue - 1
+                ? _answerScroll.ScrollVertical + AnswerStride * VisibleAnswers : 0;
+        };
+        _moreAnswers.Hide();
+        AddChild(_moreAnswers);
         AddChild(_readMore);
         VScrollBar scroll = _textScroll.GetVScrollBar();
         scroll.Changed += UpdateReadingControls;
@@ -136,10 +171,11 @@ public partial class SagaCard : Panel
         _hints!.Visible = !_asking && !more;
     }
 
-    private float FitCard(int answers)
+    private void FitCard(int answers)
     {
-        int baseHeight = CardHeight + answers * AnswerStride;
-        float extra = Math.Clamp(MaxReadingHeight - baseHeight, 0, 36);
+        int displayed = Math.Min(answers, VisibleAnswers);
+        int baseHeight = CardHeight + displayed * AnswerStride;
+        float extra = Math.Clamp(MaxReadingHeight - baseHeight, -40, 36);
         float height = baseHeight + extra;
         Size = new Vector2(CardWidth, height);
         Position = new Vector2(Position.X, Mathf.Max(4f, (360f - height) / 2f));
@@ -150,56 +186,170 @@ public partial class SagaCard : Panel
         _go!.Visible = !_asking;
         _read.Position = new Vector2(CardWidth - 214, height - 34);
         _go.Position = new Vector2(CardWidth - 98, height - 34);
+        _defer!.Visible = _asking;
+        _defer.Position = new Vector2(CardWidth - 244, height - 34);
         _readMore!.Position = new Vector2(14, height - 34);
         _hints!.Position = new Vector2(14, height - 25);
+        _answerScroll!.Position = new Vector2(16, CardHeight + extra - 34);
+        _answerScroll.Size = new Vector2(CardWidth - 32, Math.Max(0, displayed * AnswerStride - 6));
+        _answerScroll.ScrollVertical = 0;
+        _answerScroll.Visible = answers > 0;
+        _moreAnswers!.Position = new Vector2(CardWidth - 116, height - 34);
+        _moreAnswers.Visible = answers > displayed;
         UpdateReadingControls();
-        return extra;
     }
 
     /// <summary>Lays the card out for a plain beat, or for a question with an answer button per option.</summary>
     private void Layout(CampaignRun run, int logIndex)
     {
-        foreach (Button old in _answers)
+        foreach (var answer in _answers)
         {
-            old.QueueFree();
+            _answerRows!.RemoveChild(answer.Button);
+            answer.Button.QueueFree();
         }
 
         _answers.Clear();
         SagaEntry entry = run.World.SagaLog[logIndex];
         SagaBeatDef beat = run.World.SagaBeats[entry.Beat];
         _asking = beat.Options.Count > 0 && run.CanAnswer(logIndex);
-        int rows = _asking ? beat.Options.Count : 0;
-        float extra = FitCard(rows);
-        for (int i = 0; i < rows; i++)
+        int[] choices = _asking
+            ? Enumerable.Range(0, beat.Options.Count).Where(option => run.World.SagaChoiceKnown(entry, beat.Options[option])).ToArray()
+            : Array.Empty<int>();
+        FitCard(choices.Length);
+        for (int i = 0; i < choices.Length; i++)
         {
-            int option = i;
-            (string name, _) = SagaText.Option(run, entry, i);
-            Button answer = Widgets.Button($"{i + 1}. {name}", new Vector2(16, CardHeight + extra - 34 + i * AnswerStride), new Vector2(CardWidth - 32, 26), primary: i == 0);
+            int row = i;
+            int option = choices[row];
+            (string name, _) = SagaText.Option(run, entry, option);
+            SagaOption choice = beat.Options[option];
+            if (run.World.PreviewSagaBuildDays(entry, choice) is int constructionDays)
+            {
+                name += Loc.F(" ({0}일 공사)", constructionDays);
+            }
+
+            if (choice.RegionalJudgment is { Cost: > 0 } judgment)
+            {
+                name += Loc.F(" (국고 {0}푼)", judgment.Cost);
+            }
+
+            if (choice.ConstructionTrial is { } trial)
+            {
+                name += Loc.F(" (국고 {0}푼)", trial.Cost);
+            }
+
+            if (choice.PersonalCost > 0)
+            {
+                name += Loc.F(" (소지금 {0}푼)", choice.PersonalCost);
+            }
+
+            if (choice.RationCost > 0)
+            {
+                name += Loc.F(" (길양식 {0}끼)", choice.RationCost);
+            }
+
+            if (choice.RegionalJudgment is { Grain: > 0 } grant)
+            {
+                name += Loc.F(" (곳간 식량 {0})", grant.Grain);
+            }
+
+            if (choice.ObservanceAid is { Grain: > 0 } aid)
+            {
+                name += Loc.F(" (곳간 식량 {0})", aid.Grain);
+            }
+
+            var answerSize = new Vector2(0, 26);
+            Button answer = Widgets.Button(string.Empty, Vector2.Zero, answerSize, primary: i == 0);
+            answer.CustomMinimumSize = answerSize;
+            answer.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            SetChoiceAvailability(answer, choice, run.World.SagaChoiceObstacle(entry, choice));
             answer.Alignment = HorizontalAlignment.Left;
+            answer.FocusMode = FocusModeEnum.All;
+            var focus = new StyleBoxFlat { BgColor = Colors.Transparent, BorderColor = UiPalette.GoldHi };
+            focus.SetBorderWidthAll(1);
+            focus.SetCornerRadiusAll(5);
+            answer.AddThemeStyleboxOverride("focus", focus);
             answer.ClipText = true;
-            answer.Pressed += () => Answer(option);
-            AddChild(answer);
-            _answers.Add(answer);
+            answer.Text = $"{i + 1}. {name}";
+            answer.Size = answerSize;
+            answer.Pressed += () => Answer(row);
+            _answerRows!.AddChild(answer);
+            _answers.Add((option, answer));
         }
     }
 
+    private static void SetChoiceAvailability(Button button, SagaOption choice, string? obstacle)
+    {
+        button.Disabled = obstacle is not null;
+        button.TooltipText = obstacle switch
+        {
+            "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
+            "silver" => Loc.T("국고가 부족하다."),
+            "personalSilver" => Loc.T("소지금이 부족하다."),
+            "rationVisit" => Loc.T("이 고을에 머물러야 길양식을 건넬 수 있다."),
+            "packedRations" => Loc.T("챙겨 둔 길양식이 부족하다."),
+            "observanceVisit" => Loc.T("현장에 있어야 배급을 도울 수 있다."),
+            "observanceShared" => Loc.T("이미 다른 사람이 배급을 열었다."),
+            "observanceGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
+            "judgmentGrain" when choice.RegionalJudgment is { GrainReserve: > 0 } cost =>
+                Loc.F("곳간에 식량 {0}을 남겨야 한다.", cost.GrainReserve),
+            "judgmentGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
+            "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
+            "reliefTaken" => Loc.T("다른 사람이 이미 구호를 맡았다."),
+            "reliefClosed" => Loc.T("지금은 이 재해에 새 구호 의뢰를 낼 수 없다."),
+            "work" => Loc.T("지금은 대업에 이 조건을 적용할 수 없다."),
+            "workTerms" => Loc.T("이 대업의 조건은 이미 정해졌다."),
+            "reliefBorder" => Loc.T("지금은 이 관문으로 구호 수레를 보낼 수 없다."),
+            "reliefNeutral" => Loc.T("양쪽 관문을 드나들 수 있는 사람이 수레를 보내야 한다."),
+            _ when choice.ConstructionHold is { } hold => Loc.F("답장까지 공사 중단, 회의일부터 최대 {0}일", hold.Days),
+            _ when choice.ConstructionTrial is { Days: > 0 } trial => Loc.F("공사 기간 {0}일 연장", trial.Days),
+            _ when choice.WonderTerms is { } terms => Loc.F("대업 유지 기간 {0:+0;-0;0}일, 지역 질서 {1:+0;-0;0}", terms.Days, terms.Order),
+            _ when choice.RegionalJudgment is { ReliefDays: > 0 } local => Loc.F("피해 기간 최대 {0}일 단축, 지역 질서 {1:+0;-0;0}", local.ReliefDays, local.Order),
+            _ when choice.RegionalJudgment is { Grain: > 0, GrainReserve: > 0 } local =>
+                Loc.F("곳간에 식량 {0}을 남긴다. 지역 질서 {1:+0;-0;0}", local.GrainReserve, local.Order),
+            _ when choice.RegionalJudgment is { Order: not 0 } local => Loc.F("지역 질서 {0:+0;-0;0}", local.Order),
+            _ => string.Empty,
+        };
+    }
+
     /// <summary>The viewer answers the question on the card: the choice goes to the war, and the card tells what came of it.</summary>
-    private void Answer(int option)
+    private void Answer(int row)
     {
         CampaignRun run = _run!;
-        if (!_asking || _showing < 0)
+        if (!_asking || _showing < 0 || _answers[row].Button.Disabled)
         {
             return;
         }
 
+        (int option, Button button) = _answers[row];
+        SagaEntry entry = run.World.SagaLog[_showing];
+        SagaOption choice = run.World.SagaBeats[entry.Beat].Options[option];
+        if (run.World.SagaChoiceObstacle(entry, choice) is { } obstacle)
+        {
+            SetChoiceAvailability(button, choice, obstacle);
+            return;
+        }
+
         run.AnswerSaga(_showing, option);
+        if (!run.StepOnce())
+        {
+            Hide(notify: true);
+            return;
+        }
+
+        if (run.World.SagaChosen(_showing) != option)
+        {
+            Layout(run, _showing);
+            return;
+        }
+
         (string name, string text) = SagaText.Option(run, run.World.SagaLog[_showing], option);
         _text!.Text = $"“{name}”\n{text}";
         _textScroll!.ScrollVertical = 0;
         _asking = false;
-        foreach (Button answer in _answers)
+        foreach (var answer in _answers)
         {
-            answer.QueueFree();
+            _answerRows!.RemoveChild(answer.Button);
+            answer.Button.QueueFree();
         }
 
         _answers.Clear();
@@ -219,7 +369,7 @@ public partial class SagaCard : Panel
         while (run.SagaShown < log.Count)
         {
             int index = run.SagaShown++;
-            if (run.Concerns(log[index]))
+            if (index != _showing && run.Concerns(log[index]))
             {
                 _waiting.Enqueue(index);
             }
@@ -230,12 +380,49 @@ public partial class SagaCard : Panel
             if (Visible)
             {
                 ShowCount();
+                if (_asking)
+                {
+                    SagaEntry current = log[_showing];
+                    var options = run.World.SagaBeats[current.Beat].Options;
+                    foreach (var answer in _answers)
+                    {
+                        SagaOption choice = options[answer.Option];
+                        string? obstacle = run.World.SagaChoiceObstacle(current, choice);
+                        if (answer.Button.Disabled || obstacle is not null)
+                        {
+                            SetChoiceAvailability(answer.Button, choice, obstacle);
+                        }
+                    }
+                }
             }
 
             return false;
         }
 
         Show(_waiting.Dequeue());
+        return true;
+    }
+
+    /// <summary>Reopens a question that still belongs to this player, even if they already read its card.</summary>
+    public bool ReopenPending(CampaignRun run, int logIndex)
+    {
+        if (Visible || !run.CanAnswer(logIndex))
+        {
+            return false;
+        }
+
+        _run = run;
+        int count = _waiting.Count;
+        for (int i = 0; i < count; i++)
+        {
+            int queued = _waiting.Dequeue();
+            if (queued != logIndex)
+            {
+                _waiting.Enqueue(queued);
+            }
+        }
+
+        Show(logIndex);
         return true;
     }
 
@@ -254,7 +441,7 @@ public partial class SagaCard : Panel
             SagaScope.Court => run.FactionName(entry.Court),
             _ => run.PersonName(entry.Hero),
         };
-        _act!.Text = $"{SagaText.Act(beat.Act)} · {who} · {SagaText.Year(run.World, entry.Day)}";
+        _act!.Text = $"{SagaText.Act(beat.Act)}, {who}, {SagaText.Year(run.World, entry.Day)}";
         _actChip!.Size = Vector2.Zero;
         _title!.Text = beat.Names.Local();
         _scene!.Texture = StoryScenes.Get(StoryScenes.Of(run, entry));
@@ -334,12 +521,38 @@ public partial class SagaCard : Panel
 
         if (_asking)
         {
+            if (key.Keycode == Key.Escape)
+            {
+                Next();
+                return true;
+            }
+
+            if (key.Keycode == Key.Tab)
+            {
+                Button[] enabled = _answers.Select(answer => answer.Button).Where(button => !button.Disabled).ToArray();
+                if (enabled.Length > 0)
+                {
+                    int from = Array.FindIndex(enabled, button => button.HasFocus());
+                    int next = from < 0 ? (key.ShiftPressed ? enabled.Length - 1 : 0)
+                        : (from + (key.ShiftPressed ? -1 : 1) + enabled.Length) % enabled.Length;
+                    enabled[next].GrabFocus();
+                    _answerScroll!.EnsureControlVisible(enabled[next]);
+                }
+                return true;
+            }
+
             int pick = key.Keycode switch
             {
                 Key.Key1 or Key.Kp1 => 0,
                 Key.Key2 or Key.Kp2 => 1,
                 Key.Key3 or Key.Kp3 => 2,
                 Key.Key4 or Key.Kp4 => 3,
+                Key.Key5 or Key.Kp5 => 4,
+                Key.Key6 or Key.Kp6 => 5,
+                Key.Key7 or Key.Kp7 => 6,
+                Key.Key8 or Key.Kp8 => 7,
+                Key.Key9 or Key.Kp9 => 8,
+                Key.Enter or Key.KpEnter => _answers.FindIndex(answer => answer.Button.HasFocus()),
                 _ => -1,
             };
             if (pick >= 0 && pick < _answers.Count)
@@ -347,7 +560,6 @@ public partial class SagaCard : Panel
                 Answer(pick);
             }
 
-            // A question is answered, not skipped: only the war's pause and speed keys pass.
             return true;
         }
 

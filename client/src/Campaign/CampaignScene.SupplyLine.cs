@@ -41,14 +41,14 @@ public partial class CampaignScene
         string title = Loc.T("보급선 확인");
         var close = new DoorChoice(Loc.T("닫기"), null, card.Close);
         string? receiptStatus = run.ArmySupplyReceipt(_supplyLineArmy) is { } receipt
-            ? Loc.F("자정 장부 · 군량 {0:0.##} → {1:0.##}일분", receipt.Before.ToDouble(), receipt.After.ToDouble())
+            ? Loc.F("자정 장부, 군량 {0:0.##} → {1:0.##}일분", receipt.Before.ToDouble(), receipt.After.ToDouble())
             : null;
         if (World.ArmyById(_supplyLineArmy) is not { } army || !run.CanReadArmySupplyLine(army))
         {
             return (title, receiptStatus ?? Loc.T("직접 지휘하는 외지 주둔군을 고른다."), new[] { close });
         }
 
-        string camp = Loc.F("{0} · 군량 {1:0.#}일분", run.RegionName(army.Node), army.Food.ToDouble());
+        string camp = Loc.F("{0}, 군량 {1:0.#}일분", run.RegionName(army.Node), army.Food.ToDouble());
         City? supplier = World.SupplyDepotOf(army);
         DoorChoice wait = run.ArmySupplyWaitDue(army.Id) is not null
             ? new DoorChoice(Loc.T("대기 취소"), null, run.CancelArmySupplyWait, KeepOpen: true)
@@ -75,8 +75,8 @@ public partial class CampaignScene
 
         string depotName = run.RegionName(depot);
         string ledger = supplier is not null
-            ? Loc.F("직전 장부 · {0}에서 보급 가능", depotName)
-            : Loc.F("직전 장부 · {0}에서 보급 중단", depotName);
+            ? Loc.F("직전 장부, {0}에서 보급 가능", depotName)
+            : Loc.F("직전 장부, {0}에서 보급 중단", depotName);
         string presence = waitStatus ?? ObservedSupplyPresence(run, depot, army.Faction, supplier is not null);
         var focus = new DoorChoice(Loc.F("지도에서 {0} 보기", depotName), null, () =>
         {
@@ -107,13 +107,13 @@ public partial class CampaignScene
             if (observer.Outlaw || (side >= 0 && side != faction && World.AtWar(side, faction)))
             {
                 return ledgerOpen
-                    ? Loc.T("적대군이 보인다 · 다음 보급에 위험")
+                    ? Loc.T("적대군이 보인다, 다음 보급에 위험")
                     : Loc.T("현재 지도에 적대군 주둔이 보인다.");
             }
         }
 
         return ledgerOpen
             ? Loc.T("현재 지도에 보이는 적대 주둔군이 없다.")
-            : Loc.T("보이는 적대군 없음 · 장부는 아직 차단");
+            : Loc.T("보이는 적대군 없음, 장부는 아직 차단");
     }
 }

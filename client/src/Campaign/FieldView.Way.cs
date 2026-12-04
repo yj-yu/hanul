@@ -21,6 +21,10 @@ public partial class FieldView
     private const int WayWidth = 1500;
     private const int WayHeight = 420;
     private const float BeastReach = 26f;
+    private static readonly Vector2[] TexturedEllipseOutline = EllipseDirections(28);
+    private readonly Vector2[] _texturedEllipsePoints = new Vector2[TexturedEllipseOutline.Length];
+    private readonly Vector2[] _texturedEllipseUv = new Vector2[TexturedEllipseOutline.Length];
+    private readonly Color[] _texturedEllipseColors = new Color[TexturedEllipseOutline.Length];
 
     private readonly List<WayBeast> _beasts = new();
     private readonly List<WayNode> _nodes = new();
@@ -34,8 +38,18 @@ public partial class FieldView
     private int _wayTotal = 1;
     private bool _wayCliffs;
     private bool _waySea;
+    private bool _wayRiver;
     private bool _wayPeatPonds;
+    private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, string Language)? _wayHeaderStamp;
+    private Label? _wayOriginLabel;
+    private Label? _wayDestinationLabel;
+    private Control? _wayProgressHint;
+    private Vector2 _journeyTrackBounds;
+    private float _journeyTrackProgress;
+    private (int Percent, string Language)? _journeyProgressHintStamp;
+    private readonly Vector2[] _journeyMarker = new Vector2[4];
     private bool _resuming;
+    private bool _namesNearbyBeast;
     private WayBeast? _nearBeast;
     private WayNode? _nearNode;
     private WayBeast? _cardBeast;
@@ -96,23 +110,33 @@ public partial class FieldView
     {
         CampaignWorld world = _run!.World;
         _spatialDirty = true;
+        _flatChannelBank = null;
+        _flatChannelWater = null;
+        Array.Clear(_flatChannelReeds);
+        _stillChannelReeds = null;
         CancelFieldWalk();
         _resuming = false;
         _way = way;
+        _wayHeaderStamp = null;
         _wayFrom = from;
         _wayTo = to;
         _exits.Clear();
         _sites.Clear();
         _decor.Clear();
+        _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
+        _flatPeatPools = null;
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
         _roads.Clear();
+        _flatRoadSurfaces.Clear();
+        _flatPaving = null;
         _roadIsHighway.Clear();
         _beasts.Clear();
         _nodes.Clear();
         _mud.Clear();
+        _flatMudBeds = null;
         _leavings.Clear();
         CloseRoadCard();
         _hasTown = false;
@@ -129,9 +153,11 @@ public partial class FieldView
         Way data = world.Ways[way];
         WildDef kind = world.WildOf(data);
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (way * 104729 + 31)));
+        _flatJungleGround = kind.Ground == "jungle";
         _tile = _ground?.Tile(kind.Ground);
         _waterTile = _ground?.Tile("water");
         _waySea = kind.Sea;
+        _wayRiver = kind.Id.Name == "river_ford";
         _wayCliffs = kind.Ground == "mountain";
         _wayPeatPonds = kind.Id.Name == "marsh";
         Character hero = _run.Hero!;
@@ -161,6 +187,10 @@ public partial class FieldView
         }
         _mountainRelief = null;
         _flatMountainScenery = null;
+        _flatShore = null;
+        _flatShoreWater = null;
+        _flatSeaMist = null;
+        _seaMist = 0f;
         if (_wayCliffs)
         {
             MapPoint a = world.RegionData(from).Position;
@@ -189,10 +219,12 @@ public partial class FieldView
             _solid.Add(new Rect2(0, WayHeight - 22, WayWidth, 22));
         }
 
-        if (kind.Id.Name == "river_ford")
+        if (_wayRiver)
         {
             // An upstream side channel runs along the way without blocking the road.
-            _seas.Add((new Vector2(WayWidth * 0.48f, 30f), new Vector2(WayWidth * 0.64f, 117f)));
+            var centre = new Vector2(WayWidth * 0.48f, 30f);
+            var radii = new Vector2(WayWidth * 0.64f, 117f);
+            _seas.Add((centre, radii));
         }
 
         if (kind.Wet)
@@ -357,7 +389,9 @@ public partial class FieldView
             int g = here[i % here.Count];
             if (OpenSpot(rng, 0.08f, 0.94f, 30) is { } spot)
             {
-                _nodes.Add(new WayNode(g, spot, kind.Gathers[g].Look));
+                string look = kind.Gathers[g].Look;
+                WaterGatherBank? bank = look is "fish" or "trap" or "shell" ? FindWaterGatherBank(spot) : null;
+                _nodes.Add(new WayNode(g, bank?.Feet ?? spot, look, bank?.Water));
             }
         }
     }
@@ -477,7 +511,6 @@ public partial class FieldView
             _trail.Clear();
             _walkTo = null;
             _card!.Visible = false;
-            Toast(WayMood(world.Ways[travelWay]));
         }
         else if (travelWay < 0 && _way >= 0)
         {
@@ -504,8 +537,7 @@ public partial class FieldView
         bool busy = world.IsBusy(hero);
         int? restUntil = world.RoadRestUntil(hero);
         _road!.Hide();
-        bool keys = !InteractionOpen && (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.S)
-            || Input.IsPhysicalKeyPressed(Key.Left) || Input.IsPhysicalKeyPressed(Key.Right) || Input.IsPhysicalKeyPressed(Key.Up) || Input.IsPhysicalKeyPressed(Key.Down));
+        bool keys = !InteractionOpen && ManualDirection() != Vector2.Zero;
         if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
         {
             _run.HaltOnWay(true);
@@ -686,6 +718,8 @@ public partial class FieldView
 
     private void UpdateNearWay(bool halted, bool busy, bool resting)
     {
+        _roadActionRider = null;
+        _namesNearbyBeast = false;
         _nearBeast = null;
         _nearNode = null;
         _nearExit = null;
@@ -693,7 +727,7 @@ public partial class FieldView
         _nearGate = false;
         if (resting)
         {
-            _prompt!.Hide();
+            SetFieldAction(null);
             return;
         }
         float best = BeastReach;
@@ -726,7 +760,7 @@ public partial class FieldView
         WildDef kind = world.WildOf(world.Ways[_way]);
         if (world.WayfarerOf(_run.Hero!.Id) is { Held: true })
         {
-            text = RoadPrompt(world, _run.Hero!);
+            text = Loc.T("E 산적과 마주한다");
         }
         else if (busy)
         {
@@ -735,13 +769,14 @@ public partial class FieldView
         else if (_nearBeast is { } beast)
         {
             text = Loc.F("E {0} 쫓는다", PeopleText.Object(kind.Creatures[beast.Def].Names.Local()));
+            _namesNearbyBeast = true;
         }
         else if (_nearNode is { } node)
         {
-                        string subject = node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local();
+            string subject = node.Def < 0 ? kind.Remains?.Names.Local() ?? string.Empty : kind.Gathers[node.Def].Names.Local();
             text = $"E {subject}";
         }
-        else if (RoadPrompt(world, _run.Hero!) is { } talk)
+        else if (RoadPrompt(world, _run.Hero!, out _roadActionRider) is { } talk)
         {
             text = talk;
         }
@@ -750,26 +785,57 @@ public partial class FieldView
             text = Loc.T("R 다시 길을 간다");
         }
 
-        _prompt!.Visible = text is not null && !InteractionOpen;
-        if (text is not null)
-        {
-            PlaceFieldPrompt(text);
-        }
+        SetFieldAction(InteractionOpen ? null : text);
     }
 
     private void UpdateWayHeader(CampaignWorld world, Character hero, bool halted, bool busy, int? restUntil)
     {
-        Way way = world.Ways[_way];
-        WildDef kind = world.WildOf(way);
         Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
         bool held = wayfarer is { Held: true };
+        var stamp = (world.Tick, halted, busy, restUntil, held, Loc.Language);
+        if (_wayHeaderStamp == stamp)
+        {
+            return;
+        }
+        _wayHeaderStamp = stamp;
+        string origin = _run!.RegionName(_wayFrom);
+        string destination = _run.RegionName(_wayTo);
+        if (_wayOriginLabel!.Text != origin || _wayDestinationLabel!.Text != destination)
+        {
+            _wayOriginLabel.Text = origin;
+            _wayDestinationLabel!.Text = destination;
+            FitWayProgress();
+        }
+        float progress = WayProgress();
+        if (_journeyTrackProgress != progress)
+        {
+            _journeyTrackProgress = progress;
+            _headerPlate!.QueueRedraw();
+        }
+
+        var hintStamp = (Percent: Mathf.RoundToInt(progress * 100f), Language: Loc.Language);
+        if (_journeyProgressHintStamp != hintStamp)
+        {
+            _journeyProgressHintStamp = hintStamp;
+            string hint = Loc.F("여행 진행 {0}%", hintStamp.Percent);
+            _wayProgressHint!.TooltipText = hint;
+            _wayProgressHint.AccessibilityName = hint;
+        }
+
+        Way way = world.Ways[_way];
+        WildDef kind = world.WildOf(way);
         bool moving = !held && restUntil is null && !busy && !halted;
         string state = held ? Loc.T("산적과 대치")
             : restUntil is int wake ? Loc.F("야영 중, {0} 기상", _run!.Clock(wake))
             : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
-            : halted ? Loc.T("멈춰 섬")
+            : halted ? Loc.T("길에서 멈춤")
             : Loc.F("{0}시간 남음", world.TravelHoursLeft(hero));
         var facts = new List<string>(8);
+        if (_waySea && _run!.SeaFogOn(_way, hero) > 0f &&
+            kind.Hazards.FirstOrDefault(h => h.Key == CampaignRun.SeaFogHazard) is { } fog)
+        {
+            facts.Add(fog.Names.Local());
+        }
         if (way.Camp > 0)
         {
             facts.Add(Loc.T("산적 소굴"));
@@ -798,9 +864,9 @@ public partial class FieldView
             facts.Add(Loc.F("영물의 가호 {0}일", w.BlessedUntil - world.Day));
         }
 
-        SetFieldHeader(kind.Names.Local(), state, string.Join("  |  ", facts),
+        SetFieldHeader(kind.Names.Local(), state, string.Join("    ", facts),
             held ? UiPalette.Vermilion.Lightened(0.22f) : moving ? UiPalette.Cream : UiPalette.Gold,
-            moving ? Loc.T("길을 벗어나면 멈춘다.") : null);
+            moving ? Loc.T("길을 벗어나면 멈춘다.") : null, WayMood(way));
     }
 
     private static int WayLevel(int permille) => permille switch
@@ -1021,14 +1087,14 @@ public partial class FieldView
         {
             WildCreatureDef def = kind.Creatures[beast.Def];
             _cardTitle!.Text = def.Names.Local();
-            _cardSub!.Text = Loc.F("{0} · 위험 {1} · {2}시간", def.Spirit ? Loc.T("영물") : def.Temper == "fierce" ? Loc.T("사나운 짐승") : Loc.T("겁 많은 짐승"), Danger(def.Danger), def.Hours);
+            _cardSub!.Text = Loc.F("{0}, 위험 {1}, {2}시간", def.Spirit ? Loc.T("영물") : def.Temper == "fierce" ? Loc.T("사나운 짐승") : Loc.T("겁 많은 짐승"), Danger(def.Danger), def.Hours);
             string yield = WildText.Yield(world, def.Commodity, def.Units) + (def.Extra is { } extra ? ", " + WildText.Yield(world, extra, def.ExtraUnits) : string.Empty);
             _cardBody!.Text = def.Spirit
                 ? Loc.F("이 길의 영물이다. 잡으면 {0}에 이름까지 얻지만 길의 짐승이 한 해 동안 사라진다. 살려 보내면 그 기운이 {1}일 동안 길의 모든 위험에서 지켜 준다.", yield, CampaignWorld.BlessingDays)
                 : Loc.F("잡으면: {0}", yield);
             _cardState!.Text = def.Spirit
-                ? Loc.F("잡을 확률 {0}% · 살려 보낼 확률 {1}%", world.HuntOdds(hero, _way, beast.Def), world.HuntOdds(hero, _way, beast.Def, spare: true))
-                : Loc.F("잡을 확률 {0}% · 놓치면 {1}", world.HuntOdds(hero, _way, beast.Def), def.Danger > 0 ? Loc.T("다칠 수 있다") : Loc.T("달아날 뿐"));
+                ? Loc.F("잡을 확률 {0}%, 살려 보낼 확률 {1}%", world.HuntOdds(hero, _way, beast.Def), world.HuntOdds(hero, _way, beast.Def, spare: true))
+                : Loc.F("잡을 확률 {0}%, 놓치면 {1}", world.HuntOdds(hero, _way, beast.Def), def.Danger > 0 ? Loc.T("다칠 수 있다") : Loc.T("달아날 뿐"));
             string? why = world.HuntObstacle(hero, _way, beast.Def);
             _cardWhy!.Text = why is null ? string.Empty : WildText.Obstacle(why);
             _cardPress!.Text = Loc.T("사냥한다 (1)");
@@ -1042,21 +1108,25 @@ public partial class FieldView
             {
                 WildRemainsDef remains = kind.Remains!;
                 _cardTitle!.Text = remains.Names.Local();
-                _cardSub!.Text = Loc.F("싸움이 휩쓴 자리 · {0}시간", remains.Hours);
+                _cardSub!.Text = Loc.F("싸움이 휩쓴 자리, {0}시간", remains.Hours);
                 _cardBody!.Text = Loc.F("부러진 창과 버려진 깃발 사이에 아직 쓸 만한 것이 남아 있다. 얻을 것: {0}", WildText.Yield(world, remains.Commodity, remains.Units));
             }
             else
             {
                 WildGatherDef def = kind.Gathers[node.Def];
                 _cardTitle!.Text = def.Names.Local();
-                _cardSub!.Text = Loc.F("{0}{1} · {2}시간", Loc.T("채집"), def.Rare ? Loc.T(" · 귀한 것") : string.Empty, def.Hours);
-                _cardBody!.Text = Loc.F("얻을 것: 약 {0}", WildText.Yield(world, def.Commodity, def.Units));
+                _cardSub!.Text = Loc.F("{0}{1}, {2}시간", node.Look == "fish" ? Loc.T("낚시") : Loc.T("채집"),
+                    def.Rare ? Loc.T(", 귀한 것") : string.Empty, def.Hours);
+                string yield = WildText.Yield(world, def.Commodity, def.Units);
+                _cardBody!.Text = node.Look == "fish"
+                    ? Loc.F("잔물이 도는 가장자리에 낚싯줄을 던진다. 얻을 것: 약 {0}", yield)
+                    : Loc.F("얻을 것: 약 {0}", yield);
             }
 
             _cardState!.Text = Loc.F("망태 {0}/{1}", world.WayfarerOf(hero.Id)?.Carried ?? 0, Wayfarer.SatchelSize);
             string? why = world.GatherObstacle(hero, _way, node.Def);
             _cardWhy!.Text = why is null ? string.Empty : WildText.Obstacle(why);
-            _cardPress!.Text = Loc.T("거둔다 (1)");
+            _cardPress!.Text = node.Look == "fish" ? Loc.T("낚싯줄 던지기 (1)") : Loc.T("거둔다 (1)");
             _cardPress.Disabled = why is not null;
             _cardLeave!.Visible = false;
         }
@@ -1107,8 +1177,25 @@ public partial class FieldView
 
             _run.GatherWild(_way, node.Def);
             node.Used = true;
-            Toast(Loc.T("허리를 굽혀 거둔다…"));
-            GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            if (_spatialGatherModels.TryGetValue(node, out Node3D? model))
+            {
+                model.Hide();
+            }
+            if (node.Look == "fish")
+            {
+                if (SpatialActive && node.Water is { } water)
+                {
+                    bool mainChannel = _wayRiver && ((water - _seas[0].Centre) / _seas[0].Radii).LengthSquared() <= 1f;
+                    _spatial!.ShowFishingCast(water, mainChannel);
+                }
+                Toast(Loc.T("찌가 물결에 가볍게 흔들린다…"));
+                GameAudio.Play("drop_001", -15f, 130, 0.08f);
+            }
+            else
+            {
+                Toast(Loc.T("허리를 굽혀 거둔다…"));
+                GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            }
         }
 
         CloseCard();
@@ -1168,9 +1255,9 @@ public partial class FieldView
             case CampaignEventKind.TrailMealCooked:
                 LightMealFire(e.Tick);
                 Toast(e.CharacterB >= 0
-                    ? Loc.F("{0}와 끼니를 나눴다 · {1} {2}개 사용", _run!.PersonName(e.CharacterB),
+                    ? Loc.F("{0}와 끼니를 나눴다, {1} {2}개 사용", _run!.PersonName(e.CharacterB),
                         world.CommodityList[e.Amount].Names.Local(), CampaignWorld.SharedTrailMealPortions)
-                    : Loc.F("끼니를 지었다 · {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
+                    : Loc.F("끼니를 지었다, {0} 하나 사용", world.CommodityList[e.Amount].Names.Local()));
                 break;
             case CampaignEventKind.WildDanger when e.Amount >= 0 && e.Amount < kind.Hazards.Count:
                 Toast(Loc.F("{0}: {1}", kind.Hazards[e.Amount].Names.Local(), kind.Hazards[e.Amount].Text.Local()));
@@ -1196,10 +1283,12 @@ public partial class FieldView
             DrawFlatWay(o, world, way);
         }
 
-        DrawExits(o);
-        var order = new List<(float Y, Action Draw)>();
+        DrawExitMarkers(o);
+        var order = _drawOrder;
+        order.Clear();
         OrderFlatDecorations(order, o);
         OrderFlatCairns(order, o);
+        OrderFlatShoreArches(order, o);
         if (!SpatialActive && RoadBeddingAt(world) is { } bedding)
         {
             order.Add((FieldDepth(bedding), () => DrawFlatRoadBedding(FieldPoint(bedding, o))));
@@ -1259,6 +1348,7 @@ public partial class FieldView
         {
             draw();
         }
+        order.Clear();
 
         if (_leavings.Count > 0)
         {
@@ -1271,6 +1361,7 @@ public partial class FieldView
             DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
         }
 
+        DrawSeabirds(world, o);
         DrawNight(o);
         if (!SpatialActive && TrailFireAt(world) is { } fire)
         {
@@ -1278,15 +1369,15 @@ public partial class FieldView
         }
         DrawSpiritGlow(o);
         DrawNearbyRiderName(o, world);
-        DrawWayProgress();
+        DrawExitTags(o);
     }
 
     private void DrawFlatWay(Vector2 offset, CampaignWorld world, Way way)
     {
         var field = new Rect2(offset, new Vector2(WayWidth, WayHeight));
-        if (_tile is not null)
+        if (FlatGroundTile() is { } tile)
         {
-            DrawTextureRect(_tile, field, tile: true);
+            DrawTextureRect(tile, field, tile: true);
         }
         else
         {
@@ -1300,27 +1391,35 @@ public partial class FieldView
         DrawMud(offset);
         DrawWayWater(offset, world);
         DrawWayRoad(offset, way);
+        DrawFlatSeaMist(offset);
     }
+
+    private sealed record MudBedVisual(ArrayMesh Rim, ArrayMesh Floor);
+    private MudBedVisual?[]? _flatMudBeds;
 
     private void DrawMud(Vector2 o)
     {
-        Texture2D? marsh = _ground?.Tile("marsh");
-        foreach ((Vector2 centre, Vector2 radii) in _mud)
+        if (_mud.Count == 0)
         {
+            return;
+        }
+
+        Texture2D? marsh = _ground?.Tile("marsh");
+        _flatMudBeds ??= new MudBedVisual?[_mud.Count];
+        var transform = new Transform2D(0f, o);
+        for (int i = 0; i < _mud.Count; i++)
+        {
+            (Vector2 centre, Vector2 radii) = _mud[i];
             if (!InView(centre, radii.X + 10))
             {
                 continue;
             }
 
-            DrawEllipse(centre + o, radii + new Vector2(4, 3), new Color("#4a3f2a"));
-            if (marsh is not null)
-            {
-                DrawTexturedEllipse(centre + o, radii, marsh, new Color(0.85f, 0.8f, 0.7f));
-            }
-            else
-            {
-                DrawEllipse(centre + o, radii, new Color("#5c4e33"));
-            }
+            MudBedVisual bed = _flatMudBeds[i] ??= new MudBedVisual(
+                BakeMudEllipse(centre, radii + new Vector2(4f, 3f), new Color("#4a3f2a"), texture: null),
+                BakeMudEllipse(centre, radii, marsh is null ? new Color("#5c4e33") : new Color(0.85f, 0.8f, 0.7f), marsh));
+            DrawMesh(bed.Rim, texture: null, transform: transform);
+            DrawMesh(bed.Floor, marsh, transform);
 
             float bubble = (_time * 0.8f + centre.X) % 3f;
             if (bubble < 0.4f)
@@ -1330,39 +1429,67 @@ public partial class FieldView
         }
     }
 
-    private void DrawTexturedEllipse(Vector2 centre, Vector2 radii, Texture2D texture, Color tint)
+    private static ArrayMesh BakeMudEllipse(Vector2 centre, Vector2 radii, Color tint, Texture2D? texture)
     {
-        var points = new Vector2[28];
-        var uvs = new Vector2[28];
-        var colors = new Color[28];
-        Vector2 size = texture.GetSize();
+        Vector2[] outline = texture is null ? EllipseOutline : TexturedEllipseOutline;
+        var points = new Vector2[outline.Length];
+        var colors = new Color[outline.Length];
+        Vector2[]? uv = texture is null ? null : new Vector2[outline.Length];
+        Vector2 textureSize = texture?.GetSize() ?? Vector2.One;
         for (int i = 0; i < points.Length; i++)
         {
-            float a = i / (float)points.Length * Mathf.Tau;
-            points[i] = centre + new Vector2(Mathf.Cos(a) * radii.X, Mathf.Sin(a) * radii.Y);
-            uvs[i] = (points[i] + _camera) / size;
+            points[i] = centre + outline[i] * radii;
             colors[i] = tint;
+            if (uv is not null)
+            {
+                uv[i] = points[i] / textureSize;
+            }
+        }
+        return ShoreMesh(points, colors, Geometry2D.TriangulatePolygon(points), uv);
+    }
+
+    private void DrawTexturedEllipse(Vector2 centre, Vector2 radii, Texture2D texture, Color tint)
+    {
+        Vector2 size = texture.GetSize();
+        for (int i = 0; i < _texturedEllipsePoints.Length; i++)
+        {
+            _texturedEllipsePoints[i] = centre + TexturedEllipseOutline[i] * radii;
+            _texturedEllipseUv[i] = (_texturedEllipsePoints[i] + _camera) / size;
+            _texturedEllipseColors[i] = tint;
         }
 
-        DrawPolygon(points, colors, uvs, texture);
+        DrawPolygon(_texturedEllipsePoints, _texturedEllipseColors, _texturedEllipseUv, texture);
     }
 
     private void DrawWayWater(Vector2 o, CampaignWorld world)
     {
+        if (_wayPeatPonds)
+        {
+            DrawFlatPeatPools(o);
+            return;
+        }
+
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
         float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
 
-        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        for (int i = 0; i < _seas.Count; i++)
         {
+            (Vector2 centre, Vector2 radii) = _seas[i];
             Vector2 c = centre + new Vector2(0, -tide);
             if (!InView(c, radii.X + 20) && !_waySea)
             {
                 continue;
             }
 
-            if (_wayPeatPonds)
+            if (_waySea && i == 0)
             {
-                DrawFlatPeatPool(c, radii, o);
+                DrawFlatShore(c, radii, o);
+                continue;
+            }
+
+            if (_wayRiver && i == 0)
+            {
+                DrawFlatChannel(c, radii, o);
                 continue;
             }
 
@@ -1376,105 +1503,205 @@ public partial class FieldView
                 DrawEllipse(c + o, radii, WaterColor);
             }
 
-            int waves = _waySea ? 60 : 4;
-            for (int i = 0; i < waves; i++)
+            const int waves = 4;
+            for (int waveIndex = 0; waveIndex < waves; waveIndex++)
             {
-                float a = i / (float)waves * Mathf.Tau + _time * 0.05f;
+                float a = waveIndex / (float)waves * Mathf.Tau + _time * 0.05f;
                 Vector2 at = c + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.6f);
-                float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
+                float wave = Mathf.Sin(_time * 1.5f + waveIndex) * 3f;
                 DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
             }
         }
     }
 
-    private readonly Vector2[] _peatContour = new Vector2[36];
+    private static readonly Vector2[] PeatOutline = EllipseDirections(36);
+    private const float PeatBankReach = 11f;
+    private PeatPoolVisual?[]? _flatPeatPools;
+    private sealed record PeatPoolVisual(Rect2 Bounds, ArrayMesh Bed, (Vector2 Position, float Angle)[] Ripples);
 
-    private void DrawFlatPeatPool(Vector2 centre, Vector2 radii, Vector2 offset)
+    private void DrawFlatPeatPools(Vector2 offset)
     {
-        float phase = FieldMarshStyle.Phase(centre);
-        Vector2 at = centre + offset;
-        for (int ring = 0; ring < 3; ring++)
+        _flatPeatPools ??= new PeatPoolVisual?[_seas.Count];
+        var visible = new Rect2(-offset, new Vector2(Width, Height)).Grow(1f);
+        var transform = new Transform2D(0f, offset);
+        for (int i = 0; i < _seas.Count; i++)
         {
-            for (int i = 0; i < _peatContour.Length; i++)
+            if (_flatPeatPools[i] is not { } pool)
             {
-                float angle = i * Mathf.Tau / _peatContour.Length;
-                float deposit = FieldMarshStyle.SiltAt(angle, phase);
-                float seam = FieldMarshStyle.EdgeAt(angle, phase);
-                float distance = ring switch
+                (Vector2 centre, Vector2 radii) = _seas[i];
+                var bounds = new Rect2(centre - radii, radii * 2f).Grow(PeatBankReach);
+                if (!bounds.Intersects(visible))
                 {
-                    0 => 2.8f + 5.3f * deposit + seam,
-                    1 => 0.3f + 1.5f * deposit,
-                    _ => -2.4f - 4.8f * deposit,
-                };
-                _peatContour[i] = at + Vector2.FromAngle(angle) * (radii + Vector2.One * distance);
+                    continue;
+                }
+                _flatPeatPools[i] = pool = BakePeatPool(centre, radii);
+            }
+            if (!pool.Bounds.Intersects(visible))
+            {
+                continue;
             }
 
-            DrawColoredPolygon(_peatContour, ring switch
+            DrawMesh(pool.Bed, texture: null, transform: transform);
+            foreach ((Vector2 position, float angle) in pool.Ripples)
             {
-                0 => new Color(FieldMarshStyle.Silt, 0.74f),
-                1 => FieldMarshStyle.Shelf,
-                _ => FieldMarshStyle.Peat,
-            });
+                Vector2 ripple = position + offset;
+                float motion = Mathf.Sin(_time * 0.82f + angle);
+                float length = 3.5f + 1.2f * motion;
+                DrawLine(ripple - new Vector2(length, 0), ripple + new Vector2(length, 0),
+                    new Color(FieldMarshStyle.Ripple, 0.20f + 0.11f * motion), 1f);
+            }
+        }
+    }
+
+    private static PeatPoolVisual BakePeatPool(Vector2 centre, Vector2 radii)
+    {
+        float phase = FieldMarshStyle.Phase(centre);
+        int sides = PeatOutline.Length;
+        const int rings = 3;
+        int bottom = sides * rings;
+        var points = new Vector2[bottom + 1];
+        var colors = new Color[points.Length];
+        var indices = new List<int>(sides * ((rings - 1) * 6 + 3));
+        points[bottom] = centre;
+        colors[bottom] = FieldMarshStyle.Peat.Darkened(0.08f);
+        var bounds = new Rect2(centre, Vector2.Zero);
+        for (int i = 0; i < sides; i++)
+        {
+            float angle = i * Mathf.Tau / sides;
+            float deposit = FieldMarshStyle.SiltAt(angle, phase);
+            float seam = FieldMarshStyle.EdgeAt(angle, phase);
+            Color silt = FieldMarshStyle.Shelf.Lerp(FieldMarshStyle.Silt, 0.24f + deposit * 0.56f);
+            RingPoint(0, 5f + 5.3f * deposit + seam, new Color(silt, 0f));
+            RingPoint(1, 0.9f + 2f * deposit + seam * 0.55f, new Color(silt, 0.69f + deposit * 0.24f));
+            RingPoint(2, -2.4f - 4.8f * deposit + seam * 0.4f, FieldMarshStyle.Peat.Lerp(FieldMarshStyle.Shelf, 0.13f + deposit * 0.22f));
+            bounds = bounds.Expand(points[i]);
+            int next = (i + 1) % sides;
+            for (int ring = 0; ring < rings - 1; ring++)
+            {
+                int a = ring * sides + i;
+                int b = ring * sides + next;
+                indices.Add(a);
+                indices.Add(b);
+                indices.Add(a + sides);
+                indices.Add(b);
+                indices.Add(b + sides);
+                indices.Add(a + sides);
+            }
+            indices.Add((rings - 1) * sides + i);
+            indices.Add((rings - 1) * sides + next);
+            indices.Add(bottom);
+
+            void RingPoint(int ring, float distance, Color color)
+            {
+                int index = ring * sides + i;
+                points[index] = centre + PeatOutline[i] * (radii + Vector2.One * distance);
+                colors[index] = color;
+            }
         }
 
-        // Short reflections stay in the quiet basin as the water moves.
-        for (int i = 0; i < 4; i++)
+        var ripples = new (Vector2 Position, float Angle)[4];
+        for (int i = 0; i < ripples.Length; i++)
         {
             float angle = phase + i * Mathf.Tau / 4f;
-            Vector2 ripple = at + Vector2.FromAngle(angle) * radii * new Vector2(0.42f, 0.34f);
-            float motion = Mathf.Sin(_time * 0.82f + angle);
-            float length = 3.5f + 1.2f * motion;
-            DrawLine(ripple - new Vector2(length, 0), ripple + new Vector2(length, 0),
-                new Color(FieldMarshStyle.Ripple, 0.20f + 0.11f * motion), 1f);
+            ripples[i] = (centre + Vector2.FromAngle(angle) * radii * new Vector2(0.42f, 0.34f), angle);
         }
+        return new PeatPoolVisual(bounds, ShoreMesh(points, colors, indices.ToArray()), ripples);
     }
 
     private void DrawWayRoad(Vector2 o, Way way)
     {
-        var shifted = new Vector2[_wayRoad.Length];
-        for (int i = 0; i < _wayRoad.Length; i++)
+        // Keep minor daily wear changes inside one mesh step.
+        float wear = Mathf.Round(way.Worn / 25f) / 40f;
+        float width = 4f + wear * 9f;
+        // The open sand of a shore path reads through the coastal grass texture, with the same feathered edges.
+        float cover = _waySea ? 0.88f + wear * 0.12f : 0.72f + wear * 0.25f;
+        DrawRoadSurface(_wayRoad, o, width + (_waySea ? 4f : 0f), cover, CampaignWorld.IsTrodden(way), sandy: _waySea);
+        DrawPaving(_wayRoad, o, way, width);
+    }
+
+    private void FitWayProgress()
+    {
+        Label origin = _wayOriginLabel!;
+        Label destination = _wayDestinationLabel!;
+        Control trackHint = _wayProgressHint!;
+        origin.Visible = destination.Visible = trackHint.Visible = OnWay;
+        if (!OnWay)
         {
-            shifted[i] = _wayRoad[i] + o;
+            return;
         }
 
-        // A beaten highway is broad and pale; a wild way is a thin track the grass is taking back.
-        float wear = way.Worn / 1000f;
-        float width = 4f + wear * 9f;
-        float alpha = 0.45f + wear * 0.55f;
-        DrawRoadRibbon(shifted, width, wear > 0.5f ? RoadColor : PathColor, alpha, CampaignWorld.IsTrodden(way));
-        DrawPaving(shifted, way, width);
-        if (CampaignWorld.IsWild(way))
+        const float inset = 9f;
+        float panelX = _headerPlate!.Position.X;
+        float right = Mathf.Max(inset, panelX + _headerPlate.Size.X - inset);
+        float room = right - inset;
+        float gap = Mathf.Min(10f, room * 0.08f);
+        float labelBudget = room - Mathf.Min(78f, room * 0.25f) - 2f * gap;
+
+        int fontSize = UiTheme.JourneyPlaceSize;
+        float originalOrigin = FieldLabelWidth(origin, fontSize);
+        float originalDestination = FieldLabelWidth(destination, fontSize);
+        if (originalOrigin + originalDestination > labelBudget)
         {
-            for (int i = 1; i < shifted.Length; i++)
+            const int compact = UiTheme.JourneyPlaceCompactSize;
+            float compactOrigin = FieldLabelWidth(origin, compact);
+            float compactDestination = FieldLabelWidth(destination, compact);
+            if (compactOrigin + compactDestination <= labelBudget)
             {
-                Vector2 tuft = shifted[i] + new Vector2(Mathf.Sin(i * 3.1f) * width * 0.4f, Mathf.Cos(i * 1.7f) * 2f);
-                DrawRect(new Rect2(tuft, new Vector2(2, 2)), new Color("#5f8a3c"));
+                fontSize = compact;
+                originalOrigin = compactOrigin;
+                originalDestination = compactDestination;
             }
+        }
+
+        // A short endpoint leaves more room for its partner, while the track keeps a quarter of a narrow row.
+        float originWidth = Mathf.Min(originalOrigin, Mathf.Max(labelBudget / 2f, labelBudget - originalDestination));
+        float destinationWidth = Mathf.Min(originalDestination, labelBudget - originWidth);
+        float destinationX = right - destinationWidth;
+        PlaceEndpoint(origin, fontSize, originalOrigin, originWidth, inset);
+        PlaceEndpoint(destination, fontSize, originalDestination, destinationWidth, destinationX);
+
+        float trackStart = inset + originWidth + gap;
+        float trackEnd = destinationX - gap;
+        _journeyTrackBounds = new Vector2(trackStart - panelX, trackEnd - panelX);
+        trackHint.Position = new Vector2(trackStart, 1f);
+        trackHint.Size = new Vector2(Mathf.Max(0f, trackEnd - trackStart), FieldHeaderHeight - 1f);
+        _headerPlate.QueueRedraw();
+
+        static void PlaceEndpoint(Label label, int fontSize, float textWidth, float width, float x)
+        {
+            label.AddThemeFontSizeOverride("font_size", fontSize);
+            label.Position = new Vector2(x, 1f);
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
+            label.TooltipText = width < textWidth ? label.Text : string.Empty;
         }
     }
 
     private void DrawWayProgress()
     {
-        float right = _headerRight;
-        const float textMargin = 8f;
-        float textWidth = Mathf.Min(85f, (right - textMargin * 2f) * 0.24f);
-        float barLeft = textMargin + textWidth + 6f;
-        float barRight = right - barLeft;
-        float point = Mathf.Lerp(barLeft, barRight, WayProgress());
-
-        DrawRect(new Rect2(0f, 14f, right, 12f), new Color("#261f33").Darkened(0.38f));
-        DrawRect(new Rect2(0f, 25f, right, 1f), new Color("#635156"));
-        DrawLine(new Vector2(barLeft, 19.5f), new Vector2(barRight, 19.5f), new Color("#7e6f80"), 1.5f);
-        if (point > barLeft)
+        if (!OnWay || _journeyTrackBounds.Y <= _journeyTrackBounds.X)
         {
-            DrawLine(new Vector2(barLeft, 19.5f), new Vector2(point, 19.5f), UiPalette.Gold, 1.5f);
+            return;
         }
-        DrawCircle(new Vector2(point, 19.5f), 2.65f, UiPalette.GoldHi, antialiased: true);
 
-        DrawString(PixelFont.Small, new Vector2(textMargin, 23f), _run!.RegionName(_wayFrom),
-            HorizontalAlignment.Left, textWidth, PixelFont.SmallSize, UiPalette.Cream);
-        DrawString(PixelFont.Small, new Vector2(right - textMargin - textWidth, 23f), _run.RegionName(_wayTo),
-            HorizontalAlignment.Right, textWidth, PixelFont.SmallSize, UiPalette.Cream);
+        Panel plate = _headerPlate!;
+        float right = plate.Size.X - 6f;
+        plate.DrawLine(new Vector2(6f, FieldHeaderHeight - 1f), new Vector2(right, FieldHeaderHeight - 1f), UiTheme.Hairline);
+        const float trackY = (FieldHeaderHeight - 1f) / 2f;
+        var left = new Vector2(_journeyTrackBounds.X, trackY);
+        var end = new Vector2(_journeyTrackBounds.Y, trackY);
+        Vector2 current = left.Lerp(end, _journeyTrackProgress);
+        plate.DrawLine(left, end, UiTheme.HairlineStrong, 1f, antialiased: true);
+        if (_journeyTrackProgress > 0f)
+        {
+            plate.DrawLine(left, current, new Color(UiPalette.GoldHi, 0.75f), 1f, antialiased: true);
+        }
+        plate.DrawCircle(end, 1.5f, UiTheme.JourneyBrass, antialiased: true);
+        const float diamondRadius = 2f;
+        _journeyMarker[0] = current + Vector2.Up * diamondRadius;
+        _journeyMarker[1] = current + Vector2.Right * diamondRadius;
+        _journeyMarker[2] = current + Vector2.Down * diamondRadius;
+        _journeyMarker[3] = current + Vector2.Left * diamondRadius;
+        plate.DrawColoredPolygon(_journeyMarker, UiPalette.GoldHi);
     }
 
     private void DrawBeast(WildCreatureDef def, WayBeast beast, Vector2 o)
@@ -1505,13 +1732,18 @@ public partial class FieldView
             WildText.DrawFallbackBeast(this, def, feet, beast.FaceLeft, beast.Moving ? beast.Phase : 0f);
         }
 
-        if (beast == _nearBeast || beast.Pos.DistanceTo(_hero) < 70)
+        bool namedInAction = _namesNearbyBeast && beast == _nearBeast && _fieldActionCaption is { Visible: true };
+        if (!_postcardFrame && !namedInAction && (beast == _nearBeast || beast.Pos.DistanceSquaredTo(_hero) < 70f * 70f))
         {
             string name = def.Names.Local();
             Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
             var tag = new Vector2(feet.X - size.X / 2, feet.Y - 26);
-            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
+            var bounds = new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3));
+            if (!FieldActionOverlaps(bounds))
+            {
+                DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, 0.7f));
+                DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
+            }
         }
 
         if (night && !beast.Spirit)
@@ -1548,21 +1780,28 @@ public partial class FieldView
 
     private void StageFieldWayNodes(TownSpatialView spatial)
     {
-        foreach (WayNode node in _nodes)
+        foreach (WayNode node in _spatialGatherSprites)
         {
-            if (_spatialGatherModels.TryGetValue(node, out Node3D? model))
+            if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
             {
-                model.Visible = !node.Used;
-            }
-            else if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
-            {
-                spatial.AddSprite(sprite.Sheet, sprite.Source, node.Feet,
+                spatial.AddSprite(GroundedDecoration(sprite.Sheet), sprite.Source, node.Feet,
                     new Vector2(0f, sprite.Source.Size.Y * 0.5f - sprite.Feet), Colors.White);
             }
         }
     }
 
     private (Texture2D Sheet, Rect2 Source, float Feet)? WayNodeArt(WayNode node)
+    {
+        if (!node.ArtResolved)
+        {
+            node.Art = ResolveWayNodeArt(node);
+            node.ArtResolved = true;
+        }
+
+        return node.Art;
+    }
+
+    private (Texture2D Sheet, Rect2 Source, float Feet)? ResolveWayNodeArt(WayNode node)
     {
         string art = "node_" + node.Look;
         if (_wildArt is not null && _wildArt.Has(art))
@@ -1602,13 +1841,19 @@ public partial class FieldView
             DrawGatherGlint(feet, node);
             return;
         }
+        DrawFlatFishingLine(node, o);
         if (WayNodeArt(node) is { } sprite)
         {
             if (!SpatialActive)
             {
                 Vector2 size = sprite.Source.Size;
                 Vector2 topLeft = new Vector2(feet.X - size.X * 0.5f, feet.Y - sprite.Feet).Round();
-                DrawTextureRectRegion(sprite.Sheet, new Rect2(topLeft, size), sprite.Source);
+                Texture2D sheet = GroundedDecoration(sprite.Sheet);
+                if (node.Water is null && !IsWater(node.Feet))
+                {
+                    DrawDecorationContact(feet, size.X);
+                }
+                DrawTextureRectRegion(sheet, new Rect2(topLeft, size), sprite.Source);
             }
         }
         else
@@ -1621,10 +1866,13 @@ public partial class FieldView
 
     private void DrawGatherGlint(Vector2 feet, WayNode node)
     {
-        // A glint tells a thing worth bending for from the growth around it.
-        float glint = 0.5f + 0.5f * Mathf.Sin(_time * 3f + node.Feet.X);
-        DrawRect(new Rect2(feet + new Vector2(5, -14), new Vector2(1, 3)), new Color(1f, 0.95f, 0.6f, glint));
-        DrawRect(new Rect2(feet + new Vector2(4, -13), new Vector2(3, 1)), new Color(1f, 0.95f, 0.6f, glint));
+        // The pickup stays readable beside its prompt, while distant resources blend into the roadside.
+        bool close = _nearNode == node || node.Feet.DistanceSquaredTo(_hero) < 54f * 54f;
+        bool still = UiFx.Still || GameOptions.LowGraphics;
+        float glow = still ? 0.8f : 0.8f + 0.2f * Mathf.Sin(_time * 2.1f + node.Feet.X * 0.17f);
+        Color glint = new(1f, 0.89f, 0.58f, glow * (close ? 0.96f : 0.44f));
+        DrawRect(new Rect2(feet + new Vector2(5, -14), new Vector2(1, 3)), glint);
+        DrawRect(new Rect2(feet + new Vector2(4, -13), new Vector2(3, 1)), glint);
     }
 
     private void DrawLeaving(Vector2 at)
@@ -1714,11 +1962,12 @@ public partial class FieldView
     /// <summary>Something to gather lying on the way (-1: the leavings of a battle).</summary>
     private sealed class WayNode
     {
-        public WayNode(int def, Vector2 feet, string look)
+        public WayNode(int def, Vector2 feet, string look, Vector2? water = null)
         {
             Def = def;
             Feet = feet;
             Look = look;
+            Water = water;
         }
 
         public int Def { get; }
@@ -1727,6 +1976,12 @@ public partial class FieldView
 
         public string Look { get; }
 
+        public Vector2? Water { get; }
+
         public bool Used { get; set; }
+
+        public bool ArtResolved { get; set; }
+
+        public (Texture2D Sheet, Rect2 Source, float Feet)? Art { get; set; }
     }
 }

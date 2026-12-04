@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_15_rope_work",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "축하문 앞의 빈 줄",
+    "en": "The Line Before the Proclamation"
+  },
+  "text": {
+    "ko": "아이가 처음 종루에 올라왔을 때는 무슨 글부터 읽어야 할지 물었다. 축하문 첫머리에 적힌 날짜와 구정이 수문 안에서 일을 멈춘 날짜가 달랐다. 연해온은 둘 다 읽자고 했다. 구정은 그때 잠시 자리를 비웠다가, 아침 해가 뜨기 전에 팔기로 한 짚신 한 짝을 가져왔다.\n\n처음 온 청원인은 물을 받지 못한 고을의 곡식을 나르는 사람이었다. 당번이 이름부터 물으려다가, 먼저 어느 나루에서 배를 돌렸는지 물었다. 종이 울리기 전에 들어온 말이 끝나지 않아서 연해온은 줄을 한동안 잡고만 있었다. 이듬해 그날에도 책상을 같은 곳에 놓기로 했다.",
+    "en": "The first child up the belfry asks which page to read. The date at the head of the proclamation differs from the day Gujeong put down his tools inside the sluice. Haeon asks for both. Gujeong steps out for a moment and comes back with one of the straw shoes he plans to sell before sunrise.\n\nThe first petitioner is a hauler from a district that went without water. The keeper starts to ask his name, then asks which ferry turned him back. A speaker has begun before the bell and not yet finished. For a while Haeon does nothing but stand with the rope in his hands. They agree to set the desk in the same place the next year."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "days": 21
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_14_the_second_rope",
+    "text": {
+      "ko": "둘째 종 앞에 먼저 말을 듣는 자리를 두었다. 낭독이 늦어져도 그날 들어온 이야기를 다 듣고 나서 종을 울렸다.",
+      "en": "They made a place for testimony before the second bell. However late the reading ran, they waited for the day's speakers to finish before ringing."
+    }
+  }
+}

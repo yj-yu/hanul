@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_signed_waters",
+  "names": {
+    "ko": "서명한 물길 장부",
+    "en": "The Signed Sluice Book"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "죽은 이의 명부와 물길 장부를 따로 둔다.",
+    "en": "The roll of the dead and the sluice book are kept apart."
+  },
+  "text": {
+    "ko": "바람재의 장부에는 수문을 연 시각과 이의를 받을 사람의 이름이 나란히 적힌다. 유족의 명부는 그 옆에 두지 않았다. 이 규칙이 생긴 뒤 처음으로 태경에서 항의가 왔다. 방앗간 주인은 물을 달라고 청하기 전에 자기 장부에서 수차를 멈춘 날을 골라 표시했다.",
+    "en": "The Baramjae book records the hour each sluice was opened and names the person who must hear objections. The families' roll is kept elsewhere. The first complaint came from Taegyeong. Before asking for water, the miller marked the days his wheel had stood still in his own book."
+  },
+  "source": {
+    "ko": "바람재 우물의 장부 첫 장",
+    "en": "First leaf of the Baramjae well book"
+  },
+  "order": 126
+}

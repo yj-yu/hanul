@@ -1,0 +1,64 @@
+{
+  "id": "core:saga/zz_moon_carry_04_bell",
+  "names": {
+    "ko": "옷 한 벌을 위한 종",
+    "en": "A Bell for One Set of Clothes"
+  },
+  "text": {
+    "ko": "해진은 살아 있을 때 동생에게 옷 한 벌 건네기가 어려웠는데, 이제는 그 옷을 들고 어디에 서야 할지도 모르겠다고 했다. 함께 병간호를 했다는 검은 달 사람 둘은 얼굴을 돌아볼 사람이 많으면 마당에 나오지 못한다고 했다.\n\n관아에서 저녁 종을 한 번 더 울리면 누가 돌아오지 못했는지 모르는 사람도 함께 설 수 있다. 평소대로 종을 울리고 나면 해진이 옷을 가져오는 길에 이웃 몇이 걸어서 데리러 갈 수도 있다. 해진은 어느 쪽이든 옷을 들 사람은 자신이라고 했다.",
+    "en": "Haejin says it was hard enough giving her brother a set of clothes while he was alive. Now she does not know where to stand with them. Two Black Moon attendants who nursed him say they cannot come into the yard if everyone will turn to look at them.\n\nAn extra evening toll would let people stand together even if they never knew who failed to come home. Or after the regular bell, a few neighbors can walk out to meet Haejin on her way back with the clothes. Either way, she says, she will carry them."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_carry_01_sleeve",
+        "days": 1,
+        "sameRegion": true
+      }
+    ],
+    "afterAny": [
+      "core:saga/zz_moon_carry_02_arrived",
+      "core:saga/zz_moon_carry_03_late"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 9,
+  "options": [
+    {
+      "names": {
+        "ko": "옷을 맞으며 저녁 종을 한 번 더 울린다",
+        "en": "Toll the evening bell again as the clothes arrive"
+      },
+      "text": {
+        "ko": "사월은 저녁 당번에게 삯을 주고 조금 더 남아 달라고 했다. 해진은 옷을 가슴에 안고 마당 한가운데 섰다. 누가 죽었느냐는 물음에 사월은 해진이 먼저 말을 꺼낼 때까지 답하지 않았다.",
+        "en": "Sawol pays the evening keeper to stay longer. Haejin stands in the yard with the clothes against her chest. When someone asks who died, Sawol waits for Haejin to speak first."
+      },
+      "regionalJudgment": {
+        "cost": 18,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "이웃 몇과 함께 옷을 든 해진을 마중한다",
+        "en": "Walk out with a few neighbors to meet Haejin"
+      },
+      "text": {
+        "ko": "마중 나간 이웃은 해진이 쉬고 싶은 곳마다 걸음을 멈췄다. 담장이 끝나는 곳에서 기다리던 두 사람이 합류했다. 그중 하나는 옷감이 바람에 들릴 때 끝을 붙들어 주었다.",
+        "en": "The neighbors stop each time Haejin wants to rest. Where the wall ends, two people waiting there join them. One catches a corner of the cloth when the wind lifts it."
+      },
+      "stress": -3
+    }
+  ]
+}

@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const string BirchBarkShader = """
+    internal const string BirchBarkShader = """
         shader_type spatial;
         render_mode diffuse_toon, specular_disabled;
 
@@ -23,7 +23,10 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private ShaderMaterial? _birchBark;
+    private Material? _birchBark;
+
+    internal static Material BirchBark() => (Material?)TreeBarkMaterials.Of(TreeBark.Birch)
+        ?? new ShaderMaterial { Shader = new Shader { Code = BirchBarkShader } };
 
     private void AddFieldBirches(List<(Vector2 Feet, float Height, uint Seed)> trees)
     {
@@ -65,7 +68,7 @@ internal sealed partial class TownSpatialView
             AddLeaves(top, angle + 2.4f, height * 0.44f, seed + 9);
         }
 
-        _birchBark ??= new ShaderMaterial { Shader = new Shader { Code = BirchBarkShader } };
+        _birchBark ??= BirchBark();
         AddFieldInstances(new CylinderMesh
         {
             Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 7, Rings = 0, Material = _birchBark,

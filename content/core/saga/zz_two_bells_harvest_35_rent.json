@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_35_rent",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "주소란이 비어 있었습니다",
+    "en": "The Address Was Left Blank"
+  },
+  "text": {
+    "ko": "온혜가 받을 사람이 없어 돌아온 쪽지를 펼쳤다. 빌린 방에 여섯 짐을 올려놓았더니 사람 누울 자리가 없었다고 했다. 그 방 주인은 약속한 대로 열쇠를 줬고, 방을 넓혀 달란 말에 선뜻 대답하지 못했다. 원래 그날 그 방에서 베를 짤 참이었다. 은해는 도착했다고 써 둔 장부의 한 줄을 다시 펴고, 사람이 묵기 시작한 날은 따로 쓰자고 했다.",
+    "en": "Ohnye opens a notice that came back undelivered. With six bundles in the rented room, there was nowhere to lie down. The owner did hand over the key as promised. Asked for more room, she hesitated: she had meant to weave there that very day. Eunha turns back to the line that says the household arrived and asks for a separate date showing when someone actually slept there."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+    "text": {
+      "ko": "빈방의 열쇠를 받은 날과 이사한 사람이 그곳에서 처음 잔 날을 따로 적었다.",
+      "en": "The ledger distinguished the day the key was handed over from the first night the displaced household slept there."
+    }
+  }
+}

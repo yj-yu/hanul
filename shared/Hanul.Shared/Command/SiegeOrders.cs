@@ -10,6 +10,11 @@ public readonly record struct SiegePressure(int Attackers, int Defenders, int In
 {
     public bool Critical => Intruders > 0 || ThreateningEngine?.State == SiegeEngineState.Docked
         || (Open && Attackers > 0) || Attackers > Defenders;
+
+    /// <summary>Ranks simultaneous threats using only visible pressure and troops already on station.</summary>
+    public int Urgency => 3 * Intruders + 2 * Math.Max(0, Attackers - Defenders)
+        + (Open && Attackers > 0 ? 12 : 0)
+        + (ThreateningEngine?.State == SiegeEngineState.Docked ? 8 : ThreateningEngine is not null ? 4 : 0);
 }
 
 /// <summary>Projects visible forces onto the wall and provides destinations for the player's siege orders.</summary>
@@ -101,6 +106,12 @@ public static class SiegeOrders
         var attackers = new int[3];
         var defenders = new int[3];
         var intruders = new int[3];
+        var defendedRows = new Fix64[3];
+        for (int i = 0; i < defendedRows.Length; i++)
+        {
+            defendedRows[i] = ReinforcementPost(world, (SiegeSector)i, depth: 0).Y;
+        }
+
         foreach (Squad squad in world.Squads)
         {
             if (!squad.IsFighting || (squad.Side == 0 && squad.Hidden))
@@ -118,7 +129,8 @@ public static class SiegeOrders
                 }
             }
             else if (squad.Side == 1 && OnOrInsideWall(world, squad.Anchor)
-                && squad.Anchor.X <= world.GateCentre.X + Fix64.FromInt(20))
+                && squad.Anchor.X <= world.GateCentre.X + Fix64.FromInt(20)
+                && Fix64.Abs(squad.Anchor.Y - defendedRows[sector]) <= Fix64.FromInt(13))
             {
                 defenders[sector] += squad.Alive;
             }

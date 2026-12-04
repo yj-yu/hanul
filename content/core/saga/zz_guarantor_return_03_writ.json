@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_guarantor_return_03_writ",
+  "names": {
+    "ko": "장에 찍은 두 날짜",
+    "en": "Two Dates on the Writ"
+  },
+  "text": {
+    "ko": "주연이 서완에게 귀환 날짜를 다시 읽어 주고 통행장을 접었다. 다시 부르는 날과 자유롭게 떠나는 날을 나란히 적었다. 서완은 둘이 같은 날일 필요가 없다는 말을 듣고 나서야 노를 들어 올렸다.",
+    "en": "Juyeon reads the date back to Seowan and folds the writ. It gives one day he may be called again and another day he may leave. Seowan lifts his oar when he hears they need not be the same day."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "option": 0
+      }
+    ]
+  },
+  "quest": "core:quest/zz_guarantor_return_writ",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

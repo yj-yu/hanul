@@ -1,0 +1,69 @@
+{
+  "id": "core:saga/zz_baeksu_departure_01_latch",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "빗장은 어느 쪽에 있나",
+    "en": "Which Side Holds the Latch"
+  },
+  "text": {
+    "ko": "연서는 검은 달의 부엌에 처음 온 날 얹혀 잔 벽을 가리켰다. 밤마다 바깥에서 발소리가 들리면 그 벽에 귀를 댔다고 했다. 여덟 달이 지난 지금은 짐을 들고 문 앞에 서 있었다. 돌골의 베틀 수리공이 사람을 찾는다기에 가서 그 일을 배우겠다고 했다. 문을 맡은 사람은 밤에 나가는 발소리를 세더니, 어디 가는지 물어볼 때까지 빗장을 들어 주지 않았다.\n\n배동해는 그믐에 문을 두 번 열면 첫 손님의 발자국까지 드러날 수 있다고 했다. 자기 아버지가 숨었을 때는 문 안에서 불을 끄라는 말이 목숨을 살렸다고 했다. 차모은이 안쪽에서도 빗장을 들어 올릴 수 있게 깎으면 어떻겠느냐고 물었다. 동해는 제 손에 쥔 열쇠를 내려다봤다. 바로 대답하지 못했다.\n\n연서는 누가 자기와 길을 걸을지는 의논할 수 있다고 했다. 어디에서 잠들지는 길에서 정할 일이었다. 고개를 같이 넘을 수도 있고, 이름을 내줄 증인을 세워 관문에서 불려 가는 일을 막을 수도 있다. 연서에게 길을 고르게 두고, 문 안에 빗장을 옮기는 일만 거들어도 된다.",
+    "en": "Yeonseo points to the wall she slept against on her first night in the Black Moon kitchen. Whenever she heard steps outside she pressed her ear to it. Eight months later she stands at the door with her things. A loom repairer in Dolgol is looking for help, and she wants to learn the trade. The keeper counts the steps of people who leave at night. He will lift the latch when he knows where she is going.\n\nBae Donghae says opening the door twice on the dark moon can expose the tracks of the first guest. When his father was hiding, the order to put out the light saved his life. Cha Moeun asks whether they might cut the latch so someone inside can lift it. Donghae looks down at the key in his hand. The answer takes him a while.\n\nYeonseo will talk about who walks with her. Where she spends the night is something she will decide on the way. You could cross the pass with her, or have a witness give their own name at the public gate so she is not taken in for questioning. You could help move the latch inside and leave the choice of road to her."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "mapRegions": [
+      "core:region/dolgol",
+      "core:region/cheonghahyeon"
+    ],
+    "afterAny": [
+      "core:saga/zz_baeksu_threshold_04_private_return",
+      "core:saga/zz_baeksu_threshold_04_public_return"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "연서와 함께 돌골 쪽 산길을 걷는다",
+        "en": "Walk the Dolgol track with Yeonseo"
+      },
+      "text": {
+        "ko": "연서가 새벽에 먼저 나가기로 했다. 흙길이 갈라지는 곳에서 서로 기다리자고 했다. 당신은 낯선 사람을 재워 줄 주막에 들를 돈을 챙긴다. 닷새 뒤부터 백수관에서 돌골로 곧장 간다.",
+        "en": "Yeonseo will leave at dawn. Whoever reaches the fork first will wait for the other. You put aside enough to ask an inn to board a stranger. In five days, take the direct road from Baeksu Pass to Dolgol."
+      },
+      "personalCost": 18
+    },
+    {
+      "names": {
+        "ko": "모은의 보증서를 들고 청하현으로 간다",
+        "en": "Take Moeun's guarantee to Cheongha"
+      },
+      "text": {
+        "ko": "모은은 청하현에 가 있는 동안 부엌을 맡을 사람의 삯을 관아에 청했다. 자기가 연서의 보증을 서겠다고 했다. 보증서에는 나갈 사람의 이름 대신 맡은 사람의 이름을 썼다. 이레 뒤부터 백수관에서 청하현으로 바로 가서 그 종이를 내민다.",
+        "en": "Moeun asks the office to pay someone to take over her work while she goes with Yeonseo. She will give her own name as guarantor. Her name goes on the paper and Yeonseo's stays off it. In seven days, take the direct road from Baeksu Pass to Cheongha and present it."
+      },
+      "regionalJudgment": {
+        "cost": 24
+      }
+    },
+    {
+      "names": {
+        "ko": "빗장을 안으로 옮기고 길은 연서에게 맡긴다",
+        "en": "Move the latch inside and let Yeonseo choose her road"
+      },
+      "text": {
+        "ko": "모은이 바깥쪽 걸쇠를 빼고 안쪽 나무에 달았다. 연서가 직접 열어 봤다. 동해는 길을 묻는 대신 다시 와도 된다고 말했다. 열흘 뒤 백수관에서 새 빗장이 어떻게 쓰였는지 본다.",
+        "en": "Moeun removes the outer catch and fits it against the wood on the inside. Yeonseo tries it herself. Donghae tells her she can come back, leaving the road for her to choose. In ten days, see how the new latch has been used at Baeksu Pass."
+      }
+    }
+  ]
+}

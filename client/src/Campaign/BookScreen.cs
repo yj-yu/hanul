@@ -10,8 +10,8 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// The hero's books (서책, Shift+U): every book read, opened a page at a time with who wrote it and why; the riddles
-/// the sets pose, how many of their books are found, and what answering them woke. The keys 1 to 4 visit the shelves
-/// of the town's temple, school or library, market and shop. Pure presentation: every action is a command through
+/// the sets pose, how many of their books are found, and what answering them woke. The keys 1 to 5 visit the shelves
+/// of the town's temple, school or library, market, shop and palace. Every action is a command through
 /// <see cref="CampaignRun"/>.
 /// </summary>
 public partial class BookScreen : Panel
@@ -31,6 +31,7 @@ public partial class BookScreen : Panel
         ("core:structure/school", "2"),
         ("core:structure/market", "3"),
         ("core:structure/shop", "4"),
+        ("core:structure/palace", "5"),
     };
 
     private CampaignRun? _run;
@@ -220,6 +221,9 @@ public partial class BookScreen : Panel
             case Key.Key4:
                 Browse("4");
                 break;
+            case Key.Key5:
+                Browse("5");
+                break;
             case Key.L:
                 ReadLore();
                 break;
@@ -348,7 +352,7 @@ public partial class BookScreen : Panel
             bits.Add(Loc.F("명성 +{0}", set.Fame));
         }
 
-        return string.Join(" · ", bits);
+        return string.Join(", ", bits);
     }
 
     // ---------------------------------------------------------------- drawing
@@ -379,20 +383,21 @@ public partial class BookScreen : Panel
 
         int answered = Enumerable.Range(0, world.BookSetList.Count).Count(s => world.SetAnswered(hero, s));
         _title!.Text = Loc.T("서책과 수수께끼");
-        _count!.Text = Loc.F("읽은 책 {0}/{1} · 풀린 수수께끼 {2}/{3} · 사원, 서당, 장서각에서 빌려 읽고 장터와 책방에서 산다. 유적과 무덤 깊은 곳에도 있다.",
+        _count!.Text = Loc.F("읽은 책 {0}/{1}, 푼 수수께끼 {2}/{3}. 사원이나 서당, 장서각에서 빌릴 수 있고 장터와 책방에서는 살 수 있다. 유적과 무덤에서도 발견된다.",
             read.Count, world.BookList.Count, answered, world.BookSetList.Count);
         string footer;
         if (_tab == 0)
         {
             DrawBooks(world, hero, read);
-            footer = Loc.T("↑↓ 책 고르기 · ←→ 쪽 넘기기 · L 도감에서 보기 · 1 사원 서고 · 2 서당·장서각 · 3 장터 책장수 · 4 책방 · Tab 수수께끼");
+            footer = Loc.T("↑↓ 책 고르기  /  ←→ 쪽 넘기기  /  L 도감에서 보기  /  1 사원 서고  /  2 서당과 장서각  /  3 장터 책장수  /  4 책방  /  Tab 수수께끼");
         }
         else
         {
             DrawRiddles(world, hero);
-            footer = Loc.T("↑↓ 수수께끼 고르기 · 1 사원 서고 · 2 서당·장서각 · 3 장터 책장수 · 4 책방 · Tab 서책");
+            footer = Loc.T("↑↓ 수수께끼 고르기  /  1 사원 서고  /  2 서당과 장서각  /  3 장터 책장수  /  4 책방  /  Tab 서책");
         }
 
+        footer += "  /  " + Loc.T("5 궁궐 서고");
         if (_actions is not null && _actionsFor != footer)
         {
             _actionsFor = footer;
@@ -536,7 +541,7 @@ public partial class BookScreen : Panel
             notes.Add(Loc.F("도감: {0}", taught));
         }
 
-        Text(string.Join(" · ", notes), TextStyle.Muted, new Vector2(x, Bottom - 14), new Vector2(w, 10), UiPalette.Jade);
+        Text(string.Join(", ", notes), TextStyle.Muted, new Vector2(x, Bottom - 14), new Vector2(w, 10), UiPalette.Jade);
     }
 
     private void DrawRiddles(CampaignWorld world, int hero)
@@ -566,7 +571,7 @@ public partial class BookScreen : Panel
         {
             int b = world.BookIndex(id);
             bool has = world.HasRead(hero, b);
-            Text((has ? "✓ " : "· ") + (has ? world.BookList[b].Names.Local() : Loc.T("? ? ? (아직 찾지 못한 책)")), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 8, 11),
+            Text((has ? "✓ " : ", ") + (has ? world.BookList[b].Names.Local() : Loc.T("? ? ? (아직 찾지 못한 책)")), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 8, 11),
                 has ? UiPalette.Cream : UiPalette.Muted);
             y += 13;
         }

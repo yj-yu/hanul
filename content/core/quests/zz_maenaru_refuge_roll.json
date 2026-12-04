@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_maenaru_refuge_roll",
+  "names": {
+    "ko": "두 나루가 함께 볼 구호 장부",
+    "en": "A Relief Roll for Both Landings"
+  },
+  "text": {
+    "ko": "백유하가 접은 종이를 {region}의 곳간지기에게 가져간다. 머무를 집과 돌아갈 집을 나누되, 거처는 묻지 않아도 된다는 요청이 들어 있다.",
+    "en": "Take the paper Baek Yuha folded to the keeper of the store at {region}. It asks them to distinguish those who want to stay from those who want to return without asking for an address."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 22,
+  "rewardSilver": 8,
+  "rewardFame": 0,
+  "merit": 0,
+  "rewardLore": [
+    "core:lore/zz_maenaru_refuge_receipt"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

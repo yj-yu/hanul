@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_05_gauge",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "자에 남은 자국",
+    "en": "The Marks on the Gauge"
+  },
+  "text": {
+    "ko": "게시판에 이름 없는 표가 걸린 뒤로 사당 앞에서 말다툼을 하던 사람들이 우물로 내려갔다. 동해가 가져온 자와 관아의 자는 바닥을 대는 자리가 달랐다. 어느 것이 옳은지 다시 재자고 한 사람이 있었지만, 첫날 그 자를 댄 사람은 이미 다른 고개로 일하러 갔다. 수림은 뒤에라도 함께 볼 수 있게 두 자를 같은 벽에 걸고, 다음에 재는 날부터는 어디에 자를 댔는지도 적자고 했다.",
+    "en": "After the unsigned table goes up, the people who argued in front of the shrine go down to the well. Donghae's gauge and the office gauge rest on different ledges. Someone wants to measure again and see which one is right, but the person who set the gauge on the first day has gone over another pass for work. Surim hangs both gauges on the same wall so they can be compared later. Next time, she says, write down where the foot of the gauge rests."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+    "text": {
+      "ko": "축원문에서 이름을 정정하고 시각과 높이만 걸었다. 첫 표를 다시 확인하지 못해, 다음에는 자를 댄 자리도 적기로 했다.",
+      "en": "The blessing was corrected and only the times and heights were posted. As the first reading could not be checked, they agreed to record where the gauge stood next time."
+    }
+  }
+}

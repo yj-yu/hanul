@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_graves_05_path",
+  "names": {
+    "ko": "물이 멈춘 날의 길",
+    "en": "The Path on a Day without Water"
+  },
+  "text": {
+    "ko": "수문을 닫자 경비가 돌길에도 줄을 쳤다. 석공 이은려는 줄을 들어 주지 않고 옆에 섰다. 옛 공사에서 할머니와 교대했다는 사람이 집안 이름을 모른다는 이유로 이 길을 못 들어온 적이 있다고 했다. 은려는 그가 자기가 들고 온 돌을 다시 집어 가는 모습을 아직 기억했다.",
+    "en": "When the sluice shuts, the guard ropes off the stone path as well. Eunryeo, a stonecutter, stands beside it without lifting the rope. Someone who worked the opposite watch from her grandmother was turned away because he could not name the household. She still remembers him picking up the stone he had brought."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "visitMemorial": ["core:saga/zz_graves_03_0"]
+  }
+}

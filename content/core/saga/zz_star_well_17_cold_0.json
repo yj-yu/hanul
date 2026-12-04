@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_17_cold_0",
+  "names": {
+    "ko": "씨앗을 빌려 온 날",
+    "en": "The Day They Borrowed Seed"
+  },
+  "text": {
+    "ko": "은률은 빠진 열두 몫을 메우려고 밀물만에서 씨를 빌렸다. 수확하면 첫 자루를 갚겠다고 적고 종이를 가온 앞에 두었다. 가온은 약속 아래에 자기 이름부터 적었다. 봄 이레에 솥을 열지 않았다면 생기지 않았을 빚이었다. 그날 배급을 받아 간 아이가 종이 끝을 눌러 줬다. 빚은 지지 않았지만, 종이가 바람에 날아가지 않게 두 손을 올려 놓았다.",
+    "en": "Eunryul borrows seed from Tidecove to replace the missing twelve measures. The lender is to have the first sack at harvest. She sets the paper before Gaon, who signs first. They would owe nothing if they had left the pot closed. The child who ate that day lays both hands on the paper to keep it from blowing away."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_16_cold_pot",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_16_cold_pot",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_16_cold_pot",
+    "text": {
+      "ko": "재곶은 솥을 열려고 씨앗 몫에서 곡식을 꺼냈다. 첫 수확 자루를 빚으로 돌리기로 한 문서에 가온이 먼저 서명했다.",
+      "en": "Ashpoint fed the line from its seed grain. Gaon signed first on the promise to give up the first sack at harvest."
+    }
+  }
+}

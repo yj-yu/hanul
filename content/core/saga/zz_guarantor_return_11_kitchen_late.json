@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_guarantor_return_11_kitchen_late",
+  "names": {
+    "ko": "빈 그릇에 쓴 날짜",
+    "en": "A Date on an Empty Bowl"
+  },
+  "text": {
+    "ko": "백수관의 옛 그릇에는 주인 이름이 없었다. 윤결은 할머니가 기다렸던 날을 그 아래에 적었다. 그날 밥이 없었다는 말도 적었다. 기리는 날에만 솥을 거는 사람들은 그 말을 빼면 어떻겠느냐고 했다. 윤결은 한참 동안 그릇을 돌려보다가 날짜가 읽히는 쪽으로 놓았다.",
+    "en": "The old bowl at Baeksu carries no owner's name. Gyeol writes down the day his grandmother waited and that there was no food that day. The people who hang a pot on the anniversary ask if he would leave the last part out. Gyeol turns the bowl for a while, then sets it down with the date where it can be read."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_guarantor_return_10_refuge_late"
+  }
+}

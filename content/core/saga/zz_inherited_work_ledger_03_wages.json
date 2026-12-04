@@ -1,0 +1,72 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_03_wages",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "셋이 일한 줄",
+    "en": "The Rope Three People Made"
+  },
+  "text": {
+    "ko": "삼베에 남은 매듭 둘은 장부의 날짜와 맞았다. 마지막 조각에서는 두 사람의 매듭이 이어져 있었다. 밤이 깊어 사당의 종이 하루를 알린 뒤에도 둘은 줄을 꼬았다. 한 사람은 종이 울린 날을, 다른 사람은 손에서 줄을 놓은 날을 기억했다.\n\n서리 문하진은 자기가 자랄 때 어머니가 배급받은 그릇을 돌려주러 갔다가, 받지 않은 곡식에도 이름을 썼다는 사실을 알았다고 했다. 그래서 모르는 날을 모른다고 쓰면 오늘 지급할 수 있는 삯이 줄어든다는 걸 알아도, 빠진 날짜를 채워 넣지는 않겠다고 했다.\n\n이슬은 두 사람의 삯부터 줄 수 있다는 말을 듣고 마지막 매듭을 천천히 다시 묶었다. 세 번째 집에 남은 곡식이 얼마나 되는지는 자기도 안다고 했다. “어느 장부에 이름을 쓰든, 오늘 저녁은 한 번밖에 없잖아요.”",
+    "en": "Two of the hemp knots match the dates in the ledger. The last piece carries two workers' knots next to one another. They kept working after the shrine bell announced the new day. One remembers the date the bell rang. The other remembers the date she let go of the rope.\n\nMun Hajin, the clerk, was a child when he followed his mother to return a bowl from the ration office. There he learned that the ledger carried her name against grain she had never received. He will leave the missing date blank, even if fewer wages can go out today.\n\nWhen Iseul hears the first two can be paid, she slowly reties the last knot. She knows how much grain is left in the third house. “Whatever book you put them in, supper comes only once tonight.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "after": [
+      "core:saga/zz_inherited_work_ledger_02_bench"
+    ],
+    "performedActivity": "core:activity/zz_compare_rope_wages"
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "localSponsor": true,
+  "ai": 2,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "확인된 삯부터 내준다",
+        "en": "Pay the verified wages"
+      },
+      "text": {
+        "ko": "돌골 국고에서 두 사람이 실제로 일한 날의 삯을 내준다. 나머지 한 사람 몫은 청구서를 닫지 않고 따로 적는다. 보름 뒤 돌골에서 첫 지급을 본다.",
+        "en": "Use Dolgol's treasury to pay the two for the days they can prove. Keep the third claim open on a separate sheet. In fifteen days, see the first payment at Dolgol."
+      },
+      "regionalJudgment": {
+        "cost": 26,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "세 집에 곡식부터 나눈다",
+        "en": "Give all three households grain"
+      },
+      "text": {
+        "ko": "돌골 곳간에서 씨앗으로 둘 몫을 지키고, 세 집에 먹을 곡식을 보낸다. 삯은 따로 받을 수 있다고 적어 둔다. 보름 뒤 바람재에서 각 집에 든 곡식을 확인한다.",
+        "en": "Keep the seed grain in Dolgol and send food to all three homes. Record that the workers can still claim their pay. In fifteen days, find out what reached each home in Baramjae."
+      },
+      "regionalJudgment": {
+        "grain": 8,
+        "grainReserve": 20,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "인수한 이의 답을 기다린다",
+        "en": "Wait for the receiver's reply"
+      },
+      "text": {
+        "ko": "두 기록이 어긋난 줄을 따로 베껴 백수관으로 올린다. 날짜가 다르면 밧줄을 받은 당번이 계단으로 내려와 직접 답해야 한다. 스무 날 뒤 백수관에서 답을 듣는다.",
+        "en": "Copy the disputed line and send it to Baeksu. If the tally is wrong, the keeper who took the rope must come down the steps and answer in person. Hear the reply in twenty days at Baeksu."
+      },
+      "stress": 2
+    }
+  ]
+}

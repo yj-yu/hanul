@@ -1,0 +1,22 @@
+{
+  "id": "core:festival/zz_second_bell_work",
+  "names": {
+    "ko": "일한 날의 둘째 종",
+    "en": "The Workers' Second Bell"
+  },
+  "description": {
+    "ko": "가을 열이틀 바람재에서 물을 기다린 집과 품삯을 받지 못한 사람이 먼저 말을 남긴 뒤 둘째 종을 울린다.",
+    "en": "On the twelfth day of autumn, Baramjae hears from households that waited for water and workers still owed their wages before it rings the second bell."
+  },
+  "season": "autumn",
+  "day": 12,
+  "cost": 12,
+  "calm": 5,
+  "observance": {
+    "region": "core:region/baramjae",
+    "outcome": "core:saga/zz_two_bells_15_rope_work",
+    "order": 4,
+    "quiet": true,
+    "currentAge": true
+  }
+}

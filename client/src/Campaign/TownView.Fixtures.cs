@@ -34,6 +34,7 @@ public partial class TownView
         ["f_bed"] = new[] { "guard_duty", "night_watch_volunteer" },
     };
 
+    private const string HarbourChartPiece = "f_haein_chart";
     private Dictionary<string, ActivityDef>? _deeds;
     private int _fixture = -1;
     private ActivityDef? _fixtureDeed;
@@ -57,7 +58,8 @@ public partial class TownView
         for (int i = 0; i < _furniture.Count; i++)
         {
             float d = _hero.DistanceTo(_furniture[i].Feet);
-            if (d < best && FixtureDeeds.ContainsKey(FixtureDeedKey(_furniture[i].Piece)))
+            string piece = _furniture[i].Piece;
+            if (d < best && (piece == HarbourChartPiece || FixtureDeeds.ContainsKey(FixtureDeedKey(piece))))
             {
                 best = d;
                 _fixture = i;
@@ -65,6 +67,11 @@ public partial class TownView
         }
 
         if (_fixture < 0)
+        {
+            return;
+        }
+
+        if (_furniture[_fixture].Piece == HarbourChartPiece)
         {
             return;
         }
@@ -113,14 +120,33 @@ public partial class TownView
         return _deeds;
     }
 
-    private string FixturePrompt() => _fixtureWhy is null
-        ? Loc.F("E {0} · {1}시간", _fixtureDeed!.Names.Local(), _fixtureDeed.Hours)
-        : Loc.F("{0} · {1}", _fixtureDeed!.Names.Local(), LifeText.Obstacle(_fixtureWhy));
+    private string FixturePrompt()
+    {
+        if (_furniture[_fixture].Piece == HarbourChartPiece)
+        {
+            return Loc.T("E 해도를 본다");
+        }
+
+        return _fixtureWhy is null
+            ? Loc.F("E {0}, {1}시간", _fixtureDeed!.Names.Local(), _fixtureDeed.Hours)
+            : Loc.F("{0}, {1}", _fixtureDeed!.Names.Local(), LifeText.Obstacle(_fixtureWhy));
+    }
 
     /// <summary>Does the fixture's deed (E beside it).</summary>
     private bool UseFixture()
     {
-        if (_fixture < 0 || _fixtureDeed is not { } deed || _run is null)
+        if (_fixture < 0 || _run is null)
+        {
+            return false;
+        }
+
+        if (_furniture[_fixture].Piece == HarbourChartPiece)
+        {
+            VenueEntered?.Invoke("harbour");
+            return true;
+        }
+
+        if (_fixtureDeed is not { } deed)
         {
             return false;
         }
@@ -139,7 +165,7 @@ public partial class TownView
             _run.StepOnce();
         }
 
-        _fixtureFx.Add((at, Loc.F("{0} · {1}시간", deed.Names.Local(), deed.Hours), UiPalette.GoldHi, 2.4f));
+        _fixtureFx.Add((at, Loc.F("{0}, {1}시간", deed.Names.Local(), deed.Hours), UiPalette.GoldHi, 2.4f));
         GameAudio.Play(deed.Cost > 0 ? "handleCoins1" : "confirmation_001", -9f, 100);
         return true;
     }

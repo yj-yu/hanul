@@ -103,8 +103,8 @@ internal sealed partial class TownSpatialView : Node2D
         """;
     private static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
     private readonly List<BillboardSlot> _billboards = new();
-    private readonly List<MeshInstance3D> _contacts = new();
-    private Texture2D? _pixelStone;
+    private readonly List<ContactSlot> _contacts = new();
+    private static readonly Lazy<Texture2D?> PixelStone = new(LoadPixelStone);
     private readonly StandardMaterial3D _outskirtsMaterial = new()
     {
         TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
@@ -125,6 +125,7 @@ internal sealed partial class TownSpatialView : Node2D
     private Vector2I RenderSize => PreviewSize != Vector2I.Zero ? PreviewSize
         : EstateView ? new Vector2I(ManorField.Width, ManorField.Height) : new Vector2I(TownView.Width, TownView.Height);
     private int _renderDensity = 1;
+    private Window? _displayWindow;
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
     private MeshInstance3D _ground = null!;
@@ -133,6 +134,7 @@ internal sealed partial class TownSpatialView : Node2D
     private int _used;
     private int _visibleBillboards;
     private int _contactsUsed;
+    private int _visibleContacts;
 
     public override void _Ready()
     {
@@ -143,6 +145,8 @@ internal sealed partial class TownSpatialView : Node2D
             RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
         };
         AddChild(_viewport);
+        _displayWindow = GetWindow();
+        _displayWindow.SizeChanged += ApplyViewportQuality;
         ApplyViewportQuality();
         GameOptions.GraphicsQualityChanged += ApplyViewportQuality;
 
@@ -172,7 +176,7 @@ internal sealed partial class TownSpatialView : Node2D
             Projection = RoomView || EstateView || PreviewSize != Vector2I.Zero
                 ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
             KeepAspect = Camera3D.KeepAspectEnum.Height,
-            Fov = 28f,
+            Fov = DefaultCameraFov,
             Near = 6f,
             RotationDegrees = new Vector3(-Tilt, Azimuth, 0f),
             Current = true,
@@ -199,33 +203,61 @@ internal sealed partial class TownSpatialView : Node2D
         };
         _fortifications = new Node3D();
         _viewport.AddChild(_fortifications);
-        if (RoomView)
-        {
-            QueueRedraw();
-            return;
-        }
-
-        byte[] data = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
-        using var image = new Image();
-        if (data.Length > 0 && image.LoadPngFromBuffer(data) == Error.Ok)
-        {
-            image.GenerateMipmaps();
-            _pixelStone = ImageTexture.CreateFromImage(image);
-        }
         QueueRedraw();
     }
 
-    public override void _ExitTree() =>
+    private static Texture2D? LoadPixelStone()
+    {
+        byte[] data = Godot.FileAccess.GetFileAsBytes("res://assets/town/materials/rock_01_pixel.png");
+        using var image = new Image();
+        if (data.Length == 0 || image.LoadPngFromBuffer(data) != Error.Ok)
+        {
+            return null;
+        }
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    public override void _ExitTree()
+    {
         GameOptions.GraphicsQualityChanged -= ApplyViewportQuality;
+        if (_displayWindow is { } window)
+        {
+            window.SizeChanged -= ApplyViewportQuality;
+        }
+    }
 
     private void ApplyViewportQuality()
     {
-        // The world view is drawn in logical UI coordinates. Give the 3D renderer twice the samples on each axis
-        // without scaling the camera, the UI, or the pixel-art atlas. Preview panels already render at their own size.
-        _renderDensity = GameOptions.LowGraphics ? 1 : 2;
-        _viewport.Size = RenderSize * _renderDensity;
+        int density = RenderDensityForDisplay();
+        // Balanced smooths geometry edges at the logical resolution while the sprite atlas stays nearest-sampled.
+        Viewport.Msaa sampling = GameOptions.Graphics == GameOptions.GraphicsMode.Balanced
+            ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
+        Vector2I size = RenderSize * density;
+        if (_renderDensity == density && _viewport.Size == size && _viewport.Msaa3D == sampling)
+        {
+            return;
+        }
+
+        _renderDensity = density;
+        _viewport.Msaa3D = sampling;
+        _viewport.Size = size;
+        _projectedFacingOrigin = null;
+        _visibleGroundBounds = null;
         TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
         QueueRedraw();
+    }
+
+    private int RenderDensityForDisplay()
+    {
+        int density = GameOptions.SpatialRenderDensity;
+        // Preserve the small viewport on Balanced or Light and around the fixed-size scene previews.
+        if (density == 1 || PreviewSize != Vector2I.Zero || _displayWindow is not { } window)
+        {
+            return density;
+        }
+        Vector2I canvas = window.ContentScaleSize;
+        return canvas.X > 0 && canvas.Y > 0 && window.Size.X / canvas.X >= 3 && window.Size.Y / canvas.Y >= 3 ? 3 : density;
     }
 
     private Vector2 ProjectToView(Vector3 world) => _camera.UnprojectPosition(world) / _renderDensity;
@@ -235,7 +267,8 @@ internal sealed partial class TownSpatialView : Node2D
     {
         _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
-        SetRegionalBackdrop(terrain, mountainPass: false, protectTownGround: true);
+        SetRegionalBackdrop(terrain, mountainPass: false, landProtection: 83f,
+            townExtent: new Vector2(plan.Width * tile, plan.Height * tile * DepthScale));
         Material townGround = TownGroundMaterial(texture);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
@@ -247,22 +280,26 @@ internal sealed partial class TownSpatialView : Node2D
             child.QueueFree();
         }
         _millRotors.Clear();
+        ClearWaterMaterials();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
+        _windCanopy.Clear();
         var shader = new Shader { Code = WallShader };
         TownColors? colors = style?.Colors;
-        Color masonry = new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
+        bool tideCourt = style?.Culture.Name == "haein_tidecourt";
+        Color masonry = tideCourt ? MaterialColor("#788781")
+            : new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
         ShaderMaterial stone = WallMaterial(shader, masonry, new Vector2(8f, 4f), stagger: true);
-        if (_pixelStone is not null)
+        if (PixelStone.Value is { } pixelStone)
         {
-            stone.SetShaderParameter("pixel_stone", _pixelStone);
+            stone.SetShaderParameter("pixel_stone", pixelStone);
             stone.SetShaderParameter("textured_stone", true);
         }
         bool stonePaving = style?.Street is "flagstone" or "cobble";
         ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region,
             stonePaving);
-        Color roof = MaterialColor(colors?.Roof ?? "#476b73");
+        Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
         {
             roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
@@ -272,31 +309,24 @@ internal sealed partial class TownSpatialView : Node2D
         bool plantedEdges = terrain is not (Terrain.Desert or Terrain.Steppe);
         List<StreetPlantSite> streetPlants = AddStreetDetails(terrainMesh, plan, tile, masonry, trim,
             MaterialColor(colors?.Accent ?? "#956b46"), style?.Street, plantedEdges);
-        AddStreetPlants(streetPlants, new Vector2(plan.CenterX + 0.5f, plan.CenterY + 0.5f) * tile, buildings, townProps);
+        AddStreetPlants(streetPlants, new Vector2(plan.CenterX + 0.5f, plan.CenterY + 0.5f) * tile, buildings, townProps,
+            terrain, style?.Culture.Name);
         _ground.Mesh = terrainMesh;
         PrepareTownSeasons(terrainMesh);
         ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
             point => NearTownWater(plan, tile, point));
-        AddTownProps(townProps, stone, gateTimber, irrigatedPaddies: style?.Culture.Name == "cheonwon");
-        Material fortStone = stone;
-        Material fortCap = coping;
-        if (style?.Culture.Name == "haein_tidecourt")
-        {
-            // Keep the same stone grain at the sea steps and curtain wall, with local celadon on the eaves.
-            var coastalStone = (ShaderMaterial)stone.Duplicate();
-            coastalStone.SetShaderParameter("base_color", MaterialColor("#788781"));
-            fortStone = coastalStone;
-            fortCap = RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile");
-        }
-        AddQuays(plan, tile, buildings, fortStone, gateTimber);
+        AddTownProps(townProps, stone, gateTimber, style?.Culture.Name);
+        // Fortifications and the sea steps share the town's salt-weathered masonry.
+        Material fortCap = tideCourt ? RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile") : coping;
+        AddQuays(plan, tile, buildings, stone, gateTimber);
         if (HasOpenHarbour(plan))
         {
             AddHarbourReefs(new Vector2(plan.Width * tile, plan.Height * tile), region);
         }
         AddTownSkirts(plan, tile, terrain, region);
-        AddTownPerimeter(plan, tile, style, fortStone, gateTimber, fortCap);
+        AddTownPerimeter(plan, tile, style, stone, gateTimber, fortCap);
     }
 
     private static Color MaterialColor(string hex)
@@ -378,7 +408,6 @@ internal sealed partial class TownSpatialView : Node2D
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
         TrackCamera(centre, zoom, delta);
-        _heroSilhouette?.Hide();
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
@@ -390,8 +419,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         _lanternPaper.EmissionEnabled = night;
-        _used = 0;
-        _contactsUsed = 0;
+        BeginActorFrame();
     }
 
     internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundSpatial(world));
@@ -405,12 +433,12 @@ internal sealed partial class TownSpatialView : Node2D
         return new Vector2(at.X, at.Z / DepthScale);
     }
 
-    internal Rect2 VisibleGround(float margin) =>
+    // Props, watch lights, and roof flags use the same four camera rays with different padding.
+    internal Rect2 VisibleGround(float margin) => (_visibleGroundBounds ??=
         new Rect2(ViewToGround(Vector2.Zero), Vector2.Zero)
             .Expand(ViewToGround(new Vector2(TownView.Width, 0f)))
             .Expand(ViewToGround(new Vector2(0f, TownView.Height)))
-            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))
-            .Grow(margin);
+            .Expand(ViewToGround(new Vector2(TownView.Width, TownView.Height)))).Grow(margin);
 
     internal const float BillboardAlphaThreshold = 0.4f;
 
@@ -521,6 +549,13 @@ internal sealed partial class TownSpatialView : Node2D
         public float PixelSize { set => Sprite.PixelSize = value; }
     }
 
+    private void BeginActorFrame()
+    {
+        _used = 0;
+        _contactsUsed = 0;
+        _heroSilhouetteUsed = false;
+    }
+
     internal void EndFrame()
     {
         for (int i = _used; i < _visibleBillboards; i++)
@@ -528,25 +563,47 @@ internal sealed partial class TownSpatialView : Node2D
             _billboards[i].Sprite.Hide();
         }
         _visibleBillboards = _used;
-        for (int i = _contactsUsed; i < _contacts.Count; i++)
+        for (int i = _contactsUsed; i < _visibleContacts; i++)
         {
-            _contacts[i].Hide();
+            _contacts[i].Node.Hide();
+        }
+        _visibleContacts = _contactsUsed;
+        if (!_heroSilhouetteUsed && _heroSilhouetteShown)
+        {
+            _heroSilhouette!.Hide();
+            _heroSilhouetteShown = false;
         }
     }
 
     internal void AddContact(Vector2 feet, bool field = false)
     {
-        if (_contactsUsed == _contacts.Count)
+        int index = _contactsUsed++;
+        bool wasHidden = index >= _visibleContacts && index < _contacts.Count;
+        if (index == _contacts.Count)
         {
             var contact = new MeshInstance3D { Mesh = _contactMesh };
             _viewport.AddChild(contact);
-            _contacts.Add(contact);
+            _contacts.Add(new ContactSlot(contact));
         }
-        MeshInstance3D drawn = _contacts[_contactsUsed++];
+        ContactSlot slot = _contacts[index];
         Vector2 at = feet + Vector2.Right;
-        drawn.Position = field ? GroundSpatial(at, 0.42f)
+        Vector3 position = field ? GroundSpatial(at, 0.42f)
             : Spatial(at, RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
-        drawn.Show();
+        if (slot.Position != position)
+        {
+            slot.Node.Position = position;
+            slot.Position = position;
+        }
+        if (wasHidden)
+        {
+            slot.Node.Show();
+        }
+    }
+
+    private sealed class ContactSlot(MeshInstance3D node)
+    {
+        public MeshInstance3D Node { get; } = node;
+        public Vector3 Position;
     }
 
     public override void _Draw() =>

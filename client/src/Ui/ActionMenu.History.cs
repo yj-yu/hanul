@@ -22,7 +22,7 @@ public partial class ActionMenu
     {
         _historyButton = Widgets.Button(Loc.T("대화 기록"), new Vector2(512, 10), new Vector2(88, 26), small: true);
         _historyButton.Name = "ConversationHistoryButton";
-        _historyButton.TooltipText = $"{_historyButton.Text} · F3";
+        _historyButton.TooltipText = $"{_historyButton.Text}, F3";
         _historyButton.FocusMode = FocusModeEnum.None;
         _historyButton.Pressed += OpenHistory;
         _historyButton.Hide();

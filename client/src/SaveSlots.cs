@@ -104,7 +104,7 @@ public static class SaveSlots
             file.StoreBuffer(data);
             if (file.GetError() != Error.Ok)
             {
-                return Loc.F("다 쓰지 못했다 ({0}) · 디스크 공간을 확인하세요", file.GetError());
+                return Loc.F("다 쓰지 못했다 ({0}), 디스크 공간을 확인하세요", file.GetError());
             }
         }
 
@@ -112,7 +112,7 @@ public static class SaveSlots
         byte[] written = Godot.FileAccess.GetFileAsBytes(temp);
         if (written.Length != data.Length)
         {
-            return Loc.T("저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요");
+            return Loc.T("저장한 파일이 온전하지 않다, 디스크 공간을 확인하세요");
         }
 
         try
@@ -121,7 +121,7 @@ public static class SaveSlots
         }
         catch (InvalidDataException)
         {
-            return Loc.T("저장한 파일이 온전하지 않다 · 디스크 공간을 확인하세요");
+            return Loc.T("저장한 파일이 온전하지 않다, 디스크 공간을 확인하세요");
         }
 
         using DirAccess? dir = DirAccess.Open(Dir);

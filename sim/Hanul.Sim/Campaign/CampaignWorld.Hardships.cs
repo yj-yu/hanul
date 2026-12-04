@@ -147,7 +147,7 @@ public sealed partial class CampaignWorld
         }
 
         HardshipDef d = HardshipList[def];
-        int days = d.MinDays + HardRandom.NextInt(d.MaxDays - d.MinDays + 1);
+        int days = d.MinDays == d.MaxDays ? d.MinDays : HardRandom.NextInt(d.MinDays, d.MaxDays + 1);
         _hardships.Add(new Hardship(def, region, Day, Day + days));
         Note(new LifeNote(Tick, -1, LifeNoteKind.Hardship, def, true, Region: region));
     }
@@ -542,13 +542,13 @@ public sealed partial class CampaignWorld
         return alive;
     }
 
-    /// <summary>Drifters standing in the stricken region flee, each with the chance, to the first linked land region spared the hard time.</summary>
+    /// <summary>Drifters in the stricken region may flee by an open road to a sheltered neighbour.</summary>
     private void Flee(int region, int def, int chance)
     {
         int refuge = -1;
         foreach (int link in LinksOf(region))
         {
-            if (!_sea[link] && !Suffers(link, def))
+            if (!_sea[link] && !Suffers(link, def) && !WarIn(link) && RefugePassageOpen(region, link))
             {
                 refuge = link;
                 break;

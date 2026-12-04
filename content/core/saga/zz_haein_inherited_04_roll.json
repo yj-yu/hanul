@@ -1,0 +1,72 @@
+{
+  "id": "core:saga/zz_haein_inherited_04_roll",
+  "names": {
+    "ko": "물을 빌린 날과 받은 날",
+    "en": "The Day It Was Lent and the Day It Came"
+  },
+  "text": {
+    "ko": "태경의 서리가 서로 다른 물 기록을 창가에 폈다. 한 날짜로 정리하면 창고마다 쓰는 장부를 덜 고쳐도 된다. 서로 다른 시각을 따로 적으면 날짜가 늦었다는 이유만으로 물을 빌려 준 집에 돈을 물리기 어려워진다. 서리 이단은 수도 장부에서 자기 어머니 집을 찾았다. 옆집에 두레박을 내준 날이 그 집 추가 배급으로 들어 있었다.\n\n수도와 고을 둘 다 고쳐 쓸 사본을 마련할 수 있다. 한 장을 수도에 두고, 다툼이 생긴 집의 말을 찾아가서 덧붙일 수도 있다. 비용을 쓰지 않고 두 증언을 공문 뒤에 묶을 수도 있다.",
+    "en": "A clerk in Taegyeong spreads the two water records by the window. One date saves the granaries from changing their books. Give each account its own time and it becomes harder to charge someone for lending water on a day the record says it came late. Idan finds his mother's house in the capital's book. The day she lent a bucket to her neighbors is counted as extra rations for her.\n\nYou can pay for copies that the capital and the villages can both amend. Or keep one book in the capital and send someone to hear a household that disputes it. You can also tie both statements behind the official notice without spending from the treasury."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_haein_inherited_03_inland",
+      "core:saga/zz_haein_inherited_03_coast"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "수도와 고을에서 함께 고칠 사본을 만든다",
+        "en": "Make copies the capital and towns can amend"
+      },
+      "text": {
+        "ko": "이단은 새 종이를 나눠 주며 앉는 자리부터 물었다. 고을 사본에는 그 자리에서 물을 볼 수 있는 사람을, 태경 사본에는 그 종이를 받은 날짜를 먼저 쓰기로 했다. 바람재 서리가 첫 장을 펴면 찾아와 달라고 했다.",
+        "en": "Idan hands out blank sheets, asking where each clerk sits. The village copy will name who can see the water from that place. Taegyeong will write when it received the sheet. He asks you to come when the Baramjae clerk opens the first copy."
+      },
+      "regionalJudgment": {
+        "cost": 54,
+        "order": 9
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "수도 장부를 두고 이의가 있는 집을 찾아간다",
+        "en": "Keep one register and hear disputes in person"
+      },
+      "text": {
+        "ko": "이단은 일주일에 한 번 책상을 비우고 청원이 올라온 집을 찾기로 했다. 첫 장에는 가장 오래 기다린 사람이 아니라 오늘 떠나는 배의 이름부터 적었다. 산호못으로 가는 배였다.",
+        "en": "Idan will leave his desk once a week to call on households that have petitioned. The first line names the boat leaving today, even though its passengers have not waited longest. It is bound for Corallagoon."
+      },
+      "regionalJudgment": {
+        "cost": 21,
+        "order": 4
+      },
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "증언을 공문에 묶어 다음 서리에게 넘긴다",
+        "en": "Send both statements on with the notice"
+      },
+      "text": {
+        "ko": "이단이 날짜를 하나만 적은 공문 뒤에 두 장을 묶었다. 누가 처음 읽을지 알 수 없어, 가장 뒤에서 서류를 묶던 견습에게 꺼내 보는 순서만 가르쳤다.",
+        "en": "Idan ties both accounts behind the notice that gives a single date. He cannot tell who will open it first. He teaches the apprentice binding the papers at the back how to find both sheets."
+      },
+      "stress": 2
+    }
+  ],
+  "ai": 2,
+  "wait": 9
+}

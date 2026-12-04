@@ -44,7 +44,7 @@ public sealed partial class BattleOddsCard : PanelContainer
             OddsVerdict.Unfavourable => (Loc.T("불리"), UiPalette.Vermilion),
             _ => (Loc.T("백중"), UiPalette.Gold),
         };
-        string verdict = Loc.F("공격하면 {0} · 우리 힘 {1}%", word, o.Percent);
+        string verdict = Loc.F("공격하면 {0}, 우리 힘 {1}%", word, o.Percent);
         string why = Why(o.Reasons);
         string key = verdict + why;
         if (key != _shown)
@@ -89,6 +89,6 @@ public sealed partial class BattleOddsCard : PanelContainer
         Add(OddsReason.Outnumbered, Loc.T("수가 절반"));
         Add(OddsReason.TheyWaver, Loc.T("적이 흔들린다"));
         Add(OddsReason.WeWaver, Loc.T("우리가 흔들린다"));
-        return string.Join(" · ", words);
+        return string.Join(", ", words);
     }
 }

@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_02_seal",
+  "names": {
+    "ko": "봉인을 눌렀던 손",
+    "en": "The Hand That Pressed the Seal"
+  },
+  "text": {
+    "ko": "벨타사르에서 서쪽 순례자 엘렌이 두 불의 봉인을 탁자 위에 놓았다. 할아버지는 휴전이 끝나기 전에 우물 두 곳을 함께 쓰기로 서명했다. 뒤에 교단이 기록을 거두어 갈 때 그 사람의 이름을 긁어냈다. 돌아온 할아버지는 손녀에게 기도만 가르치고, 왜 그 문서 아래에 이름을 썼는지는 설명하지 않았다.\n\n엘렌은 두 교단의 봉인을 지금 찍어도 될지 모르겠다고 했다. 길에서 집을 물으면 고향을 대지만, 물을 얻으려면 어떤 불을 섬기는지부터 밝혀야 하는 규칙에는 익숙해지고 싶지 않았다. 사르벤의 말도 적어 미르자반 사절이 읽게 해 달라고 했다.",
+    "en": "At Beltasar, Ellen, a pilgrim from the west, lays the two seals on a table. Her grandfather signed an agreement to share two wells before a ceasefire expired. When the church collected its papers, it scraped his name out. Back home he taught her the prayers and never said why he had put his name to the agreement.\n\nEllen does not know whether they should stamp both seals now. If a traveler asks her where she is from, she tells them. She does not want to get used to naming her flame before she can drink. She asks you to put down what Sarven said too, for the envoy at Mirzavan."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_karamsar_ashes_01_jar"
+    ]
+  }
+}

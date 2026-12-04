@@ -57,8 +57,21 @@ public partial class TownView
         _builderBack = new ColorRect { Position = new Vector2(154, 15), Size = new Vector2(Width - 158, 13), Color = new Color(0.05f, 0.04f, 0.08f, 0.78f), MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         AddChild(_builderBack);
         _builderNote = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(156, 16), new Vector2(Width - 162, 12), UiPalette.GoldHi, HorizontalAlignment.Right);
+        _builderNote.ClipText = true;
+        _builderNote.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _builderNote.Visible = false;
         AddChild(_builderNote);
+        DockBuilderNote();
+    }
+
+    private void DockBuilderNote()
+    {
+        if (_builderNote is not { } note || _builderBack is not { } background)
+        {
+            return;
+        }
+        note.Size = new Vector2(Mathf.Max(0f, _headerRight - note.Position.X - 4f), note.Size.Y);
+        background.Size = new Vector2(Mathf.Max(0f, _headerRight - background.Position.X), background.Size.Y);
     }
 
     private void OpenBuilder(bool force = false)
@@ -96,7 +109,7 @@ public partial class TownView
         _builder!.Visible = true;
         _builderNote!.Visible = true;
         _builderBack!.Visible = true;
-        SetBuilderFooter(Loc.T("좌클릭 놓기 · R 돌리기 · Tab/휠 고르기 · 건물 클릭해 옮기기 · X 허물기 · L 길 닦기 · F 어울리는 자리 · Z 넓게 · B 끝"));
+        SetBuilderFooter(Loc.T("좌클릭 놓기, R 돌리기, Tab/휠 고르기, 건물 클릭해 옮기기, X 허물기, L 길 닦기, F 어울리는 자리, Z 넓게, B 끝"));
         UiFx.PopIn(_builder);
         GameAudio.Play("bookOpen", -10f, 100);
     }
@@ -104,6 +117,7 @@ public partial class TownView
     private void CloseBuilder()
     {
         Building = false;
+        _spatial?.EndCameraDrag();
         _heldLot = -1;
         _hoverLot = -1;
         _paving = false;
@@ -170,6 +184,15 @@ public partial class TownView
 
     private bool HandleBuilderKey(InputEventKey key)
     {
+        if (CameraView is { } camera && camera.HandleOrbitKey(key))
+        {
+            if (key.Keycode == Key.Home)
+            {
+                _zoom = 1f;
+            }
+            return true;
+        }
+
         switch (key.Keycode)
         {
             case Key.Escape when _heldLot >= 0:
@@ -228,18 +251,30 @@ public partial class TownView
 
     private void HandleBuilderMouse(InputEventMouse mouse)
     {
-        Vector2 local = GetLocalMousePosition();
+        Vector2 local = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
+        bool overPanel = _builder!.GetRect().HasPoint(local);
+        bool inView = new Rect2(0f, HeaderHeight, Width, Height - HeaderHeight - 14f).HasPoint(local);
+        if (CameraView is { } camera && camera.HandleCameraPointer(mouse, inView && !overPanel, fieldZoom: false))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (local.X < 0 || local.Y < 0 || local.X >= Width || local.Y >= Height)
         {
             return;
         }
 
         GetViewport().SetInputAsHandled();
-        bool overPanel = _builder!.GetRect().HasPoint(local);
-        if (!overPanel)
+        if (!overPanel && inView)
         {
             Vector2 world = ToWorld(local);
             _cursor = TileOf(world);
+            if (SpatialActive && !_paving && _heldLot < 0 && BuilderRoofAt(local, world) is { } roof)
+            {
+                _cursor = new Vector2I(roof.X, roof.Y);
+            }
+            _hoverLot = BuilderLotAtCursor();
         }
 
         if (mouse is not InputEventMouseButton { Pressed: true } button)
@@ -264,10 +299,10 @@ public partial class TownView
                 }
 
                 break;
-            case MouseButton.Left:
+            case MouseButton.Left when inView:
                 Act(primary: true);
                 break;
-            case MouseButton.Right:
+            case MouseButton.Right when inView:
                 Act(primary: false);
                 break;
             default:
@@ -275,11 +310,46 @@ public partial class TownView
         }
     }
 
+    private TownLot? BuilderRoofAt(Vector2 pointer, Vector2 ground)
+    {
+        TownSpatialView view = _spatial!;
+        Rect2 visible = view.VisibleGround(40f);
+        TownLot? nearest = null;
+        float depth = float.MinValue;
+        foreach ((int id, TownSpatialView.Building building) in _spatialBuildings)
+        {
+            if (!visible.Intersects(building.Bounds) || (!building.Bounds.HasPoint(ground)
+                && !building.Bounds.HasPoint(view.ViewToGround(pointer, building.Eave))
+                && !building.Bounds.HasPoint(view.ViewToGround(pointer, building.RoofHeight))))
+            {
+                continue;
+            }
+
+            float front = view.GroundToView(building.Bounds.GetCenter()).Y;
+            if (front > depth && _plan!.LotById(id) is { } lot)
+            {
+                nearest = lot;
+                depth = front;
+            }
+        }
+        return nearest;
+    }
+
+    private int BuilderLotAtCursor() =>
+        !_paving && _heldLot < 0 && _plan is { } plan && plan.InBounds(_cursor.X, _cursor.Y)
+            ? _occupancy[_cursor.Y * plan.Width + _cursor.X] - 1
+            : -1;
+
     private void PanCamera(float delta)
     {
         Vector2 move = HeldDirection();
         if (move != Vector2.Zero)
         {
+            if (CameraView is { } camera)
+            {
+                Vector2 centre = _camera + new Vector2(Width, Height) / (2f * _zoom);
+                move = camera.FieldWalkDirection(centre, move);
+            }
             _camera += move.Normalized() * 180f / _zoom * delta;
         }
     }
@@ -316,11 +386,7 @@ public partial class TownView
             _snapped -= GetProcessDeltaTime();
         }
 
-        _hoverLot = -1;
-        if (!_paving && _heldLot < 0 && _plan.InBounds(_cursor.X, _cursor.Y) && _occupancy[_cursor.Y * _plan.Width + _cursor.X] is > 0 and var occupant)
-        {
-            _hoverLot = occupant - 1;
-        }
+        _hoverLot = BuilderLotAtCursor();
 
         _obstacle = null;
         string action;
@@ -328,36 +394,36 @@ public partial class TownView
         {
             bool lay = _plan.InBounds(_cursor.X, _cursor.Y) && _plan[_cursor.X, _cursor.Y] == TownTile.Open;
             _obstacle = world.PaveObstacle(player, _region, _cursor.X, _cursor.Y, lay);
-            action = lay ? Loc.F("길 닦기 · 한 칸 은 {0}", CampaignWorld.LaneCost) : Loc.T("길 걷어내기 (우클릭)");
+            action = lay ? Loc.F("길 닦기, 한 칸 은 {0}", CampaignWorld.LaneCost) : Loc.T("길 걷어내기 (우클릭)");
         }
         else if (_heldLot >= 0 && _plan.LotById(_heldLot) is { } held && Ghost() is { } spot)
         {
             _obstacle = world.MoveObstacle(player, _region, held.Id, spot.X, spot.Y, _facing);
             UpdateHarmony(held.Structure, spot.X, spot.Y, _facing, held.Id);
-            action = Loc.F("{0} 옮기기 · 은 {1}", _defs[held.Structure].Names.Local(), world.MoveCost(held.Structure)) + HarmonyNote();
+            action = Loc.F("{0} 옮기기, 은 {1}", _defs[held.Structure].Names.Local(), world.MoveCost(held.Structure)) + HarmonyNote();
         }
         else if (_hoverLot >= 0 && _plan.LotById(_hoverLot) is { } over)
         {
             string? clear = world.ClearObstacle(player, _region, over.Id);
             UpdateHarmony(over.Structure, over.X, over.Y, over.Facing, over.Id);
             action = clear is null
-                ? Loc.F("{0} · 클릭해 옮기기 · X 허물기", _defs[over.Structure].Names.Local())
-                : Loc.F("{0} · 클릭해 옮기기 (허물 수 없다)", _defs[over.Structure].Names.Local());
+                ? Loc.F("{0}, 클릭해 옮기기, X 허물기", _defs[over.Structure].Names.Local())
+                : Loc.F("{0}, 클릭해 옮기기 (허물 수 없다)", _defs[over.Structure].Names.Local());
         }
         else if (Ghost() is { } place)
         {
             _obstacle = world.BuildObstacle(player, _region, place.Structure, place.X, place.Y, _facing);
             UpdateHarmony(place.Structure, place.X, place.Y, _facing, -1);
-            action = Loc.F("{0} 짓기 · 은 {1}", _defs[place.Structure].Names.Local(), _defs[place.Structure].Cost) + HarmonyNote();
+            action = Loc.F("{0} 짓기, 은 {1}", _defs[place.Structure].Names.Local(), _defs[place.Structure].Cost) + HarmonyNote();
         }
         else
         {
             action = string.Empty;
         }
 
-        _builderNote!.Text = _obstacle is null ? action : $"{action} · {Obstacle(_obstacle)}";
+        _builderNote!.Text = _obstacle is null ? action : $"{action}, {Obstacle(_obstacle)}";
         _builderNote.Modulate = _obstacle is null ? Colors.White : new Color(1f, 0.6f, 0.55f);
-        _builderPurse!.Text = Loc.F("은 {0} · {1}", world.ArrangePurse(player), FacingWord(_facing));
+        _builderPurse!.Text = Loc.F("은 {0}, {1}", world.ArrangePurse(player), FacingWord(_facing));
         int first = FirstRow();
         for (int i = 0; i < _rows.Count; i++)
         {
@@ -379,7 +445,7 @@ public partial class TownView
             StructureDef chosen = _defs[_palette[_choice]];
             _builderDetail!.Text = _paving
                 ? Loc.T("길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.")
-                : Loc.F("{0}×{1}칸 · {2}{3}", chosen.Width, chosen.Depth, DistrictWord(chosen.District), chosen.Development > 1 ? Loc.F(" · 개발 {0} 이상", chosen.Development) : string.Empty);
+                : Loc.F("{0}×{1}칸, {2}{3}", chosen.Width, chosen.Depth, DistrictWord(chosen.District), chosen.Development > 1 ? Loc.F(", 개발 {0} 이상", chosen.Development) : string.Empty);
             _builderDetail.Text += "\n" + HarmonyLine();
         }
 
@@ -491,18 +557,42 @@ public partial class TownView
     {
         TownPlan plan = _plan!;
         var line = new Color(1f, 1f, 1f, 0.07f);
-        int x0 = Math.Max(0, (int)(_camera.X / Tile));
-        int y0 = Math.Max(0, (int)(_camera.Y / Tile));
-        int x1 = Math.Min(plan.Width, x0 + (int)(Width / _zoom / Tile) + 2);
-        int y1 = Math.Min(plan.Height, y0 + (int)(Height / _zoom / Tile) + 2);
+        Rect2 visible = SpatialActive ? _spatial!.VisibleGround(0f)
+            : new Rect2(_camera, new Vector2(Width, Height) / _zoom + Vector2.One * Tile * 2);
+        int x0 = Math.Max(0, (int)(visible.Position.X / Tile));
+        int y0 = Math.Max(0, (int)(visible.Position.Y / Tile));
+        int x1 = Math.Min(plan.Width, (int)(visible.End.X / Tile));
+        int y1 = Math.Min(plan.Height, (int)(visible.End.Y / Tile));
         for (int x = x0; x <= x1; x++)
         {
-            canvas.DrawLine(new Vector2(x * Tile, y0 * Tile), new Vector2(x * Tile, y1 * Tile), line);
+            canvas.DrawLine(VisualPoint(new Vector2(x * Tile, y0 * Tile)), VisualPoint(new Vector2(x * Tile, y1 * Tile)), line);
         }
 
         for (int y = y0; y <= y1; y++)
         {
-            canvas.DrawLine(new Vector2(x0 * Tile, y * Tile), new Vector2(x1 * Tile, y * Tile), line);
+            canvas.DrawLine(VisualPoint(new Vector2(x0 * Tile, y * Tile)), VisualPoint(new Vector2(x1 * Tile, y * Tile)), line);
+        }
+    }
+
+    private void PaintBuilderRect(Node2D canvas, Rect2 rect, Color color, bool filled = true)
+    {
+        if (!SpatialActive)
+        {
+            canvas.DrawRect(rect, color, filled, filled ? -1f : 1f);
+            return;
+        }
+
+        Vector2 a = VisualPoint(rect.Position);
+        Vector2 b = VisualPoint(new Vector2(rect.End.X, rect.Position.Y));
+        Vector2 c = VisualPoint(rect.End);
+        Vector2 d = VisualPoint(new Vector2(rect.Position.X, rect.End.Y));
+        if (filled)
+        {
+            canvas.DrawColoredPolygon(new[] { a, b, c, d }, color);
+        }
+        else
+        {
+            canvas.DrawPolyline(new[] { a, b, c, d, a }, color, 1f);
         }
     }
 
@@ -514,7 +604,7 @@ public partial class TownView
         {
             if (plan.InBounds(_cursor.X, _cursor.Y))
             {
-                canvas.DrawRect(new Rect2(_cursor.X * Tile, _cursor.Y * Tile, Tile, Tile), _obstacle is null ? Good : Bad);
+                PaintBuilderRect(canvas, new Rect2(_cursor.X * Tile, _cursor.Y * Tile, Tile, Tile), _obstacle is null ? Good : Bad);
             }
 
             return;
@@ -525,7 +615,7 @@ public partial class TownView
         {
             StructureDef def = _defs[over.Structure];
             (int w, int h) = TownPlan.Footprint(def.Width, def.Depth, over.Facing);
-            canvas.DrawRect(new Rect2(over.X * Tile, over.Y * Tile, w * Tile, h * Tile), new Color(1f, 0.9f, 0.5f, 0.8f), false, 1f);
+            PaintBuilderRect(canvas, new Rect2(over.X * Tile, over.Y * Tile, w * Tile, h * Tile), new Color(1f, 0.9f, 0.5f, 0.8f), filled: false);
             PaintHarmonyLinks(canvas);
             return;
         }
@@ -536,8 +626,8 @@ public partial class TownView
         }
 
         StructureDef chosen = _defs[ghost.Structure];
-        canvas.DrawRect(new Rect2(ghost.X * Tile, ghost.Y * Tile, ghost.W * Tile, ghost.H * Tile), _obstacle is null ? Good : Bad);
-        if (_sheets.Structure(chosen.Id.Name, _facing, 0) is { } sprite)
+        PaintBuilderRect(canvas, new Rect2(ghost.X * Tile, ghost.Y * Tile, ghost.W * Tile, ghost.H * Tile), _obstacle is null ? Good : Bad);
+        if (!SpatialActive && _sheets.Structure(chosen.Id.Name, _facing, 0) is { } sprite)
         {
             Rect2 src = sprite.Source;
             if (sprite.Mirrored)
@@ -553,7 +643,8 @@ public partial class TownView
         {
             (int dx, int dy) = TownPlan.DoorTile(ghost.X, ghost.Y, ghost.W, ghost.H, _facing);
             bool street = plan.InBounds(dx, dy) && TownPlan.IsStreet(plan[dx, dy]);
-            canvas.DrawRect(new Rect2(dx * Tile + 3, dy * Tile + 3, Tile - 6, Tile - 6), street ? new Color(0.5f, 1f, 0.6f, 0.9f) : new Color(1f, 0.4f, 0.35f, 0.9f), false, 1f);
+            PaintBuilderRect(canvas, new Rect2(dx * Tile + 3, dy * Tile + 3, Tile - 6, Tile - 6),
+                street ? new Color(0.5f, 1f, 0.6f, 0.9f) : new Color(1f, 0.4f, 0.35f, 0.9f), filled: false);
         }
 
         PaintHarmonyLinks(canvas);
@@ -587,7 +678,7 @@ public partial class TownView
         TownObstacle.Owner => Loc.T("이 고을을 다스리는 이만 손댈 수 있다"),
         TownObstacle.Place => Loc.T("그 자리는 비어 있지 않다"),
         TownObstacle.Street => Loc.T("문 앞이 길에 닿아야 한다"),
-        TownObstacle.Walls => Loc.T("성 안팎이 맞지 않는다 (관청·성소는 안, 밭은 밖)"),
+        TownObstacle.Walls => Loc.T("성 안팎이 맞지 않는다 (관청, 성소는 안, 밭은 밖)"),
         TownObstacle.Water => Loc.T("물가에 붙여야 한다"),
         TownObstacle.Silver => Loc.T("은이 모자란다"),
         TownObstacle.Unique => Loc.T("고을에 하나만 둘 수 있다"),

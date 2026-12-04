@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_15_rope_public",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "물 묻은 첫 청원",
+    "en": "The First Petition Was Wet"
+  },
+  "text": {
+    "ko": "태경 기록관에 첫 청원이 도착했을 때, 종을 울린 뒤 비가 내렸다. 젖은 종이에 남은 글은 ‘우리 우물은 아직’까지였다. 예전 같으면 문장이 끝나지 않았다는 말로 돌려보낼 수 있었다. 두 종이 울린 날에 온 이의를 보관하기로 했으므로 서리는 종이를 말려 책에 붙이고 우물이 있는 곳을 물었다.\n\n연해온은 그 책을 보러 와서 장례 때 사람들이 줄에 묻힌 땀에 대해 이야기했다. 글을 배우러 온 아이가 그 말을 받아 적다가 ‘종이 왜 두 개예요’라고 물었다. 해온은 아이에게 책이 마르면 그 편지를 같이 들고 우물에 가자고 했다.",
+    "en": "It rains after the bells. The first petition that reaches the Taegyeong archive is wet enough that only “Our well still has” can be read. Once, a clerk could send it back for being unfinished. Now that petitions from the day of both bells have to be kept, the clerk dries the sheet, pastes it into the book, and asks where the well is.\n\nHaeon comes to see the book and talks about the sweat of the hands that held the rope at the funeral. A child learning to write takes down his words and asks why there are two bells. Haeon tells the child they can both take the letter to the well when the book is dry."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_14_the_second_rope",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_14_the_second_rope",
+    "text": {
+      "ko": "두 종을 울린 날에는 문장이 빗물에 지워진 청원도 기록에 남았다. 서리는 편지를 돌려보내는 대신 우물의 위치를 물었다.",
+      "en": "On the day both bells rang, even a petition washed away by rain went into the record. The clerk asked where the well was before sending anyone home."
+    }
+  }
+}

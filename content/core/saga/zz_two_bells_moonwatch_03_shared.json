@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_03_shared",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "둘 다 본 날",
+    "en": "The Day They Both Saw"
+  },
+  "text": {
+    "ko": "바람재 우물 앞에서 리하와 수림이 처음으로 같은 자를 썼다. 두 사람은 물이 제때 온 시각에 나란히 표시를 댔다. 그 아래 수림이 지난번에 보낸 빈칸은 그대로 있었다. 리하는 그 칸에 ‘지난번에는 함께 본 사람이 없음’이라고 쓰고 자기 이름을 달았다. 수림은 그 글을 베껴 동해에게 보냈다.\n\n동해의 답은 우물보다 사당에 먼저 왔다. 자기가 찬성하지 않는 일의 물을 오늘도 마셨다고 적었다. 다음 달엔 수림에게만 표를 보내던 일을 다른 고을 사람에게도 맡겨 보겠다고 했다. 해온은 그 표를 받으러 갈 때 기도할 옷을 따로 챙겼다.",
+    "en": "At the Baramjae well, Riha and Surim share a gauge for the first time. Each marks the hour they see the water come. Below it is still the blank Surim sent last time. Riha writes “No one saw it with her that day” beside it and signs. Surim copies the line for Donghae.\n\nHis answer gets to the shrine before it reaches the well. He writes that he drank water again from a work he never gave his assent to. Next month he will ask someone from another district to carry the table, which he had always sent only to Surim. Haeon lays out separate clothes for prayers before going to collect it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 22
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 7
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "리하와 수림은 함께 본 첫 수위에만 이름을 댔다. 교단에서도 준공에 찬성하라는 조건 없이 다른 고을 사람에게 표를 맡기기 시작했다.",
+      "en": "Riha and Surim signed only for the height they witnessed together. The order began entrusting readings to other towns without making assent to the commissioning a condition."
+    }
+  }
+}

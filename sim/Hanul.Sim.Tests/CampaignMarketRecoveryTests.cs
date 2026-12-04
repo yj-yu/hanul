@@ -39,6 +39,12 @@ public sealed class CampaignMarketRecoveryTests
         DailyMigration(world);
         Assert.Equal(refuge.Region, resident.TravelTo);
         Assert.Contains(world.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.DisplacedByMarketHunger && m.Region == home.Region);
+        bool AboutResident(LifeNote note) => note.Kind == LifeNoteKind.MarketMovement && note.Person == resident.Id;
+        LifeNote leaving = Assert.Single(world.TownNewsOf(home.Region), AboutResident);
+        Assert.Equal(resident.Id, leaving.Person);
+        Assert.Equal(refuge.Region, leaving.Detail);
+        Assert.False(leaving.Success);
+        Assert.DoesNotContain(world.TownNewsOf(refuge.Region), AboutResident);
 
         resident.ArriveTick = world.Tick;
         Step(world);
@@ -58,6 +64,7 @@ public sealed class CampaignMarketRecoveryTests
         CampaignWorld restored = CampaignWorld.Create(setup);
         restored.Load(new SimReader(saved.WrittenMemory));
         Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(leaving, Assert.Single(restored.TownNewsOf(home.Region), AboutResident));
         DailyMigration(world);
         DailyMigration(restored);
         Assert.Equal(home.Region, resident.TravelTo);
@@ -69,6 +76,16 @@ public sealed class CampaignMarketRecoveryTests
         Step(restored);
         Assert.Equal(home.Region, resident.Region);
         Assert.Contains(world.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery && m.Region == home.Region);
+        LifeNote[] reports = world.TownNewsOf(home.Region).Where(AboutResident).ToArray();
+        Assert.Equal(2, reports.Length);
+        Assert.Equal(leaving, reports[0]);
+        Assert.True(reports[1].Success);
+        Assert.Equal(resident.Id, reports[1].Person);
+        Assert.Equal(reports, restored.TownNewsOf(home.Region).Where(AboutResident));
+        var returnedSave = new SimWriter();
+        world.Save(returnedSave);
+        restored.Load(new SimReader(returnedSave.WrittenMemory));
+        Assert.Equal(reports, restored.TownNewsOf(home.Region).Where(AboutResident));
         Assert.Equal(Hash(world), Hash(restored));
     }
 
@@ -99,6 +116,7 @@ public sealed class CampaignMarketRecoveryTests
         Assert.Equal(0, target.Stock[fish]);
         Assert.Equal(0, Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == shipment.Id).Amount);
         Assert.False(world.RouteOpen(road));
+        Assert.Equal(WartimeTradeClosure.HostileCourts, world.TradeWarClosureBetween(road.A, road.B));
         Assert.True(world.MarketFoodAt(road.B).BlockedRoads > 0);
         target.Stock[fish] = 5_800;
         Assert.True(world.MarketFoodAt(road.B).InCrisis);
@@ -118,6 +136,11 @@ public sealed class CampaignMarketRecoveryTests
         DiplomaticOffer peace = Assert.Single(world.Offers, offer => offer.Action == DiplomaticAction.OfferPeace);
         Step(world, new AnswerOfferCommand { Tick = world.Tick, PlayerId = 1, Sequence = 1, OfferId = peace.Id, Accept = true });
         Assert.True(world.RouteOpen(road));
+        Assert.Equal(WartimeTradeClosure.None, world.TradeWarClosureBetween(road.A, road.B));
+        target.Peril = 2;
+        Assert.False(world.RouteOpen(road));
+        Assert.Equal(WartimeTradeClosure.GuardedGates, world.TradeWarClosureBetween(road.A, road.B));
+        target.Peril = 0;
         target.Stock[fish] = 5_800;
         Assert.False(world.MarketFoodAt(road.B).InCrisis);
         target.Stock[fish] = 0;
@@ -210,6 +233,139 @@ public sealed class CampaignMarketRecoveryTests
         bag.Satchel[fish]--;
         city.Peril = 2;
         Assert.Null(world.MarketFoodPurchaseOf(hero, city.Region, fish));
+    }
+
+    [Fact]
+    public void ShowingAnOpenHomeRoadStartsOnlyTheResidentAndSurvivesSaving()
+    {
+        var (setup, world, hero, resident, home, refuge, fish) = RefugeForHomeRoad();
+        Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
+        SetFood(home, fish, 7_500);
+        MarketHomeRoad offer = Assert.IsType<MarketHomeRoad>(world.QuoteMarketHomeRoad(hero, resident));
+        Assert.Equal(new MarketHomeRoad(resident.Id, refuge.Region, home.Region), offer);
+
+        var history = world.SoulOf(resident.Id)!.Memories;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        var show = new ShowMarketHomeRoadCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = offer };
+        int silver = hero.Silver;
+        int relation = resident.RelationWith(hero.Id);
+        Step(world, show, show with { Sequence = 2 });
+        Assert.Equal(home.Region, resident.TravelTo);
+        Assert.Equal(refuge.Region, resident.Region);
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(7_500, home.Stock[fish]);
+        Assert.Equal(relation, resident.RelationWith(hero.Id));
+        Assert.Single(history, m => m.Kind == MemoryKind.ShownMarketHomeRoad && m.Other == hero.Id);
+        Assert.DoesNotContain(history, m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery);
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Character again = restored.CharacterById(resident.Id)!;
+        Assert.Equal(home.Region, again.TravelTo);
+        resident.ArriveTick = world.Tick;
+        again.ArriveTick = restored.Tick;
+        Step(world);
+        Step(restored);
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(home.Region, again.Region);
+        Assert.Equal(relation + 3, again.RelationWith(hero.Id));
+        Memory homecoming = Assert.Single(restored.SoulOf(resident.Id)!.Memories,
+            m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery);
+        Assert.Equal(hero.Id, homecoming.Other);
+        Step(restored);
+        Assert.Equal(relation + 3, again.RelationWith(hero.Id));
+    }
+
+    [Fact]
+    public void HomeRoadAdviceIsRejectedWhenTheResidentOrRouteNoLongerMatches()
+    {
+        var (_, world, hero, resident, home, refuge, fish) = RefugeForHomeRoad();
+        SetFood(home, fish, 10_000);
+        Assert.Null(world.QuoteMarketHomeRoad(hero, hero));
+        hero.Region = home.Region;
+        Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
+        hero.Region = refuge.Region;
+        MarketHomeRoad offer = Assert.IsType<MarketHomeRoad>(world.QuoteMarketHomeRoad(hero, resident));
+        Way road = world.Ways[world.WayBetween(refuge.Region, home.Region)];
+        road.Camp = 2;
+        Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
+
+        Step(world, new ShowMarketHomeRoadCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Offer = offer,
+        });
+        Assert.Equal(-1, resident.TravelTo);
+        Assert.DoesNotContain(world.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.ShownMarketHomeRoad);
+
+        road.Camp = 0;
+        SetFood(home, fish, 7_499);
+        Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
+        SetFood(home, fish, 7_500);
+        home.Peril = 1;
+        Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
+    }
+
+    [Fact]
+    public void RefugeesWaitForAnOpenHomeRoadEvenWhenTheMarketHasRecovered()
+    {
+        var (_, world, hero, resident, home, refuge, fish) = RefugeForHomeRoad();
+        SetFood(home, fish, 10_000);
+        Way road = world.Ways[world.WayBetween(refuge.Region, home.Region)];
+        road.Camp = 2;
+
+        DailyMigration(world);
+
+        Assert.Equal(refuge.Region, resident.Region);
+        Assert.Equal(-1, resident.TravelTo);
+        Assert.Null(world.QuoteMarketHomeRoad(hero, resident));
+        Assert.DoesNotContain(world.SoulOf(resident.Id)!.Memories, m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery);
+
+        road.Camp = 0;
+        DailyMigration(world);
+
+        Assert.Equal(home.Region, resident.TravelTo);
+        resident.ArriveTick = world.Tick;
+        Step(world);
+        Assert.Contains(world.SoulOf(resident.Id)!.Memories,
+            m => m.Kind == MemoryKind.ReturnedAfterMarketRecovery && m.Region == home.Region);
+    }
+
+    private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Resident, City Home, City Refuge, int Fish)
+        RefugeForHomeRoad()
+    {
+        CampaignSetup setup = Setup();
+        CampaignWorld world = CampaignWorld.Create(setup);
+        TradeRoute route = world.TradeRoutes.First(r => !r.BySea && world.RouteOpen(r));
+        City home = world.CityAt(route.A)!;
+        City refuge = world.CityAt(route.B)!;
+        int fish = world.CommodityIndexOf(Fish);
+        foreach (City city in world.Cities)
+        {
+            SetFood(city, fish, 0);
+        }
+        SetFood(refuge, fish, 10_000);
+        home.Peril = refuge.Peril = 0;
+
+        Character hero = world.People.First(world.MayTravel);
+        hero.Region = refuge.Region;
+        Step(world, new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        });
+        Character resident = world.People.First(p => p.Id != hero.Id && world.MayTravel(p) && world.SoulOf(p.Id) is not null);
+        resident.Region = home.Region;
+        resident.TravelTo = -1;
+        DailyMigration(world);
+        Assert.Equal(refuge.Region, resident.TravelTo);
+        resident.ArriveTick = world.Tick;
+        Step(world);
+        Assert.Equal(refuge.Region, resident.Region);
+        Assert.Equal(-1, resident.TravelTo);
+        return (setup, world, hero, resident, home, refuge, fish);
     }
 
     private static CampaignSetup Setup() => CampaignSetup.BorderWar(Content.Value, 211,

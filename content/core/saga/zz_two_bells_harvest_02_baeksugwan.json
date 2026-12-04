@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_02_baeksugwan",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "차례 밖의 목소리",
+    "en": "A Voice Outside the Rota"
+  },
+  "text": {
+    "ko": "백수관에서는 첫 물을 받는 집이 아침 회의보다 먼저 떠난다는 쪽지가 들어왔다. 야간 수차를 돌린 집이라 사람들 앞에서 말할 시간에 이미 잠이 들었다. 예담은 당번을 교대시켜 저녁에도 한 사람을 나루에 남겼다. 태경의 첫 배급은 그 집의 말을 받은 다음 날 시작했다.\n\n서리는 그 집이 의식에 왔다고 적으려다가 줄을 바꿨다. 그날 저녁 들은 것은 수로를 건널 때 발이 얼마나 젖는지였다. 소연은 그 말 아래에 첫 물이 닿은 시간만 적었다.",
+    "en": "At Baeksu a note arrives saying the household first due water leaves before the morning hearing. They tend the night mill and are already asleep by the time the other households speak. Yedam puts one keeper on an evening watch at the ferry. The first rations in Taegyeong go out the day after that household is heard.\n\nThe clerk starts to mark the household present at the rite, then moves to another line. What they heard that evening was how wet a worker's feet got when crossing the new channel. Soyeon enters the hour the water first reached the house below it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 6
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_central_commission",
+    "text": {
+      "ko": "백수관은 저녁에도 청을 받았다. 첫 물의 도착 시각과 의식에 참석한 사람의 명부를 따로 두었다.",
+      "en": "Baeksu heard a claim after dark. The time of the first water went into a different record from attendance at the rite."
+    }
+  }
+}

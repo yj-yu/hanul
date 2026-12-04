@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
 
 namespace Hanul.Client;
@@ -16,7 +17,8 @@ public partial class BattleWeatherFx : Node2D
     private static readonly Color RainColor = new(0.80f, 0.86f, 0.98f, 0.75f);
     private static readonly Color SplashColor = new(0.85f, 0.9f, 1f, 0.5f);
     private static readonly Color SnowColor = new(1f, 1f, 1f, 0.9f);
-    private static readonly Color FogColor = new(0.86f, 0.88f, 0.9f);
+    private static readonly Color FogColor = new("#a5b5bb");
+    private static Texture2D? _fogBank;
 
     private readonly Random _random = new(11);
     private Vector2[] _drops = Array.Empty<Vector2>();
@@ -85,7 +87,7 @@ public partial class BattleWeatherFx : Node2D
     public static Color Tint(BattleWeather weather, Color daylight) => weather switch
     {
         BattleWeather.Rain => daylight * new Color(0.78f, 0.82f, 0.9f),
-        BattleWeather.Fog => daylight.Lerp(new Color(0.85f, 0.87f, 0.88f), 0.25f),
+        BattleWeather.Fog => daylight.Lerp(new Color(0.76f, 0.83f, 0.87f), 0.18f),
         BattleWeather.Snow => daylight * new Color(0.95f, 0.98f, 1.06f),
         _ => daylight,
     };
@@ -99,11 +101,18 @@ public partial class BattleWeatherFx : Node2D
         }
 
         _weather = weather;
+        bool fog = weather == BattleWeather.Fog;
+        TextureFilter = fog ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+        if (fog)
+        {
+            _fogBank ??= MakeFogBank();
+        }
+
         int count = weather switch
         {
             BattleWeather.Rain => 260,
             BattleWeather.Snow => 300,
-            BattleWeather.Fog => 9,
+            BattleWeather.Fog => 6,
             _ => 0,
         };
         _drops = new Vector2[count];
@@ -137,9 +146,12 @@ public partial class BattleWeatherFx : Node2D
 
         _lastCamera = camera;
         _cameraKnown = true;
+        bool fog = _weather == BattleWeather.Fog;
+        bool still = UiFx.Still || GameOptions.LowGraphics;
         for (int i = 0; i < _drops.Length; i++)
         {
-            Vector2 p = _drops[i] - pan;
+            Vector2 parallax = fog ? pan * (i % 2 == 0 ? 0.24f : 0.46f) : pan;
+            Vector2 p = _drops[i] - parallax;
             switch (_weather)
             {
                 case BattleWeather.Rain:
@@ -165,12 +177,17 @@ public partial class BattleWeatherFx : Node2D
 
                     break;
                 case BattleWeather.Fog:
-                    p += new Vector2(-(5f + 4f * _speeds[i]) * (0.6f + 1.2f * MathF.Abs(wind)), 0f) * dt;
+                    if (!still)
+                    {
+                        float speed = i % 2 == 0 ? 4.1f : 7.2f;
+                        p.X -= dt * speed * _speeds[i] * (0.8f + MathF.Abs(wind));
+                    }
                     break;
             }
 
-            p.X = Wrap(p.X, -160f, Width + 160f);
-            p.Y = _weather == BattleWeather.Fog ? Wrap(p.Y, -80f, Height + 80f) : Wrap(p.Y, -10f, Height + 10f);
+            float horizontalMargin = fog ? 240f : 160f;
+            p.X = Wrap(p.X, -horizontalMargin, Width + horizontalMargin);
+            p.Y = fog ? Wrap(p.Y, -100f, Height + 100f) : Wrap(p.Y, -10f, Height + 10f);
 
             _drops[i] = p;
         }
@@ -194,6 +211,12 @@ public partial class BattleWeatherFx : Node2D
 
     public override void _Draw()
     {
+        if (_weather == BattleWeather.Fog)
+        {
+            DrawFog();
+            return;
+        }
+
         if (Art is { } art && art.FrameCount("drop") > 0)
         {
             DrawPainted(art);
@@ -231,31 +254,12 @@ public partial class BattleWeatherFx : Node2D
                 }
 
                 break;
-            case BattleWeather.Fog:
-                DrawRect(new Rect2(0, 0, Width, Height), new Color(FogColor, 0.24f));
-                for (int i = 0; i < _drops.Length; i++)
-                {
-                    // Each bank is a stack of soft bands, widest and faintest outside, in 2-px steps to stay pixel-crisp.
-                    Vector2 c = _drops[i];
-                    float w = 220f + 120f * _speeds[i];
-                    float h = 60f + 40f * _speeds[i];
-                    for (int band = 0; band < 5; band++)
-                    {
-                        float k = 1f - band / 5f;
-                        float bw = MathF.Round(w * k / 2f) * 2f;
-                        float bh = MathF.Round(h * k / 2f) * 2f;
-                        float breathe = 0.07f + 0.02f * MathF.Sin(_time * 0.4f + _phases[i]);
-                        DrawRect(new Rect2(MathF.Round(c.X - bw / 2f), MathF.Round(c.Y - bh / 2f), bw, bh), new Color(FogColor, breathe));
-                    }
-                }
-
-                break;
         }
     }
 
     /// <summary>
     /// The sky from the painted sheet: streaks with bright heads and crown splashes in rain, snowflakes of four sizes that
-    /// twinkle as they turn, dithered fog banks drifting at two depths, and a forked bolt when lightning strikes.
+    /// twinkle as they turn, and a forked bolt when lightning strikes.
     /// </summary>
     private void DrawPainted(FxArt art)
     {
@@ -293,18 +297,65 @@ public partial class BattleWeatherFx : Node2D
                 }
 
                 break;
-            case BattleWeather.Fog:
-                DrawRect(new Rect2(0, 0, Width, Height), new Color(FogColor, 0.22f));
-                for (int i = 0; i < _drops.Length; i++)
-                {
-                    // Far banks small and faint, near ones doubled; each breathes slowly.
-                    bool near = _speeds[i] > 0.8f;
-                    float breathe = (near ? 0.55f : 0.4f) + 0.1f * MathF.Sin(_time * 0.4f + _phases[i]);
-                    art.DrawStanding(this, "fog", i % 3, _drops[i].Round(), new Color(1f, 1f, 1f, breathe), near ? 3f : 2f);
-                }
-
-                break;
         }
+    }
+
+    private void DrawFog()
+    {
+        if (_fogBank is not { } texture)
+        {
+            return;
+        }
+
+        DrawRect(new Rect2(0, 0, Width, Height), new Color(FogColor, 0.095f));
+        bool still = UiFx.Still || GameOptions.LowGraphics;
+        for (int layer = 0; layer < 2; layer++)
+        {
+            bool near = layer == 1;
+            for (int i = layer; i < _drops.Length; i += 2)
+            {
+                Vector2 c = _drops[i];
+                var size = new Vector2(near ? 325f + _speeds[i] * 89f : 215f + _speeds[i] * 56f,
+                    near ? 112f : 58f);
+                float breath = still ? 0.5f : 0.5f + 0.5f * MathF.Sin(_time * 0.24f + _phases[i]);
+                float opacity = (near ? 0.41f : 0.30f) * (0.85f + breath * 0.15f);
+                float rise = still ? 0f : MathF.Sin(_time * 0.19f + _phases[i]) * (near ? 6f : 3f);
+                var area = new Rect2(c + new Vector2(0f, rise) - size / 2f, size);
+                DrawTextureRect(texture, area, tile: false, modulate: new Color(FogColor, opacity),
+                    transpose: false);
+            }
+        }
+    }
+
+    private static Texture2D MakeFogBank()
+    {
+        const int width = 160;
+        const int height = 36;
+        using var noise = new FastNoiseLite
+        {
+            Seed = 446,
+            Frequency = 0.043f,
+            NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth,
+            FractalOctaves = 2,
+        };
+        using Image image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float u = x / (width - 1f) * 2f - 1f;
+                float v = y / (height - 1f) * 2f - 1f;
+                float edge = 1f - Mathf.SmoothStep(0.15f, 0.96f, Mathf.Abs(u));
+                float curl = noise.GetNoise2D(x + 19f, y * 2.55f);
+                float thread = v + curl * 0.28f;
+                float veil = 1f - Mathf.SmoothStep(0.05f, 0.80f, Mathf.Abs(thread));
+                float cloud = Mathf.Clamp(0.50f + curl * 0.55f, 0.18f, 0.88f);
+                // Feather the full rectangle edge so no card boundary can show as the bank moves.
+                float cut = 1f - Mathf.SmoothStep(0.69f, 1f, Mathf.Abs(v));
+                image.SetPixel(x, y, new Color(1f, 1f, 1f, edge * veil * cloud * cut));
+            }
+        }
+        return ImageTexture.CreateFromImage(image);
     }
 
     private static float Wrap(float value, float min, float max)

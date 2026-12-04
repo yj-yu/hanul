@@ -67,7 +67,8 @@ public partial class FieldView
         {
             if (candidate is { } cart && InView(cart.Feet, 68))
             {
-                view.PlaceRoadCart(cart.Feet, cart.Pose.Heading, cart.Pose.Walked, cart.Manor);
+                view.PlaceRoadCart(cart.Feet, cart.Pose.Heading, cart.Pose.Walked, cart.Manor,
+                    TownSpatialView.RoadCargo.Crates, cart.Order.Quantity);
             }
         }
     }
@@ -76,7 +77,7 @@ public partial class FieldView
     {
         string ware = world.WareList[cart.Order.Ware].Names.Local();
         string label = Loc.F(cart.Order.Status == ConsignmentStatus.Returning
-            ? "돌아오는 위탁 수레 · {0} {1}" : "위탁 수레 · {0} {1}", ware, cart.Order.Quantity);
+            ? "돌아오는 위탁 수레, {0} {1}" : "위탁 수레, {0} {1}", ware, cart.Order.Quantity);
         int size = PixelFont.SmallSize;
         float width = PixelFont.Small.GetStringSize(label, HorizontalAlignment.Left, -1, size).X + 10f;
         Vector2 anchor = new(Mathf.Clamp(at.X - width * 0.5f, 4f, Math.Max(4f, Width - width - 4f)),

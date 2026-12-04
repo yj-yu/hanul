@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_haein_03_answer",
+  "names": {
+    "ko": "파도가 닿기 전의 한 박자",
+    "en": "A Beat Before the Water Reaches"
+  },
+  "text": {
+    "ko": "깊은궁 물마당에 나마궁 전승장과 산호못 매듭줄을 놓았다. 먼 섬에서 온 배가 소리가 멎으면 노를 멈출지, 더 빨리 저을지 물었다. 미렌은 물때를 세던 박자를 지켜야 사공들이 들으면서 시간을 잴 수 있다고 했다. 로은은 소리가 잘못 전달돼도 이웃 배가 다시 받아 줄 수 있어야 한다고 했다. 둘 다 사람이 물에 빠졌을 때 누가 손을 내밀지부터 묻고 나서야 노래를 시작했다.\n\n노래의 박자는 지키고 바닷길에 처음 나오는 사람까지 가르칠 수 있다. 항구마다 부르는 말을 달리 두고, 어느 부두에서도 배를 세울 때는 같은 신호를 주고받게 할 수도 있다.",
+    "en": "At Deeppalace, you lay out the Nama account and the Corallagoon rope. A visiting crew asks what to do when the singing stops. Drop the oars, or pull harder? Miren wants crews to tell the time by the old beat. Roeun wants a signal another boat can pass along. Both ask who will reach out if someone falls in.\n\nTeach the old beat to newcomers, or let each harbor keep its song and agree on a common stop signal."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/deeppalace"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_haein_02_nama",
+      "core:saga/zz_haein_02_coral"
+    ]
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "옛 박자를 지키고 새 사공에게도 가르친다",
+        "en": "Teach new crews the old beat"
+      },
+      "text": {
+        "ko": "미렌이 스승의 박자를 짚고, 로은은 처음 온 배에도 들리도록 한 번 더 쳤다. 미렌은 처음 내어 준 노래 뒤에 누가 듣기 어려웠는지 적어 달라며, 나마곶에 올 일이 있으면 그곳 연습에 와 보라고 했다.",
+        "en": "Miren beats out her teacher's time. Roeun does it once more so a new boat can hear. Miren asks the learners to name anyone who could not hear the first lesson. If you come to Namapoint, she says, come to a practice there."
+      },
+      "piety": 6,
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "항구마다 부르게 두고 멈추는 신호를 맞춘다",
+        "en": "Keep local songs and share a stop signal"
+      },
+      "text": {
+        "ko": "로은은 뭍과 배의 북 하나씩을 나란히 놓았다. 산호못으로 돌아가면 늦은 배까지 신호를 알아들었는지 확인하겠다고 했다. 미렌은 그 옆에서 옛 박자를 한 번 더 쳤다. 자기 마음에 들어서가 아니라, 다른 소리와 섞였을 때 헷갈리지 않는지 듣고 싶다고 했다.",
+        "en": "Roeun sets a shore drum beside a boat drum. Back at Corallagoon he will check whether even the late boats understood the signal. Miren beats out the old rhythm beside him once more. She wants to hear if the two sounds will be confused when they are heard together."
+      },
+      "repute": 6,
+      "stress": 4
+    }
+  ],
+  "ai": 1,
+  "wait": 12
+}
