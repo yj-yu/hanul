@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_yeoubi_chair_04_the_apprentice",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/yeoubi_illusion",
+  "scene": "yeoubi_market",
+  "names": {
+    "ko": "뜯어진 밑창",
+    "en": "The Loose Sole"
+  },
+  "text": {
+    "ko": "수문 옆 의자에 물 묻은 발자국이 둘 있다. 아침에 처음으로 수레를 세운 견습공은 고개를 숙이고 제 신 밑창을 꿰매고 있다. 서기가 수문 장부에 적을 이유를 물으니 견습공은 말 대신 자꾸 벌어지는 신을 들어 보인다. 서기는 누구의 신이었는지부터 묻는 버릇을 잠깐 참는다. 다음번에 누구라도 밑창을 살피게 하려면 수문 어느 쪽에서 멈추면 좋을지 묻는다.",
+    "en": "There are two wet footprints on the chair by the sluice. The apprentice who first halted the cart that morning is bent over, sewing a loose sole. When the clerk asks what to put in the log, the apprentice holds up the shoe, its sole coming away again. For a moment the clerk resists asking whose shoe it was. He asks where by the sluice the cart should stop next time, so anyone can check their soles."
+  },
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zzz_zzz_zzz_yeoubi_chair_03_the_chair"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "core:activity/zzz_yeoubi_hang_the_screen",
+  "names": {
+    "ko": "등불극의 막 달기",
+    "en": "Hang the Lantern Screen"
+  },
+  "text": {
+    "ko": "비단골목에서 나리와 함께 아야의 등불을 걸고, 목소리가 객석에 닿는지 살핀다.",
+    "en": "Hang Aya's lantern with Nari at Silklane and see how far the voice carries."
+  },
+  "venue": "market",
+  "story": true,
+  "hours": 4,
+  "check": {
+    "difficulty": 30,
+    "ability": "charm",
+    "skill": "core:skill/performance"
+  },
+  "practice": 2,
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "등불을 옮기자 천 위에 찻잔을 든 손이 떠올랐다.",
+    "en": "When you shift the lantern, hands holding a teacup appear on the cloth."
+  },
+  "failureText": {
+    "ko": "바람이 새어 들어와 음 끝이 흔들렸다. 천을 팽팽히 매고 다시 해 볼 수 있다.",
+    "en": "A draught makes the last note waver. You can tie the cloth tighter and try again."
+  }
+}
