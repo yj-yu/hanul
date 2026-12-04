@@ -13,6 +13,7 @@ public sealed class CampaignRegencyTests
     private static readonly ContentId Mahadipa = ContentId.Parse("core:culture/mahadipa");
     private static readonly ContentId Tarapura = ContentId.Parse("core:region/tarapura");
     private static readonly ContentId Hearing = ContentId.Parse("core:saga/wr1_queen_mother");
+    private static readonly ContentId Decree = ContentId.Parse("core:saga/zzz_zzz_zz_wheel_02_first_decree");
 
     [Theory]
     [InlineData(0, false)]
@@ -89,6 +90,34 @@ public sealed class CampaignRegencyTests
         Assert.Equal(heir.Id, world.Factions[0].Ruler);
         Assert.Equal(CharacterPost.Ruler, world.CharacterById(heir.Id)!.Post);
         Assert.NotEqual(CharacterPost.Ruler, world.CharacterById(active.Regent)!.Post);
+        Assert.Contains(world.CharacterById(heir.Id)!.Deeds, deed =>
+            deed.Kind == DeedKind.CrownedAfterRegency && deed.Subject == 0 && deed.Day == birthday);
+
+        writer = new SimWriter();
+        world.Save(writer);
+        restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        world = restored;
+        Through(world, birthday + 2);
+        Assert.Equal(-1, Entry(world, Decree));
+        Through(world, birthday + 3);
+        int instruction = Entry(world, Decree);
+        Assert.True(instruction >= 0);
+        Assert.Contains(answer == 0 ? "아라니" : "이샨", world.SagaNarration(instruction).Ko);
+        Assert.Contains(answer == 0 ? "family's regency" : "temple-backed regency", world.SagaNarration(instruction).En);
+
+        world.Factions[0].Silver = 60;
+        Choose(world, instruction, answer);
+        Assert.Equal(answer == 0 ? 24 : 60, world.Factions[0].Silver);
+        int due = world.SagaLog[instruction].Day + 14;
+        ContentId reply = ContentId.Parse(answer == 0 ? "core:saga/zzz_zzz_zz_wheel_03_two_copies" : "core:saga/zzz_zzz_zz_wheel_03_one_place");
+        Through(world, due - 1);
+        Assert.Equal(-1, Entry(world, reply));
+        Through(world, due);
+        Assert.True(Entry(world, reply) >= 0);
+        AgeRecord decreeRecord = WorldLegacy.Record(world, "wheel-decree", CampaignSetup.DefaultScenario.Value, -1,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(reply, Assert.Single(decreeRecord.Decisions, decision => decision.Beat == Decree).EchoBeat);
     }
 
     [Fact]
@@ -98,6 +127,8 @@ public sealed class CampaignRegencyTests
         world.Die(ruler, world.Day, CampaignEventKind.CharacterDied, 0);
         Assert.Null(world.RegencyOf(0));
         Assert.NotEqual(heir.Id, world.Factions[0].Ruler);
+        Through(world, world.Day + 30);
+        Assert.Equal(-1, Entry(world, Decree));
     }
 
     private static (CampaignSetup Setup, CampaignWorld World, Character Ruler, Character Heir, Character Parent) FindMinorHeir()

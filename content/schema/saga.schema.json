@@ -65,6 +65,7 @@
       "additionalProperties": false,
       "properties": {
         "underRegency": { "type": "boolean" },
+        "rulerAfterRegency": { "type": "integer", "minimum": 0, "maximum": 365 },
         "unsettledSuccession": { "type": "boolean" },
         "minDay": {
           "type": "integer",

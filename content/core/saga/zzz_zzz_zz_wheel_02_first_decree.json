@@ -1,0 +1,74 @@
+{
+  "id": "core:saga/zzz_zzz_zz_wheel_02_first_decree",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/wheel_regent",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "names": {
+    "ko": "첫날에는 어느 장부를 펴는가",
+    "en": "Which Book Opens on the First Day"
+  },
+  "text": {
+    "ko": "인장을 넘겨받은 {ruler} 앞에 섭정기에 쓰던 장부가 놓였다. 누구에게서 무엇을 받았는지 적은 줄은 많은데, 글씨를 읽을 수 없는 사람이 삯을 어떻게 청해야 하는지는 쓰인 곳이 없었다. 원본을 사원에 두고 미지급 청원만 궁에서 받거나, 두 곳에서 같은 증빙을 떼어 주도록 필사자에게 삯을 줄 수 있다.",
+    "en": "The books from the regency lie before {ruler} after the seal changes hands. Many lines say who received what. None says how someone who cannot read may ask to be paid. The originals could stay at the temple while the palace hears unpaid claims. Or the court could hire copyists so either house can issue the same proof."
+  },
+  "when": {
+    "holds": [
+      "core:region/tarapura"
+    ],
+    "afterDays": [
+      { "beat": "core:saga/wr1_queen_mother", "days": 12 }
+    ],
+    "rulerAfterRegency": 3
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "rememberedChoice": {
+    "beat": "core:saga/wr1_queen_mother",
+    "passages": [
+      {
+        "option": 0,
+        "text": {
+          "ko": "인장을 받은 {ruler} 앞에 아라니가 가족의 섭정기에 쓴 장부를 펴 놓았다. 그녀가 비가 쏟아지던 새벽에 읽지 못한 청원을 찾자, 새 군주는 아이였던 자기가 그 종이에 물잔을 내려놓았던 일을 기억했다. 글씨가 지워진 곳에는 이름을 알 수 있는 사람에게 다시 물어야 한다고 했다. 아라니는 그 이름을 왜 그날 묻지 않았는지 한참 생각했다.\n\n궁이 사본을 만들면 사원에서도 똑같은 증빙을 받아 갈 수 있다. 아니면 원본은 사원에 두고 궁에서는 미지급 청원만 따로 받아도 된다. {ruler}는 어느 쪽이든 글을 못 읽는 사람도 청원할 수 있게 읽어 줄 사람부터 적으라고 했다.",
+          "en": "After the seal is handed over, Arani opens the book kept during the family's regency. Looking for a petition she missed at dawn during a downpour, she reminds the new ruler of setting a cup down on that page as a child. The ruler says they must ask someone who remembers the name where the ink lifted. Arani takes a long time to think why she did not ask on the day.\n\nIf the palace pays for copies, the temple can issue the same proof. The originals could also stay with the temple while the palace hears only unpaid claims. Either way, {ruler} says, begin by naming the person who will read to those who cannot."
+        }
+      },
+      {
+        "option": 1,
+        "text": {
+          "ko": "인장을 받은 {ruler} 앞에 이샨이 사원의 섭정기에 쓴 장부를 내려놓았다. 왕이 어릴 때는 사람 이름보다 기도를 먼저 썼다가, 어느 날 둘 사이에 날짜 하나가 빠졌다. 이샨은 그날 받은 사람을 세어 놓고, 기다리다 돌아간 사람까지 세어야 한다는 생각은 못 했다고 했다. 새 군주는 이샨이 어릴 적 배급받던 이름도 이 장부에서 찾아보자고 했다.\n\n사원에 원본을 두어 읽게 하고 궁은 미지급 청원만 받을 수 있다. 또는 양쪽에 같은 기록을 두고, 일한 사람이 어느 쪽으로 오든 같은 증빙을 떼어 주도록 필사자에게 삯을 줄 수 있다.",
+          "en": "After the seal is handed over, Ishan sets down the book kept during the temple-backed regency. As a child the new ruler used to write the prayer before the names, and one day the date slipped through the gap. Ishan counted who was paid that day. It had not occurred to him to count the people who gave up waiting. The new ruler asks if they can find the name Ishan used when he queued for rations as a boy.\n\nThe originals could stay at the temple for people to read, while the palace hears unpaid claims. Or the court could hire copyists to give both places the same record, so workers may ask for the same proof at either door."
+        }
+      }
+    ]
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "궁과 사원에 같은 사본을 두도록 필사비를 낸다",
+        "en": "Pay to keep matching copies at the palace and temple"
+      },
+      "text": {
+        "ko": "필사자는 원본과 맞는지 마지막으로 확인할 사람의 이름을 적었다. 이샨과 아라니는 각각 한 곳에서 틀린 줄을 들으면 다른 곳에도 알리기로 했다.",
+        "en": "The copyist writes who will make the final check against the originals. Ishan and Arani agree that any error heard about on one side will be passed to the other."
+      },
+      "regionalJudgment": {
+        "cost": 36,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "원본은 사원에 두고 궁에서 미지급 청원을 받는다",
+        "en": "Keep the originals at the temple and hear unpaid claims at the palace"
+      },
+      "text": {
+        "ko": "궁은 청원을 적은 종이만 받았다. 사원 장부를 읽어 주는 날과 궁에 찾아갈 날을 따로 적어 붙였다. 아라니는 하루에 두 곳을 돌 수 없는 사람을 위해 다음 주에도 같은 자리를 열어 달라고 했다.",
+        "en": "The palace keeps only the slips on which claims are written. The days for reading the temple book and approaching the palace go on separate notices. Arani asks them to open the same desk next week for anyone who cannot reach both places in a day."
+      }
+    }
+  ]
+}

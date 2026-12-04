@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zz_wheel_03_one_place",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/wheel_regent",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "names": {
+    "ko": "장부를 가지러 오는 날",
+    "en": "The Day They Come for the Book"
+  },
+  "text": {
+    "ko": "사원 문을 잠그던 이가 청원 종이를 대신 들고와 줄 수 있다고 했다. 궁에서는 당일 장부가 없으니 더 기다려 달라고 했다. 아이를 데리고 온 사람들은 그동안 사원 사람들이 꺼내 온 곡식으로 죽을 쑤었다. 이샨은 그 곡식을 누가 대었는지도 본 사람이 있는 날에 같이 적자고 했다.\n\n뒤늦게 장부를 가져온 사람은 처음에는 자기 집 것만 펼쳤다. 그러다 같이 죽을 먹은 이의 이름도 다른 장에서 찾아 주었다. 궁은 각자 다시 오라고 하지 않고 두 사람의 청원을 한 번에 받았다.",
+    "en": "The keeper locking the temple offers to carry in the claim slips. At the palace they ask everyone to wait because the book has not come over that day. Those who have brought children cook porridge from grain the temple brings out. Ishan asks that they also record who supplied the grain while someone who saw it is still there.\n\nWhen someone finally brings the book, they open it first for their own household. Then they find the name of the person who shared their porridge on another page. The palace takes both claims at once, without sending either person to come back another day."
+  },
+  "when": {
+    "holds": [
+      "core:region/tarapura"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zz_wheel_02_first_decree",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zz_wheel_02_first_decree",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zz_wheel_02_first_decree",
+    "text": {
+      "ko": "사원이 섭정 장부를 보관했다. 사원이 원본을 가져온 날 궁은 여러 집의 청원을 한 자리에서 함께 받았다.",
+      "en": "The temple kept the regency book. On the day the original was brought over, the palace heard several households' claims in one sitting."
+    }
+  },
+  "localFood": 10
+}

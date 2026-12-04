@@ -167,6 +167,9 @@ public sealed record SagaCondition
     /// <summary>Require a living regent exercising the court's powers.</summary>
     public bool UnderRegency { get; init; }
 
+    /// <summary>Days after the current ruler took the throne from a regency.</summary>
+    public int? RulerAfterRegency { get; init; }
+
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
 
