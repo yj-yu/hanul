@@ -436,7 +436,8 @@ internal sealed partial class TownSpatialView : Node2D
         Vector2 pixel = view * _renderDensity;
         Vector3 origin = _camera.ProjectRayOrigin(pixel);
         Vector3 direction = _camera.ProjectRayNormal(pixel);
-        Vector3 at = origin + direction * ((height - origin.Y) / direction.Y);
+        float distance = direction.Y < -0.001f ? (height - origin.Y) / direction.Y : _camera.Far;
+        Vector3 at = origin + direction * Mathf.Clamp(distance, 0f, _camera.Far);
         return new Vector2(at.X, at.Z / DepthScale);
     }
 

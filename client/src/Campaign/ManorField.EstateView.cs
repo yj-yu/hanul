@@ -63,6 +63,7 @@ public partial class ManorField
         }
         _estateView.SetActive(true);
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        _estateView.SetSkyMoon(world.MoonCycleDay, hour);
         _estateView.BeginEstateFrame(hour, Daylight.Tint(hour));
         AddWalkers(world, manor, order: null);
         _estateView.EndFrame();

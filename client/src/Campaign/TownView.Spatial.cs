@@ -280,6 +280,7 @@ public partial class TownView
         Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
         Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
         view.SetOutdoorNightAmbient(moon);
+        view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
         view.BeginFrame(offset, _zoom, pavingTint, hour, delta);
         view.UpdateTownRain(_wetness);
         Rect2 visible = view.VisibleGround(110f);

@@ -206,7 +206,7 @@ internal sealed partial class TownSpatialView
     private Vector2 OrbitYawLimits => RoomView ? new(-48f, 35f)
         : _fieldRelief is { MountainPass: true } ? new(-52f, 52f) : new(-180f, 180f);
     private Vector2 OrbitTiltLimits => _fieldRelief is { MountainPass: true } ? new(ScenicTilt, 56f)
-        : new(_scenicView ? ScenicTilt : 26f, 68f);
+        : new(_scenicView ? 16f : 26f, 68f);
 
     internal (float Yaw, float Tilt, Vector2 YawLimits, Vector2 TiltLimits) CameraAngles
     {
