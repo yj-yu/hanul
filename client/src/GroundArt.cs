@@ -15,6 +15,16 @@ public sealed class GroundArt
     private const string Root = "res://assets/ground/";
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
+    internal const string PaintedPixelSampling = """
+        vec2 painted_texels(vec2 p, vec2 dx, vec2 dy) {
+            // Keep sharp clusters on magnified textures and preserve continuous mip selection at a distance.
+            vec2 footprint = clamp(abs(dx) + abs(dy), vec2(0.24), vec2(1.0));
+            vec2 centre = p - vec2(0.5);
+            vec2 edge = clamp(vec2(0.5) + (fract(centre) - vec2(0.5)) / footprint, vec2(0.0), vec2(1.0));
+            return floor(centre) + edge + vec2(0.5);
+        }
+        """;
+
     private const string FieldShaderCode = """
         shader_type canvas_item;
 
@@ -51,6 +61,9 @@ public sealed class GroundArt
         uniform float snow : hint_range(0.0, 1.0) = 0.0;
 
         varying vec2 px;
+        #if RELIEF_GROUND
+        """ + "\n" + PaintedPixelSampling + "\n" + """
+        #endif
 
         const int BAYER[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
 
@@ -91,11 +104,11 @@ public sealed class GroundArt
             vec2 tile_dx = vec2(0.0);
             vec2 tile_dy = vec2(0.0);
             #if RELIEF_GROUND
-            // Preserve the painted texels up close and average them when the camera pulls away.
+            // Keep painted edges stable in both directions as low-angle views squeeze the distant field.
             vec2 world_dx = dFdx(px);
             vec2 world_dy = dFdy(px);
             float span = max(length(world_dx), length(world_dy));
-            tuv = mix(floor(px) + 0.5, px, smoothstep(0.62, 1.35, span)) / tile_px;
+            tuv = painted_texels(px, world_dx, world_dy) / tile_px;
             tile_dx = world_dx / tile_px;
             tile_dy = world_dy / tile_px;
             d *= 1.0 - smoothstep(0.63, 1.8, span);
