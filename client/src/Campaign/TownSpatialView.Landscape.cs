@@ -635,7 +635,7 @@ internal sealed partial class TownSpatialView
             batch.Add(new Transform3D(new Basis(Vector3.Up, turn).ScaledLocal(size), Spatial(at, height)));
     }
 
-    internal Node3D AddFieldCave(Vector2 feet, Vector2 outward, bool keepMouthInView = false)
+    internal Node3D AddFieldCave(Vector2 feet, Vector2 outward, string kind, uint seed, bool keepMouthInView = false)
     {
         float yaw = Mathf.Atan2(outward.X, outward.Y * DepthScale);
         if (keepMouthInView)
@@ -649,23 +649,14 @@ internal sealed partial class TownSpatialView
 
         ArrayMesh stone = CliffRock("#555c58");
         ArrayMesh accent = CliffRock("#777c64");
-        var black = new StandardMaterial3D { AlbedoColor = new Color("#151c1e"),
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
-        var recess = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 9, Rings = 5, Material = black };
-        Rock(recess, new Vector3(0f, 6f, -8f), new Vector3(29f, 27f, 13f), 0f);
-        Rock(stone, new Vector3(0f, 23f, -13f), new Vector3(54f, 23f, 39f), 0.16f);
-        Rock(accent, new Vector3(-6f, 28f, -22f), new Vector3(44f, 15f, 24f), -0.24f);
-        Rock(stone, new Vector3(-18f, 8f, -7f), new Vector3(21f, 28f, 30f), -0.35f);
-        Rock(accent, new Vector3(16f, 8f, -6f), new Vector3(18f, 25f, 30f), 0.20f);
+        Rock(stone, new Vector3(0f, 28f, -17f), new Vector3(53f, 19f, 35f), 0.16f);
+        Rock(accent, new Vector3(-6f, 29f, -25f), new Vector3(45f, 15f, 24f), -0.24f);
+        Rock(stone, new Vector3(-20f, 8f, -10f), new Vector3(19f, 26f, 26f), -0.35f);
+        Rock(accent, new Vector3(19f, 8f, -9f), new Vector3(18f, 25f, 28f), 0.20f);
         Rock(stone, new Vector3(22f, 2f, 5f), new Vector3(16f, 9f, 18f), -0.55f);
-        for (int i = 0; i < 7; i++)
-        {
-            float angle = i * Mathf.Pi / 6f;
-            Vector3 point = new(Mathf.Cos(angle) * 14.2f, 4.5f + Mathf.Sin(angle) * 13.1f, -1.8f);
-            Rock(i % 4 == 1 ? accent : stone, point, new Vector3(10f, 11f, 12f), angle + i * 0.27f);
-        }
+        AddCavePortal(cave, kind, seed);
 
-        var scree = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#6f705d")) };
+        ArrayMesh scree = CliffRock("#6f705d");
         var moss = new SphereMesh
         {
             Radius = 0.5f, Height = 1f, Rings = 2, RadialSegments = 6,

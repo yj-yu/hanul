@@ -133,7 +133,8 @@ internal sealed partial class TownSpatialView
         {
             float y = relief.TrailY(x);
             Vector2 entrance = new(x, y - valley * 48f);
-            Node3D cave = AddFieldCave(entrance, Vector2.Down * valley);
+            Node3D cave = AddFieldCave(entrance, Vector2.Down * valley, "echo_cave",
+                TownGround.Hash((int)entrance.X, (int)entrance.Y, 4727));
             cave.Visible = true;
             cave.Scale = new Vector3(1.61f, 1.25f, 1.38f);
             for (int step = 0; step < 7; step++)
