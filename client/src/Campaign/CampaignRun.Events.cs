@@ -64,6 +64,7 @@ public partial class CampaignRun
         {
             "subject" => PersonName(pending.Subject),
             "other" => PersonName(pending.Other),
+            "home" => World.DisplacementOriginOf(pending) is >= 0 and var home ? RegionName(home) : Loc.T("고향"),
             "artifact" => item is null ? Loc.T("가보") : ArtifactName(item),
             _ => null,
         });
@@ -141,6 +142,7 @@ public partial class CampaignRun
         {
             CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
             CourtEffectKind.Silver => Loc.F("은 {0}", n),
+            CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
             CourtEffectKind.Treasury => Loc.F("금고 {0}", n),
             CourtEffectKind.Prestige => Loc.F("가문 위세 {0}", n),
             CourtEffectKind.Fame => Loc.F("명성 {0}", n),

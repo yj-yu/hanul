@@ -20,6 +20,7 @@ internal sealed partial class BattleHorizon : ColorRect
         render_mode unshaded;
         uniform sampler2D panorama : source_color, filter_linear, repeat_disable;
         uniform vec4 sky_tint : source_color;
+        uniform vec4 mist_tint : source_color;
         uniform vec2 frustum;
         uniform vec2 inclination;
         uniform float bearing;
@@ -47,9 +48,8 @@ internal sealed partial class BattleHorizon : ColorRect
                 art = mix(art, sample_sector(index + neighbor, offset - neighbor, height), blend);
             }
 
-            vec3 mist = vec3(0.57, 0.65, 0.69);
             float haze = 1.0 - smoothstep(-0.31, -0.045, elevation);
-            COLOR = vec4(mix(art, mist, haze) * sky_tint.rgb, 1.0);
+            COLOR = vec4(mix(art, mist_tint.rgb, haze) * sky_tint.rgb, 1.0);
         }
         """;
 
@@ -103,6 +103,7 @@ internal sealed partial class BattleHorizon : ColorRect
         _sky.SetShaderParameter("bearing", yaw);
         _sky.SetShaderParameter("inclination", new Vector2(Mathf.Cos(opticalPitch), Mathf.Sin(opticalPitch)));
         _sky.SetShaderParameter("sky_tint", tint);
+        _sky.SetShaderParameter("mist_tint", BattleRelief.DistanceHaze(_terrain));
         ResizePanorama();
     }
 

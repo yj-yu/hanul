@@ -57,6 +57,9 @@ public sealed class GroundArt
         #if RELIEF_GROUND
         uniform bool has_cliffs = false;
         uniform bool painted_forest = false;
+        uniform bool alpine = false;
+        uniform bool woodland = false;
+        uniform sampler2D shore_tex : filter_linear_mipmap_anisotropic, repeat_enable;
         #endif
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
@@ -435,6 +438,34 @@ public sealed class GroundArt
                         float warmFace = smoothstep(-0.08, 0.43, slopeLight) * sun_strength;
                         vec3 bounced = mix(vec3(0.81, 0.92, 1.0), vec3(1.13, 1.11, 1.08) * sun_tint, warmFace);
                         vec3 lit = col * directional * mix(vec3(1.0), bounced, min(abs(slopeLight) * 0.95, 0.57));
+                        if (w <= 0.28 && alpine) {
+                            // Continuous mineral layers follow the actual slope instead of repeating across the map.
+                            float high = smoothstep(9.0, 54.0, ground_height);
+                            float face = 1.0 - smoothstep(0.79, 0.985, slope_open);
+                            float ledge = max(high * 0.72, face * high);
+                            float strata = fract(ground_height * 0.18 + m2.b * 0.80);
+                            float cleft = smoothstep(0.65, 0.88, strata) * (1.0 - smoothstep(1.5, 5.0, span));
+                            vec3 granite = mix(vec3(0.315, 0.36, 0.411), vec3(0.49, 0.51, 0.53), m2.b);
+                            float mineral = dot(col, vec3(0.30, 0.55, 0.15));
+                            granite *= directional * (1.0 - 0.21 * cleft * face) * (0.67 + mineral * 0.88);
+                            lit = mix(lit, granite, ledge * 0.83);
+                        }
+                        if (w <= 0.28 && woodland) {
+                            float canopy = smoothstep(0.13, 0.82, m.r);
+                            vec3 coolShade = vec3(0.77, 0.88, 0.82);
+                            lit *= mix(vec3(1.02, 0.99, 0.93), coolShade, canopy * 0.90);
+                        }
+                        if (w <= 0.28 && ocean) {
+                            float sand = smoothstep(0.024, 0.152, m.g);
+                            sand *= 1.0 - max(max(m2.g, m2.a), m.r) * 0.85;
+                            float wetSand = smoothstep(0.125, 0.26, m.g);
+                            if (sand > 0.0) {
+                                vec3 shells = sample_ground(shore_tex, tuv, tile_dx, tile_dy);
+                                vec3 drySand = shells * mix(0.85, 1.06, m2.b);
+                                vec3 swashSand = drySand * vec3(0.69, 0.74, 0.76);
+                                lit = mix(lit, mix(drySand, swashSand, wetSand) * directional, sand * 0.91);
+                            }
+                        }
                         if (w <= 0.28 && ground_height < -0.4) {
                             // Shape the exposed bank with height bands and the existing mineral pigment.
                             float damp = smoothstep(0.4, 5.0, -ground_height);
@@ -446,7 +477,7 @@ public sealed class GroundArt
                             vec3 silt = mix(vec3(0.25, 0.215, 0.145), vec3(0.39, 0.365, 0.26), m2.b);
                             vec3 bank = silt * (0.84 + 0.36 * grain) * (1.0 - 0.26 * band * face);
                             bank *= directional * (1.0 - 0.28 * damp);
-                            lit = mix(lit, bank, shore * (0.54 + 0.43 * face));
+                            lit = mix(lit, bank, shore * (ocean ? 0.30 + 0.48 * face : 0.54 + 0.43 * face));
                         }
                         if (w > 0.28) {
                             float deep = smoothstep(0.50, 0.86, w);
@@ -460,8 +491,8 @@ public sealed class GroundArt
                             float streams = smoothstep(0.25, 0.74, curl) * smoothstep(0.41, 0.94, broad);
                             float glint = streams * smoothstep(0.68, 0.99, ripple);
 
-                            vec3 shelf = ocean ? vec3(0.21, 0.46, 0.41) : vec3(0.24, 0.43, 0.34);
-                            vec3 channel = ocean ? vec3(0.085, 0.27, 0.37) : vec3(0.084, 0.24, 0.32);
+                            vec3 shelf = ocean ? vec3(0.26, 0.56, 0.51) : vec3(0.24, 0.43, 0.34);
+                            vec3 channel = ocean ? vec3(0.06, 0.24, 0.37) : vec3(0.084, 0.24, 0.32);
                             vec3 water = mix(shelf, channel, deep) * (0.93 + 0.15 * curl + broad * 0.045);
                             // Keep the painted wash underneath the irregular reflections and shelf colour.
                             lit = mix(water, lit, 0.24);
@@ -480,7 +511,8 @@ public sealed class GroundArt
                             float wash = smoothstep(ocean ? 0.08 : 0.43, 0.91, broad) * edge;
                             float lace = 1.0 - smoothstep(0.014, 0.048,
                                 abs(w - (0.36 + ripple * 0.031 + broad * 0.026)));
-                            lit += vec3(0.25, 0.37, 0.32) * wash * mix(0.11, 0.75, lace);
+                            vec3 foam = ocean ? vec3(0.45, 0.52, 0.46) : vec3(0.25, 0.37, 0.32);
+                            lit += foam * wash * mix(0.11, 0.75, lace);
                         }
                         if (painted_forest && !OUTPUT_IS_SRGB && w <= 0.28) {
                             // The authored ground palette is sRGB. Decode it before linear lighting output.
@@ -496,16 +528,17 @@ public sealed class GroundArt
 
         var material = new ShaderMaterial { Shader = shader };
         bool paintedForest = relief && terrain == "forest";
-        ImageTexture? openSoil = paintedForest ? CachedTile("forest-open-loam") : null;
-        ImageTexture? leafLitter = paintedForest ? CachedTile("forest-leaf-litter") : null;
-        SetTexture(material, "base_tex", openSoil ?? Tile(terrain));
+        ImageTexture? openSoil = paintedForest ? CachedTile("battle-clearing-v2") ?? CachedTile("forest-open-loam") : null;
+        ImageTexture? leafLitter = paintedForest ? CachedTile("battle-litter-v2") ?? CachedTile("forest-leaf-litter") : null;
+        ImageTexture? slate = relief && field.Terrain == Terrain.Mountain ? CachedTile("battle-slate-v2") : null;
+        SetTexture(material, "base_tex", openSoil ?? slate ?? Tile(terrain));
         SetTexture(material, "forest_tex", leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
         SetTexture(material, "shallow_tex", Tile("shallow"));
         SetTexture(material, "road_tex", Tile("road"));
         SetTexture(material, "marsh_tex", Tile("marsh"));
         bool landscapePigment = detail || relief;
-        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, landscapePigment);
+        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, landscapePigment, relief && field.Terrain == Terrain.Coast);
         material.SetShaderParameter("cells", cells);
         material.SetShaderParameter("cells2", cells2);
         material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
@@ -516,6 +549,12 @@ public sealed class GroundArt
             material.SetShaderParameter("water_flow", WaterFlow(field));
             material.SetShaderParameter("has_cliffs", field.HasCliffs);
             material.SetShaderParameter("painted_forest", openSoil is not null && leafLitter is not null);
+            material.SetShaderParameter("alpine", field.Terrain == Terrain.Mountain);
+            material.SetShaderParameter("woodland", field.Terrain == Terrain.Forest);
+            if (field.Terrain == Terrain.Coast)
+            {
+                SetTexture(material, "shore_tex", CachedTile("battle-foreshore-v2") ?? Tile(terrain));
+            }
         }
         if (landscapePigment)
         {
@@ -683,7 +722,7 @@ public sealed class GroundArt
         _ => (new Color("#aea05d"), new Color("#506b40")),
     };
 
-    private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field, bool landscapePigment)
+    private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field, bool landscapePigment, bool reliefCoast)
     {
         int size = field.Size;
         var cells = new byte[size * size * 4];
@@ -718,9 +757,47 @@ public sealed class GroundArt
             }
         }
 
+        if (reliefCoast)
+        {
+            MarkBeach(cells, size);
+        }
         using Image primary = Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells);
         using Image secondary = Image.CreateFromData(size, size, false, Image.Format.Rgba8, cells2);
         return (ImageTexture.CreateFromImage(primary), ImageTexture.CreateFromImage(secondary));
+    }
+
+    private static void MarkBeach(byte[] cells, int size)
+    {
+        const int reach = 7;
+        var distance = new byte[size * size];
+        for (int i = 0; i < distance.Length; i++)
+        {
+            distance[i] = cells[i * 4 + 1] == 0 ? (byte)reach : (byte)0;
+        }
+        // Two scans of the bounded Manhattan distance field give one continuous sand band around the shoreline.
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                int i = y * size + x;
+                if (x > 0) distance[i] = (byte)Math.Min(distance[i], distance[i - 1] + 1);
+                if (y > 0) distance[i] = (byte)Math.Min(distance[i], distance[i - size] + 1);
+            }
+        }
+        for (int y = size - 1; y >= 0; y--)
+        {
+            for (int x = size - 1; x >= 0; x--)
+            {
+                int i = y * size + x;
+                if (x + 1 < size) distance[i] = (byte)Math.Min(distance[i], distance[i + 1] + 1);
+                if (y + 1 < size) distance[i] = (byte)Math.Min(distance[i], distance[i + size] + 1);
+                if (distance[i] is > 0 and < reach)
+                {
+                    // These land-only values stay below the shallow-water threshold used by the shader.
+                    cells[i * 4 + 1] = (byte)((reach - distance[i]) * 7);
+                }
+            }
+        }
     }
 
     private static float Sample(byte[] lattice, int stride, int x, int y, int fieldSize)

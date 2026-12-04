@@ -1,0 +1,69 @@
+{
+  "id": "core:event/zzz_living_food",
+  "names": {
+    "ko": "길에서 받은 한 끼",
+    "en": "A Meal Received on the Road"
+  },
+  "text": {
+    "ko": "장터를 지나던 {other:이} 당신을 알아봤다. 길에서 식량을 받은 뒤로 잘 모르는 사람의 발소리도 예전만큼 무섭지 않았다고 했다. 오늘은 그때의 밥값으로 승낙해 달라며 동전 몇 닢을 내민다. 이대로 돌려주면 마음이 놓일 것 같고, 그 돈으로 다음 나그네를 도울 생각도 했다고 한다.",
+    "en": "{other} recognizes you at the market. Since taking food from you on the road, a stranger's footsteps have sounded a little less frightening. Today they hold out a few coins for the meal. It would ease their mind to pay you. They have also thought of using the coins for the next traveler."
+  },
+  "subject": "road",
+  "other": "road_food",
+  "art": "market",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "밥값을 받고 서로 빚진 일은 없다고 말한다",
+        "en": "Take the coins and say the meal settles no further debt"
+      },
+      "effects": [
+        {
+          "kind": "receive_other_silver",
+          "amount": 4
+        },
+        {
+          "kind": "relation_other",
+          "amount": 4
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ],
+      "next": {
+        "event": "core:event/zzz_living_food_receipt",
+        "days": 6
+      }
+    },
+    {
+      "names": {
+        "ko": "그 돈으로 다음에 만나는 사람의 밥을 마련하자고 한다",
+        "en": "Ask them to put it toward the next person's meal"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 8
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ],
+      "next": {
+        "event": "core:event/zzz_living_food_bowl",
+        "days": 8
+      }
+    }
+  ]
+}
