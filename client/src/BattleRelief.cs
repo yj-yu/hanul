@@ -34,7 +34,7 @@ public partial class BattleRelief : Node2D
         };
         AddChild(_viewport);
 
-        // An orthographic camera keeps the tactical scale while projecting actual terrain elevations.
+        // High tactical views use a constant scale. Low angles switch to a perspective lens.
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
@@ -48,6 +48,8 @@ public partial class BattleRelief : Node2D
         _environment = new Godot.Environment
         {
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            FogMode = Godot.Environment.FogModeEnum.Depth,
+            FogSkyAffect = 0f,
         };
         _viewport.AddChild(new WorldEnvironment { Environment = _environment });
         SetView(DefaultPitch, 0f);
@@ -80,6 +82,7 @@ public partial class BattleRelief : Node2D
         _sun.LightEnergy = lighting.Strength;
         SetHamletShadowStrength(lighting);
         _environment.AmbientLightColor = lighting.Sky;
+        _environment.FogLightColor = lighting.Sky.Lerp(new Color(0.57f, 0.65f, 0.69f), 0.72f);
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
         material.SetShaderParameter("sun_strength", lighting.Strength);
@@ -134,13 +137,7 @@ public partial class BattleRelief : Node2D
             _renderSize = pixels;
             _viewport.Size = pixels;
         }
-        // At a low pitch the lower screen edge is much closer along the camera ray.
-        float halfDepth = size.Y * 0.5f / Mathf.Tan(Mathf.DegToRad(_pitch));
-        float depthMargin = ReliefMargin / Mathf.Sin(Mathf.DegToRad(_pitch)) + 120f;
-        float distance = Mathf.Max(180f, halfDepth + depthMargin);
-        _camera.Far = distance + halfDepth + depthMargin;
-        _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
-        _camera.Size = size.Y;
+        PlaceTerrainCamera(centre, size.Y);
         RefreshTerrain();
         QueueRedraw();
     }
@@ -161,9 +158,9 @@ public partial class BattleRelief : Node2D
         float[]? cliffs = field.HasCliffs ? new float[heights.Length] : null;
         float slopeHeight = field.Terrain switch
         {
-            Terrain.Mountain => 14f,
-            Terrain.Hills => 10f,
-            _ => 5f,
+            Terrain.Mountain => 16f,
+            Terrain.Hills => 12f,
+            _ => 6f,
         };
         for (int y = 0; y < stride; y++)
         {
@@ -202,7 +199,7 @@ public partial class BattleRelief : Node2D
                     }
                 }
                 // A level river channel has shaped banks and shallower ramps where units cross.
-                heights[y * stride + x] = hills * slopeHeight - Math.Min(3, water) * 4f - ford * 1.35f;
+                heights[y * stride + x] = hills * slopeHeight - Math.Min(3, water) * 6f - ford * 1.7f;
             }
         }
 

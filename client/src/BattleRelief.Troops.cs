@@ -109,14 +109,20 @@ public partial class BattleRelief
 
     internal Vector2 ProjectBattleFoot(Vector2 feet)
     {
-        Vector2 ground = ProjectGroundFoot(feet);
         if (_wallFooting.Length == 0)
         {
-            return ground;
+            return ProjectGroundFoot(feet);
         }
 
-        Vector3 deck = WallDeckOffset(feet, HeightAt(feet));
-        return ground + _groundRight * deck.X - _groundDepth * deck.Dot(_camera.Basis.Y);
+        float height = HeightAt(feet);
+        Vector3 deck = WallDeckOffset(feet, height);
+        if (deck == Vector3.Zero || !_visibleWorld.HasArea())
+        {
+            return ProjectGroundFoot(feet, height);
+        }
+        Vector2 pixel = _camera.UnprojectPosition(GroundPosition(feet, height) + deck);
+        Vector2 offset = (pixel / (Vector2)_viewport.Size - Vector2.One * 0.5f) * _visibleWorld.Size;
+        return _projectionCentre + _groundRight * offset.X + _groundDepth * offset.Y;
     }
 
     internal void BeginTerrainTroops()
@@ -132,6 +138,11 @@ public partial class BattleRelief
         float ground = HeightAt(feet);
         Basis camera = _camera.Basis;
         float size = region.Size.X * scale;
+        if (HasPerspective && !fallen)
+        {
+            // Preserve an opaque silhouette when fewer than eight framebuffer pixels cover a distant atlas cell.
+            size = Mathf.Max(size, 8f / TerrainPixelsPerUnit(feet, ground));
+        }
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
             + camera.Y * (size * 0.5f - scale) + camera.Z * (fallen ? 0.14f : 0.34f);
         TerrainTroopBatch batch = TerrainBatch(sheet, _terrainTroopShader ??= new Shader { Code = TroopShaderCode });
@@ -141,6 +152,11 @@ public partial class BattleRelief
     internal void AddTerrainFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint)
     {
         float ground = HeightAt(feet);
+        // At this distance the contact shadow is less than a framebuffer pixel.
+        if (HasPerspective && TerrainPixelsPerUnit(feet, ground) < 0.30f)
+        {
+            return;
+        }
         Vector2 size = texture.GetSize();
         Vector2 offset = size * 0.5f - anchor;
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
@@ -148,6 +164,12 @@ public partial class BattleRelief
         TerrainTroopBatch batch = TerrainBatch(texture, _terrainFootMarkShader ??= new Shader { Code = FootMarkShaderCode });
         batch.Add(Vector3.Right * size.X, Vector3.Forward * (size.Y * _groundStretch), Vector3.Up,
             centre, tint, new Rect2(Vector2.Zero, size));
+    }
+
+    private float TerrainPixelsPerUnit(Vector2 feet, float height)
+    {
+        float depth = _groundDepth.Dot(feet - _projectionCentre);
+        return _renderSize.Y * LensScale(depth, height) / _visibleWorld.Size.Y;
     }
 
     private TerrainTroopBatch TerrainBatch(Texture2D texture, Shader shader)

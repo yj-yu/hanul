@@ -384,16 +384,17 @@ public partial class BattleScene : Node2D
             ? PostFx.Attach(this, vignette: 0.29f, bloom: 0.68f, tilt: 0.84f, battleDepth: true)
             : PostFx.Attach(this, bloom: 0.5f, tilt: 0.7f);
 
-        // The sky goes over the graded world (the grade reads the screen it was given and would cover it) and under the HUD.
-        var skyLayer = new CanvasLayer { Layer = 1, Name = "Sky" };
-        AddChild(skyLayer);
         if (battleDepth)
         {
+            var backdrop = new CanvasLayer { Layer = -1, Name = "BattleBackdrop" };
+            AddChild(backdrop);
             _battleHorizon = new BattleHorizon();
-            skyLayer.AddChild(_battleHorizon);
+            backdrop.AddChild(_battleHorizon);
         }
+        var weatherLayer = new CanvasLayer { Layer = 1, Name = "BattleWeather" };
+        AddChild(weatherLayer);
         _sky = new BattleWeatherFx { Art = FxArt.Load("weather") };
-        skyLayer.AddChild(_sky);
+        weatherLayer.AddChild(_sky);
 
         var hudLayer = new CanvasLayer();
         AddChild(hudLayer);
@@ -712,7 +713,7 @@ public partial class BattleScene : Node2D
             // The move button armed a target: a left click on the field sends the squads, a right click cancels.
             _pendingMove = false;
             _swallowLeft = true;
-            if (click.ButtonIndex == MouseButton.Left && _battleHorizon?.Covers(click.Position) != true)
+            if (click.ButtonIndex == MouseButton.Left && !PointerIsSky(click.Position))
             {
                 OrderSelected(SquadOrderKind.MoveTo, ToTiles(PointerToGround(click.Position)));
             }
@@ -785,7 +786,7 @@ public partial class BattleScene : Node2D
 
                 break;
             case "battle.move":
-                if (_battleHorizon?.Covers(GetViewport().GetMousePosition()) != true)
+                if (!PointerIsSky(GetViewport().GetMousePosition()))
                 {
                     OrderSelected(SquadOrderKind.MoveTo, ToTiles(GroundUnder(GetGlobalMousePosition())));
                 }
@@ -874,7 +875,7 @@ public partial class BattleScene : Node2D
         Rect2 bannerView = view.Grow(64f * grow);
         foreach (Squad squad in World.Squads)
         {
-            if (Unseen(squad) || !TryStandardPosition(squad, out Vector2 standard))
+            if (Unseen(squad) || !TryStandardPosition(squad, out Vector2 standard, out float perspectiveScale))
             {
                 continue;
             }
@@ -882,7 +883,7 @@ public partial class BattleScene : Node2D
             Color color = _sideAccent[squad.Side];
             if (bannerView.HasPoint(standard))
             {
-                DrawSquadBanner(squad, standard, color, grow);
+                DrawSquadBanner(squad, standard, color, grow * perspectiveScale);
             }
 
             // A selected route may enter the view while its standard is offscreen.
@@ -948,12 +949,26 @@ public partial class BattleScene : Node2D
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
-    private bool TryStandardPosition(Squad squad, out Vector2 position)
+    private bool TryStandardPosition(Squad squad, out Vector2 position) =>
+        TryStandardPosition(squad, out position, out _);
+
+    private bool TryStandardPosition(Squad squad, out Vector2 position, out float perspectiveScale)
     {
         int bearer = World.StandardBearerOf(squad, _standardBearers.GetValueOrDefault(squad.Id, -1));
         _standardBearers[squad.Id] = bearer;
-        position = bearer >= 0 ? PresentedBattleFoot(_fx.SoldierAt(bearer, _session!.TickFraction)) : Vector2.Zero;
-        return bearer >= 0;
+        perspectiveScale = 1f;
+        if (bearer < 0)
+        {
+            position = Vector2.Zero;
+            return false;
+        }
+        Vector2 feet = _fx.SoldierAt(bearer, _session!.TickFraction);
+        position = PresentedBattleFoot(feet);
+        if (_groundLayer?.Relief is { HasPerspective: true } relief)
+        {
+            perspectiveScale = Mathf.Clamp(relief.PerspectiveScaleAt(feet), 0.30f, 1.4f);
+        }
+        return true;
     }
 
     private Vector2 PresentedBattleFoot(Vector2 point) =>
@@ -1188,6 +1203,7 @@ public partial class BattleScene : Node2D
         relief?.BeginTerrainTroops();
         BattleRelief? siege = relief?.HasSiegeWalls == true ? relief : null;
         BattleRelief? scenery = _zoom >= 1f ? relief : null;
+        bool perspective = relief?.HasPerspective == true;
         int visibleSoldiers = 0;
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         if (_soldierDrawPoses.Length < soldiers.Length)
@@ -1217,7 +1233,7 @@ public partial class BattleScene : Node2D
             }
 
             Vector2 where = _fx.SoldierAt(i, alpha);
-            if (!view.HasPoint(where))
+            if (!view.HasPoint(where) || (perspective && !relief!.GroundSpriteInView(where, 58f)))
             {
                 continue;
             }
@@ -1229,7 +1245,7 @@ public partial class BattleScene : Node2D
                 continue;
             }
 
-            Vector2 feet = where.Round();
+            Vector2 feet = perspective ? where : where.Round();
             bool terrainDepth = UsesTerrainDepth(feet);
             if (!terrainDepth && relief is not null)
             {
@@ -1266,7 +1282,7 @@ public partial class BattleScene : Node2D
         for (int i = 0; i < World.Generals.Count; i++)
         {
             Vector2 p = _fx.GeneralAt(i, alpha);
-            if (view.HasPoint(p))
+            if (view.HasPoint(p) && (!perspective || relief!.GroundSpriteInView(p, 58f)))
             {
                 _drawOrder.Add((p.Dot(depth) - (World.Generals[i].IsAlive ? 0 : 100000), 1, i));
             }
@@ -1294,7 +1310,7 @@ public partial class BattleScene : Node2D
             for (int i = first; i < _decor.Count && _decor[i].Feet.Y < bottom; i++)
             {
                 Vector2 feet = _decor[i].Feet;
-                if (view.HasPoint(feet))
+                if (view.HasPoint(feet) && (!perspective || relief!.GroundSpriteInView(feet, 72f)))
                 {
                     _drawOrder.Add((feet.Dot(depth), 2, i));
                 }
@@ -1325,14 +1341,15 @@ public partial class BattleScene : Node2D
             {
                 GroundArt.Decoration piece = _decor![index];
                 Vector2 foot = relief?.ProjectGroundFoot(piece.Feet) ?? piece.Feet;
-                if (_viewYawRadians == 0f)
+                float sizeScale = perspective ? relief!.PerspectiveScaleAt(piece.Feet) : 1f;
+                if (_viewYawRadians == 0f && !perspective)
                 {
                     DrawTextureRectRegion(_ground!.SheetOf(piece), new Rect2(piece.Destination.Position + foot - piece.Feet,
                         piece.Destination.Size), piece.Source);
                 }
                 else
                 {
-                    DrawSetTransform(foot, _viewYawRadians, Vector2.One);
+                    DrawSetTransform(foot, _viewYawRadians, Vector2.One * sizeScale);
                     DrawTextureRectRegion(_ground!.SheetOf(piece),
                         new Rect2(piece.Destination.Position - piece.Feet, piece.Destination.Size), piece.Source);
                     DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
@@ -1421,7 +1438,11 @@ public partial class BattleScene : Node2D
                 }
 
                 ImageTexture? sheet = directional ?? personal ?? _sprites.ForGeneral(culture);
-                Vector2 p = _fx.GeneralAt(index, alpha).Round();
+                Vector2 p = _fx.GeneralAt(index, alpha);
+                if (!perspective)
+                {
+                    p = p.Round();
+                }
                 int frame = GeneralFrame(general, index);
                 if (directional is not null)
                 {
@@ -1438,6 +1459,7 @@ public partial class BattleScene : Node2D
                     generalTint = generalTint.Lerp(new Color(2.4f, 1.6f, 1.6f), generalFlash);
                 }
 
+                float markerScale = perspective ? Mathf.Clamp(relief!.PerspectiveScaleAt(p), 0.35f, 1.4f) : 1f;
                 bool terrainTroop = sheet is not null && UsesTerrainDepth(p);
                 if (terrainTroop)
                 {
@@ -1453,7 +1475,7 @@ public partial class BattleScene : Node2D
                 if (general.IsAlive && general.InDuel && index < general.DuelWith)
                 {
                     // The ring the soldiers leave around two generals in single combat.
-                    Vector2 foe = _fx.GeneralAt(general.DuelWith, alpha).Round();
+                    Vector2 foe = PresentedBattleFoot(_fx.GeneralAt(general.DuelWith, alpha)).Round();
                     Vector2 middle = ((p + foe) / 2f).Round();
                     float radius = (p - foe).Length() / 2f + 14f;
                     float beat = 0.55f + 0.25f * MathF.Sin((float)Time.GetTicksMsec() / 140f);
@@ -1468,10 +1490,10 @@ public partial class BattleScene : Node2D
                     {
                         DrawRect(new Rect2(p.X - 6, p.Y - 1, 12, 2), new Color(0f, 0f, 0f, 0.35f));
                     }
-                    DrawArc(p, 9f, 0, Mathf.Tau, 16, new Color(_sideAccent[general.Side], 0.45f), 1f);
+                    DrawArc(p, 9f * markerScale, 0, Mathf.Tau, 16, new Color(_sideAccent[general.Side], 0.45f), 1f);
                     if (general.FieldCorps > 0)
                     {
-                        DrawFieldOfficerPennant(p, general);
+                        DrawFieldOfficerPennant(p, general, markerScale);
                     }
                 }
 
@@ -1485,7 +1507,7 @@ public partial class BattleScene : Node2D
                     float hp = (float)general.Hp / general.Stats.Hp;
                     float stamina = (float)general.Stamina.ToDouble() / general.Stats.MaxStamina;
                     float hud = -(directional is null ? 30 : 40);
-                    DrawSetTransform(p, _viewYawRadians, Vector2.One);
+                    DrawSetTransform(p, _viewYawRadians, Vector2.One * markerScale);
                     DrawRect(new Rect2(-8, hud, 16, 2), Outline);
                     DrawRect(new Rect2(-8, hud, 16 * hp, 2), HpColor);
                     DrawRect(new Rect2(-8, hud + 3, 16, 2), Outline);
@@ -1574,7 +1596,7 @@ public partial class BattleScene : Node2D
         _fx.Draw(this, PixelFont.Small, _viewYawRadians);
 
         bool UsesTerrainDepth(Vector2 point) =>
-            siege?.NearSiegeWall(point) == true || relief?.NearGroundRelief(point) == true || scenery?.NearTroopCover(point) == true;
+            perspective || siege?.NearSiegeWall(point) == true || relief?.NearGroundRelief(point) == true || scenery?.NearTroopCover(point) == true;
     }
 
     /// <summary>
@@ -1586,9 +1608,9 @@ public partial class BattleScene : Node2D
 
     private static readonly string[] CorpsNumbers = ["1", "2", "3", "4", "5"];
 
-    private void DrawFieldOfficerPennant(Vector2 foot, General officer)
+    private void DrawFieldOfficerPennant(Vector2 foot, General officer, float perspectiveScale)
     {
-        float scale = Mathf.Max(1f, 0.8f / _zoom);
+        float scale = Mathf.Max(1f, 0.8f / _zoom) * perspectiveScale;
         DrawSetTransform(foot.Round(), _viewYawRadians, Vector2.One * scale);
         var badge = new Rect2(-6f, -34f, 12f, 12f);
         DrawRect(badge, new Color(0.11f, 0.10f, 0.09f, 0.93f));
@@ -1666,6 +1688,10 @@ public partial class BattleScene : Node2D
 
     private Rect2 ExpandedGroundView(BattleRelief relief)
     {
+        if (relief.HasPerspective)
+        {
+            return relief.PerspectiveGroundBounds().Grow(relief.ReliefMargin + 48f);
+        }
         Vector2 centre = _camera!.GetScreenCenterPosition();
         Vector2 half = GetViewportRect().Size / (2f * _zoom);
         Vector2 right = Vector2.Right.Rotated(_viewYawRadians) * half.X;
