@@ -213,9 +213,7 @@ public sealed class UnitSprites
 
     public static int WalkFrame(float distance, bool directional, float scale = 1f, int phaseOffset = 0)
     {
-        int poses = directional ? 8 : 4;
-        float pixelsPerPose = 24f / poses;
-        return 1 + ((int)(distance / (pixelsPerPose * scale)) + phaseOffset) % poses;
+        return Hanul.Shared.Presentation.WalkPose.Frame(distance, directional, scale, phaseOffset);
     }
 
     /// <summary>Pins the upper body across the gameplay walk poses in the loaded atlas.</summary>
