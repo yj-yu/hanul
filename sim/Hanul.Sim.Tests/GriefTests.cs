@@ -161,7 +161,81 @@ public sealed class GriefTests
         Assert.Equal(SiteKnowledge.Visited, successor.ExplorerOf(reader.Id)!.Sites[stone.Site]);
         SagaEntry reading = Assert.Single(successor.SagaLog, e =>
             e.Hero == reader.Id && successor.SagaBeats[e.Beat].Id == Story("03_reader"));
-        VerifyMemorialJudgment(successor, setup.WithLegacy(history), reader, reading, option == 0);
+        CampaignSetup inherited = setup.WithLegacy(history);
+        VerifyMemorialCare(successor, inherited, reader.Id, stone.Site, reading.Day, tendFirst: option == 0);
+        VerifyMemorialJudgment(successor, inherited, reader, reading, option == 0);
+    }
+
+    private static void VerifyMemorialCare(CampaignWorld source, CampaignSetup setup, int hero, int site, int readDay, bool tendFirst)
+    {
+        CampaignWorld world = Reload(source);
+        Character reader = world.CharacterById(hero)!;
+        if (!tendFirst)
+        {
+            world.ForceFaith(reader, world.FaithIndexOf(ContentId.Parse("core:faith/black_moon")));
+            Honor(prayer: true);
+            world = Reload(world);
+            reader = world.CharacterById(hero)!;
+            Assert.True(world.MemorialPrayerOf(reader, site));
+            Assert.False(world.MemorialTendedBy(reader, site));
+        }
+
+        WaitThrough(world, readDay + 4);
+        Assert.DoesNotContain(world.SagaLog, e => e.Hero == hero && world.SagaBeats[e.Beat].Id == Story("03_tended"));
+        reader.Silver = CampaignWorld.MemorialCareSilver - 1;
+        Assert.Equal("personalSilver", world.MemorialRiteObstacle(reader, site, tend: true));
+        Honor(tend: true);
+        Assert.False(world.MemorialTendedBy(reader, site));
+
+        int oldPiety = world.PietyOf(reader);
+        int oldRepute = world.ReputeHere(reader);
+        reader.Silver = 20;
+        Honor(prayer: true, tend: true);
+        Assert.False(world.MemorialTendedBy(reader, site));
+        Honor(tend: true);
+        Assert.True(world.MemorialTendedBy(reader, site));
+        Assert.Equal(20 - CampaignWorld.MemorialCareSilver, reader.Silver);
+        Assert.Equal(oldPiety, world.PietyOf(reader));
+        Assert.Equal(oldRepute + CampaignWorld.MemorialCareRepute, world.ReputeHere(reader));
+        Assert.Equal("honored", world.MemorialRiteObstacle(reader, site, tend: true));
+        Assert.Equal(tendFirst ? (bool?)null : true, world.MemorialPrayerOf(reader, site));
+
+        world = Reload(world);
+        reader = world.CharacterById(hero)!;
+        Assert.True(world.MemorialTendedBy(reader, site));
+        int silverAfter = reader.Silver;
+        Honor(tend: true);
+        Assert.Equal(silverAfter, reader.Silver);
+        if (tendFirst)
+        {
+            Honor();
+            Assert.False(world.MemorialPrayerOf(reader, site));
+        }
+        else
+        {
+            Assert.True(world.MemorialPrayerOf(reader, site));
+        }
+
+        Assert.Single(world.ExplorerOf(hero)!.Journal, e => e.Kind == JournalKind.MemorialHonored && e.Value == 2 && e.Site == site);
+        WaitThrough(world, world.Day + 2);
+        Assert.Single(world.SagaLog, e => e.Hero == hero && world.SagaBeats[e.Beat].Id == Story("03_tended"));
+
+        CampaignWorld Reload(CampaignWorld current)
+        {
+            var writer = new SimWriter();
+            current.Save(writer);
+            CampaignWorld loaded = CampaignWorld.Create(setup);
+            loaded.Load(new SimReader(writer.WrittenMemory));
+            return loaded;
+        }
+
+        void Honor(bool prayer = false, bool tend = false) => world.Advance(new SimCommand[]
+        {
+            new HonorMemorialCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero), Sequence = 0, Site = site, Prayer = prayer, Tend = tend,
+            },
+        });
     }
 
     private static void VerifyMemorialJudgment(

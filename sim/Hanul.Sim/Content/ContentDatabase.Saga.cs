@@ -509,7 +509,7 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a memorial visit needs a hero and a recorded memorial outcome.");
             }
 
-            if (beat.When.MemorialPrayer is not null && (beat.When.VisitMemorial.Count == 0 || !beat.When.AtRest))
+            if ((beat.When.MemorialPrayer is not null || beat.When.MemorialTended) && (beat.When.VisitMemorial.Count == 0 || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a memorial rite needs a corresponding memorial visit and a hero at rest.");
             }

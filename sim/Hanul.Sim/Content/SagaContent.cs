@@ -232,6 +232,9 @@ public sealed record SagaCondition
     /// <summary>At the same memorial, require a prayer (true) or silent remembrance (false).</summary>
     public bool? MemorialPrayer { get; init; }
 
+    /// <summary>At the same memorial, require that the hero has tended the site.</summary>
+    public bool MemorialTended { get; init; }
+
     /// <summary>When several choices settle the same custom, use their latest witnessed decision at the site.</summary>
     public IReadOnlyList<ContentId> InscriptionChoiceGroup { get; init; } = Array.Empty<ContentId>();
 

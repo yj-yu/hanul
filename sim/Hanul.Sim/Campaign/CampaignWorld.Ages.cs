@@ -74,10 +74,13 @@ public sealed partial class CampaignWorld
     private const int SharedInscriptionVersion = 2;
     private const int MemorialSnapshotVersion = 3;
     private const int MemorialRitesSnapshotVersion = 4;
+    private const int MemorialCareSnapshotVersion = 5;
 
     public const int SilentMemorialCalm = 6;
     public const int PrayerMemorialCalm = 3;
     public const int PrayerMemorialPiety = 4;
+    public const int MemorialCareSilver = 4;
+    public const int MemorialCareRepute = 3;
     private const int MaxAgeMemorials = 8;
 
     private sealed record MemorialPlacement(int Age, int Entry, ContentId Outcome, ContentId Region);
@@ -87,7 +90,16 @@ public sealed partial class CampaignWorld
     private bool _sharedInscriptionLayout;
     private readonly List<AgeSite> _ageSites = new();
     private readonly List<MemorialPlacement> _ageMemorials = new();
-    private readonly Dictionary<(int Hero, int Site), bool> _memorialRites = new();
+    [Flags]
+    private enum MemorialVisit : byte
+    {
+        None = 0,
+        Silent = 1,
+        Prayed = 2,
+        Tended = 4,
+    }
+
+    private readonly Dictionary<(int Hero, int Site), MemorialVisit> _memorialRites = new();
     private Dictionary<int, SagaRoadMeal>? _ageRoadMeals;
     private readonly List<(int Item, int Age, int Relic)> _ageRelics = new();
     private int _ownSites = -1;
@@ -146,10 +158,21 @@ public sealed partial class CampaignWorld
         && Content.TryGetSagaBeat(outcome, out SagaBeatDef? beat) ? beat?.AnnalsEcho?.Memorial : null;
 
     /// <summary>Whether the hero prayed or kept silence at this memorial, null until they pay their respects.</summary>
-    public bool? MemorialPrayerOf(Character hero, int site) =>
-        _memorialRites.TryGetValue((hero.Id, site), out bool prayer) ? prayer : null;
+    public bool? MemorialPrayerOf(Character hero, int site)
+    {
+        MemorialVisit visit = _memorialRites.GetValueOrDefault((hero.Id, site));
+        return (visit & (MemorialVisit.Silent | MemorialVisit.Prayed)) switch
+        {
+            MemorialVisit.Silent => false,
+            MemorialVisit.Prayed => true,
+            _ => null,
+        };
+    }
 
-    public string? MemorialRiteObstacle(Character hero, int site, bool prayer = false)
+    public bool MemorialTendedBy(Character hero, int site) =>
+        (_memorialRites.GetValueOrDefault((hero.Id, site)) & MemorialVisit.Tended) != 0;
+
+    public string? MemorialRiteObstacle(Character hero, int site, bool prayer = false, bool tend = false)
     {
         if (ExplorerOf(hero.Id) is not { } explorer || (uint)site >= (uint)_sites.Count
             || AgeSiteOf(_sites[site])?.Kind != AgeSiteKind.Memorial)
@@ -177,6 +200,16 @@ public sealed partial class CampaignWorld
             return "unread";
         }
 
+        if (tend)
+        {
+            if (MemorialTendedBy(hero, site))
+            {
+                return "honored";
+            }
+
+            return hero.Silver < MemorialCareSilver ? "personalSilver" : null;
+        }
+
         if (MemorialPrayerOf(hero, site) is not null)
         {
             return "honored";
@@ -188,27 +221,40 @@ public sealed partial class CampaignWorld
     private void HonorMemorialCommanded(HonorMemorialCommand command)
     {
         if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
-            || MemorialRiteObstacle(hero, command.Site, command.Prayer) is not null)
+            || (command.Prayer && command.Tend) || MemorialRiteObstacle(hero, command.Site, command.Prayer, command.Tend) is not null)
         {
             return;
         }
 
-        _memorialRites.Add((hero.Id, command.Site), command.Prayer);
-        AddStress(hero, -(command.Prayer ? PrayerMemorialCalm : SilentMemorialCalm));
-        if (command.Prayer)
+        int region = _sites[command.Site].Region;
+        var key = (hero.Id, command.Site);
+        MemorialVisit visit = _memorialRites.GetValueOrDefault(key);
+        if (command.Tend)
         {
-            AddPiety(hero, PrayerMemorialPiety);
+            _memorialRites[key] = visit | MemorialVisit.Tended;
+            hero.Silver -= MemorialCareSilver;
+            AddRepute(hero, region, MemorialCareRepute);
+        }
+        else
+        {
+            _memorialRites[key] = visit | (command.Prayer ? MemorialVisit.Prayed : MemorialVisit.Silent);
+            AddStress(hero, -(command.Prayer ? PrayerMemorialCalm : SilentMemorialCalm));
+            if (command.Prayer)
+            {
+                AddPiety(hero, PrayerMemorialPiety);
+            }
         }
 
-        AddJournal(ExplorerOf(hero.Id)!, JournalKind.MemorialHonored, _sites[command.Site].Region, command.Site,
-            command.Prayer ? 1 : 0);
+        AddJournal(ExplorerOf(hero.Id)!, JournalKind.MemorialHonored, region, command.Site,
+            command.Tend ? 2 : command.Prayer ? 1 : 0);
     }
 
-    private bool VisitedAgeMemorial(Character hero, int region, IReadOnlyList<ContentId> outcomes, bool? prayer) =>
+    private bool VisitedAgeMemorial(Character hero, int region, IReadOnlyList<ContentId> outcomes, bool? prayer, bool tended) =>
         ExplorerOf(hero.Id) is { } explorer && _ageSites.Any(mark => mark.Kind == AgeSiteKind.Memorial
             && mark.Outcome is { } outcome && outcomes.Contains(outcome)
             && _sites[mark.Site].Region == region && explorer.Sites[mark.Site] == SiteKnowledge.Visited
-            && (prayer is null || MemorialPrayerOf(hero, mark.Site) == prayer));
+            && (prayer is null || MemorialPrayerOf(hero, mark.Site) == prayer)
+            && (!tended || MemorialTendedBy(hero, mark.Site)));
 
     private void ChooseAgeMemorials()
     {
@@ -617,15 +663,22 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        hasher.Add(MemorialRitesSnapshotVersion);
+        int version = MemorialVisitSnapshotVersion;
+        hasher.Add(version);
         hasher.Add(_memorialRites.Count);
         foreach (var rite in _memorialRites)
         {
             hasher.Add(rite.Key.Hero);
             hasher.Add(rite.Key.Site);
-            hasher.Add(rite.Value);
+            hasher.Add(MemorialVisitByte(rite.Value, version));
         }
     }
+
+    private int MemorialVisitSnapshotVersion => _memorialRites.Values.Any(visit => (visit & MemorialVisit.Tended) != 0)
+        ? MemorialCareSnapshotVersion : MemorialRitesSnapshotVersion;
+
+    private static byte MemorialVisitByte(MemorialVisit visit, int version) => version == MemorialCareSnapshotVersion
+        ? (byte)visit : (byte)(visit == MemorialVisit.Prayed ? 1 : 0);
 
     private void SaveAges(SimWriter writer)
     {
@@ -635,7 +688,7 @@ public sealed partial class CampaignWorld
         }
 
         var block = new SimWriter();
-        int version = _memorialRites.Count > 0 ? MemorialRitesSnapshotVersion
+        int version = _memorialRites.Count > 0 ? MemorialVisitSnapshotVersion
             : _ageMemorials.Count > 0 ? MemorialSnapshotVersion
             : _sharedInscriptionLayout ? SharedInscriptionVersion : OriginalAgeSnapshotVersion;
         block.WriteInt32(version);
@@ -660,14 +713,14 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (version == MemorialRitesSnapshotVersion)
+        if (version >= MemorialRitesSnapshotVersion)
         {
             block.WriteInt32(_memorialRites.Count);
             foreach (var rite in _memorialRites)
             {
                 block.WriteInt32(rite.Key.Hero);
                 block.WriteInt32(rite.Key.Site);
-                block.WriteBool(rite.Value);
+                block.WriteByte(MemorialVisitByte(rite.Value, version));
             }
         }
 
@@ -688,7 +741,7 @@ public sealed partial class CampaignWorld
         {
             var block = new SimReader(reader.ReadBytes());
             int version = block.ReadInt32();
-            if (version is not (OriginalAgeSnapshotVersion or SharedInscriptionVersion or MemorialSnapshotVersion or MemorialRitesSnapshotVersion))
+            if (version is not (OriginalAgeSnapshotVersion or SharedInscriptionVersion or MemorialSnapshotVersion or MemorialRitesSnapshotVersion or MemorialCareSnapshotVersion))
             {
                 throw new InvalidDataException("Unknown campaign annals snapshot version.");
             }
@@ -741,7 +794,7 @@ public sealed partial class CampaignWorld
                 }
             }
 
-            if (version == MemorialRitesSnapshotVersion)
+            if (version >= MemorialRitesSnapshotVersion)
             {
                 int rites = block.ReadInt32();
                 if (rites < 1 || rites > block.Remaining / 9)
@@ -753,8 +806,13 @@ public sealed partial class CampaignWorld
                 {
                     int hero = block.ReadInt32();
                     int site = block.ReadInt32();
-                    bool prayer = block.ReadBool();
-                    if (hero < 0 || site < 0 || !_memorialRites.TryAdd((hero, site), prayer))
+                    MemorialVisit visit = version == MemorialCareSnapshotVersion
+                        ? (MemorialVisit)block.ReadByte()
+                        : block.ReadBool() ? MemorialVisit.Prayed : MemorialVisit.Silent;
+                    const MemorialVisit ritesOnly = MemorialVisit.Prayed | MemorialVisit.Silent;
+                    const MemorialVisit allowed = ritesOnly | MemorialVisit.Tended;
+                    if (hero < 0 || site < 0 || visit == MemorialVisit.None || (visit & ~allowed) != 0
+                        || (visit & ritesOnly) == ritesOnly || !_memorialRites.TryAdd((hero, site), visit))
                     {
                         throw new InvalidDataException("Invalid memorial rite in campaign snapshot.");
                     }
