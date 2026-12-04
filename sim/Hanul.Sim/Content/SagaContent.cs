@@ -253,6 +253,9 @@ public sealed record SagaCondition
     /// <summary>The inherited road kitchen is unable to serve a meal while preserving the town's grain reserve.</summary>
     public bool RoadMealShortage { get; init; }
 
+    /// <summary>Require an active kitchen from one of these scenes the hero witnessed here, and too little grain to serve travelers.</summary>
+    public IReadOnlyList<ContentId> ShortageAtRoadKitchen { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 
