@@ -9,12 +9,40 @@ internal sealed partial class TownSpatialView
     private const int FieldBridgeSections = 10;
     private const float MountainTrailRow = 210f;
     private readonly List<Rect2> _fieldBridgeSpans = new();
+    private const int ActorGroundCacheSize = 128;
+    private (Vector2 Point, float Height, bool Present)[]? _actorGroundCache;
     private FieldRelief? _fieldRelief;
     private Texture2D? _fieldRockAlbedo;
     private bool _fieldRockAlbedoLoaded;
 
     private Vector3 GroundSpatial(Vector2 at, float above = 0f) =>
         Spatial(at, above + (TryTownBridgeHeight(at, out float bridge) ? bridge : FieldSurfaceLevel(at)));
+
+    // Reuse exact heights for actor placement, shadows, and repeated screen projections.
+    // The terrain builder and inverse pointer rays still sample their original surface directly.
+    private Vector3 GroundActorSpatial(Vector2 at, float above = 0f)
+    {
+        if (_fieldRelief is null)
+        {
+            return GroundSpatial(at, above);
+        }
+
+        var cache = _actorGroundCache ??= new (Vector2 Point, float Height, bool Present)[ActorGroundCacheSize];
+        ref var sample = ref cache[at.GetHashCode() & (ActorGroundCacheSize - 1)];
+        if (!sample.Present || sample.Point != at)
+        {
+            sample = (at, FieldSurfaceLevel(at), true);
+        }
+        return Spatial(at, above + sample.Height);
+    }
+
+    private void ClearActorGroundCache()
+    {
+        if (_actorGroundCache is { } cache)
+        {
+            Array.Clear(cache);
+        }
+    }
 
     private float FieldSurfaceLevel(Vector2 at)
     {

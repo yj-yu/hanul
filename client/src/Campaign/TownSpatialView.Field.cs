@@ -334,6 +334,7 @@ internal sealed partial class TownSpatialView
         _windCanopy.Clear();
         _fieldDaylight = default;
         _fieldRelief = relief;
+        ClearActorGroundCache();
         _fieldSeasonMaterial = null;
         _fieldSeason = null;
         _fieldBiome = biome;
@@ -769,6 +770,7 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldBridge(Rect2 footprint)
     {
+        ClearActorGroundCache();
         Material stone = RoadMaterial("#928a77", TerrainMaterial.Paving, 0.72f);
         Material timber = WeatheredTimber() ?? FieldMaterial(new Color("#6f5238"));
         Material plinth = RoadMaterial("#625946", TerrainMaterial.Granite, 0.65f);

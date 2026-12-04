@@ -448,7 +448,7 @@ internal sealed partial class TownSpatialView : Node2D
         BeginActorFrame();
     }
 
-    internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundSpatial(world));
+    internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundActorSpatial(world));
 
     internal Vector2 ViewToGround(Vector2 view, float height = 0f)
     {
@@ -469,7 +469,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     internal const float BillboardAlphaThreshold = 0.4f;
 
-    private Vector3 SpriteOrigin(Vector2 feet) => GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
+    private Vector3 SpriteOrigin(Vector2 feet) => GroundActorSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
 
     internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false, bool markOcclusion = false) =>
         AddBillboard(sheet, source, SpriteOrigin(feet), offset, tint, flip, markOcclusion);
@@ -614,7 +614,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
         ContactSlot slot = _contacts[index];
         Vector2 at = feet + Vector2.Right;
-        Vector3 position = field ? GroundSpatial(at, 0.42f)
+        Vector3 position = field ? GroundActorSpatial(at, 0.42f)
             : Spatial(at, TryTownBridgeHeight(feet, out float bridge) ? bridge + 0.08f
                 : RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         if (slot.Position != position)
