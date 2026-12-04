@@ -227,7 +227,7 @@ public sealed partial class TownView
         {
             return;
         }
-        Rect2? actionCaption = NpcActionBounds();
+        Rect2? actionCaption = TownActionBounds();
         foreach (Npc npc in _npcs)
         {
             if (npc.SaidFor <= 0 || npc.Said is null || npc.Indoors || (actionCaption.HasValue && npc == _nearNpc))
