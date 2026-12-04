@@ -75,6 +75,8 @@ internal sealed partial class TownSpatialView
         });
     }
 
+    private readonly record struct RoofMeshKey(Material Material, float HalfWidth, string Style);
+
     private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber,
         Material ceramic, Color roofColor, TownStyleDef? style, Func<Vector2, bool>? nearWater = null)
     {
@@ -96,6 +98,7 @@ internal sealed partial class TownSpatialView
         var feltDwellings = new List<Building>();
         var blocks = new Dictionary<Material, List<Transform3D>>();
         var shellRoofs = new Dictionary<Material, List<Transform3D>>();
+        var roofMeshes = new Dictionary<RoofMeshKey, ArrayMesh>();
         Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
         foreach (Building building in buildings)
         {
@@ -125,7 +128,7 @@ internal sealed partial class TownSpatialView
             }
             Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
                 : building.Civic ? ceramic : houseRoof;
-            AddBuilding(building, stone, timber, plaster, roof, door, blocks, shellRoofs);
+            AddBuilding(building, stone, timber, plaster, roof, door, blocks, shellRoofs, roofMeshes);
         }
         foreach ((Material material, List<Transform3D> pieces) in blocks)
         {
@@ -208,7 +211,8 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door,
-        Dictionary<Material, List<Transform3D>> blocks, Dictionary<Material, List<Transform3D>> shellRoofs)
+        Dictionary<Material, List<Transform3D>> blocks, Dictionary<Material, List<Transform3D>> shellRoofs,
+        Dictionary<RoofMeshKey, ArrayMesh> roofMeshes)
     {
         Rect2 lot = building.Bounds;
         Vector2 centre = lot.GetCenter();
@@ -307,11 +311,18 @@ internal sealed partial class TownSpatialView
         bool roofTurns = building.Facing is Facing.East or Facing.West;
         float roofWidth = roofTurns ? depth : width;
         float roofDepth = roofTurns ? width : depth;
+        var key = new RoofMeshKey(ceramic, roofWidth / 2f + 4f, roofStyle);
+        if (!roofMeshes.TryGetValue(key, out ArrayMesh? mesh))
+        {
+            mesh = roofStyle == "hide" ? HideRoof(key.HalfWidth, ceramic)
+                : GateRoof(key.HalfWidth, ceramic, curved: roofStyle == "curved_tile");
+            roofMeshes.Add(key, mesh);
+        }
+
+        // The geometry is shared, but each building's bounds can still be culled on its own.
         _fortifications.AddChild(new MeshInstance3D
         {
-            Mesh = roofStyle == "hide"
-                ? HideRoof(roofWidth / 2f + 4f, ceramic)
-                : GateRoof(roofWidth / 2f + 4f, ceramic, curved: roofStyle == "curved_tile"),
+            Mesh = mesh,
             Position = Spatial(centre, 3f),
             Rotation = Vector3.Up * (roofTurns ? Mathf.Pi / 2f : 0f),
             Scale = new Vector3(1f, heightScale, (roofDepth + 8f) / 38f),
