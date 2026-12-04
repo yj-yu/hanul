@@ -1761,12 +1761,14 @@ for (const [id, { file, scenario }] of scenarios) {
       errors.push(file + ": " + id + " needs a boolean memorialTended, a memorial visit and a hero at rest");
     }
     if (when.inscriptionChoiceGroup?.length) {
-      const own = story.saga.get(when.readInscription)?.entry.annalsEcho?.beat;
+      const inscription = story.saga.get(when.readInscription)?.entry;
+      const own = inscription?.annalsEcho?.beat;
       if (!own || !when.inscriptionChoiceGroup.includes(own) || when.inscriptionChoiceGroup.some(id => {
         const source = story.saga.get(id)?.entry;
-        return source?.scope !== "hero" || !source.keepInAnnals || !source.options?.length;
+        return !source || (source.scope ?? "world") !== (inscription.scope ?? "world")
+          || !source.keepInAnnals || !source.options?.length;
       })) {
-        errors.push(`${file}: an inscription choice group needs recorded hero decisions including the inscribed outcome`);
+        errors.push(`${file}: an inscription choice group needs recorded decisions of the same scope including the inscribed outcome`);
       }
     }
     for (const sponsored of [when.sponsoredConstruction, when.sponsoredWonder, when.sponsoredWorkVictory]) {
@@ -1815,6 +1817,16 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     const courtHolding = scope === "court" && when.holds?.length;
     const wonderDelegate = scope === "hero" && when.sponsoredWonder && when.beforeVictory;
+    if (when.unsettledSuccession && !entry.options?.some(option => option.courtSuccession)) {
+      errors.push(file + ": " + id + " needs a choice that establishes a succession law");
+    }
+    if (entry.options?.some(option => option.courtSuccession) && (scope !== "court" || !entry.keepInAnnals
+        || entry.cultures?.length !== 1 || !when.holds?.some(id => {
+          const seat = regions.get(id)?.region;
+          return seat?.capital && seat.culture === entry.cultures[0];
+        }))) {
+      errors.push(file + ": " + id + " needs a recorded choice by a court holding its culture's capital");
+    }
     known(life.hardship, entry.startsHardship, file, "hardship");
     if (entry.startsHardship && !courtHolding && !wonderDelegate) {
       errors.push(file + ": " + id + " needs a court holding or sponsored work to start a hardship");
@@ -1914,6 +1926,10 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
       }
       const source = story.saga.get(entry.annalsEcho.beat)?.entry;
+      if (entry.annalsEcho.preservesSuccession && (scope !== "court" || when.chose?.length !== 1
+          || when.chose[0].beat !== entry.annalsEcho.beat || !source?.options?.[when.chose[0].option]?.courtSuccession)) {
+        errors.push(file + ": " + id + " needs an earlier court choice that enacted the recorded succession law");
+      }
       const guests = entry.annalsEcho.guestShrineFaiths;
       if (guests) {
         const site = regions.get(when.reach?.[0])?.region;

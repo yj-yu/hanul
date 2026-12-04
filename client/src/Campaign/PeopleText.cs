@@ -179,6 +179,8 @@ public static class PeopleText
         SuccessionLaw.Elective => Loc.T("추대"),
         SuccessionLaw.Chosen => Loc.T("지명"),
         SuccessionLaw.Strongest => Loc.T("무용 계승"),
+        SuccessionLaw.OpenBow => Loc.T("공개 활쏘기"),
+        SuccessionLaw.LandedBow => Loc.T("성주 활쏘기"),
         _ => Loc.T("장자 계승"),
     };
 

@@ -190,6 +190,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero, change order by at most 30 and add at most 100 food.");
             }
 
+            if (beat.When.UnsettledSuccession && !beat.Options.Any(option => option.CourtSuccession.HasValue))
+            {
+                throw new ContentException(beat.Id.Value, "an unsettled succession needs a choice that establishes a law.");
+            }
+
             if (beat.When.VictoryKind is { } victoryKind && victoryKind is not (Campaign.VictoryKind.Conquest
                 or Campaign.VictoryKind.Prosperity or Campaign.VictoryKind.Heavenspire))
             {
@@ -202,6 +207,13 @@ public sealed partial class ContentDatabase
             }
 
             bool courtHolding = beat.Scope == SagaScope.Court && beat.When.Holds.Count > 0;
+            if (beat.Options.Any(option => option.CourtSuccession.HasValue)
+                && (!courtHolding || !beat.KeepInAnnals || beat.Cultures.Count != 1
+                    || !beat.When.Holds.Any(id => _regions[id].Capital && _regions[id].Culture == beat.Cultures[0])
+                    || beat.Options.Any(option => option.CourtSuccession is { } law && !Enum.IsDefined(law))))
+            {
+                throw new ContentException(beat.Id.Value, "a succession law needs a recorded choice by a court holding its culture's capital.");
+            }
             bool wonderDelegate = beat.Scope == SagaScope.Hero && beat.When.SponsoredWonder is not null && beat.When.BeforeVictory;
             if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts) || (!courtHolding && !wonderDelegate)))
             {
@@ -563,9 +575,9 @@ public sealed partial class ContentDatabase
                 && (beat.When.ReadInscription is not { } inscribed || !_saga.TryGetValue(inscribed, out SagaBeatDef? branch)
                     || branch.AnnalsEcho is not { } inscribedEcho || !group.Contains(inscribedEcho.Beat)
                     || group.Any(source => !_saga.TryGetValue(source, out SagaBeatDef? earlier)
-                        || earlier.Scope != SagaScope.Hero || !earlier.KeepInAnnals || earlier.Options.Count == 0)))
+                        || earlier.Scope != branch.Scope || !earlier.KeepInAnnals || earlier.Options.Count == 0)))
             {
-                throw new ContentException(beat.Id.Value, "an inscription choice group needs recorded hero decisions including the inscribed outcome's own decision.");
+                throw new ContentException(beat.Id.Value, "an inscription choice group needs recorded decisions of the same scope including the inscribed outcome's own decision.");
             }
 
             foreach (ContentId? sponsored in new[] { beat.When.SponsoredConstruction, beat.When.SponsoredWonder, beat.When.SponsoredWorkVictory })
@@ -803,6 +815,15 @@ public sealed partial class ContentDatabase
                 || string.IsNullOrWhiteSpace(echo.Text.Ko) || string.IsNullOrWhiteSpace(echo.Text.En)))
             {
                 throw new ContentException(beat.Id.Value, "an annals echo must follow a recorded choice of the same scope and give text in both languages.");
+            }
+
+            if (beat.AnnalsEcho is { PreservesSuccession: true } lawRecord
+                && (beat.Scope != SagaScope.Court || beat.When.Chose.Count != 1
+                    || beat.When.Chose[0].Beat != lawRecord.Beat
+                    || (uint)beat.When.Chose[0].Option >= (uint)_saga[lawRecord.Beat].Options.Count
+                    || _saga[lawRecord.Beat].Options[beat.When.Chose[0].Option].CourtSuccession is null))
+            {
+                throw new ContentException(beat.Id.Value, "a succession record needs one earlier court choice that enacted the law.");
             }
 
             if (beat.AnnalsEcho is { GuestShrineFaiths: { } guests } shrine

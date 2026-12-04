@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_02_read_vote",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_hanmoe_charter",
+  "scene": "hanmoe_peaks",
+  "names": {
+    "ko": "비어 있던 표 그릇",
+    "en": "The Bowl with Room Left In It"
+  },
+  "text": {
+    "ko": "수재가 바람재 비문에 적힌 빈자리를 읽었다. 집에서 길을 나설 수 없는 성주도 그릇에 표를 넣을 수 있었느냐고 물었다. 예전에 수재의 어머니는 이웃 표를 대신 가져갔다가, 사람은 와야 한다며 길에서 돌려보내졌다고 했다. 흰뫼의 당지기는 그날 표가 어느 그릇에도 없었다면 받으러 간 사람부터 찾아보자고 했다.",
+    "en": "Sujae reads about the empty places at Baramjae. She asks if a castellan who could not leave home could still put a ballot in the bowl. Her mother once tried to carry a neighbor's vote and was turned back because the voter had to come. The keeper at Huinmoe asks who was sent to collect the vote that never reached a bowl."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "mapRegions": [
+      "core:region/huinmoe"
+    ],
+    "readInscription": "core:saga/he2_three_left",
+    "inscriptionChoiceGroup": [
+      "core:saga/he1_bow_or_vote",
+      "core:saga/he2_young_bow"
+    ]
+  }
+}

@@ -37,15 +37,79 @@ public sealed partial class CampaignWorld
         return HouseById(person.House);
     }
 
-    /// <summary>The succession law of the faction's culture.</summary>
-    public SuccessionLaw SuccessionLawOf(int faction) =>
-        ValidFaction(faction) ? ParseSuccession(_content.GetCulture(_factions[faction].Culture).Succession) : SuccessionLaw.Eldest;
+    /// <summary>The court's enacted or attested succession law, defaulting to the law of its culture.</summary>
+    public SuccessionLaw SuccessionLawOf(int faction)
+    {
+        if (!ValidFaction(faction))
+        {
+            return SuccessionLaw.Eldest;
+        }
+
+        ContentId culture = _factions[faction].Culture;
+        if (!_factions[faction].Minor)
+        {
+            for (int i = _sagaLog.Count - 1; i >= 0; i--)
+            {
+                SagaEntry entry = _sagaLog[i];
+                int option = _sagaChosen[i];
+                if (entry.Court == faction && CourtSuccessionOf(entry.Beat, option) is { } law)
+                {
+                    return law;
+                }
+            }
+
+            if (InheritedSuccession(culture) is { } inherited)
+            {
+                return inherited;
+            }
+        }
+
+        return ParseSuccession(_content.GetCulture(culture).Succession);
+    }
+
+    private SuccessionLaw? CourtSuccessionOf(int beat, int option) =>
+        (uint)option < (uint)_beatDefs[beat].Options.Count ? _beatDefs[beat].Options[option].CourtSuccession : null;
+
+    private SuccessionLaw? InheritedSuccession(ContentId culture)
+    {
+        if (_legacy is null)
+        {
+            return null;
+        }
+
+        int oldest = Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand);
+        for (int age = _legacy.Ages.Count - 1; age >= oldest; age--)
+        {
+            IReadOnlyList<AgeDecision> decisions = _legacy.Ages[age].Decisions;
+            for (int i = decisions.Count - 1; i >= 0; i--)
+            {
+                AgeDecision decision = decisions[i];
+                if (decision.EchoBeat is not { } outcome || !_regionIndex.TryGetValue(decision.Region, out int site)
+                    || !_regionData[site].Capital || _regionData[site].Culture != culture)
+                {
+                    continue;
+                }
+
+                int echo = BeatIndex(outcome);
+                int source = BeatIndex(decision.Beat);
+                if (source >= 0 && echo >= 0 && _beatDefs[echo].AnnalsEcho is { PreservesSuccession: true } record
+                    && record.Beat == decision.Beat && _beatDefs[source].Cultures.Contains(culture))
+                {
+                    return CourtSuccessionOf(source, _beatDefs[echo].When.Chose[0].Option);
+                }
+            }
+        }
+
+        return null;
+    }
 
     public static SuccessionLaw ParseSuccession(string? law) => law switch
     {
         "elective" => SuccessionLaw.Elective,
         "chosen" => SuccessionLaw.Chosen,
         "strongest" => SuccessionLaw.Strongest,
+        "open_bow" => SuccessionLaw.OpenBow,
+        "landed_bow" => SuccessionLaw.LandedBow,
         _ => SuccessionLaw.Eldest,
     };
 

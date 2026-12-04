@@ -75,7 +75,9 @@
         "eldest",
         "elective",
         "chosen",
-        "strongest"
+        "strongest",
+        "open_bow",
+        "landed_bow"
       ],
       "description": "How this culture's courts pass a seat on: 장자, 추대, 지명 or 무용"
     },
