@@ -904,14 +904,14 @@ public sealed partial class CampaignRun
         }
     }
 
-    public void HonorMemorial(int site, bool prayer)
+    public void HonorMemorial(int site, bool prayer = false, bool tend = false)
     {
         if (HeroMode)
         {
             _simulation.Submit(new HonorMemorialCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
-                Site = site, Prayer = prayer,
+                Site = site, Prayer = prayer, Tend = tend,
             });
             if (Time.PlayerPaused)
             {

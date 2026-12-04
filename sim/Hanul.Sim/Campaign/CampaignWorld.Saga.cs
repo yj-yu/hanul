@@ -948,7 +948,7 @@ public sealed partial class CampaignWorld
         }
 
         if (when.VisitMemorial.Count > 0
-            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer)))
+            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer, when.MemorialTended)))
         {
             return false;
         }
