@@ -792,6 +792,9 @@ for (const [id, { file, blood }] of bloods) {
   };
   const lifeEffects = (file, where, effects) => {
     for (const e of effects ?? []) {
+      if (e.hardship && (e.kind !== "relief" || !life.hardship.has(e.hardship) || life.hardship.get(e.hardship).entry.boon)) {
+        errors.push(file + ": " + where + " names a hardship that is not adverse relief (" + e.hardship + ")");
+      }
       if (e.skill && !life.skill.has(e.skill)) errors.push(`${file}: ${where} trains unknown skill ${e.skill}`);
       if (e.item && !items.has(e.item)) errors.push(`${file}: ${where} gives unknown item ${e.item}`);
       if (e.encounter && !life.encounter.has(e.encounter)) errors.push(`${file}: ${where} opens unknown encounter ${e.encounter}`);
