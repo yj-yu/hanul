@@ -1,63 +1,73 @@
 {
   "id": "core:saga/lh3_adoption",
-  "names": {
-    "ko": "원수의 양자",
-    "en": "The enemy's adopted heir"
-  },
-  "text": {
-    "ko": "원수가 {hero}를 불렀다. \"자식이 없는 나에게 너는 하늘이 보낸 아이다. 내 이름을 받겠느냐?\" 그날 밤 늙은 대장장이가 찾아왔다. 유모의 두 번째 편지였다. '그분의 집을 불태운 손은, 그 뒤 스무 해 동안 고아 백 명을 먹였다.'",
-    "en": "The enemy summoned {hero}: \"I have no child, and you are a child the sky sent me. Will you take my name?\" That night an old smith came with the nurse's second letter: 'The hand that burned that house has, in the twenty years since, fed a hundred orphans.'"
-  },
   "scope": "hero",
   "act": 4,
   "chain": "core:chain/lost_heir",
+  "names": {
+    "ko": "가문의 마지막 빈칸",
+    "en": "The Last Blank in the House Roll"
+  },
+  "text": {
+    "ko": "{subjectTopic} 다율이 꺼낸 시각을 보고 그날 문을 맡았던 사람의 기록을 내주었다. 문지기는 아궁이에서 아이 울음을 듣고도 안쪽 문을 걸었다고 썼다. 그 명령을 누구에게 받았는지는 기록에 없었다. 다율은 그 말을 장부에 받아썼다. 아이를 품에 안고 나간 사람이 누구였는지는 여전히 한 줄이 비어 있었다.\n\n{subjectTopic} 오랫동안 자기 집에서는 불탄 집에 주지 못한 밥을 다른 아이들에게 지어 왔다고 했다. 뒤에 갈 사람이 없어 배급 장부와 집안 인장을 한 상자에 두었다는 말도 했다. “내 집의 다음 가주가 되겠소? 이 성을 쓰면 그날 우리 집이 어느 문을 걸었는지도 들을 거요. 지금도 다른 이름으로 살아갈 수 있소.”",
+    "en": "When Dayul shows the recorded hour, {subject} brings out the gatekeeper’s account. The keeper wrote that he heard a child crying near the stove before he barred the inner gate. The record does not say who gave the order. Dayul takes down the admission. The line for the person who carried the child out is still blank.\n\n{subject} says the household has long cooked for other children because of the meal that child never got. The ration roll and the house seal have gone into one box because there was no one to pass them to. “Will you head my house after me? This surname will bring back the night our house barred that gate. You can still live under another name.”"
+  },
   "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "localHouseHead": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/lh2_archive",
+        "days": 12
+      }
+    ],
     "chose": [
       {
         "beat": "core:saga/lh2_archive",
         "option": 1
       }
-    ],
-    "minDay": 160
+    ]
   },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 10,
   "options": [
     {
       "names": {
-        "ko": "복수한다",
-        "en": "Take revenge"
+        "ko": "가주의 증언을 이름과 함께 공개한다",
+        "en": "Publish the head's statement under their own name"
       },
       "text": {
-        "ko": "양자를 맞는 잔치의 밤, 원수는 {hero}의 칼을 보고도 놀라지 않았다. \"그 손목의 점을 처음부터 보았다.\" 그는 눈을 감았다.",
-        "en": "On the night of the adoption feast, the enemy saw {hero}'s blade and was not surprised: \"I saw the marks on your wrist from the start.\" He closed his eyes."
+        "ko": "다율이 밖에 붙일 판을 꺼냈다. 당신은 아이에게 밥을 준 해도 같이 적어 달라고 했다. 문을 걸었던 사람이 누구였는지 읽기 위해 배급 받는 아이들 이름까지 볼 이유는 없었다.",
+        "en": "Dayul takes out the board that will stand outside. You ask her to put down the years children were fed, too. No one needs the children's names to read who barred the gate."
       },
-      "fame": 15,
-      "stress": 25
+      "fame": 8
     },
     {
       "names": {
-        "ko": "이름을 받는다",
-        "en": "Take his name"
+        "ko": "가문에 이름을 들이고 후계 지명을 받는다",
+        "en": "Enter the house as its named heir"
       },
       "text": {
-        "ko": "{hero}는 원수의 이름을 받았다. 두 개의 이름을 가진 사람은 두 배로 무겁다. 그래도 고아 백 명은 계속 밥을 먹을 것이다.",
-        "en": "{hero} took the enemy's name. One who carries two names carries twice the weight. Still, the hundred orphans will go on eating."
+        "ko": "다율은 당신이 들어온 날을 인장 옆에 적었다. 출생을 적는 칸은 손대지 않았다. 새 성을 쓴 쪽 아래에 뒤늦게 들은 증언을 꼭 함께 두자고 {subjectNominative} 말했다.",
+        "en": "Dayul writes the date you entered the house beside its seal. She leaves the entry for birth intact. {subject} asks her to keep the testimony they heard today below the page with the new surname."
       },
-      "fame": 10,
-      "silver": 120,
-      "stress": 10
+      "joinSubjectHouse": true,
+      "fame": 6
     },
     {
       "names": {
-        "ko": "둘 다 버리고 떠난다",
-        "en": "Leave both behind"
+        "ko": "가문의 인장은 두고 증언을 서고에 남긴다",
+        "en": "Leave the seal and file the testimony"
       },
       "text": {
-        "ko": "{hero}는 두 편지를 모두 원수의 탁자 위에 두고 새벽에 떠났다. 복수도 용서도 아닌 길이 있다는 것을, 길이 가르쳐 주었다.",
-        "en": "{hero} left both letters on the enemy's table and went at dawn. The road had taught that there is a path that is neither revenge nor forgiveness."
+        "ko": "다율은 인장 대신 증언을 저울 옆에 두었다. 원한다면 새 가주가 온 뒤에도, 자기 이름으로 서고에 와서 이 말을 읽을 수 있다고 했다.",
+        "en": "Dayul leaves the testimony by the scales and gives back the seal. Even after a new head comes, she says, you can read this statement at the archive under your own name."
       },
-      "stress": -15
+      "stress": -9
     }
-  ],
-  "ai": 2,
-  "wait": 10
+  ]
 }

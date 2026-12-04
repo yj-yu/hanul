@@ -177,6 +177,7 @@
           },
           "description": "Bind the predecessor at the place where the heir experienced the named childhood lesson."
         },
+        "localHouseHead": { "type": "boolean" },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
@@ -491,6 +492,7 @@
             "maximum": 50
           },
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
+          "joinSubjectHouse": { "type": "boolean" },
           "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
           "peaceTribute": { "type": "integer", "minimum": 1, "maximum": 500 },
           "courtSuccession": { "enum": ["eldest", "elective", "chosen", "strongest", "open_bow", "landed_bow"] },

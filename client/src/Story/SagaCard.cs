@@ -290,6 +290,7 @@ public partial class SagaCard : Panel
             "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
             "silver" => Loc.T("국고가 부족하다."),
             "peaceOffer" => Loc.T("이 조건으로 휴전할 상대가 없다."),
+            "houseOffer" => Loc.T("가주와 같은 고을에 머물러야 하며, 그 가문에 다른 후계자가 없어야 한다."),
             "personalSilver" => Loc.T("소지금이 부족하다."),
             "rationVisit" => Loc.T("이 고을에 머물러야 길양식을 건넬 수 있다."),
             "packedRations" => Loc.T("챙겨 둔 길양식이 부족하다."),

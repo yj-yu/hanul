@@ -191,6 +191,9 @@ public sealed record SagaCondition
     /// <summary>Carry the named person from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
 
+    /// <summary>Meet a local, non-ruling house head who can accept the hero as heir.</summary>
+    public bool LocalHouseHead { get; init; }
+
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
 
@@ -480,6 +483,9 @@ public sealed record SagaOption
 
     /// <summary>Change in a named subject's personal relation toward the hero.</summary>
     public int SubjectRelation { get; init; }
+
+    /// <summary>Enter the named person's house as its heir.</summary>
+    public bool JoinSubjectHouse { get; init; }
 
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }
