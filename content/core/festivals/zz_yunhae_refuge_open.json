@@ -1,0 +1,22 @@
+{
+  "id": "core:festival/zz_yunhae_refuge_open",
+  "names": {
+    "ko": "두 솥 거는 날",
+    "en": "The Hanging of the Two Pots"
+  },
+  "description": {
+    "ko": "썰물뻘 주민들이 옛 피난집에 솥 두 개를 건다. 길손에게는 떠나면서 먹을 식량도 두 끼를 싸 준다.",
+    "en": "The Ebbtideflats households hang two pots at the old refuge and pack travelers two meals for the road."
+  },
+  "season": "autumn",
+  "day": 21,
+  "cost": 0,
+  "calm": 7,
+  "observance": {
+    "region": "core:region/ebbtideflats",
+    "outcome": "core:saga/zz_yunhae_tide_07_open",
+    "order": 0,
+    "quiet": true,
+    "rations": 2
+  }
+}

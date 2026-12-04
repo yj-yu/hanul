@@ -1,0 +1,35 @@
+{
+  "id": "core:saga/zz_two_bells_watch_02_relief",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "다음 사람이 잡은 줄",
+    "en": "The Rope in the Next Keeper's Hands"
+  },
+  "text": {
+    "ko": "천추가 서고 첫 물을 열던 날, 바람재 당번이 기침 때문에 종줄을 다음 사람에게 건넸다. 작업대 쪽으로 물이 돌아들자 새 당번이 종을 쳤다. 기원은 판자를 걷어 낸 뒤에야 수문을 다시 열었다. 물길 아래에 있던 아이는 왜 어제와 다른 사람이 종을 치냐고 물었다. 해온은 그 사람이 어제와 같은 삯을 받고 있다고 대답했다.\n\n태경 제분소의 주인은 늦어진 닷새 동안 빌린 쌀값을 받으러 와서 그 말을 들었다. 그도 자기 몫을 어디에 적는지 묻고는 물이 들어갈 때까지 남아 있었다.",
+    "en": "On the first draw after Heavenspire stands, Baramjae's keeper is coughing and hands the rope to the person who relieves her. When water swings toward the staging, the relief keeper rings. Giwon waits until the boards are clear before reopening the gate. A child below asks why someone else is ringing today. Haeon says that person is earning the same wage she did yesterday.\n\nThe owner of the capital mill has come to claim the price of rice he borrowed during the five extra days. He hears Haeon and asks where to enter what he is due. He stays until the water comes in."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_watch_01_signal",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_watch_01_signal",
+    "text": {
+      "ko": "아픈 당번이 줄을 넘겨도 첫 물을 열었다. 닷새를 더 기다린 방앗간에서도 빌린 쌀값을 청했다.",
+      "en": "A sick keeper handed off the rope and the first draw went ahead. The mill brought a claim for the rice it had borrowed during the delay."
+    }
+  }
+}

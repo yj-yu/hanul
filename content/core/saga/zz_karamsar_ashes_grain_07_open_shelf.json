@@ -1,0 +1,51 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_07_open_shelf",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "선반을 닫은 날",
+    "en": "The Day the Shelf Closed"
+  },
+  "text": {
+    "ko": "첫 장날, 어제도 다른 마을에서 빵을 살 수 있었던 짐꾼이 새벽부터 줄을 섰다. 뒤에 온 사람은 엘렌의 기도를 듣고도 아무 말 없이 빵을 받아 갔다. 엘렌은 기도를 끝내고 남은 빵을 세었다.\n\n그다음 날은 곳간에 남겨 둘 몫에 닿자 선반을 닫았다. 일찍 떠나려던 사람들이 문 앞에서 돌아갔다. 아렐은 마지막 빵을 보자기에 싸서 베틀꾼의 창턱에 두었다. 사르벤은 자기가 그 규칙을 지키자고 했으니, 다음에 선반을 닫는 날에는 자기가 문 앞에서 사람들을 맞겠다고 했다.",
+    "en": "On the first market day, a packer who had been able to buy bread in another town the day before queues before dawn. The next traveler hears Ellen's prayer and takes bread without a word. Ellen finishes praying and counts what's left.\n\nThe next day they close the shelf when the granary reaches the amount set aside. People hoping to start early turn back at the door. Arel wraps the last bread and leaves it on the weaver's sill. Sarven says he asked for that rule. Next time they have to close the shelf, he'll be the one to meet people at the door."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "opensRoadKitchen": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_06_spring_kitchen",
+    "text": {
+      "ko": "벨타사르의 선반은 길양식이 떨어진 사람에게 빵을 내주었다. 곳간의 몫에 닿는 날에는 선반부터 닫았다.",
+      "en": "Beltasar's shelf fed those out of rations. When the granary reached its reserve, the shelf closed first."
+    },
+    "roadMeal": {
+      "grain": 3,
+      "reserve": 38,
+      "place": {
+        "ko": "벨타사르 빵 선반",
+        "en": "the Beltasar bread shelf"
+      },
+      "region": "core:region/beltasar"
+    }
+  }
+}

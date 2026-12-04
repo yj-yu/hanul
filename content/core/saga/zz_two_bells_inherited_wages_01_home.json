@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_01_home",
+  "names": {
+    "ko": "한 사람이 받아 간 삯",
+    "en": "Wages Collected in One Name"
+  },
+  "text": {
+    "ko": "바람재 비문에는 연해온이 한꺼번에 삯을 받아 갔다고 쓰여 있다. 비문을 쓸 때 가져왔던 집의 영수증은 글씨가 다 닳고 한 줄만 읽을 수 있다. 돈 받은 사람 옆에 돈을 세어 준 사람 이름이 나란히 있었다.\n\n요즘 바람재 둑에서도 외지 사람에게 줄 삯을 한 집에 맡긴다. 정여울은 죽은 어머니가 그 둑에서 일할 때 밥을 날랐다. 삯을 맡은 집에서는 올해 봄에 한 사람 몫을 이미 내줬다고 했다. 여울은 자기 집이 받은 돈과 남의 집에서 받았다는 돈을 같이 읽어 줄 사람을 찾고 있다. 글을 아는 이웃 둘은 백수관 나루에서 품을 팔고 있다.",
+    "en": "The Baramjae stone says Yeon Haeon collected the wages in one payment. On the household receipt brought to the stonecutter, only one line can still be read. The name of the person who received the coins stands beside the name of the person who counted them out.\n\nToday Baramjae also entrusts a single household with the embankment wages of workers from elsewhere. Jeong Yeoul used to carry meals to her mother while she worked on that bank. Her mother is dead now. The household holding the wages says one share was paid in the spring. Yeoul is looking for someone who can read her family's payment against the payment the other house claims to have made. The two neighbors who can read work at the Baeksu ferry."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_17_sealed_wages_0"
+  }
+}

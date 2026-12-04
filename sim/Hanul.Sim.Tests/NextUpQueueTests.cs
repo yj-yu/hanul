@@ -73,4 +73,47 @@ public sealed class NextUpQueueTests
         Assert.Equal(0, calls);
         Assert.False(queue.Refresh(Array.Empty<NextUpItem>()));
     }
+
+    [Fact]
+    public void StaleRowCannotActivateAReplacementTask()
+    {
+        var queue = new NextUpQueue();
+        int selected = 0;
+        queue.Refresh(new[] { Row("routine", go: () => selected = 1) });
+        long oldRevision = queue.Revision;
+        queue.Refresh(new[] { Row("urgent", true, () => selected = 2), Row("routine", go: () => selected = 1) });
+        Assert.False(queue.GoAt(0, oldRevision));
+        Assert.Equal(0, selected);
+        Assert.True(queue.GoAt(0, queue.Revision));
+        Assert.Equal(2, selected);
+    }
+
+    [Fact]
+    public void IdenticalRefreshPreservesRowRevisionButUpdatesCallback()
+    {
+        var queue = new NextUpQueue();
+        int selected = 0;
+        queue.Refresh(new[] { Row("same", go: () => selected = 1) });
+        long revision = queue.Revision;
+        Assert.False(queue.Refresh(new[] { Row("same", go: () => selected = 2) }));
+        Assert.Equal(revision, queue.Revision);
+        Assert.True(queue.GoAt(0, revision));
+        Assert.Equal(2, selected);
+    }
+
+    [Fact]
+    public void RestoringEarlierVisibleRowsDoesNotReviveOldRevision()
+    {
+        var queue = new NextUpQueue();
+        int calls = 0;
+        var rows = new[] { Row("old", go: () => calls++) };
+        queue.Refresh(rows);
+        long oldRevision = queue.Revision;
+        queue.Refresh(Array.Empty<NextUpItem>());
+        queue.Refresh(rows);
+        Assert.False(queue.GoAt(0, oldRevision));
+        Assert.Equal(0, calls);
+        Assert.True(queue.GoAt(0, queue.Revision));
+        Assert.Equal(1, calls);
+    }
 }

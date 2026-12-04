@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_haein_02_nama",
+  "names": {
+    "ko": "빈 박자의 주인",
+    "en": "The Keeper of the Missing Beat"
+  },
+  "text": {
+    "ko": "나마궁 노래지기 미렌은 스승이 마지막 소절에 이르면 등이 향한 쪽을 보라고 했다고 말했다. 깨진 밤의 전승장에는 등잔이 꺼지고 노래가 한 박자 늦었다고 적혀 있었다. 미렌은 마지막 줄 가장자리에 자기가 어렸을 때 쓴 글씨가 있다고 했다. 등을 바꾼 건 미렌이었다. 기름을 흘린 곳을 닦다가 그 자리에 계속 있었다. 스승은 살아 있는 동안 그 일로 미렌을 꾸짖은 적이 없었다.\n\n미렌은 전승장 한 장을 옮겨 적어 주었다. 산호못 사공들은 같은 밤 이야기를 다르게 한다고 했다. “그들이 무슨 말을 하든 한번 듣고 오시오. 당신이 나부터 만났단 말은 굳이 안 해도 좋소.”",
+    "en": "Miren, the Nama Palace tide-singer, says her teacher told her to look where the lamp faced when the last verse came. The account of the breaking says the lamp went out and the song was a beat late. At the bottom, Miren shows you her own childhood handwriting. She replaced the lamp. She stayed there to wipe up the oil she had spilled. In all the years that followed, her teacher never scolded her for it.\n\nMiren makes you a copy. The Corallagoon crews tell the same night differently. “Hear what they have to say. You needn't tell them you came to me first.”"
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/namapalace"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/hi1_missing_verse"
+    ]
+  },
+  "lore": [
+    "core:lore/zz_haein_nama_witness"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_05_keeper",
+  "names": {
+    "ko": "물을 긷지 않은 날의 삯",
+    "en": "Wages for a Day without Drawing"
+  },
+  "text": {
+    "ko": "사피간의 우린은 첫 품삯을 받고 줄을 새로 꼬았다. 비가 온 날에는 물을 기를 사람이 적었다. 장터 장부를 보는 사람은 그 하루 치를 빼 달라고 했다. 우린은 그날 자기 언니가 난간을 고치지 않았다면 다음날 물을 받을 수 없었을 거라고 했다. 새 영수증에는 빈 통을 든 사람 수 옆에 난간을 고친 시간도 남았다.",
+    "en": "Urin twists a new rope with her first wages. When rain comes, few people draw from the well. The market clerk asks to deduct the day. Urin says nobody would have drawn water the following morning if her sister had not repaired the rail in the rain. The new receipt counts hours spent on the rail beside the people who came with jars."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/safigan"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "option": 1
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "days": 18
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_karamsar_ashes_keeper"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_03_well",
+    "text": {
+      "ko": "순례 표 대신 우물지기의 삯을 냈다. 물을 길어 간 사람뿐 아니라 줄과 난간을 돌본 노동도 영수증에 남겼다.",
+      "en": "The well paid a keeper instead of asking for a pilgrim token. The receipt counted the care of the rope and rail as well as the people who drew water."
+    }
+  }
+}

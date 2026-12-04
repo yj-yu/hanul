@@ -5,8 +5,8 @@
     "en": "Maenaru"
   },
   "description": {
-    "ko": "갯벌 해안의 포구. 여기서 배를 타면 바다 건너 아마나기 카스미노에 닿는다.",
-    "en": "The tidal-flat harbour; ships from here cross to Kasumino in the Amanagi isles."
+    "ko": "갯벌 해안의 포구. 여기서 배를 타면 바다 건너 아마나기 카스미노에 닿는다. 나루 사당에서는 만령 신앙의 여행자도 예를 올린다.",
+    "en": "Ships sail from this tidal-flat harbour to Kasumino in the Amanagi isles. The harbour shrine welcomes rites by travelers of the Myriad Shrines."
   },
   "continent": "core:continent/hanul",
   "culture": "core:culture/hanmoe",

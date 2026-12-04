@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_guarantor_return_01_1",
+  "names": {
+    "ko": "문에 걸린 보증인 표",
+    "en": "The Guarantor's Notice"
+  },
+  "text": {
+    "ko": "태경 비문에는 다음 편지를 받을 사람이 찾아갈 곳을 남겼다고 적혀 있다. 청하현 뱃사공 진서완이 보증인 표 한 장을 내밀었다. 자기 이름을 써 준 이가 이제 죽었는데 관아에서는 보증인이 없으면 귀환 요청을 접수할 수 없다고 했다. 서완은 그 사람이 일한 배에 탄 적은 있어도 자기 말을 대신해 달라고 한 적은 없다고 했다.",
+    "en": "The stone says a guarantor left a place for the next letter to reach them. Jin Seowan, a Cheongha boatman, holds out his guarantor's slip. The person who signed it is dead. The office says it cannot even file Seowan's request to go home without a guarantor. He once worked on that person's boat. He never asked them to speak on his behalf."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "readInscription": "core:saga/zz_guarantor_04_guarantee_1"
+  }
+}

@@ -19,16 +19,16 @@ public partial class FieldView : Control
 {
     public const int Width = 492;
     public const int Height = 234;
+    private const float FieldHeaderHeight = 18f;
+    private const float WayHeaderHeight = 32f;
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const int MaxVisualFollowers = 3;
+    private const double IdleFieldPaintInterval = 1.0 / 30.0;
     private const float Reach = 22f;
     private const float RiverBaseHalf = 10.5f;
     private const string OldTowerSpritePath = "res://assets/explore/old-tower-ledge.png";
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
-    private static readonly Color RoadColor = new("#b99c6b");
-    private static readonly Color RoadEdge = new("#8c7250");
-    private static readonly Color PathColor = new("#a98f62");
     private static readonly Color WaterColor = new("#3f7fae");
     private static readonly Color WaterHi = new("#8cc4e6");
     private static readonly Color Sand = new("#d8c494");
@@ -36,6 +36,9 @@ public partial class FieldView : Control
     private readonly List<Exit> _exits = new();
     private readonly List<FieldSite> _sites = new();
     private readonly List<GroundArt.Decoration> _decor = new();
+    private readonly List<(float Y, Action Draw)> _drawOrder = new();
+    private static readonly Vector2[] EllipseOutline = EllipseDirections(32);
+    private readonly Vector2[] _ellipsePoints = new Vector2[EllipseOutline.Length];
     private readonly List<(Vector2 Centre, Vector2 Radii)> _seas = new();
     private readonly List<Vector2> _bridges = new();
     private readonly List<Rect2> _solid = new();
@@ -63,14 +66,18 @@ public partial class FieldView : Control
     private Vector2 _gate;
     private Vector2 _hero;
     private Vector2 _camera;
+    private float _seaMist;
     private Vector2? _walkTo;
     private Action? _fieldArrival;
     private bool _faceLeft;
     private bool _faceRear;
     private Vector2 _fieldHeading = Vector2.Down;
+    private float _boatWakeStrength;
     private float _walked;
     private bool _moving;
     private float _time;
+    private double _idleFieldPaintTime;
+    private int _paintedWorldTick = -1;
     private FieldSite? _nearSite;
     private Exit? _nearExit;
     private bool _nearGate;
@@ -79,6 +86,9 @@ public partial class FieldView : Control
     private Label? _cardTitle;
     private Label? _cardSub;
     private Label? _cardBody;
+    private ScrollContainer? _inscriptionScroll;
+    private Label? _inscriptionBody;
+    private (CampaignWorld World, int Site, bool Visited, bool English)? _inscriptionReading;
     private Label? _cardState;
     private Label? _cardWhy;
     private Button? _cardPress;
@@ -89,8 +99,17 @@ public partial class FieldView : Control
     private Label? _header;
     private Label? _headerState;
     private Label? _headerFacts;
-    private float _headerRight = Width - ExplorationViewMode.ButtonWidth - 6f;
+    private Control? _fieldHeader;
+    private Panel? _headerPlate;
+    private string _fieldTitleHint = string.Empty;
+    private string _fieldStateHint = string.Empty;
+    private bool _fieldHeaderOnWay;
+    private float _headerRight = Width - 7f;
     private Label? _prompt;
+    private Panel? _fieldActionCaption;
+    private PanelContainer? _fieldActionKey;
+    private string? _fieldActionText;
+    private Panel? _fieldNotice;
     private Label? _toast;
     private Label? _road;
     private double _toastLeft;
@@ -113,7 +132,11 @@ public partial class FieldView : Control
     public bool CardOpen => _card is { Visible: true };
 
     internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen;
-    internal bool CanAdjustCamera => Active && Visible && SpatialActive && !InteractionOpen;
+    internal Func<bool>? WorldInputBlocked { get; init; }
+    private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
+
+    internal bool CanAdjustCamera => AcceptsWorldInput && Active && Visible && SpatialActive && !InteractionOpen;
+    internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? _spatial : null;
 
     internal void ResetViewCamera()
     {
@@ -160,25 +183,57 @@ public partial class FieldView : Control
         MouseFilter = MouseFilterEnum.Stop;
         TextureRepeat = TextureRepeatEnum.Enabled;
         ZIndex = 2;
-        var top = new ColorRect { Position = Vector2.Zero, Size = new Vector2(Width, 14), Color = UiTheme.SurfaceRaised, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(top);
-        _header = MakeFieldHeaderLabel(UiPalette.GoldHi);
-        _headerState = MakeFieldHeaderLabel(UiPalette.Cream);
-        _headerFacts = MakeFieldHeaderLabel(UiPalette.CreamLo);
-        _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(200, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _prompt.Visible = false;
-        AddChild(_prompt);
-        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(40, 27), new Vector2(Width - 80, 24), UiPalette.Cream, HorizontalAlignment.Center);
-        _toast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _toast.AddThemeColorOverride("font_outline_color", new Color("#18141f"));
-        _toast.AddThemeConstantOverride("outline_size", 3);
-        AddChild(_toast);
+        _fieldHeader = new Control { Name = "FieldHeader", MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_fieldHeader);
+        _headerPlate = Widgets.Panel("journey_header", new Vector2(3f, 1f), new Vector2(16f, FieldHeaderHeight - 1f));
+        _fieldHeader.AddChild(_headerPlate);
+        _headerPlate.Draw += DrawWayProgress;
+        _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _header.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
+        _headerState = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
+        _headerState.AddThemeFontOverride("font", PixelFont.Bold);
+        _headerState.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
+        _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiTheme.JourneySecondary);
+        _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiTheme.JourneySecondary);
+        _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
+        _wayOriginLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
+        _wayDestinationLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
+        _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
+        _wayOriginLabel.Hide();
+        _wayDestinationLabel.Hide();
+        _wayProgressHint = new Control
+        {
+            Name = "JourneyProgress",
+            MouseFilter = MouseFilterEnum.Pass,
+            Visible = false,
+        };
+        _fieldHeader.AddChild(_wayProgressHint);
+        _fieldActionCaption = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
+        _fieldActionCaption.Name = "FieldAction";
+        _fieldActionCaption.Hide();
+        AddChild(_fieldActionCaption);
+        _fieldActionKey = Widgets.KeyCap("E");
+        _fieldActionKey.Hide();
+        _fieldActionCaption.AddChild(_fieldActionKey);
+        _prompt = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 3f), color: UiPalette.Cream, align: HorizontalAlignment.Center);
+        _prompt.AddThemeFontOverride("font", PixelFont.Bold);
+        _prompt.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _prompt.VerticalAlignment = VerticalAlignment.Center;
+        _fieldActionCaption.AddChild(_prompt);
+        _fieldNotice = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
+        _fieldNotice.Name = "FieldNotice";
+        _fieldNotice.Hide();
+        _fieldHeader.AddChild(_fieldNotice);
+        _toast = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(UiTheme.Space4, UiTheme.Space2), color: UiPalette.Cream);
+        _toast.TextureFilter = TextureFilterEnum.Linear;
+        _toast.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
+        _toast.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        _fieldNotice.AddChild(_toast);
         _road = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(0, Height / 2f - 30), new Vector2(Width, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _road.Visible = false;
         AddChild(_road);
-        PrepareSpatial();
-        _viewMode = ExplorationViewMode.CreateButton(Width - 1);
-        AddChild(_viewMode);
+        _spatialSupported = TownSpatialView.ExplorationEnabled;
         BuildCard();
         Visible = false;
     }
@@ -227,6 +282,7 @@ public partial class FieldView : Control
         }
         _trail.Clear();
         _fieldHeading = Vector2.Down;
+        _boatWakeStrength = 0f;
         _faceLeft = false;
         _faceRear = false;
         CancelFieldWalk();
@@ -235,6 +291,7 @@ public partial class FieldView : Control
         Visible = true;
         _card!.Visible = false;
         GameAudio.Play("open_001", -10f, 150);
+        _paintedWorldTick = -1;
         QueueRedraw();
     }
 
@@ -252,7 +309,8 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
-        _run?.StopEbbWait();
+        StopWaterfallAudio();
+        _run?.StopTideWait();
         _run?.StopBanditDusk();
         Active = false;
         Visible = false;
@@ -270,7 +328,8 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
-        _run?.StopEbbWait();
+        StopWaterfallAudio();
+        _run?.StopTideWait();
         _run?.StopBanditDusk();
         Visible = false;
         _spatial?.SetActive(false);
@@ -318,6 +377,9 @@ public partial class FieldView : Control
         {
             switch (key.Keycode)
             {
+                case Key.Pageup or Key.Pagedown when _inscriptionScroll is { Visible: true } inscription:
+                    inscription.ScrollVertical += (key.Keycode == Key.Pageup ? -1 : 1) * (int)inscription.Size.Y;
+                    return true;
                 case Key.Key1 or Key.E or Key.Enter or Key.KpEnter:
                     PressOn();
                     return true;
@@ -398,7 +460,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen)
+        if (!AcceptsWorldInput || !Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen)
         {
             return;
         }
@@ -412,8 +474,19 @@ public partial class FieldView : Control
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             AcceptEvent();
-            if (click.Position.Y < (_way >= 0 ? 26f : 14f))
+            if (click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
             {
+                return;
+            }
+
+            if (ExitAtTag(click.Position) is { } taggedExit)
+            {
+                // On an active way, endpoint names mark the route. The journey continues underneath them.
+                if (!OnWay)
+                {
+                    _resuming = false;
+                    WalkToFieldPoint(taggedExit.Point, () => Depart(taggedExit), approach: true);
+                }
                 return;
             }
 
@@ -437,12 +510,6 @@ public partial class FieldView : Control
                     WalkToFieldPoint(site.Feet + new Vector2(0, 6), () => OpenCard(site), approach: true);
                     return;
                 }
-            }
-
-            if (ExitAtTag(click.Position) is { } taggedExit)
-            {
-                WalkToFieldPoint(taggedExit.Point, () => Depart(taggedExit), approach: true);
-                return;
             }
 
             foreach (Exit exit in _exits)
@@ -473,9 +540,13 @@ public partial class FieldView : Control
             return;
         }
 
+        var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
         _time += (float)delta;
         CampaignWorld world = _run.World;
         bool onWay = ProcessWay((float)delta, hero);
+        float mist = onWay && _waySea ? _run.SeaFogOn(_way, hero) : 0f;
+        _seaMist = UiFx.Still || GameOptions.LowGraphics || !onWay || !_waySea
+            ? mist : Mathf.MoveToward(_seaMist, mist, (float)delta * 0.95f);
         int at = world.LocationOf(hero);
         if (!onWay && at >= 0 && at != _region)
         {
@@ -537,7 +608,8 @@ public partial class FieldView : Control
             for (int i = Math.Max(_lastJournal, explorer.Journal.Count - 2); i < explorer.Journal.Count; i++)
             {
                 JournalEntry entry = explorer.Journal[i];
-                if (entry.Kind is JournalKind.Found or JournalKind.Rumour or JournalKind.Feat or JournalKind.Cleared)
+                if (entry.Kind is JournalKind.Found or JournalKind.Rumour or JournalKind.Feat or JournalKind.Cleared
+                    or JournalKind.MemorialHonored)
                 {
                     Toast(ExploreText.Journal(world, entry, _run.RegionName));
                 }
@@ -548,7 +620,7 @@ public partial class FieldView : Control
 
         if (_toastLeft > 0 && (_toastLeft -= delta) <= 0)
         {
-            _toast!.Text = string.Empty;
+            _fieldNotice!.Hide();
         }
 
         Vector2 view = new(Width, Height);
@@ -556,7 +628,8 @@ public partial class FieldView : Control
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
         if (UseSpatial)
         {
-            float zoom = _spatial!.FieldZoom;
+            _spatial ??= CreateSpatial();
+            float zoom = _spatial.FieldZoom;
             Vector2 lead = onWay ? new Vector2(58f / zoom, 0f) : Vector2.Zero;
             Vector2 limits = new Vector2(108f, 90f) / zoom;
             Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
@@ -567,14 +640,58 @@ public partial class FieldView : Control
             // The closer we are to the gate, the more room the 2D frame gives the roofs above it.
             float townLead = _way < 0 && _hasTown
                 ? 32f * (1f - Mathf.SmoothStep(16f, 78f, _hero.DistanceTo(_gate))) : 0f;
-            _camera = (_hero - (view / 2f) + bias - new Vector2(0f, townLead))
+            // Show the waterline and the road together on narrow, flat coastal views.
+            float shoreLead = onWay && _waySea ? Math.Min(view.Y * 0.21f, 50f) : 0f;
+            float riverLead = onWay && _wayRiver ? Math.Min(view.Y * 0.14f, 36f) : 0f;
+            _camera = (_hero - (view / 2f) + bias + new Vector2(0f, shoreLead - riverLead - townLead))
                 .Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
         }
         if (!UseSpatial && _way < 0)
         {
             PrepareFlatTownArt(world);
         }
+        bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
+        _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
         UpdateSpatial(world, (float)delta);
+        UpdateWaterfallAudio(_run, (float)delta, onWay);
+        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
+        QueueFieldFrame(delta, world.Tick, changed);
+    }
+
+    private void DrawBoatWake(Vector2 hull)
+    {
+        Vector2 astern = -_fieldHeading;
+        Vector2 across = astern.Orthogonal();
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector2 bank = across * side;
+            Vector2 start = hull + astern * 9f + bank * 3f;
+            Vector2 shoulder = hull + astern * 20f + bank * 8f;
+            Vector2 end = hull + astern * 34f + bank * 12f;
+            DrawLine(start, shoulder, new Color(TownSpatialView.BoatWakeFoam, _boatWakeStrength * 0.58f), 1.6f, antialiased: true);
+            DrawLine(shoulder, end, new Color(TownSpatialView.BoatWakeFoam, _boatWakeStrength * 0.28f), 1f, antialiased: true);
+        }
+    }
+
+    private void QueueFieldFrame(double delta, int tick, bool changed)
+    {
+        // The field still processes movement, input and the clock on every frame.
+        // Only quiet frames in Light mode pace cosmetic canvas drawing.
+        if (GameOptions.LowGraphics && !_moving && !changed && tick == _paintedWorldTick)
+        {
+            _idleFieldPaintTime += delta;
+            if (_idleFieldPaintTime < IdleFieldPaintInterval)
+            {
+                return;
+            }
+            _idleFieldPaintTime %= IdleFieldPaintInterval;
+        }
+        else
+        {
+            _idleFieldPaintTime = 0d;
+        }
+
+        _paintedWorldTick = tick;
         QueueRedraw();
     }
 
@@ -597,24 +714,33 @@ public partial class FieldView : Control
         _region = region;
         _exits.Clear();
         _sites.Clear();
+        _waterfallSites.Clear();
         _decor.Clear();
+        _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
+        _flatBays = null;
+        _flatPeatPools = null;
         _bridges.Clear();
         _solid.Clear();
         _townPieces.Clear();
         _fieldArchitecture.Clear();
         _fieldArchitectureReady = false;
         _roads.Clear();
+        _flatRoadSurfaces.Clear();
+        _flatPaving = null;
         _roadIsHighway.Clear();
         CampaignWorld world = _run!.World;
         Region data = world.RegionData(region);
         _sea = world.IsSea(region);
+        _hasTown = !_sea;
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (region * 7919 + 17)));
         string terrain = data.Terrain.ToString().ToLowerInvariant();
+        _flatJungleGround = !_sea && data.Terrain == Terrain.Jungle;
         _tile = _ground?.Tile(_sea ? "water" : terrain);
         _waterTile = _ground?.Tile("water");
         _river = !_sea && data.Terrain == Terrain.River;
         _riverPhase = (float)rng.NextDouble() * Mathf.Tau;
+        _flatRegionRiver = null;
         var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
 
         // Exits: one per neighbour, on the border in the neighbour's direction.
@@ -690,7 +816,6 @@ public partial class FieldView : Control
         }
 
         // The town at the heart.
-        _hasTown = true;
         _townAt = centre;
         _gate = centre + new Vector2(0, 34);
         LayTown(world, region, rng);
@@ -725,7 +850,7 @@ public partial class FieldView : Control
             }
 
             feet = feet.Clamp(new Vector2(40, 60), new Vector2(FieldWidth - 40, FieldHeight - 30));
-            string piece = PieceOf(world, site);
+            string piece = SitePieceName(world, site);
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
             ContentId? landmark = world.LandmarkOf(site)?.Id;
             bool saltMirror = landmark == ZaiganSaltMirror;
@@ -743,7 +868,12 @@ public partial class FieldView : Control
                     _oldTowerSprite = ImageTexture.CreateFromImage(image);
                 }
             }
-            _sites.Add(new FieldSite(id, feet, piece, hit, cave, cascade, oldTower, saltMirror));
+            var fieldSite = new FieldSite(id, feet, piece, hit, cave, cascade, oldTower, saltMirror);
+            _sites.Add(fieldSite);
+            if (cascade)
+            {
+                _waterfallSites.Add(fieldSite);
+            }
             _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
 
@@ -906,7 +1036,7 @@ public partial class FieldView : Control
         return to;
     }
 
-    private static string PieceOf(CampaignWorld world, Site site)
+    internal static string SitePieceName(CampaignWorld world, Site site)
     {
         if (world.LandmarkOf(site) is { } landmark)
         {
@@ -1023,31 +1153,11 @@ public partial class FieldView : Control
 
     // ---------------------------------------------------------------- movement
 
+    private Vector2 ManualDirection() => AcceptsWorldInput ? CampaignMovementInput.ReadDirection() : Vector2.Zero;
+
     private void MoveHero(float delta, bool travelling)
     {
-        Vector2 move = Vector2.Zero;
-        if (!travelling)
-        {
-            if (Input.IsPhysicalKeyPressed(Key.A) || Input.IsPhysicalKeyPressed(Key.Left))
-            {
-                move.X -= 1;
-            }
-
-            if (Input.IsPhysicalKeyPressed(Key.D) || Input.IsPhysicalKeyPressed(Key.Right))
-            {
-                move.X += 1;
-            }
-
-            if (Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.Up))
-            {
-                move.Y -= 1;
-            }
-
-            if (Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.Down))
-            {
-                move.Y += 1;
-            }
-        }
+        Vector2 move = travelling ? Vector2.Zero : ManualDirection();
 
         if (move != Vector2.Zero)
         {
@@ -1224,22 +1334,68 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        _prompt!.Visible = text is not null && !CardOpen && !MemorialOpen && !HuntOpen && !ShoreDepartureOpen && !travelling;
-        if (text is not null)
-        {
-            PlaceFieldPrompt(text);
-        }
+        SetFieldAction(CardOpen || MemorialOpen || HuntOpen || ShoreDepartureOpen || travelling ? null : text);
     }
 
-    private void PlaceFieldPrompt(string text)
+    private void SetFieldAction(string? text)
     {
+        Panel panel = _fieldActionCaption!;
+        if (text is null || _postcardFrame)
+        {
+            panel.Hide();
+            return;
+        }
+
+        if (_fieldActionText != text)
+        {
+            _fieldActionText = text;
+            const float maxWidth = 205f;
+            const float inset = 6f;
+            const int fontSize = PixelFont.SmallSize;
+            bool hasKey = text.Length > 2 && text[1] == ' ' && text[0] is 'E' or 'R';
+            PanelContainer key = _fieldActionKey!;
+            key.Visible = hasKey;
+            if (hasKey)
+            {
+                key.GetChild<Label>(0).Text = text[..1];
+                key.Size = key.GetCombinedMinimumSize();
+            }
+
+            string caption = hasKey ? text[2..] : text;
+            float keySpace = hasKey ? key.Size.X + UiTheme.Space2 : 0f;
+            float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(caption, fontSize: fontSize).X) + 2f;
+            float width = Mathf.Min(maxWidth - keySpace, textWidth);
+            bool wrapped = textWidth > width || caption.Contains('\n');
+            float height = wrapped
+                ? PixelFont.Bold.GetMultilineStringSize(caption, width: width, fontSize: fontSize).Y + 2f
+                : Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
+            if (hasKey)
+            {
+                height = Mathf.Max(height, key.Size.Y);
+                key.Position = new Vector2(inset, Mathf.Round((height - key.Size.Y) / 2f) + 3f);
+            }
+
+            _prompt!.Text = caption;
+            _prompt.HorizontalAlignment = hasKey ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+            _prompt.AutowrapMode = wrapped ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+            _prompt.Position = new Vector2(inset + keySpace, 3f);
+            _prompt.Size = new Vector2(width, height);
+            panel.Size = new Vector2(width + keySpace + inset * 2f, height + 6f);
+        }
+
+        panel.Scale = Vector2.One / Scale;
+        Vector2 size = panel.Size * panel.Scale;
         Vector2 feet = FieldPoint(_hero, -_camera);
-        float header = _way >= 0 ? 34f : 16f;
-        float above = feet.Y - SpriteSize - 14f;
-        float y = above >= header ? above : feet.Y + 8f;
-        _prompt!.Text = text;
-        _prompt.Position = new Vector2(Mathf.Clamp(feet.X - 100f, 0f, Width - 200f), Mathf.Clamp(y, header, Height - 30f));
+        float header = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) / Scale.Y + 4f;
+        float bottom = Height - size.Y - 15f;
+        float below = feet.Y + 7f;
+        float y = below <= bottom ? below : feet.Y - SpriteSize - size.Y - 3f;
+        panel.Position = new Vector2(Mathf.Clamp(feet.X - size.X / 2f, 4f, Width - size.X - 4f), Mathf.Clamp(y, header, bottom));
+        panel.Show();
     }
+
+    private bool FieldActionOverlaps(Rect2 bounds) => _fieldActionCaption is { Visible: true } panel
+        && new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f).Intersects(bounds);
 
     private void UpdateHeader(CampaignWorld world)
     {
@@ -1263,26 +1419,32 @@ public partial class FieldView : Control
         string facts = Loc.F("찾은 장소 {0}/{1}", found, total);
         if (_run.Explorer is { } ex && ex.Guided(world.Day))
         {
-            facts += "  |  " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
+            facts += "    " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
         }
 
         SetFieldHeader(where, terrain, facts, UiPalette.Cream);
     }
 
-    private Label MakeFieldHeaderLabel(Color color)
+    private Label MakeFieldHeaderLabel(TextStyle style, Color color)
     {
-        Label label = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6f, 1f), color: color);
+        Label label = Widgets.Text(string.Empty, style, new Vector2(8f, 1f), color: color);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.TextureFilter = TextureFilterEnum.Linear;
+        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         label.ClipText = true;
         label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         label.MouseFilter = MouseFilterEnum.Pass;
-        AddChild(label);
+        _fieldHeader!.AddChild(label);
         return label;
     }
 
-    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null)
+    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null, string? titleHint = null)
     {
+        stateHint ??= string.Empty;
+        titleHint ??= string.Empty;
         if (_header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
-            && _headerState.GetThemeColor("font_color") == stateColor)
+            && _headerPlate!.Size.Y == (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f
+            && _headerState.GetThemeColor("font_color") == stateColor && _fieldTitleHint == titleHint && _fieldStateHint == stateHint)
         {
             return;
         }
@@ -1291,33 +1453,77 @@ public partial class FieldView : Control
         _headerState!.Text = state;
         _headerState.AddThemeColorOverride("font_color", stateColor);
         _headerFacts!.Text = facts;
-        _headerState.TooltipText = stateHint ?? string.Empty;
+        _fieldStateHint = stateHint;
+        _fieldTitleHint = titleHint;
         FitFieldHeader();
     }
 
     private void FitFieldHeader()
     {
-        const float inset = 6f;
-        const float gap = 8f;
-        float right = Mathf.Max(_headerRight, 3f * gap + inset);
-        float start = inset;
-        Place(_header!, right * 0.34f);
-        Place(_headerState!, right * 0.33f);
-        Place(_headerFacts!, right - start);
-
-        void Place(Label label, float maxWidth)
+        const float inset = 9f;
+        const float gap = 10f;
+        // The focused view can scale the landscape by a fractional amount. Keep text at the HUD's native scale.
+        _fieldHeader!.Scale = Vector2.One / Scale;
+        float plateRight = Mathf.Floor(_headerRight * Scale.X);
+        float right = Mathf.Max(plateRight - (OnWay ? inset : 4f), 3f * gap + inset);
+        float rowY = OnWay ? FieldHeaderHeight : 1f;
+        float rowHeight = OnWay ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;
+        Label title = _header!;
+        Label state = _headerState!;
+        Label facts = _headerFacts!;
+        if (_fieldHeaderOnWay != OnWay)
         {
-            float textWidth = Mathf.Ceil(PixelFont.Small.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
+            _fieldHeaderOnWay = OnWay;
+            state.HorizontalAlignment = OnWay ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            title.AddThemeFontOverride("font", OnWay ? PixelFont.Bold : PixelFont.Title);
+            title.AddThemeFontSizeOverride("font_size", OnWay ? UiTheme.JourneyDetailSize : UiTheme.JourneyPlaceSize);
+            title.AddThemeColorOverride("font_color", OnWay ? UiPalette.Cream : UiPalette.GoldHi);
+        }
+
+        float start = inset;
+        float end;
+        if (OnWay)
+        {
+            float stateWidth = Mathf.Min(FieldLabelWidth(state), right * 0.40f);
+            float stateX = right - stateWidth;
+            Place(state, stateX, stateWidth, _fieldStateHint);
+            start += Place(title, start, right * 0.25f, _fieldTitleHint) + gap;
+            Place(facts, start, stateX - start - gap, string.Empty);
+            end = plateRight;
+        }
+        else
+        {
+            start += Place(title, start, right * 0.36f, _fieldTitleHint) + gap;
+            start += Place(state, start, right * 0.34f, _fieldStateHint) + gap;
+            start += Place(facts, start, right - start, string.Empty) + gap;
+            end = Mathf.Min(plateRight, start);
+        }
+
+        Panel plate = _headerPlate!;
+        Vector2 size = new(Mathf.Max(16f, end - plate.Position.X), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
+        if (plate.Size != size)
+        {
+            plate.Size = size;
+            FitWayProgress();
+        }
+        if (_toastLeft > 0)
+        {
+            FitFieldNotice();
+        }
+
+        float Place(Label label, float x, float maxWidth, string hint)
+        {
+            float textWidth = FieldLabelWidth(label);
             float width = Mathf.Clamp(textWidth, 0f, Mathf.Max(0f, maxWidth));
-            label.Position = new Vector2(start, 1f);
-            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, 12f));
-            if (label != _headerState || label.TooltipText.Length == 0)
-            {
-                label.TooltipText = textWidth > width ? label.Text : string.Empty;
-            }
-            start += width + gap;
+            label.Position = new Vector2(x, rowY);
+            label.SetDeferred(Control.PropertyName.Size, new Vector2(width, rowHeight));
+            label.TooltipText = textWidth <= width ? hint : hint.Length == 0 ? label.Text : label.Text + "\n" + hint;
+            return width;
         }
     }
+
+    private static float FieldLabelWidth(Label label, int? size = null) =>
+        Mathf.Ceil(label.GetThemeFont("font").GetStringSize(label.Text, fontSize: size ?? label.GetThemeFontSize("font_size")).X) + 1f;
 
     // ---------------------------------------------------------------- actions
 
@@ -1437,6 +1643,32 @@ public partial class FieldView : Control
     {
         _toast!.Text = text;
         _toastLeft = 4;
+        FitFieldNotice();
+        _fieldNotice!.Visible = !_postcardFrame;
+    }
+
+    private void FitFieldNotice()
+    {
+        Label label = _toast!;
+        Panel panel = _fieldNotice!;
+        Panel header = _headerPlate!;
+        var padding = new Vector2(UiTheme.Space4, UiTheme.Space2);
+        float maxWidth = Mathf.Clamp(header.Size.X - 2f * padding.X - UiTheme.Space2, 1f, 220f);
+        float textWidth = FieldLabelWidth(label);
+        float width = Mathf.Min(textWidth, maxWidth);
+        bool wrap = textWidth > maxWidth || label.Text.Contains('\n');
+        label.AutowrapMode = wrap ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        label.Size = new Vector2(width, 0f);
+        int lines = label.GetLineCount();
+        float height = 1f + Math.Max(0, lines - 1) * label.GetThemeConstant("line_spacing");
+        for (int i = 0; i < lines; i++)
+        {
+            height += label.GetLineHeight(i);
+        }
+        label.Size = new Vector2(width, height);
+        panel.Size = label.Size + padding * 2f;
+        panel.Position = new Vector2(header.Position.X + UiTheme.Space2,
+            header.Position.Y + header.Size.Y + UiTheme.Space2);
     }
 
     // ---------------------------------------------------------------- the site card
@@ -1452,6 +1684,18 @@ public partial class FieldView : Control
         _cardBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 40), new Vector2(276, 40), UiPalette.Cream);
         _cardBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_cardBody);
+        _inscriptionScroll = new ScrollContainer
+        {
+            Position = _cardBody.Position,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            Visible = false,
+        };
+        Widgets.StyleVerticalScroll(_inscriptionScroll);
+        _inscriptionBody = Widgets.Text(string.Empty, TextStyle.Body, Vector2.Zero);
+        _inscriptionBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _inscriptionBody.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _inscriptionScroll.AddChild(_inscriptionBody);
+        _card.AddChild(_inscriptionScroll);
         _cardState = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 82), new Vector2(276, 36), UiPalette.Jade);
         _cardState.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _card.AddChild(_cardState);
@@ -1505,6 +1749,7 @@ public partial class FieldView : Control
     private void OpenCard(FieldSite site)
     {
         _cardSite = site;
+        _inscriptionScroll!.ScrollVertical = 0;
         _card!.Visible = true;
         RefreshCard();
         UiFx.PopIn(_card);
@@ -1513,7 +1758,7 @@ public partial class FieldView : Control
 
     private void CloseCard()
     {
-        _run?.StopEbbWait();
+        _run?.StopTideWait();
         _card!.Visible = false;
         _cardSurvey?.Hide();
         _cardDetour?.Hide();
@@ -1538,18 +1783,28 @@ public partial class FieldView : Control
         }
 
         int site = _cardSite.Id;
-        if (!survey && !detour && _run.IsWaitingForEbb(site))
+        if (!survey && !detour && _run.World.AgeSiteOf(_run.World.Sites[site])?.Kind == AgeSiteKind.Memorial
+            && _run.Explorer?.Sites[site] == SiteKnowledge.Visited)
         {
-            _run.StopEbbWait();
+            if (CanOpenAgeMemorial(_run.World, hero, site))
+            {
+                OpenAgeMemorialRite(site);
+            }
+            return;
+        }
+
+        if (!survey && !detour && _run.IsWaitingForSiteTide(site))
+        {
+            _run.StopTideWait();
             RefreshCard();
             return;
         }
 
         if (_run.World.ExploreObstacle(hero, site) is { } why)
         {
-            if (!survey && !detour && why == "tide")
+            if (!survey && !detour && why is "tide" or "flood")
             {
-                _run.WaitForEbb(site);
+                _run.WaitForSiteTide(site);
                 RefreshCard();
                 return;
             }
@@ -1600,18 +1855,42 @@ public partial class FieldView : Control
         _cardSub!.Text = rooms > 0
             ? Loc.F("{0}, {1}, 방 {2}칸", ExploreText.Category(kind.Category), ExploreText.Danger(world.DangerOf(site)), rooms)
             : Loc.F("{0}, 둘러볼 곳", ExploreText.Category(kind.Category));
-        string body = (landmark?.Text ?? kind.Text).Local();
-        if (world.AgeSiteOf(site) is { } past)
+        bool inscription = kind.Id == CampaignWorld.AgeInscriptionKind;
+        bool visited = explorer.Sites[site.Id] == SiteKnowledge.Visited;
+        bool readInscription = inscription && visited;
+        bool canHonor = readInscription && world.AgeSiteOf(site)?.Kind == AgeSiteKind.Memorial;
+        bool? prayer = canHonor ? world.MemorialPrayerOf(hero, site.Id) : null;
+        bool tended = canHonor && world.MemorialTendedBy(hero, site.Id);
+        bool hasMemorialChoice = canHonor && (prayer is null || !tended);
+        _cardBody!.Visible = !inscription;
+        _inscriptionScroll!.Visible = inscription;
+        var reading = (world, site.Id, visited, Loc.IsEnglish);
+        if (!inscription || _inscriptionReading != reading)
         {
-            body += "\n" + Story.AgeText.SiteStory(world, past);
+            string body = (landmark?.Text ?? kind.Text).Local();
+            if (world.AgeSiteOf(site) is { } past)
+            {
+                string story = Story.AgeText.SiteStory(world, past, visited);
+                body = readInscription ? story : body + "\n" + story;
+            }
+
+            if (landmark?.Lore is { } lore && visited)
+            {
+                body += "\n" + lore.Local();
+            }
+
+            if (inscription)
+            {
+                _inscriptionBody!.Text = body;
+                _inscriptionReading = reading;
+            }
+            else
+            {
+                _cardBody.Text = body;
+            }
         }
 
-        if (landmark?.Lore is { } lore && explorer.Sites[site.Id] == SiteKnowledge.Visited)
-        {
-            body += "\n" + lore.Local();
-        }
-
-        _cardBody!.Text = body;
+        string? siteTide = world.SiteTide(site);
         bool delving = explorer.DelveSite == site.Id;
         string state = string.Empty;
         if (delving)
@@ -1622,33 +1901,49 @@ public partial class FieldView : Control
         {
             state = Loc.T("누군가 이미 비웠다. 시간이 지나야 다시 찬다.");
         }
-        else if (explorer.Sites[site.Id] == SiteKnowledge.Visited && rooms == 0)
+        else if (!inscription && visited && rooms == 0)
         {
             state = Loc.T("이미 다녀온 곳이다.");
         }
-        else if (kind.TidalEntrance)
+        else if (siteTide is not null)
         {
-            state = CaveTideText(world);
+            state = SiteTideText(world, low: siteTide == "low");
         }
 
-        if (explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
+        if (!inscription && explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
         {
             string room = explorer.LastRoomText >= 0 && explorer.LastRoomText < kind.RoomTexts.Count ? kind.RoomTexts[explorer.LastRoomText].Local() + " " : string.Empty;
             state = (room + ExploreText.Outcome(world, explorer) + "\n" + state).Trim();
         }
 
         _cardState!.Text = state;
-        string? why = world.ExploreObstacle(hero, site.Id);
-        bool waiting = _run.IsWaitingForEbb(site.Id);
-        bool canWait = why == "tide";
+        if (prayer is { } prayed)
+        {
+            _cardState.Text = prayed ? Loc.T("이곳에서 기도를 올렸다.") : Loc.T("이곳에서 말없이 고인을 기렸다.");
+        }
+
+        if (tended)
+        {
+            string care = Loc.T("추모비를 닦았다.");
+            _cardState.Text = prayer is null ? care : _cardState.Text + "\n" + care;
+        }
+
+        string? why = hasMemorialChoice && !CanOpenAgeMemorial(world, hero, site.Id) ? world.MemorialRiteObstacle(hero, site.Id)
+            : readInscription ? null : world.ExploreObstacle(hero, site.Id);
+        bool waiting = _run.IsWaitingForSiteTide(site.Id);
+        bool canWait = why is "tide" or "flood";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
         bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
         _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
             : risk is int chance
                 ? lastWound ? Loc.F("부상 위험 {0}%, 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
-        _cardPress!.Text = waiting ? Loc.T("기다림 중단 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
-            : delving ? Loc.T("더 깊이 (1)") : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+        _cardPress!.Text = canHonor ? Loc.T("고인을 기린다 (1)")
+            : waiting ? Loc.T("기다림 중단 (1)")
+            : why == "flood" ? Loc.T("밀물까지 기다린다 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
+            : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
+            : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
+        _cardPress.Visible = !readInscription || hasMemorialChoice;
         _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
@@ -1671,7 +1966,7 @@ public partial class FieldView : Control
                 : Loc.T("부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.");
         }
         _cardLeave!.Visible = delving;
-        bool entranceFlooded = !delving && kind.TidalEntrance && !world.IsLowTide(world.Tick);
+        bool entranceFlooded = !delving && siteTide == "low" && !world.IsLowTide(world.Tick);
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site), entranceFlooded);
         RefitSiteCard(cave: _cavePreview is { Visible: true });
     }
@@ -1695,10 +1990,12 @@ public partial class FieldView : Control
         if (!SpatialActive)
         {
             DrawFlatField(o);
+            DrawFlatTownGroundLights(o);
         }
 
-        DrawExits(o);
-        var order = new List<(float Y, Action Draw)>();
+        DrawExitMarkers(o);
+        var order = _drawOrder;
+        order.Clear();
         OrderFlatDecorations(order, o);
 
         foreach ((Vector2 feet, string name) in _townPieces)
@@ -1754,7 +2051,12 @@ public partial class FieldView : Control
             {
                 if (_sea)
                 {
-                    DrawSitePiece("boat", FieldPoint(_hero, o) + new Vector2(0, 8), Colors.White);
+                    Vector2 hull = FieldPoint(_hero, o) + new Vector2(0, 8);
+                    if (_boatWakeStrength > 0f)
+                    {
+                        DrawBoatWake(hull);
+                    }
+                    DrawSitePiece("boat", hull, Colors.White);
                 }
 
                 DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero);
@@ -1766,6 +2068,7 @@ public partial class FieldView : Control
         {
             draw();
         }
+        order.Clear();
 
         if (_walkTo is { } target && hero is { TravelTo: < 0 })
         {
@@ -1774,48 +2077,75 @@ public partial class FieldView : Control
         }
 
         DrawNight(o);
+        DrawExitTags(o);
     }
 
     private void DrawFlatField(Vector2 offset)
     {
         var field = new Rect2(offset, new Vector2(FieldWidth, FieldHeight));
-        if (_tile is not null)
-        {
-            DrawTextureRect(_tile, field, tile: true);
-        }
-        else
-        {
-            DrawRect(field, _sea ? WaterColor : new Color("#6a9450"));
-        }
-
         if (_sea)
         {
-            DrawSeaWaves(offset);
+            DrawOpenSea(field);
+            return;
+        }
+        if (FlatGroundTile() is { } tile)
+        {
+            DrawTextureRect(tile, field, tile: true);
         }
         else
         {
-            DrawWater(offset);
-            DrawRoads(offset);
-            DrawFlatMemorial(offset);
+            DrawRect(field, new Color("#6a9450"));
         }
+
+        DrawWater(offset);
+        DrawRoads(offset);
+        DrawFlatMemorial(offset);
     }
 
     private bool InView(Vector2 p, float margin)
     {
-        Vector2 screen = FieldPoint(p, -_camera);
+        if (SpatialActive)
+        {
+            return _spatial!.IsFieldPointInView(p, margin);
+        }
+
+        Vector2 screen = p - _camera;
         return screen.X > -margin && screen.X < Width + margin && screen.Y > -margin && screen.Y < Height + margin * 2;
     }
 
+    private sealed record FlatBay(ArrayMesh Sand, ArrayMesh Water);
+    private FlatBay?[]? _flatBays;
+
     private void DrawWater(Vector2 o)
     {
-        foreach ((Vector2 centre, Vector2 radii) in _seas)
+        var view = new Rect2(-o, new Vector2(Width, Height)).Grow(1f);
+        // A wave extends four pixels from its centre and can drift three more.
+        var waveView = view.Grow(7f);
+        _flatBays ??= new FlatBay?[_seas.Count];
+        for (int bay = 0; bay < _seas.Count; bay++)
         {
-            DrawEllipse(centre + o, radii + new Vector2(10, 10), Sand);
-            DrawEllipse(centre + o, radii, WaterColor);
+            (Vector2 centre, Vector2 radii) = _seas[bay];
+            Vector2 shore = radii + new Vector2(10f, 10f);
+            if (!view.Intersects(new Rect2(centre - shore, shore * 2f)))
+            {
+                continue;
+            }
+
+            FlatBay fill = _flatBays[bay] ??= new FlatBay(
+                BakeShoreFill(EllipseOutline, Vector2.Zero, shore, texture: null),
+                BakeShoreFill(EllipseOutline, Vector2.Zero, radii, texture: null));
+            var transform = new Transform2D(0f, centre + o);
+            DrawMesh(fill.Sand, texture: null, transform: transform, modulate: Sand);
+            DrawMesh(fill.Water, texture: null, transform: transform, modulate: WaterColor);
             for (int i = 0; i < 16; i++)
             {
                 float a = i / 16f * Mathf.Tau + _time * 0.05f;
                 Vector2 at = centre + new Vector2(Mathf.Cos(a) * radii.X * 0.8f, Mathf.Sin(a) * radii.Y * 0.8f);
+                if (!waveView.HasPoint(at))
+                {
+                    continue;
+                }
+
                 float wave = Mathf.Sin(_time * 1.5f + i) * 3f;
                 DrawLine(at + o + new Vector2(-4 + wave, 0), at + o + new Vector2(4 + wave, 0), WaterHi, 1f);
             }
@@ -1823,82 +2153,62 @@ public partial class FieldView : Control
 
         if (_river)
         {
-            int top = (int)Math.Max(0, _camera.Y - 8);
-            int bottom = (int)Math.Min(FieldHeight, _camera.Y + Height + 8);
-            for (int y = top; y < bottom; y += 2)
-            {
-                float x = RiverX(y);
-                float width = RiverHalfAt(y);
-                DrawRect(new Rect2(x - width - 3 + o.X, y + o.Y, width * 2 + 6, 2), new Color("#7a8a52"));
-                DrawRect(new Rect2(x - width + o.X, y + o.Y, width * 2, 2), WaterColor);
-                if ((y + (int)(_time * 12)) % 18 == 0)
-                {
-                    DrawRect(new Rect2(x - 3 + o.X, y + o.Y, 5, 1), WaterHi);
-                }
-            }
-        }
-    }
-
-    private void DrawSeaWaves(Vector2 o)
-    {
-        var rng = new Random(_region * 31 + 7);
-        for (int i = 0; i < 90; i++)
-        {
-            var at = new Vector2(rng.Next(FieldWidth), rng.Next(FieldHeight));
-            if (!InView(at, 10))
-            {
-                continue;
-            }
-
-            float wave = Mathf.Sin(_time * 1.2f + i) * 3f;
-            DrawLine(at + o + new Vector2(-5 + wave, 0), at + o + new Vector2(5 + wave, 0), WaterHi, 1f);
+            DrawRegionRiver(o);
         }
     }
 
     private void DrawEllipse(Vector2 centre, Vector2 radii, Color color)
     {
-        var points = new Vector2[32];
-        for (int i = 0; i < points.Length; i++)
+        for (int i = 0; i < _ellipsePoints.Length; i++)
         {
-            float a = i / (float)points.Length * Mathf.Tau;
-            points[i] = centre + new Vector2(Mathf.Cos(a) * radii.X, Mathf.Sin(a) * radii.Y);
+            _ellipsePoints[i] = centre + EllipseOutline[i] * radii;
         }
 
-        DrawColoredPolygon(points, color);
+        DrawColoredPolygon(_ellipsePoints, color);
+    }
+
+    private static Vector2[] EllipseDirections(int steps)
+    {
+        var outline = new Vector2[steps];
+        for (int i = 0; i < steps; i++)
+        {
+            outline[i] = Vector2.FromAngle(i / (float)steps * Mathf.Tau);
+        }
+        return outline;
     }
 
     private void DrawRoads(Vector2 o)
     {
         if (_hasTown)
         {
+            UpdateDecorationGround();
             Vector2 centre = (_townAt + o).Round() + new Vector2(0, 4);
             var apron = new Vector2(312, 144);
-            DrawTextureRect(WorldLight.Glow, new Rect2(centre - apron / 2f, apron), false, new Color(0.75f, 0.64f, 0.45f, 0.48f));
+            Color dirt = _decorationGround.Lerp(new Color("#978366"), 0.48f);
+            DrawTextureRect(WorldLight.Glow, new Rect2(centre - apron / 2f, apron), false, new Color(dirt, 0.37f));
         }
 
         for (int r = 0; r < _roads.Count; r++)
         {
-            Vector2[] road = _roads[r];
-            var shifted = new Vector2[road.Length];
-            for (int i = 0; i < road.Length; i++)
-            {
-                shifted[i] = road[i] + o;
-            }
-
             bool highway = _roadIsHighway[r];
-            DrawRoadRibbon(shifted, highway ? 10f : 6f, highway ? RoadColor : PathColor, 1f, highway);
+            DrawRoadSurface(_roads[r], o, highway ? 10f : 6f, highway ? 0.94f : 0.86f, highway);
         }
     }
 
-    private void DrawExits(Vector2 o)
+    private StyleBoxFlat? _fieldTagSurface;
+    private StyleBoxFlat? _exitTagSurface;
+    private StyleBoxFlat? _nearExitTagSurface;
+    private sealed record FieldCaption(string Text, string Language, TextLine Line, Vector2 Size);
+
+    private void DrawExitMarkers(Vector2 o)
     {
         foreach (Exit exit in _exits)
         {
-            Vector2 at = FieldPoint(exit.Point, o);
-            if (SpatialActive && !InView(exit.Point, 12f))
+            if (!ExitInView(exit))
             {
                 continue;
             }
+            Vector2 at = FieldPoint(exit.Point, o);
             if (_sea)
             {
                 DrawArc(at, 10, 0, Mathf.Tau, 16, new Color(1f, 1f, 1f, 0.5f), 1f);
@@ -1907,46 +2217,92 @@ public partial class FieldView : Control
             {
                 DrawSitePiece(exit.ToSea ? "boat" : "milestone", exit.ToSea ? at + new Vector2(0f, 6f) : at, Colors.White);
             }
+        }
+    }
 
-            if (_postcardFrame)
+    private void DrawExitTags(Vector2 o)
+    {
+        if (_postcardFrame)
+        {
+            return;
+        }
+        foreach (Exit exit in _exits)
+        {
+            if (!ExitInView(exit))
             {
                 continue;
             }
             bool near = exit == _nearExit;
-            (string name, Rect2 bounds) = ExitTag(exit, at);
-            DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, near ? 0.9f : 0.65f));
-            DrawString(PixelFont.Small, bounds.Position + new Vector2(3f, 9f), name, HorizontalAlignment.Left,
-                bounds.Size.X - 6f, PixelFont.SmallSize, near ? UiPalette.GoldHi : UiPalette.Cream);
+            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, o));
+            if (!FieldActionOverlaps(bounds))
+            {
+                StyleBoxFlat surface = near
+                    ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
+                    : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
+                DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+            }
         }
     }
 
     private Exit? ExitAtTag(Vector2 pointer)
     {
-        if (pointer.Y < 14f || pointer.Y >= Height - 14f)
+        if (_postcardFrame || pointer.Y < (OnWay ? WayHeaderHeight : FieldHeaderHeight) || pointer.Y >= Height - 14f)
         {
             return null;
         }
-        // DrawExits paints later tags above earlier ones if the route labels overlap.
+        // Later tags are painted above earlier ones.
         for (int i = _exits.Count - 1; i >= 0; i--)
         {
             Exit exit = _exits[i];
-            if ((!SpatialActive || InView(exit.Point, 12f))
-                && ExitTag(exit, FieldPoint(exit.Point, -_camera)).Bounds.HasPoint(pointer))
+            if (ExitInView(exit))
             {
-                return exit;
+                Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, -_camera));
+                if (bounds.HasPoint(pointer) && !FieldActionOverlaps(bounds))
+                {
+                    return exit;
+                }
             }
         }
         return null;
     }
 
-    private (string Name, Rect2 Bounds) ExitTag(Exit exit, Vector2 at)
+    private bool ExitInView(Exit exit) => !SpatialActive || InView(exit.Point, 12f);
+
+    private Rect2 ExitTag(Exit exit, Vector2 at)
     {
-        string name = _run!.RegionName(exit.Region);
-        Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-        size.X = Mathf.Min(size.X, Width - 8f);
-        var tag = new Vector2(Mathf.Clamp(at.X - size.X / 2f, 4f, Width - size.X - 4f),
-            Mathf.Clamp(at.Y - 22f, 18f, Height - 26f));
-        return (name, new Rect2(tag - new Vector2(3f, 9f), size + new Vector2(6f, 3f)));
+        string language = Loc.Language;
+        if (exit.Caption is not { } caption || caption.Language != language)
+        {
+            exit.Caption?.Line.Dispose();
+            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language, PixelFont.Title, PixelFont.LargeSize);
+        }
+        return FieldTagBounds(caption, at - new Vector2(0f, 22f));
+    }
+
+    private static FieldCaption ShapeFieldCaption(string name, string language, Font font, int fontSize)
+    {
+        var line = new TextLine();
+        line.AddString(name, font, fontSize, language);
+        line.Width = Mathf.Min(Mathf.Ceil(line.GetLineWidth()), Width - 18f);
+        line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        return new FieldCaption(name, language, line, new Vector2(line.Width, line.GetSize().Y));
+    }
+
+    private Rect2 FieldTagBounds(FieldCaption caption, Vector2 bottom)
+    {
+        var size = new Vector2(caption.Size.X + 10f, Mathf.Max(13f, caption.Size.Y + 3f));
+        float headerBottom = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) + 2f;
+        float x = Mathf.Clamp(bottom.X - size.X / 2f, 4f, Width - size.X - 4f);
+        float y = Mathf.Clamp(bottom.Y - size.Y, headerBottom, Height - size.Y - 14f);
+        return new Rect2(Mathf.Round(x), Mathf.Round(y), size);
+    }
+
+    private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, StyleBoxFlat? surface = null)
+    {
+        surface ??= _fieldTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.77f), UiTheme.Hairline, UiTheme.RadiusSmall);
+        DrawStyleBox(surface, bounds);
+        var inset = new Vector2(5f, (bounds.Size.Y - caption.Size.Y) * 0.5f);
+        caption.Line.Draw(GetCanvasItem(), bounds.Position + inset, tint, 2f);
     }
 
     private void DrawSite(FieldSite site, Vector2 o)
@@ -1983,14 +2339,15 @@ public partial class FieldView : Control
         if (!SpatialActive || !_spatialLandmarkIds.Contains(site.Id))
         {
             Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
-            DrawRect(new Rect2(feet.X - site.Hit.Size.X / 2 + 3, feet.Y - 2, site.Hit.Size.X - 6, 3), Shadow);
             if (site.OldTower && _oldTowerSprite is { } tower)
             {
-                DrawTexture(tower, (feet - new Vector2(tower.GetWidth() * 0.5f, tower.GetHeight())).Round(), tint);
+                Texture2D local = GroundedDecoration(tower);
+                DrawDecorationContact(feet, site.Hit.Size.X);
+                DrawTexture(local, (feet - new Vector2(tower.GetWidth() * 0.5f, tower.GetHeight())).Round(), tint);
             }
             else
             {
-                DrawSitePiece(site.Piece, feet, tint);
+                DrawSitePiece(site.Piece, feet, tint, contactShadow: true);
             }
         }
         if (site.Piece is "shard" or "wonder" && !emptied)
@@ -2006,28 +2363,44 @@ public partial class FieldView : Control
             DrawSitePiece("campfire", feet + new Vector2(site.Hit.Size.X / 2 + 4, 0), Colors.White);
         }
 
-        bool hasPrompt = site == _nearSite && _prompt is { Visible: true };
+        bool hasPrompt = site == _nearSite && _fieldActionCaption is { Visible: true };
         if (!_postcardFrame && !hasPrompt && site.Feet.DistanceSquaredTo(_hero) < 90f * 90f)
         {
             string name = ExploreText.SiteName(_run.World, data);
-            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-            var tag = new Vector2(feet.X - size.X / 2, feet.Y - site.Hit.Size.Y - 4);
-            DrawRect(new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3)), new Color(0.05f, 0.04f, 0.08f, 0.7f));
-            DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, emptied ? UiPalette.Muted : UiPalette.Cream);
+            string language = Loc.Language;
+            if (site.Caption is not { } caption || caption.Language != language || caption.Text != name)
+            {
+                site.Caption?.Line.Dispose();
+                site.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Bold, PixelFont.SmallSize);
+            }
+            Rect2 bounds = FieldTagBounds(caption, feet - new Vector2(0f, site.Hit.Size.Y + 4f));
+            if (!FieldActionOverlaps(bounds))
+            {
+                DrawFieldTag(caption, bounds, emptied ? UiPalette.Muted : UiPalette.Cream);
+            }
         }
     }
 
-    private void DrawSitePiece(string name, Vector2 feet, Color tint)
+    private void DrawSitePiece(string name, Vector2 feet, Color tint, bool contactShadow = false)
     {
         if (_art is null || !_art.Has(name))
         {
+            if (contactShadow)
+            {
+                DrawDecorationContact(feet, 12f);
+            }
             DrawRect(new Rect2(feet.X - 6, feet.Y - 12, 12, 12), tint);
             return;
         }
 
         TownPiece piece = _art.Get(name);
         Vector2 size = piece.Source.Size;
-        DrawTextureRectRegion(_art.Sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
+        Texture2D sheet = name is "campfire" or "shard" or "wonder" ? _art.Sheet : GroundedDecoration(_art.Sheet);
+        if (contactShadow)
+        {
+            DrawDecorationContact(feet, size.X);
+        }
+        DrawTextureRectRegion(sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
     }
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
@@ -2078,9 +2451,11 @@ public partial class FieldView : Control
             : (sheet, source);
     }
 
+    private float FieldHour => _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+
     private void DrawNight(Vector2 o)
     {
-        float hour = _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        float hour = FieldHour;
         Color tint = Daylight.Tint(hour);
         float dark = 1f - (tint.R + tint.G + tint.B) / 3f;
         if (dark > 0.05f)
@@ -2101,17 +2476,29 @@ public partial class FieldView : Control
                 if (name is "tavern" or "gate" or "office" or "temple")
                 {
                     float pulse = 1f + 0.08f * Mathf.Sin(_time * 3f + feet.X);
-                    WorldLight.Draw(this, FieldPoint(feet, o) - new Vector2(0, 10), 23f * pulse, new Color(1f, 0.78f, 0.45f, 0.35f));
+                    DrawFieldGlow(FieldPoint(feet, o) - new Vector2(0, 10), 23f * pulse, new Color(1f, 0.78f, 0.45f, 0.35f));
                 }
             }
 
             foreach (FieldSite site in _sites)
             {
-                if (!SpatialActive && _run.Explorer?.DelveSite == site.Id)
+                if (!SpatialActive && _run?.Explorer?.DelveSite == site.Id)
                 {
-                    WorldLight.Draw(this, FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
+                    DrawFieldGlow(FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
                 }
             }
+        }
+    }
+
+    private void DrawFieldGlow(Vector2 origin, float radius, Color tint) =>
+        DrawFieldLight(origin, new Vector2(radius * 2f, radius * 2f), tint);
+
+    private void DrawFieldLight(Vector2 origin, Vector2 size, Color tint)
+    {
+        var bounds = new Rect2(origin.Round() - size / 2f, size);
+        if (bounds.Intersects(new Rect2(0f, 0f, Width, Height)))
+        {
+            DrawTextureRect(WorldLight.Glow, bounds, false, tint);
         }
     }
 
@@ -2133,6 +2520,8 @@ public partial class FieldView : Control
         public bool ToSea { get; }
 
         public bool Road { get; }
+
+        public FieldCaption? Caption { get; set; }
     }
 
     /// <summary>A place of the wide world put down in the country.</summary>
@@ -2159,6 +2548,7 @@ public partial class FieldView : Control
         public bool Cascade { get; }
         public bool OldTower { get; }
         public bool SaltMirror { get; }
+        public FieldCaption? Caption { get; set; }
 
         public Rect2 Hit { get; }
 
@@ -2185,9 +2575,10 @@ public sealed class SiteSheet
     public TownPiece Get(string name) => _pieces.TryGetValue(name, out TownPiece piece) ? piece : new TownPiece(name, new Rect2(0, 0, 0, 0), 0, -1);
 
     /// <summary>Loads the generated sheet (assets/explore/hf, from tools/higgsfield) when it is there, else the painted one.</summary>
-    public static SiteSheet? Load() => LoadFrom(Root + "hf/") ?? LoadFrom(Root);
+    public static SiteSheet? Load(bool trimTransparentPadding = false) =>
+        LoadFrom(Root + "hf/", trimTransparentPadding) ?? LoadFrom(Root, trimTransparentPadding);
 
-    private static SiteSheet? LoadFrom(string root)
+    private static SiteSheet? LoadFrom(string root, bool trimTransparentPadding)
     {
         string json = Godot.FileAccess.FileExists(root + "sites.json") ? Godot.FileAccess.GetFileAsString(root + "sites.json") : string.Empty;
         string png = root + "sites.png";
@@ -2215,6 +2606,14 @@ public sealed class SiteSheet
             var source = new Rect2(p.GetProperty("x").GetInt32(), p.GetProperty("y").GetInt32(), p.GetProperty("w").GetInt32(), p.GetProperty("h").GetInt32());
             int feet = p.TryGetProperty("feet", out JsonElement f) && f.ValueKind == JsonValueKind.Number ? f.GetInt32() : (int)source.Size.Y;
             int door = p.TryGetProperty("door", out JsonElement d) && d.ValueKind == JsonValueKind.Number ? d.GetInt32() : (int)source.Size.X / 2;
+            if (trimTransparentPadding)
+            {
+                using Image cell = image.GetRegion(new Rect2I((Vector2I)source.Position, (Vector2I)source.Size));
+                Rect2I visible = cell.GetUsedRect();
+                source = new Rect2(source.Position + (Vector2)visible.Position, (Vector2)visible.Size);
+                feet -= visible.Position.Y;
+                door -= visible.Position.X;
+            }
             pieces[pair.Name] = new TownPiece(pair.Name, source, feet, door);
         }
 

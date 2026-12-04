@@ -13,6 +13,8 @@ public partial class BattleGround : Node2D
 
     public BattleRelief? Relief { get; init; }
     private ShaderMaterial? _fieldMaterial;
+    private BattleHamletArt? _hamlets;
+    private BattleFieldFeatures? _features;
     private float _wet;
     private float _snow;
 
@@ -26,6 +28,14 @@ public partial class BattleGround : Node2D
 
     public void Settle(float wet, float snow)
     {
+        if (Relief is not null)
+        {
+            // Small changes are invisible. Updating them every frame redraws the entire relief viewport.
+            const float visibleStep = 0.005f;
+            wet = Mathf.Snapped(wet, visibleStep);
+            snow = Mathf.Snapped(snow, visibleStep);
+        }
+
         if (_wet == wet && _snow == snow)
         {
             return;
@@ -40,7 +50,7 @@ public partial class BattleGround : Node2D
     /// <summary>The field being drawn, so the scene knows when a new battle needs a new ground.</summary>
     public Battlefield? Field { get; private set; }
 
-    public void Present(GroundArt art, string terrain, Battlefield field)
+    internal void Present(GroundArt art, string terrain, Battlefield field, string? culture, BattleLighting lighting)
     {
         ArgumentNullException.ThrowIfNull(art);
         ArgumentNullException.ThrowIfNull(field);
@@ -49,13 +59,32 @@ public partial class BattleGround : Node2D
         _fieldMaterial = art.FieldMaterial(field, terrain, Relief is not null);
         _wet = 0f;
         _snow = 0f;
+        _hamlets?.QueueFree();
+        _hamlets = null;
+        _features?.QueueFree();
+        _features = null;
+        Vector2[] houses = BattleHamletArt.HousesOn(field);
+        Vector2[] courts = BattleHamletArt.CourtyardsOn(field);
         if (Relief is { } relief)
         {
             relief.Present(field, _fieldMaterial);
+            relief.PresentHamlets(field, houses, courts, lighting);
         }
         else
         {
             Material = _fieldMaterial;
+            Vector2[] banks = BattleFieldFeatures.StoneBanks(field);
+            if (banks.Length > 0)
+            {
+                _features = new BattleFieldFeatures(banks);
+                AddChild(_features);
+            }
+
+            if (houses.Length > 0 && culture is not null)
+            {
+                _hamlets = new BattleHamletArt(houses, courts, culture) { TextureFilter = TextureFilterEnum.Nearest };
+                AddChild(_hamlets);
+            }
         }
         QueueRedraw();
     }

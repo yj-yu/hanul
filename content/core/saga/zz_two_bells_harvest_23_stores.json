@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_23_stores",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "매듭을 다시 묶는 손",
+    "en": "The Hand That Tied It Again"
+  },
+  "text": {
+    "ko": "온서는 새 천으로 항아리 뚜껑을 감쌌다. 남은 곡식을 세어 보니 씨앗을 맡긴 열한 집 가운데 두 집은 처음 약속한 양을 받을 수 없었다. 민제의 누이는 그날 밥을 얻었다며 자기가 받은 만큼 씨앗을 나르겠다고 했다. 온서는 먼저 씨앗을 덜 받게 된 집에 함께 가 달라고 부탁했다.\n\n은해는 부엌 장부 아래에 곡식을 쓴 날과 새로 돌려받기로 한 날을 같은 글씨로 적었다. 산 사람에게 말을 전할 길이 남아 있어서 다행이라고, 온서는 천을 한 번 더 고쳐 묶으며 말했다.",
+    "en": "Onseo puts fresh cloth around the jar. Counting what remains, he finds that two of the eleven households that lent seed will receive less than promised. Minje's sister says she ate that day and offers to carry back seed for what she took. Onseo asks her to come with him to the households short of seed first.\n\nAt the bottom of the kitchen book Eunha enters the day they used the grain and the new day they mean to return it in the same hand. Retightening the cloth, Onseo says he is glad there is still a road on which to carry word to the living."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_21_wartime",
+    "text": {
+      "ko": "백수관은 남긴 곡식을 오늘의 밥으로 썼다. 씨앗을 맡긴 집에 갚을 몫과 새 날짜를 전했다.",
+      "en": "Baeksu spent part of its reserve on meals. The seed lenders were told the new dates and what they were owed."
+    }
+  }
+}

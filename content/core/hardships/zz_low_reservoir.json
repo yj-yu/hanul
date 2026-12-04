@@ -1,0 +1,16 @@
+{
+  "id": "core:hardship/zz_low_reservoir",
+  "names": {
+    "ko": "말라붙은 저수지",
+    "en": "Dry Reservoir"
+  },
+  "text": {
+    "ko": "저수지가 말라 아래쪽 밭으로 물이 닿지 않는다. 포구의 물장수들이 값을 올렸다.",
+    "en": "The reservoir has dried up, and water no longer reaches the lower fields. Water sellers at the harbour have raised their prices."
+  },
+  "minDays": 24,
+  "maxDays": 24,
+  "food": 75,
+  "order": -2,
+  "prices": 115
+}

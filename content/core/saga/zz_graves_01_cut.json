@@ -1,0 +1,73 @@
+{
+  "id": "core:saga/zz_graves_01_cut",
+  "names": {
+    "ko": "수로 아래 두 자리",
+    "en": "Two Places beneath the Channel"
+  },
+  "text": {
+    "ko": "현장 서리 온혜가 수로 밑에서 위패와 물 긷는 줄을 꺼냈다. 위패의 집 이름을 알아본 사람이 있었지만 거기 묻힌 이의 이름은 아무도 읽지 못했다.\n\n한울굿을 맡은 담솔이 위패의 흙을 털었다. “집에 모시면 찾아올 사람이 길은 알 겁니다.” 검은 달의 석공 기원이 줄을 내려놓았다. “제가 묻은 동료는 집에 가기 싫다고 몇 번이나 말했어요. 이제 그 말을 기억하는 게 저 혼자입니다.”",
+    "en": "Ohnye finds a tablet and a well rope under the channel. The household name survives, but nobody can read the name of the dead.\n\n“Bring them home,” says Damsol of the Hanul Rites. “Then the living will know where to go.”\nGiwon, a Black Moon stonecutter, sets the rope down. “A man I buried begged not to go home. I'm the only one who remembers.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredConstruction": "core:saga/zz_two_bells_04_restoration",
+    "constructionProgressDays": 8,
+    "beforeVictory": true
+  },
+  "lore": [
+    "core:lore/zz_graves_cut"
+  ],
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "물길을 돌려 묘자리와 찾아갈 길을 남긴다",
+        "en": "Bend the channel and leave a path to the graves"
+      },
+      "text": {
+        "ko": "기원이 물길을 빙 돌아 긋고, 담솔이 길 끝에 사람 하나 설 자리를 표시했다. 온혜는 앞으로 돌을 들일 장부에 비워 둘 너비를 적었다. 늦어질 날은 석공들 앞에서 읽었다.",
+        "en": "Giwon draws a bend in the channel. Damsol marks room for a person to stand. Ohnye puts the width to leave open on the stone orders and reads the added days aloud to the cutters."
+      },
+      "constructionTrial": {
+        "cost": 56,
+        "days": 8
+      },
+      "piety": 6
+    },
+    {
+      "names": {
+        "ko": "위패와 유해를 함께 모실 자리를 마련한다",
+        "en": "Make a place for the remains and the tablet"
+      },
+      "text": {
+        "ko": "담솔이 두 그릇을 가져왔다. 온혜가 사람 이름 대신 발견한 장소를 썼다. 기원은 그릇을 바람재까지 나르는 동안 묻힌 이가 누구인지 단정하지 않기로 했다.",
+        "en": "Damsol brings two vessels. Ohnye records where each was found in place of a name. Giwon agrees to carry them to Baramjae without deciding who either was."
+      },
+      "constructionTrial": {
+        "cost": 34,
+        "days": 4
+      },
+      "repute": 5
+    },
+    {
+      "names": {
+        "ko": "두 자리를 기록하고 남은 공사를 잇는다",
+        "en": "Record both places and continue the works"
+      },
+      "text": {
+        "ko": "온혜가 도면에 두 자리를 표시했다. 담솔은 당장 위패를 더 옮기지 말아 달라고 부탁했고, 기원은 다음 조가 어디까지 파도 되는지 직접 가리켰다.",
+        "en": "Ohnye marks both places on the plan. Damsol asks that the tablet be left alone for now. Giwon shows the next crew how far they may cut."
+      },
+      "stress": 3
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_05_winter_glean",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "서리 내리기 전에",
+    "en": "Before the Frost Came"
+  },
+  "text": {
+    "ko": "엘렌은 수확이 끝난 밭에서 누가 처음으로 이삭을 주울지 정해 두지 않았다. 문이 열린 날 먼저 들어온 사람은 국경을 건너온 노인이었고, 끝까지 남은 사람은 아렐이었다. 울타리를 열어 준 집에는 눌린 보릿대를 장작값과 셈해 은을 건넸다.\n\n아렐은 제 바구니가 반밖에 안 찼다고 했다. 주인은 올해는 절반만 가져가라고 한 사람이 없냐고 물었다. 아렐은 바구니가 가벼워서, 같이 돌아갈 사람의 것을 들어 주려 한다고 했다.\n\n아렐은 이삭 바구니를 접어 두며, 봄에는 울타리까지 걸어올 수 없는 집에도 가 볼 참이라고 했다. 벨타사르 우물에서 반죽할 때 찾아와 달라고 했다.",
+    "en": "Ellen does not appoint the first gleaner. The first through the gate is an old man who crossed the border. The last still in the field is Arel. The household that opened its fence is paid in silver, with the trampled barley weighed against the price of firewood.\n\nArel says her basket is only half full. The owner asks if anyone told her she could take no more. Arel says that with the basket this light she can carry someone else's on the walk home.\n\nPutting a gleaning basket away, Arel says she'll visit the homes whose people can't walk as far as the fence, come spring. She asks you to find her kneading by the Beltasar well."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "winter",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "option": 4
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+    "text": {
+      "ko": "열린 밭에서는 이름을 묻지 않고 이삭을 주웠다. 울타리를 내어 준 집도 은을 받았다.",
+      "en": "Gleaners in the open field were asked no names. The household that opened the fence was paid too."
+    }
+  }
+}

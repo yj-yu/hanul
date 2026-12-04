@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_guarantor_return_06_occupied",
+  "names": {
+    "ko": "접수할 사람이 사라진 통행장",
+    "en": "A Writ with Nobody to Receive It"
+  },
+  "text": {
+    "ko": "태경이 넘어가자 주연은 돌아온 통행장을 펴고 위쪽의 인장을 긁어내려 했다. 서완은 아래쪽을 손으로 눌렀다. “날짜는 제가 쓴 겁니다.”\n\n주연은 손을 거두었다. 백수관의 검은 달 부엌에 아직 남아 있는 사람이 있다고 했다. 서완은 게서 한 끼 먹는 건 고맙지만, 또 떠나는 날을 남이 써 주는 집에는 가고 싶지 않다고 했다. 주연은 함께 가서 그 말부터 전해 달라고 부탁했다.",
+    "en": "When Taegyeong falls, Juyeon starts to scrape the seal from the returned writ. Seowan holds down the bottom of the sheet. “The date is mine.”\n\nShe withdraws her hand. Someone is still keeping the Black Moon kitchen at Baeksu. Seowan would be grateful for a bowl, but he has had enough of houses where someone else decides when he may leave. Juyeon asks you to go with him and tell them that first."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "after": [
+      "core:saga/zz_guarantor_return_03_writ"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "option": 0
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_guarantor_closed_gate"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_02_choice",
+    "text": {
+      "ko": "태경에서 통행장을 받을 권한이 사라졌다. 서완은 도장 아래에 적은 자기 날짜를 지우지 말라고 했다.",
+      "en": "Taegyeong could no longer receive the writ. Seowan asked that the date he wrote below the seal be left in place."
+    }
+  }
+}

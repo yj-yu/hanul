@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_graves_inherited_words_1",
+  "names": {
+    "ko": "다음 차례에 놓인 등",
+    "en": "The Lantern at the Next Place"
+  },
+  "text": {
+    "ko": "여자는 다시 찾아와 제 차례를 기다리다가 뒤에 앉은 사람에게 등을 건넸다. 사월은 그날 마지막 사람을 들이기 전에 기름이 다 떨어졌다고 했다. 문 밖의 누군가가 바로 뒤에 있던 사람에게 내일은 먼저 앉으라며 자리에 돌 하나를 놓고 갔다.\n\n사월은 다음 날 해 지기 전에 등잔을 두 개 꺼냈다. 밤이 길어진 만큼 문턱에서 기다리는 사람도 많아졌다.",
+    "en": "The woman returns and passes the lantern to the person waiting behind her. Sawol says the oil ran out before she could let the last visitor in. One of the people still outside leaves a stone where they sat and tells the person behind them to take that place tomorrow.\n\nThe next day Sawol sets out two lamps before sunset. The longer the nights grow, the more people wait at the threshold."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_inherited_words",
+        "days": 26,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_inherited_words",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_inherited_words",
+    "text": {
+      "ko": "밤에는 당번이 한 사람씩 들였다. 등잔이 꺼진 날, 미처 들지 못한 사람이 내일 앉을 자리에 돌을 놓았다.",
+      "en": "At night the keeper admitted visitors one by one. When the lamp went out, a person still waiting marked a place for tomorrow with a stone."
+    }
+  }
+}

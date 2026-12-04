@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_work_unfunded",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "종루 아래 놓인 종이",
+    "en": "A Sheet Beneath the Belfry"
+  },
+  "text": {
+    "ko": "가을 열이틀, 종루에는 당번이 서지 않았다. 당번의 삯을 맡아서 낼 곳이 없었다. 배꾼도 말을 하러 오지 못했다. 아이는 종루 밑에 종이 한 장을 깔고 자기 이름을 적은 뒤 그 밑에 ‘아무도 오지 않은 게 아니라, 오늘은 들을 사람이 없었음’이라고 덧붙였다.\n\n어머니는 종이를 말릴 수 있도록 집으로 가져갔다. 이듬해 책상을 펴면 올해의 빈칸부터 읽겠다고 했다.",
+    "en": "On the twelfth day of autumn nobody takes the bell shift. There is no office that will pay the keeper. The boatman doesn't come to speak either. The child puts a sheet beneath the belfry, signs her name, and writes under it that there was nobody to take testimony that day.\n\nHer mother takes the sheet home to dry it. When they set out the desk next year, she says, they will read this year's empty space first."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_inherited_work_01"
+    ],
+    "missedLocalFestival": "core:festival/zz_second_bell_work"
+  }
+}

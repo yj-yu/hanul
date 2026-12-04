@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_hookisle_vow_01_notice",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "땅에 맡길 향",
+    "en": "Incense to Leave in the Earth"
+  },
+  "text": {
+    "ko": "갈고리섬 향료점 앞에서 소미란이 젖은 나무 상자를 열었다. 헤엄쳐 건넨 상자가 아니라, 며칠 전까지만 해도 재섬에 가져가 땅에 묻을 향목이었다. 검은 돛의 목수 배윤재와 물님을 섬기는 뱃사람들이 해마다 한 토막씩 보탰다. 물이 돌아오는 때를 모르는 배도 이곳에 와서 길을 묻게 하자는 서원이었다.\n\n미란은 상자 안에서 향목 한 토막만 꺼내 말렸다. 재섬 나루에 발을 디딜 널이 없어 배가 곡식을 싣고도 돌아갔다고 했다. 그곳 사람들이 다음 물때가 오기 전에 향목을 어떻게 할지 모인다. 미란은 물에 젖은 상자를 다시 메고 재섬으로 향했다.",
+    "en": "Outside a spice shop on Hookisle, So Miran opens a soaked wooden chest. It holds the incensewood they meant to bury on Ashisle. Bae Yunjae, a Black Sails carpenter, and sailors of the Tide Hymns have each laid in a piece every year. They made a vow that even a crew that could not read the tide would have a place to ask the way.\n\nMiran takes out a single piece and sets it to dry. The Ashisle landing has lost the planks people step on. A boat has already turned back with its grain still aboard. The people there will decide what to do with the wood before the tide turns again. Miran lifts the sodden chest and sets out for Ashisle."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/hookisle"
+    ],
+    "mapRegions": [
+      "core:region/ashisle"
+    ],
+    "after": [
+      "core:saga/w04_black_moon"
+    ]
+  }
+}

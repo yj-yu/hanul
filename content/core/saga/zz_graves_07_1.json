@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_graves_07_1",
+  "names": {
+    "ko": "문을 여는 날에 남긴 쪽지",
+    "en": "The Note on the Open Day"
+  },
+  "text": {
+    "ko": "문을 여는 날보다 먼저 도착한 사람이 쪽지를 접어 돌 밑에 두었다. 유족은 자기 차례 날에 그것을 찾아 읽었다. 다음 장에 회답을 적고 다시 돌을 올려놓았다. 은려는 쪽지를 받으러 올 사람이 이번에 문이 닫혀 있어도 빈손으로 가지는 않겠다고 했다.",
+    "en": "Someone who arrives before the open day folds a note beneath a stone. A family member finds and reads it on their turn. They write an answer on the next sheet and put the stone back. Eunryeo says its reader will not leave empty-handed this time, even if the door is shut."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "visitMemorial": ["core:saga/zz_graves_03_0", "core:saga/zz_graves_03_1"],
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_06_guests",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_06_guests",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_06_guests",
+    "text": {
+      "ko": "유족이 자기 차례에 문을 열었다. 먼저 온 사람의 쪽지에는 그날 답장을 달았다.",
+      "en": "The families opened the door on their turns. On one of those days they answered a note left by someone who came early."
+    }
+  }
+}

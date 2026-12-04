@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_guarantor_return_04_0",
+  "names": {
+    "ko": "각자 적어 낸 날짜",
+    "en": "A Date in His Own Hand"
+  },
+  "text": {
+    "ko": "태경의 문지기가 통행장 끝에 받은 날을 표시했다. 장부 한쪽에는 서완이 스스로 고른 날이 있었다. 관아는 그가 그날 오지 않으면 편지로 다시 물어보기로 했다. 서완이 먼저 집으로 갔다는 기록도 남겼다.",
+    "en": "The Taegyeong keeper dates the delivery. The day Seowan chose remains on its own line. If he does not come then, the office will ask again by letter. It also records that he went home first."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_02_choice",
+        "option": 0
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_guarantor_return_writ"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_02_choice",
+    "text": {
+      "ko": "관아는 사공이 고른 날에만 다시 증언을 청하기로 했다. 통행장에는 먼저 집으로 돌아간 날도 남겼다.",
+      "en": "The court agreed to ask the boatman back on the day he chose. The writ recorded when he first went home."
+    }
+  }
+}

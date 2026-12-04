@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_02_seed",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "실을 풀지 않은 자루",
+    "en": "The Sacks with Their Thread Still Tied"
+  },
+  "text": {
+    "ko": "사르벤이 붉은 실을 풀러 온 사람을 보고도 장부를 먼저 펼치지 않았다. 밭에 심을 몫을 받아 가는 사람이 어제 저녁에도 줄에 섰던 아이네였다. 아이는 사르벤에게 오늘 먹을 그릇도 가져왔다고 했다. 실이 걸린 자루를 들고 가도 씨앗으로 남길 수 있는 집이 있는지, 우린은 그날 처음 물었다.\n\n문에 걸린 장부에는 비가 적게 온 날만 줄을 그어 두었다. 우린은 그 옆에 자기 이름과, 곡식을 내어 주기로 정한 날짜를 함께 적었다. 내일 아침에 먹을 끼니가 없는 집은 곡식 자루를 주기 전에 밥부터 먹기로 했다. 사르벤은 우린에게 수확철의 타작마당에도 그 장부를 가져오라고 했다.",
+    "en": "Sarven does not open the roll first when he sees who has come for the sacks with red thread. The family here to collect seed is the child's, the one that queued for supper yesterday. The child says she has brought a bowl for today too. For the first time Urin asks which families can take a sack home and afford to keep it for planting.\n\nThe roll on the door marks the days too little rain fell. Urin writes his own name beside them and adds the days they decided to issue grain. They agree to feed the households that have no breakfast for tomorrow before sending them home with seed. Sarven asks Urin to bring the same book to the threshing floor at harvest."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "days": 17
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+    "text": {
+      "ko": "미르자반은 씨앗을 따로 남겼다. 우린은 비가 오지 않은 날 옆에 자기가 곳간을 열었던 날을 적었다.",
+      "en": "Mirzavan kept seed aside. Beside the days without rain, Urin recorded the days he opened the granary."
+    }
+  }
+}

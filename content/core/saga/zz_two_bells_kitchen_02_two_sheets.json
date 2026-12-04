@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_two_bells_kitchen_02_two_sheets",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "겹쳐 놓지 않은 두 장",
+    "en": "Two Sheets Set Side by Side"
+  },
+  "text": {
+    "ko": "감독은 자기가 먼저 쓸 이름을 고르는 동안 부엌지기의 그릇 수를 훔쳐보지 않았다. 같은 날에 썼지만 두 종이의 글씨가 마르는 시각은 달랐다. 부엌지기는 마지막으로 남겨 둔 나무토막을 옆에 놓아, 위에서 숫자를 다시 베끼더라도 처음부터 같은 줄에 있었던 것처럼 읽지 말아 달라고 했다.",
+    "en": "The foreman does not look at the cook's count while deciding whose names to enter. Both sheets are written on the same day. The ink dries at different times. The cook puts her last counting piece beside them and asks whoever copies the numbers upstairs not to read them as though they began on the same line."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+        "days": 6,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localSponsor": true,
+  "quest": "core:quest/zz_two_bells_kitchen_dispatch",
+  "questRegion": "core:region/taegyeong",
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+    "text": {
+      "ko": "먹은 그릇 수와 자청한 일꾼의 이름을 따로 들고 태경으로 갔다.",
+      "en": "The count of bowls and the names of willing workers went to Taegyeong on separate sheets."
+    }
+  }
+}

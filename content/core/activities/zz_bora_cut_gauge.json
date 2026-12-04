@@ -1,0 +1,24 @@
+{
+  "id": "core:activity/zz_bora_cut_gauge",
+  "names": {
+    "ko": "보라와 눈금판 깎기",
+    "en": "Carve the gauge with Bora"
+  },
+  "text": {
+    "ko": "보라가 첫 홈을 낼 동안 반대쪽에서 나무를 붙든다.",
+    "en": "Hold the far end of the board while Bora cuts the first groove."
+  },
+  "venue": "smithy",
+  "story": true,
+  "hours": 6,
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "보라가 놓으라고 말할 때 판에서 손을 뗐다.",
+    "en": "You let go of the board when Bora asks you to."
+  }
+}

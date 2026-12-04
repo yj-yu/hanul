@@ -102,6 +102,7 @@ public static class ExploreText
         "visited" => Loc.T("이미 다녀왔다"),
         "emptied" => Loc.T("누군가 이미 비웠다. 시간이 지나야 다시 찬다"),
         "tide" => Loc.T("썰물에 입구가 열린다"),
+        "flood" => Loc.T("밀물이 되어야 둘러볼 수 있다"),
         "searched" => Loc.T("오늘은 이 고을을 이미 뒤졌다"),
         "guided" => Loc.T("이미 길잡이가 함께한다"),
         "chart" => Loc.T("팔지 않는 지도다"),
@@ -123,6 +124,10 @@ public static class ExploreText
         string site = entry.Site >= 0 && entry.Site < world.Sites.Count ? SiteName(world, world.Sites[entry.Site]) : string.Empty;
         string line = entry.Kind switch
         {
+            JournalKind.MemorialHonored when entry.Value == 2 => Loc.F("{0}에 들러 돌을 닦았다", site),
+            JournalKind.MemorialHonored => entry.Value == 1
+                ? Loc.F("{0}에서 고인을 위해 기도했다", site)
+                : Loc.F("{0}에서 말없이 고인을 기렸다", site),
             JournalKind.Began => Loc.F("{0}에서 길을 나섰다", where),
             JournalKind.Region => Loc.F("{0}에 처음 발을 디뎠다", where),
             JournalKind.Landfall => Loc.F("{0} 땅에 처음 닿았다 ({1})", ContinentName(world, entry.Value), where),

@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_transfer_01_counterfoil",
+  "names": {
+    "ko": "돌려받은 종이",
+    "en": "The Paper That Came Back"
+  },
+  "text": {
+    "ko": "바람재 비문 옆에 한미로가 종이 두 장을 펼쳐 놓았다. 하나는 서인하가 태경에서 가져온 접수증을 베낀 것이었다. 다른 하나에는 지난겨울 사라진 미로의 오라비가 관문을 지났다고 쓰여 있었다. 새 종이에는 접수한 사람 이름이 없었다.\n\n미로는 오라비에게 갚을 빚이 있어 한동안 집안에서 그의 이름을 부르지 않았다고 했다. 그러고도 눈이 오면 돌아올 수레를 위해 문턱의 눈을 쓸었다. “인하는 적어도 다시 가서 물을 사람은 알았지요. 저는 어느 쪽 문을 두드려야 할지부터 모르겠어요.”",
+    "en": "Beside the Baramjae stone Han Miro lays out two papers. One is a copy of the receipt Seo Inha brought back from Taegyeong. The other says Miro's brother, missing since last winter, passed a gate. The new paper has no signature from the clerk who received him.\n\nMiro says she owed her brother money and for a while would not say his name at home. Whenever it snowed, she still swept the doorstep in case his cart returned. “Inha at least knew whom to ask for when she went back. I don't even know which door to knock on.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_17_public_receipt_1"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_maenaru_relief_03_1",
+  "names": {
+    "ko": "반만 돌아온 자루",
+    "en": "The Sack That Came Back Half Full"
+  },
+  "text": {
+    "ko": "먼저 곡식을 돌려준 집은 장에서 생선을 팔아 쌀을 샀다. 인하는 돌려받은 곡식을 빈 자루에 옮겨 담았다. 첫 배급에 나간 만큼 돌아오지는 않았다. 주소를 못 적은 사람의 몫은 기한을 넘겼다는 줄에 옮기지 않고 다음 장에 다시 썼다.\n\n선재는 배에서 내린 사람에게 그 장부를 읽어 주었다. 그 사람은 장부에 다음 장이 남아 있는 줄 몰랐다고 했다. 이번에는 어디로 움직이는지 먼저 알려 주었다.",
+    "en": "The first households to repay sell fish at market and buy rice. Inha tips the grain they bring into an empty sack. It falls short of what went out in the first distribution. She copies the name of the person who had no address onto the next page without marking the loan overdue.\n\nSeonjae reads the book to someone coming off the boat. They say they did not know they still had a place on the next page. This time they tell him first where they are going."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "localFood": 8,
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_relief_02_grain",
+        "days": 34,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_relief_02_grain",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_relief_02_grain",
+    "text": {
+      "ko": "빌려준 곡식 가운데 먼저 갚은 몫이 곳간에 돌아왔다. 주소를 못 적은 집은 기한을 넘겼다고 쓰지 않았다.",
+      "en": "The first repayments went back to the store. The loan with no address was not marked overdue."
+    }
+  }
+}

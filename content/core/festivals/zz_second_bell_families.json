@@ -1,0 +1,22 @@
+{
+  "id": "core:festival/zz_second_bell_families",
+  "names": {
+    "ko": "낮은 줄의 저녁",
+    "en": "The Evening of the Low Rope"
+  },
+  "description": {
+    "ko": "가을 열나흗날 바람재에서 기다리는 가족과 이웃이 둘째 종을 울린다.",
+    "en": "On the fourteenth day of autumn, waiting families and their neighbors ring the second bell in Baramjae."
+  },
+  "season": "autumn",
+  "day": 14,
+  "cost": 0,
+  "calm": 8,
+  "observance": {
+    "region": "core:region/baramjae",
+    "outcome": "core:saga/zz_two_bells_15_rope_families",
+    "order": 0,
+    "quiet": true,
+    "currentAge": true
+  }
+}

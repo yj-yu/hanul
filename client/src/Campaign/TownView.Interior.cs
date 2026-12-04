@@ -34,10 +34,10 @@ public partial class TownView
 
     private static float RoomWidth => RoomCols * Tile;
 
-    private int RoomKeeperWorkPose(ContentId culture, string? venue) => RoomWorkPose(culture, venue, _nearKeeperFeet == _keeper);
+    private int RoomKeeperWorkPose(ContentId culture, string? venue) => VenueWorkPose(culture, venue, _nearKeeperFeet == _keeper);
 
 
-    private int RoomWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
+    private int VenueWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
     {
         if (UiFx.Still || close)
         {
@@ -69,7 +69,7 @@ public partial class TownView
     {
         if (patron.Trade == "market" && culture.Name == "misttower")
         {
-            return RoomWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
+            return VenueWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
         }
 
         if (patron.Trade != RoomPractice || UiFx.Still || Hour is < 6f or >= 20f ||
@@ -89,6 +89,7 @@ public partial class TownView
     {
         ForgetInteriorFloor();
         _inside = venue;
+        _townActionCaption!.Hide();
         _streetHero = _hero;
         _streetZoom = _zoom;
         ClearWalk();
@@ -372,21 +373,25 @@ public partial class TownView
         }
 
         FindFixture();
-        _prompt!.Visible = (NearKeeper || _fixture >= 0) && !InnOpen;
-        if (!NearKeeper && _fixture >= 0)
+    }
+
+    private void UpdateRoomActionCaption()
+    {
+        if (InnOpen)
         {
-            _prompt.Text = FixturePrompt();
-            _prompt.Size = new Vector2(220, 12);
-            Vector2 near = ToView(_furniture[_fixture].Feet);
-            _prompt.Position = new Vector2(Mathf.Clamp(near.X - 110, 0, Width - 220), Mathf.Clamp(near.Y - 40, 14, Height - 28));
+            _townActionCaption!.Hide();
         }
         else if (_nearKeeperFeet is { } counter)
         {
-            string venue = _inside!.Venue ?? "tavern";
-            _prompt.Text = venue == "tavern" ? Loc.T("E 주인에게 (끼니, 방, 일, 노름)") : Loc.F("E 주인에게, {0}", LifeText.Venue(venue));
-            _prompt.Size = new Vector2(200, 12);
-            Vector2 at = ToView(counter);
-            _prompt.Position = new Vector2(Mathf.Clamp(at.X - 100, 0, Width - 200), Mathf.Clamp(at.Y - SpriteSize - 14, 14, Height - 28));
+            PlaceTownAction(Loc.T("대화"), ToView(counter) - new Vector2(0f, SpriteSize + 2f), keyed: true, below: false);
+        }
+        else if (_fixture >= 0)
+        {
+            ShowTownAction(FixturePrompt(), ToView(_furniture[_fixture].Feet) - new Vector2(0f, 28f));
+        }
+        else
+        {
+            _townActionCaption!.Hide();
         }
     }
 

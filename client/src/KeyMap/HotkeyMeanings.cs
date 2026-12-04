@@ -41,7 +41,7 @@ public static class HotkeyMeanings
         ["map.follow"] = new[] { "고른 부대를 화면이 따라간다", "camera follows the selected army" },
         ["map.court"] = new[] { "궁정의 신하와 가족, 곁의 사람들", "my court: family, vassals, courtiers and companions" },
         ["map.realm"] = new[] { "나라의 세금과 건물, 칙령, 내정", "세금을 걷고 국고와 나라 살림을 다스린다", "the realm: taxes, buildings, edicts and domestic affairs" },
-        ["map.council"] = new[] { "조정의 자리와 국법을 고친다", "the council seats and the laws of the realm" },
+        ["map.council"] = new[] { "조정의 자리와 국법을 고친다", "나라의 법을 바꾸거나 새 법을 정한다", "the council seats and the laws of the realm" },
         ["map.faith"] = new[] { "신앙과 교리, 성지와 순례", "faith, religion, holy sites and pilgrimage" },
         ["map.culture"] = new[] { "문화와 전통, 시대", "culture, traditions and ages" },
         ["map.goals"] = new[] { "숙원을 정하고 천추록을 펼친다", "choose a life goal and read the book of lives" },

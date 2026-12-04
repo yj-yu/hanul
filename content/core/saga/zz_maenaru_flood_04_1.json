@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_maenaru_flood_04_1",
+  "names": {
+    "ko": "늦게 빠진 논의 짚신",
+    "en": "Sandals from the Last Field to Drain"
+  },
+  "text": {
+    "ko": "논 주인은 늦게 물이 빠진 자리에 짚신 한 짝을 걸어 놓았다. 그날 배를 먼저 탄 아이가 떨어뜨린 것이었다. 모내기는 이미 한 번 놓쳤다고 했다. 아이가 짚신을 찾으러 왔을 때, 논 주인은 어디에서 물이 먼저 차오르는지 보여 주었다. 아이는 집에 돌아가면 그 자리를 동생에게도 알려 주겠다고 했다.",
+    "en": "The farmer hangs a straw sandal where the water drained last. A child who boarded the ferry had dropped it. The farmer says the first planting has already been missed. When the child comes for her sandal, he shows her where the water rises first. She says she will show her sister when they get home."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_flood_03_flood",
+        "days": 24,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_flood_03_flood",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_flood_03_flood",
+    "text": {
+      "ko": "사람을 실은 배가 먼저 떠나고 논의 물은 늦게 빠졌다. 밭의 주인은 돌아온 아이에게 물이 먼저 닿는 자리를 보여 주었다.",
+      "en": "The boats carrying people left first and the fields drained late. A farmer showed a returning child where the water first reached."
+    }
+  }
+}

@@ -19,6 +19,7 @@ public sealed partial class BattleAi
     private bool _reserveReleased;
     private readonly Dictionary<int, int> _regrouping = new();
     private readonly HashSet<int> _hasWithdrawn = new();
+    private readonly List<(int EnemyId, FixVec2 Wing)> _fieldFlanks = new();
 
     private bool TryFieldOrder(BattleWorld world, Squad squad, int tick, out SimCommand? order)
     {
@@ -31,6 +32,14 @@ public sealed partial class BattleAi
         Squad? enemy = NearestEnemyAnchor(world, squad);
         if (squad.Id == _reserveId && !_reserveReleased)
         {
+            bool infantryContact = enemy is not null && FixVec2.DistanceSquared(squad.Anchor, enemy.Anchor) <= ContactSquared
+                && (world.UnitTypeOf(enemy).Traits & UnitTraits.Mounted) == 0;
+            if (!infantryContact && TryScreenFlank(world, squad, tick, out order))
+            {
+                return true;
+            }
+
+            _reserveScreen = null;
             Squad? relief = ReinforcementTarget(world, squad);
             if (!ReleaseReserve(world, squad, enemy, relief, tick))
             {
@@ -83,6 +92,13 @@ public sealed partial class BattleAi
         }
 
         UnitType unit = world.UnitTypeOf(squad);
+        if (enemy is not null && FixVec2.DistanceSquared(squad.Anchor, enemy.Anchor) > MeleeLockRadiusSquared
+            && unit.Stats.IsRanged && (unit.Traits & UnitTraits.Mounted) == 0 && world.HasAmmunition(squad)
+            && TryArcherCover(world, squad, tick, out order))
+        {
+            return true;
+        }
+
         if (!activelyFeigning && enemy is not null && (unit.Stats.IsRanged || (unit.Traits & UnitTraits.AntiCavalry) != 0))
         {
             Squad? target = MatchTarget(world, squad, unit, enemy);
@@ -202,7 +218,7 @@ public sealed partial class BattleAi
         return !unit.Stats.IsRanged && FixVec2.DistanceSquared(nearest.Anchor, squad.Anchor) <= MeleeLockRadiusSquared ? nearest : target;
     }
 
-    private static Fix64 FlankCost(BattleWorld world, Squad squad, Squad enemy, UnitType unit, FixVec2 wing, bool mounted)
+    private Fix64 FlankCost(BattleWorld world, Squad squad, Squad enemy, UnitType unit, FixVec2 wing, bool mounted)
     {
         if (FixVec2.DistanceSquared(wing, enemy.Anchor) < ContactSquared
             || Flanking.AspectOf(wing, enemy.Anchor, enemy.FacingCos, enemy.FacingSin, enemy.Formation) == StrikeAspect.Front)
@@ -215,7 +231,7 @@ public sealed partial class BattleAi
         for (int i = 1; i <= 4; i++)
         {
             Ground ground = world.GroundAt(squad.Anchor + approach * Fix64.FromFraction(i, 4));
-            if (i == 4 && (ground is Ground.Water or Ground.Wall or Ground.Gate || (mounted && !Battlefield.AllowsCharge(ground))))
+            if (i == 4 && (ground is Ground.Water or Ground.Wall or Ground.Gate or Ground.Cliff || (mounted && !Battlefield.AllowsCharge(ground))))
             {
                 return Fix64.MaxValue;
             }
@@ -227,7 +243,65 @@ public sealed partial class BattleAi
             }
         }
 
-        return cost;
+        if (world.IsSiege)
+        {
+            return cost;
+        }
+
+        int following = _fieldFlanks.Count(plan => plan.EnemyId == enemy.Id
+            && FixVec2.DistanceSquared(plan.Wing, wing) <= WingDriftSquared);
+        cost += Fix64.FromInt(9 * Math.Min(following, 2));
+
+        // A comparable alternative shouldn't turn around a squad already making its way to the wing.
+        if (squad.Order == SquadOrderKind.MoveTo && FixVec2.DistanceSquared(squad.TargetPosition, wing) <= WingDriftSquared)
+        {
+            cost -= Fix64.FromInt(2);
+        }
+
+        return mounted ? cost + PikeScreenCost(world, squad, enemy, wing) : cost;
+    }
+
+    private static Fix64 PikeScreenCost(BattleWorld world, Squad rider, Squad target, FixVec2 wing)
+    {
+        Fix64 risk = Fix64.Zero;
+        foreach (Squad guard in world.Squads)
+        {
+            if (guard.Side == rider.Side || guard.Id == target.Id || !guard.IsFighting || guard.Hidden
+                || (world.UnitTypeOf(guard).Traits & UnitTraits.AntiCavalry) == 0)
+            {
+                continue;
+            }
+
+            Fix64 radius = Fix64.FromInt(3 + Math.Min(5, (guard.Width + 1) / 2));
+            Fix64 distanceSquared = Fix64.Min(DistanceToLegSquared(guard.Anchor, rider.Anchor, wing),
+                DistanceToLegSquared(guard.Anchor, wing, target.Anchor));
+            if (distanceSquared >= radius * radius)
+            {
+                continue;
+            }
+
+            Fix64 coverage = Fix64.One - distanceSquared / (radius * radius);
+            Fix64 strength = Fix64.FromInt(12 + Math.Min(24, guard.Alive));
+            if (guard.Order is SquadOrderKind.MoveTo or SquadOrderKind.Retreat || guard.State == SquadState.Wavering)
+            {
+                strength /= 2;
+            }
+            risk = Fix64.Max(risk, strength * coverage);
+        }
+        return risk;
+    }
+
+    private static Fix64 DistanceToLegSquared(FixVec2 point, FixVec2 from, FixVec2 to)
+    {
+        FixVec2 leg = to - from;
+        Fix64 lengthSquared = leg.LengthSquared;
+        if (lengthSquared <= Fix64.Zero)
+        {
+            return FixVec2.DistanceSquared(point, from);
+        }
+
+        Fix64 along = Fix64.Clamp(FixVec2.Dot(point - from, leg) / lengthSquared, Fix64.Zero, Fix64.One);
+        return FixVec2.DistanceSquared(point, from + leg * along);
     }
 
     private static StrikeAspect FlankingAspect(Squad friend, Squad enemy) =>

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_05_paid_rooms",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "늦게 들어오라는 말",
+    "en": "Word to Come In Late"
+  },
+  "text": {
+    "ko": "청하현의 새 방 하나는 저녁 시장이 파한 뒤까지 따뜻했다. 밤에 온 사람이 이름을 먼저 적느냐고 묻자 당번은 내일 아침 몇 시에 떠나는지 물었다. 그 시각이면 다른 방도 열어야 하는지 알 수 있다고 했다. 보라는 오래 들고 있던 열쇠를 새 방의 창가에 놓았다. 열쇠가 맞는 문은 없었지만, 오래 기다렸던 사람이 있었다는 말은 당번에게 해 주었다.",
+    "en": "One of Cheongha's new rooms stays warm after the evening market closes. A late arrival asks whether to give a name first. The keeper asks what hour they will leave in the morning, so she knows if she needs to open another room then. Bora lays the old key down by the window. It no longer fits a door, but she tells the keeper someone once waited a very long time to get inside."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_04_key",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_04_key",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_cheongha_refuge_04_key",
+    "text": {
+      "ko": "관아가 방과 당번의 삯을 냈다. 저녁 장이 파한 뒤에도 문 한 곳이 열려 있었다.",
+      "en": "The office rented rooms and paid keepers. One door stayed open after the evening market."
+    }
+  }
+}

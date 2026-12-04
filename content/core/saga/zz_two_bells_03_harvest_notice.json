@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_two_bells_03_harvest_notice",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "종이에 닿지 않은 집",
+    "en": "The Houses the Notice Did Not Reach"
+  },
+  "text": {
+    "ko": "소연이 미르자반의 겨울 쪽지를 새 물길 도면에 올렸다. 우린은 배급문을 붙였던 때와 아렐의 어머니가 그 말을 들은 때를 따로 적었다. 소연은 수로를 낼 동안 막히는 길을 찾아 도면에 표시해 달라고 했다. 예담은 태경의 밀가루 수레가 먼저 다니던 다리에 손을 얹었다. 인부가 바닥을 뜯기 시작하면 저 길은 두 여울을 돌아야 한다.\n\n연해온은 동생이 죽었던 수로에 관아가 위험 표시를 했다는 말을 장례가 끝난 뒤에 들었다. 그는 위험을 적는 사람도 필요하다고 했다. 그리고 그 표가 붙은 날 살아서 건너야 하는 사람에게 읽어 줄 이도 있어야 한다고 했다. 이름을 알려 주기 어려운 집의 말은 나루 쪽 당번에게 맡겨도 된다고 덧붙였다.\n\n소연은 도장을 찍는 자리를 도면 아래에서 옆으로 옮겼다. 종이를 붙일 날짜 곁에 당번이 돌아올 자리와, 이의를 접수한 시각을 쓸 칸을 냈다.",
+    "en": "Soyeon lays the Mirzavan winter notes over the new water survey. Urin put down when the ration notice went up and when Arel's mother heard it on different lines. Soyeon asks you to mark the roads that will close while the channel is dug. Yedam puts his hand on the bridge the capital's flour carts usually take. Once the crew lifts its deck, carts will have to go round two shallows.\n\nHaeon only heard after the funeral that the court had marked the channel where his brother died as dangerous. Someone has to write the warning, he says. Someone also has to read it to the people who still have to cross that day. A household that cannot safely give its name can leave its objection with the ferry keeper.\n\nSoyeon moves the place for the seal from the bottom of the survey to the side. Alongside the posting date she leaves room for the keeper's return and the hour the objection was heard."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterAny": [
+      "core:saga/zz_karamsar_ashes_grain_05_winter_households",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_reserve",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_seed",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_ox",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_glean",
+      "core:saga/zz_karamsar_ashes_grain_05_winter_both"
+    ],
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "option": 1
+      }
+    ],
+    "beforeVictory": true
+  },
+  "lore": [
+    "core:lore/zz_two_bells_harvest_letters"
+  ]
+}

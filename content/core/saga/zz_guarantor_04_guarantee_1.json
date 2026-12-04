@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zz_guarantor_04_guarantee_1",
+  "names": {
+    "ko": "서명이 대신 설 수 있는 자리",
+    "en": "Where a Signature Can Stand"
+  },
+  "text": {
+    "ko": "복원 시험에서 물이 들어올 때 소연은 당신이 받은 쪽지에 적힌 날짜를 다시 살폈다. 해온은 장부에서 당신의 이름을 짚었다. 그날 거기 있었다고 적힌 이름은 따로 있었다. 당신의 이름 아래에는 다음에 찾아갈 곳만 적혀 있었다.",
+    "en": "When water comes in during the restoration trial, Soyeon checks the date on the slip you took. Haeon points to your name. Another name attests to who was there that day. The only thing under your name is where the next messenger can find you."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_05_central",
+      "core:saga/zz_two_bells_05_shared"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_03_guarantee",
+        "days": 31
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_03_guarantee",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_03_guarantee",
+    "text": {
+      "ko": "연락의 보증인은 다음 편지를 받을 곳을 남겼다. 수위를 직접 본 사람의 자리는 그 사람이 서명하도록 뒀다.",
+      "en": "The guarantor left a place to take the next letter. The person who saw the water kept the space for their own signature."
+    }
+  }
+}

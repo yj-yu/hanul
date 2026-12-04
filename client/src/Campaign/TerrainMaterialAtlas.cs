@@ -13,12 +13,14 @@ internal sealed class TerrainMaterialAtlas
     private const string OpenLandPath = "res://assets/travel-vistas/terrain-open-land-2x2.jpg";
     private const string WaterlinePath = "res://assets/travel-vistas/terrain-waterline-2x2.jpg";
     private const string CavePath = "res://assets/travel-vistas/terrain-cave-stone-2x2.jpg";
+    private const string VergePath = "res://assets/travel-vistas/terrain-painted-verges-2x2.jpg";
     private const int DetailAcross = 2;
     private const int DetailCell = 256;
     private const int FirstDetail = (int)TerrainMaterial.HeadlandSoil;
     private const int FirstOpenLand = (int)TerrainMaterial.AlpineScree;
     private const int FirstWaterline = (int)TerrainMaterial.CoastalShingle;
     private const int FirstCave = (int)TerrainMaterial.CaveLimestone;
+    private const int FirstVerge = (int)TerrainMaterial.PaintedFoothill;
     private readonly Image _source;
     private readonly Dictionary<TerrainMaterial, Texture2D> _tiles = new();
     private readonly Dictionary<int, Image?> _detailSheets = new();
@@ -59,6 +61,7 @@ internal sealed class TerrainMaterialAtlas
             int index = (int)material;
             int first = index switch
             {
+                >= FirstVerge => FirstVerge,
                 >= FirstCave => FirstCave,
                 >= FirstWaterline => FirstWaterline,
                 >= FirstOpenLand => FirstOpenLand,
@@ -73,6 +76,9 @@ internal sealed class TerrainMaterialAtlas
                     TerrainMaterial.CoastalShingle => Of(TerrainMaterial.CoolGravel),
                     TerrainMaterial.RiverbankSilt => Of(TerrainMaterial.RiverPebbles),
                     TerrainMaterial.ForestDuff => Of(TerrainMaterial.ForestFloor),
+                    TerrainMaterial.PaintedFoothill => Of(TerrainMaterial.MeadowEarth),
+                    TerrainMaterial.PaintedRiverbank => Of(TerrainMaterial.RiverPebbles),
+                    TerrainMaterial.PaintedShingle => Of(TerrainMaterial.CoastalShingle),
                     _ => null,
                 };
             }
@@ -93,6 +99,7 @@ internal sealed class TerrainMaterialAtlas
         {
             string path = first switch
             {
+                FirstVerge => VergePath,
                 FirstCave => CavePath,
                 FirstWaterline => WaterlinePath,
                 FirstOpenLand => OpenLandPath,
@@ -109,11 +116,12 @@ internal sealed class TerrainMaterialAtlas
         Terrain.Coast => TerrainMaterial.HeadlandSoil,
         Terrain.Forest => TerrainMaterial.ForestDuff,
         Terrain.Jungle => TerrainMaterial.ForestFloor,
-        Terrain.River => TerrainMaterial.RiverPebbles,
+        Terrain.River => TerrainMaterial.PaintedRiverbank,
+        Terrain.Hills => TerrainMaterial.PaintedFoothill,
         Terrain.Mountain => TerrainMaterial.AlpineScree,
         Terrain.Desert => TerrainMaterial.WindblownSand,
         Terrain.Steppe => TerrainMaterial.SteppeStubble,
-        Terrain.Plain or Terrain.Hills => TerrainMaterial.MeadowEarth,
+        Terrain.Plain => TerrainMaterial.MeadowEarth,
         _ => null,
     };
 
@@ -141,4 +149,5 @@ internal enum TerrainMaterial
     AlpineScree, WindblownSand, SteppeStubble, MeadowEarth,
     CoastalShingle, ShorebedSand, RiverbankSilt, ForestDuff,
     CaveLimestone, CaveTidalBasalt, CaveMossyLimestone, CaveCalcite,
+    PaintedFoothill, PaintedLayers, PaintedRiverbank, PaintedShingle,
 }

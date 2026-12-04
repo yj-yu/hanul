@@ -14,6 +14,8 @@ internal sealed partial class TownSpatialView
         uniform sampler2D leaves : source_color, filter_linear_mipmap, repeat_disable;
         uniform float leaf_snow;
         uniform float leaf_autumn;
+        uniform float wind_motion;
+        uniform bool conifer = false;
         varying vec2 leaf_uv;
         varying vec2 leaf_variant;
 
@@ -23,9 +25,11 @@ internal sealed partial class TownSpatialView
             leaf_uv = (quadrant + mix(vec2(0.003), vec2(0.997), UV)) * 0.5;
             leaf_variant = INSTANCE_CUSTOM.gb;
             vec2 root = MODEL_MATRIX[3].xz;
+            float wind = sin(TIME * 0.94 - dot(root, vec2(0.021, 0.026)));
             float lift = 1.0 - UV.y;
-            VERTEX.z += sin(TIME * 1.12 + dot(root, vec2(0.081, 0.131))) * lift * lift * 0.065;
-            VERTEX.x += sin(TIME * 0.84 + root.x * 0.072) * lift * lift * 0.049;
+            float bend = wind * lift * lift * wind_motion;
+            VERTEX.x += bend * 0.057;
+            VERTEX.z += bend * 0.034;
         }
 
         void fragment() {
@@ -34,6 +38,9 @@ internal sealed partial class TownSpatialView
             float shade = dot(art.rgb, vec3(0.27, 0.60, 0.13));
             vec3 pigment = art.rgb * mix(vec3(0.78, 0.87, 0.72), vec3(1.04, 1.03, 0.92), leaf_variant.y);
             pigment = mix(pigment, vec3(1.25, 0.76, 0.32) * shade, leaf * leaf_variant.x * 0.82);
+            if (conifer) {
+                pigment *= mix(vec3(0.65, 0.75, 0.72), vec3(0.91, 0.99, 0.97), leaf);
+            }
             if (leaf_autumn > 0.0) {
                 float turnover = leaf_autumn * (0.19 + leaf_variant.y * 0.62);
                 vec3 seasonal_hue = mix(vec3(1.35, 1.03, 0.29), vec3(1.41, 0.58, 0.21), leaf_variant.y);
@@ -47,20 +54,11 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private Texture2D? _broadleafAtlas;
-    private bool _broadleafAtlasChecked;
+    private static readonly Lazy<Texture2D?> SharedBroadleafAtlas =
+        new(() => LoadFoliageAtlas("res://assets/travel-vistas/broadleaf-sprays-2x2.png"));
     private Shader? _foliageSprayShader;
 
-    private Texture2D? BroadleafAtlas()
-    {
-        if (_broadleafAtlasChecked)
-        {
-            return _broadleafAtlas;
-        }
-
-        _broadleafAtlasChecked = true;
-        return _broadleafAtlas = LoadFoliageAtlas("res://assets/travel-vistas/broadleaf-sprays-2x2.png");
-    }
+    private static Texture2D? BroadleafAtlas() => SharedBroadleafAtlas.Value;
 
     private static Texture2D? LoadFoliageAtlas(string path)
     {
@@ -177,11 +175,13 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddFoliageSprays(Texture2D atlas, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays,
-        bool seasonal, Func<Material, ArrayMesh> buildMesh, bool autumn = false)
+        bool seasonal, Func<Material, ArrayMesh> buildMesh, bool autumn = false, bool conifer = false)
     {
         _foliageSprayShader ??= new Shader { Code = FoliageSprayShader };
         var material = new ShaderMaterial { Shader = _foliageSprayShader };
         material.SetShaderParameter("leaves", atlas);
+        material.SetShaderParameter("conifer", conifer);
+        TrackFoliageWind(material);
         if (autumn)
         {
             TrackAutumnLeaves(material);

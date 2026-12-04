@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_haein_nama_witness",
+  "names": {
+    "ko": "깨진 밤의 빈 박자",
+    "en": "The Missing Beat at Nama"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "나마궁 필사는 노래가 먼저 멎었다고 전한다.",
+    "en": "The Nama Palace copy says the singing stopped first."
+  },
+  "text": {
+    "ko": "나마궁의 전승장은 검은 달이 뜬 밤에 기름 등잔이 먼저 꺼졌다고 적는다. 불을 되살리려다 노래가 한 박자 늦어졌고 그때 바다가 물러났다고 한다. 여백에는 다른 손이 작게 적은 문장이 있다. ‘등잔은 이미 새것이었음.’ 등잔을 바꾼 사람이 누군지는 글에 없다.",
+    "en": "The Nama Palace copy says the oil lamp went out first on the night of the black moon. Relighting it delayed the verse by a beat. That was when the sea drew back. A second hand has written a few words in the margin: ‘The lamp was already new.’ It does not say who had replaced it."
+  },
+  "source": {
+    "ko": "나마궁 노래지기 미렌의 전승장",
+    "en": "Tide-singer Miren's copy at Nama Palace"
+  },
+  "order": 48,
+  "accountOf": "core:lore/night_scattered"
+}

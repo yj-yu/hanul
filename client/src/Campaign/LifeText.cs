@@ -11,8 +11,15 @@ namespace Hanul.Client.Campaign;
 /// <summary>Words for the town life: venues, reasons something cannot be done, effects and the lines of the log.</summary>
 public static class LifeText
 {
-    public static string FirstLegExpenses(RoadDepartureQuote quote) =>
-        Loc.F("첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
+    public static string FirstLegExpenses(RoadDepartureQuote quote)
+    {
+        string expenses = Loc.F("첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
+        return quote.GivenRations > 0 ? expenses + ", " + GivenRoadMeal(quote) : expenses;
+    }
+
+    public static string GivenRoadMeal(RoadDepartureQuote quote) => quote.GivenRationSource is { } source
+        ? Loc.F("{0}에서 {1}끼", source.Local(), quote.GivenRations)
+        : Loc.F("부엌에서 {0}끼", quote.GivenRations);
 
     public static string Venue(string venue) => venue switch
     {
@@ -37,6 +44,7 @@ public static class LifeText
         null => string.Empty,
         "self" => Loc.T("세상을 떠났다"),
         "state" => Loc.T("지금 처지로는 할 수 없다"),
+        "storyActivity" => Loc.T("지금 맡은 이야기 작업이 없다"),
         "jailed" => Loc.T("옥에 갇혀 있다"),
         "travel" => Loc.T("길을 가는 중이다"),
         "place" => Loc.T("고을에 있지 않다"),
@@ -44,6 +52,7 @@ public static class LifeText
         "encounter-away" => Loc.T("만난 곳으로 돌아가야 한다"),
         "encounter-tide" => Loc.T("물때가 맞지 않는다"),
         "busy" => Loc.T("다른 일을 하는 중"),
+        "asleep" => Loc.T("잠든 중"),
         "fame" => Loc.T("이름이 모자라다"),
         "heat" => Loc.T("악명 때문에 안 된다"),
         "skill" => Loc.T("솜씨가 모자라다"),
@@ -405,6 +414,12 @@ public static class LifeText
             "where" => memory is { Region: >= 0 } w ? run.RegionName(w.Region) : Loc.T("거기"),
             "road_destination" => memory is { Kind: MemoryKind.CaptiveAdviceGiven, Value: >= 0 } road
                 && road.Value < world.RegionCount ? run.RegionName(road.Value) : Loc.T("그곳"),
+            "home_refuge" => memory is { Kind: MemoryKind.ShownMarketHomeRoad, Value: >= 0 } refuge
+                && refuge.Value < world.RegionCount ? run.RegionName(refuge.Value) : Loc.T("그곳"),
+            "shift_pay" => memory is { Kind: MemoryKind.SharedMarketShift, Value: >= 0 } shift
+                ? shift.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : null,
+            "lesson" => memory is { Kind: MemoryKind.IndependentLessonGiven or MemoryKind.LearnedAtIndependentSchool } lesson
+                && Enum.IsDefined((Ability)lesson.Value) ? PeopleText.Ability((Ability)lesson.Value) : null,
             "aim" => world.AimOf(speaker)?.Names.Local() ?? Loc.T("뜻"),
             "target" => soul is { TargetPerson: >= 0 } && world.CharacterById(soul.TargetPerson) is { } sought ? sought.Shown()
                 : soul is { Target: >= 0 } ? run.RegionName(soul.Target)

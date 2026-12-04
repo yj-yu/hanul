@@ -39,6 +39,8 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1}의 군대가 {2}에서 {3} 쓰러뜨렸다", when, FactionName(e.Faction), where, PeopleText.Object(MonsterName(e.Value))),
             CampaignEventKind.MonsterHuntFailed => Loc.F("{0} {1} {2}에서 {3} 사냥하다 쫓겨났다. 괴수도 상처를 입었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PeopleText.Object(MonsterName(e.Value))),
             CampaignEventKind.MonsterLeft => Loc.F("{0} {1} {2}을(를) 떠났다", when, PeopleText.Subject(MonsterName(e.Value)), where),
+            CampaignEventKind.FestivalKept when World.FestivalDefs[e.Value].Observance is not null =>
+                Loc.F("{0} {1}에서 {2} 열렸다", when, where, PeopleText.Subject(FestivalName(e.Value))),
             CampaignEventKind.FestivalKept => Loc.F("{0} {1} {2}에서 {3} 열었다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(FestivalName(e.Value))),
             CampaignEventKind.FestivalContestWon => Loc.F("{0} {1} 겨루기에서 {2} 이겼다 (은 {3})", when, FestivalName(e.Value), PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.CardsWon => Loc.F("{0} {1} {2}의 주막에서 {3}에게 패 놀이로 이겼다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RivalName(e.Value), e.Amount),

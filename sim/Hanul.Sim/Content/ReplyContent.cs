@@ -128,6 +128,9 @@ public sealed record ReplyDef
     /// <summary>Memories of the speaker's that call this reply up (any one of them); lines may then name {them} and {where} from it.</summary>
     public IReadOnlyList<MemoryCue> Recalls { get; init; } = Array.Empty<MemoryCue>();
 
+    /// <summary>On a free-talk topic, answers about the newest matching memory take precedence over general replies.</summary>
+    public bool PreferRecentMemory { get; init; }
+
     /// <summary>Lifestyle names (the name part of their ids) the speaker must walk; empty for any.</summary>
     public IReadOnlyList<string> Lifestyles { get; init; } = Array.Empty<string>();
 

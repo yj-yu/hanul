@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_02_vigil",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "등불 하나를 덜 켠 밤",
+    "en": "One Lamp Fewer"
+  },
+  "text": {
+    "ko": "검은 달 사제 온수영은 천추가 섰다는 이유로 그 아래에 가서 기도하지 않겠다고 했다. 어머니가 살아 있을 때는 그녀를 돌봐 달라고 빌었다. 장례에서는 누가 어머니를 데려가 달라고 비는 소리를 차마 들을 수 없어 물동이를 들고 나갔다. 수영은 그믐을 부르는 자리에 관아가 앉으면 자기가 무엇을 비는지 또 설명해야 할 것 같다고 했다.\n\n태경의 백리 소연은 돌아오지 않은 사람의 이름을 받는 창구 하나를 내겠다고 했다. 적어도 그 사람의 동료가 뒤늦게 나타났을 때 어디에 소식을 남길지 알 수 있어야 한다고 했다. 인하는 이름을 맡길 수 있는지 묻는 사람이 자기처럼 아직 소식을 기다릴 수도 있다고 말했다. 산 사람을 찾는 편지를 위패 옆에 놓지 말아 달라고 했다.\n\n사당에서 기다리는 집들이 저마다 기도하도록 밤 당번의 삯을 댈 수 있다. 아니면 소연에게 살아 돌아올 사람의 편지를 따로 맡길 자리를 내 달라고 할 수 있다. 어느 쪽에서도 지난 장례의 명부를 꺼내 읽을 권리까지 생기지는 않는다.",
+    "en": "On Suyeong, a priest of the Black Moon, will not pray beneath Heavenspire because it stands again. When her mother was alive, she prayed for someone to care for her. At the funeral she heard someone asking that her mother be taken and walked out with a water jar rather than hear the rest. If the office sits where Geumeum is called, she feels she will have to account for what she prays for all over again.\n\nBaekri Soyeon offers to open a desk in Taegyeong for names of the missing. If someone who worked beside them turns up years later, she says, at least there should be somewhere to leave word. Inha tells her that a person who brings a name may still be waiting, as she is. She asks her to keep letters for the living away from the memorial tablets.\n\nYou can pay a night keeper so the waiting households can pray in their own ways at the shrine. Or you can ask Soyeon for a separate place for letters to those who may still come home. Neither choice gives anyone leave to read out the roll from the funeral."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_vigil_01_spoken",
+      "core:saga/zz_two_bells_vigil_01_sealed"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "바람재 사당의 밤 당번에게 삯을 준다",
+        "en": "Pay the shrine’s night keeper"
+      },
+      "text": {
+        "ko": "수영은 관아의 명부 없이 하루씩 자리를 맡을 사람을 구했다. 관아에는 들인 사람 수 대신 등불을 켠 시각과 삯을 적어 보내기로 했다. 스무 날 뒤 바람재에서 첫 당번이 문을 연다.",
+        "en": "Suyeong asks for keepers, one night each, without the office's roll. She will send the hour they lit the lamps and what they were paid in place of a count of those let in. In twenty days the first keeper opens the door in Baramjae."
+      },
+      "regionalJudgment": {
+        "cost": 20,
+        "order": 3
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "태경에 실종자 편지함을 연다",
+        "en": "Open a desk for letters to the missing"
+      },
+      "text": {
+        "ko": "소연은 위패를 모시던 방과 떨어진 곳에 책상을 내고 도장을 서로 섞어 쓰지 않겠다고 했다. 보낸 사람이 원하면 편지를 다시 가져갈 수 있게 했다. 스무 날 뒤 태경에서 처음으로 편지함을 연다.",
+        "en": "Soyeon sets up a desk away from the room that holds the tablets and agrees to keep its seal separate. Anyone who leaves a letter may ask for it back. In twenty days they will open the box for the first time in Taegyeong."
+      },
+      "repute": 4
+    }
+  ]
+}

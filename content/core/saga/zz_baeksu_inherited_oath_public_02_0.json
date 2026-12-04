@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_baeksu_inherited_oath_public_02_0",
+  "names": {
+    "ko": "접수원이 다니는 길",
+    "en": "The Road the Clerk Takes"
+  },
+  "text": {
+    "ko": "태경 기록관에서 처음 넘어온 회답에는 하림 동생의 한 마디가 있었다. ‘이젠 짐을 들고도 손이 떨리지 않아.’ 그해에 서리가 두 번 들어간 골목을 찾아온 사람도 있었다. 하림의 동생은 다음 편지를 그 접수원에게 맡기지 않았다. 대신 나루에서 물을 받아 옆에 있던 사람을 통해 언니에게 건넸다. 말을 전하겠느냐는 물음에는 물통 하나면 알아들을 거라고 했다.",
+    "en": "The first reply to come through the Taegyeong archive has one sentence from Harim's sister: ‘My hands don't shake when I lift a sack anymore.’ That same year, there is a man who comes asking in a lane the officer visited twice. Harim's sister does not give the officer a second letter. She fills a water jar at the ferry and asks another traveler to give it to Harim. When asked if she wants to send any words, she says her sister will know from the jar."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_inherited_oath_public_01",
+        "days": 25
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_inherited_oath_public_01",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_inherited_oath_public_01",
+    "text": {
+      "ko": "산길을 도는 접수원을 통해 하림이 동생의 첫 말을 들었다. 골목까지 따라온 사람이 생기자 동생은 두 번째에는 편지 대신 물을 보냈다.",
+      "en": "A circuit clerk brought Harim the first word from her sister. After someone followed the clerk’s route into the lane, her sister sent water instead of a second letter."
+    }
+  }
+}

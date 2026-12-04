@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_graves_inherited_words_0",
+  "names": {
+    "ko": "이름 없이 남은 시간",
+    "en": "The Hour Without a Name"
+  },
+  "text": {
+    "ko": "사월이 장부를 열었다. 지난달 이 시각에는 비가 들이쳐 한 당번이 지붕을 손보러 갔다. 남은 당번은 기다리던 여자가 등불을 들어 준 덕에 빗속에서 사람을 들여보낼 수 있었다. 그날 장부에는 당번 두 사람의 이름과 ‘등을 들어 준 이가 있었음’이라는 말만 남았다.\n\n사월은 다음 장을 넘겼다. 여자가 무슨 기도를 했는지는 한 번도 적지 않았다.",
+    "en": "Sawol opens the ledger. At this hour last month, rain drove in and one keeper went to mend the roof. A woman waiting at the door held up a lantern so the other could guide visitors inside. The ledger records the keepers' two names and says only that someone held up a light.\n\nSawol turns the page. Nowhere has she written down what prayer the woman said."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_inherited_words",
+        "days": 26,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_inherited_words",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_inherited_words",
+    "text": {
+      "ko": "장부에는 당번의 이름만 남았다. 비가 들이친 밤, 찾아온 사람이 들어 준 등불 아래서 문을 지켰다.",
+      "en": "Only the keepers' names stayed in the ledger. On a night when rain drove in, a visitor held up the light by which they kept the door."
+    }
+  }
+}

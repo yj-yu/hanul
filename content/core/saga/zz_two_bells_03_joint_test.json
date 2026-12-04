@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_two_bells_03_joint_test",
+  "names": {
+    "ko": "두 곳에서 재는 물",
+    "en": "Water Measured in Two Places"
+  },
+  "text": {
+    "ko": "조정에서는 시험을 맡을 한 사람의 이름을 달라고 했다. 백리 소연은 받아 둔 기록을 펼쳐 각자가 어디서 보거나 들었는지를 찾아 표시했다. 한 사람이 두 곳에 있을 수 없다는 말부터 했다.\n\n소연은 견습 서리였을 때 아래쪽 수문이 닫혔다는 회신을 받아 적었다. 그날 저녁 제 오라비가 빈 동이를 들고 와 물이 닿지 않았다고 했다. 소연이 장부를 고치려 하자 스승은 자기가 적은 것은 수문을 닫은 때라고 말했다. 물이 어디까지 갔는지는 다음 줄을 만들어 적으라고 했다.\n\n해온은 두 고을이 같은 시험을 보더라도 서로의 장부를 고치게 해서는 안 된다고 했다. 한쪽에서 물이 끊겼다는 답을 보내면 그쪽 당번이 자기 수문을 잠글 수 있어야 한다. 소연은 각자 당번을 낼 삯을 먼저 마련하면, 공사를 멈춰 기다리지 않고도 두 곳에서 번갈아 시험할 수 있다고 했다.",
+    "en": "The court asks for one name to put in charge of the test. Baekri Soyeon sets out the records she has received and marks where each person saw or heard what they reported. One person, she says, cannot stand in two places.\n\nAs an apprentice clerk, Soyeon once entered a reply saying a downstream gate had closed. That evening her brother came home with an empty jar and said no water had reached them. When she went to correct the register, her teacher told her the time she had written was the time the gate closed. How far the water went belonged on another line.\n\nHaeon says that even if two towns watch the same test, neither should be able to revise the other's book. If one reports a dry well, its keeper must be able to close its own sluice. Soyeon says that if each town can pay its own watch first, the two can take turns testing while construction goes on."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "afterAny": [
+      "core:saga/zz_two_bells_02_public_names",
+      "core:saga/zz_two_bells_02_sealed_names"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "days": 36
+      }
+    ],
+    "knowsAny": [
+      "core:lore/zz_haein_coast_appendix",
+      "core:lore/zz_star_well_accepted_warning",
+      "core:lore/zz_stone_on_the_steps_inherited_independent_logs"
+    ],
+    "beforeChoice": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true
+  }
+}

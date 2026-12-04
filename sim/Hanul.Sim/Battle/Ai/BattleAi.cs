@@ -79,6 +79,7 @@ public sealed partial class BattleAi
         int tick = world.Tick;
         if (tick % SimClock.BattleTicksPerSecond == 0)
         {
+            _fieldFlanks.Clear();
             if (world.IsSiege)
             {
                 if (_side == 0)
@@ -301,6 +302,11 @@ public sealed partial class BattleAi
         }
 
         FixVec2 wing = nearCost <= farCost ? nearWing : farWing;
+        if (!world.IsSiege)
+        {
+            _fieldFlanks.Add((pinned.Id, wing));
+        }
+
         if (FixVec2.DistanceSquared(squad.Anchor, wing) <= WingDriftSquared)
         {
             order = FieldAttack(squad, pinned, tick);

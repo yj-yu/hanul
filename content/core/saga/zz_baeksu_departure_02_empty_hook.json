@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_baeksu_departure_02_empty_hook",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "빈 못에 걸린 끈",
+    "en": "A Cord on the Empty Hook"
+  },
+  "text": {
+    "ko": "열흘 뒤, 연서가 쓰던 못에 짧은 끈이 걸렸다. 보름에 달이 뜨면 베틀을 볼 수 있는 데까지는 잘 왔다는 말을 누군가 장날 사람에게 전했다. 그 사람이 어느 집에 묵냐고 묻길래 연서는 그 얘기는 하지 않았다고 한다. 모은은 묻는 사람에게 그만큼만 알려 주었다.\n\n그날 가장 늦게 들어온 손님은 자다가 나가고 싶어지면 누구를 깨워야 하는지 물었다. 동해가 직접 빗장을 들어 보였다. 문은 쉽게 열렸다. 그는 갈림길에 누가 서 있는지는 자기도 알 수 없다고 덧붙였다. 손님이 그럼 오늘은 해가 질 때까지만 자겠다고 하자, 동해가 제일 낮은 자리에 등을 놓아 주었다.",
+    "en": "Ten days later, a short length of cord hangs on the hook Yeonseo used. Someone heard her say at a market that she had made it far enough to see the looms by the full moon. When asked whose house she was staying in, she kept that to herself. Moeun passes on exactly that much of the news.\n\nThe last guest of the evening asks whom he should wake if he wants to leave after falling asleep. Donghae lifts the latch himself. The door opens easily. He adds that he cannot tell who will be standing at the fork. The guest says he will sleep until dusk that day. Donghae sets the light on the lowest shelf for him."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_departure_01_latch",
+    "text": {
+      "ko": "빗장을 안에 달자 떠날 사람은 누구도 깨울 필요가 없었다. 새 부엌에서도 연서의 거처를 알아내려고 사람을 보내지 않았다.",
+      "en": "With the latch on the inside, someone leaving no longer had to wake anyone. The kitchen sent no one to find out where Yeonseo stayed."
+    }
+  }
+}

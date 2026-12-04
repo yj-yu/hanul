@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_pilgrim_words",
+  "names": {
+    "ko": "돌아와서 들은 말",
+    "en": "Words Heard at the Shrine"
+  },
+  "summary": {
+    "ko": "여비를 보탰던 순례자를 성지에서 만나, 그 사람이 길에서 겪은 일을 듣는다.",
+    "en": "At a shrine, hear what happened to someone you once helped on their pilgrimage."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "inn_lamp"
+}

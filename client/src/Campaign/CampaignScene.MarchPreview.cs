@@ -110,7 +110,7 @@ public partial class CampaignScene
         int days = _marchTicks / CampaignWorld.TicksPerDay;
         int hours = (_marchTicks % CampaignWorld.TicksPerDay + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
         string length = days > 0 ? Loc.F("{0}일 {1}시간", days, hours) : Loc.F("{0}시간", hours);
-        string title = Loc.F("{0}까지 행군 {1}", _run!.RegionName(target), length);
+        string destination = _run!.RegionName(target);
         string passing = _marchPath!.Count switch
         {
             1 => Loc.T("바로 이웃한 땅"),
@@ -144,7 +144,6 @@ public partial class CampaignScene
             }
         }
 
-        Color titleColour = UiPalette.Cream;
         if (foes > 0)
         {
             int ours = army.Strength;
@@ -152,9 +151,8 @@ public partial class CampaignScene
                 : foes * 4 >= ours * 5 ? (Loc.T("불리"), UiPalette.Vermilion)
                 : (Loc.T("백중"), UiPalette.Gold);
             lines.Add((Loc.F("적 {0}명이 있다, 우리 {1}명 → {2}", foes, ours, word), colour));
-            titleColour = colour;
         }
 
-        _marchCard.Show(title, titleColour, lines, MapFrame);
+        _marchCard.Show(destination, length, lines, MapFrame);
     }
 }

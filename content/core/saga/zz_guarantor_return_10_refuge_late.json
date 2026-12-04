@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_guarantor_return_10_refuge_late",
+  "names": {
+    "ko": "빈 칸으로 돌아온 자리",
+    "en": "The Space Left Empty"
+  },
+  "text": {
+    "ko": "수림은 종루에 도착하지 않은 종이를 다시 읽었다. 서완의 날짜는 이미 지났다. 그가 떠난 자리에 빈 그릇을 하나 놓아 두었지만, 장부에는 누구에게 돌려주어야 하는지 새로 적어 넣지 않았다. 다음에 서완을 만나면 그때 묻겠다고 했다.",
+    "en": "Surim rereads the copy that never made it to the bell tower. Seowan's date has passed. She leaves an empty bowl where he sat but writes no new name for the next keeper. She will ask Seowan himself if she sees him again."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_return_08_petition",
+        "days": 26
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "option": 0
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_guarantor_refuge_receipt"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_return_07_refuge",
+    "text": {
+      "ko": "청원이 닿기 전에 서완이 고른 날이 지났다. 수림은 다음 날짜를 대신 적지 않았다.",
+      "en": "Seowan's chosen day passed before his petition arrived. Surim did not write another date for him."
+    }
+  }
+}

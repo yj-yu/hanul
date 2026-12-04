@@ -10,6 +10,7 @@ public sealed class NextUpQueue
     private List<NextUpItem> _incoming = new();
 
     public int Count => _items.Count;
+    public long Revision { get; private set; }
     public NextUpItem this[int index] => _items[index];
 
     /// <summary>Refresh actions every time; return true only when the visible row data changes.</summary>
@@ -40,8 +41,16 @@ public sealed class NextUpQueue
 
         (_items, _incoming) = (_incoming, _items);
         _incoming.Clear();
+        if (changed)
+        {
+            Revision++;
+        }
+
         return changed;
     }
+
+    /// <summary>Reject a delayed row press if the visible task ordering or text changed.</summary>
+    public bool GoAt(int index, long revision) => revision == Revision && GoAt(index);
 
     public bool GoAt(int index)
     {

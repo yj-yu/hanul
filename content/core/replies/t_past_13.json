@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/t_past_13",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "independent_lesson_given",
+      "with": true,
+      "days": 45
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "{where} 학당에서 {lesson:을} 가르쳤지요. 그때 뜻대로 안 되던 건 이제 좀 풀렸소?",
+      "en": "I taught you {lesson} at the school in {where}. Have you found your way past the part that gave you trouble?"
+    }
+  ]
+}

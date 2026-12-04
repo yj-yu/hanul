@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_unreckoned_morning",
+  "names": {
+    "ko": "아무도 세지 않는 아침",
+    "en": "A Morning No One Counts"
+  },
+  "summary": {
+    "ko": "풀어 준 포로와 다시 만나, 그가 되찾은 하루를 누구의 시간으로 남길지 정한다.",
+    "en": "Meet someone you released and hear what they want to do with a day of their own."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "gate_rain"
+}

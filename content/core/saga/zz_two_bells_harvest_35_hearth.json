@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_35_hearth",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "연기가 보이지 않는 골목",
+    "en": "The Alley Where No Smoke Shows"
+  },
+  "text": {
+    "ko": "새 부엌 첫날에 빈 그릇이 일곱 개 남았다. 밥이 남았다는 말을 들은 은해는 다음 날 예전 부엌 앞에서 기다렸다. 거기까지 온 사람들은 밥 먹을 데가 없어진 줄 알고 한 사람씩 발길을 돌리고 있었다. 은해는 새 부엌의 주소를 적은 쪽지를 넣어 주다가, 저녁에는 골목 안에서 연기가 잘 안 보인다는 말을 들었다. 이튿날에는 솥을 옮긴 사람들이 길을 가르쳐 주러 나왔다.",
+    "en": "Seven bowls go unused on the new kitchen's first night. When Eunha hears there was food left, she waits at the old door the next day. People arrive one by one and turn away, thinking the meals are over. Eunha hands out slips with the new address until someone tells her the smoke cannot be seen from the alley after dark. The next day, the people who moved the pots come out to show the way."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+    "text": {
+      "ko": "새 부엌에 첫 끼를 차린 뒤에도 예전 문 앞에 사람을 남겨 뒀다. 솥을 옮긴 사람들이 저녁 길을 알려 주었다.",
+      "en": "After the new kitchen served its first meal, its crew waited at the old door to show diners the way."
+    }
+  }
+}

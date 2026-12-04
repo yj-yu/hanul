@@ -10,8 +10,8 @@ namespace Hanul.Client.Campaign;
 
 /// <summary>
 /// The hero's books (서책, Shift+U): every book read, opened a page at a time with who wrote it and why; the riddles
-/// the sets pose, how many of their books are found, and what answering them woke. The keys 1 to 4 visit the shelves
-/// of the town's temple, school or library, market and shop. Pure presentation: every action is a command through
+/// the sets pose, how many of their books are found, and what answering them woke. The keys 1 to 5 visit the shelves
+/// of the town's temple, school or library, market, shop and palace. Every action is a command through
 /// <see cref="CampaignRun"/>.
 /// </summary>
 public partial class BookScreen : Panel
@@ -31,6 +31,7 @@ public partial class BookScreen : Panel
         ("core:structure/school", "2"),
         ("core:structure/market", "3"),
         ("core:structure/shop", "4"),
+        ("core:structure/palace", "5"),
     };
 
     private CampaignRun? _run;
@@ -220,6 +221,9 @@ public partial class BookScreen : Panel
             case Key.Key4:
                 Browse("4");
                 break;
+            case Key.Key5:
+                Browse("5");
+                break;
             case Key.L:
                 ReadLore();
                 break;
@@ -393,6 +397,7 @@ public partial class BookScreen : Panel
             footer = Loc.T("↑↓ 수수께끼 고르기  /  1 사원 서고  /  2 서당과 장서각  /  3 장터 책장수  /  4 책방  /  Tab 서책");
         }
 
+        footer += "  /  " + Loc.T("5 궁궐 서고");
         if (_actions is not null && _actionsFor != footer)
         {
             _actionsFor = footer;

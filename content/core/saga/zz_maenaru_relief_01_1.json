@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_maenaru_relief_01_1",
+  "names": {
+    "ko": "논 한 마지기와 짚신 한 짝",
+    "en": "A Field and a Straw Sandal"
+  },
+  "text": {
+    "ko": "비문에 나오는 짚신 한 짝은 기록이 맞는지 알아보러 오는 사람에게 보여 주었다고 한다. 배를 탄 아이를 기억하는 집은 많았지만, 배가 돌던 동안 물을 빼지 못한 논을 일군 사람이 누군지 아는 집은 드물었다.\n\n목인하는 아버지가 그 논의 씨앗을 빌려 심었다고 했다. 추수한 뒤 갚기로 한 곡식은 장부에 남았고, 미처 심지 못했다는 말은 구두로만 전했다. “저는 그때 배를 탔으니 고마워해야 한다고 배웠어요. 씨앗을 갚지 못해 떠난 사람들도 제게는 이웃이었어요.”",
+    "en": "They used to show the straw sandal from the inscription to anyone who came to check the story. Many households remembered the child who boarded the boat. Few knew who worked the field that stayed underwater while the boat made its rounds.\n\nInha says her father borrowed the seed for that field. The grain he owed after harvest went into the ledger. The news that he had not even planted it was passed by word of mouth. “I was taught to be grateful I got a place on the boat. The people who left because they couldn't repay the seed were my neighbors too.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "readInscription": "core:saga/zz_maenaru_flood_04_1"
+  }
+}

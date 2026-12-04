@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_05_neighbor_doors",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "끈이 달린 쪽",
+    "en": "The Side with the Cord"
+  },
+  "text": {
+    "ko": "그날 끈은 가장 늦게 돌아올 집에 달렸다. 다른 방은 아기가 앓아서 내어 줄 수 없었다. 보라가 나루까지 가서 기다리던 사람에게 오늘 문이 늦게 열린다고 전했다. 그는 이 고을에서 하룻밤을 더 묵겠다며, 문이 열리는 동안 같이 등불을 보자고 했다. 보라는 자기 집을 잃던 날에는 누가 그렇게 말할지 몰랐다고 했다.",
+    "en": "The cord is hung at the house whose people will get home last. The other spare room has a sick baby in it. Bora goes down to the landing and tells the people waiting that the door will open late. Someone says he will spend another night in town and asks if he can watch the lamp with her while they wait. Bora says that on the day she lost her house she did not know anybody would ask her that."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_04_key",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_04_key",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_cheongha_refuge_04_key",
+    "text": {
+      "ko": "동네가 차례로 방을 열었다. 빈자리가 없는 날에는 나루까지 내려가 기다리는 사람에게 먼저 알렸다.",
+      "en": "The neighbors took turns opening rooms. When there was no space, they went to the landing and told the people waiting."
+    }
+  }
+}

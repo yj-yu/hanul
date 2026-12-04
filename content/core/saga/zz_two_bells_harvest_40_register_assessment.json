@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_40_register_assessment",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "지붕값 아래 적힌 이름",
+    "en": "The Name beneath the Roof Money"
+  },
+  "text": {
+    "ko": "태경 비문을 옮겨 적던 바람재 서리 문이령은 지붕값을 받아 간 집주인 대신 기와를 얹은 사람의 이름을 발견했다. 이름 밑에 작은 글씨로 ‘집값은 청구하지 않음’이라고 적혀 있었다. 이령은 지난해 바람재에서 물에 떠내려간 지붕을 누가 고쳤는지 물었던 일을 떠올렸다. 세 집에서 모두 제 집은 아니라고 답했다. 이령은 두 칸을 따로 그린 장부를 바람재로 가져가기로 했다. 이령은 봄에 물길이 열리면 바람재 나루로 와 달라고 했다.",
+    "en": "Copying the Taegyeong stone, Mun Iryeong, a clerk from Baramjae, finds the name of the person who laid the tiles. Under it, in small letters: ‘No claim to the house.’ Last year she asked who had repaired a roof after the flood. Three households all told her the house was not theirs. She will take a ledger with two columns back to Baramjae. Iryeong asks you to meet her at the Baramjae ferry when the channel opens in spring."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_harvest_35_assessment"
+  }
+}

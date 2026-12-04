@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_guarantor_return_11_kitchen_public",
+  "names": {
+    "ko": "그릇 옆의 빈 장부",
+    "en": "The Blank Book Beside the Bowls"
+  },
+  "text": {
+    "ko": "백수관의 새 부엌지기 윤결은 떠날 날짜가 적힌 옛 탁본을 걸어 뒀다. 그 아래에는 오늘 내준 그릇의 수만 적었다. “열두 살에 여길 지나면서, 밥을 먹으려면 누구 집에서 잤는지 먼저 쓰라고 들었습니다. 그 집에 못 돌아가게 될까 봐 그냥 갔어요.”\n\n이제 빈 주머니든 돈이 든 주머니든 길양식이 없는 사람에게 한 끼를 싼다. 다만 다음 날 먹을 곡식이 모자라면 국자를 내려놓는다. 윤결은 그날에도 문을 열어 놓고 왜 솥이 비었는지 말해 준다.",
+    "en": "Yun Gyeol, the new keeper at Baeksu, hangs up a rubbing bearing the old departure date. Below it he records only the number of bowls given out. “I passed through at twelve. They said I had to name the house where I slept before I could eat. I went on rather than give it up.”\n\nAnyone setting out without rations may take a meal, rich or poor. When the grain left must feed tomorrow's queue, Gyeol puts down the ladle. He still opens the door to tell people why the pot is empty."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_guarantor_return_09_refuge_0"
+  }
+}

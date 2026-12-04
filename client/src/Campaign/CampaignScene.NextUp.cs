@@ -48,6 +48,7 @@ public partial class CampaignScene
         _nextUp.Clear();
         int f = run.ViewFaction;
         int day = World.Day;
+        StoryNextUp(run, day);
         Hero(run, day);
         FamilyLessons(run, f);
         CourtEvents(run, f, day);
@@ -63,6 +64,36 @@ public partial class CampaignScene
         }
 
         Openings(run);
+    }
+
+    private void StoryNextUp(CampaignRun run, int day)
+    {
+        string group = Loc.T("이야기");
+        foreach (SagaPending question in World.SagaPendings.Where(item => run.CanAnswer(item.Entry)).OrderBy(item => item.Deadline))
+        {
+            string name = World.SagaBeats[World.SagaLog[question.Entry].Beat].Names.Local();
+            int left = System.Math.Max(0, question.Deadline - day);
+            string text = Loc.F("{0}, 선택까지 {1}일", name, left);
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenPendingSaga(question.Entry), left <= UrgentDays));
+        }
+
+        if (!run.HeroMode)
+        {
+            return;
+        }
+
+        foreach (SagaVisit visit in run.StoryVisits())
+        {
+            string name = World.SagaBeats[World.SagaLog[visit.SourceEntry].Beat].Names.Local();
+            int left = visit.EarliestDay - day;
+            string status = visit.Tide is not null ? run.SagaSurveyStatus(visit)
+                : left > 0 ? Loc.F("{0}일 뒤", left)
+                : visit.ViaRegion >= 0 ? Loc.T("출항 가능") : visit.Festival >= 0 ? Loc.T("오늘") : Loc.T("방문 가능");
+            string destination = visit.Site >= 0 ? ExploreText.SiteName(World, World.Sites[visit.Site]) : run.RegionName(visit.Region);
+            string text = $"{name}, {destination} ({status})";
+            _nextUp.Add(new NextUpItem(group, "map", text, () => OpenChronicleBeat(visit.SourceEntry),
+                visit.Festival >= 0 && left <= 1));
+        }
     }
 
     private void Hero(CampaignRun run, int day)

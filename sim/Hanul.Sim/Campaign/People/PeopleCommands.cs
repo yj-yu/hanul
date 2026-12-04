@@ -356,6 +356,14 @@ public sealed record MournFieldCommand : SimCommand
     public int Rite { get; init; }
 }
 
+/// <summary>The played hero pays their respects at an inherited memorial.</summary>
+public sealed record HonorMemorialCommand : SimCommand
+{
+    public int Site { get; init; }
+    public bool Prayer { get; init; }
+    public bool Tend { get; init; }
+}
+
 /// <summary>The played hero does good turn Kindness (an index into the good turns) for the town they stand in.</summary>
 public sealed record DoKindnessCommand : SimCommand
 {

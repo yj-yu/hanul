@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_star_well_accepted_warning",
+  "names": {
+    "ko": "두 장부로 확인한 경고",
+    "en": "A Warning Confirmed in Two Books"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "셋째 경고는 태경 문 안에 들어갔다. 누가 봉인을 열었는지는 두 장부 어디에도 없다.",
+    "en": "The third warning reached the gate. Neither book names anyone who opened it."
+  },
+  "text": {
+    "ko": "자이간 관측장과 미르자반 우물 장부의 날짜를 나란히 적었다. 울림이 줄어든 때에는 이견이 남았지만 마지막 경고가 도착한 날에는 이견이 없었다. 소연은 이번 복원에서 경고를 받는 사람과 읽었다고 답할 사람을 따로 정해야 한다고 적었다.",
+    "en": "The Zaigan observation dates sit beside the Mirzavan well book. The witnesses disagree on when the note began to fall, but agree on the day the last warning arrived. Soyeon writes that the restoration must name who takes warnings in and who sends word that they have been read."
+  },
+  "source": {
+    "ko": "태경 기록관의 대조 기록",
+    "en": "Comparison filed at the Taegyeong archive"
+  },
+  "accountOf": "core:lore/night_scattered",
+  "order": 53
+}

@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_heirs_crossing_01_heard",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_crossing",
+  "scene": "garam_river",
+  "names": {
+    "ko": "아이가 건너오던 쪽",
+    "en": "The Bank You Reached as a Child"
+  },
+  "text": {
+    "ko": "{region}의 물가에서 손님 하나가 날이 저물기 전에 건너야 한다고 했다. 맞은편에 있을 아이에게 아침에 돌아온다고 약속했단다. 길을 맡은 사람은 물이 잦아들 때까지 기다려야 한다고 했다. 손님이 말끝을 삼키는 걸 보니, 어릴 적 당신이 여기서 말을 다 꺼낼 때까지 {subjectNominative} 기다려 준 일이 떠올랐다.\n\n부엌지기는 해가 지면 불을 껐다. 지난번에 문을 밤까지 열어 두었을 때는 배삯을 내고도 못 건넌 사람들만 먼저 먹고 갔다고 했다. 표도 못 산 사람은 누구한테 물어볼지도 몰라 문밖에 서 있었다. 부엌지기는 솥을 다시 걸 수는 있지만, 자기 집이 장작값을 또 낼 수는 없다고 했다.",
+    "en": "At the water in {region}, a traveler says they have to cross before dark. They promised a child on the far side that they would be back in the morning. The crossing keeper says everyone will have to wait for the water to settle. The traveler swallows the rest of what they meant to say. You remember standing here as a child while {subject} waited for you to finish speaking.\n\nThe cook puts out the fire at dusk. The last time she kept the door open, only people who had paid for passage and missed it came in to eat. Those who never managed to buy passage stood outside, unsure whom to ask. She can hang the pot again. Her household cannot pay for the firewood again."
+  },
+  "when": {
+    "atRest": true,
+    "inheritedChildhoodReturn": {
+      "example": "waterJourney",
+      "response": "hearThem"
+    }
+  },
+  "keepInAnnals": true,
+  "wait": 7,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "장작값을 내고 표를 묻지 않는 부엌을 연다",
+        "en": "Pay to open the kitchen without a ticket"
+      },
+      "text": {
+        "ko": "18푼을 내고 장작을 마련한다. 건널 표가 있는지 물어보지 않고, 길을 나설 때 먹을 것이 없는 사람에게 곡식 3으로 끼니를 마련한다. 곳간에는 28을 남긴다. 이 일을 의논한 날로부터 열하루 뒤, 같은 물가에서 첫 솥을 본다.",
+        "en": "Pay eighteen silver for firewood. Do not ask for a ticket. Use three grain to feed anyone setting out without provisions, leaving twenty-eight in store. Come back eleven days after this conversation to see the first pot."
+      },
+      "personalCost": 18,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "건너지 못한 사람들이 기다릴 곳을 알린다",
+        "en": "Post where people can wait"
+      },
+      "text": {
+        "ko": "불을 더 피울 수는 없으니, 길이 다시 열리면 어디서 먼저 알리는지 사람들이 보는 곳에 적는다. 이 일을 의논한 날로부터 열하루 뒤, 같은 물가에서 그 종이를 본다.",
+        "en": "There is no money for another fire. Post where people should listen for word that the crossing has opened again. Come back eleven days after this conversation to see the notice."
+      },
+      "repute": 2
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "core:saga/zz_star_well_08_return_continue",
+  "names": {
+    "ko": "종소리 사이의 빈칸",
+    "en": "The Space inside the Bell"
+  },
+  "text": {
+    "ko": "벨타사르의 종이 울렸을 때 확운관은 아직 물을 긷고 있었다. 연일은 두 시각을 같은 줄에 억지로 맞추려다 그만뒀다. 벨타사르가 조용했다고 적는 대신 종에 가려 들리지 않았다고 썼다. 이어서 일을 하고 있던 석공은 내일 돌을 덮기 전 그 자리에 귀를 대 보겠다고 했다.",
+    "en": "While the bell rang at Beltasar, Hwagungwan was still drawing water. Yeonil stops trying to make the two times match. In place of ‘quiet at Beltasar’ he writes that the bell drowned out what was there to hear. A stonecutter who kept working asks to put an ear to the spot before laying tomorrow's stone."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_star_well_07_continue"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_06_new_warning",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_06_new_warning",
+    "text": {
+      "ko": "공사는 이어졌다. 벨타사르에서는 조용했다고 쓰던 자리에 종이 다른 소리를 가렸다고 적었다.",
+      "en": "Work continued. In Beltasar's space for a quiet reading the clerk wrote that a bell had drowned out whatever else might have been heard."
+    }
+  }
+}

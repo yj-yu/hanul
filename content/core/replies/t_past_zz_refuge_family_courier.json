@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/t_past_zz_refuge_family_courier",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "stayed_with_family_after_relief",
+      "with": true,
+      "days": 180
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "그대가 {where}에 구호 물자를 가져왔다는 소식을 듣고 안심했소. 우리 식구는 피란 온 곳에서 한겨울을 나기로 했지요.",
+      "en": "When I heard you had brought relief to {where}, I could breathe again. My family decided to spend the winter in the place that took us in."
+    }
+  ]
+}

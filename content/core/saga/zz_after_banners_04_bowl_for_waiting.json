@@ -1,0 +1,59 @@
+{
+  "id": "core:saga/zz_after_banners_04_bowl_for_waiting",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "돌 곁에 기다리는 집",
+    "en": "The Households Waiting by the Stone"
+  },
+  "text": {
+    "ko": "돌 위에 새끼 손가락만 한 버선이 놓였다. 사라진 사람에게 밥을 올리는 게 옳으냐고 묻자, 천을 걷는 오다흰은 그것을 돌 아래로 내려 주었다. 오빠가 해를 넘겨서야 집에 돌아왔을 때, 이모는 상을 치른 빈방에 이불부터 깔았다고 했다. 다흰은 밥을 올리는 집도 기다리는 집도 저녁이 되면 먹어야 한다고 말했다.\n\n곳간지기는 곡식을 내주려면 누가 받을지 적어야 한다고 했다. 얼마 전 아무 이름 없이 내주었다가 두 몫이 들어갔다는 이유로 자기 어머니 몫도 조사받았다고 했다. 다흰은 찾는 사람 이름 대신 받아 가는 집을 세자고 했다. 곳간지기는 겨울 종자로 남길 양부터 물었다.",
+    "en": "A sock barely longer than a little finger has been left on the stone. Someone asks whether it is right to set out a meal for a missing person. Oh Dahuin, who tends the things left there, lowers the sock to the foot of the stone. Her brother came home only after the year turned. Their aunt made a bed in the empty room where she had mourned him. Dahuin says that everyone will need dinner, whether they set out a meal for the dead or are still waiting.\n\nThe storekeeper says he has to enter whoever receives grain. The last time it went out without names, someone claimed there had been a double share. Even his mother's share was investigated. Dahuin asks him to count the collecting households and leave the missing people out of the ledger. He asks how much they mean to leave for seed."
+  },
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_after_banners_02_coat"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_03_reader",
+        "days": 6
+      }
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 7,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "종자를 남기고 기다리는 집에 곡식을 낸다",
+        "en": "Issue grain and leave a seed reserve"
+      },
+      "text": {
+        "ko": "곳간에 종자 30을 남길 수 있을 때만 곡식 18을 낸다. 양식을 받은 집은 적되 기다리는 사람의 생사는 쓰지 않는다. 버선을 내려놓은 날로부터 보름 뒤 이곳에서 살핀다.",
+        "en": "Issue eighteen grain only if thirty can stay in the store for seed. Record the households that collect it without declaring the missing alive or dead. Return fifteen days after the sock was taken down."
+      },
+      "regionalJudgment": {
+        "grain": 18,
+        "grainReserve": 30,
+        "order": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "곡식이 모일 때까지 다흰과 돌 곁을 지킨다",
+        "en": "Wait by the stone with Dahuin until food comes in"
+      },
+      "text": {
+        "ko": "곳간 문은 열지 않는다. 다흰과 물을 끓이고, 밥을 들고 온 집이 함께 앉을 자리를 마련한다. 버선을 내려놓은 날로부터 보름 뒤, 어떤 집이 남아 있는지 다시 본다.",
+        "en": "Leave the store closed. Boil water with Dahuin and make somewhere for people bringing food to sit together. Fifteen days after the sock was taken down, come back and see who is still there."
+      },
+      "stress": -2
+    }
+  ]
+}
