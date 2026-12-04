@@ -149,6 +149,7 @@ public sealed partial class BattleWorld : SimWorld
 
     private readonly ContentDatabase _content;
     private readonly UnitType[] _unitTypes;
+    private readonly (Fix64 Pace, Fix64 Range)[] _soldierGroundStats;
     private readonly int _fieldSize;
     private readonly Fix64 _fieldMax;
     private readonly Battlefield _field;
@@ -183,6 +184,22 @@ public sealed partial class BattleWorld : SimWorld
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
         _weather = setup.Weather;
+        // Unit stats and weather are fixed for the battle. Select the current ground and climb cost each tick.
+        _soldierGroundStats = new (Fix64 Pace, Fix64 Range)[unitTypes.Length * Battlefield.GroundKinds];
+        Fix64 weatherRange = WeatherRules.RangeFactor(_weather);
+        for (int i = 0; i < unitTypes.Length; i++)
+        {
+            UnitType unit = unitTypes[i];
+            bool mounted = IsMounted(unit);
+            Fix64 weatherSpeed = WeatherRules.SpeedFactor(_weather, mounted);
+            for (int j = 0; j < Battlefield.GroundKinds; j++)
+            {
+                Ground ground = (Ground)j;
+                _soldierGroundStats[i * Battlefield.GroundKinds + j] =
+                    (unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(ground, unit.Traits, mounted) * weatherSpeed,
+                     unit.Stats.Range * Battlefield.RangeFactor(ground) * weatherRange);
+            }
+        }
         GateStartingHp = _field.Count(Ground.Gate) > 0 ? setup.GateHp ?? GateMaxHp : 0;
         _gateHp = GateStartingHp;
         _fire = new BattleFire(_field.Size);
@@ -1792,8 +1809,8 @@ public sealed partial class BattleWorld : SimWorld
         Ground footing = GroundAt(s.Position);
         bool passageMarch = TrySortieFormationStep(squad, s.Position, out FixVec2 passageStep, out bool throughPostern);
         Ground movementGround = throughPostern && footing == Ground.Wall && AtPostern(s.Position) ? Ground.Road : footing;
-        bool mounted = IsMounted(unit);
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(movementGround, unit.Traits, mounted) * WeatherRules.SpeedFactor(_weather, mounted)
+        int groundStats = s.UnitIndex * Battlefield.GroundKinds;
+        Fix64 pace = _soldierGroundStats[groundStats + (int)movementGround].Pace
             * ClimbFactor(s.Side, s.Position, footing);
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
@@ -1801,7 +1818,7 @@ public sealed partial class BattleWorld : SimWorld
             return;
         }
 
-        Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing) * WeatherRules.RangeFactor(_weather);
+        Fix64 range = _soldierGroundStats[groundStats + (int)footing].Range;
         Fix64 searchRadius = Fix64.Max(EngageRadius, range + Fix64.One);
         bool targetInvalid = s.TargetId < 0 || !_soldiers[s.TargetId].IsAlive;
         if (targetInvalid || (Tick + s.Id) % RetargetInterval == 0)
