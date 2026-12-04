@@ -1531,6 +1531,21 @@ for (const [id, { file, scenario }] of scenarios) {
         || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
       errors.push(`${file}: a cross-tradition pilgrimage scene needs the hero to complete their own rite with no other trigger`);
     }
+    if (when.guestShrinePilgrimage?.length) {
+      const badShrine = when.guestShrinePilgrimage.some(id => {
+        const shrine = story.saga.get(id)?.entry;
+        const reach = shrine?.when?.reach;
+        return !shrine?.annalsEcho?.guestShrineFaiths?.length || reach?.length !== 1
+          || (when.reach?.length && !when.reach.includes(reach[0]));
+      });
+      if (scope !== "hero" || !when.atRest || when.fallen > 0 || entry.promisedVisit || when.subjectFrom
+          || when.marketHomecomingAfter || when.mournedBattleDead || when.freedCaptiveReunion || when.pilgrimAccount
+          || when.inheritedReliefLesson || when.inheritedChildhoodReturn || when.crossTraditionPilgrimage || when.tideSurvey
+          || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || when.localFestival
+          || when.missedLocalFestival || badShrine) {
+        errors.push(file + ": a guest shrine scene needs a rite at one of its chartered sites and no other action trigger");
+      }
+    }
     if (when.pilgrimAccount && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
         || when.marketHomecomingAfter || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor
         || when.performedActivity || entry.promisedVisit)) {
