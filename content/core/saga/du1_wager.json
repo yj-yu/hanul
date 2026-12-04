@@ -8,7 +8,7 @@
     "en": "The Ring Below the Volcano"
   },
   "text": {
-    "ko": "{region}에서 두억 장사가 당신이 들고 온 짐의 매듭을 보더니 술독을 하나 가리켰다. 장날이면 쇳물섬에서 세 판을 겨룬다. 이긴 사람은 먼저 독을 열고, 다른 사람에게 먼저 물어보고 싶은 것이 있으면 그때 묻는다. 장사는 판에 오를 생각이 있는지, 술자리부터 함께할 생각인지 물었다.",
+    "ko": "{region}에서 두억 장사가 당신이 들고 온 짐의 매듭을 보더니 술독을 하나 가리켰다. 장날이면 쇳물섬에서 세 판을 겨룬다. 이긴 사람이 먼저 독을 열고, 묻고 싶은 것이 있으면 상대에게 먼저 묻는다. 장사는 판에 오를 생각이 있는지, 술자리부터 함께할 생각인지 물었다.",
     "en": "At {region}, a Dueok wrestler eyes the knot on your pack and points to a jar. On market day at Moltenisle they wrestle for three falls. The winner opens the jar and can ask the first question. He asks whether you will join the ring or sit with him over a drink first."
   },
   "when": {

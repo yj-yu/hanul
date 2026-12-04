@@ -91,7 +91,7 @@ public sealed class CampaignDueokWagerTests
         Assert.True(choice >= 0);
         hero.Silver = 17;
         SagaEntry entry = world.SagaLog[choice];
-        Assert.Equal("silver", world.SagaChoiceObstacle(entry, world.SagaBeats[entry.Beat].Options[0]));
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, world.SagaBeats[entry.Beat].Options[0]));
         Assert.Null(world.SagaChoiceObstacle(entry, world.SagaBeats[entry.Beat].Options[1]));
         hero.Silver = 30;
         Choose(world, player, choice, lamp);
