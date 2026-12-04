@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_01_landed_bow",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/hanmoe_election",
+  "scene": "hanmoe_peaks",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "names": {
+    "ko": "성문을 열어 본 사람",
+    "en": "Someone Who Has Opened a Gate"
+  },
+  "text": {
+    "ko": "장의가 성문을 맡아 본 이들의 이름을 불렀다. 여울이 나온 줄 알았던 창고지기는 맨 뒤에서 표적을 든 사람을 알아봤다. 여울은 과녁을 가져온 사람이 오늘 몇이나 경계 근무를 대신 섰는지 회의 뒤에는 물어봐 달라고 했다. 당지기는 참가자 아래에 그 사람들의 이름을 따로 적었다.",
+    "en": "Jang Ui calls those who have kept a gate. The storekeeper, who thought Yeoul would be among them, recognizes the person holding a target in the back. Yeoul asks the council to find out how many shifts the target-bearers covered today. The keeper adds their names below the entrants."
+  },
+  "when": {
+    "afterDays": [
+      {
+        "beat": "core:saga/he2_young_bow",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/he2_young_bow",
+        "option": 1
+      }
+    ],
+    "holds": [
+      "core:region/baramjae"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/he2_young_bow",
+    "preservesSuccession": true,
+    "text": {
+      "ko": "한뫼는 성을 맡은 이들끼리 활쏘기하되, 나설 성주가 없으면 관직을 맡은 이들에게 자리를 열었다.",
+      "en": "Hanmoe held its trial among serving castellans and opened it to all officers if none could stand."
+    }
+  }
+}

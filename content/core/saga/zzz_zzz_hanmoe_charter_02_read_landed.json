@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_02_read_landed",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_hanmoe_charter",
+  "scene": "hanmoe_peaks",
+  "names": {
+    "ko": "성문을 맡은 이름",
+    "en": "The Name on the Gate"
+  },
+  "text": {
+    "ko": "수재가 바람재 비문 아래의 ‘성을 맡은 자’라는 글을 읽었다. 어머니가 성 열쇠를 쥐고 밤마다 내려온 적이 있는데, 당시에는 이름을 올린 성주가 따로 있었다고 했다. 수재는 어머니가 쏠 수 있었다면 누구의 이름으로 나갔을지 궁금해했다. 흰뫼에서는 옛 규칙을 다시 읽으며 그 질문도 들을 사람이 있다.",
+    "en": "Sujae reads the words for those entrusted with a fortress. Her mother once came down each night with the keys, though a different person was named castellan. She wonders whose name her mother would have used if she had been able to shoot. Someone at Huinmoe will hear that question when they read the old rule."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "mapRegions": [
+      "core:region/huinmoe"
+    ],
+    "readInscription": "core:saga/zzz_zzz_hanmoe_charter_01_landed_bow",
+    "inscriptionChoiceGroup": [
+      "core:saga/he1_bow_or_vote",
+      "core:saga/he2_young_bow"
+    ]
+  }
+}
