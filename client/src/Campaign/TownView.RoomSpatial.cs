@@ -345,12 +345,12 @@ public partial class TownView
     private void PaintSpatialRoomDetails(Node2D canvas)
     {
         var point = (ToView(_hero) - canvas.Position) / _zoom;
-        canvas.DrawArc(point, 8f * TownActorScale, 0f, Mathf.Tau, 18, new Color(UiPalette.GoldHi, 0.7f), 1f);
+        canvas.DrawArc(point, 8f * PersonScale, 0f, Mathf.Tau, 18, new Color(UiPalette.GoldHi, 0.7f), 1f);
         if (_nearKeeperFeet is { } counter)
         {
             Vector2 keeper = (ToView(counter) - canvas.Position) / _zoom;
             float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
-            canvas.DrawArc(keeper, 8f * TownActorScale, 0f, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
+            canvas.DrawArc(keeper, 8f * PersonScale, 0f, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
     }
 

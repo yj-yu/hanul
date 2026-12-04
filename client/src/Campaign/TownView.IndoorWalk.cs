@@ -22,7 +22,7 @@ public partial class TownView
     private bool OverKeeper(Vector2 pointer, Vector2 at)
     {
         Vector2 size = Vector2.One * SpriteSize;
-        Vector2 offset = PersonSpriteOffset * TownActorScale;
+        Vector2 offset = PersonSpriteOffset * PersonScale;
         Vector2 pixel;
         if (CameraView is { } room)
         {
@@ -35,8 +35,8 @@ public partial class TownView
         {
             pixel = ToWorld(pointer) - at + size * 0.5f - offset;
         }
-        return pixel.X >= 9f * TownActorScale && pixel.X <= 31f * TownActorScale
-            && pixel.Y >= 4f * TownActorScale && pixel.Y <= SpriteSize;
+        return pixel.X >= 9f * PersonScale && pixel.X <= 31f * PersonScale
+            && pixel.Y >= 4f * PersonScale && pixel.Y <= SpriteSize;
     }
 
     private void WalkInsideTo(Vector2 goal, Vector2? keeper)

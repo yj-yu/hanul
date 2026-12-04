@@ -547,7 +547,7 @@ public partial class TownView
         if (_nearKeeperFeet is { } counter)
         {
             float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
-            canvas.DrawArc(counter - new Vector2(0, 1), 8f * TownActorScale, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
+            canvas.DrawArc(counter - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
 
 
