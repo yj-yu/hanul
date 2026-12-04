@@ -2331,18 +2331,8 @@ public partial class FieldView : Control
         return MoveCaptionBelowClock(new Rect2(new Vector2(x, y), size));
     }
 
-    private void UpdateCaptionClockBounds()
-    {
-        if (_postcardFrame || CaptionClock is not { } clock || !clock.IsVisibleInTree())
-        {
-            _captionClockBounds = default;
-            return;
-        }
-
-        Transform2D local = GetGlobalTransformWithCanvas().AffineInverse() * clock.GetGlobalTransformWithCanvas();
-        Vector2 start = local * Vector2.Zero;
-        _captionClockBounds = new Rect2(start, local * clock.Size - start).Abs().Grow(3f);
-    }
+    private void UpdateCaptionClockBounds() =>
+        _captionClockBounds = _postcardFrame ? default : CaptionClock?.CaptionBoundsIn(this) ?? default;
 
     private Rect2 MoveCaptionBelowClock(Rect2 bounds)
     {
