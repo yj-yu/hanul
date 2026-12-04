@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_cheonwon_03_second_reading",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/regency",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "names": {
+    "ko": "두 번째 문장을 읽는 동안",
+    "en": "While the Second Sentence Is Read"
+  },
+  "text": {
+    "ko": "북관의 장부를 다 읽고도 어느 수레가 돌아오다 멎었는지 찾지 못했다. 함께 들었던 천문관이 밤에 남아 다른 조문을 펼쳤다. 사라진 이름을 지우지도, 거기에 어떤 이름을 억지로 넣지도 말자고 했다. 다음에 누군가 확인하러 오면, 스스로 의문이 있던 줄까지 찾을 수 있게 책을 그대로 묶었다.",
+    "en": "The Bukgwan account has been read through, but nobody has found which cart stopped on the way back. An astronomer who heard it stays into the night and opens a second text. Do not strike out the missing name, and do not force another name into its place. They bind the book with its gaps so the next reader can find the line where the questions began."
+  },
+  "when": {
+    "holds": [
+      "core:region/taegyeong",
+      "core:region/bukgwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+    "text": {
+      "ko": "천원은 북관의 세율을 다시 바꾸지 않았다. 장부에는 확인한 줄과 끝내 확인할 수 없던 줄을 함께 두었다.",
+      "en": "Cheonwon left the toll as it stood. The ledger kept both the lines that were confirmed and those the court could not verify."
+    }
+  }
+}
