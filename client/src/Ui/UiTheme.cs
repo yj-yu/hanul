@@ -42,7 +42,7 @@ public static class UiTheme
     public const int JourneyPlaceCompactSize = 12;
     public const int JourneyDetailSize = 9;
     public const int JourneyInset = 11;
-    public const string JourneyFactSeparator = "  ·  ";
+    public const string JourneyFactSeparator = "  /  ";
 
     // Radii in design pixels (the window draws them at 2x or more, so they stay round).
     public const int RadiusPanel = 8;

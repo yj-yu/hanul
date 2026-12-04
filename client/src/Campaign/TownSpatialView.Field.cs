@@ -442,13 +442,19 @@ internal sealed partial class TownSpatialView
                 stone_dy = dFdy(stone_uv);
             }
             float cover = road_grade.r;
-            if (graded_road && cover < 0.88) {
-                float distance_fade = smoothstep(1.0, 4.5, footprint);
-                float grass = 0.07 * sin(ground_px.x * 0.89 + ground_px.y * 1.09)
-                    + 0.08 * sin(ground_px.x * 0.34 - ground_px.y * 0.57);
-                float grit = mix(hash(at), 0.42, distance_fade);
-                float edge = cover + grass * smoothstep(0.0, 0.24, cover) * (1.0 - distance_fade);
-                if (grit > smoothstep(0.04, 0.84, edge)) {
+            if (graded_road) {
+                // Follow the contours of the verge. Reserve dithering for the subpixel edge,
+                // with larger patches in world space to prevent the shoulder sparkling in motion.
+                vec2 p = ground_px;
+                float clumps = sin(p.x * 0.27 + sin(p.y * 0.34) * 1.6)
+                    * cos(p.y * 0.32 - p.x * 0.22);
+                float sprigs = sin(p.x * 0.84 - p.y * 0.65) * sin(p.y * 0.73 + p.x * 0.33);
+                float edge = cover - 0.45 + 0.13 * clumps
+                    + 0.065 * sprigs * (1.0 - smoothstep(0.65, 2.8, footprint));
+                float pixel = max(0.022, fwidth(edge) * 0.64);
+                vec2 phase = mod(floor(FRAGCOORD.xy), 2.0);
+                float threshold = (0.5 + 2.0 * abs(phase.x - phase.y) + phase.y) * 0.25;
+                if (smoothstep(-pixel, pixel, edge) < threshold) {
                     discard;
                 }
             } else if (feathered && !graded_road && cover < 0.995) {

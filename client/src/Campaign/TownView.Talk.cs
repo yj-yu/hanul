@@ -153,7 +153,7 @@ public sealed partial class TownView
 
             if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
                 (!AddMarketReliefWitness(npc) && !AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
-                    && !AddMarketMovementWitness(npc) && !AddMarketWorkWitness(npc)))
+                    && !AddMarketMovementWitness(npc) && !AddWaitingRefugeeWitness(npc) && !AddMarketWorkWitness(npc)))
             {
                 string topic = PickTopic(npc, trade);
                 if (!AddLines(topic, trade, npc))
@@ -258,6 +258,19 @@ public sealed partial class TownView
         }
         return false;
     }
+    private bool AddWaitingRefugeeWitness(Npc npc)
+    {
+        CampaignRun run = _run!;
+        CampaignWorld world = run.World;
+        if (world.CharacterById(npc.Id) is not { } resident || world.RefugeeWaitingForHomeRoad(resident) is not (>= 0 and var home))
+        {
+            return false;
+        }
+
+        _chatLines.Add(Loc.F("{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.", run.RegionName(home)));
+        return true;
+    }
+
     private bool AddMarketWorkWitness(Npc npc)
     {
         CampaignWorld world = _run!.World;

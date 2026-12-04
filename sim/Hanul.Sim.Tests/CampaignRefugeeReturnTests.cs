@@ -14,6 +14,7 @@ public sealed class CampaignRefugeeReturnTests
     [Theory]
     [InlineData("true relief", true)]
     [InlineData("two legs", true)]
+    [InlineData("reopened road", true)]
     [InlineData("spouse waits", true)]
     [InlineData("child waits", false)]
     [InlineData("remote news", false)]
@@ -32,9 +33,10 @@ public sealed class CampaignRefugeeReturnTests
         var route = (from shelter in Enumerable.Range(0, world.RegionCount)
                      where !world.IsSea(shelter)
                      from approach in world.LinksOf(shelter)
-                     where !world.IsSea(approach)
+                     where !world.IsSea(approach) && world.TradeWarClosureBetween(shelter, approach) == WartimeTradeClosure.None
                      from home in (distance == 1 ? new[] { approach } : world.LinksOf(approach).ToArray())
                      where !world.IsSea(home) && world.Regions[home].Owner == 0 && world.Hops(shelter, home) == distance
+                         && world.TradeWarClosureBetween(approach, home) == WartimeTradeClosure.None
                      from ordinary in world.LinksOf(shelter)
                      where !world.IsSea(ordinary) && world.Hops(ordinary, home) >= distance
                      select (Shelter: shelter, Home: home, Ordinary: ordinary)).First();
@@ -92,6 +94,25 @@ public sealed class CampaignRefugeeReturnTests
         soul.Since = world.Day;
         soul.RestUntil = 0;
         int end = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        if (news == "reopened road")
+        {
+            int homeRoad = world.WayBetween(route.Shelter, route.Home);
+            Assert.True(homeRoad >= 0);
+            world.Ways[homeRoad].Camp = 7;
+            while (!soul.Memories.Any(item => item.Kind == MemoryKind.ReturningAfterRelief) && world.Tick < end)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+
+            Assert.Contains(soul.Memories, item => item.Kind == MemoryKind.ReturningAfterRelief);
+            Assert.Equal(route.Shelter, refugee.Region);
+            Assert.Equal(-1, refugee.TravelTo);
+            Assert.Equal(-1, world.RefugeeReturnDestination(refugee));
+            Assert.Equal(route.Home, world.RefugeeWaitingForHomeRoad(refugee));
+            world.Ways[homeRoad].Camp = 0;
+            Assert.Equal(-1, world.RefugeeWaitingForHomeRoad(refugee));
+            end = world.Tick + 3 * CampaignWorld.TicksPerDay;
+        }
         if (family is not null)
         {
             while (!soul.Memories.Any(item => item.Kind == MemoryKind.StayedWithFamilyAfterRelief) && world.Tick < end)

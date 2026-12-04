@@ -1,0 +1,51 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_02_two_paths",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "어머니가 갔던 길",
+    "en": "The Road Her Mother Took"
+  },
+  "text": {
+    "ko": "어머니는 해마다 길을 떠날 때 어느 곳을 먼저 갈지 말하지 않았다. 연서는 아래로 가면 물이 불던 해의 이야기를 기억하는 사람을 만날 수 있다고 했다. 흰뫼에는 어머니가 함께 물을 긷던 하늬가 있다. 둘 다 같은 천을 알아볼지도 모른다고 했다. “같이 가시겠어요? 오늘 제가 먼저 길을 골라도 되지만, 어디부터 보고 싶은지 한 번은 들어 보고 싶어요.”",
+    "en": "Year after year her mother set out without saying where she would go first. Below, Yeonseo says, there's someone who remembers the year the water rose. At Huinmoe there's Hanui, who drew water with her mother. Either might recognize the cloth. “Will you come with me? I can pick the path. But I'd like to hear which place you'd go first.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterAny": [
+      "core:saga/zz_yeonseo_walk_01_company",
+      "core:saga/zz_yeonseo_walk_01_guarantor",
+      "core:saga/zz_yeonseo_walk_01_latch"
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 0,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "폭포로 내려간다",
+        "en": "Take the path to the falls"
+      },
+      "text": {
+        "ko": "연서는 천을 접어 품에 넣었다. 이튿날 돌골에서 바람재로 곧장 내려가, 나루에서 어머니를 알던 사람을 찾는다.",
+        "en": "Yeonseo folds the cloth into her coat. Tomorrow, go straight down from Dolgol to Baramjae and ask for the person who knew her mother at the landing."
+      }
+    },
+    {
+      "names": {
+        "ko": "흰뫼로 오른다",
+        "en": "Take the path up Huinmoe"
+      },
+      "text": {
+        "ko": "연서는 길에서 마실 물부터 채웠다. 이튿날 돌골에서 흰뫼로 곧장 올라 하늬를 만난다.",
+        "en": "Yeonseo fills a bottle for the road. Tomorrow, go straight up from Dolgol to Huinmoe and meet Hanui."
+      }
+    }
+  ]
+}
