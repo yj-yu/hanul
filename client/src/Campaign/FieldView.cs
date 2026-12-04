@@ -1978,6 +1978,8 @@ public partial class FieldView : Control
             return;
         }
 
+        _landmarkLabels.Clear();
+        _regionalPlaques.Clear();
         Vector2 o = -_camera;
         if (!SpatialActive)
         {
@@ -2070,6 +2072,7 @@ public partial class FieldView : Control
 
         DrawNight(o);
         DrawExitTags(o);
+        DrawLandmarkLabels();
     }
 
     private void DrawFlatField(Vector2 offset)
@@ -2291,6 +2294,11 @@ public partial class FieldView : Control
 
     private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, StyleBoxFlat? surface = null)
     {
+        if (_way < 0)
+        {
+            _regionalPlaques.Add(bounds.Grow(3f));
+        }
+
         surface ??= _fieldTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.77f), UiTheme.Hairline, UiTheme.RadiusSmall);
         DrawStyleBox(surface, bounds);
         var inset = new Vector2(5f, (bounds.Size.Y - caption.Size.Y) * 0.5f);
@@ -2366,10 +2374,7 @@ public partial class FieldView : Control
                 site.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Bold, PixelFont.SmallSize);
             }
             Rect2 bounds = FieldTagBounds(caption, feet - new Vector2(0f, site.Hit.Size.Y + 4f));
-            if (!FieldActionOverlaps(bounds))
-            {
-                DrawFieldTag(caption, bounds, emptied ? UiPalette.Muted : UiPalette.Cream);
-            }
+            StageLandmarkLabel(site, feet, caption, bounds, emptied);
         }
     }
 
