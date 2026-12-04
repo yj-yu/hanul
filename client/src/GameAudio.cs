@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client;
 
@@ -223,7 +224,7 @@ public static class GameAudio
         }
 
         Tween tween = _music.CreateTween();
-        tween.TweenProperty(_music, "volume_db", -40f, seconds);
+        tween.TweenProperty(_music, "volume_db", MusicFadePolicy.TargetDb(_music.VolumeDb), seconds);
         tween.TweenCallback(Callable.From(StopMusic));
     }
 
