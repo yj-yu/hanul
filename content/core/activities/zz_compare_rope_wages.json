@@ -1,0 +1,18 @@
+{
+  "id": "core:activity/zz_compare_rope_wages",
+  "names": {
+    "ko": "종줄 공사 장부 맞춰 보기",
+    "en": "Compare the bell-rope accounts"
+  },
+  "text": {
+    "ko": "이슬이 가져온 삼베 매듭을 풀고, 마디마다 남은 먹자국을 공사 장부와 맞춘다.",
+    "en": "Untie Iseul's hemp cord and match the ink on each knot against the work accounts."
+  },
+  "venue": "yard",
+  "story": true,
+  "hours": 4,
+  "successText": {
+    "ko": "이슬이 읽어 준 날짜를 장부에 옮겼다. 어느 쪽에도 없는 이름에는 먹을 대지 않았다.",
+    "en": "You enter the dates Iseul reads out. Where a name has no match, you leave the ink untouched."
+  }
+}

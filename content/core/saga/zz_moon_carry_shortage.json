@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_moon_carry_shortage",
+  "names": {
+    "ko": "솥에 불이 붙지 않은 날",
+    "en": "The Day No Fire Was Lit"
+  },
+  "text": {
+    "ko": "오늘은 길양식을 얻을 수 없었다. 당번은 남은 곡식을 다 꺼내면, 먼저 맡긴 집부터 내일 아침에 와서 빈 독을 보게 된다고 했다. 아이 손을 잡은 서연목은 자기는 아침을 먹었다며 아이 몫만 청했다. 아이가 자기도 배부르다고 하자 더 말을 잇지 못했다. 둘은 해가 뜨기 전에 떠나야 저녁 나루의 마지막 배를 탈 수 있었다.\n\n가방에 든 한 끼를 내주면 두 사람이 나누어 먹고 제때 떠날 수 있다. 당번과 함께 이웃집에 저녁을 나누어 줄 사람이 있는지 물을 수도 있다. 그날 배에 오르지는 못하겠지만, 아이는 식은 밥을 길에서 나눠 먹지 않아도 된다.",
+    "en": "There is no food to pack today. The keeper says the first households that entrusted grain to them will come to an empty jar tomorrow if they draw any more out. Seo Yeonmok holds a child's hand. He asks for a meal for the child alone, saying he has already had breakfast. When she says she is full too, he falls quiet. They need to leave before sunrise to reach the last ferry.\n\nA meal from your pack would give them something to share and let them leave on time. Or you can help the keeper ask a neighbor to share supper. They will miss the ferry that day, but the child will not have to split a cold meal on the road."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "roadMealShortage": true,
+    "afterAny": [
+      "core:saga/zz_moon_carry_inherited_0",
+      "core:saga/zz_moon_carry_inherited_1"
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "가방에서 한 끼를 꺼내 두 사람에게 건넨다",
+        "en": "Give them one meal from your pack"
+      },
+      "text": {
+        "ko": "연목은 반을 먼저 아이에게 건네고, 자기 몫은 배 위에서 먹겠다며 싸 두었다. 당번은 두 사람이 다음 고을 길을 찾을 수 있도록 담이 낮은 집을 지날 때 꺾으라고 알려 주었다.",
+        "en": "Yeonmok gives half to the child and wraps the rest for the ferry. The keeper tells them which turn to take at the house with the low wall."
+      },
+      "rationCost": 1,
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "당번과 함께 저녁을 나눌 이웃을 찾는다",
+        "en": "Help the keeper find a neighbor who will share supper"
+      },
+      "text": {
+        "ko": "한 집에서 저녁 솥에 물을 한 국자 더 부었다. 그 집 사람은 오늘은 밥을 내줄 수 있지만 내일 배삯까지는 못 내준다고 했다. 연목은 밥을 먹고 나서 대문 앞에 쌓인 장작을 잘게 팼다.",
+        "en": "One household adds a ladle of water to the supper pot. They can offer food tonight, they say, but cannot pay tomorrow's fare. After eating, Yeonmok splits the firewood stacked by their gate."
+      }
+    }
+  ]
+}

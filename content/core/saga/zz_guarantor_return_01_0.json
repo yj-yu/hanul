@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_guarantor_return_01_0",
+  "names": {
+    "ko": "다시 오라는 공문",
+    "en": "Another Summons"
+  },
+  "text": {
+    "ko": "태경 비문은 증인에게 돌아올 삯을 주었으며 다음 소환에 응할지는 본인이 정했다고 전한다. 청하현에서 온 뱃사공 진서완은 자기 소환장을 펼쳤다. 멀리 사는 사람의 품삯을 보전한다는 규정으로 국고에서 돈을 보내 왔는데, 받은 돈 때문에 나오겠다고 약속한 것으로 처리됐다. 서완은 지난봄에 받은 세 닢을 아직 봉투째 갖고 있었다.",
+    "en": "The stone says the witness was paid to return and allowed to decline a later summons. Jin Seowan, a Cheongha boatman, unfolds his summons. The court sent money under the rule that replaced lost wages. The clerk took receipt of it as his agreement to come. Seowan still has the three coins from last spring in their envelope."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "readInscription": "core:saga/zz_guarantor_04_guarantee_0"
+  }
+}

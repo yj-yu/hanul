@@ -1,0 +1,22 @@
+{
+  "id": "core:festival/zz_zz_ashpoint_ladle",
+  "names": {
+    "ko": "첫 국자를 드는 날",
+    "en": "The Day of the First Ladle"
+  },
+  "description": {
+    "ko": "봄 이레 재곶에서 당번들이 함께 곡식 자루를 열고 장부에 서명한다. 길손에게는 떠나면서 먹을 식량도 두 끼 싸 준다.",
+    "en": "On the seventh day of spring, Ashpoint's keepers open the sacks together and sign the ledger. Travelers are given two meals for the road."
+  },
+  "season": "spring",
+  "day": 7,
+  "cost": 18,
+  "calm": 4,
+  "observance": {
+    "region": "core:region/ashpoint",
+    "outcome": "core:saga/zz_star_well_14_bowls_0",
+    "order": 6,
+    "quiet": true,
+    "rations": 2
+  }
+}

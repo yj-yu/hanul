@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_divided_petition",
+  "names": {
+    "ko": "백수관에서 두 장부를 대조한다",
+    "en": "Compare the Two Books at Baeksu Pass"
+  },
+  "text": {
+    "ko": "두 고을의 장부를 {region}에 가져간다. 두 날짜가 같은 수문을 가리키는지 서고 기록과 대조한다.",
+    "en": "Take both books to {region}. Ask the archive to check whether the two dates refer to the same opening."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 45,
+  "rewardSilver": 20,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_two_bells_divided_hearing_evidence"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

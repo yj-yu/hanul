@@ -84,18 +84,13 @@ public sealed partial class TownView
     /// <summary>The festival of the day the region's court keeps, or the one it keeps tomorrow (as its eve).</summary>
     private static (FestivalDef? Festival, bool Eve) FestivalFor(CampaignWorld world, int region, int day)
     {
-        int owner = world.Regions[region].Owner;
-        if (owner < 0)
-        {
-            return (null, false);
-        }
 
         for (int ahead = 0; ahead < 2; ahead++)
         {
             foreach (int i in world.FestivalsOn(day + ahead))
             {
                 FestivalDef def = world.FestivalDefs[i];
-                if (world.Keeps(owner, def))
+                if (world.KeepsFestivalHere(region, def))
                 {
                     return (def, ahead > 0);
                 }
@@ -134,7 +129,7 @@ public sealed partial class TownView
     private void SpreadRevellers()
     {
         _npcs.RemoveAll(n => n.Role == NpcRole.Reveller);
-        if (!FestivalToday || _sprites is not { FolkLooks.Count: > 0 } sprites)
+        if (!FestivalToday || _festival?.Observance is { Quiet: true } || _sprites is not { FolkLooks.Count: > 0 } sprites)
         {
             return;
         }
@@ -230,7 +225,7 @@ public sealed partial class TownView
             }
         }
 
-        bool festive = _festival is not null;
+        bool festive = _festival is not null && _festival.Observance is not { Quiet: true };
         bool fair = _run!.World.SuffersHardship(_region, GreatFair);
         int tier = _run!.World.TownTier(_region);
         int every = festive ? 1 : tier >= 2 ? 3 : 0;
@@ -304,7 +299,18 @@ public sealed partial class TownView
                 _garlands.Add(new Garland(centre, corner, true, 30f, GarlandPole));
             }
         }
-        _spatial?.PresentLocalGarlands(_garlands, plaza, festive || fair);
+        if (_spatial is { } view)
+        {
+            PresentSpatialGarlands(view);
+        }
+    }
+
+    private void PresentSpatialGarlands(TownSpatialView view)
+    {
+        TownPlan plan = _plan!;
+        bool festive = _festival is not null && _festival.Observance is not { Quiet: true };
+        bool fair = _run!.World.SuffersHardship(_region, GreatFair);
+        view.PresentLocalGarlands(_garlands, TileCentre(new Vector2I(plan.CenterX, plan.CenterY)), festive || fair);
     }
 
     private void AddGarland(Vector2 from, Vector2 to, bool festive)
@@ -466,7 +472,7 @@ public sealed partial class TownView
 
     private void UpdateFireworks(float delta, float hour)
     {
-        bool show = FestivalToday && !Inside && (hour >= 19.5f || hour < 0.5f);
+        bool show = FestivalToday && _festival?.Observance is not { Quiet: true } && !Inside && (hour >= 19.5f || hour < 0.5f);
         if (show)
         {
             _nextBurst -= delta;

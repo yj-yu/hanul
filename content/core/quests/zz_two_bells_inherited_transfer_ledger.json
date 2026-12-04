@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_inherited_transfer_ledger",
+  "names": {
+    "ko": "수레가 마지막으로 선 곳",
+    "en": "Where the Cart Last Stopped"
+  },
+  "text": {
+    "ko": "{region} 마구간에 가서 인계 날짜에 수레가 받아 간 마초와 출발 시각이 적힌 장부를 찾아본다.",
+    "en": "Go to the stable at {region} and look for the fodder and departure entries on the transfer date."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 32,
+  "rewardSilver": 18,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_two_bells_inherited_transfer_fodder"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

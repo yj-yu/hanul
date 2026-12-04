@@ -29,4 +29,19 @@ public sealed class FaithChroniclePolicyTests
     {
         Assert.Equal(expected, FaithChroniclePolicy.IsOwnFaction(defender, viewFaction));
     }
+
+    [Theory]
+    [InlineData(2, -1, -1, 2, true)]
+    [InlineData(3, -1, -1, 2, false)]
+    [InlineData(-1, -1, -1, -1, false)]
+    [InlineData(2, -1, 2, -1, false)]
+    [InlineData(2, 0, 2, 3, true)]
+    [InlineData(3, 0, 2, 3, false)]
+    [InlineData(3, 0, -1, 3, false)]
+    [InlineData(-1, 0, -1, -1, false)]
+    public void FaithLeadershipNewsUsesTheIndependentHeroOrTheCourtFaith(
+        int eventFaith, int viewFaction, int courtFaith, int heroFaith, bool expected)
+    {
+        Assert.Equal(expected, FaithChroniclePolicy.IsRelevantFaithHead(eventFaith, viewFaction, courtFaith, heroFaith));
+    }
 }

@@ -66,6 +66,15 @@ public partial class FieldView
         {
             details += ", " + Loc.F("은 {0}", silver);
         }
+        if (quote.GivenRations > 0)
+        {
+            details += ", " + LifeText.GivenRoadMeal(quote);
+        }
+
+        if (quote.RouteMarking is { } marking)
+        {
+            details += ", " + LifeText.MarkedRoad(marking);
+        }
         return risk is null ? details : details + ", " + risk;
     }
 

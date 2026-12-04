@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_ashisle_roll_courier",
+  "names": {
+    "ko": "태경으로 가져갈 물때표",
+    "en": "A Tide Table for Taegyeong"
+  },
+  "text": {
+    "ko": "재섬에서 받은 물때표를 {region}의 기록관에 가져간다. 물을 보았던 곳이 적힌 장도 함께 전한다.",
+    "en": "Take the Ashisle tide table to the archive at {region}. Include the page that gives the place where the water was seen."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 96,
+  "rewardSilver": 14,
+  "rewardFame": 2,
+  "merit": 1,
+  "rewardLore": [
+    "core:lore/zz_ashisle_roll_tide_clause"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

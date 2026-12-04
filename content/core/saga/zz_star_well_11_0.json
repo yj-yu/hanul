@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_11_0",
+  "names": {
+    "ko": "서로 다른 두 필체",
+    "en": "Two Different Hands"
+  },
+  "text": {
+    "ko": "확운관에 붙은 수위표 사본에는 열하룻날 물이 다시 들었다고 적혀 있었다. 방앗간 장부에는 그날 아침부터 곡식을 갈았다고 적혔다. 말이 맞을 때도 연일은 둘을 한 사람의 서명처럼 합치지 않았다. 모진은 배급일에서부터 거꾸로 읽었다. 그날 새벽에 먼저 물가로 내려간 사람의 이름까지 찾아냈다.",
+    "en": "The copy at Hwagungwan gives the eleventh for the rising water. The mill records grinding from that morning. Even when they agree, Yeonil does not join the two hands into one signature. Mojin reads back from the ration date and finds the name of the person who went down to the water before dawn."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/hwagungwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_10_verify",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_10_verify",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_10_verify",
+    "text": {
+      "ko": "확운관 관측자는 수위표에, 방앗간 주인은 곡식을 간 때에 서명했다. 둘은 같은 날이어도 서로 다른 이름으로 남았다.",
+      "en": "The Hwagungwan watcher signed the water sheet. The miller signed for the time he ground grain. The same day kept two names."
+    }
+  }
+}

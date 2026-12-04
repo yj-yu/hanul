@@ -1,0 +1,76 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_transfer_04_hearing",
+  "names": {
+    "ko": "죽었다고 쓰지 않는 법",
+    "en": "How to Leave the Date Unwritten"
+  },
+  "text": {
+    "ko": "백수관 장부에서 수레가 떠났다는 것은 확인됐다. 그 뒤 어느 문으로 갔는지는 남아 있지 않다. 서리는 행방을 찾는 청원을 받으려면 상주 칸부터 채워야 한다고 했다. 미로가 어머니의 글을 내놓았다. “여기 다 쓴 종이가 있어요. 어머니에게 상주라고만 쓰지 말아 주세요.”\n\n고개 너머까지 사람을 보내려는 미로에게는 길에서 먹을 양식이 없다. 길양식을 내주고 실종 사실을 별도 장부에 남기면 수레를 본 이에게서 답을 받을 수 있다. 또는 나루에 빈 그릇을 놓아, 살아 돌아오기를 기다리는 집도 해마다 그 자리에 와서 말을 남기게 할 수 있다. 그러면 집마다 아직 기다리는 사람이 있다는 사실이 남지만, 이번에 고개를 넘을 사람은 없다.",
+    "en": "The Baeksu book confirms that the cart left. No entry says which gate it reached next. The clerk says a family petition needs a chief mourner before he can take it. Miro sets down her mother's sheet. “Here is a paper she's already written. Please don't make her sign as a mourner.”\n\nMiro means to send someone over the pass and has no food for the journey. If you supply rations and set the disappearance down in its own book, someone who saw the cart may answer. Or the ferry can set out an empty bowl, a place for waiting families to come back each year and say what they remember. The names of those still missed will have a place, but nobody will cross the pass this time."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_inherited_transfer_02_notice"
+    ],
+    "knowsAll": [
+      "core:lore/zz_two_bells_inherited_transfer_fodder"
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "길양식을 내고 실종 기록을 남긴다",
+        "en": "Give rations and record the disappearance"
+      },
+      "text": {
+        "ko": "미로는 길양식을 둘로 나누어 하나는 어머니 집에 두었다. 고개에 다녀오면 날짜가 맞든 틀리든 다음 장에 적겠다고 했다. 스무 날 뒤 백수관으로 돌아올 예정이다.",
+        "en": "Miro divides the rations and leaves half at her mother's house. She will write what she finds on the next page, whether the date matches or not. She expects to return to Baeksu in twenty days."
+      },
+      "rationCost": 2,
+      "repute": 4,
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 10
+        },
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "나루에 기다리는 집의 그릇을 둔다",
+        "en": "Set a bowl at the ferry for those waiting"
+      },
+      "text": {
+        "ko": "나루 당번이 바람재까지 빈 그릇을 들고 왔다. 미로는 밥을 덜어 담을 그릇은 집에 두고, 이것은 오는 사람이 자기가 기다리는 일을 한마디씩 남길 때 쓰자고 했다. 스무 날 뒤 바람재 나루에서 처음으로 사람을 맞는다.",
+        "en": "A keeper carries an empty bowl from the ferry to Baramjae. Miro keeps her mother's rice bowl at home. This one, she says, is for people to leave a few words about who they are waiting for. Baramjae will receive its first visitors in twenty days."
+      },
+      "piety": 5,
+      "stress": 2,
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 9
+        },
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    }
+  ]
+}

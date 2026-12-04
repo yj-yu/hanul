@@ -1,5 +1,7 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -14,6 +16,134 @@ public sealed partial class TownView
 {
     private readonly List<(Vector2I Door, string Venue)> _workplaces = new();
     private Vector2I? _marketDoor;
+
+    private void UpdateResidentMarketShift(Npc npc, Character resident)
+    {
+        Vector2I? work = _marketDoor.HasValue && _run!.World.IsWorkingMarketShift(resident) ? _marketDoor : null;
+        if (work == npc.PaidMarketDoor)
+        {
+            return;
+        }
+
+        npc.PaidMarketDoor = work;
+        npc.PaidMarketPartner = work.HasValue ? _run!.World.ActiveMarketPartnerOf(resident) ?? -1 : -1;
+        npc.PaidMarketStand = null;
+        npc.Wait = 0f;
+        npc.Path.Clear();
+        npc.Trade = work.HasValue ? "market" : null;
+        if (work is { } door)
+        {
+            npc.Jitter = Vector2.Zero;
+            WalkToMarketShoulder(npc, door);
+        }
+    }
+
+    private void FaceMarketWork(Npc npc)
+    {
+        if (npc.PaidMarketStand is null || npc == _chatNpc)
+        {
+            return;
+        }
+
+        Vector2 load = MarketLoadPosition(npc, MarketCoworker(npc), out _);
+        npc.FaceAlong(load - npc.Position);
+    }
+
+    private Npc? MarketCoworker(Npc npc)
+    {
+        foreach (Npc other in _npcs)
+        {
+            if (other.Id == npc.PaidMarketPartner && other.PaidMarketPartner == npc.Id && other.PaidMarketStand.HasValue)
+            {
+                return other;
+            }
+        }
+        return null;
+    }
+
+    private Vector2 MarketLoadPosition(Npc npc, Npc? partner, out Vector2 outward)
+    {
+        // Both workers use the same point, even if only one is currently in the camera.
+        Npc lead = partner is not null && partner.Id < npc.Id ? partner : npc;
+        Npc? other = lead == npc ? partner : npc;
+        Vector2I door = lead.PaidMarketDoor!.Value;
+        Vector2 at = TileCentre(lead.PaidMarketStand!.Value);
+        Vector2 entrance = TileCentre(door);
+        outward = (at - entrance).Normalized();
+        if (other?.PaidMarketStand is { } stand)
+        {
+            Vector2 companion = TileCentre(stand);
+            Vector2 midpoint = at.Lerp(companion, 0.5f);
+            Vector2I tile = TileOf(midpoint);
+            TownPlan plan = _plan!;
+            if (at.DistanceSquaredTo(companion) <= Tile * Tile * 2f && tile != door
+                && plan.InBounds(tile.X, tile.Y) && _street[tile.Y * plan.Width + tile.X]
+                && !IsWorkplaceDoor(tile))
+            {
+                outward = (midpoint - entrance).Normalized();
+                return midpoint;
+            }
+        }
+
+        return at - outward * 8f;
+    }
+
+    private bool IsWorkplaceDoor(Vector2I tile)
+    {
+        foreach (var workplace in _workplaces)
+        {
+            if (workplace.Door == tile)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int StreetMarketWorkPose(Npc npc)
+    {
+        if (!npc.PaidMarketStand.HasValue || npc.Path.Count != 0 || npc == _chatNpc)
+        {
+            return -1;
+        }
+
+        // Coworkers use the same rhythm. The second begins just after the first.
+        int partner = npc.PaidMarketPartner < 0 ? npc.Id : npc.PaidMarketPartner;
+        float phase = (Math.Min(npc.Id, partner) & 3) * 0.35f + (npc.Id > partner ? -0.38f : 0f);
+        return VenueWorkPose(npc.Culture, "market", close: npc == _nearNpc, phase: phase);
+    }
+
+    private void WalkToMarketShoulder(Npc npc, Vector2I door)
+    {
+        TownPlan plan = _plan!;
+        Vector2I from = TileOf(npc.Position);
+        // Leave the interaction point clear for the market keeper.
+        ReadOnlySpan<Vector2I> shoulders =
+        [
+            new(0, 1), new(1, 0), new(-1, 0), new(0, -1),
+            new(1, 1), new(-1, 1), new(1, -1), new(-1, -1),
+            new(0, 2), new(2, 0), new(-2, 0), new(0, -2),
+            new(1, 2), new(-1, 2), new(2, 1), new(-2, 1),
+        ];
+        foreach (Vector2I offset in shoulders)
+        {
+            Vector2I at = door + offset;
+            if (!plan.InBounds(at.X, at.Y) || !_street[at.Y * plan.Width + at.X]
+                || IsWorkplaceDoor(at)
+                || _npcs.Exists(other => other != npc && other.PaidMarketStand == at))
+            {
+                continue;
+            }
+
+            List<Vector2I> path = PathTo(from, at);
+            if (from == at || path.Count > 0)
+            {
+                npc.Path = path;
+                npc.PaidMarketStand = at;
+                return;
+            }
+        }
+    }
 
     /// <summary>The doors folk work behind, read once the town is laid out.</summary>
     private void FindWorkplaces()
@@ -136,18 +266,28 @@ public sealed partial class TownView
     /// <summary>What workers coming out of a door say, above their heads.</summary>
     private void PaintScheduleTalk(Node2D canvas)
     {
+        if (Chatting)
+        {
+            return;
+        }
+        Rect2? actionCaption = TownActionBounds();
         foreach (Npc npc in _npcs)
         {
-            if (npc.SaidFor <= 0 || npc.Said is null || npc.Indoors)
+            if (npc.SaidFor <= 0 || npc.Said is null || npc.Indoors || (actionCaption.HasValue && npc == _nearNpc))
             {
                 continue;
             }
 
             float alpha = Mathf.Clamp(npc.SaidFor, 0f, 1f);
             Vector2 at = VisualPoint(npc.Position, new Vector2(0, -SpriteSize - 4));
-            float width = npc.Said.Length * 5f + 6f;
-            canvas.DrawRect(new Rect2(at.X - width / 2, at.Y - 8, width, 10), new Color(0.98f, 0.95f, 0.88f, 0.85f * alpha));
-            canvas.DrawString(PixelFont.Small, new Vector2(at.X - width / 2 + 3, at.Y), npc.Said, HorizontalAlignment.Left, -1, PixelFont.SmallSize, new Color(0.15f, 0.1f, 0.08f, alpha));
+            float width = PixelFont.Small.GetStringSize(npc.Said, fontSize: PixelFont.SmallSize).X + 6f;
+            var box = new Rect2(at.X - width / 2, at.Y - 8, width, 10);
+            if (actionCaption is { } action && action.Intersects(new Rect2(box.Position * canvas.Scale + canvas.Position, box.Size * canvas.Scale)))
+            {
+                continue;
+            }
+            canvas.DrawRect(box, new Color(0.98f, 0.95f, 0.88f, 0.85f * alpha));
+            canvas.DrawString(PixelFont.Small, box.Position + new Vector2(3f, 8f), npc.Said, HorizontalAlignment.Left, -1, PixelFont.SmallSize, new Color(0.15f, 0.1f, 0.08f, alpha));
         }
     }
 }

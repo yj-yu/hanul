@@ -1,0 +1,74 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_04_hearing",
+  "names": {
+    "ko": "어느 나루에 내릴 곡식인가",
+    "en": "Which Landing Takes the Grain"
+  },
+  "text": {
+    "ko": "피난 온 사람은 돌아가고 싶은지, 여기 남고 싶은지 먼저 이야기했다. 유하의 어머니는 먼저 얻은 일감을 끝내고 싶다고 했다. 건너편에 밭을 남긴 사람은 다음에 씨앗을 구하면 돌아갈 생각이라고 했다. 아키라는 두 사람을 같은 줄에 적던 붓을 멈췄다.\n\n이와미나토 곳간에서 곡식을 내면 이곳에서 지낼 사람의 끼니를 마련할 수 있다. 회의에서 짐표를 받았다면 매나루에 종자곡을 보낼 수도 있다. 곳간을 열지 않고 나루 창고 아래의 자리를 우선 비워 줄 수도 있다.",
+    "en": "The displaced people say first whether they want to go back or stay. Yuha's mother wants to finish the work she found here. Someone with a field across the water hopes to return if they can get seed. Akira stops writing the two claims on the same line.\n\nIwaminato's store can feed people who will stay. If the meeting granted a voucher, it can also send seed grain to Maenaru. Or the store can stay closed while the landing clears some space beneath its warehouse for those waiting."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/iwaminato"
+    ],
+    "afterAny": [
+      "core:saga/zz_maenaru_refuge_03_receipt",
+      "core:saga/zz_maenaru_refuge_03_late"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 8,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "여기 남을 사람에게 곡식을 나눠 준다",
+        "en": "Distribute grain to those staying here"
+      },
+      "text": {
+        "ko": "아키라는 곡식 자루를 내주고 거처를 옮길 때 새 주소를 다시 적을 필요는 없다고 했다. 유하의 어머니는 오늘부터 나루 일이 남의 집에 얹혀 지내는 값이 아니라고 말했다.",
+        "en": "Akira hands over the sacks and says there is no need to put down a new address if they move. Yuha's mother says her work at the landing no longer counts as the price of staying in someone else's house."
+      },
+      "regionalJudgment": {
+        "cost": 18,
+        "grain": 12,
+        "grainReserve": 20,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "매나루로 종자곡을 보낸다",
+        "en": "Send seed grain to Maenaru"
+      },
+      "text": {
+        "ko": "아키라는 종자곡 자루마다 나루 이름을 붙였다. 배에 탈 사람의 이름은 거기에 적지 않았다. 이레 뒤 매나루 창고에서 이 짐표를 먼저 보여 달라고 당신에게 부탁했다.",
+        "en": "Akira ties the landing's name to each sack. There are no passenger names on the tags. He asks you to show the voucher at Maenaru's store in seven days."
+      },
+      "requiresBeat": "core:saga/zz_maenaru_refuge_03_receipt",
+      "regionalJudgment": {
+        "cost": 22,
+        "grain": 14,
+        "grainReserve": 20,
+        "order": 1
+      }
+    },
+    {
+      "names": {
+        "ko": "곳간을 지키고 머물 자리를 내준다",
+        "en": "Keep the reserve and make room for people to stay"
+      },
+      "text": {
+        "ko": "유하의 어머니는 빈 창고 아래의 자리를 동쪽부터 쓸기로 했다. 아키라는 물을 쓰는 삯을 내라는 사람이 오면 첫달은 자기에게 물어 달라고 했다. 먹을 것은 집집마다 받을 수 있는 날이 달랐다.",
+        "en": "Yuha's mother takes the east side beneath the empty warehouse first. Akira says anyone who tries to charge for water this month should ask him. A meal is available on different days from different households."
+      }
+    }
+  ]
+}

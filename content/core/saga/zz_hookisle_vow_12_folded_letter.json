@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_hookisle_vow_12_folded_letter",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "먼저 온 글씨",
+    "en": "His Hand Came First"
+  },
+  "text": {
+    "ko": "해진은 서리가 건넨 편지를 받고도 한참 뜯지 않았다. 미란이 옆에 앉아 실을 감았다. 실 한 타래가 다 끝나갈 때쯤 해진이 제일 먼저 읽은 건 편지 맨 끝이었다. “밥 잘 먹고 있다.” 몇 번 소리 내어 읽고 나서야 첫 줄로 돌아갔다.\n\n해강은 자기를 주워 준 오토하가 목상을 내려놓고 그 자리에 목수의 이름을 둔 일을 적었다. 이후로 그 집에 쌀을 내주던 사람이 오지 않았다고도 했다. 자신은 고향으로 갈 테니, 목수의 묘를 찾는 사람이 있거든 조수표를 접어 둔 자리를 보라고 했다. 해진은 표시한 곳을 한 장 베껴 두었다. 편지는 본인 허락을 받고 보여 주겠다고 했다.",
+    "en": "Haejin takes the letter from the clerk but leaves it sealed. Miran sits beside her and winds thread. When the skein is almost done, Haejin opens the letter and reads the last line first. “I'm eating well.” She says it aloud a few times before going back to the beginning.\n\nHaegang writes that Otoha, who took him in, lifted a wooden figure from its shelf to make room for the carpenter's name. The person who used to bring her rice stopped coming. He will go home, he writes. If anyone asks where the carpenter lies, they should look at the fold in the tide chart. Haejin copies the mark onto another sheet. The letter itself can wait until her brother says who may read it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_11_returning_notice",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_11_returning_notice",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_11_returning_notice",
+    "text": {
+      "ko": "해진이 해강의 편지를 먼저 읽었다. 목수의 가족에게 보여 줄 조수표를 따로 베꼈다.",
+      "en": "Haejin read Haegang's letter first. She made a separate copy of the tide chart for the carpenter's family."
+    }
+  }
+}

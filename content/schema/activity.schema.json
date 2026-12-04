@@ -74,6 +74,10 @@
       "minimum": 0,
       "maximum": 100
     },
+    "story": {
+      "type": "boolean",
+      "description": "Only offered through a pending hero saga activity."
+    },
     "crime": {
       "type": "boolean"
     }
@@ -390,6 +394,10 @@
         "item": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*:item/[a-z][a-z0-9_-]*$"
+        },
+        "hardship": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*:hardship/[a-z][a-z0-9_-]*$"
         },
         "encounter": {
           "type": "string",

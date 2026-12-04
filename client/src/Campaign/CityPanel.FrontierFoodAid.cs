@@ -30,25 +30,15 @@ public partial class CityPanel
 
     private void DonateFrontierFood(bool single)
     {
-        if (_foodAid is not { } offer || _run?.Hero is not { } hero)
+        if (_foodAid is not { } offer || _run is null)
         {
             return;
         }
 
-        if (_run.World.FrontierFoodAidOf(hero, _region, offer.Commodity) != offer)
-        {
-            Notice(Loc.T("식량을 보태는 조건이 바뀌었다."));
-            Refresh();
-            return;
-        }
-
-        _run.DonateFrontierFood(offer, single ? 1 : offer.Units);
-        if (!_run.Time.Running)
-        {
-            _run.StepOnce();
-        }
-
+        string result = _run.DonateFrontierFood(offer, single ? 1 : offer.Units);
+        _foodTradeKey = null;
         Refresh();
+        Notice(result);
     }
 
     private void BuyMarketFood(bool fill)

@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zz_stone_on_the_steps_inherited_03_dispatch",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_stone_on_the_steps",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "서로 베끼지 않은 두 장",
+    "en": "Two Sheets Neither Copied"
+  },
+  "text": {
+    "ko": "도경은 아침에 떠난 배의 시각을 건너편에서 받아 왔다. 나루미가 불러 준 도착 시각은 자기가 본 물높이 옆에 두었다. 양쪽 나루의 낮종이 같은 때에 울렸다고 치면 배가 눈 깜짝할 사이에 건넜다는 셈이 나왔다. 도경은 그 줄을 지우고 각자 어느 쪽에서 보았는지 표시했다.\n\n나루미는 배에 있던 사람이 누구냐고 물으면 답하지 않겠지만, 물이 어디까지 올라왔느냐고 묻는 사람에게는 보여 줘도 좋다고 했다. 도경은 두 장을 내주며, 태경에서 물을 재는 사람도 자기 자리에 서서 적을 수 있도록 소연에게 전해 달라고 했다.",
+    "en": "Dogyeong brings back the departure time from the far shore. He puts Narumi's landing time beside the water mark he saw himself. If he assumes the two noon bells rang together, the boat seems to have crossed the strait in moments. He strikes that out and notes where each person stood.\n\nNarumi will not answer a question about who was aboard. She gives leave to show the sheets to anyone asking how high the water rose. Dogyeong hands them over for Soyeon. He asks that whoever measures the water at Taegyeong get their own line for what they saw."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/iwaminato"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_stone_on_the_steps_inherited_02_ferry",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_stone_on_the_steps_inherited_02_ferry",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_stone_on_the_steps_inherited_02_ferry",
+    "text": {
+      "ko": "두 나루는 서로의 시각을 고쳐 쓰지 않았다. 태경에는 수위와 시각, 각자 서 있던 곳만 가져가기로 했다.",
+      "en": "Neither landing corrected the other's time. Only the water marks, times, and places each person stood were sent to Taegyeong."
+    }
+  },
+  "localSponsor": true,
+  "quest": "core:quest/zz_stone_on_the_steps_inherited_two_harbours",
+  "questRegion": "core:region/taegyeong"
+}

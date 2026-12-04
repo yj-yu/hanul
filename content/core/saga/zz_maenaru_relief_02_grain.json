@@ -1,0 +1,73 @@
+{
+  "id": "core:saga/zz_maenaru_relief_02_grain",
+  "names": {
+    "ko": "쌀은 어느 줄에 적는가",
+    "en": "Which Line Takes the Rice"
+  },
+  "text": {
+    "ko": "물이 빠진 뒤에도 나루 창고 앞에는 곡식 자루가 열리기를 기다리는 사람이 있었다. 강바퀴를 따르는 인하는 받은 곡식이 되돌아와야 다음 재해에도 곳간 문을 열 수 있다고 했다. 물님을 섬기는 선재는 배가 빈 날에 그 약속부터 받아 두면, 가진 것이 없는 사람은 차례가 와도 들어오지 않는다고 했다. 선재의 집도 이번에는 쌀을 보태기 어렵다고 했다.\n\n국고로 곡식값을 치러 누구에게도 갚으라 하지 않을 수 있다. 곳간의 곡식을 빌려주고 형편이 되는 집부터 돌려받을 수도 있다. 곳간을 닫아 둔 채 나루에서 집집마다 나눌 수 있는 저녁을 알아볼 수도 있다.",
+    "en": "Even after the water falls, people wait at the landing store for a sack to be emptied. Inha follows the River Wheel. If grain comes back, she says, the door can open for the next flood. Seonjae follows the Tide Hymns. If you ask for that promise on a day when a boat comes home empty, he says, people who have nothing will stay away even when their turn comes. His own house has little rice to spare this time.\n\nThe treasury can pay for grain with no claim on the people who receive it. The store can lend grain and take it back from households when they can spare it. Or the store can stay closed while the landing finds homes that can share supper."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterAny": [
+      "core:saga/zz_maenaru_relief_01_0",
+      "core:saga/zz_maenaru_relief_01_1",
+      "core:saga/zz_maenaru_relief_01_2"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 8,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "국고로 곡식값을 치르고 나눠 준다",
+        "en": "Pay for grain and give it out from the granary"
+      },
+      "text": {
+        "ko": "인하는 곡식을 내준 집에 은을 세어 주었다. 곡식을 받아 간 집 앞에는 갚을 날을 적지 않았다. 선재는 배에서 내린 사람도 받을 수 있도록 창고 앞에 물동이를 옮겨 대기 줄을 냈다.",
+        "en": "Inha counts out silver for the houses that supplied grain and leaves the repayment date blank for those taking it. Seonjae moves the water jars to make room for a line, so people coming off the boats can stand in it too."
+      },
+      "regionalJudgment": {
+        "cost": 36,
+        "grain": 12,
+        "grainReserve": 18,
+        "order": 5
+      }
+    },
+    {
+      "names": {
+        "ko": "곳간 곡식을 빌려주고 형편이 될 때 받는다",
+        "en": "Lend grain and take it back when people can spare it"
+      },
+      "text": {
+        "ko": "곡식을 내주고 인하는 한 줄씩 차용 장부에 적었다. 돌아갈 집이 없다는 사람 이름 밑에는 주소 대신, 다시 찾아오면 만날 사람 이름을 썼다. 날짜를 정할 수 있는 집만 자기 손으로 날짜를 썼다.",
+        "en": "Inha writes one line in the loan book for each handout. Under the name of a person with no home to go back to, she puts the name of someone they can ask for if they return. Only those who can give a date write one themselves."
+      },
+      "regionalJudgment": {
+        "grain": 16,
+        "grainReserve": 18,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "곳간을 지키고 저녁을 나눌 집을 찾는다",
+        "en": "Keep the reserve and find households that can share supper"
+      },
+      "text": {
+        "ko": "선재가 장터 쪽 골목을 돌았다. 두 집에서 국솥에 물을 더 부었다. 저녁을 내는 집이 어느 쪽인지 모르는 길손은 해가 진 뒤에야 나룻기둥 아래로 모였다. 인하는 그들에게 내일 와서 또 물어도 된다고 했다.",
+        "en": "Seonjae walks the market lanes. Two households add water to their soup pots. Travelers who do not know which families are serving gather under the ferry post only after dark. Inha tells them they can come and ask again tomorrow."
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "core:saga/zz_hookisle_vow_03_landing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "발밑에 남은 향",
+    "en": "Scent Underfoot"
+  },
+  "text": {
+    "ko": "재섬의 널을 걷을 때는 향이 거의 나지 않았다. 대신 곡식이 내려진 자갈 위에 보릿알이 몇 알 남았다. 미란은 그날 널 위로 걸어왔던 사람 가운데 누가 절을 했는지 기억하지 못한다고 했다. 몇 사람이 아이와 곡식 자루를 함께 옮겼는지는 기억했다.\n\n윤재는 널을 걷은 자리에 돌을 놓고, 바로 옆에 바닥이 평평한 돌 하나를 더 두었다. 부엌에서 얻어 온 밥을 손에 쥐고도 놓을 데가 없었던 날을 기억한다고 했다. 미란은 아버지 이름을 쓴 목패를 그 돌 밑에 묻었다.",
+    "en": "The planks have almost lost their scent when Ashisle lifts them. A few grains of barley lie in the gravel where the sacks came off. Miran says she cannot remember who bowed as they crossed. She remembers how many hands carried the child and the sacks together.\n\nYunjae lays stones where the planks stood and leaves one flat stone beside them. He remembers holding food from a kitchen on a day he had nowhere to put it down. Miran buries a wooden slip with her father's name under that stone."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_02_vow",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_02_vow",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localFood": 16,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_02_vow",
+    "text": {
+      "ko": "재섬은 향목을 널로 써 기다리던 배를 받았다. 그 자리에 놓인 돌 곁에서 길손에게 밥을 내기로 했다.",
+      "en": "Ashisle laid the incensewood as planks and took in the waiting boat. They would serve travellers a meal by the stones set in its place."
+    },
+    "memorial": {
+      "region": "core:region/ashisle",
+      "names": {
+        "ko": "향목이 놓였던 돌",
+        "en": "Stones Where the Incense Lay"
+      },
+      "text": {
+        "ko": "옛 널을 받치던 낮은 돌에 그릇 바닥이 닿은 둥근 자국이 남아 있다.",
+        "en": "A ring worn by bowls marks the low stone that once supported the boards."
+      }
+    },
+    "roadMeal": {
+      "grain": 5,
+      "reserve": 24,
+      "onlyWithoutSilver": true,
+      "place": {
+        "ko": "향목 나루 부엌",
+        "en": "The Incense Landing Kitchen"
+      }
+    }
+  }
+}

@@ -9,8 +9,10 @@ public partial class TownView
 {
     private TownLayer? _spatialDetails;
     private readonly Dictionary<int, TownSpatialView.Building> _spatialBuildings = new();
+    private readonly List<TownBillboard> _townBillboards = new();
+    private readonly record struct TownBillboard(TownSprite Sprite, Rect2 Bounds, Vector2 Feet, Vector2 Offset);
     private bool _townSpatialDirty;
-    private bool SpatialActive => Active && !Inside && !Building && !GameOptions.LowGraphics && _spatial is { Visible: true };
+    private bool SpatialActive => Active && !Inside && _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => _spatial is { Visible: true };
     internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
@@ -39,12 +41,9 @@ public partial class TownView
         Vector2 ground = ToWorld(screen);
         Placed? nearest = null;
         float bestDepth = float.MinValue;
-        foreach (Placed placed in _placed)
+        foreach (Placed placed in _townDoors)
         {
-            if (!IsTownDoor(placed) || placed.Door is not { } door)
-            {
-                continue;
-            }
+            var door = placed.Door!.Value;
             if (!SpatialActive)
             {
                 if (new Rect2(placed.Position, placed.Sprite.Source.Size).HasPoint(ground))
@@ -182,9 +181,12 @@ public partial class TownView
             .ThenBy(source => source.Feet.DistanceSquaredTo(plaza)).Take(8).ToArray();
     }
 
-    internal void PlaceViewModeButton(float right)
+    private float _headerRight = Width - 1f;
+
+    internal void PlaceHeader(float right)
     {
-        _viewMode!.Position = new Vector2(right - ExplorationViewMode.ButtonWidth, _viewMode.Position.Y);
+        _headerRight = right;
+        DockBuilderNote();
         PlaceTownGuide();
         FitTownHeader();
     }
@@ -196,47 +198,75 @@ public partial class TownView
         TownStyleDef? style = world.Content.TownStyleOf(region.Culture);
         view.Present(_plan!, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
             _groundArt?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
+        view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
+        // Live work-yard and relief props have spatial meshes. The sprite-only set changes with the town layout.
+        _townBillboards.Clear();
+        foreach (Placed placed in _placed)
+        {
+            if (IsSpatialMesh(placed))
+            {
+                continue;
+            }
+
+            TownSprite sprite = placed.Sprite;
+            Vector2 feet = BillboardFeet(placed);
+            _townBillboards.Add(new TownBillboard(sprite, new Rect2(placed.Position, sprite.Source.Size), feet,
+                new Vector2(0f, placed.Position.Y + sprite.Height / 2f - feet.Y)));
+        }
         _townSpatialDirty = false;
+    }
+
+    private TownSpatialView CreateSpatialTown(TownLayer details)
+    {
+        var view = new TownSpatialView { Visible = false };
+        AddChild(view);
+        MoveChild(view, _roomSpatial?.GetIndex() ?? details.GetIndex());
+        view.ShowCityWorkYard(_yardProject is null ? null : _cityWorkSite, _yardLacking < 0);
+        view.ShowReliefCargo(_reliefSite, ReliefSceneCrisis);
+        PresentSpatialGarlands(view);
+        return view;
     }
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
-        bool canSwitch = CanSwitchView;
-        if (canSwitch && ExplorationViewMode.PreferSpatial && Inside && !_roomPreparationAttempted)
+        bool spatialEnabled = CanUseSpatialView;
+        if (spatialEnabled && Inside && !_roomPreparationAttempted)
         {
             PrepareSpatialRoom();
-            canSwitch = _roomPresented;
+            spatialEnabled = _roomPresented;
         }
 
-        bool spatialEnabled = ExplorationViewMode.PreferSpatial && canSwitch;
-        ExplorationViewMode.UpdateButton(_viewMode!, spatialEnabled, canSwitch, !InnOpen, _spatial is not null);
         PlaceTownGuide();
-        if (_spatial is not { } view)
+        if (_spatialDetails is not { } details)
         {
             return;
         }
 
         bool active = spatialEnabled && !Inside;
         bool roomActive = spatialEnabled && Inside;
-        if (active && _townSpatialDirty)
+        if (active)
         {
-            PresentSpatialTown(view);
+            _spatial ??= CreateSpatialTown(details);
+            if (_townSpatialDirty)
+            {
+                PresentSpatialTown(_spatial);
+            }
         }
-        view.SetActive(active);
+        _spatial?.SetActive(active);
         _roomSpatial?.SetActive(roomActive);
         _world!.Visible = !active && !roomActive;
-        _spatialDetails!.Visible = active || roomActive;
+        details.Visible = active || roomActive;
         if (roomActive)
         {
             DrawSpatialRoom(_roomSpatial!, hour);
-            _spatialDetails.Position = offset;
-            _spatialDetails.Scale = new Vector2(_zoom, _zoom);
-            _spatialDetails.QueueRedraw();
+            details.Position = offset;
+            details.Scale = new Vector2(_zoom, _zoom);
+            details.QueueRedraw();
             return;
         }
-        if (!active)
+        if (!active || _spatial is not { } view)
         {
             return;
         }
@@ -244,41 +274,62 @@ public partial class TownView
         view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
         view.SetTownSmokeHour(hour);
         view.UpdateTideStaff(_run!.World.Tide);
-        view.UpdateAutumnLeaves(SeasonOverride ?? _run?.World.CurrentSeason?.Id);
+        string? season = SeasonOverride ?? _run?.World.CurrentSeason?.Id;
+        view.UpdateAutumnLeaves(season);
+        view.SetRegionalBackdropSeason(season);
         Color tint = TownTint(hour) * _grade;
-        view.BeginFrame(offset, _zoom, tint, hour, delta);
+        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
+        view.SetOutdoorNightAmbient(moon);
+        view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
+        view.BeginFrame(offset, _zoom, pavingTint, hour, delta, _wetness);
         Rect2 visible = view.VisibleGround(110f);
-        foreach (Placed placed in _placed)
-        {
-            TownSprite sprite = placed.Sprite;
-            if (IsSpatialMesh(placed) || !visible.Intersects(new Rect2(placed.Position, sprite.Source.Size)))
-            {
-                continue;
-            }
-
-            Vector2 feet = BillboardFeet(placed);
-            var adjustment = new Vector2(0f, placed.Position.Y + sprite.Height / 2f - feet.Y);
-            view.AddSprite(sprite.Sheet, sprite.Source, feet, adjustment, tint, sprite.Mirrored);
-        }
+        StageTownBillboards(view, visible, tint);
+        view.BeginMarketLoads();
 
         foreach (Npc npc in _npcs)
         {
             if (!npc.Indoors && visible.HasPoint(npc.Position))
             {
+                if (npc.PaidMarketStand.HasValue)
+                {
+                    Npc? partner = MarketCoworker(npc);
+                    if (partner is null || npc.Id < partner.Id || partner.Indoors || !visible.HasPoint(partner.Position))
+                    {
+                        Vector2 at = MarketLoadPosition(npc, partner, out Vector2 outward);
+                        view.PlaceMarketLoad(at, outward);
+                    }
+                }
+
                 Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
                 AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, tint, npc.Look, person, rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                    npc.Wait <= 0 && npc.Path.Count > 0, actorTint, npc.Look, person, rear, npc.CostumeTrade,
+                    workPose: StreetMarketWorkPose(npc), paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             }
         }
-        if (_run!.Hero is { } hero)
+        view.EndMarketLoads();
+        if (!Building && _run!.Hero is { } hero)
         {
-            AddSpatialHero(view, hero, tint);
+            AddSpatialHero(view, hero, actorTint);
         }
         view.EndFrame();
-        _spatialDetails.Position = offset;
-        _spatialDetails.Scale = new Vector2(_zoom, _zoom);
-        _spatialDetails.QueueRedraw();
+        details.Position = offset;
+        details.Scale = new Vector2(_zoom, _zoom);
+        details.QueueRedraw();
+    }
+
+    private void StageTownBillboards(TownSpatialView view, Rect2 visible, Color tint)
+    {
+        foreach (TownBillboard billboard in _townBillboards)
+        {
+            if (visible.Intersects(billboard.Bounds))
+            {
+                TownSprite sprite = billboard.Sprite;
+                view.AddSprite(sprite.Sheet, sprite.Source, billboard.Feet, billboard.Offset, tint, sprite.Mirrored);
+            }
+        }
     }
 
     private void PaintSpatialDetails(Node2D canvas)
@@ -288,19 +339,35 @@ public partial class TownView
             PaintSpatialRoomDetails(canvas);
             return;
         }
+        if (Building)
+        {
+            PaintBuilderUnder(canvas);
+            PaintBuilderOver(canvas);
+            return;
+        }
 
         Rect2 visible = _spatial!.VisibleGround(36f);
-        foreach (var flag in _gateFlags)
+        foreach (GateFlag flag in _gateFlags)
         {
-            if (!visible.HasPoint(flag.Foot))
+            if (_spatialBuildings.TryGetValue(flag.Lot, out TownSpatialView.Building building))
             {
-                continue;
+                Vector2 ridge = building.Bounds.GetCenter();
+                if (visible.HasPoint(ridge))
+                {
+                    Vector2 foot = (_spatial!.ProjectHeight(ridge, building.RoofHeight) - canvas.Position) / _zoom;
+                    DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+                }
             }
-
-            Vector2 foot = flag.Roof is { } roof
-                ? (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom
-                : VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
-            DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+            else if (flag.Roof is { } roof && visible.HasPoint(roof))
+            {
+                Vector2 foot = (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom;
+                DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+            }
+            else if (flag.Roof is null && visible.HasPoint(flag.Foot))
+            {
+                Vector2 foot = VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
+                DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
+            }
         }
 
         foreach (Npc npc in _npcs)

@@ -48,8 +48,31 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        City city = CityAt(offer.Region)!;
+        bool couldFeedReturnees = FoodStatus(city, blocked: 0).HasRoomToFeedReturnees;
         WayfarerOf(hero.Id)!.Satchel[offer.Commodity] -= quantity;
-        CityAt(offer.Region)!.Stock[offer.Commodity] += quantity * 1000L;
+        city.Stock[offer.Commodity] += quantity * 1000L;
         _cityDirty = true;
+        MarketFoodStatus supply = FoodStatus(city, blocked: 0);
+        int witness = !couldFeedReturnees && supply.HasRoomToFeedReturnees ? RememberMarketRelief(city, hero, supply.Coverage) : -1;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketFoodDonated, offer.Region, -1, -1, offer.Owner,
+            hero.Id, witness, People: supply.Coverage, Value: offer.Commodity, Amount: quantity));
+    }
+
+    private int RememberMarketRelief(City city, Character donor, int coverage)
+    {
+        foreach (Character person in _people)
+        {
+            if (person.Region != city.Region || person.TravelTo >= 0 || IsHero(person.Id) || !MayTravel(person)
+                || IsAsleep(person) || SoulOf(person.Id) is not { } soul)
+            {
+                continue;
+            }
+
+            soul.Remember(new Memory(Day, MemoryKind.WitnessedMarketRelief, donor.Id, city.Region, coverage));
+            return person.Id;
+        }
+
+        return -1;
     }
 }

@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_guarantor_return_08_petition",
+  "names": {
+    "ko": "두 장을 함께 들고 가는 사람",
+    "en": "Two Sheets to Carry Together"
+  },
+  "text": {
+    "ko": "수림이 남은 열쇠를 문턱에 둔 채 종루에 보낼 기록을 건넸다. 서완은 조정이 바뀌어도 잊지 않도록 떠날 날을 자기 손으로 한 번 더 썼다.",
+    "en": "Surim leaves the spare key by the door and hands over the record for the bell tower. Seowan writes the date once more himself in case the court changes again."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_return_07_refuge",
+        "option": 0
+      }
+    ]
+  },
+  "quest": "core:quest/zz_guarantor_refuge_petition",
+  "questRegion": "core:region/baramjae",
+  "localSponsor": true
+}

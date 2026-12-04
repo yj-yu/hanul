@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_maenaru_refuge_receipt",
+  "names": {
+    "ko": "사람 이름이 없는 짐표",
+    "en": "The Voucher without Passenger Names"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "이와미나토에서 나루 간 종자곡 운송에 쓸 수 있게 확인한 장부다.",
+    "en": "Iwaminato certified this voucher for sending seed grain between the landings."
+  },
+  "text": {
+    "ko": "이와미나토 곳간지기는 쌀의 양과 짐을 맡은 두 사람을 적었다. 배에 오를 집 이름을 쓰는 칸은 없었다. 종자곡을 받을 매나루 창고에서는 도장과 자루 매듭을 확인하라는 말이 맨 아래 붙었다.",
+    "en": "The keeper at Iwaminato writes down the amount due and two names to answer for the cargo. There is no line for the households boarding the boat. A note asks Maenaru's store to check the seal and the knots on the sacks."
+  },
+  "source": {
+    "ko": "이와미나토 곳간의 정본",
+    "en": "The Iwaminato store copy"
+  },
+  "order": 154
+}

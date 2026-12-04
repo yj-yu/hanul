@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_10_wages_witnessed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "손에 남은 삯",
+    "en": "Wages Brought Home"
+  },
+  "text": {
+    "ko": "소매를 걷은 일꾼이 수로에서 함께 버틴 시각을 말했다. 수림은 그 말을 받아 적고 한 사람이 본 일에만 서명하게 했다. 서리는 수로를 맡았던 집의 삯 장부와 맞는 날부터 계산했다. 여인은 아들의 이름을 직접 쓰고, 옆집의 이름은 종이에 옮기지 말아 달라고 했다.\n\n인하는 받은 삯으로 돌아오는 길에 쌀을 샀다. 몇 번이고 값을 다시 셌는데, 아버지가 살아 돌아왔으면 이날 먼저 무엇을 샀을지 모르겠다고 했다. 저녁에는 밥을 지어 같이 수로에 들어갔던 사람에게도 한 그릇을 내놓았다.",
+    "en": "The worker rolls up his sleeve and tells them the hours they held out together in the channel. Surim writes it down and has him sign for what he saw. The clerk starts by counting the days that match the contractor's wage book. The woman writes her son's name herself and asks him not to copy her neighbors' names over.\n\nInha buys rice on her way home with the wages. She counts out the price several times. She can't think what Father would have bought first if he had been the one to come home that day. At supper she puts out a bowl for the man who went into the channel with him."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "days": 21
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+        "option": 4
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_moonwatch_04_witness_roll",
+    "text": {
+      "ko": "장례 명부는 봉한 채로 두었다. 함께 일한 사람의 증언과 삯 장부가 맞는 날부터 유족에게 삯을 돌려줬다.",
+      "en": "The funeral roll stayed sealed. Families received wages where a fellow worker's testimony and the wage book agreed."
+    },
+    "memorial": {
+      "region": "core:region/baramjae",
+      "names": {
+        "ko": "그날을 본 사람이 앉던 자리",
+        "en": "The Seat for One Who Was There"
+      },
+      "text": {
+        "ko": "낮은 돌 위에 닳은 손자국이 남아 있다. 글에는 함께 일한 날을 말하는 사람의 자리라고 새겨져 있다. 기도를 맡은 사람은 옆에 설 수 있다.",
+        "en": "Hands have worn a mark on the low stone. Its inscription offers the seat to whoever can speak of a day they worked together. Whoever leads the prayers can stand beside it."
+      }
+    }
+  }
+}

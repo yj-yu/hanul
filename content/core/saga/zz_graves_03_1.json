@@ -1,0 +1,48 @@
+{
+  "id": "core:saga/zz_graves_03_1",
+  "names": {
+    "ko": "문 안에 둔 두 그릇",
+    "en": "Two Vessels Inside the Door"
+  },
+  "text": {
+    "ko": "바람재에 두 그릇을 놓으니 담솔은 먼저 온 집에게도 집안 이름을 쓰라고 하지 않았다. 한 여인이 어느 쪽에 절할지 모르겠다고 했다. 기원은 도와줄 수 있는 일이 있다며 두 그릇 앞의 좁은 걸상을 넓은 쪽으로 옮겼다. 여인은 아무 말 없이 두 자리 모두에 절했다.",
+    "en": "In Baramjae, Damsol gives neither vessel a household name. A woman says she does not know which to bow to. Giwon says he can help with one thing and moves the narrow bench aside. Without speaking, she bows before both."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_02_completion",
+        "days": 17
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_01_cut",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_01_cut",
+    "text": {
+      "ko": "두 그릇은 바람재에 모셨다. 어느 쪽이 자기 가족인지 알지 못한 여인은 두 자리 모두에 절했다.",
+      "en": "The two vessels were kept at Baramjae. A woman who could not tell which was her family's bowed to both."
+    },
+    "memorial": {
+      "region": "core:region/baramjae",
+      "names": { "ko": "두 그릇의 작은 사당", "en": "The Little Shrine of the Two Vessels" },
+      "text": {
+        "ko": "문을 열면 그릇을 모셨던 받침이 둘 있다. 입구의 돌에는 그릇을 찾은 물길의 이름만 쓰였다. 어느 그릇을 누구 앞으로 놓느냐는 글은 없다.",
+        "en": "Behind the door are two stands for the vessels. The stone at the threshold names the channel where they were found. It says nothing about which household belongs before either stand."
+      }
+    }
+  }
+}

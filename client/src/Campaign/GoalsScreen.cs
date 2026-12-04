@@ -24,6 +24,7 @@ public partial class GoalsScreen : Panel
     private const int ListX = 250;
     private const int RowH = 15;
     private const int Rows = 13;
+    private const int WorldTallyRows = Rows - 1;
 
     private static string[] PageNames => new[] { Loc.T("나의 숙원"), Loc.T("세상의 숙원"), Loc.T("천추록") };
 
@@ -38,6 +39,7 @@ public partial class GoalsScreen : Panel
     private Page _page;
     private int _pick;
     private int _scroll;
+    private int _worldTallyPage;
     private string _built = string.Empty;
     private Label? _title;
     private Label? _who;
@@ -49,6 +51,9 @@ public partial class GoalsScreen : Panel
     private Button? _takeGoal;
     private Button? _setAsideGoal;
     private Button? _travelGoal;
+    private Button? _worldTallyPrevious;
+    private Button? _worldTallyNext;
+    private Label? _worldTallyRange;
     private Control? _body;
     private Tween? _tween;
     private readonly List<int> _rows = new();
@@ -113,6 +118,13 @@ public partial class GoalsScreen : Panel
         _travelGoal.TooltipText = Loc.T("숙원 길잡이 (G)");
         _travelGoal.Pressed += PlanTravelGoal;
         actions.AddChild(_travelGoal);
+        _worldTallyPrevious = AddTallyArrow("‹", Loc.T("이전 쪽"), 12, -1);
+        _worldTallyRange = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(36, Bottom - 15),
+            new Vector2(62, 14), UiPalette.Cream, HorizontalAlignment.Center);
+        _worldTallyRange.VerticalAlignment = VerticalAlignment.Center;
+
+        AddChild(_worldTallyRange);
+        _worldTallyNext = AddTallyArrow("›", Loc.T("다음 쪽"), 101, 1);
         PanelChrome.MakeDraggable(this, "goals");
         AddChild(PanelChrome.CloseButton(W, "Shift+G / Esc", () =>
         {
@@ -121,6 +133,31 @@ public partial class GoalsScreen : Panel
         }));
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(W - 330, 44), new Vector2(320, 12), UiPalette.Gold, HorizontalAlignment.Right);
         AddChild(_notice);
+    }
+
+    private Button AddTallyArrow(string arrow, string tooltip, float x, int direction)
+    {
+        Button button = Widgets.Button(arrow, new Vector2(x, Bottom - 15), new Vector2(20, 14), small: true, padding: 2);
+        button.TooltipText = tooltip;
+        button.Pressed += () => MoveWorldTally(direction);
+        AddChild(button);
+        return button;
+    }
+
+    private void MoveWorldTally(int direction)
+    {
+        if (_run is null || _page != Page.World)
+        {
+            return;
+        }
+
+        int last = Math.Max(0, _run.World.AspirationDefs.Count - 1) / WorldTallyRows;
+        int next = Math.Clamp(_worldTallyPage + direction, 0, last);
+        if (next != _worldTallyPage)
+        {
+            _worldTallyPage = next;
+            Refresh();
+        }
     }
 
     public override void _GuiInput(InputEvent @event)
@@ -208,6 +245,7 @@ public partial class GoalsScreen : Panel
     private void Turn(Page page)
     {
         _page = page;
+        _worldTallyPage = 0;
         _pick = page == Page.Mine ? PreferredGoal() : 0;
         _scroll = 0;
         _built = string.Empty;
@@ -249,6 +287,12 @@ public partial class GoalsScreen : Panel
             Turn((Page)(((int)_page + (key.ShiftPressed ? PageNames.Length - 1 : 1)) % PageNames.Length));
             GameAudio.Play("bookFlip1", -10f, 60);
             Refresh();
+            return true;
+        }
+
+        if (_page == Page.World && key.Keycode is Key.Left or Key.Right)
+        {
+            MoveWorldTally(key.Keycode == Key.Left ? -1 : 1);
             return true;
         }
 
@@ -374,7 +418,7 @@ public partial class GoalsScreen : Panel
         _honour!.Text = holder is null || _run.HonourTitle(holder.Id) is not { Length: > 0 } honour ? string.Empty : Loc.F("이룬 숙원: {0}", honour);
 
         int current = holder is null ? -1 : world.AspirationOf(holder.Id);
-        string key = $"{_page}|{_pick}|{world.Day}|{world.Tick / 6}|{Loc.IsEnglish}|{holder?.Id}|{current}";
+        string key = $"{_page}|{_pick}|{_worldTallyPage}|{world.Day}|{world.Tick / 6}|{Loc.IsEnglish}|{holder?.Id}|{current}";
         if (key == _built)
         {
             return;
@@ -388,6 +432,8 @@ public partial class GoalsScreen : Panel
 
         _takeGoal!.Visible = _setAsideGoal!.Visible = _page == Page.Mine;
         _travelGoal!.Visible = false;
+        _worldTallyPrevious!.Visible = _worldTallyNext!.Visible = _worldTallyRange!.Visible =
+            _page == Page.World && world.AspirationDefs.Count > WorldTallyRows;
         switch (_page)
         {
             case Page.Mine:
@@ -658,19 +704,21 @@ public partial class GoalsScreen : Panel
             }
         }
 
-        Text(Loc.T("길마다 걷는 사람"), TextStyle.Small, new Vector2(12, Top + 2), new Vector2(200, 11), UiPalette.GoldHi);
+        Text(Loc.T("숙원별 인원"), TextStyle.Small, new Vector2(12, Top + 2), new Vector2(200, 11), UiPalette.GoldHi);
+        int start = _worldTallyPage * WorldTallyRows;
+        int end = Math.Min(start + WorldTallyRows, tally.Length);
+        _worldTallyPrevious!.Disabled = start == 0;
+        _worldTallyNext!.Disabled = end == tally.Length;
+        _worldTallyRange!.Text = $"{start + 1}–{end} / {tally.Length}";
+        int populationMax = Math.Max(1, tally.DefaultIfEmpty().Max());
         int shown = 0;
-        foreach (int a in Enumerable.Range(0, tally.Length).OrderByDescending(a => tally[a]).ThenBy(a => a))
+        foreach (int a in Enumerable.Range(0, tally.Length).OrderByDescending(a => tally[a]).ThenBy(a => a)
+            .Skip(start).Take(WorldTallyRows))
         {
-            if (shown >= Rows)
-            {
-                break;
-            }
-
             float y = Top + 16 + shown * RowH;
             Text(world.AspirationDefs[a].Names.Local(), TextStyle.Small, new Vector2(12, y), new Vector2(150, 11), UiPalette.Cream);
             Text(Loc.F("{0}명", tally[a]), TextStyle.Small, new Vector2(160, y), new Vector2(ListX - 180, 11), ForColor(world.AspirationDefs[a].For), HorizontalAlignment.Right);
-            Meter(new Vector2(12, y + 11), ListX - 34, tally[a], Math.Max(1, tally.Max()), ForColor(world.AspirationDefs[a].For));
+            Meter(new Vector2(12, y + 11), ListX - 34, tally[a], populationMax, ForColor(world.AspirationDefs[a].For));
             shown++;
         }
 

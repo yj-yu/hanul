@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_yunhae_tide_07_watch",
+  "names": {
+    "ko": "불이 하나뿐이던 집",
+    "en": "The House with Only One Light"
+  },
+  "text": {
+    "ko": "잠긴섬으로 돌아온 사공은 그 밤에 따뜻한 죽을 먹었다고 말했다. 썰물뻘에서 불이 두 점인 집에 가야 한다는 말을 듣고도 불이 하나인 집부터 두드렸다. 당번이 등잔을 깨뜨려서 그 집 아이가 하나를 빌려 준 참이었다. 아이가 나서서 길을 알려 준 뒤에야 사공은 당번을 찾았다. 도희는 다음번부터 열쇠를 든 사람이 나루에 먼저 내려오겠다고 했다. 먼 배가 글씨를 보거나 불빛을 셀 수 있기 전에 사람 목소리부터 들을 수 있게.",
+    "en": "A boatman back at Sunkenisle says he ate warm porridge that night. He knew to look for a house showing two lights at Ebbtideflats, yet knocked at one with a single lamp. The keeper had broken a lamp and a child in that house had lent him one. The boatman did not find the watch until the child showed him the way. Dohui says next time the person with the key will go down to the landing first. Boats from far away can hear a human voice before they can read a notice or count the lights."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/sunkenisle"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_06_door",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_06_door",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_yunhae_tide_06_door",
+    "text": {
+      "ko": "썰물뻘 밤지기는 겨울 식량을 지켰다. 먼 배가 집을 잘못 찾은 뒤에는 열쇠를 든 당번이 나루까지 내려갔다.",
+      "en": "The Ebbtideflats watch kept the winter stores. After a distant crew came to the wrong house, the keeper began taking the key down to the landing."
+    }
+  }
+}

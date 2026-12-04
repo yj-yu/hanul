@@ -1,0 +1,35 @@
+{
+  "id": "core:saga/zz_two_bells_watch_02_board",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "아이가 뒤집은 판",
+    "en": "The Board the Child Turned"
+  },
+  "text": {
+    "ko": "첫 물이 닿기 전, 방죽에 서 있던 아이가 흙이 쓸려 나가는 것을 봤다. 기원은 아이가 낮은 판을 뒤집는 것을 맞은편에서 보았고, 수문을 닫을 시간이 있었다.\n\n그날 밤에는 판이 보이지 않았다. 일을 마친 등불지기가 집에 돌아간 뒤에는 새 등불을 켤 사람이 없었다. 기원은 밤에 두 번째 물을 내보내려던 예담에게 표가 다시 보일 때까지 기다려 달라고 했다. 예담은 물을 받으러 남아 있던 사람들에게 먼저 가서 그 말을 전했다.",
+    "en": "Before the first water arrives, a child on the embankment sees soil washing away. Giwon sees the child turn the low board from across the channel and has time to shut the gate.\n\nAfter dark the board cannot be seen. The lamp keeper had finished and gone home. There was nobody left to light a second lamp. Giwon asks Yedam to hold the second draw until they can see the board again. Yedam goes first to tell the people who stayed to draw water."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_watch_01_signal",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_watch_01_signal",
+    "text": {
+      "ko": "낮은 판은 낮에 물길을 멈추게 했다. 두 번째 물은 날이 밝아 판을 볼 수 있을 때까지 기다렸다.",
+      "en": "The low board stopped the water by day. The second draw waited for daylight, when the board could be seen."
+    }
+  }
+}

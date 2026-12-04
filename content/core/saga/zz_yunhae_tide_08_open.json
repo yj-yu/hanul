@@ -1,0 +1,23 @@
+{
+  "id": "core:saga/zz_yunhae_tide_08_open",
+  "names": {
+    "ko": "비어 있는 가장 좋은 자리",
+    "en": "The Best Place Left Empty"
+  },
+  "text": {
+    "ko": "썰물뻘 피난집에서는 오래된 국자에 먼저 죽을 떴다. 나루에 멀리서 온 배가 없었는데도, 솥을 맡은 유리는 출입문에서 제일 가까운 자리를 비워 뒀다. 지난겨울 유리가 낯선 땅에서 길을 잃었을 때는 어느 집도 자기 이름을 물어볼 수 없었다. 너무 추워 입을 떼지 못했다. 그날 자기 앞에 먼저 놓인 것은 죽 한 그릇이었다고 했다.\n\n유리는 자기 그릇을 들고 문밖에 앉았다. 먼저 온 사람들 사이에 빈자리가 하나 더 생겼다. 나갈 때는 죽과 함께 싸 둔 마른 떡을 챙겨 가라고 했다.",
+    "en": "The first helping at Ebbtideflats goes into the old ladle. No boat from far away has come today, but Yuri, who tends the pots, leaves the place nearest the door empty. Last winter she lost her way on an unfamiliar shore. No household could have learned her name. She was too cold to speak. What someone set in front of her first, she says, was a bowl of porridge.\n\nYuri takes her own bowl outside. There is another place among those who came first. She asks you to take the dry rice cakes laid out beside the porridge when you leave."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/ebbtideflats"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_yunhae_tide_07_open",
+    "localFestival": "core:festival/zz_yunhae_refuge_open"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "core:saga/zzz_years_first_signal_04_lamps_crossing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "localSponsor": true,
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 7,
+  "names": {
+    "ko": "등잔을 빌린 집",
+    "en": "The House That Borrowed a Lamp"
+  },
+  "text": {
+    "ko": "돌골 끝집에서 베틀을 고치는 전보리가 등잔을 들고 나왔다. 해마다 등잔을 빌려주던 옆집은 올해 떠났다. 심지를 빼다가 밑에 끼워 둔 쪽지를 발견했다. 지난겨울 바람재에서 올 아이를 기다리며 켜 두었다고 적혀 있었다.\n\n보리는 기름을 얼마나 냈는지 장부를 써 봐야 자꾸 빠지는 집만 드러난다고 했다. 기름을 채울 돈은 빌려야 하고, 그 돈을 혼자 갚기는 어려웠다.",
+    "en": "Jeon Bori, the loom mender in the last house in Dolgol, brings out a lamp. The neighbor who lent it every winter has moved away. When Bori lifts the wick, a note falls out. Last winter someone kept the lamp burning for a child coming from Baramjae.\n\nA tally of the oil, Bori says, would mostly show who keeps missing a turn. She has to borrow money to fill the lamp and cannot repay it alone."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_years_first_signal_03_lamps",
+        "days": 1
+      }
+    ],
+    "arriveFrom": "core:region/baeksugwan"
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "기름값을 내고 보리에게 오래 쓰는 통을 맡긴다",
+        "en": "Pay for oil and leave Bori a refill jar"
+      },
+      "text": {
+        "ko": "보리는 통을 문밖으로 내왔다. 누가 담았는지 표시하는 대신 기름이 바닥에 닿으면 옆집도 볼 수 있게 통을 앞으로 내놓기로 했다.",
+        "en": "Bori brings the jar out of her house. When it is nearly empty, she will put it by the door where the neighboring houses can see it."
+      },
+      "personalCost": 10,
+      "repute": 6
+    },
+    {
+      "names": {
+        "ko": "집마다 빌려 쓰고 돌려보내는 날을 정한다",
+        "en": "Arrange for households to lend the lamp in turn"
+      },
+      "text": {
+        "ko": "보리는 다음번에 등잔을 빌려 갈 집부터 물었다. 돌려놓을 날짜 옆에는 그날 불을 켤 수 없는 집도 썼다. 누구도 이유를 적으라고 하지는 않았다.",
+        "en": "Bori asks which house would like to borrow the lamp next. Beside the return date she makes room for any house that cannot light it that day. Nobody asks for a reason."
+      },
+      "repute": 3
+    }
+  ]
+}

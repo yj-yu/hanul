@@ -75,6 +75,7 @@ public partial class CityPanel : Panel
     private Label? _deliveryLabel;
     private Button? _waitDelivery;
     private bool _marketRowsBuilt;
+    private bool _marketFoodOnly;
     private int _deliveryCommodity = -1;
     private Passer? _deliveryPasser;
     private Label? _footer;
@@ -249,15 +250,17 @@ public partial class CityPanel : Panel
         Refresh();
     }
 
-    internal void ShowMarket()
+    internal void ShowMarket(bool foodOnly = false)
     {
         Turn(Page.Market);
+        _marketFoodOnly = foodOnly;
         Refresh();
     }
 
     private void Turn(Page page)
     {
         _marketRowsBuilt = false;
+        _marketFoodOnly = false;
         _page = page;
         _selected = 0;
         _scroll = 0;
@@ -686,6 +689,10 @@ public partial class CityPanel : Panel
                 break;
             case Page.Market:
                 CollectMarket(world, city);
+                if (_marketFoodOnly)
+                {
+                    facts = Loc.T("식량 품목") + "   " + facts;
+                }
                 _marketRowsBuilt = true;
                 int previousIndex = previousCommodity >= 0 ? _rows.IndexOf(previousCommodity) : -1;
                 if (previousIndex >= 0)
@@ -715,7 +722,8 @@ public partial class CityPanel : Panel
                 break;
         }
 
-        PaintCityHeader(_run.RegionName(_region), facts);
+        MarketFoodStatus? market = _page == Page.Market ? world.MarketFoodAt(_region) : null;
+        PaintCityHeader(_run.RegionName(_region), facts, market);
         SetFestivalContest(world, _page == Page.Overview ? world.Regions[_region].Owner : -1);
         _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
@@ -742,9 +750,18 @@ public partial class CityPanel : Panel
             Page.Roads => RoadDetail(world, row),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
-        if (_page == Page.Market && world.MarketFoodAt(_region) is { Demand: > 0 } supply)
+        if (market is { BlockedRoads: > 0 } supply)
         {
-            _detail.Text = Loc.F("식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳", supply.Coverage, supply.BlockedRoads) + "\n" + _detail.Text;
+            string destinations = string.Join(", ", world.TradeRoutes
+                .Where(route => !route.BySea && (route.A == _region || route.B == _region)
+                    && world.TradeWarClosureBetween(route.A, route.B) != WartimeTradeClosure.None)
+                .Take(3)
+                .Select(route => _run.RegionName(route.A == _region ? route.B : route.A)));
+            if (supply.BlockedRoads > 3)
+            {
+                destinations = Loc.F("{0} 외 {1}곳", destinations, supply.BlockedRoads - 3);
+            }
+            _detail.Text = Loc.F("교역 중단 지역 {0}", destinations) + "\n" + _detail.Text;
         }
         if (_foodAid is { } foodAid)
         {
@@ -895,7 +912,12 @@ public partial class CityPanel : Panel
     private void CollectMarket(CampaignWorld world, City city)
     {
         // Dearest first, so what the town lacks is on top.
-        IEnumerable<int> order = Enumerable.Range(0, world.CommodityList.Count).OrderByDescending(c => city.Desired[c] > 0 ? city.Price[c] : -1).ThenBy(c => c);
+        IEnumerable<int> goods = Enumerable.Range(0, world.CommodityList.Count);
+        if (_marketFoodOnly)
+        {
+            goods = goods.Where(c => world.CommodityList[c].Kind is CommodityKind.Staple or CommodityKind.Food);
+        }
+        IEnumerable<int> order = goods.OrderByDescending(c => city.Desired[c] > 0 ? city.Price[c] : -1).ThenBy(c => c);
         foreach (int c in order)
         {
             CommodityDef def = world.CommodityList[c];

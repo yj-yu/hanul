@@ -132,7 +132,7 @@ public sealed class MapMarks
     }
 
     /// <summary>Draws worn roads and battle scars under the towns and armies.</summary>
-    public void DrawGround(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit)
+    public void DrawGround(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Vector2[] projectedRegions, Rect2 view, float unit)
     {
         if (unit < 0.3f)
         {
@@ -140,11 +140,11 @@ public sealed class MapMarks
         }
 
         float px = Pixel(unit);
-        DrawWear(canvas, screen, regionFit, view, px);
+        DrawWear(canvas, screen, regionFit, projectedRegions, view, px);
         int day = CampaignWorld.TicksPerDay;
         foreach ((int region, int tick, int seed, bool burn) in _scars)
         {
-            Vector2 town = screen(regionFit[region]);
+            Vector2 town = projectedRegions[region];
             if (!view.Grow(20).HasPoint(town))
             {
                 continue;
@@ -159,7 +159,7 @@ public sealed class MapMarks
     }
 
     /// <summary>Draws the fires over towns that have just fallen, above the town icons.</summary>
-    public void DrawFires(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit)
+    public void DrawFires(CanvasItem canvas, Vector2[] projectedRegions, Rect2 view, float unit)
     {
         if (unit < 0.3f)
         {
@@ -170,7 +170,7 @@ public sealed class MapMarks
         int day = CampaignWorld.TicksPerDay;
         foreach ((int region, int tick, int seed, bool burn) in _scars)
         {
-            Vector2 town = screen(regionFit[region]);
+            Vector2 town = projectedRegions[region];
             if (!burn || !view.Grow(20).HasPoint(town))
             {
                 continue;
@@ -181,28 +181,24 @@ public sealed class MapMarks
     }
 
     /// <summary>Draws the new houses a developed town has spread round its walls.</summary>
-    public void DrawTowns(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float unit)
+    public void DrawTowns(CanvasItem canvas, Vector2[] projectedRegions, Rect2 view, float unit)
     {
         if (unit < 0.6f)
         {
             return;
         }
 
+        Rect2 bounds = view.Grow(30);
         for (int r = 0; r < _world.RegionCount; r++)
         {
-            if (_world.IsSea(r))
+            Vector2 town = projectedRegions[r];
+            if (!bounds.HasPoint(town) || _world.IsSea(r))
             {
                 continue;
             }
 
             int houses = Math.Min(12, _world.RealmOf(r).Development - 1 + (_sampleGrowth?[r] ?? 0));
             if (houses <= 0)
-            {
-                continue;
-            }
-
-            Vector2 town = screen(regionFit[r]);
-            if (!view.Grow(30).HasPoint(town))
             {
                 continue;
             }
@@ -225,7 +221,7 @@ public sealed class MapMarks
         }
     }
 
-    private void DrawWear(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Rect2 view, float px)
+    private void DrawWear(CanvasItem canvas, Func<Vector2, Vector2> screen, Vector2[] regionFit, Vector2[] projectedRegions, Rect2 view, float px)
     {
         for (int i = 0; i < _roads.Count; i++)
         {
@@ -236,8 +232,8 @@ public sealed class MapMarks
             }
 
             (int a, int b, Vector2? bend) = _roads[i];
-            Vector2 pa = screen(regionFit[a]);
-            Vector2 pb = screen(regionFit[b]);
+            Vector2 pa = projectedRegions[a];
+            Vector2 pb = projectedRegions[b];
             if (!view.Grow(10).Intersects(new Rect2(pa, Vector2.Zero).Expand(pb)))
             {
                 continue;

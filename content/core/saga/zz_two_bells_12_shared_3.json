@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_shared_3",
+  "names": {
+    "ko": "같은 높이를 보던 두 사람",
+    "en": "Two Keepers Looking at the Same Mark"
+  },
+  "text": {
+    "ko": "바람재 당번은 해안과 맞춘 눈금을 물에 한 번 적셔 보고 문을 열었다. 먼저 물을 받은 고을 쪽에서 박수를 치자, 건너편 당번이 자기 시간이 아직 오지 않았다며 손을 들었다. 리하는 문을 다시 닫을 때 그 손도 물이 돌아온 기록이라고 쓰기로 했다.",
+    "en": "The Baramjae keeper wets the mark matched to the coast before opening. The first town claps when its water comes. Across the way another keeper raises a hand to say her hour has not come yet. When Riha closes the gate again, she decides that raised hand belongs in the record too."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 3
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "먼저 눈금을 읽은 고을부터 물을 받았다. 아직 읽을 수 없다고 든 손도 개통 기록에 들어갔다.",
+      "en": "The towns that read first took water first. The hand raised by a town still waiting for a reading entered the record too."
+    }
+  }
+}

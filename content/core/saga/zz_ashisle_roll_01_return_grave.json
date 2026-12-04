@@ -1,0 +1,32 @@
+{
+  "id": "core:saga/zz_ashisle_roll_01_return_grave",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "한 배에 적힌 두 시각",
+    "en": "Two Times for One Boat"
+  },
+  "text": {
+    "ko": "목수의 아내가 서리에게 묘에서 돌아오는 배의 표를 건넸다. 첫째 시각은 사공이 정했다. 둘째 시각은 치맛단에 묻은 모래가 마르기 전에 자기가 적었다. 그 사이에 묘 앞에 밥을 놓고, 물이 찰 때까지 기다렸다. 사공은 바다에서는 두 시각이 같을 수 없다며 처음 써 낸 송장도 뒤집어 보여 줬다.\n\n그녀는 남편 이름을 묘에 남겨 왔다. 태경에서 필요한 것은 두 시각이라고 했다. 소연이 수문을 시험할 때, 물이 오기로 한 시각과 누군가 그 물을 본 시각을 함께 읽어 달라고 청할 수 있다.",
+    "en": "The carpenter's wife hands the clerk the slip from the boat that brought her back. The skipper wrote the first time. She added the second before the sand dried on her skirt. Between those hours she set rice at the grave and waited for the water to rise. The skipper says the two times could never be the same at sea. He turns over his first waybill to show her.\n\nShe has left her husband's name at the grave. Taegyeong, she says, needs the two times. Soyeon can read the hour the water was due and the hour someone saw it when she tests the gates."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "mapRegions": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "after": [
+      "core:saga/zz_hookisle_vow_14_tide_for_the_dead"
+    ],
+    "beforeVictory": true
+  },
+  "quest": "core:quest/zz_ashisle_return_dispatch",
+  "questRegion": "core:region/taegyeong",
+  "localSponsor": true
+}

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_35_claims",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "남겨 둔 이름",
+    "en": "The Name Left on the List"
+  },
+  "text": {
+    "ko": "낮은 골목에서 물을 퍼내던 집이 공사꾼들에게 아침밥을 냈다. 올해 물이 빨리 빠지면 지붕에 새 사다리를 달지 않아도 될 것 같다고 했다. 그 그릇을 받아 든 사람이 며칠 전에 집을 비운 젊은이였다. 어머니는 성 밖 누이 집에 가 있었고, 청구를 읽는 날을 놓칠까 봐 그를 먼저 들여보냈다. 온혜는 죽이 식을 때까지 기다려 달라고 하고, 어머니 이름을 제일 먼저 불렀다.",
+    "en": "One of the households that used to bail the low alley serves breakfast to the crews. If the water drains in time this year, they may not need a new ladder to the roof. The young man who left his house a few days ago takes a bowl. His mother is staying with her sister outside the walls and sent him ahead so they would not miss the hearing. Ohnye asks for the time it takes the porridge to cool, then reads his mother's name first."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+        "option": 3
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_34_work_register",
+    "text": {
+      "ko": "낮은 골목의 물길을 제때 열었다. 차례가 정해진 뒤에야 집을 비운 사람이 청구를 읽어 줄 날을 들었다.",
+      "en": "The lower channel opened on time. The displaced household learned the date of the claims hearing after it had left."
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_moon_carry_shortage_0",
+  "names": {
+    "ko": "나루에서 돌려준 보자기",
+    "en": "The Cloth Returned at the Ferry"
+  },
+  "text": {
+    "ko": "나루 사공이 접은 보자기를 가져왔다. 연목은 배 안에서 남은 밥을 물에 적셔 먹었고, 아이는 가서 일할 집 앞에 다다를 때까지 울지 않았다고 했다. 보자기에는 나루에서 주웠다는 마른 솔잎이 두어 개 붙어 있었다.\n\n당번은 보자기를 털고 빈 솥 곁에 돌려놓았다. 그날 솥에서는 누구도 밥을 얻지 못했지만, 한 집은 빈속으로 물을 건너지 않았다.",
+    "en": "The ferryman brings back a folded cloth. Yeonmok had softened the last of the rice with water aboard the ferry. The child did not cry until they reached the house where he was to work. A few dry pine needles from the landing cling to the cloth.\n\nThe keeper shakes it out and sets it beside the empty pot. The pot fed no one that day, but one household crossed the water with food in their bellies."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_carry_shortage",
+        "days": 13,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_moon_carry_shortage",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_moon_carry_shortage",
+    "text": {
+      "ko": "곳간이 모자란 날 길손에게 가방에 든 한 끼를 내주었다. 다음 배로 그 보자기가 돌아왔다.",
+      "en": "When the granary ran low, a traveler was given a meal from a pack. The cloth came back on the next boat."
+    }
+  }
+}

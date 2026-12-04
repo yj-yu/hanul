@@ -49,7 +49,9 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.RegionConverted => !mine,
             CampaignEventKind.HolyWarCalled => !mine && !FaithChroniclePolicy.IsOwnFaction(e.Amount, ViewFaction),
             CampaignEventKind.Excommunicated or CampaignEventKind.FaithAdopted => !mine && (ViewFaction < 0 || World.FaithOfFaction(ViewFaction) != e.Value),
-            CampaignEventKind.HeadOfFaith => ViewFaction < 0 || World.FaithOfFaction(ViewFaction) != e.Value,
+            CampaignEventKind.HeadOfFaith => !FaithChroniclePolicy.IsRelevantFaithHead(e.Value, ViewFaction,
+                ViewFaction >= 0 ? World.FaithOfFaction(ViewFaction) : -1,
+                ViewFaction < 0 && Hero is { } hero ? World.FaithOf(hero) : -1),
             _ => false,
         };
     }

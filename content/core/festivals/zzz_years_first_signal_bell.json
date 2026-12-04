@@ -1,0 +1,27 @@
+{
+  "id": "core:festival/zzz_years_first_signal_bell",
+  "names": {
+    "ko": "겨울 첫 종",
+    "en": "The First Winter Bell"
+  },
+  "description": {
+    "ko": "겨울 닷새, 백수관의 당번이 새 종소리를 들려주고 길손에게 두 끼를 나눈다. 초겨울 여울이 얼면 길표지를 따라 바람재로 빠르게 건넌다.",
+    "en": "On the fifth day of winter, the Baeksu watch shows travelers the new bell signal and gives them two meals. Markers quicken the crossing to Baramjae while the ford is frozen in early winter."
+  },
+  "season": "winter",
+  "day": 5,
+  "cost": 12,
+  "calm": 4,
+  "observance": {
+    "region": "core:region/baeksugwan",
+    "outcome": "core:saga/zzz_years_first_signal_02_bell",
+    "order": 4,
+    "quiet": true,
+    "currentAge": true,
+    "rations": 2,
+    "route": {
+      "to": "core:region/baramjae",
+      "timePercent": 86
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "core:festival/zzz_years_first_signal_lamps",
+  "names": {
+    "ko": "고갯길 첫 등불",
+    "en": "The First Lamps on the Pass"
+  },
+  "description": {
+    "ko": "겨울 닷새, 백수관의 이웃들이 고갯길 등불을 점검하고 길손에게 한 끼를 싸 준다. 겨울 동안 등불과 낮은 돌표지가 돌골까지 이어진다.",
+    "en": "On the fifth day of winter, Baeksu neighbors check the lamps along the pass and pack travelers a meal. The lamps and low stones show the faster path to Dolgol all winter."
+  },
+  "season": "winter",
+  "day": 5,
+  "cost": 0,
+  "calm": 6,
+  "observance": {
+    "region": "core:region/baeksugwan",
+    "outcome": "core:saga/zzz_years_first_signal_02_lamps",
+    "order": 1,
+    "quiet": true,
+    "currentAge": true,
+    "rations": 1,
+    "route": {
+      "to": "core:region/dolgol",
+      "timePercent": 90
+    }
+  }
+}

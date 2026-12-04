@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_years_first_signal_02_bell",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "종 아래 서 본 사람",
+    "en": "The People Who Stood Under the Bell"
+  },
+  "text": {
+    "ko": "첫 소리에 골목 아래 아이가 집으로 달렸다. 무서워서 달린 줄 알았더니 귀가 어두운 할머니에게 들었느냐고 묻고 돌아왔다. 두 사람은 같이 종 앞으로 왔다. 동해는 저 집에서는 창밖으로 수건이 나와야 소리가 닿은 걸로 알겠다고 했다.\n\n수림은 종을 내린 날을 적은 팻말 옆에 다시 건 날을 써 달라고 했다. 동해가 망치를 빌리러 간 동안 인하가 사다리를 붙들었다.\n\n동해는 여울이 얼면 백수관에서 바람재까지 곧장 건너, 맞은편 파수꾼에게 소리가 어디까지 닿는지 물어봐 달라고 했다. 얼음길은 겨울 초에 잠깐 열린다.",
+    "en": "At the first note, a child runs down the lane. They think she ran in fear, but she went to ask whether her grandmother, who is hard of hearing, heard it. Both come back to the bell. Donghae says that for their house he will look for a cloth in the window to know the sound got through.\n\nSurim asks for the date the bell went back up to be written beside the date it came down. When Donghae goes to borrow a hammer, Inha holds the ladder.\n\nDonghae asks you to take the direct crossing from Baeksu to Baramjae when it freezes and find out how far the signal carries on the far bank. The ice road opens briefly at the start of winter."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_years_first_signal_01_old_bell",
+        "days": 6
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_years_first_signal_01_old_bell",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_years_first_signal_01_old_bell",
+    "text": {
+      "ko": "백수관은 두 날짜를 종 아래 남겼다. 겨울 닷새에는 관아가 당번에게 삯을 주고 길손에게 두 끼를 나눈다.",
+      "en": "Baeksu kept both dates beneath the bell. On the fifth day of winter the office pays the watch and gives travelers two meals."
+    }
+  }
+}

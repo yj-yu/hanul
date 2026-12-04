@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_star_well_14_bowls_1",
+  "names": {
+    "ko": "저녁까지 남겨 둔 그릇",
+    "en": "The Bowl Kept Until Evening"
+  },
+  "text": {
+    "ko": "나율은 단희가 남겨 둔 그릇을 늦게라도 받았다고 했다. 그날 품삯으로 아이의 신발을 샀다. 내일 소식이 없으면 다시 줄을 서야 하느냐고 아이가 물었다. 나율은 신발 끈을 묶고 나서, 오늘은 줄 서지 않아도 된다고 대답했다.",
+    "en": "Nayul got the bowl Danhui saved. She used the wages to buy shoes for her child. The child asks if they'll have to line up again if there's no notice for tomorrow. Nayul ties the laces and says that today they won't."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "black_sails_sea",
+  "when": {
+    "reach": [
+      "core:region/ashpoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_star_well_13_bowls",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_star_well_13_bowls",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_star_well_13_bowls",
+    "text": {
+      "ko": "손님이 낸 돈으로 재곶은 그날 솥을 채웠다. 나율은 배급을 놓치지 않고 품삯도 받아 아이의 신발을 샀다.",
+      "en": "A visitor paid to fill the pot that day. Nayul kept her bowl and her wages, which bought her child a pair of shoes."
+    }
+  }
+}

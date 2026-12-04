@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_star_well_zaigan_log",
+  "names": {
+    "ko": "자이간의 관측장",
+    "en": "The Zaigan Observing Book"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "소리가 낮아진 때와 자를 바꾼 때는 맞아떨어지지 않는다.",
+    "en": "The falling note and the change of gauge do not fully coincide."
+  },
+  "text": {
+    "ko": "관측장에는 자를 바꾼 해와 처음 낮은 음을 들은 해가 따로 나온다. 셋째 경고를 받았다는 표시도, 안을 열어 본 사람의 빈칸도 남아 있다.",
+    "en": "The book distinguishes the year of the replacement gauge from the first year of the low note. The third warning is marked received. The name of the person who opened it is blank."
+  },
+  "source": {
+    "ko": "자이간에 맡긴 타미르의 사본",
+    "en": "Tamir's copy at Zaigan"
+  },
+  "accountOf": "core:lore/night_scattered",
+  "order": 51
+}

@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_workshop_spillway",
+  "names": {
+    "ko": "물길의 열쇠",
+    "en": "The Waterway Key"
+  },
+  "summary": {
+    "ko": "천추를 복원한 뒤 태경의 작업장이 물을 잃는다. 대장간에서 손을 빌려주었던 후계자에게 물길을 다시 열 사람이 누구인지 묻는다.",
+    "en": "After the restoration, the workshops of Taegyeong lose their water. The heir who lent a hand at the smithy must decide who can open the channel again."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "heavenspire"
+}

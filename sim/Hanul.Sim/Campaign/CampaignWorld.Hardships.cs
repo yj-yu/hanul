@@ -147,7 +147,7 @@ public sealed partial class CampaignWorld
         }
 
         HardshipDef d = HardshipList[def];
-        int days = d.MinDays + HardRandom.NextInt(d.MaxDays - d.MinDays + 1);
+        int days = d.MinDays == d.MaxDays ? d.MinDays : HardRandom.NextInt(d.MinDays, d.MaxDays + 1);
         _hardships.Add(new Hardship(def, region, Day, Day + days));
         Note(new LifeNote(Tick, -1, LifeNoteKind.Hardship, def, true, Region: region));
     }
@@ -287,15 +287,18 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>
-    /// Shortens every hard time of the region by the days, ending those it runs out; <paramref name="by"/> names the
-    /// court the relief came from (the region remembers it when the hard time ends), -1 for none.
+    /// Shortens hard times in the region. If <paramref name="target"/> is set, only that active hardship is shortened.
+    /// <paramref name="by"/> names the court credited when the hard time ends, or -1 for none.
     /// </summary>
-    internal bool Relieve(int region, int days, int by = -1)
+    internal bool Relieve(int region, int days, int by = -1, ContentId? target = null)
     {
         bool shortened = false;
         for (int i = 0; i < _hardships.Count; i++)
         {
-            if (_hardships[i].Region == region && !HardshipList[_hardships[i].Def].Boon)
+            Hardship hardship = _hardships[i];
+            HardshipDef definition = HardshipList[hardship.Def];
+            if (hardship.Region == region && !definition.Boon &&
+                (target is null || (hardship.Until > Day && definition.Id == target)))
             {
                 shortened |= RelieveHardship(i, days, by);
             }
@@ -542,13 +545,13 @@ public sealed partial class CampaignWorld
         return alive;
     }
 
-    /// <summary>Drifters standing in the stricken region flee, each with the chance, to the first linked land region spared the hard time.</summary>
+    /// <summary>Drifters in the stricken region may flee by an open road to a sheltered neighbour.</summary>
     private void Flee(int region, int def, int chance)
     {
         int refuge = -1;
         foreach (int link in LinksOf(region))
         {
-            if (!_sea[link] && !Suffers(link, def))
+            if (!_sea[link] && !Suffers(link, def) && !WarIn(link) && RefugePassageOpen(region, link))
             {
                 refuge = link;
                 break;

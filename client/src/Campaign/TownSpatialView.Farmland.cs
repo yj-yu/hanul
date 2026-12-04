@@ -181,15 +181,15 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = wood }, hatches);
         if (planted.Count > 0)
         {
-            AddFieldInstances(CropCluster(FoliageMaterial(new Color("#759449"), seasonal: true)), planted, castShadows: false);
+            AddCropBatches(CropCluster(FoliageMaterial(new Color("#759449"), seasonal: true)), planted);
         }
         if (grain.Count > 0)
         {
-            AddFieldInstances(CropCluster(FoliageMaterial(new Color("#bbaa63"), seasonal: true), ripe: true), grain, castShadows: false);
+            AddCropBatches(CropCluster(FoliageMaterial(new Color("#bbaa63"), seasonal: true), ripe: true), grain);
         }
         if (greens.Count > 0)
         {
-            AddFieldInstances(CropCluster(FoliageMaterial(new Color("#557a39"), seasonal: true), wide: true), greens, castShadows: false);
+            AddCropBatches(CropCluster(FoliageMaterial(new Color("#557a39"), seasonal: true), wide: true), greens);
         }
         AddBroadleafTrees(trees, wood, onField: false);
 
@@ -260,6 +260,36 @@ internal sealed partial class TownSpatialView
 
     private static Transform3D PlotTransform(Vector2 at, float height, Vector3 scale, float yaw = 0f) =>
         new(new Basis(Vector3.Up, yaw).ScaledLocal(scale), Spatial(at, height));
+
+    private void AddCropBatches(Mesh mesh, List<Transform3D> crops)
+    {
+        if (crops.Count < 256)
+        {
+            AddFieldInstances(mesh, crops, castShadows: false);
+            return;
+        }
+
+        // Keep distant plots out of the same culling bound as the crops beside the camera.
+        const float sectionSize = 384f;
+        var sections = new Dictionary<Vector2I, List<Transform3D>>();
+        foreach (Transform3D crop in crops)
+        {
+            Vector3 at = crop.Origin;
+            var cell = new Vector2I(Mathf.FloorToInt(at.X / sectionSize), Mathf.FloorToInt(at.Z / sectionSize));
+            if (!sections.TryGetValue(cell, out List<Transform3D>? section))
+            {
+                sections.Add(cell, section = new List<Transform3D>());
+            }
+            section.Add(crop);
+        }
+
+        foreach (List<Transform3D> section in sections.Values)
+        {
+            MultiMesh batch = AddFieldInstances(mesh, section, castShadows: false)!.Multimesh!;
+            // Leave room for the foliage shader's wind bend at the edge of the camera.
+            batch.CustomAabb = batch.GetAabb().Grow(1f);
+        }
+    }
 
     private static ArrayMesh CropCluster(Material material, bool wide = false, bool ripe = false)
     {

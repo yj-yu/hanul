@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_central_4",
+  "names": {
+    "ko": "기다리는 동안 물을 나눈 집",
+    "en": "The Houses That Shared Water While Waiting"
+  },
+  "text": {
+    "ko": "산호못에서는 같은 자를 기다리는 동안 두 집이 물을 나눴다. 먼저 물을 나른 집은 장부에서 제일 끝에 있었다. 소담이 쓰지 못한 하루를 미렌이 되짚어 주자 예담은 물이 늦었다는 말 옆에 어디서 한 바가지를 주었는지도 적었다. 그 집에는 예전 장부에 없던 이름이 붙었다.",
+    "en": "While Corallagoon waited for the same gauge, two households shared water. The first to carry it was last on the roll. When Miren recalls a day Sodam could not record, Yedam notes who gave a bucket beside the words explaining that the tide was late. The household gains a name in the ledger."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/corallagoon"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 4
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_central_commission",
+    "text": {
+      "ko": "한 자로 두 곳의 첫 물을 확인했다. 기다리는 동안 물을 나눈 집도 수위표에 이름을 올렸다.",
+      "en": "One gauge verified the first water in both places. The households that shared while waiting were named on the sheet too."
+    }
+  }
+}

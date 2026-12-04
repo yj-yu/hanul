@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_05_filed",
+  "names": {
+    "ko": "첫 병을 건넨 사람",
+    "en": "Who Passed the First Bottle"
+  },
+  "text": {
+    "ko": "누르도스에서는 아직 따로 인장이 나지 않았다. 사르벤이 예전 방식대로 불 앞에서 글을 쓸 때, 우린이 그 옆에서 병에 물을 채웠다. 서쪽 순례자는 그날 받은 물을 두 교단 중 하나의 헌물로 적어도 되느냐는 말에 우린의 손을 가리켰다. 먼저 물을 건넨 사람의 이름은 안다고 했다.",
+    "en": "No new seal has arrived at Nurdos. Sarven still writes by the fire in the old way. Beside him, Urin fills a bottle. When the pilgrim from the west is asked whether it can go down as an offering to one of the two churches, he points to Urin's hand. He says he knows who passed him the water first."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/nurdos"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "option": 2
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "days": 18
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_03_well",
+    "text": {
+      "ko": "새 규칙은 정해지지 않았다. 순례자가 헌물 칸 대신 처음 물을 준 사람의 이름을 남겼다.",
+      "en": "There was no new rule. In place of an offering, a pilgrim wrote the name of the person who first gave him water."
+    }
+  }
+}

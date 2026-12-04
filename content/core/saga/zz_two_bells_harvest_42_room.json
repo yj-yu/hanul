@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_42_room",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "첫날 밤을 보내고 난 뒤",
+    "en": "After the First Night"
+  },
+  "text": {
+    "ko": "방을 내준 목수는 아이가 새벽에 빨래터로 나가는 것을 보고 다시 쫓겨난 줄 알았다. 아이는 어머니가 거기 놓고 온 젖은 이불을 가져오는 길이었다고 했다. 목수에게도 쉬어야 할 날이 있었다. 딸이 돌아오면 그 방에 짐을 놓기로 했기 때문이다. 이령은 방을 비우는 날을 두 집이 마주 앉은 자리에서 방삯 장부에 옮겼다. 아이가 어머니에게 밤에 불을 켜도 되느냐고 묻자 이번에는 목수가 그 줄 아래에 등잔을 빌려준다고 적었다.",
+    "en": "The carpenter who lent the room sees the child head for the washing stones at dawn and thinks the family has been put out again. The child is fetching the damp quilt his mother left there. The carpenter needs the room back on a certain day too: his daughter will be home and has belongings to store. Iryeong copies that date into the payment book with both households present. When the child asks his mother if they can light a lamp at night, the carpenter adds that he will lend them one."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+    "text": {
+      "ko": "관아는 방삯을 치르고 두 집 앞에서 방을 돌려줄 날을 적었다. 문가에 두 집이 함께 쓰는 등잔을 달았다.",
+      "en": "The office paid the room rent and entered the day it was due back in front of both households. They hung a lamp at the door for both to use."
+    },
+    "memorial": {
+      "region": "core:region/baramjae",
+      "names": {
+        "ko": "두 집의 등잔걸이",
+        "en": "The Two Houses’ Lamp Hook"
+      },
+      "text": {
+        "ko": "방을 빌린 집과 방을 내준 집이 문 앞 등잔을 같이 올렸다. 비에는 돈을 받은 날 대신 서로의 말을 들은 날이 남았다.",
+        "en": "Both households put the lamp up outside the house. The stone records when they heard each other rather than when the money changed hands."
+      }
+    }
+  }
+}

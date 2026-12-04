@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_baeksu_threshold_public_answer",
+  "names": {
+    "ko": "거처를 밝히지 않아도 남는 이의",
+    "en": "The Petition That Kept the Address Unwritten"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "숨은 사람의 주소를 몰라도 당사자가 맡긴 말이 붙들렸는지는 확인할 수 있게 했다.",
+    "en": "A guest may challenge the keeping of their words without giving an address."
+  },
+  "text": {
+    "ko": "태경의 서리는 가려진 거처를 찾아내라는 청을 받은 것이 아니라고 첫 줄에 적었다. 머문 사람 본인이 내보내기로 한 말이라면 누구든 전해 달라는 청을 받아 적을 수 있게 했다. 다만 그 말이 정말 본인의 뜻이었는지 누가 증명하느냐는 대목은 비워 뒀다. 같은 말이라도 집에 가라는 명이 되는 순간에는 효력이 없다고 아진이 덧붙였다.",
+    "en": "The Taegyeong clerk writes in the first line that he has received no request to find a hidden address. Anyone may now put a complaint on record if a guest's message, sent by their own request, is being held. He leaves blank the question of who can vouch that the request came freely. Ajin adds that such a complaint loses its force if it is used to order the guest home."
+  },
+  "source": {
+    "ko": "태경 기록관에 남은 회답의 부본",
+    "en": "The duplicate ruling in the Taegyeong archive"
+  },
+  "order": 100,
+  "accountOf": "core:lore/era_18_black_moon_rises"
+}

@@ -892,6 +892,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveRoadMemory(writer);
         SaveMarketHouseWatches(writer);
         SaveAspirations(writer);
+        SaveSagaSubjects(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1042,6 +1043,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadRoadMemory(reader);
         LoadMarketHouseWatches(reader);
         LoadAspirations(reader);
+        LoadSagaSubjects(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1693,6 +1695,9 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case HonorMemorialCommand honor:
+                HonorMemorialCommanded(honor);
+                break;
             case MournFieldCommand mourn:
                 MournFieldCommanded(mourn);
                 break;
@@ -1771,6 +1776,10 @@ public sealed partial class CampaignWorld : SimWorld
             DisbandRemnants();
             DailyHourly();
             AgendaHourly();
+            if ((Tick + 1) % TicksPerDay == MarketCrewHour * TicksPerHour)
+            {
+                StartLocalMarketCrews();
+            }
         }
 
         if ((Tick + 1) % TicksPerDay == 0)

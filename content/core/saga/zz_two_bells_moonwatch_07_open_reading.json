@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_two_bells_moonwatch_07_open_reading",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "두 권 사이에 앉은 사람",
+    "en": "Between the Two Books"
+  },
+  "text": {
+    "ko": "종이 울리기 전에 한울굿을 맡은 사람이 빈 걸상을 가운데로 당겼다. 관아에서 한 권, 검은 달 쪽에서 한 권을 펴 놓았다. 아이가 두 번째로 읽은 숫자가 첫 번째와 다르다고 하자, 두 사람이 각자 어디까지 읽었는지 손가락으로 가리켰다. 물의 높이는 같았고 날짜가 달랐다. 셋은 함께 그 줄을 고쳐 썼다.\n\n축원이 시작되자 아이는 책 옆에 남아 글씨가 마르기를 기다렸다. 제 이름을 알리지 않고도 어디가 틀렸는지 찾아냈다는 이야기를 집에 가서 하겠다고 했다.",
+    "en": "Before the bell rings, the keeper of the Hanul rites pulls an empty bench into the middle. The office opens one book and the Black Moon opens the other. A child says the second number was different from the first. Both readers point to where they stopped. The water height is the same, the date different. All three correct the line together.\n\nWhen the blessing starts, the child stays by the books to let the ink dry. At home, the child says, there will be a story about finding a mistake without having to give a name."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_two_bells_moonwatch_06_open_reading_notice"
+    ],
+    "localFestival": "core:festival/zz_moonwatch_open_reading"
+  },
+  "promisedVisit": true
+}

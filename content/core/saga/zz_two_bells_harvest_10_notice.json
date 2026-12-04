@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_10_notice",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "발이 닿는 데까지",
+    "en": "As Far as Feet Can Go"
+  },
+  "text": {
+    "ko": "비문을 읽고 나니 해묵은 길 그림을 접어 둔 자리가 보였다. 염색공 자룡은 자기 할머니가 남쪽 여울을 그린 사람이었다고 했다. 글을 고쳐 준 뒤에도 나루를 오갈 때마다 새 종이가 제대로 붙었는지 봤다는 말을 들었다.\n\n자룡이 오늘 온 까닭은 그 길 그림에 돌골이 빠졌기 때문이다. 백수관에서 얼음길이 닫히면 누구나 그곳을 돌아야 한다. 종이를 붙이는 사람은 나루에서 발을 멈추지만, 그 종이를 읽은 사람은 거기서부터 다시 걷는다. 자룡은 백수관에 오면 아직 쓰는 길을 짚어 주겠다고 했다.",
+    "en": "After you read the inscription, you see where someone has folded away an old road map. Jaryong, a dyer, says his grandmother drew the southern ford. Even after correcting the notice she checked that the new sheet was still up whenever she went to the landing.\n\nJaryong is here because the map leaves out Dolgol. When the ice road out of Baeksu closes, everyone has to go around that way. The person posting the notice stops at the landing. The people who read it have to start walking again there. At Baeksu he can show you which path is still used."
+  },
+  "when": {
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_harvest_01_notice",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_04_restoration",
+      "core:saga/zz_two_bells_11_central_commission",
+      "core:saga/zz_two_bells_11_shared_commission"
+    ],
+    "mapRegions": [
+      "core:region/baeksugwan",
+      "core:region/baramjae",
+      "core:region/dolgol"
+    ]
+  }
+}

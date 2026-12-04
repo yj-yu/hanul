@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_baeksu_inherited_oath_private_02_1",
+  "names": {
+    "ko": "같은 솥에 들어간 보리",
+    "en": "Barley in the Same Pot"
+  },
+  "text": {
+    "ko": "장터에서 모아 온 보리가 쌀보다 많았다. 채령은 오래 씹기 어려운 손님에게 따로 눌은 밥을 불려 줬다. 그날 패를 뒤집고 간 사람이 한 명 있었다. 소식을 받을 집에는 ‘여기서는 손님이 먹을 수 있는지를 먼저 묻는다’라는 말만 전해졌다. 그해 겨울 부엌은 사흘을 쉬었다. 장에 곡식이 나오지 않는 날까지 끓일 만큼 모이지는 않았다.",
+    "en": "The market gives more barley than rice. Chaeryeong soaks the crust at the bottom of the pot for a guest who has trouble chewing. One person turns over a slip that night. All their family hears is, ‘Here they ask if you can eat it first.’ The kitchen goes cold for three days that winter. They had not collected enough to cook when the market itself ran out of grain."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_inherited_oath_private_01",
+        "days": 26
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_inherited_oath_private_01",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_inherited_oath_private_01",
+    "text": {
+      "ko": "나루와 장터의 곡식으로 부엌을 이었다. 장에 곡식이 끊긴 겨울, 검은 달의 솥도 사흘 동안 식었다.",
+      "en": "Grain from the ferry and market kept the kitchen open. When even the market had none, the Black Moon pot went cold for three days."
+    }
+  }
+}

@@ -5,7 +5,12 @@ using Hanul.Sim.Numerics;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>The immediate purse changes and travel time for one leg.</summary>
-public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver);
+public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver)
+{
+    public int GivenRations { get; init; }
+    public LocalizedText? GivenRationSource { get; init; }
+    public LocalizedText? RouteMarking { get; init; }
+}
 
 /// <summary>The first regular bedtime stop on an immediate leg, based on the rider's current fatigue.</summary>
 public readonly record struct RoadCampForecast(int Bedtime, int Wake)
@@ -164,7 +169,15 @@ public sealed partial class CampaignWorld
     public int RideTicks(Character hero, int from, int to) => RideTicksAt(hero, from, to, Tick);
 
     private int RideTicksAt(Character hero, int from, int to, int tick, bool cliffPath = false) =>
-        MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicksAt(from, to, tick, cliffPath), tick / TicksPerDay));
+        RideTicksAt(hero, from, to, tick, cliffPath, out _);
+
+    private int RideTicksAt(Character hero, int from, int to, int tick, bool cliffPath, out FestivalDef? marking)
+    {
+        int day = tick / TicksPerDay;
+        int ticks = MountedTicks(hero, from, to, GuidedTravelTicks(hero, from, to, RideTicksAt(from, to, tick, cliffPath), day));
+        marking = cliffPath ? null : RouteMarkingAt(from, to, day);
+        return marking?.Observance?.Route is { } route ? (int)(((long)ticks * route.TimePercent + 99) / 100) : ticks;
+    }
 
     private bool CanTakeCliffPath(Character hero, int destination)
     {
@@ -181,12 +194,17 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        int ticks = RideTicksAt(hero, hero.Region, destination, Tick, cliffPath);
-        int rations = RationsToPack(hero, DailyOf(hero.Id), ticks);
-        int rationSilver = rations * MealPrice;
+        int ticks = RideTicksAt(hero, hero.Region, destination, Tick, cliffPath, out FestivalDef? marking);
+        (int bought, int given, SagaRoadMeal? meal) = RationsToPack(hero, DailyOf(hero.Id), ticks);
+        int rationSilver = bought * MealPrice;
         int way = WayBetween(hero.Region, destination);
-        int gateSilver = PayableHeroToll(hero, way, hero.Silver - rationSilver);
-        return new RoadDepartureQuote(ticks, rations, rationSilver, gateSilver);
+        int gateSilver = PayableHeroToll(hero, way, destination, hero.Silver - rationSilver);
+        return new RoadDepartureQuote(ticks, bought + given, rationSilver, gateSilver)
+        {
+            GivenRations = given,
+            GivenRationSource = meal?.Place,
+            RouteMarking = marking?.Names,
+        };
     }
 
     private void Travel(TravelCommand command)

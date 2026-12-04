@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zz_guarantor_04_guarantee_2",
+  "names": {
+    "ko": "받을 사람을 찾아온 편지",
+    "en": "The Letter Looking for a Reader"
+  },
+  "text": {
+    "ko": "복원 시험 뒤 서류가 새 물길 장부로 옮겨 갔다. 해온이 다음 편지를 가지고 왔을 때는 그 서류를 받은 사람이 다른 자리로 옮긴 뒤였다. 편지를 받아 달라는 해온에게 새 서리는 첫 장을 되짚어 주었다. 마지막 줄만 비어 있었다.",
+    "en": "After the restoration trial the papers go into the new water ledger. When Haeon brings another note, the clerk who took the papers has been moved to another post. The new clerk takes him back to the first page. Only the last line is blank."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_05_central",
+      "core:saga/zz_two_bells_05_shared"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_guarantor_03_guarantee",
+        "days": 31
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_guarantor_03_guarantee",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_guarantor_03_guarantee",
+    "text": {
+      "ko": "옛 기록은 새 장부에 실렸다. 다음에 찾아온 증언을 받을 사람의 칸은 비어 있었다.",
+      "en": "The old evidence went into the new ledger. The space for whoever would take the next testimony stayed blank."
+    }
+  }
+}

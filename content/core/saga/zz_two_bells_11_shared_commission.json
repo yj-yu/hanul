@@ -1,0 +1,235 @@
+{
+  "id": "core:saga/zz_two_bells_11_shared_commission",
+  "names": {
+    "ko": "세 번째 열쇠",
+    "en": "The Third Key"
+  },
+  "text": {
+    "ko": "{region}에 대업이 서자, 각 고을의 수문 당번이 열쇠를 하나씩 가져왔다. 가장 늦게 온 바람재의 송리하는 열쇠를 내려놓는 대신 손바닥을 펴 보였다. 지난번 상류에 물이 몰렸을 때 문짝을 붙들었던 손이다. “제 고을이 물을 잠가도 된다는 설계에는 이름을 썼습니다. 오늘 거기 없던 사람들 몫까지 제가 여기서 허락할 수는 없어요.”\n\n한예담은 태경 곳간의 배급표를 펴 놓았다. 마을마다 새 동의를 받을 때까지 기다리면 물을 받아 수차를 돌릴 날짜도 밀린다. 예담은 한 차례만 임시 당번표로 열자며, 자기 도장 옆에 처음 스스로 물을 열었던 고을 이름부터 적었다.\n\n리하는 부엌에서 가져온 작은 물통을 책상 밑에서 꺼냈다. “어제 이걸 든 애가 문을 닫을 권리가 대체 몇 시에 생기냐고 하더군요. 한 번만이라도 우리가 직접 닫아 보고 나서 시작하고 싶습니다.”",
+    "en": "When the great work stands in {region}, each district sends a keeper with a key. Song Riha is the last to arrive from Baramjae. Instead of putting down a key, she shows the hand that held the gate last time the water rose upstream. “I signed the design that gave my town the right to shut its water. I cannot grant permission here for people who were never asked.”\n\nHan Yedam spreads out the capital's ration roll. If they wait for a fresh answer from each district, the day Taegyeong gets enough water to turn its mills will move back too. Yedam proposes opening once under a temporary rota. Beside his seal he writes the names of the towns that first opened their own water.\n\nRiha takes a child's water jar from under the desk where she left it on her way from the kitchen. “Yesterday the child carrying this wanted to know what time the right to close a gate actually starts. I want us to try closing it with our own hands once before we begin.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "after": [
+      "core:saga/zz_two_bells_05_shared"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true,
+    "atRest": true,
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 2
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 3
+      },
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 4
+      }
+    ]
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "임시 당번표로 한 차례 먼저 연다",
+        "en": "Open once on a temporary rota"
+      },
+      "text": {
+        "ko": "예담은 물을 받기로 한 순서를 문에 붙였다. 리하는 그 아래에 임시 당번표가 끝나는 시각을 직접 썼다. 첫날에는 자기 열쇠를 예담에게 주지 않았다.",
+        "en": "Yedam posts the order in which the districts will draw. Riha writes the time the temporary rota expires beneath it herself. On the first day she does not give her key to Yedam."
+      },
+      "wonderTerms": {
+        "days": -4,
+        "order": -9
+      },
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 9
+        },
+        {
+          "facet": "sociability",
+          "value": 8
+        }
+      ],
+      "fame": 2,
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "각 고을이 직접 닫아 본 뒤 함께 연다",
+        "en": "Let each town test its own gate before opening"
+      },
+      "text": {
+        "ko": "리하가 시험할 첫 수문을 적는다. 예담은 이미 적어 붙인 배급 날짜 위에 새 종이를 덧붙이는 일을 맡았다. 두 사람 다 자기 손으로 고칠 일이 있다는 말을 했다.",
+        "en": "Riha writes down which gate will close for the first test. Yedam takes on the job of pasting a new date over the ration notices. Both say there is something they will have to put right themselves."
+      },
+      "wonderTerms": {
+        "days": 6,
+        "order": 14
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 12
+        },
+        {
+          "facet": "honor",
+          "value": 7
+        }
+      ],
+      "piety": 7,
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "누가 열쇠를 받았는지 먼저 기록한다",
+        "en": "Record who received the keys"
+      },
+      "text": {
+        "ko": "당신은 열쇠를 든 사람이 누구를 대신해 왔는지 적는다. 새 의식 날짜는 정하지 않았다. 리하는 대리할 사람의 이름을 고른 고을이 어디까지인지 손가락으로 짚어 확인했다.",
+        "en": "You record whom each keeper came on behalf of. You set no new date for the rite. Riha counts off the towns that have actually chosen someone to speak for them."
+      },
+      "fame": 1,
+      "stress": 2
+    },
+    {
+      "names": {
+        "ko": "두 눈금을 맞추고 고을마다 첫 물을 확인한다",
+        "en": "Align both gauges and let each town verify"
+      },
+      "text": {
+        "ko": "리하는 다른 고을의 자로도 첫 눈금을 읽을 수 있는지부터 확인했다. 예담은 어느 쪽이 늦었는지 두 날짜를 적고, 먼저 읽은 고을부터 물을 받게 했다.",
+        "en": "Riha makes sure the first mark can be read on another town's gauge. Yedam writes down both dates and lets the towns that have made their readings draw first."
+      },
+      "requiresBeat": "core:saga/zz_haein_work_02_parallel",
+      "wonderTerms": {
+        "days": -1,
+        "order": 8
+      },
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "같은 자를 돌려 보고 고을마다 수문을 연다",
+        "en": "Pass the gauge around before each town opens"
+      },
+      "text": {
+        "ko": "리하는 해안에서 돌아온 자를 수문마다 먼저 보냈다. 예담은 배급을 다시 적을 때 아직 물을 못 받은 고을을 맨 윗줄로 옮겼다. 두 사람은 그 줄이 비기 전에는 자를 관아에 돌려주지 않기로 했다.",
+        "en": "Riha sends the gauge back from the coast through each sluice. As Yedam revises the ration roll, he moves those still waiting for water to the top. They agree the office will get the gauge back only when that line is empty."
+      },
+      "requiresBeat": "core:saga/zz_haein_work_02_shared",
+      "wonderTerms": {
+        "days": 3,
+        "order": 17
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "밀린 삯을 갚고 두 고을이 함께 정지 사유를 심리한다",
+        "en": "Pay lost wages and hear both towns"
+      },
+      "text": {
+        "ko": "예담은 곳간 장부에서 그날 못 받은 삯을 먼저 떼어 냈다. 리하는 안전을 위해 수문을 닫은 사람에게 그 돈을 다시 물리지 않는다고 서명했다. 각 고을에서 그날을 본 사람은 같은 자리에 앉되, 두 장부의 시각은 따로 읽기로 했다. 스물나흘 뒤 백수관에서 첫 청구를 다시 본다.",
+        "en": "Yedam sets aside the missing wages from the court chest. Riha signs that a keeper who shuts a gate for safety will not be billed for them. The witnesses will sit together, but the times in the two books will be read separately. You will hear the first claim again at Baeksu in twenty-four days."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_06_stoppage_ledger",
+      "regionalJudgment": {
+        "cost": 36
+      },
+      "wonderTerms": {
+        "days": 4,
+        "order": 11
+      },
+      "repute": 4,
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 12
+        },
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "수문은 먼저 열고 삯을 청구할 날짜를 정한다",
+        "en": "Open first and set a day to hear claims"
+      },
+      "text": {
+        "ko": "예담은 오늘 물을 받을 고을을 적고 별도로 일꾼이 찾아올 날을 정했다. 리하는 두 장부가 함께 있으면 수문 당번의 이름만으로 값을 묻지 말라고 했다. 판정에 앞서 양쪽 기록을 읽는 자리는 스물나흘 뒤 바람재에 마련한다.",
+        "en": "Yedam lists the towns that can draw today and sets a separate day for the workers to bring a claim. Riha says no keeper should be charged on their name alone where both books survive. In twenty-four days, Baramjae will have both records read before a ruling."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_06_stoppage_ledger",
+      "wonderTerms": {
+        "days": -2,
+        "order": 3
+      },
+      "repute": 2,
+      "leans": [
+        {
+          "facet": "sociability",
+          "value": 9
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "교단 증인의 수위표를 먼저 읽는다",
+        "en": "Hear the order’s readings before opening"
+      },
+      "text": {
+        "ko": "리하는 고을마다 열쇠를 맡은 사람 외에, 물을 따로 읽어 줄 사람을 불렀다. 수림은 그중 한 사람으로만 나서기로 했다. 스무이틀 뒤 바람재에서 첫 표를 읽는다.",
+        "en": "Riha calls for a second person in each town to read the water apart from the keeper of the key. Surim will be one of those readers. In twenty-two days they will read the first table at Baramjae."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_moonwatch_02_observer",
+      "regionalJudgment": {
+        "cost": 20
+      },
+      "wonderTerms": {
+        "days": 3,
+        "order": 9
+      },
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "나루의 답을 듣고 물을 연다",
+        "en": "Hear the ferries first"
+      },
+      "text": {
+        "ko": "리하는 물을 받는 나루에서 닫아 달라는 말을 직접 보낼 수 있게 했다. 태경은 그 말이 돌아올 길과, 물을 기다리는 동안 일할 당번의 삯을 함께 댔다. 스무 날 뒤 바람재에서 첫 회답을 확인한다.",
+        "en": "Riha lets the ferries due water send word to shut it themselves. Taegyeong pays for the return journey and the keeper who will stay on duty while they wait. In twenty days, check the first reports at Baramjae."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_03_harvest_notice",
+      "regionalJudgment": {
+        "cost": 22
+      },
+      "wonderTerms": {
+        "days": 2,
+        "order": 12
+      },
+      "repute": 3
+    }
+  ],
+  "ai": 2,
+  "wait": 7
+}

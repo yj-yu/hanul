@@ -11,9 +11,10 @@ internal sealed partial class TownSpatialView
         render_mode unshaded, cull_disabled, depth_draw_never, depth_test_inverted, blend_mix;
 
         uniform sampler2D hero_atlas : source_color, repeat_disable, filter_nearest;
+        uniform sampler2D world_depth : hint_depth_texture, repeat_disable, filter_nearest;
         uniform vec4 frame;
         uniform bool facing_left;
-        uniform vec4 rim_color : source_color = vec4(1.0, 0.85, 0.57, 1.0);
+        uniform vec4 rim_color : source_color = vec4(0.91, 0.87, 0.74, 1.0);
         uniform vec4 fill_color : source_color = vec4(0.14, 0.21, 0.30, 1.0);
 
         void vertex() {
@@ -43,8 +44,22 @@ internal sealed partial class TownSpatialView
                 discard;
             }
             float inner = body * left * right * up * down;
-            ALBEDO = mix(rim_color.rgb, fill_color.rgb, inner);
-            ALPHA = mix(0.91, 0.53, inner);
+            float outside = cover - body;
+            float border = max(outside, (body - inner) * 0.32);
+            ALBEDO = mix(fill_color.rgb, rim_color.rgb, border);
+
+            // Use the same opaque depth buffer as the painted horizon. A nearby post leaves a clearer mark
+            // than a wall across the street, and the regular sprite already covers the visible fragments.
+            float depth = textureLod(world_depth, SCREEN_UV, 0.0).r;
+            #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+            vec3 ndc = vec3(SCREEN_UV, depth) * 2.0 - 1.0;
+            #else
+            vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
+            #endif
+            vec4 obstacle = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
+            float separation = max(0.0, obstacle.z / obstacle.w - VERTEX.z);
+            float distant = smoothstep(16.0, 65.0, separation);
+            ALPHA = (body * 0.43 + outside * 0.72) * mix(1.0, 0.57, distant);
         }
         """;
 
@@ -53,11 +68,15 @@ internal sealed partial class TownSpatialView
     private ShaderMaterial? _heroSilhouetteMaterial;
     private Texture2D? _heroSilhouetteAtlas;
     private Rect2 _heroSilhouetteFrame;
+    private Vector2 _heroSilhouetteOffset;
     private bool _heroSilhouetteFlipped;
     private Vector3 _heroSilhouettePosition;
+    private bool _heroSilhouetteUsed;
+    private bool _heroSilhouetteShown;
 
     private void ShowOccludedHero(Texture2D sheet, Rect2 source, Vector3 position, Vector2 offset, bool flip)
     {
+        _heroSilhouetteUsed = true;
         bool needsInitialState = _heroSilhouette is null;
         if (needsInitialState)
         {
@@ -73,19 +92,19 @@ internal sealed partial class TownSpatialView
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             _viewport.AddChild(_heroSilhouette);
+            _heroSilhouetteShown = true;
         }
 
         QuadMesh quad = _heroSilhouetteQuad!;
         // Leave one pixel outside the frame to outline the part hidden behind the scene.
-        Vector2 haloSize = source.Size + Vector2.One * 2f;
-        if (quad.Size != haloSize)
+        if (needsInitialState || _heroSilhouetteFrame.Size != source.Size)
         {
-            quad.Size = haloSize;
+            quad.Size = source.Size + Vector2.One * 2f;
         }
-        var centre = new Vector3(offset.X, -offset.Y, 0f);
-        if (quad.CenterOffset != centre)
+        if (needsInitialState || _heroSilhouetteOffset != offset)
         {
-            quad.CenterOffset = centre;
+            quad.CenterOffset = new Vector3(offset.X, -offset.Y, 0f);
+            _heroSilhouetteOffset = offset;
         }
 
         ShaderMaterial material = _heroSilhouetteMaterial!;
@@ -113,6 +132,10 @@ internal sealed partial class TownSpatialView
             silhouette.Position = rimPosition;
             _heroSilhouettePosition = rimPosition;
         }
-        silhouette.Show();
+        if (!_heroSilhouetteShown)
+        {
+            silhouette.Show();
+            _heroSilhouetteShown = true;
+        }
     }
 }

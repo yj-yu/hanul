@@ -10,6 +10,7 @@
   },
   "region": "core:region/sunkenisle",
   "kind": "core:sitekind/wonder",
+  "tide": "high",
   "lore": {
     "ko": "해인 잠수부들은 종소리가 열 번 울리면 물때가 바뀐다고 한다. 열한 번 울린 날에는 배를 띄우지 않는다.",
     "en": "The Haein divers say the tide turns when the bell has tolled ten times; on a day it tolls eleven, no boat puts out."

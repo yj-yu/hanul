@@ -1,0 +1,34 @@
+{
+  "id": "core:saga/zz_ashisle_roll_02_receipt",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "다음 물을 열기 전에",
+    "en": "Before You Open the Next Gate"
+  },
+  "text": {
+    "ko": "백리 소연은 재섬에서 온 종이를 펼치고, 어느 배가 떠났느냐는 말 대신 어느 배가 기다렸느냐고 물었다. 어릴 적 오라비가 빈 동이를 들고 왔던 날에도 수문을 닫았다는 회신은 제때 들어왔다. 소연이 알아야 했던 것은 그다음 동이가 어디에서 비어 있었는지였다.\n\n이번에도 첫 수문은 일정대로 연다. 다음 수문을 열기 전에는 먼저 물이 닿아야 할 고을에서 답을 기다린다. 답이 늦으면 멀리 있는 사람이 틀렸다고 적기 전에 문부터 그대로 둔다. 해온은 기다릴 사람의 삯과 회신을 들고 올 사람의 삯을 따로 잡는다면 그 시험안에 이름을 쓰겠다고 했다.",
+    "en": "Baekri Soyeon opens the sheet from Ashisle and asks which boat had to wait. The day her brother came home with an empty jar, the report that the gate had shut came in on time too. What Soyeon needed to learn was where the next jar stayed empty.\n\nThe first gate will still open on schedule. Before the next one opens, they will wait for word from the district that should receive the first water. If the reply is late, they will leave the gate where it is while they find out what happened. Haeon will sign on if they set aside pay for the watcher and the messenger separately."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterAny": [
+      "core:saga/zz_ashisle_roll_01_common",
+      "core:saga/zz_ashisle_roll_01_local",
+      "core:saga/zz_ashisle_roll_01_return_guarantee",
+      "core:saga/zz_ashisle_roll_01_return_grave",
+      "core:saga/zz_ashisle_roll_01_return_letters"
+    ],
+    "knowsAny": [
+      "core:lore/zz_ashisle_roll_tide_clause",
+      "core:lore/zz_ashisle_return_dispatch"
+    ],
+    "beforeChoice": "core:saga/zz_two_bells_04_restoration",
+    "beforeVictory": true
+  }
+}

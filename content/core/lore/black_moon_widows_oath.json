@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/black_moon_widows_oath",
+  "names": {
+    "ko": "문밖에서 한 서약",
+    "en": "The Oath Outside the Door"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "검은 원을 그린 이들은 사라진 사람을 집까지 데려다주기로 했다.",
+    "en": "Those who drew the black circle pledged to get the missing home."
+  },
+  "text": {
+    "ko": "난세 11년, 태경에서 방이 붙기 전날 저녁의 일이다. 수문 공사에서 돌아오지 않은 이의 옷을 안고 한 여인이 사당에 왔다. 이름을 적고 가라는 말에 그 여인은 옷을 도로 접었다. 전에 남편 이름을 적었다가 그를 데려간 관아에 이제는 자신이 어디 있는지 알려 주고 싶지 않다고 했다.\n\n그날 모인 이들은 문밖에서 서약했다. 어디서든 이름을 말하지 못하고 찾아온 사람에게 식은 밥이라도 내어 주기로 했다. 떠날 때에는 묻지 않고, 찾으러 오면 없다고 답하기로 했다. 그들은 그 서약을 그믐이라 불렀다. 한 지붕 아래 있는 사람도 잠시 서로의 이름을 모를 수 있다고 믿었다.\n\n같은 모임에서 젊은 사제가 물었다. ‘남을 숨기겠다고 구멍을 내 둔 문으로, 우리가 끌고 간 사람을 들여도 되겠습니까?’ 여인은 말없이 옷을 무릎 위에 올려 주었다. 그가 그 옷의 주인을 한 번도 만난 적 없다는 것을 알면서도.",
+    "en": "In the eleventh year of Strife, on the evening before the notices went up in Taegyeong, a woman came to a shrine with the clothes of a man who had never returned from the sluice works. Asked to leave her name, she folded the clothes again. The last time she had written down her husband's name, the authorities had taken him. She did not want to tell them where to find her too.\n\nThe people who gathered that night made an oath outside the door. Whoever came unable to give a name would be given a meal, however cold. When they left, nobody would ask where they were going. If anyone came looking, they would say no one was there. They called the oath Geumeum. They believed that people could shelter under the same roof for a while without knowing one another's names.\n\nA young priest asked if they could bring people they had taken through the same door they had opened to hide others. The woman laid the clothes across his knees. She knew he had never met the man who had worn them."
+  },
+  "order": 96,
+  "source": {
+    "ko": "검은 달에서 심부름하던 노인의 구술",
+    "en": "Dictated by an old messenger of the Black Moon"
+  },
+  "accountOf": "core:lore/era_18_black_moon_rises"
+}

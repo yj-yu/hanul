@@ -19,8 +19,8 @@ public sealed partial class CampaignWorld
     private const int ReliefWagonFare = 4;
     private int _reliefWagonKind = -1;
 
-    /// <summary>One quoted shipment of the most needed food the source can spare.</summary>
-    public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to)
+    /// <summary>Quotes the maximum or requested quantity of the most needed food the source can spare.</summary>
+    public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to, int? quantity = null)
     {
         int from = LocationOf(hero);
         if (_reliefWagonKind < 0 || _passers.Count >= MaxPassers || !IsHero(hero.Id) || hero.Follows >= 0
@@ -37,7 +37,7 @@ public sealed partial class CampaignWorld
         int service = ServiceOf(hero);
         int way = WayBetween(from, to);
         if (way < 0 || WildOf(_ways[way]).Sea || sourceOwner < 0 || targetOwner < 0 || !AtWar(sourceOwner, targetOwner)
-            || (service >= 0 && (AtWar(service, sourceOwner) || AtWar(service, targetOwner)))
+            || !CanSponsorFrontierRelief(service, sourceOwner, targetOwner)
             || _passers.Any(passer => passer.Way == way && passer.Kind == _reliefWagonKind)
             || !MarketFoodAt(to).InCrisis || MarketFoodAt(from).InCrisis)
         {
@@ -47,7 +47,7 @@ public sealed partial class CampaignWorld
         PasserDef wagon = _passerDefs[_reliefWagonKind];
         int commodity = -1;
         int units = 0;
-        int silver = 0;
+        int unitPrice = 0;
         for (int c = 0; c < _commodityDefs.Length; c++)
         {
             if (_commodityDefs[c].Kind is not (CommodityKind.Staple or CommodityKind.Food))
@@ -68,17 +68,48 @@ public sealed partial class CampaignWorld
 
             commodity = c;
             units = count;
-            silver = ReliefWagonFare + (int)(((long)count * price + 99) / 100);
+            unitPrice = price;
         }
 
-        return commodity < 0 ? null : new FrontierReliefWagonQuote(way, from, to, sourceOwner, targetOwner, commodity,
-            units, silver, PasserTravelTicks(_ways[way], from, to, wagon));
+        int loads = quantity ?? units;
+        if (loads <= 0 || loads > units)
+        {
+            return null;
+        }
+
+        int silver = ReliefWagonFare + (int)(((long)loads * unitPrice + 99) / 100);
+        return new FrontierReliefWagonQuote(way, from, to, sourceOwner, targetOwner, commodity,
+            loads, silver, PasserTravelTicks(_ways[way], from, to, wagon));
     }
+
+    /// <summary>Food coverage if this shipment were added to the destination's current stock.</summary>
+    public int FrontierReliefCoverage(FrontierReliefWagonQuote offer)
+    {
+        if (CityAt(offer.To) is not { } market)
+        {
+            return 100;
+        }
+
+        MarketFoodStatus current = FoodStatus(market, blocked: 0);
+        int commodity = offer.Commodity;
+        if ((uint)commodity >= (uint)_commodityDefs.Length || offer.Units <= 0
+            || _commodityDefs[commodity].Kind is not (CommodityKind.Staple or CommodityKind.Food))
+        {
+            return current.Coverage;
+        }
+
+        long needed = Math.Max(0, market.Desired[commodity] - market.Stock[commodity]);
+        long delivered = Math.Min(needed, offer.Units * 1000L);
+        return (current with { Stock = current.Stock + delivered }).Coverage;
+    }
+
+    private bool CanSponsorFrontierRelief(int service, int sourceOwner, int targetOwner) =>
+        service < 0 || (!AtWar(service, sourceOwner) && !AtWar(service, targetOwner));
 
     private void SendFrontierReliefWagon(SendFrontierReliefWagonCommand command)
     {
         FrontierReliefWagonQuote offer = command.Offer;
-        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteFrontierReliefWagon(hero, offer.To) != offer)
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteFrontierReliefWagon(hero, offer.To, offer.Units) != offer)
         {
             return;
         }

@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_guarantor_gate_receipt",
+  "names": {
+    "ko": "닫힌 관문에서 찍은 도장",
+    "en": "The Seal at the Shut Gate"
+  },
+  "summary": {
+    "ko": "두 장부에는 같은 날짜가 남았다. 한쪽은 대기, 다른 쪽은 귀가라고 적었다.",
+    "en": "The records give the same date. One says he was held waiting. The other says he went home."
+  },
+  "text": {
+    "ko": "인하의 아버지가 관문을 지났다는 증거는 없다. 관문에서 대기 중이었다는 날짜만 출입부에 남았다. 부역 장부에는 그날 그가 품삯을 받고 집으로 갔다고 적혔다.",
+    "en": "There is no proof that Inha's father passed the gate. The gate book records a date he was held waiting there. The levy roll says he collected his wages and went home that day."
+  },
+  "category": "history",
+  "source": {
+    "ko": "두 종의 장례 이후 남은 증거",
+    "en": "Evidence preserved after the Two Bells funeral"
+  },
+  "accountOf": "core:lore/era_18_black_moon_rises",
+  "order": 115
+}

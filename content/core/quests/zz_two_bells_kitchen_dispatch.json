@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_two_bells_kitchen_dispatch",
+  "names": {
+    "ko": "물가에서 쓴 두 장",
+    "en": "Two Sheets from the Crossing"
+  },
+  "text": {
+    "ko": "먹은 그릇 수와 자청한 이름을 따로 쓴 종이를 {region}의 공사 장부를 맡은 사람에게 전한다.",
+    "en": "Take the separate count of meals and list of volunteers to the clerk of the works at {region}."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 80,
+  "rewardSilver": 16,
+  "rewardFame": 2,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_two_bells_kitchen_receipt"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

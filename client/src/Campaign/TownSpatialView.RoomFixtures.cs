@@ -17,7 +17,6 @@ internal sealed partial class TownSpatialView
     private const string DeepgateAnvilPath = "res://assets/town/interiors/deepgate-anvil.glb";
     private const string AmanagiTeaCounterPath = "res://assets/town/interiors/amanagi-tea-counter.glb";
     private const string NorthernLanternPath = "res://assets/town/interiors/eldmark-lantern-stand.glb";
-    private static readonly Dictionary<string, ArrayMesh?> FixtureMeshes = new(StringComparer.Ordinal);
 
     private enum RoomModel
     {
@@ -501,25 +500,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static ArrayMesh? LoadFixtureMesh(string path)
-    {
-        if (!FixtureMeshes.TryGetValue(path, out ArrayMesh? mesh))
-        {
-            byte[] data = Godot.FileAccess.GetFileAsBytes(path);
-            if (data.Length > 0)
-            {
-                using var gltf = new GltfDocument();
-                using var state = new GltfState();
-                if (gltf.AppendFromBuffer(data, "", state) == Error.Ok && state.GetMeshes() is { Count: 1 } meshes)
-                {
-                    mesh = meshes[0].Mesh?.GetMesh();
-                }
-            }
-            FixtureMeshes[path] = mesh;
-        }
-
-        return mesh;
-    }
+    private static ArrayMesh? LoadFixtureMesh(string path) => PropMeshes.LoadGlb(path);
 
     private bool AddRoomMesh(string path, string name, Vector2 at, Vector3 scale, bool vertexColors = false)
     {

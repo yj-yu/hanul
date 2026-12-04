@@ -25,6 +25,21 @@ public static class UiTheme
     public static readonly Color Accent = UiPalette.Gold;
     public static readonly Color AccentSoft = new(UiPalette.Gold, 0.16f);
     public static readonly Color ShadowColor = new(0f, 0f, 0f, 0.38f);
+    public static readonly Color JourneyInk = new(0.063f, 0.082f, 0.091f, 0.93f);
+    public static readonly Color JourneyBrass = new(0.82f, 0.70f, 0.47f, 0.50f);
+    public static readonly Color JourneySecondary = new("#d4ccbb");
+    public static readonly Color CampaignDivider = new(JourneyBrass, 0.28f);
+    public static readonly Color CommandHover = new(UiPalette.Cream, 0.08f);
+    public static readonly Color CommandSelected = new(JourneyBrass, 0.20f);
+    public const int CommandTabSize = 9;
+    public const int CommandTextSize = 10;
+    public const int CommandRowHeight = 19;
+    public const int CommandDockHeight = 19;
+    public const int CampaignHeadingSize = 14;
+    public const int CampaignReadingSize = 9;
+    public const int JourneyPlaceSize = 13;
+    public const int JourneyPlaceCompactSize = 12;
+    public const int JourneyDetailSize = 9;
 
     // Radii in design pixels (the window draws them at 2x or more, so they stay round).
     public const int RadiusPanel = 8;
@@ -39,6 +54,11 @@ public static class UiTheme
     public const int Space3 = 6;
     public const int Space4 = 8;
     public const int Space5 = 12;
+
+    // Trail signs.
+    public const int JourneyWaymarkSize = 12;
+    public const int JourneyLandmarkSize = 10;
+    public const int JourneyTagTextWidth = 184;
 
     // Motion, in seconds.
     public const double Quick = 0.12;
@@ -88,6 +108,9 @@ public static class UiTheme
             "card" => Flat(Fade(Tint), Hairline, RadiusCard, content: new[] { 4, 3, 4, 3 }),
             "card_selected" => Flat(Fade(AccentSoft), new Color(Accent, 0.75f), RadiusCard, content: new[] { 4, 3, 4, 3 }),
             "map_card" => Flat(Fade(Glass), Hairline, RadiusCard),
+            "journey_header" => Flat(Fade(JourneyInk), Hairline, RadiusCard, shadow: 3),
+            "campaign_plate" => Flat(Fade(JourneyInk), CampaignDivider, RadiusCard, shadow: 4),
+            "campaign_note" => Flat(Fade(JourneyInk), Hairline, RadiusCard, shadow: 3),
             "map_card_selected" => Flat(Fade(SurfaceRaised.Lerp(Accent, 0.15f)), Accent, RadiusCard),
             "well" => Flat(Fade(Sunk), new Color(0f, 0f, 0f, 0f), RadiusSmall + 1, 0, content: new[] { 4, 3, 4, 3 }),
             "button" => Flat(Fade(SurfaceRaised), HairlineStrong, RadiusControl, content: new[] { 8, 3, 8, 4 }),

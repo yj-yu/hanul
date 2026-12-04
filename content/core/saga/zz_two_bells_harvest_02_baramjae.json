@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_02_baramjae",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "수문이 닫힌 시각",
+    "en": "The Hour the Gate Shut"
+  },
+  "text": {
+    "ko": "바람재의 송리하는 하류에서 돌아온 아이를 보고 수문을 잠갔다. 아이는 물을 보러 갔던 사람이 마을에 아직 오지 않았다고 했다. 예담은 그때 첫 방앗간의 밀가루가 바닥났다는 소식도 받았다. 저녁까지 돌아오지 않을 사람의 말을 기다릴지, 옆 나루의 당번에게 다시 물어볼지 직접 정해야 했다.\n\n두 당번이 닫힌 문을 돌아 서로의 표를 읽었다. 다음 날 우물가에 붙은 장부에는 물을 받지 못한 고을도 있었다. 리하는 자기 이름 아래에 닫은 시각을 적었다. 예담은 기다리는 동안 문 앞에 있던 사람의 말을 옆 장에 붙였다.",
+    "en": "Song Riha shuts Baramjae's gate when a child returns from downstream. The watcher sent to look for water has not come back to the village. Yedam hears at the same hour that the first mill is out of flour. He must decide whether to wait until evening for the missing watcher or ask the keeper at the next ferry to look again.\n\nThe two keepers walk round the shut gate and read each other's tables. The record posted at the well next morning still includes the towns that did not draw. Riha writes the hour she shut the gate under her name. Yedam pins what he heard from the people waiting at the door on the next page."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 8
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "바람재 당번은 회답이 오지 않자 수문을 닫았다. 관아에는 수문을 닫은 시각과 배급을 기다린 사람의 말이 모두 남았다.",
+      "en": "Baramjae's keeper shut the gate when no reply came. Both the time of closure and what the people waiting for rations said reached the court."
+    }
+  }
+}

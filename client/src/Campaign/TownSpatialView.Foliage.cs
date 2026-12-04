@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
 
@@ -10,6 +11,8 @@ internal sealed partial class TownSpatialView
         uniform vec4 foliage_color : source_color;
         uniform float leaf_snow;
         uniform float leaf_autumn;
+        uniform float wind_motion;
+        uniform bool needle_crown;
         varying vec3 canopy_position;
         varying float local_height;
 
@@ -20,8 +23,9 @@ internal sealed partial class TownSpatialView
         void vertex() {
             canopy_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             local_height = VERTEX.y;
-            float wind = sin(TIME * 1.27 + canopy_position.x * 0.12 + canopy_position.z * 0.093);
-            VERTEX.x += wind * (0.013 + max(0.0, local_height) * 0.026);
+            vec2 root = MODEL_MATRIX[3].xz;
+            float wind = sin(TIME * 0.94 - dot(root, vec2(0.021, 0.026)));
+            VERTEX.x += wind * max(0.0, local_height + 0.35) * 0.038 * wind_motion;
         }
 
         void fragment() {
@@ -33,6 +37,14 @@ internal sealed partial class TownSpatialView
                 * sin(clusters.z * 0.87 + cos(clusters.y * 0.79));
             ALBEDO = foliage_color.rgb * (0.78 + mass * 0.22 + mix(0.5, fleck, fine) * 0.12);
             ALBEDO *= mix(vec3(0.78, 0.86, 0.82), vec3(1.12, 1.08, 0.96), smoothstep(-0.44, 0.4, local_height));
+            if (needle_crown) {
+                vec3 p = canopy_position;
+                float shoots = sin(p.x * 1.36 + p.z * 0.51 + sin(p.y * 1.73))
+                    * sin(p.z * 1.05 - p.x * 0.21 + p.y * 0.61);
+                float fresh = smoothstep(-0.27, 0.71, mass * 0.9 + shoots * 0.63 - 0.26);
+                vec3 needles = mix(vec3(0.72, 0.84, 0.87), vec3(1.31, 1.23, 0.97), fresh);
+                ALBEDO *= mix(vec3(1.0), needles, mix(0.45, 0.88, fine));
+            }
             if (leaf_autumn > 0.0) {
                 float hue = 0.5 + 0.5 * sin(canopy_position.x * 0.073 + canopy_position.z * 0.039);
                 vec3 fall_color = mix(vec3(1.54, 1.02, 0.39), vec3(1.71, 0.64, 0.30), hue);
@@ -46,6 +58,8 @@ internal sealed partial class TownSpatialView
 
     private Shader? _canopyShader;
     private readonly List<ShaderMaterial> _seasonCanopy = new();
+    private readonly List<ShaderMaterial> _windCanopy = new();
+    private bool? _foliageStill;
 
     private readonly List<ShaderMaterial> _autumnCanopy = new();
     private bool _autumnLeaves;
@@ -71,11 +85,32 @@ internal sealed partial class TownSpatialView
         material.SetShaderParameter("leaf_autumn", _autumnLeaves ? 1f : 0f);
     }
 
+    private void TrackFoliageWind(ShaderMaterial material)
+    {
+        _windCanopy.Add(material);
+        material.SetShaderParameter("wind_motion", UiFx.Still || GameOptions.LowGraphics ? 0f : 1f);
+    }
+
+    private void UpdateFoliageWind()
+    {
+        bool still = UiFx.Still || GameOptions.LowGraphics;
+        if (_foliageStill == still)
+        {
+            return;
+        }
+        _foliageStill = still;
+        foreach (ShaderMaterial material in _windCanopy)
+        {
+            material.SetShaderParameter("wind_motion", still ? 0f : 1f);
+        }
+    }
+
     private ShaderMaterial FoliageMaterial(Color color, bool seasonal, bool autumn = false)
     {
         _canopyShader ??= new Shader { Code = FoliageShader };
         var material = new ShaderMaterial { Shader = _canopyShader };
         material.SetShaderParameter("foliage_color", color);
+        TrackFoliageWind(material);
         if (autumn)
         {
             TrackAutumnLeaves(material);

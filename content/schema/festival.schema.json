@@ -12,6 +12,28 @@
     "description": { "$ref": "#/$defs/localized" },
     "season": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
     "day": { "type": "integer", "minimum": 1, "maximum": 400 },
+    "observance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "outcome"],
+      "properties": {
+        "region": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+        "outcome": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:saga/[a-z][a-z0-9_-]*$" },
+        "order": { "type": "integer", "minimum": -12, "maximum": 12 },
+        "quiet": { "type": "boolean" },
+        "currentAge": { "type": "boolean", "description": "Start the annual custom after its outcome is witnessed in this campaign." },
+        "rations": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "route": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["to", "timePercent"],
+          "properties": {
+            "to": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+            "timePercent": { "type": "integer", "minimum": 75, "maximum": 99 }
+          }
+        }
+      }
+    },
     "cultures": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$" }, "uniqueItems": true },
     "cost": { "type": "integer", "minimum": 0, "maximum": 500 },
     "calm": { "type": "integer", "minimum": 0, "maximum": 50 },

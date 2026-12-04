@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Xunit;
@@ -53,6 +54,27 @@ public sealed class WorldLegacyFileTests : IDisposable
         using var activeWriter = new FileStream(path + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         Assert.Throws<IOException>(() => WorldLegacyFile.Record(path, _ => Age("third")));
         Assert.Equal(result.ToBytes(), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void AnAgeCanKeepItsOriginalEightDecisionsAndLaterTestimony()
+    {
+        var names = new LocalizedText { Ko = "Witness", En = "Witness" };
+        AgeDecision[] decisions = Enumerable.Range(0, 9).Select(index => new AgeDecision(
+            ContentId.Parse($"core:saga/witness_{index}"), ContentId.Parse("core:region/baramjae"), names, names, names,
+            ContentId.Parse($"core:saga/outcome_{index}"))).ToArray();
+
+        byte[] old = new WorldLegacy(new[] { Age("eight") with { Decisions = decisions[..8] } }).ToBytes();
+        Assert.Equal(5, BinaryPrimitives.ReadInt32LittleEndian(old.AsSpan(sizeof(uint))));
+        Assert.Equal(old, WorldLegacy.FromBytes(old).ToBytes());
+
+        byte[] expanded = new WorldLegacy(new[] { Age("nine") with { Decisions = decisions } }).ToBytes();
+        Assert.Equal(6, BinaryPrimitives.ReadInt32LittleEndian(expanded.AsSpan(sizeof(uint))));
+        Assert.Equal(decisions, Assert.Single(WorldLegacy.FromBytes(expanded).Ages).Decisions);
+        Assert.Equal(expanded, WorldLegacy.FromBytes(expanded).ToBytes());
+
+        BinaryPrimitives.WriteInt32LittleEndian(expanded.AsSpan(sizeof(uint)), 5);
+        Assert.Throws<InvalidDataException>(() => WorldLegacy.FromBytes(expanded));
     }
 
     private static AgeRecord Age(string key) =>

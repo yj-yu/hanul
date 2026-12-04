@@ -28,7 +28,7 @@ public readonly record struct PlannedMove(int Id, FixVec2 Target, Fix64 Facing);
 /// fall back and re-form) become ordinary move orders. It only plans; the client sends the orders, so the simulation
 /// never sees anything but <see cref="SquadOrderCommand"/> and <see cref="SquadFaceCommand"/>.
 /// </summary>
-public static class BattlePlanner
+public static partial class BattlePlanner
 {
     /// <summary>Space kept between two squads standing side by side on a planned line.</summary>
     public static readonly Fix64 Gap = Fix64.FromInt(2);
