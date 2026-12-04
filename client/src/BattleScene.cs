@@ -40,6 +40,7 @@ public partial class BattleScene : Node2D
     private readonly HashSet<int> _selectedSquads = new();
     private readonly List<(float Y, int Kind, int Index)> _drawOrder = new(2048);
     private SoldierDrawPose[] _soldierDrawPoses = [];
+    private bool[] _visibleSquadForOverlay = [];
     private SquadDrawFacing[] _squadDrawFacing = [];
 
     private readonly record struct SoldierDrawPose(Vector2 Feet, bool TerrainDepth);
@@ -1212,6 +1213,14 @@ public partial class BattleScene : Node2D
         }
 
         IReadOnlyList<Squad> squads = World.Squads;
+        if (_visibleSquadForOverlay.Length < squads.Count)
+        {
+            _visibleSquadForOverlay = new bool[squads.Count];
+        }
+        else
+        {
+            Array.Clear(_visibleSquadForOverlay, 0, squads.Count);
+        }
         if (_squadDrawFacing.Length < squads.Count)
         {
             _squadDrawFacing = new SquadDrawFacing[squads.Count];
@@ -1245,6 +1254,10 @@ public partial class BattleScene : Node2D
                 continue;
             }
 
+            if (soldier.State == SoldierState.Fighting)
+            {
+                _visibleSquadForOverlay[soldier.SquadId] = true;
+            }
             Vector2 feet = perspective ? where : where.Round();
             bool terrainDepth = UsesTerrainDepth(feet);
             if (!terrainDepth && relief is not null)
