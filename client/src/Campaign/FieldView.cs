@@ -34,6 +34,8 @@ public partial class FieldView : Control
     private static readonly Color Sand = new("#d8c494");
 
     private readonly List<Exit> _exits = new();
+    private readonly List<(Exit Exit, float Priority)> _exitTagCandidates = new();
+    private readonly List<(Exit Exit, Rect2 Bounds)> _drawnExitTags = new();
     private readonly List<FieldSite> _sites = new();
     private readonly List<GroundArt.Decoration> _decor = new();
     private readonly List<(float Y, Action Draw)> _drawOrder = new();
@@ -504,8 +506,7 @@ public partial class FieldView : Control
             }
             foreach (FieldSite site in _sites)
             {
-                Rect2 hit = SpatialActive ? new Rect2(FieldPoint(site.Feet, -_camera) + site.Hit.Position - site.Feet, site.Hit.Size) : site.Hit;
-                if (site.Shown(_run, Peek) && hit.Grow(4).HasPoint(SpatialActive ? click.Position : at))
+                if (site.Shown(_run, Peek) && HitFieldSite(site, at, click.Position))
                 {
                     WalkToFieldPoint(site.Feet + new Vector2(0, 6), () => OpenCard(site), approach: true);
                     return;
@@ -713,6 +714,7 @@ public partial class FieldView : Control
         _leavings.Clear();
         _region = region;
         _exits.Clear();
+        _drawnExitTags.Clear();
         _sites.Clear();
         _waterfallSites.Clear();
         _decor.Clear();
@@ -2220,28 +2222,58 @@ public partial class FieldView : Control
         }
     }
 
-    private void DrawExitTags(Vector2 o)
+    private void DrawExitTags(Vector2 offset)
     {
+        _drawnExitTags.Clear();
         if (_postcardFrame)
         {
             return;
         }
+
+        _exitTagCandidates.Clear();
         foreach (Exit exit in _exits)
         {
-            if (!ExitInView(exit))
+            if (ExitInView(exit))
+            {
+                float priority = exit == _nearExit ? -1f : exit.Point.DistanceSquaredTo(_hero);
+                _exitTagCandidates.Add((exit, priority));
+            }
+        }
+        _exitTagCandidates.Sort(static (a, b) =>
+        {
+            int order = a.Priority.CompareTo(b.Priority);
+            return order != 0 ? order : a.Exit.Region.CompareTo(b.Exit.Region);
+        });
+
+        foreach (var candidate in _exitTagCandidates)
+        {
+            Exit exit = candidate.Exit;
+            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, offset));
+            if (FieldActionOverlaps(bounds) || ExitTagCrowded(bounds))
             {
                 continue;
             }
+
             bool near = exit == _nearExit;
-            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, o));
-            if (!FieldActionOverlaps(bounds))
+            StyleBoxFlat surface = near
+                ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
+                : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
+            DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+            _drawnExitTags.Add((exit, bounds));
+        }
+    }
+
+    private bool ExitTagCrowded(Rect2 bounds)
+    {
+        Rect2 padded = bounds.Grow(3f);
+        foreach (var drawn in _drawnExitTags)
+        {
+            if (padded.Intersects(drawn.Bounds))
             {
-                StyleBoxFlat surface = near
-                    ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
-                    : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
-                DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+                return true;
             }
         }
+        return false;
     }
 
     private Exit? ExitAtTag(Vector2 pointer)
@@ -2250,21 +2282,17 @@ public partial class FieldView : Control
         {
             return null;
         }
-        // Later tags are painted above earlier ones.
-        for (int i = _exits.Count - 1; i >= 0; i--)
+        // Use the displayed frame so a suppressed sign never intercepts a click.
+        foreach (var drawn in _drawnExitTags)
         {
-            Exit exit = _exits[i];
-            if (ExitInView(exit))
+            if (drawn.Bounds.HasPoint(pointer) && !FieldActionOverlaps(drawn.Bounds))
             {
-                Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, -_camera));
-                if (bounds.HasPoint(pointer) && !FieldActionOverlaps(bounds))
-                {
-                    return exit;
-                }
+                return drawn.Exit;
             }
         }
         return null;
     }
+
 
     private bool ExitInView(Exit exit) => !SpatialActive || InView(exit.Point, 12f);
 
@@ -2274,7 +2302,7 @@ public partial class FieldView : Control
         if (exit.Caption is not { } caption || caption.Language != language)
         {
             exit.Caption?.Line.Dispose();
-            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language, PixelFont.Title, PixelFont.LargeSize);
+            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language, PixelFont.Title, UiTheme.JourneyWaymarkSize);
         }
         return FieldTagBounds(caption, at - new Vector2(0f, 22f));
     }
@@ -2283,26 +2311,30 @@ public partial class FieldView : Control
     {
         var line = new TextLine();
         line.AddString(name, font, fontSize, language);
-        line.Width = Mathf.Min(Mathf.Ceil(line.GetLineWidth()), Width - 18f);
+        line.Width = Mathf.Min(Mathf.Ceil(line.GetLineWidth()), UiTheme.JourneyTagTextWidth);
         line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         return new FieldCaption(name, language, line, new Vector2(line.Width, line.GetSize().Y));
     }
 
     private Rect2 FieldTagBounds(FieldCaption caption, Vector2 bottom)
     {
-        var size = new Vector2(caption.Size.X + 10f, Mathf.Max(13f, caption.Size.Y + 3f));
+        var size = new Vector2(caption.Size.X + UiTheme.Space4, Mathf.Max(15f, caption.Size.Y + UiTheme.Space2)) / Scale;
         float headerBottom = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) + 2f;
         float x = Mathf.Clamp(bottom.X - size.X / 2f, 4f, Width - size.X - 4f);
         float y = Mathf.Clamp(bottom.Y - size.Y, headerBottom, Height - size.Y - 14f);
-        return new Rect2(Mathf.Round(x), Mathf.Round(y), size);
+        return new Rect2((new Vector2(x, y) * Scale).Round() / Scale, size);
     }
 
     private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, StyleBoxFlat? surface = null)
     {
         surface ??= _fieldTagSurface ??= UiTheme.Flat(new Color(UiTheme.Surface, 0.77f), UiTheme.Hairline, UiTheme.RadiusSmall);
-        DrawStyleBox(surface, bounds);
-        var inset = new Vector2(5f, (bounds.Size.Y - caption.Size.Y) * 0.5f);
-        caption.Line.Draw(GetCanvasItem(), bounds.Position + inset, tint, 2f);
+        // Keep the plaque and glyphs at UI scale while their anchor follows the world camera.
+        Vector2 size = bounds.Size * Scale;
+        DrawSetTransform(bounds.Position, 0f, Vector2.One / Scale);
+        DrawStyleBox(surface, new Rect2(Vector2.Zero, size));
+        var inset = new Vector2(UiTheme.Space2, (size.Y - caption.Size.Y) * 0.5f);
+        caption.Line.Draw(GetCanvasItem(), inset, tint, 2f);
+        DrawSetTransform(Vector2.Zero);
     }
 
     private void DrawSite(FieldSite site, Vector2 o)
@@ -2336,7 +2368,7 @@ public partial class FieldView : Control
 
         Site data = _run.World.Sites[site.Id];
         bool emptied = _run.World.IsEmptied(data) || (known == SiteKnowledge.Visited && _run.World.RoomsOf(data) == 0);
-        if (!SpatialActive || !_spatialLandmarkIds.Contains(site.Id))
+        if (!SpatialActive || !_spatialLandmarkBounds.ContainsKey(site.Id))
         {
             Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
             if (site.OldTower && _oldTowerSprite is { } tower)
@@ -2371,7 +2403,7 @@ public partial class FieldView : Control
             if (site.Caption is not { } caption || caption.Language != language || caption.Text != name)
             {
                 site.Caption?.Line.Dispose();
-                site.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Bold, PixelFont.SmallSize);
+                site.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Bold, UiTheme.JourneyLandmarkSize);
             }
             Rect2 bounds = FieldTagBounds(caption, feet - new Vector2(0f, site.Hit.Size.Y + 4f));
             if (!FieldActionOverlaps(bounds))

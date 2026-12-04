@@ -121,6 +121,7 @@ public partial class FieldView
         _wayFrom = from;
         _wayTo = to;
         _exits.Clear();
+        _drawnExitTags.Clear();
         _sites.Clear();
         _waterfallSites.Clear();
         _decor.Clear();

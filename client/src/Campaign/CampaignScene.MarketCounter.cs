@@ -20,6 +20,17 @@ public partial class CampaignScene
         {
             body += "\n" + Loc.F("식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳", food.Coverage, food.BlockedRoads);
         }
+        if (run.RecentFrontierReliefAt(region) is { ReliefCargo: { } cargo } delivered)
+        {
+            body += "\n" + Loc.F("{0}에서 구호 도착, {1} {2}짐",
+                run.RegionName(cargo.Origin), world.CommodityList[cargo.Commodity].Names.Local(), delivered.Amount);
+        }
+        else if (run.FrontierReliefWagonTo(region) is { } incoming)
+        {
+            int day = CampaignWorld.RoadPostingTick(incoming) / CampaignWorld.TicksPerDay;
+            body += "\n" + Loc.F("{0}의 구호 수레, {1} 입고 예정", run.RegionName(incoming.From), run.DayText(day));
+        }
+
         List<DoorChoice> choices = new()
         {
             new DoorChoice(Loc.T("장터 소식 보기"), null, () => _town?.OpenMarketNews(run)),

@@ -20,6 +20,9 @@ public sealed partial class CampaignWorld
     /// <summary>Days from one spring tide to the next.</summary>
     public const int SpringTideDays = 15;
 
+    /// <summary>The calendar day of the visual lunar cycle. New and full moons fall on spring tides.</summary>
+    public int MoonCycleDay => (_daysBeforeStart + Day) % (2 * SpringTideDays);
+
     /// <summary>Water below this (of 0..1000) is low: the flats are bare and the shore path open.</summary>
     public const int LowWater = 330;
 

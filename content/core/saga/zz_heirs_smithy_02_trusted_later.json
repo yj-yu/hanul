@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_heirs_smithy_02_trusted_later",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_smithy",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "장부 뒤에 남은 이름",
+    "en": "The Name Left at the Back of the Book"
+  },
+  "text": {
+    "ko": "수레는 제날에 떠났다. 대건은 시환이 주문장 뒤에 쓴 글을 읽고, 전에 남의 이름으로 팔았던 물건이 자기에게도 있었다고 했다. 그날은 새 수레가 오지 않았다. 시환은 다음 쇠테가 들어오면 자기가 맞추는 쪽부터 손님에게 말해 보고 싶다고 했다.",
+    "en": "The cart leaves on the promised day. Eom reads Sihwan's note at the back of the book and recalls work of his own once sold under someone else's name. No new cart comes that day. Sihwan says he wants to tell the next customer which part he will fit."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_smithy_01_trusted",
+        "days": 7,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_smithy_01_trusted",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_smithy_01_trusted",
+    "text": {
+      "ko": "수레는 제때 떠났다. 장부 뒤에 시환의 일이 남았고, 다음에는 손님에게 직접 말하기로 했다.",
+      "en": "The cart left on time. Sihwan's work stayed in the back of the book, and he would tell the next customer himself."
+    }
+  }
+}

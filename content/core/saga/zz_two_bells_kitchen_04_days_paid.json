@@ -1,0 +1,35 @@
+{
+  "id": "core:saga/zz_two_bells_kitchen_04_days_paid",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "하루치를 받고 간 사람",
+    "en": "The Person Who Took a Day's Wages"
+  },
+  "text": {
+    "ko": "천추가 선 뒤 마지막 삯을 받으러 온 사람이 이름 옆에 왜 사흘 전 날짜가 적혀 있느냐고 물었다. 그날 자기에게 돌아온 일은 없었다고 했다. 예담은 다음 조가 오기를 기다린 날짜라고 답했다. 해온은 그 사람에게 새 장부를 한 번 더 돌려 주었다. 거기서 그가 받은 밥을 찾을 수는 없었다.",
+    "en": "After Heavenspire stands, a worker comes for their final wages and asks why their name has a date three days earlier beside it. They had no work then. Yedam says those were the days they waited for the next shift to come in. Haeon turns the new book so the worker can look again. No meal they ever ate appears there."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_kitchen_03_workroll",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_kitchen_03_workroll",
+    "text": {
+      "ko": "새 사람을 기다린 사흘에도 삯을 냈다. 밥을 받은 때는 일꾼 장부에 쓰지 않았다.",
+      "en": "They paid the three days spent waiting. The work roll never recorded when someone ate."
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_heirs_smithy_02_trusted_work",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_smithy",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "같은 바퀴에 남은 손",
+    "en": "Both Hands on the Same Wheel"
+  },
+  "text": {
+    "ko": "쇠테가 돌면서 이음새가 땅에 닿았다. 시환은 자기가 맞춘 쪽과 대건이 다시 살핀 쪽을 수레꾼에게 각각 가리켰다. 수레꾼은 두 이름을 다 적어 달라고 했다. 다음에 바퀴가 헐거워지면 어느 쪽부터 물어봐야 할지 알고 싶다고 했다.",
+    "en": "The rim turns and the joint touches the ground. Sihwan shows the carter the places he fitted and the places Daegeon checked. The carter asks him to enter both names. If the wheel loosens again, he wants to know whom to ask first."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_smithy_01_trusted",
+        "days": 4,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_smithy_01_trusted",
+        "option": 0
+      }
+    ],
+    "after": [
+      "core:saga/zz_heirs_smithy_01_trusted"
+    ],
+    "performedActivity": "core:activity/zz_heirs_smithy_trusted"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_smithy_01_trusted",
+    "text": {
+      "ko": "쇠테에 손댄 두 사람이 각자 맡은 일을 알렸다. 수레꾼은 두 이름을 받아 갔다.",
+      "en": "Both smiths told the carter what they worked on. He took both names with him."
+    }
+  }
+}

@@ -73,6 +73,75 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private const int FieldBridgeLightLimit = 4;
+    private readonly List<OmniLight3D> _fieldBridgeLights = [];
+    private bool _fieldBridgeLightsOn;
+
+    private void AddFieldBridgeLanterns(Rect2 footprint, Material timber, Material stone)
+    {
+        var cap = new CylinderMesh
+        {
+            TopRadius = 0.36f,
+            BottomRadius = 2.48f,
+            Height = 1.66f,
+            RadialSegments = 4,
+            Rings = 1,
+            Material = stone,
+        };
+        var centre = footprint.GetCenter();
+        foreach (int side in new[] { -1, 1 })
+        {
+            Vector2 rail = centre + new Vector2((footprint.Size.X * 0.5f - 2.2f) * side, footprint.Size.Y * 0.5f * side);
+            float top = FieldBridgeSurface(footprint, rail.X);
+            var lantern = new Node3D { Name = "FieldBridgeLantern", Position = Spatial(rail, top) };
+            _fortifications.AddChild(lantern);
+            AddPiece(lantern, new Vector3(0f, 3.65f, 0f), new Vector3(1.35f, 7.3f, 1.35f), timber);
+            AddPiece(lantern, new Vector3(0f, 6.07f, 0f), new Vector3(3.0f, 0.55f, 3.0f), stone);
+            AddPiece(lantern, new Vector3(0f, 7.28f, 0f), new Vector3(2.16f, 2.2f, 2.16f), _lanternPaper);
+            for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                AddPiece(lantern, new Vector3(x * 1.14f, 7.31f, z * 1.14f), new Vector3(0.31f, 2.45f, 0.31f), timber);
+            }
+            lantern.AddChild(new MeshInstance3D
+            {
+                Mesh = cap,
+                Position = Vector3.Up * 8.85f,
+                Rotation = Vector3.Up * (Mathf.Pi / 4f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+            if (_fieldBridgeLights.Count < FieldBridgeLightLimit)
+            {
+                var lamp = new OmniLight3D
+                {
+                    Position = new Vector3(0f, 7.28f, side * -0.8f),
+                    LightColor = new Color("#ffb76d"),
+                    LightEnergy = 0.68f,
+                    OmniRange = 21f,
+                    OmniAttenuation = 1.45f,
+                    ShadowEnabled = false,
+                    Visible = false,
+                };
+                lantern.AddChild(lamp);
+                _fieldBridgeLights.Add(lamp);
+            }
+        }
+    }
+
+    private void SetFieldBridgeLights(bool night)
+    {
+        bool lit = night && !GameOptions.LowGraphics;
+        if (_fieldBridgeLightsOn == lit)
+        {
+            return;
+        }
+        _fieldBridgeLightsOn = lit;
+        foreach (OmniLight3D light in _fieldBridgeLights)
+        {
+            light.Visible = lit;
+        }
+    }
+
     private const float BridgeBoardLift = 0.37f;
     private const float BridgeBoardThickness = 0.38f;
     private const float MaxTownBridgeRise = 2.45f;

@@ -26,6 +26,8 @@ internal sealed partial class BattleOverview : Control
     private readonly List<(Vector2 At, bool Own, bool Selected)> _markers = [];
     private IReadOnlyList<BattleFordCrossing> _fords = [];
     private readonly Vector2[] _footprint = new Vector2[4];
+    private (Vector2 Centre, Vector2 HalfView, float Yaw, float Size)? _footprintFrame;
+    private Godot.Collections.Array<Vector2[]> _clippedFootprint = new();
     private Battlefield? _field;
     private ImageTexture? _terrain;
     private bool _gate;
@@ -58,12 +60,18 @@ internal sealed partial class BattleOverview : Control
         }
 
         Rect2 area = MapRect;
-        Vector2 across = new Vector2(halfView.X, 0f).Rotated(yaw);
-        Vector2 down = new Vector2(0f, halfView.Y).Rotated(yaw);
-        _footprint[0] = MapPoint(centre - across - down, area);
-        _footprint[1] = MapPoint(centre + across - down, area);
-        _footprint[2] = MapPoint(centre + across + down, area);
-        _footprint[3] = MapPoint(centre - across + down, area);
+        var frame = (centre, halfView, yaw, _worldSize);
+        if (_footprintFrame != frame)
+        {
+            _footprintFrame = frame;
+            Vector2 across = new Vector2(halfView.X, 0f).Rotated(yaw);
+            Vector2 down = new Vector2(0f, halfView.Y).Rotated(yaw);
+            _footprint[0] = MapPoint(centre - across - down, area);
+            _footprint[1] = MapPoint(centre + across - down, area);
+            _footprint[2] = MapPoint(centre + across + down, area);
+            _footprint[3] = MapPoint(centre - across + down, area);
+            _clippedFootprint = Geometry2D.IntersectPolygons(_footprint, MapBoundary);
+        }
 
         _markers.Clear();
         foreach (Squad squad in world.Squads)
@@ -89,7 +97,7 @@ internal sealed partial class BattleOverview : Control
         Rect2 area = MapRect;
         DrawTextureRect(_terrain, area, tile: false);
         DrawRect(area.Grow(0.5f), UiPalette.CreamLo, filled: false, width: 1f);
-        foreach (Vector2[] visible in Geometry2D.IntersectPolygons(_footprint, MapBoundary))
+        foreach (Vector2[] visible in _clippedFootprint)
         {
             if (visible.Length < 3)
             {
@@ -159,8 +167,36 @@ internal sealed partial class BattleOverview : Control
 
     private Vector2 MapPoint(Vector2 at, Rect2 area) => area.Position + at / _worldSize * area.Size;
 
-    public override string _GetTooltip(Vector2 atPosition) => FordNear(atPosition) is null
-        ? TooltipText : Loc.T("여울 쪽으로 시점 이동");
+    public override string _GetTooltip(Vector2 atPosition)
+    {
+        if (FordNear(atPosition) is not null)
+        {
+            return Loc.T("여울 쪽으로 시점 이동");
+        }
+        if (_field is not { } field || !MapRect.HasPoint(atPosition))
+        {
+            return TooltipText;
+        }
+
+        Vector2 at = (atPosition - MapRect.Position) / MapRect.Size * field.Size;
+        Ground ground = field.At(Mathf.FloorToInt(at.X), Mathf.FloorToInt(at.Y));
+        if (ground == Ground.Gate && !_gate)
+        {
+            ground = Ground.Road;
+        }
+
+        int range = BattleScene.Percent(Battlefield.RangeFactor(ground));
+        string detail = ground switch
+        {
+            Ground.Gate => Loc.T("성문이 닫혀 통과할 수 없다"),
+            Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
+            _ when range != 100 => Loc.F("원거리 사거리 {0}%", range),
+            _ => Loc.F("이동 배율, 보병 {0}%, 기병 {1}%",
+                BattleScene.Percent(Battlefield.SpeedFactor(ground, mounted: false)),
+                BattleScene.Percent(Battlefield.SpeedFactor(ground, mounted: true))),
+        };
+        return $"{Loc.F("지형, {0}", BattleScene.BattleGroundName(ground))}\n{detail}";
+    }
 
     private Vector2? FordNear(Vector2 pointer)
     {
@@ -195,13 +231,28 @@ internal sealed partial class BattleOverview : Control
     {
         ReadOnlySpan<byte> cells = field.Cells;
         var pixels = new byte[cells.Length * 3];
-        for (int i = 0; i < cells.Length; i++)
+        int size = field.Size;
+        int rim = Math.Max(1, Mathf.RoundToInt(size / MapRect.Size.X));
+        var hillEdge = new Color("#cbb27d");
+        var cliffEdge = new Color("#82705d");
+        for (int y = 0; y < size; y++)
         {
-            Ground ground = (Ground)cells[i];
-            Color color = TerrainColors[(int)(ground == Ground.Gate && !gate ? Ground.Road : ground)];
-            pixels[i * 3] = (byte)color.R8;
-            pixels[i * 3 + 1] = (byte)color.G8;
-            pixels[i * 3 + 2] = (byte)color.B8;
+            for (int x = 0; x < size; x++)
+            {
+                int i = y * size + x;
+                Ground ground = (Ground)cells[i];
+                Color color = TerrainColors[(int)(ground == Ground.Gate && !gate ? Ground.Road : ground)];
+                if (ground is Ground.Hill or Ground.Cliff
+                    && (x < rim || x >= size - rim || y < rim || y >= size - rim
+                        || cells[i - rim] != (byte)ground || cells[i + rim] != (byte)ground
+                        || cells[i - rim * size] != (byte)ground || cells[i + rim * size] != (byte)ground))
+                {
+                    color = ground == Ground.Hill ? hillEdge : cliffEdge;
+                }
+                pixels[i * 3] = (byte)color.R8;
+                pixels[i * 3 + 1] = (byte)color.G8;
+                pixels[i * 3 + 2] = (byte)color.B8;
+            }
         }
         using Image image = Image.CreateFromData(field.Size, field.Size, false, Image.Format.Rgb8, pixels);
         return ImageTexture.CreateFromImage(image);

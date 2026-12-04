@@ -6,6 +6,81 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string HarbourMooringRippleShader = """
+        shader_type spatial;
+        render_mode cull_disabled, blend_mix, depth_draw_never, specular_disabled;
+        uniform float water_motion = 1.0;
+
+        void fragment() {
+            float along = UV.x;
+            float across = UV.y;
+            float edge = smoothstep(0.0, 0.15, along) * (1.0 - smoothstep(0.85, 1.0, along));
+            float phase = across * 1.54 - TIME * water_motion * 0.83 + COLOR.r * 0.27;
+            float wave = sin(phase * 6.283185 + sin(along * 13.0 + COLOR.r * 4.0) * 0.52);
+            float crest = smoothstep(0.25, 0.86, wave);
+            float reach = smoothstep(0.0, 0.13, across) * (1.0 - smoothstep(0.46, 1.0, across));
+            ALBEDO = vec3(0.66, 0.85, 0.78);
+            ALPHA = crest * edge * reach * 0.37;
+        }
+        """;
+
+    private Shader? _harbourMooringRippleShader;
+
+    private void AddHarbourMooringRipples(IReadOnlyList<(Transform3D Boat, Vector3 Bank)> moorings, int first)
+    {
+        if (first >= moorings.Count)
+        {
+            return;
+        }
+
+        using var surface = FieldSurface();
+        const int segments = 8;
+        for (int berth = first; berth < moorings.Count; berth++)
+        {
+            (Transform3D boat, Vector3 bank) = moorings[berth];
+            float seaward = (bank - boat.Origin).Dot(boat.Basis.Z) > 0f ? -1f : 1f;
+            float phase = (TownGround.Hash((int)boat.Origin.X, (int)boat.Origin.Z, 5843) % 101) / 100f;
+            int firstVertex = (berth - first) * (segments + 1) * 2;
+            for (int i = 0; i <= segments; i++)
+            {
+                float along = i / (float)segments;
+                float hull = 4.7f - 2.6f * Mathf.Pow(Mathf.Abs(along * 2f - 1f), 1.65f);
+                Vertex(along, 0f, hull + 0.6f);
+                Vertex(along, 1f, hull + 5.8f);
+            }
+
+            for (int i = 0; i < segments; i++)
+            {
+                int at = firstVertex + i * 2;
+                surface.AddIndex(at);
+                surface.AddIndex(at + 1);
+                surface.AddIndex(at + 2);
+                surface.AddIndex(at + 2);
+                surface.AddIndex(at + 1);
+                surface.AddIndex(at + 3);
+            }
+
+            void Vertex(float along, float across, float offset)
+            {
+                surface.SetUV(new Vector2(along, across));
+                surface.SetNormal(Vector3.Up);
+                surface.SetColor(new Color(phase, 0f, 0f));
+                surface.AddVertex(boat * new Vector3((along - 0.5f) * 32f, 0.09f, offset * seaward));
+            }
+        }
+
+        _harbourMooringRippleShader ??= new Shader { Code = HarbourMooringRippleShader };
+        var material = new ShaderMaterial { Shader = _harbourMooringRippleShader };
+        TrackWaterMotion(material);
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Name = "HarbourMooringRipples",
+            Mesh = FinishFieldSurface(surface, material),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+    }
+
+
     private void AddHarbourReefs(Vector2 size, int region)
     {
         var tidalRocks = new List<Transform3D>();

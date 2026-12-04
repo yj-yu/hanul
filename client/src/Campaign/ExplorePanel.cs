@@ -559,6 +559,10 @@ public partial class ExplorePanel : Control
                     if (world.CanPerformSagaActivity(run.HeroId, visit))
                     {
                         run.DoActivity(activity);
+                        if (run.Time.PlayerPaused)
+                        {
+                            run.StepOnce();
+                        }
                         Close();
                     }
                 };

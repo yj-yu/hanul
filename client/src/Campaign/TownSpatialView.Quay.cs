@@ -66,6 +66,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, steps);
         if (HasOpenHarbour(plan))
         {
+            int firstOpenBerth = moorings.Count;
             foreach (Building building in buildings)
             {
                 if (building.Shape != Hanul.Sim.Content.StructureShape.Dock)
@@ -90,6 +91,7 @@ internal sealed partial class TownSpatialView
                 }
             }
             AddHarbourLedges(plan, tile, boats);
+            AddHarbourMooringRipples(moorings, firstOpenBerth);
         }
         var sheltered = new List<Transform3D>();
         var freight = new List<Transform3D>();
