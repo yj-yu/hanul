@@ -86,6 +86,7 @@ public sealed class CampaignDueokWagerTests
         SagaVisit crossing = Assert.Single(world.PromisedSagaVisits(id), visit => visit.Region == bay && visit.FromRegion == isle);
         Through(world, crossing.EarliestDay - 1);
         CampaignTestTravel.RideTo(world, hero, bay);
+        Through(world, world.Day);
         int choice = Entry(world, id, Beat("03_two_lamps"));
         Assert.True(choice >= 0);
         hero.Silver = 17;
