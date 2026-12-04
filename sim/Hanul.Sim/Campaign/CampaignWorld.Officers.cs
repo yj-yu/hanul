@@ -357,8 +357,7 @@ public sealed partial class CampaignWorld
                 Soul soul = _souls[officer.Id];
                 if (general is not null)
                 {
-                    soul.Remember(new Memory(Day, MemoryKind.FoughtBeside, general.Id, region, value));
-                    SoulOf(general.Id)?.Remember(new Memory(Day, MemoryKind.FoughtBeside, officer.Id, region, value));
+                    RememberFightingBeside(officer, general, region, won);
                     officer.ChangeRelation(general.Id, won ? 4 : 2);
                     general.ChangeRelation(officer.Id, won ? 4 : 2);
                 }

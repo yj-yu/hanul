@@ -2010,12 +2010,24 @@ public sealed partial class CampaignWorld
         InsertSorted(b.Sworn, a.Id);
         Record(a, DeedKind.SworeKinship, b.Id);
         Record(b, DeedKind.SworeKinship, a.Id);
-        _souls[a.Id].Remember(new Memory(Day, MemoryKind.SwornKin, b.Id, region, 0));
-        _souls[b.Id].Remember(new Memory(Day, MemoryKind.SwornKin, a.Id, region, 0));
+        RememberSwearingKinship(a, b, region);
         int talk = PickTalk(TalkTone.Oath, a, b, null);
         LogTalk(a, b, region, talk);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SwornKinship, region, -1, -1, -1, a.Id, b.Id, Value: talk));
         StartRumour(RumourKind.Sworn, a.Id, b.Id, region, -1, 3);
+    }
+
+    private void RememberSwearingKinship(Character a, Character b, int region)
+    {
+        SoulOf(a.Id)?.Remember(new Memory(Day, MemoryKind.SwornKin, b.Id, region, 0));
+        SoulOf(b.Id)?.Remember(new Memory(Day, MemoryKind.SwornKin, a.Id, region, 0));
+    }
+
+    private void RememberFightingBeside(Character a, Character b, int region, bool won)
+    {
+        int result = won ? 1 : 0;
+        SoulOf(a.Id)?.Remember(new Memory(Day, MemoryKind.FoughtBeside, b.Id, region, result));
+        SoulOf(b.Id)?.Remember(new Memory(Day, MemoryKind.FoughtBeside, a.Id, region, result));
     }
 
     private static void InsertSorted(List<int> list, int value)

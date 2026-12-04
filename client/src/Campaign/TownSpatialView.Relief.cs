@@ -342,7 +342,8 @@ internal sealed partial class TownSpatialView
         railsNode!.Name = "MountainTrailRails";
     }
 
-    private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief, float fieldDepth)
+    private void PresentFieldRelief(Vector2 start, Vector2 end, Vector2 playableSize,
+        Material material, FieldRelief relief)
     {
         FieldRiverChannel? river = relief.River;
         int terrainColumns = Mathf.CeilToInt((end.X - start.X) / 14f) + 1;
@@ -354,13 +355,17 @@ internal sealed partial class TownSpatialView
         int westSteps = Mathf.Clamp(Mathf.RoundToInt((riverMiddle - start.X) / 14f), 1, terrainColumns - 2);
         int eastSteps = terrainColumns - 1 - westSteps;
         relief.Cache(start, end, terrainColumns, rows);
-        // Keep the full height grid for the normals. Only the sampled strips need GPU vertices.
+        // The height and normal grid stays at full resolution for roads, actors and picking.
+        // Channels, volcanic ridges and the bespoke mountain trail retain their own surface subdivisions.
+        bool plainGrid = river is null && !relief.MountainPass && relief.TravelBank is null && relief.VolcanicRidge is null;
+        List<int>? sampledColumns = plainGrid ? FieldSurfaceSamples(start.X, end.X, playableSize.X, columns) : null;
         List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows)
-            : GameOptions.LowGraphics && river is null && relief.TravelBank is null && relief.VolcanicRidge is null
-                ? OuterFieldSurfaceRows(start.Y, end.Y, rows, fieldDepth) : null;
+            : plainGrid ? FieldSurfaceSamples(start.Y, end.Y, playableSize.Y, rows) : null;
+        int meshColumns = sampledColumns?.Count ?? columns;
         int meshRows = sampledRows?.Count ?? rows;
         var positions = new Vector3[columns * rows];
-        Vector3[] meshPositions = sampledRows is null ? positions : new Vector3[columns * meshRows];
+        bool decimated = meshColumns != columns || meshRows != rows;
+        Vector3[] meshPositions = decimated ? new Vector3[meshColumns * meshRows] : positions;
         var normals = new Vector3[meshPositions.Length];
         var uvs = new Vector2[meshPositions.Length];
         bool seasonal = relief.HasSeasonalGround;
@@ -374,6 +379,7 @@ internal sealed partial class TownSpatialView
             float centre = river?.CentreAt(across) ?? 0f;
             float halfWidth = river?.HalfWidthAt(across) ?? 0f;
             float span = halfWidth + FieldRiverChannel.ProfileMargin;
+            int outputColumn = 0;
             for (int x = 0; x < columns; x++)
             {
                 float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(centre, span, x);
@@ -381,13 +387,13 @@ internal sealed partial class TownSpatialView
                 int i = y * columns + x;
                 Vector3 point = Spatial(at, relief.Height(at));
                 positions[i] = point;
-                if (!keep)
+                if (!keep || (sampledColumns is not null && x != sampledColumns[outputColumn]))
                 {
                     continue;
                 }
 
-                int vertex = outputRow * columns + x;
-                if (sampledRows is not null)
+                int vertex = outputRow * meshColumns + outputColumn++;
+                if (decimated)
                 {
                     meshPositions[vertex] = point;
                 }
@@ -417,9 +423,10 @@ internal sealed partial class TownSpatialView
         for (int row = 0; row < meshRows; row++)
         {
             int y = sampledRows?[row] ?? row;
-            for (int x = 0; x < columns; x++)
+            for (int column = 0; column < meshColumns; column++)
             {
-                int vertex = row * columns + x;
+                int x = sampledColumns?[column] ?? column;
+                int vertex = row * meshColumns + column;
                 Vector3 north = positions[Math.Max(y - 1, 0) * columns + x];
                 Vector3 south = positions[Math.Min(y + 1, rows - 1) * columns + x];
                 Vector3 west = positions[y * columns + Math.Max(x - 1, 0)];
@@ -433,7 +440,7 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        _ground.Mesh = ReliefSurface(material, columns, meshRows, meshPositions, normals, uvs, cover);
+        _ground.Mesh = ReliefSurface(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
 
         float ChannelColumn(float centre, float span, int column)
         {
@@ -450,6 +457,24 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private static List<int> FieldSurfaceSamples(float start, float end, float playableEnd, int count)
+    {
+        // Keep intact the playable surface and the apron around exits and shoreline landings.
+        const float apron = 112f;
+        const int stride = 3;
+        int firstFull = Mathf.Clamp((int)Mathf.Floor((-apron - start) / (end - start) * (count - 1)), 0, count - 1);
+        int lastFull = Mathf.Clamp((int)Mathf.Ceil((playableEnd + apron - start) / (end - start) * (count - 1)), 0, count - 1);
+        var samples = new List<int>(count);
+        for (int i = 0; i < count; i++)
+        {
+            if (i >= firstFull && i <= lastFull || i % stride == 0 || i == count - 1)
+            {
+                samples.Add(i);
+            }
+        }
+        return samples;
+    }
+
     private static List<int> MountainSurfaceRows(float start, float end, int rows)
     {
         // Keep the ledge, stream and main valley slopes at their original resolution.
@@ -459,22 +484,6 @@ internal sealed partial class TownSpatialView
         {
             float across = Mathf.Lerp(start, end, row / (rows - 1f));
             if (Mathf.Abs(across - MountainTrailRow) <= 330f || row % 4 == 0 || row == rows - 1)
-            {
-                rowsToDraw.Add(row);
-            }
-        }
-        return rowsToDraw;
-    }
-
-    private static List<int> OuterFieldSurfaceRows(float start, float end, int rows, float fieldDepth)
-    {
-        // The camera can see beyond the walkable field. Keep the playable area and its immediate scenery dense.
-        const float border = 144f;
-        var rowsToDraw = new List<int>(rows);
-        for (int row = 0; row < rows; row++)
-        {
-            float across = Mathf.Lerp(start, end, row / (rows - 1f));
-            if ((across >= -border && across <= fieldDepth + border) || row % 3 == 0 || row == rows - 1)
             {
                 rowsToDraw.Add(row);
             }
