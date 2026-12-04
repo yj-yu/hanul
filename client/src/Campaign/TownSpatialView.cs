@@ -284,6 +284,7 @@ internal sealed partial class TownSpatialView : Node2D
         _renderDensity = density;
         _viewport.Msaa3D = sampling;
         _viewport.Size = size;
+        _idleRenderElapsed = OutdoorIdleRenderInterval;
         _projectedFacingOrigin = null;
         _visibleGroundBounds = null;
         TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
@@ -459,6 +460,30 @@ internal sealed partial class TownSpatialView : Node2D
         _fortifications.AddChild(new MultiMeshInstance3D { Multimesh = batch });
     }
 
+    private const float OutdoorIdleRenderInterval = 1f / 30f;
+    private float _idleRenderElapsed;
+
+    private void ScheduleOutdoorRender(float delta, bool cameraMoving)
+    {
+        if (!GameOptions.LowGraphics || cameraMoving || delta <= 0f)
+        {
+            _idleRenderElapsed = 0f;
+            if (_viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Always)
+            {
+                _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+            }
+            return;
+        }
+
+        // Render every frame while following or rotating. A still Light-mode camera only redraws at 30 Hz.
+        _idleRenderElapsed = Mathf.Min(_idleRenderElapsed + delta, OutdoorIdleRenderInterval * 2f);
+        if (_idleRenderElapsed >= OutdoorIdleRenderInterval - 0.00001f || _viewport.RenderTargetUpdateMode == SubViewport.UpdateMode.Always)
+        {
+            _idleRenderElapsed = Mathf.Max(0f, _idleRenderElapsed - OutdoorIdleRenderInterval);
+            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+        }
+    }
+
     internal void SetActive(bool active)
     {
         if (Visible == active)
@@ -472,6 +497,7 @@ internal sealed partial class TownSpatialView : Node2D
             _followReady = false;
             HideOutdoorRain();
         }
+        _idleRenderElapsed = 0f;
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
@@ -479,7 +505,7 @@ internal sealed partial class TownSpatialView : Node2D
     {
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
-        TrackCamera(centre, zoom, delta);
+        ScheduleOutdoorRender(delta, TrackCamera(centre, zoom, delta));
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour, wetness);
         UpdateOutdoorRain(wetness);
