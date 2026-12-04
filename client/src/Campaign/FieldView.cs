@@ -19,8 +19,8 @@ public partial class FieldView : Control
 {
     public const int Width = 492;
     public const int Height = 234;
-    private const float FieldHeaderHeight = 18f;
-    private const float WayHeaderHeight = 32f;
+    private const float FieldHeaderHeight = 20f;
+    private const float WayHeaderHeight = 35f;
     private const float HeroSpeed = 52f;
     private const int SpriteSize = 40;
     private const int MaxVisualFollowers = 3;
@@ -194,19 +194,20 @@ public partial class FieldView : Control
         ZIndex = 2;
         _fieldHeader = new Control { Name = "FieldHeader", MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_fieldHeader);
-        _headerPlate = Widgets.Panel("journey_header", new Vector2(3f, 1f), new Vector2(16f, FieldHeaderHeight - 1f));
+        _headerPlate = Widgets.Panel("journey_masthead", new Vector2(3f, 1f), new Vector2(16f, FieldHeaderHeight - 1f));
         _fieldHeader.AddChild(_headerPlate);
         _headerPlate.Draw += DrawWayProgress;
         _header = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
-        _header.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
+        _header.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDisplaySize);
         _headerState = MakeFieldHeaderLabel(TextStyle.Small, UiPalette.Cream);
         _headerState.AddThemeFontOverride("font", PixelFont.Bold);
         _headerState.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
         _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiTheme.JourneySecondary);
+        _headerFacts.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
         _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiTheme.JourneySecondary);
         _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
         _wayOriginLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
-        _wayDestinationLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
+        _wayDestinationLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDisplaySize);
         _wayDestinationLabel.HorizontalAlignment = HorizontalAlignment.Right;
         _wayOriginLabel.Hide();
         _wayDestinationLabel.Hide();
@@ -1613,7 +1614,7 @@ public partial class FieldView : Control
         string facts = Loc.F("찾은 장소 {0}/{1}", found, total);
         if (_run.Explorer is { } ex && ex.Guided(world.Day))
         {
-            facts += "    " + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
+            facts += UiTheme.JourneyFactSeparator + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
         }
 
         SetFieldHeader(where, terrain, facts, UiPalette.Cream);
@@ -1654,8 +1655,8 @@ public partial class FieldView : Control
 
     private void FitFieldHeader()
     {
-        const float inset = 9f;
-        const float gap = 10f;
+        const float inset = UiTheme.JourneyInset;
+        const float gap = UiTheme.Space5;
         // The focused view can scale the landscape by a fractional amount. Keep text at the HUD's native scale.
         _fieldHeader!.Scale = Vector2.One / Scale;
         float plateRight = Mathf.Floor(_headerRight * Scale.X);
@@ -1670,7 +1671,7 @@ public partial class FieldView : Control
             _fieldHeaderOnWay = OnWay;
             state.HorizontalAlignment = OnWay ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             title.AddThemeFontOverride("font", OnWay ? PixelFont.Bold : PixelFont.Title);
-            title.AddThemeFontSizeOverride("font_size", OnWay ? UiTheme.JourneyDetailSize : UiTheme.JourneyPlaceSize);
+            title.AddThemeFontSizeOverride("font_size", OnWay ? UiTheme.JourneyDetailSize : UiTheme.JourneyDisplaySize);
             title.AddThemeColorOverride("font_color", OnWay ? UiPalette.Cream : UiPalette.GoldHi);
         }
 
@@ -1687,8 +1688,8 @@ public partial class FieldView : Control
         }
         else
         {
-            start += Place(title, start, right * 0.36f, _fieldTitleHint) + gap;
-            start += Place(state, start, right * 0.34f, _fieldStateHint) + gap;
+            start += Place(title, start, (right - inset) * 0.52f, _fieldTitleHint) + gap;
+            start += Place(state, start, (right - start) * 0.48f, _fieldStateHint) + gap;
             start += Place(facts, start, right - start, string.Empty) + gap;
             end = Mathf.Min(plateRight, start);
         }

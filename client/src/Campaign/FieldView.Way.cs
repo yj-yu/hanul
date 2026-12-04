@@ -870,7 +870,7 @@ public partial class FieldView
             facts.Add(Loc.F("영물의 가호 {0}일", w.BlessedUntil - world.Day));
         }
 
-        SetFieldHeader(kind.Names.Local(), state, string.Join("    ", facts),
+        SetFieldHeader(kind.Names.Local(), state, string.Join(UiTheme.JourneyFactSeparator, facts),
             held ? UiPalette.Vermilion.Lightened(0.22f) : moving ? UiPalette.Cream : UiPalette.Gold,
             moving ? Loc.T("길을 벗어나면 멈춘다.") : null, WayMood(way));
     }
@@ -1650,16 +1650,17 @@ public partial class FieldView
             return;
         }
 
-        const float inset = 9f;
+        const float inset = UiTheme.JourneyInset;
         float panelX = _headerPlate!.Position.X;
         float right = Mathf.Max(inset, panelX + _headerPlate.Size.X - inset);
         float room = right - inset;
         float gap = Mathf.Min(10f, room * 0.08f);
         float labelBudget = room - Mathf.Min(78f, room * 0.25f) - 2f * gap;
 
-        int fontSize = UiTheme.JourneyPlaceSize;
-        float originalOrigin = FieldLabelWidth(origin, fontSize);
-        float originalDestination = FieldLabelWidth(destination, fontSize);
+        int originSize = UiTheme.JourneyPlaceSize;
+        int destinationSize = UiTheme.JourneyDisplaySize;
+        float originalOrigin = FieldLabelWidth(origin, originSize);
+        float originalDestination = FieldLabelWidth(destination, destinationSize);
         if (originalOrigin + originalDestination > labelBudget)
         {
             const int compact = UiTheme.JourneyPlaceCompactSize;
@@ -1667,7 +1668,7 @@ public partial class FieldView
             float compactDestination = FieldLabelWidth(destination, compact);
             if (compactOrigin + compactDestination <= labelBudget)
             {
-                fontSize = compact;
+                originSize = destinationSize = compact;
                 originalOrigin = compactOrigin;
                 originalDestination = compactDestination;
             }
@@ -1677,8 +1678,8 @@ public partial class FieldView
         float originWidth = Mathf.Min(originalOrigin, Mathf.Max(labelBudget / 2f, labelBudget - originalDestination));
         float destinationWidth = Mathf.Min(originalDestination, labelBudget - originWidth);
         float destinationX = right - destinationWidth;
-        PlaceEndpoint(origin, fontSize, originalOrigin, originWidth, inset);
-        PlaceEndpoint(destination, fontSize, originalDestination, destinationWidth, destinationX);
+        PlaceEndpoint(origin, originSize, originalOrigin, originWidth, inset);
+        PlaceEndpoint(destination, destinationSize, originalDestination, destinationWidth, destinationX);
 
         float trackStart = inset + originWidth + gap;
         float trackEnd = destinationX - gap;
@@ -1705,7 +1706,7 @@ public partial class FieldView
 
         Panel plate = _headerPlate!;
         float right = plate.Size.X - 6f;
-        plate.DrawLine(new Vector2(6f, FieldHeaderHeight - 1f), new Vector2(right, FieldHeaderHeight - 1f), UiTheme.Hairline);
+        plate.DrawLine(new Vector2(7f, FieldHeaderHeight - 1f), new Vector2(right, FieldHeaderHeight - 1f), UiTheme.CampaignDivider);
         const float trackY = (FieldHeaderHeight - 1f) / 2f;
         var left = new Vector2(_journeyTrackBounds.X, trackY);
         var end = new Vector2(_journeyTrackBounds.Y, trackY);
@@ -1715,6 +1716,7 @@ public partial class FieldView
         {
             plate.DrawLine(left, current, new Color(UiPalette.GoldHi, 0.75f), 1f, antialiased: true);
         }
+        plate.DrawCircle(left, 1.5f, UiTheme.JourneyBrass, antialiased: true);
         plate.DrawCircle(end, 1.5f, UiTheme.JourneyBrass, antialiased: true);
         const float diamondRadius = 2f;
         _journeyMarker[0] = current + Vector2.Up * diamondRadius;
