@@ -101,7 +101,7 @@ public sealed partial class CampaignWorld
         return line;
     }
 
-    private ChildhoodEpisode? InheritedReliefLessonOf(int heir)
+    private ChildhoodEpisode? InheritedChildhoodLessonOf(int heir, ChildhoodExample example)
     {
         int index = _lineage.FindLastIndex(entry => entry.Hero == heir && entry.ToDay < 0);
         if (index < 1 || _lineage[index] is not { Generation: > 1 } succession)
@@ -115,7 +115,7 @@ public sealed partial class CampaignWorld
             if (previous.Line == succession.Line && previous.Generation == succession.Generation - 1)
             {
                 return ChildhoodOf(heir)
-                    .Where(episode => episode.Teacher == previous.Hero && episode.Example == ChildhoodExample.Relief)
+                    .Where(episode => episode.Teacher == previous.Hero && episode.Example == example)
                     .OrderByDescending(episode => episode.Stage)
                     .Select(episode => (ChildhoodEpisode?)episode)
                     .FirstOrDefault();

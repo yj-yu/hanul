@@ -326,6 +326,8 @@ internal sealed partial class TownSpatialView
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
+        _fieldBridgeLights.Clear();
+        _fieldBridgeLightsOn = false;
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
@@ -775,7 +777,7 @@ internal sealed partial class TownSpatialView
         float halfDeck = footprint.Size.Y * 0.5f;
         _fieldBridgeSpans.Add(footprint);
 
-        const int sections = 10;
+        const int sections = FieldBridgeSections;
         var deck = FieldSurface();
         var rails = new List<Transform3D>();
         var posts = new List<Transform3D>();
@@ -817,6 +819,7 @@ internal sealed partial class TownSpatialView
         deck.GenerateNormals();
         AddFieldSurface(deck, stone);
         AddFieldBridgeArch(footprint, stone, plinth);
+        AddFieldBridgeLanterns(footprint, timber, plinth);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, posts);
         foreach (float side in new[] { -1f, 1f })
@@ -1058,6 +1061,32 @@ internal sealed partial class TownSpatialView
         };
         (parent ?? _fortifications).AddChild(node);
         return node;
+    }
+
+    private void AddFieldSections(Mesh mesh, IReadOnlyList<Transform3D> instances, bool castShadows = true,
+        float boundsPadding = 0f)
+    {
+        // A MultiMesh is culled as one object. Keep the bounds local along the field's long axis.
+        const float sectionWidth = 384f;
+        var sections = new Dictionary<int, List<Transform3D>>();
+        foreach (Transform3D transform in instances)
+        {
+            int section = Mathf.FloorToInt(transform.Origin.X / sectionWidth);
+            if (!sections.TryGetValue(section, out List<Transform3D>? local))
+            {
+                sections.Add(section, local = new List<Transform3D>());
+            }
+            local.Add(transform);
+        }
+
+        foreach (List<Transform3D> local in sections.Values)
+        {
+            MultiMesh batch = AddFieldInstances(mesh, local, castShadows: castShadows)!.Multimesh;
+            if (boundsPadding > 0f)
+            {
+                batch.CustomAabb = batch.GetAabb().Grow(boundsPadding);
+            }
+        }
     }
 
     private static void UploadFieldTransforms(MultiMesh batch, IReadOnlyList<Transform3D> instances)

@@ -26,12 +26,15 @@ public sealed partial class CampaignRun
     internal CampaignEvent? RecentFrontierReliefFrom(int region) => RecentReliefPosting(_frontierReliefFrom, region);
     internal CampaignEvent? RecentFrontierReliefAt(int region) => RecentReliefPosting(_frontierReliefAt, region);
 
-    internal Passer? FrontierReliefWagonFrom(int region)
+    internal Passer? FrontierReliefWagonFrom(int region) => FindFrontierReliefWagon(region, incoming: false);
+    internal Passer? FrontierReliefWagonTo(int region) => FindFrontierReliefWagon(region, incoming: true);
+
+    private Passer? FindFrontierReliefWagon(int region, bool incoming)
     {
         Passer? earliest = null;
         foreach (Passer passer in World.Passers)
         {
-            if (passer.From == region && World.PasserKindOf(passer).Role == "relief"
+            if ((incoming ? passer.To : passer.From) == region && World.PasserKindOf(passer).Role == "relief"
                 && (earliest is null || passer.Arrive < earliest.Arrive))
             {
                 earliest = passer;

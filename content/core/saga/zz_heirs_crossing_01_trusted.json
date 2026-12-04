@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_heirs_crossing_01_trusted",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_crossing",
+  "scene": "garam_river",
+  "names": {
+    "ko": "손에 쥐어 준 짐표",
+    "en": "The Tally They Put in Your Hand"
+  },
+  "text": {
+    "ko": "{region}에 돌아오니 짐을 맡는 아이가 표를 잘못 건네고도 손을 내려놓지 못했다. 당신도 처음 이 물길을 건넜을 때 표 하나를 거꾸로 쥐고 있었다. {subjectNominative} 손가락을 펴 보라며, 자신도 처음엔 어느 쪽이 위인지 몰랐다고 했다. 그 말 덕에 그날은 남은 표까지 끝까지 셌다.\n\n오늘의 짐꾼은 자기 아이에게 표를 가르치다가 저녁 몫을 놓쳤다. 일을 알려 줄 때마다 한 사람이 짐을 덜 들게 되고, 그만큼 집에 돌아갈 삯도 줄었다. 나루의 두 집은 돌아가면서 밥을 지을 수 있다고 했다. 다만 솥을 맡는 날에 일을 덜 하는 사람의 몫을, 다음 집에도 같은 값으로 쳐 달라고 했다.",
+    "en": "Back in {region}, you see a child hand out the wrong tally and keep their hand raised. The first time you took this crossing you held a tally upside down. {subject} asked you to spread your fingers and admitted that at first they had not known which way was up either. You counted out the rest that day.\n\nToday's carrier missed his share of dinner while showing his child the tallies. Every time someone teaches the work, they carry less and take a smaller wage home. Two households at the crossing offer to take turns cooking. They only ask that the next household be paid the same for the work it gives up on its cooking day."
+  },
+  "when": {
+    "atRest": true,
+    "inheritedChildhoodReturn": {
+      "example": "waterJourney",
+      "response": "giveResponsibility"
+    }
+  },
+  "keepInAnnals": true,
+  "wait": 7,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "솥을 맡는 두 집에 같은 삯을 낸다",
+        "en": "Pay both households the same kitchen wage"
+      },
+      "text": {
+        "ko": "14푼으로 첫 두 차례의 삯을 치른다. 돈도 먹을 것도 없이 길에 나서는 사람의 끼니에 곡식 2를 쓴다. 곳간에는 36을 남긴다. 이 일을 의논한 날로부터 아흐레 뒤, 같은 물가에서 첫 교대를 본다.",
+        "en": "Pay fourteen silver for the first two shifts. Use two grain for a meal for people setting out with neither money nor provisions, keeping thirty-six in store. Come back nine days after this conversation to see the first handover."
+      },
+      "personalCost": 14,
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "아이가 짐표를 다시 셀 수 있게 곁에 선다",
+        "en": "Stand with the child while they count again"
+      },
+      "text": {
+        "ko": "솥을 맡겠다는 약속은 미룬다. 짐꾼이 일한 시간을 적어 주고 아이가 표를 다시 세는 동안 문 앞에 선다. 이 일을 의논한 날로부터 아흐레 뒤, 같은 물가에 돌아온다.",
+        "en": "Leave the kitchen agreement open. Write down the carrier's hours and stand at the door while the child counts the tallies again. Come back to this bank nine days after this conversation."
+      },
+      "stress": -2
+    }
+  ]
+}

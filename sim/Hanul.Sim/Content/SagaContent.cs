@@ -172,6 +172,9 @@ public sealed record SagaCondition
     /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
     public ChildhoodResponse? InheritedReliefLesson { get; init; }
 
+    /// <summary>Bind the predecessor at the place where the heir experienced the named childhood lesson.</summary>
+    public SagaChildhoodReturn? InheritedChildhoodReturn { get; init; }
+
     /// <summary>Bind the dead person from a recent battle loss remembered by this hero here.</summary>
     public bool MournedBattleDead { get; init; }
 
@@ -232,6 +235,9 @@ public sealed record SagaCondition
     /// <summary>At the same memorial, require a prayer (true) or silent remembrance (false).</summary>
     public bool? MemorialPrayer { get; init; }
 
+    /// <summary>At the same memorial, require that the hero has tended the site.</summary>
+    public bool MemorialTended { get; init; }
+
     /// <summary>When several choices settle the same custom, use their latest witnessed decision at the site.</summary>
     public IReadOnlyList<ContentId> InscriptionChoiceGroup { get; init; } = Array.Empty<ContentId>();
 
@@ -246,6 +252,9 @@ public sealed record SagaCondition
 
     /// <summary>The inherited road kitchen is unable to serve a meal while preserving the town's grain reserve.</summary>
     public bool RoadMealShortage { get; init; }
+
+    /// <summary>Require an active kitchen from one of these scenes the hero witnessed here, and too little grain to serve travelers.</summary>
+    public IReadOnlyList<ContentId> ShortageAtRoadKitchen { get; init; } = Array.Empty<ContentId>();
 
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
@@ -402,6 +411,12 @@ public sealed record SagaBeatDef
 public sealed record SagaRememberedChoice(ContentId Beat, IReadOnlyList<SagaChoicePassage> Passages);
 
 public sealed record SagaChoicePassage(int Option, LocalizedText Text);
+
+public sealed record SagaChildhoodReturn
+{
+    public required ChildhoodExample Example { get; init; }
+    public required ChildhoodResponse Response { get; init; }
+}
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(

@@ -159,8 +159,36 @@ internal sealed partial class BattleOverview : Control
 
     private Vector2 MapPoint(Vector2 at, Rect2 area) => area.Position + at / _worldSize * area.Size;
 
-    public override string _GetTooltip(Vector2 atPosition) => FordNear(atPosition) is null
-        ? TooltipText : Loc.T("여울 쪽으로 시점 이동");
+    public override string _GetTooltip(Vector2 atPosition)
+    {
+        if (FordNear(atPosition) is not null)
+        {
+            return Loc.T("여울 쪽으로 시점 이동");
+        }
+        if (_field is not { } field || !MapRect.HasPoint(atPosition))
+        {
+            return TooltipText;
+        }
+
+        Vector2 at = (atPosition - MapRect.Position) / MapRect.Size * field.Size;
+        Ground ground = field.At(Mathf.FloorToInt(at.X), Mathf.FloorToInt(at.Y));
+        if (ground == Ground.Gate && !_gate)
+        {
+            ground = Ground.Road;
+        }
+
+        int range = BattleScene.Percent(Battlefield.RangeFactor(ground));
+        string detail = ground switch
+        {
+            Ground.Gate => Loc.T("성문이 닫혀 통과할 수 없다"),
+            Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
+            _ when range != 100 => Loc.F("원거리 사거리 {0}%", range),
+            _ => Loc.F("이동 배율, 보병 {0}%, 기병 {1}%",
+                BattleScene.Percent(Battlefield.SpeedFactor(ground, mounted: false)),
+                BattleScene.Percent(Battlefield.SpeedFactor(ground, mounted: true))),
+        };
+        return $"{Loc.F("지형, {0}", BattleScene.BattleGroundName(ground))}\n{detail}";
+    }
 
     private Vector2? FordNear(Vector2 pointer)
     {
@@ -195,13 +223,28 @@ internal sealed partial class BattleOverview : Control
     {
         ReadOnlySpan<byte> cells = field.Cells;
         var pixels = new byte[cells.Length * 3];
-        for (int i = 0; i < cells.Length; i++)
+        int size = field.Size;
+        int rim = Math.Max(1, Mathf.RoundToInt(size / MapRect.Size.X));
+        var hillEdge = new Color("#cbb27d");
+        var cliffEdge = new Color("#82705d");
+        for (int y = 0; y < size; y++)
         {
-            Ground ground = (Ground)cells[i];
-            Color color = TerrainColors[(int)(ground == Ground.Gate && !gate ? Ground.Road : ground)];
-            pixels[i * 3] = (byte)color.R8;
-            pixels[i * 3 + 1] = (byte)color.G8;
-            pixels[i * 3 + 2] = (byte)color.B8;
+            for (int x = 0; x < size; x++)
+            {
+                int i = y * size + x;
+                Ground ground = (Ground)cells[i];
+                Color color = TerrainColors[(int)(ground == Ground.Gate && !gate ? Ground.Road : ground)];
+                if (ground is Ground.Hill or Ground.Cliff
+                    && (x < rim || x >= size - rim || y < rim || y >= size - rim
+                        || cells[i - rim] != (byte)ground || cells[i + rim] != (byte)ground
+                        || cells[i - rim * size] != (byte)ground || cells[i + rim * size] != (byte)ground))
+                {
+                    color = ground == Ground.Hill ? hillEdge : cliffEdge;
+                }
+                pixels[i * 3] = (byte)color.R8;
+                pixels[i * 3 + 1] = (byte)color.G8;
+                pixels[i * 3 + 2] = (byte)color.B8;
+            }
         }
         using Image image = Image.CreateFromData(field.Size, field.Size, false, Image.Format.Rgb8, pixels);
         return ImageTexture.CreateFromImage(image);

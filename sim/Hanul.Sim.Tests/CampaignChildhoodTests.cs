@@ -141,9 +141,11 @@ public sealed class CampaignChildhoodTests
     }
 
     [Theory]
-    [InlineData(ChildhoodResponse.HearThem)]
-    [InlineData(ChildhoodResponse.GiveResponsibility)]
-    public void AnActualWaterCrossingCanBecomeAChildhoodLesson(ChildhoodResponse response)
+    [InlineData(ChildhoodResponse.HearThem, 0)]
+    [InlineData(ChildhoodResponse.HearThem, 1)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 0)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 1)]
+    public void AnActualWaterCrossingCanBecomeAChildhoodLesson(ChildhoodResponse response, int choice)
     {
         (CampaignSetup setup, CampaignWorld world, Character parent, Character child) = Family(acrossContinents: true);
         int childId = child.Id;
@@ -210,6 +212,275 @@ public sealed class CampaignChildhoodTests
             Assert.True(restored.SkillLevel(childId, letters) > comparison.SkillLevel(childId, letters));
             Assert.Equal(comparison.HouseOf(natural)!.Prestige + 1, restored.HouseOf(grown)!.Prestige);
         }
+
+        VerifyCrossingSuccession(restored, setup, teacher, grown, arrival, response, choice);
+    }
+
+    private static void VerifyCrossingSuccession(CampaignWorld world, CampaignSetup setup, Character teacher, Character heir,
+        int shore, ChildhoodResponse response, int choice)
+    {
+        int teacherId = teacher.Id;
+        int heirId = heir.Id;
+        int elderPlayer = CampaignWorld.HeroPlayerId(teacherId);
+        int heirPlayer = CampaignWorld.HeroPlayerId(heirId);
+        // Put the grown heir on the neighboring road before the handover so they must return to the old shore.
+        int nearby = world.LinksOf(shore).First(region => !world.IsSea(region));
+        heir.Region = nearby;
+        heir.Army = -1;
+        heir.Post = CharacterPost.Drifter;
+        heir.Faction = -1;
+        world.Advance(new SimCommand[] { new NameSuccessorCommand
+        {
+            Tick = world.Tick, PlayerId = elderPlayer, Sequence = 2, CharacterId = heirId,
+        } });
+        Assert.Equal(heirId, world.NamedSuccessorOf(teacherId));
+        world.Advance(new SimCommand[] { new RetireCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 3 } });
+        Assert.True(world.IsHero(heirId));
+        Assert.Equal(2, world.GenerationOf(heirId));
+
+        world = Reload(world, setup);
+        heir = world.CharacterById(heirId)!;
+        string branch = response == ChildhoodResponse.HearThem ? "heard" : "trusted";
+        string other = branch == "heard" ? "trusted" : "heard";
+        string opening = "01_" + branch;
+        AdvanceToDay(world, world.Day + 2);
+        Assert.Equal(-1, Entry(opening));
+        Assert.Equal(-1, Entry("01_" + other));
+        CampaignTestTravel.RideTo(world, heir, shore);
+        AdvanceToDay(world, world.Day + 2);
+        int hearing = Entry(opening);
+        Assert.True(hearing >= 0);
+        Assert.Equal(-1, Entry("01_" + other));
+        SagaEntry question = world.SagaLog[hearing];
+        Assert.Equal(teacherId, question.Subject);
+        Assert.Equal(shore, question.Region);
+        int cost = branch == "heard" ? 18 : 14;
+        heir.Silver = cost - 1;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(question, world.SagaBeats[question.Beat].Options[0]));
+        heir.Silver = 30;
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+        {
+            Tick = world.Tick, PlayerId = heirPlayer, Sequence = 0, Entry = hearing, Option = choice,
+        } });
+        Assert.Equal(choice, world.SagaChosen(hearing));
+        Assert.Equal(choice == 0 ? 30 - cost : 30, heir.Silver);
+        int promised = question.Day + (branch == "heard" ? 11 : 9);
+        Assert.Contains(new SagaVisit(hearing, shore, promised), world.PromisedSagaVisits(heirId));
+        Assert.Null(world.RoadMealAt(shore));
+        CampaignTestTravel.RideTo(world, heir, nearby);
+        AdvanceToDay(world, Math.Max(world.Day, promised + 1));
+        string outcome = "02_" + branch + (choice == 0 ? "_kitchen" : "_witness");
+        Assert.Equal(-1, Entry(outcome));
+        Assert.Null(world.RoadMealAt(shore));
+        CampaignTestTravel.RideTo(world, heir, shore);
+        AdvanceToDay(world, world.Day + 2);
+        Assert.Equal(teacherId, world.SagaLog[Entry(outcome)].Subject);
+        AgeRecord age = WorldLegacy.Record(world, "the-old-crossing", "core:scenario/five_continents", heirId,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(Story(outcome), Assert.Single(age.Decisions, item => item.Beat == Story(opening)).EchoBeat);
+
+        var history = WorldLegacy.FromBytes(new WorldLegacy(new[] { age }).ToBytes());
+        CampaignWorld later = CampaignWorld.Create(setup.WithLegacy(history));
+        world = Reload(world, setup);
+        if (choice != 0)
+        {
+            Assert.Null(world.RoadMealAt(shore));
+            Assert.Null(later.AgeRoadMealAt(shore));
+            return;
+        }
+
+        SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(world.RoadMealAt(shore));
+        Assert.Equal(meal, later.AgeRoadMealAt(shore));
+        Assert.Equal(response == ChildhoodResponse.GiveResponsibility, meal.OnlyWithoutSilver);
+        Character traveler = world.People.First(person => !world.IsHero(person.Id) && world.MayTravel(person));
+        traveler.Region = shore;
+        int travelerPlayer = CampaignWorld.HeroPlayerId(traveler.Id);
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = travelerPlayer, Sequence = 0, CharacterId = traveler.Id, Needs = true,
+        } });
+        // The kitchen closes during fighting. Test eligibility at a quiet landing.
+        foreach (Army army in world.Armies.Where(army => army.Node == shore))
+        {
+            army.Node = nearby;
+        }
+
+        world.DailyOf(traveler.Id)!.Rations = 0;
+        traveler.Silver = 10;
+        world.Regions[shore].Food = meal.Reserve + meal.Grain;
+        Assert.Equal(meal.OnlyWithoutSilver ? 0 : 1, world.QuoteRoadDeparture(traveler, nearby)!.Value.GivenRations);
+        traveler.Silver = 0;
+        world.Regions[shore].Food--;
+        Assert.Equal(0, world.QuoteRoadDeparture(traveler, nearby)!.Value.GivenRations);
+        world.Regions[shore].Food++;
+        Assert.Equal(1, world.QuoteRoadDeparture(traveler, nearby)!.Value.GivenRations);
+        world.Advance(new SimCommand[] { new TravelCommand
+        {
+            Tick = world.Tick, PlayerId = travelerPlayer, Sequence = 0, Region = nearby,
+        } });
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RoadMealGiven && e.CharacterA == traveler.Id);
+        Assert.Equal(meal.Reserve, world.Regions[shore].Food);
+        VerifyRestorationKitchen(world, setup, heirId, shore, fileReport: branch == "trusted");
+
+        int Entry(string stage)
+        {
+            int beat = world.BeatIndex(Story(stage));
+            return Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index =>
+                world.SagaLog[index].Beat == beat && world.SagaLog[index].Hero == heirId, -1);
+        }
+
+        static ContentId Story(string stage) => ContentId.Parse("core:saga/zz_heirs_crossing_" + stage);
+    }
+
+    private static void VerifyRestorationKitchen(CampaignWorld world, CampaignSetup setup, int hero, int shore, bool fileReport)
+    {
+        const string hearing = "kitchen_01_ration_roll";
+        ContentId receipt = ContentId.Parse("core:lore/zz_two_bells_kitchen_receipt");
+        int player = CampaignWorld.HeroPlayerId(hero);
+        Character heir = world.CharacterById(hero)!;
+        Assert.Equal(-1, RestorationEntry(world, hero, hearing));
+        int baramjae = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        int capital = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        // Isolate the new decisions from long journeys and the previously tested sealed-roll contract.
+        heir.Region = baramjae;
+        AdvanceToDay(world, world.Day + 2);
+        int funeral = RestorationEntry(world, hero, "01_funeral");
+        Assert.True(funeral >= 0);
+        Choose(world, player, funeral, 1);
+        AtDay(world, world.SagaLog[funeral].Day + 19);
+        AdvanceToDay(world, world.Day + 1);
+        Assert.True(RestorationEntry(world, hero, "02_sealed_names") >= 0);
+        int testimony = world.LoreIndex(ContentId.Parse("core:lore/zz_two_bells_sealed_evidence"));
+        world.TeachLore(-1, hero, testimony, baramjae);
+        heir.Region = capital;
+        AtDay(world, world.SagaLog[funeral].Day + 37);
+        AdvanceToDay(world, world.Day + 1);
+        int restoration = RestorationEntry(world, hero, "04_restoration");
+        Assert.True(restoration >= 0, $"Restoration missing at day {world.Day}, victor {world.Victor}");
+        Choose(world, player, restoration, 1);
+
+        SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(world.RoadMealAt(shore));
+        world.Regions[shore].Food = meal.Reserve + meal.Grain + 15;
+        heir.Region = shore;
+        AdvanceToDay(world, world.Day + 1);
+        Assert.Equal(-1, RestorationEntry(world, hero, hearing));
+        heir.Region = world.LinksOf(shore).First(region => !world.IsSea(region));
+        world.Regions[shore].Food = meal.Reserve - 4;
+        AdvanceToDay(world, world.Day + 1);
+        Assert.Equal(-1, RestorationEntry(world, hero, hearing));
+        heir.Region = shore;
+        world.Regions[shore].Food = meal.Reserve - 4;
+        AdvanceToDay(world, world.Day + 1);
+        int pending = RestorationEntry(world, hero, hearing);
+        Assert.True(pending >= 0);
+        SagaEntry scene = world.SagaLog[pending];
+        Assert.Equal(shore, scene.Region);
+        Assert.Equal(world.Regions[shore].Owner, scene.Court);
+        Assert.True(scene.Court >= 0);
+        world = Reload(world, setup);
+
+        if (!fileReport)
+        {
+            SagaOption order = world.SagaBeats[scene.Beat].Options[0];
+            world.Factions[scene.Court].Silver = 31;
+            Assert.Equal("silver", world.SagaChoiceObstacle(scene, order));
+            world.Factions[scene.Court].Silver = 60;
+            Choose(world, player, pending, 0);
+            Assert.Equal(28, world.Factions[scene.Court].Silver);
+            Assert.Contains(new SagaVisit(pending, shore, scene.Day + 12), world.PromisedSagaVisits(hero));
+            AtDay(world, scene.Day + 11);
+            Assert.Equal(-1, RestorationEntry(world, hero, "kitchen_02_grain_arrived"));
+            world.Regions[shore].Food = meal.Reserve - 10;
+            AdvanceToDay(world, scene.Day + 13);
+            Assert.True(RestorationEntry(world, hero, "kitchen_02_grain_arrived") >= 0);
+            Assert.True(world.Regions[shore].Food >= meal.Reserve + meal.Grain);
+            Assert.DoesNotContain(world.Missions, m => m.Quest == ContentId.Parse("core:quest/zz_two_bells_kitchen_dispatch"));
+            return;
+        }
+
+        Choose(world, player, pending, 1);
+        Assert.Contains(new SagaVisit(pending, shore, scene.Day + 6), world.PromisedSagaVisits(hero));
+        AtDay(world, scene.Day + 6);
+        AdvanceToDay(world, world.Day + 1);
+        Mission sheets = Assert.Single(world.Missions, m => m.Quest == ContentId.Parse("core:quest/zz_two_bells_kitchen_dispatch"));
+        Assert.Equal(hero, sheets.OfferedTo);
+        Assert.Equal(capital, sheets.Region);
+        world.Advance(new SimCommand[] { new TakeMissionCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 0, MissionId = sheets.Id, CharacterId = hero,
+        } });
+        Assert.Equal(MissionState.Taken, sheets.State);
+        Assert.False(world.KnowsLore(world.LoreIndex(receipt), -1, hero));
+
+        int patron = world.SagaLog[restoration].Court;
+        Assert.Equal(capital, world.CapitalOf(patron));
+        int building = Enumerable.Range(0, world.BuildingList.Count).First(i =>
+            world.BuildingList[i].Wonder && world.BuildingList[i].Culture == world.Factions[patron].Culture);
+        BuildingDef project = world.BuildingList[building];
+        int doctrine = world.DoctrineIndexOf(project.Doctrine!.Value);
+        world.RealmOfFaction(patron).Known[doctrine] = true;
+        world.RealmOfFaction(patron).Doctrines.Add(doctrine);
+        world.RealmOf(capital).Buildings.Clear();
+        world.RealmOf(capital).Development = 10;
+        world.Factions[patron].Silver = 50_000;
+        world.Advance(new SimCommand[] { new BuildCommand
+        {
+            Tick = world.Tick, PlayerId = patron, Sequence = 0, Region = capital, Building = project.Id,
+        } });
+        Assert.Equal(building, world.RealmOf(capital).Project);
+        int started = world.Day;
+        heir = world.CharacterById(hero)!;
+        heir.Region = world.LinksOf(capital).First(region => !world.IsSea(region));
+        CampaignTestTravel.RideTo(world, heir, capital);
+        AdvanceToDay(world, started + 5);
+        Assert.Equal(MissionState.Done, sheets.State);
+        Assert.True(world.KnowsLore(world.LoreIndex(receipt), -1, hero));
+        Assert.Equal(-1, RestorationEntry(world, hero, "kitchen_03_workroll"));
+
+        CampaignWorld late = Reload(world, setup);
+        AtDay(late, late.Day + 1);
+        late.RealmOf(capital).ProjectDays = 1;
+        AdvanceToDay(late, late.Day + 1);
+        Assert.True(RestorationEntry(late, hero, "kitchen_05_late_report") >= 0);
+        Assert.Equal(-1, RestorationEntry(late, hero, "kitchen_03_workroll"));
+        AdvanceToDay(world, started + 7);
+        int charter = RestorationEntry(world, hero, "kitchen_03_workroll");
+        Assert.True(charter >= 0);
+        int remaining = world.RealmOf(capital).ProjectDays;
+        world.Factions[patron].Silver = 100;
+        for (int answer = 0; answer < 2; answer++)
+        {
+            CampaignWorld path = Reload(world, setup);
+            Choose(path, player, charter, answer);
+            Assert.Equal(answer == 0 ? 76 : 100, path.Factions[patron].Silver);
+            Assert.Equal(remaining + (answer == 0 ? 3 : 0), path.RealmOf(capital).ProjectDays);
+            string result = answer == 0 ? "kitchen_04_days_paid" : "kitchen_04_line_left";
+            string other = answer == 0 ? "kitchen_04_line_left" : "kitchen_04_days_paid";
+            Assert.Equal(-1, RestorationEntry(path, hero, result));
+            AtDay(path, path.Day + 1);
+            path.RealmOf(capital).ProjectDays = 1;
+            AdvanceToDay(path, path.Day + 1);
+            Assert.True(RestorationEntry(path, hero, result) >= 0);
+            Assert.Equal(-1, RestorationEntry(path, hero, other));
+            Assert.Equal(-1, RestorationEntry(path, hero, "kitchen_05_late_report"));
+        }
+    }
+
+    private static int RestorationEntry(CampaignWorld world, int hero, string stage)
+    {
+        int beat = world.BeatIndex(ContentId.Parse("core:saga/zz_two_bells_" + stage));
+        return Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index =>
+            world.SagaLog[index].Hero == hero && world.SagaLog[index].Beat == beat, -1);
+    }
+
+    private static void Choose(CampaignWorld world, int player, int entry, int option)
+    {
+        Assert.True(world.SagaWaits(entry));
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = entry, Option = option,
+        } });
+        Assert.Equal(option, world.SagaChosen(entry));
     }
 
     [Fact]

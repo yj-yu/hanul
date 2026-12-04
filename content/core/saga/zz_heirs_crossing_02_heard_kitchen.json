@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/zz_heirs_crossing_02_heard_kitchen",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_crossing",
+  "scene": "garam_river",
+  "names": {
+    "ko": "문턱에서 묻지 않은 말",
+    "en": "The Question Left at the Door"
+  },
+  "text": {
+    "ko": "부엌지기는 새 장작 값을 달아 둔 줄 옆에 나무토막을 하나씩 옮겼다. 몇 사람이 끼니를 받았는지 세는 수였고, 누가 표를 샀는지 적는 수는 아니었다. 한 사람이 빈 손에 봉지를 받아 들고는 아이가 있는 곳을 가리켰다. 그날 부엌지기는 곡식 자루를 마지막으로 달아 본 뒤에 나머지 장작을 덮어 두었다.",
+    "en": "The cook moves a piece of wood for every meal, beside the cord that records what the new firewood cost. The pieces count dinners. They do not count tickets. One traveler takes a wrapped meal in an empty hand and points to where their child is waiting. At the end of the day, the cook weighs the sack again before covering the remaining wood."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_heirs_crossing_01_heard",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_heard",
+        "days": 11,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_heard",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "opensRoadKitchen": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_crossing_01_heard",
+    "text": {
+      "ko": "물길이 다시 열릴 때 표 없이도 음식을 받아 갔다. 부엌지기는 먹은 그릇 수와 남은 곡식을 셌다.",
+      "en": "When the crossing reopened, people could take food without a ticket. The cook counted meals and grain left."
+    },
+    "roadMeal": {
+      "grain": 3,
+      "reserve": 28,
+      "place": {
+        "ko": "물가의 열린 부엌",
+        "en": "the open kitchen by the water"
+      }
+    }
+  }
+}

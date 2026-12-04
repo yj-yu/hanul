@@ -150,13 +150,167 @@ public sealed class GriefTests
         Assert.Equal(region, successor.Sites[stone.Site].Region);
         Assert.DoesNotContain(successor.AgeSites, site => site.Kind == AgeSiteKind.Memorial && site.Outcome == other);
         Character reader = ClaimTraveler(successor, region);
+        WaitThrough(successor, successor.Day + 1);
+        Assert.DoesNotContain(successor.SagaLog, e =>
+            e.Hero == reader.Id && successor.SagaBeats[e.Beat].Id == Story("03_reader"));
         successor.Advance(new SimCommand[] { new ExploreSiteCommand
         {
             Tick = successor.Tick, PlayerId = CampaignWorld.HeroPlayerId(reader.Id), Sequence = 0, Site = stone.Site, Press = true,
         } });
         WaitThrough(successor, successor.Day + 2);
         Assert.Equal(SiteKnowledge.Visited, successor.ExplorerOf(reader.Id)!.Sites[stone.Site]);
-        Assert.Contains(successor.SagaLog, e => e.Hero == reader.Id && successor.SagaBeats[e.Beat].Id == Story("03_reader"));
+        SagaEntry reading = Assert.Single(successor.SagaLog, e =>
+            e.Hero == reader.Id && successor.SagaBeats[e.Beat].Id == Story("03_reader"));
+        CampaignSetup inherited = setup.WithLegacy(history);
+        VerifyMemorialCare(successor, inherited, reader.Id, stone.Site, reading.Day, tendFirst: option == 0);
+        VerifyMemorialJudgment(successor, inherited, reader, reading, option == 0);
+    }
+
+    private static void VerifyMemorialCare(CampaignWorld source, CampaignSetup setup, int hero, int site, int readDay, bool tendFirst)
+    {
+        CampaignWorld world = Reload(source);
+        Character reader = world.CharacterById(hero)!;
+        if (!tendFirst)
+        {
+            world.ForceFaith(reader, world.FaithIndexOf(ContentId.Parse("core:faith/black_moon")));
+            Honor(prayer: true);
+            world = Reload(world);
+            reader = world.CharacterById(hero)!;
+            Assert.True(world.MemorialPrayerOf(reader, site));
+            Assert.False(world.MemorialTendedBy(reader, site));
+        }
+
+        WaitThrough(world, readDay + 4);
+        Assert.DoesNotContain(world.SagaLog, e => e.Hero == hero && world.SagaBeats[e.Beat].Id == Story("03_tended"));
+        reader.Silver = CampaignWorld.MemorialCareSilver - 1;
+        Assert.Equal("personalSilver", world.MemorialRiteObstacle(reader, site, tend: true));
+        Honor(tend: true);
+        Assert.False(world.MemorialTendedBy(reader, site));
+
+        int oldPiety = world.PietyOf(reader);
+        int oldRepute = world.ReputeHere(reader);
+        reader.Silver = 20;
+        Honor(prayer: true, tend: true);
+        Assert.False(world.MemorialTendedBy(reader, site));
+        Honor(tend: true);
+        Assert.True(world.MemorialTendedBy(reader, site));
+        Assert.Equal(20 - CampaignWorld.MemorialCareSilver, reader.Silver);
+        Assert.Equal(oldPiety, world.PietyOf(reader));
+        Assert.Equal(oldRepute + CampaignWorld.MemorialCareRepute, world.ReputeHere(reader));
+        Assert.Equal("honored", world.MemorialRiteObstacle(reader, site, tend: true));
+        Assert.Equal(tendFirst ? (bool?)null : true, world.MemorialPrayerOf(reader, site));
+
+        world = Reload(world);
+        reader = world.CharacterById(hero)!;
+        Assert.True(world.MemorialTendedBy(reader, site));
+        int silverAfter = reader.Silver;
+        Honor(tend: true);
+        Assert.Equal(silverAfter, reader.Silver);
+        if (tendFirst)
+        {
+            Honor();
+            Assert.False(world.MemorialPrayerOf(reader, site));
+        }
+        else
+        {
+            Assert.True(world.MemorialPrayerOf(reader, site));
+        }
+
+        Assert.Single(world.ExplorerOf(hero)!.Journal, e => e.Kind == JournalKind.MemorialHonored && e.Value == 2 && e.Site == site);
+        WaitThrough(world, world.Day + 2);
+        Assert.Single(world.SagaLog, e => e.Hero == hero && world.SagaBeats[e.Beat].Id == Story("03_tended"));
+
+        CampaignWorld Reload(CampaignWorld current)
+        {
+            var writer = new SimWriter();
+            current.Save(writer);
+            CampaignWorld loaded = CampaignWorld.Create(setup);
+            loaded.Load(new SimReader(writer.WrittenMemory));
+            return loaded;
+        }
+
+        void Honor(bool prayer = false, bool tend = false) => world.Advance(new SimCommand[]
+        {
+            new HonorMemorialCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero), Sequence = 0, Site = site, Prayer = prayer, Tend = tend,
+            },
+        });
+    }
+
+    private static void VerifyMemorialJudgment(
+        CampaignWorld world, CampaignSetup setup, Character reader, SagaEntry reading, bool recordedHire)
+    {
+        int region = reading.Region;
+        int hero = reader.Id;
+        int owner = world.Regions[region].Owner;
+        if (owner < 0)
+        {
+            world.ForceCapture(region, 0);
+            owner = 0;
+        }
+
+        string hearing = recordedHire ? "04_second_sheet" : "04_bowl_for_waiting";
+        string other = recordedHire ? "04_bowl_for_waiting" : "04_second_sheet";
+        WaitThrough(world, reading.Day + 5);
+        Assert.Equal(-1, Entry(world, hearing));
+        WaitThrough(world, reading.Day + 7);
+        int question = Entry(world, hearing);
+        Assert.True(question >= 0);
+        Assert.Equal(-1, Entry(world, other));
+        SagaEntry entry = world.SagaLog[question];
+        Assert.Equal(region, entry.Region);
+        Assert.Equal(owner, entry.Court);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld newOwner = CampaignWorld.Create(setup);
+        newOwner.Load(new SimReader(writer.WrittenMemory));
+        newOwner.ForceCapture(region, 1 - owner);
+        Assert.Equal("held", newOwner.SagaChoiceObstacle(entry, newOwner.SagaBeats[entry.Beat].Options[0]));
+
+        for (int option = 0; option < 2; option++)
+        {
+            CampaignWorld replay = CampaignWorld.Create(setup);
+            replay.Load(new SimReader(writer.WrittenMemory));
+            SagaOption grant = replay.SagaBeats[entry.Beat].Options[0];
+            replay.Factions[owner].Silver = 33;
+            replay.Regions[region].Food = 47;
+            Assert.Equal(recordedHire ? "silver" : "judgmentGrain", replay.SagaChoiceObstacle(entry, grant));
+            replay.Factions[owner].Silver = 34;
+            replay.Regions[region].Food = 48;
+            replay.RealmOf(region).Order = 60;
+            Assert.Null(replay.SagaChoiceObstacle(entry, grant));
+
+            replay.Advance(new SimCommand[] { new ChooseSagaCommand
+            {
+                Tick = replay.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero), Sequence = 0, Entry = question, Option = option,
+            } });
+            Assert.Equal(option, replay.SagaChosen(question));
+            Assert.Equal(recordedHire && option == 0 ? 0 : 34, replay.Factions[owner].Silver);
+            Assert.Equal(!recordedHire && option == 0 ? 30 : 48, replay.Regions[region].Food);
+            int paidOrder = recordedHire ? 64 : 63;
+            Assert.Equal(option == 0 ? paidOrder : 60, replay.RealmOf(region).Order);
+            string[] results = recordedHire ? ["05_hire_paid", "05_hire_heard"] : ["05_grain_drawn", "05_bowl_shared"];
+            int next = entry.Day + (recordedHire ? 12 : 15);
+            Assert.Contains(new SagaVisit(question, region, next), replay.PromisedSagaVisits(hero));
+            WaitThrough(replay, next - 1);
+            Assert.Equal(-1, Entry(replay, results[option]));
+            WaitThrough(replay, next + 1);
+            Assert.True(Entry(replay, results[option]) >= 0);
+            Assert.Equal(-1, Entry(replay, results[1 - option]));
+
+            AgeRecord age = WorldLegacy.Record(replay, "the-next-claim", "core:scenario/border_war", hero,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            Assert.Equal(Story(results[option]), Assert.Single(age.Decisions, item => item.Beat == Story(hearing)).EchoBeat);
+        }
+
+        int Entry(CampaignWorld current, string stage)
+        {
+            int beat = current.BeatIndex(Story(stage));
+            return Enumerable.Range(0, current.SagaLog.Count).FirstOrDefault(index =>
+                current.SagaLog[index].Hero == hero && current.SagaLog[index].Beat == beat, -1);
+        }
     }
 
     private static Character ClaimTraveler(CampaignWorld world, int region)

@@ -71,7 +71,6 @@ public partial class TownView : Node2D
     private float _stuck;
     private DoorCard? _card;
     private Npc? _nearNpc;
-    private Label? _prompt;
     private Label? _footer;
     private ColorRect? _footerBand;
     private Label? _title;
@@ -141,10 +140,7 @@ public partial class TownView : Node2D
         _glow = new TownLayer(PaintGlow) { Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add } };
         AddChild(_glow);
         BuildMood();
-        _prompt = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(180, 12), UiPalette.GoldHi, HorizontalAlignment.Center);
-        _prompt.Visible = false;
-        AddChild(_prompt);
-        BuildNpcActionCaption();
+        BuildTownActionCaption();
         _townHeader = new Control { Name = "TownHeader", MouseFilter = Control.MouseFilterEnum.Ignore };
         AddChild(_townHeader);
         _townHeaderPlate = Widgets.Panel("map_card", new Vector2(3f, 1f), Vector2.Zero);
@@ -214,7 +210,7 @@ public partial class TownView : Node2D
         _inside = null;
         Active = false;
         Visible = false;
-        _npcActionCaption!.Hide();
+        _townActionCaption!.Hide();
         _spatial?.SetActive(false);
         _roomSpatial?.SetActive(false);
         _inn!.Visible = false;
@@ -690,7 +686,11 @@ public partial class TownView : Node2D
         _glow.Scale = _world.Scale;
         UpdateSeasonGround(delta);
         UpdateSpatialTown(at, hour, (float)delta);
-        if (!Inside)
+        if (Inside)
+        {
+            UpdateRoomActionCaption();
+        }
+        else
         {
             UpdatePrompts();
         }
@@ -1238,7 +1238,7 @@ public partial class TownView : Node2D
 
     private Vector2 ToView(Vector2 world) => CameraView?.GroundToView(world) ?? (world - _camera) * _zoom;
 
-    private Vector2 ToWorld(Vector2 view) => CameraView?.ViewToGround(view) ?? view / _zoom + _camera;
+    private Vector2 ToWorld(Vector2 view) => CameraView?.TownPointer(view) ?? view / _zoom + _camera;
 
     // ---------------------------------------------------------------- movement
 
@@ -1682,8 +1682,7 @@ public partial class TownView : Node2D
         _nearNpc = null;
         if (Building)
         {
-            _prompt!.Visible = false;
-            _npcActionCaption!.Hide();
+            _townActionCaption!.Hide();
             return;
         }
 
@@ -1725,14 +1724,7 @@ public partial class TownView : Node2D
         }
 
         string? text = _atDoor is { } at
-            ? (at == _homeDoor ? "player_home" : at.Venue) switch
-            {
-                "player_home" => Loc.T("E 내 집 (식구, 휴식)"),
-                "tavern" => Loc.T("E 주막 (끼니, 방, 일, 노름)"),
-                "office" => Loc.T("E 관아 (출사, 내정, 일거리)"),
-                "barracks" => Loc.T("E 군영 (작전, 출전, 모병)"),
-                _ => $"E {LifeText.Venue(at.Venue!)}",
-            }
+            ? "E " + (at == _homeDoor ? Loc.T("내 집") : LifeText.Venue(at.Venue!))
             : _atBoard
                 ? Loc.T("E 방(榜) 보기 (소문, 수배, 알림)")
             : _atSpot is { } spotHere
@@ -1740,21 +1732,22 @@ public partial class TownView : Node2D
             : _atTideStaff
                 ? Loc.T("E 물때표 읽기")
             : _atGate
-                ? Loc.T("E 들판으로 (사냥, 채집, 길), 성 밖으로 걸어 나가면 마을을 떠난다")
+                ? "E " + Loc.T("들판")
                 : null;
         string? streetNotice = text is null && _nearNpc is null ? NearbyReliefCargo() ?? NearbyCityWork() : null;
         text ??= streetNotice;
-        _prompt!.Visible = text is not null && !InnOpen && !Chatting;
-        if (text is not null)
+        if (InnOpen || Chatting)
         {
-            _prompt.Text = text;
-            _prompt.Size = new Vector2(_atGate ? 320 : streetNotice is not null ? 250 : 180, 12);
-            Vector2 anchor = ToView(_hero);
-            _prompt.Position = new Vector2(Mathf.Clamp(anchor.X - _prompt.Size.X / 2, 0, Width - _prompt.Size.X),
-                Mathf.Clamp(anchor.Y - SpriteSize - 14, (HeaderHeight + 1f) / Scale.Y, Height - 28));
+            _townActionCaption!.Hide();
         }
-
-        UpdateNpcActionCaption();
+        else if (text is not null)
+        {
+            ShowTownAction(text, ToView(_hero) - new Vector2(0f, SpriteSize + 2f));
+        }
+        else
+        {
+            UpdateNpcActionCaption();
+        }
     }
 
     private void Interact()
@@ -2062,7 +2055,7 @@ public partial class TownView : Node2D
 
         PaintGarlands(canvas, view);
         PaintSmoke(canvas, view);
-        PaintSigns(canvas, view, NpcActionBounds());
+        PaintSigns(canvas, view, TownActionBounds());
         PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
