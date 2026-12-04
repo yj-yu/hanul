@@ -5,6 +5,16 @@ namespace Hanul.Sim.Tests;
 
 public sealed class FieldStepCadenceTests
 {
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    public void PassengerPoseDoesNotWalkOnADeck(bool moving, bool atSea, bool walking)
+    {
+        Assert.Equal(walking, FieldStepCadence.IsWalking(moving, atSea));
+    }
+
     [Fact]
     public void StepsFollowActualDistanceAndWrapWithTheGait()
     {

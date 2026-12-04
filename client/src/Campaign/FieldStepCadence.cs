@@ -3,6 +3,9 @@ namespace Hanul.Client.Campaign;
 /// <summary>Presentation-only stride phase; one foot contact per half gait cycle.</summary>
 internal static class FieldStepCadence
 {
+    // A moving vessel carries its passenger; only ground movement uses the walking poses.
+    internal static bool IsWalking(bool moving, bool atSea) => moving && !atSea;
+
     internal static bool Advance(ref float phase, float distance, bool onLand)
     {
         if (distance <= 0f)
