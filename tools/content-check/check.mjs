@@ -1689,6 +1689,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.roadMealShortage && (scope !== "hero" || !when.atRest)) {
       errors.push(file + ": " + id + " needs a hero at rest for a road kitchen shortage");
     }
+    if (when.shortageAtRoadKitchen?.length && (scope !== "hero" || !when.atRest || when.roadMealShortage
+        || when.shortageAtRoadKitchen.some(kitchen => !story.saga.get(kitchen)?.entry.opensRoadKitchen))) {
+      errors.push(`${file}: a current kitchen shortage needs a hero at rest and witnessed road kitchen outcomes`);
+    }
     if (when.missedLocalFestival) {
       const festival = festivals.get(when.missedLocalFestival)?.festival;
       if (scope !== "hero" || !when.atRest || when.localFestival || !festival?.observance
@@ -1831,7 +1835,8 @@ for (const [id, { file, scenario }] of scenarios) {
         }
       }
       if (option.regionalJudgment) {
-        const localDelegate = scope === "hero" && entry.localSponsor && (when.reach?.length || when.freedCaptiveReunion || (when.atRest && when.visitMemorial?.length)) &&
+        const localDelegate = scope === "hero" && entry.localSponsor && (when.reach?.length || when.freedCaptiveReunion || when.shortageAtRoadKitchen?.length ||
+            (when.atRest && when.visitMemorial?.length)) &&
           !when.sponsoredConstruction && !when.sponsoredWonder && !when.sponsoredWorkVictory;
         if ((!courtHolding && !localDelegate && !wonderDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
           errors.push(`${file}: ${id} regional judgment needs a court holding, local delegate or sponsored work and an unrestricted fallback`);

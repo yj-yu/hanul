@@ -230,6 +230,10 @@
           "type": "boolean",
           "description": "An inherited kitchen cannot give a road meal without drawing down its grain reserve."
         },
+        "shortageAtRoadKitchen": {
+          "$ref": "#/$defs/idList",
+          "description": "Require a local kitchen from one of these scenes witnessed by the hero to be short of grain."
+        },
         "missedLocalFestival": {
           "$ref": "#/$defs/id",
           "description": "The hero must be present when this local observance goes unfunded."

@@ -211,7 +211,8 @@ public sealed partial class ContentDatabase
             if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
                 bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor
-                    && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion || (beat.When.AtRest && beat.When.VisitMemorial.Count > 0))
+                    && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion || beat.When.ShortageAtRoadKitchen.Count > 0
+                        || (beat.When.AtRest && beat.When.VisitMemorial.Count > 0))
                     && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
                 if ((!courtHolding && !localDelegate && !wonderDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count
                     || beat.Options[beat.Ai].RegionalJudgment is not null)
@@ -470,6 +471,13 @@ public sealed partial class ContentDatabase
             if (beat.When.RoadMealShortage && (beat.Scope != SagaScope.Hero || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a road kitchen shortage needs a hero at rest.");
+            }
+
+            if (beat.When.ShortageAtRoadKitchen.Count > 0 && (beat.Scope != SagaScope.Hero || !beat.When.AtRest
+                || beat.When.RoadMealShortage || beat.When.ShortageAtRoadKitchen.Any(id =>
+                    !_saga.TryGetValue(id, out SagaBeatDef? kitchen) || !kitchen.OpensRoadKitchen)))
+            {
+                throw new ContentException(beat.Id.Value, "a current kitchen shortage needs a hero at rest and witnessed road kitchen outcomes.");
             }
 
             if (beat.PromisedVisit && beat.When.VisitedLandmarks.Count > 0)

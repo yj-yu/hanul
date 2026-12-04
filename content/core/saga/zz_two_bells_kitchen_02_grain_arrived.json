@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_kitchen_02_grain_arrived",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "낯선 집에서 온 자루",
+    "en": "The Sack from an Unfamiliar House"
+  },
+  "text": {
+    "ko": "새 자루가 닿자 부엌지기는 옛 자루의 매듭을 풀지 않았다. 자루를 두 번 나른 수레꾼의 삯도 장부에 따로 적었다. 감독은 자기 이름이 공사에 쓴 종이의 맨 아래에 있다고 했다. 며칠간 사람이 모자라 직접 일을 하기로 한 것이다. 부엌지기는 그의 일하는 집 이름을 이제 알았지만, 먼저 밥 먹고 간 사람 이름을 묻지는 않았다.",
+    "en": "When the new sacks arrive, the cook leaves the cords around the old sacks tied. Each trip made by the person who brought the sacks goes into the book. The foreman says his own name stands at the bottom of the work roll. They were short of people for a few days, so he put himself down. The cook now knows the place where he works. She still does not ask for the names of the people who ate first."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+        "days": 12,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localFood": 18,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+    "text": {
+      "ko": "씨앗을 묶어 둔 채 새 곡식이 닿았다. 감독은 일손이 모자란 날에 자기 이름을 적었다.",
+      "en": "New grain arrived while the seed stayed tied up. The foreman entered his own name for the days they were short of hands."
+    }
+  }
+}
