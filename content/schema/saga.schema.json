@@ -285,6 +285,10 @@
       "$ref": "#/$defs/id",
       "description": "A courier or escort quest the court posts (offered to the hero for a hero beat)."
     },
+    "revealLandmark": {
+      "$ref": "#/$defs/id",
+      "description": "The local landmark the hero's guide shows at this scene."
+    },
     "questRegion": {
       "$ref": "#/$defs/id"
     },

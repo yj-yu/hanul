@@ -409,6 +409,13 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.RevealLandmark is { } guide && (beat.Scope != SagaScope.Hero || !beat.When.AtRest
+                || beat.When.Reach.Count != 1 || !_landmarks.TryGetValue(guide, out LandmarkDef? landmarkGuide)
+                || landmarkGuide.Region != beat.When.Reach[0]))
+            {
+                throw new ContentException(beat.Id.Value, "a saga guide needs a hero at the landmark's location.");
+            }
+
             foreach (ContentId landmark in beat.When.VisitedLandmarks)
             {
                 if (beat.Scope != SagaScope.Hero || !_landmarks.ContainsKey(landmark))

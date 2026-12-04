@@ -1470,6 +1470,12 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a public relief delivery scene needs a prior hero choice and the town receiving the supplies`);
       }
     }
+    if (entry.revealLandmark) {
+      const landmark = explore.landmark.get(entry.revealLandmark)?.entry;
+      if (entry.scope !== "hero" || !when.atRest || when.reach?.length !== 1 || landmark?.region !== when.reach[0]) {
+        errors.push(file + ": a saga guide needs a hero at the landmark's location");
+      }
+    }
     known(regions, entry.questRegion, file, "region");
     if (entry.quest) {
       const q = quests.get(entry.quest);
