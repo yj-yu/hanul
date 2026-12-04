@@ -131,6 +131,15 @@ public enum MemoryKind : byte
 
     /// <summary>Lost someone close in battle; Value is the original bond and Region is where they fell.</summary>
     MournedBattleDead,
+
+    /// <summary>Told Other why they fled Region; prevents asking again about the same displacement.</summary>
+    DisplacementDiscussed,
+
+    /// <summary>Spoke with Other about the paid shift started on the day in Value.</summary>
+    SharedShiftDiscussed,
+
+    /// <summary>Spoke with the traveler who gave road food on the day in Value.</summary>
+    RoadFoodDiscussed,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

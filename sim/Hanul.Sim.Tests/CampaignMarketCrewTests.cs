@@ -93,6 +93,42 @@ public sealed class CampaignMarketCrewTests
         Assert.NotNull(world.QuoteMarketShift(hero, worker));
     }
 
+    [Theory]
+    [InlineData(0, "shift_tally")]
+    [InlineData(1, "shift_time")]
+    public void ARealPaidShiftSelectsThatCoworkerForANewDilemma(int option, string next)
+    {
+        var (world, city, worker, stranger, hero) = Scene();
+        Clock(world, 8 * CampaignWorld.TicksPerHour);
+        hero.Region = city.Region;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id }]);
+        hero.ChangeRelation(stranger.Id, 80);
+        MarketShiftQuote shift = Assert.IsType<MarketShiftQuote>(world.QuoteMarketShift(hero, worker));
+        world.Advance([new DoActivityCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Activity = CampaignWorld.MarketShiftActivity, MarketShift = shift,
+        }]);
+        Assert.True(world.IsWorkingMarketShift(hero));
+        ContentId story = ContentId.Parse("core:event/zzz_living_shift");
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.EventId == story);
+        int deadline = world.Day + 3;
+        while (world.Day < deadline && !world.PendingCourtEvents.Any(item => item.Subject == hero.Id && item.EventId == story))
+        {
+            world.Advance([]);
+        }
+
+        PendingCourtEvent scene = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        Assert.Equal(worker.Id, scene.Other);
+        Assert.False(world.IsWorkingMarketShift(hero));
+        Assert.Contains(world.SoulOf(worker.Id)!.Memories, memory => memory.Kind == MemoryKind.SharedShiftDiscussed
+            && memory.Other == hero.Id && memory.Region == city.Region);
+        world.Advance([new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, EventId = scene.Id, Option = option }]);
+        ScheduledCourtEvent follow = Assert.Single(world.ScheduledCourtEvents, item => item.Subject == hero.Id);
+        Assert.Equal(ContentId.Parse("core:event/zzz_living_" + next), follow.EventId);
+        Assert.Equal(worker.Id, follow.Other);
+    }
+
     [Fact]
     public void AShortPurseOrHostileCoworkersCannotOpenAnAutonomousShift()
     {

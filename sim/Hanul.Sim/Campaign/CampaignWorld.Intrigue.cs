@@ -2365,6 +2365,15 @@ public sealed partial class CampaignWorld
                 case CourtEffectKind.Silver:
                     subject.Silver = Math.Max(0, subject.Silver + effect.Amount);
                     break;
+                case CourtEffectKind.ReceiveOtherSilver:
+                    if (other is { IsAlive: true } && other.Id != subject.Id)
+                    {
+                        int paid = Math.Clamp(other.Silver, 0, Math.Min(effect.Amount, int.MaxValue - subject.Silver));
+                        other.Silver -= paid;
+                        subject.Silver += paid;
+                    }
+
+                    break;
                 case CourtEffectKind.Treasury:
                     if (ValidFaction(f))
                     {

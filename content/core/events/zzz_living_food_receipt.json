@@ -1,0 +1,62 @@
+{
+  "id": "core:event/zzz_living_food_receipt",
+  "names": {
+    "ko": "다시 건넨 동전",
+    "en": "The Coins They Offered Again"
+  },
+  "text": {
+    "ko": "{other:은} 당신이 받은 동전 덕분에 이제 먼저 말을 걸기 쉬워졌다고 했다. 길에서 살릴 빚을 졌다는 생각으로는 누구와도 오래 지낼 수 없었다고 한다. 이번에는 값을 치르려고 온 게 아니라, 장터에 남는 일자리가 있다는 걸 알려 주러 왔다.",
+    "en": "{other} says giving you the coins made it easier to speak first. It was hard to stand beside anyone on the road while feeling they owed their life for a meal. This time they have come to tell you about work at the market, with nothing to pay back."
+  },
+  "subject": "road",
+  "other": "same_traveller",
+  "art": "market",
+  "tone": "relief",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "일자리를 알려 줘 고맙다고 말한다",
+        "en": "Thank them for bringing the news"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "다른 나그네도 지원할 수 있도록 일을 알린다",
+        "en": "Spread word so another traveler can ask for work"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": 2
+        },
+        {
+          "kind": "relation_other",
+          "amount": 3
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    }
+  ]
+}

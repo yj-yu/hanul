@@ -15,6 +15,7 @@ public sealed record ScheduledCourtEvent(ContentId EventId, int Subject, int Oth
 /// </summary>
 public sealed partial class CampaignWorld
 {
+    private const int RoadReunionWaitDays = 18;
     private readonly List<ScheduledCourtEvent> _chains = new();
 
     public IReadOnlyList<ScheduledCourtEvent> ScheduledCourtEvents => _chains;
@@ -44,6 +45,22 @@ public sealed partial class CampaignWorld
             {
                 _chains.RemoveAt(i--);
                 continue;
+            }
+
+            if (def!.Other == "same_traveller")
+            {
+                if (!RoadSubject(subject) || CharacterById(step.Other) is not { IsAlive: true } other
+                    || Day - step.Day > RoadReunionWaitDays)
+                {
+                    _chains.RemoveAt(i--);
+                    continue;
+                }
+
+                int region = LocationOf(subject);
+                if (!AtRestForSaga(subject) || CityAt(region) is null || !SagaSubjectIsHere(other.Id, region))
+                {
+                    continue;
+                }
             }
 
             if (Day < step.Day || Awaiting(subject.Id))

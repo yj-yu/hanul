@@ -13,7 +13,14 @@ public sealed partial class CampaignWorld
     /// <summary>Odds in one that something befalls a given person of the road on a given day.</summary>
     public const int RoadEventOdds = 12;
 
+    private const int DisplacementAccountDays = 45;
+    private const int RoadMemoryAccountDays = 24;
+    private const int RoadAccountPairCooldownDays = 30;
     private List<CourtEventDef>? _roadEventDefs;
+    private List<CourtEventDef>? _displacementEventDefs;
+    private List<CourtEventDef>? _ordinaryRoadEventDefs;
+    private List<CourtEventDef>? _shiftRoadEventDefs;
+    private List<CourtEventDef>? _foodRoadEventDefs;
     private List<CourtEventDef>? _courtOnlyEventDefs;
 
     /// <summary>The events of the road, in content order.</summary>
@@ -29,30 +36,187 @@ public sealed partial class CampaignWorld
 
     private void RoadEventsDaily()
     {
-        IReadOnlyList<CourtEventDef> defs = RoadEventDefs;
-        if (defs.Count == 0)
-        {
-            return;
-        }
-
+        IReadOnlyList<CourtEventDef> ordinary = _ordinaryRoadEventDefs ??= RoadEventDefs
+            .Where(def => def.Other is not ("displaced" or "shared_shift" or "road_food")).ToList();
+        IReadOnlyList<CourtEventDef> displaced = _displacementEventDefs ??= RoadEventDefs.Where(def => def.Other == "displaced").ToList();
+        IReadOnlyList<CourtEventDef> shifts = _shiftRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "shared_shift").ToList();
+        IReadOnlyList<CourtEventDef> gifts = _foodRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_food").ToList();
+        Dictionary<int, (Character Person, Memory Flight)>? residents = null;
+        Dictionary<(int Town, int Giver), (Character Person, Memory Gift)>? recipients = null;
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
-            if (!RoadSubject(person) || Awaiting(person.Id) || Random.NextInt(RoadEventOdds) != 0)
+            if (!RoadSubject(person) || Awaiting(person.Id))
             {
                 continue;
             }
 
-            FireRoadEvent(person, defs);
+            int region = LocationOf(person);
+            if (AtRestForSaga(person) && !IsBusy(person) && CityAt(region) is not null)
+            {
+                if (displaced.Count > 0)
+                {
+                    residents ??= DisplacedResidents();
+                    if (residents.TryGetValue(region, out var resident) && FireRoadEvent(person, displaced, resident.Person.Id))
+                    {
+                        SoulOf(resident.Person.Id)!.Remember(new Memory(Day, MemoryKind.DisplacementDiscussed,
+                            person.Id, resident.Flight.Region, resident.Flight.Day));
+                        residents.Remove(region);
+                        continue;
+                    }
+                }
+
+                if (shifts.Count > 0 && RecentCoworker(person, region) is { } shift && FireRoadEvent(person, shifts, shift.Other))
+                {
+                    RememberRoadAccount(person.Id, shift.Other, shift, MemoryKind.SharedShiftDiscussed);
+                    RememberRoadAccount(shift.Other, person.Id, shift, MemoryKind.SharedShiftDiscussed);
+                    continue;
+                }
+
+                if (gifts.Count > 0)
+                {
+                    recipients ??= RoadFoodRecipients();
+                    if (recipients.TryGetValue((region, person.Id), out var recipient) && FireRoadEvent(person, gifts, recipient.Person.Id))
+                    {
+                        RememberRoadAccount(recipient.Person.Id, person.Id, recipient.Gift, MemoryKind.RoadFoodDiscussed);
+                        continue;
+                    }
+                }
+            }
+
+            if (ordinary.Count > 0 && Random.NextInt(RoadEventOdds) == 0)
+            {
+                FireRoadEvent(person, ordinary);
+            }
         }
     }
 
-    private void FireRoadEvent(Character subject, IReadOnlyList<CourtEventDef> defs)
+    /// <summary>The home named in this displacement account, as it was recorded when the scene opened.</summary>
+    public int DisplacementOriginOf(PendingCourtEvent pending)
+    {
+        if (SoulOf(pending.Other) is not { } soul)
+        {
+            return -1;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0 && soul.Memories[i].Day >= pending.Day; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (memory.Day == pending.Day && memory.Kind == MemoryKind.DisplacementDiscussed && memory.Other == pending.Subject)
+            {
+                return memory.Region;
+            }
+        }
+
+        return -1;
+    }
+
+    private Dictionary<int, (Character Person, Memory Flight)> DisplacedResidents()
+    {
+        var residents = new Dictionary<int, (Character, Memory)>();
+        foreach (Character person in _people)
+        {
+            if (person.Post != CharacterPost.Drifter || person.Follows >= 0 || person.Army >= 0
+                || !person.IsAdultAt(Day, DaysPerYear) || IsHero(person.Id) || !AtRestForSaga(person) || CityAt(person.Region) is null
+                || SoulOf(person.Id) is not { } soul || residents.ContainsKey(person.Region))
+            {
+                continue;
+            }
+
+            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            {
+                Memory memory = soul.Memories[i];
+                if (Day - memory.Day > DisplacementAccountDays)
+                {
+                    break;
+                }
+
+                if (memory.Kind is MemoryKind.DisplacedByHardship or MemoryKind.DisplacedByMarketHunger)
+                {
+                    MemoryKind returnKind = memory.Kind == MemoryKind.DisplacedByHardship
+                        ? MemoryKind.ReturnedAfterRelief : MemoryKind.ReturnedAfterMarketRecovery;
+                    if (memory.Region != person.Region && !soul.Memories.Skip(i + 1).Any(later => later.Region == memory.Region
+                        && (later.Kind == returnKind || (later.Kind == MemoryKind.DisplacementDiscussed && later.Value == memory.Day))))
+                    {
+                        residents.Add(person.Region, (person, memory));
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        return residents;
+    }
+
+    private Memory? RecentCoworker(Character subject, int region)
+    {
+        if (SoulOf(subject.Id) is not { } soul)
+        {
+            return null;
+        }
+
+        foreach (Memory work in RecentRoadAccounts(soul, MemoryKind.SharedMarketShift, MemoryKind.SharedShiftDiscussed))
+        {
+            if (work.Other != subject.Id && CharacterById(work.Other) is { } other && !IsBusy(other)
+                && SagaSubjectIsHere(other.Id, region)
+                && SoulOf(other.Id)?.Memories.Any(item => item.Kind == MemoryKind.SharedMarketShift && item.Day == work.Day
+                    && item.Other == subject.Id && item.Region == work.Region) == true)
+            {
+                return work;
+            }
+        }
+
+        return null;
+    }
+
+    private Dictionary<(int Town, int Giver), (Character Person, Memory Gift)> RoadFoodRecipients()
+    {
+        var recipients = new Dictionary<(int, int), (Character, Memory)>();
+        foreach (Character person in _people)
+        {
+            if (CityAt(person.Region) is null || !AtRestForSaga(person) || IsBusy(person) || person.Follows >= 0
+                || person.Army >= 0 || SoulOf(person.Id) is not { } soul)
+            {
+                continue;
+            }
+
+            foreach (Memory gift in RecentRoadAccounts(soul, MemoryKind.ReceivedRoadFood, MemoryKind.RoadFoodDiscussed))
+            {
+                if (gift.Other >= 0 && gift.Other != person.Id)
+                {
+                    recipients.TryAdd((person.Region, gift.Other), (person, gift));
+                }
+            }
+        }
+
+        return recipients;
+    }
+
+    private IEnumerable<Memory> RecentRoadAccounts(Soul soul, MemoryKind sourceKind, MemoryKind discussedKind)
+    {
+        for (int i = soul.Memories.Count - 1; i >= 0 && Day - soul.Memories[i].Day <= RoadMemoryAccountDays; i--)
+        {
+            Memory source = soul.Memories[i];
+            if (source.Kind == sourceKind && source.Day < Day
+                && !soul.Memories.Skip(i + 1).Any(later => later.Kind == discussedKind
+                                        && later.Other == source.Other
+                    && (Day - later.Day < RoadAccountPairCooldownDays || (later.Value == source.Day && later.Region == source.Region))))
+            {
+                yield return source;
+            }
+        }
+    }
+
+    private void RememberRoadAccount(int person, int other, Memory source, MemoryKind discussed) =>
+        SoulOf(person)?.Remember(new Memory(Day, discussed, other, source.Region, source.Day));
+
+    private bool FireRoadEvent(Character subject, IReadOnlyList<CourtEventDef> defs, int forcedOther = -1)
     {
         int total = 0;
         for (int d = 0; d < defs.Count; d++)
         {
-            if (RoadEventFits(defs[d], subject))
+            if (RoadEventFits(defs[d], subject, forcedOther))
             {
                 total += defs[d].Weight;
             }
@@ -60,14 +224,14 @@ public sealed partial class CampaignWorld
 
         if (total == 0)
         {
-            return;
+            return false;
         }
 
         int roll = Random.NextInt(total);
         CourtEventDef? def = null;
         for (int d = 0; d < defs.Count && def is null; d++)
         {
-            if (!RoadEventFits(defs[d], subject))
+            if (!RoadEventFits(defs[d], subject, forcedOther))
             {
                 continue;
             }
@@ -81,21 +245,24 @@ public sealed partial class CampaignWorld
         }
 
         def ??= defs[0];
-        int other = def.Other is null ? -1 : RoadOther(subject, def.Other == "rival");
+        int other = forcedOther >= 0 ? forcedOther : def.Other is null ? -1 : RoadOther(subject, def.Other == "rival");
         var pending = new PendingCourtEvent(_nextCourtEventId++, def.Id, subject.Id, other, -1, Day, Day + CourtEventDays);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventFired, LocationOf(subject), -1, -1, -1, subject.Id, other, Value: IndexOfEvent(def.Id), Amount: pending.Id));
         if (IsHero(subject.Id))
         {
             _pendingCourtEvents.Add(pending);
-            return;
+        }
+        else
+        {
+            Resolve(pending, NaturalChoice(def, subject));
         }
 
-        Resolve(pending, NaturalChoice(def, subject));
+        return true;
     }
 
-    private bool RoadEventFits(CourtEventDef def, Character subject) =>
+    private bool RoadEventFits(CourtEventDef def, Character subject, int forcedOther) =>
         subject.Stress >= def.MinStress && (!def.Married || subject.Spouse >= 0) && HasAnyTrait(subject, def.RequiresTraits)
-        && (def.Other is null || RoadOther(subject, def.Other == "rival") >= 0);
+        && (forcedOther >= 0 || def.Other is null || RoadOther(subject, def.Other == "rival") >= 0);
 
     /// <summary>
     /// The other person of a road event: the companion the subject likes least or best, or failing a company, a grown

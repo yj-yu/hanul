@@ -888,8 +888,17 @@ for (const [id, { file, blood }] of bloods) {
 
 // Court events: a relation with "the other" needs the event to name one.
 for (const [id, { file, courtEvent }] of events) {
+  if (["displaced", "shared_shift", "road_food", "same_traveller"].includes(courtEvent.other)
+      && (courtEvent.subject !== "road" || courtEvent.artifact || !!courtEvent.chainOnly !== (courtEvent.other === "same_traveller"))) {
+    errors.push(file + ": a memory-based meeting starts a road event and the same traveler continues one");
+  }
   for (const option of courtEvent.options) {
+    const next = events.get(option.next?.event)?.courtEvent;
+    if (["displaced", "shared_shift", "road_food"].includes(next?.other) || (next?.other === "same_traveller" && !courtEvent.other)) {
+      errors.push(file + ": a road follow-up needs the traveler named by the earlier event");
+    }
     for (const effect of option.effects ?? []) {
+      if (effect.kind === "receive_other_silver" && (!courtEvent.other || !(effect.amount > 0))) errors.push(file + ": taking silver needs a named payer and a positive amount");
       if (effect.kind === "relation_other" && !courtEvent.other) errors.push(`${file}: event ${id} changes the relation with an other it never names`);
       if (effect.kind === "ability" && !effect.ability) errors.push(`${file}: event ${id} raises an ability without naming it`);
       if (effect.kind === "approval" && !effect.bloc) errors.push(`${file}: event ${id} moves an estate's approval without naming the estate`);

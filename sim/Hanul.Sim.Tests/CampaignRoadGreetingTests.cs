@@ -136,6 +136,47 @@ public sealed class CampaignRoadGreetingTests
         Assert.Equal(travellerRegard + 3, traveller.RelationWith(hero.Id));
     }
 
+    [Theory]
+    [InlineData(0, "food_receipt")]
+    [InlineData(1, "food_bowl")]
+    public void TheActualRecipientRaisesTheMealAgainAfterReachingTown(int option, string next)
+    {
+        var (_, world, hero, traveller) = Prepare(opposite: false);
+        Halt(world, hero);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        world.WayfarerOf(hero.Id)!.Satchel[fish] = 1;
+        Give(world, hero, Assert.IsType<RoadFoodGift>(world.QuoteRoadFoodGift(hero, traveller)));
+        Assert.Equal(0, world.WayfarerOf(hero.Id)!.Satchel[fish]);
+        int town = traveller.TravelTo;
+        Assert.NotNull(world.CityAt(town));
+        Soul resident = world.SoulOf(traveller.Id)!;
+        resident.Aim = Enumerable.Range(0, world.AimList.Count).First(i => world.AimList[i].Kind == AimKind.Fortune);
+        resident.RestUntil = 8;
+        world.Advance([new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = world.Tick, Halt = false }]);
+        ContentId story = ContentId.Parse("core:event/zzz_living_food");
+        while (world.Day < 4 && !world.PendingCourtEvents.Any(item => item.Subject == hero.Id && item.EventId == story))
+        {
+            world.Advance([]);
+        }
+
+        PendingCourtEvent? pending = world.PendingCourtEvents.SingleOrDefault(item => item.Subject == hero.Id && item.EventId == story);
+        Assert.True(pending is not null, $"Day {world.Day}, destination {town}, player at {world.LocationOf(hero)} with leg {hero.TravelTo}, recipient at {world.LocationOf(traveller)} with leg {traveller.TravelTo}");
+        PendingCourtEvent scene = pending!;
+        Assert.Equal(traveller.Id, scene.Other);
+        Assert.Equal(town, world.LocationOf(hero));
+        Assert.Equal(town, world.LocationOf(traveller));
+        Assert.Contains(world.SoulOf(traveller.Id)!.Memories, memory => memory.Kind == MemoryKind.RoadFoodDiscussed && memory.Other == hero.Id);
+        int silver = hero.Silver;
+        traveller.Silver = 3;
+        world.Advance([new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = player, Sequence = world.Tick, EventId = scene.Id, Option = option }]);
+        Assert.Equal(silver + (option == 0 ? 3 : 0), hero.Silver);
+        Assert.Equal(option == 0 ? 0 : 3, traveller.Silver);
+        ScheduledCourtEvent follow = Assert.Single(world.ScheduledCourtEvents, item => item.Subject == hero.Id);
+        Assert.Equal(ContentId.Parse("core:event/zzz_living_" + next), follow.EventId);
+        Assert.Equal(traveller.Id, follow.Other);
+    }
+
     [Fact]
     public void AChangedLegOrMissingFoodDoesNotConsumeAnythingOrEarnRegard()
     {

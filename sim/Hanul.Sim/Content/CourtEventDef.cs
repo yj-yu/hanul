@@ -78,6 +78,9 @@ public enum CourtEffectKind : byte
 
     /// <summary>The lost artifact the event concerns comes back into the subject's hands.</summary>
     ArtifactRecover,
+
+    /// <summary>Receive up to this much silver from the named person's purse.</summary>
+    ReceiveOtherSilver,
 }
 
 /// <summary>
@@ -232,7 +235,7 @@ public sealed record CourtEventDef
     /// <summary>The subject must bear one of these traits, when any are listed.</summary>
     public IReadOnlyList<string> RequiresTraits { get; init; } = Array.Empty<string>();
 
-    /// <summary>The event needs a second grown member of the court, the one the subject likes least or best.</summary>
+    /// <summary>Bind a friend, rival, remembered road witness, or the same traveler from an earlier road event.</summary>
     public string? Other { get; init; }
 
     /// <summary>The event needs the subject to be married.</summary>

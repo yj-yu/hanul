@@ -1064,6 +1064,11 @@ public sealed partial class ContentDatabase
                 {
                     throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
                 }
+
+                if ((step.Other is "displaced" or "shared_shift" or "road_food") || (step.Other == "same_traveller" && courtEvent.Other is null))
+                {
+                    throw new ContentException(courtEvent.Id.Value, $"cannot carry a traveler into {next.Event} without a named source.");
+                }
             }
         }
 
@@ -1580,9 +1585,15 @@ public sealed partial class ContentDatabase
             throw new ContentException(def.Id.Value, "a court event needs a positive weight and at least one option.");
         }
 
-        if (def.Other is not null and not "rival" and not "friend")
+        if (def.Other is not null and not "rival" and not "friend" and not "displaced" and not "shared_shift" and not "road_food" and not "same_traveller")
         {
-            throw new ContentException(def.Id.Value, $"other must be rival or friend, not '{def.Other}'.");
+            throw new ContentException(def.Id.Value, $"unknown event participant '{def.Other}'.");
+        }
+
+        if (def.Other is "displaced" or "shared_shift" or "road_food" or "same_traveller"
+            && (def.Subject != CourtEventSubject.Road || def.Artifact || def.ChainOnly != (def.Other == "same_traveller")))
+        {
+            throw new ContentException(def.Id.Value, "a memory-based meeting starts a road event and the same traveler continues one.");
         }
 
         foreach (string trait in def.RequiresTraits)
@@ -1612,6 +1623,11 @@ public sealed partial class ContentDatabase
                 if (effect.Kind == CourtEffectKind.Ability && !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(effect.Ability, ignoreCase: true, out _))
                 {
                     throw new ContentException(def.Id.Value, $"unknown ability '{effect.Ability}'.");
+                }
+
+                if (effect.Kind == CourtEffectKind.ReceiveOtherSilver && (def.Other is null || effect.Amount <= 0))
+                {
+                    throw new ContentException(def.Id.Value, "taking silver needs a named payer and a positive amount.");
                 }
 
                 if ((effect.Kind == CourtEffectKind.RelationOther) && def.Other is null)
