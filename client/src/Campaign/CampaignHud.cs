@@ -499,8 +499,8 @@ public sealed partial class CampaignHud : Control
 
         string today = newest is { Tick: >= 0 } ? dayOf(newest.Tick) : string.Empty;
         int routine = book.RoutineSince(heads.Count > 0 ? heads[0] : null);
-        string title = today.Length > 0 ? $"{Loc.T("연대기")}  ·  {today}" : Loc.T("연대기");
-        _logTitle!.Text = routine > 0 ? $"{title}  ·  {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
+        string title = today.Length > 0 ? $"{Loc.T("연대기")}, {today}" : Loc.T("연대기");
+        _logTitle!.Text = routine > 0 ? $"{title}, {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
 
         for (int i = 0; i < LogLines; i++)
         {
