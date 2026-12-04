@@ -1,0 +1,35 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzz_moraeiri_night_road_01_drywell_invitation",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/moraeiri_guide",
+  "scene": "moraeiri_dunes",
+  "names": {
+    "ko": "달이 보이지 않는 밤에도",
+    "en": "Even When the Moon Is Gone"
+  },
+  "text": {
+    "ko": "마른우물에서 상단의 안내를 맡는 사힐은 모래 위에 세 개의 그림자를 그렸다. 어머니가 달울음을 올리던 자리의 돌탑이었다. 아버지가 한낮의 길로 갔다가 돌아오지 않은 날, 어머니는 달이 뜨기도 전에 가족들을 모아 울었다. 함께 돌아올 사람이 아직 남아 있다고 믿으면 그렇게 한다고 했다.\n\n해가 진 뒤 밤돌탑으로 곧장 가면, 탑 앞에서 지키는 불이 보인다. 사힐이 그 불을 돌보는 가족을 소개해 주겠다고 했다. 이튿날부터 밤 여덟 시 이후나 새벽 다섯 시 전에 마른우물에서 출발하면 된다.",
+    "en": "At Drywell the caravan guide Sahil draws three shadows in the sand. They are the cairn where his mother called to the moon. His father once took the midday road and did not come back. His mother gathered the family to howl before moonrise. You call then, she said, if you still believe someone is on the way home.\n\nTake the direct road from Drywell after dark and you can see a flame kept in front of Nightcairn. Sahil offers to introduce the family who tend it. From tomorrow on, leave at or after eight in the evening or before five in the morning."
+  },
+  "when": {
+    "reach": [
+      "core:region/drywell"
+    ],
+    "atRest": true,
+    "mapRegions": [
+      "core:region/nightcairn",
+      "core:region/redwell"
+    ],
+    "choseAny": [
+      {
+        "beat": "core:saga/mi1_stars",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/mi1_stars",
+        "option": 1
+      }
+    ]
+  }
+}

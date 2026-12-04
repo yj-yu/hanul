@@ -5162,3 +5162,6 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 카메라,Camera
 받는 고을에 식량을 들일 자리가 부족하다.,The receiving town has no room for the full shipment.
 식량을 보낼 길이 막혀 있다.,The road for the food shipment is closed.
+"{0}에서 {1}로 곧장 간다. 출발은 {2:00}:00부터 {3:00}:00 전까지.","Go directly from {0} to {1}. Leave from {2:00}:00 until just before {3:00}:00."
+"{0}부터, {1}","From {0}, {1}"
+밤에 출발,Leave at night

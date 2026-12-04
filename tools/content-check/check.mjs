@@ -1624,6 +1624,9 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero at rest beside a defined seasonal crossing");
       }
     }
+    if (when.departAtNight && (!when.arriveFrom || when.arriveViaSea)) {
+      errors.push(`${file}: a night departure needs a promised land route`);
+    }
     if (when.arriveViaSea !== undefined && when.arriveFrom === undefined) {
       errors.push(`${file}: a promised sea visit needs a departure port`);
     }
@@ -1704,7 +1707,7 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a promised visit needs a destination and earlier hero invitations`);
       }
     } else if (entry.promisedVisit && when.arriveFrom && !(when.chose?.length)) {
-      const visitConditions = new Set(["reach", "atRest", "afterDays", "arriveFrom", "arriveViaSea"]);
+      const visitConditions = new Set(["reach", "atRest", "afterDays", "arriveFrom", "arriveViaSea", "departAtNight"]);
       if (Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(file + ": a promised route from a witnessed scene needs only a departure and destination");
       }
@@ -1719,6 +1722,7 @@ for (const [id, { file, scenario }] of scenarios) {
       } else {
         visitConditions.add("arriveFrom");
         visitConditions.add("arriveViaSea");
+        visitConditions.add("departAtNight");
       }
       if (scope !== "hero" || source?.scope !== "hero" || !when.atRest
           || (returnsToEarlierRegion ? when.arriveFrom || when.season : when.reach?.length !== 1 || delay?.sameRegion)
