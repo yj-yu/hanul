@@ -4,22 +4,28 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private readonly List<Node3D> _marketLoads = [];
+    private readonly List<(Node3D Base, MeshInstance3D Sack, Vector3 Home)> _marketLoads = [];
     private int _marketLoadsUsed;
     private BoxMesh? _marketPallet;
 
     internal void BeginMarketLoads() => _marketLoadsUsed = 0;
 
-    internal void PlaceMarketLoad(Vector2 at, Vector2 outward)
+    internal void PlaceMarketLoad(Vector2 at, Vector2 outward, float lift)
     {
         if (_marketLoadsUsed == _marketLoads.Count)
         {
             _marketLoads.Add(BuildMarketLoad());
         }
 
-        Node3D load = _marketLoads[_marketLoadsUsed++];
+        (Node3D load, MeshInstance3D sack, Vector3 rest) = _marketLoads[_marketLoadsUsed++];
         load.Position = GroundSpatial(at, 0.08f);
         load.Rotation = Vector3.Up * TravelYaw(outward);
+        Vector3 shifted = rest + new Vector3(lift * 0.23f, lift, 0f);
+        if (sack.Position != shifted)
+        {
+            sack.Position = shifted;
+            sack.Rotation = new Vector3(lift * 0.19f, 0.22f, -lift * 0.16f);
+        }
         load.Show();
     }
 
@@ -27,11 +33,11 @@ internal sealed partial class TownSpatialView
     {
         for (int i = _marketLoadsUsed; i < _marketLoads.Count; i++)
         {
-            _marketLoads[i].Hide();
+            _marketLoads[i].Base.Hide();
         }
     }
 
-    private Node3D BuildMarketLoad()
+    private (Node3D, MeshInstance3D, Vector3) BuildMarketLoad()
     {
         var load = new Node3D();
         _viewport.AddChild(load);
@@ -44,13 +50,15 @@ internal sealed partial class TownSpatialView
             Scale = new Vector3(9.6f, 0.62f, 6.6f),
         });
         float seat = _grainSackMesh is CapsuleMesh ? 1.65f : 0.65f;
-        load.AddChild(new MeshInstance3D
+        Vector3 rest = new(-1.9f, seat, 0.55f);
+        var workingSack = new MeshInstance3D
         {
             Mesh = _grainSackMesh,
-            Position = new Vector3(-1.9f, seat, 0.55f),
+            Position = rest,
             Rotation = Vector3.Up * 0.22f,
             Scale = new Vector3(4.55f, 4.45f, 4.40f),
-        });
+        };
+        load.AddChild(workingSack);
         load.AddChild(new MeshInstance3D
         {
             Mesh = _grainSackMesh,
@@ -58,6 +66,6 @@ internal sealed partial class TownSpatialView
             Rotation = Vector3.Up * -0.51f,
             Scale = new Vector3(3.6f, 3.7f, 4.0f),
         });
-        return load;
+        return (load, workingSack, rest);
     }
 }

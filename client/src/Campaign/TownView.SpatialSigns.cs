@@ -34,6 +34,7 @@ public partial class TownView
     private void PaintSpatialSigns(Node2D canvas, Rect2 visible)
     {
         Rect2? actionCaption = TownActionBounds();
+        Rect2 clock = CaptionClock?.CaptionBoundsIn(this) ?? default;
         _visibleVenueSigns.Clear();
         _venueSign ??= SignStyle(false);
         _activeVenueSign ??= SignStyle(true);
@@ -70,9 +71,9 @@ public partial class TownView
             const float signHeight = 13f;
             point.X = Mathf.Clamp(point.X, width * 0.5f, Width - width * 0.5f);
             point.Y = Mathf.Clamp(point.Y, 14f, Height - 15f - signHeight);
-            Vector2 anchor = point - canvas.Position;
             Rect2 area = new(new Vector2(-width * 0.5f, 0f).Round(), new Vector2(width, signHeight));
-            Rect2 occupied = new(point + area.Position, area.Size);
+            Rect2 occupied = ClearTownClock(new Rect2(point + area.Position, area.Size), clock, 15f);
+            Vector2 anchor = occupied.Position - area.Position - canvas.Position;
             if (actionCaption is { } action && action.Intersects(occupied))
             {
                 return;

@@ -635,6 +635,24 @@ public sealed partial class TownView
 
     // ---------------------------------------------------------------- drawing
 
+    internal TimeBar? CaptionClock { private get; set; }
+
+    private static Rect2 ClearTownClock(Rect2 box, Rect2 clock, float bottomMargin)
+    {
+        if (!clock.HasArea() || !clock.Intersects(box))
+        {
+            return box;
+        }
+
+        float left = clock.Position.X - box.Size.X - 1f;
+        float below = Mathf.Min(clock.End.Y + 1f, Height - box.Size.Y - bottomMargin);
+        // Shift along the shorter clear path so the label stays close to its speaker or roof.
+        box.Position = left >= 2f && box.Position.X - left < below - box.Position.Y
+            ? new Vector2(left, box.Position.Y)
+            : new Vector2(box.Position.X, below);
+        return box;
+    }
+
     /// <summary>Speech bubbles over the talking townsperson and the passers-by, in screen space over the town.</summary>
     private void PaintBubbles(Node2D canvas)
     {
@@ -646,6 +664,7 @@ public sealed partial class TownView
 
         _ambientBubbleBounds.Clear();
         Rect2? actionCaption = TownActionBounds();
+        Rect2 clock = CaptionClock?.CaptionBoundsIn(this) ?? default;
         foreach (Bark b in _barks)
         {
             if (Chatting)
@@ -661,7 +680,7 @@ public sealed partial class TownView
             if (fade > 0f)
             {
                 DrawBubble(canvas, ToView(b.Npc.Position) - new Vector2(0, 22 * _zoom), b.Text, null, 150f, fade, small: true,
-                    actionCaption: actionCaption);
+                    clock, actionCaption);
             }
         }
 
@@ -670,12 +689,12 @@ public sealed partial class TownView
             string line = _chatLines[_chatIndex];
             int shown = Math.Clamp((int)_chatShown, 0, line.Length);
             string more = _chatIndex + 1 < _chatLines.Count ? " ▸" : string.Empty;
-            DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false);
+            DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false, clock);
         }
     }
 
     private void DrawBubble(Node2D canvas, Vector2 tip, string text, string? name, float maxWidth, float alpha, bool small,
-        Rect2? actionCaption = null)
+        Rect2 clock, Rect2? actionCaption = null)
     {
         Font font = _font!;
         int size = small ? Math.Max(8, _fontSize - 1) : _fontSize;
@@ -685,6 +704,7 @@ public sealed partial class TownView
         float height = textSize.Y + nameHeight + 6;
         var box = new Rect2(tip.X - width / 2f, tip.Y - height - 5, width, height);
         box.Position = new Vector2(Mathf.Clamp(box.Position.X, 2, Width - width - 2), Mathf.Clamp(box.Position.Y, 14, Height - height - 16));
+        box = ClearTownClock(box, clock, 16f);
         if (small)
         {
             var occupied = new Rect2(box.Position - new Vector2(2f, 2f), box.Size + new Vector2(4f, 6f));

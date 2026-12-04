@@ -20,13 +20,13 @@ public sealed partial class TownView
     private void UpdateResidentMarketShift(Npc npc, Character resident)
     {
         Vector2I? work = _marketDoor.HasValue && _run!.World.IsWorkingMarketShift(resident) ? _marketDoor : null;
+        npc.PaidMarketPartner = work.HasValue ? _run!.World.ActiveMarketPartnerOf(resident) ?? -1 : -1;
         if (work == npc.PaidMarketDoor)
         {
             return;
         }
 
         npc.PaidMarketDoor = work;
-        npc.PaidMarketPartner = work.HasValue ? _run!.World.ActiveMarketPartnerOf(resident) ?? -1 : -1;
         npc.PaidMarketStand = null;
         npc.Wait = 0f;
         npc.Path.Clear();
@@ -111,6 +111,20 @@ public sealed partial class TownView
         int partner = npc.PaidMarketPartner < 0 ? npc.Id : npc.PaidMarketPartner;
         float phase = (Math.Min(npc.Id, partner) & 3) * 0.35f + (npc.Id > partner ? -0.38f : 0f);
         return VenueWorkPose(npc.Culture, "market", close: npc == _nearNpc, phase: phase);
+    }
+
+    private float MarketSackLift(Npc first, Npc? second)
+    {
+        return Math.Max(Lift(StreetMarketWorkPose(first)), second is null ? 0f : Lift(StreetMarketWorkPose(second)));
+
+        // A sack shifts during the lean, then settles onto the same pallet while the workers straighten.
+        static float Lift(int frame) => frame switch
+        {
+            2 or 6 => 0.24f,
+            3 or 5 => 0.65f,
+            4 => 0.95f,
+            _ => 0f,
+        };
     }
 
     private void WalkToMarketShoulder(Npc npc, Vector2I door)
