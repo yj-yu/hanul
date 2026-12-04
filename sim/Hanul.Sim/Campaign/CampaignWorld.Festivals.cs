@@ -20,6 +20,35 @@ public sealed partial class CampaignWorld
     /// <summary>The festivals of the content, in id order; event Values index into this list.</summary>
     public IReadOnlyList<FestivalDef> FestivalDefs => _festivalDefs ??= Content.Festivals.ToArray();
 
+    private Dictionary<(int A, int B), FestivalDef[]>? _markedObservanceRoutes;
+
+    private FestivalDef? RouteMarkingAt(int from, int to, int day)
+    {
+        _markedObservanceRoutes ??= FestivalDefs
+            .Where(festival => festival.Observance is { Route: { } route } local
+                && _regionIndex.ContainsKey(local.Region) && _regionIndex.ContainsKey(route.To))
+            .GroupBy(festival => RoadPair(_regionIndex[festival.Observance!.Region], _regionIndex[festival.Observance.Route!.To]))
+            .ToDictionary(group => group.Key, group => group.OrderBy(festival => festival.Observance!.Route!.TimePercent).ToArray());
+
+        if (!_markedObservanceRoutes.TryGetValue(RoadPair(from, to), out FestivalDef[]? markings)
+            || SeasonOf(day).Season is not { } season)
+        {
+            return null;
+        }
+
+        foreach (FestivalDef marking in markings)
+        {
+            if (marking.Season == season.Id && ObservanceSite(marking.Observance!) >= 0)
+            {
+                return marking;
+            }
+        }
+
+        return null;
+
+        static (int A, int B) RoadPair(int a, int b) => (Math.Min(a, b), Math.Max(a, b));
+    }
+
     /// <summary>Indices of the festivals that fall on the given day of the war.</summary>
     public List<int> FestivalsOn(int day)
     {
@@ -183,24 +212,7 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        int choice = BeatIndex(echo.Beat);
-        for (int i = _sagaLog.Count - 1; i >= 0; i--)
-        {
-            SagaEntry result = _sagaLog[i];
-            if (result.Day >= beforeDay || _beatDefs[result.Beat].AnnalsEcho?.Beat != echo.Beat)
-            {
-                continue;
-            }
-
-            // The choice establishes the custom in its home town even if its first result was witnessed elsewhere.
-            int origin = LatestHeroSagaEntry(choice, result.Hero);
-            if (origin >= 0 && origin < i && _sagaLog[origin].Region == site)
-            {
-                return result;
-            }
-        }
-
-        return null;
+        return CurrentRegionalSagaOutcome(echo.Beat, site, beforeDay);
     }
 
     /// <summary>A contestant's score: their ability plus the day's luck, a fixed mix of who they are and the day.</summary>

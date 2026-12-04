@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zzz_zzz_oath_hammer_04_slate",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/dolme_oath_stone",
+  "names": {
+    "ko": "일다가 읽은 줄",
+    "en": "The Line Ilda Read"
+  },
+  "text": {
+    "ko": "브레나는 아린의 딸 일다가 올 때까지 돌 앞에서 기다렸다. 일다는 아버지 이름 밑에 새겨진 일의 순서를 오래 읽었다. 아버지 기침 뒤에도 풍구를 더 밟게 한 사람이 자기였다고 브레나가 말했다. 일다는 그 말도 새길 거냐고 물었다.\n\n그날 두 사람은 이름을 더 새기지 않았다. 대신 쉬어 달라는 말이 나오면 누가 일을 멈출 수 있는지 적었다. 브레나는 공방을 맡은 사람뿐 아니라 풍구 앞에 서 있는 사람도 망치를 내려놓을 수 있다고 자기 손으로 적었다. 스카만에서는 새 망치로 배를 맞이했다. 사라의 아버지는 한 번 치는 소리부터 다시 배워야 했다.",
+    "en": "Brena waits beside the stone until Ilda, Arin's daughter, arrives. Ilda reads the sequence of work beneath her father's name. Brena says she was the one who made him pump the bellows again after he started coughing. Ilda asks if she intends to carve that, too.\n\nThey cut no more names that day. They write down who can stop the work when someone needs to rest. In her own hand Brena adds that the person at the bellows may put down the hammer, just as the foreman may. In Skabay a new hammer greets the boat. Sara's father has to learn its sound from the first strike."
+  },
+  "when": {
+    "reach": [
+      "core:region/dumhall"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_oath_hammer_03_hearing",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_oath_hammer_03_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localOrder": 4,
+  "fame": 7,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_oath_hammer_03_hearing",
+    "text": {
+      "ko": "둠홀 깊은 대장간은 풍구 앞에 선 사람도 일을 멈출 수 있다고 새겼다. 스카만 나루에는 새 망치를 보냈다.",
+      "en": "Dumhall's deep forge recorded the right of anyone standing at the bellows to stop the work. Skabay received a new ferry hammer."
+    },
+    "memorial": {
+      "region": "core:region/dumhall",
+      "names": {
+        "ko": "풍구 옆 작업 중지문",
+        "en": "The Stop Notice by the Bellows"
+      },
+      "text": {
+        "ko": "작업을 멈추게 할 권리는 풍구 앞에 선 이에게도 있다. 글 옆에는 망치 자루의 빗금이 옮겨져 있다.",
+        "en": "The person at the bellows has the right to stop the work. Beside the notice are the scores copied from a hammer's handle."
+      }
+    }
+  }
+}

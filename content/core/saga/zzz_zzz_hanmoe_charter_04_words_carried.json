@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_04_words_carried",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_hanmoe_charter",
+  "scene": "hanmoe_peaks",
+  "names": {
+    "ko": "두 번 듣고 돌아온 사람",
+    "en": "The One Who Came Back to Hear It Twice"
+  },
+  "text": {
+    "ko": "흰뫼에 다시 온 수재는 자기 고을에서 처음 전한 말이 옛 시합에서 이긴 사람 이야기였다고 했다. 둘째 집에서 오늘도 그길로 갈 수 있느냐는 말을 듣고 당지기에게 다시 왔다. 당지기는 고개를 끄덕이고 수재가 읽은 옛 줄 옆에, 올해 물을 수 있는 사람을 한 줄 더 적었다.",
+    "en": "At Huinmoe, Sujae says she began by telling her village who won the old trial. The second household asked whether the same road was still open. She came back to ask the keeper. Beside the old line he writes whom a person can ask this year."
+  },
+  "when": {
+    "reach": [
+      "core:region/huinmoe"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_hanmoe_charter_03_read_the_rules",
+        "days": 3
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_hanmoe_charter_03_read_the_rules",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_hanmoe_charter_03_read_the_rules",
+    "text": {
+      "ko": "흰뫼에서 옛 법을 소리 내어 읽었다. 돌아온 수재는 올해 누구에게 물을 수 있는지도 장에 남겼다.",
+      "en": "Huinmoe read the old rule aloud. When Sujae returned, the page gained a line about whom to ask this year."
+    }
+  }
+}

@@ -43,4 +43,11 @@ public sealed record FestivalDef
 
 /// <summary>The place and precedent of a local ceremony, with its effects on order and the provisions it shares.</summary>
 public sealed record LocalObservance(ContentId Region, ContentId Outcome, int Order = 0, bool Quiet = false, int Rations = 0,
-    bool CurrentAge = false);
+    bool CurrentAge = false, ObservanceRoute? Route = null);
+
+/// <summary>Markings that shorten individual travel on one land link during the observance's season.</summary>
+public sealed record ObservanceRoute(ContentId To, int TimePercent)
+{
+    public const int MinTimePercent = 75;
+    public const int MaxTimePercent = 99;
+}

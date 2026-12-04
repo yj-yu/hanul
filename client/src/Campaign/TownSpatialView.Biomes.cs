@@ -318,9 +318,9 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(Canopy("#758d54"), crowns);
     }
 
-    internal void AddWetlandReeds(Vector2 centre, Vector2 radius, float width)
+    internal void AddWetlandReeds(Vector2 centre, Vector2 radius, float width, Func<Vector2, bool> canPlace)
     {
-        AddReedPatches(WetlandReedFeet(centre, radius, width).ToList(), wetlandWind: true);
+        AddReedPatches(WetlandReedFeet(centre, radius, width).Where(canPlace).ToList(), canPlace);
     }
 
     internal static IEnumerable<Vector2> WetlandReedFeet(Vector2 centre, Vector2 radius, float width)
@@ -344,14 +344,22 @@ internal sealed partial class TownSpatialView
         var banks = new List<Vector2>();
         for (int i = 7; i < centreline.Count - 8; i += 4)
         {
-            Vector2 water = centreline[i];
-            Vector2 at = water + Vector2.Right * (i % 3 == 0 ? -1f : 1f) * (channel.HalfWidthAt(water.Y) + 2f);
-            if (canPlace(at))
+            uint key = TownGround.Hash(i, centreline.Count, 2197);
+            if (key % 7 < 2)
             {
-                banks.Add(at);
+                continue;
+            }
+
+            Vector2 water = centreline[i];
+            float side = (key & 8) == 0 ? -1f : 1f;
+            float margin = 1.5f + (key >> 10) % 5;
+            Vector2 edge = water + Vector2.Right * side * (channel.HalfWidthAt(water.Y) + margin);
+            if (canPlace(edge))
+            {
+                banks.Add(edge);
             }
         }
-        AddReedPatches(banks);
+        AddReedPatches(banks, canPlace);
     }
 
     internal void AddRiverBankGroundcover(FieldRiverChannel channel, float fieldDepth, Func<Vector2, bool> canPlace)
@@ -402,39 +410,6 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(GrassTuft("#536843"), bankGrass, castShadows: false);
         AddFieldInstances(GrassTuft("#758454"), meadowGrass, castShadows: false);
         AddFieldInstances(FieldOrb("#c7b67b"), blooms, castShadows: false);
-    }
-
-    private void AddReedPatches(List<Vector2> banks, bool wetlandWind = false)
-    {
-        var leaves = new List<Transform3D>();
-        var heads = new List<Transform3D>();
-        for (int clump = 0; clump < banks.Count; clump++)
-        {
-            for (int sprig = 0; sprig < 6; sprig++)
-            {
-                float facing = sprig * 2.4f + clump * 0.4f;
-                Vector2 foot = banks[clump] + Vector2.FromAngle(facing) * (1.4f * sprig);
-                float height = 6f + 7f * Mathf.Abs(Mathf.Sin(facing * 2.7f));
-                Basis lean = new Basis(Vector3.Forward, Mathf.Sin(facing) * 0.27f);
-                leaves.Add(new Transform3D(lean.Scaled(new Vector3(0.9f, height, 1.1f)),
-                    GroundSpatial(foot, height * 0.48f)));
-                if (sprig < 3)
-                {
-                    heads.Add(FieldTransform(foot + new Vector2(height * 0.10f * Mathf.Sin(facing), 0f),
-                        height - 0.45f, new Vector3(1.6f, 3.5f, 1.65f), facing));
-                }
-            }
-        }
-        Material stemMaterial = FieldMaterial(new Color("#68764f"));
-        SphereMesh seedHeads = Canopy("#a18350");
-        if (wetlandWind)
-        {
-            var (stems, seeds) = WetlandReedMaterials();
-            stemMaterial = stems;
-            seedHeads.Material = seeds;
-        }
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stemMaterial }, leaves);
-        AddFieldInstances(seedHeads, heads);
     }
 
     private static SphereMesh Canopy(string pigment) => new()

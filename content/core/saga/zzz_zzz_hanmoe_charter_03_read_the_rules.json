@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_03_read_the_rules",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_hanmoe_charter",
+  "scene": "hanmoe_peaks",
+  "names": {
+    "ko": "다음 사람이 설 곳",
+    "en": "Where the Next Person Will Stand"
+  },
+  "text": {
+    "ko": "흰뫼 당나무 아래에서 당지기가 종이를 폈다. 글을 아는 사람만 옛 법을 물어볼 수 있으면 내년에 와서 또 같은 자리에서 물어야 한다고 했다. 수재는 사람들 앞에서 자기 집 이야기를 해도 좋지만, 어머니 이름을 모르는 사람이 대신 서명하는 일은 없었으면 한다고 했다.\n\n역참마다 사본을 놓으려면 필사자에게 삯을 줘야 한다. 오늘 모인 사람들과 먼저 소리 내 읽고, 자기 고을로 돌아갈 때 직접 전하게 할 수도 있다.",
+    "en": "The keeper spreads a sheet beneath the shrine tree at Huinmoe. If only those who read can ask about the old rule, the rest will have to come back next year with the same questions. Sujae is willing to tell her household's story aloud. She asks that nobody who never knew her mother sign for her.\n\nPutting a copy at every post station means paying a copyist. Or the people already here can read it out together and take what they heard back to their villages."
+  },
+  "when": {
+    "reach": [
+      "core:region/huinmoe"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_hanmoe_charter_02_read_open",
+      "core:saga/zzz_zzz_hanmoe_charter_02_read_landed",
+      "core:saga/zzz_zzz_hanmoe_charter_02_read_vote"
+    ]
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "역참에 둘 사본의 필사비를 낸다",
+        "en": "Pay for copies at the relay stations"
+      },
+      "text": {
+        "ko": "당지기는 예전에 있었던 일과 지금 참가하려면 밟을 절차를 다른 면에 적었다. 수재가 바람재에 첫 사본을 갖다 주기로 했다. 다음에 바람재에 들르면 역참에 놓인 종이를 확인할 수 있다.",
+        "en": "The keeper puts the old account on one side and today's rules for entry on the other. Sujae takes the first copy to Baramjae. Stop at the relay station when you return to Baramjae to see the copy."
+      },
+      "personalCost": 12,
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "모인 사람들과 읽고 고을마다 직접 전한다",
+        "en": "Read together and let each village carry the words home"
+      },
+      "text": {
+        "ko": "당지기는 첫 줄을 읽고 수재가 자기 말로 다시 읽을 때까지 기다렸다. 다음에 흰뫼에 들르면 사람들이 어느 줄을 먼저 전했는지 들을 수 있다.",
+        "en": "The keeper reads the first line and waits for Sujae to say what she understood in her own words. On your next visit to Huinmoe, ask which lines people carried home."
+      }
+    }
+  ]
+}

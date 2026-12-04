@@ -111,8 +111,65 @@ public sealed partial class CampaignWorld
     /// <summary>Holy sites of a faith that lie in this world, as region indices, first the seat of a temporal head.</summary>
     public IReadOnlyList<int> HolySitesOf(int faith) => _holySites[faith];
 
-    /// <summary>Destinations open to a hero's personal rite, including guest shrines.</summary>
-    public IReadOnlyList<int> PilgrimageSitesOf(int faith) => _pilgrimageSites[faith];
+    /// <summary>Destinations open to a hero's personal rite, including witnessed and inherited guest shrines.</summary>
+    public IReadOnlyList<int> PilgrimageSitesOf(int faith)
+    {
+        int[] permanent = _pilgrimageSites[faith];
+        List<int>? sites = null;
+        foreach (GuestShrine shrine in SagaGuestShrinesOf(faith))
+        {
+            if (!permanent.Contains(shrine.Site) && sites?.Contains(shrine.Site) != true && GuestShrineIsOpen(shrine))
+            {
+                (sites ??= new List<int>(permanent)).Add(shrine.Site);
+            }
+        }
+
+        return sites is null ? permanent : sites;
+    }
+
+    private readonly record struct GuestShrine(int Site, int Origin, int Outcome, ContentId Charter);
+
+    private Dictionary<int, List<GuestShrine>>? _sagaGuestShrines;
+
+    private IReadOnlyList<GuestShrine> SagaGuestShrinesOf(int faith)
+    {
+        _sagaGuestShrines ??= IndexSagaGuestShrines();
+        return _sagaGuestShrines.TryGetValue(faith, out List<GuestShrine>? permits) ? permits : Array.Empty<GuestShrine>();
+    }
+
+    private bool GuestShrineIsOpen(GuestShrine shrine) =>
+        CurrentRegionalSagaOutcome(shrine.Charter, shrine.Origin, Day + 1) is { } current
+            ? current.Beat == shrine.Outcome
+            : HasRegionalLegacyOutcome(_regionData[shrine.Origin].Id, _beatDefs[shrine.Outcome].Id);
+
+    private Dictionary<int, List<GuestShrine>> IndexSagaGuestShrines()
+    {
+        var byFaith = new Dictionary<int, List<GuestShrine>>();
+        for (int outcome = 0; outcome < _beatDefs.Length; outcome++)
+        {
+            SagaBeatDef beat = _beatDefs[outcome];
+            if (beat.AnnalsEcho is not { GuestShrineFaiths: { } faiths } echo
+                || !_regionIndex.TryGetValue(beat.When.Reach[0], out int site)
+                || !_regionIndex.TryGetValue(_beatDefs[BeatIndex(echo.Beat)].When.Reach[0], out int origin))
+            {
+                continue;
+            }
+
+            var shrine = new GuestShrine(site, origin, outcome, echo.Beat);
+            foreach (ContentId id in faiths)
+            {
+                int faith = FaithIndexOf(id);
+                if (!byFaith.TryGetValue(faith, out List<GuestShrine>? permits))
+                {
+                    byFaith.Add(faith, permits = new List<GuestShrine>());
+                }
+
+                permits.Add(shrine);
+            }
+        }
+
+        return byFaith;
+    }
 
     public int FervorOf(int faith) => _fervor[faith];
 
@@ -734,7 +791,8 @@ public sealed partial class CampaignWorld
             return "forbidden";
         }
 
-        if (Array.IndexOf(hero ? _pilgrimageSites[faith] : _holySites[faith], site) < 0)
+        IReadOnlyList<int> sites = hero ? PilgrimageSitesOf(faith) : _holySites[faith];
+        if (!sites.Contains(site))
         {
             return "site";
         }
@@ -810,6 +868,7 @@ public sealed partial class CampaignWorld
             person.Silver -= PilgrimageSilver;
             EndPilgrimage(person, site);
             RecordCrossTraditionPilgrimage(person, site);
+            RecordGuestShrinePilgrimage(person, site);
             return;
         }
 

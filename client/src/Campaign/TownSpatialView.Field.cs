@@ -6,6 +6,8 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string PaintedPixelSampling = GroundArt.PaintedPixelSampling;
+
     private const string FieldGroundShader = """
         shader_type spatial;
         render_mode specular_disabled, cull_disabled;
@@ -44,6 +46,7 @@ internal sealed partial class TownSpatialView
         varying float basalt_cover;
 
         varying vec2 ground_px;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             ground_px = UV;
@@ -58,6 +61,9 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 at = floor(ground_px);
+            vec2 ground_dx = dFdx(ground_px);
+            vec2 ground_dy = dFdy(ground_px);
+            vec2 painted_px = painted_texels(ground_px, ground_dx, ground_dy);
             vec3 color;
             float from_mix = 0.0;
             float to_mix = 0.0;
@@ -65,16 +71,16 @@ internal sealed partial class TownSpatialView
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
                 from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
                 to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
-                vec2 base_uv = ground_px / base_size;
-                vec2 from_uv = ground_px / from_size;
-                vec2 to_uv = ground_px / to_size;
-                // Resolve the mip gradients before the branches that vary across a draw.
-                vec2 base_dx = dFdx(base_uv);
-                vec2 base_dy = dFdy(base_uv);
-                vec2 from_dx = dFdx(from_uv);
-                vec2 from_dy = dFdy(from_uv);
-                vec2 to_dx = dFdx(to_uv);
-                vec2 to_dy = dFdy(to_uv);
+                vec2 base_uv = painted_px / base_size;
+                vec2 from_uv = painted_px / from_size;
+                vec2 to_uv = painted_px / to_size;
+                // Select the mip with the continuous world gradients, before snapping to pixel art.
+                vec2 base_dx = ground_dx / base_size;
+                vec2 base_dy = ground_dy / base_size;
+                vec2 from_dx = ground_dx / from_size;
+                vec2 from_dy = ground_dy / from_size;
+                vec2 to_dx = ground_dx / to_size;
+                vec2 to_dy = ground_dy / to_size;
 
                 if (to_mix == 1.0) {
                     color = textureGrad(to_tile, to_uv, to_dx, to_dy).rgb * to_grade.rgb;
@@ -94,7 +100,8 @@ internal sealed partial class TownSpatialView
                     }
                 }
             } else {
-                color = texture(base_tile, ground_px / base_size).rgb * terrain_grade.rgb;
+                color = textureGrad(base_tile, painted_px / base_size,
+                    ground_dx / base_size, ground_dy / base_size).rgb * terrain_grade.rgb;
             }
             if (ground_detail) {
                 vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 192.0) * 2.0 - 1.0);
@@ -252,6 +259,7 @@ internal sealed partial class TownSpatialView
         uniform float tide = 0.5;
         varying float water_edge;
         varying vec2 ground_px;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             ground_px = UV;
@@ -1105,24 +1113,28 @@ internal sealed partial class TownSpatialView
         var buffer = new float[instances.Count * transformSize];
         for (int i = 0; i < instances.Count; i++)
         {
-            Transform3D transform = instances[i];
-            Basis basis = transform.Basis;
-            Vector3 origin = transform.Origin;
-            int offset = i * transformSize;
-            buffer[offset] = basis.X.X;
-            buffer[offset + 1] = basis.Y.X;
-            buffer[offset + 2] = basis.Z.X;
-            buffer[offset + 3] = origin.X;
-            buffer[offset + 4] = basis.X.Y;
-            buffer[offset + 5] = basis.Y.Y;
-            buffer[offset + 6] = basis.Z.Y;
-            buffer[offset + 7] = origin.Y;
-            buffer[offset + 8] = basis.X.Z;
-            buffer[offset + 9] = basis.Y.Z;
-            buffer[offset + 10] = basis.Z.Z;
-            buffer[offset + 11] = origin.Z;
+            WriteFieldTransform(buffer, i * transformSize, instances[i]);
         }
         batch.Buffer = buffer;
+    }
+
+    // Godot takes the transform as three four-float rows.
+    private static void WriteFieldTransform(float[] buffer, int offset, Transform3D transform)
+    {
+        Basis basis = transform.Basis;
+        Vector3 origin = transform.Origin;
+        buffer[offset] = basis.X.X;
+        buffer[offset + 1] = basis.Y.X;
+        buffer[offset + 2] = basis.Z.X;
+        buffer[offset + 3] = origin.X;
+        buffer[offset + 4] = basis.X.Y;
+        buffer[offset + 5] = basis.Y.Y;
+        buffer[offset + 6] = basis.Z.Y;
+        buffer[offset + 7] = origin.Y;
+        buffer[offset + 8] = basis.X.Z;
+        buffer[offset + 9] = basis.Y.Z;
+        buffer[offset + 10] = basis.Z.Z;
+        buffer[offset + 11] = origin.Z;
     }
 
     private Material TiledFieldMaterial(Texture2D? tile, Color fallback, Texture2D? from = null,

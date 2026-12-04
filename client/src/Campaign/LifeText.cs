@@ -14,12 +14,18 @@ public static class LifeText
     public static string FirstLegExpenses(RoadDepartureQuote quote)
     {
         string expenses = Loc.F("첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
-        return quote.GivenRations > 0 ? expenses + ", " + GivenRoadMeal(quote) : expenses;
+        if (quote.GivenRations > 0)
+        {
+            expenses += ", " + GivenRoadMeal(quote);
+        }
+        return quote.RouteMarking is { } marking ? expenses + ", " + MarkedRoad(marking) : expenses;
     }
 
     public static string GivenRoadMeal(RoadDepartureQuote quote) => quote.GivenRationSource is { } source
         ? Loc.F("{0}에서 {1}끼", source.Local(), quote.GivenRations)
         : Loc.F("부엌에서 {0}끼", quote.GivenRations);
+
+    public static string MarkedRoad(LocalizedText marking) => Loc.F("‘{0}’ 길표지로 시간 단축", marking.Local());
 
     public static string Venue(string venue) => venue switch
     {

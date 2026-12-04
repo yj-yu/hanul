@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_02_read_open",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_hanmoe_charter",
+  "scene": "hanmoe_peaks",
+  "names": {
+    "ko": "활을 빌릴 수 있는가",
+    "en": "May I Borrow a Bow"
+  },
+  "text": {
+    "ko": "바람재의 옛 글을 읽던 약초꾼 수재가 관직을 받으면 성을 가진 사람과 같은 줄에 설 수 있는지 물었다. 나무를 깎아 제 활을 만드는 동안 밭일을 대신할 사람은 없다고 했다. 비문에는 어느 줄에 서는지는 적혀 있었지만 활을 어디서 구하는지는 없었다. 흰뫼의 당지기가 옛 줄을 매어 볼 날을 잡아 두었다.",
+    "en": "Sujae the herb gatherer reads the old inscription and asks whether an officer can stand beside a castellan. There is nobody to mind her field while she makes a bow. The stone says where to stand. It says nothing about finding a bow. The keeper at Huinmoe has set a day to lay out the old line."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "mapRegions": [
+      "core:region/huinmoe"
+    ],
+    "readInscription": "core:saga/zzz_zzz_hanmoe_charter_01_open_bow",
+    "inscriptionChoiceGroup": [
+      "core:saga/he1_bow_or_vote",
+      "core:saga/he2_young_bow"
+    ]
+  }
+}

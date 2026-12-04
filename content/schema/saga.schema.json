@@ -64,6 +64,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "unsettledSuccession": { "type": "boolean" },
         "minDay": {
           "type": "integer",
           "minimum": 0
@@ -146,6 +147,13 @@
         "marketHomecomingAfter": {
           "$ref": "#/$defs/id",
           "description": "Bind a resident who returned from market exile after this hero scene in the same market."
+        },
+        "guestShrinePilgrimage": {
+          "type": "array",
+          "description": "Trigger when the hero completes a personal rite at a guest shrine opened by one of these outcomes.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
         },
         "crossTraditionPilgrimage": {
           "type": "boolean",
@@ -378,6 +386,17 @@
             "text": { "$ref": "#/$defs/localized" }
           }
         },
+        "preservesSuccession": {
+          "type": "boolean",
+          "description": "Carry the law enacted by the echoed court choice into a later age."
+        },
+        "guestShrineFaiths": {
+          "type": "array",
+          "description": "Public faiths that can perform a personal pilgrimage at this outcome's land destination.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
         "roadMeal": {
           "type": "object",
           "additionalProperties": false,
@@ -469,6 +488,7 @@
           },
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "courtSuccession": { "enum": ["eldest", "elective", "chosen", "strongest", "open_bow", "landed_bow"] },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
           "requestsPublicRelief": {

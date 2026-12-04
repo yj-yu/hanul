@@ -1,19 +1,20 @@
 {
   "id": "core:saga/he2_three_left",
-  "names": {
-    "ko": "활을 꺾은 성주들",
-    "en": "The castellans who broke their bows"
-  },
-  "text": {
-    "ko": "활을 꺾고 떠난 늙은 성주 셋이 산성에 들어앉아 연합의 부름에 답하지 않는다. 그들의 성은 북쪽 고갯길 셋을 쥐고 있다. 사신을 보내면 활로 답할지도 모른다.",
-    "en": "The three old castellans who broke their bows have shut themselves in their mountain forts and answer no summons of the league. Their forts hold three northern passes. An envoy might be answered with arrows."
-  },
   "scope": "court",
   "act": 3,
   "chain": "core:chain/hanmoe_election",
+  "scene": "hanmoe_peaks",
   "cultures": [
     "core:culture/hanmoe"
   ],
+  "names": {
+    "ko": "표를 남기지 않은 세 집",
+    "en": "Three Houses That Left No Ballot"
+  },
+  "text": {
+    "ko": "표를 쓰기로 한 뒤 세 집이 회의에 나오지 않았다. 장의는 자기가 활시위는 풀었지만 성문을 닫으라는 말은 하지 않았다고 했다. 그가 젊어서 표를 거두러 간 고을에서는, 말을 데려온 사람과 걸어온 사람의 표를 다른 그릇에 넣었다. 지금도 그 그릇에 제 표를 넣는 기분이라고 했다.\n\n서린은 회의에 들어올 자리를 문서로 약속하고, 직접 가서 답을 들어 오자고 했다. 북쪽 길의 역참은 아직 그 집들 말을 받는다. 갈 때와 돌아올 때 모두 말값이 든다. 자리는 그대로 비워 두고 남은 성주들이 다음 대성주를 추대할 수도 있었다.",
+    "en": "Three houses stay away after the vote is adopted. Jang Ui says he unstrung his bow and gave no order to close a gate. As a young man he once collected ballots where the riders and the people who walked had to put them in different bowls. He says it still feels like putting his vote into one of those bowls.\n\nSeorin proposes a written invitation and a visit to hear their answer. The northern post stations still use those houses' horses. Someone must pay on the way there and on the way back. The council could also keep the places empty and elect the next castellan with whoever remains."
+  },
   "when": {
     "after": [
       "core:saga/he1_bow_or_vote"
@@ -24,29 +25,45 @@
         "option": 1
       }
     ],
-    "minDay": 90
+    "minDay": 90,
+    "holds": [
+      "core:region/baramjae"
+    ]
   },
+  "annalsEcho": {
+    "beat": "core:saga/he1_bow_or_vote",
+    "preservesSuccession": true,
+    "text": {
+      "ko": "한뫼 회의는 표로 대성주를 추대했다. 돌아오지 않은 집도 다시 들어올 수 있도록 자리를 지우지 않았다.",
+      "en": "Hanmoe elected its castellan by ballot. The places of the houses that stayed away were kept for them."
+    }
+  },
+  "ai": 1,
+  "wait": 12,
   "options": [
     {
       "names": {
-        "ko": "직접 찾아가 활을 돌려준다",
-        "en": "Go in person and return their bows"
+        "ko": "역참에 여비를 대고 세 집의 답을 듣는다",
+        "en": "Fund the journey to hear the three houses"
       },
       "text": {
-        "ko": "{ruler}는 새 활 셋을 지고 산을 올랐다. 셋 중 둘이 문을 열었다.",
-        "en": "{ruler} climbed the mountain carrying three new bows. Two of the three opened their gates."
+        "ko": "서린은 빈 자리 셋이 보이는 회의장 그림을 접어 사신에게 주었다. 역참의 말에게도 왕복 이틀치 먹이를 챙겼다. 장의가 서 있던 자리는 다른 사람에게 빌려주지 않았다.",
+        "en": "Seorin folds a sketch of the hall with three empty places and gives it to the envoy. She sees that the relay horses have feed for both ways. Nobody is offered Jang Ui's place while he is away."
+      },
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 5
       }
     },
     {
       "names": {
-        "ko": "고갯길을 다른 성주에게 준다",
-        "en": "Give the passes to other castellans"
+        "ko": "빈자리를 남겨 둔 채 추대 절차를 밟는다",
+        "en": "Proceed with the election and keep their places"
       },
       "text": {
-        "ko": "고갯길은 새 주인을 맞았다. 늙은 성주들은 산성에서 겨울을 났고, 봄이 와도 내려오지 않았다.",
-        "en": "The passes got new masters. The old castellans wintered in their forts and did not come down in spring."
+        "ko": "당지기는 출석한 집을 읽고 잠시 쉬었다. 이름을 듣지 못한 세 집은 자리만 남았다. 개표가 끝나면 들어올 수 있다는 글을 문 밖에도 붙였다.",
+        "en": "The keeper reads the houses present, then pauses. The three absent households keep their places. A notice outside says they may come in after the count."
       }
     }
-  ],
-  "wait": 12
+  ]
 }

@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/zzz_zz_unknown_mariner_03_two_keys",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "무엇부터 말해야 하나",
+    "en": "What Should I Say First"
+  },
+  "text": {
+    "ko": "돌 앞에 있던 아이는 집을 비운 사람이 있다는 걸 어디에 적느냐고 물었다. 당번은 종이를 펴고 그 사람이 자주 써서 닳은 것이 있느냐고 먼저 물었다. 아이는 아버지가 늘 같은 쪽으로 국자를 쥐어서 자루에 엄지 자국이 났다고 했다. 당번은 거기까지 적고 붓을 내려놓았다. 아이가 말을 더 할 때까지 기다렸다.",
+    "en": "A child at the stone asks where to write that someone is missing from home. The keeper opens a sheet and asks whether anything wore down from that person's use. The child says her father always held his ladle the same way. His thumb had worn a hollow into the handle. The keeper writes that much, puts the brush down, and waits for the child to go on."
+  },
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zzz_zz_unknown_mariner_02_waited"
+    ]
+  }
+}

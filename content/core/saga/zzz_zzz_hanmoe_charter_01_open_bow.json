@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_01_open_bow",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/hanmoe_election",
+  "scene": "hanmoe_peaks",
+  "cultures": [
+    "core:culture/hanmoe"
+  ],
+  "names": {
+    "ko": "성을 묻지 않는 줄",
+    "en": "The Line That Asks for No Seat"
+  },
+  "text": {
+    "ko": "당지기는 활을 든 사람이 설 자리에 새 줄을 팽팽하게 매었다. 활이 낯선 관원은 뒤에서 기다렸다. 장의가 연습이 끝나면 자기 활을 써도 된다고 말했다. 여울은 빌린 활을 돌려주면서 과녁을 먼저 나르러 갔다. 누가 이기든 오늘 회의에 온 사람은 함께 성문을 열기로 했다.",
+    "en": "The keeper stretches a fresh line where the archers will stand. An officer unused to a bow waits behind it. Jang Ui offers him his bow after practice. Yeoul returns the one she borrowed and goes to carry the targets. Whoever wins, those who came today agree to open their gates together."
+  },
+  "when": {
+    "afterDays": [
+      {
+        "beat": "core:saga/he2_young_bow",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/he2_young_bow",
+        "option": 0
+      }
+    ],
+    "holds": [
+      "core:region/baramjae"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/he2_young_bow",
+    "preservesSuccession": true,
+    "text": {
+      "ko": "한뫼는 성의 유무를 묻지 않고 관직에 있는 어른의 활쏘기로 다음 대성주를 정했다.",
+      "en": "Hanmoe opened its trial to adult officers without asking whether they held a fortress."
+    }
+  }
+}

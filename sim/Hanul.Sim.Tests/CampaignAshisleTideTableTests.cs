@@ -14,7 +14,9 @@ public sealed class CampaignAshisleTideTableTests
     private static readonly Lazy<ContentDatabase> BeforeTideSurvey = new(() => ContentDatabase.Load(
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_ashisle_tide_", StringComparison.Ordinal)
-                && !Path.GetFileName(path).StartsWith("zz_ashisle_roll_", StringComparison.Ordinal))
+                && !Path.GetFileName(path).StartsWith("zz_ashisle_roll_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zzz_z_ashisle_guest_rite_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zzz_zz_unknown_mariner_", StringComparison.Ordinal))
             .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))
             .Where(file => CampaignKaramsarAshesTests.IsBeforeHarvestTermsFile(file.RelativePath))
             .Where(file => CampaignAshisleRestorationTests.IsBeforeInheritedTableChoicesFile(file.RelativePath))
@@ -109,7 +111,185 @@ public sealed class CampaignAshisleTideTableTests
         Assert.Equal(-1, Entry(world, id, Tide(answer == 0 ? "03_local" : "03_common").Value));
         AgeRecord record = WorldLegacy.Record(world, "ashisle-tide", Scenario.Value, id, AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
         Assert.Equal(Tide(outcome), Assert.Single(record.Decisions, item => item.Beat == Tide("02_comparison")).EchoBeat);
+        PlayGuestShrines(world, setup, id, shore, harbour, answer);
     }
+
+    private static void PlayGuestShrines(CampaignWorld world, CampaignSetup setup, int id, int shore, int harbour, int tideAnswer)
+    {
+        ContentId charter = Shrine("01_waiting_step");
+        int player = CampaignWorld.HeroPlayerId(id);
+        Character visitor = world.CharacterById(id)!;
+        RideTo(world, visitor, shore);
+        TickUntil(world, () => Entry(world, id, charter.Value) >= 0, 3);
+        int question = Entry(world, id, charter.Value);
+        LocalizedText remembered = world.SagaNarration(question);
+        Assert.Contains(tideAnswer == 0 ? "같은 물때표" : "물때 표식에 새 띠", remembered.Ko);
+        Assert.Contains(tideAnswer == 0 ? "shared a tide table" : "holds the cord", remembered.En);
+        SagaEntry hearing = world.SagaLog[question];
+        int owner = world.Regions[shore].Owner;
+        Assert.Equal(owner, hearing.Court);
+        int tide = world.FaithIndexOf(ContentId.Parse("core:faith/tide_hymns"));
+        int mandate = world.FaithIndexOf(ContentId.Parse("core:faith/mandate"));
+        int blackMoon = world.FaithIndexOf(ContentId.Parse("core:faith/black_moon"));
+        string[] outcomes = ["02_shared", "02_net_shed", "02_step"];
+        var recorded = new List<AgeRecord>();
+        for (int option = 0; option < outcomes.Length; option++)
+        {
+            CampaignWorld branch = Reload(world, setup);
+            Character hero = branch.CharacterById(id)!;
+            var options = branch.SagaBeats[hearing.Beat].Options;
+            branch.Factions[owner].Silver = 43;
+            hero.Silver = 15;
+            Assert.Equal("silver", branch.SagaChoiceObstacle(hearing, options[0]));
+            Assert.Equal("personalSilver", branch.SagaChoiceObstacle(hearing, options[1]));
+            Assert.Null(branch.SagaChoiceObstacle(hearing, options[2]));
+            branch.Factions[owner].Silver = 100;
+            hero.Silver = 100;
+            branch.Advance(new SimCommand[]
+            {
+                new ChooseSagaCommand { Tick = branch.Tick, PlayerId = player, Sequence = 0, Entry = question, Option = option },
+            });
+            Assert.Equal(option, branch.SagaChosen(question));
+            Assert.Equal(option == 0 ? 56 : 100, branch.Factions[owner].Silver);
+            Assert.Equal(option == 1 ? 84 : 100, hero.Silver);
+            AssertGuestSites(branch, -1);
+
+            int destination = option == 1 ? harbour : shore;
+            var visit = new SagaVisit(question, destination, hearing.Day + (option == 0 ? 7 : option == 1 ? 11 : 5));
+            Assert.Contains(visit, branch.PromisedSagaVisits(id));
+            RideTo(branch, hero, destination);
+            ContentId outcome = Shrine(outcomes[option]);
+            Assert.Equal(-1, Entry(branch, id, outcome.Value));
+            TickUntil(branch, () => Entry(branch, id, outcome.Value) >= 0, 14);
+            Assert.DoesNotContain(visit, branch.PromisedSagaVisits(id));
+            Assert.Single(outcomes, stage => Entry(branch, id, Shrine(stage).Value) >= 0);
+            branch = Reload(branch, setup);
+            AssertGuestSites(branch, option);
+
+            hero = branch.CharacterById(id)!;
+            branch.ForceFaith(hero, mandate);
+            hero.Silver = 100;
+            Assert.Equal(option == 0 ? null : "site", branch.PilgrimageObstacle(hero, destination, hero: true));
+            branch.ForceFaith(hero, tide);
+            Assert.Equal(option == 2 ? "site" : null, branch.PilgrimageObstacle(hero, destination, hero: true));
+            Assert.Equal("site", branch.PilgrimageObstacle(hero, destination, hero: false));
+
+            int piety = branch.PietyOf(hero);
+            ContentId castaway = Mariner("01_key");
+            Assert.Equal(-1, Entry(branch, id, castaway.Value));
+            branch.Advance(new SimCommand[]
+            {
+                new PilgrimageCommand { Tick = branch.Tick, PlayerId = player, Sequence = 0, Site = branch.RegionData(destination).Id },
+            });
+            Assert.Equal(option == 2 ? 100 : 100 - CampaignWorld.PilgrimageSilver, hero.Silver);
+            Assert.Equal(piety + (option == 2 ? 0 : branch.PilgrimagePietyOf(tide)), branch.PietyOf(hero));
+            Assert.Equal(tide, branch.FaithOf(hero));
+            Assert.Equal(blackMoon, branch.FaithOfRegion(destination));
+            Assert.Equal(option == 2 ? "site" : "recent", branch.PilgrimageObstacle(hero, destination, hero: true));
+            int mariner = Entry(branch, id, castaway.Value);
+            Assert.Equal(option != 2, mariner >= 0);
+            if (mariner >= 0)
+            {
+                PlayMariner(Reload(branch, setup), setup, id, mariner, destination, option == 1 ? shore : harbour, tide);
+            }
+
+            var legacy = new WorldLegacy();
+            Assert.Equal(AgeArchiveChange.Recorded, legacy.RecordConclusion(branch, "ashisle-guest", Scenario.Value,
+                id, AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value)));
+            Assert.Equal(outcome, Assert.Single(legacy.Ages[0].Decisions, item => item.Beat == charter).EchoBeat);
+            recorded.Add(legacy.Ages[0]);
+            CampaignWorld successor = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes())));
+            AssertGuestSites(successor, option);
+        }
+
+        var laterCharter = new WorldLegacy([recorded[0], recorded[1] with { Number = 2 }, recorded[2] with { Number = 3 }]);
+        AssertGuestSites(CampaignWorld.Create(setup.WithLegacy(laterCharter)), 2);
+
+        void AssertGuestSites(CampaignWorld state, int choice)
+        {
+            Assert.Equal(choice == 0, state.PilgrimageSitesOf(tide).Contains(shore));
+            Assert.Equal(choice == 0, state.PilgrimageSitesOf(mandate).Contains(shore));
+            Assert.Equal(choice == 1, state.PilgrimageSitesOf(tide).Contains(harbour));
+            Assert.DoesNotContain(harbour, state.PilgrimageSitesOf(mandate));
+            Assert.DoesNotContain(shore, state.HolySitesOf(tide));
+            Assert.DoesNotContain(harbour, state.HolySitesOf(tide));
+            Assert.DoesNotContain(shore, state.HolySitesOf(mandate));
+            Assert.Contains(shore, state.HolySitesOf(blackMoon));
+        }
+    }
+
+    private static void PlayMariner(CampaignWorld world, CampaignSetup setup, int id, int hearing, int site, int nearby, int tide)
+    {
+        int player = CampaignWorld.HeroPlayerId(id);
+        SagaEntry opening = world.SagaLog[hearing];
+        Assert.Equal(site, opening.Region);
+        Assert.True(world.SagaWaits(hearing));
+        for (int choice = 0; choice < 2; choice++)
+        {
+            bool waited = choice == 0;
+            CampaignWorld branch = Reload(world, setup);
+            Character pilgrim = branch.CharacterById(id)!;
+            SagaOption pay = branch.SagaBeats[opening.Beat].Options[0];
+            pilgrim.Silver = 17;
+            Assert.Equal("personalSilver", branch.SagaChoiceObstacle(opening, pay));
+            pilgrim.Silver = 40;
+            branch.Advance(new SimCommand[]
+            {
+                new ChooseSagaCommand { Tick = branch.Tick, PlayerId = player, Sequence = 0, Entry = hearing, Option = choice },
+            });
+            Assert.Equal(choice, branch.SagaChosen(hearing));
+            Assert.Equal(waited ? 22 : 40, pilgrim.Silver);
+            ContentId outcome = Mariner(waited ? "02_waited" : "02_buried");
+            ContentId alternative = Mariner(waited ? "02_buried" : "02_waited");
+            var visit = new SagaVisit(hearing, site, opening.Day + (waited ? 8 : 5));
+            Assert.Contains(visit, branch.PromisedSagaVisits(id));
+            branch = Reload(branch, setup);
+            pilgrim = branch.CharacterById(id)!;
+
+            RideTo(branch, pilgrim, nearby);
+            TickUntil(branch, () => branch.Day >= visit.EarliestDay + 1, 10);
+            Assert.Equal(-1, Entry(branch, id, outcome.Value));
+            RideTo(branch, pilgrim, site);
+            TickUntil(branch, () => Entry(branch, id, outcome.Value) >= 0, 3);
+            Assert.Equal(-1, Entry(branch, id, alternative.Value));
+            Assert.DoesNotContain(visit, branch.PromisedSagaVisits(id));
+
+            var legacy = new WorldLegacy();
+            Assert.Equal(AgeArchiveChange.Recorded, legacy.RecordConclusion(branch, "unknown-mariner", Scenario.Value, id,
+                AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value)));
+            Assert.Equal(outcome, Assert.Single(legacy.Ages[0].Decisions, item => item.Beat == Mariner("01_key")).EchoBeat);
+            CampaignWorld successor = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes())));
+            AgeSite stone = Assert.Single(successor.AgeSites, marker => marker.Kind == AgeSiteKind.Memorial && marker.Outcome == outcome);
+            Assert.Equal(site, successor.Sites[stone.Site].Region);
+
+            Character heir = successor.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+                && person.IsAdultAt(successor.Day, successor.DaysPerYear));
+            heir.Region = site;
+            int heirPlayer = CampaignWorld.HeroPlayerId(heir.Id);
+            successor.Advance(new SimCommand[]
+            {
+                new ClaimHeroCommand { Tick = successor.Tick, PlayerId = heirPlayer, Sequence = 0, CharacterId = heir.Id },
+            });
+            ContentId reunion = Mariner(waited ? "03_two_keys" : "03_far_side");
+            Assert.Equal(-1, Entry(successor, heir.Id, reunion.Value));
+            Visit(successor, heir, stone.Site);
+            TickUntil(successor, () => Entry(successor, heir.Id, reunion.Value) >= 0, 3);
+            Assert.Equal(-1, Entry(successor, heir.Id, Mariner("01_key").Value));
+
+            successor.ForceFaith(heir, tide);
+            heir.Silver = 100;
+            Assert.Null(successor.PilgrimageObstacle(heir, site, hero: true));
+            successor.Advance(new SimCommand[]
+            {
+                new PilgrimageCommand { Tick = successor.Tick, PlayerId = heirPlayer, Sequence = 0, Site = successor.RegionData(site).Id },
+            });
+            Assert.True(Entry(successor, heir.Id, Mariner("01_key").Value) >= 0);
+        }
+    }
+
+    private static ContentId Mariner(string suffix) => ContentId.Parse("core:saga/zzz_zz_unknown_mariner_" + suffix);
+
+    private static ContentId Shrine(string suffix) => ContentId.Parse("core:saga/zzz_z_ashisle_guest_rite_" + suffix);
 
     private static CampaignSetup Setup(ContentDatabase db, string inherited)
     {

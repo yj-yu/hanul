@@ -36,6 +36,8 @@ public partial class FieldView : Control
     private readonly List<Exit> _exits = new();
     private readonly List<(Exit Exit, float Priority)> _exitTagCandidates = new();
     private readonly List<(Exit Exit, Rect2 Bounds)> _drawnExitTags = new();
+    private Rect2 _captionClockBounds;
+    internal TimeBar? CaptionClock { private get; set; }
     private readonly List<FieldSite> _sites = new();
     private readonly List<GroundArt.Decoration> _decor = new();
     private readonly List<(float Y, Action Draw)> _drawOrder = new();
@@ -1392,7 +1394,9 @@ public partial class FieldView : Control
         float bottom = Height - size.Y - 15f;
         float below = feet.Y + 7f;
         float y = below <= bottom ? below : feet.Y - SpriteSize - size.Y - 3f;
-        panel.Position = new Vector2(Mathf.Clamp(feet.X - size.X / 2f, 4f, Width - size.X - 4f), Mathf.Clamp(y, header, bottom));
+        var bounds = new Rect2(
+            new Vector2(Mathf.Clamp(feet.X - size.X / 2f, 4f, Width - size.X - 4f), Mathf.Clamp(y, header, bottom)), size);
+        panel.Position = MoveCaptionBelowClock(bounds).Position;
         panel.Show();
     }
 
@@ -1982,6 +1986,8 @@ public partial class FieldView : Control
             return;
         }
 
+        UpdateCaptionClockBounds();
+
         if (_way >= 0)
         {
             DrawWay();
@@ -2322,7 +2328,21 @@ public partial class FieldView : Control
         float headerBottom = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) + 2f;
         float x = Mathf.Clamp(bottom.X - size.X / 2f, 4f, Width - size.X - 4f);
         float y = Mathf.Clamp(bottom.Y - size.Y, headerBottom, Height - size.Y - 14f);
-        return new Rect2((new Vector2(x, y) * Scale).Round() / Scale, size);
+        return MoveCaptionBelowClock(new Rect2(new Vector2(x, y), size));
+    }
+
+    private void UpdateCaptionClockBounds() =>
+        _captionClockBounds = _postcardFrame ? default : CaptionClock?.CaptionBoundsIn(this) ?? default;
+
+    private Rect2 MoveCaptionBelowClock(Rect2 bounds)
+    {
+        if (_captionClockBounds.HasArea() && bounds.Intersects(_captionClockBounds))
+        {
+            bounds.Position = new Vector2(bounds.Position.X,
+                Mathf.Min(_captionClockBounds.End.Y + 1f, Height - bounds.Size.Y - 14f));
+        }
+        bounds.Position = (bounds.Position * Scale).Round() / Scale;
+        return bounds;
     }
 
     private void DrawFieldTag(FieldCaption caption, Rect2 bounds, Color tint, StyleBoxFlat? surface = null)

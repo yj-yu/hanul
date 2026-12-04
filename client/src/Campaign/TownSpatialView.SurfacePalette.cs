@@ -42,13 +42,18 @@ internal sealed partial class TownSpatialView
         uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform bool has_detail;
         uniform vec4 ground_tint : source_color = vec4(1.0);
-        """ + "\n" + TownGroundTone + """
+        """ + "\n" + TownGroundTone + "\n" + PaintedPixelSampling + """
 
         void fragment() {
             vec3 stone_light = mix(vec3(1.0), vec3(1.16, 1.125, 1.07), UV2.x);
-            vec3 colour = town_ground_tone(texture(paving, UV).rgb);
+            vec2 paving_size = vec2(textureSize(paving, 0));
+            vec2 p = UV * paving_size;
+            vec2 dx = dFdx(UV);
+            vec2 dy = dFdy(UV);
+            vec2 paint_uv = painted_texels(p, dx * paving_size, dy * paving_size) / paving_size;
+            vec3 colour = town_ground_tone(textureGrad(paving, paint_uv, dx, dy).rgb);
             if (has_detail) {
-                colour = town_turf(colour, UV * vec2(textureSize(paving, 0)), detail_tile);
+                colour = town_turf(colour, p, detail_tile);
             }
             ALBEDO = colour * stone_light * ground_tint.rgb;
             ROUGHNESS = 1.0;

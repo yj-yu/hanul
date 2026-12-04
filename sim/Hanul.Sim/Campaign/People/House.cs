@@ -16,6 +16,12 @@ public enum SuccessionLaw : byte
 
     /// <summary>무용: the most valorous of the ruler's children and house.</summary>
     Strongest,
+
+    /// <summary>공개 활쏘기: any sworn adult officer can win the trial.</summary>
+    OpenBow,
+
+    /// <summary>성주 활쏘기: sitting governors compete, with an open trial if none can stand.</summary>
+    LandedBow,
 }
 
 /// <summary>Standing of a house, read off its prestige: 평민, 이름난 가문, 명문, 왕가.</summary>

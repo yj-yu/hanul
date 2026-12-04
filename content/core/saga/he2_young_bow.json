@@ -1,19 +1,20 @@
 {
   "id": "core:saga/he2_young_bow",
-  "names": {
-    "ko": "활을 든 젊은이",
-    "en": "A youth with a bow"
-  },
-  "text": {
-    "ko": "활쏘기 대회에서 화전민의 딸이 모든 성주를 이겼다. 옛 법대로라면 그녀가 다음 대성주다. 성주들이 술렁인다. 그녀는 글도 모르고 성도 없다.",
-    "en": "At the archery contest, a slash-and-burn farmer's daughter has beaten every castellan. By the old law, she is the next great castellan. The castellans stir: she cannot read and holds no castle."
-  },
   "scope": "court",
   "act": 3,
   "chain": "core:chain/hanmoe_election",
+  "scene": "hanmoe_peaks",
   "cultures": [
     "core:culture/hanmoe"
   ],
+  "names": {
+    "ko": "활을 빌린 사람",
+    "en": "The One with the Borrowed Bow"
+  },
+  "text": {
+    "ko": "바람재 수비대의 윤여울이 연습장에서 성주 장의의 활을 빌려 쐈다. 여울의 화살이 먼저 과녁에 닿았다. 장의는 활을 가져가라며 웃었다. 옆에 선 창고지기는 여울이 북문에서 일할 때 열쇠를 잃어버린 아이와 함께 눈 속을 뒤진 일을 기억했다. 성을 맡겨 본 일은 아직 없다고 했다.\n\n여울은 대성주가 되라는 말보다 자기한테 성문 하나도 열어 본 적이 없다는 말이 더 귀에 남는다고 했다. 장의는 자기 아버지도 그 말을 들었다며, 새 규칙을 세우려면 이번에는 누구에게 문 열 책임을 맡길 것인지 함께 정해야 한다고 했다.",
+    "en": "Yun Yeoul of the Baramjae watch borrows Jang Ui's bow on the practice ground. Her arrow reaches the target first. Jang Ui laughs and tells her to keep the bow. A storekeeper remembers her looking through the snow with a child who had lost the north gate key. Nobody has yet put her in charge of a fortress.\n\nWhat stays with Yeoul is less the talk of making her their ruler than the reminder that she has never been entrusted with a gate. Jang Ui says his father heard the same thing. If they are writing rules for the trial, he wants them to decide who will have to open the gates afterward."
+  },
   "when": {
     "after": [
       "core:saga/he1_bow_or_vote"
@@ -24,29 +25,35 @@
         "option": 0
       }
     ],
-    "minDay": 90
+    "minDay": 90,
+    "holds": [
+      "core:region/baramjae"
+    ]
   },
+  "keepInAnnals": true,
+  "wait": 12,
   "options": [
     {
       "names": {
-        "ko": "법대로 그녀를 세운다",
-        "en": "Raise her by the law"
+        "ko": "성을 맡지 않은 관원에게도 활쏘기를 연다",
+        "en": "Keep the bow trial open to officers without a seat"
       },
       "text": {
-        "ko": "{ruler}는 제 활을 그녀에게 건넸다. 한뫼의 노래가 하나 늘었다.",
-        "en": "{ruler} handed her their own bow. Hanmoe gained one more song."
-      }
+        "ko": "여울은 활을 쏠 자리 옆에 누가 문을 열겠다고 약속했는지 적어 달라고 했다. 장의가 먼저 자기 이름을 썼다. 다음 대성주는 성을 맡은 적이 없어도 활쏘기에 나설 수 있다.",
+        "en": "Yeoul asks for the names of those who will open their gates to be written beside the shooting ground. Jang Ui puts his name down first. An officer without a fortress may still stand in the next trial."
+      },
+      "courtSuccession": "open_bow"
     },
     {
       "names": {
-        "ko": "성을 먼저 주고 때를 기다린다",
-        "en": "Give her a castle first and wait"
+        "ko": "성을 맡은 이들끼리 활쏘기를 치른다",
+        "en": "Hold the trial among serving castellans"
       },
       "text": {
-        "ko": "그녀는 작은 산성을 받았다. 십 년 뒤 그녀가 어떤 성주가 될지는 아무도 모른다.",
-        "en": "She received a small mountain fort. What castellan she will be in ten years, no one knows."
-      }
+        "ko": "여울의 이름 옆에는 아직 맡은 성이 없다는 말이 적혔다. 이제 성을 다스리는 사람이 먼저 겨룬다. 나설 성주가 없는 날에는 처음 약속대로 관직을 맡은 어른에게 다시 자리를 연다.",
+        "en": "Beside Yeoul's name, the clerk writes that she has yet to hold a fortress. Serving castellans will stand first. If none can enter, every adult officer may compete under the original terms."
+      },
+      "courtSuccession": "landed_bow"
     }
-  ],
-  "wait": 12
+  ]
 }

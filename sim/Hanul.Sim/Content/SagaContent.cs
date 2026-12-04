@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Content;
 
@@ -160,6 +161,9 @@ public sealed record SagaCondition
     /// <summary>A hero must be free and standing in the region, with no ride or battle under way.</summary>
     public bool AtRest { get; init; }
 
+    /// <summary>Only hold the founding hearing if a former age left no attested law.</summary>
+    public bool UnsettledSuccession { get; init; }
+
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
 
@@ -168,6 +172,9 @@ public sealed record SagaCondition
 
     /// <summary>The played hero completes their own rite where another public family of faiths is practiced.</summary>
     public bool CrossTraditionPilgrimage { get; init; }
+
+    /// <summary>The played hero completes a rite at a guest shrine opened by one of these recorded outcomes.</summary>
+    public IReadOnlyList<ContentId> GuestShrinePilgrimage { get; init; } = Array.Empty<ContentId>();
 
     /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
     public ChildhoodResponse? InheritedReliefLesson { get; init; }
@@ -420,7 +427,8 @@ public sealed record SagaChildhoodReturn
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(
-    ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null);
+    ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null,
+    IReadOnlyList<ContentId>? GuestShrineFaiths = null, bool PreservesSuccession = false);
 
 /// <summary>A place left by an attested decision. An unspecified region uses the place where the choice was made.</summary>
 public sealed record SagaMemorial(ContentId? Region, LocalizedText Names, LocalizedText Text);
@@ -460,6 +468,9 @@ public sealed record SagaOption
 
     /// <summary>How the hero or ruler is regarded in the place where the choice was offered.</summary>
     public int Repute { get; init; }
+
+    /// <summary>The rule this court adopts for its next succession.</summary>
+    public SuccessionLaw? CourtSuccession { get; init; }
 
     /// <summary>Change in a named subject's personal relation toward the hero.</summary>
     public int SubjectRelation { get; init; }

@@ -190,6 +190,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero, change order by at most 30 and add at most 100 food.");
             }
 
+            if (beat.When.UnsettledSuccession && !beat.Options.Any(option => option.CourtSuccession.HasValue))
+            {
+                throw new ContentException(beat.Id.Value, "an unsettled succession needs a choice that establishes a law.");
+            }
+
             if (beat.When.VictoryKind is { } victoryKind && victoryKind is not (Campaign.VictoryKind.Conquest
                 or Campaign.VictoryKind.Prosperity or Campaign.VictoryKind.Heavenspire))
             {
@@ -202,6 +207,13 @@ public sealed partial class ContentDatabase
             }
 
             bool courtHolding = beat.Scope == SagaScope.Court && beat.When.Holds.Count > 0;
+            if (beat.Options.Any(option => option.CourtSuccession.HasValue)
+                && (!courtHolding || !beat.KeepInAnnals || beat.Cultures.Count != 1
+                    || !beat.When.Holds.Any(id => _regions[id].Capital && _regions[id].Culture == beat.Cultures[0])
+                    || beat.Options.Any(option => option.CourtSuccession is { } law && !Enum.IsDefined(law))))
+            {
+                throw new ContentException(beat.Id.Value, "a succession law needs a recorded choice by a court holding its culture's capital.");
+            }
             bool wonderDelegate = beat.Scope == SagaScope.Hero && beat.When.SponsoredWonder is not null && beat.When.BeforeVictory;
             if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts) || (!courtHolding && !wonderDelegate)))
             {
@@ -247,18 +259,22 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"waits for an unknown season '{season}'.");
             }
 
-            if (beat.PromisedVisit && (beat.When.Season is not null || beat.When.AfterAny.Count > 0))
+            if (beat.PromisedVisit && (beat.When.Season is not null || beat.When.AfterAny.Count > 0 || beat.When.ChoseAny.Count > 0))
             {
                 SagaCondition when = beat.When;
                 bool fromInvitation = when.AfterAny.Count > 0 && when.After.Count == 0 && when.AfterDays.Count == 0
                     && when.Chose.Count == 0 && when.ChoseAny.Count == 0
                     && when.AfterAny.All(prior => _saga.TryGetValue(prior, out SagaBeatDef? invitation) && invitation.Scope == SagaScope.Hero);
-                bool fromChoice = when.Season is not null && when.AfterAny.Count == 0 && when.Chose.Count == 1
+                bool fromAnsweredInvitation = when.ChoseAny.Count > 0 && when.AfterAny.Count == 0 && when.After.Count == 0
+                    && when.AfterDays.Count == 0 && when.Chose.Count == 0 && when.BeforeChoice is null
+                    && when.ChoseAny.All(choice => _saga.TryGetValue(choice.Beat, out SagaBeatDef? answered)
+                        && answered.Scope == SagaScope.Hero && (uint)choice.Option < (uint)answered.Options.Count);
+                bool fromChoice = when.Season is not null && when.AfterAny.Count == 0 && when.ChoseAny.Count == 0 && when.Chose.Count == 1
                     && when.AfterDays.Count == 1 && !when.AfterDays[0].SameRegion && when.AfterDays[0].Beat == when.Chose[0].Beat
                     && _saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? seasonalChoice) && seasonalChoice.Scope == SagaScope.Hero;
                 if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1
                     || when.LocalFestival is not null || when.MissedLocalFestival is not null || when.ArriveFrom is not null
-                    || (!fromInvitation && !fromChoice))
+                    || (!fromInvitation && !fromAnsweredInvitation && !fromChoice))
                 {
                     throw new ContentException(beat.Id.Value, "a promised visit needs one destination and a prior hero invitation or a seasonal wait after a choice.");
                 }
@@ -291,14 +307,14 @@ public sealed partial class ContentDatabase
             {
                 SagaCondition when = beat.When;
                 if (beat.Scope != SagaScope.Hero || !beat.PromisedVisit || !when.AtRest || when.Reach.Count != 1
-                    || when.Chose.Count != 1 || when.AfterDays.Count != 1 || when.AfterDays[0].Days < 1
-                    || when.AfterDays[0].SameRegion || when.Chose[0].Beat != when.AfterDays[0].Beat
-                    || !_saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? departure) || departure.Scope != SagaScope.Hero
+                    || when.AfterDays.Count != 1 || when.AfterDays[0].Days < 1 || when.AfterDays[0].SameRegion
+                    || when.Chose.Count > 1 || (when.Chose.Count == 1 && when.Chose[0].Beat != when.AfterDays[0].Beat)
+                    || !_saga.TryGetValue(when.AfterDays[0].Beat, out SagaBeatDef? departure) || departure.Scope != SagaScope.Hero
                     || departure.When.Reach.Count != 1 || departure.When.Reach[0] != origin
                     || !_regions.TryGetValue(origin, out Region? from) || from.IsSea
                     || !_regions.TryGetValue(when.Reach[0], out Region? to) || to.IsSea)
                 {
-                    throw new ContentException(beat.Id.Value, "a promised route needs a hero choice at its origin, a destination, and a departure date.");
+                    throw new ContentException(beat.Id.Value, "a promised route needs a hero scene at its origin, a destination, and a departure date.");
                 }
 
                 if (when.ArriveViaSea is { } sea)
@@ -309,7 +325,9 @@ public sealed partial class ContentDatabase
                         throw new ContentException(beat.Id.Value, "a promised sea route needs two ports joined by the named sea.");
                     }
                 }
-                else if (!from.Neighbours.Any(link => link.Region == to.Id))
+                else if (!from.Neighbours.Any(link => link.Region == to.Id)
+                    && !from.SeasonalLinks.Any(link => link.Region == to.Id)
+                    && !to.SeasonalLinks.Any(link => link.Region == from.Id))
                 {
                     throw new ContentException(beat.Id.Value, "a promised road visit needs a direct land route.");
                 }
@@ -382,6 +400,23 @@ public sealed partial class ContentDatabase
                 || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
             {
                 throw new ContentException(beat.Id.Value, "a cross-tradition pilgrimage scene needs a hero completing their own rite and no other trigger.");
+            }
+
+            if (subjectWhen.GuestShrinePilgrimage.Count > 0
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Fallen > 0 || beat.PromisedVisit
+                    || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                    || subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion || subjectWhen.PilgrimAccount is not null
+                    || subjectWhen.InheritedReliefLesson is not null || subjectWhen.InheritedChildhoodReturn is not null
+                    || subjectWhen.CrossTraditionPilgrimage || subjectWhen.TideSurvey is not null
+                    || subjectWhen.EscortedReliefFrom is not null || subjectWhen.DeliveredReliefFor is not null
+                    || subjectWhen.PerformedActivity is not null || subjectWhen.LocalFestival is not null
+                    || subjectWhen.MissedLocalFestival is not null
+                    || subjectWhen.GuestShrinePilgrimage.Any(id => !_saga.TryGetValue(id, out SagaBeatDef? shrine)
+                        || shrine.AnnalsEcho?.GuestShrineFaiths is not { Count: > 0 }
+                        || shrine.When.Reach.Count != 1
+                        || (subjectWhen.Reach.Count > 0 && !subjectWhen.Reach.Contains(shrine.When.Reach[0])))))
+            {
+                throw new ContentException(beat.Id.Value, "a guest shrine scene needs a hero completing a rite at one of its chartered sites and no other action trigger.");
             }
 
             if (subjectWhen.PilgrimAccount is not null && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
@@ -544,9 +579,9 @@ public sealed partial class ContentDatabase
                 && (beat.When.ReadInscription is not { } inscribed || !_saga.TryGetValue(inscribed, out SagaBeatDef? branch)
                     || branch.AnnalsEcho is not { } inscribedEcho || !group.Contains(inscribedEcho.Beat)
                     || group.Any(source => !_saga.TryGetValue(source, out SagaBeatDef? earlier)
-                        || earlier.Scope != SagaScope.Hero || !earlier.KeepInAnnals || earlier.Options.Count == 0)))
+                        || earlier.Scope != branch.Scope || !earlier.KeepInAnnals || earlier.Options.Count == 0)))
             {
-                throw new ContentException(beat.Id.Value, "an inscription choice group needs recorded hero decisions including the inscribed outcome's own decision.");
+                throw new ContentException(beat.Id.Value, "an inscription choice group needs recorded decisions of the same scope including the inscribed outcome's own decision.");
             }
 
             foreach (ContentId? sponsored in new[] { beat.When.SponsoredConstruction, beat.When.SponsoredWonder, beat.When.SponsoredWorkVictory })
@@ -784,6 +819,28 @@ public sealed partial class ContentDatabase
                 || string.IsNullOrWhiteSpace(echo.Text.Ko) || string.IsNullOrWhiteSpace(echo.Text.En)))
             {
                 throw new ContentException(beat.Id.Value, "an annals echo must follow a recorded choice of the same scope and give text in both languages.");
+            }
+
+            if (beat.AnnalsEcho is { PreservesSuccession: true } lawRecord
+                && (beat.Scope != SagaScope.Court || beat.When.Chose.Count != 1
+                    || beat.When.Chose[0].Beat != lawRecord.Beat
+                    || (uint)beat.When.Chose[0].Option >= (uint)_saga[lawRecord.Beat].Options.Count
+                    || _saga[lawRecord.Beat].Options[beat.When.Chose[0].Option].CourtSuccession is null))
+            {
+                throw new ContentException(beat.Id.Value, "a succession record needs one earlier court choice that enacted the law.");
+            }
+
+            if (beat.AnnalsEcho is { GuestShrineFaiths: { } guests } shrine
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.Options.Count != 0
+                    || beat.When.Reach.Count != 1 || _regions[beat.When.Reach[0]].IsSea
+                    || _saga[shrine.Beat].When.Reach.Count != 1
+                    || !_regions.TryGetValue(_saga[shrine.Beat].When.Reach[0], out Region? charterSite) || charterSite.IsSea
+                    || guests.Count == 0 || guests.Distinct().Count() != guests.Count
+                    || guests.Any(id => !_faiths.TryGetValue(id, out FaithDef? faith) || faith.Secret
+                        || faith.Pilgrimage == PilgrimageRule.Forbidden || faith.HolySites.Contains(beat.When.Reach[0])
+                        || faith.GuestShrines.Contains(beat.When.Reach[0]))))
+            {
+                throw new ContentException(beat.Id.Value, "a guest shrine needs a witnessed charter, one land destination, and distinct public faiths with no shrine there.");
             }
 
             if (beat.When.BeforeChoice is { } pending && (pending == beat.Id || !_saga.TryGetValue(pending, out SagaBeatDef? question)

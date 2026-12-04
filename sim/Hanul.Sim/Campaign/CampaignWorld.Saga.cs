@@ -190,6 +190,7 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             SagaCondition when = beat.When;
             if (!beat.PromisedVisit || beat.Scope != SagaScope.Hero || !Fits(beat, hero.Culture)
+                || when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))
                 || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId))
             {
                 continue;
@@ -259,12 +260,21 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (when.AfterAny.Count > 0 && when.AfterDays.Count == 0)
+            if ((when.AfterAny.Count > 0 || when.ChoseAny.Count > 0) && when.AfterDays.Count == 0)
             {
                 int invitationEntry = -1;
                 foreach (ContentId invitation in when.AfterAny)
                 {
                     invitationEntry = Math.Max(invitationEntry, LatestHeroSagaEntry(BeatIndex(invitation), heroId));
+                }
+
+                foreach (SagaChoiceRef choice in when.ChoseAny)
+                {
+                    int entry = LatestHeroSagaEntry(BeatIndex(choice.Beat), heroId);
+                    if (entry >= 0 && SagaChosen(entry) == choice.Option)
+                    {
+                        invitationEntry = Math.Max(invitationEntry, entry);
+                    }
                 }
 
                 if (invitationEntry >= 0)
@@ -279,21 +289,21 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (when.Chose.Count != 1 || when.AfterDays.Count != 1)
+            if (when.AfterDays.Count != 1 || (when.Chose.Count != 1 && (when.ArriveFrom is null || when.Chose.Count != 0)))
             {
                 continue;
             }
 
-            SagaChoiceRef choice = when.Chose[0];
             SagaDelayRef delay = when.AfterDays[0];
-            int source = BeatIndex(choice.Beat);
-            if (source < 0 || _beatDefs[source].Scope != SagaScope.Hero || delay.Beat != choice.Beat)
+            int source = BeatIndex(delay.Beat);
+            int? option = when.Chose.Count == 1 ? when.Chose[0].Option : null;
+            if (source < 0 || _beatDefs[source].Scope != SagaScope.Hero || (option.HasValue && delay.Beat != when.Chose[0].Beat))
             {
                 continue;
             }
 
             int sourceEntry = LatestHeroSagaEntry(source, heroId);
-            if (sourceEntry >= 0 && SagaChosen(sourceEntry) == choice.Option)
+            if (sourceEntry >= 0 && (!option.HasValue || SagaChosen(sourceEntry) == option.Value))
             {
                 SagaEntry entry = _sagaLog[sourceEntry];
                 if (region < 0 && delay.SameRegion)
@@ -317,7 +327,7 @@ public sealed partial class CampaignWorld
                                 continue;
                             }
                         }
-                        else if (WayBetween(from, region) < 0)
+                        else if (WayBetween(from, region) < 0 && SeasonalCrossingSeason(from, region) is null)
                         {
                             continue;
                         }
@@ -377,6 +387,28 @@ public sealed partial class CampaignWorld
     private int LatestHeroSagaEntry(int beat, int hero) => BeatHappened(beat, -1, hero)
         ? _sagaLog.FindLastIndex(entry => entry.Hero == hero && entry.Beat == beat)
         : -1;
+
+    private SagaEntry? CurrentRegionalSagaOutcome(ContentId charter, int site, int beforeDay)
+    {
+        int choice = BeatIndex(charter);
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry result = _sagaLog[i];
+            if (result.Day >= beforeDay || _beatDefs[result.Beat].AnnalsEcho?.Beat != charter)
+            {
+                continue;
+            }
+
+            // The choice was made in its home town even when its outcome was witnessed elsewhere.
+            int origin = LatestHeroSagaEntry(choice, result.Hero);
+            if (origin >= 0 && origin < i && _sagaLog[origin].Region == site)
+            {
+                return result;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
     public int StrifeYear => StrifeYearOf(Day);
@@ -660,6 +692,7 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
                 || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null || beat.When.CrossTraditionPilgrimage
+                || beat.When.GuestShrinePilgrimage.Count > 0
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -679,6 +712,8 @@ public sealed partial class CampaignWorld
                     {
                         SagaKeeper keeper = KeeperOf(f)!;
                         if (!keeper.Beats[b] && held[f] > 0 && RulerOf(f) is not null && Fits(beat, _factions[f].Culture)
+                            && (!_factions[f].Minor || !beat.Options.Any(option => option.CourtSuccession.HasValue))
+                            && (!beat.When.UnsettledSuccession || InheritedSuccession(_factions[f].Culture) is null)
                             && Meets(beat, f, null, fallen, out int region)
                             && CanStartSagaHardship(beat, b, region))
                         {
@@ -763,6 +798,18 @@ public sealed partial class CampaignWorld
             && _faithFamily[faith] != _faithFamily[local])
         {
             RecordHeroSagaAt(hero, shrine, when => when.CrossTraditionPilgrimage);
+        }
+    }
+
+    private void RecordGuestShrinePilgrimage(Character hero, int site)
+    {
+        foreach (GuestShrine shrine in SagaGuestShrinesOf(FaithOf(hero)))
+        {
+            if (shrine.Site == site && GuestShrineIsOpen(shrine))
+            {
+                ContentId outcome = _beatDefs[shrine.Outcome].Id;
+                RecordHeroSagaAt(hero, site, when => when.GuestShrinePilgrimage.Contains(outcome));
+            }
         }
     }
 

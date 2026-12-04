@@ -2257,6 +2257,8 @@ E {0}에게 인사한다,E Greet {0}
 무예 대회 소식,News of a tournament
 무용,Valour
 무용 계승,Strongest
+공개 활쏘기,Open bow trial
+성주 활쏘기,Castellans' bow trial
 무용담,Deed of arms
 "무장한 백성이 없다, 병영과 무기를 갖추고 병사를 세운다","No armed commoners, build barracks, stock arms and appoint soldiers"
 무주,Unclaimed
@@ -5031,6 +5033,9 @@ E 해도를 본다,E Read sea chart
  (소지금 {0}푼), ({0} silver from your purse)
 소지금이 부족하다.,You are short on silver.
 부엌에서 {0}끼,{0} from the kitchen
+‘{0}’ 길표지로 시간 단축,{0} markers shorten travel
+{0} 얼음길은 겨울 초에만 열린다.,{0} The ice road is open only in early winter.
+약속한 길로 출발 (약 {0}시간),Take the promised route (about {0} hours)
  (길양식 {0}끼), ({0} packed meals)
 이 고을에 머물러야 길양식을 건넬 수 있다.,Stay in this town to share the packed meals.
 챙겨 둔 길양식이 부족하다.,You have too few meals packed.
