@@ -28,6 +28,7 @@ public sealed class CampaignTwoBellsTests
         return ContentDatabase.Load(Directory.EnumerateFiles(pack, "*.json", SearchOption.AllDirectories)
             .Select(path => (Path: path, Relative: Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/')))
             .Where(file => !IsWaterDispute(file.Relative)
+                && !Path.GetFileName(file.Path).StartsWith("zzz_years_first_signal_", StringComparison.Ordinal)
                 && !file.Relative.StartsWith("core/saga/zz_haein_inherited_", StringComparison.Ordinal)
                 && !file.Relative.StartsWith("core/saga/zz_moon_height_", StringComparison.Ordinal)
                 && !file.Relative.StartsWith("core/saga/zz_inherited_work_ledger_", StringComparison.Ordinal)

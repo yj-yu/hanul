@@ -12,7 +12,7 @@ public partial class FieldView
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model, bool Visible)> _spatialLandmarks = new();
-    private readonly HashSet<int> _spatialLandmarkIds = new();
+    private readonly Dictionary<int, Aabb?> _spatialLandmarkBounds = new();
     private readonly HashSet<int> _spatialExitRegions = new();
     private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
@@ -107,7 +107,8 @@ public partial class FieldView
         _spatial.SetCoastalTide(world.Tide);
         _spatial.SetSeaMist(_seaMist);
         _spatial.SetSkyMoon(world.MoonCycleDay, hour);
-        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta);
+        float rain = visualSeason?.EndsWith("summer", StringComparison.Ordinal) == true ? 1f : 0f;
+        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta, rain);
         StageFieldActors(_spatial, world, actorTint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageSettledMonster(_spatial, tint);
@@ -163,7 +164,7 @@ public partial class FieldView
 
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
-        _spatialLandmarkIds.Clear();
+        _spatialLandmarkBounds.Clear();
         _spatialExitRegions.Clear();
         _spatialLandingBoats.Clear();
         _spatialGatherModels.Clear();
@@ -314,7 +315,7 @@ public partial class FieldView
             if (model is not null)
             {
                 _spatialLandmarks.Add((site, model, model.Visible));
-                _spatialLandmarkIds.Add(site.Id);
+                _spatialLandmarkBounds.Add(site.Id, TownSpatialView.SiteClickVolume(model));
             }
         }
         foreach (WayNode node in _nodes)
@@ -435,6 +436,23 @@ public partial class FieldView
                 return;
             }
         }
+    }
+
+    private bool HitFieldSite(FieldSite site, Vector2 ground, Vector2 screen)
+    {
+        if (!SpatialActive)
+        {
+            return site.Hit.Grow(4f).HasPoint(ground);
+        }
+
+        if (_spatialLandmarkBounds.TryGetValue(site.Id, out Aabb? bounds) && bounds is { } volume
+            && _spatial!.HitsSiteVolume(screen, volume))
+        {
+            return true;
+        }
+
+        Vector2 feet = FieldPoint(site.Feet, -_camera);
+        return new Rect2(feet + site.Hit.Position - site.Feet, site.Hit.Size).Grow(4f).HasPoint(screen);
     }
 
     private Vector2 SiteFacingRoad(Vector2 feet)

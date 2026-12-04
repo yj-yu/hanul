@@ -216,7 +216,124 @@ public sealed class CampaignMoonWitnessTests
         Assert.Equal(destination, next.Sites[stone.Site].Region);
         Character visitor = Claim(next, destination, needs: true);
         PlayTheInheritedWorkLedger(next, inherited, visitor, stone, funeralOption);
+        PlayWinterSignals(world, setup, id, pass, river, funeralOption);
     }
+
+    private static void PlayWinterSignals(CampaignWorld world, CampaignSetup setup, int hero, int pass, int river, int funeralOption)
+    {
+        ContentId negotiation = Signal("01_old_bell");
+        Character visitor = world.CharacterById(hero)!;
+        if (funeralOption == 1)
+        {
+            Assert.Equal(river, visitor.Region);
+            Assert.Equal(-1, Entry(world, hero, negotiation));
+            RideTo(world, visitor, pass);
+        }
+
+        Invoke(world, "SagaDaily");
+        int question = Entry(world, hero, negotiation);
+        Assert.True(question >= 0);
+        Assert.Contains(funeralOption == 0 ? "아버지의 이름은 장례에서" : "밀린 삯을 받은 인하", world.SagaNarration(question).Ko);
+        Assert.Contains(funeralOption == 0 ? "father's name at the funeral" : "collecting the back wages", world.SagaNarration(question).En);
+        SagaEntry hearing = world.SagaLog[question];
+        int host = world.Regions[pass].Owner;
+        Assert.Equal(host, hearing.Court);
+
+        for (int choice = 0; choice < 2; choice++)
+        {
+            bool bell = choice == 0;
+            string tradition = bell ? "bell" : "lamps";
+            ContentId charter = Signal("02_" + tradition);
+            ContentId observance = Signal("03_" + tradition);
+            ContentId expected = SignalFestival(tradition);
+            ContentId other = SignalFestival(bell ? "lamps" : "bell");
+            CampaignWorld route = Reload(world, setup);
+            route.Factions[host].Silver = 25;
+            SagaOption spend = route.SagaBeats[hearing.Beat].Options[0];
+            Assert.Equal("silver", route.SagaChoiceObstacle(hearing, spend));
+            Assert.Null(route.SagaChoiceObstacle(hearing, route.SagaBeats[hearing.Beat].Options[1]));
+            route.Factions[host].Silver = 100;
+            route.RealmOf(pass).Order = 50;
+
+            Answer(route, hero, question, choice);
+            Assert.Equal(choice, route.SagaChosen(question));
+            Assert.Equal(bell ? 74 : 100, route.Factions[host].Silver);
+            Assert.Equal(bell ? 54 : 50, route.RealmOf(pass).Order);
+            var appointed = new SagaVisit(question, pass, hearing.Day + (bell ? 6 : 12));
+            Assert.Contains(appointed, route.PromisedSagaVisits(hero));
+            route = Reload(route, setup);
+
+            Morning(route, appointed.EarliestDay - 1);
+            Invoke(route, "SagaDaily");
+            Assert.Equal(-1, Entry(route, hero, charter));
+            Assert.DoesNotContain(route.LocalObservancesAt(pass), occasion => occasion.Festival.Id == expected);
+            Morning(route, appointed.EarliestDay);
+            Invoke(route, "SagaDaily");
+            int result = Entry(route, hero, charter);
+            Assert.True(result >= 0);
+            Assert.DoesNotContain(appointed, route.PromisedSagaVisits(hero));
+            Assert.Contains(route.LocalObservancesAt(pass), occasion => occasion.Festival.Id == expected);
+            Assert.DoesNotContain(route.LocalObservancesAt(pass), occasion => occasion.Festival.Id == other);
+
+            SagaVisit winterVisit = Assert.Single(route.PromisedSagaVisits(hero), item => item.SourceEntry == result);
+            Assert.Equal(pass, winterVisit.Region);
+            Assert.True(IsWinterObservance(route, winterVisit.EarliestDay));
+            Assert.Equal(expected, route.FestivalDefs[winterVisit.Festival].Id);
+
+            Morning(route, winterVisit.EarliestDay - 1);
+            Invoke(route, "SagaDaily");
+            Assert.Equal(-1, Entry(route, hero, observance));
+
+            if (bell)
+            {
+                CampaignWorld underfunded = Reload(route, setup);
+                underfunded.Factions[host].Silver = 0;
+                Morning(underfunded, winterVisit.EarliestDay);
+                Invoke(underfunded, "FestivalsDaily", underfunded.Day);
+                Invoke(underfunded, "SagaDaily");
+                Assert.Contains(underfunded.Events, item => item.Kind == CampaignEventKind.LocalObservanceMissed
+                    && item.Value == winterVisit.Festival && item.Region == pass);
+                Assert.Equal(-1, Entry(underfunded, hero, observance));
+            }
+
+            Morning(route, winterVisit.EarliestDay);
+            route.Factions[host].Silver = bell ? 100 : 0;
+            route.RealmOf(pass).Order = 50;
+            route.CharacterById(hero)!.Stress = 40;
+            Invoke(route, "FestivalsDaily", route.Day);
+            Invoke(route, "SagaDaily");
+            Assert.True(Entry(route, hero, observance) >= 0);
+            Assert.Equal(bell ? 88 : 0, route.Factions[host].Silver);
+            Assert.Equal(bell ? 54 : 51, route.RealmOf(pass).Order);
+            Assert.Equal(bell ? 36 : 34, route.CharacterById(hero)!.Stress);
+            Assert.DoesNotContain(route.PromisedSagaVisits(hero), item => item.Festival == winterVisit.Festival);
+
+            var annals = new WorldLegacy();
+            Assert.Equal(AgeArchiveChange.Recorded, annals.RecordConclusion(route, "winter-signals", Scenario, hero,
+                AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value)));
+            Assert.Equal(charter, Assert.Single(annals.Ages[0].Decisions, item => item.Beat == negotiation).EchoBeat);
+            CampaignWorld successor = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(annals.ToBytes())));
+            Assert.Contains(successor.LocalObservancesAt(pass), occasion => occasion.Festival.Id == expected);
+            Assert.DoesNotContain(successor.LocalObservancesAt(pass), occasion => occasion.Festival.Id == other);
+            Character next = Claim(successor, pass, needs: true);
+            successor.DailyOf(next.Id)!.Rations = 0;
+            int nextHost = successor.Regions[pass].Owner;
+            successor.Factions[nextHost].Silver = bell ? 100 : 0;
+            Morning(successor, Enumerable.Range(0, successor.DaysPerYear + 1).First(day => IsWinterObservance(successor, day)));
+            Invoke(successor, "FestivalsDaily", successor.Day);
+            Assert.Equal(bell ? 2 : 1, successor.DailyOf(next.Id)!.Rations);
+        }
+
+        static bool IsWinterObservance(CampaignWorld current, int day)
+        {
+            var (season, date) = current.SeasonOf(day);
+            return season?.Id == "winter" && date == 4;
+        }
+    }
+
+    private static ContentId Signal(string suffix) => ContentId.Parse("core:saga/zzz_years_first_signal_" + suffix);
+
+    private static ContentId SignalFestival(string suffix) => ContentId.Parse("core:festival/zzz_years_first_signal_" + suffix);
 
     private static void PlayTheInheritedWorkLedger(CampaignWorld world, CampaignSetup setup, Character visitor,
         AgeSite stone, int funeralOption)
