@@ -269,7 +269,7 @@ internal sealed partial class TownSpatialView : Node2D
         ConfigureTownCamera(plan, tile, terrain, region);
         SetRegionalBackdrop(terrain, mountainPass: false, landProtection: 83f,
             townExtent: new Vector2(plan.Width * tile, plan.Height * tile * DepthScale));
-        Material townGround = TownGroundMaterial(texture);
+        Material townGround = TownGroundMaterial(texture, terrain);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
@@ -297,7 +297,12 @@ internal sealed partial class TownSpatialView : Node2D
             stone.SetShaderParameter("textured_stone", true);
         }
         bool stonePaving = style?.Street is "flagstone" or "cobble";
-        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, WaterMaterial(new Color("#22767c"), hasShore: true), terrain, region,
+        bool coast = terrain == Terrain.Coast;
+        Color channelColor = new(coast ? "#286a83" : "#306d66");
+        Material water = WaterMaterial(channelColor, hasShore: true, flow: coast ? 0.65f : 1.6f,
+            bed: coast ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles,
+            coastalOptics: coast, freshwaterChannel: !coast);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, water, terrain, region,
             stonePaving);
         Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
@@ -420,6 +425,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         _lanternPaper.EmissionEnabled = night;
+        SetFieldBridgeLights(night);
         BeginActorFrame();
     }
 
@@ -589,7 +595,8 @@ internal sealed partial class TownSpatialView : Node2D
         ContactSlot slot = _contacts[index];
         Vector2 at = feet + Vector2.Right;
         Vector3 position = field ? GroundSpatial(at, 0.42f)
-            : Spatial(at, RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
+            : Spatial(at, TryTownBridgeHeight(feet, out float bridge) ? bridge + 0.08f
+                : RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         if (slot.Position != position)
         {
             slot.Node.Position = position;

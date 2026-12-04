@@ -1525,20 +1525,29 @@ for (const [id, { file, scenario }] of scenarios) {
         || when.performedActivity || entry.promisedVisit)) {
       errors.push(`${file}: a pilgrim account needs a hero listening in person and no other trigger`);
     }
-    if (when.mournedBattleDead && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+    if ((when.mournedBattleDead || when.freedCaptiveReunion) && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+        || (when.mournedBattleDead && when.freedCaptiveReunion)
         || when.marketHomecomingAfter || when.inheritedReliefLesson || when.pilgrimAccount || when.crossTraditionPilgrimage
         || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
-      errors.push(`${file}: battle mourning needs a hero at rest and no other subject or action trigger`);
+      errors.push(`${file}: battle mourning or a prisoner reunion needs a hero at rest and no other subject or action trigger`);
     }
     if (when.inheritedReliefLesson && (scope !== "hero" || !when.atRest || when.subjectFrom
         || when.marketHomecomingAfter || when.pilgrimAccount || when.tideSurvey || when.escortedReliefFrom
         || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
       errors.push(`${file}: an inherited relief lesson needs a hero at rest with no other subject or action trigger`);
     }
+    const childhoodReturn = when.inheritedChildhoodReturn;
+    if (childhoodReturn && (!["relief", "smithing", "waterJourney"].includes(childhoodReturn.example)
+        || !["hearThem", "giveResponsibility"].includes(childhoodReturn.response) || scope !== "hero" || !when.atRest
+        || when.fallen > 0 || when.inheritedReliefLesson || when.subjectFrom || when.marketHomecomingAfter
+        || when.mournedBattleDead || when.freedCaptiveReunion || when.pilgrimAccount || when.crossTraditionPilgrimage
+        || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: an inherited childhood return needs a resolved lesson, a hero at rest and no other subject or action trigger`);
+    }
     const subjectSource = story.saga.get(when.subjectFrom)?.entry.when;
     if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
         || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
-        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead))) {
+        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead || subjectSource?.freedCaptiveReunion || subjectSource?.inheritedChildhoodReturn))) {
       errors.push(`${file}: a returning saga subject needs a choice at the scene that first named that person`);
     }
     const returnsToEarlierRegion = !when.reach?.length && when.afterDays?.length === 1
@@ -1680,6 +1689,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.roadMealShortage && (scope !== "hero" || !when.atRest)) {
       errors.push(file + ": " + id + " needs a hero at rest for a road kitchen shortage");
     }
+    if (when.shortageAtRoadKitchen?.length && (scope !== "hero" || !when.atRest || when.roadMealShortage
+        || when.shortageAtRoadKitchen.some(kitchen => !story.saga.get(kitchen)?.entry.opensRoadKitchen))) {
+      errors.push(`${file}: a current kitchen shortage needs a hero at rest and witnessed road kitchen outcomes`);
+    }
     if (when.missedLocalFestival) {
       const festival = festivals.get(when.missedLocalFestival)?.festival;
       if (scope !== "hero" || !when.atRest || when.localFestival || !festival?.observance
@@ -1704,6 +1717,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.memorialPrayer !== undefined && (typeof when.memorialPrayer !== "boolean" ||
         !when.visitMemorial?.length || !when.atRest)) {
       errors.push(file + ": " + id + " needs a boolean memorialPrayer, a memorial visit and a hero at rest");
+    }
+    if (when.memorialTended !== undefined && (typeof when.memorialTended !== "boolean" ||
+        (when.memorialTended && (!when.visitMemorial?.length || !when.atRest)))) {
+      errors.push(file + ": " + id + " needs a boolean memorialTended, a memorial visit and a hero at rest");
     }
     if (when.inscriptionChoiceGroup?.length) {
       const own = story.saga.get(when.readInscription)?.entry.annalsEcho?.beat;
@@ -1771,7 +1788,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
-      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.mournedBattleDead ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.inheritedChildhoodReturn || when.mournedBattleDead || when.freedCaptiveReunion ? ["subject", "subjectTopic", "subjectNominative"] : [])];
     const memory = entry.rememberedChoice;
     if (memory) {
       const earlier = story.saga.get(memory.beat)?.entry;
@@ -1791,7 +1808,7 @@ for (const [id, { file, scenario }] of scenarios) {
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
       }
-      if (option.subjectRelation && (scope !== "hero" || !(when.pilgrimAccount || when.marketHomecomingAfter || when.subjectFrom))) {
+      if (option.subjectRelation && (scope !== "hero" || !(when.pilgrimAccount || when.marketHomecomingAfter || when.subjectFrom || when.freedCaptiveReunion))) {
         errors.push(`${file}: a relationship change needs a hero scene with a named subject`);
       }
       if (option.requestsPublicRelief) {
@@ -1818,7 +1835,8 @@ for (const [id, { file, scenario }] of scenarios) {
         }
       }
       if (option.regionalJudgment) {
-        const localDelegate = scope === "hero" && entry.localSponsor && when.reach?.length &&
+        const localDelegate = scope === "hero" && entry.localSponsor && (when.reach?.length || when.freedCaptiveReunion || when.shortageAtRoadKitchen?.length ||
+            (when.atRest && when.visitMemorial?.length)) &&
           !when.sponsoredConstruction && !when.sponsoredWonder && !when.sponsoredWorkVictory;
         if ((!courtHolding && !localDelegate && !wonderDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
           errors.push(`${file}: ${id} regional judgment needs a court holding, local delegate or sponsored work and an unrestricted fallback`);
@@ -1839,10 +1857,11 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.opensRoadKitchen) {
       const destination = regions.get(when.reach?.[0])?.region;
       const meal = entry.annalsEcho?.roadMeal;
-      if (!meal || scope !== "hero" || entry.options?.length || !when.atRest
-          || when.reach?.length !== 1 || !destination || destination.kind === "sea"
-          || (meal.region && meal.region !== when.reach[0])) {
-        errors.push(file + ": " + id + " needs one land destination, a witnessed road meal and no further choice to open a road kitchen");
+      const fixedKitchen = when.reach?.length === 1 && destination && destination.kind !== "sea"
+          && (!meal?.region || meal.region === when.reach[0]);
+      const returningKitchen = returnsToEarlierRegion && !meal?.region;
+      if (!meal || scope !== "hero" || entry.options?.length || !when.atRest || (!fixedKitchen && !returningKitchen)) {
+        errors.push(file + ": " + id + " needs a witnessed land destination, a road meal and no further choice to open a road kitchen");
       }
     }
     if (entry.annalsEcho) {

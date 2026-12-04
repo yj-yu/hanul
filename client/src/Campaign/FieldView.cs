@@ -1786,7 +1786,7 @@ public partial class FieldView : Control
         if (!survey && !detour && _run.World.AgeSiteOf(_run.World.Sites[site])?.Kind == AgeSiteKind.Memorial
             && _run.Explorer?.Sites[site] == SiteKnowledge.Visited)
         {
-            if (_run.World.MemorialRiteObstacle(hero, site) is null)
+            if (CanOpenAgeMemorial(_run.World, hero, site))
             {
                 OpenAgeMemorialRite(site);
             }
@@ -1860,6 +1860,8 @@ public partial class FieldView : Control
         bool readInscription = inscription && visited;
         bool canHonor = readInscription && world.AgeSiteOf(site)?.Kind == AgeSiteKind.Memorial;
         bool? prayer = canHonor ? world.MemorialPrayerOf(hero, site.Id) : null;
+        bool tended = canHonor && world.MemorialTendedBy(hero, site.Id);
+        bool hasMemorialChoice = canHonor && (prayer is null || !tended);
         _cardBody!.Visible = !inscription;
         _inscriptionScroll!.Visible = inscription;
         var reading = (world, site.Id, visited, Loc.IsEnglish);
@@ -1920,7 +1922,13 @@ public partial class FieldView : Control
             _cardState.Text = prayed ? Loc.T("이곳에서 기도를 올렸다.") : Loc.T("이곳에서 말없이 고인을 기렸다.");
         }
 
-        string? why = canHonor && prayer is null ? world.MemorialRiteObstacle(hero, site.Id)
+        if (tended)
+        {
+            string care = Loc.T("추모비를 닦았다.");
+            _cardState.Text = prayer is null ? care : _cardState.Text + "\n" + care;
+        }
+
+        string? why = hasMemorialChoice && !CanOpenAgeMemorial(world, hero, site.Id) ? world.MemorialRiteObstacle(hero, site.Id)
             : readInscription ? null : world.ExploreObstacle(hero, site.Id);
         bool waiting = _run.IsWaitingForSiteTide(site.Id);
         bool canWait = why is "tide" or "flood";
@@ -1935,7 +1943,7 @@ public partial class FieldView : Control
             : why == "flood" ? Loc.T("밀물까지 기다린다 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
             : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
             : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
-        _cardPress.Visible = !readInscription || (canHonor && prayer is null);
+        _cardPress.Visible = !readInscription || hasMemorialChoice;
         _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
@@ -2096,7 +2104,12 @@ public partial class FieldView : Control
 
     private bool InView(Vector2 p, float margin)
     {
-        Vector2 screen = FieldPoint(p, -_camera);
+        if (SpatialActive)
+        {
+            return _spatial!.IsFieldPointInView(p, margin);
+        }
+
+        Vector2 screen = p - _camera;
         return screen.X > -margin && screen.X < Width + margin && screen.Y > -margin && screen.Y < Height + margin * 2;
     }
 

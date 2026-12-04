@@ -18,16 +18,14 @@ public sealed partial class TownView
     private const float ChatReach = 34f;
     private const int MaxBarks = 3;
     private const int FamousAt = 40;
-    private const float NpcActionHeight = 16f;
 
     private static int _serials;
 
     private readonly List<string> _chatLines = new();
     private readonly List<Bark> _barks = new();
     private readonly List<Rect2> _ambientBubbleBounds = new(MaxBarks);
-    private Panel? _npcActionCaption;
-    private Label? _npcActionName;
     private (Npc Target, int Tick, string Language, bool Working)? _npcActionStamp;
+    private string _npcActionText = string.Empty;
     private Npc? _chatNpc;
     private int _chatIndex;
     private float _chatShown;
@@ -39,30 +37,11 @@ public sealed partial class TownView
     /// <summary>True while a townsperson is talking to the hero.</summary>
     private bool Chatting => _chatNpc is not null;
 
-    private void BuildNpcActionCaption()
-    {
-        _npcActionCaption = Widgets.Panel("map_card", Vector2.Zero, Vector2.Zero);
-        _npcActionCaption.Name = "ResidentAction";
-        _npcActionCaption.Hide();
-        AddChild(_npcActionCaption);
-
-        PanelContainer key = Widgets.KeyCap("E");
-        key.Position = new Vector2(4f, 3f);
-        _npcActionCaption.AddChild(key);
-        _npcActionName = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(21f, 0f), color: UiPalette.Cream);
-        _npcActionName.AddThemeFontOverride("font", PixelFont.Bold);
-        _npcActionName.ClipText = true;
-        _npcActionName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        _npcActionName.VerticalAlignment = VerticalAlignment.Center;
-        _npcActionCaption.AddChild(_npcActionName);
-    }
-
     private void UpdateNpcActionCaption()
     {
-        Panel panel = _npcActionCaption!;
         if (_nearNpc is not { } npc || Chatting || InnOpen || Card.Visible)
         {
-            panel.Hide();
+            _townActionCaption!.Hide();
             return;
         }
 
@@ -70,25 +49,12 @@ public sealed partial class TownView
         if (_npcActionStamp != stamp)
         {
             _npcActionStamp = stamp;
-            Label label = _npcActionName!;
             string name = _run.World.CharacterById(npc.Id)?.Shown() ?? FolkLabel(npc);
-            label.Text = npc.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", name) : name;
-            float width = Mathf.Ceil(PixelFont.Bold.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
-            label.Size = new Vector2(Mathf.Min(width, 164f), NpcActionHeight);
-            panel.Size = new Vector2(label.Position.X + label.Size.X + 6f, NpcActionHeight);
+            _npcActionText = npc.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", name) : name;
         }
 
-        panel.Scale = Vector2.One / Scale;
-        Vector2 size = panel.Size * panel.Scale;
-        Vector2 at = ToView(npc.Position);
-        panel.Position = new Vector2(Mathf.Clamp(at.X - size.X / 2f, 3f, Width - size.X - 3f),
-            Mathf.Clamp(at.Y + 5f, HeaderHeight / Scale.Y + 3f, Height - size.Y - 15f));
-        panel.Show();
+        PlaceTownAction(_npcActionText, ToView(npc.Position) + new Vector2(0f, 5f), keyed: true, below: true);
     }
-
-    private Rect2? NpcActionBounds() => _npcActionCaption is { Visible: true } panel
-        ? new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f)
-        : null;
 
     // ---------------------------------------------------------------- who they are
 
@@ -674,12 +640,12 @@ public sealed partial class TownView
     {
         if (_font is null)
         {
-            _font = _prompt!.GetThemeFont("font");
-            _fontSize = Math.Max(8, _prompt.GetThemeFontSize("font_size"));
+            _font = PixelFont.Small;
+            _fontSize = PixelFont.SmallSize;
         }
 
         _ambientBubbleBounds.Clear();
-        Rect2? actionCaption = NpcActionBounds();
+        Rect2? actionCaption = TownActionBounds();
         foreach (Bark b in _barks)
         {
             if (Chatting)

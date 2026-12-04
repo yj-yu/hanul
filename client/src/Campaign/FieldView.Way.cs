@@ -1276,7 +1276,9 @@ public partial class FieldView
 
     private void DrawWay()
     {
+        _roadsideLabels.Clear();
         Vector2 o = -_camera;
+        _roadsideHero = FieldPoint(_hero, o);
         CampaignWorld world = _run!.World;
         Way way = world.Ways[_way];
         if (!SpatialActive)
@@ -1369,7 +1371,8 @@ public partial class FieldView
             DrawFlatMealFire(fire + o);
         }
         DrawSpiritGlow(o);
-        DrawNearbyRiderName(o, world);
+        StageNearbyRiderCaption(o, world);
+        DrawRoadsideCaptions(o);
         DrawExitTags(o);
     }
 
@@ -1736,15 +1739,8 @@ public partial class FieldView
         bool namedInAction = _namesNearbyBeast && beast == _nearBeast && _fieldActionCaption is { Visible: true };
         if (!_postcardFrame && !namedInAction && (beast == _nearBeast || beast.Pos.DistanceSquaredTo(_hero) < 70f * 70f))
         {
-            string name = def.Names.Local();
-            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-            var tag = new Vector2(feet.X - size.X / 2, feet.Y - 26);
-            var bounds = new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3));
-            if (!FieldActionOverlaps(bounds))
-            {
-                DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, 0.7f));
-                DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
-            }
+            Color tint = def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream;
+            StageRoadsideCaption(def.Names.Local(), feet - new Vector2(0f, 23f), tint, RoadsideCaptionPriority.Wildlife);
         }
 
         if (night && !beast.Spirit)

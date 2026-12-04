@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_unreckoned_morning_02_own_time",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_unreckoned_morning",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "정하지 않은 날",
+    "en": "A Day Left Open"
+  },
+  "text": {
+    "ko": "제관은 {subject}에게 며칠 더 쉬다가 와도 된다고 말했다. 그 말을 들은 사람은 들를 날을 못 박지 않고 떠났다가, 어제 제 발로 와서 헐거운 걸쇠 하나를 조였다고 했다. 제관은 일을 마친 시간만 장부에 썼다. 새벽에는 여전히 제관이 일어날 수 있는 날에 문을 열었다.",
+    "en": "The keeper told {subject} to take a few more days if they needed them. They left without setting a date. Yesterday they came back on their own and tightened one loose catch. The keeper entered only the time they finished. At dawn he still opens on the days he can get up."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_unreckoned_morning_01_bell",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_unreckoned_morning_01_bell",
+        "days": 9,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_unreckoned_morning_01_bell",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_unreckoned_morning_01_bell",
+    "text": {
+      "ko": "돌아올 날을 잡지 않았다. 고친 걸쇠 하나와 일을 마친 시각이 장부에 남았다.",
+      "en": "They set no day for the return. The book records one repaired catch and the hour it was finished."
+    }
+  }
+}

@@ -140,6 +140,26 @@ public sealed partial class CampaignWorld
     /// <summary>The kitchen serving travelers today, including customs inherited from earlier ages.</summary>
     public SagaRoadMeal? RoadMealAt(int region) => _sagaRoadMeals.GetValueOrDefault(region) ?? AgeRoadMealAt(region);
 
+    private bool HasWitnessedKitchenShortage(int hero, int region, IReadOnlyList<ContentId> kitchens)
+    {
+        if (!_sagaRoadMeals.TryGetValue(region, out SagaRoadMeal? active) || HasRoadMealGrain(region, active))
+        {
+            return false;
+        }
+
+        foreach (ContentId kitchen in kitchens)
+        {
+            int beat = BeatIndex(kitchen);
+            int witnessed = LatestHeroSagaEntry(beat, hero);
+            if (witnessed >= 0 && _sagaLog[witnessed].Region == region && ReferenceEquals(active, _beatDefs[beat].AnnalsEcho?.RoadMeal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void RememberSagaRoadMeal(int beat, int region)
     {
         if (_beatDefs[beat] is { OpensRoadKitchen: true, AnnalsEcho.RoadMeal: { } meal } && HasTown(region))
@@ -948,7 +968,7 @@ public sealed partial class CampaignWorld
         }
 
         if (when.VisitMemorial.Count > 0
-            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer)))
+            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer, when.MemorialTended)))
         {
             return false;
         }
@@ -962,6 +982,12 @@ public sealed partial class CampaignWorld
 
         if (when.RoadMealShortage && (!HasTown(region) || AgeRoadMealAt(region) is not { } kitchen
             || HasRoadMealGrain(region, kitchen)))
+        {
+            return false;
+        }
+
+        if (when.ShortageAtRoadKitchen.Count > 0
+            && (hero is null || !HasTown(region) || !HasWitnessedKitchenShortage(hero.Id, region, when.ShortageAtRoadKitchen)))
         {
             return false;
         }
@@ -1204,15 +1230,24 @@ public sealed partial class CampaignWorld
     private bool TrySagaSubject(SagaCondition when, Character hero, int region, out int subject)
     {
         subject = -1;
+        if (when.FreedCaptiveReunion)
+        {
+            subject = ReleasedCaptiveReunitedHere(hero, region);
+            return subject >= 0;
+        }
+
         if (when.MournedBattleDead)
         {
             subject = BattleDeadRememberedHere(hero, region);
             return subject >= 0;
         }
 
-        if (when.InheritedReliefLesson is { } lesson)
+        SagaChildhoodReturn? homecoming = when.InheritedChildhoodReturn;
+        if ((homecoming?.Response ?? when.InheritedReliefLesson) is { } lesson)
         {
-            if (!HasTown(region) || InheritedReliefLessonOf(hero.Id) is not { } childhood || childhood.Response != lesson)
+            ChildhoodExample example = homecoming?.Example ?? ChildhoodExample.Relief;
+            if (!HasTown(region) || InheritedChildhoodLessonOf(hero.Id, example) is not { } childhood
+                || childhood.Response != lesson || (homecoming is not null && childhood.Region != region))
             {
                 return false;
             }

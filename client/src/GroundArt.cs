@@ -33,9 +33,11 @@ public sealed class GroundArt
         #endif
         uniform sampler2D water_tex : filter_nearest, repeat_enable;
         uniform sampler2D shallow_tex : filter_nearest, repeat_enable;
-        #if LANDSCAPE_DETAIL
+        #if LANDSCAPE_DETAIL || RELIEF_GROUND
         uniform vec3 dry_tint = vec3(0.64, 0.50, 0.27);
         uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
+        #endif
+        #if LANDSCAPE_DETAIL
         uniform bool farmland = false;
         uniform bool rock_ridges = false;
         #endif
@@ -111,6 +113,13 @@ public sealed class GroundArt
                 float stubble = step(0.52, fract(dot(grain, vec2(0.016, 0.048))));
                 col *= 1.0 - strip * (0.06 + 0.20 * stubble);
             }
+            #elif RELIEF_GROUND
+            // Use an existing mask channel for broad changes of meadow colour on grand fields.
+            float dry = smoothstep(0.48, 0.79, m2.b);
+            float lush = 1.0 - smoothstep(0.20, 0.49, m2.b);
+            float land_pigment = 1.0 - smoothstep(0.05, 0.32, m.g);
+            col = mix(col, dry_tint, dry * 0.54 * land_pigment);
+            col = mix(col, lush_tint, lush * 0.49 * land_pigment);
             #endif
             if (m.b + d * 0.3 > 0.5) {
                 #if LANDSCAPE_DETAIL
@@ -446,7 +455,8 @@ public sealed class GroundArt
         SetTexture(material, "shallow_tex", Tile("shallow"));
         SetTexture(material, "road_tex", Tile("road"));
         SetTexture(material, "marsh_tex", Tile("marsh"));
-        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, detail);
+        bool landscapePigment = detail || relief;
+        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, landscapePigment);
         material.SetShaderParameter("cells", cells);
         material.SetShaderParameter("cells2", cells2);
         material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
@@ -457,11 +467,14 @@ public sealed class GroundArt
             material.SetShaderParameter("water_flow", WaterFlow(field));
             material.SetShaderParameter("has_cliffs", field.HasCliffs);
         }
-        if (detail)
+        if (landscapePigment)
         {
             (Color dry, Color lush) = LandscapePalette(field.Terrain);
             material.SetShaderParameter("dry_tint", new Vector3(dry.R, dry.G, dry.B));
             material.SetShaderParameter("lush_tint", new Vector3(lush.R, lush.G, lush.B));
+        }
+        if (detail)
+        {
             material.SetShaderParameter("farmland", field.Terrain == Terrain.Plain);
             material.SetShaderParameter("rock_ridges", field.Terrain is Terrain.Hills or Terrain.Mountain);
         }
@@ -620,7 +633,7 @@ public sealed class GroundArt
         _ => (new Color("#aea05d"), new Color("#506b40")),
     };
 
-    private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field, bool detail)
+    private static (ImageTexture Cells, ImageTexture Cells2) CellTextures(Battlefield field, bool landscapePigment)
     {
         int size = field.Size;
         var cells = new byte[size * size * 4];
@@ -629,7 +642,7 @@ public sealed class GroundArt
         var random = new Random(unchecked((int)field.Checksum));
         var wide = new byte[9 * 9];
         var grain = new byte[23 * 23];
-        if (detail)
+        if (landscapePigment)
         {
             random.NextBytes(wide);
             random.NextBytes(grain);
@@ -646,7 +659,7 @@ public sealed class GroundArt
                 cells[i + 3] = ground == Ground.Cliff ? (byte)255 : ground == Ground.StoneBank ? (byte)82 : (byte)0;
                 cells2[i] = ground == Ground.Marsh ? (byte)255 : (byte)0;
                 cells2[i + 1] = ground == Ground.Road ? (byte)255 : (byte)0;
-                if (detail)
+                if (landscapePigment)
                 {
                     float pigment = Sample(wide, 9, x, y, size) * 0.72f + Sample(grain, 23, x, y, size) * 0.28f;
                     cells2[i + 2] = (byte)pigment;

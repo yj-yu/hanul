@@ -1,0 +1,16 @@
+{
+  "id": "core:lore/zz_two_bells_kitchen_open_line",
+  "category": "realm",
+  "names": {
+    "ko": "공사 중에 펼친 두 장",
+    "en": "The Two Sheets Opened during the Works"
+  },
+  "summary": {
+    "ko": "태경이 아직 공사를 고칠 수 있을 때 본 그릇 수와 인부 명부.",
+    "en": "The bowl count and work roll examined while Taegyeong could still change the works."
+  },
+  "text": {
+    "ko": "예담은 두 장의 글을 공사 장부에 나란히 넣었다. 식사한 집을 적었던 빈 종이가 그 사이에 들어갔다. 그 종이에는 아무도 이름을 베껴 넣지 않았다.",
+    "en": "Yedam puts both accounts side by side in the works book. Between them goes the blank sheet once intended for the households that ate. No one copies a name onto it."
+  }
+}

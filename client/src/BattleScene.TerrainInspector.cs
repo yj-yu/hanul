@@ -197,11 +197,11 @@ public partial class BattleScene
         return (wet, alive);
     }
 
-    private static int Percent(Fix64 factor) => (factor * Fix64.FromInt(100) + Fix64.Half).FloorToInt();
+    internal static int Percent(Fix64 factor) => (factor * Fix64.FromInt(100) + Fix64.Half).FloorToInt();
 
     private static string ReadoutRange(int start, int end) => start == end ? $"{start}" : $"{start}–{end}";
 
-    private static string BattleGroundName(Ground ground) => ground switch
+    internal static string BattleGroundName(Ground ground) => ground switch
     {
         Ground.Forest => Loc.T("숲"),
         Ground.Hill => Loc.T("언덕"),
