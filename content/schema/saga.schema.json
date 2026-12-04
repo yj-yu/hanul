@@ -365,6 +365,7 @@
           "description": "At least one of these answers must already have been given by the same keeper.",
           "items": { "$ref": "#/$defs/choiceRef" }
         },
+        "wrestlingWon": { "type": "boolean" },
         "hallLost": {
           "type": "string",
           "pattern": "^[a-z0-9_]+:dojo/[a-z0-9_]+$"

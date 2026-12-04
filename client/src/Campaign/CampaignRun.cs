@@ -971,7 +971,7 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>The hero sets their bird <paramref name="rooster"/> against the cockpit's champion for <paramref name="stake"/> silver.</summary>
+    /// <summary>The hero challenges the town's wrestling champion on market day.</summary>
     public void Wrestle()
     {
         if (HeroMode)

@@ -335,6 +335,9 @@ public sealed record SagaCondition
     /// <summary>A hero who fought this hall's master and whose last bout there was a loss.</summary>
     public ContentId? HallLost { get; init; }
 
+    /// <summary>The hero's first wrestling bout after the invitation must end with this result.</summary>
+    public bool? WrestlingWon { get; init; }
+
     /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
     public bool Nemesis { get; init; }
 }

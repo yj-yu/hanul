@@ -1655,7 +1655,16 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a promised road visit needs a direct land route`);
       }
     }
-    if (entry.promisedVisit && when.localFestival) {
+    if (when.wrestlingWon !== undefined) {
+      const ring = regions.get(when.reach?.[0])?.region;
+      const accepted = when.chose?.[0];
+      const visitConditions = new Set(["reach", "atRest", "after", "chose", "wrestlingWon"]);
+      if (scope !== "hero" || !entry.promisedVisit || !when.atRest || when.reach?.length !== 1 || !ring?.city
+          || ring.kind === "sea" || when.after?.length !== 1 || when.chose?.length !== 1 || accepted?.beat !== when.after[0]
+          || Object.keys(when).some(key => !visitConditions.has(key))) {
+        errors.push(`${file}: a story wrestling result needs an accepted hero invitation and a single town`);
+      }
+    } else if (entry.promisedVisit && when.localFestival) {
       const source = story.saga.get(when.after?.[0])?.entry;
       const observance = festivals.get(when.localFestival)?.festival.observance;
       const visitConditions = new Set(["reach", "atRest", "after", "localFestival"]);
