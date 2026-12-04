@@ -242,6 +242,9 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>Require a documented court outcome in this world, regardless of the hero's allegiance.</summary>
+    public SagaCourtOutcome? HeardCourtOutcome { get; init; }
+
     /// <summary>The hero witnessed the current local custom or read the inscription that carried it here.</summary>
     public ContentId? ObservanceNotice { get; init; }
 
@@ -436,6 +439,9 @@ public sealed record SagaChildhoodReturn
     public required ChildhoodExample Example { get; init; }
     public required ChildhoodResponse Response { get; init; }
 }
+
+/// <summary>The seat where a court recorded the outcome heard by a traveler.</summary>
+public sealed record SagaCourtOutcome(ContentId Seat, ContentId Beat);
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(

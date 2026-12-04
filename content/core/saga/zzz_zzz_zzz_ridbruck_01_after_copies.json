@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_ridbruck_01_after_copies",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_first_flame_road",
+  "names": {
+    "ko": "날짜가 둘인 매듭",
+    "en": "A Knot with Two Dates"
+  },
+  "text": {
+    "ko": "니마는 리드브루크에서 사망 소식을 전했던 집의 문을 찾아갔다. 한 사람을 위해 편지가 두 통 쓰였는데, 양쪽에서 나루 삯을 내겠다고 약속한 날도 달랐다. 니마는 자기 어머니가 편지를 가져온 쪽에는 날짜를 남겼는데, 삯을 맡기겠다고 한 사람은 서명을 하지 않았다고 했다.",
+    "en": "Nima goes to the door in Ridbruck where the news of a death was delivered. Two letters were written for one person. Both shores promised the ferry fare on different dates. Nima's mother left a date on the letter she carried, but the person who promised to pay did not sign."
+  },
+  "when": {
+    "reach": [
+      "core:region/ridbruck"
+    ],
+    "atRest": true,
+    "heardCourtOutcome": {
+      "seat": "core:region/mirzavan",
+      "beat": "core:saga/zzz_zzz_zz_first_flame_01_copies"
+    }
+  }
+}

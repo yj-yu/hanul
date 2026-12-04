@@ -590,6 +590,15 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (beat.When.HeardCourtOutcome is { } account
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || !_regions.TryGetValue(account.Seat, out Region? seat) || !seat.Capital
+                    || !_saga.TryGetValue(account.Beat, out SagaBeatDef? recorded) || recorded.Scope != SagaScope.Court
+                    || !recorded.Cultures.Contains(seat.Culture) || !recorded.When.Holds.Contains(account.Seat) || recorded.AnnalsEcho is null))
+            {
+                throw new ContentException(beat.Id.Value, "a hero hearing a court outcome needs a local scene and an attested outcome at its native seat.");
+            }
+
             if (beat.When.ReadInscription is { } inscription
                 && (beat.Scope != SagaScope.Hero || !_saga.TryGetValue(inscription, out SagaBeatDef? outcome)
                     || outcome.AnnalsEcho is null))
