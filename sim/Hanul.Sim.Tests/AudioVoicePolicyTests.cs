@@ -102,14 +102,81 @@ public sealed class AudioVoicePolicyTests
         Assert.False(AudioVoicePolicy.CanPlay(played, "click_002", "interface:click", 1001, 180));
     }
 
+    [Theory]
+    [InlineData("footstep00")]
+    [InlineData("footstep01")]
+    [InlineData("footstep02")]
+    [InlineData("footstep03")]
+    public void NamedWalkingClipsUseQuietPolicy(string name)
+    {
+        var policy = AudioVoicePolicy.ForClip(name, -12f, 60, true, null);
+        Assert.Equal(-28f, policy.VolumeDb);
+        Assert.Equal(180, policy.GapMs);
+        Assert.False(policy.MayInterrupt);
+        Assert.Equal(AudioVoicePolicy.FootstepGroup, policy.Group);
+        Assert.Equal(-1, AudioVoicePolicy.Select(0, new[] { Voice.Busy }, policy.MayInterrupt));
+
+        // Already quiet variation requests are unchanged.
+        var quiet = AudioVoicePolicy.ForClip(name, -34f, 250, false, AudioVoicePolicy.FootstepGroup);
+        Assert.Equal((-34f, 250, false, AudioVoicePolicy.FootstepGroup), quiet);
+    }
+
     [Fact]
-    public void DirectClipPlaybackStillLimitsTheSameClipInAVariationFamily()
+    public void NamedAndRandomFootstepsShareCooldownInBothDirections()
     {
         var played = new Dictionary<string, ulong>();
-        AudioVoicePolicy.RecordPlayed(played, "footstep00", null, 1000);
+        var named = AudioVoicePolicy.ForClip("footstep01", -12f, 60, true, null);
+        var random = AudioVoicePolicy.ForClip("footstep02", -28f, 180, false, AudioVoicePolicy.FootstepGroup);
+        AudioVoicePolicy.RecordPlayed(played, "footstep01", named.Group, 1000);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "footstep02", random.Group, 1179, random.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep02", random.Group, 1180, random.GapMs));
 
-        Assert.False(AudioVoicePolicy.CanPlay(played, "footstep00", "one:footstep0", 1001, 160));
-        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep01", "one:footstep0", 1001, 160));
+        AudioVoicePolicy.RecordPlayed(played, "footstep02", random.Group, 1180);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "footstep01", named.Group, 1359, named.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep01", named.Group, 1360, named.GapMs));
+    }
+
+    [Theory]
+    [InlineData("knifeSlice1")]
+    [InlineData("error_004")]
+    [InlineData("bookFlip1")]
+    [InlineData("footstep04")]
+    public void OtherClipsKeepTheirRequestedPolicy(string name)
+    {
+        var policy = AudioVoicePolicy.ForClip(name, -12f, 60, true, "other");
+        Assert.Equal((-12f, 60, true, "other"), policy);
+    }
+
+    [Theory]
+    [InlineData("click_001")]
+    [InlineData("click_002")]
+    [InlineData("click_003")]
+    public void NamedClicksUseTheSamePolicyAsInterfaceConfirm(string name)
+    {
+        var direct = AudioVoicePolicy.ForClip(name, -14f, 60, true, "other");
+        Assert.Equal((-20f, 180, false, AudioVoicePolicy.ClickGroup), direct);
+        var quiet = AudioVoicePolicy.ForClip(name, -30f, 250, false, AudioVoicePolicy.ClickGroup);
+        Assert.Equal((-30f, 250, false, AudioVoicePolicy.ClickGroup), quiet);
+        Assert.Equal(-1, AudioVoicePolicy.Select(0, new[] { Voice.Busy }, direct.MayInterrupt));
+    }
+
+    [Fact]
+    public void NamedClicksShareConfirmCooldownButNotFootstepCooldown()
+    {
+        var played = new Dictionary<string, ulong>();
+        var click = AudioVoicePolicy.ForClip("click_002", -14f, 60, true, null);
+        var confirm = AudioVoicePolicy.ForClip("click_003", -20f, 180, false, AudioVoicePolicy.ClickGroup);
+        var step = AudioVoicePolicy.ForClip("footstep00", -12f, 60, true, null);
+        AudioVoicePolicy.RecordPlayed(played, "click_002", click.Group, 1000);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_003", confirm.Group, 1179, confirm.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", confirm.Group, 1180, confirm.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep00", step.Group, 1001, step.GapMs));
+        AudioVoicePolicy.RecordPlayed(played, "footstep00", step.Group, 1001);
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", confirm.Group, 1180, confirm.GapMs));
+        Assert.False(AudioVoicePolicy.CanPlay(played, "footstep01", step.Group, 1180, step.GapMs));
+        AudioVoicePolicy.RecordPlayed(played, "click_003", confirm.Group, 1180);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_002", click.Group, 1359, click.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_002", click.Group, 1360, click.GapMs));
     }
 
     [Fact]

@@ -96,6 +96,8 @@ public static class GameAudio
             return;
         }
 
+        // Enforce the quiet policy at the shared playback entry, including named builder clicks.
+        (volumeDb, minGapMs, mayInterrupt, group) = AudioVoicePolicy.ForClip(name, volumeDb, minGapMs, mayInterrupt, group);
         ulong now = Time.GetTicksMsec();
         if (!AudioVoicePolicy.CanPlay(LastPlayed, name, group, now, minGapMs))
         {
