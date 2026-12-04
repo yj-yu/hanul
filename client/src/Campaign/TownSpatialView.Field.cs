@@ -294,6 +294,7 @@ internal sealed partial class TownSpatialView
     private readonly List<ShaderMaterial> _fieldTiledMaterials = new();
     private Shader? _fieldShader;
     private Shader? _fieldRoadShader;
+    private Shader? _softShoreRoadShader;
     private Shader? _strandShader;
     private ShaderMaterial? _shoreBand;
     private int _shoreTide = -1;
@@ -429,9 +430,13 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private const string RoadShaderHeader = "shader_type spatial;\n";
     private const string FieldRoadShader = """
-        shader_type spatial;
+        #ifdef SOFT_SHORE
+        render_mode cull_disabled, specular_disabled, depth_draw_never;
+        #else
         render_mode cull_disabled, specular_disabled;
+        #endif
         uniform vec4 pigment : source_color;
         uniform sampler2D road_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform float texture_mix;
@@ -478,6 +483,17 @@ internal sealed partial class TownSpatialView
                 stone_dy = dFdy(stone_uv);
             }
             float cover = road_grade.r;
+            #ifdef SOFT_SHORE
+            // Coarse wind deposits vary the edge in world space at walking and distant camera scales.
+            float drifts = sin(ground_px.x * 0.11 + ground_px.y * 0.18)
+                * cos(ground_px.x * 0.071 - ground_px.y * 0.23);
+            float shoulder = smoothstep(0.02, 0.42, cover) * (1.0 - smoothstep(0.42, 0.88, cover));
+            float coverage = smoothstep(0.04, 0.89, cover + drifts * shoulder * 0.19);
+            if (coverage < 0.008) {
+                discard;
+            }
+            ALPHA = coverage;
+            #else
             if (graded_road) {
                 // Follow the contours of the verge. Reserve dithering for the subpixel edge,
                 // with larger patches in world space to prevent the shoulder sparkling in motion.
@@ -499,6 +515,7 @@ internal sealed partial class TownSpatialView
                     discard;
                 }
             }
+            #endif
             float pebble = hash(at) > 0.982 ? 1.24 : 1.0;
             float dust;
             float worn;
@@ -551,10 +568,14 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private ShaderMaterial RoadMaterial(string color, TerrainMaterial? art = null, float weight = 0.6f, bool feathered = false)
+    private ShaderMaterial RoadMaterial(string color, TerrainMaterial? art = null, float weight = 0.6f,
+        bool feathered = false, bool softShore = false)
     {
-        _fieldRoadShader ??= new Shader { Code = FieldRoadShader };
-        var material = new ShaderMaterial { Shader = _fieldRoadShader };
+        // The shader variant confines the blended pass to the coastal track.
+        Shader shader = softShore
+            ? _softShoreRoadShader ??= new Shader { Code = RoadShaderHeader + "#define SOFT_SHORE\n" + FieldRoadShader }
+            : _fieldRoadShader ??= new Shader { Code = RoadShaderHeader + FieldRoadShader };
+        var material = new ShaderMaterial { Shader = shader };
         material.SetShaderParameter("pigment", new Color(color));
         material.SetShaderParameter("feathered", feathered);
         if (art is { } tile && MaterialTile(tile) is { } texture)
