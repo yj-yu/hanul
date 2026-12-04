@@ -556,7 +556,6 @@ public partial class BattleScene : Node2D
 
         _fx.Update(delta);
         UpdateSky(delta);
-        UpdateLights();
         float alpha = _session.TickFraction;
         UpdateCommandCamera(delta);
         Vector2 target = _commandMode ? _commandCam : _panningBattle && !_orbitingBattle ? _freeLook : _lookAt ?? GeneralViewPoint(alpha);
@@ -567,6 +566,7 @@ public partial class BattleScene : Node2D
         _groundLayer!.AdvanceSurfaceAnimation();
         _groundLayer.Relief?.SyncSiegeEquipment(World, alpha);
         _groundLayer.Relief?.Follow(_camera, World.Soldiers.Length);
+        UpdateLights();
         UpdateBattleOverview();
         UpdateHud();
         PlayBattleSounds();
@@ -833,9 +833,7 @@ public partial class BattleScene : Node2D
             relief?.HasSiegeEquipment == true);
         DrawSiegeLandmarks();
         DrawSelectedEngine();
-        Vector2 halfView = BattleViewHalfExtent();
-        Vector2 viewCentre = _camera!.GetScreenCenterPosition();
-        Rect2 view = new(viewCentre - halfView, halfView * 2f);
+        Rect2 view = BattleRenderBounds();
         DrawFires(view);
 
         // Draw the troops first so that their standards and orders are readable over the ranks.
@@ -1543,17 +1541,9 @@ public partial class BattleScene : Node2D
         float strength = 0.25f + 1.2f * dark;
         float seconds = (float)Time.GetTicksMsec() / 1000f;
         float alpha = _session!.TickFraction;
-        _lights.Begin();
-        BattleFire fires = World.Fires;
-        int size = fires.Size;
-        int step = Math.Max(1, fires.Burning.Count / 8);
-        for (int k = 0; k < fires.Burning.Count; k += step)
-        {
-            int cell = fires.Burning[k];
-            var at = new Vector2((cell % size + 0.5f) * PixelsPerTile, (cell / size + 0.5f) * PixelsPerTile);
-            float flicker = 0.85f + 0.15f * MathF.Sin(seconds * 11f + cell) * MathF.Sin(seconds * 7.3f + cell * 0.7f);
-            _lights.Add(at, new Color(1f, 0.55f, 0.22f), strength * 1.1f * flicker, 2.2f);
-        }
+        Rect2 view = BattleRenderBounds();
+        _lights.Begin(view);
+        AddFireLights(World.Fires, view, seconds, strength);
 
         foreach ((Vector2 at, Color colour, float through) in _fx.SkillLights(alpha))
         {
@@ -1575,6 +1565,80 @@ public partial class BattleScene : Node2D
 
         _lights.End();
     }
+
+    private Rect2 BattleRenderBounds()
+    {
+        Vector2 half = BattleViewHalfExtent();
+        return new Rect2(_camera!.GetScreenCenterPosition() - half, half * 2f);
+    }
+
+    private void AddFireLights(BattleFire fires, Rect2 view, float seconds, float strength)
+    {
+        IReadOnlyList<int> burning = fires.Burning;
+        if (burning.Count == 0)
+        {
+            return;
+        }
+
+        // A representative light in each region spreads the budget across the visible front.
+        const float scale = 2.2f;
+        const int columns = 4;
+        const int rows = 2;
+        float radius = BattleLights.GlowRadius * scale;
+        Rect2 litView = view.Grow(radius);
+        Vector2 centre = view.GetCenter();
+        Vector2 half = GetViewportRect().Size / (2f * _zoom);
+        Vector2 band = half * 2f / new Vector2(columns, rows);
+        Vector2 right = Vector2.FromAngle(_viewYawRadians);
+        Vector2 down = new(-right.Y, right.X);
+        Vector2 lightReach = half + Vector2.One * radius;
+        Span<int> nearest = stackalloc int[columns * rows];
+        Span<float> bestDistance = stackalloc float[columns * rows];
+        nearest.Fill(-1);
+        bestDistance.Fill(float.PositiveInfinity);
+        int size = fires.Size;
+        int past = LastFireRow(litView, size);
+        for (int i = FirstFireCell(burning, litView, size); i < burning.Count && burning[i] < past; i++)
+        {
+            int cell = burning[i];
+            Vector2 at = FireCentre(cell, size);
+            if (!litView.HasPoint(at))
+            {
+                continue;
+            }
+
+            // Allocate lights in the rotated screen rectangle. The world rectangle only narrows the scan.
+            Vector2 offset = at - centre;
+            Vector2 local = new(offset.Dot(right), offset.Dot(down));
+            if (Mathf.Abs(local.X) > lightReach.X || Mathf.Abs(local.Y) > lightReach.Y)
+            {
+                continue;
+            }
+
+            Vector2 region = (local + half) / band;
+            int col = Math.Clamp((int)region.X, 0, columns - 1);
+            int row = Math.Clamp((int)region.Y, 0, rows - 1);
+            int bucket = row * columns + col;
+            float distance = (region - new Vector2(col + 0.5f, row + 0.5f)).LengthSquared();
+            if (distance < bestDistance[bucket])
+            {
+                nearest[bucket] = cell;
+                bestDistance[bucket] = distance;
+            }
+        }
+
+        foreach (int cell in nearest)
+        {
+            if (cell >= 0)
+            {
+                float flicker = 0.85f + 0.15f * MathF.Sin(seconds * 11f + cell) * MathF.Sin(seconds * 7.3f + cell * 0.7f);
+                _lights!.Add(FireCentre(cell, size), new Color(1f, 0.55f, 0.22f), strength * 1.1f * flicker, scale);
+            }
+        }
+    }
+
+    private static Vector2 FireCentre(int cell, int size) =>
+        new((cell % size + 0.5f) * PixelsPerTile, (cell / size + 0.5f) * PixelsPerTile);
 
     private enum FootShadowStyle
     {
