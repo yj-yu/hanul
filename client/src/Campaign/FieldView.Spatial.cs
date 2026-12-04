@@ -22,8 +22,12 @@ public partial class FieldView
     private const float RoadClearanceMargin = 29f;
     private const float TerrainBlendMargin = 45f;
     private const float TerrainRoadReach = RoadClearanceMargin + TerrainBlendMargin;
+    private const float TerrainRoadCellSize = 128f;
     private readonly List<ClearanceSegment> _terrainRoadSegments = new();
     private readonly record struct ClearanceSegment(Vector2 Start, Vector2 Direction, float LengthSquared, Rect2 Bounds);
+    private List<int>?[] _terrainRoadCells = Array.Empty<List<int>?>();
+    private Vector2I _terrainRoadOrigin;
+    private Vector2I _terrainRoadSize;
     private bool _spatialSupported;
     private bool UseSpatial => _spatialSupported;
     private bool SpatialActive => _spatial is { Visible: true };
@@ -491,6 +495,8 @@ public partial class FieldView
             }
         }
 
+        IndexTerrainRoadSegments();
+
         void Add(Vector2 start, Vector2 end)
         {
             Vector2 direction = end - start;
@@ -498,6 +504,84 @@ public partial class FieldView
             var bounds = new Rect2(start.Min(end), direction.Abs()).Grow(TerrainRoadReach + 1f);
             _terrainRoadSegments.Add(new ClearanceSegment(start, direction, direction.LengthSquared(), bounds));
         }
+    }
+
+    private void IndexTerrainRoadSegments()
+    {
+        if (_terrainRoadSegments.Count == 0)
+        {
+            _terrainRoadSize = Vector2I.Zero;
+            return;
+        }
+
+        Rect2 firstBounds = _terrainRoadSegments[0].Bounds;
+        Vector2I lower = TerrainRoadCell(firstBounds.Position);
+        Vector2I upper = TerrainRoadCell(firstBounds.End);
+        foreach (ClearanceSegment segment in _terrainRoadSegments)
+        {
+            lower = lower.Min(TerrainRoadCell(segment.Bounds.Position));
+            upper = upper.Max(TerrainRoadCell(segment.Bounds.End));
+        }
+
+        _terrainRoadOrigin = lower;
+        _terrainRoadSize = upper - lower + Vector2I.One;
+        int count = _terrainRoadSize.X * _terrainRoadSize.Y;
+        if (_terrainRoadCells.Length < count)
+        {
+            _terrainRoadCells = new List<int>?[count];
+        }
+        else
+        {
+            for (int i = 0; i < count; i++)
+            {
+                _terrainRoadCells[i]?.Clear();
+            }
+        }
+
+        // Store the existing expanded bounds in each intersecting cell. Queries still test the exact bounds.
+        for (int i = 0; i < _terrainRoadSegments.Count; i++)
+        {
+            Rect2 segment = _terrainRoadSegments[i].Bounds;
+            Vector2I first = TerrainRoadCell(segment.Position) - _terrainRoadOrigin;
+            Vector2I last = TerrainRoadCell(segment.End) - _terrainRoadOrigin;
+            for (int y = first.Y; y <= last.Y; y++)
+            {
+                for (int x = first.X; x <= last.X; x++)
+                {
+                    (_terrainRoadCells[y * _terrainRoadSize.X + x] ??= new List<int>()).Add(i);
+                }
+            }
+        }
+    }
+
+    private static Vector2I TerrainRoadCell(Vector2 point) =>
+        new(Mathf.FloorToInt(point.X / TerrainRoadCellSize), Mathf.FloorToInt(point.Y / TerrainRoadCellSize));
+
+    private float TerrainRoadDistanceSquared(Vector2 at)
+    {
+        const float maxDistance = TerrainRoadReach * TerrainRoadReach;
+        Vector2I cell = TerrainRoadCell(at) - _terrainRoadOrigin;
+        if ((uint)cell.X >= (uint)_terrainRoadSize.X || (uint)cell.Y >= (uint)_terrainRoadSize.Y
+            || _terrainRoadCells[cell.Y * _terrainRoadSize.X + cell.X] is not { } candidates)
+        {
+            return maxDistance;
+        }
+
+        float search = maxDistance;
+        foreach (int index in candidates)
+        {
+            ClearanceSegment segment = _terrainRoadSegments[index];
+            if (!segment.Bounds.HasPoint(at))
+            {
+                continue;
+            }
+
+            Vector2 nearest = segment.LengthSquared > 0.0001f
+                ? segment.Start + segment.Direction * Mathf.Clamp((at - segment.Start).Dot(segment.Direction) / segment.LengthSquared, 0f, 1f)
+                : segment.Start;
+            search = Mathf.Min(search, nearest.DistanceSquaredTo(at));
+        }
+        return search;
     }
 
     private float TerrainClearance(Vector2 at) => TerrainClearance(at, 165f);
@@ -530,19 +614,7 @@ public partial class FieldView
             return 0f;
         }
 
-        float search = TerrainRoadReach * TerrainRoadReach;
-        foreach (ClearanceSegment segment in _terrainRoadSegments)
-        {
-            if (!segment.Bounds.HasPoint(at))
-            {
-                continue;
-            }
-            Vector2 nearest = segment.LengthSquared > 0.0001f
-                ? segment.Start + segment.Direction * Mathf.Clamp((at - segment.Start).Dot(segment.Direction) / segment.LengthSquared, 0f, 1f)
-                : segment.Start;
-            search = Mathf.Min(search, nearest.DistanceSquaredTo(at));
-        }
-        clearance = Mathf.Min(clearance, Mathf.Sqrt(search) - RoadClearanceMargin);
+        clearance = Mathf.Min(clearance, Mathf.Sqrt(TerrainRoadDistanceSquared(at)) - RoadClearanceMargin);
         return Mathf.SmoothStep(0f, TerrainBlendMargin, clearance);
 
         float ShoreClearance(Vector2 centre, Vector2 radii)
