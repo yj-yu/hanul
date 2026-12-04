@@ -194,8 +194,14 @@ public sealed record SagaCondition
     /// <summary>Bind a living former prisoner when they meet the hero who released them in a different region.</summary>
     public bool FreedCaptiveReunion { get; init; }
 
+    /// <summary>Meet a sworn ally who remembers the same recent defeat as the hero.</summary>
+    public bool SharedDefeatWithSwornKin { get; init; }
+
     /// <summary>Carry the named person from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
+
+    /// <summary>Wait until the person bound by SubjectFrom is alive and here in person.</summary>
+    public bool SubjectHere { get; init; }
 
     /// <summary>Meet a local, non-ruling house head who can accept the hero as heir.</summary>
     public bool LocalHouseHead { get; init; }
