@@ -127,7 +127,7 @@ public sealed partial class CampaignWorld
         return sites is null ? permanent : sites;
     }
 
-    private readonly record struct GuestShrine(int Site, int Origin, int Outcome, ContentId Charter);
+    private readonly record struct GuestShrine(int Site, int Origin, int Outcome, ContentId Charter, bool CourtCharter);
 
     private Dictionary<int, List<GuestShrine>>? _sagaGuestShrines;
 
@@ -137,10 +137,18 @@ public sealed partial class CampaignWorld
         return _sagaGuestShrines.TryGetValue(faith, out List<GuestShrine>? permits) ? permits : Array.Empty<GuestShrine>();
     }
 
-    private bool GuestShrineIsOpen(GuestShrine shrine) =>
-        CurrentRegionalSagaOutcome(shrine.Charter, shrine.Origin, Day + 1) is { } current
+    private bool GuestShrineIsOpen(GuestShrine shrine)
+    {
+        int owner = _regions[shrine.Origin].Owner;
+        if (shrine.CourtCharter && (!ValidFaction(owner) || _factions[owner].Culture != _regionData[shrine.Origin].Culture))
+        {
+            return false;
+        }
+
+        return CurrentRegionalSagaOutcome(shrine.Charter, shrine.Origin, Day + 1) is { } current
             ? current.Beat == shrine.Outcome
             : HasRegionalLegacyOutcome(_regionData[shrine.Origin].Id, _beatDefs[shrine.Outcome].Id);
+    }
 
     private Dictionary<int, List<GuestShrine>> IndexSagaGuestShrines()
     {
@@ -149,13 +157,18 @@ public sealed partial class CampaignWorld
         {
             SagaBeatDef beat = _beatDefs[outcome];
             if (beat.AnnalsEcho is not { GuestShrineFaiths: { } faiths } echo
-                || !_regionIndex.TryGetValue(beat.When.Reach[0], out int site)
-                || !_regionIndex.TryGetValue(_beatDefs[BeatIndex(echo.Beat)].When.Reach[0], out int origin))
+                || beat.CharterSite is not { } shrineSite || !_regionIndex.TryGetValue(shrineSite, out int site))
             {
                 continue;
             }
 
-            var shrine = new GuestShrine(site, origin, outcome, echo.Beat);
+            SagaBeatDef charter = _beatDefs[BeatIndex(echo.Beat)];
+            if (charter.CharterSite is not { } charterSite || !_regionIndex.TryGetValue(charterSite, out int origin))
+            {
+                continue;
+            }
+
+            var shrine = new GuestShrine(site, origin, outcome, echo.Beat, charter.Scope == SagaScope.Court);
             foreach (ContentId id in faiths)
             {
                 int faith = FaithIndexOf(id);

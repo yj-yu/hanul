@@ -1542,9 +1542,9 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.guestShrinePilgrimage?.length) {
       const badShrine = when.guestShrinePilgrimage.some(id => {
         const shrine = story.saga.get(id)?.entry;
-        const reach = shrine?.when?.reach;
-        return !shrine?.annalsEcho?.guestShrineFaiths?.length || reach?.length !== 1
-          || (when.reach?.length && !when.reach.includes(reach[0]));
+        const sites = shrine?.scope === "court" ? shrine.when?.holds : shrine?.when?.reach;
+        return !shrine?.annalsEcho?.guestShrineFaiths?.length || sites?.length !== 1
+          || (when.reach?.length && !when.reach.includes(sites[0]));
       });
       if (scope !== "hero" || !when.atRest || when.fallen > 0 || entry.promisedVisit || when.subjectFrom
           || when.marketHomecomingAfter || when.mournedBattleDead || when.freedCaptiveReunion || when.pilgrimAccount
@@ -1996,16 +1996,21 @@ for (const [id, { file, scenario }] of scenarios) {
       }
       const guests = entry.annalsEcho.guestShrineFaiths;
       if (guests) {
-        const site = regions.get(when.reach?.[0])?.region;
-        const home = regions.get(source?.when?.reach?.[0])?.region;
+        const sites = scope === "court" ? when.holds : when.reach;
+        const homes = scope === "court" ? source?.when?.holds : source?.when?.reach;
+        const site = regions.get(sites?.[0])?.region;
+        const home = regions.get(homes?.[0])?.region;
         const invalidGuest = guests.some(guest => {
           const faith = realm.faith.get(guest)?.entry;
           return !faith || faith.secret || faith.pilgrimage === "forbidden"
             || (faith.holySites ?? []).includes(site?.id) || (faith.guestShrines ?? []).includes(site?.id);
         });
-        if (scope !== "hero" || !when.atRest || entry.options?.length || when.reach?.length !== 1 || !site
-            || site.kind === "sea" || source?.when?.reach?.length !== 1 || !home || home.kind === "sea" || invalidGuest) {
-          errors.push(file + ": " + id + " needs one witnessed land destination and public faiths with no shrine there");
+        const courtSeat = scope === "court" && home?.capital && site?.id === home.id
+          && entry.cultures?.length === 1 && entry.cultures[0] === home.culture
+          && source?.cultures?.length === 1 && source.cultures[0] === home.culture;
+        if ((scope === "hero" ? !when.atRest : !courtSeat) || entry.options?.length || sites?.length !== 1 || !site
+            || site.kind === "sea" || homes?.length !== 1 || !home || home.kind === "sea" || invalidGuest) {
+          errors.push(file + ": " + id + " needs a witnessed land destination or native court seat and public faiths with no shrine there");
         }
       }
       const requiredChoice = when.chose?.some(choice => choice.beat === entry.annalsEcho.beat)

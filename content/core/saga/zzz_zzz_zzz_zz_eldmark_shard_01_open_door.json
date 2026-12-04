@@ -1,0 +1,45 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zz_eldmark_shard_01_open_door",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/shard_crown",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "names": {
+    "ko": "남쪽에서도 열리는 문",
+    "en": "The Door That Opens from the South"
+  },
+  "text": {
+    "ko": "공사는 한 달이 되기 전에 끝났다. 로엔가르드 경비는 첫빛을 섬기는 사람과 하나의 불을 섬기는 사람이 같은 계단을 오르는 것을 지켜봤다. 오트빈은 성유물 곁에 남향으로 작은 등잔 받침을 놓았다. 힐드룬은 새 장부에 가장 먼저 빈 수레 하나를 그려 넣었다. 이제 그 수레에 장터세를 매길 사람은 없었다.",
+    "en": "The repairs finish in under a month. At Loengard the watch sees keepers of First Light and the One Flame climb the same steps. Otvin sets a little lamp stand by the relic, facing south. Hildrun begins the new book by drawing an empty cart. It will pass without a market toll."
+  },
+  "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/sc1_vault",
+        "option": 2
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/sc1_vault",
+        "days": 22
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/sc1_vault",
+    "text": {
+      "ko": "로엔가르드가 하나의 불을 섬기는 순례자들에게도 별조각 성소를 열었다.",
+      "en": "Loengard opened its shard shrine to pilgrims of the One Flame."
+    },
+    "guestShrineFaiths": [
+      "core:faith/one_flame"
+    ]
+  },
+  "localOrder": 4
+}

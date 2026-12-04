@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zz_eldmark_shard_01_old_stairs",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/shard_crown",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "names": {
+    "ko": "아버지가 앉던 계단",
+    "en": "The Step Where His Father Sat"
+  },
+  "text": {
+    "ko": "오트빈은 교단 창고에서 곡식을 내와 고을 창고로 보냈다. 안쪽 계단에는 아버지가 쥐고 다니던 것 같은 마른 솔가지 하나를 두었다. 열쇠를 넘겨받는 조건으로 빚의 이자는 줄였지만, 장부 맨 앞의 땅은 교단에 남았다. 힐드룬은 그 땅에서 물을 긷는 여자의 이름을 읽을 때만 장부를 덮지 말라고 했다.",
+    "en": "Otvin takes grain out of the Church's stores and sends it to the town granary. On the inner step he leaves a dry fir twig like the ones his father used to carry. Giving back the key brought the interest down. The land on the first page of the book remains the Church's. Hildrun asks him to keep the book open while she reads out the name of the woman who draws water there."
+  },
+  "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/sc1_vault",
+        "option": 1
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/sc1_vault",
+        "days": 22
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/sc1_vault",
+    "text": {
+      "ko": "교단이 곡식을 내고 이자를 낮췄다. 빚으로 얻은 땅은 교단의 이름으로 남았다.",
+      "en": "The Church brought out grain and lowered the interest. Land won through debt stayed in its name."
+    }
+  },
+  "localFood": 18
+}
