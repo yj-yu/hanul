@@ -660,7 +660,7 @@ public sealed partial class TownView
             float fade = Mathf.Clamp(b.Left / 0.4f, 0f, 1f) * Mathf.Clamp((3.6f - b.Left) / 0.2f, 0f, 1f);
             if (fade > 0f)
             {
-                DrawBubble(canvas, ToView(b.Npc.Position) - new Vector2(0, 22 * _zoom), b.Text, null, 150f, fade, small: true,
+                DrawBubble(canvas, ToView(b.Npc.Position) - new Vector2(0, 22 * _zoom * TownActorScale), b.Text, null, 150f, fade, small: true,
                     actionCaption: actionCaption);
             }
         }
@@ -670,7 +670,7 @@ public sealed partial class TownView
             string line = _chatLines[_chatIndex];
             int shown = Math.Clamp((int)_chatShown, 0, line.Length);
             string more = _chatIndex + 1 < _chatLines.Count ? " ▸" : string.Empty;
-            DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false);
+            DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom * TownActorScale), line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, small: false);
         }
     }
 

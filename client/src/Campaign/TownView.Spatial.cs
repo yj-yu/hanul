@@ -401,7 +401,7 @@ public partial class TownView
         {
             return;
         }
-        view.AddContact(feet);
-        view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left, markOcclusion);
+        view.AddContact(feet, scale: TownActorScale);
+        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, markOcclusion, pixelSize: TownActorScale);
     }
 }

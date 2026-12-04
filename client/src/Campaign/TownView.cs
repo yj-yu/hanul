@@ -24,7 +24,10 @@ public partial class TownView : Node2D
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
-    private const int SpriteSize = 40;
+    private const float TownActorScale = 0.5f;
+    private const float TownActorAtlasSize = 40f;
+    private const float SpriteSize = TownActorAtlasSize * TownActorScale;
+    private static readonly Vector2 PersonSpriteOffset = new(0f, 3f - TownActorAtlasSize / 2f);
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
 
     private readonly List<Placed> _placed = new();
@@ -2024,7 +2027,7 @@ public partial class TownView : Node2D
                     Npc n = _npcs[index];
                     if (n == _hoverNpc)
                     {
-                        canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
+                        canvas.DrawArc(n.Position - new Vector2(0, 1), 8f * TownActorScale, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
                     DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0,
@@ -2196,19 +2199,21 @@ public partial class TownView : Node2D
         bool ring = false, int look = -1, Character? person = null, string? trade = null, bool? rear = null, int workPose = -1, int? paletteSeed = null)
     {
         var (sheet, src) = PersonArt(culture, person, look, rear ?? (person is not null && _faceRear), moving, walked, trade, workPose, paletteSeed);
-        WorldContactShadow.Draw(canvas, feet);
+        WorldContactShadow.Draw(canvas, feet, TownActorScale);
         if (ring)
         {
-            canvas.DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
+            canvas.DrawArc(feet - new Vector2(0, 1), 7f * TownActorScale, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         }
 
         if (sheet is null || _sprites is null)
         {
-            canvas.DrawRect(new Rect2(feet.X - 4, feet.Y - 16, 8, 16), UiPalette.Cream);
+            canvas.DrawRect(new Rect2(feet + new Vector2(-4f, -16f) * TownActorScale,
+                new Vector2(8f, 16f) * TownActorScale), UiPalette.Cream);
             return;
         }
 
-        var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
+        Vector2 size = Vector2.One * SpriteSize;
+        var dest = new Rect2((feet + PersonSpriteOffset * TownActorScale - size * 0.5f).Round(), size);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
