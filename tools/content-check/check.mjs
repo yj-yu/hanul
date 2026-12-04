@@ -1586,6 +1586,14 @@ for (const [id, { file, scenario }] of scenarios) {
         || when.escortedReliefFrom || when.deliveredReliefFor)) {
       errors.push(file + ": a local house head needs a hero meeting in one town without another subject or action trigger");
     }
+    if (when.localWitness && (scope !== "hero" || !when.atRest || when.reach?.length !== 1
+        || !regions.get(when.reach[0])?.region.city || when.localHouseHead || when.subjectFrom || when.marketHomecomingAfter
+        || when.pilgrimAccount || when.mournedBattleDead || when.freedCaptiveReunion || when.inheritedChildhoodReturn
+        || when.inheritedReliefLesson || when.sharedDefeatWithSwornKin || when.crossTraditionPilgrimage
+        || when.performedActivity || when.guestShrinePilgrimage?.length || when.tideSurvey || when.escortedReliefFrom
+        || when.deliveredReliefFor || when.deliveredStoryQuest || when.wrestlingWon !== undefined)) {
+      errors.push(file + ": a local witness needs one town and no competing subject or action trigger");
+    }
     if (entry.options?.some(option => option.joinSubjectHouse)
         && (!when.localHouseHead || entry.options[entry.ai ?? 0]?.joinSubjectHouse)) {
       errors.push(file + ": joining a house needs a meeting with its head and a default that does not join");
@@ -1604,13 +1612,16 @@ for (const [id, { file, scenario }] of scenarios) {
     const subjectSource = story.saga.get(when.subjectFrom)?.entry.when;
     if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
         || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
-        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead || subjectSource?.freedCaptiveReunion || subjectSource?.inheritedChildhoodReturn || subjectSource?.localHouseHead || subjectSource?.sharedDefeatWithSwornKin))) {
+        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead || subjectSource?.freedCaptiveReunion || subjectSource?.inheritedChildhoodReturn || subjectSource?.localHouseHead || subjectSource?.localWitness || subjectSource?.sharedDefeatWithSwornKin))) {
       errors.push(`${file}: a returning saga subject needs a choice at the scene that first named that person`);
     }
     const returnsToEarlierRegion = !when.reach?.length && when.afterDays?.length === 1
         && when.afterDays[0].sameRegion && when.chose?.length === 1 && when.afterDays[0].beat === when.chose[0].beat;
     const returnsToWorkshop = when.performedActivity && !when.reach?.length && when.after?.length === 1
         && when.afterDays?.length === 1 && when.afterDays[0].sameRegion && when.afterDays[0].beat === when.after[0];
+    if (entry.witnessFirstImpression && !when.localWitness) {
+      errors.push(file + ": a first impression needs a local witness");
+    }
     if (entry.subjectGreeting && (!when.subjectFrom || entry.options?.length
         || (!returnsToEarlierRegion && (when.reach?.length !== 1 || !regions.get(when.reach[0])?.region.city)))) {
       errors.push(`${file}: a subject greeting needs a named outcome in one town`);
@@ -1932,7 +1943,7 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
-      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.inheritedChildhoodReturn || when.mournedBattleDead || when.freedCaptiveReunion || when.localHouseHead || when.sharedDefeatWithSwornKin ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.inheritedChildhoodReturn || when.mournedBattleDead || when.freedCaptiveReunion || when.localHouseHead || when.localWitness || when.sharedDefeatWithSwornKin ? ["subject", "subjectTopic", "subjectNominative"] : [])];
     const memory = entry.rememberedChoice;
     if (memory) {
       const earlier = story.saga.get(memory.beat)?.entry;
@@ -1954,7 +1965,7 @@ for (const [id, { file, scenario }] of scenarios) {
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
       }
-      if (option.subjectRelation && (scope !== "hero" || !(when.pilgrimAccount || when.marketHomecomingAfter || when.subjectFrom || when.freedCaptiveReunion || when.sharedDefeatWithSwornKin))) {
+      if (option.subjectRelation && (scope !== "hero" || !(when.pilgrimAccount || when.marketHomecomingAfter || when.subjectFrom || when.freedCaptiveReunion || when.sharedDefeatWithSwornKin || when.localWitness))) {
         errors.push(`${file}: a relationship change needs a hero scene with a named subject`);
       }
       if (option.requestsPublicRelief) {

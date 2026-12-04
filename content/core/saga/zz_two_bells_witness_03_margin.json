@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_two_bells_witness_03_margin",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "도장 없는 날짜를 읽는 날",
+    "en": "The Day They Read Dates Without Seals"
+  },
+  "text": {
+    "ko": "윤서린은 아이들이 해마다 공식 명부부터 읽고, 아래 매달린 날짜는 해가 질 때까지 남겨 둔다고 했다. 올해는 이름도 주소도 쓰지 못한 아이가 자기 아버지가 돌아오지 않은 날을 가져왔다. 그 날짜로 당시 나룻배의 운항 기록을 찾아보려면 누군가 나룻삯과 필사자의 삯을 내야 한다.",
+    "en": "Seorin says the children read the official roll every year, then leave the dates below it until sundown. This year a child has brought the day their father failed to return, with neither a name nor an address. To check the old ferry runs for that day, somebody will have to pay for the crossing and the copyist."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_witness_02_margin",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_witness_01_public",
+      "core:saga/zz_two_bells_witness_01_sealed"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "청구인 몫까지 삯을 내 옛 나룻배 기록을 찾는다",
+        "en": "Pay both fares and look for the old ferry record"
+      },
+      "text": {
+        "ko": "아이는 이름을 내놓기 전에 그날의 기록부터 읽고 싶다고 했다. 서린은 아이보다 앞서 서고에 들어가지 않았다.",
+        "en": "The child wants to read about that day before giving a name. Seorin waits so the child can be the first through the archive door."
+      },
+      "personalCost": 10,
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "날짜는 남기고 이름을 물을 사람을 아이가 정하게 한다",
+        "en": "Keep the date and let the child choose whom to tell"
+      },
+      "text": {
+        "ko": "서린은 글자가 비에 번지지 않도록 종이를 뒤집어 달았다. 이름을 적을 자리는 아이가 보이는 쪽에만 남겼다.",
+        "en": "Seorin turns the paper away from the rain. The empty line for the name faces only the child."
+      },
+      "piety": 4
+    }
+  ]
+}
