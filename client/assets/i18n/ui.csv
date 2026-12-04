@@ -1636,7 +1636,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 그곳,there
 그곳에 서 있어야 한다,You must stand there
 그날 주막에 앉은 노름꾼과 판돈을 걸고 논다,Play the card player sitting in the tavern today for their stake
-"그래픽, {0}","Graphics, {0}"
 균형 (3D 유지),Balanced (3D)
 그런 곳이 없다,no such place here
 그런 사람에게는 할 수 없다,not with someone like that
@@ -2815,7 +2814,6 @@ E {0} 사냥터,E {0} hunting ground
 수입{0}%,income {0}%
 수장 없음,No Head of Faith
 수장이 없으면 열의가 식는다,"Without a head, the faith's fervour cools"
-"수직 동기화, {0}","VSync, {0}"
 숙련,Practice
 숙적,Nemesis
 숙적 {0} 먼저 세상을 떴다,Outlived {0}
@@ -3379,7 +3377,6 @@ E 싸움터 위령비,E Battlefield memorial
 음모는 한 번에 {0}개까지,At most {0} plots at a time
 음모를 거두었다,Plot abandoned
 음모를 꾸밀 사람이 없다,No one to plot with
-"음악, {0}","Music, {0}"
 의,'s
 의 ,'s 
 의 옥좌,'s throne
@@ -3631,7 +3628,6 @@ E 싸움터 위령비,E Battlefield memorial
 자녀 {0}명,{0} children
 자동 결판,Auto-resolve
 자동 저장,Autosave
-"자동 저장, {0}","Autosave, {0}"
 자동 저장은 남아 있으니 이어하기로 돌아갈 수 있습니다.,Your autosave is safe: Continue takes you back to it.
 자동 전투,Auto-resolve
 자랑,Boast
@@ -3874,7 +3870,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 전투를 치른 지휘 부대가 아군 고을에서 쉬고 있어야 한다.,A commanded army must have fought and be resting in friendly territory.
 충원할 정규 부대가 없다.,No regular units need reinforcements.
 전체,All
-"전체 음량, {0}","Master volume, {0}"
 전체 화면,Fullscreen
 전통,Traditions
 전통 {0} 내려놓는다,Letting go of {0}
@@ -4131,7 +4126,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 차분히 두는 버릇,plays steadily
 찬가,Hymn
 창 모드,Windowed
-"창 크기, {0}×{1}","Window size, {0}×{1}"
 창고,Stores
 ", {0}종 먹음",", {0} food types eaten"
 남은 생선 {0}마리는 망태에 둔다.,{0} fish will stay in the satchel.
@@ -4365,7 +4359,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 풀숲에 숨어 소굴을 지나쳤다,You crept through the brush past the camp
 풍년,Good
 풍습: {0},Custom: {0}
-"프레임 제한, {0}","Frame cap, {0}"
 피로,Weariness
 "피로 -15, 시름 -3","Fatigue -15, stress -3"
 피로 {0},Fatigue {0}
@@ -4463,7 +4456,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "화면, {0}","Screen, {0}"
 "화면, 소리","Display, Sound"
 화면 조각과 효과음,Interface pieces and sounds
-"화면 흔들림, {0}","Screen shake, {0}"
 "화면, 할 일, 도감, 서책, 고을, 사람을 말로 찾기 (예: 저장, 돈 벌 일, 여우 이야기, 내 아내)","Find screens, deeds, codex entries, books, places and people in your own words (e.g. save, earn money, the fox tale, my wife)"
 화면을 여는 중에 오류가 났습니다,Something went wrong opening that screen
 화살,Arrows
@@ -4482,7 +4474,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 효과,Effects
 "효과 {0}, 세력 {1}, {2}일{3}","Effects {0}, Estates {1}, {2} days{3}"
 효과: {0},Effects: {0}
-"효과음, {0}","Effects, {0}"
 후계,Heir
 후계 {0},Heir {0}
 "후보 {0}/{1}: {2}, 재주 {3} ({4}{5}), 충성 {6}, {7}, {8}","Candidate {0}/{1}: {2}, skill {3} ({4}{5}), loyalty {6}, {7}, {8}"
@@ -5150,3 +5141,12 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 "{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.","Things have eased in {0}. I will leave when the road home opens."
 깊은 물,Deep water
 카메라,Camera
+그래픽,Graphics
+수직 동기화,VSync
+음악,Music
+전체 음량,Master volume
+창 크기,Window size
+표시 모드,Display mode
+프레임 제한,Frame cap
+화면 흔들림,Screen shake
+효과음,Sound effects
