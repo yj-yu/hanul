@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/zzz_zz_unknown_mariner_03_far_side",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "돌 저편에 설 자리",
+    "en": "Room on the Far Side"
+  },
+  "text": {
+    "ko": "돌을 마주한 사공 곁으로 한 사람이 건너와 물은 말부터 했다. 자기 집에서는 돌아간 사람의 곁에 서서 바다 쪽을 등진다고 했다. 사공은 제 발이 닿은 곳을 보고 물러서려다가 멈췄다. 그 사람은 비켜 달라는 말이 아니었다고 했다. 사람 둘이 각자 돌아선 채로 물이 차는 소리를 들었다.",
+    "en": "Someone joins the skipper at the stone and begins with a question. Her household stands beside the dead with their backs to the sea. The skipper looks down at his feet and starts to step aside. She says she did not ask him to move. The two remain facing different ways and listen to the water come in."
+  },
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zzz_zz_unknown_mariner_02_buried"
+    ]
+  }
+}

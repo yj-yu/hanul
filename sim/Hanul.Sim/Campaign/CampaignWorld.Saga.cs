@@ -682,6 +682,7 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
                 || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null || beat.When.CrossTraditionPilgrimage
+                || beat.When.GuestShrinePilgrimage.Count > 0
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -785,6 +786,18 @@ public sealed partial class CampaignWorld
             && _faithFamily[faith] != _faithFamily[local])
         {
             RecordHeroSagaAt(hero, shrine, when => when.CrossTraditionPilgrimage);
+        }
+    }
+
+    private void RecordGuestShrinePilgrimage(Character hero, int site)
+    {
+        foreach (GuestShrine shrine in SagaGuestShrinesOf(FaithOf(hero)))
+        {
+            if (shrine.Site == site && GuestShrineIsOpen(shrine))
+            {
+                ContentId outcome = _beatDefs[shrine.Outcome].Id;
+                RecordHeroSagaAt(hero, site, when => when.GuestShrinePilgrimage.Contains(outcome));
+            }
         }
     }
 

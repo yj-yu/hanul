@@ -386,6 +386,23 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a cross-tradition pilgrimage scene needs a hero completing their own rite and no other trigger.");
             }
 
+            if (subjectWhen.GuestShrinePilgrimage.Count > 0
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Fallen > 0 || beat.PromisedVisit
+                    || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                    || subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion || subjectWhen.PilgrimAccount is not null
+                    || subjectWhen.InheritedReliefLesson is not null || subjectWhen.InheritedChildhoodReturn is not null
+                    || subjectWhen.CrossTraditionPilgrimage || subjectWhen.TideSurvey is not null
+                    || subjectWhen.EscortedReliefFrom is not null || subjectWhen.DeliveredReliefFor is not null
+                    || subjectWhen.PerformedActivity is not null || subjectWhen.LocalFestival is not null
+                    || subjectWhen.MissedLocalFestival is not null
+                    || subjectWhen.GuestShrinePilgrimage.Any(id => !_saga.TryGetValue(id, out SagaBeatDef? shrine)
+                        || shrine.AnnalsEcho?.GuestShrineFaiths is not { Count: > 0 }
+                        || shrine.When.Reach.Count != 1
+                        || (subjectWhen.Reach.Count > 0 && !subjectWhen.Reach.Contains(shrine.When.Reach[0])))))
+            {
+                throw new ContentException(beat.Id.Value, "a guest shrine scene needs a hero completing a rite at one of its chartered sites and no other action trigger.");
+            }
+
             if (subjectWhen.PilgrimAccount is not null && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
                 || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
                 || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null

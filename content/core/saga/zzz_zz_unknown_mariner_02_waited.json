@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/zzz_zz_unknown_mariner_02_waited",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "닮은 열쇠 하나",
+    "en": "Another Key Like It"
+  },
+  "text": {
+    "ko": "늦게 도착한 사람이 열쇠를 보기도 전에 자기 열쇠를 꺼냈다. 집 문은 겨울마다 아래로 내려앉아, 열 때 손으로 문짝을 조금 들어야 한다고 했다. 두 열쇠는 같은 쪽이 닳아 있었다. 당번이 어디에서 찾았는지 말해 주자 그는 배를 다시 확인하러 갈 필요가 없어졌다고 했다.\n\n당번은 기다리는 동안 대신 배를 탔던 사람이 오늘 팔이 아파 쉬고 있다고 했다. 찾아온 이는 자기가 묵을 방부터 묻는 대신 그 사람 집이 어디냐고 물었다.",
+    "en": "The late arrival takes out her own key before the keeper can show her the other one. Her house door sags in winter. You have to lift it a little to turn the lock. Both keys are worn on the same side. When the keeper tells her where they found him, she says she can stop going from boat to boat to ask.\n\nThe keeper says the person who took the extra berth while they waited is resting today with a sore arm. The visitor asks for that person's house before asking for a room for herself."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zz_unknown_mariner_01_key",
+        "days": 8,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zz_unknown_mariner_01_key",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zz_unknown_mariner_01_key",
+    "text": {
+      "ko": "두 물때 동안 자리를 지켰다. 닳은 열쇠 두 개가 한집으로 이어졌고, 찾아온 사람은 기다려 준 사람의 집부터 물었다.",
+      "en": "They kept watch through two tides. Two worn keys led back to one house. The woman asked first for the person who had made time for her."
+    },
+    "memorial": {
+      "names": {
+        "ko": "두 열쇠가 맞닿은 돌",
+        "en": "A Stone for Two Worn Keys"
+      },
+      "text": {
+        "ko": "돌턱에 열쇠 두 개의 윤곽이 나란히 새겨져 있다. 둘 다 한쪽 모서리가 반듯하지 않다. 항구에서는 찾아온 사람이 먼저 자기 기억을 말할 때까지 그 물건을 꺼내지 않는다.",
+        "en": "Two keys are cut side by side in the stone step, both worn along one edge. At the landing, a keeper waits for visitors to tell what they remember before bringing an object out."
+      }
+    }
+  }
+}

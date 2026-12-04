@@ -147,6 +147,13 @@
           "$ref": "#/$defs/id",
           "description": "Bind a resident who returned from market exile after this hero scene in the same market."
         },
+        "guestShrinePilgrimage": {
+          "type": "array",
+          "description": "Trigger when the hero completes a personal rite at a guest shrine opened by one of these outcomes.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
         "crossTraditionPilgrimage": {
           "type": "boolean",
           "description": "A hero must complete their own public pilgrimage at a land shrine whose region practices a different family of faiths."

@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/zzz_zz_unknown_mariner_02_buried",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "열쇠를 놓고 간 사람",
+    "en": "The One Who Left the Key"
+  },
+  "text": {
+    "ko": "사공은 돌아온 사람을 데리고 장례를 치른 자리에 다녀왔다. 처음에는 열쇠를 받아 간다기에 당번이 천에 싸 뒀다. 돌아온 사람은 집의 자물쇠를 그사이 바꿨다며 열쇠를 풀어 보았다. 시신이 누운 방향을 물은 뒤 잠시 입을 다물었다. 집에서는 고개를 반대로 두었다고 했다.\n\n그는 열쇠를 돌 위에 놓았다. “그때 배에서 제일 먼저 이 사람을 본 분에게 이걸 보여 줘도 되겠습니까? 제겐 모르는 얼굴이어도, 그분한테는 아니었겠지요.” 사공은 오늘 낮 배가 떠나기 전에 그 사람을 데려오겠다고 했다.",
+    "en": "The skipper takes a woman who has come back to the place where they laid the man. The keeper wrapped the key for her. She unwraps it and says they changed the lock while he was away. She asks which way he was laid, then falls quiet. At home, they would have turned his head the other way.\n\nShe puts the key on the stone. “May I show this to the first person who saw him from the boat? I wouldn't know their face. They saw his.” The skipper promises to find that person before the midday boat leaves."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zz_unknown_mariner_01_key",
+        "days": 5,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zz_unknown_mariner_01_key",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zz_unknown_mariner_01_key",
+    "text": {
+      "ko": "사공들이 먼저 장례를 치렀다. 돌아온 사람은 열쇠를 남기고 그를 물에서 처음 본 사람을 만나러 갔다.",
+      "en": "The crew laid him to rest before the family came. The woman left the key and went to meet the person who first saw him in the water."
+    },
+    "memorial": {
+      "names": {
+        "ko": "한쪽을 향한 돌",
+        "en": "The Stone Facing One Way"
+      },
+      "text": {
+        "ko": "바다를 향해 놓인 돌의 위에는 열쇠만 한 자리가 비어 있다. 곁에는 집에서도 똑같은 방향으로 누워야 한다는 글이 없다. 누군가 다른 쪽에 서려 하면 사공들이 자리를 내준다.",
+        "en": "A stone faces the sea, with a place the size of a key left open on top. No line asks a household to lay its dead the same way. When somebody stands on the other side, the crew makes room."
+      }
+    }
+  }
+}

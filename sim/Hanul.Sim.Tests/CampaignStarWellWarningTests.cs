@@ -288,6 +288,7 @@ public sealed class CampaignStarWellWarningTests
             && !name.StartsWith("zz_geumeum_road_", StringComparison.Ordinal)
             && !name.StartsWith("zz_ashisle_tide_", StringComparison.Ordinal)
             && !name.StartsWith("zzz_z_ashisle_guest_rite_", StringComparison.Ordinal)
+            && !name.StartsWith("zzz_zz_unknown_mariner_", StringComparison.Ordinal)
             && !name.StartsWith("zz_ashisle_roll_", StringComparison.Ordinal)
             && name is not ("zz_zz_ashpoint_ladle.json" or "zz_ashisle_buried_incense.json");
     }
