@@ -5,6 +5,33 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string OutdoorRainStreak = """
+        shader_type spatial;
+        render_mode skip_vertex_transform, unshaded, cull_disabled, depth_draw_never;
+        uniform vec4 rain_ink : source_color = vec4(0.67, 0.79, 0.86, 0.52);
+        varying float camera_fade;
+
+        void vertex() {
+            vec3 centre = MODELVIEW_MATRIX[3].xyz;
+            vec3 up = normalize(MODELVIEW_MATRIX[1].xyz);
+            vec3 across = normalize(cross(up, vec3(0.0, 0.0, 1.0)));
+            vec2 instance_scale = vec2(length(MODELVIEW_MATRIX[0].xyz), length(MODELVIEW_MATRIX[1].xyz));
+            VERTEX = centre + across * VERTEX.x * instance_scale.x + up * VERTEX.y * instance_scale.y;
+            float distance_to_camera = length(centre);
+            camera_fade = smoothstep(22.0, 105.0, distance_to_camera)
+                * (1.0 - smoothstep(205.0, 380.0, distance_to_camera));
+        }
+
+        void fragment() {
+            // A short pale core and broken edges keep each stroke legible over painted scenery.
+            float y = UV.y;
+            float taper = smoothstep(0.03, 0.23, y) * (1.0 - smoothstep(0.63, 0.98, y));
+            float profile = 1.0 - smoothstep(0.30, 0.50, abs(UV.x - 0.5));
+            ALBEDO = rain_ink.rgb;
+            ALPHA = rain_ink.a * COLOR.a * camera_fade * taper * profile;
+        }
+        """;
+
     private GpuParticles3D? _outdoorRain;
 
     private void UpdateOutdoorRain(float wetness)
@@ -43,13 +70,7 @@ internal sealed partial class TownSpatialView
 
     private GpuParticles3D CreateOutdoorRain()
     {
-        var streak = new StandardMaterial3D
-        {
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            VertexColorUseAsAlbedo = true,
-            AlbedoColor = new Color(0.78f, 0.86f, 0.96f, 0.48f),
-        };
+        var streak = new ShaderMaterial { Shader = new Shader { Code = OutdoorRainStreak } };
         var fade = new GradientTexture1D
         {
             Gradient = new Gradient
@@ -70,7 +91,7 @@ internal sealed partial class TownSpatialView
             Seed = 43129,
             VisibilityAabb = new Aabb(new Vector3(-242f, -167f, -304f), new Vector3(484f, 196f, 608f)),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            DrawPass1 = new BoxMesh { Size = new Vector3(0.28f, 8.1f, 0.28f), Material = streak },
+            DrawPass1 = new QuadMesh { Size = new Vector2(0.34f, 7.2f), Material = streak },
             ProcessMaterial = new ParticleProcessMaterial
             {
                 EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
