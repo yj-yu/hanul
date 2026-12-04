@@ -237,6 +237,11 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (국고 {0}푼)", trial.Cost);
             }
 
+            if (choice.PeaceTribute is { } tribute)
+            {
+                name += Loc.F(" (국고 {0}푼)", tribute);
+            }
+
             if (choice.PersonalCost > 0)
             {
                 name += Loc.F(" (소지금 {0}푼)", choice.PersonalCost);
@@ -284,6 +289,7 @@ public partial class SagaCard : Panel
         {
             "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
             "silver" => Loc.T("국고가 부족하다."),
+            "peaceOffer" => Loc.T("이 조건으로 휴전할 상대가 없다."),
             "personalSilver" => Loc.T("소지금이 부족하다."),
             "rationVisit" => Loc.T("이 고을에 머물러야 길양식을 건넬 수 있다."),
             "packedRations" => Loc.T("챙겨 둔 길양식이 부족하다."),

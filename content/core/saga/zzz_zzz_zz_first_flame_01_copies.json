@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zz_first_flame_01_copies",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/holy_flame",
+  "scene": "karamsar_domes",
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "names": {
+    "ko": "한 집의 두 날짜",
+    "en": "Two Dates for One Household"
+  },
+  "text": {
+    "ko": "리드브루크에서 온 편지 두 통은 같은 사람이 죽은 날을 다르게 적었다. 하나는 마지막으로 다리를 건넌 날을, 하나는 집에서 그 사람을 기다리기를 그만둔 날을 썼다. 누르달은 장부에 날짜가 두 개 있으면 어느 날 기도해야 하는지 물었다. 나디라는 여태 자기가 둘 다 기도했다고 했다.\n\n서리는 둘 중 어느 날짜를 고쳐 쓸지 묻지 않았다. 각 날짜 옆에 그날 무슨 일이 있었는지 써서 두 집에 같은 글을 보냈다. 다리에서 기다리는 동안 먹을 것에 관해서는 어느 쪽도 답장을 보내지 못했다.",
+    "en": "Two letters from Ridbruck give different dates for the same death. One gives the day someone was last seen crossing the bridge; the other, the day the household stopped waiting. Nurdal asks when to pray if the ledger offers two dates. Nadira says she has been praying on both.\n\nThe clerk does not ask which date to change. He writes what happened by each one and sends the same account to both households. Neither is able to write back about who will feed the people still waiting at the bridge."
+  },
+  "when": {
+    "holds": [
+      "core:region/mirzavan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/hf1_nurdal",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/hf1_nurdal",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/hf1_nurdal",
+    "text": {
+      "ko": "두 집은 마지막으로 본 날과 더 기다리지 않기로 한 날을 함께 적었다. 어느 날에 기도할지는 서로에게 맡겼다.",
+      "en": "The households recorded both the day someone was last seen and the day the waiting ended. Each left the other to decide when to pray."
+    }
+  }
+}

@@ -1826,6 +1826,17 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     const courtHolding = scope === "court" && when.holds?.length;
     const wonderDelegate = scope === "hero" && when.sponsoredWonder && when.beforeVictory;
+    if (when.atWarWithSeat) {
+      const opposingSeat = regions.get(when.atWarWithSeat)?.region;
+      if (scope !== "court" || !opposingSeat?.capital || entry.cultures?.includes(opposingSeat.culture)) {
+        errors.push(file + ": " + id + " needs a foreign capital for the named opponent");
+      }
+    }
+    if (entry.options?.some(option => option.peaceTribute !== undefined) && (!courtHolding || !when.atWarWithSeat
+        || entry.options[entry.ai ?? 0]?.peaceTribute !== undefined || entry.options.some(option => option.peaceTribute !== undefined
+          && (option.regionalJudgment || option.silver)))) {
+      errors.push(file + ": " + id + " needs a holding court, a named opponent at war and an unrestricted default for a peace tribute");
+    }
     if (when.unsettledSuccession && !entry.options?.some(option => option.courtSuccession)) {
       errors.push(file + ": " + id + " needs a choice that establishes a succession law");
     }

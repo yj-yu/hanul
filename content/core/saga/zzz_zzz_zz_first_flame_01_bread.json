@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zzz_zzz_zz_first_flame_01_bread",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/holy_flame",
+  "scene": "karamsar_domes",
+  "cultures": [
+    "core:culture/karamsar"
+  ],
+  "names": {
+    "ko": "군량표 밖의 한 사람",
+    "en": "Someone Off the Ration Roll"
+  },
+  "text": {
+    "ko": "군량 수레가 돌아오는 날, 빈 포대 속에 아이 버선 한 짝이 있었다. 누르달은 그것을 잃어버린 집을 찾아 달라고 했다. 수레를 끌었던 사람은 그 집 아이가 엘드마르크의 밤 기도 때 버선을 벗어 불가에 말렸다고 했다. 맹서병이 지나간 뒤 아이가 돌아왔는지는 보지 못했다.\n\n나디라는 수레에 남은 곡식을 미르자반 곳간에 들이고, 그 집까지 배급을 받게 하면 장부에 한 줄을 더 쓰겠다고 했다. 누르달은 장부를 자기 앞으로 돌려 달라고 했다. 그가 멈추지 않고 읽은 것은 첫 불의 이름, 병사의 이름, 그리고 군량표에 들어갈 자리가 없었던 사람의 이름이었다.",
+    "en": "On the day the provision wagons return, a child's sock lies in an empty sack. Nurdal asks them to find its household. A driver says the child left it at the fire to dry during Eldmark's evening prayers. He did not see whether the child came back after the riders passed.\n\nNadira puts the grain left on the wagons in Mirzavan's store and offers to add a line if that household is to draw rations too. Nurdal asks her to turn the ledger toward him. He reads straight through: the name of the Flame, the soldier's name, then the name of the person who had no place on the ration roll."
+  },
+  "when": {
+    "holds": [
+      "core:region/mirzavan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/hf1_nurdal",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/hf1_nurdal",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/hf1_nurdal",
+    "text": {
+      "ko": "누르달의 원정 뒤 군에 이름을 올리지 않은 집도 군량을 받을 수 있도록 미르자반의 명부에 적었다.",
+      "en": "After Nurdal's campaign, Mirzavan recorded a household outside the army among those owed its provisions."
+    }
+  },
+  "localFood": 8
+}
