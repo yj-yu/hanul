@@ -670,7 +670,7 @@ public sealed partial class TownView
             string line = _chatLines[_chatIndex];
             int shown = Math.Clamp((int)_chatShown, 0, line.Length);
             string more = _chatIndex + 1 < _chatLines.Count ? " ▸" : string.Empty;
-            dialogue = DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom),
+            dialogue = DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom * PersonScale),
                 line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, clock);
         }
 
@@ -695,7 +695,7 @@ public sealed partial class TownView
             float fade = Mathf.Clamp(bark.Left / 0.4f, 0f, 1f) * Mathf.Clamp((3.6f - bark.Left) / 0.2f, 0f, 1f);
             if (fade > 0f)
             {
-                DrawBubble(canvas, ToView(bark.Npc.Position) - new Vector2(0, 22 * _zoom), bark.Text, null,
+                DrawBubble(canvas, ToView(bark.Npc.Position) - new Vector2(0, 22 * _zoom * PersonScale), bark.Text, null,
                     AmbientCaptionWidth, fade, clock, bark, actionCaption, spatialSigns);
             }
         }

@@ -431,14 +431,14 @@ public partial class TownView
         StageSpatialPerson(view, sheet, source, feet, left, tint, markOcclusion);
     }
 
-    private static void StageSpatialPerson(TownSpatialView view, ImageTexture? sheet, Rect2 source, Vector2 feet,
+    private void StageSpatialPerson(TownSpatialView view, ImageTexture? sheet, Rect2 source, Vector2 feet,
         bool left, Color tint, bool markOcclusion = false)
     {
         if (sheet is null)
         {
             return;
         }
-        view.AddContact(feet);
-        view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left, markOcclusion);
+        view.AddContact(feet, scale: PersonScale);
+        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, markOcclusion, pixelSize: PersonScale);
     }
 }
