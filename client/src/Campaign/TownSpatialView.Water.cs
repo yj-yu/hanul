@@ -56,7 +56,11 @@ internal sealed partial class TownSpatialView
             float long_wave = sin(moving.y * 0.23 + moving.x * 0.061 - t * 2.4 + warp * 5.9);
             float cross_wave = sin(moving.y * 0.32 - moving.x * 0.104 + t * 1.45 + basin * 6.9);
             float crest = long_wave * 0.67 + cross_wave * 0.33;
-            float broken = smoothstep(0.29, 0.74, low_detail ? warp : noise2(moving * vec2(0.097, 0.15)));
+            bool salt_water = coastal_optics && !side_channel && !freshwater_channel && !quiet_pool;
+            // Ocean ripples use the two existing noise fields to break up the crests.
+            float breaks = salt_water ? warp * (0.81 - basin * 0.23) + basin * 0.36
+                : low_detail ? warp : noise2(moving * vec2(0.097, 0.15));
+            float broken = smoothstep(0.29, 0.74, breaks);
             float reach = length(fwidth(p));
             float ripple_detail = (1.0 - smoothstep(1.7, 5.0, reach)) * (quiet_pool ? 0.59 : 1.0);
             if (side_channel) {
@@ -108,6 +112,12 @@ internal sealed partial class TownSpatialView
                 float runup = 0.5 + 0.5 * sin(shore_distance * 22.0 - t * 2.8 + warp * 3.0);
                 float foam = edge * smoothstep(0.67, 0.96, runup) * (0.45 + lapping * 0.55) * ripple_detail;
                 vec3 bank_tint = quiet_pool ? vec3(0.23, 0.26, 0.18) : vec3(0.19, 0.30, 0.23);
+                if (salt_water) {
+                    // Deeper pockets around the shoals take on the cool pigment of the outer bay.
+                    float depth = smoothstep(0.14, 0.91, shore_distance + (basin - 0.5) * 0.27);
+                    float darker = smoothstep(0.24, 0.77, pool + crest * 0.062);
+                    ALBEDO *= mix(vec3(1.0), vec3(0.64, 0.82, 0.93), depth * (0.36 + darker * 0.64));
+                }
                 ALBEDO = mix(ALBEDO, bank_tint, shelf * 0.46);
                 if (has_bed) {
                     vec2 bed_dx = dFdx(p * 0.021);
@@ -155,8 +165,9 @@ internal sealed partial class TownSpatialView
                 float proximity = (1.0 - smoothstep(1.0, 4.2, reach)) * taper;
                 float bank = 1.0 - smoothstep(0.10, 0.85, shore_distance);
                 vec3 glaze = mix(vec3(0.23, 0.46, 0.49), vec3(0.29, 0.52, 0.44), bank);
-                ALBEDO = mix(ALBEDO, glaze, proximity * broad * (0.12 + 0.17 * sheen));
-                ALBEDO += vec3(0.13, 0.17, 0.139) * slender * proximity * (0.38 + 0.26 * sheen);
+                float brush_strength = salt_water ? mix(0.57, 0.91, bank) : 1.0;
+                ALBEDO = mix(ALBEDO, glaze, proximity * broad * (0.12 + 0.17 * sheen) * brush_strength);
+                ALBEDO += vec3(0.13, 0.17, 0.139) * slender * proximity * (0.38 + 0.26 * sheen) * brush_strength;
             }
             // Place the shine on the wave surface so the sun and lamps follow the scene light as the camera turns.
             vec3 wave_normal = vec3(cross_wave * 0.071, 0.0, long_wave * 0.097) * ripple_detail;
