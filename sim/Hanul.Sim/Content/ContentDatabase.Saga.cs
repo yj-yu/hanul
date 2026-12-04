@@ -160,6 +160,17 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "act must be 1 to 5.");
             }
 
+            if (beat.RememberedChoice is { } memory
+                && (beat.Scope != SagaScope.Hero || memory.Beat == beat.Id
+                    || !_saga.TryGetValue(memory.Beat, out SagaBeatDef? sourceChoice) || sourceChoice.Scope != SagaScope.Hero
+                    || !beat.When.AfterDays.Any(delay => delay.Beat == memory.Beat && delay.Days >= sourceChoice.Wait)
+                    || memory.Passages.Count == 0 || memory.Passages.Select(passage => passage.Option).Distinct().Count() != memory.Passages.Count
+                    || memory.Passages.Any(passage => passage.Option < 0 || passage.Option >= sourceChoice.Options.Count
+                        || string.IsNullOrWhiteSpace(passage.Text.Ko) || string.IsNullOrWhiteSpace(passage.Text.En))))
+            {
+                throw new ContentException(beat.Id.Value, "remembered narration needs distinct passages for valid options of a hero choice whose deadline has passed.");
+            }
+
             CheckCultures(beat.Id, beat.Cultures);
             CheckRegions(beat.Id, beat.When.Holds);
             CheckRegions(beat.Id, beat.When.Reach);

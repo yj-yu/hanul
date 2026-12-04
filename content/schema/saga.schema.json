@@ -22,6 +22,28 @@
       "$ref": "#/$defs/localized",
       "description": "{court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife."
     },
+    "rememberedChoice": {
+      "description": "Replace the passage according to an earlier choice by the same hero, after its deadline.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["beat", "passages"],
+      "properties": {
+        "beat": { "$ref": "#/$defs/id" },
+        "passages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["option", "text"],
+            "properties": {
+              "option": { "type": "integer", "minimum": 0, "maximum": 8 },
+              "text": { "$ref": "#/$defs/localized" }
+            }
+          }
+        }
+      }
+    },
     "scope": {
       "type": "string",
       "enum": [

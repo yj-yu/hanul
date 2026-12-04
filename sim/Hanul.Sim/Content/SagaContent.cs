@@ -313,6 +313,8 @@ public sealed record SagaBeatDef
     /// <summary>The passage; {court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife.</summary>
     public required LocalizedText Text { get; init; }
 
+    /// <summary>Alternate narration drawn from the same hero's resolved choice in an earlier scene.</summary>
+    public SagaRememberedChoice? RememberedChoice { get; init; }
     public SagaScope Scope { get; init; } = SagaScope.World;
 
     /// <summary>Chapter of the age, 1 (발단) to 5 (결말); orders the chronicle and the codex's saga page.</summary>
@@ -383,6 +385,11 @@ public sealed record SagaBeatDef
     /// <summary>Days the choice waits before the default is taken.</summary>
     public int Wait { get; init; } = 10;
 }
+
+/// <summary>Passages to use in place of the usual scene text after a known choice.</summary>
+public sealed record SagaRememberedChoice(ContentId Beat, IReadOnlyList<SagaChoicePassage> Passages);
+
+public sealed record SagaChoicePassage(int Option, LocalizedText Text);
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(
