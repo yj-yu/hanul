@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_pilgrim_words_01_thanks",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_pilgrim_words",
+  "names": {
+    "ko": "문까지 와 준 사람",
+    "en": "The One Who Walked to the Door"
+  },
+  "text": {
+    "ko": "{region}의 문턱에서 {subjectTopic} 여비를 받아 간 일을 한참 이야기했다. 마지막 고개에서는 여행자 하나가 문까지만 같이 걷자고 했다고 한다. 그 사람은 자기가 올리는 기도와 이곳의 기도가 다르다며, 도착하자 인사를 하고 떠났다.\n\n“그 사람이 안으로 들어왔다고 적으면 사람들이 더 좋아할 거예요. 문까지만 와 줬다는 말을 저는 잊어버리기 싫어요.” 아버지도 무릎이 상한 뒤로 절을 올리기 어려웠다. 그래도 제삿날이면 집에서 가장 먼저 일어났다. 가족들은 아버지가 무릎을 굽힐 때까지 한동안 영문도 묻지 않고 기다리곤 했다.\n\n어느 길에서 왔는지 묻던 필사자가 그 이야기를 들었다. 순례자는 여비 이야기라면 감사하다는 말로 충분하다며, 이 이야기를 누가 읽을지 당신에게 먼저 물었다.",
+    "en": "At the threshold of {region}, {subject} talks about taking the fare you offered. At the last pass a traveler asked to walk along as far as the door. Their prayers were different from the ones said here. On reaching the door, they said goodbye.\n\n“People might prefer it if I wrote that they came inside. I want to remember that they came as far as the door.” {subject} remembers their father rising first on memorial days even after his knees gave out and he could no longer bow as he used to. For a while, everyone in the house just waited for him to bend his knees.\n\nA copyist asking which road the pilgrim took hears the whole account. {subject} says it wasn't told to get any of the fare repaid, then asks you who would read it."
+  },
+  "when": {
+    "atRest": true,
+    "pilgrimAccount": "thanks"
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "성지에 필사본 한 부를 둔다",
+        "en": "Leave a copy at the shrine"
+      },
+      "text": {
+        "ko": "필사자의 삯을 댄다. {subjectTopic} 자기가 읽고 고친 뒤 내놓겠다고 한다. 열이틀 뒤 이 성지에서 사본을 본다.",
+        "en": "Pay the copyist. {subject} will read the account and make any changes before it is put out. In twelve days, see the copy at this holy site."
+      },
+      "personalCost": 8,
+      "subjectRelation": 2
+    },
+    {
+      "names": {
+        "ko": "둘이 간직할 이야기로 둔다",
+        "en": "Keep the story between you"
+      },
+      "text": {
+        "ko": "{subjectTopic} 필사자에게 종이를 돌려준다. 길에서 미처 다 하지 못한 말은 접은 쪽지로 남기겠다고 한다. 열흘 뒤 이 성지에서 쪽지를 받는다.",
+        "en": "{subject} returns the sheet to the copyist. They will leave the words that did not come easily on the road in a folded note. In ten days, collect it at this holy site."
+      },
+      "subjectRelation": 6
+    },
+    {
+      "names": {
+        "ko": "순례자가 정하게 둔다",
+        "en": "Leave the decision to the pilgrim"
+      },
+      "text": {
+        "ko": "당신은 필사자에게 오늘 답을 정할 필요는 없다고 말한다. 순례자는 종이를 챙겨 문을 나선다.",
+        "en": "You tell the copyist no answer is needed today. The pilgrim takes the sheet and goes out."
+      }
+    }
+  ]
+}

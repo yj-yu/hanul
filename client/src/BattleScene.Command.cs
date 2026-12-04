@@ -977,6 +977,15 @@ public partial class BattleScene
     private ulong _nextMarchPreview;
     private bool _showMarchPreview;
     private Vector2 _marchPreviewCursor;
+    private Vector2? _marchPointerInViewport;
+
+    public override void _Input(InputEvent input)
+    {
+        if (input is InputEventMouse mouse)
+        {
+            _marchPointerInViewport = mouse.Position;
+        }
+    }
 
     private void UpdateMarchPreview()
     {
@@ -1004,7 +1013,7 @@ public partial class BattleScene
             }
         }
 
-        Vector2 cursor = GetGlobalMousePosition();
+        Vector2 cursor = PointerToGround(_marchPointerInViewport ?? GetViewport().GetMousePosition());
         FixVec2 goal = ToTiles(cursor);
         int x = goal.X.FloorToInt();
         int y = goal.Y.FloorToInt();
@@ -1022,8 +1031,8 @@ public partial class BattleScene
                 return;
             }
 
-            FillMarchPreview(foot, goal, _marchPreview);
-            FillMarchPreview(mounted, goal, _mountedMarchPreview);
+            FillMarchPreview(foot, goal, _marchPreview, _marchCrossings);
+            FillMarchPreview(mounted, goal, _mountedMarchPreview, _mountedMarchCrossings);
             _marchPreviewKey = stamp;
             _nextMarchPreview = now + 80;
         }
@@ -1032,8 +1041,9 @@ public partial class BattleScene
         _showMarchPreview = true;
     }
 
-    private void FillMarchPreview(Squad? squad, FixVec2 target, List<FixVec2> route)
+    private void FillMarchPreview(Squad? squad, FixVec2 target, List<FixVec2> route, List<MarchCrossing> crossings)
     {
+        crossings.Clear();
         if (squad is null)
         {
             route.Clear();
@@ -1041,6 +1051,7 @@ public partial class BattleScene
         }
 
         World.PreviewMarchRoute(squad, target, route);
+        CaptureMarchCrossings(squad.Anchor, route, crossings);
     }
 
     private void DrawMarchPreview()
@@ -1062,6 +1073,7 @@ public partial class BattleScene
         Color horseInk = mixed ? new Color(UiPalette.Sky, 0.92f) : footInk;
         Vector2? foot = DrawMarchTrail(_marchPreview, preview.Foot.Squad, footInk, unit);
         Vector2? horse = DrawMarchTrail(_mountedMarchPreview, preview.Mounted.Squad, horseInk, unit);
+        DrawMarchCrossings(mixed, unit);
 
         if (mixed)
         {
@@ -1117,16 +1129,7 @@ public partial class BattleScene
     }
 
     private void DrawMarchMobility(int squad, string label, Color ink, float unit)
-    {
-        Vector2 at = ToPixels(World.Squads[squad].Anchor);
-        DrawSetTransform(at, _viewYawRadians, Vector2.One * unit);
-        int size = PixelFont.SmallSize;
-        float width = Mathf.Ceil(PixelFont.Small.GetStringSize(label, fontSize: size).X);
-        DrawRect(new Rect2(new Vector2(-width / 2f - 4f, -21f), new Vector2(width + 8f, 13f)),
-            new Color(UiPalette.Ink, 0.88f));
-        DrawString(PixelFont.Small, new Vector2(-width / 2f, -12f), label, fontSize: size, modulate: ink);
-        DrawSetTransform(Vector2.Zero);
-    }
+        => DrawMarchTag(ToPixels(World.Squads[squad].Anchor), label, ink, unit, -21f);
 
     private void DrawBlockedMarchPoint(Vector2 point, float unit)
     {

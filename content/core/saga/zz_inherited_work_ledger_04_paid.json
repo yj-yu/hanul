@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_04_paid",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "두 봉투와 빈 손",
+    "en": "Two Envelopes and an Empty Hand"
+  },
+  "text": {
+    "ko": "하진이 두 봉투를 내밀었다. 이슬은 자기 봉투에서 한 닢을 꺼냈다가 도로 넣었다. 나누고 나면 장부에는 세 번째 집도 삯을 받은 셈이 될까 봐 그랬다고 했다. 집으로 갈 때는 그 집 문 앞에 들러 내일 아침 반죽을 같이 하자고 말했다. 하진은 세 번째 사람 몫의 종이를 봉하지 않고 책 가운데 끼워 두었다.",
+    "en": "Hajin hands over two envelopes. Iseul takes a coin out of hers and puts it back. If she shares it here, she says, someone may enter the third household as paid. Walking home she stops at their door and asks if they can knead the dough together in the morning. Hajin leaves the third sheet unsealed in the middle of the book."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+    "text": {
+      "ko": "확인된 두 사람에게 삯이 갔다. 세 번째 청구서는 봉하지 않았다.",
+      "en": "The two verified workers received pay. The third claim remained open."
+    }
+  }
+}

@@ -377,6 +377,11 @@ public sealed partial class CampaignWorld
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(def);
+        if (def.Story && ReadyStoryActivity(person, def.Id) < 0)
+        {
+            return "storyActivity";
+        }
+
         string? state = LifeStateObstacle(person);
         if (state is not null)
         {
@@ -436,6 +441,12 @@ public sealed partial class CampaignWorld
     internal void PerformActivity(Character person, ActivityDef def)
     {
         int where = LocationOf(person);
+        int storyBeat = def.Story ? ReadyStoryActivity(person, def.Id) : -1;
+        if (def.Story && storyBeat < 0)
+        {
+            return;
+        }
+
         LifeRecord record = BeginActivity(person, def);
         bool success = Roll(person, def.Check);
         var tally = new LifeTally(person, record.Heat);
@@ -457,6 +468,11 @@ public sealed partial class CampaignWorld
         }
 
         Note(tally.Close(Tick, LifeNoteKind.Activity, IndexOf(ActivityList, def), success, where, -1, record.Heat));
+        if (success && storyBeat >= 0 && person.IsAlive)
+        {
+            FireBeat(storyBeat, ServiceOf(person), person, where);
+        }
+
         if (person.IsAlive && def.EncounterOdds > 0 && EncounterOf(person.Id) is null && Random.NextInt(100) < def.EncounterOdds)
         {
             DrawEncounter(person, def.Venue, where);

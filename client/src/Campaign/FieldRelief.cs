@@ -31,6 +31,7 @@ internal sealed class FieldRelief
     internal FieldRiverChannel? River { get; }
     internal BasaltRidge? VolcanicRidge { get; }
     internal ForestTrailBank? ForestBank { get; set; }
+    internal FieldTravelBank? TravelBank { get; set; }
     internal bool HasSeasonalGround => _terrain is Terrain.Forest or Terrain.Mountain or Terrain.River;
 
     internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null,
@@ -151,7 +152,7 @@ internal sealed class FieldRelief
             return plateau + gorge + back + far;
         }
 
-        float localRise = VolcanicRidge?.Elevation(at) ?? 0f;
+        float localRise = (VolcanicRidge?.Elevation(at) ?? 0f) + (TravelBank?.Sample(at).Rise ?? 0f);
         clearance = _groundClearance?.Invoke(at) ?? 1f;
         if (clearance <= 0f)
         {

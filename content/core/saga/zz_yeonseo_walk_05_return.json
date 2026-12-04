@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_05_return",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "저녁을 부르는 법",
+    "en": "How to Call People In for Supper"
+  },
+  "text": {
+    "ko": "돌골에 돌아오자 연서는 어머니의 천을 마룻바닥에 펴 두었다. 모은은 어느 쪽으로 다녀왔는지 묻고는 먼저 마른 신을 내주었다. 사람을 기다리며 날마다 기도하냐는 물음에는 고개를 저었다. 아이가 밤에 돌아오면 바로 밥을 먹일 수 있게, 저녁마다 물을 한 사발 더 데워 둔다고 했다.\n\n연서는 해가 짧은 날이면 갈림길에 멈추는 사람이 늘어난다고 했다. 천을 속에 대고 신을 말릴 자리를 만들겠다는 말에 모은이 천이 닳을 거라고 했다. 연서는 손가락으로 어머니가 씨실을 바꾼 부분을 한 번 문질렀다. 그러면 실을 새로 댈 줄 아는 사람도 이 집에 있다고 말했다.",
+    "en": "Back in Dolgol, Yeonseo spreads the cloth on the floorboards. Moeun asks which path you took and hands over dry shoes. Asked if she prays each night while waiting for people, she shakes her head. When a child comes back after dark, she says, she keeps an extra bowl of water warm so they can eat right away.\n\nOn short days, Yeonseo says, more people stop at the fork. She means to line a shelf with the cloth so they can dry their shoes. Moeun warns her it will wear through. Yeonseo runs a finger over the place where her mother changed the weft. Someone in this house, she says, knows how to put a new thread in."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterAny": [
+      "core:saga/zz_yeonseo_walk_04_falls",
+      "core:saga/zz_yeonseo_walk_04_pool"
+    ]
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "길양식 두 끼를 보탠다",
+        "en": "Leave two meals for the road"
+      },
+      "text": {
+        "ko": "연서는 갈림길에 오는 사람이 데워 먹을 수 있도록 양식을 받아 두었다. 처음 비가 와도 물이 들지 않는 걸상을 놓을 참이다. 열사흘 뒤 돌골에서 들른다.",
+        "en": "Yeonseo takes the food so anyone stopping at the fork can warm it. She plans to set a bench where the first rain won't reach it. Return to Dolgol in thirteen days."
+      },
+      "rationCost": 2
+    },
+    {
+      "names": {
+        "ko": "모은이 부르는 저녁에 간다",
+        "en": "Go when Moeun calls you to supper"
+      },
+      "text": {
+        "ko": "연서는 어머니 천을 둘 자리를 자기가 정하기로 했다. 모은은 다음에 돌골로 사람을 맞으러 가기 전에, 백수관에서 저녁을 먹고 가라고 했다. 보름 뒤 그곳에 들른다.",
+        "en": "Yeonseo will decide where the cloth goes. Before Moeun goes to meet people in Dolgol again, she asks you to share supper in Baeksu. Visit in fifteen days."
+      }
+    }
+  ]
+}

@@ -204,7 +204,8 @@ internal sealed partial class TownSpatialView
         int terrainColumns = Mathf.CeilToInt((end.X - start.X) / 14f) + 1;
         const int channelSteps = 12;
         int columns = river is null ? terrainColumns : terrainColumns + channelSteps;
-        int rows = Mathf.CeilToInt((end.Y - start.Y) / (relief.MountainPass || river is not null ? 8f : 16f)) + 1;
+        float rowSpacing = relief.MountainPass || river is not null ? 8f : relief.TravelBank is not null ? 10f : 16f;
+        int rows = Mathf.CeilToInt((end.Y - start.Y) / rowSpacing) + 1;
         float riverMiddle = river?.CentreAt((start.Y + end.Y) * 0.5f) ?? 0f;
         int westSteps = Mathf.Clamp(Mathf.RoundToInt((riverMiddle - start.X) / 14f), 1, terrainColumns - 2);
         int eastSteps = terrainColumns - 1 - westSteps;
@@ -248,7 +249,7 @@ internal sealed partial class TownSpatialView
                 uvs[vertex] = at;
                 if (cover is not null)
                 {
-                    float bank = relief.ForestBank is { } woodland ? woodland.Sample(at).Rock : 0f;
+                    float bank = relief.ForestBank?.Sample(at).Rock ?? relief.TravelBank?.Sample(at).Rock ?? 0f;
                     if (river is not null)
                     {
                         float side = Mathf.Sign(along - centre);

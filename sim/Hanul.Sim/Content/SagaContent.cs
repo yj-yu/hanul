@@ -105,6 +105,13 @@ public enum SagaScope : byte
     Hero,
 }
 
+/// <summary>How the pilgrim chose to acknowledge earlier help.</summary>
+public enum PilgrimAccountReception : byte
+{
+    Thanks,
+    Referral
+}
+
 /// <summary>What must hold on a day for a beat of the saga to happen. Every condition given must hold; none is random.</summary>
 public sealed record SagaCondition
 {
@@ -155,6 +162,9 @@ public sealed record SagaCondition
 
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
+
+    /// <summary>Bind the actual traveler when their sponsor hears the completed pilgrimage in person.</summary>
+    public PilgrimAccountReception? PilgrimAccount { get; init; }
 
     /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
@@ -230,6 +240,12 @@ public sealed record SagaCondition
 
     /// <summary>Register this scene when the hero escorts food from this town to the named market and it is unloaded.</summary>
     public ContentId? EscortedReliefFrom { get; init; }
+
+    /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
+    public ContentId? DeliveredReliefFor { get; init; }
+
+    /// <summary>Record this scene when a hero successfully performs the named story activity.</summary>
+    public ContentId? PerformedActivity { get; init; }
 
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
@@ -313,6 +329,9 @@ public sealed record SagaBeatDef
     /// <summary>Where the story quest leads; the court's seat when omitted.</summary>
     public ContentId? QuestRegion { get; init; }
 
+    /// <summary>A local landmark a guide shows the hero when the scene occurs.</summary>
+    public ContentId? RevealLandmark { get; init; }
+
     /// <summary>The court of the place can sponsor this beat for an unaffiliated hero.</summary>
     public bool LocalSponsor { get; init; }
 
@@ -324,6 +343,9 @@ public sealed record SagaBeatDef
 
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
+
+    /// <summary>Start serving the annals echo's road meal as soon as this outcome is witnessed.</summary>
+    public bool OpensRoadKitchen { get; init; }
 
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
@@ -402,6 +424,8 @@ public sealed record SagaOption
     /// <summary>How the hero or ruler is regarded in the place where the choice was offered.</summary>
     public int Repute { get; init; }
 
+    /// <summary>Change in a named subject's personal relation toward the hero.</summary>
+    public int SubjectRelation { get; init; }
 
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }
@@ -426,6 +450,9 @@ public sealed record SagaOption
 
     /// <summary>The hero must be able to send a relief wagon between the hearing's two courts.</summary>
     public bool RequiresReliefPassage { get; init; }
+
+    /// <summary>Ensure a public mission is posted for this scene's hardship, even if another town already has a mission.</summary>
+    public bool RequestsPublicRelief { get; init; }
 
     /// <summary>The keeper must have witnessed this beat before the response is available.</summary>
     public ContentId? RequiresBeat { get; init; }
