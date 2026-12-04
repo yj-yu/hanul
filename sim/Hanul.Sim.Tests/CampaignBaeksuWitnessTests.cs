@@ -321,7 +321,7 @@ public sealed class CampaignBaeksuWitnessTests
         AdvanceToDay(world, reunion.EarliestDay - 1);
         Assert.Equal(-1, Entry(world, id, ending));
         RideTo(world, hero, endRegion);
-        AdvanceToDay(world, Math.Max(world.Day + 1, reunion.EarliestDay));
+        AdvanceToDay(world, Math.Max(world.Day, reunion.EarliestDay) + 1);
         Assert.True(Entry(world, id, ending) >= 0);
         Assert.DoesNotContain(reunion, world.PromisedSagaVisits(id));
         AgeRecord age = WorldLegacy.Record(world, "yeonseo-walk", "core:scenario/border_war", id, AgeEnding.LaidDown,
