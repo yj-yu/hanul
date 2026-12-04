@@ -423,6 +423,8 @@ public sealed partial class BattleWorld : SimWorld
                 Side = (byte)g.Side,
                 PlayerId = g.PlayerId,
                 Stats = stats,
+                FieldCorps = g.FieldCorps,
+                LeadSquadId = g.LeadSquadId,
                 Position = world.ClampToField(g.Position),
                 Facing = g.Facing,
                 Hp = stats.Hp,
@@ -557,6 +559,11 @@ public sealed partial class BattleWorld : SimWorld
             hasher.Add(g.Id);
             hasher.Add(g.Side);
             hasher.Add(g.PlayerId);
+            if (g.FieldCorps != 0)
+            {
+                hasher.Add(g.FieldCorps);
+                hasher.Add(g.LeadSquadId);
+            }
             hasher.Add(g.Stats.Hp);
             hasher.Add(g.Stats.Attack);
             hasher.Add(g.Stats.Defense);
@@ -857,6 +864,7 @@ public sealed partial class BattleWorld : SimWorld
         WriteEngineShots(writer);
         WriteSortiePassages(writer);
         WriteGateBrace(writer);
+        WriteFieldOfficers(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1096,12 +1104,23 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag != GateBraceSnapshotTag)
+        if (tag == GateBraceSnapshotTag)
+        {
+            ReadGateBrace(reader);
+            if (reader.EndOfData)
+            {
+                return;
+            }
+
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag != FieldOfficersSnapshotTag)
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
 
-        ReadGateBrace(reader);
+        ReadFieldOfficers(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -2979,6 +2998,11 @@ public sealed partial class BattleWorld : SimWorld
         g.PendingMove = FixVec2.Zero;
         g.PendingAim = FixVec2.Zero;
 
+        if (g.FieldCorps != 0 && !g.InDuel)
+        {
+            DirectFieldOfficer(g, out move, out aim, out buttons);
+        }
+
         if ((buttons & GeneralButtons.Duel) != 0 && !g.InDuel && g.DuelCooldown == 0)
         {
             Challenge(g);
@@ -3330,6 +3354,7 @@ public sealed partial class BattleWorld : SimWorld
     {
         General? best = null;
         Fix64 bestDistance = radius * radius;
+        Fix64 broadReach = radius + Fix64.One;
         for (int i = 0; i < _generals.Length; i++)
         {
             General g = _generals[i];
@@ -3339,7 +3364,13 @@ public sealed partial class BattleWorld : SimWorld
                 continue;
             }
 
-            Fix64 d = FixVec2.DistanceSquared(position, g.Position);
+            FixVec2 delta = g.Position - position;
+            // A whole tile of margin preserves the existing fixed-point inclusion and tie rules.
+            if (Fix64.Abs(delta.X) > broadReach || Fix64.Abs(delta.Y) > broadReach)
+            {
+                continue;
+            }
+            Fix64 d = delta.LengthSquared;
             if (d <= bestDistance && (best is null || d < bestDistance))
             {
                 bestDistance = d;

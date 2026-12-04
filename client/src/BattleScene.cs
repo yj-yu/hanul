@@ -1414,7 +1414,10 @@ public partial class BattleScene : Node2D
                     faceRight = Mathf.Cos(angle) >= 0f;
                 }
                 rear |= _previewRear;
-                ImageTexture? personal = SideCommander(general.Side, rear, out ImageTexture? directional, out int look);
+                ImageTexture? directional = null;
+                int look = general.Id;
+                ImageTexture? personal = general.FieldCorps == 0
+                    ? SideCommander(general.Side, rear, out directional, out look) : null;
                 if (personal is null && directional is null)
                 {
                     directional = _sprites.ForDirectionalGeneral(culture, rear);
@@ -1470,6 +1473,10 @@ public partial class BattleScene : Node2D
                         DrawRect(new Rect2(p.X - 6, p.Y - 1, 12, 2), new Color(0f, 0f, 0f, 0.35f));
                     }
                     DrawArc(p, 9f, 0, Mathf.Tau, 16, new Color(_sideAccent[general.Side], 0.45f), 1f);
+                    if (general.FieldCorps > 0)
+                    {
+                        DrawFieldOfficerPennant(p, general);
+                    }
                 }
 
                 if (!terrainTroop)
@@ -1580,6 +1587,20 @@ public partial class BattleScene : Node2D
     /// keeps his knock-back and his place among the trees.
     /// </summary>
     private bool UseCrowd(int visibleSoldiers) => _crowdForced ?? (_zoom < CrowdZoom || visibleSoldiers > CrowdSoldiers);
+
+    private static readonly string[] CorpsNumbers = ["1", "2", "3", "4", "5"];
+
+    private void DrawFieldOfficerPennant(Vector2 foot, General officer)
+    {
+        float scale = Mathf.Max(1f, 0.8f / _zoom);
+        DrawSetTransform(foot.Round(), _viewYawRadians, Vector2.One * scale);
+        var badge = new Rect2(-6f, -34f, 12f, 12f);
+        DrawRect(badge, new Color(0.11f, 0.10f, 0.09f, 0.93f));
+        DrawRect(badge, _sideAccent[officer.Side], filled: false);
+        DrawString(PixelFont.Small, new Vector2(-3f, -25f), CorpsNumbers[officer.FieldCorps - 1],
+            fontSize: 9, modulate: UiPalette.GoldHi);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+    }
 
     /// <summary>
     /// The chibi of the campaign general leading one side, dressed like their portrait (CommanderArt), or null in a
