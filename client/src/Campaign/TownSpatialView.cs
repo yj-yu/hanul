@@ -126,6 +126,8 @@ internal sealed partial class TownSpatialView : Node2D
         : EstateView ? new Vector2I(ManorField.Width, ManorField.Height) : new Vector2I(TownView.Width, TownView.Height);
     private int _renderDensity = 1;
     private Window? _displayWindow;
+    private const float CameraNear = 6f;
+    private const float CameraFar = 1600f;
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
     private MeshInstance3D _ground = null!;
@@ -177,10 +179,10 @@ internal sealed partial class TownSpatialView : Node2D
                 ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
             KeepAspect = Camera3D.KeepAspectEnum.Height,
             Fov = DefaultCameraFov,
-            Near = 6f,
+            Near = CameraNear,
             RotationDegrees = new Vector3(-Tilt, Azimuth, 0f),
             Current = true,
-            Far = 1600f,
+            Far = CameraFar,
         };
         _viewport.AddChild(_camera);
         if (!RoomView && PreviewSize == Vector2I.Zero)

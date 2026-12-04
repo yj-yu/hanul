@@ -504,7 +504,15 @@ public partial class FieldView : Control
             }
             foreach (FieldSite site in _sites)
             {
-                Rect2 hit = SpatialActive ? new Rect2(FieldPoint(site.Feet, -_camera) + site.Hit.Position - site.Feet, site.Hit.Size) : site.Hit;
+                Rect2 hit = site.Hit;
+                if (SpatialActive)
+                {
+                    if (!_spatial!.TryProjectFieldGround(site.Feet, out Vector2 feet))
+                    {
+                        continue;
+                    }
+                    hit.Position = feet + site.Hit.Position - site.Feet;
+                }
                 if (site.Shown(_run, Peek) && hit.Grow(4).HasPoint(SpatialActive ? click.Position : at))
                 {
                     WalkToFieldPoint(site.Feet + new Vector2(0, 6), () => OpenCard(site), approach: true);
@@ -515,7 +523,8 @@ public partial class FieldView : Control
             foreach (Exit exit in _exits)
             {
                 bool clickedBoat = SpatialActive && _spatialLandingBoats.TryGetValue(exit.Region, out Vector2 boat)
-                    && FieldPoint(boat, -_camera).DistanceSquaredTo(click.Position) < 13f * 13f;
+                    && _spatial!.TryProjectFieldGround(boat, out Vector2 anchor)
+                    && anchor.DistanceSquaredTo(click.Position) < 13f * 13f;
                 if (clickedBoat || exit.Point.DistanceTo(at) < 18)
                 {
                     WalkToFieldPoint(exit.Point, () => Depart(exit), approach: true);
@@ -2011,8 +2020,12 @@ public partial class FieldView : Control
 
         foreach (FieldSite site in _sites)
         {
-            FieldSite s = site;
-            order.Add((FieldDepth(s.Feet), () => DrawSite(s, o)));
+            Vector2 feet = site.Feet + o;
+            if (SpatialActive && !_spatial!.TryProjectFieldGround(site.Feet, out feet))
+            {
+                continue;
+            }
+            order.Add((SpatialActive ? feet.Y : site.Feet.Y, () => DrawSite(site, feet)));
         }
 
         if (!SpatialActive && _huntPlace is { } hunt)
@@ -2096,7 +2109,11 @@ public partial class FieldView : Control
 
     private bool InView(Vector2 p, float margin)
     {
-        Vector2 screen = FieldPoint(p, -_camera);
+        Vector2 screen = p - _camera;
+        if (SpatialActive && !_spatial!.TryProjectFieldGround(p, out screen))
+        {
+            return false;
+        }
         return screen.X > -margin && screen.X < Width + margin && screen.Y > -margin && screen.Y < Height + margin * 2;
     }
 
@@ -2292,7 +2309,7 @@ public partial class FieldView : Control
         caption.Line.Draw(GetCanvasItem(), bounds.Position + inset, tint, 2f);
     }
 
-    private void DrawSite(FieldSite site, Vector2 o)
+    private void DrawSite(FieldSite site, Vector2 feet)
     {
         Explorer? explorer = _run!.Explorer;
         SiteKnowledge known = explorer?.Sites[site.Id] ?? SiteKnowledge.Unknown;
@@ -2301,7 +2318,6 @@ public partial class FieldView : Control
             known = SiteKnowledge.Found;
         }
 
-        Vector2 feet = FieldPoint(site.Feet, o);
         if (known == SiteKnowledge.Unknown)
         {
             if (explorer is not null && explorer.Guided(_run.World.Day))

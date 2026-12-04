@@ -67,6 +67,21 @@ internal sealed partial class TownSpatialView
         return ViewToGround(view + screen, height) - ViewToGround(view, height);
     }
 
+    internal bool TryProjectFieldGround(Vector2 world, out Vector2 screen)
+    {
+        Vector3 ground = GroundSpatial(world);
+        Transform3D pose = _visibleGroundPose ?? _camera.GlobalTransform;
+        float depth = (pose.Origin - ground).Dot(pose.Basis.Z);
+        if (depth <= CameraNear || depth >= CameraFar)
+        {
+            screen = default;
+            return false;
+        }
+
+        screen = ProjectToView(ground);
+        return true;
+    }
+
     internal static float CliffValleySide(Vector2 bearing)
     {
         float heading = Mathf.Atan2(bearing.Y * DepthScale, bearing.X);
