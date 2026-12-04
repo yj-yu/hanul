@@ -280,6 +280,7 @@ public partial class FieldView
             {
                 spatial.AddFieldBridge(RiverBridgeAt(bridge));
             }
+            spatial.AddFieldBridgeWakes(channel);
         }
 
         if (onWay)
