@@ -891,7 +891,7 @@ internal sealed partial class TownSpatialView
             or "willow" or "fir" or "cypress" or "deadwood" or "boulder" or "ice_rock" or "scree" or "rock" or "bush"
             || piece.Source.Size.Y >= 22f;
 
-    internal void AddFieldNature(IReadOnlyList<GroundArt.Decoration> pieces, Terrain terrain)
+    internal void AddFieldNature(IReadOnlyList<GroundArt.Decoration> pieces, Terrain terrain, Vector2 towardShore)
     {
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var bushes = new List<Transform3D>();
@@ -993,7 +993,7 @@ internal sealed partial class TownSpatialView
         AddPalms(palms);
         AddWillows(willows, onField: true);
         AddFieldBirches(birches);
-        AddConifers(pines, new Color(conifer));
+        AddConifers(pines, new Color(conifer), towardShore);
     }
 
     private ArrayMesh? _fieldCactusMesh;
