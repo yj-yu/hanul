@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_stone_on_the_steps_two_lines",
+  "names": {
+    "ko": "발걸음과 부탁을 적은 줄",
+    "en": "A Line for the Walk, a Line for the Request"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "성지의 당번은 길을 걸은 사람과 그 길을 부탁한 사람의 몫을 따로 적었다.",
+    "en": "The shrine keeper made separate entries for the traveler and the person who sent them."
+  },
+  "text": {
+    "ko": "성지 장부에서 쉬운 일은 이름 하나를 적는 것이었다. 길을 부탁한 사람의 이름을 그 밑에 적기로 한 뒤에는, 부탁을 받아 왔는지 먼저 확인해야 했다. 말이 닿지 않는 집의 자리는 빈 채로 두었다. 한 짐꾼이 그 빈칸이 자기 누나를 빠뜨린 자리냐고 물었다. 당번은 누나가 다른 말을 보낼 수 있도록 남겨 둔 자리라고 했다.",
+    "en": "It was easy to enter one name in the shrine register. Once a second line was added, the keeper had to ask who had asked for the journey. Where no word could reach a household, the line stayed blank. A porter asked if an empty line meant they'd left his sister out. The keeper said it was there in case she sent different words next time."
+  },
+  "source": {
+    "ko": "성지 장부의 여백",
+    "en": "In the margin of a shrine register"
+  }
+}

@@ -542,13 +542,13 @@ public sealed partial class CampaignWorld
         return alive;
     }
 
-    /// <summary>Drifters standing in the stricken region flee, each with the chance, to the first linked land region spared the hard time.</summary>
+    /// <summary>Drifters in the stricken region may flee by an open road to a sheltered neighbour.</summary>
     private void Flee(int region, int def, int chance)
     {
         int refuge = -1;
         foreach (int link in LinksOf(region))
         {
-            if (!_sea[link] && !Suffers(link, def))
+            if (!_sea[link] && !Suffers(link, def) && !WarIn(link) && RefugePassageOpen(region, link))
             {
                 refuge = link;
                 break;

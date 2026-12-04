@@ -1,0 +1,79 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_gate_01_hearing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "나갈 때도 열리는 문",
+    "en": "A Door That Opens Both Ways"
+  },
+  "text": {
+    "ko": "방유진은 천추에 등불을 올리는 집에서 자랐다. 관아가 아버지를 데려간 날에는 검은 달 사당에서 밤을 났다. 어젯밤에도 여기서 잤지만, 새벽 기도를 알리는 소리가 나자 남겨 둔 밥을 도로 내려놓았다. “이 밥을 먹으면, 저도 남아서 같은 말을 해야 합니까?”\n\n당번 이목하는 동생을 숨겨 준 집에서 새벽에 내보냈다가 다시는 만나지 못했다. 첫 배가 뜨기까지 한 식경도 안 남았다. 그는 관아 길에 군졸이 나와 있다며, 좀 더 밝을 때 가자고 했다. 데려다 줄 사람을 고를 때까지 문을 닫아 둘 수도 있다고 했다.\n\n온수영은 맹세를 처음 들었던 일을 꺼냈다. 누가 찾아오면 모른다고 하되 떠나는 사람에게는 어디로 가는지 묻지 않는다는 말이었다. 수영도 그날 자기라면 동생의 소매를 잡았을 것 같다고 했다. 문 옆에 있던 유진은 아직 신을 벗지 않았다.",
+    "en": "Bang Yujin grew up in a household that lit lamps for Heavenspire. The night the court took her father, she slept in the Black Moon shrine. She stayed here again last night. When the call to dawn prayer sounds, she puts down the food someone saved for her. “If I eat this, do I have to stay and say the same words?”\n\nYi Mokha, the keeper, never saw his brother again after the people who sheltered him let him out before sunrise. The first ferry is about to go. He says there are guards on the court road and asks her to wait for more light. They could keep the door shut while they find someone to walk with her, he says.\n\nOn Suyeong remembers hearing the oath for the first time. They were to say they knew nothing if someone came looking, and ask no one who left where they were going. Suyeong thinks she would have caught her own brother by the sleeve that day. By the door, Yujin still has her shoes on."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "mapRegions": [
+      "core:region/maenaru"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_vigil_goods_02_paid",
+      "core:saga/zz_two_bells_vigil_goods_02_shared",
+      "core:saga/zz_two_bells_vigil_goods_02_borrowed"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_03_shrine",
+        "days": 28
+      }
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "곳간에서 곡식을 내어 새벽 부엌을 연다",
+        "en": "Open a kitchen with town grain"
+      },
+      "text": {
+        "ko": "곡식 10을 내되 곳간에 30을 남긴다. 당번은 나가는 사람이 청할 때만 길양식을 건네고, 기도에 남았는지 장부에 쓰지 않는다. 열이틀 뒤 바람재에서 첫 밥을 짓는다.",
+        "en": "Set aside ten grain and leave thirty in reserve. The keeper will pack a meal for any guest who asks for one on the way out. The ledger will say nothing about who stayed to pray. Return to Baramjae in twelve days for the first cooking."
+      },
+      "regionalJudgment": {
+        "grain": 10,
+        "grainReserve": 30,
+        "order": 1
+      },
+      "piety": 3
+    },
+    {
+      "names": {
+        "ko": "내 돈으로 첫 배의 자리를 마련한다",
+        "en": "Pay for a seat on the first ferry"
+      },
+      "text": {
+        "ko": "16푼을 내고 방유진이 건널 나루를 직접 정하게 한다. 배에서 쓸 증표에는 삯을 냈다는 표시만 한다. 떠나기로 한 매나루에서 열엿새 뒤 소식을 듣는다.",
+        "en": "Pay sixteen silver and let Yujin choose where to cross. Her ferry token will show that the fare was paid. In sixteen days, hear how she fared at Maenaru."
+      },
+      "personalCost": 16,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "길동무를 고를 때까지 곁에 있는다",
+        "en": "Stay while she chooses company"
+      },
+      "text": {
+        "ko": "유진에게 함께 가고 싶은 사람이 있는지 묻는다. 목하는 첫 배가 뜰 때까지 마당에서 기다리겠다고 했다. 열흘 뒤 바람재에서 유진이 누구에게 편지를 맡겼는지 듣는다.",
+        "en": "Ask Yujin who she would want beside her on the road. Mokha offers to wait in the yard until the first boat leaves. In ten days, hear in Baramjae who Yujin chose to carry her letter."
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_after_banners_05_hire_heard",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "그 바퀴를 본 사람",
+    "en": "Someone Who Saw the Wheel"
+  },
+  "text": {
+    "ko": "글을 읽는 날에 소를 잃었던 수레꾼의 말을 듣다가, 옆에서 넘어간 바퀴를 혼자 들어 올렸다는 사람이 손을 들었다. 수레꾼은 그 목소리를 먼저 알아들었다. 둘은 일을 끝내고 어디서 물을 마셨는지까지 서로 기억했다. 사경은 그 옆에 다음 심리 날짜를 썼다. 수레꾼은 그날까지는 여전히 남의 소를 빌려야 한다고 했다.",
+    "en": "At the reading, a person raises their hand when the carter speaks of losing his ox. They lifted the overturned wheel alone. The carter knows the voice first. Each remembers where they drank after the work was done. Sagyeong writes the date of the next hearing beside their words. Until then, the carter says, he will still be borrowing someone else's ox."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_04_second_sheet",
+        "days": 12,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_after_banners_04_second_sheet",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_after_banners_04_second_sheet",
+    "text": {
+      "ko": "도장 없이도 목격자가 서로를 알아보았다. 삯을 가릴 날을 적었고 수레꾼은 그때까지 소를 빌렸다.",
+      "en": "Witnesses recognized each other without a seal. A hearing date went into the book, and the carter kept borrowing an ox."
+    }
+  }
+}

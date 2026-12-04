@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_stone_on_the_steps_inherited_independent_logs",
+  "names": {
+    "ko": "두 나루가 따로 적은 물높이",
+    "en": "Water Marks from Two Landings"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "출항을 본 사람과 마지막 사람이 내리는 것을 본 사람이 자기 자리에서 적은 기록을 태경에 보냈다.",
+    "en": "Taegyeong received separate records from those who saw the departure and the last person disembark."
+  },
+  "text": {
+    "ko": "같은 배를 두고 한 장은 화물이 나간 시각을 적었고, 한 장은 사람이 내린 뒤의 물높이를 적었다. 읽는 사람은 두 장이 다 맞아도 배가 언제 닿았는지는 다시 물어야 한다. 두 나루는 어느 쪽이 틀렸다고 먼저 판정하지 않고, 각자 눈앞에서 보았던 것만 적었다. 이 절차는 물이 보내진 곳과 실제로 닿은 곳을 따로 확인하는 시험에 쓸 수 있다.",
+    "en": "Of the same crossing, one sheet records when the cargo left and the other how high the water stood once the passengers were off. Both can be right without settling when the boat landed. Neither shore had to call the other wrong before putting down what was in front of them. The court can use that procedure to test separately where water is sent and where people see it arrive."
+  },
+  "source": {
+    "ko": "이와미나토에서 태경으로 보낸 장부 사본",
+    "en": "Copies sent from Iwaminato to Taegyeong"
+  }
+}

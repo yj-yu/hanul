@@ -22,6 +22,28 @@
       "$ref": "#/$defs/localized",
       "description": "{court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife."
     },
+    "rememberedChoice": {
+      "description": "Replace the passage according to an earlier choice by the same hero, after its deadline.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["beat", "passages"],
+      "properties": {
+        "beat": { "$ref": "#/$defs/id" },
+        "passages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["option", "text"],
+            "properties": {
+              "option": { "type": "integer", "minimum": 0, "maximum": 8 },
+              "text": { "$ref": "#/$defs/localized" }
+            }
+          }
+        }
+      }
+    },
     "scope": {
       "type": "string",
       "enum": [
@@ -113,9 +135,29 @@
           "type": "boolean",
           "description": "For a hero beat: the hero stands free in the region, with no travel or battle in progress."
         },
+        "mournedBattleDead": {
+          "type": "boolean",
+          "description": "Bind someone the hero mourns from a recent battle in this region."
+        },
+        "freedCaptiveReunion": {
+          "type": "boolean",
+          "description": "Bind a former prisoner now meeting their releaser in a different region."
+        },
         "marketHomecomingAfter": {
           "$ref": "#/$defs/id",
           "description": "Bind a resident who returned from market exile after this hero scene in the same market."
+        },
+        "crossTraditionPilgrimage": {
+          "type": "boolean",
+          "description": "A hero must complete their own public pilgrimage at a land shrine whose region practices a different family of faiths."
+        },
+        "pilgrimAccount": {
+          "enum": ["thanks", "referral"],
+          "description": "A supported traveler must tell their sponsor about the completed pilgrimage in person."
+        },
+        "inheritedReliefLesson": {
+          "enum": ["hearThem", "giveResponsibility"],
+          "description": "Bind the prior played hero who taught the current heir their latest childhood lesson about famine relief."
         },
         "subjectFrom": {
           "$ref": "#/$defs/id",
@@ -194,9 +236,17 @@
           "type": "boolean",
           "description": "Require prayer when true, or silence when false, at the same memorial named in visitMemorial."
         },
+        "memorialTended": {
+          "type": "boolean",
+          "description": "Require the hero to have tended the same memorial named in visitMemorial."
+        },
         "visitMemorial": {
           "$ref": "#/$defs/idList",
           "description": "The hero must stand at a visited memorial of one of these inherited outcomes."
+        },
+        "observanceNotice": {
+          "$ref": "#/$defs/id",
+          "description": "At the local observance's town, accept either the hero's witnessed outcome or a visited inscription."
         },
         "readInscription": {
           "$ref": "#/$defs/id",
@@ -285,6 +335,10 @@
       "$ref": "#/$defs/id",
       "description": "A courier or escort quest the court posts (offered to the hero for a hero beat)."
     },
+    "revealLandmark": {
+      "$ref": "#/$defs/id",
+      "description": "The local landmark the hero's guide shows at this scene."
+    },
     "questRegion": {
       "$ref": "#/$defs/id"
     },
@@ -303,9 +357,9 @@
         "memorial": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["region", "names", "text"],
+          "required": ["names", "text"],
           "properties": {
-            "region": { "$ref": "#/$defs/id" },
+            "region": { "$ref": "#/$defs/id", "description": "Defaults to the place where the recorded choice was made." },
             "names": { "$ref": "#/$defs/localized" },
             "text": { "$ref": "#/$defs/localized" }
           }
@@ -400,6 +454,7 @@
             "maximum": 50
           },
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
+          "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
           "requestsPublicRelief": {

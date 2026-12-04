@@ -122,6 +122,7 @@ public partial class FieldView
         _wayTo = to;
         _exits.Clear();
         _sites.Clear();
+        _waterfallSites.Clear();
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
@@ -1181,8 +1182,21 @@ public partial class FieldView
             {
                 model.Hide();
             }
-            Toast(node.Look == "fish" ? Loc.T("찌가 물결에 가볍게 흔들린다…") : Loc.T("허리를 굽혀 거둔다…"));
-            GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            if (node.Look == "fish")
+            {
+                if (SpatialActive && node.Water is { } water)
+                {
+                    bool mainChannel = _wayRiver && ((water - _seas[0].Centre) / _seas[0].Radii).LengthSquared() <= 1f;
+                    _spatial!.ShowFishingCast(water, mainChannel);
+                }
+                Toast(Loc.T("찌가 물결에 가볍게 흔들린다…"));
+                GameAudio.Play("drop_001", -15f, 130, 0.08f);
+            }
+            else
+            {
+                Toast(Loc.T("허리를 굽혀 거둔다…"));
+                GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            }
         }
 
         CloseCard();
@@ -1262,7 +1276,9 @@ public partial class FieldView
 
     private void DrawWay()
     {
+        _roadsideLabels.Clear();
         Vector2 o = -_camera;
+        _roadsideHero = FieldPoint(_hero, o);
         CampaignWorld world = _run!.World;
         Way way = world.Ways[_way];
         if (!SpatialActive)
@@ -1355,7 +1371,8 @@ public partial class FieldView
             DrawFlatMealFire(fire + o);
         }
         DrawSpiritGlow(o);
-        DrawNearbyRiderName(o, world);
+        StageNearbyRiderCaption(o, world);
+        DrawRoadsideCaptions(o);
         DrawExitTags(o);
     }
 
@@ -1722,15 +1739,8 @@ public partial class FieldView
         bool namedInAction = _namesNearbyBeast && beast == _nearBeast && _fieldActionCaption is { Visible: true };
         if (!_postcardFrame && !namedInAction && (beast == _nearBeast || beast.Pos.DistanceSquaredTo(_hero) < 70f * 70f))
         {
-            string name = def.Names.Local();
-            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-            var tag = new Vector2(feet.X - size.X / 2, feet.Y - 26);
-            var bounds = new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3));
-            if (!FieldActionOverlaps(bounds))
-            {
-                DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, 0.7f));
-                DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
-            }
+            Color tint = def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream;
+            StageRoadsideCaption(def.Names.Local(), feet - new Vector2(0f, 23f), tint, RoadsideCaptionPriority.Wildlife);
         }
 
         if (night && !beast.Spirit)

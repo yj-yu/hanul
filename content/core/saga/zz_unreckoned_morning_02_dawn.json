@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_unreckoned_morning_02_dawn",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_unreckoned_morning",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "문이 먼저 열리는 날",
+    "en": "The Door Opens First"
+  },
+  "text": {
+    "ko": "제관은 새벽에 문을 맡은 이가 종보다 먼저 빗장을 들었다고 했다. 경문을 들고 와 기다리는 이도 있었고, 잠에서 깬 아이를 다시 재우러 조용히 들어간 이도 있었다. {subject}도 오후에는 부러진 문고리를 보러 왔다고 했다. 새 당번이 휴일에는 누가 문을 여느냐고 물었다. 제관은 이제 그날의 삯도 적어야 한다는 걸 알았다.",
+    "en": "The keeper says the new attendant lifted the latch before the bell. Someone brought a book of prayers. Someone else went in quietly to get a child back to sleep. {subject} came that afternoon to see to the broken handle. The attendant asked who would open on their day off. The keeper realized he would need to allow pay for that day too."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_unreckoned_morning_01_bell",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_unreckoned_morning_01_bell",
+        "days": 14,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_unreckoned_morning_01_bell",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_unreckoned_morning_01_bell",
+    "text": {
+      "ko": "기도할 사람을 가리지 않고 새벽 문을 열었다. 당번이 쉬는 날에 들일 삯을 나중에 더 적었다.",
+      "en": "They opened at dawn without asking who would pray. Later the keeper added pay for the attendant's day off."
+    }
+  }
+}

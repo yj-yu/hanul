@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_unreckoned_morning_02_tools",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_unreckoned_morning",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "손잡이가 낮아진 문",
+    "en": "A Handle Set Lower"
+  },
+  "text": {
+    "ko": "문고리가 전보다 손 하나만큼 아래에 있었다. {subjectNominative} 작은 사람이 잡기 편한 자리를 제관의 손녀에게 물어보고 옮겼다고 했다. 새벽에 오던 사람 둘은 문이 닫혀 있는 날이 여전히 많아 다른 곳으로 갔다. 제관은 그중 한 사람에게 새 문고리를 보여 주고 싶어, 오후에 짬을 내서 찾아가 보기로 했다.",
+    "en": "The handle now sits a hand's breadth lower. {subject} asked the keeper's granddaughter where a shorter person would reach for it. Two of the people who came at dawn have begun going elsewhere. Too often they still found the door shut. The keeper wants one of them to see the handle. He will try to find them one afternoon."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_unreckoned_morning_01_bell",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_unreckoned_morning_01_bell",
+        "days": 9,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_unreckoned_morning_01_bell",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_unreckoned_morning_01_bell",
+    "text": {
+      "ko": "낮은 자리로 문고리를 옮겼다. 새벽에 오던 두 사람이 길을 바꾸었다.",
+      "en": "They set the handle lower. Two visitors who came at dawn took to a different road."
+    }
+  }
+}

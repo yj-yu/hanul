@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_stone_on_the_steps_inherited_two_harbours",
+  "names": {
+    "ko": "두 나루의 기록을 전한다",
+    "en": "Carry the Two Landing Rolls"
+  },
+  "text": {
+    "ko": "이와미나토에서 받은 두 장을 {region} 기록관의 백리 소연에게 가져간다. 각자 적은 시각과 수위를 그대로 전한다.",
+    "en": "Take both sheets from Iwaminato to Baekri Soyeon at the archive in {region}. Deliver the times and water marks as each keeper wrote them."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 60,
+  "rewardSilver": 12,
+  "rewardFame": 2,
+  "merit": 1,
+  "rewardLore": [
+    "core:lore/zz_stone_on_the_steps_inherited_independent_logs"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

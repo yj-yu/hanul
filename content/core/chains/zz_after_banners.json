@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_after_banners",
+  "names": {
+    "ko": "깃발이 내려간 자리",
+    "en": "Where the Banners Came Down"
+  },
+  "summary": {
+    "ko": "싸움에서 잃은 사람의 이름을, 그날 전장에 있던 사람들과 함께 살핀다.",
+    "en": "Return to the field where someone you loved fell and hear what the people there remember."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "gate_rain"
+}

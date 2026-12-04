@@ -209,7 +209,7 @@ public partial class FieldView
         return true;
     }
 
-    private void DrawNearbyRiderName(Vector2 offset, CampaignWorld world)
+    private void StageNearbyRiderCaption(Vector2 offset, CampaignWorld world)
     {
         if (InteractionOpen || _postcardFrame || NearbyRoadRider(world) is not { } near
             || (_fieldActionCaption is { Visible: true } && _roadActionRider == near.Person.Id))
@@ -217,17 +217,9 @@ public partial class FieldView
             return;
         }
 
-        Vector2 feet = RoadRiderFeet(near, world);
-        string name = near.Person.Shown();
-        Vector2 measure = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-        Vector2 text = (FieldPoint(feet, offset) - new Vector2(measure.X / 2f, SpriteSize + 1)).Round();
-        var bounds = new Rect2(text - new Vector2(4f, measure.Y - 1f), measure + new Vector2(8f, 5f));
-        if (FieldActionOverlaps(bounds))
-        {
-            return;
-        }
-        DrawRect(bounds, new Color(0.05f, 0.045f, 0.06f, 0.85f));
-        DrawString(PixelFont.Small, text, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, UiPalette.Cream);
+        Vector2 feet = FieldPoint(RoadRiderFeet(near, world), offset);
+        StageRoadsideCaption(near.Person.Shown(), feet - new Vector2(0f, SpriteSize - 3f), UiPalette.Cream,
+            RoadsideCaptionPriority.Rider);
     }
 
     private void StageRoadRiders(TownSpatialView view, CampaignWorld world, Color tint)

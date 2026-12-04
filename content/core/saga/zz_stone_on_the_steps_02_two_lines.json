@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_stone_on_the_steps_02_two_lines",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_stone_on_the_steps",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "걸어서 온 사람의 줄",
+    "en": "The Line for the One Who Walked"
+  },
+  "text": {
+    "ko": "짐꾼이 다시 왔을 때 종이는 벌써 여러 번 접혔다 펴져 있었다. 누나는 돌을 쥐고 누가 몇 번을 쉬었는지 물었다고 했다. 짐꾼은 자기가 쉬었던 곳을 손가락으로 하나씩 짚어 주었다. 당번이 종이에 적은 두 줄을 남들도 써 보겠다고 하자, 누나가 보낸 말도 전했다. 앞으로는 돌을 가져오라는 부탁을 한 적이 있는지 먼저 물어봐 달라는 말이었다. 당번은 새 장을 펴고 이름을 쓰기 전에 물어볼 말을 한 줄 적었다.",
+    "en": "When the porter returns, the sheet has already been folded and opened many times. He says his sister held the stone and asked how often he had to rest. He showed her each place on his fingers. When the keeper says others may use the two lines, he gives them a message from his sister: ask first if the person at home wanted anyone to bring their stone. The keeper starts a fresh page with a question to ask before anyone writes down a name."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_stone_on_the_steps_01_carried",
+        "days": 12,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_stone_on_the_steps_01_carried",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_stone_on_the_steps_01_carried",
+    "text": {
+      "ko": "누가 걸었고 누가 부탁했는지 따로 적었다. 누나의 말을 듣고, 이름을 쓰기 전에 당사자의 뜻부터 묻기로 했다.",
+      "en": "They wrote who walked and who sent them. At the sister's request, they began asking for permission before writing a name."
+    }
+  },
+  "lore": [
+    "core:lore/zz_stone_on_the_steps_two_lines"
+  ]
+}

@@ -73,6 +73,7 @@ public sealed partial class CampaignWorld
     private FaithDef[] _faithDefs = Array.Empty<FaithDef>();
     private TenetDef[][] _faithTenets = Array.Empty<TenetDef[]>();
     private int[][] _holySites = Array.Empty<int[]>();
+    private int[][] _pilgrimageSites = Array.Empty<int[]>();
     private int[] _faithFamily = Array.Empty<int>();
     private ContentId?[] _familyMyths = Array.Empty<ContentId?>();
     private ContentId?[] _familyBreakings = Array.Empty<ContentId?>();
@@ -109,6 +110,9 @@ public sealed partial class CampaignWorld
 
     /// <summary>Holy sites of a faith that lie in this world, as region indices, first the seat of a temporal head.</summary>
     public IReadOnlyList<int> HolySitesOf(int faith) => _holySites[faith];
+
+    /// <summary>Destinations open to a hero's personal rite, including guest shrines.</summary>
+    public IReadOnlyList<int> PilgrimageSitesOf(int faith) => _pilgrimageSites[faith];
 
     public int FervorOf(int faith) => _fervor[faith];
 
@@ -232,6 +236,7 @@ public sealed partial class CampaignWorld
         _familyBreakings = _content.FaithFamilies.OrderBy(f => f.Order).ThenBy(f => f.Id).Select(f => f.Breaking).ToArray();
         _faithTenets = new TenetDef[_faithDefs.Length][];
         _holySites = new int[_faithDefs.Length][];
+        _pilgrimageSites = new int[_faithDefs.Length][];
         _faithFamily = new int[_faithDefs.Length];
         _faithParent = new int[_faithDefs.Length];
         _faithHeresy = new int[_faithDefs.Length];
@@ -257,6 +262,15 @@ public sealed partial class CampaignWorld
             }
 
             _holySites[f] = sites.ToArray();
+            foreach (ContentId guest in def.GuestShrines)
+            {
+                if (TryGetRegionIndex(guest, out int r) && !_sea[r])
+                {
+                    sites.Add(r);
+                }
+            }
+
+            _pilgrimageSites[f] = sites.Count == _holySites[f].Length ? _holySites[f] : sites.ToArray();
             foreach (ContentId culture in def.StartCultures)
             {
                 _cultureFaith[culture] = f;
@@ -720,7 +734,7 @@ public sealed partial class CampaignWorld
             return "forbidden";
         }
 
-        if (Array.IndexOf(_holySites[faith], site) < 0)
+        if (Array.IndexOf(hero ? _pilgrimageSites[faith] : _holySites[faith], site) < 0)
         {
             return "site";
         }
@@ -795,6 +809,7 @@ public sealed partial class CampaignWorld
         {
             person.Silver -= PilgrimageSilver;
             EndPilgrimage(person, site);
+            RecordCrossTraditionPilgrimage(person, site);
             return;
         }
 

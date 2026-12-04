@@ -88,6 +88,13 @@ public sealed partial class ContentDatabase
                 throw new ContentException(faith.Id.Value, "a faith has one or more holy sites, each a known region.");
             }
 
+            if (faith.GuestShrines.Count > 0 && (faith.Secret || faith.Pilgrimage == PilgrimageRule.Forbidden
+                || faith.GuestShrines.Distinct().Count() != faith.GuestShrines.Count
+                || faith.GuestShrines.Any(r => faith.HolySites.Contains(r) || !_regions.TryGetValue(r, out Region? site) || site.IsSea)))
+            {
+                throw new ContentException(faith.Id.Value, "guest shrines need a public faith open to pilgrimage and distinct land sites.");
+            }
+
             if ((faith.Head == FaithHead.None) != (faith.HeadTitle is null))
             {
                 throw new ContentException(faith.Id.Value, "a faith with a head names its title, and only then.");

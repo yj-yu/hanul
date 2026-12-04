@@ -60,9 +60,10 @@ public static class SagaText
     public static string Year(CampaignWorld world, int day) => Loc.F("난세 {0}년", world.StrifeYearOf(day));
 
     /// <summary>A beat's text with its court, ruler, hero, region and year filled in.</summary>
-    public static string Fill(CampaignRun run, SagaEntry entry)
+    public static string Fill(CampaignRun run, int entryIndex)
     {
         CampaignWorld world = run.World;
+        SagaEntry entry = world.SagaLog[entryIndex];
         SagaBeatDef beat = world.SagaBeats[entry.Beat];
         // A world beat is told from where the viewer stands: their own court and ruler, when they have one.
         int courtOf = beat.Scope == SagaScope.World && run.ViewFaction >= 0 && Unowned(beat) ? run.ViewFaction : entry.Court;
@@ -71,7 +72,7 @@ public static class SagaText
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
         string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return NamedPeople(run, entry, Tokens(beat.Text.Local(), court, ruler, hero, region, year));
+        return NamedPeople(run, entry, Tokens(world.SagaNarration(entryIndex).Local(), court, ruler, hero, region, year));
     }
 
     /// <summary>An answer's name and what it led to, with the same names filled in as its beat.</summary>

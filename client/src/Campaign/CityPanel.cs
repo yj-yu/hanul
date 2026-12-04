@@ -75,6 +75,7 @@ public partial class CityPanel : Panel
     private Label? _deliveryLabel;
     private Button? _waitDelivery;
     private bool _marketRowsBuilt;
+    private bool _marketFoodOnly;
     private int _deliveryCommodity = -1;
     private Passer? _deliveryPasser;
     private Label? _footer;
@@ -249,15 +250,17 @@ public partial class CityPanel : Panel
         Refresh();
     }
 
-    internal void ShowMarket()
+    internal void ShowMarket(bool foodOnly = false)
     {
         Turn(Page.Market);
+        _marketFoodOnly = foodOnly;
         Refresh();
     }
 
     private void Turn(Page page)
     {
         _marketRowsBuilt = false;
+        _marketFoodOnly = false;
         _page = page;
         _selected = 0;
         _scroll = 0;
@@ -686,6 +689,10 @@ public partial class CityPanel : Panel
                 break;
             case Page.Market:
                 CollectMarket(world, city);
+                if (_marketFoodOnly)
+                {
+                    facts = Loc.T("식량 품목") + "   " + facts;
+                }
                 _marketRowsBuilt = true;
                 int previousIndex = previousCommodity >= 0 ? _rows.IndexOf(previousCommodity) : -1;
                 if (previousIndex >= 0)
@@ -905,7 +912,12 @@ public partial class CityPanel : Panel
     private void CollectMarket(CampaignWorld world, City city)
     {
         // Dearest first, so what the town lacks is on top.
-        IEnumerable<int> order = Enumerable.Range(0, world.CommodityList.Count).OrderByDescending(c => city.Desired[c] > 0 ? city.Price[c] : -1).ThenBy(c => c);
+        IEnumerable<int> goods = Enumerable.Range(0, world.CommodityList.Count);
+        if (_marketFoodOnly)
+        {
+            goods = goods.Where(c => world.CommodityList[c].Kind is CommodityKind.Staple or CommodityKind.Food);
+        }
+        IEnumerable<int> order = goods.OrderByDescending(c => city.Desired[c] > 0 ? city.Price[c] : -1).ThenBy(c => c);
         foreach (int c in order)
         {
             CommodityDef def = world.CommodityList[c];

@@ -73,8 +73,88 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private const float BridgeBoardLift = 0.37f;
+    private const float BridgeBoardThickness = 0.38f;
+    private const float MaxTownBridgeRise = 2.45f;
+    private const float TownBridgePlane = Deck + BridgeBoardLift + BridgeBoardThickness * 0.5f;
+    private readonly Dictionary<Vector2I, TownBridgeRun> _townBridgeRuns = new();
+    private int _townBridgeTile;
+
+    private readonly record struct TownBridgeRun(float From, float To, bool EastWest)
+    {
+        internal float RiseAt(Vector2 world)
+        {
+            float along = EastWest ? world.X : world.Y;
+            float fraction = Mathf.Clamp((along - From) / (To - From), 0f, 1f);
+            return Mathf.Sin(fraction * Mathf.Pi) * Mathf.Min(MaxTownBridgeRise, (To - From) * 0.087f);
+        }
+    }
+
+    private Vector2I TownBridgeCell(Vector2 at) =>
+        new(Mathf.FloorToInt(at.X / _townBridgeTile), Mathf.FloorToInt(at.Y / _townBridgeTile));
+
+    private bool TryTownBridgeHeight(Vector2 at, out float height)
+    {
+        if (_townBridgeRuns.Count > 0 && _townBridgeRuns.TryGetValue(TownBridgeCell(at), out TownBridgeRun run))
+        {
+            height = TownBridgePlane + run.RiseAt(at);
+            return true;
+        }
+        height = 0f;
+        return false;
+    }
+
+    internal Vector2 TownPointer(Vector2 screen)
+    {
+        Vector2 flat = ViewToGround(screen);
+        if (_townBridgeRuns.Count == 0)
+        {
+            return flat;
+        }
+
+        // Cast down from the highest plank. The local span also handles rays near the end of a bridge.
+        const float high = TownBridgePlane + MaxTownBridgeRise + 0.08f;
+        Vector2 top = ViewToGround(screen, high);
+        Vector2I cell = TownBridgeCell(flat);
+        if (cell == TownBridgeCell(top) && !_townBridgeRuns.ContainsKey(cell))
+        {
+            return flat;
+        }
+
+        const int slices = 8;
+        for (int slice = 1; slice <= slices; slice++)
+        {
+            float below = 1f - slice / (float)slices;
+            if (!HitsDeck(below))
+            {
+                continue;
+            }
+
+            float above = below + 1f / slices;
+            for (int i = 0; i < 7; i++)
+            {
+                float probe = (above + below) * 0.5f;
+                if (HitsDeck(probe))
+                {
+                    below = probe;
+                }
+                else
+                {
+                    above = probe;
+                }
+            }
+            return flat.Lerp(top, below);
+        }
+        return flat;
+
+        bool HitsDeck(float fraction) => TryTownBridgeHeight(flat.Lerp(top, fraction), out float height)
+            && fraction * high <= height;
+    }
+
     private void AddTownBridges(TownPlan plan, int tile, Color timberHue, Color stoneHue)
     {
+        _townBridgeRuns.Clear();
+        _townBridgeTile = tile;
         var decking = new List<Transform3D>();
         var framing = new List<Transform3D>();
         var footings = new List<Transform3D>();
@@ -98,18 +178,35 @@ internal sealed partial class TownSpatialView
                     (Neighbor(x - 1, y, TownTile.Bridge) || Neighbor(x + 1, y, TownTile.Bridge)));
                 Vector2 forward = eastWest ? Vector2.Right : Vector2.Down;
                 Vector2 across = eastWest ? Vector2.Down : Vector2.Right;
+                Vector2I step = eastWest ? Vector2I.Right : Vector2I.Down;
+                Vector2I first = new(x, y);
+                Vector2I last = first;
+                while (Neighbor(first.X - step.X, first.Y - step.Y, TownTile.Bridge))
+                {
+                    first -= step;
+                }
+                while (Neighbor(last.X + step.X, last.Y + step.Y, TownTile.Bridge))
+                {
+                    last += step;
+                }
+                var bridge = new TownBridgeRun((eastWest ? first.X : first.Y) * tile,
+                    ((eastWest ? last.X : last.Y) + 1) * tile, eastWest);
+                _townBridgeRuns.Add(new Vector2I(x, y), bridge);
+
                 float run = tile * (eastWest ? 1f : DepthScale);
                 float reach = tile * (eastWest ? DepthScale : 1f);
                 var axis = new Basis(Vector3.Up, eastWest ? 0f : -Mathf.Pi / 2f);
 
-                Add(framing, centre, Deck - 0.11f, new Vector3(run, 1.02f, reach - 0.15f), axis);
+                Add(framing, centre, Deck - 0.11f + bridge.RiseAt(centre), new Vector3(run, 1.02f, reach - 0.15f),
+                    SlopeAt(centre, forward, axis));
                 const int boards = 5;
                 for (int i = 0; i < boards; i++)
                 {
                     float offset = tile * ((i + 0.5f) / boards - 0.5f);
                     Vector2 at = centre + forward * offset;
-                    float lift = 0.37f + (i % 3) * 0.025f;
-                    Add(decking, at, Deck + lift, new Vector3(run / boards - 0.15f, 0.38f, reach - 0.43f), axis);
+                    float lift = BridgeBoardLift + bridge.RiseAt(at);
+                    Add(decking, at, Deck + lift, new Vector3(run / boards - 0.15f, BridgeBoardThickness, reach - 0.43f),
+                        SlopeAt(at, forward, axis));
                     for (int side = -1; side <= 1; side += 2)
                     {
                         Vector2 peg = at + across * (side * (tile * 0.41f));
@@ -122,6 +219,13 @@ internal sealed partial class TownSpatialView
                 AddRail(Vector2.Up, north);
                 AddRail(Vector2.Down, south);
 
+                Basis SlopeAt(Vector2 at, Vector2 along, Basis yaw)
+                {
+                    float rise = bridge.RiseAt(at + along) - bridge.RiseAt(at - along);
+                    float length = along.X != 0f ? 2f : 2f * DepthScale;
+                    return yaw * new Basis(Vector3.Back, Mathf.Atan2(rise, length));
+                }
+
                 void AddRail(Vector2 edge, bool facesWater)
                 {
                     if (!facesWater)
@@ -133,16 +237,19 @@ internal sealed partial class TownSpatialView
                     float length = tile * (alongX ? 1f : DepthScale);
                     var yaw = new Basis(Vector3.Up, alongX ? 0f : -Mathf.Pi / 2f);
                     Vector2 rail = centre + edge * (tile * 0.5f - 0.86f);
-                    float height = Deck + 4f;
-                    Add(decking, rail, height, new Vector3(length, 0.52f, 0.84f), yaw);
-                    Add(framing, rail, Deck + 2.35f, new Vector3(length, 0.35f, 0.58f), yaw);
-                    Add(framing, rail - edge * 0.10f, Deck - 0.91f, new Vector3(length, 1.38f, 1.01f), yaw);
+                    float rise = bridge.RiseAt(rail);
+                    Basis slope = SlopeAt(rail, span, yaw);
+                    Add(decking, rail, Deck + 4f + rise, new Vector3(length, 0.52f, 0.84f), slope);
+                    Add(framing, rail, Deck + 2.35f + rise, new Vector3(length, 0.35f, 0.58f), slope);
+                    Add(framing, rail - edge * 0.10f, Deck - 0.91f + rise, new Vector3(length, 1.38f, 1.01f), slope);
                     for (int side = -1; side <= 1; side += 2)
                     {
                         Vector2 post = rail + span * (side * tile * 0.31f);
-                        Add(framing, post, Deck + 1.73f, new Vector3(0.94f, 5.28f, 0.91f), yaw);
-                        Add(decking, post, Deck + 4.48f, new Vector3(1.19f, 0.43f, 1.13f), yaw);
-                        Add(framing, post - edge * 0.47f, Deck - 3.1f, new Vector3(1.40f, 5.4f, 1.30f), yaw);
+                        float postRise = bridge.RiseAt(post);
+                        Add(framing, post, Deck + 1.73f + postRise, new Vector3(0.94f, 5.28f, 0.91f), yaw);
+                        Add(decking, post, Deck + 4.48f + postRise, new Vector3(1.19f, 0.43f, 1.13f), yaw);
+                        Add(framing, post - edge * 0.47f, Deck - 3.1f + postRise * 0.5f,
+                            new Vector3(1.40f, 5.4f + postRise, 1.30f), yaw);
                     }
                     Vector2 pier = rail - edge * 1.85f;
                     float baseHeight = Mathf.Lerp(Canal, Deck, 0.32f);

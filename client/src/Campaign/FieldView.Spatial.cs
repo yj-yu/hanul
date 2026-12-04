@@ -293,7 +293,8 @@ public partial class FieldView
         foreach (FieldSite site in _sites)
         {
             ContentId? landmark = world.LandmarkOf(world.Sites[site.Id])?.Id;
-            Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet), keepMouthInView: true)
+            Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet),
+                    world.KindOf(world.Sites[site.Id]).Id.Name, TownGround.Hash(site.Id, _region, world.Seed), keepMouthInView: true)
                 : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
                     TownGround.Hash(site.Id, _region, world.Seed),
