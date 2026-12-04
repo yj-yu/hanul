@@ -50,9 +50,10 @@ public sealed class CampaignImperialRegencyTests
     }
 
     [Theory]
-    [InlineData(0, "rg2_secret_edict")]
-    [InlineData(1, "zzz_zzz_zzz_cheonwon_01_two_trip_slips")]
-    public void TheYoungEmperorCanChangeBukgwansTollAndHearWhoWasAffected(int answer, string ending)
+    [InlineData(0, "rg2_secret_edict", 1, "03_worn_receipt")]
+    [InlineData(1, "zzz_zzz_zzz_cheonwon_01_two_trip_slips", 0, "03_paid_door")]
+    [InlineData(1, "zzz_zzz_zzz_cheonwon_01_two_trip_slips", 2, "03_second_reading")]
+    public void TheEmperorRemembersTheSameTollAfterComingOfAge(int answer, string ending, int adultAnswer, string adultEnding)
     {
         ContentDatabase content = Content.Value;
         CampaignSetup board = CampaignSetup.FromScenario(content, CampaignSetup.DefaultScenario, 33);
@@ -104,6 +105,44 @@ public sealed class CampaignImperialRegencyTests
         AgeRecord age = WorldLegacy.Record(loaded, "northgate-toll", CampaignSetup.DefaultScenario.Value, -1,
             AgeEnding.LaidDown, new PlainLegacyNames(content));
         Assert.Equal(consequence, Assert.Single(age.Decisions, decision => decision.Beat == Hearing).EchoBeat);
+
+        Regency regency = Assert.IsType<Regency>(loaded.RegencyOf(0));
+        Character heir = loaded.CharacterById(regency.Heir)!;
+        int birthday = heir.BirthDay + Character.AdultAge * loaded.DaysPerYear;
+        ContentId adultOrder = ContentId.Parse("core:saga/zzz_zzz_zzz_cheonwon_02_adult_order");
+        Through(loaded, birthday - 1);
+        Assert.Equal(-1, Entry(loaded, adultOrder));
+        Assert.Equal(heir.Id, loaded.RegencyOf(0)?.Heir);
+        Through(loaded, birthday);
+        Assert.Equal(heir.Id, loaded.Factions[0].Ruler);
+        Assert.Null(loaded.RegencyOf(0));
+
+        writer = new SimWriter();
+        loaded.Save(writer);
+        CampaignWorld adult = CampaignWorld.Create(setup);
+        adult.Load(new SimReader(writer.WrittenMemory));
+        Through(adult, birthday + 5);
+        Assert.Equal(-1, Entry(adult, adultOrder));
+        Through(adult, birthday + 6);
+        int adultEntry = Entry(adult, adultOrder);
+        Assert.True(adultEntry >= 0);
+        Assert.Contains(answer == 0 ? "어머니의 첫 영수증" : "도장을 두 번 찍은", adult.SagaNarration(adultEntry).Ko);
+
+        adult.Factions[0].Silver = 140;
+        int priorToll = adult.CityAt(region)!.TaxLevels[toll];
+        Choose(adult, adultEntry, adultAnswer);
+        Assert.Equal(adultAnswer, adult.SagaChosen(adultEntry));
+        Assert.Equal(adultAnswer == 2 ? priorToll : adultAnswer, adult.CityAt(region)!.TaxLevels[toll]);
+        Assert.Equal(adultAnswer == 0 ? 40 : 140, adult.Factions[0].Silver);
+        var witnessed = ContentId.Parse("core:saga/zzz_zzz_zzz_cheonwon_" + adultEnding);
+        int later = adult.SagaLog[adultEntry].Day + 18;
+        Through(adult, later - 1);
+        Assert.Equal(-1, Entry(adult, witnessed));
+        Through(adult, later);
+        Assert.True(Entry(adult, witnessed) >= 0);
+        AgeRecord grown = WorldLegacy.Record(adult, "northgate-renewed", CampaignSetup.DefaultScenario.Value, -1,
+            AgeEnding.LaidDown, new PlainLegacyNames(content));
+        Assert.Equal(witnessed, Assert.Single(grown.Decisions, decision => decision.Beat == adultOrder).EchoBeat);
     }
 
     private static int Entry(CampaignWorld world, ContentId id)

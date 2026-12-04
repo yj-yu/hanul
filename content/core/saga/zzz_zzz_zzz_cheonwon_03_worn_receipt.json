@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_cheonwon_03_worn_receipt",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/regency",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "names": {
+    "ko": "손때 묻은 한 장",
+    "en": "One Worn Receipt"
+  },
+  "text": {
+    "ko": "같은 수레가 북관에 두 번째 들었을 때 문지기가 전에 받은 영수증을 보자고 했다. 종이가 젖어 도장 절반이 지워져 있었다. 문지기는 새 종이를 달라는 말 대신 어디서 비를 만났는지 먼저 물었다. 수레 안에서 곡식을 찾는 사람과 문턱에서 삯을 기다리는 사람이 그 말을 같이 들었다.",
+    "en": "When the same cart comes in a second time, the Bukgwan gatekeeper asks for its earlier receipt. Half the seal has washed away. Instead of asking the driver to buy a new slip, the keeper asks where they got caught in the rain. Someone waiting for the grain in the cart and someone waiting at the door for wages both hear the question."
+  },
+  "when": {
+    "holds": [
+      "core:region/taegyeong",
+      "core:region/bukgwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+    "text": {
+      "ko": "북관은 낮춘 장터세로 수리비를 마련하고, 같은 짐에 두 번째 영수증을 요구하지 않기로 했다.",
+      "en": "Bukgwan paid for repairs from a lower toll and no longer demanded a second receipt for one load."
+    }
+  }
+}
