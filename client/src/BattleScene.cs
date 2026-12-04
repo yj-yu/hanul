@@ -937,6 +937,9 @@ public partial class BattleScene : Node2D
 
     /// <summary>Burnt woods as ash, and flickering flames with a lick of smoke on every burning cell.</summary>
     private float _fireFrameReach;
+    private ImageTexture? _fireScorch;
+    private const int FireScorchVariants = 4;
+    private static readonly Color EmbersGround = new(0.35f, 0.08f, 0.02f, 0.45f);
 
     private void DrawFires(Rect2 view)
     {
@@ -956,7 +959,7 @@ public partial class BattleScene : Node2D
             float x = cell % size * PixelsPerTile;
             if (x + PixelsPerTile > view.Position.X && x < view.End.X)
             {
-                DrawRect(new Rect2(x, cell / size * PixelsPerTile, PixelsPerTile, PixelsPerTile), Ash);
+                DrawFireScorch(cell, x, cell / size * PixelsPerTile, Ash);
             }
         }
 
@@ -985,7 +988,7 @@ public partial class BattleScene : Node2D
                     continue;
                 }
                 float y = cell / size * PixelsPerTile;
-                DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
+                DrawFireScorch(cell, x, y, EmbersGround);
                 for (int k = 0; k < 2; k++)
                 {
                     float offset = (cell * 7 + k * 5) % 11 / 11f;
@@ -1019,7 +1022,7 @@ public partial class BattleScene : Node2D
                 continue;
             }
             float y = cell / size * PixelsPerTile;
-            DrawRect(new Rect2(x, y, PixelsPerTile, PixelsPerTile), new Color(0.35f, 0.08f, 0.02f, 0.45f));
+            DrawFireScorch(cell, x, y, EmbersGround);
             for (int k = 0; k < 4; k++)
             {
                 // Each tongue of flame flickers on its own beat, taller and shorter, always pixel-aligned.
@@ -1033,6 +1036,39 @@ public partial class BattleScene : Node2D
             int puff = (int)((now / 140 + (ulong)cell) % 12);
             DrawRect(new Rect2(x + 6 + puff % 3, y - puff * 2, 4, 3), new Color(0.3f, 0.3f, 0.3f, 0.35f * (1f - puff / 12f)));
         }
+    }
+
+    private void DrawFireScorch(int cell, float x, float y, Color tint)
+    {
+        _fireScorch ??= BuildFireScorch();
+        int variant = (cell ^ (cell >> 4)) & (FireScorchVariants - 1);
+        DrawTextureRectRegion(_fireScorch, new Rect2(x, y, PixelsPerTile, PixelsPerTile),
+            new Rect2(variant * PixelsPerTile, 0, PixelsPerTile, PixelsPerTile), tint);
+    }
+
+    private static ImageTexture BuildFireScorch()
+    {
+        const int side = PixelsPerTile;
+        using Image image = Image.CreateEmpty(side * FireScorchVariants, side, false, Image.Format.Rgba8);
+        for (int variant = 0; variant < FireScorchVariants; variant++)
+        {
+            for (int y = 0; y < side; y++)
+            {
+                for (int x = 0; x < side; x++)
+                {
+                    // Four fixed pixel silhouettes give ash feathered edges and keep the centre dark.
+                    int dx = x * 2 + 1 - side + (variant % 2 == 0 ? 1 : -1);
+                    int dy = y * 2 + 1 - side;
+                    int grain = (x * 17 + y * 13 + variant * 29 + x * y * 7) & 15;
+                    int distance = (dx * dx * (variant < 2 ? 3 : 4) + dy * dy * 3) / 4;
+                    int ragged = distance + grain * 4;
+                    float alpha = ragged < 141 ? 1f - grain * 0.012f
+                        : ragged < 187 ? 0.51f : ragged < 207 && grain < 9 ? 0.24f : 0f;
+                    image.SetPixel(variant * side + x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+        }
+        return ImageTexture.CreateFromImage(image);
     }
 
     private static int LastFireRow(Rect2 view, int size) =>
