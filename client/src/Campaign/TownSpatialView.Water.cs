@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
         uniform bool has_shore;
         uniform bool has_bed;
         uniform bool quiet_pool;
+        uniform bool low_detail;
         uniform bool side_channel;
         uniform bool freshwater_channel;
         uniform bool coastal_optics;
@@ -52,7 +53,7 @@ internal sealed partial class TownSpatialView
             float long_wave = sin(moving.y * 0.23 + moving.x * 0.061 - t * 2.4 + warp * 5.9);
             float cross_wave = sin(moving.y * 0.32 - moving.x * 0.104 + t * 1.45 + basin * 6.9);
             float crest = long_wave * 0.67 + cross_wave * 0.33;
-            float broken = smoothstep(0.29, 0.74, noise2(moving * vec2(0.097, 0.15)));
+            float broken = smoothstep(0.29, 0.74, low_detail ? warp : noise2(moving * vec2(0.097, 0.15)));
             float reach = length(fwidth(p));
             float ripple_detail = (1.0 - smoothstep(1.7, 5.0, reach)) * (quiet_pool ? 0.59 : 1.0);
             if (side_channel) {
@@ -68,10 +69,13 @@ internal sealed partial class TownSpatialView
             float sheen = face * face;
             float cloud = smoothstep(0.17, 0.85, basin + 0.10 * sin(moving.y * 0.092 + warp * 3.4));
             vec3 reflection = mix(vec3(0.23, 0.36, 0.38), vec3(0.45, 0.57, 0.61), cloud);
-            float chatter = sin(dot(moving, vec2(-0.27, 0.68)) - t * 3.7 + warp * 4.5);
-            float glint_width = clamp(fwidth(chatter), 0.04, 0.48);
-            float upper_ripple = smoothstep(0.60 - glint_width, 0.92 + glint_width, chatter)
-                * smoothstep(0.34, 0.86, broken + crest * 0.17) * ripple_detail;
+            float upper_ripple = 0.0;
+            if (!low_detail) {
+                float chatter = sin(dot(moving, vec2(-0.27, 0.68)) - t * 3.7 + warp * 4.5);
+                float glint_width = clamp(fwidth(chatter), 0.04, 0.48);
+                upper_ripple = smoothstep(0.60 - glint_width, 0.92 + glint_width, chatter)
+                    * smoothstep(0.34, 0.86, broken + crest * 0.17) * ripple_detail;
+            }
             float glimmer = sheen * (0.18 + cloud * 0.10) + lines * 0.27;
             ALBEDO = mix(base, reflection, glimmer * (quiet_pool ? 0.43 : 1.0));
             ALBEDO += vec3(0.066, 0.087, 0.077) * lines * (0.52 + sheen * 0.48);
@@ -115,7 +119,7 @@ internal sealed partial class TownSpatialView
                             sediment = mix(vec3(0.20, 0.24, 0.14), bed * vec3(0.82, 0.82, 0.60), 0.60);
                             shallows *= 0.89 + 0.11 * basin;
                         }
-                        if (coastal_optics && coastal_day > 0.02) {
+                        if (!low_detail && coastal_optics && coastal_day > 0.02) {
                             // Wave crossings focus light onto the bed only where the camera can still resolve it.
                             vec2 rays = refract_at * vec2(0.26, 0.22) + vec2(t * 0.46, -t * 0.35);
                             float lattice = abs(sin(rays.x + warp * 2.6) + sin(rays.y + cross_wave * 0.75));
@@ -141,7 +145,7 @@ internal sealed partial class TownSpatialView
                 vec3 reflected = reflect(-(mat3(INV_VIEW_MATRIX) * VIEW), normalize(vec3(wave_normal.x, 1.0, wave_normal.z)));
                 float sunward = max(dot(reflected, coastal_sun), 0.0);
                 float path = pow(sunward, 13.0) * (0.15 + upper_ripple * 0.62 + lines * 0.23);
-                float glint = pow(sunward, 43.0) * upper_ripple;
+                float glint = low_detail ? 0.0 : pow(sunward, 43.0) * upper_ripple;
                 EMISSION += vec3(0.28, 0.22, 0.13) * (path * 0.62 + glint) * coastal_day;
             }
             if (has_local_lamp) {
@@ -160,6 +164,7 @@ internal sealed partial class TownSpatialView
     private readonly List<ShaderMaterial> _animatedWater = new();
     private float _fieldCoastalDay;
     private bool _waterStill;
+    private bool _waterLowDetail;
 
     private void ClearWaterMaterials()
     {
@@ -170,18 +175,23 @@ internal sealed partial class TownSpatialView
     private void TrackWaterMotion(ShaderMaterial material)
     {
         _animatedWater.Add(material);
-        material.SetShaderParameter("water_motion", UiFx.Still || GameOptions.LowGraphics ? 0f : 1f);
+        bool lowDetail = GameOptions.LowGraphics;
+        material.SetShaderParameter("low_detail", lowDetail);
+        material.SetShaderParameter("water_motion", UiFx.Still || lowDetail ? 0f : 1f);
     }
 
     private void UpdateWaterMotion()
     {
-        bool still = UiFx.Still || GameOptions.LowGraphics;
-        if (still != _waterStill)
+        bool lowDetail = GameOptions.LowGraphics;
+        bool still = UiFx.Still || lowDetail;
+        if (still != _waterStill || lowDetail != _waterLowDetail)
         {
             _waterStill = still;
+            _waterLowDetail = lowDetail;
             _coastalMistMaterial?.SetShaderParameter("drift", still ? 0f : 1f);
             foreach (ShaderMaterial water in _animatedWater)
             {
+                water.SetShaderParameter("low_detail", lowDetail);
                 water.SetShaderParameter("water_motion", still ? 0f : 1f);
             }
         }
