@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_heirs_crossing_02_trusted_witness",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_crossing",
+  "scene": "garam_river",
+  "names": {
+    "ko": "표를 세는 동안",
+    "en": "While the Tallies Were Counted"
+  },
+  "text": {
+    "ko": "아이는 마지막 표를 다 세고 나서야 고개를 들었다. 짐표 하나를 잘못 가져간 사람이 자기도 끼어 셌다며 뒤에서 나왔다. 일을 처음 배우던 날이 생각나서 그랬다고 했다. 짐꾼은 아이를 먼저 쉬게 하고 자기가 남은 짐을 날랐다. 교대할 솥은 그날도 마련되지 않았다.",
+    "en": "The child looks up only after counting the last tally. Someone who picked up the wrong one steps forward from behind. They counted along because it reminded them of their first day at work. The carrier tells the child to rest and carries the remaining load himself. There is still no pot to pass to another household."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_heirs_crossing_01_trusted",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_trusted",
+        "days": 9,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_crossing_01_trusted",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_crossing_01_trusted",
+    "text": {
+      "ko": "아이가 표를 세고 짐꾼은 남은 짐을 날랐다. 솥을 맡을 집은 아직 정하지 않았다.",
+      "en": "The child finished counting while the carrier took the remaining load. Nobody agreed to take the pot yet."
+    }
+  }
+}
