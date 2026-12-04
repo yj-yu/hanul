@@ -26,6 +26,8 @@ internal sealed partial class BattleOverview : Control
     private readonly List<(Vector2 At, bool Own, bool Selected)> _markers = [];
     private IReadOnlyList<BattleFordCrossing> _fords = [];
     private readonly Vector2[] _footprint = new Vector2[4];
+    private (Vector2 Centre, Vector2 HalfView, float Yaw, float Size)? _footprintFrame;
+    private Godot.Collections.Array<Vector2[]> _clippedFootprint = new();
     private Battlefield? _field;
     private ImageTexture? _terrain;
     private bool _gate;
@@ -58,12 +60,18 @@ internal sealed partial class BattleOverview : Control
         }
 
         Rect2 area = MapRect;
-        Vector2 across = new Vector2(halfView.X, 0f).Rotated(yaw);
-        Vector2 down = new Vector2(0f, halfView.Y).Rotated(yaw);
-        _footprint[0] = MapPoint(centre - across - down, area);
-        _footprint[1] = MapPoint(centre + across - down, area);
-        _footprint[2] = MapPoint(centre + across + down, area);
-        _footprint[3] = MapPoint(centre - across + down, area);
+        var frame = (centre, halfView, yaw, _worldSize);
+        if (_footprintFrame != frame)
+        {
+            _footprintFrame = frame;
+            Vector2 across = new Vector2(halfView.X, 0f).Rotated(yaw);
+            Vector2 down = new Vector2(0f, halfView.Y).Rotated(yaw);
+            _footprint[0] = MapPoint(centre - across - down, area);
+            _footprint[1] = MapPoint(centre + across - down, area);
+            _footprint[2] = MapPoint(centre + across + down, area);
+            _footprint[3] = MapPoint(centre - across + down, area);
+            _clippedFootprint = Geometry2D.IntersectPolygons(_footprint, MapBoundary);
+        }
 
         _markers.Clear();
         foreach (Squad squad in world.Squads)
@@ -89,7 +97,7 @@ internal sealed partial class BattleOverview : Control
         Rect2 area = MapRect;
         DrawTextureRect(_terrain, area, tile: false);
         DrawRect(area.Grow(0.5f), UiPalette.CreamLo, filled: false, width: 1f);
-        foreach (Vector2[] visible in Geometry2D.IntersectPolygons(_footprint, MapBoundary))
+        foreach (Vector2[] visible in _clippedFootprint)
         {
             if (visible.Length < 3)
             {
