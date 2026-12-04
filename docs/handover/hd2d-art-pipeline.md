@@ -218,3 +218,9 @@ The image shows an original clear-morning coast from a low hillside. Its asymmet
 Built-in ImageGen made the four albedo swatches for dressed granite, irregular market cobbles, packed alley gravel and coastal turf. The original 1254 × 1254 PNG has SHA-256 bed591b965153a325c57c3967681ecd433f5d312fba4e6b37f38ff6a7dabf47c. The lossless project master is [amanagi.webp](../../tools/townpaint/paving/src/amanagi.webp) with SHA-256 a56f94c1b89a30f81cba5a5419054e69ce87c833d5762ae0d0d268f3d414252e.
 
 Run python tools/townpaint/paving.py --only amanagi --out client/assets/town/paving to produce the 512 × 128 game strip. The four cells are the street, square, lane and open ground in that order. The [runtime PNG](../../client/assets/town/paving/amanagi.png) has SHA-256 46a878305abda6eb6731ffbc4f6231afafd20f1e4225957e974b05cb0da3dcc8.
+
+### Coastal field materials
+
+ImageGen created four original pixel albedo tiles for the coastal fields. The cells contain packed sand with shell fragments, low maritime grass, worn gravel, and layered schist in reading order. The 1254 × 1254 source PNG has SHA-256 `aa2634855c7f1c75f8e9c7d49d3b778087ca6f150fc5d673eadef6c50db70d089`. Rebuild the [runtime atlas](../../client/assets/travel-vistas/terrain-painted-coast-2x2.jpg) with `tools/hd2d/terrain-material-atlas.ps1 -Source <source.png> -OutputPath client/assets/travel-vistas/terrain-painted-coast-2x2.jpg -Grid 2 -CellSize 128`. The 256 × 256 JPEG has SHA-256 `17dd017d170156db097239ff4595efc9ee99e8ce14cd98e1c7416e0845358bda`.
+
+Slopes shelter taller patches of grass. Lower sand and existing routes remain visible between them. The field reuses its ground, detail, road, and rock texture slots with separately mipmapped 128 × 128 tiles.
