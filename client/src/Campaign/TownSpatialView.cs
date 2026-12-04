@@ -509,7 +509,7 @@ internal sealed partial class TownSpatialView : Node2D
     }
 
     internal bool BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness,
-        bool stageOnIdle = true)
+        bool stageOnIdle)
     {
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;

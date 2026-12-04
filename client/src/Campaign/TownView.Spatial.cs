@@ -283,7 +283,17 @@ public partial class TownView
         Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
         view.SetOutdoorNightAmbient(moon);
         view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
-        view.BeginFrame(offset, _zoom, pavingTint, hour, delta, _wetness);
+        if (view.BeginFrame(offset, _zoom, pavingTint, hour, delta, _wetness, stageOnIdle: _moving || Building))
+        {
+            StageSpatialStreet(view, tint, actorTint);
+        }
+        details.Position = offset;
+        details.Scale = new Vector2(_zoom, _zoom);
+        details.QueueRedraw();
+    }
+
+    private void StageSpatialStreet(TownSpatialView view, Color tint, Color actorTint)
+    {
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
         view.BeginMarketLoads();
@@ -313,9 +323,6 @@ public partial class TownView
             AddSpatialHero(view, hero, actorTint);
         }
         view.EndFrame();
-        details.Position = offset;
-        details.Scale = new Vector2(_zoom, _zoom);
-        details.QueueRedraw();
     }
 
     private void StageTownBillboards(TownSpatialView view, Rect2 visible, Color tint)
