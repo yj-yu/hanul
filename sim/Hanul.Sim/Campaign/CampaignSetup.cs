@@ -130,25 +130,30 @@ public sealed class CampaignSetup
     /// <summary>The annals of the player's past games (천추사); the newest ages leave ruins, barrows and haunted fields. Null for a world with no past.</summary>
     public WorldLegacy? Legacy { get; init; }
 
+    public OpeningRegencyDef? OpeningRegency { get; init; }
+
     /// <summary>The same setup with a made hero (or none) in it.</summary>
     public CampaignSetup WithHero(HeroSetup? hero) =>
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
-            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn, Legacy = Legacy,
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
+            Legacy = Legacy, OpeningRegency = OpeningRegency,
         };
 
     /// <summary>The same setup opening in another age with other stories switched off or on.</summary>
     public CampaignSetup WithSaga(ContentId? era, IReadOnlyList<ContentId> off, IReadOnlyList<ContentId> on) =>
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
-            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = era, SagaOff = off, SagaOn = on, Legacy = Legacy,
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = era, SagaOff = off, SagaOn = on,
+            Legacy = Legacy, OpeningRegency = OpeningRegency,
         };
 
     /// <summary>The same setup carrying the annals of past games (or none).</summary>
     public CampaignSetup WithLegacy(WorldLegacy? legacy) =>
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
-            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn, Legacy = legacy,
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
+            Legacy = legacy, OpeningRegency = OpeningRegency,
         };
 
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
@@ -213,7 +218,12 @@ public sealed class CampaignSetup
 
         Calendar? calendar = scenario.Calendar is { } calendarId ? content.GetCalendar(calendarId) : content.Calendars.FirstOrDefault();
         int startSeason = calendar is not null && scenario.Season is { } seasonId ? Math.Max(0, calendar.IndexOf(seasonId)) : 0;
-        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy, calendar, startSeason) { Wars = scenario.Wars, Victory = scenario.Victory ?? VictoryRules.Default };
+        return new CampaignSetup(content, seed, setups, armies, regions, scenario.Levy, calendar, startSeason)
+        {
+            Wars = scenario.Wars,
+            Victory = scenario.Victory ?? VictoryRules.Default,
+            OpeningRegency = scenario.OpeningRegency,
+        };
     }
 
     /// <summary>The vertical-slice war between two cultures on the border board (both need a capital there).</summary>

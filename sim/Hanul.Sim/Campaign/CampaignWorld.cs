@@ -238,6 +238,7 @@ public sealed partial class CampaignWorld : SimWorld
         world.OpenWars(setup.Wars);
         world.SeedSea();
         world.CreatePeople(setup);
+        world.StartOpeningRegency(setup);
         if (setup.Hero is { } hero)
         {
             world.CreateHero(hero);
