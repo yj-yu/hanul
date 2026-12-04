@@ -482,10 +482,11 @@ public partial class TownView
         float day = TownSpatialView.RoomDaylight(hour);
         if (day > 0.02f)
         {
-            for (int x = 2; x < RoomCols; x += 6)
+            Rect2 bounds = new(0f, RoomWall, RoomWidth, RoomHeight - RoomWall);
+            foreach (float fraction in TownSpatialView.RoomWindowFractions)
             {
-                var pool = new Vector2[] { new(x * Tile + 2, RoomWall), new(x * Tile + 14, RoomWall), new(x * Tile + 22, RoomWall + 30), new(x * Tile + 6, RoomWall + 30) };
-                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f * day));
+                var (nearLeft, nearRight, farLeft, farRight) = TownSpatialView.RoomWindowProjection(bounds, fraction);
+                canvas.DrawColoredPolygon([nearLeft, nearRight, farRight, farLeft], new Color(1f, 0.91f, 0.72f, 0.14f * day));
             }
         }
 
