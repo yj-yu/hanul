@@ -438,6 +438,7 @@ public sealed record MemoryCue
 
     /// <summary>Whether a memory answers the cue on the given day, spoken to <paramref name="other"/>.</summary>
     public bool Matches(Memory memory, int day, int other) =>
-        memory.Kind == Kind && (Value is null || memory.Value == Value)
+        (memory.Kind == Kind || (Kind == MemoryKind.Mourned && memory.Kind == MemoryKind.MournedBattleDead))
+        && (Value is null || memory.Value == Value)
         && day - memory.Day <= Days && day >= memory.Day && (!With || memory.Other == other);
 }
