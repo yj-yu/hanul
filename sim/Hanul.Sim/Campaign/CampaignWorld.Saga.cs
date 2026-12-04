@@ -190,6 +190,7 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             SagaCondition when = beat.When;
             if (!beat.PromisedVisit || beat.Scope != SagaScope.Hero || !Fits(beat, hero.Culture)
+                || when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))
                 || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId))
             {
                 continue;
@@ -259,12 +260,21 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (when.AfterAny.Count > 0 && when.AfterDays.Count == 0)
+            if ((when.AfterAny.Count > 0 || when.ChoseAny.Count > 0) && when.AfterDays.Count == 0)
             {
                 int invitationEntry = -1;
                 foreach (ContentId invitation in when.AfterAny)
                 {
                     invitationEntry = Math.Max(invitationEntry, LatestHeroSagaEntry(BeatIndex(invitation), heroId));
+                }
+
+                foreach (SagaChoiceRef choice in when.ChoseAny)
+                {
+                    int entry = LatestHeroSagaEntry(BeatIndex(choice.Beat), heroId);
+                    if (entry >= 0 && SagaChosen(entry) == choice.Option)
+                    {
+                        invitationEntry = Math.Max(invitationEntry, entry);
+                    }
                 }
 
                 if (invitationEntry >= 0)

@@ -1,0 +1,34 @@
+{
+  "id": "core:saga/zzz_zzz_oath_hammer_01_market",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/dolme_oath_stone",
+  "names": {
+    "ko": "망치가 울리면 줄을 당겨라",
+    "en": "Pull When the Hammer Rings"
+  },
+  "text": {
+    "ko": "스카만 장터에서 망치를 본 사람은 나룻줄을 매는 사라였다. 그녀가 물가에 선 사람들에게 말했다. “배가 돌아오면 망치를 두 번 칩니다. 눈보라에 배가 안 보일 때도 둘째 소리까지 듣고 줄을 당겨요.”\n\n사라의 아버지는 둠홀에서 풍구를 맡았다. 천추를 벼리던 날 여섯째 망치가 태경에 갔고, 산 밑에서는 사흘째 품삯을 기다렸다고 했다. 아버지가 받아 온 물건은 일당 대신 내준 이 망치였다. 사라는 자루에 새긴 빗금을 하나씩 짚었다. “여기 있는 사람들한테 무엇을 빚졌는지, 둠홀에서 이 자국을 읽어 줄 사람이 있어요.”",
+    "en": "Sara, who tends the ferry lines at the Skabay market, has seen the hammer. She calls to the people on the bank. “Two strikes when the boat comes back. In a whiteout you still wait for the second before hauling.”\n\nHer father worked the bellows at Dumhall. The Sixth Hammer went to Taegyeong when Heavenspire was forged, while the workers under the mountain had already waited three days for pay. Her father brought this hammer home in place of wages. Sara touches each score on the handle. “Someone in Dumhall can read these and tell you what they still owe the people here.”"
+  },
+  "when": {
+    "reach": [
+      "core:region/skabay"
+    ],
+    "atRest": true,
+    "mapRegions": [
+      "core:region/dumhall"
+    ],
+    "choseAny": [
+      {
+        "beat": "core:saga/dm2_tenth_hammer",
+        "option": 0
+      },
+      {
+        "beat": "core:saga/dm1_stone",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true
+}

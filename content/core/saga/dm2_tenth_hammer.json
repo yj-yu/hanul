@@ -5,13 +5,15 @@
     "en": "The lost tenth hammer"
   },
   "text": {
-    "ko": "이름을 새긴 {hero}에게 돌메 장로가 비밀을 털어놓는다. 아홉 망치 가운데 하나가 사라졌고, 그 망치가 없으면 산 밑의 큰 문이 열리지 않는다. 장로는 망치가 마지막으로 보인 곳이 지상의 어느 장터라고 한다.",
-    "en": "To {hero}, whose name is cut in stone, a Dolme elder confides: one of the nine hammers is lost, and without it the great door under the mountain will not open. It was last seen, the elder says, in some market on the surface."
+    "ko": "브레나는 모루 위에 걸린 아홉 이름을 베껴 왔다. 그 밑에는 망치 하나가 걸려 있던 못 자국만 남았다. 여섯째 망치가 천추를 벼리러 태경에 간 밤, 누군가 그 자리에 있던 망치를 내렸다고 했다. “장터 사람들은 그걸 열 번째라고 부르오. 왜 거기서 그런 이름으로 부르는지 스카만에 가서 들어 주겠소?”",
+    "en": "Brena has copied the nine names above the anvil. Below them is the peg where a hammer used to hang. Someone took it down the night the Sixth Hammer left for Taegyeong to forge Heavenspire. “At the market they call it the tenth. Will you go to Skabay and hear why they gave it that name?”"
   },
   "scope": "hero",
   "act": 3,
   "chain": "core:chain/dolme_oath_stone",
   "when": {
+    "atRest": true,
+    "mapRegions": ["core:region/skabay", "core:region/dumhall"],
     "reach": [
       "core:region/anvilpeak",
       "core:region/irondelve",
@@ -35,12 +37,12 @@
   "options": [
     {
       "names": {
-        "ko": "찾아 주겠다고 약속한다",
-        "en": "Promise to find it"
+        "ko": "스카만에서 사정을 듣고 오겠다고 약속한다",
+        "en": "Promise to hear what happened in Skabay"
       },
       "text": {
-        "ko": "장로는 {hero}의 이름 옆에 한 줄을 더 새겼다. 약속이 하나 더 돌에 남았다.",
-        "en": "The elder cut another line beside {hero}'s name. One more promise stayed in the stone."
+        "ko": "브레나는 새 줄을 긋고 ‘스카만에 가서 듣는다’고 적었다. 망치를 들고 오라는 말은 새기지 않았다.",
+        "en": "Brena cuts another line and writes that you will listen at Skabay. She makes no mark requiring you to bring the hammer back."
       },
       "fame": 6,
       "stress": 4,
@@ -54,8 +56,8 @@
         "en": "Make no promise you won't have cut"
       },
       "text": {
-        "ko": "장로는 고개를 끄덕였다. \"그것도 돌메다운 대답이오.\"",
-        "en": "The elder nodded: \"That too is a Dolme answer.\""
+        "ko": "브레나는 돌에 대었던 정을 놓았다. “안 지킬 말을 새기지 않는 것도 여기서 배워 가는 거요.”",
+        "en": "Brena takes her chisel off the stone. “People come here to learn when to leave a line blank, too.”"
       },
       "stress": -3
     }
