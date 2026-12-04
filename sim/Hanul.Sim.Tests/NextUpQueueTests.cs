@@ -6,8 +6,8 @@ namespace Hanul.Sim.Tests;
 public sealed class NextUpQueueTests
 {
     private static NextUpItem Row(string text, bool urgent = false, Action? go = null,
-        string group = "tasks", string icon = "scroll") =>
-        new(group, icon, text, go ?? (() => { }), urgent);
+        string group = "tasks", string icon = "scroll", (string Kind, int Id)? target = null) =>
+        new(group, icon, text, go ?? (() => { }), urgent, target);
 
     [Fact]
     public void UrgentTasksRemainVisibleAheadOfTwelveRoutineTasks()
@@ -115,5 +115,41 @@ public sealed class NextUpQueueTests
         Assert.Equal(0, calls);
         Assert.True(queue.GoAt(0, queue.Revision));
         Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void SameCaptionCannotActivateADifferentArmyAfterRefresh()
+    {
+        var queue = new NextUpQueue();
+        int selected = -1;
+        queue.Refresh(new[] { Row("same", go: () => selected = 1, target: ("army", 1)) });
+        long oldRevision = queue.Revision;
+        Assert.True(queue.Refresh(new[] { Row("same", go: () => selected = 2, target: ("army", 2)) }));
+        Assert.False(queue.GoAt(0, oldRevision));
+        Assert.Equal(-1, selected);
+        Assert.True(queue.GoAt(0, queue.Revision));
+        Assert.Equal(2, selected);
+    }
+
+    [Fact]
+    public void SameTargetKeepsRevisionAndUsesLatestCallback()
+    {
+        var queue = new NextUpQueue();
+        int selected = -1;
+        queue.Refresh(new[] { Row("same", go: () => selected = 1, target: ("army", 7)) });
+        long revision = queue.Revision;
+        Assert.False(queue.Refresh(new[] { Row("same", go: () => selected = 2, target: ("army", 7)) }));
+        Assert.True(queue.GoAt(0, revision));
+        Assert.Equal(2, selected);
+    }
+
+    [Fact]
+    public void IdenticalCaptionsAndNumericIdsStillDistinguishTaskKinds()
+    {
+        var queue = new NextUpQueue();
+        queue.Refresh(new[] { Row("same", target: ("saga-question", 4)) });
+        long revision = queue.Revision;
+        Assert.True(queue.Refresh(new[] { Row("same", target: ("saga-visit", 4)) }));
+        Assert.False(queue.GoAt(0, revision));
     }
 }
