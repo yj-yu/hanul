@@ -1749,6 +1749,16 @@ for (const [id, { file, scenario }] of scenarios) {
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
       ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+    const memory = entry.rememberedChoice;
+    if (memory) {
+      const earlier = story.saga.get(memory.beat)?.entry;
+      const options = memory.passages.map(passage => passage.option);
+      if (scope !== "hero" || memory.beat === id || earlier?.scope !== "hero" || !earlier.options?.length
+          || !when.afterDays?.some(delay => delay.beat === memory.beat && delay.days >= (earlier.wait ?? 10))
+          || new Set(options).size !== options.length || options.some(option => option >= earlier.options.length)) {
+        errors.push(`${file}: remembered narration needs distinct passages for valid options of a hero choice whose deadline has passed`);
+      }
+    }
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
@@ -1841,9 +1851,11 @@ for (const [id, { file, scenario }] of scenarios) {
       else if ((prior.entry.scope ?? "world") !== scope) errors.push(`${file}: ${id} follows ${chose.beat}, a beat of another scope`);
       else if ((prior.entry.options ?? []).length <= chose.option) errors.push(`${file}: ${id} follows option ${chose.option} of ${chose.beat}, which has no such option`);
     }
-    for (const lang of ["ko", "en"]) {
-      const unknown = [...entry.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
-      if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
+    for (const passage of [entry.text, ...(memory?.passages ?? []).map(alternate => alternate.text)]) {
+      for (const lang of ["ko", "en"]) {
+        const unknown = [...passage[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+        if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
+      }
     }
   }
   for (const [, { file, entry }] of story.era) {

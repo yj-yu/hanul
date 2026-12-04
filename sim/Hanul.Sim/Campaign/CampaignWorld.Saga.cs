@@ -90,6 +90,30 @@ public sealed partial class CampaignWorld
     /// <summary>The option chosen at an entry of the saga log; -1 when it had no choice or waits for one.</summary>
     public int SagaChosen(int entry) => entry >= 0 && entry < _sagaChosen.Count ? _sagaChosen[entry] : -1;
 
+    /// <summary>The scene's passage, based on this hero's choice before it opened.</summary>
+    public LocalizedText SagaNarration(int entryIndex)
+    {
+        SagaEntry entry = _sagaLog[entryIndex];
+        SagaBeatDef beat = _beatDefs[entry.Beat];
+        if (beat.RememberedChoice is { } memory)
+        {
+            int earlier = LatestHeroSagaEntry(BeatIndex(memory.Beat), entry.Hero);
+            if (earlier >= 0 && earlier < entryIndex)
+            {
+                int option = SagaChosen(earlier);
+                foreach (SagaChoicePassage passage in memory.Passages)
+                {
+                    if (passage.Option == option)
+                    {
+                        return passage.Text;
+                    }
+                }
+            }
+        }
+
+        return beat.Text;
+    }
+
     /// <summary>Whether an entry of the saga log still waits for its answer.</summary>
     public bool SagaWaits(int entry)
     {
