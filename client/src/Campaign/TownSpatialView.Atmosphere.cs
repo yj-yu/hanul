@@ -27,7 +27,10 @@ internal sealed partial class TownSpatialView
             vec3 overcast = texture(clouds, SKY_COORDS).rgb;
             float zenith = clamp(EYEDIR.y * 1.45, 0.0, 1.0);
             vec3 mist = mix(mist_tint, vec3(0.37, 0.52, 0.64), zenith);
+            float horizon_haze = 1.0 - smoothstep(0.014, 0.30, abs(EYEDIR.y));
             vec3 day = mix(mist, overcast, 0.43);
+            // Let cloud colour dominate overhead and meet the landscape's air colour at the skyline.
+            day = mix(day, mist_tint, horizon_haze * 0.63);
             float cloud_grey = dot(overcast, vec3(0.22, 0.69, 0.09));
             day = mix(day, vec3(0.30, 0.34, 0.38) * (0.78 + cloud_grey * 0.38), rain_cover * 0.76);
             vec3 horizon = normalize(vec3(EYEDIR.x, 0.003, EYEDIR.z));
@@ -35,6 +38,7 @@ internal sealed partial class TownSpatialView
                 * pow(max(dot(horizon, sunlight), 0.0), 2.0);
             vec3 night = mix(vec3(0.066, 0.107, 0.184), vec3(0.018, 0.028, 0.074), zenith);
             night += overcast * vec3(0.042, 0.061, 0.094);
+            night = mix(night, mist_tint * vec3(0.29, 0.37, 0.48), horizon_haze * 0.41);
             COLOR = mix(day, night, darkness) + glow * vec3(0.29, 0.105, 0.015);
             if (!AT_CUBEMAP_PASS && darkness > 0.21 && moon_direction.y > 0.0) {
                 float cloud_veil = 1.0 - rain_cover * 0.93;
@@ -129,7 +133,9 @@ internal sealed partial class TownSpatialView
             }
             pigment *= mix(vec3(1.0), vec3(1.06, 0.90, 0.78), warmth);
             pigment = mix(pigment, pigment * vec3(0.24, 0.33, 0.52), darkness);
-            ALBEDO = mix(pigment, mist_tint, smoothstep(0.27, 1.0, UV.y) * 0.65);
+            float distant_pigment = smoothstep(61.0, 182.0, separation);
+            float foot_haze = smoothstep(0.27, 1.0, UV.y) * mix(0.38, 0.68, distant_pigment);
+            ALBEDO = mix(pigment, mist_tint, foot_haze);
             ALPHA = visibility;
         }
         """;
@@ -162,6 +168,7 @@ internal sealed partial class TownSpatialView
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
+    private Terrain? _horizonTerrain;
     private float _seaMist;
     private float _outdoorFogDensity;
     private (float Distance, float HalfSlope, float Pitch, float Focus, float Yaw)? _ridgeFrame;
@@ -231,8 +238,12 @@ internal sealed partial class TownSpatialView
             .Lerp(new Color("#b2c7df"), rainCover * 0.27f);
         _sun.LightEnergy = (Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f) * (1f - rainCover * 0.29f);
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
-        float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
-        _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
+        float solarArc = Mathf.Clamp((hour - 5f) / 14f, 0f, 1f);
+        float azimuth = Mathf.Lerp(-111f, 49f, solarArc);
+        // Keep morning and evening light low even after the town has become bright enough to cast shadows.
+        float solarAltitude = Mathf.Lerp(8f, 54f, Mathf.Sin(solarArc * Mathf.Pi));
+        float altitude = Mathf.Lerp(20f, solarAltitude, Mathf.SmoothStep(0f, 0.60f, day));
+        _sun.RotationDegrees = new Vector3(-altitude, azimuth, 0f);
         _lastDaylight = day;
         _lastDawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
         Vector3 towardSun = _sun.Basis.Z;
@@ -243,8 +254,7 @@ internal sealed partial class TownSpatialView
         if (_atmosphereLight != light)
         {
             _atmosphereLight = light;
-            Color mist = new Color("#a9bdc3").Lerp(new Color("#394962"), light.Darkness)
-                .Lerp(new Color("#d6af91"), light.Warmth * 0.64f);
+            Color mist = HorizonMist(light.Darkness, light.Warmth);
             towardSun.Y = 0f;
             _skyArt?.SetShaderParameter("darkness", light.Darkness);
             _skyArt?.SetShaderParameter("warmth", light.Warmth);
@@ -260,6 +270,24 @@ internal sealed partial class TownSpatialView
                 environment.FogLightColor = mist.Lerp(new Color("#a9afad").Lerp(new Color("#34404e"), light.Darkness), 0.45f);
             }
         }
+    }
+
+    private Color HorizonMist(float darkness, float warmth)
+    {
+        var (day, dusk) = _horizonTerrain switch
+        {
+            Terrain.Coast => ("#a7c6cf", "#e1b499"),
+            Terrain.River => ("#a7c3bd", "#ddbc95"),
+            Terrain.Forest => ("#aebaac", "#dfae82"),
+            Terrain.Jungle => ("#a4bdb0", "#d4b47f"),
+            Terrain.Desert => ("#d4bc97", "#eeaa76"),
+            Terrain.Mountain => ("#a9bfcb", "#d4ab9d"),
+            Terrain.Hills => ("#b5c3c2", "#dfb899"),
+            Terrain.Steppe => ("#bfc3ad", "#e6bc8c"),
+            _ => ("#a9bdc3", "#d6af91"),
+        };
+        return new Color(day).Lerp(new Color("#394962"), darkness)
+            .Lerp(new Color(dusk), warmth * 0.72f);
     }
 
     private void UpdateOutdoorMist(Vector3? towardSun = null)
@@ -289,6 +317,7 @@ internal sealed partial class TownSpatialView
         _mountainBackdrop = false;
         _paintedHorizon = false;
         _wetAir = false;
+        _horizonTerrain = null;
         _seaMist = 0f;
         _fogAnchor = -1f;
         _fogRange = null;
@@ -332,6 +361,12 @@ internal sealed partial class TownSpatialView
         {
             _coastBackdropBearing = coastBearing;
             ResetRidgeFrame();
+        }
+        if (_horizonTerrain != terrain)
+        {
+            _horizonTerrain = terrain;
+            _lastLightHour = -1f;
+            _atmosphereLight = (-1f, -1f);
         }
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
