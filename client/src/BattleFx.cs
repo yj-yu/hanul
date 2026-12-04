@@ -101,6 +101,7 @@ public sealed partial class BattleFx
     private SoldierState[] _prevState = Array.Empty<SoldierState>();
     private float[] _flash = Array.Empty<float>();
     private float[] _sinceDeath = Array.Empty<float>();
+    private readonly List<int> _activeSoldierTimers = new();
     private Vector2[] _gPrev = Array.Empty<Vector2>();
     private Vector2[] _gCurr = Array.Empty<Vector2>();
     private BattleWalkPhase[] _generalWalk = Array.Empty<BattleWalkPhase>();
@@ -125,7 +126,6 @@ public sealed partial class BattleFx
     private float _shake;
     private float _shakeTime;
     private Vector2 _shakeLean;
-    private float _hitStop;
     private readonly List<Vector2> _diedAt = new();
 
     /// <summary>Floats a word over the field (an order acknowledged, a plan begun) the way the battle's own shouts do.</summary>
@@ -208,13 +208,6 @@ public sealed partial class BattleFx
     /// <summary>Moves particles and fades flashes, slashes, callouts and the shake.</summary>
     public void Update(double delta)
     {
-        if (_hitStop > 0f)
-        {
-            // Everything holds still through a hit-stop: particles, flashes, the shake.
-            _hitStop -= (float)delta;
-            return;
-        }
-
         UpdateSpells((float)delta);
         float dt = (float)Math.Min(delta, 0.1);
         UpdateContactBursts(dt);
@@ -302,12 +295,18 @@ public sealed partial class BattleFx
             }
         }
 
-        for (int i = 0; i < _flash.Length; i++)
+        for (int at = _activeSoldierTimers.Count - 1; at >= 0; at--)
         {
-            _flash[i] = Math.Max(0, _flash[i] - dt);
-            if (_sinceDeath[i] < 10f)
+            int soldier = _activeSoldierTimers[at];
+            _flash[soldier] = Math.Max(0f, _flash[soldier] - dt);
+            if (_sinceDeath[soldier] < 10f)
             {
-                _sinceDeath[i] += dt;
+                _sinceDeath[soldier] += dt;
+            }
+            if (_flash[soldier] == 0f && _sinceDeath[soldier] >= 10f)
+            {
+                _activeSoldierTimers[at] = _activeSoldierTimers[^1];
+                _activeSoldierTimers.RemoveAt(_activeSoldierTimers.Count - 1);
             }
         }
 
@@ -321,7 +320,7 @@ public sealed partial class BattleFx
         // last heavy blow pushed and decays fast.
         _shakeTime += dt;
         _shake = Math.Max(0f, _shake - 9f * dt);
-        if (_shake <= 0f || ShakeScale <= 0f)
+        if (!GameOptions.ScreenShake || _shake <= 0f || ShakeScale <= 0f)
         {
             _shake = 0;
             ShakeOffset = Vector2.Zero;
@@ -338,15 +337,6 @@ public sealed partial class BattleFx
 
     /// <summary>How strong the camera shake is, 0 to 1 (the player can turn it down in the options).</summary>
     public float ShakeScale { get; set; } = 1f;
-
-    /// <summary>
-    /// Freezes the picture for a few hundredths of a second when a heavy blow lands, the way fighting games sell an
-    /// impact. The simulation keeps running; only the drawing holds.
-    /// </summary>
-    public void HitStop(float seconds) => _hitStop = Math.Max(_hitStop, Math.Min(seconds, 0.12f));
-
-    /// <summary>True while a hit-stop holds the picture.</summary>
-    public bool Frozen => _hitStop > 0f;
 
     /// <summary>Adds shake that leans one way: the direction the blow pushed, in screen space.</summary>
     public void Kick(float amount, Vector2 push)
@@ -499,6 +489,7 @@ public sealed partial class BattleFx
         _flash = new float[soldiers.Length];
         _sinceDeath = new float[soldiers.Length];
         Array.Fill(_sinceDeath, float.MaxValue);
+        _activeSoldierTimers.Clear();
         for (int i = 0; i < soldiers.Length; i++)
         {
             _currPos[i] = _prevPos[i] = Pixels(soldiers[i].Position);
@@ -565,6 +556,14 @@ public sealed partial class BattleFx
     // Retain the last drawn view near a quadrant boundary, where tiny aim corrections would flip a sprite.
     private static readonly Fix64 FacingMargin = Fix64.FromFraction(1, 8);
 
+    private void ActivateSoldierTimer(int soldier)
+    {
+        if (_flash[soldier] == 0f && _sinceDeath[soldier] >= 10f)
+        {
+            _activeSoldierTimers.Add(soldier);
+        }
+    }
+
     private void Advance(BattleWorld world, int localGeneral, int localSide)
     {
         ReadOnlySpan<Soldier> soldiers = world.Soldiers;
@@ -591,6 +590,7 @@ public sealed partial class BattleFx
             if (wasAlive && s.State == SoldierState.Dead)
             {
                 fallen++;
+                ActivateSoldierTimer(i);
                 _sinceDeath[i] = 0f;
                 _diedAt.Add(_currPos[i]);
                 Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
@@ -600,6 +600,7 @@ public sealed partial class BattleFx
             }
             else if (s.IsAlive && s.Hp < _prevHp[i])
             {
+                ActivateSoldierTimer(i);
                 _flash[i] = FlashSeconds;
                 Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
                 if (((uint)(world.Tick + s.Id) % 3) == 0)
@@ -662,8 +663,6 @@ public sealed partial class BattleFx
                                  cos > FacingMargin || (right && cos >= -FacingMargin));
             if (!g.IsAlive && _gHp[i] > 0)
             {
-                // A general falls: the longest hold of the battle and a hard knock.
-                HitStop(0.12f);
                 Kick(5f);
             }
 
@@ -683,8 +682,7 @@ public sealed partial class BattleFx
                 _slashes.Add(new Slash { P = _gCurr[i] + new Vector2(0, -10), Angle = angle, Life = SlashSeconds, C = SideTint?.Invoke(g.Side) ?? new Color(1f, 0.95f, 0.8f) });
                 if (i == localGeneral)
                 {
-                    // The player's own blow: a beat of hit-stop when it connects, a longer one and a push of the camera
-                    // when it fells a man.
+                    // A finishing blow can push the camera when shake is enabled.
                     int felled = 0;
                     foreach (Vector2 dead in _diedAt)
                     {
@@ -696,7 +694,6 @@ public sealed partial class BattleFx
 
                     if (felled > 0)
                     {
-                        HitStop(0.06f + 0.02f * Math.Min(felled, 3));
                         Kick(1.5f + felled, new Vector2(MathF.Cos(angle), MathF.Sin(angle)));
                     }
                 }

@@ -7,7 +7,7 @@ namespace Hanul.Client;
 
 /// <summary>
 /// The squad cards of the battle HUD: one rounded card per friendly squad with its soldier, name, men left and
-/// morale, the number key that selects it, and a gold trim while selected. Rebuilt from the world every frame.
+/// morale, the number key that selects it, and a gold trim while selected. Statistics follow the live battle.
 /// </summary>
 public partial class BattleHud : Control
 {
@@ -24,6 +24,10 @@ public partial class BattleHud : Control
     private static readonly Color MoraleLow = UiPalette.Vermilion;
 
     private readonly List<Card> _cards = new();
+    private readonly List<(UnitType Unit, List<Squad> Squads)> _groups = new();
+    private BattleWorld? _rosterWorld;
+    private IReadOnlyList<Squad>? _rosterSquads;
+    private int _rosterSide;
     private StyleBox? _cardSkin;
     private StyleBox? _selectedCardSkin;
     private ScrollContainer? _scroll;
@@ -97,9 +101,10 @@ public partial class BattleHud : Control
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(selected);
         ArgumentNullException.ThrowIfNull(sprites);
-        if (world.Squads.Count(s => s.Side == side) > GroupAbove)
+        BindGroups(world, side);
+        if (_groups.Count > 0)
         {
-            PositionRoster(PresentGrouped(world, side, selected, sprites, accent), top);
+            PositionRoster(PresentGrouped(selected, sprites, accent), top);
             return;
         }
 
@@ -163,11 +168,25 @@ public partial class BattleHud : Control
         PositionRoster(shown, top);
     }
 
-    /// <summary>A great host: one card per kind of squad with the men and morale of all of them together.</summary>
-    private int PresentGrouped(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent)
+    private void BindGroups(BattleWorld world, int side)
     {
-        var groups = new List<(UnitType Unit, List<Squad> Squads)>();
-        foreach (Squad squad in world.Squads)
+        IReadOnlyList<Squad> squads = world.Squads;
+        // A restored battle can replace the squad array while keeping the world instance.
+        if (ReferenceEquals(_rosterWorld, world) && ReferenceEquals(_rosterSquads, squads) && _rosterSide == side)
+        {
+            return;
+        }
+
+        _rosterWorld = world;
+        _rosterSquads = squads;
+        _rosterSide = side;
+        _groups.Clear();
+        if (squads.Count(squad => squad.Side == side) <= GroupAbove)
+        {
+            return;
+        }
+
+        foreach (Squad squad in squads)
         {
             if (squad.Side != side)
             {
@@ -175,24 +194,48 @@ public partial class BattleHud : Control
             }
 
             UnitType unit = world.UnitTypeOf(squad);
-            int at = groups.FindIndex(g => g.Unit.Id == unit.Id);
-            if (at < 0)
+            int index = _groups.FindIndex(group => group.Unit.Id == unit.Id);
+            if (index < 0)
             {
-                groups.Add((unit, new List<Squad>()));
-                at = groups.Count - 1;
+                index = _groups.Count;
+                _groups.Add((unit, []));
             }
-
-            groups[at].Squads.Add(squad);
+            _groups[index].Squads.Add(squad);
         }
+    }
 
-        for (int shown = 0; shown < groups.Count; shown++)
+    /// <summary>A great host: one card per kind of squad with the men and morale of all of them together.</summary>
+    private int PresentGrouped(IReadOnlySet<int> selected, UnitSprites sprites, Color accent)
+    {
+        for (int shown = 0; shown < _groups.Count; shown++)
         {
-            (UnitType unit, List<Squad> squads) = groups[shown];
+            (UnitType unit, List<Squad> squads) = _groups[shown];
             Card card = CardAt(shown);
             card.Grouped = true;
             card.Ids.Clear();
-            card.Ids.AddRange(squads.Select(s => s.Id));
-            bool isSelected = squads.Any(s => selected.Contains(s.Id));
+            bool isSelected = false;
+            int alive = 0;
+            int total = 0;
+            int alerted = 0;
+            float morale = 0f;
+            int fighting = 0;
+            int maxMorale = Math.Max(1, unit.Stats.Morale);
+            foreach (Squad squad in squads)
+            {
+                card.Ids.Add(squad.Id);
+                isSelected |= selected.Contains(squad.Id);
+                alive += squad.Alive;
+                total += squad.SoldierCount;
+                if (SquadAlert(squad) is not null)
+                {
+                    alerted++;
+                }
+                if (squad.IsFighting)
+                {
+                    morale += Mathf.Clamp((float)squad.Morale.ToDouble() / maxMorale, 0f, 1f);
+                    fighting++;
+                }
+            }
             card.Panel.Visible = true;
             card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
             if (card.Selected != isSelected || card.LastAlive < 0)
@@ -201,12 +244,9 @@ public partial class BattleHud : Control
                 card.Panel.AddThemeStyleboxOverride("panel", isSelected ? _selectedCardSkin! : _cardSkin!);
             }
 
-            int alive = squads.Sum(s => s.Alive);
-            int total = squads.Sum(s => s.SoldierCount);
             card.Key.Visible = shown < GroupAbove;
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
-            int alerted = squads.Count(s => SquadAlert(s) is not null);
             card.Alert.Visible = alerted > 0;
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
@@ -222,14 +262,6 @@ public partial class BattleHud : Control
                 card.Icon.Texture = sheet is null ? null : new AtlasTexture { Atlas = sheet, Region = sprites.Bust(0) };
             }
 
-            float morale = 0f;
-            int fighting = 0;
-            foreach (Squad squad in squads.Where(s => s.IsFighting))
-            {
-                morale += Mathf.Clamp((float)squad.Morale.ToDouble() / Math.Max(1, unit.Stats.Morale), 0f, 1f);
-                fighting++;
-            }
-
             card.Panel.TooltipText = card.Name.Text + "\n" + Loc.F("교전 가능한 부대 {0}개 / 모두 {1}개", fighting, squads.Count);
             if (alerted > 0)
             {
@@ -242,7 +274,7 @@ public partial class BattleHud : Control
             card.Morale.Color = morale > 0.5f ? MoraleMid.Lerp(MoraleHigh, (morale - 0.5f) * 2f) : MoraleLow.Lerp(MoraleMid, morale * 2f);
         }
 
-        return groups.Count;
+        return _groups.Count;
     }
 
     private void PositionRoster(int count, float top)
