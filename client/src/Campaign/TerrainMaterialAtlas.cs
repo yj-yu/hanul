@@ -25,13 +25,18 @@ internal sealed class TerrainMaterialAtlas
     private const int FirstVerge = (int)TerrainMaterial.PaintedFoothill;
     private const int FirstIllustrated = (int)TerrainMaterial.IllustratedRiverGrass;
     private const int FirstArchitecture = (int)TerrainMaterial.PaintedPlaster;
+    // Textures are immutable after upload. Towns, fields, and room previews can share them.
+    private static readonly Lazy<TerrainMaterialAtlas?> Shared = new(Load);
+
     private readonly Image _source;
     private readonly Dictionary<TerrainMaterial, Texture2D> _tiles = new();
     private readonly Dictionary<int, Image?> _detailSheets = new();
 
     private TerrainMaterialAtlas(Image source) => _source = source;
 
-    internal static TerrainMaterialAtlas? Load() => LoadGrid(Path, Across * Cell) is { } source
+    internal static Texture2D? Tile(TerrainMaterial material) => Shared.Value?.Of(material);
+
+    private static TerrainMaterialAtlas? Load() => LoadGrid(Path, Across * Cell) is { } source
         ? new TerrainMaterialAtlas(source) : null;
 
     private static Image? LoadGrid(string path, int size)
@@ -58,7 +63,7 @@ internal sealed class TerrainMaterialAtlas
         return null;
     }
 
-    internal Texture2D? Of(TerrainMaterial material)
+    private Texture2D? Of(TerrainMaterial material)
     {
         if (!_tiles.TryGetValue(material, out Texture2D? tile))
         {
