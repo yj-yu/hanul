@@ -2018,7 +2018,12 @@ public partial class CampaignScene : Node2D
 
     private void BuildFieldView()
     {
-        _fieldView = new FieldView { Position = MapFrame.Position, WorldInputBlocked = () => CampaignOverlayOpen };
+        _fieldView = new FieldView
+        {
+            Position = MapFrame.Position,
+            WorldInputBlocked = () => CampaignOverlayOpen,
+            ClockOverlay = () => _timeBar,
+        };
         AddChild(_fieldView);
         _fieldView.TownEntered += () =>
         {

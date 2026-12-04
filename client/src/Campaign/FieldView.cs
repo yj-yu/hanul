@@ -142,6 +142,7 @@ public partial class FieldView : Control
 
     internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen;
     internal Func<bool>? WorldInputBlocked { get; init; }
+    internal Func<Control?>? ClockOverlay { get; init; }
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && Active && Visible && SpatialActive && !InteractionOpen;
@@ -2434,6 +2435,10 @@ public partial class FieldView : Control
             return;
         }
 
+        Transform2D local = GetGlobalTransformWithCanvas().AffineInverse();
+        Rect2 clock = ExitTagObstacle(ClockOverlay?.Invoke(), local);
+        Rect2 notice = ExitTagObstacle(_fieldNotice, local);
+        float top = (OnWay ? WayHeaderHeight : FieldHeaderHeight) + 2f;
         _exitTagCandidates.Clear();
         foreach (Exit exit in _exits)
         {
@@ -2452,8 +2457,8 @@ public partial class FieldView : Control
         foreach (var candidate in _exitTagCandidates)
         {
             Exit exit = candidate.Exit;
-            Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, offset));
-            if (FieldActionOverlaps(bounds) || ExitTagCrowded(bounds))
+            Rect2 anchor = ExitTag(exit, FieldPoint(exit.Point, offset));
+            if (!PlaceExitTag(anchor, top, clock, notice, out Rect2 bounds))
             {
                 continue;
             }
@@ -2465,6 +2470,38 @@ public partial class FieldView : Control
             DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
             _drawnExitTags.Add((exit, bounds));
         }
+    }
+
+    private bool PlaceExitTag(Rect2 anchor, float top, Rect2 clock, Rect2 notice, out Rect2 bounds)
+    {
+        float step = Mathf.Ceil(anchor.Size.Y + 3f);
+        for (int attempt = 0; attempt < 7; attempt++)
+        {
+            int row = (attempt + 1) / 2 * (attempt % 2 == 0 ? -1 : 1);
+            bounds = new Rect2(anchor.Position + Vector2.Down * (row * step), anchor.Size);
+            if (bounds.Position.Y >= top && bounds.End.Y <= Height - 14f
+                && !FieldActionOverlaps(bounds) && !ExitTagCrowded(bounds)
+                && (!clock.HasArea() || !bounds.Intersects(clock))
+                && (!notice.HasArea() || !bounds.Intersects(notice)))
+            {
+                return true;
+            }
+        }
+
+        bounds = default;
+        return false;
+    }
+
+    private static Rect2 ExitTagObstacle(Control? obstacle, Transform2D local)
+    {
+        if (obstacle is null || !obstacle.IsVisibleInTree())
+        {
+            return default;
+        }
+
+        Transform2D transform = local * obstacle.GetGlobalTransformWithCanvas();
+        Vector2 origin = transform * Vector2.Zero;
+        return new Rect2(origin, transform * obstacle.Size - origin).Grow(3f);
     }
 
     private bool ExitTagCrowded(Rect2 bounds)
@@ -2482,7 +2519,7 @@ public partial class FieldView : Control
 
     private Exit? ExitAtTag(Vector2 pointer)
     {
-        if (_postcardFrame || pointer.Y < (OnWay ? WayHeaderHeight : FieldHeaderHeight) || pointer.Y >= Height - 14f)
+        if (_postcardFrame)
         {
             return null;
         }
