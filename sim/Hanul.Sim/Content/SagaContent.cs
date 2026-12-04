@@ -319,6 +319,9 @@ public sealed record SagaBeatDef
     /// <summary>Where the story quest leads; the court's seat when omitted.</summary>
     public ContentId? QuestRegion { get; init; }
 
+    /// <summary>A local landmark a guide shows the hero when the scene occurs.</summary>
+    public ContentId? RevealLandmark { get; init; }
+
     /// <summary>The court of the place can sponsor this beat for an unaffiliated hero.</summary>
     public bool LocalSponsor { get; init; }
 

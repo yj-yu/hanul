@@ -16,6 +16,7 @@ public sealed class CampaignBaeksuWitnessTests
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_baeksu_departure_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_moon_height_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_yeonseo_walk_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_baeksu_threshold_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_baeksu_inherited_oath_", StringComparison.Ordinal))
             .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
@@ -209,6 +210,138 @@ public sealed class CampaignBaeksuWitnessTests
         }
     }
 
+
+    private static void PlayTheWalk(CampaignWorld world, CampaignSetup setup, int id, int earlierAnswer, int departureDay)
+    {
+        ContentId path = Walk("02_two_paths");
+        int dolgol = RegionIndex("dolgol");
+        int baramjae = RegionIndex("baramjae");
+        int huinmoe = RegionIndex("huinmoe");
+        int pass = RegionIndex("baeksugwan");
+        Character hero = world.CharacterById(id)!;
+        Assert.Equal(-1, Entry(world, id, path));
+        RideTo(world, hero, dolgol);
+        int invitationDay = Math.Max(world.Day + 1, departureDay + 24);
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, invitationDay * CampaignWorld.TicksPerDay - 1);
+        AdvanceToDay(world, invitationDay + 1);
+        int invitation = Entry(world, id, path);
+        Assert.True(invitation >= 0);
+
+        string[] memories = ["01_company", "01_guarantor", "01_latch"];
+        Assert.Single(memories, memory => Entry(world, id, Walk(memory)) >= 0);
+        Assert.True(Entry(world, id, Walk(memories[earlierAnswer])) >= 0);
+        int route = earlierAnswer == 1 ? 1 : 0;
+        int destination = route == 0 ? baramjae : huinmoe;
+        string suffix = route == 0 ? "falls" : "pool";
+        ContentId arrival = Walk("03_" + suffix);
+        ContentId sight = Walk("04_" + suffix);
+        Choose(world, invitation, route);
+        var travel = new SagaVisit(invitation, destination, world.SagaLog[invitation].Day + 1, FromRegion: dolgol);
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Contains(travel, world.PromisedSagaVisits(id));
+        AdvanceToDay(world, travel.EarliestDay);
+        if (earlierAnswer == 0)
+        {
+            CampaignWorld wrongRoad = Reload(world, setup);
+            Character traveler = wrongRoad.CharacterById(id)!;
+            RideTo(wrongRoad, traveler, huinmoe);
+            RideTo(wrongRoad, traveler, baramjae);
+            AdvanceToDay(wrongRoad, wrongRoad.Day + 1);
+            Assert.Equal(-1, Entry(wrongRoad, id, arrival));
+            Assert.Contains(travel, wrongRoad.PromisedSagaVisits(id));
+        }
+
+        RideTo(world, hero, destination);
+        AdvanceToDay(world, world.Day + 1);
+        int guide = Entry(world, id, arrival);
+        Assert.True(guide >= 0);
+        Assert.Equal(-1, Entry(world, id, sight));
+        Assert.DoesNotContain(travel, world.PromisedSagaVisits(id));
+        SagaVisit place = Assert.Single(world.PromisedSagaVisits(id), visit => visit.SourceEntry == guide);
+        Assert.True(place.Site >= 0);
+        ContentId landmark = ContentId.Parse("core:landmark/" + (route == 0 ? "sky_ladder_falls" : "sky_pool"));
+        Assert.Equal(landmark, world.LandmarkOf(world.Sites[place.Site])!.Id);
+        Assert.Equal(SiteKnowledge.Found, world.ExplorerOf(id)!.Sites[place.Site]);
+        int deadline = world.Day + 2;
+        while (!world.CanVisitSagaLandmark(id, place) && world.Day < deadline)
+        {
+            if (world.EncounterOf(id) is { } encounter)
+            {
+                var replies = world.SceneOf(encounter).Options;
+                int reply = Enumerable.Range(0, replies.Count)
+                    .FirstOrDefault(i => world.AnswerObstacle(hero, replies[i]) is null, -1);
+                if (reply >= 0)
+                {
+                    world.Advance(new SimCommand[] { new AnswerEncounterCommand
+                    {
+                        Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Option = reply
+                    } });
+                    continue;
+                }
+            }
+            world.Advance(Array.Empty<SimCommand>());
+        }
+        Assert.True(world.CanVisitSagaLandmark(id, place), world.ExploreObstacle(hero, place.Site));
+        world.Advance(new SimCommand[] { new ExploreSiteCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Site = place.Site, Press = true
+        } });
+        Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[place.Site]);
+        AdvanceToDay(world, world.Day + 1);
+        int sightSeen = Entry(world, id, sight);
+        Assert.True(sightSeen >= 0);
+        Assert.DoesNotContain(place, world.PromisedSagaVisits(id));
+        Assert.Contains(new SagaVisit(sightSeen, dolgol, world.SagaLog[sightSeen].Day), world.PromisedSagaVisits(id));
+
+        RideTo(world, hero, dolgol);
+        AdvanceToDay(world, world.Day + 1);
+        ContentId supper = Walk("05_return");
+        int decision = Entry(world, id, supper);
+        Assert.True(decision >= 0);
+        int answer = earlierAnswer == 0 ? 0 : 1;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, CharacterId = id, Needs = true
+        } });
+        DailyRecord pack = Assert.IsType<DailyRecord>(world.DailyOf(id));
+        pack.Rations = 1;
+        SagaEntry offer = world.SagaLog[decision];
+        Assert.Equal("packedRations", world.SagaChoiceObstacle(offer, world.SagaBeats[offer.Beat].Options[0]));
+        pack.Rations = 3;
+        Choose(world, decision, answer);
+        Assert.Equal(answer == 0 ? 1 : 3, pack.Rations);
+
+        int endRegion = answer == 0 ? dolgol : pass;
+        var reunion = new SagaVisit(decision, endRegion, offer.Day + (answer == 0 ? 13 : 15));
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Contains(reunion, world.PromisedSagaVisits(id));
+        ContentId ending = Walk(answer == 0 ? "06_dry_bench" : "06_evening");
+        AdvanceToDay(world, reunion.EarliestDay - 1);
+        Assert.Equal(-1, Entry(world, id, ending));
+        RideTo(world, hero, endRegion);
+        AdvanceToDay(world, Math.Max(world.Day + 1, reunion.EarliestDay));
+        Assert.True(Entry(world, id, ending) >= 0);
+        Assert.DoesNotContain(reunion, world.PromisedSagaVisits(id));
+        AgeRecord age = WorldLegacy.Record(world, "yeonseo-walk", "core:scenario/border_war", id, AgeEnding.LaidDown,
+            new PlainLegacyNames(Content.Value));
+        Assert.Equal(arrival, Assert.Single(age.Decisions, item => item.Beat == path).EchoBeat);
+        Assert.Equal(ending, Assert.Single(age.Decisions, item => item.Beat == supper).EchoBeat);
+
+        int RegionIndex(string suffix) => world.RegionIndexOf(ContentId.Parse("core:region/" + suffix));
+        void Choose(CampaignWorld campaign, int entry, int option)
+        {
+            campaign.Advance(new SimCommand[] { new ChooseSagaCommand
+            {
+                Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 0, Entry = entry, Option = option
+            } });
+            Assert.Equal(option, campaign.SagaChosen(entry));
+        }
+    }
+
+    private static ContentId Walk(string suffix) => ContentId.Parse("core:saga/zz_yeonseo_walk_" + suffix);
+
     private static ContentId Departure(string suffix) => ContentId.Parse("core:saga/zz_baeksu_departure_" + suffix);
 
     private static void AssertDeparture(CampaignWorld world, CampaignSetup setup, int id, int pass, int answer)
@@ -260,6 +393,7 @@ public sealed class CampaignBaeksuWitnessTests
             Assert.Equal(result == endings[answer], Entry(world, id, result) >= 0);
         }
         Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
+        PlayTheWalk(Reload(world, setup), setup, id, answer, entry.Day);
 
         AgeRecord age = WorldLegacy.Record(world, "baeksu-departure", "core:scenario/border_war", id,
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));

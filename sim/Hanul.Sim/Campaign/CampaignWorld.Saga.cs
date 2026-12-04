@@ -1239,6 +1239,15 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (beat.RevealLandmark is { } guide && hero is not null && ExplorerOf(hero.Id) is { } explorer)
+        {
+            int site = SitesIn(region).FirstOrDefault(id => LandmarkOf(_sites[id])?.Id == guide, -1);
+            if (site >= 0 && explorer.Sites[site] < SiteKnowledge.Found)
+            {
+                FindSite(hero, explorer, _sites[site]);
+            }
+        }
+
         if (beat.StartsHardship is { } hardship)
         {
             int def = Array.FindIndex(_hardshipDefs ??= _content.Hardships.ToArray(), candidate => candidate.Id == hardship);
