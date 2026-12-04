@@ -275,7 +275,7 @@ public sealed class CampaignMoonWitnessTests
             Assert.Contains(route.LocalObservancesAt(pass), occasion => occasion.Festival.Id == expected);
             Assert.DoesNotContain(route.LocalObservancesAt(pass), occasion => occasion.Festival.Id == other);
 
-            SagaVisit winterVisit = Assert.Single(route.PromisedSagaVisits(hero), item => item.SourceEntry == result);
+            SagaVisit winterVisit = Assert.Single(route.PromisedSagaVisits(hero), item => item.SourceEntry == result && item.Festival >= 0);
             Assert.Equal(pass, winterVisit.Region);
             Assert.True(IsWinterObservance(route, winterVisit.EarliestDay));
             Assert.Equal(expected, route.FestivalDefs[winterVisit.Festival].Id);
@@ -308,6 +308,10 @@ public sealed class CampaignMoonWitnessTests
             Assert.Equal(bell ? 36 : 34, route.CharacterById(hero)!.Stress);
             Assert.DoesNotContain(route.PromisedSagaVisits(hero), item => item.Festival == winterVisit.Festival);
 
+            int destination = bell ? river : Region(route, "dolgol");
+            CampaignWorld unmarked = Reload(world, setup);
+            VerifySignaledRoad(Reload(route, setup), unmarked, setup, hero, pass, destination, bell ? charter : observance, bell);
+
             var annals = new WorldLegacy();
             Assert.Equal(AgeArchiveChange.Recorded, annals.RecordConclusion(route, "winter-signals", Scenario, hero,
                 AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value)));
@@ -322,6 +326,12 @@ public sealed class CampaignMoonWitnessTests
             Morning(successor, Enumerable.Range(0, successor.DaysPerYear + 1).First(day => IsWinterObservance(successor, day)));
             Invoke(successor, "FestivalsDaily", successor.Day);
             Assert.Equal(bell ? 2 : 1, successor.DailyOf(next.Id)!.Rations);
+            if (bell)
+            {
+                Morning(successor, NextFreeze(successor, successor.Day + 1));
+            }
+            RoadDepartureQuote inheritedRoad = Assert.IsType<RoadDepartureQuote>(successor.QuoteRoadDeparture(next, destination));
+            Assert.Equal(successor.FestivalDefs.Single(item => item.Id == expected).Names, inheritedRoad.RouteMarking);
         }
 
         static bool IsWinterObservance(CampaignWorld current, int day)
@@ -330,6 +340,94 @@ public sealed class CampaignMoonWitnessTests
             return season?.Id == "winter" && date == 4;
         }
     }
+
+    private static void VerifySignaledRoad(CampaignWorld route, CampaignWorld unmarked, CampaignSetup setup,
+        int id, int pass, int destination, ContentId watched, bool bell)
+    {
+        Character traveler = route.CharacterById(id)!;
+        ContentId meeting = Signal(bell ? "04_bell_crossing" : "04_lamps_crossing");
+        int invitation = Entry(route, id, watched);
+        var visit = new SagaVisit(invitation, destination, route.SagaLog[invitation].Day + 1, FromRegion: pass);
+        Assert.Contains(visit, route.PromisedSagaVisits(id));
+        Assert.Equal(-1, Entry(route, id, meeting));
+        int player = CampaignWorld.HeroPlayerId(id);
+        int winterDay = bell ? NextFreeze(route, Math.Max(route.Day, visit.EarliestDay)) : visit.EarliestDay;
+        Morning(route, winterDay);
+        Morning(unmarked, winterDay);
+        Character comparison = unmarked.CharacterById(id)!;
+        comparison.Region = pass;
+        CampaignWorld wrongRoad = Reload(route, setup);
+        Character rider = wrongRoad.CharacterById(id)!;
+        int wrongOrigin = Region(wrongRoad, bell ? "dolgol" : "baramjae");
+        rider.Region = wrongOrigin;
+        RideTo(wrongRoad, rider, destination);
+        Assert.Equal(wrongOrigin, wrongRoad.RecentRoadLegs(id)[0].From);
+        Invoke(wrongRoad, "SagaDaily");
+        Assert.Equal(-1, Entry(wrongRoad, id, meeting));
+
+        int duration = unmarked.RideTicks(comparison, pass, destination);
+        int expectedTicks = (duration * (bell ? 86 : 90) + 99) / 100;
+        RoadDepartureQuote quote = Assert.IsType<RoadDepartureQuote>(route.QuoteRoadDeparture(traveler, destination));
+        Assert.Equal(expectedTicks, quote.TravelTicks);
+        Assert.True(quote.TravelTicks < duration);
+        Assert.Equal(route.FestivalDefs.Single(item => item.Id == SignalFestival(bell ? "bell" : "lamps")).Names, quote.RouteMarking);
+        Assert.Null(Assert.IsType<RoadDepartureQuote>(unmarked.QuoteRoadDeparture(comparison, destination)).RouteMarking);
+        Assert.Equal((unmarked.RideTicks(comparison, destination, pass) * (bell ? 86 : 90) + 99) / 100,
+            route.RideTicks(traveler, destination, pass));
+        int other = Region(route, bell ? "dolgol" : "baramjae");
+        Assert.Equal(unmarked.RideTicks(comparison, pass, other), route.RideTicks(traveler, pass, other));
+
+        CampaignWorld spring = Reload(route, setup);
+        CampaignWorld baseline = Reload(unmarked, setup);
+        int thaw = Enumerable.Range(winterDay, route.DaysPerYear).First(day => route.SeasonOf(day).Season?.Id == "spring");
+        Morning(spring, thaw);
+        Morning(baseline, thaw);
+        Character later = spring.CharacterById(id)!;
+        Assert.Equal(baseline.RideTicks(baseline.CharacterById(id)!, pass, destination), spring.RideTicks(later, pass, destination));
+        if (bell)
+        {
+            Assert.Equal("seasonal_crossing", spring.TravelObstacle(later, destination));
+        }
+        else
+        {
+            Assert.Null(Assert.IsType<RoadDepartureQuote>(spring.QuoteRoadDeparture(later, destination)).RouteMarking);
+        }
+
+        int departure = route.Tick;
+        route.Advance(new SimCommand[] { new TravelCommand
+        {
+            Tick = departure, PlayerId = player, Sequence = 0, Region = destination,
+        } });
+        Assert.Equal(departure + quote.TravelTicks, traveler.ArriveTick);
+        route = Reload(route, setup);
+        traveler = route.CharacterById(id)!;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(route, traveler.ArriveTick);
+        route.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(destination, traveler.Region);
+        Assert.Equal(pass, route.RecentRoadLegs(id)[0].From);
+        Invoke(route, "SagaDaily");
+        int question = Entry(route, id, meeting);
+        Assert.True(question >= 0);
+        Assert.DoesNotContain(visit, route.PromisedSagaVisits(id));
+        SagaEntry scene = route.SagaLog[question];
+        SagaOption first = route.SagaBeats[scene.Beat].Options[0];
+        traveler.Silver = 9;
+        route.Factions[scene.Court].Silver = 21;
+        Assert.Equal(bell ? "silver" : "personalSilver", route.SagaChoiceObstacle(scene, first));
+        route.Factions[scene.Court].Silver = 30;
+        traveler.Silver = 20;
+        int repute = route.ReputeHere(traveler);
+        route.RealmOf(destination).Order = 50;
+        Answer(route, id, question, 0);
+        Assert.Equal(0, route.SagaChosen(question));
+        Assert.Equal(bell ? 8 : 30, route.Factions[scene.Court].Silver);
+        Assert.Equal(bell ? 20 : 10, traveler.Silver);
+        Assert.Equal(bell ? 54 : 50, route.RealmOf(destination).Order);
+        Assert.Equal(bell ? repute : repute + 6, route.ReputeHere(traveler));
+    }
+
+    private static int NextFreeze(CampaignWorld world, int firstDay) =>
+        Enumerable.Range(firstDay, world.DaysPerYear).First(day => world.SeasonOf(day) is ({ Id: "winter" }, 0));
 
     private static ContentId Signal(string suffix) => ContentId.Parse("core:saga/zzz_years_first_signal_" + suffix);
 

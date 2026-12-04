@@ -1290,6 +1290,19 @@ public sealed partial class ContentDatabase
                 throw new ContentException(festival.Id.Value, "a local observance needs a land region and witnessed outcome, with local order from -12 to 12 and travel rations from 0 to 6.");
             }
 
+            if (festival.Observance is { Route: { } route } marking)
+            {
+                Region origin = _regions[marking.Region];
+                if (!_regions.TryGetValue(route.To, out Region? destination) || destination.IsSea || origin.Id == destination.Id
+                    || route.TimePercent is < ObservanceRoute.MinTimePercent or > ObservanceRoute.MaxTimePercent
+                    || (!origin.Neighbours.Any(link => link.Region == route.To)
+                        && !origin.SeasonalLinks.Any(link => link.Region == route.To && link.Season == festival.Season)
+                        && !destination.SeasonalLinks.Any(link => link.Region == origin.Id && link.Season == festival.Season)))
+                {
+                    throw new ContentException(festival.Id.Value, "an observance's route markings need a land link open in its season and a time percent from 75 to 99.");
+                }
+            }
+
             if (_calendars.Count > 0 && !_calendars.Values.Any(c => c.Seasons.Any(season => season.Id == festival.Season && festival.Day <= season.Days)))
             {
                 throw new ContentException(festival.Id.Value, $"falls on day {festival.Day} of {festival.Season}, which no calendar has.");
