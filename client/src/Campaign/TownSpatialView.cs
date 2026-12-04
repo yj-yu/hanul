@@ -445,7 +445,7 @@ internal sealed partial class TownSpatialView : Node2D
             UpdateFieldDaylight(tint);
         }
 
-        _lanternPaper.EmissionEnabled = night;
+        SetLanternEmission(night);
         SetFieldBridgeLights(night);
         BeginActorFrame();
     }

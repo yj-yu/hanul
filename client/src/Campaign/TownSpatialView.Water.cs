@@ -163,12 +163,14 @@ internal sealed partial class TownSpatialView
     private readonly List<ShaderMaterial> _fieldCoastalOptics = new();
     private readonly List<ShaderMaterial> _animatedWater = new();
     private float _fieldCoastalDay;
+    private Vector3? _fieldCoastalSun;
     private bool _waterStill;
     private bool _waterLowDetail;
 
     private void ClearWaterMaterials()
     {
         _fieldCoastalOptics.Clear();
+        _fieldCoastalSun = null;
         _animatedWater.Clear();
     }
 
@@ -199,14 +201,29 @@ internal sealed partial class TownSpatialView
 
     private void UpdateCoastalWaterLight(float day, Vector3? towardSun)
     {
-        _fieldCoastalDay = day * (1f - 0.58f * _seaMist);
+        float coastalDay = day * (1f - 0.58f * _seaMist);
+        bool dayChanged = _fieldCoastalDay != coastalDay;
+        Vector3 direction = towardSun.GetValueOrDefault();
+        bool sunChanged = towardSun.HasValue && _fieldCoastalSun != direction;
+        if (!dayChanged && !sunChanged)
+        {
+            return;
+        }
+        _fieldCoastalDay = coastalDay;
+        if (sunChanged)
+        {
+            _fieldCoastalSun = direction;
+        }
         foreach (ShaderMaterial water in _fieldCoastalOptics)
         {
-            if (towardSun is { } direction)
+            if (sunChanged)
             {
                 water.SetShaderParameter("coastal_sun", direction);
             }
-            water.SetShaderParameter("coastal_day", _fieldCoastalDay);
+            if (dayChanged)
+            {
+                water.SetShaderParameter("coastal_day", coastalDay);
+            }
         }
     }
 
@@ -241,6 +258,8 @@ internal sealed partial class TownSpatialView
         if (coastalOptics)
         {
             _fieldCoastalOptics.Add(material);
+            // The live sun can differ from the last light passed to the existing water.
+            _fieldCoastalSun = null;
             material.SetShaderParameter("coastal_optics", true);
             material.SetShaderParameter("coastal_day", _fieldCoastalDay);
             material.SetShaderParameter("coastal_sun", _sun.Basis.Z.Normalized());
