@@ -78,7 +78,16 @@ public static class GameAudio
     /// sword hits do not sound like one.
     /// </summary>
     public static void Play(string name, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f)
-        => PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true);
+    {
+        // Named builder/manor clicks must obey the same quiet policy as random UI clicks.
+        if (AudioVoicePolicy.IsClickClip(name))
+        {
+            PlayClick(name, volumeDb, minGapMs, pitchSpread);
+            return;
+        }
+
+        PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true);
+    }
 
     private static void PlayCore(string name, float volumeDb, int minGapMs, float pitchSpread, bool mayInterrupt, string? group = null)
     {
@@ -127,9 +136,9 @@ public static class GameAudio
     /// <summary>Quiet interface feedback with a shared cooldown across menus and buttons.</summary>
     public static void UiConfirm() => PlayClick("click_003", -20f, 180);
 
-    private static void PlayClick(string name, float volumeDb, int minGapMs)
+    private static void PlayClick(string name, float volumeDb, int minGapMs, float pitchSpread = 0f)
         => PlayCore(name, AudioVoicePolicy.ClickVolume(volumeDb), AudioVoicePolicy.ClickGap(minGapMs),
-            0f, mayInterrupt: false, group: AudioVoicePolicy.ClickGroup);
+            pitchSpread, mayInterrupt: false, group: AudioVoicePolicy.ClickGroup);
 
     /// <summary>Plays a random variation; the minimum gap is shared across the family of sounds.</summary>
     public static void PlayOneOf(string prefix, int count, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f, int first = 1)
