@@ -50,6 +50,9 @@ public partial class FieldView : Control
     private CampaignWorld? _visualFollowerWorld;
     private (int Tick, int HeroId) _visualFollowerKey;
     private readonly List<Vector2[]> _roads = new();
+    private Vector2[]? _gateApproach;
+    private int _gateThroughRoad = -1;
+    private Vector2[]? _gateThroughPath;
     private readonly List<bool> _roadIsHighway = new();
     private CampaignRun? _run;
     private UnitSprites? _sprites;
@@ -728,6 +731,7 @@ public partial class FieldView : Control
         _fieldArchitecture.Clear();
         _fieldArchitectureReady = false;
         _roads.Clear();
+        ClearGateApproach();
         _flatRoadSurfaces.Clear();
         _flatPaving = null;
         _roadIsHighway.Clear();
@@ -822,22 +826,38 @@ public partial class FieldView : Control
         _gate = centre + new Vector2(0, 34);
         LayTown(world, region, rng);
 
-        // Roads from the gate to every exit.
+        // Give the gate one approach and let routes split at successive junctions outside the walls.
+        Vector2 gateFoot = _gate + new Vector2(0f, 6f);
+        Vector2[]? approach = PlanGateApproach(gateFoot);
+        int farthestJunction = 0;
         foreach (Exit exit in _exits)
         {
-            Vector2 start = exit.ToSea ? centre + new Vector2(0, 40) : _gate + new Vector2(0, 6);
-            Vector2 end = exit.Point;
-            Vector2 mid = (start + end) / 2 + new Vector2(-(end - start).Y, (end - start).X).Normalized() * (float)(rng.NextDouble() * 60 - 30);
-            var points = new Vector2[14];
-            for (int i = 0; i < points.Length; i++)
+            float bend = (float)(rng.NextDouble() * 60 - 30);
+            int junction = approach is null ? 0 : GateJunction(exit.Point, gateFoot);
+            Vector2 start = approach is null ? gateFoot : approach[junction];
+            int bridgesBeforeRoad = _bridges.Count;
+            Vector2[] road = RegionalRoad(start, exit.Point, bend);
+            if (junction > 0 && (_river || _seas.Count > 0) && CrossesOpenWater(road))
             {
-                float t = i / (points.Length - 1f);
-                points[i] = (1 - t) * (1 - t) * start + 2 * (1 - t) * t * mid + t * t * end;
+                // Joining the shared lane may take a shore route over water. Keep its original approach in that case.
+                _bridges.RemoveRange(bridgesBeforeRoad, _bridges.Count - bridgesBeforeRoad);
+                road = RegionalRoad(gateFoot, exit.Point, bend);
+                junction = 0;
             }
-
-            points = RouteAroundTown(points);
-            _roads.Add(_river ? RouteAcrossRiver(points) : points);
+            if (junction > farthestJunction
+                || (junction > 0 && junction == farthestJunction && exit.Road && !_roadIsHighway[_gateThroughRoad]))
+            {
+                farthestJunction = junction;
+                _gateThroughRoad = _roads.Count;
+            }
+            _roads.Add(road);
             _roadIsHighway.Add(exit.Road);
+        }
+
+        if (approach is not null && farthestJunction > 0)
+        {
+            _gateApproach = approach[..(farthestJunction + 1)];
+            _gateThroughPath = [.. _gateApproach, .. _roads[_gateThroughRoad].AsSpan(1)];
         }
 
         // The places of the wide world.
@@ -943,6 +963,96 @@ public partial class FieldView : Control
             }
         }
         return feet;
+    }
+
+    private Vector2[] RegionalRoad(Vector2 start, Vector2 end, float bend)
+    {
+        Vector2 delta = end - start;
+        Vector2 mid = (start + end) / 2f + new Vector2(-delta.Y, delta.X).Normalized() * bend;
+        var points = new Vector2[14];
+        for (int i = 0; i < points.Length; i++)
+        {
+            float t = i / (points.Length - 1f);
+            points[i] = (1 - t) * (1 - t) * start + 2 * (1 - t) * t * mid + t * t * end;
+        }
+
+        Vector2[] route = RouteAroundTown(points);
+        return _river ? RouteAcrossRiver(route) : route;
+    }
+
+    private bool CrossesOpenWater(Vector2[] road)
+    {
+        for (int i = 1; i < road.Length; i++)
+        {
+            Vector2 start = road[i - 1];
+            Vector2 end = road[i];
+            int steps = Mathf.Max(1, Mathf.CeilToInt(start.DistanceTo(end) / 4f));
+            for (int step = 1; step <= steps; step++)
+            {
+                Vector2 point = start.Lerp(end, step / (float)steps);
+                // A landing ends at the waterline. Preserve that last short step.
+                if (point.DistanceSquaredTo(road[^1]) > 18f * 18f && IsWater(point)
+                    && !_bridges.Exists(bridge => RiverBridgeAt(bridge).HasPoint(point)))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private Vector2[] RegionalRoadPath(int index) => index == _gateThroughRoad ? _gateThroughPath! : _roads[index];
+
+    private void ClearGateApproach()
+    {
+        _gateApproach = null;
+        _gateThroughRoad = -1;
+        _gateThroughPath = null;
+    }
+
+    private Vector2[]? PlanGateApproach(Vector2 gateFoot)
+    {
+        if (!_hasTown || _exits.Count < 2)
+        {
+            return null;
+        }
+
+        Vector2[] approach =
+        {
+            gateFoot,
+            gateFoot + new Vector2(0f, 21f),
+            gateFoot + new Vector2(-3f, 42f),
+            gateFoot + new Vector2(-3f, 63f),
+        };
+        for (int i = 1; i < approach.Length; i++)
+        {
+            // Both shoulders must be dry and clear of the walls before using a shared lane.
+            Vector2 left = Vector2.Left * 13f;
+            Vector2 right = Vector2.Right * 13f;
+            if (!CanWalkStraight(approach[i - 1], approach[i])
+                || !CanWalkStraight(approach[i - 1] + left, approach[i] + left)
+                || !CanWalkStraight(approach[i - 1] + right, approach[i] + right))
+            {
+                return null;
+            }
+        }
+
+        return approach;
+    }
+
+    private static int GateJunction(Vector2 exit, Vector2 gateFoot)
+    {
+        Vector2 direction = exit - gateFoot;
+        if (direction.Y < -70f)
+        {
+            return 1;
+        }
+        if (direction.Y < Mathf.Abs(direction.X) * 0.65f)
+        {
+            return 2;
+        }
+
+        return 3;
     }
 
     private Vector2[] RouteAroundTown(Vector2[] direct)
@@ -1139,7 +1249,21 @@ public partial class FieldView : Control
 
     private bool NearRoad(Vector2 p, float distance)
     {
+        if (_gateApproach is { } approach && NearSegments(approach))
+        {
+            return true;
+        }
+
         foreach (Vector2[] road in _roads)
+        {
+            if (NearSegments(road))
+            {
+                return true;
+            }
+        }
+        return false;
+
+        bool NearSegments(Vector2[] road)
         {
             for (int i = 1; i < road.Length; i++)
             {
@@ -1148,9 +1272,8 @@ public partial class FieldView : Control
                     return true;
                 }
             }
+            return false;
         }
-
-        return false;
     }
 
     // ---------------------------------------------------------------- movement
@@ -2196,7 +2319,7 @@ public partial class FieldView : Control
         for (int r = 0; r < _roads.Count; r++)
         {
             bool highway = _roadIsHighway[r];
-            DrawRoadSurface(_roads[r], o, highway ? 10f : 6f, highway ? 0.94f : 0.86f, highway);
+            DrawRoadSurface(RegionalRoadPath(r), o, highway ? 10f : 6f, highway ? 0.94f : 0.86f, highway);
         }
     }
 

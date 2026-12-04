@@ -281,7 +281,7 @@ public partial class FieldView
             for (int i = 0; i < _roads.Count; i++)
             {
                 bool highway = _roadIsHighway[i];
-                Vector2[] road = _roads[i];
+                Vector2[] road = RegionalRoadPath(i);
                 Exit exit = _exits[i];
                 Vector2 beyond = FieldRelief.ContinueRoad(road[^1], road[^2]);
                 bool extend = !exit.ToSea && (_seas.Count == 0 || Shore(road[^1], beyond, bayOnly: true) == beyond);
@@ -477,6 +477,14 @@ public partial class FieldView
     private void PrepareTerrainRoadSegments()
     {
         _terrainRoadSegments.Clear();
+        if (_gateApproach is { } approach)
+        {
+            for (int i = 1; i < approach.Length; i++)
+            {
+                Add(approach[i - 1], approach[i]);
+            }
+        }
+
         for (int index = 0; index < _roads.Count; index++)
         {
             Vector2[] road = _roads[index];
