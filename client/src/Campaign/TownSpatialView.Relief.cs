@@ -342,7 +342,7 @@ internal sealed partial class TownSpatialView
         railsNode!.Name = "MountainTrailRails";
     }
 
-    private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
+    private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief, float fieldDepth)
     {
         FieldRiverChannel? river = relief.River;
         int terrainColumns = Mathf.CeilToInt((end.X - start.X) / 14f) + 1;
@@ -355,7 +355,9 @@ internal sealed partial class TownSpatialView
         int eastSteps = terrainColumns - 1 - westSteps;
         relief.Cache(start, end, terrainColumns, rows);
         // Keep the full height grid for the normals. Only the sampled strips need GPU vertices.
-        List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows) : null;
+        List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows)
+            : GameOptions.LowGraphics && river is null && relief.TravelBank is null && relief.VolcanicRidge is null
+                ? OuterFieldSurfaceRows(start.Y, end.Y, rows, fieldDepth) : null;
         int meshRows = sampledRows?.Count ?? rows;
         var positions = new Vector3[columns * rows];
         Vector3[] meshPositions = sampledRows is null ? positions : new Vector3[columns * meshRows];
@@ -457,6 +459,22 @@ internal sealed partial class TownSpatialView
         {
             float across = Mathf.Lerp(start, end, row / (rows - 1f));
             if (Mathf.Abs(across - MountainTrailRow) <= 330f || row % 4 == 0 || row == rows - 1)
+            {
+                rowsToDraw.Add(row);
+            }
+        }
+        return rowsToDraw;
+    }
+
+    private static List<int> OuterFieldSurfaceRows(float start, float end, int rows, float fieldDepth)
+    {
+        // The camera can see beyond the walkable field. Keep the playable area and its immediate scenery dense.
+        const float border = 144f;
+        var rowsToDraw = new List<int>(rows);
+        for (int row = 0; row < rows; row++)
+        {
+            float across = Mathf.Lerp(start, end, row / (rows - 1f));
+            if ((across >= -border && across <= fieldDepth + border) || row % 3 == 0 || row == rows - 1)
             {
                 rowsToDraw.Add(row);
             }

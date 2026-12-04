@@ -414,7 +414,7 @@ internal sealed partial class TownSpatialView
                     shader.SetShaderParameter("painted_cliff", true);
                 }
             }
-            PresentFieldRelief(corner, opposite, material, relief);
+            PresentFieldRelief(corner, opposite, material, relief, size.Y);
         }
         else
         {
