@@ -506,8 +506,7 @@ public partial class FieldView : Control
             }
             foreach (FieldSite site in _sites)
             {
-                Rect2 hit = SpatialActive ? new Rect2(FieldPoint(site.Feet, -_camera) + site.Hit.Position - site.Feet, site.Hit.Size) : site.Hit;
-                if (site.Shown(_run, Peek) && hit.Grow(4).HasPoint(SpatialActive ? click.Position : at))
+                if (site.Shown(_run, Peek) && HitFieldSite(site, at, click.Position))
                 {
                     WalkToFieldPoint(site.Feet + new Vector2(0, 6), () => OpenCard(site), approach: true);
                     return;
@@ -2369,7 +2368,7 @@ public partial class FieldView : Control
 
         Site data = _run.World.Sites[site.Id];
         bool emptied = _run.World.IsEmptied(data) || (known == SiteKnowledge.Visited && _run.World.RoomsOf(data) == 0);
-        if (!SpatialActive || !_spatialLandmarkIds.Contains(site.Id))
+        if (!SpatialActive || !_spatialLandmarkBounds.ContainsKey(site.Id))
         {
             Color tint = emptied ? new Color(0.72f, 0.72f, 0.72f) : Colors.White;
             if (site.OldTower && _oldTowerSprite is { } tower)
