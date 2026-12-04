@@ -15,6 +15,7 @@ internal sealed class TerrainMaterialAtlas
     private const string CavePath = "res://assets/travel-vistas/terrain-cave-stone-2x2.jpg";
     private const string VergePath = "res://assets/travel-vistas/terrain-painted-verges-2x2.jpg";
     private const string IllustratedPath = "res://assets/travel-vistas/terrain-illustrated-ground-2x2.jpg";
+    private const string ArchitecturePath = "res://assets/travel-vistas/architecture-painted-materials-2x2.jpg";
     private const int DetailAcross = 2;
     private const int DetailCell = 256;
     private const int FirstDetail = (int)TerrainMaterial.HeadlandSoil;
@@ -23,6 +24,7 @@ internal sealed class TerrainMaterialAtlas
     private const int FirstCave = (int)TerrainMaterial.CaveLimestone;
     private const int FirstVerge = (int)TerrainMaterial.PaintedFoothill;
     private const int FirstIllustrated = (int)TerrainMaterial.IllustratedRiverGrass;
+    private const int FirstArchitecture = (int)TerrainMaterial.PaintedPlaster;
     private readonly Image _source;
     private readonly Dictionary<TerrainMaterial, Texture2D> _tiles = new();
     private readonly Dictionary<int, Image?> _detailSheets = new();
@@ -63,6 +65,7 @@ internal sealed class TerrainMaterialAtlas
             int index = (int)material;
             int first = index switch
             {
+                >= FirstArchitecture => FirstArchitecture,
                 >= FirstIllustrated => FirstIllustrated,
                 >= FirstVerge => FirstVerge,
                 >= FirstCave => FirstCave,
@@ -106,6 +109,7 @@ internal sealed class TerrainMaterialAtlas
         {
             string path = first switch
             {
+                FirstArchitecture => ArchitecturePath,
                 FirstIllustrated => IllustratedPath,
                 FirstVerge => VergePath,
                 FirstCave => CavePath,
@@ -160,4 +164,5 @@ internal enum TerrainMaterial
     CaveLimestone, CaveTidalBasalt, CaveMossyLimestone, CaveCalcite,
     PaintedFoothill, PaintedLayers, PaintedRiverbank, PaintedShingle,
     IllustratedRiverGrass, IllustratedRiverGravel, IllustratedForestDuff, IllustratedMeadow,
+    PaintedPlaster, PaintedLacquer, PaintedPine, PaintedMasonry,
 }

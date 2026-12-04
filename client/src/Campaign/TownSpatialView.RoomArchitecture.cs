@@ -13,8 +13,10 @@ internal sealed partial class TownSpatialView
         Color trim = new Color("#665044").Lerp(MaterialColor(style?.Colors.Trim ?? "#795a48"), 0.55f);
         Color plaster = new Color("#ab9980").Lerp(MaterialColor(style?.Colors.Wall ?? "#ad967c"), 0.61f);
         var shader = new Shader { Code = WallShader };
-        Material beam = WallMaterial(shader, trim, new Vector2(8f, 15f), stagger: false, 0.39f);
-        Material infill = WallMaterial(shader, plaster, new Vector2(14f, 12f), stagger: false, 0.27f);
+        ShaderMaterial beam = WallMaterial(shader, trim, new Vector2(8f, 15f), stagger: false, 0.39f);
+        ShaderMaterial infill = WallMaterial(shader, plaster, new Vector2(14f, 12f), stagger: false, 0.27f);
+        PaintArchitecture(beam, TerrainMaterial.PaintedPine);
+        PaintArchitecture(infill, TerrainMaterial.PaintedPlaster);
         Material joinery = FieldMaterial(trim.Lightened(0.18f));
         Material iron = FieldMaterial(new Color("#46433a"));
         var parts = new Dictionary<(Node3D Parent, Material Material), List<Transform3D>>();
