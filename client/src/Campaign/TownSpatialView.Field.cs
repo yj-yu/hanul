@@ -1060,6 +1060,32 @@ internal sealed partial class TownSpatialView
         return node;
     }
 
+    private void AddFieldSections(Mesh mesh, IReadOnlyList<Transform3D> instances, bool castShadows = true,
+        float boundsPadding = 0f)
+    {
+        // A MultiMesh is culled as one object. Keep the bounds local along the field's long axis.
+        const float sectionWidth = 384f;
+        var sections = new Dictionary<int, List<Transform3D>>();
+        foreach (Transform3D transform in instances)
+        {
+            int section = Mathf.FloorToInt(transform.Origin.X / sectionWidth);
+            if (!sections.TryGetValue(section, out List<Transform3D>? local))
+            {
+                sections.Add(section, local = new List<Transform3D>());
+            }
+            local.Add(transform);
+        }
+
+        foreach (List<Transform3D> local in sections.Values)
+        {
+            MultiMesh batch = AddFieldInstances(mesh, local, castShadows: castShadows)!.Multimesh;
+            if (boundsPadding > 0f)
+            {
+                batch.CustomAabb = batch.GetAabb().Grow(boundsPadding);
+            }
+        }
+    }
+
     private static void UploadFieldTransforms(MultiMesh batch, IReadOnlyList<Transform3D> instances)
     {
         if (instances.Count < 64)
