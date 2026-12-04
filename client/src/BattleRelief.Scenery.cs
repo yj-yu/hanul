@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 
@@ -10,7 +11,9 @@ public partial class BattleRelief
     {
         Trunk, Birch, Leaf, GoldenLeaf, Blossoms, WillowCrown, WillowSpray,
         Pine, FrostedPine, PineBough, FirBough, Stone, Boulder, Crag, HillCrag,
-        BankStone, LowWall, LowWallCap, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow,
+        BankStone, LowWall, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow, WillowTrunk, ConiferTrunk,
+        CompactLeaf, CompactGold, CompactBlossoms, CompactPine, CompactFir, CompactWillow,
+        FieldGrass, FieldFlowers, FieldDryGrass, FieldLilies, FieldShrub,
     }
 
     private Node3D? _scenery;
@@ -28,6 +31,12 @@ public partial class BattleRelief
         bool distantScenery = _groundStride >= 320;
         int modelBudget = distantScenery ? 1200 : 4200;
         int stride = Math.Max(1, (decor.Count + modelBudget - 1) / modelBudget);
+        const int compactTreeBudget = 3600;
+        const int compactPropBudget = 1800;
+        int treeCount = stride > 1 ? decor.Count(static piece => IsSceneryTree(piece.Name)) : 0;
+        int propCount = stride > 1 ? decor.Count(static piece => IsSmallScenery(piece.Name)) : 0;
+        int treeCredit = 0;
+        int propCredit = 0;
         int order = -1;
         Vector3 sunDirection = lighting.Direction;
         Vector2 shadeDirection = new Vector2(-sunDirection.X, -sunDirection.Z).Normalized();
@@ -37,15 +46,48 @@ public partial class BattleRelief
         decor.RemoveAll(piece =>
         {
             order++;
-            if (order % stride != 0)
+            bool compact = order % stride != 0;
+            bool compactTree = compact && IsSceneryTree(piece.Name);
+            bool compactProp = compact && IsSmallScenery(piece.Name);
+            if (compact && !compactTree && !compactProp)
             {
                 return false;
+            }
+            if (compactTree && treeCount > compactTreeBudget)
+            {
+                treeCredit += compactTreeBudget;
+                if (treeCredit < treeCount)
+                {
+                    // Spread the compact models across dense groves without retaining flat tree cut-outs.
+                    return true;
+                }
+                treeCredit -= treeCount;
+            }
+            if (compactProp && propCount > compactPropBudget)
+            {
+                propCredit += compactPropBudget;
+                if (propCredit < propCount)
+                {
+                    return true;
+                }
+                propCredit -= propCount;
             }
             Vector3 root = RestGroundPosition(piece.Feet, HeightAt(piece.Feet));
             int column = Mathf.FloorToInt(piece.Feet.X / chunk);
             int row = Mathf.FloorToInt(piece.Feet.Y / chunk);
             float variation = 0.5f + 0.5f * Mathf.Sin(piece.Feet.X * 0.413f + piece.Feet.Y * 0.638f);
             float turn = variation * Mathf.Tau;
+            if (compactTree)
+            {
+                CompactTree();
+                return true;
+            }
+            if (compactProp)
+            {
+                SmallProp();
+                return true;
+            }
+
             switch (piece.Name)
             {
                 case "oak":
@@ -95,10 +137,7 @@ public partial class BattleRelief
                     Conifer(22f + variation * 9.5f, piece.Name == "fir_snow");
                     break;
                 case "dead_tree":
-                case "mossy_log":
-                    float deadwoodHeight = piece.Name == "dead_tree" ? 13f : 2.4f;
-                    Place(Scenery.Trunk, new Vector3(0f, deadwoodHeight * 0.5f, 0f),
-                        new Vector3(piece.Name == "mossy_log" ? 9f : 3.7f, deadwoodHeight, 3.2f));
+                    Place(Scenery.Trunk, new Vector3(0f, 6.5f, 0f), new Vector3(3.7f, 13f, 3.2f));
                     break;
                 case "stump":
                     Place(Scenery.Stump, Vector3.Zero, new Vector3(3.8f, 3.7f + variation, 3.3f));
@@ -133,17 +172,118 @@ public partial class BattleRelief
                     Place(Scenery.Cactus, new Vector3(0f, 4.35f, 0f), new Vector3(2.8f, 8.7f, 2.65f));
                     Place(Scenery.Cactus, new Vector3(1.8f, 3.4f, -0.5f), new Vector3(2.4f, 4.3f, 2.1f));
                     break;
+                case "mossy_log":
+                case "tall_grass":
+                case "flowers":
+                case "cactus_flower":
+                case "dry_bush":
+                case "lily":
+                    SmallProp();
+                    break;
                 default:
                     return false;
             }
             return true;
 
+            void SmallProp()
+            {
+                float size = 0.83f + variation * 0.29f;
+                switch (piece.Name)
+                {
+                    case "bush":
+                    case "berry_bush":
+                    case "thicket":
+                        Place(Scenery.FieldShrub, Vector3.Up * (2.0f * size), new Vector3(10.1f, 5.1f, 7.8f) * size);
+                        break;
+                    case "rock":
+                    case "scree":
+                    case "boulder":
+                    case "standing_stones":
+                        float mass = piece.Name == "boulder" ? 1.5f : piece.Name == "scree" ? 0.76f : 1f;
+                        float height = piece.Name == "standing_stones" ? 7.4f : 4.1f;
+                        Place(Scenery.BankStone, Vector3.Zero, new Vector3(7.2f, height, 6.2f) * (size * mass));
+                        break;
+                    case "mossy_log":
+                        PlaceOriented(Scenery.Trunk, Vector3.Up * 1.5f, new Vector3(4.4f, 12.2f, 4.2f) * size,
+                            new Basis(Vector3.Forward, Mathf.Pi * 0.47f));
+                        Place(Scenery.BankMoss, new Vector3(-1.0f, 3.2f, 0.1f) * size, new Vector3(7.1f, 1.4f, 3.1f) * size);
+                        break;
+                    case "dead_tree":
+                    case "stump":
+                        float woodHeight = piece.Name == "stump" ? 3.6f : 11f;
+                        Place(Scenery.Trunk, Vector3.Up * (woodHeight * 0.4f), new Vector3(3.9f, woodHeight, 3.3f) * size);
+                        break;
+                    case "reeds":
+                    case "tall_grass":
+                        Place(Scenery.FieldGrass, Vector3.Zero, new Vector3(6.1f, piece.Name == "reeds" ? 7.6f : 4.8f, 5.6f) * size);
+                        break;
+                    case "flowers":
+                    case "cactus_flower":
+                        Place(Scenery.FieldFlowers, Vector3.Zero, new Vector3(4.8f, 3.3f, 4.2f) * size);
+                        break;
+                    case "dry_bush":
+                        Place(Scenery.FieldDryGrass, Vector3.Zero, new Vector3(5.4f, 3.9f, 4.5f) * size);
+                        break;
+                    case "lily":
+                        Place(Scenery.FieldLilies, new Vector3(0f, 0.34f, 0f), new Vector3(6.6f, 1f, 5.5f) * size);
+                        break;
+                    case "cactus":
+                        Place(Scenery.Cactus, Vector3.Up * (3.6f * size), new Vector3(2.6f, 7.3f, 2.5f) * size);
+                        break;
+                }
+            }
+
+            void CompactTree()
+            {
+                float height = 16f + variation * 9f;
+                Scenery bark = piece.Name switch
+                {
+                    "birch" => Scenery.Birch,
+                    "willow" => Scenery.WillowTrunk,
+                    "pine" or "fir_snow" => Scenery.ConiferTrunk,
+                    _ => Scenery.Trunk,
+                };
+                RegisterTroopCover(piece.Feet, height);
+                Place(bark, Vector3.Up * height * 0.41f, new Vector3(2f, height * 0.88f, 2f), turn);
+                switch (piece.Name)
+                {
+                    case "pine":
+                    case "fir_snow":
+                        Scenery needles = piece.Name == "fir_snow" ? Scenery.FrostedPine : Scenery.Pine;
+                        Scenery boughs = piece.Name == "fir_snow" ? Scenery.CompactFir : Scenery.CompactPine;
+                        Place(needles, Vector3.Up * height * 0.85f, new Vector3(8.5f, height * 0.61f, 8.5f), turn);
+                        Place(boughs, Vector3.Up * height * 0.73f, new Vector3(20f, height * 0.54f, 20f), turn);
+                        break;
+                    case "willow":
+                        Place(Scenery.WillowCrown, Vector3.Up * height * 0.90f, new Vector3(13f, 7.5f, 11f), turn);
+                        Place(Scenery.CompactWillow, Vector3.Up * height, new Vector3(21f, height * 0.62f, 21f), turn);
+                        break;
+                    case "palm":
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float yaw = turn + i * Mathf.Tau / 3f;
+                            Vector2 tips = Vector2.FromAngle(-yaw) * 4f;
+                            Place(Scenery.Leaf, new Vector3(tips.X, height * 0.90f, tips.Y),
+                                new Vector3(12f, 2.8f, 3.6f), yaw);
+                        }
+                        break;
+                    default:
+                        Scenery leaves = piece.Name == "maple" ? Scenery.CompactGold
+                            : piece.Name == "cherry" ? Scenery.CompactBlossoms : Scenery.CompactLeaf;
+                        Scenery core = piece.Name == "maple" ? Scenery.GoldenLeaf
+                            : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
+                        Place(core, Vector3.Up * height * 0.92f, new Vector3(13.5f, 7f, 11f), turn);
+                        Place(leaves, Vector3.Up * height * 0.88f, new Vector3(27f, 16f, 26f), turn);
+                        break;
+                }
+            }
+
             void Willow(float height)
             {
                 Vector3 bend = new(height * 0.04f, height * 0.34f, -height * 0.03f);
                 Vector3 fork = new(height * 0.09f, height * 0.68f, -height * 0.025f);
-                Branch(Vector3.Down * 0.7f, bend, height * 0.092f);
-                Branch(bend, fork, height * 0.074f);
+                Branch(Scenery.WillowTrunk, Vector3.Down * 0.7f, bend, height * 0.092f);
+                Branch(Scenery.WillowTrunk, bend, fork, height * 0.074f);
                 int arms = distantScenery ? 3 : 5;
                 for (int i = 0; i < arms; i++)
                 {
@@ -151,8 +291,8 @@ public partial class BattleRelief
                     Vector3 spread = new Basis(Vector3.Up, yaw).X;
                     Vector3 arch = fork + spread * height * 0.23f + Vector3.Up * height * (0.29f + i % 2 * 0.06f);
                     Vector3 tip = arch + spread * height * 0.16f - Vector3.Up * height * 0.085f;
-                    Branch(fork, arch, height * 0.043f);
-                    Branch(arch, tip, height * 0.023f);
+                    Branch(Scenery.WillowTrunk, fork, arch, height * 0.043f);
+                    Branch(Scenery.WillowTrunk, arch, tip, height * 0.023f);
                     Place(Scenery.WillowCrown, arch.Lerp(tip, 0.38f), new Vector3(0.30f, 0.12f, 0.26f) * height, yaw);
                     for (int j = 0; j < (distantScenery ? 2 : 3); j++)
                     {
@@ -176,7 +316,7 @@ public partial class BattleRelief
             void Conifer(float height, bool snow)
             {
                 Vector3 top = new(height * (0.06f + variation * 0.035f), height, 0f);
-                Branch(Vector3.Down * 0.6f, top, height * 0.081f);
+                Branch(Scenery.ConiferTrunk, Vector3.Down * 0.6f, top, height * 0.081f);
                 Scenery core = snow ? Scenery.FrostedPine : Scenery.Pine;
                 Scenery bough = snow ? Scenery.FirBough : Scenery.PineBough;
                 int tiers = distantScenery ? 3 : 4;
@@ -201,12 +341,12 @@ public partial class BattleRelief
                 CastContact(0f, height * 0.36f, height * 0.31f);
             }
 
-            void Branch(Vector3 from, Vector3 to, float width)
+            void Branch(Scenery bark, Vector3 from, Vector3 to, float width)
             {
                 Vector3 up = (to - from).Normalized();
                 Vector3 right = up.Cross(Mathf.Abs(up.Z) > 0.92f ? Vector3.Right : Vector3.Back).Normalized();
                 var basis = new Basis(right, up, right.Cross(up));
-                PlaceOriented(Scenery.Trunk, (from + to) * 0.5f, new Vector3(width, from.DistanceTo(to) + 0.2f, width), basis);
+                PlaceOriented(bark, (from + to) * 0.5f, new Vector3(width, from.DistanceTo(to) + 0.2f, width), basis);
             }
 
             void CastTreeShade(float height, float width)
@@ -264,6 +404,7 @@ public partial class BattleRelief
         AddBankScenery(field, batches, chunk);
         AddLowWalls(field, batches, chunk);
         AddCrags(field, batches, chunk);
+        AddFordWaymarks(_scenery, field);
 
         var meshes = new Dictionary<Scenery, Mesh>();
         foreach ((var key, List<GroundedTransform> copies) in batches)
@@ -276,6 +417,13 @@ public partial class BattleRelief
             AddGroundedBatch(_scenery, mesh, copies);
         }
     }
+
+    private static bool IsSceneryTree(string species) => species is "oak" or "maple" or "birch"
+        or "cherry" or "mangrove" or "acacia" or "baobab" or "willow" or "palm" or "pine" or "fir_snow";
+
+    private static bool IsSmallScenery(string name) => name is "bush" or "berry_bush" or "thicket"
+        or "rock" or "boulder" or "scree" or "standing_stones" or "mossy_log" or "dead_tree" or "stump"
+        or "reeds" or "tall_grass" or "flowers" or "cactus_flower" or "dry_bush" or "lily" or "cactus";
 
     private void AddBankScenery(Battlefield field,
         Dictionary<(int X, int Y, Scenery Shape), List<GroundedTransform>> batches, int chunk)
@@ -400,26 +548,19 @@ public partial class BattleRelief
     {
         foreach (Vector2 foot in BattleFieldFeatures.StoneBanks(field))
         {
-            Vector3 origin = RestGroundPosition(foot, HeightAt(foot));
+            float elevation = HeightAt(foot);
+            Vector3 origin = RestGroundPosition(foot, elevation);
             uint variation = unchecked((uint)(foot.X * 11 + foot.Y * 19));
-            float lean = ((variation >> 5) % 5 - 2f) * 0.65f;
-            float height = 4f + ((variation >> 4) % 4) * 0.64f;
-            var basis = new Basis(Vector3.Up, lean * 0.035f);
-            Place(Scenery.LowWall, new Vector3(0f, height * 0.45f, lean), new Vector3(15.5f, height, 4.7f));
-            Place(Scenery.LowWallCap, new Vector3(-4.6f, height, lean), new Vector3(5.6f, 1.5f, 5.9f));
-            Place(Scenery.LowWallCap, new Vector3(2.3f, height - 0.2f, lean - 0.3f), new Vector3(7.3f, 1.4f, 5.4f));
-
-            void Place(Scenery shape, Vector3 offset, Vector3 scale)
+            float height = 5.2f + ((variation >> 4) % 4) * 0.75f;
+            var basis = new Basis(Vector3.Up, (variation % 2 == 0 ? 0f : Mathf.Pi) + ((variation >> 3) % 5 - 2f) * 0.018f);
+            var scale = new Vector3(BattleScene.PixelsPerTile, height, 6.2f);
+            var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), Scenery.LowWall);
+            if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
             {
-                var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), shape);
-                if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
-                {
-                    instances = [];
-                    batches.Add(key, instances);
-                }
-
-                instances.Add(new GroundedTransform(new Transform3D(basis.ScaledLocal(scale), origin + offset), origin.Y));
+                instances = [];
+                batches.Add(key, instances);
             }
+            instances.Add(new GroundedTransform(new Transform3D(basis.ScaledLocal(scale), origin), elevation));
         }
     }
 
@@ -437,14 +578,21 @@ public partial class BattleRelief
         {
             for (int x = 1; x < field.Size - 1; x++)
             {
-                if (field.At(x, y) != Ground.Cliff || ((x + y) & 1) != 0
-                    || (field.At(x, y + 1) == Ground.Cliff && field.At(x + 1, y) == Ground.Cliff))
+                if (field.At(x, y) != Ground.Cliff || ((x + y) & 1) != 0)
                 {
                     continue;
                 }
 
-                Vector2 foot = new((x + 0.50f) * tile, (y + 0.70f) * tile);
-                float variance = ((x * 17 + y * 11) % 13) / 12f;
+                Vector2 centre = new((x + 0.5f) * tile, (y + 0.5f) * tile);
+                Vector2 outward = CliffOutward(field, x, y, centre);
+                if (outward == Vector2.Zero)
+                {
+                    continue;
+                }
+
+                Vector2 foot = centre + outward * (tile * 0.15f);
+                uint strata = (uint)x * 73856093u ^ (uint)y * 19349663u;
+                float variance = (strata & 255u) / 255f;
                 Vector3 root = RestGroundPosition(foot, HeightAt(foot));
                 var key = ((int)(foot.X / chunk), (int)(foot.Y / chunk), rock);
                 if (!batches.TryGetValue(key, out List<GroundedTransform>? instances))
@@ -453,18 +601,44 @@ public partial class BattleRelief
                     batches.Add(key, instances);
                 }
 
-                var basis = new Basis(Vector3.Up, (variance - 0.5f) * 1.4f);
-                float height = 23f + 14f * variance;
-                Transform3D transform = new(basis.ScaledLocal(new Vector3(16f + 8f * variance, height, 13f + 5f * variance)),
-                    root + Vector3.Up * (height * 0.27f));
+                float yaw = Mathf.Atan2(outward.X, outward.Y) + (variance - 0.5f) * 0.42f;
+                float drop = Mathf.Max(0f, root.Y - HeightAt(centre + outward * tile));
+                var basis = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, 0.12f + variance * 0.19f);
+                float height = 16f + 11f * variance + Mathf.Min(drop, 12f) * 0.40f;
+                Transform3D transform = new(basis.ScaledLocal(new Vector3(22f + 9f * variance, height, 15f + 6f * variance)),
+                    root + Vector3.Up * (height * 0.08f));
                 instances.Add(new GroundedTransform(transform, root.Y));
             }
         }
     }
 
+    private Vector2 CliffOutward(Battlefield field, int x, int y, Vector2 centre)
+    {
+        ReadOnlySpan<Vector2I> directions = [Vector2I.Down, Vector2I.Left, Vector2I.Right, Vector2I.Up];
+        float lowest = float.PositiveInfinity;
+        Vector2 outward = Vector2.Zero;
+        foreach (Vector2I direction in directions)
+        {
+            if (field.At(x + direction.X, y + direction.Y) == Ground.Cliff)
+            {
+                continue;
+            }
+
+            float height = HeightAt(centre + (Vector2)direction * BattleScene.PixelsPerTile);
+            if (height < lowest)
+            {
+                lowest = height;
+                outward = direction;
+            }
+        }
+        return outward;
+    }
+
     private Mesh SceneryMesh(Scenery shape) => shape switch
     {
-        Scenery.Trunk => new CylinderMesh { Height = 1f, TopRadius = 0.36f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#6b5840") },
+        Scenery.Trunk => BarkTrunk(TreeBark.Broadleaf),
+        Scenery.WillowTrunk => BarkTrunk(TreeBark.Willow),
+        Scenery.ConiferTrunk => BarkTrunk(TreeBark.Conifer),
         Scenery.Birch => BirchTrunk(),
         Scenery.Leaf => Crown("#647d46", 7, 4),
         Scenery.GoldenLeaf => Crown("#a97d46", 7, 4),
@@ -475,19 +649,29 @@ public partial class BattleRelief
         Scenery.WillowSpray => WillowLeafSpray(),
         Scenery.PineBough => ConiferSpray(snow: false),
         Scenery.FirBough => ConiferSpray(snow: true),
+        Scenery.CompactLeaf => CompactBroadleaf("#6b8143", 0f),
+        Scenery.CompactGold => CompactBroadleaf("#b17e34", 0.82f),
+        Scenery.CompactBlossoms => CompactBroadleaf("#c08b83", 0.85f),
+        Scenery.CompactPine => CompactBoughs(ConiferSpray(snow: false), drape: false),
+        Scenery.CompactFir => CompactBoughs(ConiferSpray(snow: true), drape: false),
+        Scenery.CompactWillow => CompactBoughs(WillowLeafSpray(), drape: true),
         Scenery.Stone => BattlefieldRock("slate", "#767d76"),
         Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
         Scenery.Crag => StoneSlab("#abb1a4", 0.28f, 0.56f, fill: 0.14f),
         Scenery.HillCrag => StoneSlab("#bbab90", 0.33f, 0.55f, fill: 0.12f),
         Scenery.BankStone => StoneSlab("#a6ad9a", 0.33f, 0.61f),
-        Scenery.LowWall => new BoxMesh { Material = Paint("#69665a") },
-        Scenery.LowWallCap => new BoxMesh { Material = Paint("#aaa48f") },
+        Scenery.LowWall => DryStoneBank(),
         Scenery.BankMoss => Crown("#6c7f46", 6, 3),
         Scenery.ShoreLeaves => GroundProp("kaykit-shore-leaves", "#64724b"),
         Scenery.ShoreFan => GroundProp("kaykit-shore-fan", "#8a8550"),
         Scenery.Stump => GroundProp("kaykit-stump", "#72543e"),
         Scenery.Reed => new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 5, Material = Paint("#827c43") },
         Scenery.Cactus => new CylinderMesh { Height = 1f, TopRadius = 0.42f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#63734d") },
+        Scenery.FieldGrass => GroundSprigs(new Color("#7d9256"), flower: false),
+        Scenery.FieldFlowers => GroundSprigs(new Color("#798752"), flower: true),
+        Scenery.FieldDryGrass => GroundSprigs(new Color("#a49b68"), flower: false),
+        Scenery.FieldLilies => LilyLeaves(),
+        Scenery.FieldShrub => Crown("#829650", 6, 3),
         _ => new PlaneMesh
         {
             Size = Vector2.One,
@@ -500,6 +684,24 @@ public partial class BattleRelief
             },
         },
     };
+
+    private static Mesh DryStoneBank()
+    {
+        if (PropMeshes.LoadGlb("res://assets/hd2d/props/battlefield-stone-bank.glb") is { } mesh)
+        {
+            if (mesh.SurfaceGetMaterial(0) is BaseMaterial3D stone)
+            {
+                stone.VertexColorUseAsAlbedo = true;
+            }
+            return mesh;
+        }
+
+        using var box = new BoxMesh();
+        using var surface = new SurfaceTool();
+        surface.AppendFrom(box, 0, new Transform3D(Basis.Identity, Vector3.Up * 0.5f));
+        surface.SetMaterial(Paint("#808071"));
+        return surface.Commit();
+    }
 
     private static Mesh BattlefieldRock(string shape, string hue) => GroundProp($"battlefield-{shape}", hue);
 
@@ -549,6 +751,86 @@ public partial class BattleRelief
         Radius = 0.5f, Height = 1f, RadialSegments = segments, Rings = rings,
         Material = Paint(hue),
     };
+
+    private static Mesh GroundSprigs(Color green, bool flower)
+    {
+        using var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        surface.SetSmoothGroup(uint.MaxValue);
+        Color root = green.Darkened(0.38f);
+        Color fresh = green.Lightened(0.28f);
+        const int stems = 5;
+        for (int i = 0; i < stems; i++)
+        {
+            float turn = i * Mathf.Tau / stems + 0.37f;
+            Vector3 point = new(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
+            Vector3 across = point.Cross(Vector3.Up) * 0.091f;
+            Vector3 foot = point * 0.13f;
+            Vector3 bend = point * (0.21f + (i % 3) * 0.041f) + Vector3.Up * 0.48f;
+            Vector3 tip = point * (0.32f + (i % 3) * 0.052f) + Vector3.Up * (0.95f - i % 3 * 0.12f);
+            AddColouredTriangle(surface, foot - across, foot + across, bend, root, green, green);
+            AddColouredTriangle(surface, foot + across, bend + across * 0.78f, bend, root, green, green);
+            AddColouredTriangle(surface, bend, bend + across * 0.78f, tip, green, green, fresh);
+            if (flower && i % 2 == 0)
+            {
+                Color petal = new(i == 2 ? "#bda557" : "#e8d9a0");
+                AddColouredTriangle(surface, tip - across * 1.5f, tip + across * 1.5f, tip + Vector3.Up * 0.13f,
+                    petal.Darkened(0.13f), petal, petal.Lightened(0.12f));
+            }
+        }
+        return FinishGroundPlant(surface);
+    }
+
+    private static Mesh LilyLeaves()
+    {
+        using var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        surface.SetSmoothGroup(uint.MaxValue);
+        Color center = new("#5d804a");
+        Color edge = new("#82975a");
+        for (int leaf = 0; leaf < 3; leaf++)
+        {
+            float angle = leaf * 2.39996f;
+            Vector3 inward = new(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            Vector3 at = inward * 0.32f + Vector3.Up * (0.08f + leaf * 0.017f);
+            float radius = 0.23f - leaf * 0.026f;
+            for (int side = 0; side < 7; side++)
+            {
+                Vector3 left = LeafEdge(side);
+                Vector3 right = LeafEdge(side + 1);
+                AddColouredTriangle(surface, at, left, right, center, edge, edge.Darkened(0.13f));
+            }
+
+            Vector3 LeafEdge(int step)
+            {
+                float turn = angle + (0.52f + step * 0.74f);
+                return at + new Vector3(Mathf.Cos(turn) * radius, -0.026f, Mathf.Sin(turn) * radius);
+            }
+        }
+        return FinishGroundPlant(surface);
+    }
+
+    private static void AddColouredTriangle(SurfaceTool surface, Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc)
+    {
+        surface.SetColor(ca);
+        surface.AddVertex(a);
+        surface.SetColor(cb);
+        surface.AddVertex(b);
+        surface.SetColor(cc);
+        surface.AddVertex(c);
+    }
+
+    private static Mesh FinishGroundPlant(SurfaceTool surface)
+    {
+        surface.SetMaterial(new StandardMaterial3D
+        {
+            VertexColorUseAsAlbedo = true,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            Roughness = 1f,
+        });
+        surface.GenerateNormals();
+        return surface.Commit();
+    }
 
     private static Material Paint(string hue) => new StandardMaterial3D
     {

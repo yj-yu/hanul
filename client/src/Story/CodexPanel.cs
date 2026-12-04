@@ -61,6 +61,8 @@ public partial class CodexPanel : Panel
     /// <summary>Raised when the reader wants to find the destination of a promised visit.</summary>
     public event Action<int>? VisitLocated;
 
+    public event Action<int>? AnswerRequested;
+
     public override void _Ready()
     {
         Position = new Vector2((640 - PanelWidth) / 2f, 14);
@@ -231,6 +233,7 @@ public partial class CodexPanel : Panel
     /// <summary>Opens the chronicle on one beat of the saga log.</summary>
     public void OpenBeat(CampaignRun run, int logIndex)
     {
+        _filter!.Text = string.Empty;
         Open(run, chronicle: true);
         Select(logIndex);
     }
@@ -355,12 +358,15 @@ public partial class CodexPanel : Panel
         _entries.Clear();
         _entryKeys.Clear();
         string filter = _filter?.Text ?? string.Empty;
-        _visits = _run is { HeroMode: true } story ? story.World.PromisedSagaVisits(story.HeroId).ToLookup(visit => visit.SourceEntry) : null;
+        _visits = shelf == ChronicleShelf && _run is { HeroMode: true } story
+            ? story.StoryVisits().ToLookup(visit => visit.SourceEntry) : null;
         if (shelf == ChronicleShelf && _run is { } run)
         {
             CampaignWorld world = run.World;
             IEnumerable<int> ordered = Enumerable.Range(0, world.SagaLog.Count).Reverse()
-                .OrderByDescending(index => _visits?.Contains(index) == true);
+                .OrderByDescending(run.CanAnswer)
+                .ThenByDescending(index => _visits?.Contains(index) == true)
+                .ThenBy(index => _visits is not null && _visits.Contains(index) ? _visits[index].First().EarliestDay : int.MaxValue);
             foreach (int i in ordered)
             {
                 SagaEntry entry = world.SagaLog[i];
@@ -370,16 +376,26 @@ public partial class CodexPanel : Panel
                 }
 
                 string name = world.SagaBeats[entry.Beat].Names.Local();
-                string[] destinations = _visits?[i].Select(visit => run.RegionName(visit.Region)).Distinct().ToArray()
-                    ?? Array.Empty<string>();
-                if (!PanelChrome.Matches(filter, [name, .. destinations]))
+                bool promised = _visits?.Contains(i) == true;
+                bool waiting = run.CanAnswer(i);
+                if (filter.Length > 0)
                 {
-                    continue;
+                    int chosen = world.SagaChosen(i);
+                    string answer = chosen >= 0 ? SagaText.Option(run, entry, chosen).Name : string.Empty;
+                    string place = entry.Region >= 0 ? run.RegionName(entry.Region) : string.Empty;
+                    IEnumerable<string> stops = _visits?[i]
+                        .SelectMany(visit => new[] { visit.Region, visit.FromRegion, visit.ViaRegion })
+                        .Where(region => region >= 0).Select(run.RegionName) ?? Array.Empty<string>();
+                    IEnumerable<string> landmarks = _visits?[i].Where(visit => visit.Site >= 0)
+                        .Select(visit => ExploreText.SiteName(world, world.Sites[visit.Site])) ?? Array.Empty<string>();
+                    if (!PanelChrome.Matches(filter, [name, answer, place, .. stops, .. landmarks]))
+                    {
+                        continue;
+                    }
                 }
 
-                bool promised = destinations.Length > 0;
-                string label = promised ? Loc.F("{0} 방문", destinations[0]) : $"{SagaText.Year(world, entry.Day)}, {name}";
-                AddEntry(i, label, known: true, fresh: promised || run.CanAnswer(i));
+                string label = promised || waiting ? name : $"{SagaText.Year(world, entry.Day)}, {name}";
+                AddEntry(i, label, known: true, fresh: promised || waiting);
             }
 
             if (_entries.Count == 0)
@@ -619,7 +635,18 @@ public partial class CodexPanel : Panel
         }
         else if (world.SagaWaits(logIndex))
         {
-            text += "\n\n" + (run.CanAnswer(logIndex) ? Loc.T("아직 답하지 않은 갈림길이다. 이야기 카드에서 고를 수 있다.") : Loc.T("아직 답이 나오지 않았다."));
+            if (run.CanAnswer(logIndex))
+            {
+                Button answer = HotkeyButtons.Make(Loc.T("선택하기"), "scroll");
+                answer.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                answer.Pressed += () => AnswerRequested?.Invoke(logIndex);
+                _visitBox!.AddChild(answer);
+                _visitBox.Show();
+            }
+            else
+            {
+                text += "\n\n" + Loc.T("아직 답이 나오지 않았다.");
+            }
         }
 
         _body!.Text = text;

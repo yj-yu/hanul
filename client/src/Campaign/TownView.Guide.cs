@@ -26,13 +26,13 @@ public partial class TownView
 
     private void PlaceTownGuide()
     {
-        if (_townGuideButton is not { } guide || _viewMode is not { } mode)
+        if (_townGuideButton is not { } guide)
         {
             return;
         }
 
         bool show = CanOpenTownGuide;
-        Vector2 position = new(Mathf.Floor(mode.Position.X * Scale.X) - guide.Size.X - 5f, 1f);
+        Vector2 position = new(Mathf.Floor(_headerRight * Scale.X) - guide.Size.X - 5f, 1f);
         if (guide.Visible != show || guide.Position != position)
         {
             guide.Visible = show;

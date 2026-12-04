@@ -18,16 +18,14 @@ public sealed partial class TownView
     private const float ChatReach = 34f;
     private const int MaxBarks = 3;
     private const int FamousAt = 40;
-    private const float NpcActionHeight = 16f;
 
     private static int _serials;
 
     private readonly List<string> _chatLines = new();
     private readonly List<Bark> _barks = new();
     private readonly List<Rect2> _ambientBubbleBounds = new(MaxBarks);
-    private Panel? _npcActionCaption;
-    private Label? _npcActionName;
     private (Npc Target, int Tick, string Language, bool Working)? _npcActionStamp;
+    private string _npcActionText = string.Empty;
     private Npc? _chatNpc;
     private int _chatIndex;
     private float _chatShown;
@@ -39,30 +37,11 @@ public sealed partial class TownView
     /// <summary>True while a townsperson is talking to the hero.</summary>
     private bool Chatting => _chatNpc is not null;
 
-    private void BuildNpcActionCaption()
-    {
-        _npcActionCaption = Widgets.Panel("map_card", Vector2.Zero, Vector2.Zero);
-        _npcActionCaption.Name = "ResidentAction";
-        _npcActionCaption.Hide();
-        AddChild(_npcActionCaption);
-
-        PanelContainer key = Widgets.KeyCap("E");
-        key.Position = new Vector2(4f, 3f);
-        _npcActionCaption.AddChild(key);
-        _npcActionName = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(21f, 0f), color: UiPalette.Cream);
-        _npcActionName.AddThemeFontOverride("font", PixelFont.Bold);
-        _npcActionName.ClipText = true;
-        _npcActionName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        _npcActionName.VerticalAlignment = VerticalAlignment.Center;
-        _npcActionCaption.AddChild(_npcActionName);
-    }
-
     private void UpdateNpcActionCaption()
     {
-        Panel panel = _npcActionCaption!;
         if (_nearNpc is not { } npc || Chatting || InnOpen || Card.Visible)
         {
-            panel.Hide();
+            _townActionCaption!.Hide();
             return;
         }
 
@@ -70,25 +49,12 @@ public sealed partial class TownView
         if (_npcActionStamp != stamp)
         {
             _npcActionStamp = stamp;
-            Label label = _npcActionName!;
             string name = _run.World.CharacterById(npc.Id)?.Shown() ?? FolkLabel(npc);
-            label.Text = npc.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", name) : name;
-            float width = Mathf.Ceil(PixelFont.Bold.GetStringSize(label.Text, fontSize: PixelFont.SmallSize).X) + 1f;
-            label.Size = new Vector2(Mathf.Min(width, 164f), NpcActionHeight);
-            panel.Size = new Vector2(label.Position.X + label.Size.X + 6f, NpcActionHeight);
+            _npcActionText = npc.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", name) : name;
         }
 
-        panel.Scale = Vector2.One / Scale;
-        Vector2 size = panel.Size * panel.Scale;
-        Vector2 at = ToView(npc.Position);
-        panel.Position = new Vector2(Mathf.Clamp(at.X - size.X / 2f, 3f, Width - size.X - 3f),
-            Mathf.Clamp(at.Y + 5f, HeaderHeight / Scale.Y + 3f, Height - size.Y - 15f));
-        panel.Show();
+        PlaceTownAction(_npcActionText, ToView(npc.Position) + new Vector2(0f, 5f), keyed: true, below: true);
     }
-
-    private Rect2? NpcActionBounds() => _npcActionCaption is { Visible: true } panel
-        ? new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f)
-        : null;
 
     // ---------------------------------------------------------------- who they are
 
@@ -152,7 +118,8 @@ public sealed partial class TownView
             }
 
             if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
-                (!AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)))
+                (!AddMarketReliefWitness(npc) && !AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
+                    && !AddMarketMovementWitness(npc) && !AddWaitingRefugeeWitness(npc) && !AddMarketWorkWitness(npc)))
             {
                 string topic = PickTopic(npc, trade);
                 if (!AddLines(topic, trade, npc))
@@ -176,6 +143,139 @@ public sealed partial class TownView
         FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
+    }
+
+    private Memory? RecentMarketAidWitness(int person)
+    {
+        CampaignWorld world = _run!.World;
+        if (world.SoulOf(person) is not { } soul)
+        {
+            return null;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (world.Day - memory.Day > CampaignWorld.RoadReportRecentDays)
+            {
+                break;
+            }
+
+            if (memory.Kind == MemoryKind.WitnessedMarketRelief && memory.Region == _region)
+            {
+                return memory;
+            }
+        }
+        return null;
+    }
+
+    private bool AddMarketReliefWitness(Npc npc)
+    {
+        if (RecentMarketAidWitness(npc.Id) is not { } memory)
+        {
+            return false;
+        }
+
+        _chatLines.Add(memory.Other == _run!.HeroId
+            ? Loc.T("그때 보태 주신 식량 덕에 장터가 한숨 돌렸어요.")
+            : Loc.T("길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요."));
+        return true;
+    }
+
+    private bool AddMarketMovementWitness(Npc npc)
+    {
+        CampaignRun run = _run!;
+        CampaignWorld world = run.World;
+        if (world.SoulOf(npc.Id) is not { } resident)
+        {
+            return false;
+        }
+
+        for (int i = resident.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = resident.Memories[i];
+            if (world.Day - memory.Day > CampaignWorld.RoadReportRecentDays)
+            {
+                break;
+            }
+
+            if (memory.Kind == MemoryKind.ReturnedAfterMarketRecovery && memory.Region == _region)
+            {
+                _chatLines.Add(memory.Other >= 0 && memory.Other == run.Hero?.Id
+                    ? Loc.T("알려 주신 길 덕분에 무사히 집으로 돌아왔어요.")
+                    : Loc.T("장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요."));
+                return true;
+            }
+
+            if (memory.Kind == MemoryKind.DisplacedByMarketHunger && memory.Value == _region
+                && (uint)memory.Region < (uint)world.RegionCount)
+            {
+                int home = memory.Region;
+                bool campOnHomeRoad = world.WayBetween(_region, home) is >= 0 and var way
+                    && world.Ways[way].Camp > 0
+                    && world.TradeWarClosureBetween(_region, home) == WartimeTradeClosure.None
+                    && world.CityAt(home) is { Peril: 0 }
+                    && world.MarketFoodAt(home).HasRoomToFeedReturnees;
+                _chatLines.Add(Loc.F(campOnHomeRoad
+                    ? "{0} 장터에 먹을 게 다시 들어왔지만 바로 가는 길에 산적이 있어요."
+                    : "{0}에 먹을 게 떨어져 이리로 피란 왔어요.", run.RegionName(home)));
+                return true;
+            }
+        }
+        return false;
+    }
+    private bool AddWaitingRefugeeWitness(Npc npc)
+    {
+        CampaignRun run = _run!;
+        CampaignWorld world = run.World;
+        if (world.CharacterById(npc.Id) is not { } resident || world.RefugeeWaitingForHomeRoad(resident) is not (>= 0 and var home))
+        {
+            return false;
+        }
+
+        _chatLines.Add(Loc.F("{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.", run.RegionName(home)));
+        return true;
+    }
+
+    private bool AddMarketWorkWitness(Npc npc)
+    {
+        CampaignWorld world = _run!.World;
+        if (world.CharacterById(npc.Id) is not { } resident)
+        {
+            return false;
+        }
+
+        if (world.ActiveMarketPartnerOf(resident) is int partnerId && world.CharacterById(partnerId) is { } partner)
+        {
+            bool workedTogetherBefore = world.SoulOf(resident.Id)?.Memories.Any(memory =>
+                memory.Kind == MemoryKind.SharedMarketShift && memory.Other == partner.Id && memory.Region == _region
+                && world.Day - memory.Day is > 0 and <= 7) == true;
+            _chatLines.Add(Loc.F(workedTogetherBefore
+                ? "지난번에 이어 오늘도 {0} 장터 짐을 나르고 있어요."
+                : "오늘은 {0} 장터 짐을 나르기로 했어요.", PeopleText.With(partner.Shown())));
+            return true;
+        }
+
+        if (world.SoulOf(resident.Id) is { } soul)
+        {
+            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            {
+                Memory memory = soul.Memories[i];
+                if (world.Day - memory.Day > 7)
+                {
+                    break;
+                }
+
+                if (memory.Kind == MemoryKind.SharedMarketShift && memory.Region == _region
+                    && world.CharacterById(memory.Other) is { } coworker)
+                {
+                    _chatLines.Add(Loc.F("며칠 전 {0} 여기서 짐을 날라 은 {1}냥을 벌었어요.",
+                        PeopleText.With(coworker.Shown()), memory.Value));
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private string? MemorialTopic() => _run!.World.HauntOf(_region) switch
@@ -540,12 +640,12 @@ public sealed partial class TownView
     {
         if (_font is null)
         {
-            _font = _prompt!.GetThemeFont("font");
-            _fontSize = Math.Max(8, _prompt.GetThemeFontSize("font_size"));
+            _font = PixelFont.Small;
+            _fontSize = PixelFont.SmallSize;
         }
 
         _ambientBubbleBounds.Clear();
-        Rect2? actionCaption = NpcActionBounds();
+        Rect2? actionCaption = TownActionBounds();
         foreach (Bark b in _barks)
         {
             if (Chatting)

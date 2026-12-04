@@ -93,6 +93,7 @@ public sealed partial class CampaignRun
         _chronicle.AddSaved(extras.Chronicle);
         RoadPlan = extras.RoadPlan;
         AnnalsRunId = extras.AnnalsRunId;
+        RestoreFrontierReliefPostings(extras.FrontierRelief);
         foreach (int battle in extras.AnsweredBattles)
         {
             _answeredBattles.Add(battle);
@@ -131,7 +132,8 @@ public sealed partial class CampaignRun
         }
 
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
-            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null, AnnalsRunId), World);
+            RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
+            AnnalsRunId, SaveFrontierReliefPostings()), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -473,6 +475,7 @@ public sealed partial class CampaignRun
 
             _fresh.Add(e);
             ObserveSeaFog(e);
+            ObserveFrontierReliefPosting(e);
             EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);
@@ -901,14 +904,14 @@ public sealed partial class CampaignRun
         }
     }
 
-    public void HonorMemorial(int site, bool prayer)
+    public void HonorMemorial(int site, bool prayer = false, bool tend = false)
     {
         if (HeroMode)
         {
             _simulation.Submit(new HonorMemorialCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
-                Site = site, Prayer = prayer,
+                Site = site, Prayer = prayer, Tend = tend,
             });
             if (Time.PlayerPaused)
             {
@@ -1327,7 +1330,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
-            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.RoadFoodGiven => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.MarketCargoPosted => true,
             CampaignEventKind.IndependentSchoolLessonHeld => true,
@@ -1952,7 +1955,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.Drilled => Loc.F("{0} {1} 하루 내내 무리를 조련했다 — 풋내기 {2}명이 노련병이 됐다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.RoadMealGiven => Loc.F("{0} {1} {2}에서 길양식 한 끼를 받았다", when,
-                PeopleText.Subject(PersonName(e.CharacterA)), World.AgeRoadMealAt(e.Region)?.Place?.Local() ?? where),
+                PeopleText.Subject(PersonName(e.CharacterA)), e.RoadMealSource?.Local() ?? where),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.Camped => e.Amount > 0
                 ? (e.Value >= 1 ? Loc.F("{0} {1} 길벗 {2}명과 불가에 둘러앉아 밤을 난다 — 이야기가 오가며 정이 든다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길벗 {2}명과 빈속으로 한데서 밤을 난다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount))

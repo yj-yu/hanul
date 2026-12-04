@@ -12,6 +12,31 @@ public partial class TownView
     private readonly List<(int Person, int From)> _arrivingResidents = new(VisitorSlots);
     private CampaignRun? _residentRun;
     private int _residentTick;
+    private int AddSagaResidents(int available)
+    {
+        if (available <= 0)
+        {
+            return 0;
+        }
+
+        int added = 0;
+        foreach (int id in _run!.SagaGreetingsAt(_region).Keys)
+        {
+            if (added == available)
+            {
+                break;
+            }
+
+            if (_run!.World.CharacterById(id) is { } person && CanShowResident(person)
+                && !_npcs.Exists(npc => npc.Id == id))
+            {
+                AddNamedResident(person);
+                added++;
+            }
+        }
+
+        return added;
+    }
 
     private bool CanShowResident(Character person) => _run is { } run && person.Id != run.HeroId
         && person.Post != CharacterPost.Prisoner && person.IsAdultAt(run.World.Day, run.World.DaysPerYear)
@@ -189,6 +214,23 @@ public partial class TownView
             _npcs.RemoveAt(i);
         }
 
+        named += AddSagaResidents(ResidentSlots + VisitorSlots - named);
+        if (_marketDoor.HasValue && named < ResidentSlots + VisitorSlots)
+        {
+            IReadOnlyList<LifeNote> news = run.World.TownNewsOf(_region);
+            for (int i = news.Count - 1; i >= 0 && named < ResidentSlots + VisitorSlots; i--)
+            {
+                LifeNote note = news[i];
+                if (note.Kind == LifeNoteKind.Activity && note.Other >= 0 &&
+                    (uint)note.Def < (uint)run.World.ActivityList.Count &&
+                    run.World.ActivityList[note.Def].Id == CampaignWorld.MarketShiftActivity)
+                {
+                    BringWorker(note.Person);
+                    BringWorker(note.Other);
+                }
+            }
+        }
+
         foreach ((int id, int from) in _arrivingResidents)
         {
             if (named >= ResidentSlots + VisitorSlots)
@@ -203,5 +245,16 @@ public partial class TownView
             }
         }
         _arrivingResidents.Clear();
+
+        void BringWorker(int id)
+        {
+            if (named < ResidentSlots + VisitorSlots && run.World.CharacterById(id) is { } worker
+                && run.World.IsWorkingMarketShift(worker) && CanShowResident(worker)
+                && !_npcs.Exists(npc => npc.Id == id))
+            {
+                AddNamedResident(worker);
+                named++;
+            }
+        }
     }
 }

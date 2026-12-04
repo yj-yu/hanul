@@ -27,6 +27,9 @@ public sealed class CampaignFrontierFoodAidTests
 
         Assert.Equal(4, bag.Satchel[food]);
         Assert.Equal(7_999, town.Stock[food]);
+        CampaignEvent receipt = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketFoodDonated);
+        Assert.Equal((town.Region, hero.Id, food, 4, world.MarketFoodAt(town.Region).Coverage),
+            (receipt.Region, receipt.CharacterA, receipt.Value, receipt.Amount, receipt.People));
         Assert.Equal(purse, hero.Silver);
         Assert.Equal(coffer, town.Coffer);
         foreach (int c in Enumerable.Range(0, others.Length).Where(c => c != food))
@@ -55,6 +58,35 @@ public sealed class CampaignFrontierFoodAidTests
         world.Advance(new SimCommand[] { Aid(world, hero, remaining, 2) });
         Assert.Equal(4, world.WayfarerOf(hero.Id)!.Satchel[food]);
         Assert.Equal(7_999, town.Stock[food]);
+    }
+
+    [Fact]
+    public void AResidentRemembersTheDonationThatMakesItPossibleToFeedReturnees()
+    {
+        var (world, setup, hero, town, _, food) = Start();
+        Array.Clear(town.Stock);
+        Array.Clear(town.Desired);
+        town.Desired[food] = 10_000;
+        Character witness = world.People.First(person => person.Id != hero.Id && world.MayTravel(person)
+            && !world.IsAsleep(person) && world.SoulOf(person.Id) is not null);
+        witness.Region = town.Region;
+        witness.TravelTo = -1;
+        Soul soul = world.SoulOf(witness.Id)!;
+        var first = Assert.IsType<FrontierFoodAidQuote>(world.FrontierFoodAidOf(hero, town.Region, food));
+        world.Advance(new SimCommand[] { Aid(world, hero, first, 1) with { Quantity = 1 } });
+        Assert.Equal(-1, Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketFoodDonated).CharacterB);
+        Assert.DoesNotContain(soul.Memories, memory => memory.Kind == MemoryKind.WitnessedMarketRelief);
+
+        var last = Assert.IsType<FrontierFoodAidQuote>(world.FrontierFoodAidOf(hero, town.Region, food));
+        world.Advance(new SimCommand[] { Aid(world, hero, last, 2) with { Quantity = 7 } });
+        CampaignEvent receipt = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketFoodDonated && e.Amount == 7);
+        Assert.Equal(witness.Id, receipt.CharacterB);
+        Assert.True(world.MarketFoodAt(town.Region).HasRoomToFeedReturnees);
+        var remembered = new Memory(world.Day, MemoryKind.WitnessedMarketRelief, hero.Id, town.Region, receipt.People);
+        Assert.Contains(remembered, soul.Memories);
+        CampaignWorld restored = Restore(world, setup);
+        Assert.Contains(remembered, restored.SoulOf(witness.Id)!.Memories);
+        Assert.Equal(Hash(world), Hash(restored));
     }
 
     [Theory]

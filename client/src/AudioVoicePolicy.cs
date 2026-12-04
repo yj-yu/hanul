@@ -17,12 +17,19 @@ internal static class AudioVoicePolicy
 
     internal const string FootstepGroup = "one:footstep0";
 
-    /// <summary>Named clips and random walking variants must obey the same quiet policy.</summary>
+    /// <summary>Named and random interface/walking clips share their respective quiet policies.</summary>
     internal static (float VolumeDb, int GapMs, bool MayInterrupt, string? Group) ForClip(
         string name, float volumeDb, int gapMs, bool mayInterrupt, string? group)
-        => name is "footstep00" or "footstep01" or "footstep02" or "footstep03"
+    {
+        if (name.StartsWith("click_", StringComparison.Ordinal))
+        {
+            return (ClickVolume(volumeDb), ClickGap(gapMs), false, ClickGroup);
+        }
+
+        return name is "footstep00" or "footstep01" or "footstep02" or "footstep03"
             ? (FootstepVolume(volumeDb), FootstepGap(gapMs), false, FootstepGroup)
             : (volumeDb, gapMs, mayInterrupt, group);
+    }
 
     /// <summary>Respect both the clip's own cooldown and the optional variation-family cooldown.</summary>
     internal static bool CanPlay(IReadOnlyDictionary<string, ulong> played, string name, string? group, ulong now, int gapMs)

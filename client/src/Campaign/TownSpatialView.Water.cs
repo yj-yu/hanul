@@ -76,10 +76,23 @@ internal sealed partial class TownSpatialView
             ALBEDO = mix(base, reflection, glimmer * (quiet_pool ? 0.43 : 1.0));
             ALBEDO += vec3(0.066, 0.087, 0.077) * lines * (0.52 + sheen * 0.48);
             ALBEDO += vec3(0.037, 0.054, 0.050) * upper_ripple * (0.42 + sheen * 0.58);
-            if (freshwater_channel) {
+            if (freshwater_channel || side_channel) {
                 // Reading the shoals against a deeper channel keeps the bright water from flattening the banks.
-                float channel_depth = smoothstep(0.18, 0.95, shore_distance);
+                float shoal = side_channel ? (basin - 0.5) * 0.15 : 0.0;
+                float channel_depth = smoothstep(0.18, 0.95, shore_distance + shoal);
                 ALBEDO *= mix(vec3(1.04, 1.06, 0.98), vec3(0.68, 0.83, 0.84), channel_depth);
+                if (side_channel) {
+                    // Slow shadow bands within the current and bright sky in the gaps.
+                    // Stretch the pattern downstream and muffle the fine streaks in the distance.
+                    vec2 across = vec2(-flow_direction.y, flow_direction.x);
+                    vec2 current = vec2(dot(moving, flow_direction), dot(p, across));
+                    float channel = sin(current.y * 0.038 + sin(current.x * 0.018) * 1.59);
+                    float bend = smoothstep(-0.48, 0.77, channel + (basin - 0.5) * 1.27);
+                    vec3 moving_shadow = ALBEDO * vec3(0.48, 0.70, 0.66);
+                    ALBEDO = mix(ALBEDO, moving_shadow, channel_depth * bend * (0.48 + sheen * 0.38));
+                    float broken_light = (0.34 + lines * 0.45 + upper_ripple * 0.21) * (1.0 - bend);
+                    ALBEDO = mix(ALBEDO, reflection, channel_depth * broken_light * (0.26 + sheen * 0.24));
+                }
             }
             if (has_shore) {
                 float shelf = 1.0 - smoothstep(0.05, 0.76, shore_distance);
@@ -174,13 +187,15 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void UpdateCoastalWaterLight(float day)
+    private void UpdateCoastalWaterLight(float day, Vector3? towardSun)
     {
         _fieldCoastalDay = day * (1f - 0.58f * _seaMist);
-        Vector3 towardSun = _sun.Basis.Z.Normalized();
         foreach (ShaderMaterial water in _fieldCoastalOptics)
         {
-            water.SetShaderParameter("coastal_sun", towardSun);
+            if (towardSun is { } direction)
+            {
+                water.SetShaderParameter("coastal_sun", direction);
+            }
             water.SetShaderParameter("coastal_day", _fieldCoastalDay);
         }
     }

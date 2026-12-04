@@ -29,9 +29,16 @@ public static class UiTheme
     public static readonly Color JourneyBrass = new(0.82f, 0.70f, 0.47f, 0.50f);
     public static readonly Color JourneySecondary = new("#d4ccbb");
     public static readonly Color CampaignDivider = new(JourneyBrass, 0.28f);
+    public static readonly Color CommandHover = new(UiPalette.Cream, 0.08f);
+    public static readonly Color CommandSelected = new(JourneyBrass, 0.20f);
+    public const int CommandTabSize = 9;
+    public const int CommandTextSize = 10;
+    public const int CommandRowHeight = 19;
+    public const int CommandDockHeight = 19;
     public const int CampaignHeadingSize = 14;
     public const int CampaignReadingSize = 9;
     public const int JourneyPlaceSize = 13;
+    public const int JourneyPlaceCompactSize = 12;
     public const int JourneyDetailSize = 9;
 
     // Radii in design pixels (the window draws them at 2x or more, so they stay round).
@@ -47,6 +54,11 @@ public static class UiTheme
     public const int Space3 = 6;
     public const int Space4 = 8;
     public const int Space5 = 12;
+
+    // Trail signs.
+    public const int JourneyWaymarkSize = 12;
+    public const int JourneyLandmarkSize = 10;
+    public const int JourneyTagTextWidth = 184;
 
     // Motion, in seconds.
     public const double Quick = 0.12;

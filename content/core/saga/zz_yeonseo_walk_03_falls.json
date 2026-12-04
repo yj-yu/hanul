@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_03_falls",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "물소리가 들리는 쪽",
+    "en": "In the Direction of the Water"
+  },
+  "text": {
+    "ko": "돌골에서 바로 내려와 바람재에 닿자 연서는 사람들 속에서 손을 들었다. 어머니 이야기를 아는 이는 나루에 앉아 있었다. 그 사람은 폭포를 보러 와도 한 번에 끝까지 내려갈 필요는 없다며, 신을 벗어 두던 마른 바위를 가리켰다.",
+    "en": "Coming straight down from Dolgol into Baramjae, you see Yeonseo raise her hand in the crowd. A ferryman who remembers her mother is sitting at the landing. He says you needn't go all the way down to see the falls and shows where people used to leave their shoes by a dry rock."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_02_two_paths",
+        "days": 1
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_02_two_paths",
+        "option": 0
+      }
+    ],
+    "arriveFrom": "core:region/dolgol"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_yeonseo_walk_02_two_paths",
+    "text": {
+      "ko": "돌골에서 바람재까지 곧장 내려가 나룻사람을 만났다.",
+      "en": "They went straight from Dolgol to Baramjae and met the ferryman."
+    }
+  }
+}

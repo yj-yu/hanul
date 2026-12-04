@@ -14,12 +14,18 @@ public static class LifeText
     public static string FirstLegExpenses(RoadDepartureQuote quote)
     {
         string expenses = Loc.F("첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
-        return quote.GivenRations > 0 ? expenses + ", " + GivenRoadMeal(quote) : expenses;
+        if (quote.GivenRations > 0)
+        {
+            expenses += ", " + GivenRoadMeal(quote);
+        }
+        return quote.RouteMarking is { } marking ? expenses + ", " + MarkedRoad(marking) : expenses;
     }
 
     public static string GivenRoadMeal(RoadDepartureQuote quote) => quote.GivenRationSource is { } source
         ? Loc.F("{0}에서 {1}끼", source.Local(), quote.GivenRations)
         : Loc.F("부엌에서 {0}끼", quote.GivenRations);
+
+    public static string MarkedRoad(LocalizedText marking) => Loc.F("‘{0}’ 길표지로 시간 단축", marking.Local());
 
     public static string Venue(string venue) => venue switch
     {
@@ -44,6 +50,7 @@ public static class LifeText
         null => string.Empty,
         "self" => Loc.T("세상을 떠났다"),
         "state" => Loc.T("지금 처지로는 할 수 없다"),
+        "storyActivity" => Loc.T("지금 맡은 이야기 작업이 없다"),
         "jailed" => Loc.T("옥에 갇혀 있다"),
         "travel" => Loc.T("길을 가는 중이다"),
         "place" => Loc.T("고을에 있지 않다"),
@@ -51,6 +58,7 @@ public static class LifeText
         "encounter-away" => Loc.T("만난 곳으로 돌아가야 한다"),
         "encounter-tide" => Loc.T("물때가 맞지 않는다"),
         "busy" => Loc.T("다른 일을 하는 중"),
+        "asleep" => Loc.T("잠든 중"),
         "fame" => Loc.T("이름이 모자라다"),
         "heat" => Loc.T("악명 때문에 안 된다"),
         "skill" => Loc.T("솜씨가 모자라다"),

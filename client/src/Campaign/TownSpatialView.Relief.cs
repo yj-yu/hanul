@@ -5,6 +5,8 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float FieldBridgeDeckHeight = 0.68f;
+    private const float MaxFieldBridgeCrown = 5.8f;
+    private const int FieldBridgeSections = 10;
     private const float MountainTrailRow = 210f;
     private readonly List<Rect2> _fieldBridgeSpans = new();
     private FieldRelief? _fieldRelief;
@@ -12,7 +14,7 @@ internal sealed partial class TownSpatialView
     private bool _fieldRockAlbedoLoaded;
 
     private Vector3 GroundSpatial(Vector2 at, float above = 0f) =>
-        Spatial(at, above + FieldSurfaceLevel(at));
+        Spatial(at, above + (TryTownBridgeHeight(at, out float bridge) ? bridge : FieldSurfaceLevel(at)));
 
     private float FieldSurfaceLevel(Vector2 at)
     {
@@ -21,7 +23,12 @@ internal sealed partial class TownSpatialView
         {
             if (span.HasPoint(at))
             {
-                return Mathf.Max(ground, FieldBridgeSurface(span, at.X));
+                float width = span.Size.X / FieldBridgeSections;
+                float section = (at.X - span.Position.X) / width;
+                float left = span.Position.X + Mathf.Floor(section) * width;
+                float surface = Mathf.Lerp(FieldBridgeSurface(span, left), FieldBridgeSurface(span, left + width),
+                    section - Mathf.Floor(section));
+                return Mathf.Max(ground, surface);
             }
         }
         return ground;
@@ -30,7 +37,7 @@ internal sealed partial class TownSpatialView
     private static float FieldBridgeSurface(Rect2 span, float x)
     {
         float across = Mathf.Clamp((x - span.Position.X) / span.Size.X * 2f - 1f, -1f, 1f);
-        float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, 5.8f);
+        float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, MaxFieldBridgeCrown);
         return FieldBridgeDeckHeight + (1f - across * across) * crown;
     }
 
@@ -61,8 +68,8 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)
     {
-        Vector2 view = GroundToView(world);
         float height = FieldSurfaceLevel(world);
+        Vector2 view = ProjectToView(Spatial(world, height));
         return ViewToGround(view + screen, height) - ViewToGround(view, height);
     }
 
@@ -74,97 +81,187 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldPointer(Vector2 screen)
     {
-        if (_fieldRelief is null)
+        if (_fieldRelief is null && _fieldBridgeSpans.Count == 0)
         {
             return ViewToGround(screen);
         }
 
         Vector2 pixel = screen * _renderDensity;
         Vector3 origin = _camera.ProjectRayOrigin(pixel);
-        Vector3 step = _camera.ProjectRayNormal(pixel);
-        // Walk down the ray to the first surface, including the top of a cliff above a valley.
-        float previous = (240f - origin.Y) / step.Y;
-        for (int band = 220; band >= -300; band -= 20)
+        Vector3 direction = _camera.ProjectRayNormal(pixel);
+        if (direction.Y >= -0.001f)
         {
-            float next = (band - origin.Y) / step.Y;
-            Vector3 point = origin + step * next;
-            if (point.Y <= FieldSurfaceLevel(Local(point)))
+            return ViewToGround(screen);
+        }
+        float fallback = -origin.Y / direction.Y;
+        float groundHit = _fieldRelief is { } relief ? TerrainHit(relief, fallback) : fallback;
+        float deckHit = FieldBridgeHit(origin, direction);
+        return FieldLocal(origin + direction * Mathf.Min(groundHit, deckHit));
+
+        float TerrainHit(FieldRelief relief, float fallbackDistance)
+        {
+            const int bandHeight = 20;
+            int firstBand = Mathf.FloorToInt(Mathf.Min(220f, relief.PointerCeiling + 0.01f) / bandHeight) * bandHeight;
+            float previous = (firstBand + bandHeight - origin.Y) / direction.Y;
+            for (int band = firstBand; band >= -300; band -= bandHeight)
             {
-                for (int refinement = 0; refinement < 8; refinement++)
+                float next = (band - origin.Y) / direction.Y;
+                Vector3 point = origin + direction * next;
+                if (point.Y <= relief.Height(FieldLocal(point)))
                 {
-                    float mid = (previous + next) * 0.5f;
-                    point = origin + step * mid;
-                    if (point.Y > FieldSurfaceLevel(Local(point)))
+                    for (int refinement = 0; refinement < 8; refinement++)
                     {
-                        previous = mid;
+                        float mid = (previous + next) * 0.5f;
+                        point = origin + direction * mid;
+                        if (point.Y > relief.Height(FieldLocal(point)))
+                        {
+                            previous = mid;
+                        }
+                        else
+                        {
+                            next = mid;
+                        }
                     }
-                    else
+                    return next;
+                }
+                previous = next;
+            }
+            return fallbackDistance;
+        }
+    }
+
+    private float FieldBridgeHit(Vector3 origin, Vector3 direction)
+    {
+        float nearest = float.PositiveInfinity;
+        if (_fieldBridgeSpans.Count == 0)
+        {
+            return nearest;
+        }
+
+        Vector2 atCrown = FieldLocal(origin + direction * ((FieldBridgeDeckHeight + MaxFieldBridgeCrown - origin.Y) / direction.Y));
+        Vector2 atBase = FieldLocal(origin + direction * ((FieldBridgeDeckHeight - origin.Y) / direction.Y));
+        Rect2 corridor = new Rect2(atCrown, Vector2.Zero).Expand(atBase).Grow(0.001f);
+        foreach (Rect2 span in _fieldBridgeSpans)
+        {
+            if (!span.Intersects(corridor))
+            {
+                continue;
+            }
+
+            float width = span.Size.X / FieldBridgeSections;
+            float left = span.Position.X;
+            float low = FieldBridgeSurface(span, left);
+            for (int section = 0; section < FieldBridgeSections; section++)
+            {
+                float right = span.Position.X + (section + 1) * width;
+                float high = FieldBridgeSurface(span, right);
+                float slope = (high - low) / width;
+                float closing = slope * direction.X - direction.Y;
+                if (closing > 0.00001f)
+                {
+                    float distance = (origin.Y - low - (origin.X - left) * slope) / closing;
+                    Vector2 hit = FieldLocal(origin + direction * distance);
+                    if (distance >= 0f && distance < nearest && hit.X >= left - 0.001f && hit.X <= right + 0.001f
+                        && hit.Y >= span.Position.Y && hit.Y < span.End.Y)
                     {
-                        next = mid;
+                        nearest = distance;
                     }
                 }
-                return Local(origin + step * next);
+                left = right;
+                low = high;
             }
-            previous = next;
         }
-        return ViewToGround(screen);
-
-        static Vector2 Local(Vector3 point) => new(point.X, point.Z / DepthScale);
+        return nearest;
     }
+
+    private static Vector2 FieldLocal(Vector3 point) => new(point.X, point.Z / DepthScale);
 
     internal void AddMountainPassScenery(FieldRelief relief, int width)
     {
-        float valley = relief.ValleySide;
-        var posts = new List<Transform3D>();
-        var rails = new List<Transform3D>();
-        Vector3 previousPost = Vector3.Zero;
-        for (int x = -264; x <= width + 260; x += 18)
-        {
-            float trailY = relief.TrailY(x);
-            if (x > 50 && x < width - 48)
-            {
-                Vector2 post = new(x, trailY + valley * (35f + Mathf.Sin(x * 0.031f) * 3f));
-                Vector3 top = GroundSpatial(post, 6.4f);
-                posts.Add(FieldTransform(post, 4f, new Vector3(3.1f, 9f, 3.1f), 0.25f));
-                if (previousPost != Vector3.Zero)
-                {
-                    Vector3 delta = top - previousPost;
-                    var orientation = new Basis(Vector3.Up, -Mathf.Atan2(delta.Z, delta.X));
-                    rails.Add(new Transform3D(orientation.Scaled(new Vector3(delta.Length(), 1.2f, 1.2f)), (top + previousPost) * 0.5f));
-                }
-                previousPost = top;
-            }
-        }
-
+        AddMountainTrailRail(relief, width);
         AddMountainValleyStream(relief, width);
         AddValleyMist(relief, width);
         AddMountainValleyGroves(relief, width);
         AddMountainRoadsideGroves(relief, width);
         AddMountainPassOutcrops(relief, width);
         AddMountainCairns(relief);
-        var timber = new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#725b4c")) };
-        AddFieldInstances(timber, posts);
-        AddFieldInstances(timber, rails);
 
+        float valley = relief.ValleySide;
+        var darkSteps = new List<Transform3D>();
+        var lightSteps = new List<Transform3D>();
         foreach (float x in new[] { 271f, width - 271f })
         {
             float y = relief.TrailY(x);
             Vector2 entrance = new(x, y - valley * 48f);
-            Node3D cave = AddFieldCave(entrance, Vector2.Down * valley);
+            Node3D cave = AddFieldCave(entrance, Vector2.Down * valley, "echo_cave",
+                TownGround.Hash((int)entrance.X, (int)entrance.Y, 4727));
             cave.Visible = true;
             cave.Scale = new Vector3(1.61f, 1.25f, 1.38f);
             for (int step = 0; step < 7; step++)
             {
                 Vector2 foot = new(x, y - valley * (22f + step * 3.7f));
-                _fortifications.AddChild(new MeshInstance3D
-                {
-                    Mesh = new BoxMesh { Size = new Vector3(25f, 1f + step * 0.63f, 6.3f),
-                        Material = FieldMaterial(new Color(step % 2 == 0 ? "#807783" : "#908278")) },
-                    Position = GroundSpatial(foot, 0.4f + step * 0.31f),
-                });
+                Vector3 size = new(25f, 1f + step * 0.63f, 6.3f);
+                var transform = new Transform3D(Basis.FromScale(size), GroundSpatial(foot, 0.4f + step * 0.31f));
+                (step % 2 == 0 ? darkSteps : lightSteps).Add(transform);
             }
         }
 
+        BoxMesh dark = CaveTread("#807783");
+        BoxMesh light = CaveTread("#908278");
+        AddFieldInstances(dark, darkSteps)!.Name = "MountainDarkSteps";
+        AddFieldInstances(light, lightSteps)!.Name = "MountainLightSteps";
+
+        BoxMesh CaveTread(string color)
+        {
+            var material = (ShaderMaterial)CliffRock(color).SurfaceGetMaterial(0)!.Duplicate();
+            material.SetShaderParameter("texture_weight", 0.46f);
+            return new BoxMesh { Size = Vector3.One, Material = material };
+        }
+    }
+
+    private void AddMountainTrailRail(FieldRelief relief, int width)
+    {
+        const float margin = 54f;
+        float reach = width - margin * 2f;
+        if (reach <= 0f)
+        {
+            return;
+        }
+
+        float spacing = GameOptions.LowGraphics ? 27f : 21f;
+        int spans = Mathf.CeilToInt(reach / spacing);
+        var posts = new List<Transform3D>(spans + 1);
+        var handrail = new List<Transform3D>(spans);
+        Vector3 previous = Vector3.Zero;
+        for (int i = 0; i <= spans; i++)
+        {
+            float x = margin + reach * i / spans;
+            float edge = 34f + Mathf.Sin(x * 0.033f) * 2.4f;
+            var foot = new Vector2(x, relief.TrailY(x) + relief.ValleySide * edge);
+            float top = 7.1f + Mathf.Sin(i * 2.4f) * 0.5f;
+            posts.Add(FieldTransform(foot, top * 0.5f - 0.55f,
+                new Vector3(2.8f, top + 1.1f, 2.9f), 0.23f + Mathf.Sin(i * 1.7f) * 0.15f));
+
+            Vector3 joint = GroundSpatial(foot, top - 1.8f);
+            if (i > 0)
+            {
+                Vector3 delta = joint - previous;
+                Vector3 along = delta.Normalized();
+                Vector3 side = along.Cross(Vector3.Up).Normalized();
+                Vector3 up = side.Cross(along);
+                var beams = new Basis(delta, up * 1.45f, side * 1.35f);
+                handrail.Add(new Transform3D(beams, (joint + previous) * 0.5f));
+            }
+            previous = joint;
+        }
+
+        // The beam's first axis is the actual post-to-post vector, including the trail's grade.
+        Material postsMaterial = FieldMaterial(new Color("#66564a"));
+        Material railsMaterial = (GameOptions.LowGraphics ? null : WeatheredTimber()) ?? FieldMaterial(new Color("#806b56"));
+        var postsNode = AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = postsMaterial }, posts);
+        var railsNode = AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = railsMaterial }, handrail);
+        postsNode!.Name = "MountainTrailPosts";
+        railsNode!.Name = "MountainTrailRails";
     }
 
     private void PresentFieldRelief(Vector2 start, Vector2 end, Material material, FieldRelief relief)
@@ -173,19 +270,26 @@ internal sealed partial class TownSpatialView
         int terrainColumns = Mathf.CeilToInt((end.X - start.X) / 14f) + 1;
         const int channelSteps = 12;
         int columns = river is null ? terrainColumns : terrainColumns + channelSteps;
-        int rows = Mathf.CeilToInt((end.Y - start.Y) / (relief.MountainPass || river is not null ? 8f : 16f)) + 1;
+        float rowSpacing = relief.MountainPass || river is not null ? 8f : relief.TravelBank is not null ? 10f : 16f;
+        int rows = Mathf.CeilToInt((end.Y - start.Y) / rowSpacing) + 1;
         float riverMiddle = river?.CentreAt((start.Y + end.Y) * 0.5f) ?? 0f;
         int westSteps = Mathf.Clamp(Mathf.RoundToInt((riverMiddle - start.X) / 14f), 1, terrainColumns - 2);
         int eastSteps = terrainColumns - 1 - westSteps;
         relief.Cache(start, end, terrainColumns, rows);
+        // Keep the full height grid for the normals. Only the sampled strips need GPU vertices.
+        List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows) : null;
+        int meshRows = sampledRows?.Count ?? rows;
         var positions = new Vector3[columns * rows];
-        var normals = new Vector3[positions.Length];
-        var uvs = new Vector2[positions.Length];
+        Vector3[] meshPositions = sampledRows is null ? positions : new Vector3[columns * meshRows];
+        var normals = new Vector3[meshPositions.Length];
+        var uvs = new Vector2[meshPositions.Length];
         bool seasonal = relief.HasSeasonalGround;
         BasaltRidge? volcanicRidge = relief.VolcanicRidge;
-        Color[]? cover = river is not null || seasonal || volcanicRidge is not null ? new Color[positions.Length] : null;
+        Color[]? cover = river is not null || seasonal || volcanicRidge is not null ? new Color[meshPositions.Length] : null;
+        int outputRow = 0;
         for (int y = 0; y < rows; y++)
         {
+            bool keep = sampledRows is null || y == sampledRows[outputRow];
             float across = Mathf.Lerp(start.Y, end.Y, y / (rows - 1f));
             float centre = river?.CentreAt(across) ?? 0f;
             float halfWidth = river?.HalfWidthAt(across) ?? 0f;
@@ -195,11 +299,23 @@ internal sealed partial class TownSpatialView
                 float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(centre, span, x);
                 var at = new Vector2(along, across + (relief.MountainPass ? relief.TrailY(along) - MountainTrailRow : 0f));
                 int i = y * columns + x;
-                positions[i] = Spatial(at, relief.Height(at));
-                uvs[i] = at;
+                Vector3 point = Spatial(at, relief.Height(at));
+                positions[i] = point;
+                if (!keep)
+                {
+                    continue;
+                }
+
+                int vertex = outputRow * columns + x;
+                if (sampledRows is not null)
+                {
+                    meshPositions[vertex] = point;
+                }
+
+                uvs[vertex] = at;
                 if (cover is not null)
                 {
-                    float bank = relief.ForestBank is { } woodland ? woodland.Sample(at).Rock : 0f;
+                    float bank = relief.ForestBank?.Sample(at).Rock ?? relief.TravelBank?.Sample(at).Rock ?? 0f;
                     if (river is not null)
                     {
                         float side = Mathf.Sign(along - centre);
@@ -207,32 +323,37 @@ internal sealed partial class TownSpatialView
                         float dampWidth = 48f + 18f * Mathf.Sin(across * 0.022f + side * 1.7f);
                         bank = Mathf.SmoothStep(7f, 18f, margin) * (1f - Mathf.SmoothStep(33f, 46f + dampWidth, margin));
                     }
-                    cover[i] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f,
+                    cover[vertex] = new Color(bank, seasonal ? relief.SeasonExposure(at) : 0f, 0f,
                         volcanicRidge?.ExposedRock(at) ?? 0f);
                 }
             }
+
+            if (keep)
+            {
+                outputRow++;
+            }
         }
 
-        for (int y = 0; y < rows; y++)
+        for (int row = 0; row < meshRows; row++)
         {
+            int y = sampledRows?[row] ?? row;
             for (int x = 0; x < columns; x++)
             {
-                int i = y * columns + x;
+                int vertex = row * columns + x;
                 Vector3 north = positions[Math.Max(y - 1, 0) * columns + x];
                 Vector3 south = positions[Math.Min(y + 1, rows - 1) * columns + x];
                 Vector3 west = positions[y * columns + Math.Max(x - 1, 0)];
                 Vector3 east = positions[y * columns + Math.Min(x + 1, columns - 1)];
-                normals[i] = (south - north).Cross(east - west).Normalized();
-                if (seasonal && cover is not null && cover[i].G > 0f)
+                normals[vertex] = (south - north).Cross(east - west).Normalized();
+                if (seasonal && cover is not null && cover[vertex].G > 0f)
                 {
-                    float dip = (north.Y + south.Y + west.Y + east.Y) * 0.25f - positions[i].Y;
-                    cover[i].B = Mathf.SmoothStep(0.09f, 0.92f, dip);
+                    float dip = (north.Y + south.Y + west.Y + east.Y) * 0.25f - meshPositions[vertex].Y;
+                    cover[vertex].B = Mathf.SmoothStep(0.09f, 0.92f, dip);
                 }
             }
         }
 
-        List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows) : null;
-        _ground.Mesh = ReliefSurface(material, columns, rows, positions, normals, uvs, cover, sampledRows);
+        _ground.Mesh = ReliefSurface(material, columns, meshRows, meshPositions, normals, uvs, cover);
 
         float ChannelColumn(float centre, float span, int column)
         {
@@ -266,15 +387,15 @@ internal sealed partial class TownSpatialView
     }
 
     private static ArrayMesh ReliefSurface(Material material, int columns, int rows, Vector3[] positions,
-        Vector3[] normals, Vector2[] uvs, Color[]? cover, List<int>? sampledRows = null)
+        Vector3[] normals, Vector2[] uvs, Color[]? cover)
     {
-        int strips = (sampledRows?.Count ?? rows) - 1;
+        int strips = rows - 1;
         var indices = new int[(columns - 1) * strips * 6];
         int index = 0;
         for (int y = 0; y < strips; y++)
         {
-            int near = (sampledRows?[y] ?? y) * columns;
-            int far = (sampledRows?[y + 1] ?? y + 1) * columns;
+            int near = y * columns;
+            int far = near + columns;
             for (int x = 0; x < columns - 1; x++)
             {
                 indices[index++] = near + x;

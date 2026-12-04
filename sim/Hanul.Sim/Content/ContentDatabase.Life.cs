@@ -387,6 +387,12 @@ public sealed partial class ContentDatabase
                     break;
             }
 
+            if (effect.Hardship is { } hardship &&
+                (effect.Kind != LifeEffectKind.Relief || !_hardships.TryGetValue(hardship, out HardshipDef? target) || target.Boon))
+            {
+                throw new ContentException(owner.Value, $"a named hardship must be an adverse hardship on a relief effect ({hardship}).");
+            }
+
             if (effect.Max is { } max && max <= effect.Amount)
             {
                 throw new ContentException(owner.Value, $"a {effect.Kind} effect's max {max} is not above its amount {effect.Amount}.");

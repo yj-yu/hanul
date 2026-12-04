@@ -109,12 +109,45 @@ public sealed class AudioVoicePolicyTests
 
     [Theory]
     [InlineData("knifeSlice1")]
-    [InlineData("click_003")]
+    [InlineData("error_004")]
+    [InlineData("bookFlip1")]
     [InlineData("footstep04")]
     public void OtherClipsKeepTheirRequestedPolicy(string name)
     {
         var policy = AudioVoicePolicy.ForClip(name, -12f, 60, true, "other");
         Assert.Equal((-12f, 60, true, "other"), policy);
+    }
+
+    [Theory]
+    [InlineData("click_001")]
+    [InlineData("click_002")]
+    [InlineData("click_003")]
+    public void NamedClicksUseTheSamePolicyAsInterfaceConfirm(string name)
+    {
+        var direct = AudioVoicePolicy.ForClip(name, -14f, 60, true, "other");
+        Assert.Equal((-20f, 180, false, AudioVoicePolicy.ClickGroup), direct);
+        var quiet = AudioVoicePolicy.ForClip(name, -30f, 250, false, AudioVoicePolicy.ClickGroup);
+        Assert.Equal((-30f, 250, false, AudioVoicePolicy.ClickGroup), quiet);
+        Assert.Equal(-1, AudioVoicePolicy.Select(0, new[] { Voice.Busy }, direct.MayInterrupt));
+    }
+
+    [Fact]
+    public void NamedClicksShareConfirmCooldownButNotFootstepCooldown()
+    {
+        var played = new Dictionary<string, ulong>();
+        var click = AudioVoicePolicy.ForClip("click_002", -14f, 60, true, null);
+        var confirm = AudioVoicePolicy.ForClip("click_003", -20f, 180, false, AudioVoicePolicy.ClickGroup);
+        var step = AudioVoicePolicy.ForClip("footstep00", -12f, 60, true, null);
+        AudioVoicePolicy.RecordPlayed(played, "click_002", click.Group, 1000);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_003", confirm.Group, 1179, confirm.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", confirm.Group, 1180, confirm.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep00", step.Group, 1001, step.GapMs));
+        AudioVoicePolicy.RecordPlayed(played, "footstep00", step.Group, 1001);
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", confirm.Group, 1180, confirm.GapMs));
+        Assert.False(AudioVoicePolicy.CanPlay(played, "footstep01", step.Group, 1180, step.GapMs));
+        AudioVoicePolicy.RecordPlayed(played, "click_003", confirm.Group, 1180);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "click_002", click.Group, 1359, click.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_002", click.Group, 1360, click.GapMs));
     }
 
     [Fact]

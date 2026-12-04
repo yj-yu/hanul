@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_moon_height_04_carved_marks",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "다시 잴 수 있는 종이",
+    "en": "A Page to Measure From Again"
+  },
+  "text": {
+    "ko": "백수관에 돌아온 종이는 접힌 자리가 해져 있었다. 태경에서 돌판을 갈던 석공이 두 검은 선 사이에 일한 날을 써 보냈다. 자기 손으로 높인 것이 들보가 아니었다는 말을 사람들이 먼저 읽어 줬으면 한다고 했다. 동해는 그 글을 밤 종 아래 붙였다. 옛 폭포의 날짜는 누가 다시 찾기 전까지 빈 채로 두었다.",
+    "en": "The page that comes back to Baeksu is worn through at the fold. The mason who cut the slab in Taegyeong has written the day he worked between the two black lines. He hopes people will read first that it was not the beam his hands raised. Donghae hangs that account beneath the night bell. The old date at the falls remains blank until someone can find more."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_height_03_hearing",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_moon_height_03_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_moon_height_03_hearing",
+    "text": {
+      "ko": "틀린 보고 옆에 다시 잴 두 기준점을 남겼다. 폭포의 옛날은 아직 확인하지 못했다.",
+      "en": "The correction kept both points for measuring again. The earlier day at the falls remained unverified."
+    }
+  }
+}

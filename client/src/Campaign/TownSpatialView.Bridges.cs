@@ -5,8 +5,225 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private void AddFieldBridgeArch(Rect2 footprint, Material stone, Material plinth)
+    {
+        Vector2 centre = footprint.GetCenter();
+        float half = footprint.Size.X * 0.5f - 13f;
+        float width = footprint.Size.Y * 0.5f * DepthScale - 0.45f;
+        float front = centre.Y * DepthScale;
+        float spring = FieldRiverChannel.WaterLevel - 0.4f;
+        float crown = FieldBridgeSurface(footprint, centre.X) - 2.7f;
+        const int divisions = 22;
+        using var body = FieldSurface();
+        using var trim = FieldSurface();
+
+        for (int i = 0; i < divisions; i++)
+        {
+            float a = Mathf.Lerp(-half, half, i / (float)divisions);
+            float b = Mathf.Lerp(-half, half, (i + 1f) / divisions);
+            float ax = centre.X + a, bx = centre.X + b;
+            float sillA = Opening(a), sillB = Opening(b);
+            float topA = FieldBridgeSurface(footprint, ax) - 0.12f;
+            float topB = FieldBridgeSurface(footprint, bx) - 0.12f;
+            float gap = Math.Min((b - a) * 0.08f, 0.23f);
+            float trimA = ax + gap, trimB = bx - gap;
+            float cutA = Opening(a + gap), cutB = Opening(b - gap);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float face = front + side * width;
+                var lower = new Vector3(ax, sillA, face);
+                var next = new Vector3(bx, sillB, face);
+                Quad(body, lower, next, new Vector3(ax, topA, face), new Vector3(bx, topB, face), reverse: side < 0);
+
+                // A shallow facing lip and small joints read as separate laid stones as the camera turns.
+                face += side * 0.19f;
+                Quad(trim, new Vector3(trimA, cutA - 0.19f, face), new Vector3(trimB, cutB - 0.19f, face),
+                    new Vector3(trimA, cutA + 1.48f, face), new Vector3(trimB, cutB + 1.48f, face), reverse: side < 0);
+            }
+
+            Quad(body, new Vector3(ax, sillA, front - width), new Vector3(bx, sillB, front - width),
+                new Vector3(ax, sillA, front + width), new Vector3(bx, sillB, front + width), reverse: true, ceiling: true);
+        }
+
+        body.GenerateNormals();
+        trim.GenerateNormals();
+        AddFieldSurface(body, plinth);
+        AddFieldSurface(trim, stone);
+
+        float Opening(float x)
+        {
+            float t = x / half;
+            return Mathf.Lerp(spring, crown, Mathf.Sqrt(Math.Max(0f, 1f - t * t)));
+        }
+
+        static void Quad(SurfaceTool batch, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool reverse, bool ceiling = false)
+        {
+            Write(a);
+            Write(reverse ? c : b);
+            Write(reverse ? b : c);
+            Write(c);
+            Write(reverse ? d : b);
+            Write(reverse ? b : d);
+
+            void Write(Vector3 vertex)
+            {
+                batch.SetUV(new Vector2(vertex.X, ceiling ? vertex.Z : -vertex.Y));
+                batch.AddVertex(vertex);
+            }
+        }
+    }
+
+    private const int FieldBridgeLightLimit = 4;
+    private readonly List<OmniLight3D> _fieldBridgeLights = [];
+    private bool _fieldBridgeLightsOn;
+
+    private void AddFieldBridgeLanterns(Rect2 footprint, Material timber, Material stone)
+    {
+        var cap = new CylinderMesh
+        {
+            TopRadius = 0.36f,
+            BottomRadius = 2.48f,
+            Height = 1.66f,
+            RadialSegments = 4,
+            Rings = 1,
+            Material = stone,
+        };
+        var centre = footprint.GetCenter();
+        foreach (int side in new[] { -1, 1 })
+        {
+            Vector2 rail = centre + new Vector2((footprint.Size.X * 0.5f - 2.2f) * side, footprint.Size.Y * 0.5f * side);
+            float top = FieldBridgeSurface(footprint, rail.X);
+            var lantern = new Node3D { Name = "FieldBridgeLantern", Position = Spatial(rail, top) };
+            _fortifications.AddChild(lantern);
+            AddPiece(lantern, new Vector3(0f, 3.65f, 0f), new Vector3(1.35f, 7.3f, 1.35f), timber);
+            AddPiece(lantern, new Vector3(0f, 6.07f, 0f), new Vector3(3.0f, 0.55f, 3.0f), stone);
+            AddPiece(lantern, new Vector3(0f, 7.28f, 0f), new Vector3(2.16f, 2.2f, 2.16f), _lanternPaper);
+            for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                AddPiece(lantern, new Vector3(x * 1.14f, 7.31f, z * 1.14f), new Vector3(0.31f, 2.45f, 0.31f), timber);
+            }
+            lantern.AddChild(new MeshInstance3D
+            {
+                Mesh = cap,
+                Position = Vector3.Up * 8.85f,
+                Rotation = Vector3.Up * (Mathf.Pi / 4f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+            if (_fieldBridgeLights.Count < FieldBridgeLightLimit)
+            {
+                var lamp = new OmniLight3D
+                {
+                    Position = new Vector3(0f, 7.28f, side * -0.8f),
+                    LightColor = new Color("#ffb76d"),
+                    LightEnergy = 0.68f,
+                    OmniRange = 21f,
+                    OmniAttenuation = 1.45f,
+                    ShadowEnabled = false,
+                    Visible = false,
+                };
+                lantern.AddChild(lamp);
+                _fieldBridgeLights.Add(lamp);
+            }
+        }
+    }
+
+    private void SetFieldBridgeLights(bool night)
+    {
+        bool lit = night && !GameOptions.LowGraphics;
+        if (_fieldBridgeLightsOn == lit)
+        {
+            return;
+        }
+        _fieldBridgeLightsOn = lit;
+        foreach (OmniLight3D light in _fieldBridgeLights)
+        {
+            light.Visible = lit;
+        }
+    }
+
+    private const float BridgeBoardLift = 0.37f;
+    private const float BridgeBoardThickness = 0.38f;
+    private const float MaxTownBridgeRise = 2.45f;
+    private const float TownBridgePlane = Deck + BridgeBoardLift + BridgeBoardThickness * 0.5f;
+    private readonly Dictionary<Vector2I, TownBridgeRun> _townBridgeRuns = new();
+    private int _townBridgeTile;
+
+    private readonly record struct TownBridgeRun(float From, float To, bool EastWest)
+    {
+        internal float RiseAt(Vector2 world)
+        {
+            float along = EastWest ? world.X : world.Y;
+            float fraction = Mathf.Clamp((along - From) / (To - From), 0f, 1f);
+            return Mathf.Sin(fraction * Mathf.Pi) * Mathf.Min(MaxTownBridgeRise, (To - From) * 0.087f);
+        }
+    }
+
+    private Vector2I TownBridgeCell(Vector2 at) =>
+        new(Mathf.FloorToInt(at.X / _townBridgeTile), Mathf.FloorToInt(at.Y / _townBridgeTile));
+
+    private bool TryTownBridgeHeight(Vector2 at, out float height)
+    {
+        if (_townBridgeRuns.Count > 0 && _townBridgeRuns.TryGetValue(TownBridgeCell(at), out TownBridgeRun run))
+        {
+            height = TownBridgePlane + run.RiseAt(at);
+            return true;
+        }
+        height = 0f;
+        return false;
+    }
+
+    internal Vector2 TownPointer(Vector2 screen)
+    {
+        Vector2 flat = ViewToGround(screen);
+        if (_townBridgeRuns.Count == 0)
+        {
+            return flat;
+        }
+
+        // Cast down from the highest plank. The local span also handles rays near the end of a bridge.
+        const float high = TownBridgePlane + MaxTownBridgeRise + 0.08f;
+        Vector2 top = ViewToGround(screen, high);
+        Vector2I cell = TownBridgeCell(flat);
+        if (cell == TownBridgeCell(top) && !_townBridgeRuns.ContainsKey(cell))
+        {
+            return flat;
+        }
+
+        const int slices = 8;
+        for (int slice = 1; slice <= slices; slice++)
+        {
+            float below = 1f - slice / (float)slices;
+            if (!HitsDeck(below))
+            {
+                continue;
+            }
+
+            float above = below + 1f / slices;
+            for (int i = 0; i < 7; i++)
+            {
+                float probe = (above + below) * 0.5f;
+                if (HitsDeck(probe))
+                {
+                    below = probe;
+                }
+                else
+                {
+                    above = probe;
+                }
+            }
+            return flat.Lerp(top, below);
+        }
+        return flat;
+
+        bool HitsDeck(float fraction) => TryTownBridgeHeight(flat.Lerp(top, fraction), out float height)
+            && fraction * high <= height;
+    }
+
     private void AddTownBridges(TownPlan plan, int tile, Color timberHue, Color stoneHue)
     {
+        _townBridgeRuns.Clear();
+        _townBridgeTile = tile;
         var decking = new List<Transform3D>();
         var framing = new List<Transform3D>();
         var footings = new List<Transform3D>();
@@ -30,18 +247,35 @@ internal sealed partial class TownSpatialView
                     (Neighbor(x - 1, y, TownTile.Bridge) || Neighbor(x + 1, y, TownTile.Bridge)));
                 Vector2 forward = eastWest ? Vector2.Right : Vector2.Down;
                 Vector2 across = eastWest ? Vector2.Down : Vector2.Right;
+                Vector2I step = eastWest ? Vector2I.Right : Vector2I.Down;
+                Vector2I first = new(x, y);
+                Vector2I last = first;
+                while (Neighbor(first.X - step.X, first.Y - step.Y, TownTile.Bridge))
+                {
+                    first -= step;
+                }
+                while (Neighbor(last.X + step.X, last.Y + step.Y, TownTile.Bridge))
+                {
+                    last += step;
+                }
+                var bridge = new TownBridgeRun((eastWest ? first.X : first.Y) * tile,
+                    ((eastWest ? last.X : last.Y) + 1) * tile, eastWest);
+                _townBridgeRuns.Add(new Vector2I(x, y), bridge);
+
                 float run = tile * (eastWest ? 1f : DepthScale);
                 float reach = tile * (eastWest ? DepthScale : 1f);
                 var axis = new Basis(Vector3.Up, eastWest ? 0f : -Mathf.Pi / 2f);
 
-                Add(framing, centre, Deck - 0.11f, new Vector3(run, 1.02f, reach - 0.15f), axis);
+                Add(framing, centre, Deck - 0.11f + bridge.RiseAt(centre), new Vector3(run, 1.02f, reach - 0.15f),
+                    SlopeAt(centre, forward, axis));
                 const int boards = 5;
                 for (int i = 0; i < boards; i++)
                 {
                     float offset = tile * ((i + 0.5f) / boards - 0.5f);
                     Vector2 at = centre + forward * offset;
-                    float lift = 0.37f + (i % 3) * 0.025f;
-                    Add(decking, at, Deck + lift, new Vector3(run / boards - 0.15f, 0.38f, reach - 0.43f), axis);
+                    float lift = BridgeBoardLift + bridge.RiseAt(at);
+                    Add(decking, at, Deck + lift, new Vector3(run / boards - 0.15f, BridgeBoardThickness, reach - 0.43f),
+                        SlopeAt(at, forward, axis));
                     for (int side = -1; side <= 1; side += 2)
                     {
                         Vector2 peg = at + across * (side * (tile * 0.41f));
@@ -54,6 +288,13 @@ internal sealed partial class TownSpatialView
                 AddRail(Vector2.Up, north);
                 AddRail(Vector2.Down, south);
 
+                Basis SlopeAt(Vector2 at, Vector2 along, Basis yaw)
+                {
+                    float rise = bridge.RiseAt(at + along) - bridge.RiseAt(at - along);
+                    float length = along.X != 0f ? 2f : 2f * DepthScale;
+                    return yaw * new Basis(Vector3.Back, Mathf.Atan2(rise, length));
+                }
+
                 void AddRail(Vector2 edge, bool facesWater)
                 {
                     if (!facesWater)
@@ -65,16 +306,19 @@ internal sealed partial class TownSpatialView
                     float length = tile * (alongX ? 1f : DepthScale);
                     var yaw = new Basis(Vector3.Up, alongX ? 0f : -Mathf.Pi / 2f);
                     Vector2 rail = centre + edge * (tile * 0.5f - 0.86f);
-                    float height = Deck + 4f;
-                    Add(decking, rail, height, new Vector3(length, 0.52f, 0.84f), yaw);
-                    Add(framing, rail, Deck + 2.35f, new Vector3(length, 0.35f, 0.58f), yaw);
-                    Add(framing, rail - edge * 0.10f, Deck - 0.91f, new Vector3(length, 1.38f, 1.01f), yaw);
+                    float rise = bridge.RiseAt(rail);
+                    Basis slope = SlopeAt(rail, span, yaw);
+                    Add(decking, rail, Deck + 4f + rise, new Vector3(length, 0.52f, 0.84f), slope);
+                    Add(framing, rail, Deck + 2.35f + rise, new Vector3(length, 0.35f, 0.58f), slope);
+                    Add(framing, rail - edge * 0.10f, Deck - 0.91f + rise, new Vector3(length, 1.38f, 1.01f), slope);
                     for (int side = -1; side <= 1; side += 2)
                     {
                         Vector2 post = rail + span * (side * tile * 0.31f);
-                        Add(framing, post, Deck + 1.73f, new Vector3(0.94f, 5.28f, 0.91f), yaw);
-                        Add(decking, post, Deck + 4.48f, new Vector3(1.19f, 0.43f, 1.13f), yaw);
-                        Add(framing, post - edge * 0.47f, Deck - 3.1f, new Vector3(1.40f, 5.4f, 1.30f), yaw);
+                        float postRise = bridge.RiseAt(post);
+                        Add(framing, post, Deck + 1.73f + postRise, new Vector3(0.94f, 5.28f, 0.91f), yaw);
+                        Add(decking, post, Deck + 4.48f + postRise, new Vector3(1.19f, 0.43f, 1.13f), yaw);
+                        Add(framing, post - edge * 0.47f, Deck - 3.1f + postRise * 0.5f,
+                            new Vector3(1.40f, 5.4f + postRise, 1.30f), yaw);
                     }
                     Vector2 pier = rail - edge * 1.85f;
                     float baseHeight = Mathf.Lerp(Canal, Deck, 0.32f);

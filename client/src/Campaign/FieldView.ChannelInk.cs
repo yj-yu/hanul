@@ -17,6 +17,8 @@ public partial class FieldView
     };
 
     private ArrayMesh? _flatChannelBank;
+    private ArrayMesh? _flatChannelWater;
+    private Texture2D? _flatChannelWaterTile;
     private const int ReedWindFrames = 24;
     private const float ReedWindPeriod = 4.8f;
     private readonly ArrayMesh?[] _flatChannelReeds = new ArrayMesh?[ReedWindFrames];
@@ -24,21 +26,22 @@ public partial class FieldView
 
     private void DrawFlatChannel(Vector2 centre, Vector2 radii, Vector2 offset)
     {
-        if (_waterTile is { } tile)
+        Texture2D? tile = _waterTile;
+        if (_flatChannelWater is null || _flatChannelWaterTile != tile)
         {
-            DrawTexturedEllipse(centre + offset, radii, tile, new Color("#89c8b0"));
+            _flatChannelWaterTile = tile;
+            _flatChannelWater = BakeShoreFill(tile is null ? EllipseOutline : TexturedEllipseOutline, centre, radii, tile);
         }
-        else
-        {
-            DrawEllipse(centre + offset, radii, new Color("#406e67"));
-        }
+        DrawMesh(_flatChannelWater, tile, new Transform2D(0f, centre + offset),
+            tile is null ? new Color("#406e67") : new Color("#89c8b0"));
 
         _flatChannelBank ??= BakeChannelBank(centre, radii);
         DrawMesh(_flatChannelBank, texture: null, transform: new Transform2D(0f, offset));
         bool still = UiFx.Still || GameOptions.LowGraphics;
         float time = still ? 0f : _time;
-        DrawFlatRiffle(centre + new Vector2(-WayWidth * 0.25f, radii.Y * 0.70f), offset, time);
-        DrawFlatRiffle(centre + new Vector2(WayWidth * 0.23f, radii.Y * 0.56f), offset, time + 2f);
+        var view = new Rect2(-offset, new Vector2(Width, Height)).Grow(2f);
+        DrawFlatRiffle(centre + new Vector2(-WayWidth * 0.25f, radii.Y * 0.70f), offset, time, view);
+        DrawFlatRiffle(centre + new Vector2(WayWidth * 0.23f, radii.Y * 0.56f), offset, time + 2f, view);
 
         DrawChannelDrift(centre, radii, offset, time);
         int frame = (int)(time / ReedWindPeriod * ReedWindFrames) % ReedWindFrames;
@@ -72,9 +75,10 @@ public partial class FieldView
         }
     }
 
-    private void DrawFlatRiffle(Vector2 centre, Vector2 offset, float time)
+    private void DrawFlatRiffle(Vector2 centre, Vector2 offset, float time, Rect2 view)
     {
-        if (!InView(centre, 125f))
+        // A stroke can move 58px either side of its origin and extend up to 12px downstream.
+        if (!view.Intersects(new Rect2(centre - new Vector2(58f, 17f), new Vector2(128f, 42f))))
         {
             return;
         }
@@ -83,9 +87,17 @@ public partial class FieldView
             float channel = i / 16f;
             float phase = (time * 0.22f + i * 0.311f) % 1f;
             float width = 4f + i % 5 * 2f;
+            Vector2 ripple = new(phase * 116f - 58f, (channel - 0.5f) * 34f + i % 4 * 2f);
+            Vector2 at = centre + ripple;
+            Vector2 span = new(width, width * 0.11f);
+            if (!view.Intersects(new Rect2(at, span)))
+            {
+                continue;
+            }
+
             float fade = Mathf.Sin(phase * Mathf.Pi) * Mathf.Sin(channel * Mathf.Pi);
-            Vector2 at = centre + offset + new Vector2(phase * 116f - 58f, (channel - 0.5f) * 34f + i % 4 * 2f);
-            DrawLine(at.Round(), (at + new Vector2(width, width * 0.11f)).Round(), new Color("#bee0c3", fade * 0.59f));
+            Vector2 screen = centre + offset + ripple;
+            DrawLine(screen.Round(), (screen + span).Round(), new Color("#bee0c3", fade * 0.59f));
         }
     }
 

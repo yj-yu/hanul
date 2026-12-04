@@ -101,6 +101,30 @@ public sealed partial class CampaignWorld
         return line;
     }
 
+    private ChildhoodEpisode? InheritedChildhoodLessonOf(int heir, ChildhoodExample example)
+    {
+        int index = _lineage.FindLastIndex(entry => entry.Hero == heir && entry.ToDay < 0);
+        if (index < 1 || _lineage[index] is not { Generation: > 1 } succession)
+        {
+            return null;
+        }
+
+        for (int i = index - 1; i >= 0; i--)
+        {
+            LineageEntry previous = _lineage[i];
+            if (previous.Line == succession.Line && previous.Generation == succession.Generation - 1)
+            {
+                return ChildhoodOf(heir)
+                    .Where(episode => episode.Teacher == previous.Hero && episode.Example == example)
+                    .OrderByDescending(episode => episode.Stage)
+                    .Select(episode => (ChildhoodEpisode?)episode)
+                    .FirstOrDefault();
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>A newly played hero founds a line, unless they already stand in one.</summary>
     private void BeginLine(Character hero)
     {

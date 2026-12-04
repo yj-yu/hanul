@@ -1359,6 +1359,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        RecordTideSurvey(hero);
         Search(hero);
     }
 

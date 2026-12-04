@@ -11,22 +11,21 @@ public partial class FieldView
     private static readonly ContentId ZaiganSaltMirror = ContentId.Parse("core:landmark/salt_mirror");
     private TownSpatialView? _spatial;
     private FieldRelief? _mountainRelief;
-    private readonly List<(FieldSite Site, Node3D Model)> _spatialLandmarks = new();
-    private readonly HashSet<int> _spatialLandmarkIds = new();
+    private readonly List<(FieldSite Site, Node3D Model, bool Visible)> _spatialLandmarks = new();
+    private readonly Dictionary<int, Aabb?> _spatialLandmarkBounds = new();
     private readonly HashSet<int> _spatialExitRegions = new();
     private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
     private bool _spatialWayCamp;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
+    private readonly List<WayNode> _spatialGatherSprites = new();
     private const float RoadClearanceMargin = 29f;
     private const float TerrainBlendMargin = 45f;
     private const float TerrainRoadReach = RoadClearanceMargin + TerrainBlendMargin;
     private readonly List<ClearanceSegment> _terrainRoadSegments = new();
     private readonly record struct ClearanceSegment(Vector2 Start, Vector2 Direction, float LengthSquared, Rect2 Bounds);
-    private Button? _viewMode;
     private bool _spatialSupported;
-    private bool CanSwitchView => _spatialSupported && !GameOptions.LowGraphics;
-    private bool UseSpatial => CanSwitchView && ExplorationViewMode.PreferSpatial;
+    private bool UseSpatial => _spatialSupported;
     private bool SpatialActive => _spatial is { Visible: true };
 
     internal bool HasPostcardViewport => SpatialActive;
@@ -45,15 +44,13 @@ public partial class FieldView
         QueueRedraw();
     }
 
-    internal void PlaceViewModeButton(float right)
+    internal void PlaceHeader(float right)
     {
-        float buttonX = right - ExplorationViewMode.ButtonWidth;
-        float headerRight = buttonX - 6f;
-        if (_viewMode!.Position.X == buttonX && _headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
+        float headerRight = right - 6f;
+        if (_headerRight == headerRight && _fieldHeader!.Scale == Vector2.One / Scale)
         {
             return;
         }
-        _viewMode.Position = new Vector2(buttonX, _viewMode.Position.Y);
         _headerRight = headerRight;
         FitFieldHeader();
     }
@@ -68,7 +65,6 @@ public partial class FieldView
     private void UpdateSpatial(CampaignWorld world, float delta)
     {
         bool active = UseSpatial;
-        ExplorationViewMode.UpdateButton(_viewMode!, active, CanSwitchView, !InteractionOpen, _spatialSupported);
         if (_spatial is null)
         {
             return;
@@ -95,16 +91,20 @@ public partial class FieldView
 
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         Color tint = Daylight.Tint(hour);
-        float moon = TownSpatialView.FieldNightStrength(hour);
-        Color groundTint = TownSpatialView.FieldGroundMoonlight(tint, moon);
-        Color actorTint = TownSpatialView.FieldActorMoonlight(tint, moon);
-        _spatial.SetFieldNightAmbient(moon);
+        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        Color groundTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
+        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
+        _spatial.SetOutdoorNightAmbient(moon);
         string? season = world.CurrentSeason?.Id;
         _spatial.UpdateAutumnLeaves(season);
-        _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
+        string? visualSeason = TownView.SeasonOverride ?? season;
+        _spatial.UpdateFieldGroundSeason(visualSeason);
+        _spatial.SetRegionalBackdropSeason(visualSeason);
         _spatial.SetCoastalTide(world.Tide);
         _spatial.SetSeaMist(_seaMist);
-        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta);
+        _spatial.SetSkyMoon(world.MoonCycleDay, hour);
+        float rain = visualSeason?.EndsWith("summer", StringComparison.Ordinal) == true ? 1f : 0f;
+        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta, rain);
         StageFieldActors(_spatial, world, actorTint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageSettledMonster(_spatial, tint);
@@ -112,11 +112,23 @@ public partial class FieldView
         StageRoadPassers(_spatial, world, actorTint);
         StageTravelCamps(_spatial, world, tint, hour);
         StageMemorial(_spatial);
-        foreach ((FieldSite site, Node3D model) in _spatialLandmarks)
-        {
-            model.Visible = Peek || (_run?.Explorer is { } explorer && explorer.Sites[site.Id] >= SiteKnowledge.Found);
-        }
+        UpdateSpatialLandmarks();
         _spatial.EndFrame();
+    }
+
+    private void UpdateSpatialLandmarks()
+    {
+        Explorer? explorer = _spatialLandmarks.Count == 0 || Peek ? null : _run?.Explorer;
+        for (int i = 0; i < _spatialLandmarks.Count; i++)
+        {
+            (FieldSite site, Node3D model, bool shown) = _spatialLandmarks[i];
+            bool visible = Peek || (explorer is not null && explorer.Sites[site.Id] >= SiteKnowledge.Found);
+            if (visible != shown)
+            {
+                model.Visible = visible;
+                _spatialLandmarks[i] = (site, model, visible);
+            }
+        }
     }
 
     private void BuildSpatial(CampaignWorld world, TownSpatialView spatial)
@@ -148,10 +160,11 @@ public partial class FieldView
 
         Vector2 size = new(FieldWidth, FieldHeight);
         _spatialLandmarks.Clear();
-        _spatialLandmarkIds.Clear();
+        _spatialLandmarkBounds.Clear();
         _spatialExitRegions.Clear();
         _spatialLandingBoats.Clear();
         _spatialGatherModels.Clear();
+        _spatialGatherSprites.Clear();
         _memorialModel = null;
         FieldRiverChannel? channel = _river ? new FieldRiverChannel(RiverX, RiverHalfAt) : null;
         FieldRelief? relief = _sea ? null :
@@ -169,6 +182,10 @@ public partial class FieldView
             {
                 relief.ForestBank = new ForestTrailBank(_wayRoad, fromBirchwood, WayWidth);
             }
+        }
+        if (relief is not null && riverWay)
+        {
+            relief.TravelBank = new FieldTravelBank(_seas[0].Centre, _seas[0].Radii, _wayRoad);
         }
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
         if (!onWay && !_sea)
@@ -210,10 +227,10 @@ public partial class FieldView
                 new Vector2(1f, 0.12f).Normalized(), 17f);
             spatial.AddTravelChannelRiffle(basin.Centre + new Vector2(size.X * 0.23f, basin.Radii.Y * 0.56f),
                 Vector2.Right, 13f);
-            spatial.AddTravelChannelBank(_seas, size.X, point => !NearRoad(point, 28f),
+            spatial.AddTravelChannelBank(_seas, _wayRoad, size.X, point => !NearRoad(point, 28f),
                 point => Walkable(point) && !NearRoad(point, 33f)
                     && !_nodes.Exists(node => node.Feet.DistanceSquaredTo(point) < 21f * 21f));
-            spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X);
+            spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X, point => !NearRoad(point, 20f));
         }
         foreach ((Vector2 centre, Vector2 radii) in _mud)
         {
@@ -283,7 +300,8 @@ public partial class FieldView
         foreach (FieldSite site in _sites)
         {
             ContentId? landmark = world.LandmarkOf(world.Sites[site.Id])?.Id;
-            Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet), keepMouthInView: true)
+            Node3D? model = site.Cave ? spatial.AddFieldCave(site.Feet, SiteFacingRoad(site.Feet),
+                    world.KindOf(world.Sites[site.Id]).Id.Name, TownGround.Hash(site.Id, _region, world.Seed), keepMouthInView: true)
                 : site.Cascade ? spatial.AddCascadeLandmark(site.Feet)
                 : spatial.AddFieldSite(site.Piece, site.Feet, site.Hit.Size.X, SiteFacingRoad(site.Feet),
                     TownGround.Hash(site.Id, _region, world.Seed),
@@ -292,8 +310,8 @@ public partial class FieldView
                     saltMirror: site.SaltMirror);
             if (model is not null)
             {
-                _spatialLandmarks.Add((site, model));
-                _spatialLandmarkIds.Add(site.Id);
+                _spatialLandmarks.Add((site, model, model.Visible));
+                _spatialLandmarkBounds.Add(site.Id, TownSpatialView.SiteClickVolume(model));
             }
         }
         foreach (WayNode node in _nodes)
@@ -301,7 +319,12 @@ public partial class FieldView
             uint key = TownGround.Hash((int)node.Feet.X, (int)node.Feet.Y, world.Seed);
             if (spatial.AddWayGatherModel(node.Look, node.Feet, key, node.Water) is { } model)
             {
+                model.Visible = !node.Used;
                 _spatialGatherModels.Add(node, model);
+            }
+            else
+            {
+                _spatialGatherSprites.Add(node);
             }
         }
 
@@ -359,11 +382,19 @@ public partial class FieldView
             }
         }
 
-        bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills);
-        float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
-        spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
-            !onWay && _hasTown ? _townAt : null,
-            point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        if (!onWay || biome != Terrain.Mountain)
+        {
+            bool inlandOutcrop = !onWay && _hasTown && biome is (Terrain.Desert or Terrain.Hills or Terrain.Mountain);
+            float landmarkTownMargin = inlandOutcrop ? 110f : 165f;
+            spatial.AddBiomeLandmarks(biome, size, onWay ? _wayRoad : Array.Empty<Vector2>(), bearing,
+                !onWay && _hasTown ? _townAt : null,
+                point => TerrainClearance(point, landmarkTownMargin) >= 0.96f && !IsWater(point) && ClearForDecoration(point));
+        }
+        if (onWay && biome == Terrain.Hills)
+        {
+            spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>
+                Walkable(point) && !NearRoad(point, 24f) && ClearForDecoration(point));
+        }
         IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome);
@@ -401,6 +432,23 @@ public partial class FieldView
                 return;
             }
         }
+    }
+
+    private bool HitFieldSite(FieldSite site, Vector2 ground, Vector2 screen)
+    {
+        if (!SpatialActive)
+        {
+            return site.Hit.Grow(4f).HasPoint(ground);
+        }
+
+        if (_spatialLandmarkBounds.TryGetValue(site.Id, out Aabb? bounds) && bounds is { } volume
+            && _spatial!.HitsSiteVolume(screen, volume))
+        {
+            return true;
+        }
+
+        Vector2 feet = FieldPoint(site.Feet, -_camera);
+        return new Rect2(feet + site.Hit.Position - site.Feet, site.Hit.Size).Grow(4f).HasPoint(screen);
     }
 
     private Vector2 SiteFacingRoad(Vector2 feet)
@@ -598,7 +646,7 @@ public partial class FieldView
         }
         if (_sea)
         {
-            Vector3 deck = view.MoveTravellerBoat(_hero, _time, delta);
+            Vector3 deck = view.MoveTravellerBoat(_hero, _time, delta, _boatWakeStrength * (world.IsNight ? 0.55f : 1f));
             var (sheet, source) = FieldPersonArt(world, hero.Culture, hero, walked: 0f, moving: false);
             if (sheet is not null)
             {

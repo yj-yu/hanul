@@ -16,10 +16,18 @@ public sealed class CampaignHaeinVerseTests
         Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
             .Where(path => !Path.GetFileName(path).StartsWith("zz_haein_", StringComparison.Ordinal)
                 && !Path.GetFileName(path).StartsWith("zz_two_bells_inherited_work_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_two_bells_vigil_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_two_bells_letter_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_two_bells_moonwatch_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zzz_years_first_signal_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_moon_height_", StringComparison.Ordinal)
+                && !Path.GetFileName(path).StartsWith("zz_inherited_work_ledger_", StringComparison.Ordinal)
                 && Path.GetFileName(path) is not ("zz_two_bells_12_central_3.json" or "zz_two_bells_12_central_4.json"
                     or "zz_two_bells_12_shared_3.json" or "zz_two_bells_12_shared_4.json"
                     or "zz_two_bells_12_shared_5.json" or "zz_two_bells_12_shared_6.json"
-                    or "zz_two_bells_13_work_petition.json" or "zz_two_bells_15_rope_work.json" or "zz_second_bell_work.json"))
+                    or "zz_two_bells_13_work_petition.json" or "zz_two_bells_15_rope_work.json" or "zz_second_bell_work.json"
+                    or "zz_moonwatch_open_reading.json"))
+            .Where(CampaignKaramsarAshesTests.IsBeforeHarvestTermsOutcome)
             .Select(OlderFile)));
     private static readonly ContentId Scenario = ContentId.Parse("core:scenario/five_continents");
     private static readonly ContentId Opening = ContentId.Parse("core:saga/hi1_missing_verse");

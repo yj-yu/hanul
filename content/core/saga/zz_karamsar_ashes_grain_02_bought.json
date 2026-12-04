@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_02_bought",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "수레가 가져온 것",
+    "en": "What the Carts Brought"
+  },
+  "text": {
+    "ko": "수레가 두 번째 들어온 날 미르자반 장터에서 아이들이 수레바퀴를 세었다. 장정은 그 사이 자기 밭을 옆집 소로 갈았다며, 가을에 보리 한 자루를 그 집에 갚기로 했다고 말했다. 우린은 미뤘던 소 값을 장부에서 찾다가, 그 값이 사라진 게 아니라 다른 집으로 옮겨 갔다고 했다.\n\n장터에서 곡식값을 받은 사람은 보리 자루 하나를 남겼다. 받아 갈 사람을 누구로 적느냐고 묻자 엘렌은 우린을 돌아봤다. 우린은 오늘 줄에 없던 집 중 어제 끼니를 거른 집부터 불렀다. 그 말을 적고 나서야 올해 것을 ‘흉년’이라 쓰고 덮을 수 있겠다고 말했다. 우린은 수확철에 장터에서 소 값을 다시 알아보자고 했다.",
+    "en": "On the second day the carts enter Mirzavan, children in the market count the wheels. The farmhand says he has plowed his field with his neighbor's ox and will owe that house a sack of barley in autumn. Urin looks up the deferred price of the ox. It has not gone away, he says. It has moved to a different household.\n\nThe merchant who received the grain payment leaves one sack. When he asks whose name to put against it, Ellen looks at Urin. Urin first calls the families absent from today's line who missed a meal yesterday. Only after entering that does he say he can close the page headed “Bad year.” Urin says they should ask the price of an ox at the market again when harvest comes."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "days": 17
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+    "text": {
+      "ko": "국고로 들인 곡식이 미르자반에 닿았다. 소를 빌린 집이 가을에 갚을 보리도 구휼 장부에 올랐다.",
+      "en": "Grain bought with court silver reached Mirzavan. The barley a household would owe for borrowing an ox went into the relief book too."
+    }
+  }
+}

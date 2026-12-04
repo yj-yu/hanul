@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
         uniform float leaf_snow;
         uniform float leaf_autumn;
         uniform float wind_motion;
+        uniform bool needle_crown;
         varying vec3 canopy_position;
         varying float local_height;
 
@@ -36,6 +37,14 @@ internal sealed partial class TownSpatialView
                 * sin(clusters.z * 0.87 + cos(clusters.y * 0.79));
             ALBEDO = foliage_color.rgb * (0.78 + mass * 0.22 + mix(0.5, fleck, fine) * 0.12);
             ALBEDO *= mix(vec3(0.78, 0.86, 0.82), vec3(1.12, 1.08, 0.96), smoothstep(-0.44, 0.4, local_height));
+            if (needle_crown) {
+                vec3 p = canopy_position;
+                float shoots = sin(p.x * 1.36 + p.z * 0.51 + sin(p.y * 1.73))
+                    * sin(p.z * 1.05 - p.x * 0.21 + p.y * 0.61);
+                float fresh = smoothstep(-0.27, 0.71, mass * 0.9 + shoots * 0.63 - 0.26);
+                vec3 needles = mix(vec3(0.72, 0.84, 0.87), vec3(1.31, 1.23, 0.97), fresh);
+                ALBEDO *= mix(vec3(1.0), needles, mix(0.45, 0.88, fine));
+            }
             if (leaf_autumn > 0.0) {
                 float hue = 0.5 + 0.5 * sin(canopy_position.x * 0.073 + canopy_position.z * 0.039);
                 vec3 fall_color = mix(vec3(1.54, 1.02, 0.39), vec3(1.71, 0.64, 0.30), hue);

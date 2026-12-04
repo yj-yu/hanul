@@ -73,6 +73,7 @@ public sealed partial class CampaignWorld
     private FaithDef[] _faithDefs = Array.Empty<FaithDef>();
     private TenetDef[][] _faithTenets = Array.Empty<TenetDef[]>();
     private int[][] _holySites = Array.Empty<int[]>();
+    private int[][] _pilgrimageSites = Array.Empty<int[]>();
     private int[] _faithFamily = Array.Empty<int>();
     private ContentId?[] _familyMyths = Array.Empty<ContentId?>();
     private ContentId?[] _familyBreakings = Array.Empty<ContentId?>();
@@ -109,6 +110,67 @@ public sealed partial class CampaignWorld
 
     /// <summary>Holy sites of a faith that lie in this world, as region indices, first the seat of a temporal head.</summary>
     public IReadOnlyList<int> HolySitesOf(int faith) => _holySites[faith];
+
+    /// <summary>Destinations open to a hero's personal rite, including witnessed and inherited guest shrines.</summary>
+    public IReadOnlyList<int> PilgrimageSitesOf(int faith)
+    {
+        int[] permanent = _pilgrimageSites[faith];
+        List<int>? sites = null;
+        _sagaGuestShrines ??= IndexSagaGuestShrines();
+        if (_sagaGuestShrines.TryGetValue(faith, out List<GuestShrine>? permits))
+        {
+            foreach (GuestShrine shrine in permits)
+            {
+                if (permanent.Contains(shrine.Site) || sites?.Contains(shrine.Site) == true)
+                {
+                    continue;
+                }
+
+                bool open = CurrentRegionalSagaOutcome(shrine.Charter, shrine.Origin, Day + 1) is { } current
+                    ? current.Beat == shrine.Outcome
+                    : HasRegionalLegacyOutcome(_regionData[shrine.Origin].Id, _beatDefs[shrine.Outcome].Id);
+                if (open)
+                {
+                    (sites ??= new List<int>(permanent)).Add(shrine.Site);
+                }
+            }
+        }
+
+        return sites is null ? permanent : sites;
+    }
+
+    private readonly record struct GuestShrine(int Site, int Origin, int Outcome, ContentId Charter);
+
+    private Dictionary<int, List<GuestShrine>>? _sagaGuestShrines;
+
+    private Dictionary<int, List<GuestShrine>> IndexSagaGuestShrines()
+    {
+        var byFaith = new Dictionary<int, List<GuestShrine>>();
+        for (int outcome = 0; outcome < _beatDefs.Length; outcome++)
+        {
+            SagaBeatDef beat = _beatDefs[outcome];
+            if (beat.AnnalsEcho is not { GuestShrineFaiths: { } faiths } echo
+                || !_regionIndex.TryGetValue(beat.When.Reach[0], out int site)
+                || !_regionIndex.TryGetValue(_beatDefs[BeatIndex(echo.Beat)].When.Reach[0], out int origin))
+            {
+                continue;
+            }
+
+            var shrine = new GuestShrine(site, origin, outcome, echo.Beat);
+            foreach (ContentId id in faiths)
+            {
+                int faith = FaithIndexOf(id);
+                if (!byFaith.TryGetValue(faith, out List<GuestShrine>? permits))
+                {
+                    byFaith.Add(faith, permits = new List<GuestShrine>());
+                }
+
+                permits.Add(shrine);
+            }
+        }
+
+        return byFaith;
+    }
 
     public int FervorOf(int faith) => _fervor[faith];
 
@@ -232,6 +294,7 @@ public sealed partial class CampaignWorld
         _familyBreakings = _content.FaithFamilies.OrderBy(f => f.Order).ThenBy(f => f.Id).Select(f => f.Breaking).ToArray();
         _faithTenets = new TenetDef[_faithDefs.Length][];
         _holySites = new int[_faithDefs.Length][];
+        _pilgrimageSites = new int[_faithDefs.Length][];
         _faithFamily = new int[_faithDefs.Length];
         _faithParent = new int[_faithDefs.Length];
         _faithHeresy = new int[_faithDefs.Length];
@@ -257,6 +320,15 @@ public sealed partial class CampaignWorld
             }
 
             _holySites[f] = sites.ToArray();
+            foreach (ContentId guest in def.GuestShrines)
+            {
+                if (TryGetRegionIndex(guest, out int r) && !_sea[r])
+                {
+                    sites.Add(r);
+                }
+            }
+
+            _pilgrimageSites[f] = sites.Count == _holySites[f].Length ? _holySites[f] : sites.ToArray();
             foreach (ContentId culture in def.StartCultures)
             {
                 _cultureFaith[culture] = f;
@@ -720,7 +792,8 @@ public sealed partial class CampaignWorld
             return "forbidden";
         }
 
-        if (Array.IndexOf(_holySites[faith], site) < 0)
+        IReadOnlyList<int> sites = hero ? PilgrimageSitesOf(faith) : _holySites[faith];
+        if (!sites.Contains(site))
         {
             return "site";
         }
@@ -795,6 +868,7 @@ public sealed partial class CampaignWorld
         {
             person.Silver -= PilgrimageSilver;
             EndPilgrimage(person, site);
+            RecordCrossTraditionPilgrimage(person, site);
             return;
         }
 

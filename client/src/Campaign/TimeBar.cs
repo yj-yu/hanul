@@ -14,12 +14,14 @@ public sealed partial class TimeBar : Control
 {
     public const int BarWidth = 128;
     public const int BarHeight = 50;
-    private const int ButtonWidth = 22;
+    private const int Edge = 7;
+    private const int ButtonWidth = (BarWidth - 2 * Edge) / (WorldClock.Levels + 1);
+    private const int ButtonInset = (BarWidth - ButtonWidth * (WorldClock.Levels + 1)) / 2;
     private const int ButtonHeight = 13;
     private const int ButtonY = 26;
 
     private StyleBox? _box;
-    private StyleBox? _buttonBox;
+    private StyleBox? _speedTray;
     private StyleBox? _buttonHoverBox;
     private StyleBox? _buttonActiveBox;
     private StyleBox? _buttonPacedBox;
@@ -46,14 +48,18 @@ public sealed partial class TimeBar : Control
         Size = new Vector2(BarWidth, BarHeight);
         MouseFilter = MouseFilterEnum.Stop;
         _box = UiKit.Box("campaign_plate");
-        _buttonBox = UiTheme.Flat(new Color(UiTheme.SurfaceRaised, 0.56f), UiTheme.Hairline, UiTheme.RadiusSmall);
-        _buttonHoverBox = UiTheme.Flat(UiTheme.SurfaceRaised.Lightened(0.09f), UiTheme.Accent, UiTheme.RadiusSmall);
-        _buttonActiveBox = UiTheme.Flat(new Color(UiTheme.Accent, 0.23f), UiTheme.JourneyBrass, UiTheme.RadiusSmall);
+        _speedTray = UiTheme.Flat(UiTheme.Sunk, UiTheme.Hairline, UiTheme.RadiusSmall + 1);
+        _buttonHoverBox = UiTheme.Flat(UiTheme.TintHover, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0);
+        _buttonActiveBox = UiTheme.Flat(UiTheme.AccentSoft, UiTheme.JourneyBrass, UiTheme.RadiusSmall);
         _buttonPacedBox = UiTheme.Flat(UiTheme.Surface, UiPalette.Sky, UiTheme.RadiusSmall);
-        _year = AddLine(TextStyle.Small, new Rect2(7, 2, 60, 10), UiTheme.JourneySecondary);
-        _hour = AddLine(TextStyle.Small, new Rect2(BarWidth - 52, 2, 45, 10), UiPalette.Cream, HorizontalAlignment.Right);
-        _day = AddLine(TextStyle.Heading, new Rect2(7, 10, BarWidth - 14, 13), UiPalette.GoldHi, fontSize: UiTheme.JourneyPlaceSize);
-        _status = AddLine(TextStyle.Muted, new Rect2(7, 39, BarWidth - 14, 10), UiTheme.JourneySecondary);
+        const int hourWidth = 29;
+        _year = AddLine(TextStyle.Small, new Rect2(Edge, 2, BarWidth - 2 * Edge, 9), UiTheme.JourneySecondary);
+        _hour = AddLine(TextStyle.Body, new Rect2(BarWidth - Edge - hourWidth, 10, hourWidth, 14), UiPalette.Cream, HorizontalAlignment.Right);
+        _hour.AddThemeFontOverride("font", PixelFont.Bold);
+        _day = AddLine(TextStyle.Heading, new Rect2(Edge, 10, BarWidth - 2 * Edge - hourWidth - UiTheme.Space1, 14), UiPalette.GoldHi,
+            fontSize: UiTheme.CampaignHeadingSize);
+        _status = AddLine(TextStyle.Small, new Rect2(Edge, 39, BarWidth - 2 * Edge, 10), UiTheme.JourneySecondary,
+            fontSize: UiTheme.JourneyDetailSize);
         MouseExited += () => { _hover = -1; QueueRedraw(); };
 
         Label AddLine(TextStyle style, Rect2 rect, Color color, HorizontalAlignment align = HorizontalAlignment.Left, int fontSize = 0)
@@ -63,6 +69,7 @@ public sealed partial class TimeBar : Control
             {
                 label.AddThemeFontSizeOverride("font_size", fontSize);
             }
+            label.VerticalAlignment = VerticalAlignment.Center;
             label.ClipText = true;
             label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             label.TextureFilter = TextureFilterEnum.Linear;
@@ -82,7 +89,18 @@ public sealed partial class TimeBar : Control
         _progress = dayProgress;
         _hourNow = date.Hour;
         Set(_year, TimeText.YearName(date));
-        Set(_day, TimeText.DayName(date));
+        string day = TimeText.DayName(date);
+        if (_day!.Text != day)
+        {
+            _day.Text = day;
+            int size = UiTheme.CampaignHeadingSize;
+            while (size > UiTheme.JourneyDetailSize && PixelFont.Title.GetStringSize(day, fontSize: size).X > _day.Size.X)
+            {
+                size--;
+            }
+
+            _day.AddThemeFontSizeOverride("font_size", size);
+        }
         Set(_hour, TimeText.HourName(date));
 
         string status = TimeText.HeldBy(clock);
@@ -154,21 +172,25 @@ public sealed partial class TimeBar : Control
         }
 
         // The day's progress: night blue to day gold, with a mark for the sun.
-        var track = new Rect2(7, 24, BarWidth - 14, 1);
+        var track = new Rect2(Edge, 24, BarWidth - 2 * Edge, 1);
         DrawRect(track, UiTheme.CampaignDivider);
         float sun = (float)(track.Size.X * _progress);
         bool day = _hourNow is >= 6 and < 19;
         DrawRect(new Rect2(track.Position, new Vector2(sun, 1)), day ? UiPalette.Gold : UiPalette.Sky);
         DrawCircle(new Vector2(track.Position.X + sun, track.Position.Y + 0.5f), 1.6f, day ? UiPalette.GoldHi : UiPalette.Cream);
 
+        DrawStyleBox(_speedTray!, new Rect2(Edge, ButtonY, BarWidth - 2 * Edge, ButtonHeight));
         bool paused = !_clock.Running;
         for (int b = 0; b <= WorldClock.Levels; b++)
         {
             Rect2 box = ButtonRect(b);
             bool on = b == 0 ? paused : !paused && b == _clock.ActiveLevel;
             bool paced = b > 0 && b == _clock.Level && b != _clock.ActiveLevel && !paused;
-            StyleBox style = (on ? _buttonActiveBox : paced ? _buttonPacedBox : _hover == b ? _buttonHoverBox : _buttonBox)!;
-            DrawStyleBox(style, box);
+            StyleBox? style = on ? _buttonActiveBox : paced ? _buttonPacedBox : _hover == b ? _buttonHoverBox : null;
+            if (style is not null)
+            {
+                DrawStyleBox(style, box.Grow(-1f));
+            }
             Color glyph = on ? UiPalette.GoldHi : UiPalette.Cream;
             Vector2 mid = box.GetCenter();
             if (b == 0)
@@ -200,13 +222,13 @@ public sealed partial class TimeBar : Control
         }
     }
 
-    private static Rect2 ButtonRect(int button) => new(7 + button * (ButtonWidth + 1.5f), ButtonY, ButtonWidth, ButtonHeight);
+    private static Rect2 ButtonRect(int button) => new(ButtonInset + button * ButtonWidth, ButtonY, ButtonWidth, ButtonHeight);
 
     private static int ButtonAt(Vector2 at)
     {
         for (int b = 0; b <= WorldClock.Levels; b++)
         {
-            if (ButtonRect(b).Grow(1).HasPoint(at))
+            if (ButtonRect(b).HasPoint(at))
             {
                 return b;
             }
@@ -264,6 +286,7 @@ public sealed partial class TimeBar : Control
             lines.Append(era).Append('\n');
         }
 
+        lines.Append(TimeText.DayName(date)).Append('\n');
         lines.Append(TimeText.DayPart(date.Hour)).Append(' ').Append(TimeText.HourName(date)).Append('\n');
         if (stopLine.Length > 0)
         {

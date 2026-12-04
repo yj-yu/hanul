@@ -7,6 +7,8 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private const float ZoomStep = 1.15f;
+    private const float LowBattlePitch = 29f;
+    private const float TacticalBattlePitch = 55f;
     private bool _panningBattle;
     private bool _orbitingBattle;
     private float _viewPitch = BattleRelief.DefaultPitch;
@@ -15,10 +17,18 @@ public partial class BattleScene
     private float _viewYawTarget;
     private float _viewYawRadians;
     private int _shownPitch;
+    private int _shownYaw = int.MinValue;
     private Vector2 _freeLook;
     private Vector2? _zoomAnchor;
     private Button? _cameraAngleButton;
+    private VBoxContainer? _cameraAngles;
+    private HSlider? _pitchSlider;
+    private HSlider? _yawSlider;
+    private Label? _pitchValue;
+    private Label? _yawValue;
     private Label? _cameraZoomLabel;
+    private Button? _overviewButton;
+    private BattleOverview? _overview;
     private int _shownZoom;
 
     private Control BuildBattleCameraControls()
@@ -47,12 +57,74 @@ public partial class BattleScene
         controls.AddChild(CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다")));
         if (_groundLayer?.Relief is not null)
         {
-            _cameraAngleButton = CommandButton("battle.camera_angle", Loc.T("Alt와 가운데 드래그로 회전과 기울기를 조절한다. Shift+F8로 초기화한다."));
+            string keys = Loc.F("{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화",
+                Hotkeys.Caption("battle.camera_left"), Hotkeys.Caption("battle.camera_right"),
+                Hotkeys.Caption("battle.camera_lower"), Hotkeys.Caption("battle.camera_raise"),
+                Hotkeys.Caption("battle.camera_reset"));
+            string tip = Loc.T("전술 시점, 낮은 시점, 기본 시점을 전환합니다.") + System.Environment.NewLine + keys
+                + System.Environment.NewLine + Loc.T("Alt와 가운데 드래그로 시점을 조절합니다.");
+            _cameraAngleButton = HotkeyButtons.Make(string.Empty);
+            _cameraAngleButton.Alignment = HorizontalAlignment.Left;
+            _cameraAngleButton.TooltipText = Loc.T("회전과 기울기 조절") + System.Environment.NewLine + tip;
+            _cameraAngleButton.Pressed += () => SetCameraAnglesOpen(_cameraAngles is { Visible: false });
             controls.AddChild(_cameraAngleButton);
+            controls.AddChild(BuildCameraAngles(tip));
             UpdateAngleButton();
         }
 
         return controls;
+    }
+
+    private Control BuildCameraAngles(string presetTip)
+    {
+        var panel = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+        panel.AddThemeConstantOverride("separation", 3);
+        (_yawSlider, _yawValue) = Row(-BattleRelief.MaxYaw, BattleRelief.MaxYaw,
+            value => AdjustView((float)value - _viewYawTarget, 0f));
+        (_pitchSlider, _pitchValue) = Row(BattleRelief.MinPitch, BattleRelief.MaxPitch,
+            value => AdjustView(0f, (float)value - _viewPitchTarget));
+
+        panel.AddChild(CommandButton("battle.camera_angle", presetTip));
+        Button reset = HotkeyButtons.Make(Loc.T("시점 초기화"));
+        reset.Pressed += ResetBattleView;
+        panel.AddChild(reset);
+        _cameraAngles = panel;
+        return panel;
+
+        (HSlider Slider, Label Value) Row(float minimum, float maximum, Godot.Range.ValueChangedEventHandler change)
+        {
+            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", 4);
+            Label value = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
+            value.CustomMinimumSize = new Vector2(44f, 0f);
+            row.AddChild(value);
+            var slider = new HSlider
+            {
+                MinValue = minimum,
+                MaxValue = maximum,
+                Step = 1.0,
+                CustomMinimumSize = new Vector2(44f, 11f),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                FocusMode = Control.FocusModeEnum.None,
+                Scrollable = false,
+            };
+            slider.ValueChanged += change;
+            row.AddChild(slider);
+            panel.AddChild(row);
+            return (slider, value);
+        }
+    }
+
+    private void SetCameraAnglesOpen(bool open)
+    {
+        if (_cameraAngles is { } panel)
+        {
+            panel.Visible = open;
+            if (_cameraAngleButton is { } button)
+            {
+                button.Text = Loc.F("기울기 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
+            }
+        }
     }
 
     private void UpdateAngleButton()
@@ -61,8 +133,19 @@ public partial class BattleScene
         if (_cameraAngleButton is { } button && _shownPitch != degrees)
         {
             _shownPitch = degrees;
-            button.Text = Loc.F("기울기 {0}°", degrees);
+            button.Text = Loc.F("기울기 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
+            _pitchValue!.Text = Loc.F("기울기 {0}°", degrees);
+            _pitchSlider!.TooltipText = _pitchValue.Text;
         }
+        int yaw = Mathf.RoundToInt(_viewYaw);
+        if (_yawValue is { } yawValue && _shownYaw != yaw)
+        {
+            _shownYaw = yaw;
+            yawValue.Text = Loc.F("회전 {0}°", yaw);
+            _yawSlider!.TooltipText = yawValue.Text;
+        }
+        _pitchSlider?.SetValueNoSignal(_viewPitchTarget);
+        _yawSlider?.SetValueNoSignal(_viewYawTarget);
     }
 
     private bool HandleBattleCamera(InputEvent input)
@@ -83,11 +166,23 @@ public partial class BattleScene
                 case "battle.camera_far":
                     ZoomBy(1f / ZoomStep);
                     return true;
+                case "battle.overview" when _commandMode:
+                    if (_overview is { } overview)
+                    {
+                        overview.Visible = !overview.Visible;
+                    }
+                    return true;
                 case "battle.camera_angle" when _groundLayer?.Relief is not null:
-                    _viewPitchTarget = _viewPitchTarget >= 50f ? BattleRelief.DefaultPitch : 55f;
+                    float pitch = _viewPitchTarget switch
+                    {
+                        >= 50f => LowBattlePitch,
+                        <= LowBattlePitch => _defaultBattlePitch,
+                        _ => TacticalBattlePitch,
+                    };
+                    AdjustView(0f, pitch - _viewPitchTarget);
                     return true;
                 case "battle.camera_reset" when _groundLayer?.Relief is not null:
-                    AdjustView(-_viewYawTarget, BattleRelief.DefaultPitch - _viewPitchTarget);
+                    ResetBattleView();
                     return true;
             }
         }
@@ -174,11 +269,7 @@ public partial class BattleScene
         float easing = 1f - Mathf.Exp(-15f * dt);
         _viewYaw = EaseAngle(_viewYaw, _viewYawTarget, easing);
         _viewPitch = EaseAngle(_viewPitch, _viewPitchTarget, easing);
-        _viewYawRadians = Mathf.DegToRad(_viewYaw);
-        _camera!.Rotation = _viewYawRadians;
-        _feet!.Rotation = _viewYawRadians;
-        relief.SetView(_viewPitch, _viewYaw);
-        UpdateAngleButton();
+        ApplyBattleView(relief);
     }
 
     private static float EaseAngle(float current, float target, float weight) =>
@@ -226,4 +317,38 @@ public partial class BattleScene
     private Vector2 GeneralViewPoint(float alpha) => LocalGeneralId >= 0
         ? _fx.GeneralAt(LocalGeneralId, alpha)
         : Vector2.One * (World.FieldSize * PixelsPerTile * 0.5f);
+
+    private void BuildBattleOverview()
+    {
+        _overview = new BattleOverview
+        {
+            FocusRequested = point =>
+            {
+                _zoomAnchor = null;
+                _panningBattle = false;
+                _orbitingBattle = false;
+                _leftDragFrom = null;
+                _rightDragFrom = null;
+                _commandCam = ClampToField(point);
+            },
+        };
+        _help!.AddChild(_overview);
+    }
+
+    private void UpdateBattleOverview()
+    {
+        if (_overview is not { Visible: true } overview)
+        {
+            return;
+        }
+        if (!_commandMode || World.IsOver)
+        {
+            overview.Hide();
+            return;
+        }
+
+        overview.Position = new Vector2(_commandPlate!.Position.X - BattleOverview.Width - 5f, _commandPlate.Position.Y);
+        Vector2 halfView = GetViewportRect().Size / (2f * _zoom);
+        overview.Present(World, _camera!.Position, halfView, _viewYawRadians, LocalSide, _selectedSquads, Unseen);
+    }
 }

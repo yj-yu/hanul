@@ -50,7 +50,7 @@ public partial class BattleGround : Node2D
     /// <summary>The field being drawn, so the scene knows when a new battle needs a new ground.</summary>
     public Battlefield? Field { get; private set; }
 
-    public void Present(GroundArt art, string terrain, Battlefield field, string? culture)
+    internal void Present(GroundArt art, string terrain, Battlefield field, string? culture, BattleLighting lighting)
     {
         ArgumentNullException.ThrowIfNull(art);
         ArgumentNullException.ThrowIfNull(field);
@@ -68,7 +68,7 @@ public partial class BattleGround : Node2D
         if (Relief is { } relief)
         {
             relief.Present(field, _fieldMaterial);
-            relief.PresentHamlets(field.Terrain, houses, courts);
+            relief.PresentHamlets(field, houses, courts, lighting);
         }
         else
         {

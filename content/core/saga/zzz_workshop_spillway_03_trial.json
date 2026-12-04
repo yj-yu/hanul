@@ -1,0 +1,32 @@
+{
+  "id": "core:saga/zzz_workshop_spillway_03_trial",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zzz_workshop_spillway",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "첫째는 기다려",
+    "en": "First, Call Out to Wait"
+  },
+  "text": {
+    "ko": "도겸은 빗장을 밀려다가 손을 떼었다. 명서가 하류에서 아직 대답하지 않았다. 오래 걸리는 이유를 묻는 대신 그는 더 기다렸다. 이윽고 명서가 돌아왔다. 종이 뜨는 아이가 수로 옆에 놓아둔 종이발을 챙겨 나올 때까지 기다렸다고 했다.\n\n도겸은 돌려줄 열쇠 하나를 명서에게 내밀었다. “다음엔 내가 아래로 갈 수도 있지요. 그때는 나도 기다리라는 소리를 들을 겁니다.” 명서는 백수관으로 돌아갈 때 대장간에서 만든 받침의 치수를 함께 가져가겠다고 했다.",
+    "en": "Dogyeom reaches for the latch, then takes his hand away. Myeongseo has not called from below. He waits. When she returns, she says she waited for the papermaker's child to fetch the drying screens from beside the channel.\n\nDogyeom offers her one of the keys. “Next time I may be the one below. If so, I expect to hear you tell me to wait.” Myeongseo says she will take the measurements of the new support with her when she returns to Baeksu Pass."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zzz_workshop_spillway_02_key"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_workshop_spillway_02_key",
+        "option": 0
+      }
+    ],
+    "performedActivity": "core:activity/zzz_workshop_spillway_refit"
+  },
+  "promisedVisit": true
+}

@@ -15,6 +15,7 @@ internal sealed partial class TownSpatialView
         uniform float leaf_snow;
         uniform float leaf_autumn;
         uniform float wind_motion;
+        uniform bool conifer = false;
         varying vec2 leaf_uv;
         varying vec2 leaf_variant;
 
@@ -37,6 +38,9 @@ internal sealed partial class TownSpatialView
             float shade = dot(art.rgb, vec3(0.27, 0.60, 0.13));
             vec3 pigment = art.rgb * mix(vec3(0.78, 0.87, 0.72), vec3(1.04, 1.03, 0.92), leaf_variant.y);
             pigment = mix(pigment, vec3(1.25, 0.76, 0.32) * shade, leaf * leaf_variant.x * 0.82);
+            if (conifer) {
+                pigment *= mix(vec3(0.65, 0.75, 0.72), vec3(0.91, 0.99, 0.97), leaf);
+            }
             if (leaf_autumn > 0.0) {
                 float turnover = leaf_autumn * (0.19 + leaf_variant.y * 0.62);
                 vec3 seasonal_hue = mix(vec3(1.35, 1.03, 0.29), vec3(1.41, 0.58, 0.21), leaf_variant.y);
@@ -171,11 +175,12 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddFoliageSprays(Texture2D atlas, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays,
-        bool seasonal, Func<Material, ArrayMesh> buildMesh, bool autumn = false)
+        bool seasonal, Func<Material, ArrayMesh> buildMesh, bool autumn = false, bool conifer = false)
     {
         _foliageSprayShader ??= new Shader { Code = FoliageSprayShader };
         var material = new ShaderMaterial { Shader = _foliageSprayShader };
         material.SetShaderParameter("leaves", atlas);
+        material.SetShaderParameter("conifer", conifer);
         TrackFoliageWind(material);
         if (autumn)
         {
@@ -193,17 +198,42 @@ internal sealed partial class TownSpatialView
             Mesh = buildMesh(material),
             InstanceCount = sprays.Count,
         };
-        for (int i = 0; i < sprays.Count; i++)
-        {
-            instances.SetInstanceTransform(i, sprays[i].Placement);
-            instances.SetInstanceCustomData(i, sprays[i].Variants);
-        }
+        UploadFoliageInstances(instances, sprays);
         _fortifications.AddChild(new MultiMeshInstance3D
         {
             Multimesh = instances,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             ExtraCullMargin = 5f,
         });
+    }
+
+    private static void UploadFoliageInstances(MultiMesh instances,
+        IReadOnlyList<(Transform3D Placement, Color Variants)> sprays)
+    {
+        if (sprays.Count < 64)
+        {
+            for (int i = 0; i < sprays.Count; i++)
+            {
+                instances.SetInstanceTransform(i, sprays[i].Placement);
+                instances.SetInstanceCustomData(i, sprays[i].Variants);
+            }
+            return;
+        }
+
+        // Each instance has a 12-float transform followed by four custom-data channels.
+        const int instanceSize = 16;
+        var buffer = new float[sprays.Count * instanceSize];
+        for (int i = 0; i < sprays.Count; i++)
+        {
+            (Transform3D placement, Color variants) = sprays[i];
+            int offset = i * instanceSize;
+            WriteFieldTransform(buffer, offset, placement);
+            buffer[offset + 12] = variants.R;
+            buffer[offset + 13] = variants.G;
+            buffer[offset + 14] = variants.B;
+            buffer[offset + 15] = variants.A;
+        }
+        instances.Buffer = buffer;
     }
 
     private static ArrayMesh BroadleafSprayMesh(Material material)

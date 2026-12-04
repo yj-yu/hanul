@@ -125,6 +125,12 @@ public enum MemoryKind : byte
 
     /// <summary>After hearing relief news from Other, stayed with family in Value rather than returning to Region.</summary>
     StayedWithFamilyAfterRelief,
+
+    /// <summary>Other restored the local market to the stock needed to feed returning residents. Value is the coverage.</summary>
+    WitnessedMarketRelief,
+
+    /// <summary>Lost someone close in battle; Value is the original bond and Region is where they fell.</summary>
+    MournedBattleDead,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

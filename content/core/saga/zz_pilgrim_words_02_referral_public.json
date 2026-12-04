@@ -1,0 +1,46 @@
+{
+  "id": "core:saga/zz_pilgrim_words_02_referral_public",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_pilgrim_words",
+  "names": {
+    "ko": "편지 옆에 둔 종이",
+    "en": "The Sheet Beside the Letter"
+  },
+  "text": {
+    "ko": "필사자는 추천장에 실었던 문장을 그대로 읽어 줬다. 그다음에 펼친 종이에는 업혀서 잠든 아이와 아이를 집까지 데려온 사람만 있었다. {subjectNominative} 미리 확인한 줄 옆에는 작은 먹점이 있었다. 어머니가 무슨 말을 했는지 적을 자리는 비어 있었다. 다른 길에서 온 순례자가 손을 뻗어 그 종이를 가져갔다.",
+    "en": "The copyist reads the words that went into the recommendation. The next sheet tells of a sleeping child and the person who carried them home. A dot of ink marks each line {subject} already checked. The space for their mother's words is blank. A pilgrim from another road reaches for the sheet."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_pilgrim_words_01_referral",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_referral",
+        "days": 12,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_referral",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "추천장을 마저 읽고 나면, 그날 제가 따로 남긴 종이도 한번 보세요.",
+    "en": "When you've read the recommendation, take a look at the other sheet I left that day."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_pilgrim_words_01_referral",
+    "text": {
+      "ko": "추천장과 순례 이야기는 따로 놓였다. 어머니의 기도는 듣지 못했다고 적었다.",
+      "en": "They kept the recommendation and the account apart and recorded that the mother's prayer went unheard."
+    }
+  },
+  "lore": [
+    "core:lore/zz_pilgrim_words_two_voices"
+  ]
+}

@@ -21,6 +21,7 @@ public sealed class CampaignMarketCrewTests
         long treasury = city.Coffer;
         int oldA = a.Silver;
         int oldB = b.Silver;
+        _ = Hash(world); // Populate the city digest before the shift debits the coffer.
         Morning(world, 0);
 
         Assert.Equal(oldA + CampaignWorld.MarketShiftWage, a.Silver);

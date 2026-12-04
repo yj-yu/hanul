@@ -6,6 +6,16 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string PaintedPixelSampling = """
+        vec2 painted_texels(vec2 p, vec2 dx, vec2 dy) {
+            // Keep sharp clusters on magnified textures and preserve continuous mip selection at a distance.
+            vec2 footprint = clamp(abs(dx) + abs(dy), vec2(0.24), vec2(1.0));
+            vec2 centre = p - vec2(0.5);
+            vec2 edge = clamp(vec2(0.5) + (fract(centre) - vec2(0.5)) / footprint, vec2(0.0), vec2(1.0));
+            return floor(centre) + edge + vec2(0.5);
+        }
+        """;
+
     private const string FieldGroundShader = """
         shader_type spatial;
         render_mode specular_disabled, cull_disabled;
@@ -27,6 +37,9 @@ internal sealed partial class TownSpatialView
         uniform bool mountain_pass;
         uniform bool carved_banks;
         uniform bool forest_bank;
+        uniform bool foothill_way;
+        uniform bool river_way;
+        uniform bool alpine_ground;
         uniform int ground_season;
         varying vec2 season_terrain;
         varying float rock_slope;
@@ -41,6 +54,7 @@ internal sealed partial class TownSpatialView
         varying float basalt_cover;
 
         varying vec2 ground_px;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             ground_px = UV;
@@ -55,15 +69,47 @@ internal sealed partial class TownSpatialView
 
         void fragment() {
             vec2 at = floor(ground_px);
-            vec3 color = texture(base_tile, ground_px / base_size).rgb * terrain_grade.rgb;
+            vec2 ground_dx = dFdx(ground_px);
+            vec2 ground_dy = dFdy(ground_px);
+            vec2 painted_px = painted_texels(ground_px, ground_dx, ground_dy);
+            vec3 color;
             float from_mix = 0.0;
             float to_mix = 0.0;
             if (approach) {
                 float edge = sin(at.y * 0.032) * 26.0 + sin(at.y * 0.085) * 9.0;
                 from_mix = 1.0 - smoothstep(52.0, 265.0, ground_px.x + edge);
                 to_mix = 1.0 - smoothstep(52.0, 265.0, span - ground_px.x - edge);
-                color = mix(color, texture(from_tile, ground_px / from_size).rgb * from_grade.rgb, from_mix);
-                color = mix(color, texture(to_tile, ground_px / to_size).rgb * to_grade.rgb, to_mix);
+                vec2 base_uv = painted_px / base_size;
+                vec2 from_uv = painted_px / from_size;
+                vec2 to_uv = painted_px / to_size;
+                // Select the mip with the continuous world gradients, before snapping to pixel art.
+                vec2 base_dx = ground_dx / base_size;
+                vec2 base_dy = ground_dy / base_size;
+                vec2 from_dx = ground_dx / from_size;
+                vec2 from_dy = ground_dy / from_size;
+                vec2 to_dx = ground_dx / to_size;
+                vec2 to_dy = ground_dy / to_size;
+
+                if (to_mix == 1.0) {
+                    color = textureGrad(to_tile, to_uv, to_dx, to_dy).rgb * to_grade.rgb;
+                } else {
+                    if (from_mix == 1.0) {
+                        color = textureGrad(from_tile, from_uv, from_dx, from_dy).rgb * from_grade.rgb;
+                    } else {
+                        color = textureGrad(base_tile, base_uv, base_dx, base_dy).rgb * terrain_grade.rgb;
+                        if (from_mix > 0.0) {
+                            vec3 origin = textureGrad(from_tile, from_uv, from_dx, from_dy).rgb * from_grade.rgb;
+                            color = mix(color, origin, from_mix);
+                        }
+                    }
+                    if (to_mix > 0.0) {
+                        vec3 destination = textureGrad(to_tile, to_uv, to_dx, to_dy).rgb * to_grade.rgb;
+                        color = mix(color, destination, to_mix);
+                    }
+                }
+            } else {
+                color = textureGrad(base_tile, painted_px / base_size,
+                    ground_dx / base_size, ground_dy / base_size).rgb * terrain_grade.rgb;
             }
             if (ground_detail) {
                 vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / 192.0) * 2.0 - 1.0);
@@ -72,6 +118,40 @@ internal sealed partial class TownSpatialView
                 float cover = mix(0.14, 0.45, smoothstep(-0.65, 0.60, patches));
                 vec3 detail = texture(detail_tile, mirrored).rgb * terrain_grade.rgb;
                 color = mix(color, detail, cover * (1.0 - max(from_mix, to_mix)));
+                if (foothill_way) {
+                    float slope = smoothstep(0.10, 0.49, rock_slope);
+                    float bands = sin(at.x * 0.048 + cos(at.y * 0.067) * 1.14)
+                        * sin(at.y * 0.083 - at.x * 0.022);
+                    float meadow = smoothstep(-0.43, 0.67, bands) * (1.0 - slope * 0.74);
+                    float travel = mix(0.34, 1.0, 1.0 - max(from_mix, to_mix));
+                    float grit = dot(color, vec3(0.22, 0.70, 0.08));
+                    vec3 weathered = mix(color, grit * vec3(0.88, 0.91, 0.73), 0.35);
+                    vec3 turf = mix(detail * vec3(0.64, 0.80, 0.47), weathered, 0.27);
+                    color = mix(color, mix(weathered, turf, meadow * 0.62), travel);
+                }
+                if (river_way) {
+                    float terraces = sin(at.x * 0.032 + sin(at.y * 0.073))
+                        * cos(at.y * 0.058 - at.x * 0.039);
+                    float pockets = sin(at.y * 0.19 - at.x * 0.085)
+                        * sin(at.x * 0.17 + at.y * 0.11);
+                    float growth = smoothstep(-0.55, 0.76, terraces + 0.18 * pockets);
+                    float meadow = growth * (1.0 - 0.68 * smoothstep(0.05, 0.43, rock_slope));
+                    float value = dot(detail, vec3(0.24, 0.67, 0.09));
+                    vec3 grass = mix(vec3(0.080, 0.137, 0.061), vec3(0.26, 0.35, 0.16), value);
+                    float along = 0.83 - 0.34 * max(from_mix, to_mix);
+                    color = mix(color, grass, along * (0.21 + 0.72 * meadow));
+                }
+                if (alpine_ground) {
+                    float bed = sin(at.x * 0.067 + at.y * 0.039 + sin(at.y * 0.091) * 0.89);
+                    float pieces = sin(at.x * 0.182 - at.y * 0.107) * cos(at.y * 0.155 + at.x * 0.069);
+                    float shelter = 1.0 - smoothstep(0.09, 0.36, rock_slope);
+                    float moss_cover = smoothstep(0.08, 0.89, patches + bed * 0.40 + pieces * 0.23) * shelter;
+                    float lightness = dot(detail, vec3(0.24, 0.67, 0.09));
+                    vec3 lichen = mix(vec3(0.17, 0.205, 0.115), vec3(0.35, 0.39, 0.19), lightness);
+                    float alpine = (0.82 - 0.49 * max(from_mix, to_mix));
+                    color = mix(color, lichen, moss_cover * alpine);
+                    color *= 0.96 + 0.082 * bed + 0.035 * pieces;
+                }
             }
             if (relief) {
                 float broad = 0.5 + 0.5 * sin(at.x * 0.019 + sin(at.y * 0.024) * 1.5);
@@ -187,6 +267,7 @@ internal sealed partial class TownSpatialView
         uniform float tide = 0.5;
         varying float water_edge;
         varying vec2 ground_px;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             ground_px = UV;
@@ -253,12 +334,16 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
         _fieldTiledMaterials.Clear();
+        _cascadeMist.Clear();
+        _cascadeMotion = null;
         _wayRoadPaint = null;
         ClearWaterMaterials();
         _coastalMistBank = null;
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
+        _fieldBridgeLights.Clear();
+        _fieldBridgeLightsOn = false;
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
@@ -283,7 +368,8 @@ internal sealed partial class TownSpatialView
         }
         ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
         SetRegionalBackdrop(biome, relief?.MountainPass == true,
-            landProtection: sea ? 0f : fromBiome.HasValue ? 145f : 83f);
+            landProtection: sea ? 0f : fromBiome.HasValue ? 145f : 83f,
+            ferryApproach: relief?.TravelBank is not null);
 
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
@@ -297,6 +383,8 @@ internal sealed partial class TownSpatialView
         {
             ground.SetShaderParameter("detail_tile", groundDetail);
             ground.SetShaderParameter("ground_detail", true);
+            ground.SetShaderParameter("foothill_way", biome == Terrain.Hills && fromBiome.HasValue);
+            ground.SetShaderParameter("alpine_ground", biome == Terrain.Mountain);
         }
         if (relief is not null)
         {
@@ -309,13 +397,15 @@ internal sealed partial class TownSpatialView
                 shader.SetShaderParameter("relief", true);
                 shader.SetShaderParameter("mountain_pass", relief.MountainPass);
                 shader.SetShaderParameter("carved_banks", relief.River is not null);
+                shader.SetShaderParameter("river_way", relief.TravelBank is not null);
                 if (relief.VolcanicRidge is not null && MaterialTile(TerrainMaterial.Basalt) is { } basalt)
                 {
                     shader.SetShaderParameter("basalt_tile", basalt);
                     shader.SetShaderParameter("volcanic_ground", true);
                 }
-                shader.SetShaderParameter("forest_bank", relief.ForestBank is not null);
-                if ((relief.MountainPass || relief.River is not null || relief.ForestBank is not null)
+                bool hasExposedBank = relief.ForestBank is not null || relief.TravelBank is not null;
+                shader.SetShaderParameter("forest_bank", hasExposedBank);
+                if ((relief.MountainPass || relief.River is not null || hasExposedBank)
                     && FieldRockAlbedo() is { } rock)
                 {
                     shader.SetShaderParameter("cliff_albedo", rock);
@@ -371,13 +461,19 @@ internal sealed partial class TownSpatialView
                 stone_dy = dFdy(stone_uv);
             }
             float cover = road_grade.r;
-            if (graded_road && cover < 0.88) {
-                float distance_fade = smoothstep(1.0, 4.5, footprint);
-                float grass = 0.07 * sin(ground_px.x * 0.89 + ground_px.y * 1.09)
-                    + 0.08 * sin(ground_px.x * 0.34 - ground_px.y * 0.57);
-                float grit = mix(hash(at), 0.42, distance_fade);
-                float edge = cover + grass * smoothstep(0.0, 0.24, cover) * (1.0 - distance_fade);
-                if (grit > smoothstep(0.04, 0.84, edge)) {
+            if (graded_road) {
+                // Follow the contours of the verge. Reserve dithering for the subpixel edge,
+                // with larger patches in world space to prevent the shoulder sparkling in motion.
+                vec2 p = ground_px;
+                float clumps = sin(p.x * 0.27 + sin(p.y * 0.34) * 1.6)
+                    * cos(p.y * 0.32 - p.x * 0.22);
+                float sprigs = sin(p.x * 0.84 - p.y * 0.65) * sin(p.y * 0.73 + p.x * 0.33);
+                float edge = cover - 0.45 + 0.13 * clumps
+                    + 0.065 * sprigs * (1.0 - smoothstep(0.65, 2.8, footprint));
+                float pixel = max(0.022, fwidth(edge) * 0.64);
+                vec2 phase = mod(floor(FRAGCOORD.xy), 2.0);
+                float threshold = (0.5 + 2.0 * abs(phase.x - phase.y) + phase.y) * 0.25;
+                if (smoothstep(-pixel, pixel, edge) < threshold) {
                     discard;
                 }
             } else if (feathered && !graded_road && cover < 0.995) {
@@ -552,7 +648,7 @@ internal sealed partial class TownSpatialView
             : WaterMaterial(marsh ? FieldMarshStyle.Peat : shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
                 bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh, sideChannel: sideChannel,
-                coastalOptics: shore && !marsh);
+                coastalOptics: (shore || sideChannel) && !marsh);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);
@@ -666,7 +762,7 @@ internal sealed partial class TownSpatialView
 
         _strandShader ??= new Shader { Code = StrandShader };
         var material = new ShaderMaterial { Shader = _strandShader };
-        if (MaterialTile(TerrainMaterial.CoastalShingle) is { } shingles)
+        if (MaterialTile(TerrainMaterial.PaintedShingle) is { } shingles)
         {
             material.SetShaderParameter("shingle", shingles);
             material.SetShaderParameter("textured", true);
@@ -697,7 +793,7 @@ internal sealed partial class TownSpatialView
         float halfDeck = footprint.Size.Y * 0.5f;
         _fieldBridgeSpans.Add(footprint);
 
-        const int sections = 10;
+        const int sections = FieldBridgeSections;
         var deck = FieldSurface();
         var rails = new List<Transform3D>();
         var posts = new List<Transform3D>();
@@ -738,6 +834,8 @@ internal sealed partial class TownSpatialView
         }
         deck.GenerateNormals();
         AddFieldSurface(deck, stone);
+        AddFieldBridgeArch(footprint, stone, plinth);
+        AddFieldBridgeLanterns(footprint, timber, plinth);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, posts);
         foreach (float side in new[] { -1f, 1f })
@@ -981,6 +1079,32 @@ internal sealed partial class TownSpatialView
         return node;
     }
 
+    private void AddFieldSections(Mesh mesh, IReadOnlyList<Transform3D> instances, bool castShadows = true,
+        float boundsPadding = 0f)
+    {
+        // A MultiMesh is culled as one object. Keep the bounds local along the field's long axis.
+        const float sectionWidth = 384f;
+        var sections = new Dictionary<int, List<Transform3D>>();
+        foreach (Transform3D transform in instances)
+        {
+            int section = Mathf.FloorToInt(transform.Origin.X / sectionWidth);
+            if (!sections.TryGetValue(section, out List<Transform3D>? local))
+            {
+                sections.Add(section, local = new List<Transform3D>());
+            }
+            local.Add(transform);
+        }
+
+        foreach (List<Transform3D> local in sections.Values)
+        {
+            MultiMesh batch = AddFieldInstances(mesh, local, castShadows: castShadows)!.Multimesh;
+            if (boundsPadding > 0f)
+            {
+                batch.CustomAabb = batch.GetAabb().Grow(boundsPadding);
+            }
+        }
+    }
+
     private static void UploadFieldTransforms(MultiMesh batch, IReadOnlyList<Transform3D> instances)
     {
         if (instances.Count < 64)
@@ -997,24 +1121,28 @@ internal sealed partial class TownSpatialView
         var buffer = new float[instances.Count * transformSize];
         for (int i = 0; i < instances.Count; i++)
         {
-            Transform3D transform = instances[i];
-            Basis basis = transform.Basis;
-            Vector3 origin = transform.Origin;
-            int offset = i * transformSize;
-            buffer[offset] = basis.X.X;
-            buffer[offset + 1] = basis.Y.X;
-            buffer[offset + 2] = basis.Z.X;
-            buffer[offset + 3] = origin.X;
-            buffer[offset + 4] = basis.X.Y;
-            buffer[offset + 5] = basis.Y.Y;
-            buffer[offset + 6] = basis.Z.Y;
-            buffer[offset + 7] = origin.Y;
-            buffer[offset + 8] = basis.X.Z;
-            buffer[offset + 9] = basis.Y.Z;
-            buffer[offset + 10] = basis.Z.Z;
-            buffer[offset + 11] = origin.Z;
+            WriteFieldTransform(buffer, i * transformSize, instances[i]);
         }
         batch.Buffer = buffer;
+    }
+
+    // Godot takes the transform as three four-float rows.
+    private static void WriteFieldTransform(float[] buffer, int offset, Transform3D transform)
+    {
+        Basis basis = transform.Basis;
+        Vector3 origin = transform.Origin;
+        buffer[offset] = basis.X.X;
+        buffer[offset + 1] = basis.Y.X;
+        buffer[offset + 2] = basis.Z.X;
+        buffer[offset + 3] = origin.X;
+        buffer[offset + 4] = basis.X.Y;
+        buffer[offset + 5] = basis.Y.Y;
+        buffer[offset + 6] = basis.Z.Y;
+        buffer[offset + 7] = origin.Y;
+        buffer[offset + 8] = basis.X.Z;
+        buffer[offset + 9] = basis.Y.Z;
+        buffer[offset + 10] = basis.Z.Z;
+        buffer[offset + 11] = origin.Z;
     }
 
     private Material TiledFieldMaterial(Texture2D? tile, Color fallback, Texture2D? from = null,

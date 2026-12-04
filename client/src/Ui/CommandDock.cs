@@ -11,6 +11,10 @@ namespace Hanul.Client.Ui;
 /// </summary>
 public sealed partial class CommandDock : HBoxContainer
 {
+    private const int ViewWidth = 640;
+    private const int ScreenInset = 6;
+    private const int FlyoutGap = 4;
+
     private readonly Dictionary<MenuGroup, Button> _doors = new();
     private readonly Dictionary<MenuGroup, VBoxContainer> _lists = new();
     private readonly Dictionary<MenuGroup, PanelContainer> _flyouts = new();
@@ -60,7 +64,7 @@ public sealed partial class CommandDock : HBoxContainer
     {
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 2);
-        _dockSurface = UiKit.Box("map_card");
+        _dockSurface = UiKit.Box("campaign_plate");
         MinimumSizeChanged += QueueRedraw;
         foreach ((MenuGroup group, IReadOnlyList<(string Id, string Key, string Words)> items) in Hotkeys.Dock(scopes))
         {
@@ -83,10 +87,9 @@ public sealed partial class CommandDock : HBoxContainer
     {
         ArgumentNullException.ThrowIfNull(onPress);
         VBoxContainer list = ListOf(group);
-        Button item = HotkeyButtons.Make(words, null, key);
-        ApplyRowSkin(item);
-        item.Alignment = HorizontalAlignment.Left;
-        item.CustomMinimumSize = new Vector2(Math.Max(item.CustomMinimumSize.X, 96), 15);
+        Button item = HotkeyButtons.Make(words, keyCaption: key, commandRow: true);
+        ApplyRowSkin(item, tab: false);
+        item.CustomMinimumSize = new Vector2(112, UiTheme.CommandRowHeight);
         item.TooltipText = tooltip ?? (key is null ? words : $"{words}  [{key}]");
         item.Pressed += () =>
         {
@@ -124,6 +127,7 @@ public sealed partial class CommandDock : HBoxContainer
             return;
         }
 
+        bool layoutChanged = false;
         foreach ((MenuGroup group, VBoxContainer list) in _lists)
         {
             bool any = false;
@@ -131,20 +135,33 @@ public sealed partial class CommandDock : HBoxContainer
             {
                 if (child is Button item)
                 {
-                    item.Visible = !_ids.TryGetValue(item, out string? id) || Applies(id);
-                    any |= item.Visible;
+                    bool visible = !_ids.TryGetValue(item, out string? id) || Applies(id);
+                    if (item.Visible != visible)
+                    {
+                        item.Visible = visible;
+                        layoutChanged |= _open == group;
+                    }
+
+                    any |= visible;
                 }
             }
 
-            _doors[group].Visible = any;
+            Button door = _doors[group];
+            if (door.Visible != any)
+            {
+                door.Visible = any;
+                layoutChanged = true;
+            }
+
             if (!any && _open == group)
             {
                 Close();
             }
-            else if (_open == group && _flyouts[group] is { } flyout)
-            {
-                flyout.Size = flyout.GetCombinedMinimumSize();
-            }
+        }
+
+        if (layoutChanged && _open != MenuGroup.None)
+        {
+            CallDeferred(MethodName.LayoutOpenFlyout);
         }
     }
 
@@ -183,18 +200,12 @@ public sealed partial class CommandDock : HBoxContainer
         }
 
         _open = group;
-        _flyoutMotion?.Kill();
         Style(_doors[group], true);
         EnsureCatcher();
         _catcher!.Visible = true;
         flyout.Visible = true;
-        flyout.Size = flyout.GetCombinedMinimumSize();
-        Button door = _doors[group];
-        Vector2 at = door.GlobalPosition - GetParent<Control>().GlobalPosition;
-        float x = Math.Clamp(at.X, 4, 640 - 4 - flyout.Size.X);
-        float y = at.Y - flyout.Size.Y - 3;
-        flyout.Position = new Vector2(x, y);
-        flyout.Modulate = Colors.White;
+        LayoutOpenFlyout();
+        float y = flyout.Position.Y;
         if (!UiFx.Still)
         {
             flyout.Position += new Vector2(0, 3);
@@ -205,6 +216,29 @@ public sealed partial class CommandDock : HBoxContainer
         }
     }
 
+    private void LayoutOpenFlyout()
+    {
+        if (_open == MenuGroup.None)
+        {
+            return;
+        }
+
+        _flyoutMotion?.Kill();
+        PanelContainer flyout = _flyouts[_open];
+        flyout.Modulate = Colors.White;
+        VBoxContainer list = _lists[_open];
+        ScrollContainer scroll = list.GetParent<ScrollContainer>();
+        Vector2 at = _doors[_open].GlobalPosition - GetParent<Control>().GlobalPosition;
+        Vector2 listSize = list.GetCombinedMinimumSize();
+        float frameHeight = flyout.GetCombinedMinimumSize().Y - scroll.GetCombinedMinimumSize().Y;
+        float room = Math.Max(UiTheme.CommandRowHeight, at.Y - frameHeight - FlyoutGap - ScreenInset);
+        float scrollWidth = listSize.X + (listSize.Y > room ? Widgets.VerticalScrollbarWidth + UiTheme.Space2 : 0);
+        scroll.CustomMinimumSize = new Vector2(scrollWidth, Math.Min(listSize.Y, room));
+        flyout.Size = flyout.GetCombinedMinimumSize();
+        float x = Math.Clamp(at.X, ScreenInset, Math.Max(ScreenInset, ViewWidth - ScreenInset - flyout.Size.X));
+        flyout.Position = new Vector2(x, at.Y - flyout.Size.Y - FlyoutGap);
+    }
+
     private VBoxContainer ListOf(MenuGroup group)
     {
         if (_lists.TryGetValue(group, out VBoxContainer? list))
@@ -213,7 +247,7 @@ public sealed partial class CommandDock : HBoxContainer
         }
 
         Button door = HotkeyButtons.Make(Loc.T(Title(group)), IconOf(group));
-        ApplyRowSkin(door);
+        ApplyRowSkin(door, tab: true);
         door.TooltipText = Loc.T(Title(group));
         door.ToggleMode = true;
         door.Pressed += () =>
@@ -250,17 +284,29 @@ public sealed partial class CommandDock : HBoxContainer
         MoveChild(door, index);
 
         var flyout = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
-        flyout.AddThemeStyleboxOverride("panel", UiTheme.Flat(UiTheme.SurfaceRaised, UiTheme.Hairline, UiTheme.RadiusCard,
-            shadow: 3, content: new[] { 6, 5, 6, 5 }));
+        flyout.AddThemeStyleboxOverride("panel", UiTheme.Flat(UiTheme.JourneyInk, UiTheme.CampaignDivider, UiTheme.RadiusCard,
+            shadow: UiTheme.Space2, content: new[] { UiTheme.Space3, UiTheme.Space3, UiTheme.Space3, UiTheme.Space2 }));
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 2);
-        Label heading = Widgets.Text(Loc.T(Title(group)), TextStyle.Heading, Vector2.Zero, color: UiPalette.GoldHi);
-        heading.CustomMinimumSize = new Vector2(0, 15);
-        heading.VerticalAlignment = VerticalAlignment.Center;
+        column.AddThemeConstantOverride("separation", UiTheme.Space2);
+        Label heading = Widgets.Text(Loc.T(Title(group)), TextStyle.Heading, Vector2.Zero, color: UiPalette.Cream);
+        heading.AddThemeFontSizeOverride("font_size", UiTheme.CampaignHeadingSize);
         column.AddChild(heading);
-        list = new VBoxContainer();
+        column.AddChild(new ColorRect
+        {
+            Color = UiTheme.CampaignDivider,
+            CustomMinimumSize = new Vector2(0, 1),
+            MouseFilter = MouseFilterEnum.Ignore,
+        });
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+        };
+        Widgets.StyleVerticalScroll(scroll);
+        list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         list.AddThemeConstantOverride("separation", 1);
-        column.AddChild(list);
+        scroll.AddChild(list);
+        column.AddChild(scroll);
         flyout.AddChild(column);
         // The flyouts live beside the dock in the HUD, not inside the row, so they can rise above it.
         CallDeferred(MethodName.Attach, flyout);
@@ -299,15 +345,16 @@ public sealed partial class CommandDock : HBoxContainer
         door.SetPressedNoSignal(open);
     }
 
-    private static void ApplyRowSkin(Button button)
+    private static void ApplyRowSkin(Button button, bool tab)
     {
         StyleBox old = button.GetThemeStylebox("normal");
-        int[] margins = { (int)old.ContentMarginLeft, (int)old.ContentMarginTop,
-            (int)old.ContentMarginRight, (int)old.ContentMarginBottom };
+        int[] margins = { UiTheme.Space3, 0, (int)old.ContentMarginRight + UiTheme.Space1, 0 };
+        button.AddThemeFontOverride("font", tab ? PixelFont.Bold : PixelFont.Large);
+        button.AddThemeFontSizeOverride("font_size", tab ? UiTheme.CommandTabSize : UiTheme.CommandTextSize);
         Add("normal", Colors.Transparent);
-        Add("hover", UiTheme.TintHover);
-        Add("pressed", UiTheme.AccentSoft);
-        Add("hover_pressed", UiTheme.AccentSoft);
+        Add("hover", UiTheme.CommandHover);
+        Add("pressed", UiTheme.CommandSelected);
+        Add("hover_pressed", UiTheme.CommandSelected);
         button.AddThemeColorOverride("font_pressed_color", UiPalette.GoldHi);
         button.AddThemeColorOverride("font_hover_pressed_color", UiPalette.GoldHi);
 

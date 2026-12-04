@@ -1,3 +1,5 @@
+using Hanul.Sim.Campaign;
+
 namespace Hanul.Sim.Content;
 
 /// <summary>The shelf of the codex an entry of lore sits on.</summary>
@@ -103,6 +105,13 @@ public enum SagaScope : byte
     Hero,
 }
 
+/// <summary>How the pilgrim chose to acknowledge earlier help.</summary>
+public enum PilgrimAccountReception : byte
+{
+    Thanks,
+    Referral
+}
+
 /// <summary>What must hold on a day for a beat of the saga to happen. Every condition given must hold; none is random.</summary>
 public sealed record SagaCondition
 {
@@ -111,6 +120,9 @@ public sealed record SagaCondition
 
     /// <summary>After this day the beat can no longer happen; -1 for never.</summary>
     public int MaxDay { get; init; } = -1;
+
+    /// <summary>The season this scene can open in, by the active calendar's season id.</summary>
+    public string? Season { get; init; }
 
     /// <summary>Beats that must have happened (to the same court or hero, or in the world) first.</summary>
     public IReadOnlyList<ContentId> After { get; init; } = Array.Empty<ContentId>();
@@ -130,14 +142,47 @@ public sealed record SagaCondition
     /// <summary>Regions the hero must stand in (any of them); for a court, a region its armies stand in.</summary>
     public IReadOnlyList<ContentId> Reach { get; init; } = Array.Empty<ContentId>();
 
+    /// <summary>The named seasonal crossing from the scene's region is outside its open window.</summary>
+    public ContentId? ClosedSeasonalCrossingTo { get; init; }
+
     /// <summary>Travel directly from this place after the promised visit's departure date.</summary>
     public ContentId? ArriveFrom { get; init; }
+
+    /// <summary>A sea region the hero must cross between the departure and arrival ports.</summary>
+    public ContentId? ArriveViaSea { get; init; }
+
+    /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
+    public string? TideSurvey { get; init; }
 
     /// <summary>Places that must be available on this campaign map for the story to start.</summary>
     public IReadOnlyList<ContentId> MapRegions { get; init; } = Array.Empty<ContentId>();
 
     /// <summary>A hero must be free and standing in the region, with no ride or battle under way.</summary>
     public bool AtRest { get; init; }
+
+    /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
+    public ContentId? MarketHomecomingAfter { get; init; }
+
+    /// <summary>Bind the actual traveler when their sponsor hears the completed pilgrimage in person.</summary>
+    public PilgrimAccountReception? PilgrimAccount { get; init; }
+
+    /// <summary>The played hero completes their own rite where another public family of faiths is practiced.</summary>
+    public bool CrossTraditionPilgrimage { get; init; }
+
+    /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
+    public ChildhoodResponse? InheritedReliefLesson { get; init; }
+
+    /// <summary>Bind the predecessor at the place where the heir experienced the named childhood lesson.</summary>
+    public SagaChildhoodReturn? InheritedChildhoodReturn { get; init; }
+
+    /// <summary>Bind the dead person from a recent battle loss remembered by this hero here.</summary>
+    public bool MournedBattleDead { get; init; }
+
+    /// <summary>Bind a living former prisoner when they meet the hero who released them in a different region.</summary>
+    public bool FreedCaptiveReunion { get; init; }
+
+    /// <summary>Carry the named person from this earlier hero beat into the current scene.</summary>
+    public ContentId? SubjectFrom { get; init; }
 
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
@@ -163,6 +208,9 @@ public sealed record SagaCondition
     /// <summary>Someone has won the age.</summary>
     public bool Victory { get; init; }
 
+    /// <summary>The way the campaign was won, when the story needs a particular ending.</summary>
+    public VictoryKind? VictoryKind { get; init; }
+
     /// <summary>The beat only appears while the campaign is still undecided.</summary>
     public bool BeforeVictory { get; init; }
 
@@ -178,11 +226,17 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>The hero witnessed the current local custom or read the inscription that carried it here.</summary>
+    public ContentId? ObservanceNotice { get; init; }
+
     /// <summary>The hero must stand at a visited memorial raised by one of these inherited outcomes.</summary>
     public IReadOnlyList<ContentId> VisitMemorial { get; init; } = Array.Empty<ContentId>();
 
     /// <summary>At the same memorial, require a prayer (true) or silent remembrance (false).</summary>
     public bool? MemorialPrayer { get; init; }
+
+    /// <summary>At the same memorial, require that the hero has tended the site.</summary>
+    public bool MemorialTended { get; init; }
 
     /// <summary>When several choices settle the same custom, use their latest witnessed decision at the site.</summary>
     public IReadOnlyList<ContentId> InscriptionChoiceGroup { get; init; } = Array.Empty<ContentId>();
@@ -199,8 +253,23 @@ public sealed record SagaCondition
     /// <summary>The inherited road kitchen is unable to serve a meal while preserving the town's grain reserve.</summary>
     public bool RoadMealShortage { get; init; }
 
+    /// <summary>Require an active kitchen from one of these scenes the hero witnessed here, and too little grain to serve travelers.</summary>
+    public IReadOnlyList<ContentId> ShortageAtRoadKitchen { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
+
+    /// <summary>The market is short of food and this adjoining town's trade road is closed by hostile courts.</summary>
+    public ContentId? WartimeFoodFrom { get; init; }
+
+    /// <summary>Register this scene when the hero escorts food from this town to the named market and it is unloaded.</summary>
+    public ContentId? EscortedReliefFrom { get; init; }
+
+    /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
+    public ContentId? DeliveredReliefFor { get; init; }
+
+    /// <summary>Record this scene when a hero successfully performs the named story activity.</summary>
+    public ContentId? PerformedActivity { get; init; }
 
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
@@ -265,6 +334,8 @@ public sealed record SagaBeatDef
     /// <summary>The passage; {court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife.</summary>
     public required LocalizedText Text { get; init; }
 
+    /// <summary>Alternate narration drawn from the same hero's resolved choice in an earlier scene.</summary>
+    public SagaRememberedChoice? RememberedChoice { get; init; }
     public SagaScope Scope { get; init; } = SagaScope.World;
 
     /// <summary>Chapter of the age, 1 (발단) to 5 (결말); orders the chronicle and the codex's saga page.</summary>
@@ -284,6 +355,9 @@ public sealed record SagaBeatDef
     /// <summary>Where the story quest leads; the court's seat when omitted.</summary>
     public ContentId? QuestRegion { get; init; }
 
+    /// <summary>A local landmark a guide shows the hero when the scene occurs.</summary>
+    public ContentId? RevealLandmark { get; init; }
+
     /// <summary>The court of the place can sponsor this beat for an unaffiliated hero.</summary>
     public bool LocalSponsor { get; init; }
 
@@ -295,6 +369,12 @@ public sealed record SagaBeatDef
 
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
+
+    /// <summary>Start serving the annals echo's road meal as soon as this outcome is witnessed.</summary>
+    public bool OpensRoadKitchen { get; init; }
+
+    /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
+    public LocalizedText? SubjectGreeting { get; init; }
 
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
@@ -327,12 +407,24 @@ public sealed record SagaBeatDef
     public int Wait { get; init; } = 10;
 }
 
+/// <summary>Passages to use in place of the usual scene text after a known choice.</summary>
+public sealed record SagaRememberedChoice(ContentId Beat, IReadOnlyList<SagaChoicePassage> Passages);
+
+public sealed record SagaChoicePassage(int Option, LocalizedText Text);
+
+public sealed record SagaChildhoodReturn
+{
+    public required ChildhoodExample Example { get; init; }
+    public required ChildhoodResponse Response { get; init; }
+}
+
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(
-    ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null);
+    ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null,
+    IReadOnlyList<ContentId>? GuestShrineFaiths = null);
 
-/// <summary>A place left by an attested decision, distinct from the inscription at the place it was made.</summary>
-public sealed record SagaMemorial(ContentId Region, LocalizedText Names, LocalizedText Text);
+/// <summary>A place left by an attested decision. An unspecified region uses the place where the choice was made.</summary>
+public sealed record SagaMemorial(ContentId? Region, LocalizedText Names, LocalizedText Text);
 
 /// <summary>A meal offered to empty-handed travelers by the place that keeps this decision alive.</summary>
 public sealed record SagaRoadMeal(int Grain, int Reserve, ContentId? Region = null,
@@ -370,6 +462,8 @@ public sealed record SagaOption
     /// <summary>How the hero or ruler is regarded in the place where the choice was offered.</summary>
     public int Repute { get; init; }
 
+    /// <summary>Change in a named subject's personal relation toward the hero.</summary>
+    public int SubjectRelation { get; init; }
 
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }
@@ -391,6 +485,12 @@ public sealed record SagaOption
 
     /// <summary>Lore the choice reveals to whoever made it.</summary>
     public IReadOnlyList<ContentId> Lore { get; init; } = Array.Empty<ContentId>();
+
+    /// <summary>The hero must be able to send a relief wagon between the hearing's two courts.</summary>
+    public bool RequiresReliefPassage { get; init; }
+
+    /// <summary>Ensure a public mission is posted for this scene's hardship, even if another town already has a mission.</summary>
+    public bool RequestsPublicRelief { get; init; }
 
     /// <summary>The keeper must have witnessed this beat before the response is available.</summary>
     public ContentId? RequiresBeat { get; init; }

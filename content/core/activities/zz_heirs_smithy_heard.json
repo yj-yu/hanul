@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/zz_heirs_smithy_heard",
+  "names": {
+    "ko": "유란과 자루 맞추기",
+    "en": "Fit a handle with Yuran"
+  },
+  "text": {
+    "ko": "유란이 표시한 자리를 살피며, 손을 바꿔 쥘 때도 자루가 밀리지 않는지 함께 본다.",
+    "en": "Look over the places Yuran marked and check together that the handle stays steady when the grip changes."
+  },
+  "venue": "smithy",
+  "story": true,
+  "hours": 6,
+  "cost": 7,
+  "check": {
+    "difficulty": 28,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "practice": 3,
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 4
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/smithing"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "손님이 쓸 자리에 맞춰 마무리했다.",
+    "en": "The finished piece fits the person who needs it."
+  },
+  "failureText": {
+    "ko": "맞물리는 곳이 어긋났다. 재료를 새로 마련해 다시 맞출 수 있다.",
+    "en": "The fit is off. You can get fresh material and try again."
+  }
+}

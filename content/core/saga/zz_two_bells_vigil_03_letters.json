@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_03_letters",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "답장이 올 때까지",
+    "en": "Until an Answer Comes"
+  },
+  "text": {
+    "ko": "태경의 편지함에 가장 먼저 들어간 종이에는 아무 이름도 쓰여 있지 않았다. 한 노인이 공사장에서 함께 일하던 사람을 찾으러 와서, 그 사람이 지게를 멘 어깨만 기억난다고 했다. 소연은 그 말을 받아 적고 종이를 위패 방으로 옮기지 않았다.\n\n인하는 아버지에게 쓴 편지를 맡기고 방을 나섰다가 다시 돌아왔다. 아이가 새로 부르는 노래를 적어 놓고 싶다고 했다. 서리가 편지를 도로 꺼내 줬다. 수영은 그날 태경에 오지 않았다. 바람재에서 등불을 하나 덜 켜고, 인하가 다시 맡길 편지의 끝을 천천히 접어 주었다.",
+    "en": "The first sheet in the Taegyeong box has no name on it. An old man comes looking for someone he worked beside and says all he remembers is the shoulder the man carried his frame on. Soyeon writes down his words and keeps the paper out of the room with the tablets.\n\nInha leaves a letter for her father, walks out, then comes back. She wants to put in the song her child has just learned. The clerk gives her the letter back. Suyeong does not come to Taegyeong that day. Back in Baramjae she lights one lamp fewer and takes her time folding the end of the letter Inha will leave again."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_02_vigil",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_02_vigil",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_vigil_02_vigil",
+    "text": {
+      "ko": "태경은 기다리는 이의 편지를 위패와 따로 두었다. 편지를 맡긴 이는 답이 오기 전에도 편지를 되찾아 고칠 수 있었다.",
+      "en": "Taegyeong kept the letters of those still waiting apart from the tablets. A sender could take back a letter and change it before an answer came."
+    },
+    "memorial": {
+      "region": "core:region/taegyeong",
+      "names": {
+        "ko": "돌려줄 수 있는 편지함",
+        "en": "The Box That Gives Letters Back"
+      },
+      "text": {
+        "ko": "소식을 기다리며 맡긴 편지를 돌려주던 책상이다. 죽은 이의 위패를 나르던 사람은 이곳의 인장을 쓰지 않았다.",
+        "en": "Letters left while waiting for news could be returned from this desk. The keepers of the memorial tablets never used its seal."
+      }
+    }
+  }
+}

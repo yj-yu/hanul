@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/zzz_workshop_spillway_refit",
+  "names": {
+    "ko": "작업장 수로의 빗장 고치기",
+    "en": "Refit the workshop channel latch"
+  },
+  "text": {
+    "ko": "태경 대장간에서 빗장이 받는 힘을 풀고, 도겸과 작업장 사람들이 함께 움직임을 살핀다.",
+    "en": "Take the weight off the latch at the Taegyeong smithy and check the movement with Dogyeom and the workshop crews."
+  },
+  "venue": "smithy",
+  "story": true,
+  "hours": 6,
+  "cost": 8,
+  "check": {
+    "difficulty": 29,
+    "ability": "valour",
+    "skill": "core:skill/smithing"
+  },
+  "practice": 3,
+  "success": [
+    {
+      "kind": "relief",
+      "amount": 13,
+      "hardship": "core:hardship/zzz_workshop_spillway_closed"
+    },
+    {
+      "kind": "repute",
+      "amount": 4
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "받침을 맞추고 빗장이 헛돌지 않는 것을 함께 확인했다.",
+    "en": "You fit the support and check together that the latch no longer turns loose."
+  },
+  "failureText": {
+    "ko": "힘을 풀자 받침이 비틀렸다. 새 받침을 준비해 다시 해 볼 수 있다.",
+    "en": "The support twists when you take the load off. You can try again with a new one."
+  }
+}

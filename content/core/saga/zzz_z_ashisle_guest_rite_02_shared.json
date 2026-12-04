@@ -1,0 +1,45 @@
+{
+  "id": "core:saga/zzz_z_ashisle_guest_rite_02_shared",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "조금 늦게 울린 노래",
+    "en": "A Song a Little Late"
+  },
+  "text": {
+    "ko": "닻방을 연 날 서하는 가져온 쌀을 내려놓고 밖으로 나왔다. 먼저 절을 하기로 한 노인이 젖은 옷을 갈아입느라 늦었다. 이련은 물이 차는 것을 보며 노래 첫 소절을 문밖에서 불렀다. 노인이 나오자 아는 대목까지만 옆에서 따라 불렀다. 자기 차례가 되면 그 자리에 쌀을 올릴 참이었다.\n\n미란은 새 종이에 두 모임이 쓰는 시간을 따로 적었다. 돌턱에 앉는 시간은 어느 쪽 난에도 적지 않았다.",
+    "en": "Seohwa sets her rice down in the newly opened shed and steps outside. The old man who was to bow first is late changing his wet clothes. Seeing the tide rise, Iryeon begins the song at the door. When the old man comes out, he joins as far as he knows the words. He will set down his rice when his own turn comes.\n\nMiran gives the congregations separate hours on the new sign. The time people spend together on the step is left off both lines."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+        "days": 7
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+    "text": {
+      "ko": "재섬 닻방에서 천명도와 물님 섬김의 순례객이 각자의 예를 올렸다. 닻방 곁 돌턱은 함께 기다리는 자리로 남았다.",
+      "en": "At the Ashisle anchor shed, pilgrims of the Mandate and the Tide Hymns kept their own rites. The step beside it stayed a place to wait together."
+    },
+    "guestShrineFaiths": [
+      "core:faith/mandate",
+      "core:faith/tide_hymns"
+    ]
+  }
+}

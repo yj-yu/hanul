@@ -71,6 +71,10 @@ public partial class FieldView
             details += ", " + LifeText.GivenRoadMeal(quote);
         }
 
+        if (quote.RouteMarking is { } marking)
+        {
+            details += ", " + LifeText.MarkedRoad(marking);
+        }
         return risk is null ? details : details + ", " + risk;
     }
 

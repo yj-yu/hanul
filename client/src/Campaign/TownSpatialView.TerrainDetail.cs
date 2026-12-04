@@ -15,11 +15,15 @@ internal sealed partial class TownSpatialView
         uniform bool has_detail;
         uniform vec4 outskirts_tint : source_color = vec4(1.0);
         uniform vec4 town_tint : source_color = vec4(1.0);
-        """ + "\n" + TownGroundTone + """
+        """ + "\n" + TownGroundTone + "\n" + PaintedPixelSampling + """
 
         void fragment() {
             vec2 p = UV * 64.0;
-            vec3 land = texture(ground_tile, UV).rgb;
+            vec2 dx = dFdx(UV);
+            vec2 dy = dFdy(UV);
+            vec2 ground_size = vec2(textureSize(ground_tile, 0));
+            vec2 ground_uv = painted_texels(UV * ground_size, dx * ground_size, dy * ground_size) / ground_size;
+            vec3 land = textureGrad(ground_tile, ground_uv, dx, dy).rgb;
             if (has_detail) {
                 float coverage = sin(p.x * 0.041 + sin(p.y * 0.047))
                     * sin(p.y * 0.031 - sin(p.x * 0.022));
@@ -37,7 +41,13 @@ internal sealed partial class TownSpatialView
                 // Match the exact edge pixel, then continue the nearby grass and lanes a short distance.
                 vec2 source = clamp(edge - clamp(outside, vec2(-17.0), vec2(17.0)),
                     vec2(0.5), town_size - 0.5);
-                vec3 border = town_ground_tone(texture(town_paving, source / town_size).rgb) * town_tint.rgb;
+                vec2 paint = painted_texels(source, dx * 64.0, dy * 64.0);
+                vec3 border = town_ground_tone(textureGrad(town_paving, paint / town_size,
+                    dx * 64.0 / town_size, dy * 64.0 / town_size).rgb);
+                if (has_detail) {
+                    border = town_turf(border, source, detail_tile);
+                }
+                border *= town_tint.rgb;
                 float drift = 7.0 * sin(p.x * 0.064 + p.y * 0.052);
                 land = mix(border, land, smoothstep(1.0, 55.0 + drift, reach));
             }

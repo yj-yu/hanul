@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_cheongha_refuge_03_rooms",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "한방을 비켜 준 사람",
+    "en": "The Person Who Made Room"
+  },
+  "text": {
+    "ko": "잠자리를 내줬던 사람이 낮에 자야 한다며 새벽에 돌아올 때까지 문을 잠그지 말아 달라고 했다. 선오는 누구 집인지 묻지 않고 돌아오는 때까지 보라와 문 앞에서 기다렸다. 예담이 다음 집을 알아낼 때까지 한 칸씩 계속 빌리면 되느냐고 묻자 모은은 방을 내준 이도 오늘밤 몸을 뉠 곳이 필요하다고 했다. 예담은 새 장부를 펴고 빈방이 돌아오는 시각부터 썼다.",
+    "en": "The person who gave them a bed asks them to leave the door unlocked until he comes back at dawn. He needs to sleep there by day. Seono waits on the step with Bora until he comes back, leaving the question of whose house it is alone. When Yedam asks if they can keep borrowing rooms one at a time, Moeun says the people who lend them need somewhere to lie down too. Yedam opens a new sheet and enters the hour the room is to be returned."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_cheongha_refuge_02_shelter",
+    "text": {
+      "ko": "빌린 방에서 한숨을 돌렸다. 방을 내준 사람도 잠들 수 있도록 돌려줄 시각을 정했다.",
+      "en": "They rested in borrowed rooms and set a return time so the people lending them could sleep too."
+    }
+  }
+}

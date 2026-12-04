@@ -43,8 +43,11 @@ public partial class FieldView
     private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, string Language)? _wayHeaderStamp;
     private Label? _wayOriginLabel;
     private Label? _wayDestinationLabel;
+    private Control? _wayProgressHint;
     private Vector2 _journeyTrackBounds;
     private float _journeyTrackProgress;
+    private (int Percent, string Language)? _journeyProgressHintStamp;
+    private readonly Vector2[] _journeyMarker = new Vector2[4];
     private bool _resuming;
     private bool _namesNearbyBeast;
     private WayBeast? _nearBeast;
@@ -108,6 +111,7 @@ public partial class FieldView
         CampaignWorld world = _run!.World;
         _spatialDirty = true;
         _flatChannelBank = null;
+        _flatChannelWater = null;
         Array.Clear(_flatChannelReeds);
         _stillChannelReeds = null;
         CancelFieldWalk();
@@ -117,7 +121,9 @@ public partial class FieldView
         _wayFrom = from;
         _wayTo = to;
         _exits.Clear();
+        _drawnExitTags.Clear();
         _sites.Clear();
+        _waterfallSites.Clear();
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
         _seas.Clear();
@@ -809,6 +815,15 @@ public partial class FieldView
             _headerPlate!.QueueRedraw();
         }
 
+        var hintStamp = (Percent: Mathf.RoundToInt(progress * 100f), Language: Loc.Language);
+        if (_journeyProgressHintStamp != hintStamp)
+        {
+            _journeyProgressHintStamp = hintStamp;
+            string hint = Loc.F("여행 진행 {0}%", hintStamp.Percent);
+            _wayProgressHint!.TooltipText = hint;
+            _wayProgressHint.AccessibilityName = hint;
+        }
+
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
         bool moving = !held && restUntil is null && !busy && !halted;
@@ -1164,8 +1179,25 @@ public partial class FieldView
 
             _run.GatherWild(_way, node.Def);
             node.Used = true;
-            Toast(node.Look == "fish" ? Loc.T("찌가 물결에 가볍게 흔들린다…") : Loc.T("허리를 굽혀 거둔다…"));
-            GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            if (_spatialGatherModels.TryGetValue(node, out Node3D? model))
+            {
+                model.Hide();
+            }
+            if (node.Look == "fish")
+            {
+                if (SpatialActive && node.Water is { } water)
+                {
+                    bool mainChannel = _wayRiver && ((water - _seas[0].Centre) / _seas[0].Radii).LengthSquared() <= 1f;
+                    _spatial!.ShowFishingCast(water, mainChannel);
+                }
+                Toast(Loc.T("찌가 물결에 가볍게 흔들린다…"));
+                GameAudio.Play("drop_001", -15f, 130, 0.08f);
+            }
+            else
+            {
+                Toast(Loc.T("허리를 굽혀 거둔다…"));
+                GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
+            }
         }
 
         CloseCard();
@@ -1245,7 +1277,9 @@ public partial class FieldView
 
     private void DrawWay()
     {
+        _roadsideLabels.Clear();
         Vector2 o = -_camera;
+        _roadsideHero = FieldPoint(_hero, o);
         CampaignWorld world = _run!.World;
         Way way = world.Ways[_way];
         if (!SpatialActive)
@@ -1338,7 +1372,8 @@ public partial class FieldView
             DrawFlatMealFire(fire + o);
         }
         DrawSpiritGlow(o);
-        DrawNearbyRiderName(o, world);
+        StageNearbyRiderCaption(o, world);
+        DrawRoadsideCaptions(o);
         DrawExitTags(o);
     }
 
@@ -1593,31 +1628,56 @@ public partial class FieldView
     {
         Label origin = _wayOriginLabel!;
         Label destination = _wayDestinationLabel!;
-        origin.Visible = destination.Visible = OnWay;
+        Control trackHint = _wayProgressHint!;
+        origin.Visible = destination.Visible = trackHint.Visible = OnWay;
         if (!OnWay)
         {
             return;
         }
 
         const float inset = 9f;
-        const float gap = 10f;
-        float right = _headerPlate!.Position.X + _headerPlate.Size.X - inset;
-        float maxWidth = (right - inset) * 0.32f;
-        float originWidth = PlaceEndpoint(origin, FieldLabelWidth(origin), maxWidth, inset);
-        float destinationWidth = FieldLabelWidth(destination);
-        float destinationX = right - Mathf.Min(destinationWidth, maxWidth);
-        PlaceEndpoint(destination, destinationWidth, maxWidth, destinationX);
-        float panelX = _headerPlate.Position.X;
-        _journeyTrackBounds = new Vector2(inset + originWidth + gap - panelX, destinationX - gap - panelX);
+        float panelX = _headerPlate!.Position.X;
+        float right = Mathf.Max(inset, panelX + _headerPlate.Size.X - inset);
+        float room = right - inset;
+        float gap = Mathf.Min(10f, room * 0.08f);
+        float labelBudget = room - Mathf.Min(78f, room * 0.25f) - 2f * gap;
+
+        int fontSize = UiTheme.JourneyPlaceSize;
+        float originalOrigin = FieldLabelWidth(origin, fontSize);
+        float originalDestination = FieldLabelWidth(destination, fontSize);
+        if (originalOrigin + originalDestination > labelBudget)
+        {
+            const int compact = UiTheme.JourneyPlaceCompactSize;
+            float compactOrigin = FieldLabelWidth(origin, compact);
+            float compactDestination = FieldLabelWidth(destination, compact);
+            if (compactOrigin + compactDestination <= labelBudget)
+            {
+                fontSize = compact;
+                originalOrigin = compactOrigin;
+                originalDestination = compactDestination;
+            }
+        }
+
+        // A short endpoint leaves more room for its partner, while the track keeps a quarter of a narrow row.
+        float originWidth = Mathf.Min(originalOrigin, Mathf.Max(labelBudget / 2f, labelBudget - originalDestination));
+        float destinationWidth = Mathf.Min(originalDestination, labelBudget - originWidth);
+        float destinationX = right - destinationWidth;
+        PlaceEndpoint(origin, fontSize, originalOrigin, originWidth, inset);
+        PlaceEndpoint(destination, fontSize, originalDestination, destinationWidth, destinationX);
+
+        float trackStart = inset + originWidth + gap;
+        float trackEnd = destinationX - gap;
+        _journeyTrackBounds = new Vector2(trackStart - panelX, trackEnd - panelX);
+        trackHint.Position = new Vector2(trackStart, 1f);
+        trackHint.Size = new Vector2(Mathf.Max(0f, trackEnd - trackStart), FieldHeaderHeight - 1f);
         _headerPlate.QueueRedraw();
 
-        static float PlaceEndpoint(Label label, float textWidth, float maxWidth, float x)
+        static void PlaceEndpoint(Label label, int fontSize, float textWidth, float width, float x)
         {
-            float width = Mathf.Min(textWidth, maxWidth);
+            label.AddThemeFontSizeOverride("font_size", fontSize);
             label.Position = new Vector2(x, 1f);
             label.SetDeferred(Control.PropertyName.Size, new Vector2(width, FieldHeaderHeight - 1f));
             label.TooltipText = width < textWidth ? label.Text : string.Empty;
-            return width;
         }
     }
 
@@ -1638,15 +1698,15 @@ public partial class FieldView
         plate.DrawLine(left, end, UiTheme.HairlineStrong, 1f, antialiased: true);
         if (_journeyTrackProgress > 0f)
         {
-            plate.DrawLine(left, current, UiTheme.JourneyBrass, 1f, antialiased: true);
+            plate.DrawLine(left, current, new Color(UiPalette.GoldHi, 0.75f), 1f, antialiased: true);
         }
-        plate.DrawCircle(end, 1.25f, UiTheme.JourneyBrass, antialiased: true);
+        plate.DrawCircle(end, 1.5f, UiTheme.JourneyBrass, antialiased: true);
         const float diamondRadius = 2f;
-        plate.DrawColoredPolygon(new[]
-        {
-            current + Vector2.Up * diamondRadius, current + Vector2.Right * diamondRadius,
-            current + Vector2.Down * diamondRadius, current + Vector2.Left * diamondRadius,
-        }, UiPalette.GoldHi);
+        _journeyMarker[0] = current + Vector2.Up * diamondRadius;
+        _journeyMarker[1] = current + Vector2.Right * diamondRadius;
+        _journeyMarker[2] = current + Vector2.Down * diamondRadius;
+        _journeyMarker[3] = current + Vector2.Left * diamondRadius;
+        plate.DrawColoredPolygon(_journeyMarker, UiPalette.GoldHi);
     }
 
     private void DrawBeast(WildCreatureDef def, WayBeast beast, Vector2 o)
@@ -1680,15 +1740,8 @@ public partial class FieldView
         bool namedInAction = _namesNearbyBeast && beast == _nearBeast && _fieldActionCaption is { Visible: true };
         if (!_postcardFrame && !namedInAction && (beast == _nearBeast || beast.Pos.DistanceSquaredTo(_hero) < 70f * 70f))
         {
-            string name = def.Names.Local();
-            Vector2 size = PixelFont.Small.GetStringSize(name, HorizontalAlignment.Left, -1, PixelFont.SmallSize);
-            var tag = new Vector2(feet.X - size.X / 2, feet.Y - 26);
-            var bounds = new Rect2(tag - new Vector2(3, 9), size + new Vector2(6, 3));
-            if (!FieldActionOverlaps(bounds))
-            {
-                DrawRect(bounds, new Color(0.05f, 0.04f, 0.08f, 0.7f));
-                DrawString(PixelFont.Small, tag, name, HorizontalAlignment.Left, -1, PixelFont.SmallSize, def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream);
-            }
+            Color tint = def.Spirit ? new Color("#bfe8ff") : def.Temper == "fierce" ? UiPalette.Vermilion : UiPalette.Cream;
+            StageRoadsideCaption(def.Names.Local(), feet - new Vector2(0f, 23f), tint, RoadsideCaptionPriority.Wildlife);
         }
 
         if (night && !beast.Spirit)
@@ -1725,13 +1778,9 @@ public partial class FieldView
 
     private void StageFieldWayNodes(TownSpatialView spatial)
     {
-        foreach (WayNode node in _nodes)
+        foreach (WayNode node in _spatialGatherSprites)
         {
-            if (_spatialGatherModels.TryGetValue(node, out Node3D? model))
-            {
-                model.Visible = !node.Used;
-            }
-            else if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
+            if (!node.Used && InView(node.Feet, 30f) && WayNodeArt(node) is { } sprite)
             {
                 spatial.AddSprite(GroundedDecoration(sprite.Sheet), sprite.Source, node.Feet,
                     new Vector2(0f, sprite.Source.Size.Y * 0.5f - sprite.Feet), Colors.White);
@@ -1740,6 +1789,17 @@ public partial class FieldView
     }
 
     private (Texture2D Sheet, Rect2 Source, float Feet)? WayNodeArt(WayNode node)
+    {
+        if (!node.ArtResolved)
+        {
+            node.Art = ResolveWayNodeArt(node);
+            node.ArtResolved = true;
+        }
+
+        return node.Art;
+    }
+
+    private (Texture2D Sheet, Rect2 Source, float Feet)? ResolveWayNodeArt(WayNode node)
     {
         string art = "node_" + node.Look;
         if (_wildArt is not null && _wildArt.Has(art))
@@ -1917,5 +1977,9 @@ public partial class FieldView
         public Vector2? Water { get; }
 
         public bool Used { get; set; }
+
+        public bool ArtResolved { get; set; }
+
+        public (Texture2D Sheet, Rect2 Source, float Feet)? Art { get; set; }
     }
 }

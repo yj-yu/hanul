@@ -359,21 +359,25 @@ public sealed partial class BattleFx
     }
 
     /// <summary>Draws the dust raised by moving mounts under their sprites.</summary>
-    public void DrawMarchDust(CanvasItem canvas, Rect2 view)
+    internal void DrawMarchDust(CanvasItem canvas, Rect2 view, BattleRelief? relief, float cameraYaw)
     {
-        DrawContactBursts(canvas, view);
-        if (Art is not { } art)
+        BattleRelief? walls = relief?.HasSiegeWalls == true ? relief : null;
+        DrawContactBursts(canvas, view, walls, cameraYaw);
+        if (Art is { } art)
         {
-            return;
-        }
-
-        foreach (Effect e in _effects)
-        {
-            if (e.Ground && view.HasPoint(e.P))
+            foreach (Effect e in _effects)
             {
-                int frame = art.FrameAt(e.Name, e.Age, loop: false);
-                art.DrawStanding(canvas, e.Name, frame, e.P, new Color(1f, 1f, 1f, 0.66f));
+                if (e.Ground && view.HasPoint(e.P))
+                {
+                    int frame = art.FrameAt(e.Name, e.Age, loop: false);
+                    Vector2 at = GroundEffectAnchor(canvas, e.P, walls, cameraYaw);
+                    art.DrawStanding(canvas, e.Name, frame, at, new Color(1f, 1f, 1f, 0.66f));
+                }
             }
+        }
+        if (cameraYaw != 0f)
+        {
+            canvas.DrawSetTransform(Vector2.Zero);
         }
     }
 
@@ -606,23 +610,27 @@ public sealed partial class BattleFx
             else if (s.IsAlive && s.MovingTicks > 0 && SoldierIsMoving(i))
             {
                 UnitType unit = world.UnitTypeAt(s.UnitIndex);
-                int every = unit.Sprite.Mount is null ? 14 : 5;
-                if ((world.Tick + s.Id) % every == 0)
+                bool mounted = unit.Sprite.Mount is not null;
+                int beat = world.Tick + s.Id;
+                bool puff = beat % (mounted ? 5 : 14) == 0;
+                bool hoof = mounted && !useCavalryWakes && beat % 9 == 0;
+                bool wading = showContact && (puff || hoof) && TryFordWake(world, in s, _currPos[i], localSide, mounted);
+                if (puff && !wading)
                 {
                     Puff(_currPos[i] + new Vector2(Jitter() * 3f, 0), 1);
                 }
 
-                if (unit.Sprite.Mount is not null)
+                if (mounted && !wading)
                 {
                     Vector2 movement = _currPos[i] - _prevPos[i];
                     if (useCavalryWakes)
                     {
-                        if ((world.Tick + s.Id) % 4 == 0)
+                        if (beat % 4 == 0)
                         {
                             MarkCavalryWake(world, in s, _currPos[i], movement, localSide);
                         }
                     }
-                    else if ((world.Tick + s.Id) % 9 == 0)
+                    else if (hoof)
                     {
                         Vector2 back = movement.LengthSquared() > 0.01f ? -movement.Normalized() * 6f : Vector2.Zero;
                         Play("dust", _currPos[i] + back + new Vector2(0, 1), ground: true);

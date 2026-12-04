@@ -26,6 +26,7 @@ public sealed partial class TownView
         }
 
         npc.PaidMarketDoor = work;
+        npc.PaidMarketPartner = work.HasValue ? _run!.World.ActiveMarketPartnerOf(resident) ?? -1 : -1;
         npc.PaidMarketStand = null;
         npc.Wait = 0f;
         npc.Path.Clear();
@@ -37,6 +38,81 @@ public sealed partial class TownView
         }
     }
 
+    private void FaceMarketWork(Npc npc)
+    {
+        if (npc.PaidMarketStand is null || npc == _chatNpc)
+        {
+            return;
+        }
+
+        Vector2 load = MarketLoadPosition(npc, MarketCoworker(npc), out _);
+        npc.FaceAlong(load - npc.Position);
+    }
+
+    private Npc? MarketCoworker(Npc npc)
+    {
+        foreach (Npc other in _npcs)
+        {
+            if (other.Id == npc.PaidMarketPartner && other.PaidMarketPartner == npc.Id && other.PaidMarketStand.HasValue)
+            {
+                return other;
+            }
+        }
+        return null;
+    }
+
+    private Vector2 MarketLoadPosition(Npc npc, Npc? partner, out Vector2 outward)
+    {
+        // Both workers use the same point, even if only one is currently in the camera.
+        Npc lead = partner is not null && partner.Id < npc.Id ? partner : npc;
+        Npc? other = lead == npc ? partner : npc;
+        Vector2I door = lead.PaidMarketDoor!.Value;
+        Vector2 at = TileCentre(lead.PaidMarketStand!.Value);
+        Vector2 entrance = TileCentre(door);
+        outward = (at - entrance).Normalized();
+        if (other?.PaidMarketStand is { } stand)
+        {
+            Vector2 companion = TileCentre(stand);
+            Vector2 midpoint = at.Lerp(companion, 0.5f);
+            Vector2I tile = TileOf(midpoint);
+            TownPlan plan = _plan!;
+            if (at.DistanceSquaredTo(companion) <= Tile * Tile * 2f && tile != door
+                && plan.InBounds(tile.X, tile.Y) && _street[tile.Y * plan.Width + tile.X]
+                && !IsWorkplaceDoor(tile))
+            {
+                outward = (midpoint - entrance).Normalized();
+                return midpoint;
+            }
+        }
+
+        return at - outward * 8f;
+    }
+
+    private bool IsWorkplaceDoor(Vector2I tile)
+    {
+        foreach (var workplace in _workplaces)
+        {
+            if (workplace.Door == tile)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int StreetMarketWorkPose(Npc npc)
+    {
+        if (!npc.PaidMarketStand.HasValue || npc.Path.Count != 0 || npc == _chatNpc)
+        {
+            return -1;
+        }
+
+        // Coworkers use the same rhythm. The second begins just after the first.
+        int partner = npc.PaidMarketPartner < 0 ? npc.Id : npc.PaidMarketPartner;
+        float phase = (Math.Min(npc.Id, partner) & 3) * 0.35f + (npc.Id > partner ? -0.38f : 0f);
+        return VenueWorkPose(npc.Culture, "market", close: npc == _nearNpc, phase: phase);
+    }
+
     private void WalkToMarketShoulder(Npc npc, Vector2I door)
     {
         TownPlan plan = _plan!;
@@ -46,12 +122,14 @@ public sealed partial class TownView
         [
             new(0, 1), new(1, 0), new(-1, 0), new(0, -1),
             new(1, 1), new(-1, 1), new(1, -1), new(-1, -1),
+            new(0, 2), new(2, 0), new(-2, 0), new(0, -2),
+            new(1, 2), new(-1, 2), new(2, 1), new(-2, 1),
         ];
         foreach (Vector2I offset in shoulders)
         {
             Vector2I at = door + offset;
             if (!plan.InBounds(at.X, at.Y) || !_street[at.Y * plan.Width + at.X]
-                || _workplaces.Exists(place => place.Door == at)
+                || IsWorkplaceDoor(at)
                 || _npcs.Exists(other => other != npc && other.PaidMarketStand == at))
             {
                 continue;
@@ -192,7 +270,7 @@ public sealed partial class TownView
         {
             return;
         }
-        Rect2? actionCaption = NpcActionBounds();
+        Rect2? actionCaption = TownActionBounds();
         foreach (Npc npc in _npcs)
         {
             if (npc.SaidFor <= 0 || npc.Said is null || npc.Indoors || (actionCaption.HasValue && npc == _nearNpc))

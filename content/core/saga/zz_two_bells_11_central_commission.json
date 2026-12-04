@@ -123,6 +123,44 @@
         "order": 15
       },
       "piety": 4
+    },
+    {
+      "names": {
+        "ko": "교단 증인의 수위표를 먼저 읽는다",
+        "en": "Hear the order’s readings before opening"
+      },
+      "text": {
+        "ko": "소연은 수림의 자리를 축원하는 사람들 자리에서 옮겼다. 예담은 기다리는 동안 쓸 곡식과 수림이 서는 날의 삯을 따로 적었다. 스무이틀 뒤 백수관에서 첫 표를 읽는다.",
+        "en": "Soyeon moves Surim's place away from the people offering blessings. Yedam accounts for the grain needed while they wait and the pay for the day Surim speaks. In twenty-two days they will read the first table at Baeksu."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_moonwatch_02_observer",
+      "regionalJudgment": {
+        "cost": 28
+      },
+      "wonderTerms": {
+        "days": 6,
+        "order": 12
+      },
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "늦게라도 청을 듣고 연다",
+        "en": "Hear late claims first"
+      },
+      "text": {
+        "ko": "예담은 사람들이 나루에서 직접 말을 건넬 수 있도록 저녁 당번을 뒀다. 첫 물을 기다리는 동안 배급하는 일은 자기 이름으로 맡았다. 스무 날 뒤 백수관에서 마지막으로 받은 말을 읽는다.",
+        "en": "Yedam puts a keeper on evening watch so people can speak at the ferry. He takes responsibility for rations while the first water waits. In twenty days, hear the last account received at Baeksu."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_03_harvest_notice",
+      "regionalJudgment": {
+        "cost": 26
+      },
+      "wonderTerms": {
+        "days": 4,
+        "order": 10
+      },
+      "repute": 3
     }
   ],
   "ai": 2,

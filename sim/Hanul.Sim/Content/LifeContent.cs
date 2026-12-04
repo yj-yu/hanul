@@ -236,6 +236,9 @@ public sealed record LifeEffect
 
     /// <summary>The codex entry a <see cref="LifeEffectKind.Lore"/> effect tells.</summary>
     public ContentId? Lore { get; init; }
+
+    /// <summary>When set, a relief effect shortens only this hardship.</summary>
+    public ContentId? Hardship { get; init; }
 }
 
 /// <summary>
@@ -278,6 +281,9 @@ public sealed record ActivityDef
 
     /// <summary>Odds in a hundred that an encounter of the venue follows.</summary>
     public int EncounterOdds { get; init; }
+
+    /// <summary>Only offered where a pending hero story asks for this work.</summary>
+    public bool Story { get; init; }
 
     /// <summary>A crime: the region's holder's watch remembers it, and it cannot be done in a land the person serves.</summary>
     public bool Crime { get; init; }

@@ -6,7 +6,7 @@ using Hanul.Sim.Serialization;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>A beat of the saga that happened: the day, the beat (an index into <see cref="CampaignWorld.SagaBeats"/>), the court and hero it happened to, and the region it names.</summary>
-public sealed record SagaEntry(int Day, int Beat, int Court, int Hero, int Region);
+public sealed record SagaEntry(int Day, int Beat, int Court, int Hero, int Region, int Subject = -1);
 
 /// <summary>What one court or one played hero knows of the lore and which beats of the saga have happened to them.</summary>
 public sealed class SagaKeeper
@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1, ContentId? Activity = null);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -90,6 +90,30 @@ public sealed partial class CampaignWorld
     /// <summary>The option chosen at an entry of the saga log; -1 when it had no choice or waits for one.</summary>
     public int SagaChosen(int entry) => entry >= 0 && entry < _sagaChosen.Count ? _sagaChosen[entry] : -1;
 
+    /// <summary>The scene's passage, based on this hero's choice before it opened.</summary>
+    public LocalizedText SagaNarration(int entryIndex)
+    {
+        SagaEntry entry = _sagaLog[entryIndex];
+        SagaBeatDef beat = _beatDefs[entry.Beat];
+        if (beat.RememberedChoice is { } memory)
+        {
+            int earlier = LatestHeroSagaEntry(BeatIndex(memory.Beat), entry.Hero);
+            if (earlier >= 0 && earlier < entryIndex)
+            {
+                int option = SagaChosen(earlier);
+                foreach (SagaChoicePassage passage in memory.Passages)
+                {
+                    if (passage.Option == option)
+                    {
+                        return passage.Text;
+                    }
+                }
+            }
+        }
+
+        return beat.Text;
+    }
+
     /// <summary>Whether an entry of the saga log still waits for its answer.</summary>
     public bool SagaWaits(int entry)
     {
@@ -111,6 +135,38 @@ public sealed partial class CampaignWorld
     private bool[] _worldBeats = Array.Empty<bool>();
     private readonly List<SagaKeeper> _keepers = new();
     private readonly List<SagaEntry> _sagaLog = new();
+    private readonly Dictionary<int, SagaRoadMeal> _sagaRoadMeals = new();
+
+    /// <summary>The kitchen serving travelers today, including customs inherited from earlier ages.</summary>
+    public SagaRoadMeal? RoadMealAt(int region) => _sagaRoadMeals.GetValueOrDefault(region) ?? AgeRoadMealAt(region);
+
+    private bool HasWitnessedKitchenShortage(int hero, int region, IReadOnlyList<ContentId> kitchens)
+    {
+        if (!_sagaRoadMeals.TryGetValue(region, out SagaRoadMeal? active) || HasRoadMealGrain(region, active))
+        {
+            return false;
+        }
+
+        foreach (ContentId kitchen in kitchens)
+        {
+            int beat = BeatIndex(kitchen);
+            int witnessed = LatestHeroSagaEntry(beat, hero);
+            if (witnessed >= 0 && _sagaLog[witnessed].Region == region && ReferenceEquals(active, _beatDefs[beat].AnnalsEcho?.RoadMeal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void RememberSagaRoadMeal(int beat, int region)
+    {
+        if (_beatDefs[beat] is { OpensRoadKitchen: true, AnnalsEcho.RoadMeal: { } meal } && HasTown(region))
+        {
+            _sagaRoadMeals[region] = meal;
+        }
+    }
 
     /// <summary>The codex's entries, in id order; lore indices refer to this list.</summary>
     public IReadOnlyList<LoreDef> LoreDefs => _loreDefs;
@@ -134,9 +190,61 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             SagaCondition when = beat.When;
             if (!beat.PromisedVisit || beat.Scope != SagaScope.Hero || !Fits(beat, hero.Culture)
-                || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId)
-                || when.Reach.Count != 1 || !_regionIndex.TryGetValue(when.Reach[0], out int region))
+                || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId))
             {
+                continue;
+            }
+
+            int region = -1;
+            if (when.Reach.Count == 1)
+            {
+                if (!_regionIndex.TryGetValue(when.Reach[0], out region))
+                {
+                    continue;
+                }
+            }
+            else if (when.Reach.Count != 0 || when.AfterDays.Count != 1 || !when.AfterDays[0].SameRegion)
+            {
+                continue;
+            }
+
+            if (when.TideSurvey is { } tide && when.After.Count == 1)
+            {
+                int surveyEntry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
+                if (surveyEntry >= 0)
+                {
+                    yield return new SagaVisit(surveyEntry, region, Day, Tide: tide);
+                }
+                continue;
+            }
+
+            if (when.PerformedActivity is { } activity && when.After.Count == 1)
+            {
+                int entry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
+                if (entry >= 0 && (when.Chose.Count == 0 || SagaChosen(entry) == when.Chose[0].Option))
+                {
+                    SagaEntry invitation = _sagaLog[entry];
+                    int destination = region >= 0 ? region : invitation.Region;
+                    int earliest = region >= 0 ? Day : invitation.Day + when.AfterDays[0].Days;
+                    if (destination >= 0)
+                    {
+                        yield return new SagaVisit(entry, destination, earliest, Activity: activity);
+                    }
+                }
+                continue;
+            }
+
+            if (when.VisitedLandmarks.Count == 1 && when.After.Count == 1)
+            {
+                int entry = LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId);
+                if (entry >= 0)
+                {
+                    int site = SitesIn(region).FirstOrDefault(id => LandmarkOf(_sites[id])?.Id == when.VisitedLandmarks[0], -1);
+                    if (site >= 0)
+                    {
+                        yield return new SagaVisit(entry, region, Day, Site: site);
+                    }
+                }
                 continue;
             }
 
@@ -151,40 +259,146 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (when.Chose.Count != 1 || when.AfterDays.Count != 1)
+            if (when.AfterAny.Count > 0 && when.AfterDays.Count == 0)
+            {
+                int invitationEntry = -1;
+                foreach (ContentId invitation in when.AfterAny)
+                {
+                    invitationEntry = Math.Max(invitationEntry, LatestHeroSagaEntry(BeatIndex(invitation), heroId));
+                }
+
+                if (invitationEntry >= 0)
+                {
+                    int? date = when.Season is { } seasonOfVisit
+                        ? NextSagaSeasonDay(seasonOfVisit, Day) : _sagaLog[invitationEntry].Day;
+                    if (date is { } earliest)
+                    {
+                        yield return new SagaVisit(invitationEntry, region, earliest);
+                    }
+                }
+                continue;
+            }
+
+            if (when.AfterDays.Count != 1 || (when.Chose.Count != 1 && (when.ArriveFrom is null || when.Chose.Count != 0)))
             {
                 continue;
             }
 
-            SagaChoiceRef choice = when.Chose[0];
             SagaDelayRef delay = when.AfterDays[0];
-            int source = BeatIndex(choice.Beat);
-            if (source < 0 || _beatDefs[source].Scope != SagaScope.Hero || delay.Beat != choice.Beat)
+            int source = BeatIndex(delay.Beat);
+            int? option = when.Chose.Count == 1 ? when.Chose[0].Option : null;
+            if (source < 0 || _beatDefs[source].Scope != SagaScope.Hero || (option.HasValue && delay.Beat != when.Chose[0].Beat))
             {
                 continue;
             }
 
             int sourceEntry = LatestHeroSagaEntry(source, heroId);
-            if (sourceEntry >= 0 && SagaChosen(sourceEntry) == choice.Option)
+            if (sourceEntry >= 0 && (!option.HasValue || SagaChosen(sourceEntry) == option.Value))
             {
                 SagaEntry entry = _sagaLog[sourceEntry];
-                if (!delay.SameRegion || entry.Region == region)
+                if (region < 0 && delay.SameRegion)
+                {
+                    region = entry.Region;
+                }
+                if (region >= 0 && (!delay.SameRegion || entry.Region == region))
                 {
                     int from = -1;
-                    if (when.ArriveFrom is { } origin
-                        && (!_regionIndex.TryGetValue(origin, out from) || WayBetween(from, region) < 0))
+                    int via = -1;
+                    if (when.ArriveFrom is { } origin)
                     {
-                        continue;
+                        if (!_regionIndex.TryGetValue(origin, out from))
+                        {
+                            continue;
+                        }
+                        if (when.ArriveViaSea is { } sea)
+                        {
+                            if (!_regionIndex.TryGetValue(sea, out via) || !LinksOf(from).Contains(via) || !LinksOf(via).Contains(region))
+                            {
+                                continue;
+                            }
+                        }
+                        else if (WayBetween(from, region) < 0 && SeasonalCrossingSeason(from, region) is null)
+                        {
+                            continue;
+                        }
                     }
-                    yield return new SagaVisit(sourceEntry, region, entry.Day + delay.Days, FromRegion: from);
+                    int earliest = entry.Day + delay.Days;
+                    if (when.Season is { } season)
+                    {
+                        if (when.After.Any(before => !BeatHappened(BeatIndex(before), hero.Faction, heroId))
+                            || NextSagaSeasonDay(season, Math.Max(Day, earliest)) is not { } date)
+                        {
+                            continue;
+                        }
+                        earliest = date;
+                        if (when.After.Count == 1 && LatestHeroSagaEntry(BeatIndex(when.After[0]), heroId) is >= 0 and var invitation)
+                        {
+                            sourceEntry = invitation;
+                        }
+                    }
+                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from, ViaRegion: via);
                 }
             }
         }
     }
 
+    public bool CanPerformSagaActivity(int heroId, SagaVisit visit) => visit.Activity is { } activity
+        && _content.TryGetActivity(activity, out ActivityDef? def) && def is not null
+        && CharacterById(heroId) is { IsAlive: true } hero && ActivityObstacle(hero, def) is null;
+
+    public bool CanVisitSagaLandmark(int heroId, SagaVisit visit) => visit.Site >= 0
+        && CharacterById(heroId) is { IsAlive: true } hero && ExploreObstacle(hero, visit.Site) is null;
+
+    public bool CanSurveySagaVisit(int heroId, SagaVisit visit) => visit.Tide is { } tide
+        && CharacterById(heroId) is { } hero && AtRestForSaga(hero) && LocationOf(hero) == visit.Region
+        && TideAllows(tide, Tick) && SearchObstacle(hero) is null;
+
+    private int? NextSagaSeasonDay(string id, int fromDay)
+    {
+        if (Calendar is not { } calendar || calendar.IndexOf(id) is not (>= 0 and var index))
+        {
+            return null;
+        }
+
+        int yearDay = (_daysBeforeStart + fromDay) % calendar.YearDays;
+        int start = 0;
+        for (int s = 0; s < index; s++)
+        {
+            start += calendar.Seasons[s].Days;
+        }
+
+        if (yearDay >= start && yearDay < start + calendar.Seasons[index].Days)
+        {
+            return fromDay;
+        }
+        return fromDay + (start - yearDay + calendar.YearDays) % calendar.YearDays;
+    }
+
     private int LatestHeroSagaEntry(int beat, int hero) => BeatHappened(beat, -1, hero)
         ? _sagaLog.FindLastIndex(entry => entry.Hero == hero && entry.Beat == beat)
         : -1;
+
+    private SagaEntry? CurrentRegionalSagaOutcome(ContentId charter, int site, int beforeDay)
+    {
+        int choice = BeatIndex(charter);
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry result = _sagaLog[i];
+            if (result.Day >= beforeDay || _beatDefs[result.Beat].AnnalsEcho?.Beat != charter)
+            {
+                continue;
+            }
+
+            // The choice was made in its home town even when its outcome was witnessed elsewhere.
+            int origin = LatestHeroSagaEntry(choice, result.Hero);
+            if (origin >= 0 && origin < i && _sagaLog[origin].Region == site)
+            {
+                return result;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
     public int StrifeYear => StrifeYearOf(Day);
@@ -383,6 +597,7 @@ public sealed partial class CampaignWorld
 
         _keepers.Clear();
         _sagaLog.Clear();
+        _sagaRoadMeals.Clear();
         _sagaChosen.Clear();
         _sagaPending.Clear();
         for (int f = 0; f < _factions.Length; f++)
@@ -465,7 +680,9 @@ public sealed partial class CampaignWorld
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
-            if (beat.Chain is { } chain && !ChainPlays(chain))
+            if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
+                || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null || beat.When.CrossTraditionPilgrimage
+                || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
             }
@@ -499,9 +716,10 @@ public sealed partial class CampaignWorld
                         SagaKeeper? keeper = KeeperOf(HeroKeeperBase + _heroes[i]);
                         if (hero is { IsAlive: true } && keeper is not null && !keeper.Beats[b] && Fits(beat, hero.Culture)
                             && Meets(beat, ServiceOf(hero), hero, fallen, out int region)
-                            && CanStartSagaHardship(beat, b, region))
+                            && CanStartSagaHardship(beat, b, region)
+                            && TrySagaSubject(beat.When, hero, region, out int subject))
                         {
-                            FireBeat(b, ServiceOf(hero), hero, region);
+                            RecordSagaBeat(b, ServiceOf(hero), hero, region, subject);
                         }
                     }
 
@@ -510,12 +728,115 @@ public sealed partial class CampaignWorld
         }
     }
 
+    private void RecordTideSurvey(Character hero)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.TideSurvey is { } tide && TideAllows(tide, Tick)
+                && !BeatHappened(b, court, hero.Id) && Fits(beat, hero.Culture)
+                && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region))
+            {
+                FireBeat(b, court, hero, region);
+            }
+        }
+    }
+
     private static bool Fits(SagaBeatDef beat, ContentId culture) => beat.Cultures.Count == 0 || beat.Cultures.Contains(culture);
+
+    private void RecordEscortedRelief(Character hero, int from, int to)
+    {
+        ContentId origin = _regionData[from].Id;
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.EscortedReliefFrom == origin && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region) && region == to)
+            {
+                FireBeat(b, court, hero, to);
+            }
+        }
+    }
+
+    private void RecordPublicRelief(Character hero, int destination, ContentId hardship)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.DeliveredReliefFor == hardship && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region) && region == destination)
+            {
+                FireBeat(b, court, hero, destination);
+            }
+        }
+    }
+
+    private void RecordCrossTraditionPilgrimage(Character hero, int shrine)
+    {
+        int faith = FaithOf(hero);
+        int local = FaithOfRegion(shrine);
+        if (PublicPilgrimageFaith(faith) && local >= 0 && !_faithDefs[local].Secret && !IsSea(shrine)
+            && _faithFamily[faith] != _faithFamily[local])
+        {
+            RecordHeroSagaAt(hero, shrine, when => when.CrossTraditionPilgrimage);
+        }
+    }
+
+    private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception) =>
+        RecordHeroSagaAt(hero, shrine, when => when.PilgrimAccount == reception, pilgrim.Id);
+
+    private void RecordHeroSagaAt(Character hero, int shrine, Func<SagaCondition, bool> matches, int subject = -1)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (matches(beat.When) && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region) && region == shrine)
+            {
+                int keeper = HeroKeeperBase + hero.Id;
+                if (KeeperOf(keeper) is null)
+                {
+                    AddKeeper(NewKeeper(keeper, hero.Culture));
+                }
+                RecordSagaBeat(b, court, hero, shrine, subject);
+            }
+        }
+    }
+
+    private int ReadyStoryActivity(Character hero, ContentId activity)
+    {
+        if (!IsHero(hero.Id))
+        {
+            return -1;
+        }
+
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.PerformedActivity == activity && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out _))
+            {
+                return b;
+            }
+        }
+
+        return -1;
+    }
 
     private void TryWorldBeat(int b, int[] held, int fallen)
     {
         SagaBeatDef beat = _beatDefs[b];
-        if (beat.When.Victory)
+        if (beat.When.Victory || beat.When.VictoryKind.HasValue)
         {
             if (_victor >= 0 && Meets(beat, _victor, null, fallen, out int won))
             {
@@ -541,7 +862,9 @@ public sealed partial class CampaignWorld
         SagaCondition when = beat.When;
         region = hero is not null ? LocationOf(hero) : ValidFaction(f) ? CapitalOf(f) : -1;
         if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen
+            || (when.Season is { } season && CurrentSeason?.Id != season)
             || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
+            || (when.VictoryKind is { } won && (_victor < 0 || _victoryKind != won))
             || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))
         {
             return false;
@@ -651,7 +974,13 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.AfterDays[0])))
+        if (when.ClosedSeasonalCrossingTo is { } shore
+            && (!_regionIndex.TryGetValue(shore, out int otherBank) || SeasonalCrossingDaysUntilOpen(region, otherBank) is not > 0))
+        {
+            return false;
+        }
+
+        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.ArriveViaSea, when.AfterDays[0])))
         {
             return false;
         }
@@ -661,14 +990,32 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.ObservanceNotice is { } notice && (hero is null || !KnowsObservance(hero, region, notice)))
+        {
+            return false;
+        }
+
         if (when.VisitMemorial.Count > 0
-            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer)))
+            && (hero is null || !VisitedAgeMemorial(hero, region, when.VisitMemorial, when.MemorialPrayer, when.MemorialTended)))
+        {
+            return false;
+        }
+
+        if (when.WartimeFoodFrom is { } foodRoad
+            && (!_regionIndex.TryGetValue(foodRoad, out int supply) || (uint)region >= (uint)_regions.Length
+                || TradeWarClosureBetween(supply, region) != WartimeTradeClosure.HostileCourts || !MarketFoodAt(region).InCrisis))
         {
             return false;
         }
 
         if (when.RoadMealShortage && (!HasTown(region) || AgeRoadMealAt(region) is not { } kitchen
             || HasRoadMealGrain(region, kitchen)))
+        {
+            return false;
+        }
+
+        if (when.ShortageAtRoadKitchen.Count > 0
+            && (hero is null || !HasTown(region) || !HasWitnessedKitchenShortage(hero.Id, region, when.ShortageAtRoadKitchen)))
         {
             return false;
         }
@@ -837,17 +1184,27 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private bool ArrivedForSaga(int hero, int destination, ContentId origin, SagaDelayRef delay)
+    private bool ArrivedForSaga(int hero, int destination, ContentId origin, ContentId? sea, SagaDelayRef delay)
     {
         IReadOnlyList<RoadLeg> legs = RecentRoadLegs(hero);
-        if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from)
-            || legs[0].From != from || legs[0].To != destination)
+        if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from) || legs[0].To != destination)
         {
             return false;
         }
 
+        RoadLeg departure = legs[0];
+        if (sea is { } seaId)
+        {
+            if (legs.Count < 2 || !_regionIndex.TryGetValue(seaId, out int via)
+                || legs[0].From != via || legs[1].To != via || legs[1].Arrival > legs[0].Departure)
+            {
+                return false;
+            }
+            departure = legs[1];
+        }
+
         int source = LatestHeroSagaEntry(BeatIndex(delay.Beat), hero);
-        return source >= 0 && legs[0].Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
+        return departure.From == from && source >= 0 && departure.Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
     }
 
     private bool SagaDelayMet(int beat, int court, int hero, int days, int? region)
@@ -896,7 +1253,101 @@ public sealed partial class CampaignWorld
         long Inclination(SagaOption option) => option.Leans.Sum(lean => (long)soul.FacetOf(lean.Facet) * lean.Value);
     }
 
-    private void FireBeat(int b, int f, Character? hero, int region)
+    private const int HomecomingWitnessDays = 36;
+
+    private bool TrySagaSubject(SagaCondition when, Character hero, int region, out int subject)
+    {
+        subject = -1;
+        if (when.FreedCaptiveReunion)
+        {
+            subject = ReleasedCaptiveReunitedHere(hero, region);
+            return subject >= 0;
+        }
+
+        if (when.MournedBattleDead)
+        {
+            subject = BattleDeadRememberedHere(hero, region);
+            return subject >= 0;
+        }
+
+        SagaChildhoodReturn? homecoming = when.InheritedChildhoodReturn;
+        if ((homecoming?.Response ?? when.InheritedReliefLesson) is { } lesson)
+        {
+            ChildhoodExample example = homecoming?.Example ?? ChildhoodExample.Relief;
+            if (!HasTown(region) || InheritedChildhoodLessonOf(hero.Id, example) is not { } childhood
+                || childhood.Response != lesson || (homecoming is not null && childhood.Region != region))
+            {
+                return false;
+            }
+
+            subject = childhood.Teacher;
+            return true;
+        }
+
+        if (when.SubjectFrom is { } subjectFrom)
+        {
+            int sourceEntry = LatestHeroSagaEntry(BeatIndex(subjectFrom), hero.Id);
+            if (sourceEntry >= 0)
+            {
+                subject = _sagaLog[sourceEntry].Subject;
+            }
+
+            return subject >= 0;
+        }
+
+        if (when.MarketHomecomingAfter is not { } after)
+        {
+            return true;
+        }
+
+        int opening = LatestHeroSagaEntry(BeatIndex(after), hero.Id);
+        if (opening < 0)
+        {
+            return false;
+        }
+
+        int firstDay = Math.Max(_sagaLog[opening].Day, Day - HomecomingWitnessDays);
+        int latest = firstDay - 1;
+        foreach (Character resident in _people)
+        {
+            if (resident.Id == hero.Id || resident.TravelTo >= 0 || resident.HeldBy >= 0
+                || !resident.IsAlive || resident.Region != region || LocationOf(resident) != region
+                || IsJailed(resident) || SoulOf(resident.Id) is not { } soul)
+            {
+                continue;
+            }
+
+            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            {
+                Memory memory = soul.Memories[i];
+                if (memory.Day < firstDay)
+                {
+                    break;
+                }
+
+                if (memory.Kind == MemoryKind.DisplacedByMarketHunger)
+                {
+                    break;
+                }
+
+                if (memory.Kind == MemoryKind.ReturnedAfterMarketRecovery && memory.Region == region)
+                {
+                    if (memory.Day > latest || (memory.Day == latest && resident.Id < subject))
+                    {
+                        (latest, subject) = (memory.Day, resident.Id);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        return subject >= 0;
+    }
+
+    private void FireBeat(int b, int f, Character? hero, int region) => RecordSagaBeat(b, f, hero, region, -1);
+
+    private void RecordSagaBeat(int b, int f, Character? hero, int region, int subject)
     {
         SagaBeatDef beat = _beatDefs[b];
         QuestDef? quest = beat.Quest is { } questId && _content.TryGetQuest(questId, out QuestDef? authored) ? authored : null;
@@ -922,7 +1373,8 @@ public sealed partial class CampaignWorld
             own!.Beats[b] = true;
         }
 
-        _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region));
+        _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region, subject));
+        RememberSagaRoadMeal(b, region);
         _sagaChosen.Add(-1);
         if (beat.Options.Count > 0)
         {
@@ -943,6 +1395,15 @@ public sealed partial class CampaignWorld
                 {
                     Learn(_keepers[k], lore, region, quiet: true);
                 }
+            }
+        }
+
+        if (beat.RevealLandmark is { } guide && hero is not null && ExplorerOf(hero.Id) is { } explorer)
+        {
+            int site = SitesIn(region).FirstOrDefault(id => LandmarkOf(_sites[id])?.Id == guide, -1);
+            if (site >= 0 && explorer.Sites[site] < SiteKnowledge.Found)
+            {
+                FindSite(hero, explorer, _sites[site]);
             }
         }
 
@@ -1029,6 +1490,30 @@ public sealed partial class CampaignWorld
             && (CharacterById(entry.Hero) is not { IsAlive: true } payer || payer.Silver < option.PersonalCost))
         {
             return "personalSilver";
+        }
+
+        if (option.RequestsPublicRelief && _beatDefs[entry.Beat].When.Hardship is { } hardship
+            && StoryReliefObstacle(entry, hardship) is { } reliefObstacle)
+        {
+            return reliefObstacle;
+        }
+
+        if (option.RequiresReliefPassage)
+        {
+            SagaCondition when = _beatDefs[entry.Beat].When;
+            if (when.WartimeFoodFrom is not { } road || !_regionIndex.TryGetValue(road, out int supply)
+                || (uint)entry.Region >= (uint)_regions.Length
+                || TradeWarClosureBetween(supply, entry.Region) != WartimeTradeClosure.HostileCourts
+                || !MarketFoodAt(entry.Region).InCrisis)
+            {
+                return "reliefBorder";
+            }
+
+            if (CharacterById(entry.Hero) is not { } courier
+                || !CanSponsorFrontierRelief(ServiceOf(courier), _regions[supply].Owner, _regions[entry.Region].Owner))
+            {
+                return "reliefNeutral";
+            }
         }
 
         if (option.RationCost > 0)
@@ -1152,6 +1637,12 @@ public sealed partial class CampaignWorld
             ShareObservance(entry.Region, _regions[entry.Region].Owner, festival, festival.Observance!);
         }
 
+        if (chosen.RequestsPublicRelief && beat.When.Hardship is { } hardship
+            && OpenStoryRelief(entry, hardship) is null && StoryReliefCrisis(entry, hardship) is { } crisis)
+        {
+            PostReliefFor(entry.Court, crisis, entry.Hero);
+        }
+
         if (chosen.RegionalJudgment is { } judgment)
         {
             ApplyRegionalJudgment(entry, beat, judgment);
@@ -1198,6 +1689,10 @@ public sealed partial class CampaignWorld
             if (beat.Scope == SagaScope.Hero)
             {
                 person.Silver = Math.Max(0, person.Silver + chosen.Silver - chosen.PersonalCost);
+                if (chosen.SubjectRelation != 0 && CharacterById(entry.Subject) is { IsAlive: true } subject)
+                {
+                    subject.ChangeRelation(person.Id, chosen.SubjectRelation);
+                }
             }
         }
 
@@ -1540,6 +2035,74 @@ public sealed partial class CampaignWorld
             hasher.Add(entry.Hero);
             hasher.Add(entry.Region);
         }
+
+        for (int i = 0; i < _sagaLog.Count; i++)
+        {
+            if (_sagaLog[i].Subject >= 0)
+            {
+                hasher.Add(i);
+                hasher.Add(_sagaLog[i].Subject);
+            }
+        }
+    }
+
+    private const uint SagaSubjectsTag = 0x4A425553; // SUBJ
+
+    private void SaveSagaSubjects(SimWriter writer)
+    {
+        int count = _sagaLog.Count(entry => entry.Subject >= 0);
+        if (count == 0)
+        {
+            return;
+        }
+
+        writer.WriteUInt32(SagaSubjectsTag);
+        writer.WriteInt32(count);
+        foreach (SagaEntry entry in _sagaLog)
+        {
+            if (entry.Subject >= 0)
+            {
+                writer.WriteInt32(entry.Hero);
+                writer.WriteString(_beatDefs[entry.Beat].Id.Value);
+                writer.WriteInt32(entry.Subject);
+            }
+        }
+    }
+
+    private void LoadSagaSubjects(SimReader reader)
+    {
+        if (!reader.TryReadTag(SagaSubjectsTag))
+        {
+            return;
+        }
+
+        int count = reader.ReadInt32();
+        if (count <= 0 || count > reader.Remaining / (sizeof(int) * 3))
+        {
+            throw new InvalidDataException("Invalid saga subject count.");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int hero = reader.ReadInt32();
+            ContentId beat = ContentId.Parse(reader.ReadString());
+            int subject = reader.ReadInt32();
+            if (subject == hero || CharacterById(hero) is null || CharacterById(subject) is null)
+            {
+                throw new InvalidDataException("Invalid saga subject.");
+            }
+
+            int index = LatestHeroSagaEntry(BeatIndex(beat), hero);
+            if (index >= 0)
+            {
+                if (_sagaLog[index].Subject >= 0)
+                {
+                    throw new InvalidDataException("Duplicate saga subject.");
+                }
+
+                _sagaLog[index] = _sagaLog[index] with { Subject = subject };
+            }
+        }
     }
 
     // Ids, not indices, so a snapshot survives lore and beats added to the content since it was taken.
@@ -1640,6 +2203,7 @@ public sealed partial class CampaignWorld
         _sagaLog.Clear();
         _sagaChosen.Clear();
         _sagaPending.Clear();
+        _sagaRoadMeals.Clear();
         var kept = new List<int>();
         int entries = reader.ReadInt32();
         for (int i = 0; i < entries; i++)
@@ -1654,6 +2218,7 @@ public sealed partial class CampaignWorld
             if (beat >= 0)
             {
                 _sagaLog.Add(new SagaEntry(day, beat, court, hero, region));
+                RememberSagaRoadMeal(beat, region);
                 _sagaChosen.Add(chosen);
             }
         }
