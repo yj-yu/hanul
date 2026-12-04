@@ -44,6 +44,7 @@ public static class GameOptions
 
     /// <summary>Frame caps offered (0 = no cap); a laptop runs cooler and longer on 60 or 30.</summary>
     public static IReadOnlyList<int> FrameCaps { get; } = new[] { 0, 30, 60, 120, 144 };
+    private const int LightDefaultFrameCapIndex = 2;
 
     /// <summary>Index into <see cref="FrameCaps"/>.</summary>
     public static int FrameCap { get; set; }
@@ -139,6 +140,7 @@ public static class GameOptions
         RenderingDevice.DeviceType adapter = RenderingServer.GetVideoAdapterType();
         LowGraphics = adapter == RenderingDevice.DeviceType.Cpu
             || (adapter == RenderingDevice.DeviceType.IntegratedGpu && OS.GetName() != "macOS");
+        FrameCap = LowGraphics ? LightDefaultFrameCapIndex : 0;
         var file = new ConfigFile();
         if (file.Load(SettingsPath) == Error.Ok)
         {
@@ -153,9 +155,10 @@ public static class GameOptions
                 // Untouched volumes from before the quieter defaults: move them to the new ones once.
                 (MasterVolume, MusicVolume, EffectsVolume) = (6, 4, 5);
             }
-            FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", 0), 0, FrameCaps.Count - 1);
             ScreenShake = (bool)file.GetValue("display", "shake", true);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
+            int defaultFrameCap = LowGraphics ? LightDefaultFrameCapIndex : 0;
+            FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", defaultFrameCap), 0, FrameCaps.Count - 1);
             _balancedSpatial = (bool)file.GetValue("display", "balanced_spatial", false);
             Autosave = Math.Clamp((int)file.GetValue("game", "autosave", 1), 0, AutosaveSteps.Count - 1);
             ClockLevel = Math.Clamp((int)file.GetValue("time", "speed", 1), 1, WorldClock.Levels);
