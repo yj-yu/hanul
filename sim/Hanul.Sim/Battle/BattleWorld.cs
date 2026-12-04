@@ -52,6 +52,7 @@ public sealed partial class BattleWorld : SimWorld
     private static readonly Fix64 PoisonMoralePenalty = Fix64.Half;
     private static readonly Fix64 ArrivalTolerance = Fix64.FromFraction(1, 4);
     private static readonly Fix64 SlotTolerance = Fix64.FromFraction(1, 10);
+    private static readonly Fix64 SlotToleranceSquared = SlotTolerance * SlotTolerance;
     private static readonly Fix64 RoutMorale = Fix64.FromInt(20);
     private static readonly Fix64 WaverMorale = Fix64.FromInt(40);
     private static readonly Fix64 RoutSpeedMultiplier = Fix64.FromFraction(3, 2);
@@ -1772,7 +1773,8 @@ public sealed partial class BattleWorld : SimWorld
         Ground footing = GroundAt(s.Position);
         bool passageMarch = TrySortieFormationStep(squad, s.Position, out FixVec2 passageStep, out bool throughPostern);
         Ground movementGround = throughPostern && footing == Ground.Wall && AtPostern(s.Position) ? Ground.Road : footing;
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(movementGround, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
+        bool mounted = IsMounted(unit);
+        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(movementGround, unit.Traits, mounted) * WeatherRules.SpeedFactor(_weather, mounted)
             * ClimbFactor(s.Side, s.Position, footing);
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
@@ -1945,8 +1947,15 @@ public sealed partial class BattleWorld : SimWorld
     private void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed, bool precise = false)
     {
         FixVec2 delta = destination - s.Position;
-        Fix64 distance = delta.Length;
-        if (distance <= (precise ? Fix64.Zero : SlotTolerance))
+        Fix64 squared = delta.LengthSquared;
+        // The exact root still handles the tolerance's rounded boundary.
+        if (squared.Raw == 0 || (!precise && squared < SlotToleranceSquared))
+        {
+            return;
+        }
+
+        Fix64 distance = Fix64.Sqrt(squared);
+        if (!precise && distance <= SlotTolerance)
         {
             return;
         }
@@ -1957,35 +1966,40 @@ public sealed partial class BattleWorld : SimWorld
 
     private void Separate(ref Soldier s)
     {
-        _queryBuffer.Clear();
-        _grid.Query(s.Position, SeparationRadius, _queryBuffer);
+        var (minX, minY, maxX, maxY) = _grid.CellBounds(s.Position, SeparationRadius);
+        int stride = _grid.CellsPerSide;
         FixVec2 push = FixVec2.Zero;
-        for (int k = 0; k < _queryBuffer.Count; k++)
+        for (int y = minY; y <= maxY; y++)
         {
-            int j = _queryBuffer[k];
-            if (j == s.Id)
+            int end = y * stride + maxX;
+            for (int cell = y * stride + minX; cell <= end; cell++)
             {
-                continue;
-            }
+                foreach (int other in _grid.CellSoldiers(cell))
+                {
+                    if (other == s.Id || !_soldiers[other].IsAlive)
+                    {
+                        continue;
+                    }
 
-            if (!_soldiers[j].IsAlive)
-            {
-                continue;
-            }
+                    FixVec2 diff = s.Position - _tickStartPositions[other];
+                    if (Fix64.Abs(diff.X) >= SeparationRadius || Fix64.Abs(diff.Y) >= SeparationRadius)
+                    {
+                        continue;
+                    }
 
-            FixVec2 diff = s.Position - _tickStartPositions[j];
-            Fix64 d2 = diff.LengthSquared;
-            if (d2.Raw == 0)
-            {
-                // Perfect overlap: nudge by id so both do not stay glued together.
-                diff = s.Id < j ? FixVec2.UnitY : -FixVec2.UnitY;
-                d2 = Fix64.One;
-            }
+                    Fix64 d2 = diff.LengthSquared;
+                    if (d2.Raw == 0)
+                    {
+                        // Preserve the existing exclusion of distances that round to zero.
+                        continue;
+                    }
 
-            if (d2 < SeparationRadiusSquared)
-            {
-                Fix64 d = Fix64.Sqrt(d2);
-                push += diff * ((SeparationRadius - d) * SeparationStrength / d);
+                    if (d2 < SeparationRadiusSquared)
+                    {
+                        Fix64 d = Fix64.Sqrt(d2);
+                        push += diff * ((SeparationRadius - d) * SeparationStrength / d);
+                    }
+                }
             }
         }
 

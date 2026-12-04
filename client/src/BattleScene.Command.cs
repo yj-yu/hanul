@@ -43,6 +43,7 @@ public partial class BattleScene
     private CrowdLayer? _crowd;
     private int _scale = 1;
     private bool _grand;
+    private bool _grandHost;
 
     // Sorcerer circles and monsters join a local battle's armies unless the start or a flag says otherwise.
     private bool _wonders = true;

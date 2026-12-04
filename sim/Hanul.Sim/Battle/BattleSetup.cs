@@ -244,19 +244,20 @@ public sealed class BattleSetup
     /// <summary>
     /// A great battle (대군 전투): each side fields <paramref name="corps"/> corps abreast in each of
     /// <paramref name="lines"/> lines, every corps the culture's standard army at twice its size (foot in the middle,
-    /// archers behind, horse on the outer side), the second line a reserve behind the first, on a 400-tile field.
+    /// archers behind, horse on the outer side), the later lines reserves behind the first. Five corps use a wider field.
     /// Four corps in two lines give some three thousand men a side in sixty-four squads: big enough for the large war,
     /// small enough for a modest machine to simulate at full speed.
     /// </summary>
     public static BattleSetup Grand(ContentDatabase content, ulong seed, ContentId leftCulture, ContentId rightCulture, int corps = 4, int lines = 2, Terrain? terrain = null, BattleWeather weather = BattleWeather.Clear, bool wonders = false)
     {
         ArgumentNullException.ThrowIfNull(content);
-        if (corps is < 1 or > 4 || lines is < 1 or > 3)
+        if (corps is < 1 or > 5 || lines is < 1 or > 3)
         {
-            throw new ArgumentOutOfRangeException(nameof(corps), "A great battle has one to four corps in one to three lines.");
+            throw new ArgumentOutOfRangeException(nameof(corps), "A great battle has one to five corps in one to three lines.");
         }
 
-        int middle = GrandFieldSize / 2;
+        int fieldSize = corps == 5 ? GrandFieldSize + 100 : GrandFieldSize;
+        int middle = fieldSize / 2;
         var generals = new[]
         {
             new GeneralSetup(0, PlayerId: 0, FixVec2.FromInts(middle - 46, middle), Fix64.Zero, GeneralStatsOf(content, leftCulture)),
@@ -266,15 +267,15 @@ public sealed class BattleSetup
         return new BattleSetup(
             content,
             seed,
-            new ArmySetup(0, leftCulture, GrandArmy(content, leftCulture, side: 0, corps, lines, wonders)),
-            new ArmySetup(1, rightCulture, GrandArmy(content, rightCulture, side: 1, corps, lines, wonders)),
+            new ArmySetup(0, leftCulture, GrandArmy(content, leftCulture, side: 0, corps, lines, wonders, middle)),
+            new ArmySetup(1, rightCulture, GrandArmy(content, rightCulture, side: 1, corps, lines, wonders, middle)),
             generals,
-            fieldSize: GrandFieldSize,
-            field: terrain is null ? null : Battlefield.Generate(seed, terrain.Value, GrandFieldSize),
+            fieldSize: fieldSize,
+            field: terrain is null ? null : Battlefield.Generate(seed, terrain.Value, fieldSize),
             weather: weather);
     }
 
-    private static List<SquadSetup> GrandArmy(ContentDatabase content, ContentId culture, int side, int corps, int lines, bool wonders)
+    private static List<SquadSetup> GrandArmy(ContentDatabase content, ContentId culture, int side, int corps, int lines, bool wonders, int middle)
     {
         IReadOnlyList<UnitType> units = content.UnitsOf(culture);
         if (units.Count == 0)
@@ -285,7 +286,6 @@ public sealed class BattleSetup
         const int Size = 2;
         const int CorpsSpan = 92;
         const int LineDepth = 34;
-        int middle = GrandFieldSize / 2;
         int back = side == 0 ? -1 : 1;
         Fix64 facing = side == 0 ? Fix64.Zero : Fix64.Pi;
         var squads = new List<SquadSetup>();
