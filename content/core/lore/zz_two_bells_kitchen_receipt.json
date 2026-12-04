@@ -1,0 +1,16 @@
+{
+  "id": "core:lore/zz_two_bells_kitchen_receipt",
+  "category": "realm",
+  "names": {
+    "ko": "먹은 그릇과 일을 맡은 사람",
+    "en": "Bowls Served and Hands Hired"
+  },
+  "summary": {
+    "ko": "물가의 부엌과 공사 감독이 태경에 따로 보낸 두 장.",
+    "en": "The sheets sent to Taegyeong by the cook and the foreman, kept apart."
+  },
+  "text": {
+    "ko": "첫 장은 제때 떠나지 못한 사람이 몇 그릇 먹고 갔는지 센다. 다음 장은 공사장에 자기 이름을 쓰고 간 사람을 적는다. 기록관은 두 장 사이에 종이를 한 장 더 끼웠다. 다음번에 누군가 한 권으로 묶더라도 어느 것이 먼저 발급된 장부인지 알 수 있게 했다.",
+    "en": "The first sheet counts meals for people who could not leave on time. The next lists people who came and gave their own names for work. The archivist slips a sheet between them. If someone binds them into one book later, a reader will still be able to tell which record was issued first."
+  }
+}

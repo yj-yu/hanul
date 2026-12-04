@@ -6,6 +6,7 @@ internal sealed partial class TownSpatialView
 {
     private const float FieldBridgeDeckHeight = 0.68f;
     private const float MaxFieldBridgeCrown = 5.8f;
+    private const int FieldBridgeSections = 10;
     private const float MountainTrailRow = 210f;
     private readonly List<Rect2> _fieldBridgeSpans = new();
     private FieldRelief? _fieldRelief;
@@ -22,7 +23,12 @@ internal sealed partial class TownSpatialView
         {
             if (span.HasPoint(at))
             {
-                return Mathf.Max(ground, FieldBridgeSurface(span, at.X));
+                float width = span.Size.X / FieldBridgeSections;
+                float section = (at.X - span.Position.X) / width;
+                float left = span.Position.X + Mathf.Floor(section) * width;
+                float surface = Mathf.Lerp(FieldBridgeSurface(span, left), FieldBridgeSurface(span, left + width),
+                    section - Mathf.Floor(section));
+                return Mathf.Max(ground, surface);
             }
         }
         return ground;
@@ -75,46 +81,100 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 FieldPointer(Vector2 screen)
     {
-        if (_fieldRelief is not { } relief)
+        if (_fieldRelief is null && _fieldBridgeSpans.Count == 0)
         {
             return ViewToGround(screen);
         }
 
         Vector2 pixel = screen * _renderDensity;
         Vector3 origin = _camera.ProjectRayOrigin(pixel);
-        Vector3 step = _camera.ProjectRayNormal(pixel);
-        // Skip bands above both terrain and bridge decks. Retain the original band grid and first-hit bracket.
-        const int bandHeight = 20;
-        float ceiling = Mathf.Max(relief.PointerCeiling, FieldBridgeDeckHeight + MaxFieldBridgeCrown) + 0.01f;
-        int firstBand = Mathf.FloorToInt(Mathf.Min(220f, ceiling) / bandHeight) * bandHeight;
-        float previous = (firstBand + bandHeight - origin.Y) / step.Y;
-        for (int band = firstBand; band >= -300; band -= bandHeight)
+        Vector3 direction = _camera.ProjectRayNormal(pixel);
+        if (direction.Y >= -0.001f)
         {
-            float next = (band - origin.Y) / step.Y;
-            Vector3 point = origin + step * next;
-            if (point.Y <= FieldSurfaceLevel(Local(point)))
+            return ViewToGround(screen);
+        }
+        float fallback = -origin.Y / direction.Y;
+        float groundHit = _fieldRelief is { } relief ? TerrainHit(relief, fallback) : fallback;
+        float deckHit = FieldBridgeHit(origin, direction);
+        return FieldLocal(origin + direction * Mathf.Min(groundHit, deckHit));
+
+        float TerrainHit(FieldRelief relief, float fallbackDistance)
+        {
+            const int bandHeight = 20;
+            int firstBand = Mathf.FloorToInt(Mathf.Min(220f, relief.PointerCeiling + 0.01f) / bandHeight) * bandHeight;
+            float previous = (firstBand + bandHeight - origin.Y) / direction.Y;
+            for (int band = firstBand; band >= -300; band -= bandHeight)
             {
-                for (int refinement = 0; refinement < 8; refinement++)
+                float next = (band - origin.Y) / direction.Y;
+                Vector3 point = origin + direction * next;
+                if (point.Y <= relief.Height(FieldLocal(point)))
                 {
-                    float mid = (previous + next) * 0.5f;
-                    point = origin + step * mid;
-                    if (point.Y > FieldSurfaceLevel(Local(point)))
+                    for (int refinement = 0; refinement < 8; refinement++)
                     {
-                        previous = mid;
+                        float mid = (previous + next) * 0.5f;
+                        point = origin + direction * mid;
+                        if (point.Y > relief.Height(FieldLocal(point)))
+                        {
+                            previous = mid;
+                        }
+                        else
+                        {
+                            next = mid;
+                        }
                     }
-                    else
+                    return next;
+                }
+                previous = next;
+            }
+            return fallbackDistance;
+        }
+    }
+
+    private float FieldBridgeHit(Vector3 origin, Vector3 direction)
+    {
+        float nearest = float.PositiveInfinity;
+        if (_fieldBridgeSpans.Count == 0)
+        {
+            return nearest;
+        }
+
+        Vector2 atCrown = FieldLocal(origin + direction * ((FieldBridgeDeckHeight + MaxFieldBridgeCrown - origin.Y) / direction.Y));
+        Vector2 atBase = FieldLocal(origin + direction * ((FieldBridgeDeckHeight - origin.Y) / direction.Y));
+        Rect2 corridor = new Rect2(atCrown, Vector2.Zero).Expand(atBase).Grow(0.001f);
+        foreach (Rect2 span in _fieldBridgeSpans)
+        {
+            if (!span.Intersects(corridor))
+            {
+                continue;
+            }
+
+            float width = span.Size.X / FieldBridgeSections;
+            float left = span.Position.X;
+            float low = FieldBridgeSurface(span, left);
+            for (int section = 0; section < FieldBridgeSections; section++)
+            {
+                float right = span.Position.X + (section + 1) * width;
+                float high = FieldBridgeSurface(span, right);
+                float slope = (high - low) / width;
+                float closing = slope * direction.X - direction.Y;
+                if (closing > 0.00001f)
+                {
+                    float distance = (origin.Y - low - (origin.X - left) * slope) / closing;
+                    Vector2 hit = FieldLocal(origin + direction * distance);
+                    if (distance >= 0f && distance < nearest && hit.X >= left - 0.001f && hit.X <= right + 0.001f
+                        && hit.Y >= span.Position.Y && hit.Y < span.End.Y)
                     {
-                        next = mid;
+                        nearest = distance;
                     }
                 }
-                return Local(origin + step * next);
+                left = right;
+                low = high;
             }
-            previous = next;
         }
-        return ViewToGround(screen);
-
-        static Vector2 Local(Vector3 point) => new(point.X, point.Z / DepthScale);
+        return nearest;
     }
+
+    private static Vector2 FieldLocal(Vector3 point) => new(point.X, point.Z / DepthScale);
 
     internal void AddMountainPassScenery(FieldRelief relief, int width)
     {

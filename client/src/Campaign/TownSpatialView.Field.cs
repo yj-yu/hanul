@@ -326,6 +326,8 @@ internal sealed partial class TownSpatialView
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
+        _fieldBridgeLights.Clear();
+        _fieldBridgeLightsOn = false;
         InvalidateCameraGround();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
@@ -777,7 +779,7 @@ internal sealed partial class TownSpatialView
         _fieldBridgeSpans.Add(footprint);
         InvalidateCameraGround();
 
-        const int sections = 10;
+        const int sections = FieldBridgeSections;
         var deck = FieldSurface();
         var rails = new List<Transform3D>();
         var posts = new List<Transform3D>();
@@ -819,6 +821,7 @@ internal sealed partial class TownSpatialView
         deck.GenerateNormals();
         AddFieldSurface(deck, stone);
         AddFieldBridgeArch(footprint, stone, plinth);
+        AddFieldBridgeLanterns(footprint, timber, plinth);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, posts);
         foreach (float side in new[] { -1f, 1f })

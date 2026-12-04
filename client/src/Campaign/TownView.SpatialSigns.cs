@@ -33,7 +33,7 @@ public partial class TownView
 
     private void PaintSpatialSigns(Node2D canvas, Rect2 visible)
     {
-        Rect2? actionCaption = NpcActionBounds();
+        Rect2? actionCaption = TownActionBounds();
         _visibleVenueSigns.Clear();
         _venueSign ??= SignStyle(false);
         _activeVenueSign ??= SignStyle(true);

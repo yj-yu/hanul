@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_heirs_smithy",
+  "names": {
+    "ko": "두 사람의 망치 자국",
+    "en": "The Marks of Two Hammers"
+  },
+  "summary": {
+    "ko": "후계자가 어릴 적 대장간에 돌아와, 그때 배운 일을 오늘의 견습에게 어떻게 건넬지 정한다.",
+    "en": "An heir returns to the smithy of their childhood and decides how to pass the work on to an apprentice."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "gate_rain"
+}

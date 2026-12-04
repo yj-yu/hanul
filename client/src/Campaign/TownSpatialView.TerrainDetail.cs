@@ -37,7 +37,11 @@ internal sealed partial class TownSpatialView
                 // Match the exact edge pixel, then continue the nearby grass and lanes a short distance.
                 vec2 source = clamp(edge - clamp(outside, vec2(-17.0), vec2(17.0)),
                     vec2(0.5), town_size - 0.5);
-                vec3 border = town_ground_tone(texture(town_paving, source / town_size).rgb) * town_tint.rgb;
+                vec3 border = town_ground_tone(texture(town_paving, source / town_size).rgb);
+                if (has_detail) {
+                    border = town_turf(border, source, detail_tile);
+                }
+                border *= town_tint.rgb;
                 float drift = 7.0 * sin(p.x * 0.064 + p.y * 0.052);
                 land = mix(border, land, smoothstep(1.0, 55.0 + drift, reach));
             }

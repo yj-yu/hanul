@@ -159,6 +159,16 @@
           "enum": ["hearThem", "giveResponsibility"],
           "description": "Bind the prior played hero who taught the current heir their latest childhood lesson about famine relief."
         },
+        "inheritedChildhoodReturn": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["example", "response"],
+          "properties": {
+            "example": { "enum": ["relief", "smithing", "waterJourney"] },
+            "response": { "enum": ["hearThem", "giveResponsibility"] }
+          },
+          "description": "Bind the predecessor at the place where the heir experienced the named childhood lesson."
+        },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
@@ -219,6 +229,10 @@
         "roadMealShortage": {
           "type": "boolean",
           "description": "An inherited kitchen cannot give a road meal without drawing down its grain reserve."
+        },
+        "shortageAtRoadKitchen": {
+          "$ref": "#/$defs/idList",
+          "description": "Require a local kitchen from one of these scenes witnessed by the hero to be short of grain."
         },
         "missedLocalFestival": {
           "$ref": "#/$defs/id",

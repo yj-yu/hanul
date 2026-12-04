@@ -1,6 +1,7 @@
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
@@ -84,11 +85,14 @@ public partial class BattleRelief
             float baseY = storehouse ? 18f : 13f + i % 2 * 1.3f;
             float depth = storehouse ? 31f : 25f + i % 3 * 1.2f;
             float roofHeight = storehouse ? 10.5f : terrain is Terrain.Mountain or Terrain.Hills ? 11.5f : 9.2f;
-            float yaw = storehouse ? 0.04f : (i % 4 - 1.5f) * 0.115f;
-            if (coastal && courts.Length > 0 && foot.Y > courts.MinBy(foot.DistanceSquaredTo).Y)
+            float faceAngle = BattleHamletArt.EntranceFacing(foot, courts) switch
             {
-                yaw += Mathf.Pi;
-            }
+                Facing.North => Mathf.Pi,
+                Facing.East => Mathf.Pi * 0.5f,
+                Facing.West => -Mathf.Pi * 0.5f,
+                _ => 0f,
+            };
+            float yaw = faceAngle + (storehouse ? 0.04f : (i % 4 - 1.5f) * 0.09f);
             Basis orientation = new(Vector3.Up, yaw);
             float footingBelow = 0f;
             if (!coastal)
