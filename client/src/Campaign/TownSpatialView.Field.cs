@@ -775,7 +775,7 @@ internal sealed partial class TownSpatialView
         float halfDeck = footprint.Size.Y * 0.5f;
         _fieldBridgeSpans.Add(footprint);
 
-        const int sections = 10;
+        const int sections = FieldBridgeSections;
         var deck = FieldSurface();
         var rails = new List<Transform3D>();
         var posts = new List<Transform3D>();
