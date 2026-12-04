@@ -214,6 +214,9 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>The hero witnessed the current local custom or read the inscription that carried it here.</summary>
+    public ContentId? ObservanceNotice { get; init; }
+
     /// <summary>The hero must stand at a visited memorial raised by one of these inherited outcomes.</summary>
     public IReadOnlyList<ContentId> VisitMemorial { get; init; } = Array.Empty<ContentId>();
 

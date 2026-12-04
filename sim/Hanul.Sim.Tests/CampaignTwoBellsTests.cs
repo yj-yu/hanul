@@ -1476,6 +1476,9 @@ public sealed class CampaignTwoBellsTests
             }
 
             AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.SagaLog[entry].Day + 23);
+            int town = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+            Assert.Equal(ContentId.Parse(answer == 0 ? "core:festival/zz_second_bell_public" : "core:festival/zz_second_bell_families"),
+                Assert.Single(world.LocalObservancesAt(town)).Festival.Id);
             if (design == "central" && answer == 0)
             {
                 byte[] beforeRetry = File.ReadAllBytes(path);

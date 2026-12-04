@@ -210,6 +210,91 @@ public sealed class CampaignSecondBellObservanceTests
         Assert.Equal(Id($"work_04_{answer}"), Assert.Single(age.Decisions, decision => decision.Beat == Id("work_03_petition")).EchoBeat);
     }
 
+    [Theory]
+    [InlineData("public", 0, "families", 1)]
+    [InlineData("families", 1, "public", 0)]
+    [InlineData("work", 2, "public", 0)]
+    public void ASecondBellCustomCanBeWitnessedAndKeptBeforeTheAgeEnds(string route, int choice, string inherited, int priorChoice)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+        setup = setup.WithLegacy(new WorldLegacy(new[] { Age(1, Decision(inherited, priorChoice)) }));
+        CampaignWorld world = CampaignWorld.Create(setup);
+        int home = world.RegionIndexOf(Home);
+        int resultPlace = route == "public" ? world.RegionIndexOf(ContentId.Parse("core:region/taegyeong")) : home;
+        int visitor = FestivalIndex(world, route);
+        int previous = FestivalIndex(world, inherited);
+        var local = world.FestivalDefs[visitor];
+        Assert.Equal(world.FestivalDefs[previous].Id, Assert.Single(world.LocalObservancesAt(home)).Festival.Id);
+        Character hero = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        int id = hero.Id;
+        int player = CampaignWorld.HeroPlayerId(id);
+        hero.Region = home;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = id } });
+        AdvanceTo(world, 2 * CampaignWorld.TicksPerDay);
+
+        // Begin at the post-victory bell question; the earlier campaign and commission are exercised by the main story tests.
+        void OpenBeat(ContentId beat) =>
+            typeof(CampaignWorld).GetMethod("FireBeat", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(world, new object?[] { world.BeatIndex(beat), -1, hero, home });
+
+        if (choice == 2)
+        {
+            OpenBeat(ContentId.Parse("core:saga/zz_two_bells_13_work_petition"));
+        }
+        int source = world.SagaLog.Count;
+        OpenBeat(EarlierChoice);
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+            { Tick = world.Tick, PlayerId = player, Sequence = 1, Entry = source, Option = choice } });
+        Assert.Equal(choice, world.SagaChosen(source));
+        Assert.Equal(world.FestivalDefs[previous].Id, Assert.Single(world.LocalObservancesAt(home)).Festival.Id);
+        Assert.Equal(-1, Entry(world, id, route + "_01"));
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        if (resultPlace != home) RideTo(world, hero, resultPlace);
+        int limit = world.SagaLog[source].Day + 25;
+        int outcome = world.BeatIndex(ContentId.Parse("core:saga/zz_two_bells_15_rope_" + route));
+        while (!world.BeatHappened(outcome, -1, id) && world.Day < limit)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.True(world.BeatHappened(outcome, -1, id));
+        Assert.Equal(local.Id, Assert.Single(world.LocalObservancesAt(home)).Festival.Id);
+        if (resultPlace != home)
+        {
+            Assert.False(world.KeepsFestivalHere(resultPlace, local));
+            RideTo(world, hero, home);
+        }
+
+        AdvanceTo(world, (world.Day + 2) * CampaignWorld.TicksPerDay);
+        int notice = Entry(world, id, route + "_01");
+        Assert.True(notice >= 0);
+        SagaVisit visit = Assert.Single(world.PromisedSagaVisits(id), item => item.Festival == visitor);
+        Assert.Equal(notice, visit.SourceEntry);
+        Assert.Equal(home, visit.Region);
+        Assert.True(visit.EarliestDay >= world.Day);
+        Assert.DoesNotContain(Enumerable.Range(world.Day, world.DaysPerYear).SelectMany(world.FestivalsOn), index => index == previous);
+        Assert.Contains(visitor, world.FestivalsOn(visit.EarliestDay + world.DaysPerYear));
+
+        world = Reload(world, setup);
+        Assert.Equal(local.Id, Assert.Single(world.LocalObservancesAt(home)).Festival.Id);
+        Assert.Contains(visit, world.PromisedSagaVisits(id));
+        int host = world.Regions[home].Owner;
+        AdvanceTo(world, (visit.EarliestDay + 1) * CampaignWorld.TicksPerDay - 1);
+        Assert.Equal(-1, Entry(world, id, route + "_02"));
+        world.Factions[host].Silver = 1000;
+        world.ClearEvents();
+        world.Advance(Array.Empty<SimCommand>());
+        CampaignEvent ritual = Assert.Single(world.Events, item => item.Kind == CampaignEventKind.FestivalKept && item.Value == visitor);
+        Assert.Equal(home, ritual.Region);
+        Assert.Equal(local.Cost, ritual.Amount);
+        Assert.True(Entry(world, id, route + "_02") >= 0);
+        Assert.DoesNotContain(world.PromisedSagaVisits(id), item => item.Festival == visitor);
+    }
+
     private static AgeDecision Decision(string route, int option)
     {
         ContentId ending = ContentId.Parse("core:saga/zz_two_bells_15_rope_" + route);
