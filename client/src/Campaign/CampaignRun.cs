@@ -1806,6 +1806,31 @@ public sealed partial class CampaignRun
         _ => Loc.T("둘러보았다"),
     };
 
+    private string HouseEchoText(CampaignEvent e, string when)
+    {
+        string a = PersonName(e.CharacterA);
+        string b = PersonName(e.CharacterB);
+        HouseEchoDetails details = e.HouseEcho!.Value;
+        string line = details.Kind switch
+        {
+            HouseEcho.Marriage when details.Connection.Regard > 0 => Loc.F("{0} {1}의 집안에 입은 은혜를 기억해 혼인을 맺었다", PeopleText.Subject(a), b),
+            HouseEcho.Marriage => Loc.F("{0} {1} 혼인하며 두 집안의 오랜 앙금을 누그러뜨렸다", PeopleText.Subject(a), PeopleText.With(b)),
+            HouseEcho.MarriageRefused => Loc.F("두 집안의 원한 때문에 {0} {1}의 혼담이 멎었다", PeopleText.With(a), b),
+            HouseEcho.Inheritance when details.Connection.Regard > 0 => Loc.F("{0} 집안에 입은 은혜를 기억해 {1}의 상속에 힘을 보탰다", PeopleText.Subject(a), b),
+            HouseEcho.Inheritance => Loc.F("{0} 옛 원한을 들어 {1}의 상속에 반발했다", PeopleText.Subject(a), b),
+            HouseEcho.Faith when details.Connection.Regard > 0 => Loc.F("{0} {1} 다른 신앙을 따르지만 집안 사이의 은혜를 기억해 서로의 예법을 받아들였다", PeopleText.With(a), PeopleText.Topic(b)),
+            _ => Loc.F("{0} {1}의 신앙을 두고 반발했다. 예전 집안의 원한까지 다시 불거졌다", PeopleText.Subject(a), b),
+        };
+
+        if (details.ReachedAChild)
+        {
+            line += " " + Loc.F("이야기의 시작은 {0} {1} 사이에 있었다.",
+                PeopleText.With(PersonName(details.Connection.WitnessA)), PersonName(details.Connection.WitnessB));
+        }
+
+        return $"{when} {line}";
+    }
+
     private string Describe(CampaignEvent e)
     {
         string when = Clock(e.Tick);
@@ -1858,6 +1883,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.VentureClosed => Loc.F("{0} {1}의 {2} 가게가 문을 닫았다", when, PersonName(e.CharacterA), where),
             CampaignEventKind.Marriage => Loc.F("{0} {1} {2} {3}에서 혼인했다", when, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
+            CampaignEventKind.HouseTieEchoed => HouseEchoText(e, when),
             CampaignEventKind.Birth => Loc.F("{0} {1}에서 {2} {3} 낳았다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.ComingOfAge => Loc.F("{0} {1} 성년이 되어 궁정에 들었다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.TwinsBorn => Loc.F("{0} {1} 쌍둥이 {2}, {3} 낳았다", when, PeopleText.Subject(PersonName(e.People)), PersonName(e.CharacterA), PeopleText.Object(PersonName(e.CharacterB))),
