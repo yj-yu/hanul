@@ -422,18 +422,19 @@ internal sealed partial class TownSpatialView : Node2D
         {
             EndCameraDrag();
             _followReady = false;
-            HideTownRain();
+            HideOutdoorRain();
         }
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
-    internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta)
+    internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness)
     {
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
         TrackCamera(centre, zoom, delta);
         bool night = Daylight.IsNight(hour);
-        SetOutdoorLight(hour);
+        SetOutdoorLight(hour, wetness);
+        UpdateOutdoorRain(wetness);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
         Color groundTint = night ? tint.Lerp(TownNightFloorTint, 0.18f) : tint.Darkened(0.18f);
         SetTownGroundTint(groundTint.Darkened(Mathf.Max(0f, _townWetness) * 0.20f));

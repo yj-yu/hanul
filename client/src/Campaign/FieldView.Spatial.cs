@@ -103,7 +103,8 @@ public partial class FieldView
         _spatial.SetCoastalTide(world.Tide);
         _spatial.SetSeaMist(_seaMist);
         _spatial.SetSkyMoon(world.MoonCycleDay, hour);
-        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta);
+        float rain = visualSeason?.EndsWith("summer", StringComparison.Ordinal) == true ? 1f : 0f;
+        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta, rain);
         StageFieldActors(_spatial, world, actorTint, delta);
         StageFieldBeasts(_spatial, world, tint);
         StageSettledMonster(_spatial, tint);
