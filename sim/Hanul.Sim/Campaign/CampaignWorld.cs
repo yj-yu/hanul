@@ -1559,7 +1559,6 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case CityTaxCommand cityTax:
                 CityTax(cityTax);
-                _cityDirty = true;
                 break;
             case CityRunCommand cityRun:
                 CityRun(cityRun);

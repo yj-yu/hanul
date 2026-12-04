@@ -19,6 +19,8 @@ public sealed class CampaignSagaChoiceTests
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private static readonly ContentId Taegyeong = ContentId.Parse("core:region/taegyeong");
+    private static readonly ContentId Bukgwan = ContentId.Parse("core:region/bukgwan");
     private static readonly ContentId FirstCommand = ContentId.Parse("core:saga/rg1_first_command");
     private static readonly ContentId SecretEdict = ContentId.Parse("core:saga/rg2_secret_edict");
     private static readonly ContentId Council = ContentId.Parse("core:saga/cs1_council");
@@ -28,7 +30,7 @@ public sealed class CampaignSagaChoiceTests
     [Fact]
     public void OnlyItsKeeperAnswersAQuestionAndTheNextSceneFollowsTheAnswer()
     {
-        Simulation<CampaignWorld> simulation = Border(31);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(RegencyCourts(31)));
         CampaignWorld world = simulation.World;
         int cheonwon = Court(world, Cheonwon);
         int hanmoe = Court(world, Hanmoe);
@@ -48,6 +50,8 @@ public sealed class CampaignSagaChoiceTests
         Assert.False(world.SagaWaits(entry));
         Assert.Equal(0, world.SagaChosen(entry));
         Assert.True(world.Factions[cheonwon].Silver <= silver, "upholding the emperor costs the treasury");
+        int toll = world.TaxIndexOf(ContentId.Parse("core:tax/toll"));
+        Assert.Equal(0, world.CityAt(world.RegionIndexOf(Bukgwan))!.TaxLevels[toll]);
 
         // The secret edict follows only the court that upheld the emperor.
         StepDays(simulation, 85);
@@ -58,7 +62,7 @@ public sealed class CampaignSagaChoiceTests
     [Fact]
     public void AnUnansweredQuestionTakesItsDefaultAndTheOtherBranchNeverPlays()
     {
-        Simulation<CampaignWorld> simulation = Border(32);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(RegencyCourts(32)));
         CampaignWorld world = simulation.World;
         int hanmoe = Court(world, Hanmoe);
         int cheonwon = Court(world, Cheonwon);
@@ -66,6 +70,8 @@ public sealed class CampaignSagaChoiceTests
         int council = EntryOf(world, Council, hanmoe);
         int command = EntryOf(world, FirstCommand, cheonwon);
         Assert.True(world.SagaWaits(council));
+        // With no personality preference for remission, the regency's configured answer wins the tie.
+        world.SoulOf(world.RulerOf(cheonwon)!.Id)!.Facets[(int)Facet.Compassion] = 0;
 
         StepDays(simulation, world.SagaBeats[world.BeatIndex(Council)].Wait + 1);
         Assert.False(world.SagaWaits(council));
@@ -132,20 +138,26 @@ public sealed class CampaignSagaChoiceTests
     [Fact]
     public void AnswersAndWaitingQuestionsSurviveSaveAndLoad()
     {
-        Simulation<CampaignWorld> simulation = Border(34);
+        CampaignSetup setup = RegencyCourts(34);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
         CampaignWorld world = simulation.World;
         int cheonwon = Court(world, Cheonwon);
         StepDays(simulation, 42);
         int entry = EntryOf(world, FirstCommand, cheonwon);
         simulation.Submit(new ChooseSagaCommand { Tick = world.Tick, PlayerId = cheonwon, Sequence = 0, Entry = entry, Option = 0 });
         StepTicks(simulation, 2);
-        Assert.NotEmpty(world.SagaPendings);
+        Assert.True(world.SagaWaits(EntryOf(world, Council, Court(world, Hanmoe))));
+        int tax = world.TaxIndexOf(ContentId.Parse("core:tax/toll"));
+        int region = world.RegionIndexOf(Bukgwan);
+        Assert.Equal(0, world.SagaChosen(entry));
+        Assert.Equal(0, world.CityAt(region)!.TaxLevels[tax]);
 
         var writer = new SimWriter();
         world.Save(writer);
-        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 34, Hanmoe, Cheonwon));
+        CampaignWorld restored = CampaignWorld.Create(setup);
         restored.Load(new SimReader(writer.WrittenMemory));
         Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(0, restored.CityAt(region)!.TaxLevels[tax]);
         Assert.Equal(world.SagaPendings, restored.SagaPendings);
         for (int i = 0; i < world.SagaLog.Count; i++)
         {
@@ -187,6 +199,19 @@ public sealed class CampaignSagaChoiceTests
 
     private static Simulation<CampaignWorld> Border(ulong seed) =>
         new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon)));
+
+    private static CampaignSetup RegencyCourts(ulong seed)
+    {
+        // The border scenario has no opening regency. Keep the campaign's historical prerequisites and two voting courts.
+        CampaignSetup board = CampaignSetup.FromScenario(Content.Value, CampaignSetup.DefaultScenario, seed, [Hanmoe, Cheonwon]);
+        var regions = board.Regions.Where(region => region.Id == Taegyeong || region.Id == Bukgwan
+            || (region.Culture == Hanmoe && region.Capital)).ToArray();
+        return new CampaignSetup(board.Content, seed, board.Factions, [], regions, calendar: board.Calendar, drifters: 0)
+        {
+            Wars = "none",
+            OpeningRegency = board.OpeningRegency,
+        };
+    }
 
     private static void StepDays(Simulation<CampaignWorld> simulation, int days) => StepTicks(simulation, days * CampaignWorld.TicksPerDay);
 
