@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { sagaPrerequisiteErrors } from "./saga-prerequisites.mjs";
 
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1499,13 +1500,7 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!q) errors.push(`${file}: names unknown quest ${entry.quest}`);
       else if (q.quest.kind === "introduce") errors.push(`${file}: story quest ${entry.quest} must lead to a place, not seek a person`);
     }
-    for (const prior of [...(when.after ?? []), ...(when.afterAny ?? [])]) {
-      const other = story.saga.get(prior);
-      if (!other || prior === id) errors.push(`${file}: ${id} waits for unknown beat ${prior}`);
-      else if ((other.entry.scope ?? "world") !== "world" && (other.entry.scope ?? "world") !== (entry.scope ?? "world")) {
-        errors.push(`${file}: ${id} waits for ${prior}, which its scope cannot see`);
-      }
-    }
+    errors.push(...sagaPrerequisiteErrors(id, file, entry, story.saga));
     if (entry.fame && (entry.scope ?? "world") !== "hero") errors.push(`${file}: only a hero beat gives renown (${id})`);
     known(story.chain, entry.chain, file, "chain");
     const scope = entry.scope ?? "world";
