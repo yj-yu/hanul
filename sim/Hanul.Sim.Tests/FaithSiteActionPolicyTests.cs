@@ -29,6 +29,25 @@ public sealed class FaithSiteActionPolicyTests
     }
 
     [Theory]
+    [InlineData(FaithSiteAction.Route, true, false, false, "there", true)]
+    [InlineData(FaithSiteAction.Route, true, false, false, null, false)]
+    [InlineData(FaithSiteAction.Route, true, true, false, "there", false)]
+    [InlineData(FaithSiteAction.Route, true, false, false, "held", false)]
+    [InlineData(FaithSiteAction.Rite, true, false, false, null, true)]
+    [InlineData(FaithSiteAction.Rite, false, false, true, null, true)]
+    [InlineData(FaithSiteAction.Rite, true, false, false, "there", false)]
+    [InlineData(FaithSiteAction.Rite, true, false, false, "silver", false)]
+    [InlineData(FaithSiteAction.Rite, false, false, false, null, false)]
+    [InlineData(FaithSiteAction.Rite, true, false, false, "site", false)]
+    [InlineData(FaithSiteAction.None, false, false, false, "held", false)]
+    [InlineData(FaithSiteAction.HolyWar, false, false, true, "recent", false)]
+    public void DisplayedPilgrimageButtonMustStillMeanTheSameAction(FaithSiteAction shown, bool walker,
+        bool travelling, bool rulesCourt, string? obstacle, bool expected)
+    {
+        Assert.Equal(expected, FaithSiteActionPolicy.MatchesPilgrimageOffer(shown, walker, travelling, rulesCourt, obstacle));
+    }
+
+    [Theory]
     [InlineData(true, true, "Tab")]
     [InlineData(true, false, "Tab")]
     [InlineData(false, true, "Tab,R,H,A")]
