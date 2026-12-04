@@ -45,16 +45,59 @@ public sealed partial class TownView
             return;
         }
 
-        Vector2I target = npc.PaidMarketDoor!.Value;
+        Vector2 load = MarketLoadPosition(npc, MarketCoworker(npc), out _);
+        npc.FaceAlong(load - npc.Position);
+    }
+
+    private Npc? MarketCoworker(Npc npc)
+    {
         foreach (Npc other in _npcs)
         {
-            if (other.Id == npc.PaidMarketPartner && other.PaidMarketStand is { } stand)
+            if (other.Id == npc.PaidMarketPartner && other.PaidMarketPartner == npc.Id && other.PaidMarketStand.HasValue)
             {
-                target = stand;
-                break;
+                return other;
             }
         }
-        npc.FaceAlong(TileCentre(target) - npc.Position);
+        return null;
+    }
+
+    private Vector2 MarketLoadPosition(Npc npc, Npc? partner, out Vector2 outward)
+    {
+        // Both workers use the same point, even if only one is currently in the camera.
+        Npc lead = partner is not null && partner.Id < npc.Id ? partner : npc;
+        Npc? other = lead == npc ? partner : npc;
+        Vector2I door = lead.PaidMarketDoor!.Value;
+        Vector2 at = TileCentre(lead.PaidMarketStand!.Value);
+        Vector2 entrance = TileCentre(door);
+        outward = (at - entrance).Normalized();
+        if (other?.PaidMarketStand is { } stand)
+        {
+            Vector2 companion = TileCentre(stand);
+            Vector2 midpoint = at.Lerp(companion, 0.5f);
+            Vector2I tile = TileOf(midpoint);
+            TownPlan plan = _plan!;
+            if (at.DistanceSquaredTo(companion) <= Tile * Tile * 2f && tile != door
+                && plan.InBounds(tile.X, tile.Y) && _street[tile.Y * plan.Width + tile.X]
+                && !IsWorkplaceDoor(tile))
+            {
+                outward = (midpoint - entrance).Normalized();
+                return midpoint;
+            }
+        }
+
+        return at - outward * 8f;
+    }
+
+    private bool IsWorkplaceDoor(Vector2I tile)
+    {
+        foreach (var workplace in _workplaces)
+        {
+            if (workplace.Door == tile)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private int StreetMarketWorkPose(Npc npc)
@@ -86,7 +129,7 @@ public sealed partial class TownView
         {
             Vector2I at = door + offset;
             if (!plan.InBounds(at.X, at.Y) || !_street[at.Y * plan.Width + at.X]
-                || _workplaces.Exists(place => place.Door == at)
+                || IsWorkplaceDoor(at)
                 || _npcs.Exists(other => other != npc && other.PaidMarketStand == at))
             {
                 continue;
