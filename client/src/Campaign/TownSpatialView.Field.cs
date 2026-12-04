@@ -328,6 +328,7 @@ internal sealed partial class TownSpatialView
         _fieldBridgeSpans.Clear();
         _fieldBridgeLights.Clear();
         _fieldBridgeLightsOn = false;
+        InvalidateCameraGround();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
@@ -778,6 +779,7 @@ internal sealed partial class TownSpatialView
         float reach = footprint.Size.X * 0.5f;
         float halfDeck = footprint.Size.Y * 0.5f;
         _fieldBridgeSpans.Add(footprint);
+        InvalidateCameraGround();
 
         const int sections = FieldBridgeSections;
         var deck = FieldSurface();
