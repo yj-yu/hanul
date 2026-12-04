@@ -103,6 +103,72 @@ public sealed class CampaignFormerCaptiveGuidanceTests
         AdvanceUntil(world, () => world.Day >= 3, 3);
         Assert.DoesNotContain(world.Events, IsAdvice);
         Assert.DoesNotContain(world.SoulOf(test.Hero)!.Memories, memory => memory.Kind == MemoryKind.CaptiveAdviceReceived);
+        if (barrier is "same place" or "in transit" or "recaptured" or "dead")
+        {
+            Assert.Equal(-1, MorningEntry(world, test.Hero, "01_bell"));
+        }
+    }
+
+    [Theory]
+    [InlineData(0, "02_dawn", 14)]
+    [InlineData(1, "02_tools", 9)]
+    [InlineData(2, "02_own_time", 9)]
+    public void AReunionOffersThreeWaysToRestoreTheFormerPrisonersTime(int option, string ending, int delay)
+    {
+        Scenario test = Start();
+        CampaignWorld world = test.World;
+        ReachAndReadAdvice(world, test, guideArrivesLast: option == 1);
+        AdvanceUntil(world, () => MorningEntry(world, test.Hero, "01_bell") >= 0, 3);
+        world = Reload(world, test.Setup);
+        int question = MorningEntry(world, test.Hero, "01_bell");
+        SagaEntry scene = world.SagaLog[question];
+        Assert.Equal(test.Captive, scene.Subject);
+        Assert.Equal(test.Meeting, scene.Region);
+        Assert.Equal(0, scene.Court);
+        Character hero = world.CharacterById(test.Hero)!;
+        Character guest = world.CharacterById(test.Captive)!;
+        var answers = world.SagaBeats[scene.Beat].Options;
+        hero.Silver = 11;
+        world.Factions[0].Silver = 23;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(scene, answers[1]));
+        Assert.Equal("silver", world.SagaChoiceObstacle(scene, answers[0]));
+        hero.Silver = 20;
+        world.Factions[0].Silver = 30;
+        world.RealmOf(test.Meeting).Order = 60;
+        int relation = guest.RelationWith(hero.Id);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance(new SimCommand[]
+        {
+            new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = question, Option = option },
+        });
+        Assert.Equal(option, world.SagaChosen(question));
+        Assert.Equal(option == 0 ? 6 : 30, world.Factions[0].Silver);
+        Assert.Equal(option == 0 ? 65 : 60, world.RealmOf(test.Meeting).Order);
+        Assert.Equal(option == 1 ? 8 : 20, hero.Silver);
+        Assert.Equal(Math.Min(100, relation + new[] { 6, 12, 2 }[option]), guest.RelationWith(hero.Id));
+        var visit = new SagaVisit(question, test.Meeting, scene.Day + delay);
+        Assert.Contains(visit, world.PromisedSagaVisits(hero.Id));
+
+        March(world, test.Army, test.Via);
+        AdvanceUntil(world, () => WithArmyAt(world, test.Army, test.Via), 10);
+        AdvanceUntil(world, () => world.Day >= visit.EarliestDay, delay);
+        Assert.Equal(-1, MorningEntry(world, hero.Id, ending));
+        March(world, test.Army, test.Meeting);
+        AdvanceUntil(world, () => MorningEntry(world, hero.Id, ending) >= 0, 10);
+        SagaEntry conclusion = world.SagaLog[MorningEntry(world, hero.Id, ending)];
+        Assert.Equal(guest.Id, conclusion.Subject);
+        Assert.Equal(test.Meeting, conclusion.Region);
+        AgeRecord age = WorldLegacy.Record(world, "unreckoned-morning", "core:scenario/border_war", hero.Id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ContentId.Parse("core:saga/zz_unreckoned_morning_" + ending),
+            Assert.Single(age.Decisions, decision => decision.Beat == world.SagaBeats[scene.Beat].Id).EchoBeat);
+    }
+
+    private static int MorningEntry(CampaignWorld world, int hero, string stage)
+    {
+        int beat = world.BeatIndex(ContentId.Parse("core:saga/zz_unreckoned_morning_" + stage));
+        return Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(i =>
+            world.SagaLog[i].Beat == beat && world.SagaLog[i].Hero == hero, -1);
     }
 
     private static CampaignEvent ReachAndReadAdvice(CampaignWorld world, Scenario test, bool guideArrivesLast)

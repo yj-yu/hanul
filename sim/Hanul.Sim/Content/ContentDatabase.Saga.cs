@@ -210,7 +210,7 @@ public sealed partial class ContentDatabase
 
             if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
-                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor && beat.When.Reach.Count > 0
+                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion)
                     && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
                 if ((!courtHolding && !localDelegate && !wonderDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count
                     || beat.Options[beat.Ai].RegionalJudgment is not null)
@@ -340,13 +340,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a market homecoming needs a hero at rest at the same market as its earlier scene.");
             }
 
-            if (subjectWhen.MournedBattleDead && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
+            if ((subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion) && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
+                || (subjectWhen.MournedBattleDead && subjectWhen.FreedCaptiveReunion)
                 || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
                 || subjectWhen.InheritedReliefLesson is not null || subjectWhen.PilgrimAccount is not null || subjectWhen.CrossTraditionPilgrimage
                 || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
                 || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
             {
-                throw new ContentException(beat.Id.Value, "battle mourning needs a hero at rest and no other subject or action trigger.");
+                throw new ContentException(beat.Id.Value, "battle mourning or a prisoner reunion needs a hero at rest and no other subject or action trigger.");
             }
 
             if (subjectWhen.InheritedReliefLesson is { } lesson
@@ -381,7 +382,7 @@ public sealed partial class ContentDatabase
                     || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
                     || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
                     || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former)
-                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead)))
+                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion)))
             {
                 throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first named that person.");
             }
@@ -706,7 +707,7 @@ public sealed partial class ContentDatabase
                 }
 
                 if (option.SubjectRelation is < -30 or > 30 || (option.SubjectRelation != 0 && (beat.Scope != SagaScope.Hero
-                    || (beat.When.PilgrimAccount is null && beat.When.MarketHomecomingAfter is null && beat.When.SubjectFrom is null))))
+                    || (beat.When.PilgrimAccount is null && beat.When.MarketHomecomingAfter is null && beat.When.SubjectFrom is null && !beat.When.FreedCaptiveReunion))))
                 {
                     throw new ContentException(beat.Id.Value, "a relationship change needs a hero scene with a named subject.");
                 }

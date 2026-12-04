@@ -139,6 +139,10 @@
           "type": "boolean",
           "description": "Bind someone the hero mourns from a recent battle in this region."
         },
+        "freedCaptiveReunion": {
+          "type": "boolean",
+          "description": "Bind a former prisoner now meeting their releaser in a different region."
+        },
         "marketHomecomingAfter": {
           "$ref": "#/$defs/id",
           "description": "Bind a resident who returned from market exile after this hero scene in the same market."

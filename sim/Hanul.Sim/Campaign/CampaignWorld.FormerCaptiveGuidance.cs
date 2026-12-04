@@ -24,7 +24,7 @@ public sealed partial class CampaignWorld
 
     private void CaptiveGuidanceOnRiderArrival(Character person, int where)
     {
-        if (SoulOf(person.Id) is { } soul && OpenCaptiveReleaseOf(soul) is { } release
+        if (SoulOf(person.Id) is { } soul && LatestCaptiveReleaseOf(soul, awaitingAdvice: false) is { } release
             && CharacterById(release.Other) is { } hero && LocationOf(hero) == where
             && ExplorerOf(hero.Id) is { } explorer)
         {
@@ -39,6 +39,11 @@ public sealed partial class CampaignWorld
             || SoulOf(hero.Id) is not { } heroSoul)
         {
             return;
+        }
+
+        if (ReleasedCaptiveReunitedHere(hero, where) is >= 0 and var guest)
+        {
+            RecordHeroSagaAt(hero, where, when => when.FreedCaptiveReunion, guest);
         }
 
         for (int i = heroSoul.Memories.Count - 1; i >= 0; i--)
@@ -74,12 +79,42 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private static Memory? OpenCaptiveReleaseOf(Soul guide)
+    private int ReleasedCaptiveReunitedHere(Character hero, int where)
+    {
+        if (!HasTown(where) || SoulOf(hero.Id) is not { } soul)
+        {
+            return -1;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory release = soul.Memories[i];
+            if (Day - release.Day > CaptiveAdviceDays)
+            {
+                break;
+            }
+
+            if (release.Kind == MemoryKind.ReleasedCaptive && release.Region != where && Day > release.Day
+                && CharacterById(release.Other) is { } guest && guest.Region == where && Mingles(guest) && !IsBusy(guest)
+                && SoulOf(guest.Id) is { } guestSoul
+                && LatestCaptiveReleaseOf(guestSoul, awaitingAdvice: false) is { } source
+                && source.Other == hero.Id && source.Day == release.Day && source.Region == release.Region)
+            {
+                return WarIn(where) ? -1 : guest.Id;
+            }
+        }
+
+        return -1;
+    }
+
+    private static Memory? OpenCaptiveReleaseOf(Soul guide) => LatestCaptiveReleaseOf(guide, awaitingAdvice: true);
+
+    private static Memory? LatestCaptiveReleaseOf(Soul guide, bool awaitingAdvice)
     {
         for (int i = guide.Memories.Count - 1; i >= 0; i--)
         {
             Memory memory = guide.Memories[i];
-            if (memory.Kind == MemoryKind.CaptiveAdviceGiven)
+            if (awaitingAdvice && memory.Kind == MemoryKind.CaptiveAdviceGiven)
             {
                 return null;
             }
