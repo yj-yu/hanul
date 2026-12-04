@@ -470,7 +470,7 @@ public partial class BattleScene
             return button.ButtonIndex is MouseButton.Left or MouseButton.Right;
         }
 
-        Vector2 at = PointerToGround(button.Position);
+        Vector2 at = PointerToCanvas(button.Position);
         if (button.ButtonIndex == MouseButton.Left)
         {
             if (button.Pressed)
@@ -501,7 +501,7 @@ public partial class BattleScene
             {
                 _rightDragFrom = null;
                 bool dockClick = button.AltPressed && start.DistanceTo(at) < DragThreshold / _zoom * 2;
-                if (!dockClick || !TryPreviewEngineDockAt(ToTiles(at)))
+                if (!dockClick || !TryPreviewEngineDockAt(ToTiles(GroundUnder(at))))
                 {
                     FinishOrder(start, at, button.ShiftPressed);
                 }
@@ -605,8 +605,8 @@ public partial class BattleScene
             return;
         }
 
-        FixVec2 a = ToTiles(from);
-        FixVec2 b = ToTiles(to);
+        FixVec2 a = ToTiles(GroundUnder(from));
+        FixVec2 b = ToTiles(GroundUnder(to));
         IReadOnlyList<PlannedMove> moves;
         if (line)
         {
@@ -1004,6 +1004,7 @@ public partial class BattleScene
     {
         _showMarchPreview = false;
         if (!_pendingMove || World.IsOver || _battleControls is { Visible: true }
+            || _battleHorizon?.Covers(_marchPointerInViewport ?? GetViewport().GetMousePosition()) == true
             || GetViewport().GuiGetHoveredControl() is not null)
         {
             return;
@@ -1050,7 +1051,7 @@ public partial class BattleScene
             FillMarchPreview(mounted, goal, _mountedMarchPreview, _mountedMarchCrossings);
             _marchPreviewKey = stamp;
             _marchPreviewGoal = goal;
-            _marchPreviewCursor = cursor;
+            _marchPreviewCursor = PresentedBattleFoot(cursor);
             _nextMarchPreview = now + 80;
         }
 
@@ -1134,10 +1135,10 @@ public partial class BattleScene
             return null;
         }
 
-        Vector2 from = ToPixels(World.Squads[squad].Anchor);
+        Vector2 from = PresentedBattleFoot(ToPixels(World.Squads[squad].Anchor));
         foreach (FixVec2 waypoint in route)
         {
-            Vector2 to = ToPixels(waypoint);
+            Vector2 to = PresentedBattleFoot(ToPixels(waypoint));
             DrawDashedLine(from, to, RouteOutline, 4f * unit, 9f * unit);
             DrawDashedLine(from, to, ink, 1.8f * unit, 9f * unit);
             from = to;
@@ -1152,7 +1153,7 @@ public partial class BattleScene
     }
 
     private void DrawMarchMobility(int squad, string label, Color ink, float unit)
-        => DrawMarchTag(ToPixels(World.Squads[squad].Anchor), label, ink, unit, -21f);
+        => DrawMarchTag(PresentedBattleFoot(ToPixels(World.Squads[squad].Anchor)), label, ink, unit, -21f);
 
     private void DrawBlockedMarchTarget(string label, float unit)
     {
@@ -1179,7 +1180,7 @@ public partial class BattleScene
                 continue;
             }
 
-            Vector2 anchor = ToPixels(squad.Anchor);
+            Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor));
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
             if (_queue.IsWithdrawalGuard(squad.Id))
             {
@@ -1225,7 +1226,7 @@ public partial class BattleScene
             {
                 if (executingMove && running.Kind == QueuedStepKind.Move && running.Target == squad.TargetPosition)
                 {
-                    previous = ToPixels(running.Target);
+                    previous = PresentedBattleFoot(ToPixels(running.Target));
                 }
                 else
                 {
@@ -1236,7 +1237,7 @@ public partial class BattleScene
             {
                 if (step.Kind == QueuedStepKind.Move)
                 {
-                    Vector2 next = ToPixels(step.Target);
+                    Vector2 next = PresentedBattleFoot(ToPixels(step.Target));
                     if (selected)
                     {
                         DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
@@ -1305,14 +1306,14 @@ public partial class BattleScene
         if (_rightDragFrom is { } lineFrom && lineFrom.DistanceTo(mouse) >= DragThreshold / _zoom * 2)
         {
             List<PlanSquad> squads = OwnSelected().Select(ToPlan).ToList();
-            FixVec2 a = ToTiles(lineFrom);
-            FixVec2 b = ToTiles(mouse);
+            FixVec2 a = ToTiles(GroundUnder(lineFrom));
+            FixVec2 b = ToTiles(GroundUnder(mouse));
             DrawLine(lineFrom, mouse, new Color(PlanColor, 0.6f), thin);
             foreach (PlannedMove move in BattlePlanner.AlongLine(squads, a, b, EnemyCentre() ?? b + (b - a)))
             {
                 Squad squad = World.Squads[move.Id];
-                Vector2 spot = ToPixels(move.Target);
-                DrawDashedLine(ToPixels(squad.Anchor), spot, new Color(PlanColor, 0.35f), thin, 4);
+                Vector2 spot = PresentedBattleFoot(ToPixels(move.Target));
+                DrawDashedLine(PresentedBattleFoot(ToPixels(squad.Anchor)), spot, new Color(PlanColor, 0.35f), thin, 4);
                 DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
             }
         }
@@ -1321,13 +1322,13 @@ public partial class BattleScene
     private void DrawExecutedMove(Squad squad, Vector2 from, float pixel)
     {
         Color color = new(UiPalette.Jade, 0.83f);
-        Vector2 goal = ToPixels(squad.TargetPosition);
+        Vector2 goal = PresentedBattleFoot(ToPixels(squad.TargetPosition));
         Vector2 previous = from;
         if (squad.PathGoal == squad.TargetPosition)
         {
             for (int i = squad.PathIndex; i < squad.Path.Count; i++)
             {
-                DrawLeg(ToPixels(squad.Path[i]));
+                DrawLeg(PresentedBattleFoot(ToPixels(squad.Path[i])));
             }
         }
         DrawLeg(goal);
@@ -1435,7 +1436,7 @@ public partial class BattleScene
             box = box is { } b ? b.Expand(p) : new Rect2(p, Vector2.Zero);
         }
 
-        Rect2 found = box ?? new Rect2(view * ToPixels(squad.Anchor), Vector2.Zero);
+        Rect2 found = box ?? new Rect2(view * PresentedBattleFoot(ToPixels(squad.Anchor)), Vector2.Zero);
         return found.Grow(6f).GrowSide(Side.Top, 10f);
     }
 

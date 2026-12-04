@@ -107,16 +107,16 @@ public partial class BattleRelief
         return deck * climb;
     }
 
-    internal Vector2 ProjectSiegeFoot(Vector2 feet)
+    internal Vector2 ProjectBattleFoot(Vector2 feet)
     {
-        WallFooting wall = FootingAt(feet);
-        if (wall.Deck == 0f || feet.X <= wall.Front || feet.X >= wall.Inside)
+        Vector2 ground = ProjectGroundFoot(feet);
+        if (_wallFooting.Length == 0)
         {
-            return feet;
+            return ground;
         }
 
         Vector3 deck = WallDeckOffset(feet, HeightAt(feet));
-        return feet + new Vector2(deck.X, -deck.Dot(_camera.Basis.Y)).Rotated(Mathf.DegToRad(_yaw));
+        return ground + _groundRight * deck.X - _groundDepth * deck.Dot(_camera.Basis.Y);
     }
 
     internal void BeginTerrainTroops()

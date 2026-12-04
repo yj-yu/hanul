@@ -9,12 +9,15 @@ public partial class BattleRelief
     internal const float MaxPitch = 64f;
     internal const float MaxYaw = 180f;
     private static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(DefaultPitch));
-    private static readonly float MeshHeightOffset = Mathf.Cos(Mathf.DegToRad(DefaultPitch));
+    private const float VisibleElevation = 0.93f;
 
     private float _pitch;
     private float _yaw;
     private float _groundStretch;
     private float _heightOffset;
+    private float _heightOnScreen;
+    private float _depthScale;
+    private Vector2 _projectionCentre;
     private Vector2 _groundRight = Vector2.Right;
     private Vector2 _groundDepth = Vector2.Down;
     private Basis _sceneryProjection = Basis.Identity;
@@ -43,13 +46,15 @@ public partial class BattleRelief
         float inclination = Mathf.DegToRad(pitch);
         float azimuth = Mathf.DegToRad(yaw);
         _camera.RotationDegrees = new Vector3(-pitch, 0f, 0f);
-        _groundStretch = 1f / Mathf.Sin(inclination);
-        _heightOffset = Mathf.Cos(inclination);
+        _depthScale = Mathf.Lerp(0.47f, 1f, Mathf.SmoothStep(MinPitch, DefaultPitch, pitch));
+        _groundStretch = _depthScale / Mathf.Sin(inclination);
+        _heightOnScreen = Mathf.Cos(inclination) * VisibleElevation;
+        _heightOffset = (Mathf.Cos(inclination) - _heightOnScreen) / _depthScale;
         _groundRight = Vector2.FromAngle(azimuth);
         _groundDepth = new Vector2(-_groundRight.Y, _groundRight.X);
 
         // Place models in the rotated, stretched ground plane. Their vertical geometry stays upright.
-        // Only the terrain elevation of their footprint receives the compensation for the pitch.
+        // The small elevation compensation is shared by ground, scenery and sprite feet.
         _sceneryProjection = new Basis(
             new Vector3(_groundRight.X, 0f, _groundDepth.X * _groundStretch),
             Vector3.Up,
@@ -105,6 +110,48 @@ public partial class BattleRelief
 
     private Vector3 GroundPosition(Vector2 at, float height) =>
         new(_groundRight.Dot(at), height, (_groundDepth.Dot(at) + _heightOffset * height) * _groundStretch);
+
+    internal Vector2 ProjectGroundFoot(Vector2 at) =>
+        at + _groundDepth * ((_depthScale - 1f) * _groundDepth.Dot(at - _projectionCentre) - _heightOnScreen * HeightAt(at));
+
+    internal Vector2 ExpandBattleDepth(Vector2 delta) =>
+        delta + _groundDepth * (_groundDepth.Dot(delta) * (1f / _depthScale - 1f));
+
+    internal Vector2 PickGround(Vector2 at)
+    {
+        // Intersect the height field from the near side so a bank or cliff occludes the slope behind it.
+        at = _projectionCentre + ExpandBattleDepth(at - _projectionCentre);
+        float rise = _heightOnScreen / _depthScale;
+        float near = _maxGroundHeight * rise;
+        float far = _minGroundHeight * rise;
+        if (near == far)
+        {
+            return at + _groundDepth * near;
+        }
+        float previous = near;
+        for (float offset = near; ; offset = Mathf.Max(far, offset - 4f))
+        {
+            Vector2 sample = at + _groundDepth * offset;
+            if (offset <= rise * HeightAt(sample) || offset == far)
+            {
+                float lo = offset, hi = previous;
+                for (int i = 0; i < 10; i++)
+                {
+                    float test = (lo + hi) * 0.5f;
+                    if (test < rise * HeightAt(at + _groundDepth * test))
+                    {
+                        lo = test;
+                    }
+                    else
+                    {
+                        hi = test;
+                    }
+                }
+                return at + _groundDepth * ((lo + hi) * 0.5f);
+            }
+            previous = offset;
+        }
+    }
 
     private static Vector3 RestGroundPosition(Vector2 at, float height) => new(at.X, height, at.Y * MeshStretch);
 
