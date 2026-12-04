@@ -9,6 +9,7 @@ internal sealed partial class TownSpatialView
     {
         var stones = new List<Transform3D>();
         var foam = FieldSurface();
+        int foamVertex = 0;
 
         foreach (float fraction in new[] { 0.09f, 0.24f, 0.53f, 0.77f })
         {
@@ -23,27 +24,38 @@ internal sealed partial class TownSpatialView
                 float height = 4.3f + (i & 1) * 1.2f;
                 stones.Add(FieldTransform(at, waterLift - height * 0.3f,
                     new Vector3(span, height, span * 0.86f), i * 0.71f));
-                AddWake(x, side, span);
+                AddWake(x, side, span, ((seed >> ((i + 1) * 5)) & 31) / 31f);
             }
         }
 
         AddFieldInstances(CliffRock("#646b65", damp: true), stones, castShadows: false);
         _riffleShader ??= new Shader { Code = RiffleShader };
-        AddFieldSurface(foam, new ShaderMaterial { Shader = _riffleShader });
+        var material = new ShaderMaterial { Shader = _riffleShader };
+        material.SetShaderParameter("gorge_breakup", true);
+        TrackWaterMotion(material);
+        AddFieldSurface(foam, material);
 
-        void AddWake(float rockX, float side, float span)
+        void AddWake(float rockX, float side, float span, float phase)
         {
             const int segments = 5;
-            for (int i = 0; i < segments; i++)
+            int first = foamVertex;
+            foamVertex += (segments + 1) * 2;
+            for (int i = 0; i <= segments; i++)
             {
-                float from = i / (float)segments;
-                float to = (i + 1) / (float)segments;
-                Vertex(from, 0f);
-                Vertex(from, 1f);
-                Vertex(to, 0f);
-                Vertex(to, 0f);
-                Vertex(from, 1f);
-                Vertex(to, 1f);
+                float along = i / (float)segments;
+                Vertex(along, 0f);
+                Vertex(along, 1f);
+                if (i == 0)
+                {
+                    continue;
+                }
+                int a = first + (i - 1) * 2;
+                foam.AddIndex(a);
+                foam.AddIndex(a + 1);
+                foam.AddIndex(a + 2);
+                foam.AddIndex(a + 2);
+                foam.AddIndex(a + 1);
+                foam.AddIndex(a + 3);
             }
 
             void Vertex(float along, float across)
@@ -55,6 +67,7 @@ internal sealed partial class TownSpatialView
                     -riverHalfWidth * 0.92f, riverHalfWidth * 0.92f);
                 Vector2 at = streamCentre(x) + Vector2.Down * offset;
                 foam.SetUV(new Vector2(across, along));
+                foam.SetColor(new Color(phase, 0f, 0f));
                 foam.SetNormal(Vector3.Up);
                 foam.AddVertex(GroundSpatial(at, waterLift + 0.18f));
             }
