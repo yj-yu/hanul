@@ -68,7 +68,7 @@ public partial class BattleGround : Node2D
         if (Relief is { } relief)
         {
             relief.Present(field, _fieldMaterial);
-            relief.PresentHamlets(field.Terrain, houses, courts, lighting);
+            relief.PresentHamlets(field, houses, courts, lighting);
         }
         else
         {
