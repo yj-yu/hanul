@@ -160,14 +160,14 @@ internal sealed partial class TownSpatialView
         _skyArt.SetShaderParameter("moon_terminator", new Vector2(Mathf.Sin(phase), -Mathf.Cos(phase)));
     }
 
-    private void SetOutdoorLight(float hour)
+    private void SetOutdoorLight(float hour, float wetness = 0f)
     {
         SetValleyMotion();
         UpdateWetlandReedWind();
         UpdateWaterMotion();
         UpdateFoliageWind();
         UpdateCascadeMist();
-        float rainCover = Mathf.Round(Mathf.SmoothStep(0.40f, 1f, _townWetness) * 12f) / 12f;
+        float rainCover = Mathf.Round(Mathf.SmoothStep(0.40f, 1f, wetness) * 12f) / 12f;
         bool rainChanged = _lastRainCover != rainCover;
         if (hour == _lastLightHour && !rainChanged)
         {
