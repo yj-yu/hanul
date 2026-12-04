@@ -74,7 +74,7 @@ public partial class CampaignScene
             string name = World.SagaBeats[World.SagaLog[question.Entry].Beat].Names.Local();
             int left = System.Math.Max(0, question.Deadline - day);
             string text = Loc.F("{0}, 선택까지 {1}일", name, left);
-            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenPendingSaga(question.Entry), left <= UrgentDays));
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenPendingSaga(question.Entry), left <= UrgentDays, ("saga-question", question.Entry)));
         }
 
         if (!run.HeroMode)
@@ -93,7 +93,7 @@ public partial class CampaignScene
             string destination = visit.Site >= 0 ? ExploreText.SiteName(World, World.Sites[visit.Site]) : run.RegionName(visit.Region);
             string text = $"{name}, {destination} ({status})";
             _nextUp.Add(new NextUpItem(group, "map", text, () => OpenChronicleBeat(visit.SourceEntry),
-                visit.Festival >= 0 && left <= 1));
+                visit.Festival >= 0 && left <= 1, ("saga-visit", visit.SourceEntry)));
         }
     }
 
@@ -199,11 +199,11 @@ public partial class CampaignScene
             int food = army.Food.FloorToInt();
             if (food < ShortFoodDays)
             {
-                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0}, 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true));
+                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0}, 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true, ("army", id)));
             }
             else if (run.RulesCourt && army.State == ArmyState.Idle && army.Node >= 0 && !army.Raiding)
             {
-                idle.Add(new NextUpItem(group, "sword", Loc.F("{0}, {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id)));
+                idle.Add(new NextUpItem(group, "sword", Loc.F("{0}, {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id), Target: ("army", id)));
             }
         }
 
