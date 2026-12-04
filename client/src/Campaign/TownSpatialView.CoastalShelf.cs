@@ -8,6 +8,103 @@ internal sealed partial class TownSpatialView
     internal const float CoastalEastArchBend = 0.58f;
     internal const float CoastalArchWaterline = 0.88f;
 
+    private const string CoastalStackShader = """
+        shader_type spatial;
+        render_mode specular_disabled;
+        uniform sampler2D stone_tile : source_color, filter_linear_mipmap, repeat_enable;
+        uniform bool has_tile;
+        varying vec2 bedding;
+
+        void vertex() {
+            bedding = COLOR.rg;
+        }
+
+        void fragment() {
+            float grain = 0.46;
+            if (has_tile) {
+                vec3 pigment = texture(stone_tile, UV).rgb;
+                grain = dot(pigment, vec3(0.23, 0.67, 0.10));
+            }
+            vec3 stone = mix(vec3(0.17, 0.20, 0.22), vec3(0.60, 0.54, 0.42), smoothstep(0.12, 0.72, grain));
+            stone *= mix(0.76, 1.15, bedding.y);
+            vec3 wet = stone * vec3(0.54, 0.65, 0.69);
+            ALBEDO = mix(wet, stone, bedding.x);
+            ROUGHNESS = mix(0.66, 0.97, bedding.x);
+        }
+        """;
+
+    private ArrayMesh? _coastalStack;
+
+    private ArrayMesh BuildCoastalStack()
+    {
+        const int edges = 8;
+        ReadOnlySpan<(float Height, float Reach, float Dry)> rings =
+        [
+            (-0.51f, 1f, 0.00f),
+            (-0.24f, 0.80f, 0.31f),
+            (0.16f, 0.96f, 0.89f),
+            (0.47f, 0.62f, 1f),
+        ];
+        var surface = FieldSurface();
+        surface.SetSmoothGroup(uint.MaxValue);
+        var material = new ShaderMaterial { Shader = new Shader { Code = CoastalStackShader } };
+        if (MaterialTile(TerrainMaterial.Sandstone) is { } texture)
+        {
+            material.SetShaderParameter("stone_tile", texture);
+            material.SetShaderParameter("has_tile", true);
+        }
+
+        for (int edge = 0; edge < edges; edge++)
+        {
+            for (int band = 1; band < rings.Length; band++)
+            {
+                var low = rings[band - 1];
+                var high = rings[band];
+                Corner(edge, band - 1, low);
+                Corner(edge + 1, band - 1, low);
+                Corner(edge, band, high);
+                Corner(edge + 1, band - 1, low);
+                Corner(edge + 1, band, high);
+                Corner(edge, band, high);
+            }
+
+            surface.SetUV(new Vector2(0.46f, 0.52f));
+            surface.SetColor(new Color(1f, 0.94f, 0f));
+            surface.AddVertex(new Vector3(-0.18f, 0.59f, 0.04f));
+            Crown(edge);
+            Crown(edge + 1);
+        }
+
+        surface.GenerateNormals();
+        return FinishFieldSurface(surface, material);
+
+        void Corner(int edge, int band, (float Height, float Reach, float Dry) layer)
+        {
+            float colour = 0.62f + 0.24f * Mathf.Sin(edge * 1.57f + band * 2.18f);
+            surface.SetColor(new Color(layer.Dry, colour, 0f));
+            surface.SetUV(new Vector2(edge * 0.25f, (layer.Height + 0.51f) * 1.20f));
+            surface.AddVertex(EdgePoint(edge, band, layer.Height, layer.Reach));
+        }
+
+        void Crown(int edge)
+        {
+            Vector3 at = EdgePoint(edge, 3, 0.47f, 0.62f);
+            surface.SetUV(new Vector2(at.X + 0.5f, at.Z + 0.5f));
+            surface.SetColor(new Color(1f, 0.86f, 0f));
+            surface.AddVertex(at);
+        }
+
+        static Vector3 EdgePoint(int edge, int band, float height, float reach)
+        {
+            float angle = (edge % edges) * Mathf.Tau / edges;
+            float fracture = Mathf.Sin(angle * 3f + band * 1.7f);
+            float radius = reach * (0.44f + fracture * 0.077f + 0.027f * Mathf.Cos(angle * 5f));
+            return new Vector3(Mathf.Cos(angle) * radius - 0.22f * height,
+                height + Mathf.Sin(angle * 2f + band * 0.56f) * 0.072f,
+                Mathf.Sin(angle) * radius + 0.18f * height);
+        }
+    }
+
     private void AddCoastalShelf(Vector2 centre, Vector2 radii, Vector2 inland, IReadOnlyCollection<Vector2> berths)
     {
         const int sections = 7;
