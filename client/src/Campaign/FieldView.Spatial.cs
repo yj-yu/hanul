@@ -100,6 +100,7 @@ public partial class FieldView
         _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
         _spatial.SetCoastalTide(world.Tide);
         _spatial.SetSeaMist(_seaMist);
+        _spatial.SetSkyMoon(world.MoonCycleDay, hour);
         _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta);
         StageFieldActors(_spatial, world, actorTint, delta);
         StageFieldBeasts(_spatial, world, tint);

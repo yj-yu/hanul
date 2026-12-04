@@ -89,6 +89,10 @@ internal sealed partial class TownSpatialView
         Vector2 pixel = screen * _renderDensity;
         Vector3 origin = _camera.ProjectRayOrigin(pixel);
         Vector3 direction = _camera.ProjectRayNormal(pixel);
+        if (direction.Y >= -0.001f)
+        {
+            return ViewToGround(screen);
+        }
         float fallback = -origin.Y / direction.Y;
         float groundHit = _fieldRelief is { } relief ? TerrainHit(relief, fallback) : fallback;
         float deckHit = FieldBridgeHit(origin, direction);
