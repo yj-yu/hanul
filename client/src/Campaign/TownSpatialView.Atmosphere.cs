@@ -103,6 +103,7 @@ internal sealed partial class TownSpatialView
     private bool _paintedHorizon;
     private bool _wetAir;
     private float _seaMist;
+    private float _outdoorFogDensity;
     private (float Distance, float HalfSlope, float Pitch, float Focus, float Yaw)? _ridgeFrame;
     private float _ridgeYawParallax;
     private float? _ridgeOpacity;
@@ -173,8 +174,13 @@ internal sealed partial class TownSpatialView
         {
             SetCoastalMistLight(_lastDaylight, _lastDawnMist);
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
-            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * _lastDaylight)
+            float density = baseDensity * (0.82f + 0.18f * _lastDaylight)
                 + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f;
+            if (_outdoorFogDensity != density)
+            {
+                _outdoorFogDensity = density;
+                outdoor.FogDensity = density;
+            }
         }
     }
 
@@ -192,7 +198,7 @@ internal sealed partial class TownSpatialView
         ResetRidgeFrame();
         environment.FogEnabled = true;
         environment.FogMode = Godot.Environment.FogModeEnum.Depth;
-        environment.FogDensity = 0.23f;
+        environment.FogDensity = _outdoorFogDensity = 0.23f;
         environment.FogDepthCurve = 1.25f;
         environment.FogLightEnergy = 1f;
         environment.FogSkyAffect = 0f;

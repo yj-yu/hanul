@@ -37,6 +37,16 @@ internal sealed partial class TownSpatialView
         EmissionEnergyMultiplier = 1.2f,
         Roughness = 1f,
     };
+    private bool _lanternEmitting;
+
+    private void SetLanternEmission(bool night)
+    {
+        if (_lanternEmitting != night)
+        {
+            _lanternEmitting = night;
+            _lanternPaper.EmissionEnabled = night;
+        }
+    }
 
     internal Vector2 ProjectHeight(Vector2 world, float height) => ProjectToView(Spatial(world, height));
     internal Vector2 ProjectRoof(Vector2 world) => ProjectHeight(world, GateRidge);

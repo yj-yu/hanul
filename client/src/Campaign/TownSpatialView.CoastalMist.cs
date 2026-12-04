@@ -7,6 +7,9 @@ internal sealed partial class TownSpatialView
 {
     private MeshInstance3D? _coastalMistBank;
     private ShaderMaterial? _coastalMistMaterial;
+    private bool _coastalMistVisible;
+    private float _coastalMistDensity = -1f;
+    private float _coastalMistDay = -1f;
 
     private void AddCoastalMistBank(Vector2 centre, Vector2 radii, Vector2 inland)
     {
@@ -42,6 +45,7 @@ internal sealed partial class TownSpatialView
             Visible = false,
         };
         _fortifications.AddChild(_coastalMistBank);
+        _coastalMistVisible = false;
         _lastLightHour = -1f;
 
         void Vertex(float along, float across, int layer)
@@ -66,11 +70,25 @@ internal sealed partial class TownSpatialView
         }
 
         float density = _seaMist * 0.40f + dawnMist * 0.09f;
-        bank.Visible = density > 0.008f;
-        if (bank.Visible)
+        bool visible = density > 0.008f;
+        if (_coastalMistVisible != visible)
         {
+            _coastalMistVisible = visible;
+            bank.Visible = visible;
+        }
+        if (!visible)
+        {
+            return;
+        }
+        if (_coastalMistDay != day)
+        {
+            _coastalMistDay = day;
             Color tint = new Color("#5d7785").Lerp(new Color("#bacbca"), day);
             material.SetShaderParameter("mist_color", tint);
+        }
+        if (_coastalMistDensity != density)
+        {
+            _coastalMistDensity = density;
             material.SetShaderParameter("density", density);
         }
     }
