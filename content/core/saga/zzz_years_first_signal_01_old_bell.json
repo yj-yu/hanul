@@ -1,0 +1,81 @@
+{
+  "id": "core:saga/zzz_years_first_signal_01_old_bell",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "옛 종을 꺼낸 날",
+    "en": "The Day They Brought Out the Bell"
+  },
+  "text": {
+    "ko": "배동해가 백수관 창고에서 옛 종을 꺼냈다. 아버지가 끌려간 밤에 울린 종이다. 그보다 앞서 어머니는 같은 소리를 따라 눈길에서 집을 찾아왔다.\n\n한수림은 눈이 오면 밤늦게 교단 부엌에 닿는 길손이 많다고 했다. 종을 다시 걸려면 관아의 파수꾼이 골목마다 새 신호를 알려야 한다. 이웃들이 집 앞에 등불을 달아 길을 이을 수도 있다.",
+    "en": "Bae Donghae brings the old bell out of storage at Baeksu Pass. It rang the night his father was taken. Years before, his mother followed the same sound home through the snow.\n\nHan Surim says travelers lose their way to the order’s kitchen in the snow. A paid watch could ring the bell and teach each lane the new signal. Neighbors could also hang lamps outside their houses to mark the way."
+  },
+  "rememberedChoice": {
+    "beat": "core:saga/zz_two_bells_01_funeral",
+    "passages": [
+      {
+        "option": 0,
+        "text": {
+          "ko": "배동해가 백수관 창고에서 옛 종을 꺼냈다. 아버지가 끌려간 밤에 울린 종이다. 그보다 앞서 어머니는 같은 소리를 따라 눈길에서 집을 찾아왔다. 인하는 종 밑동을 짚었다. 아버지의 이름은 장례에서 들었다. 그 뒤 관아가 그 이름을 어디에 옮겼는지도 봤다. “아버지가 이 종을 쳤다고 하면 또 벽에 이름부터 붙일까요?” 인하는 수림에게 조용히 물었다.\n\n한수림은 눈이 오면 밤늦게 교단 부엌에 닿는 길손이 많다고 했다. 종을 다시 걸려면 관아의 파수꾼이 골목마다 새 신호를 알려야 한다. 이웃들이 집 앞에 등불을 달아 길을 이을 수도 있다.",
+          "en": "Bae Donghae brings the old bell out of storage at Baeksu Pass. It rang the night his father was taken. Years before, his mother followed the same sound home through the snow. Inha touches the rim. He heard his father's name at the funeral and later saw where the office copied it. He asks Surim quietly if the name will go up on another wall if he tells people his father rang the bell.\n\nHan Surim says travelers lose their way to the order’s kitchen in the snow. A paid watch could ring the bell and teach each lane the new signal. Neighbors could also hang lamps outside their houses to mark the way."
+        }
+      },
+      {
+        "option": 1,
+        "text": {
+          "ko": "배동해가 백수관 창고에서 옛 종을 꺼냈다. 아버지가 끌려간 밤에 울린 종이다. 그보다 앞서 어머니는 같은 소리를 따라 눈길에서 집을 찾아왔다. 바람재에서 밀린 삯을 받은 인하는 장갑을 꿰매느라 늦은 일꾼을 기다렸다. 일꾼이 와서 예전에 누가 종을 쳤냐고 묻자 인하는 손을 들었다. “아버지가 쳤어요. 아버지 이름은 제때에 제가 말할게요.”\n\n한수림은 눈이 오면 밤늦게 교단 부엌에 닿는 길손이 많다고 했다. 종을 다시 걸려면 관아의 파수꾼이 골목마다 새 신호를 알려야 한다. 이웃들이 집 앞에 등불을 달아 길을 이을 수도 있다.",
+          "en": "Bae Donghae brings the old bell out of storage at Baeksu Pass. It rang the night his father was taken. Years before, his mother followed the same sound home through the snow. After collecting the back wages in Baramjae, Inha waits for a worker mending a glove. When the worker comes and asks who used to ring the bell, Inha raises his hand. His father did, he says. He'll give the name himself when he's ready.\n\nHan Surim says travelers lose their way to the order’s kitchen in the snow. A paid watch could ring the bell and teach each lane the new signal. Neighbors could also hang lamps outside their houses to mark the way."
+        }
+      }
+    ]
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "victoryKind": "heavenspire",
+    "afterAny": [
+      "core:saga/zz_two_bells_moonwatch_10_amended_roll",
+      "core:saga/zz_two_bells_moonwatch_10_wages_witnessed"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_01_funeral",
+        "days": 7
+      }
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "종을 걸고 관아에서 겨울 당번의 삯을 댄다",
+        "en": "Hang the bell and fund a winter watch"
+      },
+      "text": {
+        "ko": "수림은 겨울 첫 파수에 교단 부엌의 큰 솥을 빌려주기로 했다. 동해는 종을 맡아 본 사람이 없는 집부터 찾아가 신호를 들려주겠다고 했다. 백수관에서 엿새 뒤 처음 소리를 맞추고, 해마다 겨울 닷새에 국고로 당번과 길양식을 마련한다.",
+        "en": "Surim lends the kitchen's big pot for the first watch of winter. Donghae will visit the households that have never kept watch and let them hear the signal. Return to Baeksu Pass in six days for the first test. On the fifth day of every winter the treasury will pay the watchers and provision travelers."
+      },
+      "regionalJudgment": {
+        "cost": 26,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "종을 마당에 두고 고갯길에 등불을 잇는다",
+        "en": "Leave the bell in the courtyard and mark the pass with lamps"
+      },
+      "text": {
+        "ko": "동해는 새 종소리를 듣기가 두려운 집부터 등불을 달 곳을 고르게 했다. 수림은 겨울 첫날들을 지키는 동안 부엌마다 한 끼씩 걷어 길손에게 내겠다고 했다. 열이틀 뒤 백수관에서 골목 맨 끝 등불을 켠다.",
+        "en": "Donghae asks the households afraid of a new bell signal to choose the first places for lamps. Surim asks each kitchen to give a meal for travelers through the first winter watch. In twelve days, come to Baeksu Pass and light the lamp at the end of the lane."
+      }
+    }
+  ]
+}

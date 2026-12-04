@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zzz_years_first_signal_03_bell",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "수건이 나온 창",
+    "en": "A Cloth at the Window"
+  },
+  "text": {
+    "ko": "종이 울린 뒤에도 그 집 창에서 아무것도 나오지 않았다. 동해가 눈을 헤치고 가 보니 할머니는 수건을 찾고 있었다. 어제 고갯길에서 들여온 사람이 손이 얼었다기에 수건으로 감싸 주었다고 했다.\n\n동해는 종을 한 번 더 치러 돌아가지 않았다. 그 집 곁에 서서 수림이 솥을 가져오는 길을 비춰 주었다. 솥이 도착한 뒤에야 두꺼운 장갑째 손을 마주 비볐다.",
+    "en": "After the bell, nothing appears at that window. Donghae wades through the snow and finds the grandmother looking for the cloth. A traveler came in from the pass yesterday with frozen hands. She wrapped them in it.\n\nDonghae stays beside the house and lights the way for Surim carrying the pot. Only after it arrives does he rub his gloved hands together."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zzz_years_first_signal_02_bell"
+    ],
+    "localFestival": "core:festival/zzz_years_first_signal_bell"
+  },
+  "promisedVisit": true
+}
