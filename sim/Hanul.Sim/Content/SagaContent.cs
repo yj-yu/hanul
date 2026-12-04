@@ -164,6 +164,9 @@ public sealed record SagaCondition
     /// <summary>Only hold the founding hearing if a former age left no attested law.</summary>
     public bool UnsettledSuccession { get; init; }
 
+    /// <summary>Require a living regent exercising the court's powers.</summary>
+    public bool UnderRegency { get; init; }
+
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
 
@@ -477,6 +480,9 @@ public sealed record SagaOption
 
     /// <summary>The rule this court adopts for its next succession.</summary>
     public SuccessionLaw? CourtSuccession { get; init; }
+
+    /// <summary>Who holds the court temporarily when a minor's claim is preserved.</summary>
+    public RegencyRule? CourtRegency { get; init; }
 
     /// <summary>Treasury silver paid to the named opponent to end the war and begin the standard truce.</summary>
     public int? PeaceTribute { get; init; }

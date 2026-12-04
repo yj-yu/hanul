@@ -151,7 +151,7 @@ public sealed partial class CampaignWorld
         ArgumentNullException.ThrowIfNull(house);
         for (int f = 0; f < _factions.Length; f++)
         {
-            Character? ruler = RulerOf(f);
+            Character? ruler = RegencyOf(f) is { } regency ? CharacterById(regency.Heir) : RulerOf(f);
             if (ruler is not null && ruler.IsAlive && ruler.House == house.Id)
             {
                 return true;
@@ -422,7 +422,8 @@ public sealed partial class CampaignWorld
         int f = command.PlayerId;
         Character? ruler = RulerOf(f);
         Character? heir = CharacterById(command.CharacterId);
-        if (!ValidFaction(f) || ruler is null || heir is null || !heir.IsAlive || heir.Faction != f || heir.Id == ruler.Id || heir.Post == CharacterPost.Prisoner)
+        if (!ValidFaction(f) || RegencyOf(f) is not null || ruler is null || heir is null
+            || !heir.IsAlive || heir.Faction != f || heir.Id == ruler.Id || heir.Post == CharacterPost.Prisoner)
         {
             return;
         }
