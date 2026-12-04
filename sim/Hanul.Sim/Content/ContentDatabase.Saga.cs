@@ -530,6 +530,18 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a public relief delivery scene needs a prior hero choice and the town receiving the supplies.");
             }
 
+            if (beat.When.DeliveredStoryQuest is { } courier
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || !_quests.TryGetValue(courier, out QuestDef? storyQuest) || !storyQuest.Story || storyQuest.Kind != QuestKind.Courier
+                    || beat.PromisedVisit || beat.When.PerformedActivity is not null || beat.When.DeliveredReliefFor is not null
+                    || beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null
+                    || beat.When.GuestShrinePilgrimage.Count > 0 || beat.When.CrossTraditionPilgrimage
+                    || beat.When.LocalFestival is not null || beat.When.MissedLocalFestival is not null
+                    || beat.When.PilgrimAccount is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a delivered story quest needs a hero at the named destination of a story courier with no other action trigger.");
+            }
+
             if (beat.When.PerformedActivity is { } activity)
             {
                 if (!usedStoryActivities.Add(activity))
