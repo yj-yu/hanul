@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_years_first_signal_02_lamps",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "등불을 잇는 집들",
+    "en": "House to House by Lamplight"
+  },
+  "text": {
+    "ko": "골목 끝에서 바람을 막으려고 등을 낮추자 눈 쌓인 턱이 보였다. 수림이 자기 집에도 이렇게 달아야겠다고 하자 인하는 너무 낮으면 손이 불편한 사람은 저녁마다 불을 붙이기가 어렵다고 했다. 둘은 불을 켤 사람을 불러 그 사람이 손을 들 수 있는 높이에 걸었다.\n\n허리가 아프다는 이웃은 불을 켜러 나가는 대신 돌아올 사람을 위해 따뜻한 물을 내놓겠다고 했다. 동해가 그 집은 불이 꺼져도 들르자고 했다.",
+    "en": "At the end of the lane they lower the lamp to shelter it from the wind and see a step hidden in the snow. Surim wants hers as low. Inha points out that someone with stiff hands may not be able to light it that way every night. They ask the person who will light it to come out and hang it where she can raise her hand.\n\nA neighbor with a bad back offers hot water for those who come back from checking the lights. Donghae says they should call at that house even if its lamp goes dark."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_years_first_signal_01_old_bell",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_years_first_signal_01_old_bell",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_years_first_signal_01_old_bell",
+    "text": {
+      "ko": "백수관은 종을 마당에 남겨 두었다. 겨울 닷새에 이웃이 등불을 잇고 길손에게 한 끼를 나눈다.",
+      "en": "Baeksu left the bell in the courtyard. On the fifth day of winter the neighbors tend the lamps and give travelers a meal."
+    }
+  }
+}
