@@ -1,0 +1,66 @@
+{
+  "id": "core:event/zzz_displaced_account_register",
+  "subject": "road",
+  "art": "market",
+  "chainOnly": true,
+  "other": "same_traveller",
+  "tone": "neutral",
+  "names": {
+    "ko": "내 이름이 적힌 줄",
+    "en": "The Line With My Name"
+  },
+  "text": {
+    "ko": "다시 만난 {other}에게서 처음 듣는 얘기가 있다. 그날 서리는 보퉁이를 돌려주었지만, 당신이 적은 이름 옆에 ‘이 집 사람을 다시 찾을 때 부를 것’이라고 써 두었다. 누군가 잃어버린 물건을 찾을 때도, 이 집이 어디 갔는지 캐물을 때도 쓰일 수 있는 한 줄이었다.",
+    "en": "When you meet again, {other} has more to tell. The clerk handed over the bundle, but wrote 'send for this person to find them again' beside your name. One line could help someone recover their belongings. It could also be used to ask where a household has gone."
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "짐을 돌려준 일에만 내 이름을 남긴다",
+        "en": "Leave my name on the receipt for the bundle alone"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 5
+        },
+        {
+          "kind": "fame",
+          "amount": 1
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "다시 찾는 일이 있으면 나를 부르라고 한다",
+        "en": "Let them call me if this household is sought"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": -4
+        },
+        {
+          "kind": "fame",
+          "amount": 3
+        },
+        {
+          "kind": "stress",
+          "amount": 2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "ambition",
+          "value": 7
+        }
+      ]
+    }
+  ]
+}
