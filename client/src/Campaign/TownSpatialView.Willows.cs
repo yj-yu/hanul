@@ -11,6 +11,7 @@ internal sealed partial class TownSpatialView
         uniform sampler2D spray : source_color, filter_linear_mipmap, repeat_disable;
         uniform float leaf_snow;
         uniform float wind_motion = 1.0;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             vec2 base = MODEL_MATRIX[3].xz;
@@ -21,7 +22,11 @@ internal sealed partial class TownSpatialView
         }
 
         void fragment() {
-            vec4 leaves = texture(spray, UV);
+            vec2 tile_size = vec2(textureSize(spray, 0));
+            vec2 dx = dFdx(UV);
+            vec2 dy = dFdy(UV);
+            vec2 leaf_uv = painted_texels(UV * tile_size, dx * tile_size, dy * tile_size) / tile_size;
+            vec4 leaves = textureGrad(spray, leaf_uv, dx, dy);
             ALBEDO = leaves.rgb * mix(vec3(0.76, 0.86, 0.72), vec3(0.92, 0.98, 0.81), UV.y);
             ALBEDO = mix(ALBEDO, vec3(0.58, 0.68, 0.68), leaf_snow * (1.0 - UV.y) * 0.56);
             ALPHA = leaves.a;
@@ -43,6 +48,7 @@ internal sealed partial class TownSpatialView
 
         string[] colours = { "#5a6d41", "#738653", "#546a43", "#7a7c42" };
         Texture2D[] textures = WillowTextures();
+        bool hasPaintedLeaves = textures.Length == colours.Length;
         var wood = new List<Transform3D>();
         var crowns = new List<Transform3D>();
         var foliage = new List<Transform3D>[colours.Length];
@@ -86,18 +92,19 @@ internal sealed partial class TownSpatialView
                     foliage[variant].Add(new Transform3D(spray.ScaledLocal(new Vector3(wide, drape, wide)), top));
                 }
 
-                if (textures.Length == foliage.Length)
+                if (hasPaintedLeaves)
                 {
-                    // Short sprays cover the arch and join the lobes of the canopy.
-                    Vector3 upper = arch + Vector3.Up * (height * 0.09f);
-                    for (int j = 0; j < 2; j++)
+                    // Three overlapping painted fronds form the top of each branch.
+                    Vector3 upper = arch + Vector3.Up * (height * 0.17f);
+                    for (int j = 0; j < 3; j++)
                     {
-                        int variant = (i + j * 2) % foliage.Length;
-                        float direction = j == 0 ? -1f : 1f;
-                        Basis lean = new Basis(Vector3.Up, -angle + j * 1.15f)
-                            * new Basis(Vector3.Right, -0.68f - j * 0.19f);
-                        foliage[variant].Add(new Transform3D(lean.ScaledLocal(new Vector3(
-                            height * 0.35f, height * 0.33f, height * 0.34f)), upper + tangent * (height * 0.055f * direction)));
+                        int variant = (int)((seed + (uint)(i + j * 3)) % (uint)foliage.Length);
+                        float offset = j - 1f;
+                        Basis lean = new Basis(Vector3.Up, -angle + 0.52f + offset * 0.93f)
+                            * new Basis(Vector3.Right, -1.10f + offset * 0.19f);
+                        Vector3 scale = new(height * 0.37f, height * 0.35f, height * 0.28f);
+                        Vector3 origin = upper + tangent * (height * 0.085f * offset) + radial * (height * 0.07f);
+                        foliage[variant].Add(new Transform3D(lean.ScaledLocal(scale), origin));
                     }
                 }
             }
@@ -107,14 +114,19 @@ internal sealed partial class TownSpatialView
             Material = TreeBarkMaterials.Of(TreeBark.Willow) ?? FieldMaterial(new Color("#63523e")) };
         AddFieldInstances(branchMesh, wood);
         ArrayMesh crownMesh = CanopyVolume(FoliageMaterial(new Color("#4e6138"), seasonal: !onField));
-        AddFieldInstances(crownMesh, crowns);
+        if (AddFieldInstances(crownMesh, crowns) is { } crownBatch && hasPaintedLeaves)
+        {
+            // The compact crown mesh keeps the existing shadow budget. Only the painted fronds are visible.
+            crownBatch.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
+            crownBatch.Name = "WillowShadowCrown";
+        }
         for (int i = 0; i < foliage.Length; i++)
         {
             if (foliage[i].Count == 0)
             {
                 continue;
             }
-            if (textures.Length != foliage.Length)
+            if (!hasPaintedLeaves)
             {
                 var fallback = new SphereMesh { Height = 1f, Radius = 0.5f, RadialSegments = 6, Rings = 4,
                     Material = FoliageMaterial(new Color(colours[i]), seasonal: !onField) };
@@ -126,6 +138,7 @@ internal sealed partial class TownSpatialView
             _willowShader ??= new Shader { Code = WillowLeavesShader };
             var material = new ShaderMaterial { Shader = _willowShader };
             material.SetShaderParameter("spray", textures[i]);
+            TrackFoliageWind(material);
             if (!onField)
             {
                 _seasonCanopy.Add(material);
