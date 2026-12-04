@@ -1196,7 +1196,7 @@ public partial class BattleScene
                 DrawCircle(marker, 4.5f * px, PlanColor, filled: false, width: 1.3f * px);
                 DrawLine(marker - new Vector2(2f * px, 0), marker + new Vector2(2f * px, 0), PlanColor, thin);
             }
-            if (selected)
+            if (selected && _visibleSquadForOverlay[squad.Id])
             {
                 Rect2 bounds = SquadBoundsInView(squad);
                 DrawBrackets(bounds, SelectionColor, px);

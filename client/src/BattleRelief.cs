@@ -158,7 +158,7 @@ public partial class BattleRelief : Node2D
         float[]? cliffs = field.HasCliffs ? new float[heights.Length] : null;
         float slopeHeight = field.Terrain switch
         {
-            Terrain.Mountain => 16f,
+            Terrain.Mountain => 20f,
             Terrain.Hills => 12f,
             _ => 6f,
         };
