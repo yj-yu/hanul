@@ -519,7 +519,8 @@ public partial class FieldView : Control
             foreach (Exit exit in _exits)
             {
                 bool clickedBoat = SpatialActive && _spatialLandingBoats.TryGetValue(exit.Region, out Vector2 boat)
-                    && FieldPoint(boat, -_camera).DistanceSquaredTo(click.Position) < 13f * 13f;
+                    && _spatial!.TryProjectFieldGround(boat, out Vector2 anchor)
+                    && anchor.DistanceSquaredTo(click.Position) < 13f * 13f;
                 if (clickedBoat || exit.Point.DistanceTo(at) < 18)
                 {
                     WalkToFieldPoint(exit.Point, () => Depart(exit), approach: true);
@@ -2146,8 +2147,12 @@ public partial class FieldView : Control
 
         foreach (FieldSite site in _sites)
         {
-            FieldSite s = site;
-            order.Add((FieldDepth(s.Feet), () => DrawSite(s, o)));
+            Vector2 feet = site.Feet + o;
+            if (SpatialActive && !_spatial!.TryProjectFieldGround(site.Feet, out feet))
+            {
+                continue;
+            }
+            order.Add((SpatialActive ? feet.Y : site.Feet.Y, () => DrawSite(site, feet)));
         }
 
         if (!SpatialActive && _huntPlace is { } hunt)
@@ -2468,7 +2473,7 @@ public partial class FieldView : Control
         DrawSetTransform(Vector2.Zero);
     }
 
-    private void DrawSite(FieldSite site, Vector2 o)
+    private void DrawSite(FieldSite site, Vector2 feet)
     {
         Explorer? explorer = _run!.Explorer;
         SiteKnowledge known = explorer?.Sites[site.Id] ?? SiteKnowledge.Unknown;
@@ -2477,7 +2482,6 @@ public partial class FieldView : Control
             known = SiteKnowledge.Found;
         }
 
-        Vector2 feet = FieldPoint(site.Feet, o);
         if (known == SiteKnowledge.Unknown)
         {
             if (explorer is not null && explorer.Guided(_run.World.Day))

@@ -471,8 +471,8 @@ public partial class FieldView
             return true;
         }
 
-        Vector2 feet = FieldPoint(site.Feet, -_camera);
-        return new Rect2(feet + site.Hit.Position - site.Feet, site.Hit.Size).Grow(4f).HasPoint(screen);
+        return _spatial!.TryProjectFieldGround(site.Feet, out Vector2 feet)
+            && new Rect2(feet + site.Hit.Position - site.Feet, site.Hit.Size).Grow(4f).HasPoint(screen);
     }
 
     private Vector2 SiteFacingRoad(Vector2 feet)
