@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zzz_z_ashisle_guest_rite_02_net_shed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "그물방에서 들린 첫 소절",
+    "en": "The First Line from the Net Shed"
+  },
+  "text": {
+    "ko": "갈고리섬에서 이련이 그물방 열쇠를 받았다. 늦은 물에 들어온 뜨내기 사공도 첫 소절을 듣고 문을 밀었다. 이련은 아우가 살아 있을 때 그 소절 다음에는 둘이 자주 다른 말을 붙였다고 했다. 오늘은 들러 준 사람에게 그 뒤를 맡겼다.\n\n재섬에서 온 미란은 축하하러 왔다며 문간에서 그물을 걷었다. 돌아갈 때는 닻방에 놓여 있던 문서하의 쌀도 챙길 참이라고 했다. 제사를 지낼 수 있는 집을 알아냈다고 했다.",
+    "en": "At Hookisle, Iryeon takes the key to the net shed. A visiting skipper who came in on the late tide hears the first line and pushes the door open. When her brother was alive they often put different words after that line, she says. Tonight she leaves the next words to her visitor.\n\nMiran comes from Ashisle to welcome them and lifts a net out of the doorway. She will take Seohwa's rice with her on the way home. She has found a household where Seohwa can make an offering."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/hookisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+        "days": 11
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+    "text": {
+      "ko": "갈고리섬 그물방에서 물님 섬김의 순례를 받아 주었다. 재섬의 제사를 지낼 집은 미란이 따로 물어 찾았다.",
+      "en": "The Hookisle net shed received pilgrims of the Tide Hymns. Miran found a household to take the Ashisle offering."
+    },
+    "guestShrineFaiths": [
+      "core:faith/tide_hymns"
+    ]
+  }
+}

@@ -788,6 +788,19 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "an annals echo must follow a recorded choice of the same scope and give text in both languages.");
             }
 
+            if (beat.AnnalsEcho is { GuestShrineFaiths: { } guests } shrine
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.Options.Count != 0
+                    || beat.When.Reach.Count != 1 || _regions[beat.When.Reach[0]].IsSea
+                    || _saga[shrine.Beat].When.Reach.Count != 1
+                    || !_regions.TryGetValue(_saga[shrine.Beat].When.Reach[0], out Region? charterSite) || charterSite.IsSea
+                    || guests.Count == 0 || guests.Distinct().Count() != guests.Count
+                    || guests.Any(id => !_faiths.TryGetValue(id, out FaithDef? faith) || faith.Secret
+                        || faith.Pilgrimage == PilgrimageRule.Forbidden || faith.HolySites.Contains(beat.When.Reach[0])
+                        || faith.GuestShrines.Contains(beat.When.Reach[0]))))
+            {
+                throw new ContentException(beat.Id.Value, "a guest shrine needs a witnessed charter, one land destination, and distinct public faiths with no shrine there.");
+            }
+
             if (beat.When.BeforeChoice is { } pending && (pending == beat.Id || !_saga.TryGetValue(pending, out SagaBeatDef? question)
                 || question.Scope != beat.Scope || question.Options.Count == 0))
             {

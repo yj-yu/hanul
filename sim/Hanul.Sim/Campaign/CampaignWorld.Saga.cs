@@ -378,6 +378,28 @@ public sealed partial class CampaignWorld
         ? _sagaLog.FindLastIndex(entry => entry.Hero == hero && entry.Beat == beat)
         : -1;
 
+    private SagaEntry? CurrentRegionalSagaOutcome(ContentId charter, int site, int beforeDay)
+    {
+        int choice = BeatIndex(charter);
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry result = _sagaLog[i];
+            if (result.Day >= beforeDay || _beatDefs[result.Beat].AnnalsEcho?.Beat != charter)
+            {
+                continue;
+            }
+
+            // The choice was made in its home town even when its outcome was witnessed elsewhere.
+            int origin = LatestHeroSagaEntry(choice, result.Hero);
+            if (origin >= 0 && origin < i && _sagaLog[origin].Region == site)
+            {
+                return result;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The year of Strife today (the campaign opens in the 24th).</summary>
     public int StrifeYear => StrifeYearOf(Day);
 

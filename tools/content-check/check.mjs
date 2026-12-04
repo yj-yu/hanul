@@ -1899,6 +1899,20 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero and a land region for inherited road meals");
       }
       const source = story.saga.get(entry.annalsEcho.beat)?.entry;
+      const guests = entry.annalsEcho.guestShrineFaiths;
+      if (guests) {
+        const site = regions.get(when.reach?.[0])?.region;
+        const home = regions.get(source?.when?.reach?.[0])?.region;
+        const invalidGuest = guests.some(guest => {
+          const faith = realm.faith.get(guest)?.entry;
+          return !faith || faith.secret || faith.pilgrimage === "forbidden"
+            || (faith.holySites ?? []).includes(site?.id) || (faith.guestShrines ?? []).includes(site?.id);
+        });
+        if (scope !== "hero" || !when.atRest || entry.options?.length || when.reach?.length !== 1 || !site
+            || site.kind === "sea" || source?.when?.reach?.length !== 1 || !home || home.kind === "sea" || invalidGuest) {
+          errors.push(file + ": " + id + " needs one witnessed land destination and public faiths with no shrine there");
+        }
+      }
       const requiredChoice = when.chose?.some(choice => choice.beat === entry.annalsEcho.beat)
         || (when.choseAny?.length > 0 && when.choseAny.every(choice => choice.beat === entry.annalsEcho.beat));
       if (!source?.keepInAnnals || (source.scope ?? "world") !== scope || !requiredChoice) {

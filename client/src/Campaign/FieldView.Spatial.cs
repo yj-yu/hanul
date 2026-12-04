@@ -234,7 +234,7 @@ public partial class FieldView
             spatial.AddTravelChannelBank(_seas, _wayRoad, size.X, point => !NearRoad(point, 28f),
                 point => Walkable(point) && !NearRoad(point, 33f)
                     && !_nodes.Exists(node => node.Feet.DistanceSquaredTo(point) < 21f * 21f));
-            spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X);
+            spatial.AddWetlandReeds(basin.Centre, basin.Radii, size.X, point => !NearRoad(point, 20f));
         }
         foreach ((Vector2 centre, Vector2 radii) in _mud)
         {

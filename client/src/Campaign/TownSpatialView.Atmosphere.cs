@@ -69,6 +69,8 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode unshaded, fog_disabled, cull_disabled, depth_test_disabled, depth_draw_never, blend_mix;
         uniform sampler2D painting : source_color, repeat_disable, filter_linear;
+        uniform sampler2D rain_painting : source_color, repeat_disable, filter_linear;
+        uniform float rain_painting_mix;
         uniform sampler2D world_depth : hint_depth_texture, repeat_disable, filter_nearest;
         uniform float offset;
         uniform float darkness;
@@ -80,7 +82,11 @@ internal sealed partial class TownSpatialView
         uniform vec2 town_extent;
         uniform vec3 mist_tint : source_color;
         void fragment() {
-            vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
+            vec2 artwork_uv = vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y);
+            vec3 pigment = texture(painting, artwork_uv).rgb;
+            if (rain_painting_mix > 0.0) {
+                pigment = mix(pigment, texture(rain_painting, artwork_uv).rgb, rain_painting_mix);
+            }
             pigment *= mix(vec3(1.0), vec3(1.06, 0.90, 0.78), warmth);
             pigment = mix(pigment, pigment * vec3(0.24, 0.33, 0.52), darkness);
             ALBEDO = mix(pigment, mist_tint, smoothstep(0.27, 1.0, UV.y) * 0.65);
@@ -126,9 +132,12 @@ internal sealed partial class TownSpatialView
     private bool _seaMistDirty;
     private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
     private const string WinterHorizon = "regional/winter-woodland.jpg";
+    private const string RainyRiverHorizon = "regional/rain-painted-river.jpg";
     private string? _regionalBackdrop;
     private (string File, string? Fallback, bool Painted, bool HasWinter)? _regionalBackdropStyle;
     private bool _winterBackdrop;
+    private bool _hasRainyRiverHorizon;
+    private bool _rainPaintingBound;
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
@@ -185,6 +194,7 @@ internal sealed partial class TownSpatialView
         {
             _lastRainCover = rainCover;
             _skyArt?.SetShaderParameter("rain_cover", rainCover);
+            UpdateRainyHorizon(rainCover);
         }
         SetWindowHour(hour);
         float day = Mathf.SmoothStep(4.75f, 8f, hour) * (1f - Mathf.SmoothStep(16.75f, 20.5f, hour));
@@ -244,6 +254,8 @@ internal sealed partial class TownSpatialView
     {
         _outdoorEnvironment = environment;
         _regionalBackdrop = null;
+        _hasRainyRiverHorizon = false;
+        _rainPaintingBound = false;
         _mountainBackdrop = false;
         _paintedHorizon = false;
         _wetAir = false;
@@ -313,7 +325,25 @@ internal sealed partial class TownSpatialView
         string? fallback = windpassRidges ? mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg"
             : ferryApproach ? "regional/river-valley.jpg" : null;
         _regionalBackdropStyle = (file, fallback, painted, hasWinter);
+        _hasRainyRiverHorizon = terrain == Terrain.River && !ferryApproach;
+        UpdateRainyHorizon(_lastRainCover);
         PresentRegionalBackdrop();
+    }
+
+    private void UpdateRainyHorizon(float rainCover)
+    {
+        if (_ridgeArt is not { } art)
+        {
+            return;
+        }
+
+        float blend = _hasRainyRiverHorizon ? Mathf.SmoothStep(0.15f, 0.88f, rainCover) : 0f;
+        if (blend > 0f && !_rainPaintingBound && AtmosphereImage(RainyRiverHorizon) is { } painting)
+        {
+            art.SetShaderParameter("rain_painting", painting);
+            _rainPaintingBound = true;
+        }
+        art.SetShaderParameter("rain_painting_mix", _rainPaintingBound ? blend : 0f);
     }
 
     internal void SetRegionalBackdropSeason(string? season)
