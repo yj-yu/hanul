@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_00_frozen_stores",
+  "scope": "world",
+  "act": 2,
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "불 바위의 젖은 자루",
+    "en": "The Wet Sacks at Fire Rock"
+  },
+  "text": {
+    "ko": "불 바위에서 첫눈을 퍼낸 뒤에야 곳간 안쪽으로 눈이 들이쳤다는 것을 알았다. 자루를 꺼내 말려 보았지만 아래쪽 것은 이미 얼었다 녹기를 되풀이했다. 먼저 먹기로 했던 자루까지 상해 내다 버렸다. 검은말부의 사자가 빈 자루를 들고 흰 무덤으로 떠났다.",
+    "en": "Only after clearing the first snow did Fire Rock see how much had blown into the back of the stores. People took the sacks out to dry, but the bottom ones had frozen and thawed again and again. They had to throw away sacks they were meant to eat from first. The Black Horse envoy set out for White Barrow with an empty sack."
+  },
+  "when": {
+    "minDay": 40,
+    "season": "winter",
+    "beforeVictory": true,
+    "holds": ["core:region/fire_rock"],
+    "mapRegions": ["core:region/sky_lake", "core:region/white_barrow", "core:region/black_vale"]
+  },
+  "localFood": -18
+}

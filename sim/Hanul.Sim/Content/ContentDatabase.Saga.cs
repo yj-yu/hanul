@@ -185,9 +185,9 @@ public sealed partial class ContentDatabase
 
             if (((beat.When.Victory || beat.When.VictoryKind.HasValue) && beat.When.BeforeVictory)
                 || ((beat.LocalSponsor || beat.When.AtRest) && beat.Scope != SagaScope.Hero)
-                || beat.LocalOrder is < -30 or > 30 || beat.LocalFood is < 0 or > 100)
+                || beat.LocalOrder is < -30 or > 30 || beat.LocalFood is < -100 or > 100)
             {
-                throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero, change order by at most 30 and add at most 100 food.");
+                throw new ContentException(beat.Id.Value, "a beat may require either side of victory, give a local sponsor only to a hero, change order by at most 30 and change local food by at most 100.");
             }
 
             if (beat.When.UnsettledSuccession && !beat.Options.Any(option => option.CourtSuccession.HasValue))
@@ -836,6 +836,15 @@ public sealed partial class ContentDatabase
                     || option.Silver != 0))
                 {
                     throw new ContentException(beat.Id.Value, "a regional judgment uses its own treasury and grain costs, needs a grain cost to set a reserve, and relieves only the hardship named by the beat.");
+                }
+
+                if (option.RegionalJudgment is { GrainDestination: { } destination } dispatch
+                    && (!courtHolding || dispatch.Grain <= 0 || dispatch.ReliefDays != 0
+                        || !beat.When.MapRegions.Contains(destination) || !_regions.TryGetValue(destination, out Region? receiver)
+                        || receiver.IsSea || receiver.City is null || destination == beat.When.Holds[0]
+                        || !_regions[beat.When.Holds[0]].Neighbours.Any(link => link.Region == destination)))
+                {
+                    throw new ContentException(beat.Id.Value, "a court grain dispatch needs an adjacent town on the map, grain to send, and no local hardship relief.");
                 }
 
                 if (option.TaxEdict is { } edict && (!courtHolding || !beat.When.Holds.Contains(edict.Region)

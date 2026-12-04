@@ -457,9 +457,9 @@
     },
     "localFood": {
       "type": "integer",
-      "minimum": 0,
+      "minimum": -100,
       "maximum": 100,
-      "description": "Food added to the local granary when the beat happens, up to capacity."
+      "description": "Change in local granary food when the beat happens, limited by available food and capacity."
     },
     "localOrder": {
       "type": "integer",
@@ -585,7 +585,8 @@
               "order": { "type": "integer", "minimum": -30, "maximum": 30 },
               "reliefDays": { "type": "integer", "minimum": 0, "maximum": 30 },
               "grain": { "type": "integer", "minimum": 0, "maximum": 100 },
-              "grainReserve": { "type": "integer", "minimum": 0, "maximum": 200 }
+              "grainReserve": { "type": "integer", "minimum": 0, "maximum": 200 },
+              "grainDestination": { "$ref": "#/$defs/id" }
             }
           },
           "leans": {

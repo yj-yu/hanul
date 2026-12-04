@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_02_sacks_at_the_beacon",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzz_black_horse_road",
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "불 바위에서 돌려준 것",
+    "en": "What Fire Rock Returned"
+  },
+  "text": {
+    "ko": "불 바위의 도우미 사란은 흰 무덤의 이름이 찍힌 자루를 하나 꺼냈다. 어머니가 자루 속 곡식의 첫 국자를 검은말부의 이름이 없던 옆집 아이에게 줬다고 했다. 남은 자루는 오늘 검은 골까지 가져가기로 했다.",
+    "en": "At Fire Rock Saran brings out a sack marked White Barrow. Her mother gave the first ladle of grain to the child next door, whose household had no Black Horse name. The remaining sacks are to go to Black Vale."
+  },
+  "when": {
+    "reach": [
+      "core:region/fire_rock"
+    ],
+    "atRest": true,
+    "heardCourtOutcome": {
+      "seat": "core:region/sky_lake",
+      "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_01_open_sacks"
+    }
+  }
+}

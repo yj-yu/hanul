@@ -418,7 +418,7 @@ public sealed record SagaBeatDef
     /// <summary>Change in public order at the place when the beat happens.</summary>
     public int LocalOrder { get; init; }
 
-    /// <summary>Food added to the local granary, up to its capacity, when the beat happens.</summary>
+    /// <summary>Food added to or lost from the local granary when the beat happens.</summary>
     public int LocalFood { get; init; }
 
     /// <summary>A hardship that starts once per holding, when its court's story first opens there.</summary>
@@ -576,6 +576,9 @@ public sealed record SagaRegionalJudgment
     public int ReliefDays { get; init; }
     public int Grain { get; init; }
     public int GrainReserve { get; init; }
+
+    /// <summary>When specified, send the grain to this adjoining town instead of spending it locally.</summary>
+    public ContentId? GrainDestination { get; init; }
 }
 
 /// <summary>A story of the saga (a chain of beats) that the world's setting may switch on or off before a game.</summary>

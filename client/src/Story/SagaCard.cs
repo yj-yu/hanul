@@ -305,6 +305,8 @@ public partial class SagaCard : Panel
             "judgmentGrain" when choice.RegionalJudgment is { GrainReserve: > 0 } cost =>
                 Loc.F("곳간에 식량 {0}을 남겨야 한다.", cost.GrainReserve),
             "judgmentGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
+            "grainRoute" => Loc.T("식량을 보낼 길이 막혀 있다."),
+            "grainCapacity" => Loc.T("받는 고을에 식량을 들일 자리가 부족하다."),
             "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
             "reliefTaken" => Loc.T("다른 사람이 이미 구호를 맡았다."),
             "reliefClosed" => Loc.T("지금은 이 재해에 새 구호 의뢰를 낼 수 없다."),
