@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_stone_on_the_steps_inherited_01_two_lines",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_stone_on_the_steps",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "두 줄 밑에 놓인 배표",
+    "en": "A Ferry Slip Under Two Lines"
+  },
+  "text": {
+    "ko": "비문에는 한 사람의 발걸음과 다른 사람의 부탁을 따로 적었다는 말이 있다. 그 앞에 놓인 배표에는 같은 이름이 두 줄에 찍혀 있었다. 이와미나토에서 장부를 쓰는 최도경은 두 나루에서 표를 대조하기 시작한 뒤로 이렇게 됐다고 한다. 한 줄이 비면 배삯을 빼돌렸다는 소리를 듣기 쉽다고 했다.\n\n도경은 삼촌이 대신 예를 올리고 돌아온 날, 집에서는 기도를 다 마쳤는지보다 배에서 떨어진 사람이 없었는지부터 물었다고 했다. 이제 자기가 맡은 책에서는 그런 말을 적을 칸이 하나도 없었다. 이와미나토에서 건너편 나루가 맞춰 보내라는 장부를 보여 주겠다고 했다.",
+    "en": "The inscription says they kept one line for the person who walked and another for the person who sent them. A ferry slip beneath it bears the same name on both lines. Choe Dogyeong keeps the rolls at Iwaminato. The crossings started matching their slips, he says, and if you leave a line blank now, someone will think you pocketed a fare.\n\nWhen his uncle came home from making a rite in someone else's place, the family asked if anyone had fallen off the boat before they asked how the prayers went. The book Dogyeong keeps has no place for an answer like that. At Iwaminato he'll show you the roll the other landing wants him to copy."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru",
+      "core:region/kasumino"
+    ],
+    "mapRegions": [
+      "core:region/iwaminato",
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "readInscription": "core:saga/zz_stone_on_the_steps_02_two_lines",
+    "beforeVictory": true
+  }
+}

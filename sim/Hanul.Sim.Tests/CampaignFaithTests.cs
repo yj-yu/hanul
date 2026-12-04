@@ -346,6 +346,9 @@ public sealed class CampaignFaithTests
         Assert.DoesNotContain(visit, world.PromisedSagaVisits(id));
         int record = world.LoreIndex(ContentId.Parse("core:lore/zz_stone_on_the_steps_two_lines"));
         Assert.Equal(choice == 0, world.KnowsLore(record, -1, id));
+        AgeRecord earlier = WorldLegacy.Record(world, "shared-shrine", "core:scenario/five_continents", id,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        PlayInheritedFerryLedger(setup, earlier, shrine, id, keepPrivate: choice == 0);
 
         void PerformRite() => world.Advance(new SimCommand[] { new PilgrimageCommand
             { Tick = world.Tick, PlayerId = player, Sequence = 1, Site = world.RegionData(shrine).Id } });
@@ -366,6 +369,108 @@ public sealed class CampaignFaithTests
             world.Load(new SimReader(writer.WrittenMemory));
             hero = world.CharacterById(id)!;
         }
+    }
+
+    private static void PlayInheritedFerryLedger(CampaignSetup setup, AgeRecord earlier, int shrine, int earlierHero, bool keepPrivate)
+    {
+        const string prefix = "core:saga/zz_stone_on_the_steps_inherited_";
+        var legacy = WorldLegacy.FromBytes(new WorldLegacy(new[] { earlier }).ToBytes());
+        CampaignWorld world = CampaignWorld.Create(setup.WithLegacy(legacy));
+        Character hero = world.People.First(person => person.Id != earlierHero && person.IsAlive && person.Post == CharacterPost.Drifter
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int harbour = world.RegionIndexOf(ContentId.Parse("core:region/iwaminato"));
+        int capital = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int home = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+        hero.Region = shrine;
+        hero.Silver = 100;
+        world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id, Needs = false } });
+        int Entry(string name)
+        {
+            int beat = world.BeatIndex(ContentId.Parse(name));
+            return Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index => world.SagaLog[index].Beat == beat
+                && world.SagaLog[index].Hero == hero.Id, -1);
+        }
+
+        void Until(Func<bool> condition, int days)
+        {
+            int deadline = world.Day + days;
+            while (!condition() && world.Day < deadline)
+            {
+                world.Advance(Array.Empty<SimCommand>());
+            }
+            Assert.True(condition(), $"condition unmet on day {world.Day}");
+        }
+
+        void Answer(int index, int option) => world.Advance(new SimCommand[] { new ChooseSagaCommand
+            { Tick = world.Tick, PlayerId = player, Sequence = 2, Entry = index, Option = option } });
+
+        string opening = prefix + (keepPrivate ? "01_two_lines" : "01_blank");
+        string otherOpening = prefix + (keepPrivate ? "01_blank" : "01_two_lines");
+        Assert.Equal(-1, Entry(opening));
+        AgeSite mark = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Inscription && world.Sites[site.Site].Region == shrine);
+        world.Advance(new SimCommand[] { new ExploreSiteCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Site = mark.Site, Press = true } });
+        Until(() => Entry(opening) >= 0, 4);
+        int invitation = Entry(opening);
+        Assert.Equal(-1, Entry(otherOpening));
+        Assert.Equal(shrine, world.SagaLog[invitation].Region);
+        Assert.Contains(world.PromisedSagaVisits(hero.Id), visit => visit.SourceEntry == invitation && visit.Region == harbour);
+
+        CampaignTestTravel.RideTo(world, hero, harbour);
+        string hearing = prefix + "02_ferry";
+        Until(() => Entry(hearing) >= 0, 3);
+        int question = Entry(hearing);
+        Assert.DoesNotContain(world.PromisedSagaVisits(hero.Id), visit => visit.SourceEntry == invitation);
+        hero.Silver = 17;
+        SagaEntry meeting = world.SagaLog[question];
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(meeting, world.SagaBeats[meeting.Beat].Options[0]));
+        hero.Silver = 30;
+        Answer(question, keepPrivate ? 1 : 0);
+        Assert.Equal(keepPrivate ? 1 : 0, world.SagaChosen(question));
+        Assert.Equal(keepPrivate ? 30 : 12, hero.Silver);
+
+        int lore = world.LoreIndex(ContentId.Parse("core:lore/zz_stone_on_the_steps_inherited_independent_logs"));
+        ContentId courier = ContentId.Parse("core:quest/zz_stone_on_the_steps_inherited_two_harbours");
+        Assert.False(world.KnowsLore(lore, -1, hero.Id));
+        Assert.DoesNotContain(world.Missions, mission => mission.Quest == courier);
+        string result = prefix + (keepPrivate ? "03_kept" : "03_dispatch");
+        Assert.Contains(new SagaVisit(question, harbour, meeting.Day + (keepPrivate ? 8 : 10)), world.PromisedSagaVisits(hero.Id));
+        Until(() => Entry(result) >= 0, 13);
+        Assert.False(world.KnowsLore(lore, -1, hero.Id));
+        if (keepPrivate)
+        {
+            Assert.DoesNotContain(world.Missions, mission => mission.Quest == courier);
+            Assert.Equal(-1, Entry(prefix + "03_dispatch"));
+            return;
+        }
+
+        Mission dispatch = Assert.Single(world.Missions, mission => mission.Quest == courier);
+        Assert.Equal(hero.Id, dispatch.OfferedTo);
+        Assert.Equal(capital, dispatch.Region);
+        Assert.Equal(world.Regions[harbour].Owner, dispatch.Faction);
+        world.Advance(new SimCommand[] { new TakeMissionCommand
+            { Tick = world.Tick, PlayerId = player, Sequence = 3, CharacterId = hero.Id, MissionId = dispatch.Id } });
+        Assert.Equal(MissionState.Taken, dispatch.State);
+        CampaignTestTravel.RideTo(world, hero, home);
+        const string funeral = "core:saga/zz_two_bells_01_funeral";
+        Until(() => Entry(funeral) >= 0, 3);
+        Answer(Entry(funeral), 1);
+        Until(() => Entry("core:saga/zz_two_bells_02_sealed_names") >= 0, 22);
+        Assert.False(world.KnowsLore(lore, -1, hero.Id));
+        CampaignTestTravel.RideTo(world, hero, capital);
+        Until(() => dispatch.State == MissionState.Done, 3);
+        Assert.True(world.KnowsLore(lore, -1, hero.Id));
+        const string council = "core:saga/zz_two_bells_04_restoration";
+        const string joint = "core:saga/zz_two_bells_03_joint_test";
+        Until(() => Entry(council) >= 0, 46);
+        int restoration = Entry(council);
+        Assert.InRange(Entry(joint), 0, restoration - 1);
+        SagaEntry offered = world.SagaLog[restoration];
+        Assert.True(world.SagaChoiceKnown(offered, world.SagaBeats[offered.Beat].Options[2]));
+        hero.Silver = 100;
+        Answer(restoration, 2);
+        Assert.Equal(2, world.SagaChosen(restoration));
+        Assert.Equal(46, hero.Silver);
     }
 
     [Fact]

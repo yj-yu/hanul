@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_stone_on_the_steps_inherited_01_blank",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_stone_on_the_steps",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "아무도 떠나지 않았다고 쓴 줄",
+    "en": "The Line That Said No One Left"
+  },
+  "text": {
+    "ko": "비문에는 순례를 마쳤다는 표 없이 돌아간 남매 이야기가 있다. 이와미나토 사공 아오세 나루미는 그 글을 보러 왔다가 대문에 붙은 나루 장부를 읽었다. 이름을 적지 않은 날에는 배를 탄 사람이 없다고 적혀 있었다. 나루미는 그날 이모가 먼저 아이를 건네고 자기는 나중에 탔다고 했다. 배삯을 낸 사람은 뭍에서 손을 흔들던 이웃이었다.\n\n나루미는 이모의 이름이 지금 와서 장부에 오르는 건 바라지 않았다. 그렇다고 아무도 건너지 않았다고 쓰면 그날 이모를 기다렸던 사람이 세상에 한 명도 없던 것 같다고 했다. 이와미나토에 가면 누가 어떤 장부를 남겼는지부터 물어봐 달라고 했다.",
+    "en": "The inscription tells of a brother and sister who went home without a slip saying they had finished. Aose Narumi, a boatwoman from Iwaminato, has come to read it. On the gate, the ferry register says nobody crossed on a day no names were entered. Narumi remembers her aunt handing her a child first and climbing aboard later. A neighbor who stayed on the shore paid the fare.\n\nNarumi doesn't want her aunt's name added after all these years. Writing that nobody crossed makes it sound as though no one ever waited for her to arrive. At Iwaminato, she asks you to start by finding out who wrote each book."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru",
+      "core:region/kasumino"
+    ],
+    "mapRegions": [
+      "core:region/iwaminato",
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "readInscription": "core:saga/zz_stone_on_the_steps_02_chapel_step",
+    "beforeVictory": true
+  }
+}

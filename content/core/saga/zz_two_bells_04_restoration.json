@@ -52,7 +52,8 @@
       "core:lore/zz_guarantor_review",
       "core:lore/zz_ashisle_roll_tide_clause",
       "core:lore/zz_ashisle_return_dispatch",
-      "core:lore/zz_two_bells_harvest_letters"
+      "core:lore/zz_two_bells_harvest_letters",
+      "core:lore/zz_stone_on_the_steps_inherited_independent_logs"
     ],
     "beforeVictory": true,
     "reach": [
