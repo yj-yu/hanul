@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_after_banners_02_coat",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "겉옷을 들어 본 손",
+    "en": "The Hands That Held the Coat"
+  },
+  "text": {
+    "ko": "천을 기우는 여인이 {subject}의 옷을 내려 주었다. 그 옷을 가져가겠다는 사람은 오늘까지 찾아오지 않았다고 했다. 다만 소매에 들어간 바느질을 한참 바라보다가, 자기 집에서 쓰는 무늬와 한 코가 다르다고 말한 이가 있었다. 여인은 그 사람이 손을 댈 때까지 천을 내밀고 기다렸다.\n\n그날 겉옷을 받아 들자 생각보다 가벼웠다. 여인은 어제까지는 젖어 있었기 때문이라고 했다. 옷을 걷어 간 자리에는 다른 집 물건을 놓을 수 있게 넓적한 돌 하나를 남겨 두었다.",
+    "en": "The woman who mends cloth takes down {subject}'s coat. Nobody has come to take it home. Someone did stand a long while looking at the sleeve, she says. The stitches differ from the pattern in their house by only one stitch. She held it out until they reached for it themselves.\n\nThe coat feels lighter than you expected. The woman says it was still wet yesterday. Where it hung she leaves a flat stone, with room for something that another house might come looking for."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_after_banners_01_roll",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_01_roll",
+        "days": 9,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_after_banners_01_roll",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_after_banners_01_roll",
+    "text": {
+      "ko": "옷을 가져갈 사람을 기다렸다. 다음 집의 물건을 내려놓을 자리도 길가에 남겼다.",
+      "en": "They waited for someone to collect the coat, and left a place by the road for things another household might come looking for."
+    },
+    "memorial": {
+      "names": {
+        "ko": "물건을 내려놓던 돌",
+        "en": "The Stone Where Things Were Left"
+      },
+      "text": {
+        "ko": "길 쪽으로 돌이 낮아져 있다. 겉옷 같은 것을 얹으면 아래 지나는 사람이 옷 안쪽까지 볼 수 있는 높이다.",
+        "en": "The stone slopes toward the road, so someone passing below can see the lining of a coat laid across it."
+      }
+    }
+  }
+}

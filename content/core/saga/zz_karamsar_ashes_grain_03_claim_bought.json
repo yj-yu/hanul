@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_03_claim_bought",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "소를 사 주기로 한 날",
+    "en": "The Date They Promised an Ox"
+  },
+  "text": {
+    "ko": "우린은 곡식 수레 두 대에 값을 치른 표를 아직 가지고 있었다. 그 은을 먼저 받기로 했던 소몰이꾼은 그날 아내와 함께 빈 쟁기를 끌었다. 이제 장터에 새 소가 들어왔지만, 국고에는 전에 약속한 값이 남아 있지 않다.\n\n아렐은 소몰이꾼이 배급 줄에도 섰다고 말했다. 우린은 기억한다고 했다. ‘밥을 받아 간 날에 자기 소를 팔았지. 그 사람 이름을 장부 양쪽에 다 적어야겠구나.’",
+    "en": "Urin still has the receipts for the two carts of grain. The drover who had been promised that silver pulled the plow with his wife that day. A new ox has come to market. The treasury no longer holds the price it agreed to pay.\n\nArel says the drover stood in the ration line too. Urin remembers. “He sold his ox on the day he came for supper. His name belongs on both pages.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "autumn",
+    "after": [
+      "core:saga/zz_karamsar_ashes_grain_02_bought"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "days": 36
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_01_famine",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true
+}

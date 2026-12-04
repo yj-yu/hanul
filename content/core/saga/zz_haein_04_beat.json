@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_haein_04_beat",
+  "names": {
+    "ko": "두 번째 박자까지",
+    "en": "Until the Second Beat"
+  },
+  "text": {
+    "ko": "나마곶의 견습 사공은 배 위에서 돌아온 뒤, 앞바다에서는 노래의 첫 박자가 들리지 않는다고 말했다. 늘 듣던 사람들은 둘째 박자를 듣고 처음을 짐작했다. 견습은 그날 노를 너무 일찍 거두었다. 미렌은 종이에 박자를 다시 적으며, 첫 박자에 맞춰 뭍에서 손도 들자고 했다. 견습은 이제 자기처럼 배에 처음 탄 사람 쪽을 보며 손을 들었다.",
+    "en": "An apprentice at Namapoint comes back from a crossing and says the first beat is inaudible past the headland. Experienced crews hear the second and know when the first must have fallen. That day the apprentice took in her oar too early. Miren copies the beat once more and has someone on shore raise a hand on the first note. The apprentice raises her hand where she can see the crews who are as new to boats as she was."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/namapoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_haein_03_answer",
+        "days": 21
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_haein_03_answer",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_haein_03_answer",
+    "text": {
+      "ko": "해인은 옛 박자를 지켰다. 나마곶에서는 첫 소리를 듣지 못하는 배를 위해 뭍에서 손도 들어 보였다.",
+      "en": "The Haein kept the old beat. At Namapoint they raised a hand from shore for the boats that could not hear the first note."
+    }
+  }
+}

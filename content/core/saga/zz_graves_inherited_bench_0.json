@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_graves_inherited_bench_0",
+  "names": {
+    "ko": "문이 열리기 전까지",
+    "en": "Before the Door Opens"
+  },
+  "text": {
+    "ko": "견습 당번은 장사를 나가는 사람들이 볼 수 있게 문을 일찍 열었다. 한 유족은 그 시간을 기다렸다가 아무도 없는 걸상에 앉을 수 있었다. 미주가 견습의 삯을 셈하던 날, 견습은 이다음 달에도 열 수 있느냐고 물었다.\n\n미주는 대답하기 전에 걸상 옆의 천을 걷어 빨랫물에 담갔다. 일이 계속되려면 글을 배우는 것만큼이나 제때 삯을 치르는 사람이 필요했다.",
+    "en": "The apprentice opens early enough for people on their way to the market to see. Someone from one of the families waits for that hour and takes the empty bench. When Miju counts out the apprentice's wages, they ask whether the door can open at this hour next month, too.\n\nBefore she answers, Miju takes the cloth from beside the bench and puts it in the wash. Teaching the work keeps the door open only as long as someone can still pay for it."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_inherited_bench",
+        "days": 26,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_inherited_bench",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_inherited_bench",
+    "text": {
+      "ko": "견습 당번이 새벽에 사당을 열었다. 새벽에만 올 수 있던 사람에게 빈 걸상이 있었고, 다음 달에는 누가 삯을 낼지 물었다.",
+      "en": "An apprentice opened the shrine at dawn. There was an empty seat for a person who could only come then, and someone asked who would pay the next month's wages."
+    }
+  }
+}

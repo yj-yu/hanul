@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_work_02",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "출항 전에 맡긴 말",
+    "en": "Words Left Before Sailing"
+  },
+  "text": {
+    "ko": "가을 열이틀, 배꾼 하나가 종이 울리기 전에 내려가야 한다고 했다. 올해 물이 끊긴 날마다 배에 싣고 갔던 곡식 무게를 말하고 자리를 떴다. 그 말을 받은 아이가 어머니 이름을 서명란에 쓰려다가 자기가 들었다고 적었다.\n\n둘째 종이 울릴 때 배는 이미 건너편에 닿아 있었다. 장부를 받아 든 동네 서리는 글씨를 보고 누구한테 들었느냐고 물었다. 아이가 자기가 들었다고 다시 말했다. 서리는 글자를 지우지 않고 다음 칸에 질문을 적었다. 배꾼을 만나면 어느 나루에서 처음 배를 돌렸는지 묻기로 했다.",
+    "en": "On the twelfth day of autumn a boatman tells them he must go down to the water before the bell. He gives the weight of the grain he carried each day their water failed that year, then leaves. The child taking his words starts to sign her mother's name. She writes that she heard it herself.\n\nThe boat has reached the far bank by the time the second bell sounds. The town clerk taking in the book looks at the handwriting and asks who heard the man speak. The child says again that she did. He leaves her words in place and adds his question in the next box. When he sees the boatman, he will ask which ferry first turned him back."
+  },
+  "promisedVisit": true,
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_inherited_work_01"
+    ],
+    "localFestival": "core:festival/zz_second_bell_work"
+  }
+}

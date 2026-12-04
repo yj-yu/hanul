@@ -74,6 +74,10 @@
       "minimum": 0,
       "maximum": 100
     },
+    "story": {
+      "type": "boolean",
+      "description": "Only offered through a pending hero saga activity."
+    },
     "crime": {
       "type": "boolean"
     }

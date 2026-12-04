@@ -329,6 +329,42 @@ L("black_moon", "realm", 31, "검은 달 교단", "The Black Moon",
 They steal star shards, ruin wells further and set the realms at war, always against whoever is pulling ahead. Many say they are the ones who broke Heavenspire. They themselves neither confirm nor deny it.
 """)
 
+L("black_moon_widows_oath", "history", 96, "문밖에서 한 서약", "The Oath Outside the Door",
+  "검은 원을 그린 이들은 사라진 사람을 집까지 데려다주기로 했다.",
+  "Those who drew the black circle pledged to get the missing home.",
+  """난세 11년, 태경에서 방이 붙기 전날 저녁의 일이다. 수문 공사에서 돌아오지 않은 이의 옷을 안고 한 여인이 사당에 왔다. 이름을 적고 가라는 말에 그 여인은 옷을 도로 접었다. 전에 남편 이름을 적었다가 그를 데려간 관아에 이제는 자신이 어디 있는지 알려 주고 싶지 않다고 했다.
+
+그날 모인 이들은 문밖에서 서약했다. 어디서든 이름을 말하지 못하고 찾아온 사람에게 식은 밥이라도 내어 주기로 했다. 떠날 때에는 묻지 않고, 찾으러 오면 없다고 답하기로 했다. 그들은 그 서약을 그믐이라 불렀다. 한 지붕 아래 있는 사람도 잠시 서로의 이름을 모를 수 있다고 믿었다.
+
+같은 모임에서 젊은 사제가 물었다. ‘남을 숨기겠다고 구멍을 내 둔 문으로, 우리가 끌고 간 사람을 들여도 되겠습니까?’ 여인은 말없이 옷을 무릎 위에 올려 주었다. 그가 그 옷의 주인을 한 번도 만난 적 없다는 것을 알면서도.
+""",
+  """In the eleventh year of Strife, on the evening before the notices went up in Taegyeong, a woman came to a shrine with the clothes of a man who had never returned from the sluice works. Asked to leave her name, she folded the clothes again. The last time she had written down her husband's name, the authorities had taken him. She did not want to tell them where to find her too.
+
+The people who gathered that night made an oath outside the door. Whoever came unable to give a name would be given a meal, however cold. When they left, nobody would ask where they were going. If anyone came looking, they would say no one was there. They called the oath Geumeum. They believed that people could shelter under the same roof for a while without knowing one another's names.
+
+A young priest asked if they could bring people they had taken through the same door they had opened to hide others. The woman laid the clothes across his knees. She knew he had never met the man who had worn them.
+""",
+  source=("검은 달에서 심부름하던 노인의 구술", "Dictated by an old messenger of the Black Moon"),
+  account_of="era_18_black_moon_rises")
+
+L("black_moon_night_roll", "history", 97, "관아가 돌려받은 도장", "The Seal Returned to the Court",
+  "실종된 수리공의 이름 둘이 같은 날 두 장부에서 지워졌다.",
+  "Two missing sluice workers were struck from two rolls on the same day.",
+  """기록을 받는 날에는 윗고을에서 물을 가둔 날과 아랫고을에서 물이 닿은 날을 따로 썼다. 두 날짜가 어긋나면 맨 먼저 일꾼에게 물어보라는 규정이었다. 검은 원이 그려진 방이 붙은 뒤 그 규정을 써 보려 했다. 일꾼 둘이 이미 사라지고 없었다.
+
+그중 한 사람은 맏아들이었다. 관아는 돌아오지 않는 사람이 품삯을 청구할 수 없다며 명부에서 이름을 뺐다. 검은 달에서 온 사람은 그가 맡겼다는 도장을 가져와 놓고 갔다. 자기들도 그가 어디 있는지 모른다고 했다.
+
+나는 두 이야기를 같은 장에 적었다. 이쪽 사람이 와서 저쪽 이야기를 긁어 내라고 할 때마다 어느 날짜를 지우면 되는지 다시 물었다. 아무도 날짜까지 고쳐 적겠다고 나서지는 않았다.
+""",
+  """On reporting day we kept two dates: when the upper town held back the water and when it reached the lower one. If the dates differed, the rules were to ask the workers first. We tried to do that after the notices with the black circle went up. Two of the workers had already disappeared.
+
+One was my eldest son. The court struck him from the roll, saying no man who failed to come home could claim wages. Someone from the Black Moon brought back his seal, saying he had left it with them. They said they did not know where he was either.
+
+I put both stories on one leaf. Whenever someone from either side came to have the other account scraped away, I asked which date I was to erase. Nobody offered to rewrite the dates.
+""",
+  source=("태경 수로계 서리의 개인 장부", "Private ledger of a Taegyeong water clerk"),
+  account_of="era_18_black_moon_rises")
+
 # ---------------------------------------------------------------- mysteries
 
 L("who_broke", "mystery", 80, "누가 천추를 깨뜨렸나", "Who broke Heavenspire?",

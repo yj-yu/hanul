@@ -23,18 +23,13 @@ public partial class CampaignScene
         _codex = new CodexPanel();
         layer.AddChild(_codex);
         _codex.Closed += ResumeAfterStory;
+        _codex.VisitLocated += OpenRoadMap;
+        _codex.AnswerRequested += OpenPendingSaga;
 
         _sagaCard = new SagaCard();
         layer.AddChild(_sagaCard);
         _sagaCard.Closed += ResumeAfterStory;
-        _sagaCard.ReadPressed += beat =>
-        {
-            if (beat >= 0)
-            {
-                PauseForStory();
-                _codex.OpenBeat(run, beat);
-            }
-        };
+        _sagaCard.ReadPressed += OpenChronicleBeat;
 
 
         _storyCard = new CompanionStoryCard();
@@ -102,6 +97,32 @@ public partial class CampaignScene
         _realm?.Close();
         PauseForStory();
         _codex.Open(_run, lore);
+    }
+
+    private void OpenChronicleBeat(int logIndex)
+    {
+        if (logIndex < 0 || _codex is null || _run is null)
+        {
+            return;
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        PauseForStory();
+        _codex.OpenBeat(_run, logIndex);
+    }
+
+    private void OpenPendingSaga(int logIndex)
+    {
+        if (_run is not { } run || _sagaCard?.ReopenPending(run, logIndex) != true)
+        {
+            return;
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        PauseForStory();
+        _codex?.Close();
     }
 
     /// <summary>Opens the codex from a flag: "chronicle", a category's name, or a lore id.</summary>
@@ -240,7 +261,11 @@ public partial class CampaignScene
     }
 
     /// <summary>Holds the clock while a story screen is up; it lets go when the last one closes.</summary>
-    private void PauseForStory() => _run?.Time.Hold(ClockHold.Story);
+    private void PauseForStory()
+    {
+        _explorePanel?.DismissArrival();
+        _run?.Time.Hold(ClockHold.Story);
+    }
 
     private void ResumeAfterStory()
     {

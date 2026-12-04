@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zz_two_bells_kitchen_05_late_report",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "닫은 장부 옆의 빈 장",
+    "en": "An Empty Sheet beside the Closed Roll"
+  },
+  "text": {
+    "ko": "태경의 수문은 이미 열렸다. 예담은 두 장을 받아 보고도 끝난 공사의 사람 수는 고칠 수 없다고 했다. 물가에서 올라온 종이에는 이제 와서 받아야 할 삯을 청하는 일꾼의 말도 끼워져 있었다. 그 사람은 공사를 도운 날과 밥을 얻어먹은 날이 같은 날이 아니라고 적었다.\n\n해온은 장부를 다시 펼쳐도 지난달의 끼니가 돌아오지는 않는다고 했다. 그러고는 예담이 닫은 장부 옆에 낮은 책상을 끌어왔다. 내일 다른 사람이 자기 날짜를 고쳐 쓸 자리는 아직 만들 수 있었다.",
+    "en": "Taegyeong's gates are already open. Yedam reads both sheets but says he cannot change the headcount of a finished project. Tucked into the papers from the crossing is a worker's wage claim. The worker says the day they worked and the day they accepted a meal were different days.\n\nHaeon says reopening a book won't bring back last month's dinners. Then he pulls a low desk up beside Yedam's closed roll. They can still make room for someone to come tomorrow and correct a date."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "after": [
+      "core:saga/zz_two_bells_kitchen_02_two_sheets"
+    ],
+    "knowsAll": [
+      "core:lore/zz_two_bells_kitchen_receipt"
+    ],
+    "knowsNone": [
+      "core:lore/zz_two_bells_kitchen_open_line"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_kitchen_01_ration_roll",
+    "text": {
+      "ko": "두 장이 도착했을 때 공사는 끝나 있었다. 장부 옆에 일한 날짜를 직접 고쳐 쓸 자리를 마련했다.",
+      "en": "The works were finished when the sheets arrived. A place beside the roll stayed open for workers to correct their dates."
+    }
+  }
+}

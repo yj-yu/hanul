@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_two_bells_letter_04_reply_lost",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "답장을 대신 쓰지 않는다",
+    "en": "No One Writes in His Place"
+  },
+  "text": {
+    "ko": "바람재에 받을 편지는 도착하지 않았다. 인하는 처음에는 주소가 없어서 길을 잃었을 거라고 했다. 글을 받아 적는 사람은 태경에 사람을 보내 소식을 다시 물을 수 있다고 했다. 인하는 아버지가 자기가 말할 편지를 직접 접었다는 사실까지만 먼저 적어 달라고 했다.\n\n그날 인하는 자기 이름으로 짧은 답장을 새로 썼다. 언젠가 그가 받아 갈 수 있도록 태경 편지함에 두기로 했다. 비어 있던 아버지 자리에 다른 말을 채워 주지는 않았다.",
+    "en": "The reply does not reach Baramjae. At first Inha says it must have lost its way because there was no address. The clerk can send back to Taegyeong for news. Inha asks him to write down only that her father folded the letter he meant to send himself.\n\nThat day she writes a short answer under her own name. She will leave it at the Taegyeong box for him to take if he comes. She leaves the space for her father's words empty."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_letter_03_return",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_letter_02_answer",
+        "option": 0
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_two_bells_letter_at_home"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_letter_02_answer",
+    "text": {
+      "ko": "인하에게 답장이 닿지 않았다. 자기 말은 남기되 아버지가 할 말은 빈 채로 두었다.",
+      "en": "The reply did not reach Inha. She left words of her own and kept the space for his empty."
+    }
+  }
+}

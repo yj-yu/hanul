@@ -95,6 +95,89 @@ public sealed class BattleCommandTests
     }
 
     [Fact]
+    public void AFieldEnvelopmentTakesBothWingsAndGoesAroundTheFrontBeforeTurningIn()
+    {
+        BattleWorld battle = EnvelopmentArena(Battlefield.Flat(200), twoRiders: true);
+        PlanSquad[] riders = EnvelopmentRiders(battle);
+        FixVec2 enemy = FixVec2.FromInts(104, 100);
+        FlankMarch[] plans = BattlePlanner.PlanFieldEnvelopment(battle, riders, FixVec2.FromInts(78, 100), enemy, Fix64.FromInt(16)).ToArray();
+
+        Assert.Equal(2, plans.Length);
+        Assert.Single(plans, plan => plan.Target.Y < enemy.Y);
+        Assert.Single(plans, plan => plan.Target.Y > enemy.Y);
+        foreach (FlankMarch plan in plans)
+        {
+            Assert.Equal(2, plan.Waypoints.Count);
+            Assert.True(plan.Waypoints[0].X < enemy.X);
+            Assert.True(plan.Target.X > enemy.X);
+            Assert.Equal(plan.Waypoints[0].Y, plan.Target.Y);
+            Assert.True(plan.Seconds > Fix64.Zero);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFieldEnvelopmentUsesTheFordAndDeclinesASealedWaterCrossing(bool flooded)
+    {
+        const int size = 200;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        for (int row = 0; row < size; row++)
+        {
+            Ground water = !flooded && row is >= 114 and <= 126 ? Ground.Ford : Ground.Water;
+            Array.Fill(cells, (byte)water, row * size + 86, 5);
+        }
+        BattleWorld battle = EnvelopmentArena(Battlefield.FromCells(size, Terrain.River, cells), twoRiders: false);
+        PlanSquad[] riders = EnvelopmentRiders(battle);
+        FixVec2 enemy = FixVec2.FromInts(104, 100);
+        var before = battle.Squads[0].Anchor;
+        IReadOnlyList<FlankMarch> plans = BattlePlanner.PlanFieldEnvelopment(battle, riders, before, enemy, Fix64.FromInt(16));
+        Assert.Equal(before, battle.Squads[0].Anchor);
+        Assert.Equal(SquadOrderKind.Hold, battle.Squads[0].Order);
+        Assert.Empty(battle.Squads[0].Path);
+        if (flooded)
+        {
+            Assert.Empty(plans);
+            return;
+        }
+
+        FlankMarch wing = Assert.Single(plans);
+        Assert.True(wing.Target.Y > enemy.Y);
+        FixVec2 previous = before;
+        Fix64 midRiver = Fix64.FromInt(88);
+        bool crossed = false;
+        foreach (FixVec2 point in wing.Waypoints)
+        {
+            if (previous.X < midRiver && point.X >= midRiver)
+            {
+                Fix64 crossingY = previous.Y + (point.Y - previous.Y) * ((midRiver - previous.X) / (point.X - previous.X));
+                Assert.Equal(Ground.Ford, battle.GroundAt(new FixVec2(midRiver, crossingY)));
+                crossed = true;
+            }
+
+            previous = point;
+        }
+        Assert.True(crossed);
+    }
+
+    private static BattleWorld EnvelopmentArena(Battlefield field, bool twoRiders)
+    {
+        ContentId cavalry = ContentId.Parse("core:unit/hanmoe_cavalry");
+        var riders = new List<SquadSetup> { new(cavalry, 16, FixVec2.FromInts(78, twoRiders ? 96 : 100), Fix64.Zero) };
+        if (twoRiders)
+        {
+            riders.Add(new SquadSetup(cavalry, 16, FixVec2.FromInts(78, 104), Fix64.Zero));
+        }
+
+        var enemies = new[] { new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 24, FixVec2.FromInts(104, 100), Fix64.Pi) };
+        return BattleWorld.Create(new BattleSetup(Content.Value, Seed, new ArmySetup(0, Hanmoe, riders),
+            new ArmySetup(1, Cheonwon, enemies), field: field));
+    }
+
+    private static PlanSquad[] EnvelopmentRiders(BattleWorld battle) => battle.Squads.Where(squad => squad.Side == 0)
+        .Select(squad => new PlanSquad(squad.Id, squad.Anchor, Fix64.FromInt(7), PlanGroup.Horse)).ToArray();
+
+    [Fact]
     public void AnEnvelopmentSendsTheRidersRoundBothEndsAndBehind()
     {
         PlanSquad[] squads =

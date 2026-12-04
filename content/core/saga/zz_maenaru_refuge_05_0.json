@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_05_0",
+  "names": {
+    "ko": "돛에 박힌 새 바늘땀",
+    "en": "A New Stitch in the Sail"
+  },
+  "text": {
+    "ko": "곡식을 받은 사람이 먼저 나루에서 일감을 얻었다. 물을 길어 오고 돛을 깁던 사람에게 삯을 준 집은, 다음날도 같은 시각에 와 달라고 했다. 유하의 어머니는 처음 받은 돈으로 바늘을 새로 샀다.\n\n아키라는 남은 곡식 수를 회의 때 읽었다. 다음 배를 위한 씨앗은 그날 내주지 못했다. 그는 곡식을 받은 사람의 이름 대신, 사람들이 어느 날부터 이곳에서 일을 시작했는지 물었다.",
+    "en": "Someone who received grain finds work at the landing first. A household pays for water carried and sails mended and asks the workers to return at the same hour. Yuha's mother buys a new needle with her first wages.\n\nAkira reads out the grain still left at the meeting. They could not send seed for the next boat that day. He asks when the people who took grain began work here."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/iwaminato"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_refuge_04_hearing",
+    "text": {
+      "ko": "건너온 사람에게 곡식을 내주고 일할 자리를 함께 알아보았다. 다음 배에 보낼 종자곡은 그날 내지 못했다.",
+      "en": "The port gave grain to people who crossed and helped them find work. It could not put seed grain on the next boat that day."
+    }
+  }
+}

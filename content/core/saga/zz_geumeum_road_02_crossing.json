@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_geumeum_road_02_crossing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "먼저 돌아본 사람",
+    "en": "The One Who Looked Back First"
+  },
+  "text": {
+    "ko": "밀물만 어귀에서 이연은 먼저 멈췄다. 돛을 말리는 집이 보였는데도, 돌로 눌러 둔 길양식을 펴서 남은 한 끼는 가온에게 돌려 달라며 다시 쌌다. “여기서부터는 길을 알아요.” 당신이 돌아서려 하자 이연이 시장까지는 같이 가자고 했다. 나루에서는 부엌 이름을 묻는 사람이 없었다.\n\n물에서 건진 돛에는 어머니가 새 천을 덧댄 자리가 없었다. 이연은 그 자리가 없다는 것을 한참 보고 나서, 돛 끝을 접어 말리는 사람에게 돌려주었다. 며칠 뒤 가온에게도 소식이 갔다. 이연은 자기가 어디서 잤는지 적는 대신, 나루에서 먼저 먹은 게 무엇인지 알려 줬다. 그날 저녁 가온은 물그릇을 문밖에서도 닿는 곳에 두었다.",
+    "en": "At the edge of Tidecove, Iyeon stops first. She can see the yard where they dry the sails. She opens the food packet, weighing it with a stone, and wraps the remaining meal again, asking you to take it back to Gaon. “I know the way from here.” As you turn to go, she asks you to walk as far as the market with her. Nobody at the ferry asks which kitchen she came from.\n\nThe recovered sail has no patch her mother sewed. Iyeon looks for a long while at the place it would have been. Then she folds the edge and gives it back to the man drying it. Word reaches Gaon a few days later. Instead of writing where she sleeps, Iyeon tells her what she ate first at the ferry. That evening Gaon puts the water bowl where someone outside can reach it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/tidecove"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_geumeum_road_01_departure",
+        "days": 2
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_geumeum_road_01_departure",
+        "option": 0
+      }
+    ],
+    "arriveFrom": "core:region/ashpoint"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_geumeum_road_01_departure",
+    "text": {
+      "ko": "이연과 고갯길을 넘었다. 밀물만에 닿자 이연은 시장까지 더 같이 가자고 했다. 가온에게는 나루에서 먹은 것이 무엇인지 전했다.",
+      "en": "You crossed the pass with Iyeon. At Tidecove she asked you to stay as far as the market. To Gaon she sent word of what she had eaten at the ferry."
+    }
+  }
+}

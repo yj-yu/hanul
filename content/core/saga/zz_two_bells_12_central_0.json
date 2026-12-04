@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_central_0",
+  "names": {
+    "ko": "빈칸을 채우러 온 사람",
+    "en": "The Man Who Came to Fill the Blank"
+  },
+  "text": {
+    "ko": "바람재로 수위표 사본이 왔을 때, 우물 하나의 날짜가 비어 있었다. 그 마을 사람은 빈칸 곁에 ‘열지 못함’이라고 쓰고 관아로 돌려보냈다. 배급을 제때 받은 예담의 누이가 그 사본을 보고, 우물에서 물이 안 나온 날에도 배급표를 받아 갈 수 있느냐고 물었다. 배급이 시작된 날과 물이 도착한 날을 이제는 따로 적는다.",
+    "en": "A copy of the public readings reaches Baramjae with one well's date blank. Someone from that village writes ‘could not draw water’ in the space and sends it back. Yedam's sister, whose grain came on time, sees the copy and asks if the village can draw rations on days when its well gives nothing. From then on, the two dates go in different columns."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_central_commission",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_central_commission",
+    "text": {
+      "ko": "배급이 먼저 재개됐다. 변방의 수위표에 남은 빈칸 때문에 배급을 시작한 날과 물이 닿은 날을 따로 적기 시작했다.",
+      "en": "The rations resumed first. An empty space in the border readings led to two separate dates: when grain was issued, and when water arrived."
+    }
+  }
+}

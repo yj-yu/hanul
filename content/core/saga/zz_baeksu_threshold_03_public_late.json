@@ -1,0 +1,33 @@
+{
+  "id": "core:saga/zz_baeksu_threshold_03_public_late",
+  "names": {
+    "ko": "답을 써 두고 떠난 서리",
+    "en": "The Clerk Who Left a Ruling"
+  },
+  "text": {
+    "ko": "태경 기록관의 새 서리가 오래된 봉투를 건넨다. 전임 서리가 이사를 가기 전 류아진의 지장과 청원 날짜를 다시 맞춰 보고 내준 회답이라고 했다. 봉투를 받으려면 누구를 찾는지 말해야 하느냐고 묻자 그는 봉투 겉에 적힌 말을 읽었다. “받는 이는 청원인. 찾는 사람의 이름은 모름.”",
+    "en": "The new Taegyeong clerk hands you an old envelope. Before leaving, his predecessor checked Ryu Ajin's thumbprint against the filing date and issued the reply. You ask if you must say who you are looking for to collect it. He reads from the envelope: ‘For the petitioner. The name of the person sought is unknown.’"
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "knowsNone": [
+      "core:lore/zz_baeksu_threshold_public_answer"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_threshold_02_public_notice",
+        "days": 47
+      }
+    ]
+  },
+  "lore": [
+    "core:lore/zz_baeksu_threshold_public_answer"
+  ]
+}

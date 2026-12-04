@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_04_seals",
+  "names": {
+    "ko": "두 봉인의 문서",
+    "en": "The Writ with Two Seals"
+  },
+  "text": {
+    "ko": "두 봉인을 찍은 문서가 미르자반 기록관에 있다. 벨타사르 우물지기에게 전해, 물을 받는 사람이 불 앞에서 무엇을 말해야 하는지 다시 확인한다.",
+    "en": "The Mirzavan archive has the writ with two seals. Carry it to the well keeper at Beltasar and check what a person drawing water is expected to say."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "option": 0
+      }
+    ]
+  },
+  "localSponsor": true,
+  "quest": "core:quest/zz_karamsar_ashes_seals",
+  "questRegion": "core:region/beltasar"
+}

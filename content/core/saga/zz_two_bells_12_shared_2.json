@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_12_shared_2",
+  "names": {
+    "ko": "스스로 이름을 써 온 사람",
+    "en": "The Keeper Who Wrote Her Own Name"
+  },
+  "text": {
+    "ko": "바람재 서리는 돌아온 열쇠 하나를 남은 자리 위에 놓았다. 새 당번이 자기 이름을 써 왔는데, 아래에 ‘다음 사람을 누가 고를지 아직 모릅니다’라고 덧붙였기 때문이다. 서리는 그 말을 베끼고 맨 끝에 구멍 두 개를 뚫었다. 다음 당번이 종이를 묶어 늘릴 수 있도록.",
+    "en": "The Baramjae clerk leaves one returned key on the empty part of the roll. Its new keeper wrote her own name but added, ‘I don't know who chooses the person after me.’ The clerk copies the line and makes two holes at the end of the sheet so the next keeper can tie another page on."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "의식 날짜는 그대로 두었다. 열쇠를 받은 사람의 이름 옆에는 다음 당번을 누가 고를지 모른다는 말도 남았다.",
+      "en": "The date of the rite stayed the same. Beside the names of the keepers, the roll records that they did not know who would choose the next one."
+    }
+  }
+}

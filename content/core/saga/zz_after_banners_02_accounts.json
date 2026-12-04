@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_after_banners_02_accounts",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "실과 이름이 만나는 곳",
+    "en": "Where the Thread Meets the Name"
+  },
+  "text": {
+    "ko": "겉옷을 주웠던 사람의 줄 아래에 {subject}의 마지막을 보았다는 사람의 말이 놓였다. 두 사람이 가리킨 곳은 서로 달랐다. 서리는 첫째 줄을 지우려다가, 그 사이를 옷이 어떻게 지나왔는지는 아직 알 수 없다고 적었다. 밀린 삯을 청하는 장부는 닫되, 말을 더 보탤 장은 한 장 남겨 뒀다.\n\n천을 기우는 여인이 마른 돌을 가져와 그 장부 밑에 괴었다. 다음에 찾아올 사람도 글 쓰기 편한 높이에 있어야 한다고 했다.",
+    "en": "Beneath the words of the person who found the coat, someone has entered where they last saw {subject}. The two people point to different places. The clerk almost crosses out the first line. Instead, he writes that they don't yet know how the coat got from one place to the other. The wage ledger closes. He leaves a sheet for anyone who comes to add to what they saw.\n\nThe woman who mends cloth brings a dry stone to prop up the book. She says whoever comes next ought to have somewhere high enough to write."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_after_banners_01_roll",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_01_roll",
+        "days": 12,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_after_banners_01_roll",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_after_banners_01_roll",
+    "text": {
+      "ko": "밀린 삯을 청하는 장부는 닫았다. 서로 본 것이 달랐던 자리는 지우지 않고, 나중에 증언을 보탤 장을 남겼다.",
+      "en": "The wage ledger closed. They left the differing accounts in place and kept a sheet for someone to add their testimony."
+    },
+    "memorial": {
+      "names": {
+        "ko": "글을 받치던 돌",
+        "en": "The Stone That Propped Up the Book"
+      },
+      "text": {
+        "ko": "돌 윗면은 글을 쓰기 편하게 편평하다. 옆면에 작은 홈 두 개가 있고, 두 홈 사이는 메워지지 않았다.",
+        "en": "The stone has a broad, flat top for writing. Two marks are cut into its side, with the space between left open."
+      }
+    }
+  }
+}

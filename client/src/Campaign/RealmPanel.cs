@@ -580,7 +580,7 @@ public partial class RealmPanel : Panel
                 CollectVictory(world, f);
                 _title!.Text = world.Victor >= 0
                     ? $"{_run.FactionName(world.Victor)} {CampaignRun.VictoryName(world.VictoryKind)} ({_run.DayText(world.VictoryDay)})"
-                    : Loc.F("승리의 길, 정복 {0}%, 번영 {1}, 대업 {2}일", world.Victory.ConquestPercent, world.ProsperityTarget, world.Victory.WonderDays);
+                    : Loc.F("승리의 길, 정복 {0}%, 번영 {1}, 대업 {2}일", world.Victory.ConquestPercent, world.ProsperityTarget, world.WonderDaysNeeded(f));
                 break;
         }
 
@@ -664,6 +664,10 @@ public partial class RealmPanel : Panel
             RegionRealm realm = world.RealmOf(r);
             string trend = realm.OrderTarget > realm.Order ? "↑" : realm.OrderTarget < realm.Order ? "↓" : string.Empty;
             string project = realm.Project >= 0 ? Loc.F("{0} {1}일", world.BuildingList[realm.Project].Names.Local(), realm.ProjectDays) : "-";
+            if (world.ConstructionHoldDays(r) is > 0 and var hold)
+            {
+                project = world.BuildingList[realm.Project].Names.Local() + " " + Loc.F("공사 중단 최대 {0}일", hold);
+            }
             string goods = string.Join(" ", world.RealmGoodsOf(r).Select(g => world.GoodsList[g].Names.Local()));
             string hard = LifeText.HardshipsOf(world, r, boons: false);
             string good = LifeText.HardshipsOf(world, r, boons: true);
@@ -727,7 +731,9 @@ public partial class RealmPanel : Panel
         {
             BuildingDef def = world.BuildingList[b];
             BuildCheck check = world.CanBuild(f, _region, b);
-            string state = realm.Project == b ? Loc.F("공사 중 {0}일", realm.ProjectDays) : CheckText(world, f, _region, b, check);
+            string state = realm.Project != b ? CheckText(world, f, _region, b, check)
+                : world.ConstructionHoldDays(_region) is > 0 and var hold ? Loc.F("공사 중단 최대 {0}일", hold)
+                : Loc.F("공사 중 {0}일", realm.ProjectDays);
             Color tint = check is BuildCheck.Ok ? UiPalette.Cream : check is BuildCheck.Silver or BuildCheck.NoSlot or BuildCheck.Busy ? UiPalette.CreamLo : UiPalette.Muted;
             Row(b, def.Wonder ? UiPalette.GoldHi : tint, (def.Wonder ? "◆ " : string.Empty) + def.Names.Local(), world.BuildPrice(f, b).ToString(), world.BuildDays(f, b).ToString(), def.Upkeep.ToString(), Effects(def.Effects), state);
         }
@@ -832,12 +838,14 @@ public partial class RealmPanel : Panel
             int wonder = Enumerable.Range(0, world.BuildingList.Count).FirstOrDefault(b => world.BuildingList[b].Wonder && world.BuildingList[b].Culture == world.Factions[g].Culture, -1);
             if (realm.WonderDay >= 0)
             {
-                work = Loc.F("서 있음 {0}/{1}일", world.Day - realm.WonderDay, world.Victory.WonderDays);
+                work = Loc.F("서 있음 {0}/{1}일", world.Day - realm.WonderDay, world.WonderDaysNeeded(g));
             }
             else if (wonder >= 0 && Enumerable.Range(0, world.RegionCount).Any(r => world.RealmOf(r).Project == wonder))
             {
                 int at = Enumerable.Range(0, world.RegionCount).First(r => world.RealmOf(r).Project == wonder);
-                work = Loc.F("짓는 중 {0}일 남음", world.RealmOf(at).ProjectDays);
+                work = world.ConstructionHoldDays(at) is > 0 and var hold
+                    ? Loc.F("공사 중단 최대 {0}일", hold)
+                    : Loc.F("짓는 중 {0}일 남음", world.RealmOf(at).ProjectDays);
             }
             else if (wonder >= 0 && world.BuildingList[wonder].Doctrine is { } apex && realm.Known[world.DoctrineIndexOf(apex)])
             {

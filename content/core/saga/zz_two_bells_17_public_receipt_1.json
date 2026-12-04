@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_17_public_receipt_1",
+  "names": {
+    "ko": "접수한 사람의 이름",
+    "en": "The Name on the Receipt"
+  },
+  "text": {
+    "ko": "태경의 기록관은 원본을 보고 인계부의 다음 번호를 찾아 주었다. 두 장부가 일치했지만 그 번호를 받은 곳에서는 답을 보내지 않았다. 기록관은 원본을 돌려주고 접수증에는 자기 이름을 썼다. 인하가 다시 오면 누구를 찾아야 할지 알 수 있게 하겠다고 했다. 인하는 돌아가는 길에 접수증을 펴서 아버지 이름 옆에 그 사람 이름을 베껴 두었다.",
+    "en": "The Taegyeong archivist checks the original and finds the next number in the transfer book. The two records agree, but the office that took the transfer sends no reply. The archivist returns the sheet and signs the receipt. If Inha comes back, he says, she ought to know whom to ask for. On the way home she unfolds the receipt and copies his name beside her father's."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_16_public_receipt",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_16_public_receipt",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_16_public_receipt",
+    "text": {
+      "ko": "두 장부의 인계 번호가 맞았다. 답장이 오지 않자 태경의 기록관은 접수증에 자기 이름을 남겼다.",
+      "en": "The transfer numbers matched. When no reply came, the Taegyeong archivist left his own name on the receipt."
+    }
+  }
+}

@@ -184,6 +184,97 @@ public sealed class SiegeOrdersTests
         Assert.DoesNotContain(northReserve, SiegeOrders.ReservesFor(world, north, counter: true));
     }
 
+    [Theory]
+    [InlineData(Terrain.Plain, BattleWeather.Clear, 2, 0)]
+    [InlineData(Terrain.Hills, BattleWeather.Fog, 4, 4)]
+    [InlineData(Terrain.River, BattleWeather.Rain, 2, 4)]
+    public void ThePriorityUsesVisibleIntrudersAndGuardsCloseEnoughToHoldTheBreach(
+        Terrain terrain, BattleWeather weather, int thickness, int towers)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Generate(181, terrain), BattleSetup.SiegeWallX,
+            4, thickness, towers, wetApproach: true, ridgeCurtain: true);
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(146, 76),
+            secondAttacker: FixVec2.FromInts(130, 127), defender: FixVec2.FromInts(150, 30),
+            secondReserve: FixVec2.FromInts(145, 127), field: field, weather: weather);
+
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        SiegePressure north = pressure[(int)SiegeSector.North];
+        SiegePressure south = pressure[(int)SiegeSector.South];
+        Assert.Equal(18, north.Intruders);
+        Assert.Equal(0, north.Defenders);
+        Assert.Equal(24, south.Defenders);
+        Assert.True(north.Urgency > south.Urgency);
+
+        world.Squads[0].Hidden = true;
+        world.Squads[1].Anchor = FixVec2.FromInts(145, 127);
+        pressure = SiegeOrders.Inspect(world);
+        Assert.Equal(0, pressure[(int)SiegeSector.North].Urgency);
+        Assert.True(pressure[(int)SiegeSector.South].Urgency > 0);
+    }
+
+    [Theory]
+    [InlineData(BattleWeather.Clear)]
+    [InlineData(BattleWeather.Rain)]
+    [InlineData(BattleWeather.Snow)]
+    public void TheReliefCountdownFollowsTheRemainingDetourAndIgnoresAnOldRoute(BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(110, 100),
+            defender: FixVec2.FromInts(165, 104), weather: weather);
+        Squad reserve = world.Squads[1];
+        FixVec2 post = FixVec2.FromInts(143, 109);
+        reserve.Order = SquadOrderKind.MoveTo;
+        reserve.PathGoal = post;
+        reserve.Path.Add(FixVec2.FromInts(165, 126));
+        reserve.Path.Add(FixVec2.FromInts(143, 126));
+
+        Fix64 direct = world.SiegeReinforcementTravelSeconds(reserve, post);
+        Fix64 onRoute = world.SiegeReinforcementTravelSeconds(reserve, post, followCurrentPath: true);
+        Assert.True(onRoute > direct);
+
+        reserve.Anchor = reserve.Path[1];
+        reserve.PathIndex = 2;
+        Assert.Equal(world.SiegeReinforcementTravelSeconds(reserve, post),
+            world.SiegeReinforcementTravelSeconds(reserve, post, followCurrentPath: true));
+
+        FixVec2 otherPost = FixVec2.FromInts(143, 86);
+        reserve.PathIndex = 0;
+        Assert.Equal(world.SiegeReinforcementTravelSeconds(reserve, otherPost),
+            world.SiegeReinforcementTravelSeconds(reserve, otherPost, followCurrentPath: true));
+    }
+
+    [Theory]
+    [InlineData(Terrain.Plain, BattleWeather.Clear, 2, 0, 181)]
+    [InlineData(Terrain.Plain, BattleWeather.Clear, 2, 0, 183)]
+    [InlineData(Terrain.Hills, BattleWeather.Fog, 4, 4, 181)]
+    [InlineData(Terrain.Hills, BattleWeather.Fog, 4, 4, 183)]
+    [InlineData(Terrain.River, BattleWeather.Rain, 2, 4, 181)]
+    [InlineData(Terrain.River, BattleWeather.Rain, 2, 4, 183)]
+    public void ReliefCountdownTracksTheMarchBetweenOppositeWalls(
+        Terrain terrain, BattleWeather weather, int thickness, int towers, int seed)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Generate((ulong)seed, terrain), BattleSetup.SiegeWallX,
+            4, thickness, towers, wetApproach: true, ridgeCurtain: true);
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(80, 127),
+            defender: FixVec2.FromInts(152, 125), field: field, weather: weather);
+        Squad reserve = world.Squads[1];
+        FixVec2 post = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        SimCommand order = OrderQueue.ToCommand(reserve.Id, QueuedStep.MoveTo(post));
+        world.Advance(new[] { order with { Tick = world.Tick, PlayerId = 1 } });
+        int observedAt = world.Tick;
+        Fix64 predicted = world.SiegeReinforcementTravelSeconds(reserve, post, followCurrentPath: true);
+        int limit = world.Tick + SimClock.BattleTicks(120);
+        while (reserve.Order == SquadOrderKind.MoveTo && world.Tick < limit)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Equal(post, reserve.Anchor);
+        Fix64 actual = Fix64.FromFraction(world.Tick - observedAt, SimClock.BattleTicksPerSecond);
+        Fix64 tolerance = Fix64.Max(Fix64.FromInt(2), actual * Fix64.FromFraction(1, 5));
+        Assert.True(Fix64.Abs(actual - predicted) <= tolerance,
+            $"{terrain}, seed {seed}: predicted {predicted}s, actual {actual}s, tolerance {tolerance}s.");
+    }
+
     [Fact]
     public void ALongerRoadCanBringReliefBeforeAShorterMarshMarch()
     {

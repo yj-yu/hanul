@@ -1,0 +1,70 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_21_wartime",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "곡식이 오지 않는 관문",
+    "en": "The Gate Where No Grain Comes"
+  },
+  "text": {
+    "ko": "돌골 쪽 장꾼이 오지 않은 뒤로 백수관 장터에는 먹을 것이 줄었다. 온서가 길손 항아리를 들었다 놓자 안에서 바닥 긁는 소리가 났다. 관문을 지키는 민제는 부엌이 여는 시간보다 먼저 가야 하는 사람이 있다며 누이가 쓴 쪽지를 내밀었다. 조정이 서로 적이 되기 전에는 누이가 돌골에서 보리 자루를 메고 들어왔다.\n\n은해는 어느 편 군사가 준 곡식인지부터 밝히라는 말을 듣고, 솥 옆에 이름을 적을 작은 장부를 놓았다. 거기에는 곡식을 낸 사람만 쓰기로 했다. 빈 그릇을 들고 온 민제의 누이가 어느 마을에서 왔는지는 묻지 않았다.\n\n온서는 씨앗 자루 끝의 매듭을 만졌다. 일부를 풀어 오늘 밥을 지을 수는 있었다. 돌골에서 먹을 것을 사 실어 오려면 양쪽 관문이 길을 내 줄 사람을 찾아야 했다. 은해는 그동안 솥을 함께 쓸 집을 찾아볼 수도 있다고 했다.",
+    "en": "Food at the Baeksu market has grown scarce since the Dolgol traders stopped coming. Onseo lifts the travelers' jar and sets it down. Something scrapes at the bottom. Minje, a guard, gives him a note from his sister, who has to leave before the kitchen opens. Before the two courts went to war, she brought in sacks of barley from Dolgol.\n\nSomeone asks Eunha to say which army supplied the grain. She sets a small book beside the pot and leaves room for the names of those who gave it. When Minje's sister brings an empty bowl, Eunha does not ask which village she came from.\n\nOnseo touches the knot on the seed sack. Some of it could make today's supper. Buying food in Dolgol would take someone both gates will let through. In the meantime, Eunha says they could ask nearby households to share their pots."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_two_bells_harvest_20_kitchen"
+    ],
+    "roadMealShortage": true,
+    "wartimeFoodFrom": "core:region/dolgol"
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 5,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "남은 곳간에서 오늘 몫을 내준다",
+        "en": "Give out a share from the stores"
+      },
+      "text": {
+        "ko": "온서는 곡식을 덜어 내고 자기 이름을 적었다. 씨앗을 맡긴 집에는 얼마를 썼는지 보냈다. 은해는 배급대 옆에 자리를 하나 더 내고 기다리던 사람들을 불렀다. 열이틀 뒤 백수관에서 먼저 적었던 약속을 확인한다.",
+        "en": "Onseo measures out the grain and signs for it. He tells the households that lent seed how much he used. Eunha clears another place by the table and calls those waiting. In twelve days, return to Baeksu to see what became of the earlier promises."
+      },
+      "regionalJudgment": {
+        "grain": 6,
+        "grainReserve": 14,
+        "order": 4
+      },
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "돌골에서 구호 수레를 보내고 호위한다",
+        "en": "Escort a relief wagon from Dolgol"
+      },
+      "text": {
+        "ko": "은해는 관문에서 들어온 식량을 받을 사람으로 자기 이름을 썼다. 돌골 장터에서 구호 수레를 보내고 길에서 호위를 맡아 백수관에 도착하기로 했다. 수레가 닿기 전까지 온서는 씨앗 항아리를 지킨다.",
+        "en": "Eunha signs as the keeper who will take in food at the gate. Send a relief wagon from the Dolgol market and take its escort on the road to Baeksu. Onseo will keep the seed jar shut until the wagon arrives."
+      },
+      "requiresReliefPassage": true
+    },
+    {
+      "names": {
+        "ko": "이웃의 솥을 빌리고 돌아올 날짜를 적는다",
+        "en": "Borrow a pot and set a return day"
+      },
+      "text": {
+        "ko": "은해는 가까운 집부터 저녁 솥을 같이 쓰자고 청했다. 온서는 자기 집 쌀로 지은 밥부터 덜고, 내일도 낼 수 있는지를 집집마다 따로 물었다. 열이틀 뒤 백수관에서 어느 집까지 부담을 졌는지 확인한다.",
+        "en": "Eunha asks the nearest households to share their evening pots. Onseo gives the first bowl from his own rice and asks each house what it can offer tomorrow. In twelve days, return to Baeksu to see which households carried the burden."
+      },
+      "stress": 3
+    }
+  ]
+}

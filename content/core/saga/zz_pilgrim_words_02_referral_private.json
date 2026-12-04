@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_pilgrim_words_02_referral_private",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_pilgrim_words",
+  "names": {
+    "ko": "끝내 묻지 못한 한마디",
+    "en": "The Question That Stayed"
+  },
+  "text": {
+    "ko": "문을 지키던 아이가 접은 쪽지를 건넸다. {subjectNominative} 남긴 글에는 어머니의 기도 대신, 등에 업힌 아이가 잠들기 전에 들었던 숨소리가 적혀 있었다. 길을 돌아올 때 자기 짐을 대신 들어 준 사람 소리도 그와 비슷했다고 했다. 당신에게만 읽어 달라는 말이 안쪽에 있었다.",
+    "en": "A child keeping the door gives you a folded note. {subject} has written down the breathing the child heard just before falling asleep on their mother's back. The person who carried their pack on the road home sounded much the same. On the inside of the fold, they ask you to read those words yourself."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_pilgrim_words_01_referral",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_referral",
+        "days": 10,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_referral",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "그날 접어서 드린 쪽지는 잘 받으셨어요? 가끔 걸으면 어머니 숨소리가 다시 생각나요.",
+    "en": "Did you get the note I folded for you? Sometimes when I walk, I remember how my mother breathed."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_pilgrim_words_01_referral",
+    "text": {
+      "ko": "어머니에게 끝내 묻지 못했던 이야기는 접은 쪽지 한 장으로 전해졌다.",
+      "en": "The question the pilgrim never asked their mother passed hand to hand in a folded note."
+    }
+  }
+}

@@ -1,5 +1,12 @@
 namespace Hanul.Sim.Campaign;
 
+public enum AgeArchiveChange
+{
+    Unchanged,
+    Recorded,
+    Amended,
+}
+
 /// <summary>Reads and updates the annals on disk, retaining the previous readable copy.</summary>
 public static class WorldLegacyFile
 {
@@ -14,10 +21,29 @@ public static class WorldLegacyFile
     public static WorldLegacy Record(string path, Func<WorldLegacy, AgeRecord> makeAge, WorldLegacy? inherited = null)
     {
         ArgumentNullException.ThrowIfNull(makeAge);
+        return Update(path, archive =>
+        {
+            archive.Add(makeAge(archive));
+            return AgeArchiveChange.Recorded;
+        }, inherited).Archive;
+    }
+
+    /// <summary>Records a finished game or adds later testimony without replacing its existing ending.</summary>
+    public static (WorldLegacy Archive, AgeArchiveChange Change) RecordConclusion(
+        string path, CampaignWorld world, string key, string scenario, int playedHero, AgeEnding ending, ILegacyNames names) =>
+        Update(path, archive => archive.RecordConclusion(world, key, scenario, playedHero, ending, names), inherited: null);
+
+    private static (WorldLegacy Archive, AgeArchiveChange Change) Update(
+        string path, Func<WorldLegacy, AgeArchiveChange> edit, WorldLegacy? inherited)
+    {
         using var writeLock = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var (existing, fromBackup) = ReadAvailable(path);
         WorldLegacy archive = existing ?? (inherited is null ? new WorldLegacy() : WorldLegacy.FromBytes(inherited.ToBytes()));
-        archive.Add(makeAge(archive));
+        AgeArchiveChange change = edit(archive);
+        if (change == AgeArchiveChange.Unchanged)
+        {
+            return (archive, change);
+        }
 
         string temporary = path + ".tmp";
         try
@@ -43,7 +69,7 @@ public static class WorldLegacyFile
             File.Delete(temporary);
         }
 
-        return archive;
+        return (archive, change);
     }
 
     private static (WorldLegacy? Archive, bool Recovered) ReadAvailable(string path)

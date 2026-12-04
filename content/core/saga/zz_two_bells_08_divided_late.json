@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_two_bells_08_divided_late",
+  "names": {
+    "ko": "두 권을 놓아둔 선반",
+    "en": "The Shelf Holding Both Books"
+  },
+  "text": {
+    "ko": "백수관 서리가 두 권을 한 선반에 옮겨 두었다. “서로 먼저 돌려 달라고 하기에 여기 두었습니다. 그런데 바람재 당번이 글 끝에 그린 빗금이 태경 사본에도 있어요. 각자 자기 눈으로 본 수문이 틀림없습니다.” 서리가 그날의 통과 장부도 함께 꺼내 준다.",
+    "en": "The Baeksu clerk has put the books on one shelf. “Each town wanted theirs back first, so I kept both here. Look: the Taegyeong copy has the same rain mark the Baramjae keeper drew. They both saw the gate for themselves.” The clerk brings out the pass roll for that day as well."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "knowsNone": ["core:lore/zz_two_bells_divided_hearing_evidence"],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_07_divided_notice",
+        "days": 50
+      }
+    ]
+  },
+  "lore": [
+    "core:lore/zz_two_bells_divided_hearing_evidence"
+  ]
+}

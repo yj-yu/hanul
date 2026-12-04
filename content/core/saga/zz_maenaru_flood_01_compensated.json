@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_maenaru_flood_01_compensated",
+  "names": {
+    "ko": "밭 임자의 눈금",
+    "en": "The Landowner's Mark"
+  },
+  "text": {
+    "ko": "비문을 읽고 나니 구문탁이 제방 공사 때 쓴 영수증을 꺼냈다. 밭의 너비는 손가락 한 마디까지 적혀 있는데, 그 밭에서 일한 사람들 이름은 없었다. 사공 한미령의 할머니는 그 밭에서 일하고, 장날에는 사람들을 실어 날랐다. 물을 피해야 하던 날에는 조정에서 보낸 짐배를 먼저 건네야 했다.\n\n문탁의 아버지는 그 영수증 덕에 받은 은으로 기울어진 집을 고쳤다. 문탁은 그 종이가 집을 살렸다는 말과, 그 종이에 없던 사람이 먼저 배를 타야 한다는 말을 함께 해야 했다.",
+    "en": "After you read the inscription, Gu Muntak brings out a receipt from the building of the dyke. It gives the width of the field down to a finger's breadth. It names nobody who worked there. Han Miryeong's grandmother worked that plot and took passengers on market days. When the water rose, she had orders to ferry the court's cargo first.\n\nMuntak's father repaired a leaning house with the silver that receipt brought. Muntak has to say both that the paper saved his house and that someone it never named should be first aboard."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "readInscription": "core:saga/zz_maenaru_water_rights_03_compensated"
+  }
+}

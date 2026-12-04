@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_guarantor_refuge_receipt",
+  "names": {
+    "ko": "집으로 갈 날을 적은 장",
+    "en": "A Sheet for the Day of Departure"
+  },
+  "summary": {
+    "ko": "바람재의 종지기는 머물렀다는 증명과 떠나는 날짜를 각기 다른 줄에 받았다.",
+    "en": "The Baramjae bellkeeper took the proof of shelter and the departure date on separate lines."
+  },
+  "text": {
+    "ko": "바람재에서는 사공이 백수관에서 묵었다는 사실을 보았다. 집에 돌아갈 날은 사공이 자기 손으로 적었다. 식사를 내준 집의 이름은 청원에 달지 않았다.",
+    "en": "Baramjae saw proof that the boatman had sheltered at Baeksu. He wrote the day he intended to go home in his own hand. The petition did not name the household that fed him."
+  },
+  "category": "history",
+  "source": {
+    "ko": "바람재 종루의 접수부",
+    "en": "The docket at the Baramjae bell tower"
+  },
+  "order": 119
+}

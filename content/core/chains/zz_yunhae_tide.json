@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_yunhae_tide",
+  "names": {
+    "ko": "물밑에서 온 열한 번째 소리",
+    "en": "The Eleventh Sound Beneath the Tide"
+  },
+  "summary": {
+    "ko": "잠긴섬의 밀물에서 종소리를 듣고 썰물에 윤해 옥좌를 찾는다. 옛 물자국을 보고 오늘의 나루를 어디에 둘지 정한다.",
+    "en": "Hear the bell at Sunkenisle at flood tide, then visit the Yunhae throne at ebb. Read the old water marks and decide where today's landing belongs."
+  },
+  "scope": "hero",
+  "kind": "tale",
+  "scene": "garam_river"
+}

@@ -117,7 +117,7 @@ internal sealed partial class TownSpatialView
     internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing,
         Vector2? settlement, Func<Vector2, bool> canPlace)
     {
-        if (terrain is Terrain.Coast or Terrain.River or Terrain.Mountain)
+        if (terrain is Terrain.Coast or Terrain.River)
         {
             return;
         }
@@ -152,7 +152,7 @@ internal sealed partial class TownSpatialView
         {
             AddFieldGrove(terrain, anchors, canPlace);
         }
-        else if (terrain is Terrain.Desert or Terrain.Hills or Terrain.Steppe)
+        else if (terrain is Terrain.Desert or Terrain.Hills or Terrain.Steppe or Terrain.Mountain)
         {
             if (settlement is { } centre && terrain != Terrain.Steppe)
             {
@@ -167,7 +167,14 @@ internal sealed partial class TownSpatialView
                     }
                 }
             }
-            AddWeatheredRocks(terrain, anchors, canPlace);
+            if (terrain == Terrain.Mountain)
+            {
+                AddRegionalAlpineLedges(anchors, canPlace);
+            }
+            else
+            {
+                AddWeatheredRocks(terrain, anchors, canPlace);
+            }
         }
         else
         {
@@ -188,15 +195,17 @@ internal sealed partial class TownSpatialView
 
     private void AddWeatheredRocks(Terrain terrain, List<Vector2> anchors, Func<Vector2, bool> canPlace)
     {
-        (string baseColor, string strata, string summit) = terrain switch
+        string baseColor = terrain switch
         {
-            Terrain.Desert => ("#a97852", "#c49365", "#daa77c"),
-            Terrain.Hills => ("#6b716a", "#858373", "#969281"),
-            _ => ("#6e655c", "#87806c", "#9e8f72"),
+            Terrain.Desert => "#a97852",
+            Terrain.Hills => "#6b716a",
+            _ => "#6e655c",
         };
-        var bases = new List<Transform3D>();
-        var faces = new List<Transform3D>();
-        var crowns = new List<Transform3D>();
+        var mesas = new List<Transform3D>();
+        var fins = new List<Transform3D>();
+        var roundedRidges = new List<Transform3D>();
+        var splitRidges = new List<Transform3D>();
+        var chips = new List<Transform3D>();
         for (int index = 0; index < anchors.Count; index++)
         {
             Vector2 centre = anchors[index];
@@ -205,11 +214,26 @@ internal sealed partial class TownSpatialView
             float height = (terrain == Terrain.Desert ? 55f : terrain == Terrain.Hills ? 35f : 17f)
                 * (0.61f + roll % 16 * 0.044f);
             Vector2 ridge = Vector2.FromAngle(yaw);
-            Vector2 crown = centre - ridge * 5f;
-            // Interlock the slabs so the upper silhouette and lower foot read as a single outcrop.
-            bases.Add(FieldTransform(centre, height * 0.12f, new Vector3(58f, height * 0.58f, 39f), yaw));
-            faces.Add(FieldTransform(centre, height * 0.36f, new Vector3(49f, height * 0.63f, 32f), yaw));
-            crowns.Add(FieldTransform(crown, height * 0.60f, new Vector3(39f, height * 0.48f, 25f), yaw));
+            if (terrain == Terrain.Desert)
+            {
+                bool fin = roll % 3 == 0;
+                float breadth = 0.83f + (roll >> 11) % 13 * 0.024f;
+                var scale = new Vector3(fin ? 33f : 72f, height * (fin ? 1.01f : 0.84f), fin ? 29f : 50f);
+                (fin ? fins : mesas).Add(FieldTransform(centre, -1.3f, scale * new Vector3(breadth, 1f, breadth), yaw));
+            }
+            else
+            {
+                bool hills = terrain == Terrain.Hills;
+                bool split = (roll & 2) != 0;
+                var ridgeScale = new Vector3(hills ? 62f : 53f, height * (hills ? 0.83f : 0.47f), hills ? 43f : 31f);
+                (split ? splitRidges : roundedRidges).Add(FieldTransform(centre, -0.36f, ridgeScale, yaw));
+                Vector2 shoulder = centre - ridge * 17f;
+                if (canPlace(shoulder))
+                {
+                    var shoulderScale = new Vector3(27f, height * (hills ? 0.34f : 0.22f), 21f);
+                    (split ? roundedRidges : splitRidges).Add(FieldTransform(shoulder, -0.52f, shoulderScale, yaw + 0.32f));
+                }
+            }
             for (int stone = 0; stone < 4; stone++)
             {
                 float side = stone % 2 == 0 ? -1f : 1f;
@@ -220,12 +244,30 @@ internal sealed partial class TownSpatialView
                     continue;
                 }
                 float width = 8f + (roll + (uint)(stone * 3)) % 9;
-                bases.Add(FieldTransform(foot, 0.9f, new Vector3(width, width * 0.44f, width * 0.78f), yaw + stone));
+                chips.Add(FieldTransform(foot, -0.15f, new Vector3(width, width * 0.44f, width * 0.78f), yaw + stone));
             }
         }
-        AddFieldInstances(CliffRock(baseColor), bases);
-        AddFieldInstances(CliffRock(strata), faces);
-        AddFieldInstances(CliffRock(summit), crowns);
+        if (mesas.Count != 0)
+        {
+            AddFieldInstances(DesertStone(fin: false), mesas);
+        }
+        if (fins.Count != 0)
+        {
+            AddFieldInstances(DesertStone(fin: true), fins);
+        }
+        if (roundedRidges.Count != 0 || splitRidges.Count != 0)
+        {
+            string roundTone = terrain == Terrain.Hills ? "#758058" : "#8b805a";
+            string splitTone = terrain == Terrain.Hills ? "#656f54" : "#786f55";
+            ArrayMesh roundRock = CliffRock(roundTone);
+            ArrayMesh splitRock = CliffRock(splitTone);
+            AddFieldInstances(PropMeshes.Load("kaykit-round-ridge", roundRock.SurfaceGetMaterial(0)!) ?? roundRock, roundedRidges);
+            AddFieldInstances(PropMeshes.Load("kaykit-split-ridge", splitRock.SurfaceGetMaterial(0)!) ?? splitRock, splitRidges);
+        }
+        if (chips.Count != 0)
+        {
+            AddFieldInstances(PropMeshes.Load("battlefield-slate", FieldMaterial(new Color(baseColor))) ?? CliffRock(baseColor), chips);
+        }
     }
 
     private void AddFieldGrove(Terrain terrain, List<Vector2> anchors, Func<Vector2, bool> canPlace)
@@ -278,14 +320,23 @@ internal sealed partial class TownSpatialView
 
     internal void AddWetlandReeds(Vector2 centre, Vector2 radius, float width)
     {
-        var banks = new List<Vector2>();
-        for (float x = 96f; x < width - 70f; x += 35f)
+        AddReedPatches(WetlandReedFeet(centre, radius, width).ToList(), wetlandWind: true);
+    }
+
+    internal static IEnumerable<Vector2> WetlandReedFeet(Vector2 centre, Vector2 radius, float width)
+    {
+        for (int group = 0; 96f + group * 35f < width - 90f; group++)
         {
+            uint offset = TownGround.Hash(group, 0, 829UL);
+            if (offset % 7 == 0)
+            {
+                continue;
+            }
+            float x = 82f + group * 35f + offset % 28;
             float fromCentre = (x - centre.X) / radius.X;
             float shore = centre.Y + radius.Y * Mathf.Sqrt(Mathf.Max(0f, 1f - fromCentre * fromCentre));
-            banks.Add(new Vector2(x, shore - 1.8f));
+            yield return new Vector2(x, shore - 4.8f + (offset >> 6) % 6);
         }
-        AddReedPatches(banks);
     }
 
     internal void AddRiverReeds(IReadOnlyList<Vector2> centreline, FieldRiverChannel channel, Func<Vector2, bool> canPlace)
@@ -353,7 +404,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(FieldOrb("#c7b67b"), blooms, castShadows: false);
     }
 
-    private void AddReedPatches(List<Vector2> banks)
+    private void AddReedPatches(List<Vector2> banks, bool wetlandWind = false)
     {
         var leaves = new List<Transform3D>();
         var heads = new List<Transform3D>();
@@ -374,8 +425,16 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#68764f")) }, leaves);
-        AddFieldInstances(Canopy("#a18350"), heads);
+        Material stemMaterial = FieldMaterial(new Color("#68764f"));
+        SphereMesh seedHeads = Canopy("#a18350");
+        if (wetlandWind)
+        {
+            var (stems, seeds) = WetlandReedMaterials();
+            stemMaterial = stems;
+            seedHeads.Material = seeds;
+        }
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stemMaterial }, leaves);
+        AddFieldInstances(seedHeads, heads);
     }
 
     private static SphereMesh Canopy(string pigment) => new()

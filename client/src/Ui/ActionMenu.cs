@@ -413,12 +413,21 @@ public partial class ActionMenu : Control
         if (_context?.Person is { } other)
         {
             Character actor = _context.Actor;
-            if (_run is { } run && actor.TravelTo < 0 && run.World.RemembersRoadGreeting(other.Id, actor.Id))
+            if (_run is { } run && actor.TravelTo < 0)
             {
                 int town = run.World.LocationOf(actor);
                 if (town >= 0 && run.StationaryTownOf(other) == town)
                 {
-                    return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
+                    if (run.HeroMode && run.StationaryTownOf(actor) == town
+                        && run.SagaGreetingsAt(town).TryGetValue(other.Id, out var greeting))
+                    {
+                        return $"“{greeting.Local()}”";
+                    }
+
+                    if (run.World.RemembersRoadGreeting(other.Id, actor.Id))
+                    {
+                        return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
+                    }
                 }
             }
 
@@ -580,6 +589,16 @@ public partial class ActionMenu : Control
             return false;
         }
 
+        return AnswerTopic(other, text, topic, matches);
+    }
+
+    private bool AnswerTopic(Character other, string text, TopicDef? topic, IReadOnlyList<ActionMatch> matches)
+    {
+        if (_run is null || _context is null)
+        {
+            return false;
+        }
+
         string name = topic?.Name ?? FreeTalk.Unclear;
         _repeats = name == _lastTopic && topic is not null ? _repeats + 1 : 0;
         _lastTopic = name;
@@ -680,8 +699,8 @@ public partial class ActionMenu : Control
             chip.CustomMinimumSize = new Vector2(40, 18);
             chip.Pressed += () =>
             {
-                _input!.Text = words;
-                Ask(words);
+                _orderRequest++;
+                AnswerTopic(other, words, topic, Array.Empty<ActionMatch>());
             };
             _chips.AddChild(chip);
             if (!UiFx.Still)

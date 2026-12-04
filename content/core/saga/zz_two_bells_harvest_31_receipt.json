@@ -1,0 +1,46 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_31_receipt",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "이름을 쓰는 순서",
+    "en": "The Order of the Names"
+  },
+  "text": {
+    "ko": "{subject}에게 집을 돌려준 일은 한 줄이면 적을 수 있었다. 수리비로 방을 얻은 여인은 관청에 세 번을 와야 했다. 처음엔 지붕값을 받은 사람으로, 다음엔 맡아 둔 열쇠를 돌려준 사람으로 적혔다. 세 번째 날, 여인은 구호 부엌에 내준 솥을 찾으러 왔다. 열쇠를 받은 날보다 오래 기다린 사람도 있으니 앞으로는 집을 비운 사람과 그 집을 돌본 사람의 이름을 한 줄에 써 달라고 했다. 온서는 장부를 펴고 여인에게 어느 쪽부터 쓸지 물었다.",
+    "en": "It took one line to record that {subject} got the house back. The woman who rented a room with the repair money had to come to the office three times. First she went down as the person paid for the roof. Then as the person who handed over the key. On the third day she came for the pot she had lent the kitchen. Some households had waited longer than she had, she said. From now on, could the clerk put the absent resident and the caretaker on the same line? Onseo opened the ledger and asked her whose name should go first."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+        "days": 13
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+        "option": 0
+      }
+    ],
+    "subjectFrom": "core:saga/zz_two_bells_harvest_30_homecoming"
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "문턱에 그어 둔 키 자국은 두 줄 다 남겨 뒀어요. 그 아이가 또 놀러 오면 얼마나 컸나 재 보려고요.",
+    "en": "I kept both height marks by the door. If the child comes to visit, I'd like to see how much taller they've grown."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_30_homecoming",
+    "text": {
+      "ko": "관청이 지붕 수리비를 지급했다. 구호 장부에는 집을 비운 사람과 그 집을 돌본 사람을 같은 줄에 적기 시작했다.",
+      "en": "The office paid for the roof repairs. The ledger began recording the departed resident and the caretaker on the same line."
+    }
+  }
+}

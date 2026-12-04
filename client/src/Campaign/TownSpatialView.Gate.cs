@@ -131,6 +131,10 @@ internal sealed partial class TownSpatialView
         {
             AddAmanagiDoorCloth(buildings);
         }
+        if (style?.Culture.Name == "haein_tidecourt")
+        {
+            AddTideCourtMarketShades(buildings, timber);
+        }
         AddBroadleafTrees(trees, bark, onField: false);
         AddWillows(willows, onField: false);
     }
@@ -220,6 +224,22 @@ internal sealed partial class TownSpatialView
             Piece(porch, 8.5f, FaceSize(doorWidth + 2.5f, 12f, 1.8f), timber);
             Piece(porch + front * 0.45f, 8.3f, FaceSize(doorWidth, 10.3f, 1.1f), door);
             Piece(porch + front * 0.6f, 14.8f, FaceSize(doorWidth + 3f, 1.4f, 2.5f), timber);
+            if (roofStyle == "curved_tile" && (building.Civic || building.Shape is StructureShape.Shop or StructureShape.Tavern))
+            {
+                // The stone step leads into a deep lintel, with timber arms carrying the eave.
+                Piece(porch + front * 2.4f, 1.15f, FaceSize(doorWidth + 4.6f, 2.3f, 4.6f), stone);
+                Piece(porch + front * 1.55f, 2.05f, FaceSize(doorWidth + 2.8f, 1.7f, 2.9f), stone);
+                Piece(porch + front * 0.4f, eave - 1.65f, FaceSize(frontWidth * 0.74f, 1.45f, 2.7f), timber);
+                float reach = Mathf.Min(doorWidth * 0.78f, frontWidth * 0.30f);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector2 brace = porch + across * (reach * side);
+                    Piece(brace + front * 0.4f, eave - 5.0f, FaceSize(1.8f, 5.1f, 2.8f), timber);
+                    Piece(brace + front * 1.1f, eave - 3.45f, FaceSize(2.65f, 1.4f, 4.1f), timber);
+                    Piece(brace + front * 1.8f, eave - 2.10f, FaceSize(3.3f, 1.4f, 5.35f), timber);
+                }
+            }
+
             if (frontWidth >= 27f)
             {
                 float reach = Mathf.Clamp(frontWidth * 0.23f, 7.5f, 16f);
@@ -243,7 +263,8 @@ internal sealed partial class TownSpatialView
             var corner = new Vector2((i & 1) == 0 ? -0.42f : 0.42f, i < 2 ? -0.42f : 0.42f) * lot.Size;
             Piece(centre + corner, 3f + eave / 2f, new Vector3(3f, eave, 3f), timber);
         }
-        Piece(centre, eave + 2f, new Vector3(width + 4f, 3f, depth + 4f), timber);
+        float fascia = eave + (roofStyle == "curved_tile" ? 0.75f : 2f);
+        Piece(centre, fascia, new Vector3(width + 4f, 3f, depth + 4f), timber);
         if (roofStyle == "flat")
         {
             Piece(centre, eave + 4f, new Vector3(width + 6f, 3f, depth + 6f), ceramic);
@@ -377,6 +398,8 @@ internal sealed partial class TownSpatialView
         float[] height = curved ? new[] { 30f, 27f, 33f, GateRidge, 33f, 27f, 30f }
             : new[] { 27f, 30f, 37f, GateRidge, 37f, 30f, 27f };
         float[] x = { -halfWidth, -halfWidth + 6f, halfWidth - 6f, halfWidth };
+        // A tiled roof has a lip and a visible underside when seen from a low angle.
+        Vector3 thickness = Vector3.Up * (curved ? 1.75f : 1.35f);
         Vector3 Point(int column, int row) => new(x[column], height[row] + (curved && column is 0 or 3 ? 2f : 0f), depth[row]);
         for (int column = 0; column < x.Length - 1; column++)
         {
@@ -386,17 +409,40 @@ internal sealed partial class TownSpatialView
                 Vector3 b = Point(column + 1, row);
                 Vector3 c = Point(column, row + 1);
                 Vector3 d = Point(column + 1, row + 1);
-                // Godot considers clockwise triangles front-facing.
-                Vector3 normal = (c - a).Cross(b - a).Normalized();
-                roof.SetNormal(normal);
-                roof.AddVertex(a);
-                roof.AddVertex(b);
-                roof.AddVertex(c);
-                roof.AddVertex(b);
-                roof.AddVertex(d);
-                roof.AddVertex(c);
+                Quad(a, b, c, d);
+                Quad(b - thickness, a - thickness, d - thickness, c - thickness);
+                if (row == 0)
+                {
+                    Quad(b, a, b - thickness, a - thickness);
+                }
+                if (row == depth.Length - 2)
+                {
+                    Quad(c, d, c - thickness, d - thickness);
+                }
+                if (column == 0)
+                {
+                    Quad(a, c, a - thickness, c - thickness);
+                }
+                if (column == x.Length - 2)
+                {
+                    Quad(d, b, d - thickness, b - thickness);
+                }
             }
         }
+        roof.Index();
         return roof.Commit();
+
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            // Godot considers clockwise triangles front-facing.
+            Vector3 normal = (c - a).Cross(b - a).Normalized();
+            roof.SetNormal(normal);
+            roof.AddVertex(a);
+            roof.AddVertex(b);
+            roof.AddVertex(c);
+            roof.AddVertex(b);
+            roof.AddVertex(d);
+            roof.AddVertex(c);
+        }
     }
 }

@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_moon_carry_sleeve",
+  "names": {
+    "ko": "백수관에 가져갈 소맷부리",
+    "en": "A Cuff for Baeksugwan"
+  },
+  "text": {
+    "ko": "서해진이 맡긴 소맷부리를 {region} 부엌지기에게 가져간다. 옷감은 해진 동생의 옷을 돌려받는 데 쓰인다.",
+    "en": "Take Seo Haejin's cuff to the cook at {region}. It will identify the clothes she has come to reclaim."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 24,
+  "rewardSilver": 6,
+  "rewardFame": 0,
+  "merit": 0,
+  "rewardLore": [
+    "core:lore/zz_moon_carry_cloth"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

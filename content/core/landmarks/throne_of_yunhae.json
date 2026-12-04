@@ -10,6 +10,7 @@
   },
   "region": "core:region/oldkingstead",
   "kind": "core:sitekind/great_ruin",
+  "tide": "low",
   "lore": {
     "ko": "윤해의 마지막 왕은 바다가 나라를 삼키던 밤에도 옥좌를 떠나지 않았다고 한다. 옥새는 아직 그 손에 있다.",
     "en": "They say the last king of Yunhae did not leave the throne even on the night the sea swallowed his kingdom, and the seal is in his hand still."

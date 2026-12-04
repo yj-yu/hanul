@@ -125,7 +125,7 @@ public sealed partial class CampaignWorld
             int refuge = -1;
             foreach (int neighbour in LinksOf(here))
             {
-                if (CanWelcome(neighbour, food[neighbour]) && !WartimeTradeBlocked(here, neighbour)
+                if (CanWelcome(neighbour, food[neighbour]) && RefugePassageOpen(here, neighbour)
                     && (refuge < 0 || food[neighbour].Coverage > food[refuge].Coverage))
                 {
                     refuge = neighbour;
@@ -173,14 +173,14 @@ public sealed partial class CampaignWorld
             return -1;
         }
 
-        if (Adjacent(here, home) && !WartimeTradeBlocked(here, home))
+        if (Adjacent(here, home) && RefugePassageOpen(here, home))
         {
             return home;
         }
 
         foreach (int next in LinksOf(here))
         {
-            if (_cities[next] is null || WartimeTradeBlocked(here, next))
+            if (_cities[next] is null || !RefugePassageOpen(here, next))
             {
                 continue;
             }
@@ -194,6 +194,12 @@ public sealed partial class CampaignWorld
         return -1;
     }
 
+    private bool RefugePassageOpen(int from, int to)
+    {
+        int way = WayBetween(from, to);
+        return (way < 0 || _ways[way].Camp == 0) && !WartimeTradeBlocked(from, to);
+    }
+
     private void StartMarketJourney(Character person, int next)
     {
         person.TravelTo = next;
@@ -202,13 +208,36 @@ public sealed partial class CampaignWorld
 
     private void NoteMarketHomecoming(Character person, int region)
     {
-        if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { Region: var home } && region == home
+        if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { } exile && region == exile.Region
             && CanWelcome(region, FoodStatus(_cities[region]!, 0)))
         {
-            var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, -1, region, 0);
+            int guide = MarketHomeGuide(soul, exile);
+            if (guide >= 0)
+            {
+                person.ChangeRelation(guide, 3);
+            }
+            var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, guide, region, 0);
             soul.Remember(memory);
             TellTown(MarketMovementNews(person.Id, memory));
         }
+    }
+
+    private int MarketHomeGuide(Soul soul, Memory exile)
+    {
+        for (int index = soul.Memories.Count - 1; index >= 0; index--)
+        {
+            Memory memory = soul.Memories[index];
+            if (memory == exile)
+            {
+                break;
+            }
+            if (memory.Kind == MemoryKind.ShownMarketHomeRoad && memory.Region == exile.Region
+                && CharacterById(memory.Other) is { IsAlive: true })
+            {
+                return memory.Other;
+            }
+        }
+        return -1;
     }
 
     private static LifeNote MarketMovementNews(int person, Memory memory) =>

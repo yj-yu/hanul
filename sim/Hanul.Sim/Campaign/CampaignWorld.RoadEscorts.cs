@@ -35,6 +35,11 @@ public sealed partial class CampaignWorld
     public int ForecastEscortPay(Passer passer)
     {
         ArgumentNullException.ThrowIfNull(passer);
+        if (passer.Kind == _reliefWagonKind)
+        {
+            return passer.Silver;
+        }
+
         Way way = _ways[passer.Way];
         int toll = HasActiveToll(way) ? TollFee(way, _passerDefs[passer.Kind].Role == "caravan") : 0;
         return EscortPay(Math.Max(0, passer.Silver - toll));

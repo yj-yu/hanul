@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_ashisle_tide_03_common",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "같은 시각에 매인 배",
+    "en": "Boats Moored to the Same Hour"
+  },
+  "text": {
+    "ko": "갈고리섬 장에서는 처음 보는 사공도 표를 펴자 옆 배가 언제 떠날지 알았다. 서하는 향료를 싣고도 사람이 더 탈 자리가 난 배에 낯선 손님을 태웠다. 낮은 물에서 밀어 내려고 했던 무거운 배 한 척만 떠나지 못했다. 사공은 짐을 더 싣고 온 집에 해가 기울면 다시 오라고 했다.\n\n미란이 뒷면에 적었던 질문을 서하는 방을 걷기 전에 읽었다. 원래 시각 옆에 배가 기다린 까닭도 썼다. 그 줄을 보려면 다음 장날까지 기다려야 하는 사람에게는 자기가 쓴 사본을 한 장 접어 주었다.",
+    "en": "At the market, even a skipper new to Hookisle can open the table and see when the boat beside his will leave. Seohwa finds a stranger a berth on a spice boat with room to spare. Only one heavily laden boat fails to get off the shallows. Its skipper asks the households that brought more cargo to come back late in the day.\n\nBefore taking the notice down, Seohwa reads the question Miran wrote on the back. Beside the original time she writes why the boat waited. She folds a copy for a man who would otherwise have to wait for the next market to see that line."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/hookisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_ashisle_tide_02_comparison",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_ashisle_tide_02_comparison",
+        "option": 0
+      }
+    ]
+  },
+  "localFood": 8,
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_ashisle_tide_02_comparison",
+    "text": {
+      "ko": "갈고리섬의 사공들은 같은 표를 보고 함께 떠났다. 무거운 배를 다시 띄울 시각은 서하가 사본에 따로 적었다.",
+      "en": "At Hookisle crews set out together from a common table. Seohwa wrote the heavy boat's new departure on a separate copy."
+    }
+  }
+}

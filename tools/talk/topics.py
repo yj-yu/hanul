@@ -132,6 +132,10 @@ TOPICS = {
                      (dict(ways=["diplomacy"], weight=2), [("사람과 사람 사이를 잇는 일이오. 말로 싸우지.", "I bridge people. My battles are fought with words.")]),
                      (dict(ways=["intrigue"], weight=2), [("…이것저것 듣고 다니는 일이오. 더는 묻지 마시오.", "...I listen to things. Don't ask more.")]),
                      (dict(ways=["mysticism"], weight=2), [("별과 바람을 읽소. 하늘이 하는 말을.", "I read stars and wind. What heaven says.")]),
+                     (dict(recalls=[("shared_market_shift", True, 21)], weight=10, prefer_recent_memory=True), [
+                         ("{where} 장터에서 그대랑 짐을 나른 날엔 품삯으로 은 {shift_pay}냥을 받았소. 손바닥이 아직 얼얼하오.", "I earned {shift_pay} silver the day we hauled goods at {where}. My palms still sting."),
+                         ("{where} 장터에서 같이 일하고 은 {shift_pay}냥을 받았지. 그대가 맞은편을 들어 줘서 수레에 짐을 올리기 한결 수월했소.", "I took home {shift_pay} silver from our shift at {where}. Having you on the other end made loading the cart much easier."),
+                     ]),
                  ]),
     "way": dict(names=("사는 방식", "Way of life"), ko=["요즘 뭐에 빠져 있소?", "취미가 뭐요?", "시간 나면 뭘 하시오?", "무엇을 닦고 있소?", "요즘 공부하는 게 있소?"],
                 en=["what are you into lately", "any hobbies", "what do you do in your free time", "what are you studying", "what are you practising these days"],
@@ -289,6 +293,16 @@ TOPICS = {
                      (dict(recalls=[("captive_advice_given", True, 365)], weight=14), [("{where}에서 내가 알려 준 길이구려. {road_destination}까지 발이 닿았소?", "The road I told you about at {where}. Did you make it all the way to {road_destination}?")]),
                      (dict(recalls=[("displaced_by_hardship", False, 180)], weight=9), [("{where}에서 그 일을 겪고 길에 나섰소. 다시 사람을 만난 게 다행이오.", "When things got hard in {where}, I took to the road. I'm glad to be among people again.")]),
                      (dict(recalls=[("returned_after_relief", True, 180)], weight=14), [("그대가 구호 물자를 가져왔다는 소식을 들었소. 덕분에 {where}에 돌아왔지.", "Word reached me that you had brought relief. Thanks to that, I made it back to {where}.")]),
+                     (dict(recalls=[("shown_market_home_road", True, 60)], weight=13, prefer_recent_memory=True), [
+                         ("{home_refuge}에서 그대가 {where} 가는 길이 열렸다고 했지요. 그 말을 듣고 짐부터 꾸렸소.", "You told me in {home_refuge} that the road back to {where} was open. I started packing there and then."),
+                         ("{home_refuge}에서 나갈 때 들고 온 건 보따리 하나였소. {where}로 돌아갈 수 있다고 알려 줘서 고마웠소.", "I left {home_refuge} with a single bundle. Thank you for telling me I could go back to {where}."),
+                     ]),
+                     (dict(recalls=[("independent_lesson_given", True, 45)], weight=10, prefer_recent_memory=True), [
+                         ("{where} 학당에서 {lesson:을} 가르쳤지요. 그때 뜻대로 안 되던 건 이제 좀 풀렸소?", "I taught you {lesson} at the school in {where}. Have you found your way past the part that gave you trouble?"),
+                     ]),
+                     (dict(recalls=[("learned_at_independent_school", True, 45)], weight=10, prefer_recent_memory=True), [
+                         ("{where}에서 그대에게 {lesson:을} 배운 뒤로 틈나는 대로 익히고 있소.", "I've been practising {lesson} whenever I get the chance, ever since you taught me in {where}."),
+                     ]),
                  ]),
     "thanks": dict(names=("감사", "Thanks"), ko=["고맙소", "감사합니다", "신세 졌소", "덕분이오", "은혜는 잊지 않겠소"],
                    en=["thank you", "thanks", "I owe you", "much obliged", "I won't forget your kindness"],

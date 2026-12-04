@@ -1,0 +1,22 @@
+{
+  "id": "core:quest/zz_baeksu_threshold_public_letter",
+  "names": {
+    "ko": "거처를 쓰지 않은 청원",
+    "en": "A Petition Without an Address"
+  },
+  "text": {
+    "ko": "류아진이 자기 이름으로 쓴 청원을 {region}의 심리 서리에게 전한다. 회답을 받아 백수관으로 돌아온다.",
+    "en": "Present the petition Ryu Ajin signed in her own name to the hearing clerk at {region}. Bring the ruling back to Baeksu Pass."
+  },
+  "kind": "courier",
+  "weight": 1,
+  "days": 42,
+  "rewardSilver": 18,
+  "rewardFame": 3,
+  "merit": 2,
+  "rewardLore": [
+    "core:lore/zz_baeksu_threshold_public_answer"
+  ],
+  "story": true,
+  "foreignDestination": true
+}

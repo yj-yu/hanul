@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_baeksu_threshold_02_private_notice",
+  "names": {
+    "ko": "접힌 자리를 따라",
+    "en": "Along the Fold"
+  },
+  "text": {
+    "ko": "차모은이 접힌 종이를 한 장 내밀었다. 줄은 둘뿐이었다. ‘손은 다 나았습니다. 이제 제가 저녁마다 밥을 짓습니다.’ 모은은 자기가 아는 길에 말을 한 번 더 보태면 그 사람 뜻을 바꿔 전하는 셈이라며, 아무 말 없이 차를 따랐다.\n\n류아진은 바람재 큰 절에 가서 답장을 쓰기로 했다. 아진은 그동안 실종자를 찾는 방에 아들의 나이를 해마다 고쳐 써 왔다. 올해 나이를 무엇으로 쓸지는 이제 아들한테 묻기도 전에 알았다.",
+    "en": "Moeun holds out a folded slip with only two lines. ‘My hand has healed. I cook supper now.’ She says that if she adds anything about the route she knows, she will be changing what he meant to tell his mother. She pours the tea and says nothing more.\n\nRyu Ajin will write her reply at Baramjae Temple. Every year she has corrected her son's age on the notice for the missing. This year she knows what age to write without having to ask."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_threshold_01_door",
+        "option": 0
+      }
+    ]
+  },
+  "quest": "core:quest/zz_baeksu_threshold_private_letter",
+  "questRegion": "core:region/baramjae",
+  "localSponsor": true
+}

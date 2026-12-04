@@ -1,0 +1,93 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_11_detour",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "줄이 쳐진 날",
+    "en": "The Day They Strung the Rope"
+  },
+  "text": {
+    "ko": "백수관 얼음길 입구에 줄이 쳐졌다. 당번 유담은 오래된 공고를 내려 새 날짜를 읽어 주었다. 돌골 길이 열려 있다고 말하자 장꾼 하나가 왔던 길을 가리키며 거기서 이미 내일까지 먹을 몫을 다 먹었다고 했다. 뒤에 선 사람은 아이를 업고 고개를 다시 돌 수 있는지부터 물었다.\n\n관문 곡식을 맡은 서리 온진은 식량을 먼저 내주자는 말에 곳간 열쇠를 꺼내 놓았다. 온진의 아버지는 지난겨울 낯선 길손을 집에 들였다가, 정작 고갯길이 풀릴 때까지 자기 집에서 씨앗을 빌렸다고 한다. 온진은 나눠 줄 자루와 봄에 심을 자루에 다른 매듭을 달았다.\n\n유담은 누가 줄을 쳤는지는 이미 장부에 있다고 했다. 이번에는 누가 그 줄 앞에서 돌았고, 누가 끝내 돌아올 수 없었는지도 적을 자리가 필요했다.",
+    "en": "A rope is strung across the entrance to the Baeksu ice road. Yudam takes down the old notice and reads out the new date. When she says the Dolgol pass is open, a market trader points back the way he came and says he ate tomorrow's share getting this far. Someone behind him asks whether she can make another pass with a child on her back.\n\nOnjin, who keeps the grain, puts down his key when someone asks him to issue food. His father took a stranger in last winter and ended up borrowing seed to feed his own household until the pass cleared. Onjin ties different knots round the sacks they can give away and those they need to plant.\n\nYudam says the book already names who strung the rope. This time it needs space for who turned at it and who could not get back at all."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterAny": [
+      "core:saga/zz_two_bells_harvest_10_notice",
+      "core:saga/zz_two_bells_harvest_10_baeksu",
+      "core:saga/zz_two_bells_harvest_10_baram"
+    ],
+    "closedSeasonalCrossingTo": "core:region/baramjae",
+    "mapRegions": [
+      "core:region/dolgol"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 5,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "돌골로 돌아가는 길에 먹을 것을 내준다",
+        "en": "Pack meals for the detour"
+      },
+      "text": {
+        "ko": "백수관 곳간에서 고갯길을 넘을 사람의 몫을 떼었다. 관문을 지키는 집의 종자 자루는 그대로 묶어 둔다. 열이틀 뒤 백수관에서 돌골로 직접 건너가, 들고 온 가운데 몇 끼가 남는지 본다.",
+        "en": "Baeksu sets aside meals for those taking the pass and leaves the seed sacks tied. After twelve days take the road from Baeksu to Dolgol yourself and see how many meals are left when you arrive."
+      },
+      "regionalJudgment": {
+        "grain": 10,
+        "grainReserve": 24,
+        "order": 5
+      },
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "통행 기록을 읽어 주고 이의를 모은다",
+        "en": "Read the notice and log claims"
+      },
+      "text": {
+        "ko": "공고를 쓴 서리에게 저녁까지 남아 돌아온 사람의 말을 적게 했다. 곡식은 내주지 못했다. 열이틀 뒤 백수관에서 기록을 보고 어떤 집이 아직 돌아오지 않았는지 확인한다.",
+        "en": "The clerk who wrote the notice will stay until evening to hear people coming back. No grain is issued. In twelve days, see which households are still missing from the record at Baeksu."
+      },
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "저녁에 다른 당번을 세운다",
+        "en": "Pay for an evening keeper"
+      },
+      "text": {
+        "ko": "유담이 낮에 일한 서리에게 장부를 받아 다른 당번에게 건넸다. 관아는 그 사람이 보통 저녁에 하던 일의 삯을 치르기로 했다. 열이틀 뒤 백수관에서 그날 가장 늦게 도착한 사람의 말을 듣는다.",
+        "en": "Yudam takes the ledger from the clerk who worked by day and gives it to another keeper. The court pays what she would earn at her regular evening work. In twelve days, hear the last person to arrive at Baeksu."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_harvest_10_baeksu",
+      "regionalJudgment": {
+        "cost": 18,
+        "order": 6
+      }
+    },
+    {
+      "names": {
+        "ko": "두 입구의 당번을 함께 세운다",
+        "en": "Pay both banks to keep watch"
+      },
+      "text": {
+        "ko": "시환은 바람재에서도 같은 시각에 사람을 세워 줄 사람을 불렀다. 백수관에서는 서로 보고를 들고 넘어갈 두 사람의 삯을 냈다. 열이틀 뒤 바람재에서 두 장부가 같은 집을 세었는지 확인한다.",
+        "en": "Sihwan calls for someone to keep watch in Baramjae at the same hour. Baeksu pays two people to carry the reports around the pass. In twelve days, check at Baramjae whether the two books count the same households."
+      },
+      "requiresBeat": "core:saga/zz_two_bells_harvest_10_baram",
+      "regionalJudgment": {
+        "cost": 27,
+        "order": 8
+      }
+    }
+  ]
+}

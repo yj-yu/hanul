@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_heirs_bowl_02_trusted_gate",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_bowl",
+  "names": {
+    "ko": "문 앞에 놓인 그릇",
+    "en": "A Bowl at the Gate"
+  },
+  "text": {
+    "ko": "그릇이 모자라 어린 손님 하나가 제 것을 부엌으로 가져갔다. 일하던 사람이 그릇 밑을 받치려 하자 아이가 먼저 양손으로 꼭 잡았다. 당신이 기억하는 그날보다 오늘은 그릇이 조금 작다. 뜨거울 때 그렇게 잡으라고 당신이 일러 주었다.",
+    "en": "When the bowls run out, a young guest brings theirs back to the kitchen. A cook moves to steady it just as the child takes it in both hands. Today's bowl is a little smaller than the one you remember. You showed the child how to hold it while it was hot."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_trusted",
+        "days": 8,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_trusted",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_bowl_01_trusted",
+    "text": {
+      "ko": "제삿날 문 앞에 한 그릇을 내놓았다.",
+      "en": "A bowl was set out at the gate on memorial day."
+    }
+  }
+}

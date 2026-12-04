@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_haein_inherited_02_central_3",
+  "names": {
+    "ko": "지워진 위치",
+    "en": "The Place That Was Rubbed Out"
+  },
+  "text": {
+    "ko": "푸른곶의 다온은 물에 잠긴 기둥 대신 밀물이 닿지 않는 돌턱에서 재고 있었다. 서식에는 두 위치 가운데 하나만 쓸 수 있었다. 그래서 예전 기둥에 가져가 비교한 날의 수위만 태경에 인정받았다. 다온은 자기 사본의 빈 뒷면에 두 자리를 모두 그렸다. 바람재의 사람들이 언제 물을 받았는지도 이 그림 옆에 적어 두자고 했다.",
+    "en": "At Bluepoint, Daon measures from a ledge that stays above the flood, since the old post is underwater. The form will take only one of the two places. The capital accepted only the readings from days he could compare against the old post. Daon draws both positions on the blank back of his copy. He asks you to write down beside it when Baramjae drew its water."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "haein_reef",
+  "when": {
+    "reach": [
+      "core:region/bluepoint"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_haein_inherited_01_central_3"
+    ]
+  }
+}

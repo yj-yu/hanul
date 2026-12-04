@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_maenaru_flood_04_0",
+  "names": {
+    "ko": "신전 마당의 톱밥",
+    "en": "Sawdust in the Temple Yard"
+  },
+  "text": {
+    "ko": "물이 빠진 날 신전 마당에 젖은 톱밥이 남았다. 제관은 제사에 쓰는 배가 없었던 밤을 장부에서 빼지 않았다. 미령이 그 줄을 읽자, 제관은 그날 배가 쉬었던 것이 아니라고 적었다. 논을 먼저 말린 집이 내야 할 곡식은 다음 회의에서 정하기로 했다.",
+    "en": "Wet sawdust covers the temple yard when the water falls. The priest has not left the night with no offering boat out of his book. Miryeong reads the entry, and he adds that the boat had not been idle that night. The next hearing will decide what grain is due from the fields that drained first."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_maenaru_flood_03_flood",
+        "days": 24,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_maenaru_flood_03_flood",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_maenaru_flood_03_flood",
+    "text": {
+      "ko": "제물을 나르던 배가 목재와 사람을 실었다. 신전 장부는 그날에도 배가 일했다고 적었다.",
+      "en": "The offering boat carried timber and people. The temple book records that it worked that day."
+    }
+  }
+}

@@ -175,7 +175,8 @@ public sealed partial class CampaignWorld
 
             Way way = _ways[passer.Way];
             PasserDef def = _passerDefs[passer.Kind];
-            bool relief = passer.Kind == _reliefWagonKind;
+            FrontierReliefCargo? reliefCargo = ReliefCargoOf(passer);
+            bool relief = reliefCargo.HasValue;
             if (def.Role != "hunter" && passer.Goods >= 0 && passer.Units > 0
                 && CityAt(passer.From) is { } origin
                 && (relief ? origin.Peril >= 2 || CityAt(passer.To) is { Peril: >= 2 } : WartimeTradeBlocked(passer.From, passer.To)))
@@ -183,8 +184,7 @@ public sealed partial class CampaignWorld
                 // The carts turn back at the gates. Restore the actual consignment to its source.
                 origin.Stock[passer.Goods] += passer.Units * 1000L;
                 _cityDirty = true;
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
-                    Value: passer.Id, Amount: 0));
+                PostMarketCargo(passer, 0, reliefCargo);
                 _passers.RemoveAt(i--);
                 continue;
             }
@@ -221,22 +221,38 @@ public sealed partial class CampaignWorld
 
                 if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard && WaitingForEscortedPasser(guard, passer))
                 {
-                    int pay = EscortPay(passer.Silver);
+                    int pay = relief ? passer.Silver : EscortPay(passer.Silver);
                     guard.Silver += pay;
                     guard.Fame += 1;
-                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.EscortPaid, passer.To, -1, -1, -1, guard.Id, Value: passer.Id, Amount: pay));
+                    if (relief && market is not null)
+                    {
+                        int points = Math.Min(MaxGratitude, GratitudeOf(guard.Id, passer.To) + Math.Min(6, passer.Units));
+                        SetGratitude(new Gratitude(guard.Id, passer.To, points, Day));
+                        if (IsHero(guard.Id))
+                        {
+                            RecordEscortedRelief(guard, passer.From, passer.To);
+                        }
+                    }
+                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.EscortPaid, passer.To, -1, -1, -1, guard.Id,
+                        Value: passer.Id, Amount: pay, ReliefCargo: reliefCargo));
                 }
             }
 
             if (market is not null)
             {
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
-                    Value: passer.Id, Amount: robbed ? -passer.Units : passer.Units));
+                PostMarketCargo(passer, robbed ? -passer.Units : passer.Units, reliefCargo);
             }
             _passers.RemoveAt(i);
             i--;
         }
     }
+
+    private FrontierReliefCargo? ReliefCargoOf(Passer passer) => passer.Kind == _reliefWagonKind
+        ? new FrontierReliefCargo(passer.From, passer.Goods) : null;
+
+    private void PostMarketCargo(Passer passer, int units, FrontierReliefCargo? relief) =>
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
+            Value: passer.Id, Amount: units, ReliefCargo: relief));
 
     private void SetOutPassers()
     {
@@ -715,7 +731,9 @@ public sealed partial class CampaignWorld
 
         passer.Done |= 1 << (int)command.Act;
         way.Passed += 2;
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserMet, LocationOf(hero), -1, -1, -1, hero.Id, People: silver, Value: passer.Id, Amount: (int)command.Act));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserMet, LocationOf(hero), -1, -1, -1, hero.Id,
+            People: silver, Value: passer.Id, Amount: (int)command.Act,
+            ReliefCargo: command.Act == PasserAct.Escort ? ReliefCargoOf(passer) : null));
     }
 
     /// <summary>Warnings come before opportunities: bandits first, then market shortages, then news of the ways around.</summary>

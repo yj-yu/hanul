@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_graves_inherited_bench_1",
+  "names": {
+    "ko": "물동이 옆의 빈자리",
+    "en": "An Empty Place Beside the Jars"
+  },
+  "text": {
+    "ko": "우물의 걸상에 아무도 앉지 못하게 물동이를 올려놓은 날이 있었다. 미주가 동이를 내려 주자, 곁에 있던 아이가 자기 집 제사 때는 걸상에 물건을 안 둔다고 했다. 아이는 그날 우물에서 기다리던 사람에게 마른 자리를 내주었다.\n\n사당에서만 울 수 있다는 유족은 한동안 우물에 나오지 않았다. 미주는 그 사람 몫의 작은 방석을 예전 자리에서 걷지 않았다.",
+    "en": "One day water jars cover the bench at the well. Miju lifts them down. A child watching says nobody puts things on the bench at their family's rites. Later the child makes room on the dry side for a person waiting at the well.\n\nThe family member who could only cry inside the shrine stays away from the well. Miju leaves a small cushion for them in its old place."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_inherited_bench",
+        "days": 26,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_inherited_bench",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_inherited_bench",
+    "text": {
+      "ko": "걸상은 우물에 놓였다. 한 아이는 낯선 이에게 마른 자리를 내주었고, 사당에는 돌아올 사람을 위한 방석이 남았다.",
+      "en": "The bench stood at the well. A child made room for a stranger on the dry side, and a cushion stayed in the shrine for someone who might return."
+    }
+  }
+}

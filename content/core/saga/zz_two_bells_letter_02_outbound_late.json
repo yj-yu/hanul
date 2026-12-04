@@ -1,0 +1,30 @@
+{
+  "id": "core:saga/zz_two_bells_letter_02_outbound_late",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "다시 맡길 수 있는 편지",
+    "en": "A Letter She Can Leave Again"
+  },
+  "text": {
+    "ko": "나룻배 수리공이 청하현을 떠났다. 인하에게는 이름을 아는 사람을 관아에서 보내 줄 수 있다는 말도 왔다. 인하는 편지에 넣어 둔 노래를 다시 가지고 왔다. 내일이면 아이가 가락을 또 바꿀지도 모른다며 종이를 책상 위에 폈다. 그날은 사람을 찾으라는 표찰을 달지 않고 편지만 다시 맡겼다.",
+    "en": "The boat repairer has left Cheongha. The office offers to send someone who knows the name. Inha brings the song from the letter back to the desk. Her child might sing it differently again tomorrow, she says, opening the sheet. That day she leaves the letter again without a warrant to find anyone."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_letter_01_offer",
+        "days": 25
+      }
+    ],
+    "knowsNone": [
+      "core:lore/zz_two_bells_letter_at_yard"
+    ]
+  }
+}

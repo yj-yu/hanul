@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_hookisle_vow_14_letter_unsealed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "두 집에서 온 답",
+    "en": "What Two Households Wrote Back"
+  },
+  "text": {
+    "ko": "서리 앞에 두 집에서 온 글을 나란히 펼쳤다. 한 장에는 목수 정우람의 이름과 제삿날이 있었다. 다른 장에는 아직 돌아오지 않은 사람이 쌀을 먹지 못한 날이 몇 날인지 빼곡히 적혀 있었다. 늦게 든 쌀로는 그동안 빌렸던 쌀을 먼저 갚아야 한다고 했다. 해강은 접은 편지를 남의 손에 처음 건넸다. 세 줄을 읽어 준 뒤에는 직접 그 집에 가서 읽겠다고 했다.",
+    "en": "The clerk spreads two letters side by side. One gives the carpenter's name, Jeong Uram, and the date of his rite. The other counts the days a household still waiting went without rice. Its first delivery will have to repay what was borrowed. Haegang puts his folded letter in someone else's hand for the first time. He reads out three lines, then says he will go and read it to the household himself."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_13_return_register",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_13_return_register",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_13_return_register",
+    "text": {
+      "ko": "제삿날은 유족이 정했다. 구호가 늦어지는 동안 기다리는 집은 곡식을 빌렸다.",
+      "en": "The family set the day of the rite. While relief was delayed, a waiting household borrowed grain."
+    }
+  }
+}

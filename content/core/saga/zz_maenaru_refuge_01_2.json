@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_01_2",
+  "names": {
+    "ko": "저녁을 함께 먹은 주소",
+    "en": "The Address Where They Ate Supper"
+  },
+  "text": {
+    "ko": "비문 앞에 나룻기둥에서 떼어 온 나무패가 놓였다. 긴 비가 내렸을 때 누가 저녁을 내었는지 적혀 있었다. 백유하의 어머니는 바다를 건너서도 처음 며칠을 매나루에서처럼 남의 솥가에서 먹었다. 나무패를 보면 배고픈 날마다 어디에 앉았는지 떠오른다고 했다.\n\n유하는 그 집들 가운데 누가 지금도 솥을 걸 수 있는지 모르겠다고 했다. 도움을 언제까지 받을 수 있는지부터 알아야, 건너편에서 얻은 품을 계속 갈지 정할 수 있었다.",
+    "en": "A wooden tag taken down from the ferry post lies before the inscription. It lists the households that gave supper during the long rain. Even after crossing the water, Baek Yuha's mother spent her first few days eating beside other people's pots. The tag reminds her where she sat each hungry day.\n\nYuha does not know how many of those households can still put a pot on the fire. Her mother needs to know how long she can expect a meal before she decides whether to keep the work she found across the water."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "mapRegions": [
+      "core:region/iwaminato"
+    ],
+    "readInscription": "core:saga/zz_maenaru_relief_03_2"
+  }
+}

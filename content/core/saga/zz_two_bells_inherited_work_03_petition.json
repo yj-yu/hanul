@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_work_03_petition",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "누가 이 말을 받았나",
+    "en": "Who Took These Words?"
+  },
+  "text": {
+    "ko": "배꾼이 해가 져서 돌아왔다. 문여울은 아이가 받아 적은 곡식 무게를 읽어 줬다. 배꾼은 첫날 줄어든 곡식이 수문 때문인 줄 알았는데, 나루를 닫으라는 명령이 먼저 왔다고 했다. 그 명령을 읽어 준 사람은 아직 거기서 일을 한다. 배꾼은 그 사람 이름을 적지 말아 달라고 했다.\n\n예전에 여울의 어머니는 제 말을 어디에 맡겼는지도 모른 채 물러난 적이 있었다. 여울은 자기가 들었다고 서명하면 태경에서 적어도 답을 받을 사람은 생긴다고 했다. 대신 나루와 날짜를 밝혀야 한다. 그믐 서약을 지키는 이묵진은 백수관에서 날짜를 가리고 짐표와 나루 장부부터 맞춰 볼 수 있다고 했다. 하지만 확인한 짐에 대해서만 말을 보탤 수 있다.",
+    "en": "The boatman comes back after sunset. Mun Yeoul reads him the grain weights the child wrote down. He thought the sluice cost him part of his load on the first day, he says, but the order closing the ferry had already come. The person who read him that order still works there. He asks her to keep that name off the page.\n\nYeoul's mother once went home without knowing who had taken her complaint. If Yeoul signs as the person who heard him, there will at least be someone for Taegyeong to answer. The ferry and the date must go in the record. Yi Mukjin keeps the Geumeum oath. At Baeksu he can match cargo slips to the ferry book with the dates covered, but he can only speak for the loads he verifies."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_inherited_work_02"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "여울의 서명으로 태경에 올린다",
+        "en": "Send it to Taegyeong under Yeoul's name"
+      },
+      "text": {
+        "ko": "여울은 아이가 쓴 줄 밑에 자기 이름을 적었다. 배꾼에게 이름을 빼고도 날짜를 써도 되겠느냐고 물었다. 배꾼은 잠시 셈해 보다가 첫날만 남겨 달라고 했다. 열여드레 뒤 태경에서 답장을 함께 열기로 했다.",
+        "en": "Yeoul puts her own name under the child's line. She asks the boatman whether she can give the dates without the names. He counts for a moment, then asks her to give only the first day. In eighteen days you will open the reply together in Taegyeong."
+      },
+      "repute": 4,
+      "stress": 4
+    },
+    {
+      "names": {
+        "ko": "묵진과 백수관에서 짐표를 대조한다",
+        "en": "Compare the cargo slips with Mukjin at Baeksu"
+      },
+      "text": {
+        "ko": "묵진은 아이에게 원본을 돌려주고 짐표만 받아 들었다. 닮은 짐이라도 서로 다른 배에 실렸으면 따로 세기로 했다. 배꾼은 짐표 한 장을 골라 읽어 주고, 다음에 만날 때 나머지를 가져오겠다고 했다. 스물한 날 뒤 백수관에서 기다리기로 했다.",
+        "en": "Mukjin returns the original to the child and takes only the cargo slips. Similar loads count separately if they went on different boats. The boatman reads him one slip and promises to bring the rest when they meet again. They will wait for you at Baeksu in twenty-one days."
+      },
+      "piety": 4,
+      "stress": 3
+    }
+  ]
+}

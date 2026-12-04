@@ -1,0 +1,36 @@
+{
+  "id": "core:saga/zz_moon_carry_01_sleeve",
+  "names": {
+    "ko": "바닷물이 밴 소매",
+    "en": "A Sleeve Stiff with Salt"
+  },
+  "text": {
+    "ko": "장부 앞에서 손을 거두었던 여자가 당신을 불러 세웠다. 서해진이라고 했다. 동생은 바닷일을 하다 몸을 상한 뒤 백수관의 검은 달 부엌에서 지냈다. 집에 폐를 끼치기 싫다며 마지막 겨울에는 오지 말라고 했다. 해진은 동생의 뒷모습이 떠오르는 날이면 그 말을 지켜 준 일이 야속했다.\n\n“제가 꿰맨 소맷부리예요. 이걸 부엌지기에게 보여 주면 남은 옷을 돌려주겠다고 했어요. 옷을 접는 날까지 갖다 주실 수 있을까요?” 사월은 관아 일감 장부에 백수관으로 옷감을 전할 사람을 구한다고만 적었다.",
+    "en": "The woman who drew back from the ledger stops you. Her name is Seo Haejin. Her brother hurt himself at sea and lived in the Black Moon kitchen at Baeksugwan. That last winter he told her not to come, afraid of burdening the family. Whenever she remembers watching him walk away, she resents having done as he asked.\n\n“I stitched this cuff. The cook said if I sent it, she'd give back the rest of his clothes. Can you get it there before the day they fold his things?” Sawol writes only that someone is needed to carry cloth to Baeksugwan."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_inherited_words",
+        "days": 26,
+        "sameRegion": true
+      }
+    ],
+    "afterAny": [
+      "core:saga/zz_graves_inherited_words_0",
+      "core:saga/zz_graves_inherited_words_1"
+    ]
+  },
+  "localSponsor": true,
+  "quest": "core:quest/zz_moon_carry_sleeve",
+  "questRegion": "core:region/baeksugwan"
+}

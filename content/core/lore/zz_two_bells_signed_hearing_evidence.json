@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_signed_hearing_evidence",
+  "names": {
+    "ko": "방앗간의 멈춘 날",
+    "en": "The Days the Wheel Stood Still"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "태경 방앗간의 수차가 멈춘 날과 상류 수문을 연 날이 맞물린다.",
+    "en": "The millwheel stopped on the days marked in the upper sluice book."
+  },
+  "text": {
+    "ko": "방앗간 장부에는 수차를 멈춘 밤마다 남은 밀가루와 맡긴 곡식의 양이 적혀 있다. 절에 바친 밀가루도 남은 몫에서 덜었다. 상류에 물이 나지 않은 날까지 책임을 묻지는 않는다고 주인 임지완은 장부 끝에 적었다.",
+    "en": "For every night the wheel stood still, the mill book lists what flour remained and how much grain had been left for grinding. Flour for the temple came out of what was left. The miller, Im Jiwan, has written at the end that she makes no claim for days when the upper reach ran dry."
+  },
+  "source": {
+    "ko": "태경 방앗간의 품앗이 장부",
+    "en": "Grain and labor book of the Taegyeong mill"
+  },
+  "order": 127
+}

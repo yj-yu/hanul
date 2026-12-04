@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/t_past_12",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "shown_market_home_road",
+      "with": true,
+      "days": 60
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 13,
+  "lines": [
+    {
+      "ko": "{home_refuge}에서 그대가 {where} 가는 길이 열렸다고 했지요. 그 말을 듣고 짐부터 꾸렸소.",
+      "en": "You told me in {home_refuge} that the road back to {where} was open. I started packing there and then."
+    },
+    {
+      "ko": "{home_refuge}에서 나갈 때 들고 온 건 보따리 하나였소. {where}로 돌아갈 수 있다고 알려 줘서 고마웠소.",
+      "en": "I left {home_refuge} with a single bundle. Thank you for telling me I could go back to {where}."
+    }
+  ]
+}

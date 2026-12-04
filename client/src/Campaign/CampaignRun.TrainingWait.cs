@@ -16,7 +16,7 @@ public sealed partial class CampaignRun
             return;
         }
 
-        StopEbbWait();
+        StopTideWait();
         StopBanditDusk();
         StopRoadWakeWait();
         _trainingWait = course;

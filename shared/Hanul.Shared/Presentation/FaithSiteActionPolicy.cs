@@ -17,10 +17,13 @@ public static class FaithSiteActionPolicy
     public static bool CanDeclareHolyWar(bool rulesCourt, string? holyWarObstacle) =>
         rulesCourt && holyWarObstacle is null;
 
+    public static string[] HiddenFooterKeys(bool rulesCourt, bool minePage) =>
+        rulesCourt ? new[] { "Tab" } : minePage ? new[] { "Tab", "R", "H", "A" } : new[] { "Tab", "Enter" };
+
     public static FaithSiteAction Choose(bool walker, bool travelling, bool rulesCourt,
         string? pilgrimageObstacle, string? holyWarObstacle)
     {
-        if (pilgrimageObstacle is null)
+        if ((walker || rulesCourt) && pilgrimageObstacle is null)
         {
             return FaithSiteAction.Rite;
         }

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_graves_07_0",
+  "names": {
+    "ko": "걸상을 쓰고 간 사람",
+    "en": "The Person Who Used the Bench"
+  },
+  "text": {
+    "ko": "이름을 모르는 사람이 걸상에 오래 앉았다가 갔다. 새 당번은 누구였느냐는 물음에, 해가 담장을 넘어가는 동안 함께 앉아 있었다고만 했다. 은려는 문을 닫기 전에 걸상을 닦았다. 그 사람은 내일도 올 수 있었다.",
+    "en": "Someone who knew no name sat on the bench for a long while. Asked who it was, the new keeper says only that they sat together while the sun crossed the wall. Eunryeo wipes the bench before closing the door. Whoever it was could come again tomorrow."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "visitMemorial": ["core:saga/zz_graves_03_0", "core:saga/zz_graves_03_1"],
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_06_guests",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_06_guests",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_06_guests",
+    "text": {
+      "ko": "당번의 이름만 장부에 남았다. 찾아온 사람은 이름을 대지 않고도 걸상에 앉을 수 있었다.",
+      "en": "Only the keepers' names went into the book. A visitor could sit without giving a name."
+    }
+  }
+}

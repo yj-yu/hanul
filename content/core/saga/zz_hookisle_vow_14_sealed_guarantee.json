@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_hookisle_vow_14_sealed_guarantee",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "도장이 닿는 집",
+    "en": "Where the Seal Reaches"
+  },
+  "text": {
+    "ko": "관아에서 대 준 쌀을 들고 온 사람은 해강이 돌아온 날부터 기다리는 집들의 몫을 깎아야 하냐고 물었다. 서리는 자기가 먼저 써 놓은 액수를 다시 보고, 기다리는 집 몫은 그대로 쟀다. 뒤에서는 다음 배를 고칠 돈이 그만큼 줄었다는 말이 나왔다. 미란이 등을 가져오자 목수의 아내는 저녁 사발을 두 개 놓았다. 하나는 보름 전부터 봉투를 뜯지도 못하던 이웃 몫이었다.",
+    "en": "The man bringing rice from the office asks whether the waiting households should receive less now that Haegang has come home. The clerk checks the sum he first wrote down and measures out their usual share. Behind him someone mentions there will be that much less to mend the next boat. When Miran brings the lamp, the carpenter's wife sets out two bowls. One is for a neighbor who has been unable to open a letter of her own for two weeks."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_13_return_register",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_13_return_register",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_13_return_register",
+    "text": {
+      "ko": "재섬 관아가 오토하의 이름을 받지 않고 남은 구호를 보증했다.",
+      "en": "Ashisle guaranteed the remaining relief without taking down Otoha's name."
+    }
+  }
+}
