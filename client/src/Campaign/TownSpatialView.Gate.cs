@@ -260,13 +260,33 @@ internal sealed partial class TownSpatialView
             {
                 float reach = Mathf.Clamp(frontWidth * 0.23f, 7.5f, 16f);
                 float paneWidth = building.Civic ? 7.5f : 5.8f;
+                RoofFamily family = SurfaceForRoof(roofStyle).Family;
+                bool lattice = roofStyle == "curved_tile";
+                bool shutters = family is RoofFamily.Living or RoofFamily.Thatch;
+                Vector2 paneAcross = xFacade ? across : across / DepthScale;
                 for (int side = -1; side <= 1; side += 2)
                 {
                     Vector2 window = porch + across * (reach * side);
                     Piece(window, 12.7f, FaceSize(paneWidth + 2f, 6.6f, 1.75f), timber);
-                    Piece(window + front * 0.5f, 12.7f, FaceSize(paneWidth, 5.1f, 1.25f), TownWindowPaper());
-                    Piece(window + front * 1.0f, 12.7f, FaceSize(0.75f, 5.0f, 1.0f), timber);
-                    Piece(window + front * 1.0f, 12.7f, FaceSize(paneWidth, 0.66f, 1.0f), timber);
+                    Piece(window + front * 0.5f, 12.7f, FaceSize(shutters ? paneWidth * 0.62f : paneWidth, 5.1f, 1.25f), TownWindowPaper(lattice));
+                    Vector2 frontOfPane = window + front;
+                    if (lattice)
+                    {
+                        float bar = paneWidth * 0.17f;
+                        Piece(frontOfPane - paneAcross * bar, 12.7f, FaceSize(0.47f, 5.1f, 0.81f), timber);
+                        Piece(frontOfPane + paneAcross * bar, 12.7f, FaceSize(0.47f, 5.1f, 0.81f), timber);
+                    }
+                    else if (shutters)
+                    {
+                        float panel = paneWidth * 0.36f;
+                        Piece(frontOfPane - paneAcross * panel, 12.68f, FaceSize(1.65f, 5.55f, 1.28f), door);
+                        Piece(frontOfPane + paneAcross * panel, 12.68f, FaceSize(1.65f, 5.55f, 1.28f), door);
+                    }
+                    else
+                    {
+                        Piece(frontOfPane, 12.7f, FaceSize(0.75f, 5.0f, 1.0f), timber);
+                        Piece(frontOfPane, 12.7f, FaceSize(paneWidth, 0.66f, 1.0f), timber);
+                    }
                     Piece(window + front * 1.05f, 9.45f, FaceSize(paneWidth + 2.3f, 1.1f, 2.75f), stone);
                 }
             }
