@@ -222,12 +222,18 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a peace tribute needs a holding court, a named opponent at war and an unrestricted default.");
             }
 
-            if (beat.Options.Any(option => option.CourtSuccession.HasValue)
+            if (beat.When.UnderRegency && beat.Scope != SagaScope.Court)
+            {
+                throw new ContentException(beat.Id.Value, "a regency condition needs a court scene.");
+            }
+
+            if (beat.Options.Any(option => option.CourtSuccession.HasValue || option.CourtRegency.HasValue)
                 && (!courtHolding || !beat.KeepInAnnals || beat.Cultures.Count != 1
                     || !beat.When.Holds.Any(id => _regions[id].Capital && _regions[id].Culture == beat.Cultures[0])
-                    || beat.Options.Any(option => option.CourtSuccession is { } law && !Enum.IsDefined(law))))
+                    || beat.Options.Any(option => (option.CourtSuccession is { } law && !Enum.IsDefined(law))
+                        || (option.CourtRegency is { } rule && !Enum.IsDefined(rule)))))
             {
-                throw new ContentException(beat.Id.Value, "a succession law needs a recorded choice by a court holding its culture's capital.");
+                throw new ContentException(beat.Id.Value, "a succession or regency law needs a recorded choice by a court holding its culture's capital.");
             }
             bool wonderDelegate = beat.Scope == SagaScope.Hero && beat.When.SponsoredWonder is not null && beat.When.BeforeVictory;
             if (beat.StartsHardship is { } starts && (!_hardships.ContainsKey(starts) || (!courtHolding && !wonderDelegate)))

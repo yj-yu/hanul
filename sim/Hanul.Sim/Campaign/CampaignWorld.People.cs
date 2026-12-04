@@ -722,6 +722,8 @@ public sealed partial class CampaignWorld
                 TryBirth(person, day);
             }
         }
+
+        RegencyDaily();
     }
 
     /// <summary>
@@ -946,6 +948,11 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void Succeed(int f, Character? old)
     {
+        if (TryRegencyOnSuccession(f, old))
+        {
+            return;
+        }
+
         SuccessionLaw law = SuccessionLawOf(f);
         House? house = old is null ? null : HouseOf(old);
         Character? heir = null;
@@ -1027,6 +1034,7 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void Enthrone(int f, Character heir, Character? old, House? house)
     {
+        _regencies.Remove(f);
         heir.Governs = -1;
         heir.Post = CharacterPost.Ruler;
         heir.Loyalty = Character.MaxLoyalty;

@@ -185,7 +185,7 @@ public static class ChronicleRules
         switch (kind)
         {
             case CampaignEventKind.MarriageRefused or CampaignEventKind.Marriage or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterRefused
-                or CampaignEventKind.CharacterLeft or CampaignEventKind.CharacterAppointed or CampaignEventKind.HeirNamed or CampaignEventKind.RulerSucceeded
+                or CampaignEventKind.CharacterLeft or CampaignEventKind.CharacterAppointed or CampaignEventKind.HeirNamed or CampaignEventKind.RulerSucceeded or CampaignEventKind.RegencyStarted
                 or CampaignEventKind.TruceSigned or CampaignEventKind.WarDeclared or CampaignEventKind.PeaceOffered or CampaignEventKind.PeaceMade
                 or CampaignEventKind.AllianceOffered or CampaignEventKind.AllianceFormed or CampaignEventKind.AllianceBroken or CampaignEventKind.GiftSent
                 or CampaignEventKind.RansomOffered or CampaignEventKind.RansomPaid or CampaignEventKind.OfferRefused or CampaignEventKind.OfferLapsed
