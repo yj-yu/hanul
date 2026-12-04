@@ -420,7 +420,8 @@ public sealed record SagaChildhoodReturn
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(
-    ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null);
+    ContentId Beat, LocalizedText Text, SagaRoadMeal? RoadMeal = null, SagaMemorial? Memorial = null,
+    IReadOnlyList<ContentId>? GuestShrineFaiths = null);
 
 /// <summary>A place left by an attested decision. An unspecified region uses the place where the choice was made.</summary>
 public sealed record SagaMemorial(ContentId? Region, LocalizedText Names, LocalizedText Text);

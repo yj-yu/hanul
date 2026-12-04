@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_z_ashisle_guest_rite_02_step",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "먼저 앉았던 사람",
+    "en": "Who Sat Down First"
+  },
+  "text": {
+    "ko": "미란은 돌턱의 움푹 팬 곳에 앉았다. 옛 사공이 여기에 먼저 앉자고 했을 때는 누구를 기다리는지 자기도 몰랐다고 했다. 둘은 그저 물이 들 때까지 젖은 신을 말렸다. 그다음 날 사공이 돌아오지 않았을 때 미란은 그 사람이 앉던 자리를 자기가 지켰다.\n\n서하는 가져온 쌀 한 줌을 손에서 손으로 옮겼다. 나루에 남길 수도 집으로 가져갈 수도 있는 쌀이었다. 오늘은 돌아오는 배에 탄 아이에게 밥을 지어 주기로 했다.",
+    "en": "Miran sits in a hollow worn into the step. When an old skipper first invited her to sit, she did not know who he was waiting for. They dried their shoes until the water came in. When the skipper did not return the next day, Miran kept his place.\n\nSeohwa passes a handful of rice from hand to hand. She could leave it at the landing or take it home. Today she will cook it for a child coming in on the returning boat."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+        "days": 5
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_z_ashisle_guest_rite_01_waiting_step",
+    "text": {
+      "ko": "재섬의 돌턱은 기다리는 사람에게 남았다. 서하는 닻방에 올릴 쌀로 돌아온 아이의 밥을 지었다.",
+      "en": "Ashisle left the step to those who wait. Seohwa cooked rice meant for the anchor shed for a child returning by boat."
+    }
+  }
+}

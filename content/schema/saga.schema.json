@@ -378,6 +378,13 @@
             "text": { "$ref": "#/$defs/localized" }
           }
         },
+        "guestShrineFaiths": {
+          "type": "array",
+          "description": "Public faiths that can perform a personal pilgrimage at this outcome's land destination.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
         "roadMeal": {
           "type": "object",
           "additionalProperties": false,
