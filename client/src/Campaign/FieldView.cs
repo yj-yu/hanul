@@ -2443,12 +2443,13 @@ public partial class FieldView : Control
             : (sheet, source);
     }
 
-    private float FieldHour => _run!.World.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+    private float FieldHour => FieldClock(_run!.World).Hour;
 
     private void DrawNight(Vector2 o)
     {
-        float hour = FieldHour;
-        Color tint = Daylight.Tint(hour);
+        ref readonly var clock = ref FieldClock(_run!.World);
+        float hour = clock.Hour;
+        Color tint = clock.Tint;
         float dark = 1f - (tint.R + tint.G + tint.B) / 3f;
         if (dark > 0.05f)
         {
