@@ -49,6 +49,17 @@ public static class TownGround
         Rect2I[] plaza = Sources(sheets, "plaza");
         Rect2I[] lane = Sources(sheets, "lane");
         bool[]? inside = plan.Walled ? plan.Inside() : null;
+        OpenEdge[] verges = new OpenEdge[plan.Width * plan.Height];
+        for (int ty = 0; ty < plan.Height; ty++)
+        {
+            for (int tx = 0; tx < plan.Width; tx++)
+            {
+                if (plan[tx, ty] is TownTile.Road or TownTile.Plaza or TownTile.Lane or TownTile.Gate)
+                {
+                    verges[ty * plan.Width + tx] = AdjacentOpenEdges(plan, tx, ty);
+                }
+            }
+        }
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
@@ -100,17 +111,18 @@ public static class TownGround
                         // Ragged, trodden verges where the paving meets open ground.
                         int lx = x % Tile;
                         int ly = y % Tile;
-                        bool edge = (ly == 0 && ty > 0 && Open(plan[tx, ty - 1])) || (ly == Tile - 1 && ty < plan.Height - 1 && Open(plan[tx, ty + 1]))
-                            || (lx == 0 && tx > 0 && Open(plan[tx - 1, ty])) || (lx == Tile - 1 && tx < plan.Width - 1 && Open(plan[tx + 1, ty]));
-                        bool paved = tile is TownTile.Road or TownTile.Plaza or TownTile.Gate && !country;
-                        bool softVerge = softStreets || country;
-                        int kerb = paved || softVerge ? KerbDistance(plan, tx, ty, lx, ly) : 99;
+                        OpenEdge edges = verges[ty * plan.Width + tx];
+                        bool softVerge = softStreets || country || tile == TownTile.Lane;
+                        int kerb = KerbDistance(edges, lx, ly);
                         if (softVerge)
                         {
-                            if (kerb < 4)
+                            if (kerb < 7)
                             {
-                                float fringe = 2.5f + Noise(x / 6f, y / 6f, seed) * 2f;
-                                p = c.Lerp(p, Mathf.SmoothStep(0.35f, fringe, kerb + 0.55f));
+                                // Long scallops break the tile outline. Small pigment breaks keep the shoulder legible up close.
+                                float scallop = Noise(x / 17f, y / 19f, seed + 341);
+                                float fringe = 2.2f + scallop * 4.1f + n * 1.1f;
+                                float coverage = Mathf.SmoothStep(0.4f + scallop, fringe, kerb + 0.48f + Bayer(x, y) * 0.45f);
+                                p = c.Lerp(p, coverage);
                             }
                             c = p;
                         }
@@ -125,7 +137,7 @@ public static class TownGround
                         }
                         else
                         {
-                            c = edge ? (Hash(x, y, seed) % 3 == 0 ? c.Lerp(p, 0.5f) : p.Darkened(0.2f)) : p;
+                            c = p;
                         }
 
                         // Worn tracks down the middle of the main roads: cart ruts outside, a smoother lane of stone inside.
@@ -258,31 +270,34 @@ public static class TownGround
         plan.InBounds(tx, ty) && plan[tx, ty] is TownTile.Plaza or TownTile.Gate
         || (plan.InBounds(tx, ty) && plan[tx, ty] == TownTile.Road && (inside is null || inside[ty * plan.Width + tx]));
 
-    /// <summary>How far a pixel of a paved tile is from an edge it shares with open ground (99 when none is near).</summary>
-    private static int KerbDistance(TownPlan plan, int tx, int ty, int lx, int ly)
+    [Flags]
+    private enum OpenEdge : byte
     {
-        int d = 99;
-        if (ty > 0 && Open(plan[tx, ty - 1]))
-        {
-            d = Math.Min(d, ly);
-        }
+        North = 1,
+        South = 2,
+        West = 4,
+        East = 8,
+    }
 
-        if (ty < plan.Height - 1 && Open(plan[tx, ty + 1]))
-        {
-            d = Math.Min(d, Tile - 1 - ly);
-        }
+    private static OpenEdge AdjacentOpenEdges(TownPlan plan, int x, int y)
+    {
+        OpenEdge edges = 0;
+        if (y > 0 && Open(plan[x, y - 1])) edges |= OpenEdge.North;
+        if (y < plan.Height - 1 && Open(plan[x, y + 1])) edges |= OpenEdge.South;
+        if (x > 0 && Open(plan[x - 1, y])) edges |= OpenEdge.West;
+        if (x < plan.Width - 1 && Open(plan[x + 1, y])) edges |= OpenEdge.East;
+        return edges;
+    }
 
-        if (tx > 0 && Open(plan[tx - 1, ty]))
-        {
-            d = Math.Min(d, lx);
-        }
-
-        if (tx < plan.Width - 1 && Open(plan[tx + 1, ty]))
-        {
-            d = Math.Min(d, Tile - 1 - lx);
-        }
-
-        return d;
+    /// <summary>Distance to a verge shared with open ground, or 99 if the tile has none.</summary>
+    private static int KerbDistance(OpenEdge edges, int lx, int ly)
+    {
+        int distance = 99;
+        if ((edges & OpenEdge.North) != 0) distance = ly;
+        if ((edges & OpenEdge.South) != 0) distance = Math.Min(distance, Tile - 1 - ly);
+        if ((edges & OpenEdge.West) != 0) distance = Math.Min(distance, lx);
+        if ((edges & OpenEdge.East) != 0) distance = Math.Min(distance, Tile - 1 - lx);
+        return distance;
     }
 
     /// <summary>True for the pixel row of open ground right under a paved tile's kerb (the shadow side: below and right).</summary>
