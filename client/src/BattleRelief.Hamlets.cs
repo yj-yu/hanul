@@ -90,6 +90,28 @@ public partial class BattleRelief
                 yaw += Mathf.Pi;
             }
             Basis orientation = new(Vector3.Up, yaw);
+            float footingBelow = 0f;
+            if (!coastal)
+            {
+                float lowest = at.Y;
+                float highest = at.Y;
+                // Sample the corners and centre of each exposed wall in the masonry's frame.
+                ReadOnlySpan<Vector2I> perimeter =
+                [
+                    new(-1, -1), new(0, -1), new(1, -1), new(1, 0),
+                    new(1, 1), new(0, 1), new(-1, 1), new(-1, 0),
+                ];
+                foreach (Vector2I edge in perimeter)
+                {
+                    float ground = GroundBelow(new Vector3(edge.X * (width + 3f) * 0.5f, 0f, edge.Y * (depth + 3f) * 0.5f));
+                    lowest = Mathf.Min(lowest, ground);
+                    highest = Mathf.Max(highest, ground);
+                }
+
+                // Level the sill above the uphill ground and extend the retaining base into the downhill side.
+                at.Y += Mathf.Clamp(highest - at.Y - 0.85f, 0f, 5f);
+                footingBelow = lowest - at.Y - 0.65f;
+            }
             RegisterTroopCover(foot, width * 0.5f + roofHeight + deck);
             AddHouseShadow(castShadows, foot, new Vector2(width + 1.8f, depth + 1.8f),
                 baseY + roofHeight * 0.65f + deck, yaw, lighting.Direction);
@@ -102,7 +124,9 @@ public partial class BattleRelief
             }
             else
             {
-                Fit(stone, new Vector3(0f, 1f, 0f), new Vector3(width + 3f, 2f, depth + 3f));
+                const float sill = 2f;
+                Fit(stone, new Vector3(0f, (sill + footingBelow) * 0.5f, 0f),
+                    new Vector3(width + 3f, sill - footingBelow, depth + 3f));
             }
             Fit(body, new Vector3(0f, baseY * 0.5f, 0f), new Vector3(width, baseY, depth));
             float eaves = width + 8.6f;
@@ -119,7 +143,14 @@ public partial class BattleRelief
             Fit(beam, new Vector3(0f, doorY, face + 1.60f), new Vector3(0.69f, lintel - 2.3f, 0.48f));
             if (!coastal)
             {
-                Fit(stone, new Vector3(0f, 1.3f, face + 2.8f), new Vector3(jamb + 1.8f, 2.6f, 6.4f));
+                var lowerStep = new Vector3(0f, 0f, face + 5.4f);
+                float lowerBase = Mathf.Min(GroundBelow(lowerStep) - at.Y - 0.3f, 0f);
+                float upperBase = Mathf.Min(GroundBelow(new Vector3(0f, 0f, face + 2.2f)) - at.Y - 0.3f, 0f);
+                float tread = (lowerBase + 2.45f) * 0.5f;
+                Fit(stone, lowerStep + Vector3.Up * ((lowerBase + tread) * 0.5f),
+                    new Vector3(jamb + 2.8f, tread - lowerBase, 2.95f));
+                Fit(stone, new Vector3(0f, (upperBase + 2.45f) * 0.5f, face + 2.2f),
+                    new Vector3(jamb + 1.8f, 2.45f - upperBase, 3.85f));
             }
             foreach (float sign in new[] { -1f, 1f })
             {
@@ -153,6 +184,12 @@ public partial class BattleRelief
             {
                 float backX = (i % 2 == 0 ? -1f : 1f) * width * 0.19f;
                 AddOpening(new Vector3(backX, baseY * 0.56f, -face), -1f, 0f, false);
+            }
+
+            float GroundBelow(Vector3 local)
+            {
+                Vector3 offset = orientation * local;
+                return HeightAt(foot + new Vector2(offset.X, offset.Z / MeshStretch));
             }
 
             void AddOpening(Vector3 centre, float outward, float wallAngle, bool vent)
