@@ -32,8 +32,9 @@ internal sealed partial class TownSpatialView
 
         using var foam = FieldSurface();
         const int segments = 6;
-        foreach (Rect2 bridge in _fieldBridgeSpans)
+        foreach (FieldBridgeSpan span in _fieldBridgeSpans)
         {
+            Rect2 bridge = span.Bounds;
             for (int side = -1; side <= 1; side += 2)
             {
                 for (int i = 0; i < segments; i++)
