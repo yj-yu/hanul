@@ -326,6 +326,8 @@ internal sealed partial class TownSpatialView
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
+        _fieldBridgeLights.Clear();
+        _fieldBridgeLightsOn = false;
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
@@ -817,6 +819,7 @@ internal sealed partial class TownSpatialView
         deck.GenerateNormals();
         AddFieldSurface(deck, stone);
         AddFieldBridgeArch(footprint, stone, plinth);
+        AddFieldBridgeLanterns(footprint, timber, plinth);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, posts);
         foreach (float side in new[] { -1f, 1f })
