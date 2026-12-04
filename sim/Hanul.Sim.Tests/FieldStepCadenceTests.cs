@@ -48,4 +48,47 @@ public sealed class FieldStepCadenceTests
         Assert.False(FieldStepCadence.Advance(ref phase, 8f, true));
         Assert.True(FieldStepCadence.Advance(ref phase, 1f, true));
     }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
+    [InlineData(-1f)]
+    public void InvalidDistanceDoesNotPoisonTheNextFootContact(float distance)
+    {
+        float phase = 5f;
+        Assert.False(FieldStepCadence.Advance(ref phase, distance, true));
+        Assert.Equal(5f, phase);
+        Assert.True(FieldStepCadence.Advance(ref phase, 7f, true));
+        Assert.Equal(12f, phase);
+    }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(-1f)]
+    [InlineData(24f)]
+    public void InvalidPhaseRecoversWithoutASpuriousContact(float initial)
+    {
+        float phase = initial;
+        Assert.False(FieldStepCadence.Advance(ref phase, 7f, true));
+        Assert.Equal(7f, phase);
+        Assert.True(FieldStepCadence.Advance(ref phase, 5f, true));
+        Assert.Equal(12f, phase);
+    }
+
+    [Theory]
+    [InlineData(1099511627776f, 21f)]
+    [InlineData(float.MaxValue, 5f)]
+    public void HugeDistanceKeepsPhaseAndCoalescesContacts(float distance, float expected)
+    {
+        float phase = 5f;
+        Assert.True(FieldStepCadence.Advance(ref phase, distance, true));
+        Assert.Equal(expected, phase);
+        Assert.False(FieldStepCadence.Advance(ref phase, 0f, true));
+
+        phase = 5f;
+        Assert.False(FieldStepCadence.Advance(ref phase, distance, false));
+        Assert.Equal(expected, phase);
+    }
 }
