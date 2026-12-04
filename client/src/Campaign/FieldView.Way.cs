@@ -1476,7 +1476,7 @@ public partial class FieldView
         }
 
         // The tide on a shore path breathes with the hour: in at the flood, out at the ebb.
-        float tide = _waySea ? (world.Tide - 500) / 500f * 22f : 0f;
+        float tide = _waySea ? (FieldClock(world).Tide - 500) / 500f * 22f : 0f;
 
         for (int i = 0; i < _seas.Count; i++)
         {

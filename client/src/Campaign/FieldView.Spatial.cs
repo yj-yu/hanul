@@ -66,6 +66,31 @@ public partial class FieldView
         return view;
     }
 
+    private readonly record struct FieldClockVisuals(float Hour, Color Tint, float Moon,
+        Color GroundTint, Color ActorTint, string? Season, int Tide);
+
+    private CampaignWorld? _fieldClockWorld;
+    private int _fieldClockTick;
+    private FieldClockVisuals _fieldClock;
+
+    private ref readonly FieldClockVisuals FieldClock(CampaignWorld world)
+    {
+        int tick = world.Tick;
+        if (!ReferenceEquals(_fieldClockWorld, world) || _fieldClockTick != tick)
+        {
+            // The camera and scenery still animate between simulation ticks. Their lighting inputs need only one sample.
+            float hour = tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+            Color tint = Daylight.Tint(hour);
+            float moon = TownSpatialView.OutdoorNightStrength(hour);
+            _fieldClock = new FieldClockVisuals(hour, tint, moon, TownSpatialView.OutdoorGroundMoonlight(tint, moon),
+                TownSpatialView.OutdoorActorMoonlight(tint, moon), world.CurrentSeason?.Id, world.TideAt(tick));
+            _fieldClockTick = tick;
+            _fieldClockWorld = world;
+        }
+
+        return ref _fieldClock;
+    }
+
     private void UpdateSpatial(CampaignWorld world, float delta)
     {
         bool active = UseSpatial;
@@ -93,28 +118,23 @@ public partial class FieldView
             _spatial.SetWayPaving(way.Paved, way.OldRoad);
         }
 
-        float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
-        Color tint = Daylight.Tint(hour);
-        float moon = TownSpatialView.OutdoorNightStrength(hour);
-        Color groundTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
-        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
-        _spatial.SetOutdoorNightAmbient(moon);
-        string? season = world.CurrentSeason?.Id;
-        _spatial.UpdateAutumnLeaves(season);
-        string? visualSeason = TownView.SeasonOverride ?? season;
+        ref readonly var clock = ref FieldClock(world);
+        _spatial.SetOutdoorNightAmbient(clock.Moon);
+        _spatial.UpdateAutumnLeaves(clock.Season);
+        string? visualSeason = TownView.SeasonOverride ?? clock.Season;
         _spatial.UpdateFieldGroundSeason(visualSeason);
         _spatial.SetRegionalBackdropSeason(visualSeason);
-        _spatial.SetCoastalTide(world.Tide);
+        _spatial.SetCoastalTide(clock.Tide);
         _spatial.SetSeaMist(_seaMist);
-        _spatial.SetSkyMoon(world.MoonCycleDay, hour);
+        _spatial.SetSkyMoon(world.MoonCycleDay, clock.Hour);
         float rain = visualSeason?.EndsWith("summer", StringComparison.Ordinal) == true ? 1f : 0f;
-        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta, rain);
-        StageFieldActors(_spatial, world, actorTint, delta);
-        StageFieldBeasts(_spatial, world, tint);
-        StageSettledMonster(_spatial, tint);
+        _spatial.BeginFrame(-_camera, 1f, clock.GroundTint, clock.Hour, delta, rain);
+        StageFieldActors(_spatial, world, clock.ActorTint, delta);
+        StageFieldBeasts(_spatial, world, clock.Tint);
+        StageSettledMonster(_spatial, clock.Tint);
         StageFieldWayNodes(_spatial);
-        StageRoadPassers(_spatial, world, actorTint);
-        StageTravelCamps(_spatial, world, tint, hour);
+        StageRoadPassers(_spatial, world, clock.ActorTint);
+        StageTravelCamps(_spatial, world, clock.Tint, clock.Hour);
         StageMemorial(_spatial);
         UpdateSpatialLandmarks();
         _spatial.EndFrame();
