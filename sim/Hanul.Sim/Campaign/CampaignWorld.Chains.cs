@@ -49,7 +49,7 @@ public sealed partial class CampaignWorld
 
             if (def!.Other == "same_traveller")
             {
-                if (!RoadSubject(subject) || CharacterById(step.Other) is not { IsAlive: true } other
+                if (!RoadStoryParticipant(subject) || CharacterById(step.Other) is not { IsAlive: true } other
                     || Day - step.Day > RoadReunionWaitDays)
                 {
                     _chains.RemoveAt(i--);

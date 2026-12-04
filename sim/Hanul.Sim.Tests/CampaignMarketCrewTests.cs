@@ -93,6 +93,26 @@ public sealed class CampaignMarketCrewTests
         Assert.NotNull(world.QuoteMarketShift(hero, worker));
     }
 
+    [Fact]
+    public void AnUnplayedMarketCrewCanStartAndResolveItsOwnStory()
+    {
+        var (world, city, a, b, _) = Scene();
+        Morning(world, 0);
+        ContentId story = ContentId.Parse("core:event/zzz_living_shift");
+        Assert.True(world.IsWorkingMarketShift(a));
+        while (world.Day < 2 && !world.ScheduledCourtEvents.Any(step => step.Subject == a.Id || step.Subject == b.Id))
+        {
+            world.Advance([]);
+        }
+
+        ScheduledCourtEvent follow = Assert.Single(world.ScheduledCourtEvents, step => step.Subject == a.Id || step.Subject == b.Id);
+        Assert.True((follow.Subject == a.Id && follow.Other == b.Id) || (follow.Subject == b.Id && follow.Other == a.Id));
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.EventId == story);
+        Assert.Contains(world.SoulOf(a.Id)!.Memories, memory => memory.Kind == MemoryKind.SharedShiftDiscussed && memory.Other == b.Id);
+        Assert.True(a.RelationWith(b.Id) > 2);
+        Assert.Contains(world.SoulOf(b.Id)!.Memories, memory => memory.Kind == MemoryKind.SharedShiftDiscussed && memory.Other == a.Id);
+    }
+
     [Theory]
     [InlineData(0, "shift_tally")]
     [InlineData(1, "shift_time")]

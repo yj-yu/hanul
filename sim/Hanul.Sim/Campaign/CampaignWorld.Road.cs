@@ -30,9 +30,11 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<CourtEventDef> CourtOnlyEventDefs => _courtOnlyEventDefs ??= CourtEventDefs.Where(d => d.Subject != CourtEventSubject.Road && !d.ChainOnly && !d.Dilemma && !d.Artifact).ToList();
 
     /// <summary>Whose road has events of its own: a hero outside every court, and anyone leading a band or a gang there.</summary>
-    private bool RoadSubject(Character person) =>
-        person.IsAlive && person.Faction < 0 && person.Post is (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief)
-        && (IsHero(person.Id) || person.Post != CharacterPost.Drifter) && person.IsAdultAt(Day, DaysPerYear);
+    private bool RoadSubject(Character person) => RoadStoryParticipant(person) && (IsHero(person.Id) || person.Post != CharacterPost.Drifter);
+
+    private bool RoadStoryParticipant(Character person) => person.IsAlive && person.Faction < 0
+        && person.Post is (CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief)
+        && person.IsAdultAt(Day, DaysPerYear);
 
     private void RoadEventsDaily()
     {
@@ -66,10 +68,8 @@ public sealed partial class CampaignWorld
                     }
                 }
 
-                if (shifts.Count > 0 && RecentCoworker(person, region) is { } shift && FireRoadEvent(person, shifts, shift.Other))
+                if (shifts.Count > 0 && TryTellShiftStory(person, region, shifts, autonomous: false))
                 {
-                    RememberRoadAccount(person.Id, shift.Other, shift, MemoryKind.SharedShiftDiscussed);
-                    RememberRoadAccount(shift.Other, person.Id, shift, MemoryKind.SharedShiftDiscussed);
                     continue;
                 }
 
@@ -89,6 +89,38 @@ public sealed partial class CampaignWorld
                 FireRoadEvent(person, ordinary);
             }
         }
+
+        if (shifts.Count > 0)
+        {
+            TellLocalWorkStories(shifts);
+        }
+    }
+
+    private void TellLocalWorkStories(IReadOnlyList<CourtEventDef> shifts)
+    {
+        // Work crews have their own stories even when neither worker is played.
+        foreach (Character person in _people)
+        {
+            if (person.Post != CharacterPost.Drifter || IsHero(person.Id) || !RoadStoryParticipant(person)
+                || Awaiting(person.Id) || CityAt(person.Region) is null || !AtRestForSaga(person) || IsBusy(person))
+            {
+                continue;
+            }
+
+            TryTellShiftStory(person, person.Region, shifts, autonomous: true);
+        }
+    }
+
+    private bool TryTellShiftStory(Character person, int region, IReadOnlyList<CourtEventDef> shifts, bool autonomous)
+    {
+        if (RecentCoworker(person, region, autonomous) is not { } shift || !FireRoadEvent(person, shifts, shift.Other))
+        {
+            return false;
+        }
+
+        RememberRoadAccount(person.Id, shift.Other, shift, MemoryKind.SharedShiftDiscussed);
+        RememberRoadAccount(shift.Other, person.Id, shift, MemoryKind.SharedShiftDiscussed);
+        return true;
     }
 
     /// <summary>The home named in this displacement account, as it was recorded when the scene opened.</summary>
@@ -149,7 +181,7 @@ public sealed partial class CampaignWorld
         return residents;
     }
 
-    private Memory? RecentCoworker(Character subject, int region)
+    private Memory? RecentCoworker(Character subject, int region, bool autonomous)
     {
         if (SoulOf(subject.Id) is not { } soul)
         {
@@ -159,7 +191,7 @@ public sealed partial class CampaignWorld
         foreach (Memory work in RecentRoadAccounts(soul, MemoryKind.SharedMarketShift, MemoryKind.SharedShiftDiscussed))
         {
             if (work.Other != subject.Id && CharacterById(work.Other) is { } other && !IsBusy(other)
-                && SagaSubjectIsHere(other.Id, region)
+                && (!autonomous || !IsHero(other.Id)) && SagaSubjectIsHere(other.Id, region)
                 && SoulOf(other.Id)?.Memories.Any(item => item.Kind == MemoryKind.SharedMarketShift && item.Day == work.Day
                     && item.Other == subject.Id && item.Region == work.Region) == true)
             {
@@ -227,7 +259,7 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        int roll = Random.NextInt(total);
+        int roll = forcedOther >= 0 && defs.Count == 1 ? 0 : Random.NextInt(total);
         CourtEventDef? def = null;
         for (int d = 0; d < defs.Count && def is null; d++)
         {
