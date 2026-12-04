@@ -465,7 +465,7 @@ internal sealed partial class TownSpatialView : Node2D
     private const float OutdoorIdleRenderInterval = 1f / 30f;
     private float _idleRenderElapsed;
 
-    private void ScheduleOutdoorRender(float delta, bool cameraMoving)
+    private bool ScheduleOutdoorRender(float delta, bool cameraMoving)
     {
         if (!GameOptions.LowGraphics || cameraMoving || delta <= 0f)
         {
@@ -474,7 +474,7 @@ internal sealed partial class TownSpatialView : Node2D
             {
                 _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
             }
-            return;
+            return true;
         }
 
         // Render every frame while following or rotating. A still Light-mode camera only redraws at 30 Hz.
@@ -483,7 +483,9 @@ internal sealed partial class TownSpatialView : Node2D
         {
             _idleRenderElapsed = Mathf.Max(0f, _idleRenderElapsed - OutdoorIdleRenderInterval);
             _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            return true;
         }
+        return false;
     }
 
     internal void SetActive(bool active)
@@ -503,11 +505,12 @@ internal sealed partial class TownSpatialView : Node2D
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
-    internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness)
+    internal bool BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness,
+        bool stageOnIdle = true)
     {
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
-        ScheduleOutdoorRender(delta, TrackCamera(centre, zoom, delta));
+        bool stageActors = ScheduleOutdoorRender(delta, TrackCamera(centre, zoom, delta)) || stageOnIdle;
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour, wetness);
         UpdateOutdoorRain(wetness);
@@ -521,7 +524,11 @@ internal sealed partial class TownSpatialView : Node2D
 
         SetLanternEmission(night);
         SetFieldBridgeLights(night);
-        BeginActorFrame();
+        if (stageActors)
+        {
+            BeginActorFrame();
+        }
+        return stageActors;
     }
 
     internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundActorSpatial(world));

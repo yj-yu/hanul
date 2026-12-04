@@ -91,7 +91,7 @@ public partial class FieldView
         return ref _fieldClock;
     }
 
-    private void UpdateSpatial(CampaignWorld world, float delta)
+    private void UpdateSpatial(CampaignWorld world, float delta, bool visualStateChanged)
     {
         bool active = UseSpatial;
         if (_spatial is null)
@@ -106,7 +106,8 @@ public partial class FieldView
         }
 
         Way? way = _way >= 0 ? world.Ways[_way] : null;
-        if (_spatialDirty)
+        bool rebuilt = _spatialDirty;
+        if (rebuilt)
         {
             _spatialDirty = false;
             BuildSpatial(world, _spatial);
@@ -133,7 +134,12 @@ public partial class FieldView
             float value = 0.2126f * groundTint.R + 0.7152f * groundTint.G + 0.0722f * groundTint.B;
             groundTint = groundTint.Lerp(new Color(value, value, value), 0.55f);
         }
-        _spatial.BeginFrame(-_camera, 1f, groundTint, clock.Hour, delta, rain);
+        // Keep boat steering and position-dependent UI current even when the viewport reuses its last frame.
+        bool stageOnIdle = _sea || rebuilt || visualStateChanged;
+        if (!_spatial.BeginFrame(-_camera, 1f, groundTint, clock.Hour, delta, rain, stageOnIdle))
+        {
+            return;
+        }
         StageFieldActors(_spatial, world, clock.ActorTint, delta);
         StageFieldBeasts(_spatial, world, clock.Tint);
         StageSettledMonster(_spatial, clock.Tint);
