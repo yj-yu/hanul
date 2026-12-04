@@ -10,20 +10,24 @@ public partial class FieldView
     private static readonly ContentId FujigamaLanternRoad = ContentId.Parse("core:landmark/lantern_road_fujigama");
     private static readonly ContentId ZaiganSaltMirror = ContentId.Parse("core:landmark/salt_mirror");
     private TownSpatialView? _spatial;
+    private readonly HashSet<int> _stagedFieldActors = new(MaxVisualFollowers + 1);
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model, bool Visible)> _spatialLandmarks = new();
     private readonly Dictionary<int, Aabb?> _spatialLandmarkBounds = new();
     private readonly HashSet<int> _spatialExitRegions = new();
     private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
-    private bool _spatialWayCamp;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
     private readonly List<WayNode> _spatialGatherSprites = new();
     private const float RoadClearanceMargin = 29f;
     private const float TerrainBlendMargin = 45f;
     private const float TerrainRoadReach = RoadClearanceMargin + TerrainBlendMargin;
+    private const float TerrainRoadCellSize = 128f;
     private readonly List<ClearanceSegment> _terrainRoadSegments = new();
     private readonly record struct ClearanceSegment(Vector2 Start, Vector2 Direction, float LengthSquared, Rect2 Bounds);
+    private List<int>?[] _terrainRoadCells = Array.Empty<List<int>?>();
+    private Vector2I _terrainRoadOrigin;
+    private Vector2I _terrainRoadSize;
     private bool _spatialSupported;
     private bool UseSpatial => _spatialSupported;
     private bool SpatialActive => _spatial is { Visible: true };
@@ -62,7 +66,32 @@ public partial class FieldView
         return view;
     }
 
-    private void UpdateSpatial(CampaignWorld world, float delta)
+    private readonly record struct FieldClockVisuals(float Hour, Color Tint, float Moon,
+        Color GroundTint, Color ActorTint, string? Season, int Tide);
+
+    private CampaignWorld? _fieldClockWorld;
+    private int _fieldClockTick;
+    private FieldClockVisuals _fieldClock;
+
+    private ref readonly FieldClockVisuals FieldClock(CampaignWorld world)
+    {
+        int tick = world.Tick;
+        if (!ReferenceEquals(_fieldClockWorld, world) || _fieldClockTick != tick)
+        {
+            // The camera and scenery still animate between simulation ticks. Their lighting inputs need only one sample.
+            float hour = tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+            Color tint = Daylight.Tint(hour);
+            float moon = TownSpatialView.OutdoorNightStrength(hour);
+            _fieldClock = new FieldClockVisuals(hour, tint, moon, TownSpatialView.OutdoorGroundMoonlight(tint, moon),
+                TownSpatialView.OutdoorActorMoonlight(tint, moon), world.CurrentSeason?.Id, world.TideAt(tick));
+            _fieldClockTick = tick;
+            _fieldClockWorld = world;
+        }
+
+        return ref _fieldClock;
+    }
+
+    private void UpdateSpatial(CampaignWorld world, float delta, bool visualStateChanged)
     {
         bool active = UseSpatial;
         if (_spatial is null)
@@ -77,11 +106,10 @@ public partial class FieldView
         }
 
         Way? way = _way >= 0 ? world.Ways[_way] : null;
-        bool hasWayCamp = way is { Camp: > 0 };
-        if (_spatialDirty || _spatialWayCamp != hasWayCamp)
+        bool rebuilt = _spatialDirty;
+        if (rebuilt)
         {
             _spatialDirty = false;
-            _spatialWayCamp = hasWayCamp;
             BuildSpatial(world, _spatial);
         }
         if (way is not null)
@@ -89,28 +117,35 @@ public partial class FieldView
             _spatial.SetWayPaving(way.Paved, way.OldRoad);
         }
 
-        float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
-        Color tint = Daylight.Tint(hour);
-        float moon = TownSpatialView.OutdoorNightStrength(hour);
-        Color groundTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
-        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
-        _spatial.SetOutdoorNightAmbient(moon);
-        string? season = world.CurrentSeason?.Id;
-        _spatial.UpdateAutumnLeaves(season);
-        string? visualSeason = TownView.SeasonOverride ?? season;
+        ref readonly var clock = ref FieldClock(world);
+        _spatial.SetOutdoorNightAmbient(clock.Moon);
+        _spatial.UpdateAutumnLeaves(clock.Season);
+        string? visualSeason = TownView.SeasonOverride ?? clock.Season;
         _spatial.UpdateFieldGroundSeason(visualSeason);
         _spatial.SetRegionalBackdropSeason(visualSeason);
-        _spatial.SetCoastalTide(world.Tide);
+        _spatial.SetCoastalTide(clock.Tide);
         _spatial.SetSeaMist(_seaMist);
-        _spatial.SetSkyMoon(world.MoonCycleDay, hour);
+        _spatial.SetSkyMoon(world.MoonCycleDay, clock.Hour);
         float rain = visualSeason?.EndsWith("summer", StringComparison.Ordinal) == true ? 1f : 0f;
-        _spatial.BeginFrame(-_camera, 1f, groundTint, hour, delta, rain);
-        StageFieldActors(_spatial, world, actorTint, delta);
-        StageFieldBeasts(_spatial, world, tint);
-        StageSettledMonster(_spatial, tint);
+        Color groundTint = clock.GroundTint;
+        if (_way >= 0 && _waySea && clock.Tint.R > clock.Tint.G)
+        {
+            // Let direct sunlight supply the warm edge while the ambient ground stays closer to neutral.
+            float value = 0.2126f * groundTint.R + 0.7152f * groundTint.G + 0.0722f * groundTint.B;
+            groundTint = groundTint.Lerp(new Color(value, value, value), 0.55f);
+        }
+        // Keep boat steering and position-dependent UI current even when the viewport reuses its last frame.
+        bool stageOnIdle = _sea || rebuilt || visualStateChanged;
+        if (!_spatial.BeginFrame(-_camera, 1f, groundTint, clock.Hour, delta, rain, stageOnIdle))
+        {
+            return;
+        }
+        StageFieldActors(_spatial, world, clock.ActorTint, delta);
+        StageFieldBeasts(_spatial, world, clock.Tint);
+        StageSettledMonster(_spatial, clock.Tint);
         StageFieldWayNodes(_spatial);
-        StageRoadPassers(_spatial, world, actorTint);
-        StageTravelCamps(_spatial, world, tint, hour);
+        StageRoadPassers(_spatial, world, clock.ActorTint);
+        StageTravelCamps(_spatial, world, clock.Tint, clock.Hour);
         StageMemorial(_spatial);
         UpdateSpatialLandmarks();
         _spatial.EndFrame();
@@ -258,6 +293,7 @@ public partial class FieldView
             {
                 spatial.AddFieldBridge(RiverBridgeAt(bridge));
             }
+            spatial.AddFieldBridgeWakes(channel);
         }
 
         if (onWay)
@@ -277,7 +313,7 @@ public partial class FieldView
             for (int i = 0; i < _roads.Count; i++)
             {
                 bool highway = _roadIsHighway[i];
-                Vector2[] road = _roads[i];
+                Vector2[] road = RegionalRoadPath(i);
                 Exit exit = _exits[i];
                 Vector2 beyond = FieldRelief.ContinueRoad(road[^1], road[^2]);
                 bool extend = !exit.ToSea && (_seas.Count == 0 || Shore(road[^1], beyond, bayOnly: true) == beyond);
@@ -328,11 +364,14 @@ public partial class FieldView
             }
         }
 
+        // The clearing belongs to the road. Its camp can appear or empty while the landscape stays in place.
+        Vector2? campClearing = onWay && !_waySea ? CampPos : null;
+
         bool ClearForDecoration(Vector2 at)
         {
-            if (_spatialWayCamp)
+            if (campClearing is { } clearing)
             {
-                Vector2 fromCamp = at - CampPos;
+                Vector2 fromCamp = at - clearing;
                 if (Mathf.Abs(fromCamp.X) < 59f && Mathf.Abs(fromCamp.Y) < 42f)
                 {
                     return false;
@@ -358,6 +397,12 @@ public partial class FieldView
                     spatial.AddCoastalGroundcover(centre, radii, (size * 0.5f - centre).Normalized(),
                         world.Seed, CanPlaceCoastalPlant);
                 }
+            }
+
+            if (onWay && biome == Terrain.Coast)
+            {
+                spatial.AddCoastalPathGrass(route, world.Seed ^ (ulong)_way,
+                    at => CanPlaceCoastalPlant(at) && !IsWater(at));
             }
 
             bool CanPlaceCoastalPlant(Vector2 at)
@@ -395,7 +440,7 @@ public partial class FieldView
             spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>
                 Walkable(point) && !NearRoad(point, 24f) && ClearForDecoration(point));
         }
-        IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
+        IReadOnlyList<GroundArt.Decoration> decor = campClearing.HasValue || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome, towardShore);
         spatial.AddFieldUnderstory(decor);
@@ -447,8 +492,8 @@ public partial class FieldView
             return true;
         }
 
-        Vector2 feet = FieldPoint(site.Feet, -_camera);
-        return new Rect2(feet + site.Hit.Position - site.Feet, site.Hit.Size).Grow(4f).HasPoint(screen);
+        return _spatial!.TryProjectFieldGround(site.Feet, out Vector2 feet)
+            && new Rect2(feet + site.Hit.Position - site.Feet, site.Hit.Size).Grow(4f).HasPoint(screen);
     }
 
     private Vector2 SiteFacingRoad(Vector2 feet)
@@ -473,6 +518,14 @@ public partial class FieldView
     private void PrepareTerrainRoadSegments()
     {
         _terrainRoadSegments.Clear();
+        if (_gateApproach is { } approach)
+        {
+            for (int i = 1; i < approach.Length; i++)
+            {
+                Add(approach[i - 1], approach[i]);
+            }
+        }
+
         for (int index = 0; index < _roads.Count; index++)
         {
             Vector2[] road = _roads[index];
@@ -491,6 +544,8 @@ public partial class FieldView
             }
         }
 
+        IndexTerrainRoadSegments();
+
         void Add(Vector2 start, Vector2 end)
         {
             Vector2 direction = end - start;
@@ -498,6 +553,84 @@ public partial class FieldView
             var bounds = new Rect2(start.Min(end), direction.Abs()).Grow(TerrainRoadReach + 1f);
             _terrainRoadSegments.Add(new ClearanceSegment(start, direction, direction.LengthSquared(), bounds));
         }
+    }
+
+    private void IndexTerrainRoadSegments()
+    {
+        if (_terrainRoadSegments.Count == 0)
+        {
+            _terrainRoadSize = Vector2I.Zero;
+            return;
+        }
+
+        Rect2 firstBounds = _terrainRoadSegments[0].Bounds;
+        Vector2I lower = TerrainRoadCell(firstBounds.Position);
+        Vector2I upper = TerrainRoadCell(firstBounds.End);
+        foreach (ClearanceSegment segment in _terrainRoadSegments)
+        {
+            lower = lower.Min(TerrainRoadCell(segment.Bounds.Position));
+            upper = upper.Max(TerrainRoadCell(segment.Bounds.End));
+        }
+
+        _terrainRoadOrigin = lower;
+        _terrainRoadSize = upper - lower + Vector2I.One;
+        int count = _terrainRoadSize.X * _terrainRoadSize.Y;
+        if (_terrainRoadCells.Length < count)
+        {
+            _terrainRoadCells = new List<int>?[count];
+        }
+        else
+        {
+            for (int i = 0; i < count; i++)
+            {
+                _terrainRoadCells[i]?.Clear();
+            }
+        }
+
+        // Store the existing expanded bounds in each intersecting cell. Queries still test the exact bounds.
+        for (int i = 0; i < _terrainRoadSegments.Count; i++)
+        {
+            Rect2 segment = _terrainRoadSegments[i].Bounds;
+            Vector2I first = TerrainRoadCell(segment.Position) - _terrainRoadOrigin;
+            Vector2I last = TerrainRoadCell(segment.End) - _terrainRoadOrigin;
+            for (int y = first.Y; y <= last.Y; y++)
+            {
+                for (int x = first.X; x <= last.X; x++)
+                {
+                    (_terrainRoadCells[y * _terrainRoadSize.X + x] ??= new List<int>()).Add(i);
+                }
+            }
+        }
+    }
+
+    private static Vector2I TerrainRoadCell(Vector2 point) =>
+        new(Mathf.FloorToInt(point.X / TerrainRoadCellSize), Mathf.FloorToInt(point.Y / TerrainRoadCellSize));
+
+    private float TerrainRoadDistanceSquared(Vector2 at)
+    {
+        const float maxDistance = TerrainRoadReach * TerrainRoadReach;
+        Vector2I cell = TerrainRoadCell(at) - _terrainRoadOrigin;
+        if ((uint)cell.X >= (uint)_terrainRoadSize.X || (uint)cell.Y >= (uint)_terrainRoadSize.Y
+            || _terrainRoadCells[cell.Y * _terrainRoadSize.X + cell.X] is not { } candidates)
+        {
+            return maxDistance;
+        }
+
+        float search = maxDistance;
+        foreach (int index in candidates)
+        {
+            ClearanceSegment segment = _terrainRoadSegments[index];
+            if (!segment.Bounds.HasPoint(at))
+            {
+                continue;
+            }
+
+            Vector2 nearest = segment.LengthSquared > 0.0001f
+                ? segment.Start + segment.Direction * Mathf.Clamp((at - segment.Start).Dot(segment.Direction) / segment.LengthSquared, 0f, 1f)
+                : segment.Start;
+            search = Mathf.Min(search, nearest.DistanceSquaredTo(at));
+        }
+        return search;
     }
 
     private float TerrainClearance(Vector2 at) => TerrainClearance(at, 165f);
@@ -530,19 +663,7 @@ public partial class FieldView
             return 0f;
         }
 
-        float search = TerrainRoadReach * TerrainRoadReach;
-        foreach (ClearanceSegment segment in _terrainRoadSegments)
-        {
-            if (!segment.Bounds.HasPoint(at))
-            {
-                continue;
-            }
-            Vector2 nearest = segment.LengthSquared > 0.0001f
-                ? segment.Start + segment.Direction * Mathf.Clamp((at - segment.Start).Dot(segment.Direction) / segment.LengthSquared, 0f, 1f)
-                : segment.Start;
-            search = Mathf.Min(search, nearest.DistanceSquaredTo(at));
-        }
-        clearance = Mathf.Min(clearance, Mathf.Sqrt(search) - RoadClearanceMargin);
+        clearance = Mathf.Min(clearance, Mathf.Sqrt(TerrainRoadDistanceSquared(at)) - RoadClearanceMargin);
         return Mathf.SmoothStep(0f, TerrainBlendMargin, clearance);
 
         float ShoreClearance(Vector2 centre, Vector2 radii)
@@ -640,6 +761,7 @@ public partial class FieldView
 
     private void StageFieldActors(TownSpatialView view, CampaignWorld world, Color tint, float delta)
     {
+        _stagedFieldActors.Clear();
         if (_run?.Hero is not { } hero)
         {
             return;
@@ -687,6 +809,7 @@ public partial class FieldView
             view.AddContact(feet, field: true);
             view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left,
                 markOcclusion: person.Id == hero.Id);
+            _stagedFieldActors.Add(person.Id);
         }
 
         (bool Left, bool Rear) ProjectFacing(Vector2 heading)

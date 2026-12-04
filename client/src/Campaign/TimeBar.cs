@@ -13,25 +13,26 @@ namespace Hanul.Client.Campaign;
 public sealed partial class TimeBar : Control
 {
     public const int BarWidth = 128;
-    public const int BarHeight = 50;
+    public const int BarHeight = 56;
     private const int Edge = 7;
     private const int ButtonWidth = (BarWidth - 2 * Edge) / (WorldClock.Levels + 1);
     private const int ButtonInset = (BarWidth - ButtonWidth * (WorldClock.Levels + 1)) / 2;
     private const int ButtonHeight = 13;
-    private const int ButtonY = 26;
+    private const int ButtonY = 30;
 
     private StyleBox? _box;
     private StyleBox? _speedTray;
     private StyleBox? _buttonHoverBox;
     private StyleBox? _buttonActiveBox;
     private StyleBox? _buttonPacedBox;
+    private GradientTexture1D? _daylightTrack;
     private Label? _year;
+    private Label? _dayPart;
     private Label? _day;
     private Label? _hour;
     private Label? _status;
     private WorldClock? _clock;
     private double _progress;
-    private int _hourNow;
     private int _seenStops;
     private float _flash;
     private int _hover = -1;
@@ -64,13 +65,18 @@ public sealed partial class TimeBar : Control
         _buttonHoverBox = UiTheme.Flat(UiTheme.TintHover, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0);
         _buttonActiveBox = UiTheme.Flat(UiTheme.AccentSoft, UiTheme.JourneyBrass, UiTheme.RadiusSmall);
         _buttonPacedBox = UiTheme.Flat(UiTheme.Surface, UiPalette.Sky, UiTheme.RadiusSmall);
+        _daylightTrack = MakeDaylightTrack();
         const int hourWidth = 29;
-        _year = AddLine(TextStyle.Small, new Rect2(Edge, 2, BarWidth - 2 * Edge, 9), UiTheme.JourneySecondary);
-        _hour = AddLine(TextStyle.Body, new Rect2(BarWidth - Edge - hourWidth, 10, hourWidth, 14), UiPalette.Cream, HorizontalAlignment.Right);
+        const int dayPartWidth = 35;
+        _year = AddLine(TextStyle.Small, new Rect2(Edge, 2, BarWidth - 2 * Edge - dayPartWidth - UiTheme.Space2, 10),
+            UiTheme.JourneySecondary);
+        _dayPart = AddLine(TextStyle.Small, new Rect2(BarWidth - Edge - dayPartWidth, 2, dayPartWidth, 10), UiTheme.JourneySecondary,
+            HorizontalAlignment.Right);
+        _hour = AddLine(TextStyle.Body, new Rect2(BarWidth - Edge - hourWidth, 13, hourWidth, 15), UiPalette.Cream, HorizontalAlignment.Right);
         _hour.AddThemeFontOverride("font", PixelFont.Bold);
-        _day = AddLine(TextStyle.Heading, new Rect2(Edge, 10, BarWidth - 2 * Edge - hourWidth - UiTheme.Space1, 14), UiPalette.GoldHi,
+        _day = AddLine(TextStyle.Heading, new Rect2(Edge, 13, BarWidth - 2 * Edge - hourWidth - UiTheme.Space1, 15), UiPalette.GoldHi,
             fontSize: UiTheme.CampaignHeadingSize);
-        _status = AddLine(TextStyle.Small, new Rect2(Edge, 39, BarWidth - 2 * Edge, 10), UiTheme.JourneySecondary,
+        _status = AddLine(TextStyle.Small, new Rect2(Edge, 44, BarWidth - 2 * Edge, 11), UiTheme.JourneySecondary,
             fontSize: UiTheme.JourneyDetailSize);
         MouseExited += () => { _hover = -1; QueueRedraw(); };
 
@@ -99,8 +105,8 @@ public sealed partial class TimeBar : Control
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
         _progress = dayProgress;
-        _hourNow = date.Hour;
         Set(_year, TimeText.YearName(date));
+        Set(_dayPart, TimeText.DayPart(date.Hour));
         string day = TimeText.DayName(date);
         if (_day!.Text != day)
         {
@@ -183,13 +189,10 @@ public sealed partial class TimeBar : Control
             return;
         }
 
-        // The day's progress: night blue to day gold, with a mark for the sun.
-        var track = new Rect2(Edge, 24, BarWidth - 2 * Edge, 1);
-        DrawRect(track, UiTheme.CampaignDivider);
-        float sun = (float)(track.Size.X * _progress);
-        bool day = _hourNow is >= 6 and < 19;
-        DrawRect(new Rect2(track.Position, new Vector2(sun, 1)), day ? UiPalette.Gold : UiPalette.Sky);
-        DrawCircle(new Vector2(track.Position.X + sun, track.Position.Y + 0.5f), 1.6f, day ? UiPalette.GoldHi : UiPalette.Cream);
+        var track = new Rect2(Edge, 28, BarWidth - 2 * Edge, 1);
+        DrawTextureRect(_daylightTrack!, track, tile: false);
+        var now = new Vector2(track.Position.X + (float)(track.Size.X * _progress), track.Position.Y + 0.5f);
+        DrawCircle(now, 1.6f, UiPalette.Cream, antialiased: true);
 
         DrawStyleBox(_speedTray!, new Rect2(Edge, ButtonY, BarWidth - 2 * Edge, ButtonHeight));
         bool paused = !_clock.Running;
@@ -232,6 +235,21 @@ public sealed partial class TimeBar : Control
             float a = 0.5f + 0.5f * Mathf.Sin(_flash * 12f);
             DrawRect(new Rect2(Vector2.Zero, Size), new Color(UiPalette.GoldHi, 0.8f * a * Math.Min(1f, _flash)), filled: false, width: 2f);
         }
+    }
+
+    private static GradientTexture1D MakeDaylightTrack()
+    {
+        // Sample the terrain's lighting curve into an ink-blue to brass timeline.
+        const int hours = 24;
+        var stops = new float[hours + 1];
+        var colors = new Color[stops.Length];
+        for (int hour = 0; hour <= hours; hour++)
+        {
+            stops[hour] = hour / (float)hours;
+            Color light = Daylight.Tint(hour);
+            colors[hour] = new Color(0.06f + 0.70f * light.R, 0.12f + 0.50f * light.G, 0.34f + 0.13f * light.B);
+        }
+        return new GradientTexture1D { Gradient = new Gradient { Offsets = stops, Colors = colors }, Width = 128 };
     }
 
     private static Rect2 ButtonRect(int button) => new(ButtonInset + button * ButtonWidth, ButtonY, ButtonWidth, ButtonHeight);
@@ -299,7 +317,7 @@ public sealed partial class TimeBar : Control
         }
 
         lines.Append(TimeText.DayName(date)).Append('\n');
-        lines.Append(TimeText.DayPart(date.Hour)).Append(' ').Append(TimeText.HourName(date)).Append('\n');
+        lines.Append(_dayPart!.Text).Append(' ').Append(TimeText.HourName(date)).Append('\n');
         if (stopLine.Length > 0)
         {
             lines.Append(stopLine).Append('\n');

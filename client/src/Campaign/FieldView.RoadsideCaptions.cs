@@ -23,7 +23,7 @@ public partial class FieldView
         _roadsideLabels.Add(new RoadsideCaption(name, bottom, bottom.DistanceSquaredTo(_roadsideHero), tint, priority, surface));
     }
 
-    private void DrawRoadsideCaptions(Vector2 offset)
+    private void DrawRoadsideCaptions()
     {
         _placedRoadsideLabels.Clear();
         if (_postcardFrame || _roadsideLabels.Count == 0)
@@ -44,17 +44,10 @@ public partial class FieldView
             _roadsideCaptionLanguage = language;
         }
 
-        // Keep clickable destination signs clear even when a traveller or cart passes the milestone.
-        foreach (Exit exit in _exits)
+        // Reserve the bounds of signs actually placed this frame.
+        foreach (var drawn in _drawnExitTags)
         {
-            if (ExitInView(exit))
-            {
-                Rect2 bounds = ExitTag(exit, FieldPoint(exit.Point, offset));
-                if (!FieldActionOverlaps(bounds))
-                {
-                    _placedRoadsideLabels.Add(bounds.Grow(2f));
-                }
-            }
+            _placedRoadsideLabels.Add(drawn.Bounds.Grow(2f));
         }
 
         foreach (RoadsideCaption label in _roadsideLabels)

@@ -6,6 +6,9 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const float DistantReefDistance = 128f;
+    private const float HarbourReefReach = DistantReefDistance + 46f;
+
     private const string HarbourMooringRippleShader = """
         shader_type spatial;
         render_mode cull_disabled, blend_mix, depth_draw_never, specular_disabled;
@@ -86,7 +89,7 @@ internal sealed partial class TownSpatialView
         var tidalRocks = new List<Transform3D>();
         var shelves = new List<Transform3D>();
         var pebbles = new List<Transform3D>();
-        foreach ((float along, float distance, float scale) in new[] { (0.33f, 57f, 1f), (0.52f, 128f, 1.7f), (0.74f, 77f, 0.72f) })
+        foreach ((float along, float distance, float scale) in new[] { (0.33f, 57f, 1f), (0.52f, DistantReefDistance, 1.7f), (0.74f, 77f, 0.72f) })
         {
             uint hash = TownGround.Hash((int)(size.X * along), (int)distance, (ulong)region);
             Vector2 focus = new(size.X * along + (int)(hash % 43) - 21f, size.Y + distance);

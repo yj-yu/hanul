@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -150,33 +151,12 @@ public sealed class UnitSprites
             return cached;
         }
 
-        string common = role switch
-        {
-            "smith" => "smith",
-            "merchant" or "scholar" or "elder" or "innkeeper" => "merchant",
-            "monk" or "pilgrim" => "elder",
-            "farmwife" or "lady" or "maid" => "farmwife",
-            _ => female ? "farmwife" : "porter",
-        };
-        string gender = female ? "female" : "male";
-        ImageTexture? Resolve(string origin, string costume) =>
-            LoadDirectionalFolk(origin, $"{costume}_{gender}", rear) ?? LoadDirectionalFolk(origin, costume, rear);
-
-        ImageTexture? sheet = Resolve(culture.Name, role);
-        if (sheet is null && common != role)
-        {
-            sheet = Resolve(culture.Name, common);
-        }
-        if (sheet is null)
-        {
-            // Species-specific everyday clothing preserves the civilian's silhouette until their job has its own sheet.
-            sheet = Resolve(culture.Name, "commoner") ?? Resolve("hanmoe", role);
-        }
-        if (sheet is null && common != role)
-        {
-            sheet = Resolve("hanmoe", common);
-        }
-        return _folkCostumes[key] = sheet;
+        var pair = CivilianCostumePolicy.Resolve(culture.Name, role, female, LoadDirectionalFolk,
+            (front, back) => front.GetWidth() == back.GetWidth() && front.GetHeight() == back.GetHeight(),
+            sheet => CivilianCostumePolicy.HasWalkingFrames(sheet.GetWidth(), sheet.GetHeight(), FrameSize));
+        _folkCostumes[(culture, role, false, female)] = pair.Front;
+        _folkCostumes[(culture, role, true, female)] = pair.Rear;
+        return rear ? pair.Rear : pair.Front;
     }
 
     private ImageTexture? LoadDirectionalFolk(string culture, string role, bool rear)
@@ -233,9 +213,7 @@ public sealed class UnitSprites
 
     public static int WalkFrame(float distance, bool directional, float scale = 1f, int phaseOffset = 0)
     {
-        int poses = directional ? 8 : 4;
-        float pixelsPerPose = 24f / poses;
-        return 1 + ((int)(distance / (pixelsPerPose * scale)) + phaseOffset) % poses;
+        return Hanul.Shared.Presentation.WalkPose.Frame(distance, directional, scale, phaseOffset);
     }
 
     /// <summary>Pins the upper body across the gameplay walk poses in the loaded atlas.</summary>

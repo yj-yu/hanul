@@ -31,6 +31,23 @@ public sealed class TravellerIdlePolicyTests
     }
 
     [Theory]
+    [InlineData(40, 40, 40, true)]
+    [InlineData(40, 160, 160, true)]
+    [InlineData(40, 40, 160, false)]
+    [InlineData(40, 160, 40, false)]
+    [InlineData(40, 40, 0, false)]
+    [InlineData(40, 0, 40, false)]
+    [InlineData(40, 0, 0, false)]
+    [InlineData(40, 41, 41, false)]
+    [InlineData(32, 64, 64, true)]
+    [InlineData(0, 0, 0, false)]
+    public void FallbackRequiresCompleteMatchingRowsInBothHeadings(int size, int height, int opposite, bool expected)
+    {
+        Assert.Equal(expected, TravellerIdlePolicy.HasMatchingRows(size, height, opposite));
+        Assert.Equal(expected, TravellerIdlePolicy.HasMatchingRows(size, opposite, height));
+    }
+
+    [Theory]
     [InlineData(40, 160, 160, true)]
     [InlineData(40, 80, 80, true)]
     [InlineData(40, 40, 40, false)]
@@ -43,6 +60,21 @@ public sealed class TravellerIdlePolicyTests
     public void OtherAdultsUseTravelArtOnlyWithMatchingPaletteRows(int size, int height, int opposite, bool expected)
     {
         Assert.Equal(expected, TravellerIdlePolicy.CanUseVariedTravel(size, height, opposite));
+    }
+
+    [Theory]
+    [InlineData(true, 40, 40, true)]
+    [InlineData(true, 40, 160, false)]
+    [InlineData(true, 40, 0, false)]
+    [InlineData(false, 40, 40, false)]
+    [InlineData(false, 80, 80, true)]
+    [InlineData(false, 160, 160, true)]
+    [InlineData(false, 160, 120, false)]
+    [InlineData(false, 0, 0, false)]
+    public void StoryPreferenceIsConsistentWhenTurning(bool authoredCharacter, int height, int opposite, bool expected)
+    {
+        Assert.Equal(expected, TravellerIdlePolicy.PreferStoryTravel(authoredCharacter, 40, height, opposite));
+        Assert.Equal(expected, TravellerIdlePolicy.PreferStoryTravel(authoredCharacter, 40, opposite, height));
     }
 
     [Theory]

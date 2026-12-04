@@ -10,14 +10,10 @@ public partial class PeoplePanel
 {
     private const int RoadPage = 4;
     private RoadIntent _roadIntent;
-    private RoadLead[] _adviceLeads = Array.Empty<RoadLead>();
-    private string[] _adviceFacts = Array.Empty<string>();
+    private RoadAdviceSnapshot? _adviceSnapshot;
+    private int? _suggestedIndex;
     private CancellationTokenSource? _roadAdviceCancel;
     private Task<int?>? _roadAdvice;
-    private int _adviceHero = -1;
-    private int _advicePlace = -1;
-    private bool _adviceEnglish;
-    private RoadLead? _suggestedLead;
     private (RoadLeadKind Kind, int Id, int Region)? _expandedRoad;
     private (CampaignRun Run, int Hero, int Origin, int[] Stops, RoadLead? Lead)? _pinnedRoad;
     private int _mapRoadDestination = -1;
@@ -103,6 +99,7 @@ public partial class PeoplePanel
         _summary!.Text = run.RegionName(here);
         if (run.Hero is not { IsAlive: true } hero)
         {
+            StopRoadAdvice();
             Add(Loc.T("길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다."), UiPalette.Muted, wrap: true);
             return;
         }
@@ -169,10 +166,12 @@ public partial class PeoplePanel
 
         if (leads.Length == 0)
         {
+            StopRoadAdvice();
             Add(Loc.T("지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자."), UiPalette.Muted, wrap: true);
             return;
         }
 
+        string[] facts = leads.Select(lead => LeadText(run, lead)).ToArray();
         IWorldMind mind = CampaignRun.Mind;
         if (mind.HasModel && leads.Length >= 2)
         {
@@ -181,14 +180,25 @@ public partial class PeoplePanel
             ask.Disabled = _roadAdvice is not null;
             ask.Pressed += () =>
             {
-                _adviceHero = hero.Id;
-                _advicePlace = here;
-                _adviceEnglish = Loc.IsEnglish;
-                _adviceLeads = leads;
-                _suggestedLead = null;
+                if (_roadAdvice is not null || _run != run || !BookOpen || _page != RoadPage
+                    || run.Hero is not { IsAlive: true } currentHero || currentHero.Id != hero.Id)
+                {
+                    return;
+                }
+
+                RoadLead[] current = world.RoadLeads(currentHero, _roadIntent).ToArray();
+                if (current.Length < 2)
+                {
+                    Rebuild();
+                    return;
+                }
+
+                string[] currentFacts = current.Select(lead => LeadText(run, lead)).ToArray();
+                _adviceSnapshot = new RoadAdviceSnapshot(run, currentHero.Id, world.LocationOf(currentHero),
+                    _roadIntent, Loc.IsEnglish, current, currentFacts);
+                _suggestedIndex = null;
                 _roadAdviceCancel = new CancellationTokenSource();
-                _adviceFacts = leads.Select(lead => LeadText(run, lead)).ToArray();
-                var card = new RoadAdviceCard(AimName(_roadIntent), _adviceFacts, _adviceEnglish);
+                var card = new RoadAdviceCard(AimName(_roadIntent), currentFacts, Loc.IsEnglish);
                 _roadAdvice = mind.PickRoadLeadAsync(card, _roadAdviceCancel.Token);
                 Rebuild();
             };
@@ -201,11 +211,22 @@ public partial class PeoplePanel
             _rows.AddChild(row);
         }
 
-        RoadLead suggestedLead = _suggestedLead is { } recommendation && leads.Contains(recommendation) ? recommendation : leads[0];
-        foreach (RoadLead lead in leads)
+        RoadLead? recommendation = _suggestedIndex is int index
+            ? _adviceSnapshot?.Resolve(run, hero.Id, here, _roadIntent, Loc.IsEnglish, leads, facts, index)
+            : null;
+        if (_suggestedIndex.HasValue && recommendation is null)
         {
+            // Do not revive a model recommendation once the facts it was based on have changed.
+            _suggestedIndex = null;
+            _adviceSnapshot = null;
+        }
+
+        RoadLead suggestedLead = recommendation ?? leads[0];
+        for (int i = 0; i < leads.Length; i++)
+        {
+            RoadLead lead = leads[i];
             bool suggested = lead == suggestedLead;
-            string text = LeadText(run, lead);
+            string text = facts[i];
             var entry = new VBoxContainer();
             entry.AddThemeConstantOverride("separation", 1);
             _rows.AddChild(entry);
@@ -963,13 +984,21 @@ public partial class PeoplePanel
         }
 
         CampaignRun? run = _run;
-        if (BookOpen && _page == RoadPage && run?.Hero is { } hero && hero.Id == _adviceHero
-            && run.World.LocationOf(hero) == _advicePlace && Loc.IsEnglish == _adviceEnglish
-            && _adviceLeads.SequenceEqual(run.World.RoadLeads(hero, _roadIntent))
-            && _adviceFacts.SequenceEqual(_adviceLeads.Select(lead => LeadText(run, lead)))
-            && answer.IsCompletedSuccessfully && answer.Result is int index && (uint)index < (uint)_adviceLeads.Length)
+        if (BookOpen && _page == RoadPage && run?.Hero is { IsAlive: true } hero
+            && _adviceSnapshot is { } snapshot && answer.IsCompletedSuccessfully && answer.Result is int index)
         {
-            _suggestedLead = _adviceLeads[index];
+            RoadLead[] current = run.World.RoadLeads(hero, _roadIntent).ToArray();
+            string[] facts = current.Select(lead => LeadText(run, lead)).ToArray();
+            if (snapshot.Resolve(run, hero.Id, run.World.LocationOf(hero), _roadIntent, Loc.IsEnglish,
+                current, facts, index) is not null)
+            {
+                _suggestedIndex = index;
+            }
+        }
+
+        if (!_suggestedIndex.HasValue)
+        {
+            _adviceSnapshot = null;
         }
 
         ReleaseRoadAdvice();
@@ -978,7 +1007,8 @@ public partial class PeoplePanel
 
     private void StopRoadAdvice()
     {
-        _suggestedLead = null;
+        _suggestedIndex = null;
+        _adviceSnapshot = null;
         _roadAdviceCancel?.Cancel();
         ReleaseRoadAdvice();
     }
@@ -988,8 +1018,6 @@ public partial class PeoplePanel
         _roadAdviceCancel?.Dispose();
         _roadAdviceCancel = null;
         _roadAdvice = null;
-        _adviceLeads = Array.Empty<RoadLead>();
-        _adviceFacts = Array.Empty<string>();
     }
 
     public override void _ExitTree() => StopRoadAdvice();

@@ -470,12 +470,13 @@ public partial class ActionMenu : Control
         Fill(Loc.T("지금 추천"), picks.Concat(rest).ToList(), selectFirst, recommended: true);
     }
 
-    private void Show(ActionCategory category)
+    private void Show(ActionCategory category, bool selectFirst = true, int requestedPage = 0)
     {
         _orderRequest++;
         _category = category;
         _picks = new HashSet<ActionOption>(_run!.Advisor.Recommended(_context!, 4));
-        Fill(ActionText.Category(category), _options.Where(o => o.Entry.Category == category).ToList());
+        Fill(ActionText.Category(category), _options.Where(o => o.Entry.Category == category).ToList(),
+            selectFirst, requestedPage: requestedPage);
     }
 
     private async void AskMind(CampaignRun run, string text, int request, int actor)
@@ -729,7 +730,8 @@ public partial class ActionMenu : Control
         return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}), Enter", other.Shown(), string.Join(" / ", hints));
     }
 
-    private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false)
+    private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false,
+        int requestedPage = 0)
     {
         _recommendedButton!.AddThemeStyleboxOverride("normal", UiKit.Box(recommended ? "button_selected" : "button"));
         foreach ((ActionCategory category, Button button, Label _) in _categoryButtons)
@@ -741,7 +743,7 @@ public partial class ActionMenu : Control
 
         _listTitle!.Text = title;
         _pageOptions = options;
-        RenderPage(0, selectFirst);
+        RenderPage(requestedPage, selectFirst);
     }
 
     private void ChangePage(int delta)
@@ -916,13 +918,15 @@ public partial class ActionMenu : Control
 
         SetReply(result.Message);
         Reload();
+        // Refresh the list, but never arm a different action just because the previous one succeeded.
+        // A second confirmation must follow an explicit selection, just as after a blocked action.
         if (_category is { } category)
         {
-            Show(category);
+            Show(category, selectFirst: false, requestedPage: _page.Index);
         }
         else
         {
-            ShowRecommended();
+            ShowRecommended(selectFirst: false);
         }
     }
 }

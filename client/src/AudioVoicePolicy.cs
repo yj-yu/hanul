@@ -7,6 +7,7 @@ namespace Hanul.Client;
 internal static class AudioVoicePolicy
 {
     internal const string ClickGroup = "interface:click";
+    internal static bool IsClickClip(string name) => name.StartsWith("click_", StringComparison.Ordinal);
     internal static int ClickGap(int requestedMs) => Math.Max(180, requestedMs);
     internal static float ClickVolume(float requestedDb) => Math.Min(-20f, requestedDb);
 
@@ -14,6 +15,22 @@ internal static class AudioVoicePolicy
     internal static bool IsFootstepFamily(string prefix) => string.Equals(prefix, "footstep0", StringComparison.Ordinal);
     internal static int FootstepGap(int requestedMs) => Math.Max(180, requestedMs);
     internal static float FootstepVolume(float requestedDb) => Math.Min(-28f, requestedDb);
+
+    internal const string FootstepGroup = "one:footstep0";
+
+    /// <summary>Named and random interface/walking clips share their respective quiet policies.</summary>
+    internal static (float VolumeDb, int GapMs, bool MayInterrupt, string? Group) ForClip(
+        string name, float volumeDb, int gapMs, bool mayInterrupt, string? group)
+    {
+        if (name.StartsWith("click_", StringComparison.Ordinal))
+        {
+            return (ClickVolume(volumeDb), ClickGap(gapMs), false, ClickGroup);
+        }
+
+        return name is "footstep00" or "footstep01" or "footstep02" or "footstep03"
+            ? (FootstepVolume(volumeDb), FootstepGap(gapMs), false, FootstepGroup)
+            : (volumeDb, gapMs, mayInterrupt, group);
+    }
 
     /// <summary>Respect both the clip's own cooldown and the optional variation-family cooldown.</summary>
     internal static bool CanPlay(IReadOnlyDictionary<string, ulong> played, string name, string? group, ulong now, int gapMs)

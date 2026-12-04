@@ -77,7 +77,9 @@ public sealed partial class CampaignWorld
             : null;
     }
 
-    private int RoadGreetingProgress(Character person)
+    /// <summary>Current progress in per mille for an active road traveller, in their direction of travel.
+    /// Use the same read-only estimate for presentation and contact eligibility.</summary>
+    public int RoadGreetingProgress(Character person)
     {
         if (RecordedRoadProgress(person) is int progress)
         {

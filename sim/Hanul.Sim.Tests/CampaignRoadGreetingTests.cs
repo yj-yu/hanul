@@ -57,6 +57,27 @@ public sealed class CampaignRoadGreetingTests
         Assert.Single(explorer.Journal, entry => entry.Kind == JournalKind.NamedRoadGreeting);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DisplayProgressUsesTheCurrentArrivalAndDoesNotChangeState(bool opposite)
+    {
+        var (_, world, hero, traveller) = Prepare(opposite);
+        int duration = world.TravelTicks(traveller.Region, traveller.TravelTo);
+        Assert.Null(world.RecordedRoadProgress(traveller));
+        Assert.NotNull(world.QuoteRoadGreeting(hero, traveller));
+        int before = world.RoadGreetingProgress(traveller);
+        traveller.ArriveTick = world.Tick + duration;
+        ulong hash = Hash(world);
+        Assert.Equal(0, world.RoadGreetingProgress(traveller));
+        Assert.True(before > 0);
+        Assert.Null(world.QuoteRoadGreeting(hero, traveller));
+        Assert.Equal(hash, Hash(world));
+
+        traveller.ArriveTick = world.Tick;
+        Assert.Equal(1000, world.RoadGreetingProgress(traveller));
+    }
+
     [Fact]
     public void TheSameRoadIsNotEnoughAndAnOldArrivalCannotBeReused()
     {

@@ -18,6 +18,46 @@ public sealed class MapWalkDistanceTests
         Assert.Equal(expected, MapWalkDistance.AtProgress(96f, 1f, progress));
     }
 
+    // Exhaust the combinations, including retained journey flags during simultaneous rest and halt.
+    [Theory]
+    [InlineData(false, false, false, false, false, false)]
+    [InlineData(true, false, false, false, false, true)]
+    [InlineData(false, true, false, false, false, false)]
+    [InlineData(true, true, false, false, false, false)]
+    [InlineData(false, false, true, false, false, false)]
+    [InlineData(true, false, true, false, false, false)]
+    [InlineData(false, true, true, false, false, false)]
+    [InlineData(true, true, true, false, false, false)]
+    [InlineData(false, false, false, true, false, false)]
+    [InlineData(true, false, false, true, false, false)]
+    [InlineData(false, true, false, true, false, false)]
+    [InlineData(true, true, false, true, false, false)]
+    [InlineData(false, false, true, true, false, false)]
+    [InlineData(true, false, true, true, false, false)]
+    [InlineData(false, true, true, true, false, false)]
+    [InlineData(true, true, true, true, false, false)]
+    [InlineData(false, false, false, false, true, false)]
+    [InlineData(true, false, false, false, true, false)]
+    [InlineData(false, true, false, false, true, false)]
+    [InlineData(true, true, false, false, true, false)]
+    [InlineData(false, false, true, false, true, false)]
+    [InlineData(true, false, true, false, true, false)]
+    [InlineData(false, true, true, false, true, false)]
+    [InlineData(true, true, true, false, true, false)]
+    [InlineData(false, false, false, true, true, false)]
+    [InlineData(true, false, false, true, true, false)]
+    [InlineData(false, true, false, true, true, false)]
+    [InlineData(true, true, false, true, true, false)]
+    [InlineData(false, false, true, true, true, false)]
+    [InlineData(true, false, true, true, true, false)]
+    [InlineData(false, true, true, true, true, false)]
+    [InlineData(true, true, true, true, true, false)]
+    public void TravellerWalksOnlyOnAnUninterruptedLandJourney(bool travelling, bool fromSea, bool toSea,
+        bool halted, bool resting, bool expected)
+    {
+        Assert.Equal(expected, MapWalkDistance.ShouldWalk(travelling, fromSea, toSea, halted, resting));
+    }
+
     [Fact]
     public void ArmyUsesFittedDistanceWithoutCameraZoom()
     {

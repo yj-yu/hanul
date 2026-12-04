@@ -39,12 +39,14 @@ public sealed partial class CampaignHud : Control
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
     private readonly Dictionary<string, (PanelContainer Chip, Label Text, TextureRect Icon)> _chips = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (PanelContainer Chip, HBoxContainer Row)> _tallies = new(StringComparer.Ordinal);
-    private readonly List<Label> _logLabels = new();
+    private readonly List<(HBoxContainer Row, Label Stamp, Label Headline)> _logRows = new();
     private readonly List<(TextureRect Icon, Label Value)> _stats = new();
     private Label? _infoTitle;
     private Label? _infoSub;
     private ColorRect? _infoHeaderRule;
     private int _infoTitleExtra;
+    private float _infoBodyHeight;
+    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions)? _infoLayout;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
@@ -78,7 +80,6 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Raised with a chip's key when the player clicks it (the speed chip cycles the clock).</summary>
     public event Action<string>? ChipClicked;
-    private Label? _nextStep;
     private Label? _logTitle;
     private ChronicleEntry? _lastNewest;
     private int _lastNewestCount;
@@ -156,9 +157,6 @@ public sealed partial class CampaignHud : Control
             MouseFilter = MouseFilterEnum.Ignore,
         };
         info.AddChild(_infoFooterRule);
-        _nextStep = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(9, InfoHeight - 28), new Vector2(InfoWidth - 18, 24), UiPalette.CreamLo);
-        _nextStep.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        info.AddChild(_nextStep);
         _localActions = new VBoxContainer
         {
             Name = "LocalMapActions",
@@ -194,10 +192,23 @@ public sealed partial class CampaignHud : Control
         _logTitle.AddThemeFontOverride("font", PixelFont.Bold);
         for (int i = 0; i < LogLines; i++)
         {
-            Label line = AddClippedLine(log, string.Empty, TextStyle.Small,
-                new Rect2(LogInset, LogFirstRow + i * LogRowHeight, LogWidth - 2 * LogInset, LogRowHeight),
-                UiPalette.Cream, UiTheme.CampaignReadingSize);
-            _logLabels.Add(line);
+            var row = new HBoxContainer
+            {
+                Position = new Vector2(LogInset, LogFirstRow + i * LogRowHeight),
+                Size = new Vector2(LogWidth - 2 * LogInset, LogRowHeight),
+                MouseFilter = MouseFilterEnum.Ignore,
+            };
+            row.AddThemeConstantOverride("separation", 5);
+            log.AddChild(row);
+            Label stamp = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiTheme.JourneySecondary);
+            row.AddChild(stamp);
+            Label headline = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
+            headline.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
+            headline.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            headline.ClipText = true;
+            headline.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            row.AddChild(headline);
+            _logRows.Add((row, stamp, headline));
         }
 
         _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 132, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
@@ -220,8 +231,6 @@ public sealed partial class CampaignHud : Control
 
         BuildPrompt();
         ChronicleBook = new ChronicleView();
-        AddChild(ChronicleBook);
-        ChronicleBook.Build();
         BuildExplorationHelp();
     }
 
@@ -382,14 +391,14 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
     public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats,
-        string body, string hint, bool localActions, bool armyStats)
+        string body, bool localActions, bool armyStats)
     {
         ArgumentNullException.ThrowIfNull(stats);
         if (_infoTitle!.Text != title)
         {
             _infoTitle.Text = title;
-            const int heading = UiTheme.CampaignHeadingSize;
-            int size = PixelFont.Title.GetStringSize(title, fontSize: heading).X > InfoWidth - 18 ? heading - 2 : heading;
+            const int headingSize = UiTheme.CampaignHeadingSize;
+            int size = PixelFont.Title.GetStringSize(title, fontSize: headingSize).X > InfoWidth - 18 ? headingSize - 2 : headingSize;
             _infoTitle.AddThemeFontSizeOverride("font_size", size);
             int lines = _infoTitle.GetLineCount();
             while (lines > 2 && size > 10)
@@ -402,9 +411,6 @@ public sealed partial class CampaignHud : Control
             _infoTitle.Size = new Vector2(InfoWidth - 18, 16 + _infoTitleExtra);
             _infoTitle.TooltipText = lines > 2 ? title : string.Empty;
 
-            _infoSub!.Position = new Vector2(9, 22 + _infoTitleExtra);
-            _infoHeaderRule!.Position = new Vector2(8, 34 + _infoTitleExtra);
-            _statGrid!.Position = new Vector2(9, 38 + _infoTitleExtra);
         }
 
         if (_infoSub!.Text != subtitle)
@@ -427,26 +433,56 @@ public sealed partial class CampaignHud : Control
             }
         }
 
-        float top = (stats.Count == 0 ? 38 : stats.Count <= 2 ? 52 : 64) + _infoTitleExtra;
-        int footer = localActions ? 46 : hint.Length > 0 ? 30 : 8;
-        _infoScroll!.Position = new Vector2(9, top);
-        _infoScroll.Size = new Vector2(InfoWidth - 18, InfoHeight - top - footer - 3);
-        _infoScroll.Visible = body.Length > 0;
+        bool hasSubtitle = subtitle.Length > 0;
+        float heading = (hasSubtitle ? 34f : 22f) + _infoTitleExtra;
+        float top = heading + (stats.Count == 0 ? 4f : stats.Count <= 2 ? 18f : 30f);
         if (_infoBody!.Text != body)
         {
             _infoBody.Text = body;
+            _infoBodyHeight = MeasureInfoBody(body);
+        }
+
+        float footer = localActions ? 44f : 7f;
+        float bodyHeight = Mathf.Min(_infoBodyHeight, InfoHeight - top - footer);
+        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions);
+        if (_infoLayout != layout)
+        {
+            _infoLayout = layout;
+            float height = top + bodyHeight + footer;
+            _infoSub.Visible = hasSubtitle;
+            _infoSub.Position = new Vector2(9, 22 + _infoTitleExtra);
+            _infoHeaderRule!.Position = new Vector2(8, heading);
+            _statGrid!.Position = new Vector2(9, heading + 4f);
+            _infoPanel!.Size = new Vector2(InfoWidth, height);
+            _infoScroll!.Position = new Vector2(9, top);
+            _infoScroll.Size = new Vector2(InfoWidth - 18, bodyHeight);
+            _infoScroll.Visible = bodyHeight > 0f;
+            _infoFooterRule!.Position = new Vector2(8, height - footer);
+            _infoFooterRule.Visible = localActions;
+            _localActions!.Position = new Vector2(8, height - footer + 4f);
+            _localActions.Visible = localActions;
         }
         if (_infoSubject != (title, subtitle))
         {
             _infoSubject = (title, subtitle);
-            _infoScroll.ScrollVertical = 0;
+            _infoScroll!.ScrollVertical = 0;
+        }
+    }
+
+    private static float MeasureInfoBody(string body)
+    {
+        if (body.Length == 0)
+        {
+            return 0f;
         }
 
-        _infoFooterRule!.Position = new Vector2(8, InfoHeight - footer);
-        _infoFooterRule.Visible = localActions || hint.Length > 0;
-        _localActions!.Visible = localActions;
-        _nextStep!.Visible = !localActions && hint.Length > 0;
-        _nextStep.Text = hint;
+        using var paragraph = new TextParagraph
+        {
+            Width = InfoWidth - 22f,
+            BreakFlags = TextServer.LineBreakFlag.Mandatory | TextServer.LineBreakFlag.WordBound | TextServer.LineBreakFlag.Adaptive,
+        };
+        paragraph.AddString(body, PixelFont.Small, UiTheme.CampaignReadingSize, Loc.Language);
+        return Mathf.Ceil(paragraph.GetSize().Y) + paragraph.GetLineCount() + 1f;
     }
 
     private static string StatTip(string icon, bool army) => icon switch
@@ -493,28 +529,31 @@ public sealed partial class CampaignHud : Control
 
         for (int i = 0; i < LogLines; i++)
         {
-            Label label = _logLabels[i];
+            var (_, time, headline) = _logRows[i];
             if (i >= heads.Count)
             {
-                label.Text = i == 0 ? Loc.T("아직 아무 일도 없다") : string.Empty;
+                time.Hide();
+                headline.Text = i == 0 ? Loc.T("아직 아무 일도 없다") : string.Empty;
                 continue;
             }
 
             ChronicleEntry entry = heads[i];
             string stamp = entry.Tick < 0 ? string.Empty : dayOf(entry.Tick) == today ? CampaignRun.HourOf(entry.Tick) : $"{dayOf(entry.Tick)} {CampaignRun.HourOf(entry.Tick)}";
-            label.Text = stamp.Length > 0 ? $"{stamp}  {entry.Shown}" : entry.Shown;
+            time.Text = stamp;
+            time.Visible = stamp.Length > 0;
+            headline.Text = entry.Shown;
             int age = heads.Count - 1 - i;
             Color colour = entry.Weight == ChronicleWeight.Major ? (age == 0 ? UiPalette.GoldHi : UiPalette.Gold)
                 : age <= 0 ? UiPalette.Cream : age == 1 ? UiPalette.CreamLo : UiPalette.Muted;
-            label.AddThemeColorOverride("font_color", colour);
+            headline.AddThemeColorOverride("font_color", colour);
         }
 
         if (grew)
         {
             int at = heads.Count - 1;
-            Label label = _logLabels[at];
-            label.Position = new Vector2(LogInset, LogFirstRow + at * LogRowHeight);
-            UiFx.SlideIn(label, new Vector2(-10, 0), 0, 0.25);
+            HBoxContainer row = _logRows[at].Row;
+            row.Position = new Vector2(LogInset, LogFirstRow + at * LogRowHeight);
+            UiFx.SlideIn(row, new Vector2(-6, 0), 0, UiTheme.Normal);
         }
     }
 

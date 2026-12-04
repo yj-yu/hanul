@@ -23,14 +23,10 @@ public sealed partial class CampaignWorld
     public const int RoadLeadLimit = 6;
     public const int RoadReportRecentDays = 12;
 
-    /// <summary>Estimate one known leg; a seasonal link must remain open through the crossing.</summary>
+    /// <summary>Estimate one known leg at its projected departure; a seasonal link must remain open through the crossing.</summary>
     public int? EstimateRoadLegTicks(Character hero, int from, int to, int departure)
     {
-        if (SeasonalCrossingSeason(from, to) is null)
-        {
-            return RideTicks(hero, from, to);
-        }
-
+        // Ordinary roads also depend on the departure's season, tide and remaining guide days.
         int ticks = RideTicksAt(hero, from, to, departure);
         return CanCompleteSeasonalCrossing(from, to, departure, ticks) ? ticks : null;
     }
