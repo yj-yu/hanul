@@ -497,7 +497,7 @@
           "joinSubjectHouse": { "type": "boolean" },
           "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
           "peaceTribute": { "type": "integer", "minimum": 1, "maximum": 500 },
-          "courtRegency": { "enum": ["none", "family", "temple"] },
+          "courtRegency": { "enum": ["none", "family", "temple", "council"] },
           "courtSuccession": { "enum": ["eldest", "elective", "chosen", "strongest", "open_bow", "landed_bow"] },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
@@ -547,6 +547,17 @@
             "additionalProperties": false,
             "properties": {
               "grain": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+          },
+          "taxEdict": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["region", "tax", "level"],
+            "properties": {
+              "region": { "type": "string", "pattern": "^[a-z0-9_]+:region/[a-z0-9_]+$" },
+              "tax": { "type": "string", "pattern": "^[a-z0-9_]+:tax/[a-z0-9_]+$" },
+              "level": { "type": "integer", "minimum": 0 },
+              "cost": { "type": "integer", "minimum": 0, "maximum": 500 }
             }
           },
           "regionalJudgment": {

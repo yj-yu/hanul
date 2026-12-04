@@ -810,6 +810,15 @@ public sealed partial class ContentDatabase
                     throw new ContentException(beat.Id.Value, "a regional judgment uses its own treasury and grain costs, needs a grain cost to set a reserve, and relieves only the hardship named by the beat.");
                 }
 
+                if (option.TaxEdict is { } edict && (!courtHolding || !beat.When.Holds.Contains(edict.Region)
+                    || _regions[edict.Region].City is null || !_taxes.TryGetValue(edict.Tax, out TaxDef? tax)
+                    || (uint)edict.Level >= (uint)tax.Levels.Count || edict.Cost is < 0 or > 500
+                    || option == beat.Options[beat.Ai] || option.RegionalJudgment is not null
+                    || option.PeaceTribute is not null || option.Silver != 0))
+                {
+                    throw new ContentException(beat.Id.Value, "a tax edict needs a held town, a tax level and a separate unobstructed default answer.");
+                }
+
                 if (option.SubjectRelation is < -30 or > 30 || (option.SubjectRelation != 0 && (beat.Scope != SagaScope.Hero
                     || (beat.When.PilgrimAccount is null && beat.When.MarketHomecomingAfter is null && beat.When.SubjectFrom is null && !beat.When.FreedCaptiveReunion))))
                 {
