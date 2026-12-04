@@ -1,0 +1,36 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_01_company",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "돌아가도 된다고 말했던 곳",
+    "en": "Where She Asked You to Turn Back"
+  },
+  "text": {
+    "ko": "연서는 돌골 갈림길에 매어 둔 헝겊을 새것으로 갈고 있었다. “그때 여기까지만 오라고 했는데 정말 돌아가셨죠. 덕분에 오늘은 조금 더 와 달라는 말을 할 수 있겠어요.” 연서는 어머니가 짰던 천을 꺼냈다. 뒤집어 보니 한쪽 끝에 발뒤꿈치만 한 물자국이 있었다.",
+    "en": "Yeonseo is replacing the cloth tied at the Dolgol fork. “I asked you to come this far last time, and you really did turn back. That makes it easier to ask you to come a little farther today.” She takes out the cloth her mother wove. On the underside is a water stain the size of a heel."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "mapRegions": [
+      "core:region/dolgol",
+      "core:region/huinmoe",
+      "core:region/baramjae",
+      "core:region/baeksugwan"
+    ],
+    "after": [
+      "core:saga/zz_baeksu_departure_02_same_road"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "days": 24
+      }
+    ]
+  }
+}

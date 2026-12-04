@@ -136,6 +136,7 @@ public partial class FieldView : Control
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && Active && Visible && SpatialActive && !InteractionOpen;
+    internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? _spatial : null;
 
     internal void ResetViewCamera()
     {

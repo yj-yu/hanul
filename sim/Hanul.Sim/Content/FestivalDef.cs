@@ -42,4 +42,5 @@ public sealed record FestivalDef
 }
 
 /// <summary>The place and precedent of a local ceremony, with its effects on order and the provisions it shares.</summary>
-public sealed record LocalObservance(ContentId Region, ContentId Outcome, int Order = 0, bool Quiet = false, int Rations = 0);
+public sealed record LocalObservance(ContentId Region, ContentId Outcome, int Order = 0, bool Quiet = false, int Rations = 0,
+    bool CurrentAge = false);

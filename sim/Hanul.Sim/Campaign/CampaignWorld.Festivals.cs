@@ -34,7 +34,7 @@ public sealed partial class CampaignWorld
         {
             FestivalDef festival = FestivalDefs[i];
             if (festival.Season == season.Id && festival.Day == dayOfSeason + 1
-                && (festival.Observance is null || ObservanceSite(festival.Observance) >= 0))
+                && (festival.Observance is null || ObservanceSite(festival.Observance, day) >= 0))
             {
                 due.Add(i);
             }
@@ -52,7 +52,7 @@ public sealed partial class CampaignWorld
         {
             foreach (int i in FestivalsOn(day))
             {
-                if ((!contestOnly || FestivalDefs[i].Contest is not null) && Keeps(faction, FestivalDefs[i]))
+                if ((!contestOnly || FestivalDefs[i].Contest is not null) && Keeps(faction, FestivalDefs[i], day))
                 {
                     return (i, day);
                 }
@@ -63,14 +63,16 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>True when the court keeps the festival or governs its inherited place.</summary>
-    public bool Keeps(int faction, FestivalDef def)
+    public bool Keeps(int faction, FestivalDef def) => Keeps(faction, def, Day + 1);
+
+    private bool Keeps(int faction, FestivalDef def, int day)
     {
         if (!ValidFaction(faction) || (def.Cultures.Count > 0 && !def.Cultures.Contains(_factions[faction].Culture)))
         {
             return false;
         }
 
-        return def.Observance is not { } local || (ObservanceSite(local) is >= 0 and var site && _regions[site].Owner == faction);
+        return def.Observance is not { } local || (ObservanceSite(local, day) is >= 0 and var site && _regions[site].Owner == faction);
     }
 
     /// <summary>Whether this place keeps the festival, including a local observance on its ancestral site.</summary>
@@ -78,7 +80,7 @@ public sealed partial class CampaignWorld
         festival.Observance is { } local ? ObservanceSite(local) == region && region >= 0
             : (uint)region < (uint)_regions.Length && Keeps(_regions[region].Owner, festival);
 
-    /// <summary>The annual observances this place inherited, with their dates in the current calendar.</summary>
+    /// <summary>The annual observances this place keeps, with their dates in the current calendar.</summary>
     public IEnumerable<(FestivalDef Festival, Season Season)> LocalObservancesAt(int region)
     {
         if (Calendar is not { } calendar || (uint)region >= (uint)_regions.Length)
@@ -106,7 +108,7 @@ public sealed partial class CampaignWorld
         for (int index = 0; index < FestivalDefs.Count; index++)
         {
             FestivalDef def = FestivalDefs[index];
-            if (def.Id != id || def.Observance is not { } local || ObservanceSite(local) != region)
+            if (def.Id != id || def.Observance is not { } local || (uint)region >= (uint)_regions.Length || _regionData[region].Id != local.Region)
             {
                 continue;
             }
@@ -118,7 +120,14 @@ public sealed partial class CampaignWorld
                 {
                     int yearLength = calendar.YearDays;
                     int remaining = yearDay + def.Day - 1 - (_daysBeforeStart + Day) % yearLength;
-                    return (index, Day + (remaining + yearLength) % yearLength);
+                    int date = Day + (remaining + yearLength) % yearLength;
+                    // The day's ceremonies run before the saga. An outcome witnessed today can only change future ceremonies.
+                    if (date == Day && ObservanceSite(local, date) != region)
+                    {
+                        date += yearLength;
+                    }
+
+                    return ObservanceSite(local, date) == region ? (index, date) : null;
                 }
 
                 yearDay += season.Days;
@@ -129,9 +138,70 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    private int ObservanceSite(LocalObservance local) =>
-        _regionIndex.TryGetValue(local.Region, out int site) && !_regionData[site].IsSea
-            && HasRegionalLegacyOutcome(local.Region, local.Outcome) ? site : -1;
+    private int ObservanceSite(LocalObservance local, int? day = null)
+    {
+        if (!_regionIndex.TryGetValue(local.Region, out int site) || _regionData[site].IsSea)
+        {
+            return -1;
+        }
+
+        bool observed = CurrentObservanceOutcome(local, site, day ?? Day + 1) is { } witnessed
+            ? _beatDefs[witnessed.Beat].Id == local.Outcome
+            : HasRegionalLegacyOutcome(local.Region, local.Outcome);
+        return observed ? site : -1;
+    }
+
+    private bool KnowsObservance(Character hero, int region, ContentId festival)
+    {
+        if (FestivalDefs.FirstOrDefault(def => def.Id == festival)?.Observance is not { } local
+            || (uint)region >= (uint)_regions.Length || _regionData[region].Id != local.Region)
+        {
+            return false;
+        }
+
+        if (CurrentObservanceOutcome(local, region, Day + 1) is { } witnessed)
+        {
+            if (_beatDefs[witnessed.Beat].Id != local.Outcome)
+            {
+                return false;
+            }
+
+            if (BeatHappened(witnessed.Beat, -1, hero.Id))
+            {
+                return true;
+            }
+        }
+
+        return ReadAgeInscription(hero, region, local.Outcome, []);
+    }
+
+    private SagaEntry? CurrentObservanceOutcome(LocalObservance local, int site, int beforeDay)
+    {
+        if (!local.CurrentAge || !_content.TryGetSagaBeat(local.Outcome, out SagaBeatDef? outcome)
+            || outcome?.AnnalsEcho is not { } echo)
+        {
+            return null;
+        }
+
+        int choice = BeatIndex(echo.Beat);
+        for (int i = _sagaLog.Count - 1; i >= 0; i--)
+        {
+            SagaEntry result = _sagaLog[i];
+            if (result.Day >= beforeDay || _beatDefs[result.Beat].AnnalsEcho?.Beat != echo.Beat)
+            {
+                continue;
+            }
+
+            // The choice establishes the custom in its home town even if its first result was witnessed elsewhere.
+            int origin = LatestHeroSagaEntry(choice, result.Hero);
+            if (origin >= 0 && origin < i && _sagaLog[origin].Region == site)
+            {
+                return result;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>A contestant's score: their ability plus the day's luck, a fixed mix of who they are and the day.</summary>
     public int FestivalScore(Character person, FestivalDef def, int day) =>
@@ -146,7 +216,7 @@ public sealed partial class CampaignWorld
         {
             if (FestivalDefs[i].Observance is { } local)
             {
-                int site = ObservanceSite(local);
+                int site = ObservanceSite(local, day);
                 if (site >= 0)
                 {
                     KeepObservance(i, site, local);

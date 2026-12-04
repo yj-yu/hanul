@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_04_falls",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "물 위에 남는 자국",
+    "en": "The Mark the Water Leaves"
+  },
+  "text": {
+    "ko": "하늘사다리 폭포 아래에서 나룻사람은 연서의 어머니가 기도하러 여러 번 왔다는 말을 했다. 마지막 날에는 물을 다 건너지 못했다. 다리 한쪽이 차가워진 사람에게 자기 천을 둘러 주고 같이 돌아갔다. 연서는 어릴 때 어머니가 젖은 곳부터 안으로 접던 손을 기억했다. 그날 사람을 데리고 돌아갔어도 순례를 마쳤다고 했는지 물었다. 나룻사람은 집에 가서 뭐라고 불렀는지는 모른다고 했다.",
+    "en": "Beneath Sky-Ladder Falls, the ferryman says Yeonseo's mother often came to pray. On the last visit she did not cross all the water. She wrapped someone who could no longer feel one leg in her cloth, then went back with them. Yeonseo remembers how her mother used to fold the wet side in first. She asks if her mother called the pilgrimage finished. The ferryman says he never heard what she called it at home."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "after": [
+      "core:saga/zz_yeonseo_walk_03_falls"
+    ],
+    "visitedLandmarks": [
+      "core:landmark/sky_ladder_falls"
+    ]
+  },
+  "promisedVisit": true
+}
