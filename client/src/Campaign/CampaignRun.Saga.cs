@@ -67,6 +67,13 @@ public sealed partial class CampaignRun
     public string SagaVisitText(SagaVisit visit)
     {
         string destination = RegionName(visit.Region);
+        if (visit.Wrestling)
+        {
+            return World.Day == visit.EarliestDay
+                ? Loc.F("오늘 {0} 씨름판에서 겨룬다.", destination)
+                : Loc.F("{0}, {1} 장날 씨름판에서 겨룬다.", SagaVisitDate(visit.EarliestDay), destination);
+        }
+
         if (visit.Activity is { } activity && World.Content.TryGetActivity(activity, out var work) && work is not null)
         {
             string task = World.Day < visit.EarliestDay

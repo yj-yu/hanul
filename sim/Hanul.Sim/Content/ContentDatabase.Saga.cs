@@ -552,6 +552,19 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a public relief delivery scene needs a prior hero choice and the town receiving the supplies.");
             }
 
+            if (beat.When.WrestlingWon.HasValue
+                && (beat.Scope != SagaScope.Hero || !beat.PromisedVisit || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || beat.When.After.Count != 1 || beat.When.Chose.Count != 1 || beat.When.Chose[0].Beat != beat.When.After[0]
+                    || !_regions.TryGetValue(beat.When.Reach[0], out Region? ring) || ring.IsSea || ring.City is null
+                    || beat.When.GuestShrinePilgrimage.Count > 0 || beat.When.PilgrimAccount is not null
+                    || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
+                    || beat.When.PerformedActivity is not null || beat.When.DeliveredStoryQuest is not null
+                    || beat.When.TideSurvey is not null || beat.When.ArriveFrom is not null
+                    || beat.When.LocalFestival is not null || beat.When.MissedLocalFestival is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a story wrestling result needs an accepted hero invitation and a single town.");
+            }
+
             if (beat.When.DeliveredStoryQuest is { } courier
                 && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
                     || !_quests.TryGetValue(courier, out QuestDef? storyQuest) || !storyQuest.Story || storyQuest.Kind != QuestKind.Courier

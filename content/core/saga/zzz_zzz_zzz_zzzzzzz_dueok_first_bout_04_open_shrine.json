@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_04_open_shrine",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/dueok_wager",
+  "scene": "dueok_isle",
+  "names": {
+    "ko": "불받침을 돌린 날",
+    "en": "The Day They Turned the Stand"
+  },
+  "text": {
+    "ko": "쇳물만에서 나로와 유리가 함께 불받침을 돌렸다. 유리는 처음으로 섬의 사당 안에서 물님께 노래를 올렸다. 나로는 누가 먼저 들어왔는지를 물을 만한 일이 아직은 없었다고 했다. 먼저 들어온 사람이 발밑이 보이도록 뒤 사람에게 불을 건네주었다고 했다.",
+    "en": "At Moltenbay Naro and Yuri turn the lamp stand together. For the first time Yuri sings to the tide inside the island shrine. Naro says there has been no cause yet to ask who went in first. Whoever went first handed a light back so the next person could see where to put a foot."
+  },
+  "when": {
+    "reach": [
+      "core:region/moltenbay"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_03_two_lamps",
+        "days": 8
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_03_two_lamps",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_03_two_lamps",
+    "text": {
+      "ko": "쇳물만 사당은 물님 섬기는 이에게도 문을 열었다.",
+      "en": "The Moltenbay shrine opened its door to keepers of the Tide Hymns."
+    },
+    "guestShrineFaiths": [
+      "core:faith/tide_hymns"
+    ],
+    "memorial": {
+      "region": "core:region/moltenbay",
+      "names": {
+        "ko": "양쪽을 비추는 불받침",
+        "en": "The Stand That Lit Both Sides"
+      },
+      "text": {
+        "ko": "먼저 들어간 사람은 뒤에 오는 발에 불을 보여 주었다.",
+        "en": "The one who went in first held a light for the feet coming after."
+      }
+    }
+  }
+}
