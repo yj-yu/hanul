@@ -11,6 +11,8 @@ public partial class BattleScene
     private const float TacticalBattlePitch = 55f;
     private bool _panningBattle;
     private bool _orbitingBattle;
+    private bool _capturedOrbit;
+    private BattleHorizon? _battleHorizon;
     private float _viewPitch = BattleRelief.DefaultPitch;
     private float _viewPitchTarget = BattleRelief.DefaultPitch;
     private float _viewYaw;
@@ -62,7 +64,7 @@ public partial class BattleScene
                 Hotkeys.Caption("battle.camera_lower"), Hotkeys.Caption("battle.camera_raise"),
                 Hotkeys.Caption("battle.camera_reset"));
             string tip = Loc.T("전술 시점, 낮은 시점, 기본 시점을 전환합니다.") + System.Environment.NewLine + keys
-                + System.Environment.NewLine + Loc.T("Alt와 가운데 드래그로 시점을 조절합니다.");
+                + System.Environment.NewLine + Loc.T("휠 버튼을 누르고 드래그하면 시점이 돌아갑니다. Shift를 함께 누르면 카메라가 이동합니다.");
             _cameraAngleButton = HotkeyButtons.Make(string.Empty);
             _cameraAngleButton.Alignment = HorizontalAlignment.Left;
             _cameraAngleButton.TooltipText = Loc.T("회전과 기울기 조절") + System.Environment.NewLine + tip;
@@ -80,7 +82,7 @@ public partial class BattleScene
         var panel = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
         panel.AddThemeConstantOverride("separation", 3);
         (_yawSlider, _yawValue) = Row(-BattleRelief.MaxYaw, BattleRelief.MaxYaw,
-            value => AdjustView((float)value - _viewYawTarget, 0f));
+            value => AdjustView(WrapBattleYaw((float)value - _viewYawTarget), 0f));
         (_pitchSlider, _pitchValue) = Row(BattleRelief.MinPitch, BattleRelief.MaxPitch,
             value => AdjustView(0f, (float)value - _viewPitchTarget));
 
@@ -137,7 +139,7 @@ public partial class BattleScene
             _pitchValue!.Text = Loc.F("기울기 {0}°", degrees);
             _pitchSlider!.TooltipText = _pitchValue.Text;
         }
-        int yaw = Mathf.RoundToInt(_viewYaw);
+        int yaw = Mathf.RoundToInt(WrapBattleYaw(_viewYaw));
         if (_yawValue is { } yawValue && _shownYaw != yaw)
         {
             _shownYaw = yaw;
@@ -145,7 +147,7 @@ public partial class BattleScene
             _yawSlider!.TooltipText = yawValue.Text;
         }
         _pitchSlider?.SetValueNoSignal(_viewPitchTarget);
-        _yawSlider?.SetValueNoSignal(_viewYawTarget);
+        _yawSlider?.SetValueNoSignal(WrapBattleYaw(_viewYawTarget));
     }
 
     private bool HandleBattleCamera(InputEvent input)
@@ -155,8 +157,7 @@ public partial class BattleScene
             switch (Hotkeys.Match(key, HotkeyScope.Battle))
             {
                 case "battle.camera":
-                    _panningBattle = false;
-                    _orbitingBattle = false;
+                    EndBattleCameraDrag();
                     _zoomAnchor = null;
                     LookAtGeneral();
                     return true;
@@ -208,15 +209,23 @@ public partial class BattleScene
 
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle)
         {
-            _panningBattle = middle.Pressed;
-            _orbitingBattle = middle.Pressed && middle.AltPressed && _groundLayer?.Relief is not null;
-            if (middle.Pressed)
+            if (!middle.Pressed)
             {
-                _freeLook = _camPos;
-                _zoomAnchor = null;
-                _leftDragFrom = null;
-                _rightDragFrom = null;
+                EndBattleCameraDrag();
+                return true;
             }
+
+            _panningBattle = true;
+            _orbitingBattle = !middle.ShiftPressed && _groundLayer?.Relief is not null;
+            if (_orbitingBattle && GetWindow().HasFocus() && Input.MouseMode == Input.MouseModeEnum.Visible)
+            {
+                Input.MouseMode = Input.MouseModeEnum.Captured;
+                _capturedOrbit = true;
+            }
+            _freeLook = _camPos;
+            _zoomAnchor = null;
+            _leftDragFrom = null;
+            _rightDragFrom = null;
             return true;
         }
 
@@ -224,7 +233,8 @@ public partial class BattleScene
         {
             if (_orbitingBattle)
             {
-                AdjustView(motion.Relative.X * 0.28f, motion.Relative.Y * 0.24f);
+                Vector2 drag = motion.ScreenRelative.IsZeroApprox() ? motion.Relative : motion.ScreenRelative;
+                AdjustView(drag.X * 0.28f, drag.Y * 0.24f);
                 return true;
             }
 
@@ -252,7 +262,7 @@ public partial class BattleScene
 
     private void AdjustView(float yaw, float pitch)
     {
-        _viewYawTarget = Mathf.Clamp(_viewYawTarget + yaw, -BattleRelief.MaxYaw, BattleRelief.MaxYaw);
+        _viewYawTarget += yaw;
         _viewPitchTarget = Mathf.Clamp(_viewPitchTarget + pitch, BattleRelief.MinPitch, BattleRelief.MaxPitch);
         _zoomAnchor = null;
         _leftDragFrom = null;
@@ -268,9 +278,31 @@ public partial class BattleScene
 
         float easing = 1f - Mathf.Exp(-15f * dt);
         _viewYaw = EaseAngle(_viewYaw, _viewYawTarget, easing);
+        if (_viewYaw < -180f || _viewYaw >= 180f)
+        {
+            float wrapped = WrapBattleYaw(_viewYaw);
+            _viewYawTarget += wrapped - _viewYaw;
+            _viewYaw = wrapped;
+        }
         _viewPitch = EaseAngle(_viewPitch, _viewPitchTarget, easing);
         ApplyBattleView(relief);
     }
+
+    private void EndBattleCameraDrag()
+    {
+        _panningBattle = false;
+        _orbitingBattle = false;
+        if (_capturedOrbit)
+        {
+            if (Input.MouseMode == Input.MouseModeEnum.Captured)
+            {
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+            }
+            _capturedOrbit = false;
+        }
+    }
+
+    private static float WrapBattleYaw(float yaw) => Mathf.PosMod(yaw + 180f, 360f) - 180f;
 
     private static float EaseAngle(float current, float target, float weight) =>
         Mathf.Abs(current - target) <= 0.025f ? target : Mathf.Lerp(current, target, weight);
@@ -325,8 +357,7 @@ public partial class BattleScene
             FocusRequested = point =>
             {
                 _zoomAnchor = null;
-                _panningBattle = false;
-                _orbitingBattle = false;
+                EndBattleCameraDrag();
                 _leftDragFrom = null;
                 _rightDragFrom = null;
                 _commandCam = ClampToField(point);

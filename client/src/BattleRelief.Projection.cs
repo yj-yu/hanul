@@ -5,9 +5,9 @@ namespace Hanul.Client;
 public partial class BattleRelief
 {
     internal const float DefaultPitch = 38f;
-    internal const float MinPitch = 27f;
+    internal const float MinPitch = 14f;
     internal const float MaxPitch = 64f;
-    internal const float MaxYaw = 45f;
+    internal const float MaxYaw = 180f;
     private static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(DefaultPitch));
     private static readonly float MeshHeightOffset = Mathf.Cos(Mathf.DegToRad(DefaultPitch));
 
