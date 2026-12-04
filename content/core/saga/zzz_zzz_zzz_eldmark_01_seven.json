@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_eldmark_01_seven",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/loengard_dukes",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "names": {
+    "ko": "같은 불을 지키는 자리",
+    "en": "A Place to Tend the Same Fire"
+  },
+  "text": {
+    "ko": "오트빈은 시합에 쓸 모래를 같이 고르겠다고 나왔다. 천거를 쓰던 자리는 비어 있었지만 처음 온 기수가 안장끈을 조이도록 오래 기다렸다. 힐드룬은 그날 성유물을 어디에 모실지 물었다. 오트빈은 심판 곁이 아니라 넘어져 돌아오는 사람이 먼저 지나가는 문 앞에 두었다.",
+    "en": "Otvin comes to help choose sand for the joust. The place where the recommendation would have gone stays blank. He waits while a rider new to the ground tightens the saddle strap. Hildrun asks where to put the relic that day. Otvin sets it away from the judges, by the first door a rider who has fallen would pass."
+  },
+  "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/ld2_relic_price",
+        "days": 8
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/ld2_relic_price",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/ld2_relic_price",
+    "preservesSuccession": true,
+    "text": {
+      "ko": "왕은 일곱 공작의 마상 성적으로 정한다. 성유물은 다친 기수가 돌아오는 문에 두었다.",
+      "en": "The crown goes by the dukes' joust. The relic was placed by the door where injured riders returned."
+    }
+  }
+}

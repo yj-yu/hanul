@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_cheonwon_03_paid_door",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/regency",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "names": {
+    "ko": "바깥에서 문을 밀어 본 사람",
+    "en": "The Person Who Pushed the Door from Outside"
+  },
+  "text": {
+    "ko": "북관의 젊은 목수는 궁에서 수리비가 오자 문턱을 얼마큼 깎을지를 수레꾼에게 물었다. 어머니가 탔던 수레와 같은 폭으로 만들려던 사람도 있었다. 수레꾼은 그해보다 바퀴가 넓어졌다고 알려 주고, 새 수레를 끌어 직접 문을 통과했다. 북관에 내려온 서기는 예전에 정한 너비와 오늘 잰 너비를 같은 판 양쪽에 적었다.",
+    "en": "When the repair money comes from the palace, the young carpenter asks the driver how much to plane from the sill. Someone had meant to match the width of the mother's old cart. The driver says the wheels have grown wider and takes the new cart through the door. A clerk sent down to Bukgwan records the old width and today's measurement on opposite sides of the board."
+  },
+  "when": {
+    "holds": [
+      "core:region/taegyeong",
+      "core:region/bukgwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_cheonwon_02_adult_order",
+    "text": {
+      "ko": "궁이 수리 삯을 미리 내고 북관 장터세를 받지 않았다. 문턱은 그해 수레를 모는 사람이 다시 쟀다.",
+      "en": "The palace paid for repairs in advance and lifted the market toll. A current driver measured the sill again."
+    }
+  }
+}
