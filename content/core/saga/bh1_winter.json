@@ -1,52 +1,85 @@
 {
   "id": "core:saga/bh1_winter",
-  "names": {
-    "ko": "굶주리는 겨울",
-    "en": "The hungry winter"
-  },
-  "text": {
-    "ko": "검은말부의 겨울 목초지에 눈이 무릎까지 쌓였다. 추르간의 사자가 왔다. 무릎을 꿇겠다는 말은 없었다. 대신 아이들에게 먹일 양 천 마리를 빌려 달라고 했다. 바르추의 장수들은 지금이 검은말부를 끝낼 때라고 했다.",
-    "en": "Snow lay knee-deep on the Black Horse's winter pastures. Churgan's envoy came, with no word of kneeling; instead he asked to borrow a thousand sheep to feed the children. Barchu's captains said now was the time to finish the Black Horse."
-  },
   "scope": "court",
   "act": 2,
   "chain": "core:chain/black_horse",
   "cultures": [
     "core:culture/jargai"
   ],
-  "when": {
-    "minDay": 40
+  "names": {
+    "ko": "양 떼가 돌아오지 않은 밤",
+    "en": "The Night the Flock Failed to Return"
   },
+  "text": {
+    "ko": "흰 무덤에서 검은말부의 사자가 말에서 내리자 발목이 굳어 두 사람이 부축했다. 추르간이 부탁한 것은 불 바위에 남겨 둔 아이들이 먹을 식량이었다. 양들은 눈 아래 풀을 찾으러 나갔다가 그날도 돌아오지 않았다. 사자는 빈 식량 자루를 가져와, 바르추가 주는 곳간 열쇠를 그 안에 넣지는 않겠다고 했다.\n\n바르추는 추르간이 어릴 때 제 몫의 말젖을 숨겨 두었다가 죽은 형이 남긴 아이에게 주던 걸 기억했다. 오늘 그 아이도 하늘 호수에서 군량을 기다린다. 흰 무덤의 식량을 불 바위로 보낼 수 있다. 그러려면 길이 열려 있어야 하고, 보내고 나서도 흰 무덤에 식량이 남아야 한다.",
+    "en": "When the Black Horse envoy dismounts at White Barrow, two people have to catch him. His ankles have gone stiff. Churgan asks for food for the children at Fire Rock. The sheep went out to find grass under the snow and have failed to come back again. The envoy has brought an empty sack. He says he will carry no granary key from Barchu in it.\n\nBarchu remembers Churgan hiding his own mare's milk to give to the child a dead brother had left behind. That child is waiting for rations at Sky Lake today. White Barrow can send food to Fire Rock, provided the road is open and enough food remains for White Barrow."
+  },
+  "when": {
+    "minDay": 40,
+    "season": "winter",
+    "after": [
+      "core:saga/zzz_zzz_zzz_zzzz_black_horse_00_frozen_stores"
+    ],
+    "holds": [
+      "core:region/white_barrow",
+      "core:region/sky_lake"
+    ],
+    "mapRegions": [
+      "core:region/fire_rock",
+      "core:region/black_vale"
+    ]
+  },
+  "keepInAnnals": true,
   "lore": [
     "core:lore/churgan",
     "core:lore/barchu"
   ],
+  "ai": 1,
+  "wait": 10,
   "options": [
     {
       "names": {
-        "ko": "양 천 마리를 보낸다",
-        "en": "Send the thousand sheep"
+        "ko": "흰 무덤에서 식량 12를 보낸다",
+        "en": "Send 12 food from White Barrow"
       },
       "text": {
-        "ko": "양 떼가 눈길을 따라 북쪽으로 갔다. 봄이 오자 추르간이 혼자 말을 타고 모임불 앞에 왔다. 무릎은 꿇지 않았지만, 고개를 숙였다.",
-        "en": "The flocks went north along the snowy trail. When spring came Churgan rode alone to the Gathering Fire. He did not kneel, but he bowed his head."
+        "ko": "불 바위 쪽에서 빈 자루를 가져왔다. 흰 무덤에 식량을 열둘 이상 남겨 두고 불 바위에 열둘을 보냈다. 바르추는 자루마다 받는 집의 이름을 쓰게 했다. 그 집에 새 깃발을 올리라는 말은 꺼내지 않았다.",
+        "en": "Empty sacks come from Fire Rock. Twelve food go across the road, with at least twelve still in White Barrow. Barchu has each sack marked with the household it will feed. He does not ask for a new banner over their tents."
       },
-      "fame": 12,
-      "silver": -60
+      "regionalJudgment": {
+        "grain": 12,
+        "grainReserve": 12,
+        "grainDestination": "core:region/fire_rock",
+        "order": -2
+      },
+      "fame": 4,
+      "piety": 2,
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 14
+        }
+      ]
     },
     {
       "names": {
-        "ko": "눈이 녹기 전에 친다",
-        "en": "Strike before the thaw"
+        "ko": "흰 무덤의 식량을 남겨 둔다",
+        "en": "Keep White Barrow’s food in reserve"
       },
       "text": {
-        "ko": "기마군이 눈 속으로 달려갔다. 검은말부의 천막은 쓰러졌지만, 추르간은 잡히지 않았다. 초원의 노래꾼들은 그 겨울을 오래 노래하지 않았다.",
-        "en": "The riders charged into the snow. The Black Horse's tents fell, but Churgan was not caught. The steppe's singers did not sing of that winter for a long time."
+        "ko": "바르추는 다가올 눈을 헤아려 식량을 남겼다. 대신 사자에게 빈 자루를 돌려주었다. 사자는 돌아서기 전에 하늘 호수에 남은 아이들 몫도 지켜야 한다는 말을 자기는 알아듣는다고 했다.",
+        "en": "Barchu keeps the food against the snow still to come. He hands back the envoy's empty sack. Before turning away, the envoy says he understands that the children at Sky Lake have to be fed too."
       },
-      "fame": 8,
-      "stress": 15
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 8
+        },
+        {
+          "facet": "honor",
+          "value": 5
+        }
+      ]
     }
-  ],
-  "ai": 1,
-  "wait": 10
+  ]
 }

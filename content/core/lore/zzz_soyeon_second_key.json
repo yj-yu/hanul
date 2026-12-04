@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/zzz_soyeon_second_key",
+  "category": "history",
+  "order": 93,
+  "names": {
+    "ko": "문을 연 시각과 들것이 오른 시각",
+    "en": "When the Door Opened, When the Bier Came Up"
+  },
+  "summary": {
+    "ko": "천추가 무너지던 밤, 같은 문 곁에서 두 사람이 서로 다른 일을 보았다.",
+    "en": "On the night Heavenspire broke, two people saw different things beside the same door."
+  },
+  "text": {
+    "ko": "열쇠 대장에는 문을 열 권한이 누구 이름으로 나갔는지 쓰였다. 청하현의 증언에는 문 안에 사람이 남아 있던 시각이 쓰였다. 같은 문을 보던 사람의 손에도 서로 다른 종이가 필요했다. 소연은 두 곳의 수위와 회신을 대조하는 복원 시험에도 그 절차를 남겼다.",
+    "en": "The key roll gives the name under which the door could be opened. The account from Cheongha gives a time when people were still inside. People watching the same door needed separate sheets. Soyeon carries that practice into a restoration test that compares readings and replies from two places."
+  }
+}

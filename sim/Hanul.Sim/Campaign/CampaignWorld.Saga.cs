@@ -1030,6 +1030,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.DeliveredStoryQuest is { } quest && (hero is null || !DeliveredStoryQuest(hero.Id, quest, region)))
+        {
+            return false;
+        }
+
         if (when.HeardCourtOutcome is { } account && !CourtOutcomeRecorded(account))
         {
             return false;
@@ -1478,10 +1483,10 @@ public sealed partial class CampaignWorld
             realm.Order = Math.Clamp(realm.Order + beat.LocalOrder, 0, MaxOrder);
         }
 
-        if (beat.LocalFood > 0 && HasTown(region))
+        if (beat.LocalFood != 0 && HasTown(region))
         {
             RegionState town = _regions[region];
-            town.Food += Math.Min(beat.LocalFood, Math.Max(0, FoodCap(region) - town.Food));
+            town.Food += Math.Clamp(beat.LocalFood, -town.Food, Math.Max(0, FoodCap(region) - town.Food));
         }
 
         if (hero is not null && beat.Fame != 0)
@@ -1491,7 +1496,12 @@ public sealed partial class CampaignWorld
 
         if (quest is not null && ValidFaction(f) && RulerOf(f) is not null)
         {
-            int to = beat.QuestRegion is { } named && _regionIndex.TryGetValue(named, out int r) ? r : CapitalOf(f);
+            int to = CapitalOf(f);
+            if (beat.QuestRegion is { } named && !_regionIndex.TryGetValue(named, out to))
+            {
+                return;
+            }
+
             if (to >= 0 && !_sea[to])
             {
                 if (!quest.DestinationTollWrit || _regions[to].Owner == f)
@@ -1536,6 +1546,9 @@ public sealed partial class CampaignWorld
     /// <summary>Whether the keeper has the experience an answer draws on.</summary>
     public bool SagaChoiceKnown(SagaEntry entry, SagaOption option) => option.RequiresBeat is not { } required
         || BeatHappened(BeatIndex(required), entry.Court, entry.Hero);
+
+    private bool DeliveredStoryQuest(int hero, ContentId quest, int destination) => _missions.Any(mission =>
+        mission.State == MissionState.Done && mission.Quest == quest && mission.Assignee == hero && mission.Region == destination);
 
     private bool CourtOutcomeRecorded(SagaCourtOutcome account)
     {
@@ -1710,14 +1723,37 @@ public sealed partial class CampaignWorld
             return "silver";
         }
 
-        return judgment.Grain > 0 && _regions[entry.Region].Food < judgment.Grain + judgment.GrainReserve
-            ? "judgmentGrain" : null;
+        if (judgment.Grain > 0 && _regions[entry.Region].Food < judgment.Grain + judgment.GrainReserve)
+        {
+            return "judgmentGrain";
+        }
+
+        if (judgment.GrainDestination is { } destination)
+        {
+            if (!_regionIndex.TryGetValue(destination, out int receivingTown)
+                || !ValidFaction(_regions[receivingTown].Owner) || !RefugePassageOpen(entry.Region, receivingTown))
+            {
+                return "grainRoute";
+            }
+
+            if (_regions[receivingTown].Food + judgment.Grain > FoodCap(receivingTown))
+            {
+                return "grainCapacity";
+            }
+        }
+
+        return null;
     }
 
     private void ApplyRegionalJudgment(SagaEntry entry, SagaBeatDef beat, SagaRegionalJudgment judgment)
     {
         _factions[entry.Court].Silver -= judgment.Cost;
         _regions[entry.Region].Food -= judgment.Grain;
+        if (judgment.GrainDestination is { } destination)
+        {
+            _regions[_regionIndex[destination]].Food += judgment.Grain;
+        }
+
         RegionRealm realm = _regionRealm[entry.Region];
         realm.Order = Math.Clamp(realm.Order + judgment.Order, 0, MaxOrder);
         if (judgment.ReliefDays <= 0 || beat.When.Hardship is not { } hardship)

@@ -442,7 +442,7 @@ public partial class FieldView
         }
         IReadOnlyList<GroundArt.Decoration> decor = campClearing.HasValue || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
-        spatial.AddFieldNature(decor, biome);
+        spatial.AddFieldNature(decor, biome, towardShore);
         spatial.AddFieldUnderstory(decor);
         spatial.AddTerrainDetails(biome, _decor);
     }
