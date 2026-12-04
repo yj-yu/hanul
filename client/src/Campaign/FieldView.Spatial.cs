@@ -16,7 +16,6 @@ public partial class FieldView
     private readonly HashSet<int> _spatialExitRegions = new();
     private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
-    private bool _spatialWayCamp;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
     private readonly List<WayNode> _spatialGatherSprites = new();
     private const float RoadClearanceMargin = 29f;
@@ -106,11 +105,9 @@ public partial class FieldView
         }
 
         Way? way = _way >= 0 ? world.Ways[_way] : null;
-        bool hasWayCamp = way is { Camp: > 0 };
-        if (_spatialDirty || _spatialWayCamp != hasWayCamp)
+        if (_spatialDirty)
         {
             _spatialDirty = false;
-            _spatialWayCamp = hasWayCamp;
             BuildSpatial(world, _spatial);
         }
         if (way is not null)
@@ -352,11 +349,14 @@ public partial class FieldView
             }
         }
 
+        // The clearing belongs to the road. Its camp can appear or empty while the landscape stays in place.
+        Vector2? campClearing = onWay && !_waySea ? CampPos : null;
+
         bool ClearForDecoration(Vector2 at)
         {
-            if (_spatialWayCamp)
+            if (campClearing is { } clearing)
             {
-                Vector2 fromCamp = at - CampPos;
+                Vector2 fromCamp = at - clearing;
                 if (Mathf.Abs(fromCamp.X) < 59f && Mathf.Abs(fromCamp.Y) < 42f)
                 {
                     return false;
@@ -419,7 +419,7 @@ public partial class FieldView
             spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>
                 Walkable(point) && !NearRoad(point, 24f) && ClearForDecoration(point));
         }
-        IReadOnlyList<GroundArt.Decoration> decor = _spatialWayCamp || _spatialGatherModels.Count > 0
+        IReadOnlyList<GroundArt.Decoration> decor = campClearing.HasValue || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         spatial.AddFieldNature(decor, biome);
         spatial.AddFieldUnderstory(decor);
