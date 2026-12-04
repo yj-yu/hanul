@@ -1373,8 +1373,8 @@ public partial class FieldView
         }
         DrawSpiritGlow(o);
         StageNearbyRiderCaption(o, world);
-        DrawRoadsideCaptions(o);
         DrawExitTags(o);
+        DrawRoadsideCaptions();
     }
 
     private void DrawFlatWay(Vector2 offset, CampaignWorld world, Way way)
