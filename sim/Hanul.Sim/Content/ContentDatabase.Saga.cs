@@ -405,8 +405,11 @@ public sealed partial class ContentDatabase
             bool returnsToEarlierRegion = subjectWhen.Reach.Count == 0 && subjectWhen.AfterDays.Count == 1
                 && subjectWhen.AfterDays[0].SameRegion && subjectWhen.Chose.Count == 1
                 && subjectWhen.AfterDays[0].Beat == subjectWhen.Chose[0].Beat;
+            bool returnsToWorkshop = subjectWhen.PerformedActivity is not null && subjectWhen.Reach.Count == 0
+                && subjectWhen.After.Count == 1 && subjectWhen.AfterDays.Count == 1
+                && subjectWhen.AfterDays[0].SameRegion && subjectWhen.AfterDays[0].Beat == subjectWhen.After[0];
             if (beat.PromisedVisit && subjectWhen.Reach.Count == 0
-                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || !returnsToEarlierRegion
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || (!returnsToEarlierRegion && !returnsToWorkshop)
                     || subjectWhen.ArriveFrom is not null || subjectWhen.Season is not null))
             {
                 throw new ContentException(beat.Id.Value, "a visit without a fixed destination needs a delay from a choice in the same region.");
@@ -458,9 +461,11 @@ public sealed partial class ContentDatabase
                 }
 
                 SagaCondition when = beat.When;
-                if (beat.Scope != SagaScope.Hero || !when.AtRest || when.Reach.Count != 1 || when.After.Count != 1
+                if (beat.Scope != SagaScope.Hero || !when.AtRest || (when.Reach.Count != 1 && !returnsToWorkshop) || when.After.Count != 1
                     || !_saga.TryGetValue(when.After[0], out SagaBeatDef? invitation) || invitation.Scope != SagaScope.Hero
                     || !_activities.TryGetValue(activity, out ActivityDef? work) || !work.Story || when.Fallen > 0
+                    || (beat.PromisedVisit && when.Chose.Count > 0
+                        && (when.Chose.Count != 1 || when.Chose[0].Beat != when.After[0]))
                     || when.TideSurvey is not null || when.EscortedReliefFrom is not null || when.DeliveredReliefFor is not null
                     || when.LocalFestival is not null || beat.StartsHardship is not null)
                 {
