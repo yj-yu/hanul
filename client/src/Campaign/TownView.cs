@@ -112,6 +112,7 @@ public partial class TownView : Node2D
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
+    internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? CameraView : null;
 
     internal void ResetViewCamera()
     {
