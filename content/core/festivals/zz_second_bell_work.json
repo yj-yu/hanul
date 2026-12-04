@@ -16,6 +16,7 @@
     "region": "core:region/baramjae",
     "outcome": "core:saga/zz_two_bells_15_rope_work",
     "order": 4,
-    "quiet": true
+    "quiet": true,
+    "currentAge": true
   }
 }

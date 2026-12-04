@@ -21,7 +21,7 @@ public partial class CampaignScene
     private bool _wantsExplorationFocus = true;
     private bool _explorationFocused;
     private Button? _explorationFocusButton;
-    private Button? _cameraResetButton;
+    private Button? _explorationCameraButton;
     private Button? _guideButton;
     private Button? _explorationControlsButton;
     private Panel? _explorationControlsDock;
@@ -55,11 +55,12 @@ public partial class CampaignScene
         _explorationFocusButton = ExplorationDockButton(FocusControlWidth, emphasized: true);
         _explorationFocusButton.Visible = false;
         _explorationFocusButton.Pressed += ToggleExplorationFocus;
-        _cameraResetButton = ExplorationDockButton(CameraControlWidth);
-        _cameraResetButton.Text = Loc.T("시점 초기화");
-        _cameraResetButton.Visible = false;
-        _cameraResetButton.TooltipText = $"{Loc.T(KeyboardCameraHint)}\n{Loc.T(MouseCameraHint)}";
-        _cameraResetButton.Pressed += ResetExplorationCamera;
+        _explorationCameraButton = ExplorationDockButton(CameraControlWidth);
+        _explorationCameraButton.Text = Loc.T("카메라");
+        _explorationCameraButton.Visible = false;
+        _explorationCameraButton.TooltipText = $"{Loc.T(KeyboardCameraHint)}\n{Loc.T(MouseCameraHint)}";
+        _explorationCameraButton.Pressed += ToggleExplorationCameraPanel;
+        BuildExplorationCameraPanel();
         _explorationControlsButton = ExplorationDockButton(HelpControlWidth);
         _explorationControlsButton.Text = Loc.T("조작");
         _explorationControlsButton.Visible = false;
@@ -93,12 +94,13 @@ public partial class CampaignScene
         }
 
         Button focusButton = _explorationFocusButton!;
-        Button cameraButton = _cameraResetButton!;
+        Button cameraButton = _explorationCameraButton!;
         Button helpButton = _explorationControlsButton!;
         bool helpOpen = _hudView is { HelpOpen: true };
         bool controls = available && (!overlayOpen || helpOpen);
         bool camera = controls && (helpOpen ? cameraButton.Visible
-            : _townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true });
+            : AdjustableExplorationCamera is not null);
+        UpdateExplorationCameraPanel(camera && !overlayOpen ? AdjustableExplorationCamera : null);
         focusButton.Disabled = overlayOpen;
         cameraButton.Disabled = overlayOpen;
         if (focusButton.Visible == controls && cameraButton.Visible == camera && helpButton.Visible == controls)

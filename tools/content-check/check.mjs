@@ -1102,6 +1102,10 @@ for (const [id, { file, entry }] of realm.faith) {
   for (const tnt of entry.tenets) known(realm.tenet, tnt, file, "tenet");
   if (new Set(entry.tenets).size !== entry.tenets.length) errors.push(`${file}: a faith names a tenet twice`);
   for (const r of entry.holySites) known(regions, r, file, "region");
+  if (entry.guestShrines?.length && (entry.secret || entry.pilgrimage === "forbidden" || entry.guestShrines.some(site => {
+    const region = regions.get(site)?.region;
+    return !region || region.kind === "sea" || entry.holySites.includes(site);
+  }))) errors.push(`${file}: guest shrines need a public faith open to pilgrimage and distinct land sites`);
   if ((entry.head === "none") !== (entry.headTitle === undefined)) errors.push(`${file}: a faith with a head names its title, and only then`);
   for (const v of entry.virtues ?? []) if ((entry.sins ?? []).includes(v)) errors.push(`${file}: ${v} is both a virtue and a sin`);
   if (entry.heresyOf) {
@@ -1282,7 +1286,9 @@ for (const [id, { file, festival }] of festivals) {
   if (festival.observance) {
     const local = festival.observance;
     const site = regions.get(local.region)?.region;
-    if (!site || site.kind === "sea" || !story.saga.get(local.outcome)?.entry.annalsEcho || festival.contest || festival.cultures?.length) {
+    const outcome = story.saga.get(local.outcome)?.entry;
+    if (!site || site.kind === "sea" || !outcome?.annalsEcho || festival.contest || festival.cultures?.length
+        || (local.currentAge && outcome.scope !== "hero")) {
       errors.push(`${file}: festival ${id} needs a land region and a witnessed outcome for its local observance`);
     }
   }
@@ -1470,6 +1476,12 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a public relief delivery scene needs a prior hero choice and the town receiving the supplies`);
       }
     }
+    if (entry.revealLandmark) {
+      const landmark = explore.landmark.get(entry.revealLandmark)?.entry;
+      if (entry.scope !== "hero" || !when.atRest || when.reach?.length !== 1 || landmark?.region !== when.reach[0]) {
+        errors.push(file + ": a saga guide needs a hero at the landmark's location");
+      }
+    }
     known(regions, entry.questRegion, file, "region");
     if (entry.quest) {
       const q = quests.get(entry.quest);
@@ -1503,13 +1515,37 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a market homecoming needs a hero at rest at the same market as its earlier scene`);
       }
     }
+    if (when.crossTraditionPilgrimage && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+        || when.marketHomecomingAfter || when.pilgrimAccount || when.inheritedReliefLesson || when.tideSurvey
+        || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: a cross-tradition pilgrimage scene needs the hero to complete their own rite with no other trigger`);
+    }
+    if (when.pilgrimAccount && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+        || when.marketHomecomingAfter || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor
+        || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: a pilgrim account needs a hero listening in person and no other trigger`);
+    }
+    if ((when.mournedBattleDead || when.freedCaptiveReunion) && (scope !== "hero" || !when.atRest || when.fallen > 0 || when.subjectFrom
+        || (when.mournedBattleDead && when.freedCaptiveReunion)
+        || when.marketHomecomingAfter || when.inheritedReliefLesson || when.pilgrimAccount || when.crossTraditionPilgrimage
+        || when.tideSurvey || when.escortedReliefFrom || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: battle mourning or a prisoner reunion needs a hero at rest and no other subject or action trigger`);
+    }
+    if (when.inheritedReliefLesson && (scope !== "hero" || !when.atRest || when.subjectFrom
+        || when.marketHomecomingAfter || when.pilgrimAccount || when.tideSurvey || when.escortedReliefFrom
+        || when.deliveredReliefFor || when.performedActivity || entry.promisedVisit)) {
+      errors.push(`${file}: an inherited relief lesson needs a hero at rest with no other subject or action trigger`);
+    }
+    const subjectSource = story.saga.get(when.subjectFrom)?.entry.when;
     if (when.subjectFrom && (scope !== "hero" || !when.atRest || when.chose?.length !== 1
         || when.chose[0].beat !== when.subjectFrom || when.fallen > 0 || when.tideSurvey || when.escortedReliefFrom
-        || !story.saga.get(when.subjectFrom)?.entry.when?.marketHomecomingAfter)) {
-      errors.push(`${file}: a returning saga subject needs a choice at the scene that first bound that resident`);
+        || !(subjectSource?.marketHomecomingAfter || subjectSource?.pilgrimAccount || subjectSource?.mournedBattleDead || subjectSource?.freedCaptiveReunion))) {
+      errors.push(`${file}: a returning saga subject needs a choice at the scene that first named that person`);
     }
-    if (entry.subjectGreeting && (!when.subjectFrom || when.reach?.length !== 1
-        || entry.options?.length || !regions.get(when.reach[0])?.region.city)) {
+    const returnsToEarlierRegion = !when.reach?.length && when.afterDays?.length === 1
+        && when.afterDays[0].sameRegion && when.chose?.length === 1 && when.afterDays[0].beat === when.chose[0].beat;
+    if (entry.subjectGreeting && (!when.subjectFrom || entry.options?.length
+        || (!returnsToEarlierRegion && (when.reach?.length !== 1 || !regions.get(when.reach[0])?.region.city)))) {
       errors.push(`${file}: a subject greeting needs a named outcome in one town`);
     }
     if (when.closedSeasonalCrossingTo !== undefined) {
@@ -1598,8 +1634,9 @@ for (const [id, { file, scenario }] of scenarios) {
         visitConditions.add("arriveFrom");
         visitConditions.add("arriveViaSea");
       }
-      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest || when.reach?.length !== 1
-          || when.afterDays?.length !== 1 || when.chose?.length !== 1 || delay?.sameRegion
+      if (scope !== "hero" || source?.scope !== "hero" || !when.atRest
+          || (returnsToEarlierRegion ? when.arriveFrom || when.season : when.reach?.length !== 1 || delay?.sameRegion)
+          || when.afterDays?.length !== 1 || when.chose?.length !== 1
           || choice?.beat !== delay?.beat || Object.keys(when).some(key => !visitConditions.has(key))) {
         errors.push(`${file}: a promised visit needs one hero choice, a delay from that choice's beat, and one destination`);
       }
@@ -1651,6 +1688,13 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(file + ": " + id + " needs a hero at rest and a funded local observance");
       }
     }
+    if (when.observanceNotice) {
+      const local = festivals.get(when.observanceNotice)?.festival.observance;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || when.readInscription
+          || !local?.currentAge || local.region !== when.reach[0]) {
+        errors.push(`${file}: an observance notice needs a hero at rest in the town of a current-age observance`);
+      }
+    }
     if (when.readInscription && (scope !== "hero" || !story.saga.get(when.readInscription)?.entry.annalsEcho)) {
       errors.push(`${file}: readInscription requires a hero and an inscribed outcome: ${when.readInscription}`);
     }
@@ -1661,6 +1705,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.memorialPrayer !== undefined && (typeof when.memorialPrayer !== "boolean" ||
         !when.visitMemorial?.length || !when.atRest)) {
       errors.push(file + ": " + id + " needs a boolean memorialPrayer, a memorial visit and a hero at rest");
+    }
+    if (when.memorialTended !== undefined && (typeof when.memorialTended !== "boolean" ||
+        (when.memorialTended && (!when.visitMemorial?.length || !when.atRest)))) {
+      errors.push(file + ": " + id + " needs a boolean memorialTended, a memorial visit and a hero at rest");
     }
     if (when.inscriptionChoiceGroup?.length) {
       const own = story.saga.get(when.readInscription)?.entry.annalsEcho?.beat;
@@ -1728,7 +1776,17 @@ for (const [id, { file, scenario }] of scenarios) {
     if (entry.options && (entry.ai ?? 0) >= entry.options.length) errors.push(`${file}: ${id} has no option ${entry.ai} for the AI`);
     const sagaTokens = ["court", "ruler", "hero", "region", "year",
       ...(scope === "hero" && when.nemesis ? ["rival"] : []),
-      ...(when.marketHomecomingAfter || when.subjectFrom ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+      ...(when.marketHomecomingAfter || when.subjectFrom || when.pilgrimAccount || when.inheritedReliefLesson || when.mournedBattleDead || when.freedCaptiveReunion ? ["subject", "subjectTopic", "subjectNominative"] : [])];
+    const memory = entry.rememberedChoice;
+    if (memory) {
+      const earlier = story.saga.get(memory.beat)?.entry;
+      const options = memory.passages.map(passage => passage.option);
+      if (scope !== "hero" || memory.beat === id || earlier?.scope !== "hero" || !earlier.options?.length
+          || !when.afterDays?.some(delay => delay.beat === memory.beat && delay.days >= (earlier.wait ?? 10))
+          || new Set(options).size !== options.length || options.some(option => option >= earlier.options.length)) {
+        errors.push(`${file}: remembered narration needs distinct passages for valid options of a hero choice whose deadline has passed`);
+      }
+    }
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
     if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
     for (const option of entry.options ?? []) {
@@ -1737,6 +1795,9 @@ for (const [id, { file, scenario }] of scenarios) {
       if (!Number.isInteger(personalCost) || personalCost < 0 || (personalCost > 0 &&
           (scope !== "hero" || option.silver || entry.options[entry.ai ?? 0] === option))) {
         errors.push(file + ": " + id + " needs a hero with a personal cost, no silver change, and a free fallback");
+      }
+      if (option.subjectRelation && (scope !== "hero" || !(when.pilgrimAccount || when.marketHomecomingAfter || when.subjectFrom || when.freedCaptiveReunion))) {
+        errors.push(`${file}: a relationship change needs a hero scene with a named subject`);
       }
       if (option.requestsPublicRelief) {
         const crisis = life.hardship.get(when.hardship)?.entry;
@@ -1762,7 +1823,7 @@ for (const [id, { file, scenario }] of scenarios) {
         }
       }
       if (option.regionalJudgment) {
-        const localDelegate = scope === "hero" && entry.localSponsor && when.reach?.length &&
+        const localDelegate = scope === "hero" && entry.localSponsor && (when.reach?.length || when.freedCaptiveReunion || (when.atRest && when.visitMemorial?.length)) &&
           !when.sponsoredConstruction && !when.sponsoredWonder && !when.sponsoredWorkVictory;
         if ((!courtHolding && !localDelegate && !wonderDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
           errors.push(`${file}: ${id} regional judgment needs a court holding, local delegate or sponsored work and an unrestricted fallback`);
@@ -1791,7 +1852,8 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (entry.annalsEcho) {
       const memorial = entry.annalsEcho.memorial;
-      if (memorial && (scope !== "hero" || !regions.has(memorial.region) || regions.get(memorial.region).region.kind === "sea")) {
+      if (memorial && (scope !== "hero" || (memorial.region
+          && (!regions.has(memorial.region) || regions.get(memorial.region).region.kind === "sea")))) {
         errors.push(file + ": " + id + " needs a hero and a land region for a memorial");
       }
       const meal = entry.annalsEcho.roadMeal;
@@ -1818,9 +1880,11 @@ for (const [id, { file, scenario }] of scenarios) {
       else if ((prior.entry.scope ?? "world") !== scope) errors.push(`${file}: ${id} follows ${chose.beat}, a beat of another scope`);
       else if ((prior.entry.options ?? []).length <= chose.option) errors.push(`${file}: ${id} follows option ${chose.option} of ${chose.beat}, which has no such option`);
     }
-    for (const lang of ["ko", "en"]) {
-      const unknown = [...entry.text[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
-      if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
+    for (const passage of [entry.text, ...(memory?.passages ?? []).map(alternate => alternate.text)]) {
+      for (const lang of ["ko", "en"]) {
+        const unknown = [...passage[lang].matchAll(/\{([a-zA-Z]+)\}/g)].map((m) => m[1]).filter((t) => !sagaTokens.includes(t));
+        if (unknown.length) errors.push(`${file}: ${id} uses unknown token(s) ${unknown.join(", ")} in ${lang}`);
+      }
     }
   }
   for (const [, { file, entry }] of story.era) {

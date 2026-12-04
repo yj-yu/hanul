@@ -8,18 +8,27 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode cull_disabled, blend_mix, depth_draw_never, specular_disabled;
         uniform float water_motion = 1.0;
+        uniform bool gorge_breakup;
 
         void fragment() {
             float along = UV.y;
             float cross = abs(UV.x * 2.0 - 1.0);
-            float surface = sin(along * 28.0 - TIME * water_motion * 5.6 + cross * cross * 4.0);
+            float phase = gorge_breakup ? COLOR.r * 6.283 : 0.0;
+            float clock = TIME * water_motion;
+            float surface = sin(along * 28.0 - clock * 5.6 + cross * cross * 4.0 + phase);
             float spread = mix(0.54, 1.0, smoothstep(0.0, 0.56, along));
             float band = smoothstep(0.22, 0.87, surface);
             float edge = 1.0 - smoothstep(spread * 0.66, spread, cross);
             float fade = smoothstep(0.03, 0.17, along) * (1.0 - smoothstep(0.57, 1.0, along));
             float detail = 1.0 - smoothstep(0.18, 0.48, fwidth(along));
             ALBEDO = vec3(0.60, 0.76, 0.69);
-            ALPHA = (band * detail * 0.44 + 0.10) * edge * fade;
+            float foam = (band * detail * 0.44 + 0.10) * edge * fade;
+            if (gorge_breakup) {
+                // The small tongues of foam split and trail away at each rock.
+                float streak = sin(UV.x * 11.5 + along * 21.0 - clock * 4.3 + phase);
+                foam *= mix(0.74, 1.0, smoothstep(-0.55, 0.66, streak) * detail + (1.0 - detail) * 0.55);
+            }
+            ALPHA = foam;
         }
         """;
 

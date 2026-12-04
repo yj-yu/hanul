@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_after_banners_03_tended",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "깨끗해진 자리에 앉다",
+    "en": "A Place to Sit on the Clean Stone"
+  },
+  "text": {
+    "ko": "물때가 빠진 자리에 작은 흠이 드러났다. 돌 곁에 선 노인은 어릴 때 저기다 제 이름을 쓰다가 어머니에게 들켰다고 했다. 그때 어머니는 죽은 사람 흉내를 내지 말라고 야단쳤다. 이제는 자기 이름을 더는 읽을 수 없다는 게 다행이라고 했다.\n\n물을 길어 온 소년이 헝겊을 받아 들고 돌 한쪽을 다시 닦았다. 집에서는 여기에 절하지 말라고 했단다. 이 돌에 이름을 올리면 길을 가던 사람이 더는 돌아올 수 없다고 할머니가 믿기 때문이다. 그래도 할머니는 비가 그칠 때까지 서서 기다렸다가 무릎이 상했다. 소년은 그분이 앉을 자리가 마를 때까지 헝겊을 들고 기다렸다.",
+    "en": "A small scratch shows where the stain has come away. An old man says his mother caught him writing his own name in that spot as a child. She told him not to pretend to be dead. He is glad that nobody could make out his name now.\n\nA boy who fetched water takes the cloth and wipes one end of the stone again. His family told him not to bow here. His grandmother believes that once a traveler's name goes on this stone, they can no longer find their way home. She still stood here waiting for the rain to stop and hurt her knee. The boy waits with the cloth until the place where she will sit is dry."
+  },
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_after_banners_02_accounts",
+      "core:saga/zz_after_banners_02_coat"
+    ],
+    "memorialTended": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_03_reader",
+        "days": 3
+      }
+    ]
+  }
+}

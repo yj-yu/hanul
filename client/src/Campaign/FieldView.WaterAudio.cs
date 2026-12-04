@@ -6,20 +6,29 @@ public partial class FieldView
 {
     private const string WaterfallSound = "res://assets/audio/ambient/windpass-water.wav";
     private const float WaterfallReach = 186f;
+    private readonly List<FieldSite> _waterfallSites = new();
     private AudioStreamPlayer2D? _waterfallAmbience;
     private bool _waterfallAudioLoaded;
     private float _waterfallGain;
+    private float _waterfallPan;
+    private (Vector2 Position, float VolumeDb)? _waterfallMix;
 
     private void UpdateWaterfallAudio(CampaignRun run, float delta, bool onWay)
     {
+        if (GameOptions.EffectsVolume == 0)
+        {
+            StopWaterfallAudio();
+            return;
+        }
+
         FieldSite? falls = null;
         float closest = WaterfallReach * WaterfallReach;
-        if (!onWay && GameOptions.EffectsVolume > 0)
+        if (!onWay)
         {
-            foreach (FieldSite site in _sites)
+            foreach (FieldSite site in _waterfallSites)
             {
                 float distance = _hero.DistanceSquaredTo(site.Feet);
-                if (site.Cascade && distance < closest && site.Shown(run, Peek))
+                if (distance < closest && site.Shown(run, Peek))
                 {
                     closest = distance;
                     falls = site;
@@ -31,10 +40,7 @@ public partial class FieldView
         _waterfallGain = Mathf.MoveToward(_waterfallGain, gain, delta * 2.2f);
         if (_waterfallGain < 0.002f)
         {
-            if (_waterfallAmbience is { Playing: true } silent)
-            {
-                silent.Stop();
-            }
+            StopWaterfallAudio();
             return;
         }
 
@@ -60,13 +66,25 @@ public partial class FieldView
             return;
         }
 
+        Vector2 centre = GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect().GetCenter();
         if (falls is not null)
         {
             float horizontal = FieldPoint(falls.Feet, -_camera).X - FieldPoint(_hero, -_camera).X;
-            Vector2 centre = GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect().GetCenter();
-            player.Position = centre + new Vector2(Mathf.Clamp(horizontal, -140f, 140f), 0f);
+            float targetPan = Mathf.Clamp(horizontal, -140f, 140f);
+            _waterfallPan = _waterfallMix.HasValue ? Mathf.MoveToward(_waterfallPan, targetPan, delta * 380f) : targetPan;
         }
-        player.VolumeDb = GameAudio.VolumeDb - 13f + Mathf.LinearToDb(_waterfallGain);
+
+        Vector2 position = centre + new Vector2(_waterfallPan, 0f);
+        float volume = GameAudio.VolumeDb - 13f + Mathf.LinearToDb(_waterfallGain);
+        if (_waterfallMix?.Position != position)
+        {
+            player.Position = position;
+        }
+        if (_waterfallMix?.VolumeDb != volume)
+        {
+            player.VolumeDb = volume;
+        }
+        _waterfallMix = (position, volume);
         if (!player.Playing)
         {
             player.Play();
@@ -76,6 +94,10 @@ public partial class FieldView
     private void StopWaterfallAudio()
     {
         _waterfallGain = 0f;
-        _waterfallAmbience?.Stop();
+        _waterfallMix = null;
+        if (_waterfallAmbience is { Playing: true } player)
+        {
+            player.Stop();
+        }
     }
 }

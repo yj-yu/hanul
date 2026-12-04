@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Campaign;
+using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
@@ -9,7 +10,7 @@ public partial class BattleRelief
     private Node3D? _hamlets;
     private static ImageTexture? _hamletTiles;
 
-    internal void PresentHamlets(Terrain terrain, Vector2[] houses, Vector2[] courts, BattleLighting lighting)
+    internal void PresentHamlets(Battlefield field, Vector2[] houses, Vector2[] courts, BattleLighting lighting)
     {
         if (_hamlets is not null)
         {
@@ -24,6 +25,7 @@ public partial class BattleRelief
         }
 
         _hamlets = CreateGroundedRoot();
+        Terrain terrain = field.Terrain;
         (string plaster, string roofing) = terrain switch
         {
             Terrain.Mountain or Terrain.Hills => ("#cab18c", "#677a89"),
@@ -88,6 +90,28 @@ public partial class BattleRelief
                 yaw += Mathf.Pi;
             }
             Basis orientation = new(Vector3.Up, yaw);
+            float footingBelow = 0f;
+            if (!coastal)
+            {
+                float lowest = at.Y;
+                float highest = at.Y;
+                // Sample the corners and centre of each exposed wall in the masonry's frame.
+                ReadOnlySpan<Vector2I> perimeter =
+                [
+                    new(-1, -1), new(0, -1), new(1, -1), new(1, 0),
+                    new(1, 1), new(0, 1), new(-1, 1), new(-1, 0),
+                ];
+                foreach (Vector2I edge in perimeter)
+                {
+                    float ground = GroundBelow(new Vector3(edge.X * (width + 3f) * 0.5f, 0f, edge.Y * (depth + 3f) * 0.5f));
+                    lowest = Mathf.Min(lowest, ground);
+                    highest = Mathf.Max(highest, ground);
+                }
+
+                // Level the sill above the uphill ground and extend the retaining base into the downhill side.
+                at.Y += Mathf.Clamp(highest - at.Y - 0.85f, 0f, 5f);
+                footingBelow = lowest - at.Y - 0.65f;
+            }
             RegisterTroopCover(foot, width * 0.5f + roofHeight + deck);
             AddHouseShadow(castShadows, foot, new Vector2(width + 1.8f, depth + 1.8f),
                 baseY + roofHeight * 0.65f + deck, yaw, lighting.Direction);
@@ -100,7 +124,9 @@ public partial class BattleRelief
             }
             else
             {
-                Fit(stone, new Vector3(0f, 1f, 0f), new Vector3(width + 3f, 2f, depth + 3f));
+                const float sill = 2f;
+                Fit(stone, new Vector3(0f, (sill + footingBelow) * 0.5f, 0f),
+                    new Vector3(width + 3f, sill - footingBelow, depth + 3f));
             }
             Fit(body, new Vector3(0f, baseY * 0.5f, 0f), new Vector3(width, baseY, depth));
             float eaves = width + 8.6f;
@@ -117,7 +143,14 @@ public partial class BattleRelief
             Fit(beam, new Vector3(0f, doorY, face + 1.60f), new Vector3(0.69f, lintel - 2.3f, 0.48f));
             if (!coastal)
             {
-                Fit(stone, new Vector3(0f, 1.3f, face + 2.8f), new Vector3(jamb + 1.8f, 2.6f, 6.4f));
+                var lowerStep = new Vector3(0f, 0f, face + 5.4f);
+                float lowerBase = Mathf.Min(GroundBelow(lowerStep) - at.Y - 0.3f, 0f);
+                float upperBase = Mathf.Min(GroundBelow(new Vector3(0f, 0f, face + 2.2f)) - at.Y - 0.3f, 0f);
+                float tread = (lowerBase + 2.45f) * 0.5f;
+                Fit(stone, lowerStep + Vector3.Up * ((lowerBase + tread) * 0.5f),
+                    new Vector3(jamb + 2.8f, tread - lowerBase, 2.95f));
+                Fit(stone, new Vector3(0f, (upperBase + 2.45f) * 0.5f, face + 2.2f),
+                    new Vector3(jamb + 1.8f, 2.45f - upperBase, 3.85f));
             }
             foreach (float sign in new[] { -1f, 1f })
             {
@@ -151,6 +184,12 @@ public partial class BattleRelief
             {
                 float backX = (i % 2 == 0 ? -1f : 1f) * width * 0.19f;
                 AddOpening(new Vector3(backX, baseY * 0.56f, -face), -1f, 0f, false);
+            }
+
+            float GroundBelow(Vector3 local)
+            {
+                Vector3 offset = orientation * local;
+                return HeightAt(foot + new Vector2(offset.X, offset.Z / MeshStretch));
             }
 
             void AddOpening(Vector3 centre, float outward, float wallAngle, bool vent)
@@ -212,6 +251,7 @@ public partial class BattleRelief
 
         foreach (Vector2 court in courts)
         {
+            AddLaneEntry(court);
             Vector2 treeFoot = court + new Vector2(-55f, -4f / MeshStretch);
             RegisterTroopCover(treeFoot, 23f);
             Vector3 treeAt = RestGroundPosition(treeFoot, HeightAt(treeFoot));
@@ -296,6 +336,44 @@ public partial class BattleRelief
                 Place(beam, at, new Vector3(x, 5.2f, -10.5f), new Vector3(2.5f, 10.4f, 2.5f));
                 Place(beam, at, new Vector3(x, 5.2f, 13.5f), new Vector3(2.5f, 10.4f, 2.5f));
             }
+        }
+
+        void AddLaneEntry(Vector2 court)
+        {
+            float tile = BattleScene.PixelsPerTile;
+            int x = Mathf.FloorToInt(court.X / tile);
+            int y = Mathf.FloorToInt(court.Y / tile);
+            int entrance = field.At(x, y - 2) == Ground.Road ? -1 : field.At(x, y + 2) == Ground.Road ? 1 : 0;
+            if (entrance == 0)
+            {
+                return;
+            }
+
+            Vector2 lane = court + Vector2.Down * (entrance * 1.82f * tile);
+            float deck = HeightAt(lane);
+            Vector3 origin = RestGroundPosition(lane, deck);
+            RegisterTroopCover(lane, 35f);
+            const float postSide = 22f;
+            const float beamBase = 26f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector2 foot = lane + Vector2.Right * (side * postSide);
+                float elevation = HeightAt(foot);
+                Vector3 at = RestGroundPosition(foot, elevation);
+                float height = Mathf.Max(16f, deck - elevation + beamBase);
+                Place(stone, at, Vector3.Up * 1.7f, new Vector3(7.4f, 3.5f, 7.3f));
+                Place(timber, at, Vector3.Up * (height * 0.5f + 0.64f), new Vector3(3.4f, height, 3.7f));
+                Place(beam, at, Vector3.Up * 3.3f, new Vector3(4.3f, 1.8f, 4.2f));
+                Place(stone, at, new Vector3(side * 8.1f, 1.4f, 0.3f),
+                    new Vector3(9.1f, 3.1f, 5.8f), new Basis(Vector3.Up, side * 0.16f));
+                Basis brace = new(Vector3.Back, -side * 0.61f);
+                Vector3 braceAt = origin + new Vector3(side * (postSide - 3.6f), beamBase - 3.6f, 0f);
+                Place(beam, braceAt, Vector3.Zero, new Vector3(1.75f, 10.1f, 2.0f), brace, elevation: deck);
+            }
+            Place(timber, origin, new Vector3(0f, beamBase + 1.3f, 0f), new Vector3(48.3f, 3.1f, 4.8f));
+            Place(roof, origin, new Vector3(0f, beamBase + 2.5f, 0f), new Vector3(51f, 5.5f, 11f));
+            Place(beam, origin, new Vector3(0f, beamBase + 8.1f, 0f), new Vector3(45.8f, 0.95f, 1.7f));
+            AddHouseShadow(castShadows, lane, new Vector2(51f, 11f), beamBase + 5.5f, 0f, lighting.Direction);
         }
 
         void Place(Mesh mesh, Vector3 origin, Vector3 offset, Vector3 scale, Basis? rotated = null, float? elevation = null)

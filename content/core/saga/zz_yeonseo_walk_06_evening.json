@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_06_evening",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "매일 한 사발",
+    "en": "An Extra Bowl Each Evening"
+  },
+  "text": {
+    "ko": "모은이 백수관에서 물을 한 사발 더 데웠다. 연서는 어머니가 원래 천을 오래 쓰면 쓸수록 물에 비친 빛이 다르게 보인다고 했던 말을 꺼냈다. 모은은 그 말을 잘 모르겠다며 물 한 모금을 마셨다. 둘은 무슨 기도를 올렸는지 끝내 묻지 않고 밥을 먹었다. 연서는 내일 돌골로 돌아갈 때 마른 신을 한 켤레 더 가져가겠다고 했다.",
+    "en": "Moeun warms an extra bowl of water in Baeksu. Yeonseo remembers her mother saying that the longer a cloth was used, the more its light changed in water. Moeun takes a sip and says she isn't sure what that means. They eat without asking what prayers the other said. Yeonseo will take another pair of dry shoes when she goes back to Dolgol tomorrow."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_05_return",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_05_return",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_yeonseo_walk_05_return",
+    "text": {
+      "ko": "모은은 백수관에서 저녁에 쓸 물을 더 데워 두고, 연서는 돌골에 나눠 줄 신을 가져갔다.",
+      "en": "Moeun kept extra water warm in Baeksu. Yeonseo took dry shoes to share in Dolgol."
+    }
+  }
+}
