@@ -22,13 +22,14 @@ public partial class BattleScene
                 _ => (8f, 37f),
             };
 
+        _battleHorizon?.SetLandscape(world.Field.Terrain);
         _viewYaw = _viewYawTarget = _defaultBattleYaw;
         _viewPitch = _viewPitchTarget = _defaultBattlePitch;
         ApplyBattleView(relief);
     }
 
     private void ResetBattleView() =>
-        AdjustView(_defaultBattleYaw - _viewYawTarget, _defaultBattlePitch - _viewPitchTarget);
+        AdjustView(WrapBattleYaw(_defaultBattleYaw - _viewYawTarget), _defaultBattlePitch - _viewPitchTarget);
 
     private void ApplyBattleView(BattleRelief relief)
     {
@@ -36,6 +37,7 @@ public partial class BattleScene
         _camera!.Rotation = _viewYawRadians;
         _feet!.Rotation = _viewYawRadians;
         relief.SetView(_viewPitch, _viewYaw);
+        _battleHorizon?.Present(_viewPitch, _viewYawRadians, Daylight.FieldTint(_hour));
         UpdateAngleButton();
     }
 }

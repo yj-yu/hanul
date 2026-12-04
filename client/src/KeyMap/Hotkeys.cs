@@ -21,8 +21,8 @@ public static class Hotkeys
         {
             foreach (string name in HotkeyTable.KeysOf(def))
             {
-                Key code = Parse(name, out bool shift);
-                if (code == Key.None || code != key.Keycode)
+                Key code = ParseChord(name, out bool shift, out bool ctrl);
+                if (code == Key.None || code != key.Keycode || (ctrl && !key.CtrlPressed))
                 {
                     continue;
                 }
@@ -71,8 +71,15 @@ public static class Hotkeys
     private static string Caption(HotkeyDef def) => HotkeyTable.KeysOf(def)[0];
 
     /// <summary>A key name from the table to an engine key; unknown names give <see cref="Key.None"/>.</summary>
-    public static Key Parse(string name, out bool shift)
+    public static Key Parse(string name, out bool shift) => ParseChord(name, out shift, out _);
+
+    private static Key ParseChord(string name, out bool shift, out bool ctrl)
     {
+        ctrl = name.StartsWith("Ctrl+", StringComparison.Ordinal);
+        if (ctrl)
+        {
+            name = name["Ctrl+".Length..];
+        }
         shift = name.StartsWith("Shift+", StringComparison.Ordinal);
         string bare = shift ? name["Shift+".Length..] : name;
         if (bare.Length == 1 && char.IsAsciiLetterOrDigit(bare[0]))
@@ -90,6 +97,7 @@ public static class Hotkeys
             "Shift" => Key.Shift,
             "Ctrl" => Key.Ctrl,
             "Home" => Key.Home,
+            "Backspace" => Key.Backspace,
             "Equal" => Key.Equal,
             "Minus" => Key.Minus,
             "[" => Key.Bracketleft,
