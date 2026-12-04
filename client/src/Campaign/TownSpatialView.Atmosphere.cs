@@ -124,7 +124,10 @@ internal sealed partial class TownSpatialView
     private float _lastDawnMist;
     private bool _seaMistDirty;
     private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
+    private const string WinterHorizon = "regional/winter-woodland.jpg";
     private string? _regionalBackdrop;
+    private (string File, string? Fallback, bool Painted, bool HasWinter)? _regionalBackdropStyle;
+    private bool _winterBackdrop;
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
@@ -303,22 +306,48 @@ internal sealed partial class TownSpatialView
             Terrain.Steppe => "regional/steppe.jpg",
             _ => "regional/field-basin.jpg",
         };
-        bool paintedHorizon = !mountainPass && terrain != Terrain.Forest;
-        if (_regionalBackdrop == file && _paintedHorizon == paintedHorizon)
+        bool painted = !mountainPass && terrain != Terrain.Forest;
+        bool hasWinter = !mountainPass && terrain is Terrain.Forest or Terrain.Hills or Terrain.Mountain;
+        string? fallback = windpassRidges ? mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg"
+            : ferryApproach ? "regional/river-valley.jpg" : null;
+        _regionalBackdropStyle = (file, fallback, painted, hasWinter);
+        PresentRegionalBackdrop();
+    }
+
+    internal void SetRegionalBackdropSeason(string? season)
+    {
+        bool winter = season?.EndsWith("winter", StringComparison.Ordinal) == true;
+        if (_winterBackdrop != winter)
+        {
+            _winterBackdrop = winter;
+            PresentRegionalBackdrop();
+        }
+    }
+
+    private void PresentRegionalBackdrop()
+    {
+        if (_regionalBackdropStyle is not { } style)
+        {
+            return;
+        }
+
+        bool winter = _winterBackdrop && style.HasWinter;
+        string file = winter ? WinterHorizon : style.File;
+        if (_regionalBackdrop == file && _paintedHorizon == style.Painted)
         {
             return;
         }
         _regionalBackdrop = file;
-        _paintedHorizon = paintedHorizon;
+        _paintedHorizon = style.Painted;
         ResetRidgeFrame();
         Texture2D? texture = AtmosphereImage(file);
-        if (texture is null && windpassRidges)
+        if (texture is null && winter)
         {
-            texture = AtmosphereImage(mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg");
+            texture = AtmosphereImage(style.File);
         }
-        if (texture is null && ferryApproach)
+        if (texture is null && style.Fallback is { } fallback)
         {
-            texture = AtmosphereImage("regional/river-valley.jpg");
+            texture = AtmosphereImage(fallback);
         }
         if (texture is not null)
         {

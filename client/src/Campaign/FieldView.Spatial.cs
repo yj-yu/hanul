@@ -97,7 +97,9 @@ public partial class FieldView
         _spatial.SetOutdoorNightAmbient(moon);
         string? season = world.CurrentSeason?.Id;
         _spatial.UpdateAutumnLeaves(season);
-        _spatial.UpdateFieldGroundSeason(TownView.SeasonOverride ?? season);
+        string? visualSeason = TownView.SeasonOverride ?? season;
+        _spatial.UpdateFieldGroundSeason(visualSeason);
+        _spatial.SetRegionalBackdropSeason(visualSeason);
         _spatial.SetCoastalTide(world.Tide);
         _spatial.SetSeaMist(_seaMist);
         _spatial.SetSkyMoon(world.MoonCycleDay, hour);
