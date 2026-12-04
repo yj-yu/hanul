@@ -100,10 +100,7 @@ public sealed class SpatialGrid
     private void Query(FixVec2 center, Fix64 radius, List<int> results, int excludedSide)
     {
         ArgumentNullException.ThrowIfNull(results);
-        int minX = CellCoordinate(center.X - radius);
-        int maxX = CellCoordinate(center.X + radius);
-        int minY = CellCoordinate(center.Y - radius);
-        int maxY = CellCoordinate(center.Y + radius);
+        var (minX, minY, maxX, maxY) = CellBounds(center, radius);
         for (int cy = minY; cy <= maxY; cy++)
         {
             for (int cx = minX; cx <= maxX; cx++)
@@ -123,6 +120,12 @@ public sealed class SpatialGrid
             }
         }
     }
+
+    internal (int MinX, int MinY, int MaxX, int MaxY) CellBounds(FixVec2 center, Fix64 radius) =>
+        (CellCoordinate(center.X - radius), CellCoordinate(center.Y - radius),
+            CellCoordinate(center.X + radius), CellCoordinate(center.Y + radius));
+
+    internal ReadOnlySpan<int> CellSoldiers(int cell) => _items.AsSpan(_cellStart[cell], _cellCount[cell]);
 
     private int CellIndexOf(FixVec2 position) => CellCoordinate(position.Y) * _cellsPerSide + CellCoordinate(position.X);
 

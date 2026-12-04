@@ -229,10 +229,10 @@ public partial class BattleScene : Node2D
                 // The plain four-squad armies, without sorcerers and monsters.
                 _wonders = false;
             }
-            else if (arg == "--grand")
+            else if (arg is "--grand" or "--grand-host")
             {
-                // A great battle: four corps in two lines a side on a 400-tile field.
                 _grand = true;
+                _grandHost |= arg == "--grand-host";
             }
             else if (arg == "--command")
             {
@@ -287,7 +287,8 @@ public partial class BattleScene : Node2D
             rightCulture = start.DefendSiege ? ownCulture : start.Opponent;
             seed = start.Seed;
             _ridgePractice = start.RidgePractice;
-            _grand = start.Grand;
+            _grandHost = start.GrandHost;
+            _grand = start.Grand || _grandHost;
             _wonders = start.Wonders;
             _terrain = start.Terrain?.ToString() ?? _terrain;
             _weather = start.Weather ?? _weather;
@@ -2475,7 +2476,8 @@ public partial class BattleScene : Node2D
         BattleSetup setup = _ridgePractice
             ? RidgePractice.Create(_content!)
             : _grand && !_siege
-            ? BattleSetup.Grand(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture), terrain: terrain, weather: _weather, wonders: _wonders)
+            ? BattleSetup.Grand(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture),
+                corps: _grandHost ? 5 : 4, lines: _grandHost ? 3 : 2, terrain: terrain, weather: _weather, wonders: _wonders)
             : _siege
             ? BattleSetup.Siege(_content!, _seed, ContentId.Parse(_leftCulture), ContentId.Parse(_rightCulture),
                 scale: _scale, terrain: terrain, weather: _weather, kit: SiegeKit.ForDays(_siegeDays))

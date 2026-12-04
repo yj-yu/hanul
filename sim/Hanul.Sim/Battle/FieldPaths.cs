@@ -205,7 +205,9 @@ public sealed class FieldPaths
         byte[] cost = mounted ? _mountCost : _footCost;
         bool[] bad = mounted ? _mountBad : _footBad;
         int start = CellOf(from.Y) * _width + CellOf(from.X);
-        int goal = CellOf(to.Y) * _width + CellOf(to.X);
+        int goalX = CellOf(to.X);
+        int goalY = CellOf(to.Y);
+        int goal = goalY * _width + goalX;
         if (_blocked is not null && _blocked[goal])
         {
             return false;
@@ -223,7 +225,7 @@ public sealed class FieldPaths
         _closed[start] = false;
         _g[start] = 0;
         _parent[start] = -1;
-        Push(start, Heuristic(start, goal));
+        Push(start, Heuristic(start % _width, start / _width, goalX, goalY));
         bool found = false;
         while (_heapCount > 0)
         {
@@ -237,6 +239,8 @@ public sealed class FieldPaths
             _closed[current] = true;
             int cx = current % _width;
             int cy = current / _width;
+            int currentRow = cy * _width;
+            int costSoFar = _g[current];
             for (int dy = -1; dy <= 1; dy++)
             {
                 int ny = cy + dy;
@@ -245,6 +249,7 @@ public sealed class FieldPaths
                     continue;
                 }
 
+                int nextRow = ny * _width;
                 for (int dx = -1; dx <= 1; dx++)
                 {
                     int nx = cx + dx;
@@ -253,7 +258,7 @@ public sealed class FieldPaths
                         continue;
                     }
 
-                    int next = ny * _width + nx;
+                    int next = nextRow + nx;
                     if (_blocked is not null && _blocked[next])
                     {
                         continue;
@@ -265,19 +270,20 @@ public sealed class FieldPaths
                         continue;
                     }
 
-                    if (dx != 0 && dy != 0 && (bad[cy * _width + nx] || bad[ny * _width + cx]))
+                    bool diagonal = dx != 0 && dy != 0;
+                    if (diagonal && (bad[currentRow + nx] || bad[nextRow + cx]))
                     {
                         // No cutting the corner of water or marsh: the straight leg between the centres would touch it.
                         continue;
                     }
 
-                    int step = cost[next] * (dx != 0 && dy != 0 ? DiagonalScale : StraightScale);
-                    int tentative = _g[current] + step;
+                    int step = cost[next] * (diagonal ? DiagonalScale : StraightScale);
+                    int tentative = costSoFar + step;
                     if (fresh || tentative < _g[next])
                     {
                         _g[next] = tentative;
                         _parent[next] = current;
-                        int key = tentative + Heuristic(next, goal);
+                        int key = tentative + Heuristic(nx, ny, goalX, goalY);
                         if (fresh)
                         {
                             _seen[next] = _search;
@@ -346,10 +352,10 @@ public sealed class FieldPaths
         }
     }
 
-    private int Heuristic(int node, int goal)
+    private static int Heuristic(int x, int y, int goalX, int goalY)
     {
-        int dx = System.Math.Abs(node % _width - goal % _width);
-        int dy = System.Math.Abs(node / _width - goal / _width);
+        int dx = System.Math.Abs(x - goalX);
+        int dy = System.Math.Abs(y - goalY);
         int diagonal = System.Math.Min(dx, dy);
         int straight = System.Math.Max(dx, dy) - diagonal;
         return straight * MinCost + diagonal * (MinCost * DiagonalScale / StraightScale);

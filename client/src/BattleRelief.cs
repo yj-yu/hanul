@@ -219,21 +219,15 @@ public partial class BattleRelief : Node2D
             }
         }
 
-        var indices = new int[field.Size * field.Size * 6];
-        int vertex = 0;
-        for (int y = 0; y < field.Size; y++)
+        bool mergeFlatRows = field.Size >= BattleSetup.GrandFieldSize;
+        int indexCount = mergeFlatRows
+            ? WriteTerrainIndices(field.Size, positions, normals, mergeFlatRows, Span<int>.Empty)
+            : field.Size * field.Size * 6;
+        var indices = new int[indexCount];
+        WriteTerrainIndices(field.Size, positions, normals, mergeFlatRows, indices);
+        if (mergeFlatRows)
         {
-            for (int x = 0; x < field.Size; x++)
-            {
-                int top = y * stride + x;
-                int bottom = top + stride;
-                indices[vertex++] = top;
-                indices[vertex++] = top + 1;
-                indices[vertex++] = bottom;
-                indices[vertex++] = top + 1;
-                indices[vertex++] = bottom + 1;
-                indices[vertex++] = bottom;
-            }
+            CompactTerrainVertices(indices, ref positions, ref normals, ref uv);
         }
 
         var channels = new Godot.Collections.Array();
@@ -247,6 +241,83 @@ public partial class BattleRelief : Node2D
         _groundHeights = heights;
         _groundStride = stride;
         return mesh;
+    }
+
+    private static int WriteTerrainIndices(int size, Vector3[] positions, Vector3[] normals, bool mergeFlatRows, Span<int> indices)
+    {
+        int stride = size + 1;
+        int index = 0;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size;)
+            {
+                int top = y * stride + x;
+                int bottom = top + stride;
+                int width = 1;
+                // A flat strip has the same interpolated world UV and light normal as the original tiles.
+                if (mergeFlatRows)
+                {
+                    float height = positions[top].Y;
+                    if (FlatVertex(top, height) && FlatVertex(bottom, height)
+                        && FlatVertex(top + 1, height) && FlatVertex(bottom + 1, height))
+                    {
+                        while (x + width < size && FlatVertex(top + width + 1, height) && FlatVertex(bottom + width + 1, height))
+                        {
+                            width++;
+                        }
+                    }
+                }
+
+                if (!indices.IsEmpty)
+                {
+                    indices[index] = top;
+                    indices[index + 1] = top + width;
+                    indices[index + 2] = bottom;
+                    indices[index + 3] = top + width;
+                    indices[index + 4] = bottom + width;
+                    indices[index + 5] = bottom;
+                }
+                index += 6;
+                x += width;
+            }
+        }
+
+        return index;
+
+        bool FlatVertex(int at, float height) => positions[at].Y == height && normals[at] == Vector3.Up;
+    }
+
+    private static void CompactTerrainVertices(int[] indices, ref Vector3[] positions, ref Vector3[] normals, ref Vector2[] uv)
+    {
+        var remap = new int[positions.Length];
+        foreach (int vertex in indices)
+        {
+            remap[vertex] = 1;
+        }
+
+        int count = 0;
+        for (int source = 0; source < remap.Length; source++)
+        {
+            if (remap[source] == 0)
+            {
+                continue;
+            }
+
+            remap[source] = count;
+            positions[count] = positions[source];
+            normals[count] = normals[source];
+            uv[count] = uv[source];
+            count++;
+        }
+
+        for (int i = 0; i < indices.Length; i++)
+        {
+            indices[i] = remap[indices[i]];
+        }
+
+        Array.Resize(ref positions, count);
+        Array.Resize(ref normals, count);
+        Array.Resize(ref uv, count);
     }
 
     private static void SoftenRidges(float[] heights, int stride, bool highland)

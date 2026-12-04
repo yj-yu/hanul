@@ -48,6 +48,23 @@ public sealed class GrandBattleTests
     }
 
     [Fact]
+    public void FiveCorpsInThreeLinesHaveRoomForMoreThanTenThousandSoldiers()
+    {
+        BattleSetup setup = BattleSetup.Grand(Content.Value, Seed, Hanmoe, Jargai, corps: 5, lines: 3, terrain: Terrain.River);
+        var world = BattleWorld.Create(setup);
+
+        Assert.Equal(500, world.FieldSize);
+        Assert.Equal(11400, world.Soldiers.Length);
+        Assert.Equal(60, world.Squads.Count(squad => squad.Side == 0));
+        Assert.Equal(60, world.Squads.Count(squad => squad.Side == 1));
+        foreach (ref readonly Soldier soldier in world.Soldiers)
+        {
+            Assert.InRange(soldier.Position.X.ToDouble(), 0, world.FieldSize - 1.0);
+            Assert.InRange(soldier.Position.Y.ToDouble(), 0, world.FieldSize - 1.0);
+        }
+    }
+
+    [Fact]
     public void AGreatBattleReplaysExactly()
     {
         Assert.Equal(Run(300).Hash, Run(300).Hash);
