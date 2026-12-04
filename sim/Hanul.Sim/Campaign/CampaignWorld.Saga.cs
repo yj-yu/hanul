@@ -1310,6 +1310,13 @@ public sealed partial class CampaignWorld
             return true;
         }
 
+        if (when.LocalHouseHead)
+        {
+            Character? head = _people.FirstOrDefault(person => CanJoinSubjectHouse(hero, person, region));
+            subject = head?.Id ?? -1;
+            return subject >= 0;
+        }
+
         if (when.SubjectFrom is { } subjectFrom)
         {
             int sourceEntry = LatestHeroSagaEntry(BeatIndex(subjectFrom), hero.Id);
@@ -1599,6 +1606,13 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (option.JoinSubjectHouse
+            && (CharacterById(entry.Hero) is not { } heir || CharacterById(entry.Subject) is not { } head
+                || !AtRestForSaga(heir) || LocationOf(heir) != entry.Region || !CanJoinSubjectHouse(heir, head, entry.Region)))
+        {
+            return "houseOffer";
+        }
+
         if (option.PeaceTribute is { } tribute)
         {
             SagaBeatDef beat = _beatDefs[entry.Beat];
@@ -1700,6 +1714,11 @@ public sealed partial class CampaignWorld
         if (chosen.RegionalJudgment is { } judgment)
         {
             ApplyRegionalJudgment(entry, beat, judgment);
+        }
+
+        if (chosen.JoinSubjectHouse && CharacterById(entry.Hero) is { } heir && CharacterById(entry.Subject) is { } head)
+        {
+            JoinAsHouseHeir(heir, head);
         }
 
         if (chosen.PeaceTribute is { } tribute && beat.When.AtWarWithSeat is { } seat)
