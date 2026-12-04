@@ -2437,6 +2437,9 @@ public partial class TownView : Node2D
 
         public Vector2 Position { get; set; }
 
+        public StreetArt? FrontStreetArt;
+        public StreetArt? RearStreetArt;
+
         public float Wait { get; set; }
 
         public Vector2 Heading { get; private set; } = Vector2.Down;

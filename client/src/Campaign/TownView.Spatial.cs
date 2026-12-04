@@ -302,11 +302,9 @@ public partial class TownView
                     }
                 }
 
-                Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
-                AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, actorTint, npc.Look, person, rear, npc.CostumeTrade,
-                    workPose: StreetMarketWorkPose(npc), paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                var (sheet, source) = SpatialStreetArt(npc, rear);
+                StageSpatialPerson(view, sheet, source, npc.Position, left, actorTint);
             }
         }
         view.EndMarketLoads();
@@ -387,6 +385,40 @@ public partial class TownView
         }
     }
 
+    private readonly record struct StreetArt(UnitSprites Sprites, string? Trade, ImageTexture? Sheet, Rect2 Idle);
+
+    private (ImageTexture? Sheet, Rect2 Source) SpatialStreetArt(Npc npc, bool rear)
+    {
+        bool moving = npc.Wait <= 0f && npc.Path.Count > 0;
+        int workPose = StreetMarketWorkPose(npc);
+        int paletteSeed = npc.Id >= 0 ? npc.Id : npc.Serial;
+        string? trade = npc.CostumeTrade;
+        if (_sprites is not { } sprites || (uint)npc.Look >= (uint)sprites.FolkLooks.Count || trade == "watch")
+        {
+            Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
+            return PersonArt(npc.Culture, person, npc.Look, rear, moving, npc.Walked, trade, workPose, paletteSeed);
+        }
+
+        // A resident's civilian palette is a row in a directional sheet. Only the column changes with motion.
+        ref StreetArt? saved = ref (rear ? ref npc.RearStreetArt : ref npc.FrontStreetArt);
+        if (saved is not { } art || !ReferenceEquals(art.Sprites, sprites) || art.Trade != trade)
+        {
+            var (sheet, idle) = PersonArt(npc.Culture, null, npc.Look, rear, moving: false, 0f, trade, paletteSeed: paletteSeed);
+            art = new StreetArt(sprites, trade, sheet, idle);
+            saved = art;
+        }
+
+        if (art.Sheet is null)
+        {
+            return default;
+        }
+
+        int frame = moving ? UnitSprites.WalkFrame(npc.Walked, directional: true) : workPose >= 0 ? 9 + workPose : 0;
+        Rect2 source = art.Idle;
+        source.Position += new Vector2(frame * source.Size.X, 0f);
+        return (art.Sheet, source);
+    }
+
     private void AddSpatialHero(TownSpatialView view, Character hero, Color tint)
     {
         (bool left, bool rear) = FacingAlong(view.FieldDirection(_heroHeading), _faceLeft, rear: false);
@@ -397,6 +429,12 @@ public partial class TownView
         bool moving, Color tint, int look, Character? person, bool rear, string? trade = null, bool markOcclusion = false, int workPose = -1, int? paletteSeed = null)
     {
         var (sheet, source) = PersonArt(culture, person, look, rear, moving, walked, trade, workPose, paletteSeed);
+        StageSpatialPerson(view, sheet, source, feet, left, tint, markOcclusion);
+    }
+
+    private static void StageSpatialPerson(TownSpatialView view, ImageTexture? sheet, Rect2 source, Vector2 feet,
+        bool left, Color tint, bool markOcclusion = false)
+    {
         if (sheet is null)
         {
             return;
