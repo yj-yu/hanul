@@ -45,7 +45,7 @@ public sealed class ActionSearch
     /// <summary>How close the query is to each intent, 0..1.</summary>
     public float[] IntentScores(string query)
     {
-        if (!HasSearchText(NameKey(query ?? string.Empty)))
+        if (!HasSearchText(query ?? string.Empty))
         {
             return new float[_intentFacets.Length];
         }
@@ -63,14 +63,14 @@ public sealed class ActionSearch
             return new List<ActionMatch>();
         }
 
-        string nameQuery = NameKey(query);
-        // A punctuation-only input has no action meaning. A neural encoder can still
-        // produce a vector for its prefix/special tokens, so reject it before inference.
-        if (!HasSearchText(nameQuery))
+        // A punctuation-only or filler-only wish has no action meaning. A neural encoder
+        // can still give it a strong vector; wait for a meaningful word before inference.
+        if (!HasSearchText(query))
         {
             return new List<ActionMatch>();
         }
 
+        string nameQuery = NameKey(query);
         Facet q = MakeFacet(query);
         float[] intents = _intentFacets.Select(f => Best(q, f)).ToArray();
 
@@ -122,7 +122,8 @@ public sealed class ActionSearch
     private static string NameKey(string text) =>
         string.Join(" ", SenseModel.Normalize(text).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    private static bool HasSearchText(string normalized) => normalized.Any(char.IsLetterOrDigit);
+    private static bool HasSearchText(string text) =>
+        TextMatch.Words(text).Any(word => word.Any(char.IsLetterOrDigit));
 
     private Facet MakeFacet(string text) => new(_model?.Embed(text), TextMatch.Grams(text));
 
