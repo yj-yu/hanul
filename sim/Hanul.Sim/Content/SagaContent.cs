@@ -395,6 +395,14 @@ public sealed record SagaBeatDef
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
 
+    /// <summary>The single place governed by a court record or witnessed by a hero's local record.</summary>
+    internal ContentId? CharterSite => Scope switch
+    {
+        SagaScope.Court when When.Holds.Count == 1 => When.Holds[0],
+        SagaScope.Hero when When.Reach.Count == 1 => When.Reach[0],
+        _ => null,
+    };
+
     /// <summary>Start serving the annals echo's road meal as soon as this outcome is witnessed.</summary>
     public bool OpensRoadKitchen { get; init; }
 

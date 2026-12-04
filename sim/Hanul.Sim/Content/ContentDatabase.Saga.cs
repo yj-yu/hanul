@@ -455,8 +455,8 @@ public sealed partial class ContentDatabase
                     || subjectWhen.MissedLocalFestival is not null
                     || subjectWhen.GuestShrinePilgrimage.Any(id => !_saga.TryGetValue(id, out SagaBeatDef? shrine)
                         || shrine.AnnalsEcho?.GuestShrineFaiths is not { Count: > 0 }
-                        || shrine.When.Reach.Count != 1
-                        || (subjectWhen.Reach.Count > 0 && !subjectWhen.Reach.Contains(shrine.When.Reach[0])))))
+                        || shrine.CharterSite is not { } site
+                        || (subjectWhen.Reach.Count > 0 && !subjectWhen.Reach.Contains(site)))))
             {
                 throw new ContentException(beat.Id.Value, "a guest shrine scene needs a hero completing a rite at one of its chartered sites and no other action trigger.");
             }
@@ -898,16 +898,19 @@ public sealed partial class ContentDatabase
             }
 
             if (beat.AnnalsEcho is { GuestShrineFaiths: { } guests } shrine
-                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.Options.Count != 0
-                    || beat.When.Reach.Count != 1 || _regions[beat.When.Reach[0]].IsSea
-                    || _saga[shrine.Beat].When.Reach.Count != 1
-                    || !_regions.TryGetValue(_saga[shrine.Beat].When.Reach[0], out Region? charterSite) || charterSite.IsSea
+                && (beat.Options.Count != 0 || beat.CharterSite is not { } shrineDestination || _regions[shrineDestination].IsSea
+                    || _saga[shrine.Beat].CharterSite is not { } charterRegion
+                    || !_regions.TryGetValue(charterRegion, out Region? charterSite) || charterSite.IsSea
+                    || (beat.Scope == SagaScope.Hero && !beat.When.AtRest)
+                    || (beat.Scope == SagaScope.Court && (shrineDestination != charterRegion || !charterSite.Capital
+                        || beat.Cultures.Count != 1 || beat.Cultures[0] != charterSite.Culture
+                        || !_saga[shrine.Beat].Cultures.SequenceEqual(beat.Cultures)))
                     || guests.Count == 0 || guests.Distinct().Count() != guests.Count
                     || guests.Any(id => !_faiths.TryGetValue(id, out FaithDef? faith) || faith.Secret
-                        || faith.Pilgrimage == PilgrimageRule.Forbidden || faith.HolySites.Contains(beat.When.Reach[0])
-                        || faith.GuestShrines.Contains(beat.When.Reach[0]))))
+                        || faith.Pilgrimage == PilgrimageRule.Forbidden || faith.HolySites.Contains(shrineDestination)
+                        || faith.GuestShrines.Contains(shrineDestination))))
             {
-                throw new ContentException(beat.Id.Value, "a guest shrine needs a witnessed charter, one land destination, and distinct public faiths with no shrine there.");
+                throw new ContentException(beat.Id.Value, "a guest shrine needs a witnessed local charter or native court charter, a land destination, and distinct public faiths with no shrine there.");
             }
 
             if (beat.When.BeforeChoice is { } pending && (pending == beat.Id || !_saga.TryGetValue(pending, out SagaBeatDef? question)
