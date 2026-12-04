@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_after_banners_05_hire_paid",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "아직 빌린 수레",
+    "en": "The Cart Still on Loan"
+  },
+  "text": {
+    "ko": "확인된 삯을 받아 간 집에서 멍에를 새로 깎았다. 그 옆에 서 있던 수레꾼은 자기 소를 빌린 집에는 이미 다른 가족이 산다고 했다. 사경은 그 사람의 이름 아래에 새 주소를 썼다. 확인된 삯을 다 냈다는 도장은 책을 덮을 때까지 찍지 않았다.",
+    "en": "A house that collected its hire has cut a fresh yoke. The carter beside it says another family now lives in the house that borrowed his ox. Sagyeong writes the new address under his name. He closes the book without stamping it paid in full."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_04_second_sheet",
+        "days": 12,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_after_banners_04_second_sheet",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_after_banners_04_second_sheet",
+    "text": {
+      "ko": "두 장에서 확인한 삯을 먼저 치렀다. 남은 집의 새 주소도 장부에 적었다.",
+      "en": "They paid hire found on both sheets and entered a new address for a house still waiting."
+    }
+  }
+}

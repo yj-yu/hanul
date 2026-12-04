@@ -210,7 +210,8 @@ public sealed partial class ContentDatabase
 
             if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
-                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion)
+                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor
+                    && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion || (beat.When.AtRest && beat.When.VisitMemorial.Count > 0))
                     && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
                 if ((!courtHolding && !localDelegate && !wonderDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count
                     || beat.Options[beat.Ai].RegionalJudgment is not null)

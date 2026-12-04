@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_after_banners_05_bowl_shared",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "그릇이 비자 남은 사람",
+    "en": "Who Stayed When the Bowls Were Empty"
+  },
+  "text": {
+    "ko": "큰 솥은 없었지만 누가 가져온 수수와 남은 콩을 넣어 몇 그릇 끓였다. 저녁이 되자 먼저 돌아간 아이가 남긴 그릇에 물이 고였다. 다흰은 그릇을 엎고도 조금 더 앉아 있었다. 곳간지기는 옆에서 누가 멀어서 못 왔는지 물어보고, 내일 찾아갈 집을 한 줄씩 적었다.",
+    "en": "There is no great pot, but someone brought sorghum, and the beans that were left made a few bowls. By evening water has gathered in the bowl a child left before going home. Dahuin turns it over and stays a little longer. The storekeeper sits beside her and asks who lived too far away to come. He makes a list of houses to visit tomorrow."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_04_bowl_for_waiting",
+        "days": 15,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_after_banners_04_bowl_for_waiting",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_after_banners_04_bowl_for_waiting",
+    "text": {
+      "ko": "솥을 함께 쓰고 그릇을 거뒀다. 오지 못한 집이 어디인지 곳간지기가 적었다.",
+      "en": "They shared what they cooked and gathered the bowls. The storekeeper made a list of houses that could not come."
+    }
+  }
+}

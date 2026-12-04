@@ -2109,11 +2109,12 @@ public partial class FieldView : Control
 
     private bool InView(Vector2 p, float margin)
     {
-        Vector2 screen = p - _camera;
-        if (SpatialActive && !_spatial!.TryProjectFieldGround(p, out screen))
+        if (SpatialActive)
         {
-            return false;
+            return _spatial!.IsFieldPointInView(p, margin);
         }
+
+        Vector2 screen = p - _camera;
         return screen.X > -margin && screen.X < Width + margin && screen.Y > -margin && screen.Y < Height + margin * 2;
     }
 

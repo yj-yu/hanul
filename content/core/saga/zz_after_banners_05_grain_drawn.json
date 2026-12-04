@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_after_banners_05_grain_drawn",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "받아 간 집의 칸",
+    "en": "The Column for the Households"
+  },
+  "text": {
+    "ko": "곳간지기는 곡식을 받은 집에 표시를 하고도 버선 앞의 자리는 비워 두었다. 여인이 자신의 몫을 받아 가는 길에 찾는 아이가 살아 돌아오면 이 장부를 고쳐야 하느냐고 물었다. 곳간지기는 자기가 적은 것이 한 끼 받아 간 집뿐이라고 알려 주었다. 그 뒤에는 저울에 남은 종자를 올려, 아직 나눌 수 없는 양을 함께 확인했다.",
+    "en": "The storekeeper marks the households that have collected grain. The place by the sock is still empty. A woman taking her share asks if the book will need correcting if her child comes home. He shows her the only thing he entered: a household that took a meal. After that he weighs the seed they kept, where everyone can see how much must stay."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_04_bowl_for_waiting",
+        "days": 15,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_after_banners_04_bowl_for_waiting",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_after_banners_04_bowl_for_waiting",
+    "text": {
+      "ko": "찾는 사람의 생사를 묻지 않고 양식을 냈다. 곳간지기는 나눠 줄 수 없는 종자의 양도 사람들 앞에서 보여 주었다.",
+      "en": "They issued grain without ruling on the missing. The keeper showed everyone how much seed had to stay behind."
+    }
+  }
+}
