@@ -9,9 +9,8 @@ internal sealed partial class TownSpatialView
     private readonly record struct RoofSurface(RoofFamily Family, Vector2 JointPitch, Vector2 TextureSpan,
         float JointWidth, float JointShade, bool Stagger = false);
 
-    private readonly Dictionary<RoofFamily, ImageTexture> _roofTextures = new();
-    private Image? _roofSheet;
-    private bool _roofSheetAttempted;
+    private static readonly Dictionary<RoofFamily, ImageTexture> RoofTextures = new();
+    private static readonly Lazy<Image?> RoofSheet = new(() => AtmosphereImage("roof-materials-2x2.jpg")?.GetImage());
 
     private static RoofSurface SurfaceForRoof(string? style) => style switch
     {
@@ -50,22 +49,17 @@ internal sealed partial class TownSpatialView
         {
             return null;
         }
-        if (!_roofSheetAttempted)
-        {
-            _roofSheetAttempted = true;
-            _roofSheet = AtmosphereImage("roof-materials-2x2.jpg")?.GetImage();
-        }
-        if (_roofSheet is not { } sheet || sheet.GetWidth() != 512 || sheet.GetHeight() != 512)
+        if (RoofSheet.Value is not { } sheet || sheet.GetWidth() != 512 || sheet.GetHeight() != 512)
         {
             return null;
         }
-        if (!_roofTextures.TryGetValue(family, out ImageTexture? texture))
+        if (!RoofTextures.TryGetValue(family, out ImageTexture? texture))
         {
             int id = (int)family;
             using Image tile = sheet.GetRegion(new Rect2I(id % 2 * 256, id / 2 * 256, 256, 256));
             tile.GenerateMipmaps();
             texture = ImageTexture.CreateFromImage(tile);
-            _roofTextures.Add(family, texture);
+            RoofTextures.Add(family, texture);
         }
         return texture;
     }
