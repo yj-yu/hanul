@@ -2354,6 +2354,14 @@ public sealed partial class CampaignWorld
         Character? ruler = RulerOf(pending.Court);
         int f = pending.Court;
         IReadOnlyList<CourtEffect> effects = OptionEffects(pending, option, chosen, subject);
+        if (other is { IsAlive: true } && !def.Artifact)
+        {
+            int regard = effects.Where(effect => effect.Kind == CourtEffectKind.RelationOther).Sum(effect => effect.Amount);
+            if (regard is >= 8 or <= -10)
+            {
+                RememberHouseDeed(subject, other, regard / 2);
+            }
+        }
         for (int e = 0; e < effects.Count; e++)
         {
             CourtEffect effect = effects[e];

@@ -1,0 +1,332 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+/// <summary>A remembered deed between households. A child can carry a tie through either parent.</summary>
+public readonly record struct HouseConnection(int HouseA, int HouseB, int WitnessA, int WitnessB, int Day, int Regard)
+{
+    public bool ReachedAChild(Character a, Character b) =>
+        a.Father == WitnessA || a.Mother == WitnessA || a.Father == WitnessB || a.Mother == WitnessB
+        || b.Father == WitnessA || b.Mother == WitnessA || b.Father == WitnessB || b.Mother == WitnessB;
+}
+
+public enum HouseEcho : byte { Marriage, MarriageRefused, Inheritance, Faith }
+
+public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild);
+
+public sealed partial class CampaignWorld
+{
+    private const uint HouseConnectionsTag = 0x53454954; // TIES
+    private const int HouseConnectionLimit = 24;
+    private const int HouseConnectionThreshold = 6;
+    private readonly SortedDictionary<(int A, int B), HouseConnection> _houseConnections = new();
+    private readonly SortedDictionary<(HouseEcho Kind, int Person, int Other), int> _recentHouseEchoes = new();
+
+    private bool NewHouseEcho(HouseEcho kind, int person, int other)
+    {
+        var key = (kind, person, other);
+        if (_recentHouseEchoes.TryGetValue(key, out int last) && Day - last <= DaysPerYear)
+        {
+            return false;
+        }
+
+        _recentHouseEchoes[key] = Day;
+        return true;
+    }
+
+    private void HouseConnectionsYearly()
+    {
+        foreach (var entry in _recentHouseEchoes.Where(entry => Day - entry.Value > DaysPerYear).ToArray())
+        {
+            _recentHouseEchoes.Remove(entry.Key);
+        }
+
+        foreach (var entry in _houseConnections.Where(entry => HouseRegard(entry.Value) == 0).ToArray())
+        {
+            _houseConnections.Remove(entry.Key);
+        }
+    }
+
+    /// <summary>The strongest surviving tie between today's people or either of their parents' houses.</summary>
+    public HouseConnection? HouseConnectionOf(Character a, Character b)
+    {
+        if (_houseConnections.Count == 0 || a.House == b.House)
+        {
+            return null;
+        }
+
+        Span<int> first = stackalloc int[3] { a.House, CharacterById(a.Mother)?.House ?? -1, CharacterById(a.Father)?.House ?? -1 };
+        Span<int> second = stackalloc int[3] { b.House, CharacterById(b.Mother)?.House ?? -1, CharacterById(b.Father)?.House ?? -1 };
+        HouseConnection? best = null;
+        for (int i = 0; i < first.Length; i++)
+        {
+            for (int j = 0; j < second.Length; j++)
+            {
+                if (first[i] < 0 || second[j] < 0 || first[i] == second[j]
+                    || !_houseConnections.TryGetValue(HousePair(first[i], second[j]), out HouseConnection tie))
+                {
+                    continue;
+                }
+
+                int regard = HouseRegard(tie);
+                if (first[i] != a.House || second[j] != b.House)
+                {
+                    regard = regard * 3 / 4;
+                }
+
+                if (Math.Abs(regard) > Math.Abs(best?.Regard ?? 0))
+                {
+                    best = tie with { Regard = regard };
+                }
+            }
+        }
+
+        return best;
+    }
+
+    private static (int A, int B) HousePair(int a, int b) => a < b ? (a, b) : (b, a);
+
+    private int HouseRegard(HouseConnection tie) => Math.Sign(tie.Regard)
+        * Math.Max(0, Math.Abs(tie.Regard) - Math.Max(0, Day - tie.Day) / (4 * DaysPerYear));
+
+    private void RememberHouseDeed(Character a, Character b, int regard)
+    {
+        if (a.Id == b.Id || a.House == b.House || HouseOf(a) is null || HouseOf(b) is null)
+        {
+            return;
+        }
+
+        var pair = HousePair(a.House, b.House);
+        bool recorded = _houseConnections.TryGetValue(pair, out HouseConnection prior);
+        int before = recorded ? HouseRegard(prior) : 0;
+        if (recorded && Math.Sign(before) == Math.Sign(regard) && Day - prior.Day < Math.Max(1, DaysPerYear / 8))
+        {
+            return;
+        }
+
+        int after = Math.Clamp(before + regard, -HouseConnectionLimit, HouseConnectionLimit);
+        if (after == 0)
+        {
+            _houseConnections.Remove(pair);
+            return;
+        }
+
+        // A later deed can keep a tie alive without displacing the people who began it.
+        _houseConnections[pair] = Math.Sign(before) == Math.Sign(after)
+            ? prior with { Regard = after, Day = Day }
+            : new HouseConnection(pair.A, pair.B, a.House == pair.A ? a.Id : b.Id,
+                a.House == pair.A ? b.Id : a.Id, Day, after);
+    }
+
+    private static bool FeudBarsMarriage(Character a, Character b, int regard) =>
+        regard <= -9 && Math.Min(a.RelationWith(b.Id), b.RelationWith(a.Id)) < 25;
+
+    private void RememberMarriageRefusal(Character a, Character b, HouseConnection tie, int region)
+    {
+        if (NewHouseEcho(HouseEcho.MarriageRefused, Math.Min(a.Id, b.Id), Math.Max(a.Id, b.Id)))
+        {
+            SoulOf(a.Id)?.Remember(new Memory(Day, MemoryKind.HouseMatchRemembered, b.Id, region, tie.Regard));
+            SoulOf(b.Id)?.Remember(new Memory(Day, MemoryKind.HouseMatchRemembered, a.Id, region, tie.Regard));
+            NoteHouseEcho(a, b, tie, HouseEcho.MarriageRefused, region);
+        }
+    }
+
+    private void HouseMarriage(Character a, Character b)
+    {
+        if (HouseConnectionOf(a, b) is not { } tie || Math.Abs(tie.Regard) < HouseConnectionThreshold)
+        {
+            return;
+        }
+
+        NoteHouseEcho(a, b, tie, HouseEcho.Marriage, LocationOf(a));
+        if (tie.Regard < 0)
+        {
+            // A real wedding eases the remembered quarrel of the houses whose histories it joins.
+            int regard = HouseRegard(_houseConnections[(tie.HouseA, tie.HouseB)]) + 4;
+            _houseConnections[(tie.HouseA, tie.HouseB)] = _houseConnections[(tie.HouseA, tie.HouseB)]
+                with { Regard = regard, Day = Day };
+        }
+    }
+
+    private void HouseInheritance(Character heir, int faction, int region)
+    {
+        if (_houseConnections.Count == 0)
+        {
+            return;
+        }
+
+        var represented = new HashSet<int>();
+        foreach (Character witness in _people)
+        {
+            if (!witness.IsAlive || witness.Id == heir.Id || witness.Faction != faction || witness.House < 0
+                || !AdultPost(witness.Post) || IsHero(witness.Id) || represented.Contains(witness.House)
+                || HouseConnectionOf(witness, heir) is not { } tie || Math.Abs(tie.Regard) < HouseConnectionThreshold)
+            {
+                continue;
+            }
+
+            represented.Add(witness.House);
+            int response = Math.Sign(tie.Regard) * Math.Clamp(Math.Abs(tie.Regard) / 2, 3, 10);
+            witness.ChangeRelation(heir.Id, response);
+            if (heir.Post == CharacterPost.Ruler)
+            {
+                witness.Loyalty = Math.Clamp(witness.Loyalty + response, 0, Character.MaxLoyalty);
+            }
+
+            NoteHouseEcho(witness, heir, tie, HouseEcho.Inheritance, region);
+        }
+    }
+
+    /// <summary>Returns true when a remembered favor keeps a difference of belief from eroding allegiance.</summary>
+    private bool HouseFaithResponse(Character person, Character lord, int faith, int lordFaith, int zeal)
+    {
+        if (faith < 0 || lordFaith < 0 || _faithDefs[faith].Secret || _faithDefs[lordFaith].Secret
+            || HostilityOf(faith, lordFaith) < 2 || HouseConnectionOf(person, lord) is not { } tie
+            || Math.Abs(tie.Regard) < HouseConnectionThreshold || SoulOf(person.Id) is not { } soul)
+        {
+            return false;
+        }
+
+        bool accommodation = tie.Regard > 0 && (zeal < ZealousFacet || soul.FacetOf(Facet.Compassion) >= 0 || tie.Regard >= 14);
+        if (!accommodation && (tie.Regard > 0 || zeal < PliantFacet))
+        {
+            return false;
+        }
+
+        if (NewHouseEcho(HouseEcho.Faith, person.Id, lord.Id))
+        {
+            int loyalty = accommodation ? 3 : -5;
+            person.Loyalty = Math.Clamp(person.Loyalty + loyalty, 0, Character.MaxLoyalty);
+            person.ChangeRelation(lord.Id, accommodation ? 4 : -6);
+            soul.Remember(new Memory(Day, MemoryKind.HouseFaithRemembered, lord.Id, LocationOf(person), loyalty));
+            NoteHouseEcho(person, lord, tie, HouseEcho.Faith, LocationOf(person));
+        }
+
+        return accommodation;
+    }
+
+    private void NoteHouseEcho(Character person, Character other, HouseConnection tie, HouseEcho echo, int region)
+    {
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.HouseTieEchoed, region, -1, -1,
+            person.Faction, person.Id, other.Id, HouseEcho: new HouseEchoDetails(echo, tie, tie.ReachedAChild(person, other))));
+    }
+
+    private void HashHouseConnections(StateHasher hasher)
+    {
+        if (_houseConnections.Count == 0 && _recentHouseEchoes.Count == 0)
+        {
+            return;
+        }
+
+        hasher.Add(HouseConnectionsTag);
+        hasher.Add(_houseConnections.Count);
+        foreach (HouseConnection tie in _houseConnections.Values)
+        {
+            hasher.Add(tie.HouseA);
+            hasher.Add(tie.HouseB);
+            hasher.Add(tie.WitnessA);
+            hasher.Add(tie.WitnessB);
+            hasher.Add(tie.Day);
+            hasher.Add(tie.Regard);
+        }
+
+        hasher.Add(_recentHouseEchoes.Count);
+        foreach (var (key, day) in _recentHouseEchoes)
+        {
+            hasher.Add((int)key.Kind);
+            hasher.Add(key.Person);
+            hasher.Add(key.Other);
+            hasher.Add(day);
+        }
+    }
+
+    private void SaveHouseConnections(SimWriter writer)
+    {
+        if (_houseConnections.Count == 0 && _recentHouseEchoes.Count == 0)
+        {
+            return;
+        }
+
+        var block = new SimWriter();
+        block.WriteInt32(_houseConnections.Count);
+        foreach (HouseConnection tie in _houseConnections.Values)
+        {
+            block.WriteInt32(tie.HouseA);
+            block.WriteInt32(tie.HouseB);
+            block.WriteInt32(tie.WitnessA);
+            block.WriteInt32(tie.WitnessB);
+            block.WriteInt32(tie.Day);
+            block.WriteInt32(tie.Regard);
+        }
+
+        block.WriteInt32(_recentHouseEchoes.Count);
+        foreach (var (key, day) in _recentHouseEchoes)
+        {
+            block.WriteByte((byte)key.Kind);
+            block.WriteInt32(key.Person);
+            block.WriteInt32(key.Other);
+            block.WriteInt32(day);
+        }
+
+        writer.WriteUInt32(HouseConnectionsTag);
+        writer.WriteBytes(block.WrittenMemory.Span);
+    }
+
+    private void LoadHouseConnections(SimReader reader)
+    {
+        _houseConnections.Clear();
+        _recentHouseEchoes.Clear();
+        if (!reader.TryReadTag(HouseConnectionsTag))
+        {
+            return;
+        }
+
+        var block = new SimReader(reader.ReadBytes());
+        int count = block.ReadInt32();
+        if (count < 0 || count > (long)_houses.Count * (_houses.Count - 1) / 2)
+        {
+            throw new InvalidDataException("Invalid house connections count.");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            var tie = new HouseConnection(block.ReadInt32(), block.ReadInt32(), block.ReadInt32(),
+                block.ReadInt32(), block.ReadInt32(), block.ReadInt32());
+            if (tie.HouseA < 0 || tie.HouseB >= _houses.Count || tie.HouseA >= tie.HouseB
+                || tie.Day < 0 || tie.Day > Day || tie.Regard is < -HouseConnectionLimit or 0 or > HouseConnectionLimit
+                || tie.WitnessA == tie.WitnessB || CharacterById(tie.WitnessA) is null || CharacterById(tie.WitnessB) is null
+                || !_houseConnections.TryAdd((tie.HouseA, tie.HouseB), tie))
+            {
+                throw new InvalidDataException("Invalid house connection.");
+            }
+        }
+
+        int echoes = block.ReadInt32();
+        if (echoes < 0 || echoes > (long)_people.Count * _people.Count * 2)
+        {
+            throw new InvalidDataException("Invalid recent house echoes count.");
+        }
+
+        for (int i = 0; i < echoes; i++)
+        {
+            var kind = (HouseEcho)block.ReadByte();
+            int person = block.ReadInt32();
+            int other = block.ReadInt32();
+            int day = block.ReadInt32();
+            if (kind is not (HouseEcho.Faith or HouseEcho.MarriageRefused) || CharacterById(person) is null
+                || CharacterById(other) is null || person == other || day < 0 || day > Day
+                || !_recentHouseEchoes.TryAdd((kind, person, other), day))
+            {
+                throw new InvalidDataException("Invalid recent house echo.");
+            }
+        }
+
+        if (!block.EndOfData)
+        {
+            throw new InvalidDataException("Unexpected house connections data.");
+        }
+    }
+}
