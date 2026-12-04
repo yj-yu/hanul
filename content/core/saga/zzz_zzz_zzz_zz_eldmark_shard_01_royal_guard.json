@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zz_eldmark_shard_01_royal_guard",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/shard_crown",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "names": {
+    "ko": "기도문이 들리지 않는 금고",
+    "en": "The Vault Beyond the Prayers"
+  },
+  "text": {
+    "ko": "왕실 경비가 성유물 방 앞에 문설주를 세웠다. 힐드룬은 문 안쪽 금고에 낡은 빚 증서를 가져오지 못하게 했다. 마을에서 성유물을 보고 싶다는 사람이 나와도 이름을 따로 기록하지 않기로 했다. 첫날 사람들은 밖에서 기도했다. 눈보라가 치자 오트빈은 성당 장의자들을 길까지 내놓았다. 힐드룬은 경비대에 나무를 나르던 사람들이 앉을 자리를 가리켰다.",
+    "en": "The royal guard puts up a doorpost in front of the relic room. Hildrun bars the old debt bonds from the vault inside. She orders that the names of the townspeople who come to see the relic stay off the rolls. On the first day they pray outside. When the snow blows across the path, Otvin brings the cathedral benches out into the street. Hildrun shows the guard where the timber hands are going to sit."
+  },
+  "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/sc1_vault",
+        "option": 0
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/sc1_vault",
+        "days": 22
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/sc1_vault",
+    "text": {
+      "ko": "왕실이 열쇠를 맡았다. 성유물을 보러 온 집을 빚 장부에 올리지 않았다.",
+      "en": "The Crown held the key. Families who came to see the relic were kept out of the debt rolls."
+    }
+  }
+}

@@ -408,7 +408,16 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            // The choice was made in its home town even when its outcome was witnessed elsewhere.
+            if (_beatDefs[choice].Scope == SagaScope.Court)
+            {
+                if (result.Region == site && ValidFaction(result.Court) && _regions[site].Owner == result.Court)
+                {
+                    return result;
+                }
+                continue;
+            }
+
+            // The hero made the choice in its home town even when its outcome was witnessed elsewhere.
             int origin = LatestHeroSagaEntry(choice, result.Hero);
             if (origin >= 0 && origin < i && _sagaLog[origin].Region == site)
             {
