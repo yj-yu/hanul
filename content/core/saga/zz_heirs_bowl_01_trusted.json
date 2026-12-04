@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_heirs_bowl_01_trusted",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_bowl",
+  "names": {
+    "ko": "두 손으로 받았던 그릇",
+    "en": "The Bowl You Held in Both Hands"
+  },
+  "text": {
+    "ko": "흉년 때 {subjectTopic} 어린 당신에게 첫 그릇을 맡겼다. 손이 작아 넘치게 뜨고 말았지만 빼앗아 들지 않았다. 부엌에서 일하던 사람이 그릇을 받치며 한마디 했다. “오늘은 내가 도와줄게. 내일은 두 손으로 들어 봐.”\n\n세월이 흘러 {region}에서 가문의 일을 이어받고 첫 제사를 준비한다. 관리인이 그때 쓰던 그릇을 가져왔다. 올해 제삿상은 커져야 한다는 말이 나왔다. 자리가 커질수록 부엌에 오래 남는 사람들은 따로 있다. 그중 둘은 아직 지난 제사의 삯을 받지 못했다.",
+    "en": "During the famine, {subject} put you in charge of the first bowl. You filled it past the brim. No one took it away. One of the cooks steadied it from underneath. “I'll help you today. Tomorrow, try both hands.”\n\nYears later, preparing your first family memorial since taking charge, you see that same bowl in {region}. The steward has brought it out. Some say the ceremonial table ought to be grander this year. A larger table means the same few people will be in the kitchen longer. Two of them are still owed their wages from the last rite."
+  },
+  "when": {
+    "atRest": true,
+    "inheritedReliefLesson": "giveResponsibility"
+  },
+  "keepInAnnals": true,
+  "wait": 6,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "제삿상 비용을 덜어 쓴다",
+        "en": "Share the offering"
+      },
+      "text": {
+        "ko": "은전 12닢을 보태 부엌에 솥을 하나 더 건다. 제삿상에는 소박하게 올리고 문 앞에도 한 그릇씩 내놓기로 한다. 제삿날 이곳에서 첫 그릇을 내놓는다.",
+        "en": "Add twelve silver for a second pot. Set a modest table for the rite and put out bowls by the gate. Return on the day of the rite for the first serving."
+      },
+      "personalCost": 12,
+      "repute": 7
+    },
+    {
+      "names": {
+        "ko": "예를 지키고 품을 갚는다",
+        "en": "Pay the cooks"
+      },
+      "text": {
+        "ko": "제삿상은 약속한 대로 차린다. 은전 8닢으로 밀린 삯을 갚고, 돈을 받은 사람과 그날 한 일을 장부에 적기로 한다. 장부를 정리하는 날 이곳에서 그해의 품삯을 함께 셈한다.",
+        "en": "Lay the table as promised. Pay eight silver in overdue wages and enter each worker and their task in the ledger. Return on the day the accounts are due to tally the wages for the rite."
+      },
+      "personalCost": 8,
+      "piety": 2
+    },
+    {
+      "names": {
+        "ko": "먼저 집안과 상의한다",
+        "en": "Ask the family"
+      },
+      "text": {
+        "ko": "오늘은 지출을 정하지 않는다. 그릇을 싸 주며 다음에 부엌 사람들도 함께 불러 달라고 부탁한다.",
+        "en": "Make no promises about the spending today. Wrap the bowl and ask the steward to include the kitchen workers the next time you meet."
+      }
+    }
+  ]
+}

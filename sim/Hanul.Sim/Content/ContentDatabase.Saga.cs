@@ -1,3 +1,5 @@
+using Hanul.Sim.Campaign;
+
 namespace Hanul.Sim.Content;
 
 /// <summary>The story content: the codex's lore, the beats of the saga and the prologues.</summary>
@@ -325,6 +327,16 @@ public sealed partial class ContentDatabase
                     || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null))
             {
                 throw new ContentException(beat.Id.Value, "a market homecoming needs a hero at rest at the same market as its earlier scene.");
+            }
+
+            if (subjectWhen.InheritedReliefLesson is { } lesson
+                && (lesson is not (ChildhoodResponse.HearThem or ChildhoodResponse.GiveResponsibility)
+                    || beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.SubjectFrom is not null
+                    || subjectWhen.MarketHomecomingAfter is not null || subjectWhen.PilgrimAccount is not null
+                    || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                    || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "an inherited relief lesson needs a hero at rest, a resolved lesson and no other subject or action trigger.");
             }
 
             if (subjectWhen.PilgrimAccount is not null && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest

@@ -1161,6 +1161,17 @@ public sealed partial class CampaignWorld
     private bool TrySagaSubject(SagaCondition when, Character hero, int region, out int subject)
     {
         subject = -1;
+        if (when.InheritedReliefLesson is { } lesson)
+        {
+            if (!HasTown(region) || InheritedReliefLessonOf(hero.Id) is not { } childhood || childhood.Response != lesson)
+            {
+                return false;
+            }
+
+            subject = childhood.Teacher;
+            return true;
+        }
+
         if (when.SubjectFrom is { } subjectFrom)
         {
             int sourceEntry = LatestHeroSagaEntry(BeatIndex(subjectFrom), hero.Id);

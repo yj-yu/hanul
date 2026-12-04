@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_heirs_bowl_02_heard_ledger",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_bowl",
+  "names": {
+    "ko": "품을 적은 장부",
+    "en": "The Names in the Ledger"
+  },
+  "text": {
+    "ko": "마지막으로 도장을 찍을 때까지 부엌 사람들의 말을 들었다. 제삿날을 지켜야 마을에 돌아올 수 있었다는 이와, 돌아오면 늘 부엌으로부터 찾으러 왔다는 이가 같은 작업대에 서 있었다. 장부를 본 관리인이 내년 제사를 하루 줄여야 품을 줄일 수 있겠다고 한다. 두 사람 모두 그날도 와서 이야기하겠다고 했다.",
+    "en": "You listen to the kitchen workers until the last seal is pressed. One has always counted on the rite for a chance to come home. Another is always sent for by the kitchen as soon as they arrive. They stand at the same workbench. The steward looks at the accounts and suggests holding next year's rites over one fewer day. Both workers say they'll come to discuss it."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_heard",
+        "days": 14,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_heard",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_bowl_01_heard",
+    "text": {
+      "ko": "그해 제삿일을 한 사람들을 장부에 올렸다.",
+      "en": "The people who worked that year's memorial entered the ledger."
+    }
+  }
+}
