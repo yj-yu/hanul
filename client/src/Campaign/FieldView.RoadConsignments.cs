@@ -6,6 +6,8 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
+    private StyleBoxFlat? _consignmentTagSurface;
+
     private readonly record struct ConsignmentCart(int Manor, ManorConsignment Order, Vector2 Feet, RoadPose Pose);
 
     private ConsignmentCart? ConsignmentCartOnWay(CampaignWorld world, int source, int destination)
@@ -53,7 +55,7 @@ public partial class FieldView
             }
             if (cart.Feet.DistanceSquaredTo(_hero) <= 112f * 112f)
             {
-                order.Add((feet.Y + 600f, () => DrawConsignmentCartLabel(world, cart, feet)));
+                StageConsignmentCartCaption(world, cart, feet);
             }
         }
     }
@@ -73,18 +75,13 @@ public partial class FieldView
         }
     }
 
-    private void DrawConsignmentCartLabel(CampaignWorld world, ConsignmentCart cart, Vector2 at)
+    private void StageConsignmentCartCaption(CampaignWorld world, ConsignmentCart cart, Vector2 at)
     {
         string ware = world.WareList[cart.Order.Ware].Names.Local();
         string label = Loc.F(cart.Order.Status == ConsignmentStatus.Returning
             ? "돌아오는 위탁 수레, {0} {1}" : "위탁 수레, {0} {1}", ware, cart.Order.Quantity);
-        int size = PixelFont.SmallSize;
-        float width = PixelFont.Small.GetStringSize(label, HorizontalAlignment.Left, -1, size).X + 10f;
-        Vector2 anchor = new(Mathf.Clamp(at.X - width * 0.5f, 4f, Math.Max(4f, Width - width - 4f)),
-            Mathf.Clamp(at.Y - 26f, 20f, Height - 17f));
-        Rect2 chip = new(anchor, new Vector2(width, 14f));
-        DrawRect(chip, new Color(UiPalette.Ink, 0.88f));
-        DrawRect(chip, new Color(UiPalette.Gold, 0.72f), filled: false, width: 1f);
-        DrawString(PixelFont.Small, anchor + new Vector2(5f, 10f), label, HorizontalAlignment.Left, -1, size, UiPalette.Cream);
+        _consignmentTagSurface ??= UiTheme.Flat(UiTheme.JourneyInk, UiTheme.JourneyBrass, UiTheme.RadiusSmall);
+        StageRoadsideCaption(label, at - new Vector2(0f, 13f), UiPalette.Cream,
+            RoadsideCaptionPriority.Consignment, _consignmentTagSurface);
     }
 }
