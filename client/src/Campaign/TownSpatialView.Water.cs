@@ -17,6 +17,8 @@ internal sealed partial class TownSpatialView
         uniform bool coastal_optics;
         uniform vec3 coastal_sun = vec3(0.0, 1.0, 0.0);
         uniform float coastal_day;
+        uniform vec3 coastal_moon = vec3(0.0, -1.0, 0.0);
+        uniform float coastal_moonlight;
         uniform float water_motion = 1.0;
         uniform sampler2D bed_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform float flow_speed;
@@ -159,12 +161,28 @@ internal sealed partial class TownSpatialView
             }
             NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * wave_normal);
             EMISSION = ALBEDO * 0.033;
-            if (coastal_optics && coastal_day > 0.02) {
-                vec3 reflected = reflect(-(mat3(INV_VIEW_MATRIX) * VIEW), normalize(vec3(wave_normal.x, 1.0, wave_normal.z)));
-                float sunward = max(dot(reflected, coastal_sun), 0.0);
-                float path = pow(sunward, 13.0) * (0.15 + upper_ripple * 0.62 + lines * 0.23);
-                float glint = pow(sunward, 43.0) * upper_ripple;
-                EMISSION += vec3(0.28, 0.22, 0.13) * (path * 0.62 + glint) * coastal_day;
+            if (coastal_optics) {
+                float lunar = coastal_moonlight * (1.0 - smoothstep(0.02, 0.27, coastal_day));
+                if (coastal_day > 0.02 || lunar > 0.02) {
+                    vec3 reflected = reflect(-(mat3(INV_VIEW_MATRIX) * VIEW), normalize(vec3(wave_normal.x, 1.0, wave_normal.z)));
+                    if (coastal_day > 0.02) {
+                        float sunward = max(dot(reflected, coastal_sun), 0.0);
+                        float path = pow(sunward, 13.0) * (0.15 + upper_ripple * 0.62 + lines * 0.23);
+                        float glint = pow(sunward, 43.0) * upper_ripple;
+                        EMISSION += vec3(0.28, 0.22, 0.13) * (path * 0.62 + glint) * coastal_day;
+                    }
+                    if (lunar > 0.02) {
+                        float moonward = max(dot(reflected, coastal_moon), 0.0);
+                        // Wind spreads the reflected disc along the water; ripples break it into silver marks.
+                        vec2 lateral = vec2(coastal_moon.z, -coastal_moon.x);
+                        float width = abs(dot(reflected.xz, lateral));
+                        float ribbon = (1.0 - smoothstep(0.06, 0.38, width)) * smoothstep(0.24, 0.89, moonward);
+                        float spill = ribbon * (0.10 + lines * 0.58 + upper_ripple * 0.52);
+                        float flecks = (1.0 - smoothstep(0.025, 0.14, width))
+                            * smoothstep(0.64, 0.97, moonward) * upper_ripple;
+                        EMISSION += vec3(0.36, 0.57, 0.73) * (spill * 0.76 + flecks * 1.08) * lunar;
+                    }
+                }
             }
             if (has_local_lamp) {
                 vec3 light_dir = mat3(VIEW_MATRIX) * normalize(local_lamp - water_position);
@@ -181,6 +199,10 @@ internal sealed partial class TownSpatialView
     private readonly List<ShaderMaterial> _fieldCoastalOptics = new();
     private readonly List<ShaderMaterial> _animatedWater = new();
     private float _fieldCoastalDay;
+    private Vector3 _coastalMoonDirection = Vector3.Down;
+    private float _coastalMoonPhase;
+    private float CoastalMoonlight => _coastalMoonPhase * Mathf.SmoothStep(0.003f, 0.065f, _coastalMoonDirection.Y)
+        * (1f - 0.72f * _seaMist);
     private bool _waterStill;
 
     private void ClearWaterMaterials()
@@ -209,6 +231,17 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private void SetCoastalMoon(Vector3 direction, float litPhase)
+    {
+        _coastalMoonDirection = direction;
+        _coastalMoonPhase = litPhase;
+        foreach (ShaderMaterial water in _fieldCoastalOptics)
+        {
+            water.SetShaderParameter("coastal_moon", direction);
+            water.SetShaderParameter("coastal_moonlight", CoastalMoonlight);
+        }
+    }
+
     private void UpdateCoastalWaterLight(float day, Vector3? towardSun)
     {
         _fieldCoastalDay = day * (1f - 0.58f * _seaMist);
@@ -219,6 +252,7 @@ internal sealed partial class TownSpatialView
                 water.SetShaderParameter("coastal_sun", direction);
             }
             water.SetShaderParameter("coastal_day", _fieldCoastalDay);
+            water.SetShaderParameter("coastal_moonlight", CoastalMoonlight);
         }
     }
 
@@ -256,6 +290,8 @@ internal sealed partial class TownSpatialView
             material.SetShaderParameter("coastal_optics", true);
             material.SetShaderParameter("coastal_day", _fieldCoastalDay);
             material.SetShaderParameter("coastal_sun", _sun.Basis.Z.Normalized());
+            material.SetShaderParameter("coastal_moon", _coastalMoonDirection);
+            material.SetShaderParameter("coastal_moonlight", CoastalMoonlight);
         }
         return material;
     }
