@@ -126,6 +126,7 @@ internal sealed partial class TownSpatialView
         uniform bool textured;
         uniform float texture_weight = 0.72;
         uniform bool weathered_slate;
+        uniform bool sandstone;
         varying vec3 profile;
         varying vec3 profile_normal;
         varying float slate_phase;
@@ -133,7 +134,7 @@ internal sealed partial class TownSpatialView
         void vertex() {
             profile = VERTEX;
             profile_normal = NORMAL;
-            if (weathered_slate) {
+            if (weathered_slate || sandstone) {
                 slate_phase = fract(sin(dot(MODEL_MATRIX[3].xz, vec2(0.079, 0.134))) * 257.7);
             }
         }
@@ -164,6 +165,16 @@ internal sealed partial class TownSpatialView
                 bedding = 0.96 - seam_shadow * 0.25;
                 grain = mix(grain, 0.50, grain_fade);
                 rock *= mix(vec3(0.92, 0.95, 0.96), vec3(0.72, 0.83, 0.72), wet_base * 0.76);
+            }
+            if (sandstone) {
+                float sediment = profile.y * 7.2 + profile.x * (0.36 + slate_phase * 0.26) + slate_phase * 1.7
+                    + sin(profile.z * 7.0 + profile.x * 9.0) * 0.11;
+                float seam_blur = clamp(fwidth(sediment), 0.02, 0.27);
+                float ledge = smoothstep(0.032 - seam_blur, 0.14 + seam_blur, fract(sediment));
+                float faded = 0.5 + 0.5 * sin(sediment * 2.7 + sin(profile.x * 3.8));
+                rock *= mix(vec3(0.83, 0.66, 0.55), vec3(1.13, 1.05, 0.89), faded);
+                bedding = mix(0.75, 1.09, ledge);
+                grain = mix(grain, 0.5, smoothstep(0.55, 1.6, length(fwidth(profile * 39.0))));
             }
             ALBEDO = rock * mix(1.0, bedding * (0.87 + 0.22 * grain), 0.44);
             ROUGHNESS = 0.93;
@@ -686,18 +697,7 @@ internal sealed partial class TownSpatialView
         }
 
         const int edges = 7;
-        _cliffShader ??= new Shader { Code = CliffShader };
-        var material = new ShaderMaterial { Shader = _cliffShader };
-        material.SetShaderParameter("stone", new Color(color));
-        material.SetShaderParameter("weathered_slate", _fieldBiome == Terrain.Mountain);
-        Texture2D? moss = damp ? MossstoneAlbedo() : null;
-        Texture2D? layers = _fieldBiome == Terrain.Hills ? MaterialTile(TerrainMaterial.PaintedLayers) : null;
-        if ((moss ?? layers ?? FieldRockAlbedo()) is { } albedo)
-        {
-            material.SetShaderParameter("rock_albedo", albedo);
-            material.SetShaderParameter("textured", true);
-            material.SetShaderParameter("texture_weight", moss is null ? 0.72f : 0.62f);
-        }
+        ShaderMaterial material = CliffMaterial(color, damp);
         var surface = FieldSurface();
         surface.SetSmoothGroup(uint.MaxValue);
         for (int i = 0; i < edges; i++)
@@ -734,6 +734,23 @@ internal sealed partial class TownSpatialView
             surface.AddVertex(b);
             surface.AddVertex(c);
         }
+    }
+
+    private ShaderMaterial CliffMaterial(string color, bool damp)
+    {
+        _cliffShader ??= new Shader { Code = CliffShader };
+        var material = new ShaderMaterial { Shader = _cliffShader };
+        material.SetShaderParameter("stone", new Color(color));
+        material.SetShaderParameter("weathered_slate", _fieldBiome == Terrain.Mountain);
+        Texture2D? moss = damp ? MossstoneAlbedo() : null;
+        Texture2D? layers = _fieldBiome == Terrain.Hills ? MaterialTile(TerrainMaterial.PaintedLayers) : null;
+        if ((moss ?? layers ?? FieldRockAlbedo()) is { } albedo)
+        {
+            material.SetShaderParameter("rock_albedo", albedo);
+            material.SetShaderParameter("textured", true);
+            material.SetShaderParameter("texture_weight", moss is null ? 0.72f : 0.62f);
+        }
+        return material;
     }
 
     private Texture2D? _mossstoneAlbedo;
