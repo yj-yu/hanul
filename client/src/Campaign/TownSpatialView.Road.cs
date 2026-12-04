@@ -7,6 +7,7 @@ internal sealed partial class TownSpatialView
 {
     private ShaderMaterial? _wayRoadPaint;
     private int _wayPaving;
+    private Texture2D? _regionalRoadVerge;
 
     private readonly record struct RoadCrossSection(float Across, float Cover, float Earth, float Rut, float Elevation);
 
@@ -140,12 +141,30 @@ internal sealed partial class TownSpatialView
         paint.SetShaderParameter("graded_road", true);
         paint.SetShaderParameter("verge_pigment", new Color(verge));
         paint.SetShaderParameter("rut_pigment", new Color(track));
+        if (!way)
+        {
+            BindRegionalRoadVerge(paint);
+        }
         AddFieldSurface(surface, paint);
         if (way)
         {
             _wayRoadPaint = paint;
             _wayPaving = 0;
         }
+    }
+
+    private void BindRegionalRoadVerge(ShaderMaterial paint)
+    {
+        if (_regionalRoadVerge is not { } verge)
+        {
+            return;
+        }
+
+        paint.SetShaderParameter("verge_tile", verge);
+        paint.SetShaderParameter("verge_size", verge.GetSize());
+        paint.SetShaderParameter("verge_grade", FieldGroundGrade(_fieldBiome));
+        paint.SetShaderParameter("local_verge", true);
+        _fieldTiledMaterials.Add(paint);
     }
 
     internal void SetWayPaving(bool paved, bool oldRoad)
