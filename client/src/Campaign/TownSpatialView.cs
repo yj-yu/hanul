@@ -425,6 +425,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         _lanternPaper.EmissionEnabled = night;
+        SetFieldBridgeLights(night);
         BeginActorFrame();
     }
 
