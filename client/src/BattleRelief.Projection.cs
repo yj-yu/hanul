@@ -137,10 +137,7 @@ public partial class BattleRelief
             _perspectiveInverseDistance = 1f / distance;
             float fieldReach = (_groundStride - 1) * BattleScene.PixelsPerTile * 1.42f * _depthTowardCamera;
             _camera.SetPerspective(fov, Mathf.Max(0.15f, distance * 0.006f), distance + fieldReach + 2f * ReliefMargin);
-            _environment.FogEnabled = true;
-            _environment.FogDensity = 0.53f * blend;
-            _environment.FogDepthBegin = distance * 1.16f;
-            _environment.FogDepthEnd = distance * 3.55f;
+            SetDistanceFog();
         }
         else
         {
@@ -152,6 +149,21 @@ public partial class BattleRelief
             _camera.SetOrthogonal(viewHeight, 0.15f, distance + halfDepth + margin);
         }
         _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
+    }
+
+    private void SetDistanceFog()
+    {
+        if (!HasPerspective)
+        {
+            return;
+        }
+        float distance = 1f / _perspectiveInverseDistance;
+        float blend = 1f - Mathf.SmoothStep(14f, PerspectiveStartsAt, _pitch);
+        float density = _lighting?.DistanceAir(_terrainLook).A ?? 0.21f;
+        _environment.FogEnabled = true;
+        _environment.FogDensity = Mathf.Min(0.66f, density * 2f) * blend;
+        _environment.FogDepthBegin = distance * 1.32f;
+        _environment.FogDepthEnd = distance * 3.62f;
     }
 
     internal Vector2 ProjectGroundFoot(Vector2 at) => ProjectGroundFoot(at, HeightAt(at));
