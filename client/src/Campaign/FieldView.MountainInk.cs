@@ -49,9 +49,13 @@ public partial class FieldView
         // Mountain geometry is fixed for this road. Bake one 2D mesh and translate it with the camera.
         const int stride = 12;
         int steps = (WayWidth + stride - 1) / stride;
-        var points = new List<Vector2>();
-        var pigments = new List<Color>();
-        var triangles = new List<int>();
+        int rows = RavineProfile.Length + RidgeProfile.Length + FlatRiverProfile.Length;
+        var points = new Vector2[(steps + 1) * rows];
+        var pigments = new Color[points.Length];
+        // The final row of each of the three strips starts no quads.
+        var triangles = new int[steps * (rows - 3) * 6];
+        int vertex = 0;
+        int index = 0;
         float valleySide = relief.ValleySide;
         Strip(RavineProfile, (x, across) => Cliff(x, across, valleySide), (band, x) => Shade(band, x, valleySide));
         Strip(RidgeProfile, (x, across) => Cliff(x, across, -valleySide), (band, x) => Shade(band, x, -valleySide));
@@ -59,16 +63,16 @@ public partial class FieldView
 
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = points.ToArray();
-        arrays[(int)Mesh.ArrayType.Color] = pigments.ToArray();
-        arrays[(int)Mesh.ArrayType.Index] = triangles.ToArray();
+        arrays[(int)Mesh.ArrayType.Vertex] = points;
+        arrays[(int)Mesh.ArrayType.Color] = pigments;
+        arrays[(int)Mesh.ArrayType.Index] = triangles;
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         return mesh;
 
         void Strip(CliffBand[] bands, Func<float, float, Vector2> project, Func<CliffBand, float, Color> tint)
         {
-            int start = points.Count;
+            int start = vertex;
             int width = bands.Length;
             for (int column = 0; column <= steps; column++)
             {
@@ -76,17 +80,17 @@ public partial class FieldView
                 for (int row = 0; row < width; row++)
                 {
                     CliffBand band = bands[row];
-                    points.Add(project(x, band.Distance));
-                    pigments.Add(tint(band, x));
+                    points[vertex] = project(x, band.Distance);
+                    pigments[vertex++] = tint(band, x);
                     if (column < steps && row + 1 < width)
                     {
                         int point = start + (column * width) + row;
-                        triangles.Add(point);
-                        triangles.Add(point + 1);
-                        triangles.Add(point + width);
-                        triangles.Add(point + 1);
-                        triangles.Add(point + width + 1);
-                        triangles.Add(point + width);
+                        triangles[index++] = point;
+                        triangles[index++] = point + 1;
+                        triangles[index++] = point + width;
+                        triangles[index++] = point + 1;
+                        triangles[index++] = point + width + 1;
+                        triangles[index++] = point + width;
                     }
                 }
             }
