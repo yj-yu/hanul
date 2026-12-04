@@ -23,18 +23,23 @@ internal sealed partial class TownSpatialView
                 vec4(0.0, 0.0, 1.0, 0.0), VIEW_MATRIX * MODEL_MATRIX[3]);
         }
 
-        float solid_at(vec2 pixel) {
+        vec4 hero_at(vec2 pixel) {
             if (any(lessThan(pixel, vec2(0.0))) || any(greaterThanEqual(pixel, frame.zw))) {
-                return 0.0;
+                return vec4(0.0);
             }
             vec2 sample_uv = (frame.xy + pixel + 0.5) / vec2(textureSize(hero_atlas, 0));
-            return step(0.40, texture(hero_atlas, sample_uv).a);
+            return texture(hero_atlas, sample_uv);
+        }
+
+        float solid_at(vec2 pixel) {
+            return step(0.40, hero_at(pixel).a);
         }
 
         void fragment() {
             vec2 uv = vec2(facing_left ? 1.0 - UV.x : UV.x, UV.y);
             vec2 pixel = floor(uv * (frame.zw + 2.0)) - 1.0;
-            float body = solid_at(pixel);
+            vec4 pigment = hero_at(pixel);
+            float body = step(0.40, pigment.a);
             float left = solid_at(pixel - vec2(1.0, 0.0));
             float right = solid_at(pixel + vec2(1.0, 0.0));
             float up = solid_at(pixel - vec2(0.0, 1.0));
@@ -46,7 +51,8 @@ internal sealed partial class TownSpatialView
             float inner = body * left * right * up * down;
             float outside = cover - body;
             float border = max(outside, (body - inner) * 0.32);
-            ALBEDO = mix(fill_color.rgb, rim_color.rgb, border);
+            vec3 shaded_costume = mix(fill_color.rgb, pigment.rgb * vec3(0.67, 0.80, 0.94), 0.56);
+            ALBEDO = mix(shaded_costume, rim_color.rgb, border);
 
             // Use the same opaque depth buffer as the painted horizon. A nearby post leaves a clearer mark
             // than a wall across the street, and the regular sprite already covers the visible fragments.
@@ -59,7 +65,7 @@ internal sealed partial class TownSpatialView
             vec4 obstacle = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = max(0.0, obstacle.z / obstacle.w - VERTEX.z);
             float distant = smoothstep(16.0, 65.0, separation);
-            ALPHA = (body * 0.43 + outside * 0.72) * mix(1.0, 0.57, distant);
+            ALPHA = (body * 0.39 + outside * 0.58) * mix(1.0, 0.63, distant);
         }
         """;
 
