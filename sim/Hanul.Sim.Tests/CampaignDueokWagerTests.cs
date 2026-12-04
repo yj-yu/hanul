@@ -23,7 +23,7 @@ public sealed class CampaignDueokWagerTests
         ContentDatabase content = Content.Value;
         var board = CampaignSetup.FromScenario(content, CampaignSetup.DefaultScenario, 170);
         ContentId dueok = ContentId.Parse("core:culture/dueok_fireisles");
-        FactionSetup islanders = board.Factions.First(faction => faction.Culture == dueok && faction.Holds?.Contains(Isle) == true);
+        FactionSetup islanders = board.Factions.First(faction => faction.Culture == dueok && !faction.Minor);
         var setup = new CampaignSetup(content, board.Seed, [islanders with { Holds = [Isle, Bay] }], [],
             board.Regions.Where(region => region.Id == Isle || region.Id == Bay).ToArray(),
             calendar: board.Calendar, drifters: 4) { Wars = "none" };
