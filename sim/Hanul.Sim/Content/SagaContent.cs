@@ -167,6 +167,9 @@ public sealed record SagaCondition
     /// <summary>Require a living regent exercising the court's powers.</summary>
     public bool UnderRegency { get; init; }
 
+    /// <summary>Days after the current ruler took the throne from a regency.</summary>
+    public int? RulerAfterRegency { get; init; }
+
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
 
@@ -508,6 +511,9 @@ public sealed record SagaOption
     /// <summary>A court's judgment affecting the place named by its beat.</summary>
     public SagaRegionalJudgment? RegionalJudgment { get; init; }
 
+    /// <summary>Set an existing city tax at a held town, using the court's treasury if needed.</summary>
+    public SagaTaxEdict? TaxEdict { get; init; }
+
     /// <summary>How the keeper's existing facets incline them to this answer when no player chooses.</summary>
     public IReadOnlyList<FacetValue> Leans { get; init; } = Array.Empty<FacetValue>();
 
@@ -538,6 +544,9 @@ public sealed record SagaConstructionHold(ContentId ReleaseBeat, int Days)
 
 /// <summary>Regional food spent reopening an unfunded observance. Zero uses the answer's personal cost instead.</summary>
 public sealed record SagaObservanceAid(int Grain = 0);
+
+/// <summary>A court changes one existing city tax at its town.</summary>
+public sealed record SagaTaxEdict(ContentId Region, ContentId Tax, int Level, int Cost = 0);
 
 /// <summary>One local decision's costs, public order change and relief for the triggering hardship.</summary>
 public sealed record SagaRegionalJudgment

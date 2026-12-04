@@ -181,6 +181,8 @@ public static class PeopleText
         SuccessionLaw.Strongest => Loc.T("무용 계승"),
         SuccessionLaw.OpenBow => Loc.T("공개 활쏘기"),
         SuccessionLaw.LandedBow => Loc.T("성주 활쏘기"),
+        SuccessionLaw.DucalJoust => Loc.T("공작 마상 시합"),
+        SuccessionLaw.ChurchJoust => Loc.T("교단 천거를 더한 마상 시합"),
         _ => Loc.T("장자 계승"),
     };
 

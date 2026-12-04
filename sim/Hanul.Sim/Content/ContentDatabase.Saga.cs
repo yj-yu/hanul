@@ -161,14 +161,14 @@ public sealed partial class ContentDatabase
             }
 
             if (beat.RememberedChoice is { } memory
-                && (beat.Scope != SagaScope.Hero || memory.Beat == beat.Id
-                    || !_saga.TryGetValue(memory.Beat, out SagaBeatDef? sourceChoice) || sourceChoice.Scope != SagaScope.Hero
+                && (beat.Scope == SagaScope.World || memory.Beat == beat.Id
+                    || !_saga.TryGetValue(memory.Beat, out SagaBeatDef? sourceChoice) || sourceChoice.Scope != beat.Scope
                     || !beat.When.AfterDays.Any(delay => delay.Beat == memory.Beat && delay.Days >= sourceChoice.Wait)
                     || memory.Passages.Count == 0 || memory.Passages.Select(passage => passage.Option).Distinct().Count() != memory.Passages.Count
                     || memory.Passages.Any(passage => passage.Option < 0 || passage.Option >= sourceChoice.Options.Count
                         || string.IsNullOrWhiteSpace(passage.Text.Ko) || string.IsNullOrWhiteSpace(passage.Text.En))))
             {
-                throw new ContentException(beat.Id.Value, "remembered narration needs distinct passages for valid options of a hero choice whose deadline has passed.");
+                throw new ContentException(beat.Id.Value, "remembered narration needs distinct passages for an earlier choice of the same scope whose deadline has passed.");
             }
 
             CheckCultures(beat.Id, beat.Cultures);
@@ -222,9 +222,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a peace tribute needs a holding court, a named opponent at war and an unrestricted default.");
             }
 
-            if (beat.When.UnderRegency && beat.Scope != SagaScope.Court)
+            if ((beat.When.UnderRegency && beat.Scope != SagaScope.Court)
+                || (beat.When.RulerAfterRegency is { } since
+                    && (beat.Scope != SagaScope.Court || beat.When.UnderRegency || since is < 0 or > 365)))
             {
-                throw new ContentException(beat.Id.Value, "a regency condition needs a court scene.");
+                throw new ContentException(beat.Id.Value, "a regency scene needs a court and may wait for either the regency or its completed handover.");
             }
 
             if (beat.Options.Any(option => option.CourtSuccession.HasValue || option.CourtRegency.HasValue)
@@ -806,6 +808,15 @@ public sealed partial class ContentDatabase
                     || option.Silver != 0))
                 {
                     throw new ContentException(beat.Id.Value, "a regional judgment uses its own treasury and grain costs, needs a grain cost to set a reserve, and relieves only the hardship named by the beat.");
+                }
+
+                if (option.TaxEdict is { } edict && (!courtHolding || !beat.When.Holds.Contains(edict.Region)
+                    || _regions[edict.Region].City is null || !_taxes.TryGetValue(edict.Tax, out TaxDef? tax)
+                    || (uint)edict.Level >= (uint)tax.Levels.Count || edict.Cost is < 0 or > 500
+                    || option == beat.Options[beat.Ai] || option.RegionalJudgment is not null
+                    || option.PeaceTribute is not null || option.Silver != 0))
+                {
+                    throw new ContentException(beat.Id.Value, "a tax edict needs a held town, a tax level and a separate unobstructed default answer.");
                 }
 
                 if (option.SubjectRelation is < -30 or > 30 || (option.SubjectRelation != 0 && (beat.Scope != SagaScope.Hero

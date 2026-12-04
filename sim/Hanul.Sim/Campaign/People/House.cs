@@ -22,6 +22,12 @@ public enum SuccessionLaw : byte
 
     /// <summary>성주 활쏘기: sitting governors compete, with an open trial if none can stand.</summary>
     LandedBow,
+
+    /// <summary>The best tournament showing among governors of held towns.</summary>
+    DucalJoust,
+
+    /// <summary>The tournament also weighs the temple's support for a candidate in good standing.</summary>
+    ChurchJoust,
 }
 
 /// <summary>Standing of a house, read off its prestige: 평민, 이름난 가문, 명문, 왕가.</summary>

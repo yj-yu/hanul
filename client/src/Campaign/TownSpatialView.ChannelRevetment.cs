@@ -33,7 +33,7 @@ internal sealed partial class TownSpatialView
 
         _outletStoneMaterial ??= new StandardMaterial3D
         {
-            AlbedoTexture = TerrainMaterialAtlas.Load()?.Of(TerrainMaterial.Sandstone),
+            AlbedoTexture = TerrainMaterialAtlas.Tile(TerrainMaterial.Sandstone),
             VertexColorUseAsAlbedo = true,
             VertexColorIsSrgb = true,
             Uv1Triplanar = true,

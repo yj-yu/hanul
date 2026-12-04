@@ -1105,6 +1105,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}의 군주,ruler of {0}
 {0}의 군주: {1},Ruler of {0}: {1}
 {0}의 군주가 되었다,became ruler of {0}
+성년이 되어 섭정을 마치고 왕위에 올랐다,Came of age and took the throne from the regency
 {0}의 금고가 비어 급료를 줄 수 없다,{0}'s coffers are empty; it cannot pay wages
 {0}의 기미를 알아채고 피했다,Sensed the {0} in time and kept clear
 {0}의 길벗이 되었다,Became {0}'s companion
@@ -2261,6 +2262,8 @@ E {0}에게 인사한다,E Greet {0}
 무용 계승,Strongest
 공개 활쏘기,Open bow trial
 성주 활쏘기,Castellans' bow trial
+공작 마상 시합,Dukes' joust
+교단 천거를 더한 마상 시합,Joust with a church vote
 무용담,Deed of arms
 "무장한 백성이 없다, 병영과 무기를 갖추고 병사를 세운다","No armed commoners, build barracks, stock arms and appoint soldiers"
 무주,Unclaimed

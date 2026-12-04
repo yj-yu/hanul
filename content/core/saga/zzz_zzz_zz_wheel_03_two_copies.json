@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zz_wheel_03_two_copies",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/wheel_regent",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "names": {
+    "ko": "이름을 묻기 전에",
+    "en": "Before Asking the Name"
+  },
+  "text": {
+    "ko": "한 여인이 사원에서 종이를 받았는데 궁에서 그날의 삯을 찾아 줬다. 필사자가 같은 이름이 적힌 줄을 보자 여인은 거기에 자기 이름을 더 써도 되는지 물었다. 그날 수레를 민 사람 가운데 자기 동생 몫을 대신 받은 적이 있었지만, 그 뒤에도 자기 삯이 따로 생긴 줄은 몰랐다고 했다. 서리는 줄을 하나 늘리고 그곳을 사원에도 알려 줬다.\n\n사본이 생긴 뒤 오래 기다렸던 삯을 받는 사람이 있었다. 글을 읽어 줄 사람이 없었던 먼 고을에서 여전히 아무도 오지 않은 날도 있었다. {ruler}는 빈 날을 지우지 말고 다음 장에도 적으라고 했다.",
+    "en": "A woman gets a slip at the temple and the palace finds the pay for that day. When the copyist sees the matching name, she asks whether they can add hers. She once collected her brother's share for pushing a cart. She never knew that she was owed a separate wage for the work she did after that. The clerk adds a line and sends it to the temple.\n\nSome people finally receive wages after the copies go out. There are still whole days when nobody comes from the distant villages without a reader. {ruler} asks the clerk to put down those blank days on the next page, too."
+  },
+  "when": {
+    "holds": [
+      "core:region/tarapura"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zz_wheel_02_first_decree",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zz_wheel_02_first_decree",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zz_wheel_02_first_decree",
+    "text": {
+      "ko": "타라푸라는 두 곳에 같은 섭정 장부를 두고, 누락된 삯과 아무도 청원하러 오지 않은 날을 함께 기록했다.",
+      "en": "Tarapura kept the same regency account in two places, recording both omitted wages and days when no claimant came."
+    }
+  },
+  "localOrder": 4
+}

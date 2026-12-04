@@ -451,12 +451,23 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A grown person of the culture: named by its rules, abilities 15..60 plus 15 for each bias, two traits.</summary>
-    private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null)
+    private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null,
+        OpeningCourtPerson? named = null)
     {
         int birthDay = Day - age * DaysPerYear - Random.NextInt(DaysPerYear);
-        Sex drawn = sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
-        string given = PersonNames.Given(culture, Random);
-        House? house = PickHouse(culture, faction, out string family);
+        Sex drawn = named?.Sex ?? sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
+        string given = named?.Given ?? PersonNames.Given(culture, Random);
+        string family;
+        House? house;
+        if (named is null)
+        {
+            house = PickHouse(culture, faction, out family);
+        }
+        else
+        {
+            family = named.Family;
+            house = null;
+        }
         var person = new Character(_people.Count, culture.Id, drawn, given, family, culture.NameRules.FamilyFirst, culture.NameRules.Separator, birthDay)
         {
             Faction = faction,
@@ -996,6 +1007,10 @@ public sealed partial class CampaignWorld
                 case SuccessionLaw.LandedBow:
                     heir = BowTrialSuccessor(f, law);
                     break;
+                case SuccessionLaw.DucalJoust:
+                case SuccessionLaw.ChurchJoust:
+                    heir = JoustSuccessor(f, law == SuccessionLaw.ChurchJoust);
+                    break;
                 case SuccessionLaw.Elective:
                     heir = Best(CourtOf(f), p => p.Command + p.Governance + p.Charm + (house is not null && p.House == house.Id ? 20 : 0) + (p == named ? 20 : 0) + (int)(HouseOf(p)?.Rank ?? HouseRank.Common) * 5);
                     break;
@@ -1016,9 +1031,12 @@ public sealed partial class CampaignWorld
             heir ??= Eldest(kin);
         }
 
-        heir ??= law is SuccessionLaw.OpenBow or SuccessionLaw.LandedBow
-            ? BowTrialSuccessor(f, law)
-            : Best(CourtOf(f), p => p.Command + p.Governance + p.Charm);
+        heir ??= law switch
+        {
+            SuccessionLaw.OpenBow or SuccessionLaw.LandedBow => BowTrialSuccessor(f, law),
+            SuccessionLaw.DucalJoust or SuccessionLaw.ChurchJoust => JoustSuccessor(f, law == SuccessionLaw.ChurchJoust),
+            _ => Best(CourtOf(f), p => p.Command + p.Governance + p.Charm),
+        };
         if (heir is null)
         {
             _factions[f].Ruler = -1;
@@ -1087,20 +1105,22 @@ public sealed partial class CampaignWorld
         IntrigueAfterSuccession(f, heir, old);
     }
 
-    private Character? BowTrialSuccessor(int faction, SuccessionLaw law)
-    {
-        List<Character> entrants = CourtOf(faction);
-        if (law == SuccessionLaw.LandedBow)
-        {
-            List<Character> castellans = entrants.FindAll(person => person.Post == CharacterPost.Governor
-                && person.Governs >= 0 && _regions[person.Governs].Owner == faction);
-            if (castellans.Count > 0)
-            {
-                entrants = castellans;
-            }
-        }
+    private Character? BowTrialSuccessor(int faction, SuccessionLaw law) =>
+        Best(law == SuccessionLaw.LandedBow ? LandedCourtOf(faction) : CourtOf(faction), person => person.Valour);
 
-        return Best(entrants, person => person.Valour);
+    private Character? JoustSuccessor(int faction, bool churchVote)
+    {
+        int faith = FaithOfFaction(faction);
+        return Best(LandedCourtOf(faction), person => person.Valour * 2 + person.Command
+            + (churchVote && FaithOf(person) == faith && !IsExcommunicated(person) ? 12 * PietyLevelOf(PietyOf(person)) : 0));
+    }
+
+    private List<Character> LandedCourtOf(int faction)
+    {
+        List<Character> court = CourtOf(faction);
+        List<Character> landed = court.FindAll(person => person.Post == CharacterPost.Governor
+            && (uint)person.Governs < (uint)_regions.Length && _regions[person.Governs].Owner == faction);
+        return landed.Count > 0 ? landed : court;
     }
 
     private bool Eligible(Character person, int f) =>

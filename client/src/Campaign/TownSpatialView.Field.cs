@@ -32,6 +32,7 @@ internal sealed partial class TownSpatialView
         uniform bool foothill_way;
         uniform bool river_way;
         uniform bool alpine_ground;
+        uniform bool coastal_scrub;
         uniform int ground_season;
         varying vec2 season_terrain;
         varying float rock_slope;
@@ -132,6 +133,16 @@ internal sealed partial class TownSpatialView
                     vec3 grass = mix(vec3(0.080, 0.137, 0.061), vec3(0.26, 0.35, 0.16), value);
                     float along = 0.83 - 0.34 * max(from_mix, to_mix);
                     color = mix(color, grass, along * (0.21 + 0.72 * meadow));
+                }
+                if (coastal_scrub) {
+                    // Sheltered sand carries salt-tolerant grass. Exposed rock and open flats stay pale.
+                    float height = smoothstep(0.25, 14.0, altitude);
+                    float shelter = height * (1.0 - smoothstep(0.05, 0.46, rock_slope));
+                    float growth = smoothstep(-0.44, 0.72, patches + shelter * 0.32);
+                    float pigment = dot(detail, vec3(0.22, 0.68, 0.10));
+                    vec3 scrub = mix(vec3(0.115, 0.165, 0.093), vec3(0.38, 0.43, 0.21), pigment);
+                    float scrub_weight = growth * (0.18 + shelter * 0.60) * (1.0 - max(from_mix, to_mix));
+                    color = mix(color, scrub, scrub_weight);
                 }
                 if (alpine_ground) {
                     float bed = sin(at.x * 0.067 + at.y * 0.039 + sin(at.y * 0.091) * 0.89);
@@ -292,22 +303,14 @@ internal sealed partial class TownSpatialView
     private int _shoreTide = -1;
     private Color _fieldDaylight;
     private Terrain _fieldBiome;
-    private TerrainMaterialAtlas? _materialAtlas;
-    private bool _materialAtlasLoaded;
-
     private Texture2D? MaterialTile(TerrainMaterial material)
     {
-        if (!_materialAtlasLoaded)
-        {
-            _materialAtlasLoaded = true;
-            _materialAtlas = TerrainMaterialAtlas.Load();
-        }
         if (material == TerrainMaterial.CoolGravel && _fieldRelief?.MountainPass == true
-            && _materialAtlas?.Of(TerrainMaterial.MountainTrack) is { } track)
+            && TerrainMaterialAtlas.Tile(TerrainMaterial.MountainTrack) is { } track)
         {
             return track;
         }
-        return _materialAtlas?.Of(material);
+        return TerrainMaterialAtlas.Tile(material);
     }
 
     private void UpdateFieldDaylight(Color tint)
@@ -383,6 +386,7 @@ internal sealed partial class TownSpatialView
             ground.SetShaderParameter("ground_detail", true);
             ground.SetShaderParameter("foothill_way", biome == Terrain.Hills && fromBiome.HasValue);
             ground.SetShaderParameter("alpine_ground", biome == Terrain.Mountain);
+            ground.SetShaderParameter("coastal_scrub", biome == Terrain.Coast);
         }
         if (relief is not null)
         {

@@ -46,7 +46,7 @@ public partial class FieldView
     private ArrayMesh? _flatSeaMist;
     private ArrayMesh? _flatSeaArch;
     private static readonly Lazy<Texture2D?> SeaArchGrain =
-        new(() => LoadSurfaceGrain(TerrainMaterialAtlas.Load()?.Of(TerrainMaterial.Sandstone)));
+        new(() => LoadSurfaceGrain(TerrainMaterialAtlas.Tile(TerrainMaterial.Sandstone)));
 
     private void DrawFlatShore(Vector2 centre, Vector2 radii, Vector2 offset)
     {

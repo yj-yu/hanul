@@ -1408,6 +1408,13 @@ for (const [id, { file, scenario }] of scenarios) {
     }
   }
   if (new Set(factions).size !== factions.length) errors.push(`${file}: scenario ${id} lists a culture twice`);
+  const opening = scenario.openingRegency;
+  if (opening && (!cultures.has(opening.culture) || (factions.length && !factions.includes(opening.culture))
+      || !inPlay.some(r => regions.get(r)?.region.capital && regions.get(r).region.culture === opening.culture)
+      || ![...story.era.values()].some(({ entry }) => entry.year === opening.year)
+      || opening.heir.age >= 16 || opening.regent.age < 16)) {
+    errors.push(`${file}: scenario ${id} needs a known year, native court, minor heir and adult regent for its opening regency`);
+  }
   if (scenario.calendar && !calendars.has(scenario.calendar)) errors.push(`${file}: scenario ${id} names unknown calendar ${scenario.calendar}`);
   if (scenario.season) {
     const calendarId = scenario.calendar ?? [...calendars.keys()].sort()[0];
@@ -1852,8 +1859,9 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.unsettledSuccession && !entry.options?.some(option => option.courtSuccession)) {
       errors.push(file + ": " + id + " needs a choice that establishes a succession law");
     }
-    if (when.underRegency && scope !== "court") {
-      errors.push(file + ": " + id + " needs a court scene for a regency condition");
+    if ((when.underRegency || when.rulerAfterRegency !== undefined) && (scope !== "court"
+        || (when.underRegency && when.rulerAfterRegency !== undefined))) {
+      errors.push(file + ": " + id + " needs a court scene before or after the completed handover");
     }
     if (entry.options?.some(option => option.courtSuccession || option.courtRegency) && (scope !== "court" || !entry.keepInAnnals
         || entry.cultures?.length !== 1 || !when.holds?.some(id => {
@@ -1878,10 +1886,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (memory) {
       const earlier = story.saga.get(memory.beat)?.entry;
       const options = memory.passages.map(passage => passage.option);
-      if (scope !== "hero" || memory.beat === id || earlier?.scope !== "hero" || !earlier.options?.length
+      if (scope === "world" || memory.beat === id || (earlier?.scope ?? "world") !== scope || !earlier.options?.length
           || !when.afterDays?.some(delay => delay.beat === memory.beat && delay.days >= (earlier.wait ?? 10))
           || new Set(options).size !== options.length || options.some(option => option >= earlier.options.length)) {
-        errors.push(`${file}: remembered narration needs distinct passages for valid options of a hero choice whose deadline has passed`);
+        errors.push(`${file}: remembered narration needs distinct passages for an earlier choice of the same scope whose deadline has passed`);
       }
     }
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
@@ -1917,6 +1925,14 @@ for (const [id, { file, scenario }] of scenarios) {
         if (!(occasion?.observance?.rations > 0) || (grain > 0) === (personalCost > 0) || (grain > 0 && !entry.localSponsor)
             || entry.options[entry.ai ?? 0]?.observanceAid || option.regionalJudgment) {
           errors.push(file + ": " + id + " observance aid needs provisions, one source of funding and an unrestricted fallback");
+        }
+      }
+      if (option.taxEdict) {
+        const { region, tax, level } = option.taxEdict;
+        if (!courtHolding || !when.holds.includes(region) || !regions.get(region)?.region.city
+            || level >= (city.tax.get(tax)?.entry.levels?.length ?? 0)
+            || option === defaultOption || option.regionalJudgment || option.peaceTribute !== undefined || option.silver) {
+          errors.push(file + ": a tax edict needs a held town, a tax level and an unobstructed default");
         }
       }
       if (option.regionalJudgment) {
