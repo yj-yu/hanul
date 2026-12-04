@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private enum RoofFamily { Tile, Wood, Thatch, Mineral, Fabric }
+    private enum RoofFamily { Tile, Wood, Thatch, Mineral, Fabric, Living }
 
     private readonly record struct RoofSurface(RoofFamily Family, Vector2 JointPitch, Vector2 TextureSpan,
         float JointWidth, float JointShade, bool Stagger = false);
@@ -15,7 +15,8 @@ internal sealed partial class TownSpatialView
 
     private static RoofSurface SurfaceForRoof(string? style) => style switch
     {
-        "thatch" or "palm" => new(RoofFamily.Thatch, new Vector2(71f, 71f), new Vector2(57f, 126f), 0f, 1f),
+        "thatch" or "palm" or "reed" => new(RoofFamily.Thatch, new Vector2(71f, 71f), new Vector2(57f, 126f), 0f, 1f),
+        "leaf" or "turf" => new(RoofFamily.Living, new Vector2(74f, 74f), new Vector2(71f, 85f), 0f, 1f),
         "sail" or "hide" or "felt" => new(RoofFamily.Fabric, new Vector2(32f, 36f), new Vector2(94f, 119f), 0.34f, 0.85f),
         "flat" or "dome" or "terrace" => new(RoofFamily.Mineral, new Vector2(110f, 110f), new Vector2(89f, 105f), 0f, 1f),
         "shell" => new(RoofFamily.Tile, new Vector2(6.4f, 8.6f), new Vector2(86f, 97f), 0.67f, 0.75f, true),
@@ -31,7 +32,7 @@ internal sealed partial class TownSpatialView
         float baseShade = family switch
         {
             RoofFamily.Mineral => 0.20f,
-            RoofFamily.Thatch => 0.14f,
+            RoofFamily.Thatch or RoofFamily.Living => 0.14f,
             RoofFamily.Tile or RoofFamily.Wood => 0.11f,
             _ => 0.045f,
         };
@@ -40,6 +41,11 @@ internal sealed partial class TownSpatialView
 
     private Texture2D? RoofTexture(RoofFamily family)
     {
+        if (family == RoofFamily.Living)
+        {
+            return MaterialTile(TerrainMaterial.Woodland);
+        }
+
         if (family == RoofFamily.Fabric)
         {
             return null;

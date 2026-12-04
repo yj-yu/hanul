@@ -26,6 +26,7 @@ internal sealed partial class TownSpatialView : Node2D
         uniform bool vary_roof_pigment = false;
         uniform bool continuous_roof = false;
         uniform bool painted_roof = false;
+        uniform bool round_glaze = false;
         uniform sampler2D roof_detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec2 roof_detail_span = vec2(94.0, 103.0);
         uniform float roof_joint_shade = 0.64;
@@ -35,6 +36,7 @@ internal sealed partial class TownSpatialView : Node2D
         varying vec3 face;
         varying float roof_slope;
         varying float pigment_mix;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -90,9 +92,20 @@ internal sealed partial class TownSpatialView : Node2D
             }
             if (painted_roof) {
                 vec2 pattern = abs(fract((coord + vec2(29.0, 11.0)) / roof_detail_span) * 2.0 - 1.0);
-                vec3 pigment = texture(roof_detail, pattern).rgb;
+                vec2 art_dx = dFdx(pattern);
+                vec2 art_dy = dFdy(pattern);
+                vec2 art_size = vec2(textureSize(roof_detail, 0));
+                vec2 art_uv = painted_texels(pattern * art_size, art_dx * art_size, art_dy * art_size) / art_size;
+                vec3 pigment = textureGrad(roof_detail, art_uv, art_dx, art_dy).rgb;
                 float value = dot(pigment, vec3(0.24, 0.58, 0.18));
-                face_color *= mix(0.82, 1.17, smoothstep(0.18, 0.65, value));
+                face_color *= mix(0.79, 1.21, smoothstep(0.15, 0.68, value));
+            }
+            if (round_glaze) {
+                float curve = 1.0 - smoothstep(0.18, 0.55, abs(unit.x - 0.43));
+                float lip = smoothstep(0.04, 0.12, unit.y) * (1.0 - smoothstep(0.18, 0.34, unit.y));
+                float wear = smoothstep(0.25, 0.75, variation);
+                vec3 glaze = mix(vec3(0.78, 0.82, 0.87), vec3(1.10, 1.15, 1.12), curve);
+                face_color *= mix(vec3(1.0), glaze + vec3(0.12, 0.09, 0.04) * lip * wear, tile_lod);
             }
             if (vary_roof_pigment) {
                 face_color *= mix(vec3(0.92, 1.02, 1.14), vec3(1.18, 1.10, 0.96), pigment_mix);
@@ -370,6 +383,7 @@ internal sealed partial class TownSpatialView : Node2D
         ShaderMaterial material = WallMaterial(shader, RoofPigment(color, surface.Family), surface.JointPitch,
             stagger: surface.Stagger, jointWidth: surface.JointWidth);
         material.SetShaderParameter("roof_surface", true);
+        material.SetShaderParameter("round_glaze", style is null or "curved_tile" or "tile");
         material.SetShaderParameter("vary_roof_pigment", varyPigment);
         material.SetShaderParameter("continuous_roof", surface.JointWidth <= 0.01f);
         material.SetShaderParameter("roof_joint_shade", surface.JointShade);
