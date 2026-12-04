@@ -399,6 +399,7 @@ internal sealed partial class TownSpatialView : Node2D
         {
             EndCameraDrag();
             _followReady = false;
+            HideTownRain();
         }
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }

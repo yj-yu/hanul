@@ -281,6 +281,7 @@ public partial class TownView
         Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
         view.SetOutdoorNightAmbient(moon);
         view.BeginFrame(offset, _zoom, pavingTint, hour, delta);
+        view.UpdateTownRain(_wetness);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
         view.BeginMarketLoads();
