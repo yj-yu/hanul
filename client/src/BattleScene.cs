@@ -1330,7 +1330,7 @@ public partial class BattleScene : Node2D
             }
         }
 
-        _drawOrder.Sort(static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Index.CompareTo(b.Index));
+        _drawOrder.Sort();
 
         if (!ReferenceEquals(_unitSheetWorld, World))
         {
