@@ -172,6 +172,9 @@ public sealed record SagaCondition
     /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
     public ChildhoodResponse? InheritedReliefLesson { get; init; }
 
+    /// <summary>Bind the predecessor at the place where the heir experienced the named childhood lesson.</summary>
+    public SagaChildhoodReturn? InheritedChildhoodReturn { get; init; }
+
     /// <summary>Bind the dead person from a recent battle loss remembered by this hero here.</summary>
     public bool MournedBattleDead { get; init; }
 
@@ -405,6 +408,12 @@ public sealed record SagaBeatDef
 public sealed record SagaRememberedChoice(ContentId Beat, IReadOnlyList<SagaChoicePassage> Passages);
 
 public sealed record SagaChoicePassage(int Option, LocalizedText Text);
+
+public sealed record SagaChildhoodReturn
+{
+    public required ChildhoodExample Example { get; init; }
+    public required ChildhoodResponse Response { get; init; }
+}
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(

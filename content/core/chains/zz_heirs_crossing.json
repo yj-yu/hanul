@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_heirs_crossing",
+  "names": {
+    "ko": "다시 건너온 곳",
+    "en": "The Place You Crossed Back To"
+  },
+  "summary": {
+    "ko": "어릴 때 배운 물길로 후계자가 돌아와, 건너지 못한 사람들의 저녁을 맡는다.",
+    "en": "An heir comes back to the crossing they knew as a child and finds people still waiting on the bank."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "garam_river"
+}

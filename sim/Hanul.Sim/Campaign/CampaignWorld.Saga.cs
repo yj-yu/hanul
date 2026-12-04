@@ -1216,9 +1216,12 @@ public sealed partial class CampaignWorld
             return subject >= 0;
         }
 
-        if (when.InheritedReliefLesson is { } lesson)
+        SagaChildhoodReturn? homecoming = when.InheritedChildhoodReturn;
+        if ((homecoming?.Response ?? when.InheritedReliefLesson) is { } lesson)
         {
-            if (!HasTown(region) || InheritedReliefLessonOf(hero.Id) is not { } childhood || childhood.Response != lesson)
+            ChildhoodExample example = homecoming?.Example ?? ChildhoodExample.Relief;
+            if (!HasTown(region) || InheritedChildhoodLessonOf(hero.Id, example) is not { } childhood
+                || childhood.Response != lesson || (homecoming is not null && childhood.Region != region))
             {
                 return false;
             }

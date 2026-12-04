@@ -159,6 +159,16 @@
           "enum": ["hearThem", "giveResponsibility"],
           "description": "Bind the prior played hero who taught the current heir their latest childhood lesson about famine relief."
         },
+        "inheritedChildhoodReturn": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["example", "response"],
+          "properties": {
+            "example": { "enum": ["relief", "smithing", "waterJourney"] },
+            "response": { "enum": ["hearThem", "giveResponsibility"] }
+          },
+          "description": "Bind the predecessor at the place where the heir experienced the named childhood lesson."
+        },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
