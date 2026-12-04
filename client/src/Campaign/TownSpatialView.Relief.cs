@@ -8,7 +8,7 @@ internal sealed partial class TownSpatialView
     private const float MaxFieldBridgeCrown = 5.8f;
     private const int FieldBridgeSections = 10;
     private const float MountainTrailRow = 210f;
-    private readonly List<Rect2> _fieldBridgeSpans = new();
+    private readonly List<FieldBridgeSpan> _fieldBridgeSpans = new();
     private const int ActorGroundCacheSize = 128;
     private (Vector2 Point, float Height, bool Present)[]? _actorGroundCache;
     private FieldRelief? _fieldRelief;
@@ -47,11 +47,12 @@ internal sealed partial class TownSpatialView
     private float FieldSurfaceLevel(Vector2 at)
     {
         float ground = _fieldRelief?.Height(at) ?? 0f;
-        foreach (Rect2 span in _fieldBridgeSpans)
+        foreach (FieldBridgeSpan bridge in _fieldBridgeSpans)
         {
+            Rect2 span = bridge.Bounds;
             if (span.HasPoint(at))
             {
-                float width = span.Size.X / FieldBridgeSections;
+                float width = bridge.SectionWidth;
                 float section = (at.X - span.Position.X) / width;
                 float left = span.Position.X + Mathf.Floor(section) * width;
                 float surface = Mathf.Lerp(FieldBridgeSurface(span, left), FieldBridgeSurface(span, left + width),
@@ -67,6 +68,26 @@ internal sealed partial class TownSpatialView
         float across = Mathf.Clamp((x - span.Position.X) / span.Size.X * 2f - 1f, -1f, 1f);
         float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, MaxFieldBridgeCrown);
         return FieldBridgeDeckHeight + (1f - across * across) * crown;
+    }
+
+    private readonly record struct FieldBridgeSpan(Rect2 Bounds, float SectionWidth, FieldBridgeSlope[] Deck);
+    private readonly record struct FieldBridgeSlope(float Left, float Right, float Low, float Slope);
+
+    private static FieldBridgeSpan BuildFieldBridgeSpan(Rect2 span)
+    {
+        float width = span.Size.X / FieldBridgeSections;
+        float left = span.Position.X;
+        float low = FieldBridgeSurface(span, left);
+        var deck = new FieldBridgeSlope[FieldBridgeSections];
+        for (int index = 0; index < deck.Length; index++)
+        {
+            float right = span.Position.X + (index + 1) * width;
+            float high = FieldBridgeSurface(span, right);
+            deck[index] = new FieldBridgeSlope(left, right, low, (high - low) / width);
+            left = right;
+            low = high;
+        }
+        return new FieldBridgeSpan(span, width, deck);
     }
 
     private Texture2D? FieldRockAlbedo()
@@ -187,34 +208,30 @@ internal sealed partial class TownSpatialView
         Vector2 atCrown = FieldLocal(origin + direction * ((FieldBridgeDeckHeight + MaxFieldBridgeCrown - origin.Y) / direction.Y));
         Vector2 atBase = FieldLocal(origin + direction * ((FieldBridgeDeckHeight - origin.Y) / direction.Y));
         Rect2 corridor = new Rect2(atCrown, Vector2.Zero).Expand(atBase).Grow(0.001f);
-        foreach (Rect2 span in _fieldBridgeSpans)
+        foreach (FieldBridgeSpan bridge in _fieldBridgeSpans)
         {
+            Rect2 span = bridge.Bounds;
             if (!span.Intersects(corridor))
             {
                 continue;
             }
 
-            float width = span.Size.X / FieldBridgeSections;
-            float left = span.Position.X;
-            float low = FieldBridgeSurface(span, left);
-            for (int section = 0; section < FieldBridgeSections; section++)
+            foreach (FieldBridgeSlope section in bridge.Deck)
             {
-                float right = span.Position.X + (section + 1) * width;
-                float high = FieldBridgeSurface(span, right);
-                float slope = (high - low) / width;
-                float closing = slope * direction.X - direction.Y;
+                float closing = section.Slope * direction.X - direction.Y;
                 if (closing > 0.00001f)
                 {
-                    float distance = (origin.Y - low - (origin.X - left) * slope) / closing;
-                    Vector2 hit = FieldLocal(origin + direction * distance);
-                    if (distance >= 0f && distance < nearest && hit.X >= left - 0.001f && hit.X <= right + 0.001f
-                        && hit.Y >= span.Position.Y && hit.Y < span.End.Y)
+                    float distance = (origin.Y - section.Low - (origin.X - section.Left) * section.Slope) / closing;
+                    if (distance >= 0f && distance < nearest)
                     {
-                        nearest = distance;
+                        Vector2 hit = FieldLocal(origin + direction * distance);
+                        if (hit.X >= section.Left - 0.001f && hit.X <= section.Right + 0.001f
+                            && hit.Y >= span.Position.Y && hit.Y < span.End.Y)
+                        {
+                            nearest = distance;
+                        }
                     }
                 }
-                left = right;
-                low = high;
             }
         }
         return nearest;

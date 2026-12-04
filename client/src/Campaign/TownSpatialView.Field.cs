@@ -827,7 +827,7 @@ internal sealed partial class TownSpatialView
         Vector2 centre = footprint.GetCenter();
         float reach = footprint.Size.X * 0.5f;
         float halfDeck = footprint.Size.Y * 0.5f;
-        _fieldBridgeSpans.Add(footprint);
+        _fieldBridgeSpans.Add(BuildFieldBridgeSpan(footprint));
         InvalidateCameraGround();
 
         const int sections = FieldBridgeSections;
