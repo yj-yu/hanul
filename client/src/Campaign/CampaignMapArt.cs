@@ -44,10 +44,12 @@ public sealed class CampaignMapArt
         }
 
         void fragment() {
-            int id = region_id(texture(TEXTURE, UV));
+            vec4 region = texture(TEXTURE, UV);
+            int id = region_id(region);
             vec4 own = owner_of(id);
             vec4 col = vec4(own.rgb, own.a * fill_alpha);
-            if (!open_water(id)) {
+            // An interior texel has the same region on all four sides. Older ID images leave blue at zero.
+            if (region.b < 0.5 && !open_water(id)) {
                 int l = region_id(texture(TEXTURE, UV - vec2(texel.x, 0.0)));
                 int u = region_id(texture(TEXTURE, UV - vec2(0.0, texel.y)));
                 int r = region_id(texture(TEXTURE, UV + vec2(texel.x, 0.0)));
