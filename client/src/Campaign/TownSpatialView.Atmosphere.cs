@@ -119,6 +119,8 @@ internal sealed partial class TownSpatialView
         }
         """;
 
+    private const int HorizonRenderPriority = -20;
+
     private ShaderMaterial? _skyArt;
     private ShaderMaterial? _ridgeArt;
     private MeshInstance3D? _ridge;
@@ -289,7 +291,7 @@ internal sealed partial class TownSpatialView
             environment.Sky = new Sky { SkyMaterial = _skyArt };
             environment.BackgroundMode = Godot.Environment.BGMode.Sky;
         }
-        _ridgeArt = new ShaderMaterial { Shader = new Shader { Code = RidgeShader }, RenderPriority = -20 };
+        _ridgeArt = new ShaderMaterial { Shader = new Shader { Code = RidgeShader }, RenderPriority = HorizonRenderPriority };
         _ridge = new MeshInstance3D
         {
             Mesh = new QuadMesh { Material = _ridgeArt, Size = Vector2.One },
@@ -422,6 +424,10 @@ internal sealed partial class TownSpatialView
             float height = depth * halfSlope * 2f;
             ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
             ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
+            if (_paintedHorizon && _fieldBiome == Terrain.Coast)
+            {
+                _wayRoadPaint?.SetShaderParameter("horizon_depth", depth);
+            }
         }
 
         float span = _mountainBackdrop ? 0.69f : _paintedHorizon ? 0.86f : 0.77f;
