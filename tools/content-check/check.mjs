@@ -1481,6 +1481,7 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(entry.lore, story.lore, file, "lore");
     known(peoples, when.people, file, "people");
     known(dojos, when.hallWon, file, "dojo");
+    known(dojos, when.hallLost, file, "dojo");
     known(life.hardship, when.hardship, file, "hardship");
     if (when.deliveredReliefFor !== undefined) {
       const crisis = life.hardship.get(when.deliveredReliefFor)?.entry;
@@ -1903,7 +1904,9 @@ for (const [id, { file, scenario }] of scenarios) {
       }
     }
     if (when.nemesis && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a nemesis (${id})`);
-    if (when.hallWon && scope !== "hero") errors.push(`${file}: only a hero beat can wait for a hall victory (${id})`);
+    if ((when.hallWon || when.hallLost) && (scope !== "hero" || (when.hallWon && when.hallLost))) {
+      errors.push(`${file}: a hall result needs a hero beat and one outcome (${id})`);
+    }
     for (const option of entry.options ?? []) {
       ids(option.lore, story.lore, file, "lore");
       const personalCost = option.personalCost ?? 0;

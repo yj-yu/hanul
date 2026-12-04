@@ -320,6 +320,9 @@ public sealed record SagaCondition
     /// <summary>For a hero: a signboard won from this hall at any point in their life.</summary>
     public ContentId? HallWon { get; init; }
 
+    /// <summary>A hero who fought this hall's master and whose last bout there was a loss.</summary>
+    public ContentId? HallLost { get; init; }
+
     /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
     public bool Nemesis { get; init; }
 }
