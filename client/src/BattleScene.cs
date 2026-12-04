@@ -830,8 +830,21 @@ public partial class BattleScene : Node2D
         DrawSelectedEngine();
         DrawFires();
 
-        // The men first, then the squads' banners, bars and orders over them, so a flag stands above its own ranks.
-        DrawUnits(_session.TickFraction, relief);
+        // Draw the troops first so that their standards and orders are readable over the ranks.
+        Vector2 halfView = BattleViewHalfExtent();
+        Vector2 viewCentre = _camera!.GetScreenCenterPosition();
+        Rect2 view = new(viewCentre - halfView, halfView * 2f);
+        DrawUnits(_session.TickFraction, relief, view.Grow(48f));
+        DrawSquadStandards(view);
+        DrawCommandOverlay();
+        DrawMarchPreview();
+    }
+
+    private void DrawSquadStandards(Rect2 view)
+    {
+        // Leave room for the raised cloth and its overhang beyond the bearer's feet.
+        float grow = Mathf.Max(1f, 0.9f / _zoom);
+        Rect2 bannerView = view.Grow(64f * grow);
         foreach (Squad squad in World.Squads)
         {
             if (Unseen(squad) || !TryStandardPosition(squad, out Vector2 standard))
@@ -839,68 +852,73 @@ public partial class BattleScene : Node2D
                 continue;
             }
 
-            Vector2 anchor = standard.Round();
             Color color = _sideAccent[squad.Side];
-
-            // Zoomed out the banners grow so a great host still reads as squads; drawn about the anchor.
-            float grow = Mathf.Max(1f, 0.9f / _zoom);
-            DrawSetTransform(anchor, _viewYawRadians, new Vector2(grow, grow));
-            anchor = Vector2.Zero;
-            if (_sideBanner.TryGetValue(squad.Side, out ImageTexture? cloth))
+            if (bannerView.HasPoint(standard))
             {
-                // The host's heraldic banner flying with the wind on the squad's own beat, a streamer at the pole head
-                // blue for our side and red for theirs, like the rings the soldiers stand on.
-                float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
-                float wind = _sky?.Wind ?? 0.4f;
-                const float shown = 1f;
-                Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f, shown) : new Color(1f, 0.38f, 0.3f, shown);
-                var foot = new Vector2(0, 2);
-                // The standard stands a head above the men around it, whatever their frame.
-                int pole = Math.Max(23, (_sprites?.FrameSize ?? 24) - 4);
-                Heraldry.DrawPole(this, foot, pole, shown);
-                bool toLeft = wind < -0.05f;
-                float tail = MathF.Sin(beat * 6f) > 0 ? 1 : 0;
-                DrawRect(new Rect2(foot.X + (toLeft ? -4 : 1), foot.Y - pole - 2 + tail, 4, 1), trim);
-                DrawRect(new Rect2(foot.X + (toLeft ? -2 : 1), foot.Y - pole - 1, 2, 1), trim);
-                Heraldry.DrawFlying(this, cloth, new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - pole + 1), beat, 1f + 1.2f * Math.Min(1f, Math.Abs(wind)), toLeft, shown);
-                DrawSetTransform(standard.Round() + new Vector2(0, -(pole - 10) * grow).Rotated(_viewYawRadians),
-                    _viewYawRadians, new Vector2(grow, grow));
-            }
-            else if (_bannerArt is { } banner)
-            {
-                float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
-                int frame = banner.FrameAt("banner_cloth", beat, loop: true);
-                Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.38f, 0.3f);
-                Color shown = Colors.White;
-                banner.DrawStanding(this, "banner_pole", 0, new Vector2(0, 2), shown);
-                banner.DrawStanding(this, "banner_cloth", frame, new Vector2(0, 2), color * shown);
-                banner.DrawStanding(this, "banner_trim", frame, new Vector2(0, 2), trim * shown);
-                DrawSetTransform(standard.Round() + new Vector2(0, -16 * grow).Rotated(_viewYawRadians),
-                    _viewYawRadians, new Vector2(grow, grow));
-            }
-            else
-            {
-                DrawLine(anchor, anchor + new Vector2(0, -16), Outline, 2);
-                DrawRect(new Rect2(anchor.X, anchor.Y - 16, 7, 5), color);
+                DrawSquadBanner(squad, standard, color, grow);
             }
 
-            float strength = (float)squad.Alive / Math.Max(1, squad.SoldierCount);
-            float morale = Mathf.Clamp((float)squad.Morale.ToDouble() / Math.Max(1, World.UnitTypeOf(squad).Stats.Morale), 0f, 1f);
-            DrawRect(new Rect2(anchor.X - 8, anchor.Y - 21, 17, 5), new Color(0f, 0f, 0f, 0.6f));
-            DrawRect(new Rect2(anchor.X - 7, anchor.Y - 20, MathF.Round(15 * strength), 2), color);
-            DrawRect(new Rect2(anchor.X - 7, anchor.Y - 18, MathF.Round(15 * morale), 1), MoraleColor(morale, squad.State));
-            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-            anchor = ToPixels(squad.Anchor).Round();
+            // A selected route may enter the view while its standard is offscreen.
             if (_selectedSquads.Contains(squad.Id))
             {
+                Vector2 anchor = ToPixels(squad.Anchor).Round();
                 float pulse = 9.5f + 1.5f * MathF.Sin((float)Time.GetTicksMsec() / 180f);
                 DrawArc(anchor, pulse, 0, Mathf.Tau, 20, SelectionColor, 1);
                 DrawRoute(squad, anchor, color);
             }
         }
+    }
 
-        DrawCommandOverlay();
-        DrawMarchPreview();
+    private void DrawSquadBanner(Squad squad, Vector2 standard, Color color, float grow)
+    {
+        Vector2 anchor = standard.Round();
+
+        DrawSetTransform(anchor, _viewYawRadians, new Vector2(grow, grow));
+        anchor = Vector2.Zero;
+        if (_sideBanner.TryGetValue(squad.Side, out ImageTexture? cloth))
+        {
+            // The host's heraldic banner flying with the wind on the squad's own beat, a streamer at the pole head
+            // blue for our side and red for theirs, like the rings the soldiers stand on.
+            float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
+            float wind = _sky?.Wind ?? 0.4f;
+            const float shown = 1f;
+            Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f, shown) : new Color(1f, 0.38f, 0.3f, shown);
+            var foot = new Vector2(0, 2);
+            // The standard stands a head above the men around it, whatever their frame.
+            int pole = Math.Max(23, (_sprites?.FrameSize ?? 24) - 4);
+            Heraldry.DrawPole(this, foot, pole, shown);
+            bool toLeft = wind < -0.05f;
+            float tail = MathF.Sin(beat * 6f) > 0 ? 1 : 0;
+            DrawRect(new Rect2(foot.X + (toLeft ? -4 : 1), foot.Y - pole - 2 + tail, 4, 1), trim);
+            DrawRect(new Rect2(foot.X + (toLeft ? -2 : 1), foot.Y - pole - 1, 2, 1), trim);
+            Heraldry.DrawFlying(this, cloth, new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - pole + 1), beat, 1f + 1.2f * Math.Min(1f, Math.Abs(wind)), toLeft, shown);
+            DrawSetTransform(standard.Round() + new Vector2(0, -(pole - 10) * grow).Rotated(_viewYawRadians),
+                _viewYawRadians, new Vector2(grow, grow));
+        }
+        else if (_bannerArt is { } banner)
+        {
+            float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
+            int frame = banner.FrameAt("banner_cloth", beat, loop: true);
+            Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.38f, 0.3f);
+            Color shown = Colors.White;
+            banner.DrawStanding(this, "banner_pole", 0, new Vector2(0, 2), shown);
+            banner.DrawStanding(this, "banner_cloth", frame, new Vector2(0, 2), color * shown);
+            banner.DrawStanding(this, "banner_trim", frame, new Vector2(0, 2), trim * shown);
+            DrawSetTransform(standard.Round() + new Vector2(0, -16 * grow).Rotated(_viewYawRadians),
+                _viewYawRadians, new Vector2(grow, grow));
+        }
+        else
+        {
+            DrawLine(anchor, anchor + new Vector2(0, -16), Outline, 2);
+            DrawRect(new Rect2(anchor.X, anchor.Y - 16, 7, 5), color);
+        }
+
+        float strength = (float)squad.Alive / Math.Max(1, squad.SoldierCount);
+        float morale = Mathf.Clamp((float)squad.Morale.ToDouble() / Math.Max(1, World.UnitTypeOf(squad).Stats.Morale), 0f, 1f);
+        DrawRect(new Rect2(anchor.X - 8, anchor.Y - 21, 17, 5), new Color(0f, 0f, 0f, 0.6f));
+        DrawRect(new Rect2(anchor.X - 7, anchor.Y - 20, MathF.Round(15 * strength), 2), color);
+        DrawRect(new Rect2(anchor.X - 7, anchor.Y - 18, MathF.Round(15 * morale), 1), MoraleColor(morale, squad.State));
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     private bool TryStandardPosition(Squad squad, out Vector2 position)
@@ -1033,10 +1051,8 @@ public partial class BattleScene : Node2D
     }
 
     /// <summary>Draws soldiers and generals as sprites, back to front, with arrows on top; positions are interpolated between ticks.</summary>
-    private void DrawUnits(float alpha, BattleRelief? relief)
+    private void DrawUnits(float alpha, BattleRelief? relief, Rect2 view)
     {
-        Vector2 halfView = BattleViewHalfExtent() + Vector2.One * 48f;
-        Rect2 view = new(_camera!.GetScreenCenterPosition() - halfView, halfView * 2f);
         Vector2 depth = Vector2.Down.Rotated(_viewYawRadians);
         Vector2 right = Vector2.Right.Rotated(_viewYawRadians);
 
