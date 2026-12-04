@@ -348,6 +348,7 @@ internal sealed partial class TownSpatialView
                 to = MaterialTile(TerrainMaterialAtlas.Palette(entering).Ground) ?? to;
             }
         }
+        _regionalRoadVerge = !sea && !fromBiome.HasValue && !toBiome.HasValue ? terrain : null;
         ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
         SetRegionalBackdrop(biome, relief?.MountainPass == true,
             landProtection: sea ? 0f : fromBiome.HasValue ? 145f : 83f,
@@ -416,6 +417,11 @@ internal sealed partial class TownSpatialView
         uniform bool graded_road;
         uniform vec4 verge_pigment : source_color;
         uniform vec4 rut_pigment : source_color;
+        uniform bool local_verge;
+        uniform sampler2D verge_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform vec2 verge_size = vec2(1.0);
+        uniform vec4 verge_grade : source_color = vec4(1.0);
+        uniform vec4 daylight : source_color = vec4(1.0);
         uniform int paving_condition;
         uniform sampler2D paving_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         varying vec2 ground_px;
@@ -435,6 +441,13 @@ internal sealed partial class TownSpatialView
         void fragment() {
             vec2 at = floor(ground_px);
             float footprint = length(fwidth(ground_px));
+            vec2 verge_uv = ground_px / verge_size;
+            vec2 verge_dx = vec2(0.0);
+            vec2 verge_dy = vec2(0.0);
+            if (local_verge) {
+                verge_dx = dFdx(verge_uv);
+                verge_dy = dFdy(verge_uv);
+            }
             vec2 stone_uv = vec2(path_uv.x, path_uv.y * 16.0) / 42.0;
             vec2 stone_dx = vec2(0.0);
             vec2 stone_dy = vec2(0.0);
@@ -496,7 +509,23 @@ internal sealed partial class TownSpatialView
                 }
             }
             float grain = 1.0 - smoothstep(1.0, 3.8, footprint);
-            ALBEDO = color * mix(0.95, dust * pebble, grain) * worn;
+            vec3 road_color = color * mix(0.95, dust * pebble, grain) * worn;
+            if (local_verge) {
+                vec2 p = ground_px;
+                float wear = sin(p.x * 0.102 + cos(p.y * 0.077) * 1.4)
+                    * cos(p.y * 0.135 - p.x * 0.055);
+                road_color *= 0.91 + 0.12 * wear;
+
+                // Keep the worn centre legible while the surrounding ground breaks up the shoulder.
+                float packed = graded_road ? road_grade.g : cover;
+                float shoulder = 1.0 - smoothstep(0.31, 0.88, packed + wear * 0.12);
+                if (shoulder > 0.0) {
+                    vec3 verge = textureGrad(verge_tile, verge_uv, verge_dx, verge_dy).rgb
+                        * verge_grade.rgb * daylight.rgb;
+                    road_color = mix(road_color, verge, shoulder * 0.91);
+                }
+            }
+            ALBEDO = road_color;
         }
         """;
 
@@ -538,7 +567,9 @@ internal sealed partial class TownSpatialView
             Vertex(centre, 1f);
         }
         var (_, surface, _) = FieldRoadPalette(ledge: false);
-        AddFieldSurface(apron, RoadMaterial(surface, TerrainMaterialAtlas.Palette(_fieldBiome).Road, 0.40f, feathered: true));
+        ShaderMaterial paint = RoadMaterial(surface, TerrainMaterialAtlas.Palette(_fieldBiome).Road, 0.40f, feathered: true);
+        BindRegionalRoadVerge(paint);
+        AddFieldSurface(apron, paint);
 
         Vector2 Rim(float angle)
         {
