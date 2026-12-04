@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/zz_stone_on_the_steps_inherited_02_ferry",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_stone_on_the_steps",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "출항과 도착 사이",
+    "en": "Between Departure and Landing"
+  },
+  "text": {
+    "ko": "이와미나토 책에는 배가 제때 닿았다고 쓰여 있지만, 최도경은 그날 건너편 장부를 통째로 베꼈다고 했다. 아오세 나루미는 들물에 선창이 잠겨 아이를 안은 사람이 부두에 내릴 때까지 기다렸다고 말했다. 아이는 나루미의 이모에게서 받아 안았던 아이였다.\n\n도경은 첫 짐을 내린 때는 자기가 봤지만 마지막 사람이 내린 때는 배가 떠난 쪽에서 적어 보낸 대로 옮겼다고 했다. 전에는 자기 글씨로 쓴 두 번째 줄이 증거가 더 많다는 뜻인 줄 알았다. 나루미는 그 말을 듣고 젖은 외투를 걸쳐 입었다. “어느 때에 닿았다고 쓸지는 저 혼자 정하기 싫습니다. 이모 이름은 오늘도 적지 마세요.”",
+    "en": "The Iwaminato book says the boat landed on time. Choe Dogyeong says he copied the entire entry from the other shore. Aose Narumi remembers rising water over the landing, and waiting until a passenger could step off with a child in her arms. It was the child Narumi's aunt had handed to her before boarding.\n\nDogyeong saw the first cargo come off. For the last passenger, he copied what the departure landing had sent. He used to think a second line in his own hand meant there was more proof. Narumi puts on her wet coat. “I don't want to decide alone which time counts as landing. Please leave my aunt's name out today too.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/iwaminato"
+    ],
+    "afterAny": [
+      "core:saga/zz_stone_on_the_steps_inherited_01_two_lines",
+      "core:saga/zz_stone_on_the_steps_inherited_01_blank"
+    ]
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "양쪽 나루에서 따로 적게 한다",
+        "en": "Pay both landings to keep their own roll"
+      },
+      "text": {
+        "ko": "18푼을 들여 양쪽 당번이 자기 눈으로 본 시각을 따로 적게 한다. 두 줄이 어긋나면 그 채로 태경에 가져가기로 했다. 열흘 뒤 이와미나토에서 사본을 받는다.",
+        "en": "Pay eighteen silver so each keeper can record the time they saw in person. If the two entries differ, the copies will go to Taegyeong as they are. In ten days, collect them in Iwaminato."
+      },
+      "personalCost": 18,
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "이름 없이 사공의 말을 남긴다",
+        "en": "Keep the boatwoman’s account unsigned"
+      },
+      "text": {
+        "ko": "누가 배삯을 냈는지와 배가 언제 건넜는지만 적었다. 나루미에게 다시 읽어 달라고 한 뒤 장부 사이에 끼우지 않고 돌려주었다. 여드레 뒤 이와미나토에서 그 말을 누가 받아 적게 될지 듣는다.",
+        "en": "Write only how the fare was covered and when the boat crossed. Let Narumi read it, then hand it back without putting it in the register. In eight days, hear in Iwaminato who she wants to take her words down."
+      },
+      "piety": 3,
+      "stress": -2
+    }
+  ]
+}
