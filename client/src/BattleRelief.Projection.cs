@@ -24,6 +24,8 @@ public partial class BattleRelief
     private float _depthTowardCamera;
     private float _heightTowardCamera;
     internal bool HasPerspective => _perspectiveInverseDistance > 0f;
+    internal float OpticalPitch { get; private set; }
+    internal float LensHalfFovTangent { get; private set; }
     private Vector2 _groundRight = Vector2.Right;
     private Vector2 _groundDepth = Vector2.Down;
     private Basis _sceneryProjection = Basis.Identity;
@@ -51,7 +53,10 @@ public partial class BattleRelief
         _yaw = yaw;
         // At eye level the optical axis levels off enough to put the geometric horizon inside the view.
         float opticalPitch = pitch - 3f * (1f - Mathf.SmoothStep(MinPitch, 26f, pitch));
-        float inclination = Mathf.DegToRad(opticalPitch);
+        OpticalPitch = Mathf.DegToRad(opticalPitch);
+        float inclination = OpticalPitch;
+        float blend = 1f - Mathf.SmoothStep(14f, PerspectiveStartsAt, pitch);
+        LensHalfFovTangent = Mathf.Tan(Mathf.DegToRad(LowFieldOfView * blend * 0.5f));
         float azimuth = Mathf.DegToRad(yaw);
         _camera.RotationDegrees = new Vector3(-opticalPitch, 0f, 0f);
         _depthScale = Mathf.Lerp(0.47f, 1f, Mathf.SmoothStep(MinPitch, DefaultPitch, pitch));
@@ -128,7 +133,7 @@ public partial class BattleRelief
         float distance;
         if (fov >= 1f)
         {
-            distance = viewHeight * 0.5f / Mathf.Tan(Mathf.DegToRad(fov * 0.5f));
+            distance = viewHeight * 0.5f / LensHalfFovTangent;
             _perspectiveInverseDistance = 1f / distance;
             float fieldReach = (_groundStride - 1) * BattleScene.PixelsPerTile * 1.42f * _depthTowardCamera;
             _camera.SetPerspective(fov, Mathf.Max(0.15f, distance * 0.006f), distance + fieldReach + 2f * ReliefMargin);
