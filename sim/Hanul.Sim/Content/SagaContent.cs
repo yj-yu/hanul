@@ -169,6 +169,9 @@ public sealed record SagaCondition
     /// <summary>The played hero completes their own rite where another public family of faiths is practiced.</summary>
     public bool CrossTraditionPilgrimage { get; init; }
 
+    /// <summary>The played hero completes a rite at a guest shrine opened by one of these recorded outcomes.</summary>
+    public IReadOnlyList<ContentId> GuestShrinePilgrimage { get; init; } = Array.Empty<ContentId>();
+
     /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
     public ChildhoodResponse? InheritedReliefLesson { get; init; }
 

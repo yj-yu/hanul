@@ -116,23 +116,11 @@ public sealed partial class CampaignWorld
     {
         int[] permanent = _pilgrimageSites[faith];
         List<int>? sites = null;
-        _sagaGuestShrines ??= IndexSagaGuestShrines();
-        if (_sagaGuestShrines.TryGetValue(faith, out List<GuestShrine>? permits))
+        foreach (GuestShrine shrine in SagaGuestShrinesOf(faith))
         {
-            foreach (GuestShrine shrine in permits)
+            if (!permanent.Contains(shrine.Site) && sites?.Contains(shrine.Site) != true && GuestShrineIsOpen(shrine))
             {
-                if (permanent.Contains(shrine.Site) || sites?.Contains(shrine.Site) == true)
-                {
-                    continue;
-                }
-
-                bool open = CurrentRegionalSagaOutcome(shrine.Charter, shrine.Origin, Day + 1) is { } current
-                    ? current.Beat == shrine.Outcome
-                    : HasRegionalLegacyOutcome(_regionData[shrine.Origin].Id, _beatDefs[shrine.Outcome].Id);
-                if (open)
-                {
-                    (sites ??= new List<int>(permanent)).Add(shrine.Site);
-                }
+                (sites ??= new List<int>(permanent)).Add(shrine.Site);
             }
         }
 
@@ -142,6 +130,17 @@ public sealed partial class CampaignWorld
     private readonly record struct GuestShrine(int Site, int Origin, int Outcome, ContentId Charter);
 
     private Dictionary<int, List<GuestShrine>>? _sagaGuestShrines;
+
+    private IReadOnlyList<GuestShrine> SagaGuestShrinesOf(int faith)
+    {
+        _sagaGuestShrines ??= IndexSagaGuestShrines();
+        return _sagaGuestShrines.TryGetValue(faith, out List<GuestShrine>? permits) ? permits : Array.Empty<GuestShrine>();
+    }
+
+    private bool GuestShrineIsOpen(GuestShrine shrine) =>
+        CurrentRegionalSagaOutcome(shrine.Charter, shrine.Origin, Day + 1) is { } current
+            ? current.Beat == shrine.Outcome
+            : HasRegionalLegacyOutcome(_regionData[shrine.Origin].Id, _beatDefs[shrine.Outcome].Id);
 
     private Dictionary<int, List<GuestShrine>> IndexSagaGuestShrines()
     {
@@ -869,6 +868,7 @@ public sealed partial class CampaignWorld
             person.Silver -= PilgrimageSilver;
             EndPilgrimage(person, site);
             RecordCrossTraditionPilgrimage(person, site);
+            RecordGuestShrinePilgrimage(person, site);
             return;
         }
 

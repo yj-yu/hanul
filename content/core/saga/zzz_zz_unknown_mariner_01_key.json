@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zzz_zz_unknown_mariner_01_key",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "그가 돌아갈 문이 있다면",
+    "en": "If There Is a Door He Called Home"
+  },
+  "text": {
+    "ko": "예식을 마치고 문을 나서자 당번이 작은 열쇠를 펼쳐 보였다. 어젯밤 그물에 걸린 사람의 주머니에서 나왔다고 했다. 어느 배를 탔는지, 어느 신에게 빌었는지 아는 사람이 없었다. 열쇠 한쪽이 닳아 있었다. 당번은 닮은 열쇠를 가진 집이 하나라도 있다면 먼저 알리고 싶다고 했다.\n\n시신을 건진 사공이 물었다. “다음 물까지 지키려면 누군가 오늘 배를 안 타야 해요. 그 사람이 집에서 먹일 식구가 있을 수도 있지요.” 사공은 선원들끼리 해 온 대로 먼저 장례를 치르고, 열쇠는 돌아갈 배마다 보여 주자고 했다. 당번은 고개를 끄덕이다가 열쇠를 다시 쥐었다. “찾아온 사람이 보고 싶은 게 열쇠 하나일까요?”",
+    "en": "You finish your rite and step outside. The keeper opens a hand to show a small key from the pocket of a man caught in a net last night. Nobody knows his boat or whom he prayed to. The key is worn on one side. The keeper wants to send word in case a household has one like it.\n\n“If we wait through the next tide, someone will have to give up today's berth,” says the skipper who brought him in. “That person may have people to feed.” She offers to lay him to rest as her crew has done before and show the key to the boats going home. The keeper starts to nod, then closes a hand around the key. “Is that all someone coming to find him would want to see?”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle",
+      "core:region/hookisle"
+    ],
+    "guestShrinePilgrimage": [
+      "core:saga/zzz_z_ashisle_guest_rite_02_shared",
+      "core:saga/zzz_z_ashisle_guest_rite_02_net_shed"
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 7,
+  "options": [
+    {
+      "names": {
+        "ko": "당번의 삯을 내고 두 물때 동안 소식을 기다린다",
+        "en": "Pay a keeper to wait through two tides"
+      },
+      "text": {
+        "ko": "당번은 소식을 묻는 배 두 척을 먼저 정했다. 어느 쪽에서든 사람이 오면 열쇠를 보여 주기 전에 기억하는 모양을 물어보기로 했다. 여드레 뒤 이 나루에서 어떻게 됐는지 듣는다.",
+        "en": "The keeper picks the first two boats to ask. If someone comes, the keeper will ask what they remember before showing the key. Hear what happened at this landing in eight days."
+      },
+      "personalCost": 18
+    },
+    {
+      "names": {
+        "ko": "사공에게 장례를 맡기고 열쇠는 찾는 이에게 남긴다",
+        "en": "Trust the crew with the burial and keep the key for family"
+      },
+      "text": {
+        "ko": "사공은 누구든 와 볼 수 있도록 자리를 알려 주기로 했다. 당번은 열쇠를 말려 두고, 돌아갈 배에는 겉옷의 색과 그물이 올라온 물때만 전하기로 했다. 닷새 뒤 이 나루를 다시 찾는다.",
+        "en": "The skipper will show anyone who asks where they laid him. The keeper dries the key and tells the departing boats what color he wore and when the net came up. Return to this landing in five days."
+      },
+      "stress": 2
+    }
+  ]
+}
