@@ -109,6 +109,8 @@ public sealed class CampaignRoadsTests
         ulong starting = Hash(world);
         TidalDeparture forecast = Assert.IsType<TidalDeparture>(world.ForecastTidalDeparture(hero, way.B));
         Assert.Equal(world.RideTicks(hero, way.A, way.B), forecast.NowTicks);
+        Assert.Equal(forecast.NowTicks, world.EstimateRoadLegTicks(hero, way.A, way.B, world.Tick));
+        Assert.Equal(forecast.EbbRideTicks, world.EstimateRoadLegTicks(hero, way.A, way.B, world.Tick + forecast.EbbWaitTicks));
         Assert.False(forecast.FloodNow);
         Assert.Equal(starting, Hash(world));
 
@@ -125,6 +127,31 @@ public sealed class CampaignRoadsTests
         Assert.Equal(world.RideTicks(hero, way.A, way.B), forecast.EbbRideTicks);
         Assert.Equal(world.FloodOvertakes(way, ebb, ebb + forecast.EbbRideTicks), forecast.FloodAtEbb);
         Assert.Null(world.GatherObstacle(hero, w, clams));
+    }
+
+    [Fact]
+    public void AProjectedOrdinaryLegDoesNotKeepAnExpiredGuide()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(4, ContentId.Parse("core:scenario/five_continents"));
+        CampaignWorld world = simulation.World;
+        Way way = world.Ways.First(w => !world.IsSea(w.A) && !world.IsSea(w.B)
+            && !world.IsRoad(w.A, w.B) && !world.WildOf(w).Tidal
+            && world.RideTicks(hero, w.A, w.B) > 2 * CampaignWorld.TicksPerHour);
+        hero.Region = way.A;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.GuideUntil = world.Day + 1;
+        int expiry = explorer.GuideUntil * CampaignWorld.TicksPerDay;
+        int guided = world.RideTicks(hero, way.A, way.B);
+        ulong before = Hash(world);
+        Assert.Equal(guided, world.EstimateRoadLegTicks(hero, way.A, way.B, world.Tick));
+        int projected = Assert.IsType<int>(world.EstimateRoadLegTicks(hero, way.A, way.B, expiry));
+        Assert.Equal(before, Hash(world));
+
+        // Compare the projection against the same untouched world at the actual departure tick.
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, expiry);
+        Assert.False(explorer.Guided(world.Day));
+        Assert.Equal(world.RideTicks(hero, way.A, way.B), projected);
+        Assert.True(projected > guided);
     }
 
     [Fact]
