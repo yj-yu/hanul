@@ -5111,6 +5111,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 장터에 다시 먹을 것이 들어온다는 소식을 듣고 집으로 돌아왔어요.,I came home when I heard the market was getting food again.
 {0}에 먹을 게 떨어져 이리로 피란 왔어요.,I came here for refuge after {0} ran out of food.
 도보 통과 불가,Foot units blocked
+이 지점까지 이동 경로 없음,No route to this point
+절벽 가장자리에서 멈춤,March stops at the cliff edge
 도보 경로,Foot route
 기병 통과 불가,Mounted units blocked
 기병 경로,Mounted route
