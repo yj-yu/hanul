@@ -43,8 +43,8 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int remaining = EligibleRefugeeLegs(person.Region, memory.Region, memory.Value);
-            if (remaining < 0)
+            int minimum = EligibleRefugeeLegs(person.Region, memory.Region, memory.Value);
+            if (minimum < 0)
             {
                 continue;
             }
@@ -67,7 +67,7 @@ public sealed partial class CampaignWorld
 
                 soul.Memories.RemoveAll(item => item.Kind == MemoryKind.ReturningAfterRelief);
                 soul.Remember(new Memory(Day, MemoryKind.ReturningAfterRelief, news.Subject, memory.Region, memory.Value));
-                return SafeRefugeeHop(person.Region, memory.Region, memory.Value, remaining);
+                return SafeRefugeeHop(person.Region, memory.Region, memory.Value, minimum);
             }
         }
 
@@ -92,41 +92,8 @@ public sealed partial class CampaignWorld
             && !child.IsAdultAt(Day, DaysPerYear) && Here(child));
     }
 
-    /// <summary>Where this traveler is headed after hearing trustworthy relief news, or -1 on an ordinary journey.</summary>
-    public int RefugeeReturnDestination(Character person)
+    private Memory? ReliefReturnIntentOf(Soul soul)
     {
-        if (person.TravelTo < 0 || SoulOf(person.Id) is not { } soul)
-        {
-            return -1;
-        }
-
-        for (int i = soul.Memories.Count - 1; i >= 0; i--)
-        {
-            Memory memory = soul.Memories[i];
-            if (memory.Kind is MemoryKind.DisplacedByHardship or MemoryKind.StayedWithFamilyAfterRelief or MemoryKind.ReturnedAfterRelief)
-            {
-                return -1;
-            }
-
-            if (memory.Kind == MemoryKind.ReturningAfterRelief)
-            {
-                return (uint)memory.Region < (uint)_regions.Length && Day - memory.Day <= FreshTalkDays
-                    && Hops(person.TravelTo, memory.Region) < Hops(person.Region, memory.Region)
-                    ? memory.Region : -1;
-            }
-        }
-
-        return -1;
-    }
-
-    /// <summary>The home a sheltered refugee is waiting to reach once there is a safe road.</summary>
-    public int RefugeeWaitingForHomeRoad(Character person)
-    {
-        if (!person.IsAlive || person.TravelTo >= 0 || SoulOf(person.Id) is not { } soul)
-        {
-            return -1;
-        }
-
         for (int i = soul.Memories.Count - 1; i >= 0; i--)
         {
             Memory memory = soul.Memories[i];
@@ -138,19 +105,46 @@ public sealed partial class CampaignWorld
 
             if (memory.Kind == MemoryKind.ReturningAfterRelief)
             {
-                int remaining = EligibleRefugeeLegs(person.Region, memory.Region, memory.Value);
-                return remaining > 0 && SafeRefugeeHop(person.Region, memory.Region, memory.Value, remaining) < 0
-                    ? memory.Region : -1;
+                return memory;
             }
         }
 
-        return -1;
+        return null;
+    }
+
+    /// <summary>Where this traveler is headed after hearing trustworthy relief news, or -1 on an ordinary journey.</summary>
+    public int RefugeeReturnDestination(Character person)
+    {
+        if (person.TravelTo < 0 || SoulOf(person.Id) is not { } soul || ReliefReturnIntentOf(soul) is not { } trip
+            || (uint)trip.Region >= (uint)_regions.Length)
+        {
+            return -1;
+        }
+
+        bool approachesHome = Hops(person.TravelTo, trip.Region) < Hops(person.Region, trip.Region);
+        bool followsDetour = !approachesHome && MissionOf(person.Id) is null
+            && RefugeeHomeHop(person.Region, trip.Region, trip.Value) == person.TravelTo;
+        return approachesHome || followsDetour ? trip.Region : -1;
+    }
+
+    /// <summary>The home a sheltered refugee is waiting to reach once there is a safe road.</summary>
+    public int RefugeeWaitingForHomeRoad(Character person)
+    {
+        if (!person.IsAlive || person.TravelTo >= 0 || SoulOf(person.Id) is not { } soul
+            || ReliefReturnIntentOf(soul) is not { } trip)
+        {
+            return -1;
+        }
+
+        int minimum = EligibleRefugeeLegs(person.Region, trip.Region, trip.Value);
+        return minimum > 0 && SafeRefugeeHop(person.Region, trip.Region, trip.Value, minimum) < 0
+            ? trip.Region : -1;
     }
 
     private int RefugeeHomeHop(int here, int home, int hardship)
     {
-        int remaining = EligibleRefugeeLegs(here, home, hardship);
-        return remaining < 0 ? -1 : SafeRefugeeHop(here, home, hardship, remaining);
+        int minimum = EligibleRefugeeLegs(here, home, hardship);
+        return minimum < 0 ? -1 : SafeRefugeeHop(here, home, hardship, minimum);
     }
 
     private int EligibleRefugeeLegs(int here, int home, int hardship)
@@ -160,21 +154,38 @@ public sealed partial class CampaignWorld
             ? remaining : -1;
     }
 
-    private int SafeRefugeeHop(int here, int home, int hardship, int remaining)
+    private int SafeRefugeeHop(int here, int home, int hardship, int minimum)
     {
-        foreach (int next in LinksOf(here))
+        // Find the fewest safe legs. The normal route distance is a lower bound,
+        // since a closed road can force a first hop that gets no closer to home.
+        for (int legs = minimum; legs <= RefugeeReturnLegs; legs++)
         {
-            if (_sea[next] || Hops(next, home) != remaining - 1 || !RefugePassageOpen(here, next))
-            {
-                continue;
-            }
-
-            if (next == home || (!Suffers(next, hardship) && !WarIn(next)
-                && SafeRefugeeHop(next, home, hardship, remaining - 1) >= 0))
+            int next = FindRefugeeHop(here, home, hardship, legs, previous: -1);
+            if (next >= 0)
             {
                 return next;
             }
         }
+
+        return -1;
+    }
+
+    private int FindRefugeeHop(int here, int home, int hardship, int legs, int previous)
+    {
+        foreach (int next in LinksOf(here))
+        {
+            if (next == previous || _sea[next] || Hops(next, home) >= legs || !RefugePassageOpen(here, next))
+            {
+                continue;
+            }
+
+            if (next == home || (legs > 1 && !Suffers(next, hardship) && !WarIn(next)
+                && FindRefugeeHop(next, home, hardship, legs - 1, here) >= 0))
+            {
+                return next;
+            }
+        }
+
         return -1;
     }
 
