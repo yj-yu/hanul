@@ -16,6 +16,7 @@ internal sealed class TerrainMaterialAtlas
     private const string VergePath = "res://assets/travel-vistas/terrain-painted-verges-2x2.jpg";
     private const string IllustratedPath = "res://assets/travel-vistas/terrain-illustrated-ground-2x2.jpg";
     private const string ArchitecturePath = "res://assets/travel-vistas/architecture-painted-materials-2x2.jpg";
+    private const string PaintedCoastPath = "res://assets/travel-vistas/terrain-painted-coast-2x2.jpg";
     private const int DetailAcross = 2;
     private const int DetailCell = 256;
     private const int FirstDetail = (int)TerrainMaterial.HeadlandSoil;
@@ -25,6 +26,7 @@ internal sealed class TerrainMaterialAtlas
     private const int FirstVerge = (int)TerrainMaterial.PaintedFoothill;
     private const int FirstIllustrated = (int)TerrainMaterial.IllustratedRiverGrass;
     private const int FirstArchitecture = (int)TerrainMaterial.PaintedPlaster;
+    private const int FirstPaintedCoast = (int)TerrainMaterial.PaintedCoastalSand;
     // Textures are immutable after upload. Towns, fields, and room previews can share them.
     private static readonly Lazy<TerrainMaterialAtlas?> Shared = new(Load);
 
@@ -70,6 +72,7 @@ internal sealed class TerrainMaterialAtlas
             int index = (int)material;
             int first = index switch
             {
+                >= FirstPaintedCoast => FirstPaintedCoast,
                 >= FirstArchitecture => FirstArchitecture,
                 >= FirstIllustrated => FirstIllustrated,
                 >= FirstVerge => FirstVerge,
@@ -94,11 +97,15 @@ internal sealed class TerrainMaterialAtlas
                     TerrainMaterial.IllustratedRiverGravel => Of(TerrainMaterial.CoolGravel),
                     TerrainMaterial.IllustratedForestDuff => Of(TerrainMaterial.ForestDuff),
                     TerrainMaterial.IllustratedMeadow => Of(TerrainMaterial.MeadowEarth),
+                    TerrainMaterial.PaintedCoastalSand => Of(TerrainMaterial.TidalSand),
+                    TerrainMaterial.PaintedCoastalGrass => Of(TerrainMaterial.HeadlandSoil),
+                    TerrainMaterial.PaintedCoastalGravel => Of(TerrainMaterial.OchreGravel),
+                    TerrainMaterial.PaintedCoastalSchist => Of(TerrainMaterial.Sandstone),
                     _ => null,
                 };
             }
             int across = first == 0 ? Across : DetailAcross;
-            int pixels = first is 0 or FirstIllustrated ? Cell : DetailCell;
+            int pixels = TileSize(first);
             int cellIndex = index - first;
             using Image cell = sheet.GetRegion(new Rect2I(cellIndex % across * pixels, cellIndex / across * pixels, pixels, pixels));
             cell.GenerateMipmaps();
@@ -114,6 +121,7 @@ internal sealed class TerrainMaterialAtlas
         {
             string path = first switch
             {
+                FirstPaintedCoast => PaintedCoastPath,
                 FirstArchitecture => ArchitecturePath,
                 FirstIllustrated => IllustratedPath,
                 FirstVerge => VergePath,
@@ -122,16 +130,18 @@ internal sealed class TerrainMaterialAtlas
                 FirstOpenLand => OpenLandPath,
                 _ => DetailPath,
             };
-            int pixels = first == FirstIllustrated ? Cell : DetailCell;
+            int pixels = TileSize(first);
             sheet = LoadGrid(path, DetailAcross * pixels);
             _detailSheets.Add(first, sheet);
         }
         return sheet;
     }
 
+    private static int TileSize(int first) => first is 0 or FirstIllustrated or FirstPaintedCoast ? Cell : DetailCell;
+
     internal static TerrainMaterial? GroundDetail(Terrain terrain) => terrain switch
     {
-        Terrain.Coast => TerrainMaterial.HeadlandSoil,
+        Terrain.Coast => TerrainMaterial.PaintedCoastalGrass,
         Terrain.Forest => TerrainMaterial.IllustratedForestDuff,
         Terrain.Jungle => TerrainMaterial.ForestFloor,
         Terrain.River => TerrainMaterial.PaintedRiverbank,
@@ -148,7 +158,8 @@ internal sealed class TerrainMaterialAtlas
         Terrain.Mountain => (TerrainMaterial.Slate, TerrainMaterial.CoolGravel, TerrainMaterial.Slate),
         Terrain.Hills => (TerrainMaterial.Moss, TerrainMaterial.CoolGravel, TerrainMaterial.Granite),
         Terrain.River => (TerrainMaterial.IllustratedRiverGrass, TerrainMaterial.IllustratedRiverGravel, TerrainMaterial.Granite),
-        Terrain.Coast => (TerrainMaterial.TidalSand, TerrainMaterial.OchreGravel, TerrainMaterial.Sandstone),
+        Terrain.Coast => (TerrainMaterial.PaintedCoastalSand, TerrainMaterial.PaintedCoastalGravel,
+            TerrainMaterial.PaintedCoastalSchist),
         Terrain.Forest => (TerrainMaterial.Moss, TerrainMaterial.PackedEarth, TerrainMaterial.Granite),
         Terrain.Jungle => (TerrainMaterial.Humus, TerrainMaterial.PackedEarth, TerrainMaterial.Basalt),
         Terrain.Desert => (TerrainMaterial.Dune, TerrainMaterial.OchreGravel, TerrainMaterial.Sandstone),
@@ -170,4 +181,5 @@ internal enum TerrainMaterial
     PaintedFoothill, PaintedLayers, PaintedRiverbank, PaintedShingle,
     IllustratedRiverGrass, IllustratedRiverGravel, IllustratedForestDuff, IllustratedMeadow,
     PaintedPlaster, PaintedLacquer, PaintedPine, PaintedMasonry,
+    PaintedCoastalSand, PaintedCoastalGrass, PaintedCoastalGravel, PaintedCoastalSchist,
 }
