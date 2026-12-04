@@ -589,7 +589,8 @@ internal sealed partial class TownSpatialView : Node2D
         ContactSlot slot = _contacts[index];
         Vector2 at = feet + Vector2.Right;
         Vector3 position = field ? GroundSpatial(at, 0.42f)
-            : Spatial(at, RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
+            : Spatial(at, TryTownBridgeHeight(feet, out float bridge) ? bridge + 0.08f
+                : RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         if (slot.Position != position)
         {
             slot.Node.Position = position;

@@ -13,7 +13,7 @@ internal sealed partial class TownSpatialView
     private bool _fieldRockAlbedoLoaded;
 
     private Vector3 GroundSpatial(Vector2 at, float above = 0f) =>
-        Spatial(at, above + FieldSurfaceLevel(at));
+        Spatial(at, above + (TryTownBridgeHeight(at, out float bridge) ? bridge : FieldSurfaceLevel(at)));
 
     private float FieldSurfaceLevel(Vector2 at)
     {
