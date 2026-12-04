@@ -45,7 +45,7 @@ public sealed partial class CampaignRun
         (int, bool) key = (logIndex, Loc.IsEnglish);
         if (!_sagaText.TryGetValue(key, out string? text))
         {
-            text = Story.SagaText.Fill(this, World.SagaLog[logIndex]);
+            text = Story.SagaText.Fill(this, logIndex);
             _sagaText[key] = text;
         }
 

@@ -80,6 +80,10 @@ public sealed partial class CampaignWorld
         Practise(hero, SkillIndex(PilgrimAccountSkill), PilgrimAccountPractice);
         Busy(hero, PilgrimAccountHours);
         Busy(pilgrim, PilgrimAccountHours);
-        SoulOf(hero.Id)!.Remember(new Memory(Day, MemoryKind.PilgrimAccountHeard, pilgrim.Id, offer.Region, offer.Lore));
+        Soul patron = SoulOf(hero.Id)!;
+        bool referral = patron.Memories.Any(memory => memory is { Kind: MemoryKind.PilgrimLetterReceived }
+            && memory.Other == offer.Witness && memory.Region == offer.Region && memory.Day == offer.CompletedDay);
+        patron.Remember(new Memory(Day, MemoryKind.PilgrimAccountHeard, pilgrim.Id, offer.Region, offer.Lore));
+        RecordPilgrimAccount(hero, pilgrim, offer.Region, referral ? PilgrimAccountReception.Referral : PilgrimAccountReception.Thanks);
     }
 }

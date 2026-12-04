@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_after_banners_01_roll",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "겉옷만 돌아온 날",
+    "en": "The Day Only the Coat Came Back"
+  },
+  "text": {
+    "ko": "{region}에서 싸움이 멎고 나자 짐꾼들이 주운 물건을 길가에 펼쳐 놓았다. 그중에 {subject}의 겉옷이 있었다. 소매 안쪽을 기운 바느질을 보자 떠나기 전에 그 옷을 누가 고쳤는지 생각났다. 옷을 건넨 짐꾼은 거기까지는 자기도 안다고 했다. 누가 그 옷을 입고 쓰러졌는지는 보지 못했다.\n\n서리는 전사자 명부를 내밀었다. 지난번에는 죽은 사람 이름을 늦게 적는 바람에 집으로 삯이 가지 않았다고 했다. 옆에 있던 천을 기우는 여인은 그 명부에 자기 아들 이름도 본 적이 있다고 했다. 자기 집 옷을 빌려 입었던 사람이 죽고, 아들은 닷새 뒤 맨발로 돌아왔다고 했다.\n\n당신은 {subject}의 이름을 안다. 겉옷의 바느질을 알아본 사람과 마지막을 본 사람이 각각 무얼 아는지도 적게 할 수 있다. 명부가 닫히기 전에 그 말을 받아 두려면, 집마다 돌아다닐 사람의 삯부터 정해야 한다.",
+    "en": "When the fighting stops in {region}, haulers lay out the things they found. Among them is {subject}'s coat. The stitching inside the sleeve reminds you who mended it before they left. The hauler who brings it knows where he found the coat. He didn't see who was wearing it when they fell.\n\nA clerk holds out the roll of the dead. The last time he entered a name too late, he says, the wages never reached the house. A woman mending cloth beside him has seen her son's name on such a roll. The man who borrowed her son's coat died. Her son came back barefoot five days later.\n\nYou know the name of {subject}. You can ask for separate accounts from whoever knew the coat and anyone who saw the person's last moments. To hear them before the roll closes, somebody will have to go from door to door. They need paying first."
+  },
+  "when": {
+    "atRest": true,
+    "mournedBattleDead": true
+  },
+  "keepInAnnals": true,
+  "wait": 8,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "서로 본 일을 따로 적을 삯을 낸다",
+        "en": "Pay to take separate accounts"
+      },
+      "text": {
+        "ko": "14푼을 내어 물건을 알아본 사람과 그날 곁에 있던 사람의 말을 각각 받아 적게 한다. 삯을 청할 수 있는 이름은 기한 안에 올리고, 이름 옆에 누가 무엇을 보았는지 쓴다. 겉옷이 돌아온 날로부터 열이틀 뒤, 이곳에서 장부를 펼친다.",
+        "en": "Pay fourteen silver to hear separately from the people who know the belongings and those who were there. Enter the wage claims before the deadline, with a line to say who saw what. The roll opens here twelve days after the coat came back."
+      },
+      "personalCost": 14,
+      "repute": 5
+    },
+    {
+      "names": {
+        "ko": "옷은 찾을 수 있게 맡기고 기다린다",
+        "en": "Keep the coat where it can be found"
+      },
+      "text": {
+        "ko": "겉옷은 사람들이 볼 수 있게 말려 둔다. 가져갈 사람에게 증거부터 내라고 하지 않는 대신, 다른 집에서도 먼저 보러 올 수 있게 한다. 겉옷이 돌아온 날로부터 아흐레가 지나면, 누구 손에 돌아갔는지 이곳에서 듣는다.",
+        "en": "Dry the coat where people can see it. Give other households a chance to look before anyone takes it home. Come back nine days after the coat first turned up to hear who took it."
+      },
+      "stress": -3
+    }
+  ]
+}

@@ -5,8 +5,8 @@
     "en": "Where the Knot Wears Smooth"
   },
   "text": {
-    "ko": "비문에는 아이 손이 닿을 만큼 줄을 낮췄다고 쓰여 있다. 바람재 사람들은 가을 열나흗날에 새 매듭을 묶는다. 오래 줄을 허리에 걸어 당겼던 윤서린은 해마다 매듭을 더 낮게 묶는다고 했다. 자기는 열두 살 때 나루의 다른 집에서 자랐다. 그 집 사람이 돌아오지 않았을 때도 어린 서린은 종을 울릴 사람이 아니라는 말을 들었다.\n\n오래 종루를 지킨 화진은 그해의 일을 기억한다. 그날 줄을 잡지 못한 사람이 더 있었다고 했다. 집안이 여러 갈래로 흩어져 누구도 가족이라고 나설 수 없는 아이들이었다.",
-    "en": "The stone says the rope was lowered until a child could reach it. On the fourteenth day of autumn, Baramjae ties a new knot. Yun Seorin, who long pulled the rope looped round her waist, ties the knot lower every year. She was twelve when she went to live with another household by the ferry. When someone from that house failed to come home, she was told that she was not the person to ring for them.\n\nHwajin, who has kept the belfry for years, remembers that day. Other hands never made it to the rope, she says. They belonged to children whose families had scattered so far that nobody could stand up and say they belonged together."
+    "ko": "바람재 종루에서는 아이도 둘째 줄에 손이 닿는다. 사람들은 가을 열나흗날 다시 모여 매듭을 묶기로 했다. 줄을 허리에 걸어 당기곤 했던 윤서린은 이번에도 매듭을 더 낮게 내려 보자고 했다. 자기는 열두 살 때 나루의 다른 집에서 자랐다. 그 집 사람이 돌아오지 않았을 때도 어린 서린은 종을 울릴 사람이 아니라는 말을 들었다.\n\n오래 종루를 지킨 화진은 그해의 일을 기억한다. 그날 줄을 잡지 못한 사람이 더 있었다고 했다. 집안이 여러 갈래로 흩어져 누구도 가족이라고 나설 수 없는 아이들이었다.",
+    "en": "A child can reach the second rope in Baramjae. People have set the fourteenth day of autumn to meet and tie its knot again. Yun Seorin, who used to pull it looped round her waist, offers to try the knot lower this time. She was twelve when she went to live with another household by the ferry. When someone from that house failed to come home, she was told that she was not the person to ring for them.\n\nHwajin, who has kept the belfry for years, remembers that day. Other hands never made it to the rope, she says. They belonged to children whose families had scattered so far that nobody could stand up and say they belonged together."
   },
   "scope": "hero",
   "act": 5,
@@ -17,6 +17,6 @@
       "core:region/baramjae"
     ],
     "atRest": true,
-    "readInscription": "core:saga/zz_two_bells_15_rope_families"
+    "observanceNotice": "core:festival/zz_second_bell_families"
   }
 }

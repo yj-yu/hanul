@@ -13,6 +13,7 @@ internal sealed partial class TownSpatialView
         uniform vec4 mist_color : source_color = vec4(0.55, 0.68, 0.73, 1.0);
         uniform float density = 0.20;
         uniform float drift;
+        uniform bool compact_mist;
         varying vec2 valley_point;
         varying float wispy;
 
@@ -38,8 +39,11 @@ internal sealed partial class TownSpatialView
         void fragment() {
             vec2 current = valley_point * vec2(0.010, 0.019) + vec2(TIME * drift * 0.044, TIME * drift * 0.013);
             float broad = air(current);
-            float eddies = air(current * 2.27 + vec2(19.0, -3.0));
-            float broken = smoothstep(0.19, 0.79, broad * 0.7 + eddies * 0.3);
+            float shape = broad;
+            if (!compact_mist) {
+                shape = mix(broad, air(current * 2.27 + vec2(19.0, -3.0)), 0.3);
+            }
+            float broken = smoothstep(0.19, 0.79, shape);
             float across = smoothstep(0.0, 0.27, UV.y) * (1.0 - smoothstep(0.67, 1.0, UV.y));
             float along = smoothstep(0.0, 0.08, UV.x) * (1.0 - smoothstep(0.92, 1.0, UV.x));
             float depth = textureLod(scene_depth, SCREEN_UV, 0.0).r;
@@ -51,7 +55,7 @@ internal sealed partial class TownSpatialView
             vec4 behind = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float soft_bank = depth > 0.00001 ? smoothstep(1.0, 33.0, VERTEX.z - behind.z / behind.w) : 1.0;
             ALBEDO = mist_color.rgb;
-            ALPHA = soft_bank * across * along * density * wispy * (0.26 + broken * 0.74);
+            ALPHA = soft_bank * across * along * density * wispy * (0.26 + broken * 0.74) * (compact_mist ? 1.13 : 1.0);
         }
         """;
 
@@ -68,22 +72,32 @@ internal sealed partial class TownSpatialView
         _lastLightHour = -1f;
         _atmosphereLight = (-1f, -1f);
 
+        bool compact = GameOptions.LowGraphics;
+        _valleyAir.SetShaderParameter("compact_mist", compact);
         var surface = FieldSurface();
+        int firstVertex = 0;
         const int margin = 280;
         int segments = Mathf.CeilToInt((width + margin * 2) / 24f);
-        for (int layer = 1; layer >= 0; layer--)
+        for (int layer = compact ? 0 : 1; layer >= 0; layer--)
         {
+            for (int i = 0; i <= segments; i++)
+            {
+                float along = i / (float)segments;
+                Vertex(along, 0f, layer);
+                Vertex(along, 1f, layer);
+            }
+
             for (int i = 0; i < segments; i++)
             {
-                float from = i / (float)segments;
-                float to = (i + 1f) / segments;
-                Vertex(from, 0f, layer);
-                Vertex(from, 1f, layer);
-                Vertex(to, 0f, layer);
-                Vertex(to, 0f, layer);
-                Vertex(from, 1f, layer);
-                Vertex(to, 1f, layer);
+                int left = firstVertex + i * 2;
+                surface.AddIndex(left);
+                surface.AddIndex(left + 1);
+                surface.AddIndex(left + 2);
+                surface.AddIndex(left + 2);
+                surface.AddIndex(left + 1);
+                surface.AddIndex(left + 3);
             }
+            firstVertex += (segments + 1) * 2;
         }
         _fortifications.AddChild(new MeshInstance3D
         {

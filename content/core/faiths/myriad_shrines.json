@@ -37,6 +37,7 @@
     "ko": "대신관",
     "en": "High Shrine-Keeper"
   },
+  "guestShrines": ["core:region/maenaru"],
   "startCultures": [
     "core:culture/amanagi"
   ]

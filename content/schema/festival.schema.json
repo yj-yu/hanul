@@ -21,6 +21,7 @@
         "outcome": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:saga/[a-z][a-z0-9_-]*$" },
         "order": { "type": "integer", "minimum": -12, "maximum": 12 },
         "quiet": { "type": "boolean" },
+        "currentAge": { "type": "boolean", "description": "Start the annual custom after its outcome is witnessed in this campaign." },
         "rations": { "type": "integer", "minimum": 0, "maximum": 6 }
       }
     },

@@ -112,6 +112,7 @@ public partial class TownView : Node2D
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
+    internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? CameraView : null;
 
     internal void ResetViewCamera()
     {
@@ -1237,7 +1238,7 @@ public partial class TownView : Node2D
 
     private Vector2 ToView(Vector2 world) => CameraView?.GroundToView(world) ?? (world - _camera) * _zoom;
 
-    private Vector2 ToWorld(Vector2 view) => CameraView?.ViewToGround(view) ?? view / _zoom + _camera;
+    private Vector2 ToWorld(Vector2 view) => CameraView?.TownPointer(view) ?? view / _zoom + _camera;
 
     // ---------------------------------------------------------------- movement
 

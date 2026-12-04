@@ -1,3 +1,5 @@
+using Hanul.Sim.Campaign;
+
 namespace Hanul.Sim.Content;
 
 /// <summary>The story content: the codex's lore, the beats of the saga and the prologues.</summary>
@@ -158,6 +160,17 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "act must be 1 to 5.");
             }
 
+            if (beat.RememberedChoice is { } memory
+                && (beat.Scope != SagaScope.Hero || memory.Beat == beat.Id
+                    || !_saga.TryGetValue(memory.Beat, out SagaBeatDef? sourceChoice) || sourceChoice.Scope != SagaScope.Hero
+                    || !beat.When.AfterDays.Any(delay => delay.Beat == memory.Beat && delay.Days >= sourceChoice.Wait)
+                    || memory.Passages.Count == 0 || memory.Passages.Select(passage => passage.Option).Distinct().Count() != memory.Passages.Count
+                    || memory.Passages.Any(passage => passage.Option < 0 || passage.Option >= sourceChoice.Options.Count
+                        || string.IsNullOrWhiteSpace(passage.Text.Ko) || string.IsNullOrWhiteSpace(passage.Text.En))))
+            {
+                throw new ContentException(beat.Id.Value, "remembered narration needs distinct passages for valid options of a hero choice whose deadline has passed.");
+            }
+
             CheckCultures(beat.Id, beat.Cultures);
             CheckRegions(beat.Id, beat.When.Holds);
             CheckRegions(beat.Id, beat.When.Reach);
@@ -197,7 +210,8 @@ public sealed partial class ContentDatabase
 
             if (beat.Options.Any(option => option.RegionalJudgment is not null))
             {
-                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor && beat.When.Reach.Count > 0
+                bool localDelegate = beat.Scope == SagaScope.Hero && beat.LocalSponsor
+                    && (beat.When.Reach.Count > 0 || beat.When.FreedCaptiveReunion || (beat.When.AtRest && beat.When.VisitMemorial.Count > 0))
                     && beat.When.SponsoredConstruction is null && beat.When.SponsoredWonder is null && beat.When.SponsoredWorkVictory is null;
                 if ((!courtHolding && !localDelegate && !wonderDelegate) || (uint)beat.Ai >= (uint)beat.Options.Count
                     || beat.Options[beat.Ai].RegionalJudgment is not null)
@@ -327,18 +341,67 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a market homecoming needs a hero at rest at the same market as its earlier scene.");
             }
 
+            if ((subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion) && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
+                || (subjectWhen.MournedBattleDead && subjectWhen.FreedCaptiveReunion)
+                || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                || subjectWhen.InheritedReliefLesson is not null || subjectWhen.PilgrimAccount is not null || subjectWhen.CrossTraditionPilgrimage
+                || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "battle mourning or a prisoner reunion needs a hero at rest and no other subject or action trigger.");
+            }
+
+            if (subjectWhen.InheritedReliefLesson is { } lesson
+                && (lesson is not (ChildhoodResponse.HearThem or ChildhoodResponse.GiveResponsibility)
+                    || beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.SubjectFrom is not null
+                    || subjectWhen.MarketHomecomingAfter is not null || subjectWhen.PilgrimAccount is not null
+                    || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                    || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "an inherited relief lesson needs a hero at rest, a resolved lesson and no other subject or action trigger.");
+            }
+
+            if (subjectWhen.CrossTraditionPilgrimage && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
+                || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                || subjectWhen.PilgrimAccount is not null || subjectWhen.InheritedReliefLesson is not null
+                || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "a cross-tradition pilgrimage scene needs a hero completing their own rite and no other trigger.");
+            }
+
+            if (subjectWhen.PilgrimAccount is not null && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest
+                || subjectWhen.Fallen > 0 || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                || subjectWhen.DeliveredReliefFor is not null || subjectWhen.PerformedActivity is not null || beat.PromisedVisit))
+            {
+                throw new ContentException(beat.Id.Value, "a pilgrim account needs a hero listening in person and no other trigger.");
+            }
+
             if (subjectWhen.SubjectFrom is { } subjectFrom
                 && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Chose.Count != 1
                     || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
                     || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
-                    || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former) || former.When.MarketHomecomingAfter is null))
+                    || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former)
+                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion)))
             {
-                throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first bound that resident.");
+                throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first named that person.");
+            }
+
+            bool returnsToEarlierRegion = subjectWhen.Reach.Count == 0 && subjectWhen.AfterDays.Count == 1
+                && subjectWhen.AfterDays[0].SameRegion && subjectWhen.Chose.Count == 1
+                && subjectWhen.AfterDays[0].Beat == subjectWhen.Chose[0].Beat;
+            if (beat.PromisedVisit && subjectWhen.Reach.Count == 0
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || !returnsToEarlierRegion
+                    || subjectWhen.ArriveFrom is not null || subjectWhen.Season is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a visit without a fixed destination needs a delay from a choice in the same region.");
             }
 
             if (beat.SubjectGreeting is { } greeting
-                && (subjectWhen.SubjectFrom is null || subjectWhen.Reach.Count != 1 || beat.Options.Count != 0
-                    || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? meeting) || meeting.City is null
+                && (subjectWhen.SubjectFrom is null || beat.Options.Count != 0
+                    || (!returnsToEarlierRegion && (subjectWhen.Reach.Count != 1
+                        || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? meeting) || meeting.City is null))
                     || string.IsNullOrWhiteSpace(greeting.Ko) || string.IsNullOrWhiteSpace(greeting.En)))
             {
                 throw new ContentException(beat.Id.Value, "a subject greeting needs a named outcome in one town and both translations.");
@@ -431,6 +494,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, $"needs a hero and an inscribed outcome for {inscription}.");
             }
 
+            if (beat.When.ObservanceNotice is { } festivalNotice
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || beat.When.ReadInscription is not null || !_festivals.TryGetValue(festivalNotice, out FestivalDef? custom)
+                    || custom.Observance is not { CurrentAge: true } location || location.Region != beat.When.Reach[0]))
+            {
+                throw new ContentException(beat.Id.Value, "an observance notice needs a hero at rest in the town of a current-age observance.");
+            }
+
             if (beat.When.VisitMemorial.Count > 0 && (beat.Scope != SagaScope.Hero
                 || beat.When.VisitMemorial.Any(memorial => !_saga.TryGetValue(memorial, out SagaBeatDef? remembered)
                     || remembered.AnnalsEcho?.Memorial is null)))
@@ -438,7 +509,7 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a memorial visit needs a hero and a recorded memorial outcome.");
             }
 
-            if (beat.When.MemorialPrayer is not null && (beat.When.VisitMemorial.Count == 0 || !beat.When.AtRest))
+            if ((beat.When.MemorialPrayer is not null || beat.When.MemorialTended) && (beat.When.VisitMemorial.Count == 0 || !beat.When.AtRest))
             {
                 throw new ContentException(beat.Id.Value, "a memorial rite needs a corresponding memorial visit and a hero at rest.");
             }
@@ -636,6 +707,12 @@ public sealed partial class ContentDatabase
                     throw new ContentException(beat.Id.Value, "a regional judgment uses its own treasury and grain costs, needs a grain cost to set a reserve, and relieves only the hardship named by the beat.");
                 }
 
+                if (option.SubjectRelation is < -30 or > 30 || (option.SubjectRelation != 0 && (beat.Scope != SagaScope.Hero
+                    || (beat.When.PilgrimAccount is null && beat.When.MarketHomecomingAfter is null && beat.When.SubjectFrom is null && !beat.When.FreedCaptiveReunion))))
+                {
+                    throw new ContentException(beat.Id.Value, "a relationship change needs a hero scene with a named subject.");
+                }
+
                 foreach (ContentId lore in option.Lore)
                 {
                     if (!_lore.ContainsKey(lore))
@@ -662,7 +739,7 @@ public sealed partial class ContentDatabase
             }
 
             if (beat.AnnalsEcho?.Memorial is { } place && (beat.Scope != SagaScope.Hero
-                || !_regions.TryGetValue(place.Region, out Region? ground) || ground.IsSea
+                || (place.Region is { } placement && (!_regions.TryGetValue(placement, out Region? ground) || ground.IsSea))
                 || string.IsNullOrWhiteSpace(place.Names.Ko) || string.IsNullOrWhiteSpace(place.Names.En)
                 || string.IsNullOrWhiteSpace(place.Text.Ko) || string.IsNullOrWhiteSpace(place.Text.En)))
             {

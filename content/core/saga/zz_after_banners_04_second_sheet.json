@@ -1,0 +1,58 @@
+{
+  "id": "core:saga/zz_after_banners_04_second_sheet",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_after_banners",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "돌 밑의 두 번째 장",
+    "en": "The Second Sheet under the Stone"
+  },
+  "text": {
+    "ko": "시장 서리 임사경이 돌 위에 종이 두 장을 폈다. 위에는 전쟁 때 관아가 쓰던 돌수레 삯을 베꼈고, 아래에는 수레를 빌려 준 사람들이 자기 손으로 쓴 말을 모았다. 두 장에 이름이 모두 오른 집은 드물었다.\n\n사경은 어머니가 이 돌에서 사람들의 말을 받아 적던 일을 기억했다. 어머니는 틀렸을 때는 윗줄을 긁지 말고 그 아래에 누가 고쳤는지 쓰라고 했다. 사경 앞에 선 수레꾼은 소를 잃은 날을 말할 수 있지만 그때 고을을 맡은 사람이 누구였는지는 모른다고 했다. 사경은 고개를 끄덕였지만, 자기도 모르는 곳에 관아 인장을 찍을 수는 없다고 했다.",
+    "en": "Im Sagyeong, the market clerk, spreads two sheets over the stone. One copies the court's wartime hire of stone carts. The other holds the words of the people who lent them, in their own hands. Few households appear on both sheets.\n\nSagyeong remembers his mother taking down testimony at this stone. When something was wrong, she told him to write who corrected it below and leave the first line legible. The carter before him can tell him the day he lost his ox, but not who held the town then. Sagyeong nods. He cannot put the court seal on an answer he doesn't know either."
+  },
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_after_banners_02_accounts"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_after_banners_03_reader",
+        "days": 6
+      }
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 7,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "두 장에 적힌 수레 삯부터 치른다",
+        "en": "Pay hire that appears on both sheets"
+      },
+      "text": {
+        "ko": "국고 34푼에서 양쪽 기록으로 확인한 삯을 먼저 치른다. 이름이 한쪽에만 있는 집은 계속 말을 보탤 수 있다. 종이를 폈던 날로부터 열이틀 뒤 이곳에서 남은 청구를 함께 본다.",
+        "en": "Set aside 34 silver from the court treasury for hire confirmed on both sheets. Houses on only one sheet can still add their testimony. Return here twelve days after the sheets were laid out to hear what remains unpaid."
+      },
+      "regionalJudgment": {
+        "cost": 34,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "관인이 없어도 자기 말을 남길 수 있게 한다",
+        "en": "Take statements without a court seal"
+      },
+      "text": {
+        "ko": "아직 국고에서 삯을 낼 수는 없다. 소를 잃은 날, 맡았던 길, 그날 곁에 있었던 사람을 먼저 적는다. 종이를 폈던 날로부터 열이틀 뒤, 서로의 말을 들으러 돌아온다.",
+        "en": "There is no payment from the court yet. Take down the day the ox was lost, the road it worked, and who was there. Return twelve days after the sheets were laid out to hear the accounts aloud."
+      },
+      "repute": 2
+    }
+  ]
+}

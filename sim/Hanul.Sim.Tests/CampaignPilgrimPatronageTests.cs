@@ -74,6 +74,18 @@ public sealed class CampaignPilgrimPatronageTests
             return;
         }
 
+        // Move the player to the shrine in a copy of this world. The traveler reached it and wrote the letter normally.
+        CampaignWorld reunion = Reload(world, setup);
+        Character listener = reunion.CharacterById(heroId)!;
+        listener.Region = shrine;
+        var account = Assert.IsType<PilgrimAccountOffer>(reunion.PilgrimAccountOf(listener));
+        reunion.Advance(new SimCommand[]
+        {
+            new HearPilgrimAccountCommand { Tick = reunion.Tick, PlayerId = who, Sequence = 0, Offer = account }
+        });
+        SagaEntry story = Assert.Single(reunion.SagaLog, item => item.Beat == reunion.BeatIndex(Words("01_referral")));
+        Assert.Equal(pilgrimId, story.Subject);
+
         Mission letter = Assert.Single(world.Missions, m => m.Quest == Letter);
         Assert.Equal(pilgrimId, letter.TargetCharacter);
         Assert.Equal(heroId, letter.OfferedTo);
@@ -106,9 +118,11 @@ public sealed class CampaignPilgrimPatronageTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AtTheShrineTheReturnedPilgrimTellsTheirSponsorOnce(bool alreadyKnows)
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    public void AtTheShrineTheReturnedPilgrimTellsTheirSponsorOnce(bool referral, int choice)
     {
         CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 211);
         CampaignWorld world = CampaignWorld.Create(setup);
@@ -119,6 +133,7 @@ public sealed class CampaignPilgrimPatronageTests
         int faith = world.FaithOf(pilgrim);
         int shrine = world.HolySitesOf(faith).First();
         int lore = world.CreationMythOf(faith);
+        bool alreadyKnows = referral;
         if (alreadyKnows)
         {
             world.TeachLore(-1, hero.Id, lore, shrine);
@@ -127,15 +142,22 @@ public sealed class CampaignPilgrimPatronageTests
         Assert.Equal(alreadyKnows, world.KnowsLore(lore, -1, hero.Id));
         Soul patron = world.SoulOf(hero.Id)!;
         Soul traveler = world.SoulOf(pilgrim.Id)!;
-        patron.Remember(new Memory(world.Day, MemoryKind.PilgrimThanksReceived, pilgrim.Id, shrine, -1));
-        traveler.Remember(new Memory(world.Day, MemoryKind.PilgrimThanked, hero.Id, shrine, -1));
+        patron.Remember(new Memory(world.Day, referral ? MemoryKind.PilgrimLetterReceived : MemoryKind.PilgrimThanksReceived, pilgrim.Id, shrine, -1));
+        traveler.Remember(new Memory(world.Day, referral ? MemoryKind.PilgrimLetterSent : MemoryKind.PilgrimThanked, hero.Id, shrine, -1));
         hero.Region = shrine;
         pilgrim.Region = world.LinksOf(shrine).First();
         Assert.Null(world.PilgrimAccountOf(hero));
 
         pilgrim.Region = shrine;
         var offer = Assert.IsType<PilgrimAccountOffer>(world.PilgrimAccountOf(hero));
+        ContentId hearing = Words(referral ? "01_referral" : "01_thanks");
+        Assert.DoesNotContain(world.SagaLog, item => item.Beat == world.BeatIndex(hearing));
         world.ClearEvents();
+        world.Advance(new SimCommand[]
+        {
+            new HearPilgrimAccountCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Offer = offer with { CompletedDay = -1 } }
+        });
+        Assert.DoesNotContain(world.SagaLog, item => item.Beat == world.BeatIndex(hearing));
         world.Advance(new SimCommand[]
         {
             new HearPilgrimAccountCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Offer = offer },
@@ -146,7 +168,69 @@ public sealed class CampaignPilgrimPatronageTests
         Assert.Single(patron.Memories, m => m.Kind == MemoryKind.PilgrimAccountHeard && m.Other == pilgrim.Id);
         Assert.True(world.KnowsLore(lore, -1, hero.Id));
         Assert.Equal(!alreadyKnows, world.Events.Any(e => e.Kind == CampaignEventKind.LoreFound && e.CharacterA == hero.Id && e.Value == lore));
+
+        int entry = Enumerable.Range(0, world.SagaLog.Count).Single(i => world.SagaLog[i].Beat == world.BeatIndex(hearing));
+        Assert.Equal(pilgrim.Id, world.SagaLog[entry].Subject);
+        Assert.Equal(shrine, world.SagaLog[entry].Region);
+        Assert.DoesNotContain(world.SagaLog, item => item.Beat == world.BeatIndex(Words(referral ? "01_thanks" : "01_referral")));
+        int heroId = hero.Id;
+        int witness = pilgrim.Id;
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        pilgrim = world.CharacterById(witness)!;
+        SagaEntry opened = world.SagaLog[entry];
+        Assert.Equal(witness, opened.Subject);
+        hero.Silver = 7;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(opened, world.SagaBeats[opened.Beat].Options[0]));
+        hero.Silver = 40;
+        int prior = pilgrim.RelationWith(heroId);
+        world.Advance(new SimCommand[] { new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Entry = entry, Option = choice } });
+        Assert.Equal(choice, world.SagaChosen(entry));
+        Assert.Equal(choice == 0 ? 32 : 40, hero.Silver);
+        Assert.Equal(prior + (choice == 0 ? 2 : 6), pilgrim.RelationWith(heroId));
+
+        var appointment = new SagaVisit(entry, shrine, opened.Day + (choice == 0 ? 12 : 10));
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.Contains(appointment, world.PromisedSagaVisits(heroId));
+        ContentId ending = Words($"02_{(referral ? "referral" : "thanks")}_{(choice == 0 ? "public" : "private")}");
+        int endingBeat = world.BeatIndex(ending);
+        Assert.DoesNotContain(world.SagaLog, item => item.Beat == endingBeat);
+        int neighbour = world.LinksOf(shrine).First(region => !world.IsSea(region));
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, appointment.EarliestDay * CampaignWorld.TicksPerDay);
+        hero.Region = neighbour;
+        RunSagaDay(world);
+        Assert.DoesNotContain(world.SagaLog, item => item.Beat == endingBeat);
+        Assert.Contains(appointment, world.PromisedSagaVisits(heroId));
+
+        CampaignTestTravel.RideTo(world, hero, shrine);
+        RunSagaDay(world);
+        SagaEntry returned = Assert.Single(world.SagaLog, item => item.Beat == endingBeat);
+        Assert.Equal(witness, returned.Subject);
+        Assert.Equal(shrine, returned.Region);
+        Assert.NotNull(world.SagaBeats[returned.Beat].SubjectGreeting);
+        int written = world.LoreIndex(ContentId.Parse("core:lore/zz_pilgrim_words_two_voices"));
+        Assert.Equal(choice == 0, world.KnowsLore(written, -1, heroId));
+        Assert.DoesNotContain(appointment, world.PromisedSagaVisits(heroId));
+        AgeRecord age = WorldLegacy.Record(world, "pilgrim-words", "core:scenario/five_continents", heroId,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ending, Assert.Single(age.Decisions, item => item.Beat == hearing).EchoBeat);
     }
+
+    private static ContentId Words(string suffix) => ContentId.Parse("core:saga/zz_pilgrim_words_" + suffix);
+
+    private static CampaignWorld Reload(CampaignWorld world, CampaignSetup setup)
+    {
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(setup);
+        copy.Load(new SimReader(writer.WrittenMemory));
+        return copy;
+    }
+
+    private static void RunSagaDay(CampaignWorld world)
+        => typeof(CampaignWorld).GetMethod("SagaDaily",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(world, null);
 
     [Fact]
     public void GenericSightseeingAndRemoteTravellersCannotTakePrivateSponsorship()

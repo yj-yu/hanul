@@ -4,6 +4,66 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private void AddCaveTreads(TerrainMaterial texture, Color tone, uint seed)
+    {
+        var surface = FieldSurface();
+        for (int step = 0; step < 5; step++)
+        {
+            uint grain = TownGround.Hash(step, 183, seed);
+            float rise = 1.25f + step * 1.15f;
+            float front = -20f - step * 7.25f;
+            float half = 11.8f + (grain >> 11) % 7 * 0.46f - step * 0.36f;
+            float middle = ((int)(grain % 11) - 5) * 0.38f;
+            Vector3 center = new(middle, rise + 0.18f, front - 3.6f);
+            Span<Vector3> outline =
+            [
+                new(middle - half + 1.8f, rise, front + ((grain >> 8) % 5) * 0.14f),
+                new(middle + half - 2.7f, rise + 0.16f, front - 0.35f),
+                new(middle + half, rise - 0.19f, front - 1.85f),
+                new(middle + half - 0.7f, rise + 0.07f, front - 7.8f),
+                new(middle - half + 0.5f, rise + 0.10f, front - 7.9f),
+                new(middle - half, rise - 0.20f, front - 1.8f),
+            ];
+            for (int i = 0; i < outline.Length; i++)
+            {
+                Vector3 a = outline[i];
+                Vector3 b = outline[(i + 1) % outline.Length];
+                Triangle(center, b, a, Vector2.Zero);
+                // A fractured lip over the face, buried into the chamber floor.
+                Vector3 lowA = new(a.X + (middle - a.X) * 0.055f, -0.04f, a.Z - 0.35f);
+                Vector3 lowB = new(b.X + (middle - b.X) * 0.055f, -0.04f, b.Z - 0.35f);
+                Vector2 axis = new Vector2(b.X - a.X, b.Z - a.Z).Normalized();
+                Triangle(a, b, lowA, axis);
+                Triangle(lowA, b, lowB, axis);
+            }
+        }
+        surface.GenerateNormals();
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = tone.Lightened(0.10f),
+            AlbedoTexture = MaterialTile(texture) ?? FieldRockAlbedo(),
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps,
+            Roughness = 0.9f,
+        };
+        _fortifications.AddChild(new MeshInstance3D { Name = "CaveStoneTreads", Mesh = FinishFieldSurface(surface, material) });
+
+        void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector2 axis)
+        {
+            Vertex(a);
+            Vertex(b);
+            Vertex(c);
+
+            void Vertex(Vector3 point)
+            {
+                Vector2 horizontal = new(point.X, point.Z);
+                Vector2 uv = axis == Vector2.Zero ? horizontal : new Vector2(horizontal.Dot(axis), -point.Y);
+                surface.SetUV(uv / 27f);
+                surface.AddVertex(point);
+            }
+        }
+    }
+
     private void AddCaveTunnel(string kind, string stone, int room, uint seed, TerrainMaterial texture)
     {
         const int archSegments = 10;
