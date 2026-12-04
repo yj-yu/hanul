@@ -442,6 +442,7 @@ internal sealed partial class TownSpatialView
         uniform float texture_mix;
         uniform bool feathered;
         uniform bool graded_road;
+        uniform float edge_roughness = 1.0;
         uniform vec4 verge_pigment : source_color;
         uniform vec4 rut_pigment : source_color;
         uniform bool local_verge;
@@ -501,8 +502,8 @@ internal sealed partial class TownSpatialView
                 float clumps = sin(p.x * 0.27 + sin(p.y * 0.34) * 1.6)
                     * cos(p.y * 0.32 - p.x * 0.22);
                 float sprigs = sin(p.x * 0.84 - p.y * 0.65) * sin(p.y * 0.73 + p.x * 0.33);
-                float edge = cover - 0.45 + 0.13 * clumps
-                    + 0.065 * sprigs * (1.0 - smoothstep(0.65, 2.8, footprint));
+                float edge = cover - 0.45 + edge_roughness * (0.13 * clumps
+                    + 0.065 * sprigs * (1.0 - smoothstep(0.65, 2.8, footprint)));
                 float pixel = max(0.022, fwidth(edge) * 0.64);
                 vec2 phase = mod(floor(FRAGCOORD.xy), 2.0);
                 float threshold = (0.5 + 2.0 * abs(phase.x - phase.y) + phase.y) * 0.25;

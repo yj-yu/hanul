@@ -31,6 +31,7 @@ internal sealed partial class TownSpatialView
         FieldRelief? relief = _fieldRelief is { MountainPass: true } pass ? pass : null;
         bool shoreTrail = way && relief is null && _fieldBiome == Terrain.Coast;
         float rutStrength = highway ? 1f : shoreTrail ? 0.48f : 0f;
+        bool woodedTrail = !highway && relief is null && _fieldBiome is (Terrain.Forest or Terrain.Jungle);
         Vector2 first = points[0];
         Vector2 last = points[^1];
         var route = new List<Vector2>(points.Count + 2);
@@ -62,6 +63,7 @@ internal sealed partial class TownSpatialView
         int columns = profile.Length;
         var row = new Vector3[columns];
         float distance = 0f;
+        float widthVariation = woodedTrail ? 2.7f : 1.8f;
         for (int i = 0; i < samples.Count; i++)
         {
             Vector2 at = samples[i];
@@ -79,8 +81,8 @@ internal sealed partial class TownSpatialView
                 half = Mathf.Lerp(highway ? 11f : 6f, width, fade);
             }
             float wander = 0.6f * Mathf.Sin(at.X * 0.16f + at.Y * 0.11f);
-            float left = 1.8f * Mathf.Sin(at.X * 0.12f + at.Y * 0.19f);
-            float right = 1.8f * Mathf.Sin(at.X * 0.16f - at.Y * 0.12f + 1.4f);
+            float left = widthVariation * Mathf.Sin(at.X * 0.12f + at.Y * 0.19f);
+            float right = widthVariation * Mathf.Sin(at.X * 0.16f - at.Y * 0.12f + 1.4f);
             for (int col = 0; col < columns; col++)
             {
                 RoadCrossSection sample = profile[col];
@@ -130,14 +132,22 @@ internal sealed partial class TownSpatialView
             // Weathered slate should read with the ledge, even when the ground atlas is warm.
             (verge, earthTone, track) = ("#68646b", "#817b78", "#716966");
         }
+        else if (woodedTrail)
+        {
+            (verge, earthTone, track) = ("#555943", "#82755a", "#72604b");
+        }
         if (shoreTrail)
         {
             // Windblown sand softens the shoulders. The packed track holds darker shingle underfoot.
             (verge, earthTone, track) = ("#9a8d74", "#877c66", "#6f6958");
         }
         TerrainMaterial tile = shoreTrail ? TerrainMaterial.CoastalShingle : TerrainMaterialAtlas.Palette(_fieldBiome).Road;
-        float tileWeight = shoreTrail ? 0.27f : relief is null ? 0.39f : 0.18f;
+        float tileWeight = shoreTrail ? 0.27f : relief is not null ? 0.18f : woodedTrail ? 0.33f : 0.39f;
         var paint = RoadMaterial(earthTone, tile, tileWeight, softShore: shoreTrail);
+        if (woodedTrail)
+        {
+            paint.SetShaderParameter("edge_roughness", 1.40f);
+        }
         paint.SetShaderParameter("graded_road", true);
         paint.SetShaderParameter("verge_pigment", new Color(verge));
         paint.SetShaderParameter("rut_pigment", new Color(track));
