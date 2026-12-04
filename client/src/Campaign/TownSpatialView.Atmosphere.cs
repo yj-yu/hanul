@@ -117,6 +117,7 @@ internal sealed partial class TownSpatialView
     private MeshInstance3D? _ridge;
     private Godot.Environment? _outdoorEnvironment;
     private float _fogAnchor = -1f;
+    private (float Anchor, float SeaMist, float Rain, bool Mountain)? _fogRange;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
     private float _lastRainCover = -1f;
@@ -168,6 +169,7 @@ internal sealed partial class TownSpatialView
         UpdateFoliageWind();
         UpdateCascadeMist();
         float rainCover = Mathf.Round(Mathf.SmoothStep(0.40f, 1f, wetness) * 12f) / 12f;
+        FrameOutdoorFog(rainCover);
         bool rainChanged = _lastRainCover != rainCover;
         if (hour == _lastLightHour && !rainChanged)
         {
@@ -234,7 +236,7 @@ internal sealed partial class TownSpatialView
             SetCoastalMistLight(_lastDaylight, _lastDawnMist);
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
             outdoor.FogDensity = baseDensity * (0.82f + 0.18f * _lastDaylight)
-                + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f;
+                + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f + _lastRainCover * 0.17f;
         }
     }
 
@@ -247,6 +249,7 @@ internal sealed partial class TownSpatialView
         _wetAir = false;
         _seaMist = 0f;
         _fogAnchor = -1f;
+        _fogRange = null;
         _lastLightHour = -1f;
         _lastRainCover = -1f;
         _atmosphereLight = (-1f, -1f);
@@ -285,7 +288,6 @@ internal sealed partial class TownSpatialView
             _mountainBackdrop = mountainPass;
             _wetAir = wetAir;
             _lastLightHour = -1f;
-            _fogAnchor = -1f;
             if (_outdoorEnvironment is { } environment)
             {
                 // The playable mountain path sits around Y=0. Keep the low layer down in the ravine.
@@ -358,15 +360,7 @@ internal sealed partial class TownSpatialView
 
     private void FrameAtmosphere(float distance, float halfSlope)
     {
-        // Distances are in world units beyond the camera focus, so zooming keeps the route clear.
-        float anchor = distance;
-        if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
-        {
-            _fogAnchor = anchor;
-            // Sea fog shortens the far view without washing over the hero and nearby road surface.
-            environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, 32f, _seaMist));
-            environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist);
-        }
+        _fogAnchor = distance;
         // TrackCamera validates the live rotation before framing the horizon. Radians make a stable change key,
         // while the opacity curve still uses Godot's original degree value.
         float pitch = _appliedCameraOrbit?.Radians.X ?? _camera.Rotation.X;
@@ -423,6 +417,20 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private void FrameOutdoorFog(float rainCover)
+    {
+        var range = (Anchor: _fogAnchor, SeaMist: _seaMist, Rain: rainCover, Mountain: _mountainBackdrop);
+        if (_outdoorEnvironment is not { } environment || _fogRange == range)
+        {
+            return;
+        }
+
+        _fogRange = range;
+        // Rain softens the far slopes while the start of the fog remains beyond the adventurer.
+        environment.FogDepthBegin = Mathf.Max(0f, _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, 32f, _seaMist));
+        environment.FogDepthEnd = _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist) - rainCover * 100f;
+    }
+
     internal void SetSeaMist(float strength)
     {
         // Quantize transitions so the camera and lighting caches update only when visible.
@@ -430,7 +438,6 @@ internal sealed partial class TownSpatialView
         if (strength != _seaMist)
         {
             _seaMist = strength;
-            _fogAnchor = -1f;
             _seaMistDirty = true;
         }
     }
