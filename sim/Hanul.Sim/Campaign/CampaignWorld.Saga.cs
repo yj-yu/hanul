@@ -712,7 +712,7 @@ public sealed partial class CampaignWorld
                     {
                         SagaKeeper keeper = KeeperOf(f)!;
                         if (!keeper.Beats[b] && held[f] > 0 && RulerOf(f) is not null && Fits(beat, _factions[f].Culture)
-                            && (!_factions[f].Minor || !beat.Options.Any(option => option.CourtSuccession.HasValue))
+                            && (!_factions[f].Minor || !beat.Options.Any(option => option.CourtSuccession.HasValue || option.CourtRegency.HasValue))
                             && (!beat.When.UnsettledSuccession || InheritedSuccession(_factions[f].Culture) is null)
                             && Meets(beat, f, null, fallen, out int region)
                             && CanStartSagaHardship(beat, b, region))
@@ -888,6 +888,7 @@ public sealed partial class CampaignWorld
         region = hero is not null ? LocationOf(hero) : ValidFaction(f) ? CapitalOf(f) : -1;
         if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen
             || (when.Season is { } season && CurrentSeason?.Id != season)
+            || (when.UnderRegency && RegencyOf(f) is not { Regent: >= 0 })
             || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
             || (when.VictoryKind is { } won && (_victor < 0 || _victoryKind != won))
             || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))

@@ -368,6 +368,9 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} {1} {2} 혼인으로 두 해의 휴전을 맺었다,{0} {1} and {2} sealed a two-year truce by marriage
 {0} {1} {2} 화친을 맺고 한 해의 휴전에 들어갔다{3},{0} {1} and {2} made peace and began a one-year truce{3}
 {0} {1} {2} 후계로 세웠다,{0} {1} named {2} heir
+{0} {1} 어린 후계자 {2}의 섭정을 맡았다,{0} {1} became regent for {2}
+"섭정 {0}, 왕위 계승 예정 {1}","Regent {0}, heir {1}"
+섭정은 왕위 계승자를 바꿀 수 없다.,The regent cannot replace the heir.
 {0} {1} {2}(으)로 몸을 피했다,{0} {1} fled to {2}
 {0} {1} {2}과의 동맹을 깨뜨렸다,{0} {1} broke its alliance with {2}
 {0} {1} {2}를 제자로 들였다 — 제자 {3}명,{0} {1} took {2} as a disciple — {3} disciples now

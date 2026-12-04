@@ -1852,7 +1852,10 @@ for (const [id, { file, scenario }] of scenarios) {
     if (when.unsettledSuccession && !entry.options?.some(option => option.courtSuccession)) {
       errors.push(file + ": " + id + " needs a choice that establishes a succession law");
     }
-    if (entry.options?.some(option => option.courtSuccession) && (scope !== "court" || !entry.keepInAnnals
+    if (when.underRegency && scope !== "court") {
+      errors.push(file + ": " + id + " needs a court scene for a regency condition");
+    }
+    if (entry.options?.some(option => option.courtSuccession || option.courtRegency) && (scope !== "court" || !entry.keepInAnnals
         || entry.cultures?.length !== 1 || !when.holds?.some(id => {
           const seat = regions.get(id)?.region;
           return seat?.capital && seat.culture === entry.cultures[0];

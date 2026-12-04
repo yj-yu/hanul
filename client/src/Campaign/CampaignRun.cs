@@ -1869,6 +1869,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.CharacterReleased => Loc.F("{0} {1} {2} 풀어주었다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.CharacterExecuted => Loc.F("{0} {1} {2}에서 {3} 처형했다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.RulerSucceeded => Loc.F("{0} {1} {2}의 새 군주가 되었다", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Faction)),
+            CampaignEventKind.RegencyStarted => Loc.F("{0} {1} 어린 후계자 {2}의 섭정을 맡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.BandHired => Loc.F("{0} {1} {2}에서 {3} 용병단을 {4}에 들였다", when, PeopleText.Subject(FactionName(e.Faction)), where, PeopleName(e.People), ArmyName(e.ArmyA)),
             CampaignEventKind.BandDismissed => Loc.F("{0} {1} {2} 용병단을 {3}에서 내보냈다", when, PeopleText.Subject(FactionName(e.Faction)), PeopleName(e.People), ArmyName(e.ArmyA)),
             CampaignEventKind.BandFell => Loc.F("{0} {1}의 {2} 용병단이 {3}에서 마지막 하나까지 쓰러졌다", when, ArmyName(e.ArmyA), PeopleName(e.People), where),

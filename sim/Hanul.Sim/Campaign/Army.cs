@@ -1315,6 +1315,9 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA donated Amount of commodity Value in Region. People is the resulting food coverage percent.</summary>
     MarketFoodDonated,
+
+    /// <summary>CharacterA took the regency for CharacterB.</summary>
+    RegencyStarted,
 }
 
 /// <summary>Why a band's contract ended.</summary>
