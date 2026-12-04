@@ -110,6 +110,8 @@ public sealed partial class CampaignWorld
         "strongest" => SuccessionLaw.Strongest,
         "open_bow" => SuccessionLaw.OpenBow,
         "landed_bow" => SuccessionLaw.LandedBow,
+        "ducal_joust" => SuccessionLaw.DucalJoust,
+        "church_joust" => SuccessionLaw.ChurchJoust,
         _ => SuccessionLaw.Eldest,
     };
 

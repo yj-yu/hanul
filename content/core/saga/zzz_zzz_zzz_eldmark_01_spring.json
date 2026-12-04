@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_eldmark_01_spring",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/loengard_dukes",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "names": {
+    "ko": "봄에 마른 안장",
+    "en": "A Saddle Dry by Spring"
+  },
+  "text": {
+    "ko": "구호 수레를 끌었던 사람이 봄에 말 안장을 확인하러 내려왔다. 북쪽 공작은 아이들이 먹었던 자루가 몇 개였는지만 알려 달라고 부탁했다. 그 수를 내년 겨울 길에도 쓸 수 있게 시합 날짜와는 다른 장에 적기로 했다. 힐드룬은 두 종이를 같은 탁자 위에 두되 끈은 따로 묶었다.",
+    "en": "Someone who drove the relief wagon comes down to check a saddle in spring. The northern duke asks only how many sacks the children ate. They will put that count on a different page from the joust dates so it can be used on the winter road again. Hildrun lays both papers on the same table and binds them with separate cords."
+  },
+  "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/ld2_north_winter",
+        "days": 8
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/ld2_north_winter",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/ld2_north_winter",
+    "preservesSuccession": true,
+    "text": {
+      "ko": "북쪽 구호와 마상 시합 날짜를 다른 종이에 적었다. 왕은 다시 공작들의 시합으로 정한다.",
+      "en": "Relief for the north and the joust dates went on separate sheets. The dukes' contest once again determines the next ruler."
+    }
+  }
+}

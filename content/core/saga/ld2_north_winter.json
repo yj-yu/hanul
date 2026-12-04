@@ -1,20 +1,24 @@
 {
   "id": "core:saga/ld2_north_winter",
-  "names": {
-    "ko": "북쪽의 겨울",
-    "en": "Winter in the north"
-  },
-  "text": {
-    "ko": "북쪽 길의 대치가 석 달째다. 기사들은 굶고 있고, 북쪽 공작의 성에서는 연회 소리가 들린다. 원수는 공성을, 재상은 혼인을 권한다. 북쪽 공작에게는 미혼의 딸이 있다.",
-    "en": "The standoff on the northern road enters its third month. The knights are starving while feasting is heard from the northern duke's castle. The marshal urges a siege; the chancellor urges a marriage, for the northern duke has an unwed daughter."
-  },
   "scope": "court",
   "act": 3,
   "chain": "core:chain/loengard_dukes",
   "cultures": [
     "core:culture/eldmark"
   ],
+  "names": {
+    "ko": "북쪽 길의 겨울",
+    "en": "Winter on the North Road"
+  },
+  "text": {
+    "ko": "북쪽에 보냈던 기사들이 젖은 안장을 들고 돌아왔다. 그곳 문지기는 태워 보낸 전갈에 자기 집 아이가 먹을 곡식 값은 쓰지 않았다고 했다. 힐드룬은 공작이 남긴 서신에서 겨울 길을 지날 사람의 이름을 다시 찾았다. 소식이 끊긴 동안 그 사람들 몫은 누구도 셈하지 않았다.\n\n오트빈은 아직 구호를 보낼 날이 있다며 이번만큼은 성유물 없이 수레를 보내자고 했다. 왕가의 서기는 회의가 늦어지면 다음 세대도 지금 정한 장자 계승을 따를 거라고 했다. 힐드룬은 누가 왕이 되든, 오늘부터 필요한 자루 수는 변하지 않는다고 했다.",
+    "en": "The knights sent north come back carrying wet saddles. The gatekeeper there says the message they burned did not include the price of grain for his own child. Hildrun goes back to the duke's letter for the names of the people who had to use the winter road. No one counted their needs once the messages stopped.\n\nOtvin says there is still time to send food and proposes sending the wagons without the relic this time. The royal clerk says that if the council waits any longer, another generation will inherit by the rule of the eldest. Hildrun says the choice of ruler will not change how many sacks are needed today."
+  },
   "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "minDay": 90,
     "after": [
       "core:saga/ld1_empty_chair"
     ],
@@ -23,31 +27,44 @@
         "beat": "core:saga/ld1_empty_chair",
         "option": 1
       }
-    ],
-    "minDay": 90
+    ]
   },
+  "scene": "snow_hut",
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 12,
   "options": [
     {
       "names": {
-        "ko": "혼인을 청한다",
-        "en": "Propose a marriage"
+        "ko": "구호비를 먼저 내고 봄 마상 시합을 약속한다",
+        "en": "Pay for relief now and promise a spring joust"
       },
       "text": {
-        "ko": "봄에 혼례가 열렸다. 일곱 의자는 다시 채워졌고, 북쪽 공작은 사위 편에 앉았다.",
-        "en": "The wedding was held in spring. The seven chairs were full again, and the northern duke sat on his son-in-law's side."
-      }
+        "ko": "수레에 실을 곡식과 봄에 모일 날짜를 따로 적었다. 북쪽에서 오지 못하는 사람이 있어도 성을 다스리는 공작들의 마상 성적으로 왕을 정하기로 했다.",
+        "en": "The grain for the wagons and the meeting date go on separate sheets. Even if someone from the north cannot come, the next crown will go according to the joust among the ruling dukes."
+      },
+      "courtSuccession": "ducal_joust",
+      "regionalJudgment": {
+        "cost": 36,
+        "order": 4
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 10
+        }
+      ]
     },
     {
       "names": {
-        "ko": "성을 친다",
-        "en": "Storm the castle"
+        "ko": "이번에는 장자 계승을 확정한다",
+        "en": "Settle the succession in favor of the eldest child"
       },
       "text": {
-        "ko": "성은 함락되었다. 일곱 번째 의자에는 원수가 앉았고, 다른 공작들은 그 의자를 오래 쳐다보았다.",
-        "en": "The castle fell. The marshal took the seventh chair, and the other dukes stared at it a long time."
-      }
+        "ko": "빈 의자 앞에서 법을 읽었다. 왕의 장성한 맏이가 먼저 이어받는다. 힐드룬은 그 말이 문 밖까지 들리자 북쪽 공작이 돌아올 날을 정해 둔 칸을 접었다.",
+        "en": "The law is read in front of the empty chair. The ruler's eldest grown child has first claim. When Hildrun can hear the words out in the passage, she folds away the space left for the duke's return."
+      },
+      "courtSuccession": "eldest"
     }
-  ],
-  "wait": 12,
-  "scene": "snow_hut"
+  ]
 }
