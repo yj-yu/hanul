@@ -22,6 +22,7 @@ public partial class BattleRelief : Node2D
     private int _groundStride;
     private float _minGroundHeight;
     private float _maxGroundHeight;
+    private float _terrainHorizontalReach;
     internal float ReliefMargin => Mathf.Max(-_minGroundHeight, _maxGroundHeight);
 
     public override void _Ready()
@@ -61,9 +62,9 @@ public partial class BattleRelief : Node2D
         _terrainLook = field.Terrain;
         ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
-        float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
-        _terrain.CustomAabb = new Aabb(new Vector3(-extent, _minGroundHeight - 1f, -extent),
-            new Vector3(extent * 2f, _maxGroundHeight - _minGroundHeight + 2f, extent * 2f));
+        // Bound horizontal rotation of the square and, on coasts, the extended ocean strip.
+        _terrainHorizontalReach = field.Size * BattleScene.PixelsPerTile * (field.Terrain == Terrain.Coast ? 3.5f : 1.42f);
+        UpdateTerrainBounds();
         _terrain.MaterialOverride = material;
         material.SetShaderParameter("mesh_stretch", MeshStretch);
         SetTerrainProjection(material);

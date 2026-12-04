@@ -49,6 +49,7 @@ public partial class BattleRelief
             return;
         }
 
+        bool pitchChanged = _pitch != pitch;
         _pitch = pitch;
         _yaw = yaw;
         // At eye level the optical axis levels off enough to put the geometric horizon inside the view.
@@ -67,6 +68,10 @@ public partial class BattleRelief
         _heightTowardCamera = Mathf.Sin(inclination) + _depthTowardCamera * _heightOffset;
         _groundRight = Vector2.FromAngle(azimuth);
         _groundDepth = new Vector2(-_groundRight.Y, _groundRight.X);
+        if (pitchChanged && _terrain?.Mesh is not null)
+        {
+            UpdateTerrainBounds();
+        }
 
         // Place models in the rotated, stretched ground plane. Their vertical geometry stays upright.
         // The small elevation compensation is shared by ground, scenery and sprite feet.
@@ -105,6 +110,15 @@ public partial class BattleRelief
 
         _visibleWorld = default;
         RefreshTerrain();
+    }
+
+    private void UpdateTerrainBounds()
+    {
+        // The vertex shader rotates the surface and stretches depth at shallow angles.
+        float reach = _terrainHorizontalReach;
+        float depth = (reach + Mathf.Abs(_heightOffset) * ReliefMargin) * _groundStretch;
+        _terrain.CustomAabb = new Aabb(new Vector3(-reach, _minGroundHeight - 1f, -depth),
+            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + 2f, depth * 2f));
     }
 
     private void SetTerrainProjection(ShaderMaterial material)
