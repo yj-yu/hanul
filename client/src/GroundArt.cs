@@ -30,6 +30,8 @@ public sealed class GroundArt
 
         uniform sampler2D cells : filter_linear, repeat_disable;
         uniform sampler2D cells2 : filter_linear, repeat_disable;
+        uniform float water_frame;
+        uniform float rain_frame;
         #if RELIEF_GROUND
         uniform sampler2D base_tex : filter_linear_mipmap_anisotropic, repeat_enable;
         uniform sampler2D forest_tex : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -225,7 +227,7 @@ public sealed class GroundArt
                     if (pool + d * 0.08 > 1.05 - 0.22 * wet && hash(cell / 2.0) > 0.9) {
                         col += vec3(0.10, 0.12, 0.15);
                     }
-                    float drop = hash(floor(cell / 6.0) + floor(TIME * 5.0));
+                    float drop = hash(floor(cell / 6.0) + rain_frame);
                     if (drop > 0.985) {
                         col += vec3(0.16, 0.18, 0.2);
                     }
@@ -249,7 +251,7 @@ public sealed class GroundArt
                 col = mix(col, vec3(0.80, 0.74, 0.55), 0.85);
                 #endif
             } else if (w > 0.28) {
-                vec2 drift = vec2(floor(TIME * 3.0), 0.0);
+                vec2 drift = vec2(water_frame, 0.0);
                 vec2 waterPx = floor(px);
                 #if LANDSCAPE_DETAIL
                 waterPx = cell;
@@ -385,9 +387,7 @@ public sealed class GroundArt
                     .Replace("varying vec2 px;", """
                         varying vec2 px;
                         varying vec3 ground_normal;
-                        uniform float water_frame;
                         uniform vec2 water_flow;
-                        uniform float rain_frame;
                         uniform vec3 sun_direction;
                         uniform vec3 sun_tint;
                         uniform float sun_strength;
@@ -397,8 +397,6 @@ public sealed class GroundArt
                         uniform vec2 ground_depth;
                         uniform float mesh_stretch;
                         """)
-                    .Replace("floor(TIME * 3.0)", "water_frame")
-                    .Replace("floor(TIME * 5.0)", "rain_frame")
                     // Keep coarse dithering on land. On a ford it otherwise breaks a single shallow surface into dark and bright squares.
                     .Replace("float w = m.g + d * 0.16;", "float w = m.g + d * 0.028;")
                     .Replace("waterPx = cell;", string.Empty)
