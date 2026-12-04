@@ -75,6 +75,38 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         Assert.DoesNotContain(restored.Events, e => e.CharacterA == child.Id && e.HouseEcho?.Kind == HouseEcho.Faith);
     }
 
+    [Fact]
+    public void AChildCanKeepTheirMothersBeliefWhenTheRulerConverts()
+    {
+        CampaignWorld world = CampaignWorld.Create(Border(51));
+        Character lord = world.RulerOf(0)!;
+        Character mother = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
+            && p.Sex == Sex.Female && p.House != lord.House);
+        // The favor was between the mother and the ruler. The child shares the ruler's house and the mother's rites.
+        RememberThroughChoice(world, mother, lord, favor: true);
+        int seat = world.CapitalOf(0);
+        var child = (Character)Call(world, "NewChild", lord, mother, -18 * world.DaysPerYear, 0, seat)!;
+        var sibling = (Character)Call(world, "NewChild", lord, mother, -17 * world.DaysPerYear, 0, seat)!;
+        Assert.Equal(lord.House, child.House);
+        Assert.Null(world.HouseConnectionOf(child, sibling));
+        Assert.Equal(7, world.HouseConnectionOf(child, lord)!.Value.Regard);
+        Call(world, "EnsureSouls");
+        var original = ContentId.Parse("core:faith/mandate");
+        var adoption = ContentId.Parse("core:faith/first_light");
+        int originalFaith = world.FaithIndexOf(original);
+        world.ForceFaith(lord, originalFaith);
+        world.ForceFaith(child, originalFaith);
+        world.ForceFaith(sibling, originalFaith);
+        world.AddPiety(lord, 1000);
+
+        world.Advance([new AdoptFaithCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Faith = adoption }]);
+
+        Assert.Equal(world.FaithIndexOf(adoption), world.FaithOf(lord));
+        Assert.Equal(originalFaith, world.FaithOf(child));
+        Assert.Contains(world.Events, e => e.CharacterA == child.Id && e.CharacterB == lord.Id
+            && e.HouseEcho is { Kind: HouseEcho.Faith, ReachedAChild: true });
+    }
+
     [Theory]
     [InlineData(61UL, true)]
     [InlineData(104UL, false)]

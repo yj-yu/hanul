@@ -53,7 +53,7 @@ public sealed partial class CampaignWorld
     /// <summary>The strongest surviving tie between today's people or either of their parents' houses.</summary>
     public HouseConnection? HouseConnectionOf(Character a, Character b)
     {
-        if (_houseConnections.Count == 0 || a.House == b.House)
+        if (_houseConnections.Count == 0 || a.Id == b.Id)
         {
             return null;
         }
@@ -66,6 +66,7 @@ public sealed partial class CampaignWorld
             for (int j = 0; j < second.Length; j++)
             {
                 if (first[i] < 0 || second[j] < 0 || first[i] == second[j]
+                    || (first.Contains(second[j]) && second.Contains(first[i]))
                     || !_houseConnections.TryGetValue(HousePair(first[i], second[j]), out HouseConnection tie))
                 {
                     continue;
