@@ -1622,6 +1622,7 @@ public sealed partial class CampaignRun
         DeedKind.Married => Loc.F("{0} 혼인했다", PeopleText.With(PersonName(deed.Subject))),
         DeedKind.Child => Loc.F("{0} 태어났다", PeopleText.Subject(PersonName(deed.Subject))),
         DeedKind.Crowned => Loc.F("{0}의 군주가 되었다", FactionName(deed.Subject)),
+        DeedKind.CrownedAfterRegency => Loc.T("성년이 되어 섭정을 마치고 왕위에 올랐다"),
         DeedKind.NamedHeir => Loc.F("{0}의 후계가 되었다", PersonName(deed.Subject)),
         DeedKind.Recruited => Loc.F("{0} 섬기기 시작했다", PeopleText.Object(FactionName(deed.Subject))),
         DeedKind.Left => Loc.F("{0} 떠났다", PeopleText.Object(FactionName(deed.Subject))),

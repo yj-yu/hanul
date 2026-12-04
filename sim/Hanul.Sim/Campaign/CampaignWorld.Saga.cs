@@ -90,16 +90,23 @@ public sealed partial class CampaignWorld
     /// <summary>The option chosen at an entry of the saga log; -1 when it had no choice or waits for one.</summary>
     public int SagaChosen(int entry) => entry >= 0 && entry < _sagaChosen.Count ? _sagaChosen[entry] : -1;
 
-    /// <summary>The scene's passage, based on this hero's choice before it opened.</summary>
+    /// <summary>The scene's passage, based on the keeper's earlier choice.</summary>
     public LocalizedText SagaNarration(int entryIndex)
     {
         SagaEntry entry = _sagaLog[entryIndex];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         if (beat.RememberedChoice is { } memory)
         {
-            int earlier = LatestHeroSagaEntry(BeatIndex(memory.Beat), entry.Hero);
-            if (earlier >= 0 && earlier < entryIndex)
+            int source = BeatIndex(memory.Beat);
+            for (int earlier = entryIndex - 1; earlier >= 0; earlier--)
             {
+                SagaEntry past = _sagaLog[earlier];
+                bool sameKeeper = beat.Scope == SagaScope.Hero ? past.Hero == entry.Hero : past.Court == entry.Court;
+                if (past.Beat != source || !sameKeeper)
+                {
+                    continue;
+                }
+
                 int option = SagaChosen(earlier);
                 foreach (SagaChoicePassage passage in memory.Passages)
                 {
@@ -108,6 +115,8 @@ public sealed partial class CampaignWorld
                         return passage.Text;
                     }
                 }
+
+                break;
             }
         }
 
@@ -889,6 +898,7 @@ public sealed partial class CampaignWorld
         if (Day < when.MinDay || (when.MaxDay >= 0 && Day > when.MaxDay) || fallen < when.Fallen
             || (when.Season is { } season && CurrentSeason?.Id != season)
             || (when.UnderRegency && RegencyOf(f) is not { Regent: >= 0 })
+            || (when.RulerAfterRegency is { } since && !RulerCrownedAfterRegency(f, since))
             || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
             || (when.VictoryKind is { } won && (_victor < 0 || _victoryKind != won))
             || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))

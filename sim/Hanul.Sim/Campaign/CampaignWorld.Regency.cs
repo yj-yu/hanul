@@ -179,6 +179,36 @@ public sealed partial class CampaignWorld
 
         Character? predecessor = CharacterById(regency.Predecessor);
         Enthrone(faction, heir, predecessor, predecessor is null ? null : HouseOf(predecessor));
+        Record(heir, DeedKind.CrownedAfterRegency, faction);
+    }
+
+    private bool RulerCrownedAfterRegency(int faction, int days)
+    {
+        if (RegencyOf(faction) is not null || RulerOf(faction) is not { IsAlive: true } ruler)
+        {
+            return false;
+        }
+
+        bool handedOver = false;
+        for (int i = ruler.Deeds.Count - 1; i >= 0; i--)
+        {
+            Deed deed = ruler.Deeds[i];
+            if (deed.Subject != faction)
+            {
+                continue;
+            }
+
+            if (deed.Kind == DeedKind.CrownedAfterRegency)
+            {
+                handedOver = true;
+            }
+            else if (deed.Kind == DeedKind.Crowned)
+            {
+                return handedOver && Day - deed.Day >= days;
+            }
+        }
+
+        return false;
     }
 
     private void HashRegencies(StateHasher hasher)
