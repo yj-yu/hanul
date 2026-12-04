@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zz_stone_on_the_steps",
+  "names": {
+    "ko": "빌린 발걸음",
+    "en": "A Journey on Borrowed Feet"
+  },
+  "summary": {
+    "ko": "낯선 신앙의 고을에서 순례를 마친 뒤, 돌아오지 못할 사람 대신 돌을 들고 온 이를 만난다.",
+    "en": "Finish a pilgrimage in a town of another faith and meet a traveler carrying a stone for someone who could not come."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "gate_rain"
+}

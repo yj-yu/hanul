@@ -1,0 +1,19 @@
+{
+  "id": "core:hardship/zz_star_well_late_rations",
+  "names": {
+    "ko": "첫 물을 기다리는 배급",
+    "en": "Rations Awaiting the First Water"
+  },
+  "text": {
+    "ko": "첫 물의 수위를 누가 확인할지 정하지 못해 수차가 멈췄다. 배급이 밀리면서 시장 물가가 올랐다.",
+    "en": "The mill has stopped while nobody can say who verifies the first water. Rations are late, and market prices have risen."
+  },
+  "minDays": 16,
+  "maxDays": 16,
+  "food": 87,
+  "order": -3,
+  "prices": 116,
+  "delivery": {
+    "available": false
+  }
+}

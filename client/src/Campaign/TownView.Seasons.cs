@@ -38,28 +38,25 @@ public sealed partial class TownView
             // A new town (or a screenshot): start settled.
             _snow = snowGoal;
             _wetness = wetGoal;
-            BuildSeasonGround();
+            _seasonFor = _plan;
+            _snowGround = null;
+            BuildSeasonPuddles();
         }
 
         _snow = Mathf.MoveToward(_snow, snowGoal, (float)delta / 20f);
         _wetness = Mathf.MoveToward(_wetness, wetGoal, (float)delta / 20f);
+        if (_snow > 0.01f && _snowGround is null && _plan is { } plan && _run is { } run)
+        {
+            _snowGround = BuildTownSnow(plan, run.World.Seed * 977 + (ulong)_region);
+        }
     }
 
-    private void BuildSeasonGround()
+    private static ImageTexture BuildTownSnow(TownPlan plan, ulong seed)
     {
-        _seasonFor = _plan;
-        _puddles.Clear();
-        _snowGround = null;
-        if (_plan is not { } plan || _run is null)
-        {
-            return;
-        }
-
-        ulong seed = _run.World.Seed * 977 + (ulong)_region;
         int w = plan.Width * Tile;
         int h = plan.Height * Tile;
-        var image = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
-        var cover = new bool[w, h];
+        using Image image = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+        var cover = new bool[w * h];
         for (int y = 0; y < h; y++)
         {
             for (int x = 0; x < w; x++)
@@ -74,7 +71,10 @@ public sealed partial class TownView
                     TownTile.Plaza => 0.7f,
                     _ => 2f,
                 };
-                cover[x, y] = Noise(seed, x / 9f, y / 7f) * 0.7f + Noise(seed + 7, x / 3f, y / 3f) * 0.3f > threshold;
+                if (threshold < 1f)
+                {
+                    cover[y * w + x] = Noise(seed, x / 9f, y / 7f) * 0.7f + Noise(seed + 7, x / 3f, y / 3f) * 0.3f > threshold;
+                }
             }
         }
 
@@ -82,22 +82,33 @@ public sealed partial class TownView
         {
             for (int x = 0; x < w; x++)
             {
-                if (!cover[x, y])
+                int pixel = y * w + x;
+                if (!cover[pixel])
                 {
                     continue;
                 }
 
-                bool top = y == 0 || !cover[x, y - 1];
-                bool foot = y == h - 1 || !cover[x, y + 1];
-                bool side = x == 0 || x == w - 1 || !cover[x - 1, y] || !cover[x + 1, y];
+                bool top = y == 0 || !cover[pixel - w];
+                bool foot = y == h - 1 || !cover[pixel + w];
+                bool side = x == 0 || x == w - 1 || !cover[pixel - 1] || !cover[pixel + 1];
                 // Lit from the top-left: drifts catch light on their upper edge and shade at the foot.
                 Color c = foot ? SnowEdge : side ? SnowShade : top ? SnowLit : (x + y * 3) % 11 == 0 ? SnowShade : SnowLit;
                 image.SetPixel(x, y, new Color(c, foot || side ? 0.85f : 0.95f));
             }
         }
 
-        _snowGround = ImageTexture.CreateFromImage(image);
+        return ImageTexture.CreateFromImage(image);
+    }
 
+    private void BuildSeasonPuddles()
+    {
+        _puddles.Clear();
+        if (_plan is not { } plan || _run is null)
+        {
+            return;
+        }
+
+        ulong seed = _run.World.Seed * 977 + (ulong)_region;
         // Puddles in the low spots of the streets and the square.
         var random = new Random((int)(seed % int.MaxValue));
         for (int ty = 0; ty < plan.Height; ty++)

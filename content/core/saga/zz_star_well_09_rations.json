@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_star_well_09_rations",
+  "names": {
+    "ko": "수차가 멈춘 동안",
+    "en": "While the Wheel Is Still"
+  },
+  "text": {
+    "ko": "{region}에서 새 축이 돌기 시작했지만 방앗간 수차는 돌아가지 않았다. 물이 너무 얕다는 쪽지가 접수되었고, 연락을 받은 사람과 물가까지 내려가 본 사람은 달랐다. 어린 시절 밀가루를 나르던 서리 연일은 두 사람의 이름을 새 장부에 따로 적었다. 쪽지를 읽은 사람이 수위를 직접 보았다고 서명하면, 곳간에 남겨 둔 밀가루를 오늘 내줄 수 있었다. 그는 그 말을 쓰지 않았다.\n\n방앗간 주인 모진은 장화를 챙겼다. 한번만 물가를 함께 보자고 했다. 예전에 셋을 먹이려 물을 빌린 날에도 누구는 늦었다고 하고 누구는 물이 없었다고 기록했다고 했다.",
+    "en": "The new axle turns at {region}, but the mill wheel does not. A note says the water is too shallow. One person took it in, another actually went down to the water. Yeonil used to carry flour as a child. He writes the two names on separate lines. If the clerk signed as an eyewitness, the granary could release its flour reserves that day. He leaves that unwritten.\n\nMojin the miller takes up his boots. He wants them to look at the water together once. Once, when he borrowed water to feed three people, one record said he was late and the other said there was no water."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "afterAny": [
+      "core:saga/zz_star_well_08_return_pause",
+      "core:saga/zz_star_well_08_return_continue"
+    ],
+    "beforeVictory": true
+  },
+  "startsHardship": "core:hardship/zz_star_well_late_rations"
+}

@@ -892,6 +892,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveRoadMemory(writer);
         SaveMarketHouseWatches(writer);
         SaveAspirations(writer);
+        SaveSagaSubjects(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1042,11 +1043,13 @@ public sealed partial class CampaignWorld : SimWorld
         LoadRoadMemory(reader);
         LoadMarketHouseWatches(reader);
         LoadAspirations(reader);
+        LoadSagaSubjects(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
         }
         _events.Clear();
+        RestoreMarketMovementNews();
     }
 
     protected override void Apply(SimCommand command)
@@ -1406,11 +1409,17 @@ public sealed partial class CampaignWorld : SimWorld
             case BuyMarketFoodCommand buyMarketFood:
                 BuyMarketFood(buyMarketFood);
                 break;
+            case SendFrontierReliefWagonCommand reliefWagon:
+                SendFrontierReliefWagon(reliefWagon);
+                break;
             case MeetPasserCommand meet:
                 MeetPasser(meet);
                 break;
             case GreetRoadRiderCommand greet:
                 GreetRoadRider(greet);
+                break;
+            case GiveRoadFoodCommand giveRoadFood:
+                GiveRoadFood(giveRoadFood);
                 break;
             case FaceBanditsCommand face:
                 FaceBandits(face);
@@ -1496,6 +1505,9 @@ public sealed partial class CampaignWorld : SimWorld
 
             case WelcomeInnGuestCommand welcome:
                 WelcomeInnGuest(welcome);
+                break;
+            case ShowMarketHomeRoadCommand homeRoad:
+                ShowMarketHomeRoad(homeRoad);
                 break;
             case TakeCallingCommand takeCalling:
                 TakeCalling(takeCalling);
@@ -1683,6 +1695,9 @@ public sealed partial class CampaignWorld : SimWorld
                 FightRoosterCommanded(fight);
                 break;
 
+            case HonorMemorialCommand honor:
+                HonorMemorialCommanded(honor);
+                break;
             case MournFieldCommand mourn:
                 MournFieldCommanded(mourn);
                 break;
@@ -1761,6 +1776,10 @@ public sealed partial class CampaignWorld : SimWorld
             DisbandRemnants();
             DailyHourly();
             AgendaHourly();
+            if ((Tick + 1) % TicksPerDay == MarketCrewHour * TicksPerHour)
+            {
+                StartLocalMarketCrews();
+            }
         }
 
         if ((Tick + 1) % TicksPerDay == 0)

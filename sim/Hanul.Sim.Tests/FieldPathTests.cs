@@ -121,6 +121,62 @@ public class FieldPathTests
     }
 
     [Fact]
+    public void MarchPreviewShowsTheOpenEdgeButOmitsAnUnreachableCrossing()
+    {
+        const int size = 200;
+        const int cliff = 90;
+        var cells = new byte[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            cells[y * size + cliff] = (byte)Ground.Cliff;
+        }
+
+        ContentDatabase content = Content.Value;
+        BattleSetup standard = BattleSetup.Skirmish(content, 42, Hanmoe, Karamsar);
+        Battlefield field = Battlefield.FromCells(size, Terrain.Mountain, cells);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(content, 42, standard.Armies[0], standard.Armies[1],
+            standard.Generals, field: field));
+        Squad squad = world.Squads.First(s => s.Side == 0);
+        var route = new List<FixVec2>();
+
+        FixVec2 rock = FixVec2.FromInts(cliff, 100);
+        world.PreviewMarchRoute(squad, rock, route);
+        Assert.Equal(world.MarchDestination(rock, squad.Anchor), route.Last());
+        Assert.Equal(Ground.Open, field.At(route.Last()));
+        Assert.True(route.Last().X < Fix64.FromInt(cliff));
+
+        world.PreviewMarchRoute(squad, FixVec2.FromInts(cliff + 10, 100), route);
+        Assert.Empty(route);
+        Assert.Empty(squad.Path);
+    }
+
+    [Theory]
+    [InlineData(100, false)]
+    [InlineData(0, true)]
+    public void MarchPreviewOnlyReachesTheGateWhenOpen(int gateHp, bool reachable)
+    {
+        ContentDatabase content = Content.Value;
+        BattleSetup siege = BattleSetup.Siege(content, 7, Hanmoe, Karamsar, terrain: Terrain.Mountain);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(content, 7, siege.Armies[0], siege.Armies[1],
+            siege.Generals, field: siege.Field) { GateHp = gateHp });
+        Squad squad = world.Squads.First(s => s.Side == 0);
+        squad.Anchor = world.GateCentre - FixVec2.FromInts(8, 0);
+        var route = new List<FixVec2> { squad.Anchor };
+
+        world.PreviewMarchRoute(squad, world.GateCentre, route);
+
+        Assert.Equal(reachable ? Ground.Road : Ground.Gate, world.GroundAt(world.GateCentre));
+        if (reachable)
+        {
+            Assert.Equal(world.GateCentre, route.Last());
+        }
+        else
+        {
+            Assert.Empty(route);
+        }
+    }
+
+    [Fact]
     public void OnTheFlatFieldSquadsStillMarchStraight()
     {
         BattleSetup setup = BattleSetup.Skirmish(Content.Value, 7, Hanmoe, Karamsar);

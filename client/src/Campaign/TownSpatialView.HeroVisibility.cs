@@ -53,11 +53,15 @@ internal sealed partial class TownSpatialView
     private ShaderMaterial? _heroSilhouetteMaterial;
     private Texture2D? _heroSilhouetteAtlas;
     private Rect2 _heroSilhouetteFrame;
+    private Vector2 _heroSilhouetteOffset;
     private bool _heroSilhouetteFlipped;
     private Vector3 _heroSilhouettePosition;
+    private bool _heroSilhouetteUsed;
+    private bool _heroSilhouetteShown;
 
     private void ShowOccludedHero(Texture2D sheet, Rect2 source, Vector3 position, Vector2 offset, bool flip)
     {
+        _heroSilhouetteUsed = true;
         bool needsInitialState = _heroSilhouette is null;
         if (needsInitialState)
         {
@@ -73,19 +77,19 @@ internal sealed partial class TownSpatialView
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             _viewport.AddChild(_heroSilhouette);
+            _heroSilhouetteShown = true;
         }
 
         QuadMesh quad = _heroSilhouetteQuad!;
         // Leave one pixel outside the frame to outline the part hidden behind the scene.
-        Vector2 haloSize = source.Size + Vector2.One * 2f;
-        if (quad.Size != haloSize)
+        if (needsInitialState || _heroSilhouetteFrame.Size != source.Size)
         {
-            quad.Size = haloSize;
+            quad.Size = source.Size + Vector2.One * 2f;
         }
-        var centre = new Vector3(offset.X, -offset.Y, 0f);
-        if (quad.CenterOffset != centre)
+        if (needsInitialState || _heroSilhouetteOffset != offset)
         {
-            quad.CenterOffset = centre;
+            quad.CenterOffset = new Vector3(offset.X, -offset.Y, 0f);
+            _heroSilhouetteOffset = offset;
         }
 
         ShaderMaterial material = _heroSilhouetteMaterial!;
@@ -113,6 +117,10 @@ internal sealed partial class TownSpatialView
             silhouette.Position = rimPosition;
             _heroSilhouettePosition = rimPosition;
         }
-        silhouette.Show();
+        if (!_heroSilhouetteShown)
+        {
+            silhouette.Show();
+            _heroSilhouetteShown = true;
+        }
     }
 }

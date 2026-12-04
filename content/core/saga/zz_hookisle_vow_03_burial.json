@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zz_hookisle_vow_03_burial",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "구덩이를 덮는 사람들",
+    "en": "The People Who Closed the Hollow"
+  },
+  "text": {
+    "ko": "작은 배로 나른 곡식 마지막 자루가 부엌에 들어갔다. 윤재는 그걸 확인한 뒤에야 구덩이에 판자를 덮었다. 소미란이 아직 물때를 읽을 줄 모르는 아이 하나를 안아 올려, 밖에서 보이는 돌에 손을 대게 했다. 아이는 저 밑에서 향이 나려면 얼마나 기다려야 하느냐고 물었다.\n\n미란은 모르겠다고 했다. 해마다 이 자리에 와서 아직 모르는 사람에게 물때를 가르쳐 주겠다고 했다. 그날 돌아오지 못한 배가 남긴 말도 듣기로 했다. 윤재는 구덩이를 마저 덮으며, 오늘 곡식을 나른 작은 배를 빌려 준 사람 이름도 한 줄 새겨 달라고 했다.",
+    "en": "The last sack from the shallow boat goes into the kitchen. Only then does Yunjae cover the hollow with boards. Miran lifts a child who cannot yet read the tide and lets him put a hand on the stone they can see from outside. He asks how long the wood underneath will take to give off its scent.\n\nMiran says she doesn't know. Every year, she says, she'll come and teach someone who still can't read the tide. They will hear from the crews who could not make it home that day. As he fills in the hollow Yunjae asks them to set down the name of the person who lent the boat that brought today's grain."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_02_vow",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_02_vow",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localFood": 6,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_02_vow",
+    "text": {
+      "ko": "재섬은 작은 배를 빌려 곡식을 받았다. 향목을 묻은 자리에서 해마다 물때를 가르치고, 돌아오지 못한 배의 말을 듣기로 했다.",
+      "en": "Ashisle hired a shallow boat to bring in grain. Where they buried the wood, they would teach the tides every year and hear from boats that did not come home."
+    },
+    "memorial": {
+      "region": "core:region/ashisle",
+      "names": {
+        "ko": "물에 닿지 않는 상자",
+        "en": "The Chest Above the Waterline"
+      },
+      "text": {
+        "ko": "작은 배를 빌려 준 이의 이름이 낮은 돌에 새겨져 있다. 위에는 아이 손바닥만 한 자리가 매끈하다.",
+        "en": "The name of the person who lent the shallow boat is carved into the low stone. Above it a patch the size of a child's palm is smooth."
+      }
+    }
+  }
+}

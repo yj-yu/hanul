@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_graves_inherited_bench",
+  "names": {
+    "ko": "걸상을 어디에 둘 것인가",
+    "en": "Where to Put the Bench"
+  },
+  "text": {
+    "ko": "비문에 쓰인 대로 새벽이면 걸상을 내놓는 사람이 아직 있었다. 연미주는 이곳에서 아버지를 보낸 뒤 당번 일을 배웠다. 동틀 무렵 장터에 나가는 사람들은 문이 열릴 때까지 기다릴 수 없다며, 미주에게 걸상을 공동 우물로 옮겨 달라고 했다. 아무 때나 앉을 수 있는 곳이었다.\n\n사당에서 조용히 애도하던 유족은 우물 앞에선 울던 얼굴을 이웃에게 들킨다고 했다. 미주는 한동안 물동이를 긁은 자국을 만지다가 말했다. “제가 아버지 곁에 앉아 있을 땐 우물가에 누구 하나라도 있었으면 했어요. 그러고 집에 갈 때는 아무도 제 얼굴을 못 봤으면 했고요.”",
+    "en": "As the inscription says, someone still sets out the bench at dawn. Yeon Miju learned the watch after she said goodbye to her father here. People who set out for the market at first light cannot wait for the doors to open. They ask her to move the bench to the common well, where anyone could sit at any hour.\n\nFamilies used to mourning quietly in the shrine say their neighbors would see them cry at the well. Miju runs a finger over a scratch left by a water jar. “When I sat with my father, I wished there were someone by the well. Then, when it was time to go home, I wished nobody could see my face.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "readInscription": "core:saga/zz_graves_10_1",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_graves_09_custom",
+      "core:saga/zz_graves_inherited_words",
+      "core:saga/zz_graves_inherited_bench"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "은을 내 견습 당번을 두고 사당 문을 일찍 연다",
+        "en": "Pay for an apprentice to open the shrine earlier"
+      },
+      "text": {
+        "ko": "미주는 견습 당번이 일할 날을 적었다. 흰 천을 두 장 접어 건네며, 문을 열 때 한 장은 걸상 옆에 두고 한 장은 자기 몫으로 남기라고 했다.",
+        "en": "Miju writes down the apprentice's days. She folds two white cloths and tells them to leave one by the bench when they open the door and keep the other for themselves."
+      },
+      "personalCost": 12,
+      "piety": 4
+    },
+    {
+      "names": {
+        "ko": "걸상을 공동 우물로 옮긴다",
+        "en": "Move the bench to the common well"
+      },
+      "text": {
+        "ko": "물동이를 내려놓은 사람이 미주와 함께 걸상을 들었다. 사당 문에는 한동안 걸상 다리가 놓였던 자국만 남았다.",
+        "en": "Someone sets down their water jar and helps Miju lift the bench. For a while all that remains at the shrine door is the marks of its feet."
+      },
+      "repute": 3
+    }
+  ]
+}

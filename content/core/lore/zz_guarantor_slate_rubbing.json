@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_guarantor_slate_rubbing",
+  "names": {
+    "ko": "나무판에 남긴 두 글자",
+    "en": "Two Characters on a Slate"
+  },
+  "summary": {
+    "ko": "연도윤이 수로 품삯을 서당에 맡긴 날짜를 확인했다. 아이의 거처는 기록에 없다.",
+    "en": "The school verified when Doyun paid from his channel wages. The child's home is absent from the record."
+  },
+  "text": {
+    "ko": "서당판의 두 글자는 연도윤이 서당으로 수로 품삯을 보내던 때 남긴 것이다. 판에는 아이가 어느 집에 묵는지, 누구에게서 밥을 받는지 적혀 있지 않다.",
+    "en": "The two characters were left on the school slate when Yeon Doyun sent his wages from the channel works. The slate says nothing of where his child sleeps or who feeds him."
+  },
+  "category": "history",
+  "source": {
+    "ko": "두 종의 장례 이후 남은 증거",
+    "en": "Evidence preserved after the Two Bells funeral"
+  },
+  "accountOf": "core:lore/era_18_black_moon_rises",
+  "order": 115
+}

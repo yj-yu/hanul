@@ -83,16 +83,16 @@ public static class ManorText
     public static string Estate(CampaignWorld world, EstateDef def)
     {
         var text = new StringBuilder();
-        text.Append(Loc.F("{0}×{1}칸 · 은 {2}", def.Width, def.Height, def.Silver));
+        text.Append(Loc.F("{0}×{1}칸, 은 {2}", def.Width, def.Height, def.Silver));
         if (def.Wares.Count > 0)
         {
-            text.Append(" · ").Append(Wares(world, def.Wares));
+            text.Append(", ").Append(Wares(world, def.Wares));
         }
 
-        text.Append(Loc.F(" · {0}일", def.Days));
+        text.Append(Loc.F(", {0}일", def.Days));
         if (def.Workers > 0)
         {
-            text.Append(Loc.F(" · 일꾼 {0}", def.Workers));
+            text.Append(Loc.F(", 일꾼 {0}", def.Workers));
         }
 
         if (def.Recipe is { } recipe)
@@ -134,12 +134,12 @@ public static class ManorText
 
         if (def.Needs.Count > 0)
         {
-            gives.Add(Loc.F("땅: {0}", string.Join("·", def.Needs.Select(RealmPanel.TerrainName))));
+            gives.Add(Loc.F("땅: {0}", string.Join(", ", def.Needs.Select(RealmPanel.TerrainName))));
         }
 
         if (gives.Count > 0)
         {
-            text.Append('\n').Append(string.Join(" · ", gives));
+            text.Append('\n').Append(string.Join(", ", gives));
         }
 
         if (def.Description is { } description)

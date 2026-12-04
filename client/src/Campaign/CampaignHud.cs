@@ -21,14 +21,19 @@ public sealed partial class CampaignHud : Control
     private const int InfoWidth = 128;
     private const int InfoHeight = 162;
     private const int LogLines = 2;
+    private const int HeadingLineHeight = 14;
     private const int PromptWidth = 300;
     private const int PromptHeight = 104;
     private const int FieldPromptHeight = 146;
     private const int SurveyPromptHeight = 256;
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
-    private const int LogWidth = 374;
+    private const int LogWidth = 338;
+    private const int LogInset = 9;
+    private const int LogFirstRow = 17;
+    private const int LogRowHeight = 12;
     private const int PortraitSize = 34;
+    internal const int PortraitLeft = ViewWidth - 44;
     internal static readonly Rect2 TravelNoticeDock = new(InfoX, InfoY + InfoHeight + 11, InfoWidth, 20);
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
@@ -38,6 +43,8 @@ public sealed partial class CampaignHud : Control
     private readonly List<(TextureRect Icon, Label Value)> _stats = new();
     private Label? _infoTitle;
     private Label? _infoSub;
+    private ColorRect? _infoHeaderRule;
+    private int _infoTitleExtra;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
@@ -99,18 +106,22 @@ public sealed partial class CampaignHud : Control
         AddChild(_bar);
         _bar.AddThemeConstantOverride("separation", 4);
 
-        Panel info = Widgets.Panel("panel_title", new Vector2(InfoX, InfoY), new Vector2(InfoWidth, InfoHeight), 0.97f);
+        Panel info = Widgets.Panel("campaign_plate", new Vector2(InfoX, InfoY), new Vector2(InfoWidth, InfoHeight), 0.97f);
         AddChild(info);
         _infoPanel = info;
-        _infoTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(9, 6), new Vector2(InfoWidth - 18, 14), UiPalette.GoldHi);
-        _infoTitle.ClipText = true;
-        _infoTitle.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _infoTitle = AddClippedLine(info, string.Empty, TextStyle.Heading, new Rect2(9, 5, InfoWidth - 18, 16),
+            UiPalette.Cream, UiTheme.CampaignHeadingSize);
         _infoTitle.MouseFilter = MouseFilterEnum.Pass;
-        info.AddChild(_infoTitle);
-        _infoSub = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(9, 21), new Vector2(InfoWidth - 18, 12));
-        _infoSub.ClipText = true;
-        info.AddChild(_infoSub);
-        info.AddChild(new ColorRect { Position = new Vector2(8, 34), Size = new Vector2(InfoWidth - 16, 1), Color = new Color(UiPalette.Line, 0.8f), MouseFilter = MouseFilterEnum.Ignore });
+        _infoTitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _infoTitle.MaxLinesVisible = 2;
+        _infoSub = AddClippedLine(info, string.Empty, TextStyle.Small, new Rect2(9, 22, InfoWidth - 18, 11), UiTheme.JourneySecondary);
+        _infoSub.MouseFilter = MouseFilterEnum.Pass;
+        _infoHeaderRule = new ColorRect
+        {
+            Position = new Vector2(8, 34), Size = new Vector2(InfoWidth - 16, 1),
+            Color = UiTheme.CampaignDivider, MouseFilter = MouseFilterEnum.Ignore,
+        };
+        info.AddChild(_infoHeaderRule);
         _statGrid = new GridContainer { Columns = 2, Position = new Vector2(9, 38), Size = new Vector2(InfoWidth - 18, 24), MouseFilter = MouseFilterEnum.Ignore };
         _statGrid.AddThemeConstantOverride("h_separation", 6);
         _statGrid.AddThemeConstantOverride("v_separation", 1);
@@ -132,6 +143,7 @@ public sealed partial class CampaignHud : Control
         info.AddChild(_infoScroll);
         Widgets.StyleVerticalScroll(_infoScroll);
         _infoBody = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
+        _infoBody.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
         _infoBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var readingColumn = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Pass };
         readingColumn.AddThemeConstantOverride("margin_right", 4);
@@ -140,7 +152,7 @@ public sealed partial class CampaignHud : Control
         _infoFooterRule = new ColorRect
         {
             Size = new Vector2(InfoWidth - 16, 1),
-            Color = new Color(UiPalette.Line, 0.6f),
+            Color = UiTheme.CampaignDivider,
             MouseFilter = MouseFilterEnum.Ignore,
         };
         info.AddChild(_infoFooterRule);
@@ -162,10 +174,11 @@ public sealed partial class CampaignHud : Control
 
         // Keep the world visible: two recent headlines in a compact activity feed.
         // The full history is still one click or Z away.
-        Panel log = Widgets.Panel("panel_glass", new Vector2(6, 294), new Vector2(LogWidth, 42), 0.94f);
+        Panel log = Widgets.Panel("campaign_note", new Vector2(6, 294), new Vector2(LogWidth, 42), 0.98f);
         log.ClipContents = true;
         log.MouseFilter = MouseFilterEnum.Stop;
         log.MouseDefaultCursorShape = CursorShape.PointingHand;
+        log.TooltipText = Loc.T("연대기") + "  [Z]";
         log.GuiInput += input =>
         {
             if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -177,23 +190,20 @@ public sealed partial class CampaignHud : Control
         AddChild(log);
         _log = log;
         log.AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(8, 6), MouseFilter = MouseFilterEnum.Ignore });
-        _logTitle = Widgets.Text(Loc.T("연대기"), TextStyle.Muted, new Vector2(20, 4), new Vector2(LogWidth - 32, 12));
-        _logTitle.ClipText = true;
-        log.AddChild(_logTitle);
-        log.AddChild(Widgets.Text("[Z]", TextStyle.Muted, new Vector2(LogWidth - 29, 4), new Vector2(20, 12), align: HorizontalAlignment.Right));
+        _logTitle = AddClippedLine(log, Loc.T("연대기"), TextStyle.Small, new Rect2(20, 4, LogWidth - 30, 12), UiTheme.JourneySecondary);
+        _logTitle.AddThemeFontOverride("font", PixelFont.Bold);
         for (int i = 0; i < LogLines; i++)
         {
-            Label line = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, 17 + i * 11), new Vector2(LogWidth - 20, 11));
-            line.ClipText = true;
-            line.MouseFilter = MouseFilterEnum.Ignore;
-            log.AddChild(line);
+            Label line = AddClippedLine(log, string.Empty, TextStyle.Small,
+                new Rect2(LogInset, LogFirstRow + i * LogRowHeight, LogWidth - 2 * LogInset, LogRowHeight),
+                UiPalette.Cream, UiTheme.CampaignReadingSize);
             _logLabels.Add(line);
         }
 
-        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 154, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
+        _hash = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(LogWidth - 132, 4), new Vector2(122, 12), new Color(UiPalette.Muted, 0.55f), HorizontalAlignment.Right);
         log.AddChild(_hash);
 
-        _dock = new CommandDock { Position = new Vector2(6, 339), Size = new Vector2(ViewWidth - 12, 17) };
+        _dock = new CommandDock { Position = new Vector2(6, ViewHeight - UiTheme.CommandDockHeight - 4), Size = new Vector2(ViewWidth - 12, UiTheme.CommandDockHeight) };
         AddChild(_dock);
         _dock.Build(scopes);
 
@@ -215,6 +225,20 @@ public sealed partial class CampaignHud : Control
         BuildExplorationHelp();
     }
 
+    private static Label AddClippedLine(Control parent, string text, TextStyle style, Rect2 bounds, Color color, int? size = null)
+    {
+        var label = Widgets.Text(text, style, bounds.Position, color: color);
+        if (size is int fontSize)
+        {
+            label.AddThemeFontSizeOverride("font_size", fontSize);
+        }
+        label.ClipText = true;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        parent.AddChild(label);
+        label.Size = bounds.Size;
+        return label;
+    }
+
     /// <summary>
     /// Puts a command under one of the dock's big menus. Other features (the codex, the saga) use this to sit beside
     /// the built-in commands without editing the dock.
@@ -227,9 +251,13 @@ public sealed partial class CampaignHud : Control
 
     public void SetExplorationFocus(bool focused, bool exploring)
     {
-        if (_infoPanel is not null)
+        if (_infoPanel is { } info)
         {
-            _infoPanel.Visible = !exploring;
+            if (exploring && info.Visible)
+            {
+                _infoSubject = default;
+            }
+            info.Visible = !exploring;
         }
         if (_log is not null)
         {
@@ -347,7 +375,7 @@ public sealed partial class CampaignHud : Control
     public void Portrait(Texture2D? picture, Color trim)
     {
         _portraitFrame?.QueueFree();
-        _portraitFrame = Widgets.Portrait(FaceArt.ForHud(picture), PortraitSize, trim, new Vector2(ViewWidth - 44, 4), maxHeight: PortraitSize, animate: false);
+        _portraitFrame = Widgets.Portrait(FaceArt.ForHud(picture), PortraitSize, trim, new Vector2(PortraitLeft, 4), maxHeight: PortraitSize, animate: false);
         AddChild(_portraitFrame);
         UiFx.PopIn(_portraitFrame);
     }
@@ -360,13 +388,31 @@ public sealed partial class CampaignHud : Control
         if (_infoTitle!.Text != title)
         {
             _infoTitle.Text = title;
-            const int heading = PixelFont.LargeSize + 2;
-            int size = PixelFont.Title.GetStringSize(title, fontSize: heading).X > InfoWidth - 18 ? PixelFont.LargeSize : heading;
+            const int heading = UiTheme.CampaignHeadingSize;
+            int size = PixelFont.Title.GetStringSize(title, fontSize: heading).X > InfoWidth - 18 ? heading - 2 : heading;
             _infoTitle.AddThemeFontSizeOverride("font_size", size);
-            _infoTitle.TooltipText = PixelFont.Title.GetStringSize(title, fontSize: size).X > InfoWidth - 18 ? title : string.Empty;
+            int lines = _infoTitle.GetLineCount();
+            while (lines > 2 && size > 10)
+            {
+                _infoTitle.AddThemeFontSizeOverride("font_size", --size);
+                lines = _infoTitle.GetLineCount();
+            }
+
+            _infoTitleExtra = lines > 1 ? HeadingLineHeight : 0;
+            _infoTitle.Size = new Vector2(InfoWidth - 18, 16 + _infoTitleExtra);
+            _infoTitle.TooltipText = lines > 2 ? title : string.Empty;
+
+            _infoSub!.Position = new Vector2(9, 22 + _infoTitleExtra);
+            _infoHeaderRule!.Position = new Vector2(8, 34 + _infoTitleExtra);
+            _statGrid!.Position = new Vector2(9, 38 + _infoTitleExtra);
         }
 
-        _infoSub!.Text = subtitle;
+        if (_infoSub!.Text != subtitle)
+        {
+            _infoSub.Text = subtitle;
+            _infoSub.TooltipText = PixelFont.Small.GetStringSize(subtitle, fontSize: PixelFont.SmallSize).X > InfoWidth - 18
+                ? subtitle : string.Empty;
+        }
         for (int i = 0; i < _stats.Count; i++)
         {
             bool shown = i < stats.Count;
@@ -381,7 +427,7 @@ public sealed partial class CampaignHud : Control
             }
         }
 
-        float top = stats.Count == 0 ? 38 : stats.Count <= 2 ? 52 : 64;
+        float top = (stats.Count == 0 ? 38 : stats.Count <= 2 ? 52 : 64) + _infoTitleExtra;
         int footer = localActions ? 46 : hint.Length > 0 ? 30 : 8;
         _infoScroll!.Position = new Vector2(9, top);
         _infoScroll.Size = new Vector2(InfoWidth - 18, InfoHeight - top - footer - 3);
@@ -407,10 +453,10 @@ public sealed partial class CampaignHud : Control
     {
         "men" when !army => Loc.T("이 고을에서 모을 수 있는 병사 수"),
         "food" when !army => Loc.T("이 고을에 남은 식량과 저장 한도"),
-        "men" => Loc.T("병력: 지금 남은 병사 / 정원 · 고을에서 징집하거나 용병을 사서 채운다"),
-        "food" => Loc.T("군량: 며칠 버틸 수 있는지 · 바닥나면 사기가 무너지고 병사가 흩어진다"),
-        "morale" => Loc.T("사기: 높을수록 오래 버틴다 · 이기면 오르고, 굶거나 지면 떨어진다"),
-        "fatigue" => Loc.T("피로: 오래 행군하면 쌓인다 · 멈춰 쉬면 풀린다"),
+        "men" => Loc.T("병력: 지금 남은 병사 / 정원, 고을에서 징집하거나 용병을 사서 채운다"),
+        "food" => Loc.T("군량: 며칠 버틸 수 있는지, 바닥나면 사기가 무너지고 병사가 흩어진다"),
+        "morale" => Loc.T("사기: 높을수록 오래 버틴다, 이기면 오르고, 굶거나 지면 떨어진다"),
+        "fatigue" => Loc.T("피로: 오래 행군하면 쌓인다, 멈춰 쉬면 풀린다"),
         "castle" => Loc.T("성벽: 높을수록 빼앗는 데 오래 걸린다"),
         "crown" => Loc.T("수도: 잃으면 나라가 크게 흔들린다"),
         _ => string.Empty,
@@ -426,7 +472,7 @@ public sealed partial class CampaignHud : Control
         ArgumentNullException.ThrowIfNull(dayOf);
         _hash!.Text = hash;
         _hash.Visible = hash.Length > 0;
-        _logTitle!.Size = new Vector2(hash.Length > 0 ? LogWidth - 178 : LogWidth - 54, 12);
+        _logTitle!.Size = new Vector2(hash.Length > 0 ? LogWidth - 156 : LogWidth - 30, 12);
         ChronicleBook?.Feed(book);
         if (book.Version == _lastVersion)
         {
@@ -442,8 +488,8 @@ public sealed partial class CampaignHud : Control
 
         string today = newest is { Tick: >= 0 } ? dayOf(newest.Tick) : string.Empty;
         int routine = book.RoutineSince(heads.Count > 0 ? heads[0] : null);
-        string title = today.Length > 0 ? $"{Loc.T("연대기")}  ·  {today}" : Loc.T("연대기");
-        _logTitle!.Text = routine > 0 ? $"{title}  ·  {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
+        string title = today.Length > 0 ? $"{Loc.T("연대기")}, {today}" : Loc.T("연대기");
+        _logTitle!.Text = routine > 0 ? $"{title}, {Loc.F("일상 소식 {0}건 접음 (Z)", routine)}" : title;
 
         for (int i = 0; i < LogLines; i++)
         {
@@ -467,7 +513,7 @@ public sealed partial class CampaignHud : Control
         {
             int at = heads.Count - 1;
             Label label = _logLabels[at];
-            label.Position = new Vector2(10, 17 + at * 11);
+            label.Position = new Vector2(LogInset, LogFirstRow + at * LogRowHeight);
             UiFx.SlideIn(label, new Vector2(-10, 0), 0, 0.25);
         }
     }
@@ -508,6 +554,8 @@ public sealed partial class CampaignHud : Control
         }
     }
 
+    internal bool HelpOpen => _explorationHelp is { Visible: true } || _helpSheet is { Visible: true };
+
     internal bool CloseHelp()
     {
         if (_explorationHelp is { Visible: true } exploration)
@@ -524,16 +572,21 @@ public sealed partial class CampaignHud : Control
     }
 
     private readonly List<(Label Action, Label Key)> _explorationBindings = new();
+    private const float ExplorationHelpWidth = 328f;
+    private const float ExplorationHelpRowHeight = 20f;
+    private const float ExplorationHelpColumnWidth = 145f;
+    private const float ExplorationHelpLeft = 13f;
 
     private void BuildExplorationHelp()
     {
-        _explorationHelp = Widgets.Panel("panel_glass", new Vector2(337, 113), new Vector2(296, 218), 1f);
+        _explorationHelp = Widgets.Panel("panel_glass", new Vector2(633f - ExplorationHelpWidth, 172f),
+            new Vector2(ExplorationHelpWidth, 159f));
         _explorationHelp.MouseFilter = MouseFilterEnum.Stop;
         _explorationHelp.ZIndex = 12;
         _explorationHelp.Hide();
         AddChild(_explorationHelp);
         _explorationHelp.AddChild(Widgets.Text(Loc.T("탐험 조작"), TextStyle.Heading, new Vector2(13, 10), color: UiPalette.Cream));
-        var close = Widgets.Button(string.Empty, new Vector2(268, 7), new Vector2(20, 18), small: true);
+        var close = Widgets.Button(string.Empty, new Vector2(ExplorationHelpWidth - 28f, 7), new Vector2(20, 18), small: true);
         close.Text = "×";
         close.TooltipText = Loc.T("닫기");
         close.Pressed += () => _explorationHelp.Hide();
@@ -541,15 +594,19 @@ public sealed partial class CampaignHud : Control
 
         for (int i = 0; i < 12; i++)
         {
-            float x = 13f + i / 6 * 141f;
-            float y = 36f + i % 6 * 28f;
-            var action = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(x, y), new Vector2(129, 11));
+            float x = ExplorationHelpLeft + i / 6 * (ExplorationHelpColumnWidth + 11f);
+            float y = 33f + i % 6 * ExplorationHelpRowHeight;
+            var action = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(x, y), new Vector2(ExplorationHelpColumnWidth, 14f));
             action.ClipText = true;
+            action.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            action.VerticalAlignment = VerticalAlignment.Center;
+            action.MouseFilter = MouseFilterEnum.Pass;
             _explorationHelp.AddChild(action);
-            Panel cap = Widgets.Panel("chip", new Vector2(x, y + 11f), new Vector2(128, 13));
+            Panel cap = Widgets.Panel("well", new Vector2(x, y), new Vector2(25f, 14f));
             cap.MouseFilter = MouseFilterEnum.Ignore;
             _explorationHelp.AddChild(cap);
-            var key = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(4, 0), new Vector2(120, 13), UiPalette.GoldHi, HorizontalAlignment.Center);
+            var key = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(3f, 0f), new Vector2(19f, 14f), UiPalette.GoldHi, HorizontalAlignment.Center);
+            key.VerticalAlignment = VerticalAlignment.Center;
             key.ClipText = true;
             cap.AddChild(key);
             _explorationBindings.Add((action, key));
@@ -563,7 +620,7 @@ public sealed partial class CampaignHud : Control
             return;
         }
 
-        Bind(0, Loc.T("이동"), Loc.T("WASD · 방향키 · 클릭"));
+        Bind(0, Loc.T("이동"), Loc.T("WASD, 방향키, 클릭"));
         Bind(1, Loc.T("상호작용"), "E");
         Bind(2, town ? Loc.T("행동 찾기") : onRoad ? Loc.T("여행 재개") : Loc.T("수색"), town ? "/" : onRoad ? "R" : "F");
         Bind(3, Loc.T("여행 화면 보기"), "F8");
@@ -572,13 +629,14 @@ public sealed partial class CampaignHud : Control
         Bind(6, camera ? Loc.T("카메라 회전") : string.Empty, "[  ]");
         Bind(7, camera ? Loc.T("카메라 기울기") : string.Empty, "Shift + [  ]");
         Bind(8, camera ? Loc.T("시점 초기화") : string.Empty, "Home");
-        Bind(9, camera && !town ? Loc.T("확대·축소") : string.Empty, Loc.T("마우스 휠"));
+        Bind(9, camera ? town ? Loc.T("풍경 시점") : Loc.T("풍경 시점, 확대와 축소") : string.Empty,
+            town ? "F7" : Loc.T("F7, 마우스 휠"));
         Bind(10, !town && !onRoad ? Loc.T("길잡이") : string.Empty, "G");
         Bind(11, !town && !onRoad ? Loc.T("잡은 것 판매") : string.Empty, "M");
         int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();
-        float height = 44f + rows * 28f;
-        _explorationHelp!.Size = new Vector2(296f, height);
-        _explorationHelp.Position = new Vector2(337f, 331f - height);
+        float height = 37f + rows * ExplorationHelpRowHeight;
+        _explorationHelp!.Size = new Vector2(ExplorationHelpWidth, height);
+        _explorationHelp.Position = new Vector2(633f - ExplorationHelpWidth, 331f - height);
         _explorationHelp.Show();
         UiFx.PopIn(_explorationHelp);
 
@@ -587,11 +645,18 @@ public sealed partial class CampaignHud : Control
             var (label, key) = _explorationBindings[index];
             label.Text = action;
             key.Text = shortcut;
+            label.Visible = action.Length > 0;
             Panel cap = key.GetParent<Panel>();
-            cap.Visible = action.Length > 0;
-            float width = Mathf.Clamp(key.GetThemeFont("font").GetStringSize(shortcut, fontSize: key.GetThemeFontSize("font_size")).X + 12f, 22f, 128f);
-            cap.Size = new Vector2(width, 13f);
-            key.Size = new Vector2(width - 8f, 13f);
+            cap.Visible = label.Visible;
+            float keyTextWidth = key.GetThemeFont("font").GetStringSize(shortcut, fontSize: key.GetThemeFontSize("font_size")).X;
+            float width = Mathf.Clamp(Mathf.Ceil(keyTextWidth) + 8f, 20f, 96f);
+            float actionWidth = ExplorationHelpColumnWidth - width - 5f;
+            cap.Position = new Vector2(label.Position.X + ExplorationHelpColumnWidth - width, label.Position.Y);
+            cap.Size = new Vector2(width, 14f);
+            key.Size = new Vector2(width - 6f, 14f);
+            label.Size = new Vector2(actionWidth, 14f);
+            float textWidth = label.GetThemeFont("font").GetStringSize(action, fontSize: label.GetThemeFontSize("font_size")).X;
+            label.TooltipText = textWidth > actionWidth ? action : string.Empty;
         }
     }
 
@@ -638,16 +703,16 @@ public sealed partial class CampaignHud : Control
         {
             _promptOpeningSpirit.Text = CampaignScene.SpiritLine(openingSpirit!);
             _promptOpeningSpirit.TooltipText = _promptOpeningSpirit.Text;
-            _promptDefensiveFight.Text = $"{Loc.T("직접 지휘")} · {Loc.T("방어선")}";
+            _promptDefensiveFight.Text = $"{Loc.T("직접 지휘")}, {Loc.T("방어선")}";
             _promptDefensiveFight.TooltipText = Loc.T("보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다");
         }
         if (siege is not null)
         {
             _promptSurvey.Text = string.Join("\n",
-                $"{CampaignScene.TerrainName(siege.Field.Terrain)} · {BattleWeatherFx.NameOf(siege.Weather)}",
-                Loc.F("성문 폭 {0}칸 · 문루 두께 {1}칸", siege.Works.GateHalfWidth * 2, siege.Works.Thickness),
-                Loc.F("성문 내구도 {0} · 망루 {1}개", siege.GateHp, siege.Works.Towers),
-                Loc.F("충차 {0} · 공성탑 {1} · 사다리 {2}", siege.Kit.Rams, siege.Kit.Towers, siege.Kit.Ladders));
+                $"{CampaignScene.TerrainName(siege.Field.Terrain)}, {BattleWeatherFx.NameOf(siege.Weather)}",
+                Loc.F("성문 폭 {0}칸, 문루 두께 {1}칸", siege.Works.GateHalfWidth * 2, siege.Works.Thickness),
+                Loc.F("성문 내구도 {0}, 망루 {1}개", siege.GateHp, siege.Works.Towers),
+                Loc.F("충차 {0}, 공성탑 {1}, 사다리 {2}", siege.Kit.Rams, siege.Kit.Towers, siege.Kit.Ladders));
             string crew = siege.CrewLimit switch
             {
                 SiegeCrewLimit.Rations => Loc.T("공격군의 배급 부족으로 공성탑 운용 제한"),
@@ -660,17 +725,17 @@ public sealed partial class CampaignHud : Control
                 _promptSurvey.Text += "\n" + crew;
             }
 
-            _promptMapLegend.Text = Loc.T("회색 성벽 · 황색 성문 · 파란 수로 · 청록 여울");
+            _promptMapLegend.Text = Loc.T("회색 성벽, 황색 성문, 파란 수로, 청록 여울");
         }
         else if (showSurvey)
         {
             _promptSurvey.Text = string.Join("\n",
                 Loc.T("지역 주민이 전한 야전 약도"),
-                Loc.F("{0} · 은혜 {1}", CampaignScene.TerrainName(survey!.Field.Terrain), survey.Gratitude),
+                Loc.F("{0}, 은혜 {1}", CampaignScene.TerrainName(survey!.Field.Terrain), survey.Gratitude),
                 Loc.T("아군은 약도의 왼쪽에서 출전한다"));
             _promptMapLegend.Text = survey.Field.IsFlat
                 ? Loc.T("여울과 은폐 지형이 없는 들판")
-                : string.Join("\n", Loc.T("청록 여울 · 파랑 물 · 황토 고지"), Loc.T("녹색 숲 · 회녹색 늪 · 연갈색 길"));
+                : string.Join("\n", Loc.T("청록 여울, 파랑 물, 황토 고지"), Loc.T("녹색 숲, 회녹색 늪, 연갈색 길"));
         }
 
         _promptLanguage = Loc.Language;

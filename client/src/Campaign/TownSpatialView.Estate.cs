@@ -47,6 +47,7 @@ internal sealed partial class TownSpatialView
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
+        _windCanopy.Clear();
         _fieldRelief = null;
 
         Vector2 land = new(ManorField.Width, ManorField.Height);
@@ -186,8 +187,7 @@ internal sealed partial class TownSpatialView
             ground.SetShaderParameter("tint", tint);
         }
         _lanternPaper.EmissionEnabled = Daylight.IsNight(hour);
-        _used = 0;
-        _contactsUsed = 0;
+        BeginActorFrame();
     }
 
     private void FrameEstateCamera()
@@ -212,6 +212,7 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 EstatePick(Vector2 screen)
     {
+        FrameEstateCamera();
         Vector2 feet = ViewToGround(screen);
         float closest = 0f;
         foreach ((Rect2 lot, float roof) in _estateRoofBounds)

@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_gate_02_kitchen",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "기도에 들지 않은 손님",
+    "en": "The Guest Who Did Not Stay to Pray"
+  },
+  "text": {
+    "ko": "문 앞에서 처음으로 밥을 받아 간 사람은 관아에서 일하는 나룻배 사공이었다. 그는 언제 배를 띄우는지만 말하고 떠났다. 수영은 남은 밥을 퍼서 한 덩이씩 쌌다. 목하는 장부에 들인 곡식과 제 이름을 썼다. 전에 닫아 두려고 했던 문은 지나다니는 사람이 밀면 열리게 해 놨다.\n\n유진은 다음 배를 타는 날 누룽지를 해 와 솥가에 놓고 갔다. 자기가 밤에 배고팠을 때 이런 게 있었으면 좋았을 거라고 했다. 그날 유진이 어떤 기도를 했는지 아는 사람은 없었다.",
+    "en": "The first person at the door for a meal is a boatman who works for the court. He tells them when he sails and leaves. Suyeong packs what is left in small bundles. Mokha enters the grain and his own name in the book. The door he wanted to keep shut now opens when a passerby pushes it.\n\nThe next day Yujin takes the ferry, she leaves some scorched rice by the pot. She says she would have liked something like it the night she was hungry. Nobody knows what she prayed that day."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_gate_01_hearing",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_gate_01_hearing",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "opensRoadKitchen": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_vigil_gate_01_hearing",
+    "text": {
+      "ko": "곡식을 낸 사람은 장부에 서명했다. 떠나는 사람이 청하면 어느 쪽에 기도하는지 묻지 않고 밥을 쌌다.",
+      "en": "The keeper signed for the grain. Anyone who asked on the way out was given food without being asked where they prayed."
+    },
+    "roadMeal": {
+      "grain": 2,
+      "reserve": 30,
+      "place": {
+        "ko": "바람재 새벽 부엌",
+        "en": "the Baramjae dawn kitchen"
+      }
+    }
+  }
+}

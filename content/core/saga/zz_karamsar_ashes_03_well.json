@@ -1,0 +1,72 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_03_well",
+  "names": {
+    "ko": "우물 앞에서 어느 불을 부르는가",
+    "en": "Which Flame Do We Name at the Well"
+  },
+  "text": {
+    "ko": "미르자반에서 사르벤은 빈 병 하나와 닳은 줄을 탁자 위에 놓았다. 불지기 장로는 두 교단의 봉인을 받으면 어느 쪽도 우물문을 혼자 잠글 수 없다고 했다. 엘렌은 두 봉인을 함께 받을 수 없는 사람이 왔을 때 누가 문을 열어 줄지 물었다. 우린은 그동안 끊어진 줄의 값이 국고 장부에 들어 있는지부터 보았다.\n\n두 교단이 함께 우물을 지키게 할 수 있다. 순례 표를 거두는 일을 그만두고 대신 장터에 우물지기 삯을 낼 수도 있다. 공적인 약속을 미루고 두 사람이 겪은 일을 적어 두는 길도 있다.",
+    "en": "In Mirzavan, Sarven lays an empty bottle and a worn rope on the table. The Warden says that with both seals on the well neither church can lock it alone. Ellen asks who opens it for someone who can claim neither seal. Urin looks first for the broken ropes in the treasury book.\n\nYou can have both churches keep the well together. Or stop collecting pilgrim tokens and pay a keeper from the market instead. You can leave the public terms undecided and file the two accounts."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_karamsar_ashes_02_seal",
+      "core:saga/zz_karamsar_ashes_02_rope"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "두 교단이 함께 우물을 맡는다",
+        "en": "Put the well under both churches"
+      },
+      "text": {
+        "ko": "엘렌이 두 봉인 사이에 빈 물병을 그려 넣었다. 사르벤은 빈병을 든 사람이 먼저 물을 받고 나서 필요한 말을 할 수 있도록 우물 순서를 고치자고 했다. 벨타사르로 가져갈 문서는 미르자반의 기록관이 준비한다.",
+        "en": "Ellen draws an empty bottle between the two seals. Sarven asks that the person holding it be allowed to drink before anyone asks them to speak. The Mirzavan archive will prepare the writ for Beltasar."
+      },
+      "regionalJudgment": {
+        "cost": 42,
+        "order": 5
+      },
+      "piety": 7
+    },
+    {
+      "names": {
+        "ko": "순례 표를 걷지 않고 우물지기에게 삯을 준다",
+        "en": "Pay a keeper and take no pilgrim tokens"
+      },
+      "text": {
+        "ko": "우린이 해진 줄을 접어 두고 새로 꼴 품삯을 적었다. 물을 받기 전에 누구의 불을 섬기는지 물어보지 않는다. 사피간 우물에 걸 문서를 기록관에서 받아가기로 했다.",
+        "en": "Urin folds the worn rope and writes down wages for twisting a new one. Nobody will be asked which flame they serve before drawing water. The archive will provide a notice to hang at the Safigan well."
+      },
+      "regionalJudgment": {
+        "cost": 68,
+        "order": 9
+      },
+      "repute": 6
+    },
+    {
+      "names": {
+        "ko": "새 규칙을 미루고 두 증언을 남긴다",
+        "en": "File both accounts and defer the rule"
+      },
+      "text": {
+        "ko": "사르벤이 우물을 지키던 날과 우린이 줄을 꼬던 날을 같은 장에 옮겼다. 아직 어느 쪽의 인장도 받지 못했다. 물동이 값을 먼저 물어볼 사람이 누르도스에 오면 그 장을 보여 주기로 했다.",
+        "en": "Sarven puts the days he kept the well beside the days Urin made rope for it. Neither seal is on the sheet. It will wait at Nurdos for whoever comes first to ask the price of drawing water."
+      },
+      "stress": 3
+    }
+  ],
+  "ai": 2,
+  "wait": 10
+}

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_17_sealed_wages_1",
+  "names": {
+    "ko": "첫 글자를 쓰는 동안",
+    "en": "While He Wrote the First Letter"
+  },
+  "text": {
+    "ko": "백수관에서 아이는 아버지 이름을 보고 자기 이름을 쓰기 시작했다. 첫 글자가 너무 커서 둘째 글자를 넣을 자리가 없었다. 판정관은 종이를 새로 내주고 집에 가져갈 영수증에는 이름 두 개가 다 들어가게 해 주었다. 관아에 남긴 사본에는 봉인 번호와 돈 액수만 적었다. 다음 차례에는 그 집 가족에게도 뜻을 물어야 했다. 해온은 아이가 첫 글자를 다 쓸 때까지 기다렸다.",
+    "en": "At Baeksu the boy sees his father's name and starts to write his own. He makes his first character so big there is no room for the second. The examiner gives him another sheet and makes sure both names go on the receipt for home. The court keeps a copy with only the seal number and the sum. The next family will have to give their own consent. Haeon waits for the boy to finish the first character."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_16_sealed_wages",
+        "days": 26
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_16_sealed_wages",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_16_sealed_wages",
+    "text": {
+      "ko": "백수관은 봉인 번호로 지출을 기록했다. 아이가 집에 가져간 영수증에는 아버지와 아이의 이름이 함께 남았다.",
+      "en": "Baeksu recorded the payment by seal number. On the receipt the boy took home, his father's name stood beside his own."
+    }
+  }
+}

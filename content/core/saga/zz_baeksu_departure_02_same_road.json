@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zz_baeksu_departure_02_same_road",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "갈림길 너머의 매듭",
+    "en": "A Knot Beyond the Fork"
+  },
+  "text": {
+    "ko": "돌골 앞 갈림길에 연서가 먼저 와 있었다. 발에서 풀린 끈을 다시 묶고는 주막에서 받은 영수증을 손바닥에 얹었다. 이미 첫날은 주막에서 잤고, 오늘은 베틀 수리공의 작업장에서 잘 수 있겠다고 했다. 연서는 어머니가 남긴 천을 꺼냈다. 그 천을 짤 때 어느 소리가 났는지 물어볼 참이라고 했다. 왜 더 따라오지 않아도 되느냐는 말은 당신 쪽에서 먼저 삼켰다.\n\n연서는 모은에게 주려고 썼던 쪽지에서 주막 이름을 스스로 지웠다. 그 대신 갈림길에 걸려 있던 헝겊 매듭을 그렸다. 그 밑에 오래 앉아 있어도 어느 집에 들를 건지 묻는 사람이 없었다고 했다. 수리공은 다음에 통행이 막힌 날에 앉을 곳을 찾는 사람이 있을 테니 거기 비가림이나 하나 달자고 했다. 그 뒤로 돌골에서 그 자리에 이름을 새길 때는 집주인 이름 대신 바람을 막아 준 쪽을 새겼다.",
+    "en": "Yeonseo is already at the fork outside Dolgol. She reties a loose strap, then sets the innkeeper's receipt in your palm. She slept there the first night. Tonight she can sleep in the loom repairer's shop. She takes out a piece of cloth her mother left her. She wants to ask what the loom would have sounded like while she was weaving it. You swallow the impulse to ask why she needs nobody to go farther with her.\n\nYeonseo crosses out the inn's name on a slip for Moeun. She draws the knot of cloth that hangs at the fork in its place. She sat beneath it a long while, and nobody asked which house she meant to visit. The loom repairer proposes a little roof for the next person stranded when the road closes. Afterward, when Dolgol carved that place a name, it named the side that kept off the wind instead of the owner of the land."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "days": 5
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "option": 0
+      }
+    ],
+    "arriveFrom": "core:region/baeksugwan"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_departure_01_latch",
+    "text": {
+      "ko": "연서는 돌골까지 길동무를 택했다. 거기서 먼저 돌아가라고 말할 수 있었고, 갈림길에는 쉬어 가는 사람을 위한 비가림이 남았다.",
+      "en": "Yeonseo chose company to Dolgol and could ask it to turn back. A shelter for anyone who stops stood at the fork."
+    },
+    "memorial": {
+      "region": "core:region/dolgol",
+      "names": {
+        "ko": "바람을 막아 준 쪽",
+        "en": "The Side That Kept Off the Wind"
+      },
+      "text": {
+        "ko": "갈림길의 낮은 돌에 헝겊이 묶여 있다. 돌 아래에는 마른 땅이 남는다. 무릎을 꿇어도 앉아 쉬어도 된다.",
+        "en": "Cloth is tied to the low stone at the fork. The ground beneath it stays dry. There is room to kneel or to sit."
+      }
+    }
+  }
+}

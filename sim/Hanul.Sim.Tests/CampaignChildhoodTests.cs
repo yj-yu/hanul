@@ -273,6 +273,101 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(100 - CampaignWorld.ResponsibilitySilver, other.Silver);
     }
 
+    [Theory]
+    [InlineData(ChildhoodResponse.HearThem, false, 0)]
+    [InlineData(ChildhoodResponse.HearThem, true, 1)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, false, 1)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, true, 0)]
+    [InlineData(ChildhoodResponse.Unresolved, false, -1)]
+    public void AnHeirCanPutAChildhoodLessonIntoPracticeAfterTheHandover(
+        ChildhoodResponse response, bool parentDies, int choice)
+    {
+        (CampaignSetup setup, CampaignWorld world, Character parent, Character child) = Family();
+        int parentId = parent.Id;
+        int childId = child.Id;
+        int here = parent.Region;
+        int player = CampaignWorld.HeroPlayerId(parentId);
+        int heirPlayer = CampaignWorld.HeroPlayerId(childId);
+        parent.Silver = 200;
+        world.Factions[parent.Faction].Silver = 5000;
+        AddFamine(world, here);
+        Relieve(world, parent.Faction, here);
+        Assert.Equal(ChildhoodExample.Relief, Assert.Single(world.ChildhoodOf(childId)).Example);
+        if (response != ChildhoodResponse.Unresolved)
+        {
+            Teach(world, parent.Faction, childId, 0, response);
+        }
+
+        world.Advance(new SimCommand[] { new ClaimHeroCommand
+            { Tick = world.Tick, PlayerId = player, Sequence = 1, CharacterId = parentId } });
+        int adulthood = child.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(world, adulthood);
+        world.PeopleDaily(adulthood);
+        Assert.True(world.IsHero(parentId));
+        Assert.False(world.IsHero(childId));
+        world.Advance(new SimCommand[] { new NameSuccessorCommand
+            { Tick = world.Tick, PlayerId = player, Sequence = 2, CharacterId = childId } });
+        Assert.Equal(childId, world.NamedSuccessorOf(parentId));
+        if (parentDies)
+        {
+            world.Die(parent, world.Day, CampaignEventKind.CharacterDied, parent.Faction);
+        }
+        else
+        {
+            world.Advance(new SimCommand[] { new RetireCommand { Tick = world.Tick, PlayerId = player, Sequence = 3 } });
+        }
+        Assert.True(world.IsHero(childId));
+        Assert.False(world.IsHero(parentId));
+        Assert.DoesNotContain(world.SagaLog, entry => world.SagaBeats[entry.Beat].Id.Name.StartsWith("zz_heirs_bowl"));
+
+        world = Reload(world, setup);
+        child = world.CharacterById(childId)!;
+        child.Region = here;
+        child.Silver = 200;
+        AdvanceToDay(world, adulthood + 2);
+        if (response == ChildhoodResponse.Unresolved)
+        {
+            Assert.DoesNotContain(world.SagaLog, entry => world.SagaBeats[entry.Beat].Id.Name.StartsWith("zz_heirs_bowl"));
+            return;
+        }
+
+        string lesson = response == ChildhoodResponse.HearThem ? "heard" : "trusted";
+        int opening = world.BeatIndex(ContentId.Parse($"core:saga/zz_heirs_bowl_01_{lesson}"));
+        SagaEntry first = Assert.Single(world.SagaLog, entry => entry.Hero == childId && entry.Beat == opening);
+        Assert.Equal(parentId, first.Subject);
+        Assert.Equal(here, first.Region);
+        int index = Enumerable.Range(0, world.SagaLog.Count).Single(i => world.SagaLog[i] == first);
+        int silverBefore = child.Silver;
+        int reputeBefore = world.ReputeIn(childId, here);
+        int pietyBefore = world.PietyOf(child);
+        world.Advance(new SimCommand[] { new ChooseSagaCommand
+            { Tick = world.Tick, PlayerId = heirPlayer, Sequence = 4, Entry = index, Option = choice } });
+        Assert.Equal(choice, world.SagaChosen(index));
+        Assert.Equal(silverBefore - (choice == 0 ? 12 : 8), child.Silver);
+        Assert.Equal(reputeBefore + (choice == 0 ? 7 : 0), world.ReputeIn(childId, here));
+        Assert.Equal(pietyBefore + (choice == 1 ? 2 : 0), world.PietyOf(child));
+
+        world = Reload(world, setup);
+        child = world.CharacterById(childId)!;
+        SagaVisit visit = Assert.Single(world.PromisedSagaVisits(childId), candidate => candidate.SourceEntry == index);
+        Assert.Equal(here, visit.Region);
+        Assert.Equal(first.Day + (choice == 0 ? 8 : 14), visit.EarliestDay);
+        string result = choice == 0 ? "gate" : "ledger";
+        string other = choice == 0 ? "ledger" : "gate";
+        int outcome = world.BeatIndex(ContentId.Parse($"core:saga/zz_heirs_bowl_02_{lesson}_{result}"));
+        int unchosen = world.BeatIndex(ContentId.Parse($"core:saga/zz_heirs_bowl_02_{lesson}_{other}"));
+        AdvanceToDay(world, visit.EarliestDay - 1);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == childId && entry.Beat == outcome);
+        child.Region = world.LinksOf(here).First(region => !world.IsSea(region));
+        AdvanceToDay(world, visit.EarliestDay + 1);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == childId && entry.Beat == outcome);
+        child.Region = here;
+        AdvanceToDay(world, visit.EarliestDay + 3);
+        Assert.Single(world.SagaLog, entry => entry.Hero == childId && entry.Beat == outcome);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == childId && entry.Beat == unchosen);
+        Assert.DoesNotContain(world.PromisedSagaVisits(childId), candidate => candidate.SourceEntry == index);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Parent, Character Child) Family(bool acrossContinents = false)
     {
         for (ulong seed = 1; seed <= 25; seed++)
@@ -312,6 +407,14 @@ public sealed class CampaignChildhoodTests
     private static void Teach(CampaignWorld world, int court, int child, int stage, ChildhoodResponse response) =>
         world.Advance(new SimCommand[] { new ChildhoodLessonCommand { Tick = world.Tick, PlayerId = court,
             Sequence = 0, Child = child, Stage = stage, Response = response } });
+
+    private static void AdvanceToDay(CampaignWorld world, int day)
+    {
+        while (world.Day < day)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+    }
 
     private static void AtDay(CampaignWorld world, int day) =>
         typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, day * CampaignWorld.TicksPerDay);

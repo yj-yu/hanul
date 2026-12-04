@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_public_03_0",
+  "names": {
+    "ko": "붓 두 자루가 남긴 말",
+    "en": "What the Two Brushes Left"
+  },
+  "text": {
+    "ko": "태경의 회답에는 두 사람 증언 가운데 같은 말만 옮겨져 있었다. ‘물이 오지 않았다’는 말은 둘 다 적었다. 물을 빌려 간 집이 장정 하나를 잃었다는 말은 한 사람만 적었다. 바람재로 돌아온 아름은 두 증인을 다시 불렀다. 이번에는 서로의 문장을 보고 한참 기다린 다음, 빠진 말이 정말 빠져야 하는지부터 물었다.",
+    "en": "The reply from Taegyeong repeats only what appeared in both accounts. Both witnesses wrote that the water did not come. Only one wrote that the borrowing household had lost a man to the levy. When Areum returns, she calls in both witnesses again. This time she lets each read the other's words, then asks whether the missing line really has to stay missing."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_public_02",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_public_02",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_public_02",
+    "text": {
+      "ko": "말로 한 청원이 태경에 닿았다. 증인 둘이 모두 적지 않은 말은 답장에서 빠졌고, 아름은 빠진 말도 다시 물었다.",
+      "en": "A spoken petition reached Taegyeong. What only one witness wrote was left out of the reply, and Areum asked about the words that had been dropped."
+    }
+  }
+}

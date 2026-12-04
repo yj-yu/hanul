@@ -1,0 +1,15 @@
+{
+  "id": "core:action/share_road_food",
+  "category": "talk",
+  "names": {
+    "ko": "길손에게 먹을 것 나누기",
+    "en": "Share food on the road"
+  },
+  "text": {
+    "ko": "가까이 지나가는 {other}에게 망태의 먹을 것을 한 몫 건넨다.",
+    "en": "Give {other} one portion from your satchel as they pass."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "share_road_food"
+}

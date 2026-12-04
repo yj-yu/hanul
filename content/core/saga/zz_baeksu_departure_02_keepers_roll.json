@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_baeksu_departure_02_keepers_roll",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "보증하는 사람만 이름을 쓴다",
+    "en": "Only the Guarantor Gives a Name"
+  },
+  "text": {
+    "ko": "청하현에서 문지기가 연서에게 어느 집에서 나왔느냐고 물었다. 모은은 그 질문을 대신 받아 자기 이름을 댔다. 문지기가 보증서를 다시 보았다. 이 사람과 내일도 같이 다닐 거냐고 묻자 모은은 오늘 여기서 문이 열리는 데까지만 증언한다고 했다. 연서는 그제야 내일은 혼자 베틀을 보러 가겠다고 말했다.\n\n돌아가는 길에 모은은 관문에서 자기 이름을 들은 사람이 부엌 일을 물을까 봐, 한동안 아이들을 데리러 가지 못하겠다고 말했다. 같이 일하던 사람들이 대신 가 주기로 했다. 백수관 사람들도 보증서를 받아 보았다. 해마다 찬 바람이 처음 들 때, 자기 관문의 바깥문에서 먼저 보증할 사람을 불러 어디까지 책임질지 묻기로 했다. 문 밖으로 나오는 사람 이름은 그날에도 쓰지 않기로 했다.",
+    "en": "At Cheongha the gatekeeper asks Yeonseo which household she left. Moeun takes the question and gives her own name. The keeper looks at the warrant again. He asks if she will go wherever Yeonseo goes tomorrow. Moeun says she can testify only as far as the gate opening today. Only then does Yeonseo say she will go to see the looms on her own tomorrow.\n\nOn the way back, Moeun says she will need someone else to pick up the children for a while. A person who heard her name at the gate might ask where she cooks. Those who work with her agree to go. The keepers at Baeksu read the warrant too. When the first cold comes each year, they will call willing guarantors to their outer gate and ask how far their oath goes. The people coming out of the gate will still give no names that day."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "days": 7
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_departure_01_latch",
+        "option": 1
+      }
+    ],
+    "arriveFrom": "core:region/baeksugwan"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_departure_01_latch",
+    "text": {
+      "ko": "모은은 자기 이름으로 오늘 문이 열리는 데까지만 보증했다. 백수관은 그 보증서를 읽고 해마다 보증을 자청한 사람을 먼저 불렀다.",
+      "en": "Moeun gave her name only as far as seeing the gate open that day. Baeksu read the warrant and called for willing guarantors first each year."
+    }
+  }
+}

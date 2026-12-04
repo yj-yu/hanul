@@ -1,0 +1,20 @@
+{
+  "id": "core:lore/zz_two_bells_harvest_letters",
+  "names": {
+    "ko": "첫서리 뒤의 쪽지",
+    "en": "The Notes after First Frost"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "미르자반은 배급을 알린 날과 사람들이 그 말을 들은 날을 따로 적었다.",
+    "en": "Mirzavan wrote the day it posted notice and the day people heard of it on different lines."
+  },
+  "text": {
+    "ko": "우린은 겨울이 끝나기 전에 두 날짜를 한 장에 모았다. 곳간 문에 글을 붙인 날과 처음으로 찾아온 사람에게 그 말을 읽어 준 날이었다. 어떤 집은 이웃의 그릇을 돌려주러 왔다가 배급이 다시 시작됐다는 말을 들었다. 어떤 집은 나루가 막힌 동안 끝내 소식을 듣지 못했다.\n\n사본에는 그해 곡식을 얼마나 나누었는지도 적었다. 아렐의 어머니는 다음 사람이 이 장을 읽거든, 곡식을 건넨 날과 사람들이 받을 수 있었던 날을 손가락 두 개로 짚어 달라고 부탁했다.",
+    "en": "Before winter ended, Urin put two dates on one page: when the notice went on the granary door, and when someone first read it aloud to a visitor. Some households only heard that rations had resumed when they came to return a neighbor's bowl. Others heard nothing while the ferry was closed.\n\nThe copy also shows how much grain was issued that year. Arel's mother asks whoever next reads it to put one finger on the day grain was sent and another on the day someone could actually collect it."
+  },
+  "source": {
+    "ko": "미르자반의 겨울을 지켜본 이가 태경 심의에 가져온 사본",
+    "en": "A copy brought to the Taegyeong hearing by a witness of the winter in Mirzavan"
+  }
+}

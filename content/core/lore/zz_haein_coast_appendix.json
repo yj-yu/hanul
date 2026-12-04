@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_haein_coast_appendix",
+  "names": {
+    "ko": "태경에 맡긴 두 물때 기록",
+    "en": "Two Tide Accounts Filed at Taegyeong"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "태경에 제출한 두 기록은 물이 되돌아오는 순서를 해안에서도 확인하라고 요구한다.",
+    "en": "The two accounts filed at Taegyeong ask that the coast be heard when officials check the returning water."
+  },
+  "text": {
+    "ko": "나마궁 전승장과 산호못 매듭줄을 옮겨 적은 종이가 천추 복원 서류에 함께 묶였다. 노래가 멎은 때와 바다가 물러난 때의 순서는 두 기록이 다르다. 물이 돌아오는 시험에서는 태경 시각과 해안 시각을 나란히 적고, 맞지 않을 때 어느 쪽에서 본 것인지 함께 적기로 했다.",
+    "en": "Copies of the Nama Palace testimony and the Corallagoon rope are tied into the Heavenspire restoration papers. They disagree on the order in which the singing stopped and the sea drew back. When the returning water is tested, the archive is to record the capital's time alongside the coast's, and name the place of observation wherever the two disagree."
+  },
+  "source": {
+    "ko": "백리 소연이 해안 기록 두 장에 붙인 접수증",
+    "en": "Baekri Soyeon's receipt for the two coastal accounts"
+  },
+  "order": 50,
+  "accountOf": "core:lore/night_scattered"
+}

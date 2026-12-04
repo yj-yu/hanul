@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_01_notice",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "다리를 건너온 말",
+    "en": "Word from Across the Bridge"
+  },
+  "text": {
+    "ko": "바람재 장터에서 문서를 읽어 준 날, 늙은 염색공이 남쪽 여울 이름을 바로잡았다. 그 길에는 다리가 두 개 있고 겨울에 남아 있는 것은 하나라고 했다. 태경의 예담은 그 말을 듣고 먼저 보내기로 했던 밀가루 수레를 돌렸다. 수레꾼은 그날 값을 다 받았지만, 기다리던 빵집은 다음 날 아침에 불을 켰다.\n\n나루의 당번은 염색공의 이름을 종이에 옮겨 쓰기 전에 그가 허락한 말이 어디까지였는지 다시 물었다. 해온은 나무에 못 자국이 난 두 번째 다리 쪽을 먼저 보았다. 그곳으로 가던 아이들에게 염색공이 목청을 높여 돌아갈 길을 읽어 주었다.",
+    "en": "On the day they read out the notice at the Baramjae market, an old dyer corrects the name of the southern crossing. There are two bridges there, he says, and only one stands through winter. Yedam sends the capital's first flour cart round the long way. The carter is paid for the day, and the bakery waiting for him lights its ovens next morning.\n\nBefore copying the dyer's name, the ferry keeper checks how much of the account the man agreed to put in writing. Haeon looks first toward the second bridge, where nails once held the planks. The dyer raises his voice and reads the way round to the children already heading for it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_04_restoration",
+        "option": 4
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_04_restoration",
+    "text": {
+      "ko": "바람재에서는 다리가 막힌다는 소식을 통행하는 사람에게 읽어 주었다. 당번은 돌아온 말을 듣고 밀가루 수레의 길을 바꿨다.",
+      "en": "Baramjae read the notice to people who used the bridge. When a correction came back, the keeper changed the flour cart's route."
+    }
+  }
+}

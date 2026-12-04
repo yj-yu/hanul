@@ -59,7 +59,7 @@ public partial class CampaignScene
             CampGameDef def = World.CampGameDefs[game];
             CampGameQuote quote = World.QuoteCampGame(hero, army, game);
             string? reason = CampGameBlock(run, hero, army, game);
-            string body = def.Description.Local() + "\n" + Loc.F("사기 {0} → {1} · 피로 {2} → {3} · 은 {4}",
+            string body = def.Description.Local() + "\n" + Loc.F("사기 {0} → {1}, 피로 {2} → {3}, 은 {4}",
                 army.Morale.FloorToInt(), quote.Morale.FloorToInt(), army.Fatigue.FloorToInt(), quote.Fatigue.FloorToInt(), quote.Silver);
             return (def.Names.Local(), body, new[]
             {
@@ -69,8 +69,8 @@ public partial class CampaignScene
             });
         }
 
-        string summary = Loc.F("군사 사기 {0} · 피로 {1}", army.Morale.FloorToInt(), army.Fatigue.FloorToInt())
-            + "  ·  " + Loc.F("보유 은 {0}", hero.Silver);
+        string summary = Loc.F("군사 사기 {0}, 피로 {1}", army.Morale.FloorToInt(), army.Fatigue.FloorToInt())
+            + ", " + Loc.F("보유 은 {0}", hero.Silver);
         const int pageSize = DoorCard.MaxChoices - 2;
         int pages = (games.Count + pageSize - 1) / pageSize;
         _campGamePage = Math.Clamp(_campGamePage, 0, pages - 1);
@@ -79,13 +79,13 @@ public partial class CampaignScene
         {
             CampGameDef def = World.CampGameDefs[game];
             CampGameQuote quote = World.QuoteCampGame(hero, army, game);
-            string hint = Loc.F("사기 +{0} · 피로 −{1} · 은 {2}", (quote.Morale - army.Morale).FloorToInt(),
+            string hint = Loc.F("사기 +{0}, 피로 −{1}, 은 {2}", (quote.Morale - army.Morale).FloorToInt(),
                 (army.Fatigue - quote.Fatigue).FloorToInt(), quote.Silver);
             choices.Add(new DoorChoice(def.Names.Local(), null, () => _campGameDetail = game, hint, KeepOpen: true));
         }
         if (pages > 1)
         {
-            choices.Add(new DoorChoice(Loc.F("다른 놀이 · {0}/{1}", _campGamePage + 1, pages), null,
+            choices.Add(new DoorChoice(Loc.F("다른 놀이, {0}/{1}", _campGamePage + 1, pages), null,
                 () => _campGamePage = (_campGamePage + 1) % pages, KeepOpen: true));
         }
         choices.Add(close);
@@ -127,7 +127,7 @@ public partial class CampaignScene
     {
         if (entry.Kind == CampaignEventKind.CampGameHeld && entry.CharacterA == _run?.HeroId && _campGamesCard is { IsOpen: true } card)
         {
-            card.Notice(Loc.F("놀이를 열었다 · 사기 +{0} · 피로 −{1}", entry.Amount, entry.ArmyB));
+            card.Notice(Loc.F("놀이를 열었다, 사기 +{0}, 피로 −{1}", entry.Amount, entry.ArmyB));
         }
     }
 }

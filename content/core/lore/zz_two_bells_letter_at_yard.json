@@ -1,0 +1,16 @@
+{
+  "id": "core:lore/zz_two_bells_letter_at_yard",
+  "names": {
+    "ko": "청하현에서 받아 간 편지",
+    "en": "The Letter Received at Cheongha"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "청하현 짐터에서 한 사람이 자기 앞으로 온 편지를 받아 갔다.",
+    "en": "A man at the Cheongha yard claimed a letter meant for him."
+  },
+  "text": {
+    "ko": "짐터에는 인하가 적어 둔 노래가 전해졌다. 답할 말은 받은 사람이 자기 손으로 고르기로 했다.",
+    "en": "Inha’s song reached the yard. The person who received it would decide what to write in reply."
+  }
+}

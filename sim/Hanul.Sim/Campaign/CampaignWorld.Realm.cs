@@ -730,8 +730,26 @@ public sealed partial class CampaignWorld
             return def.Days;
         }
 
+        return GreatWorkBuildDays(def, SagaGreatWorkDays(faction));
+    }
+
+    /// <summary>How long the court's great work would take if started under the proposed design.</summary>
+    public int? PreviewSagaBuildDays(SagaEntry entry, SagaOption option)
+    {
+        if (option.GreatWorkDays is not int adjustment || !ValidFaction(entry.Court))
+        {
+            return null;
+        }
+
+        ContentId culture = _factions[entry.Court].Culture;
+        BuildingDef[] works = _buildingDefs.Where(def => def.Wonder && def.Culture == culture).ToArray();
+        return works.Length == 1 ? GreatWorkBuildDays(works[0], adjustment) : null;
+    }
+
+    private static int GreatWorkBuildDays(BuildingDef def, int adjustment)
+    {
         int limit = def.Days / 4;
-        return def.Days + Math.Clamp(SagaGreatWorkDays(faction), -limit, limit);
+        return def.Days + Math.Clamp(adjustment, -limit, limit);
     }
 
     private bool ProducesGood(int region, ContentId good)
@@ -854,7 +872,7 @@ public sealed partial class CampaignWorld
         }
 
         RegionRealm realm = _regionRealm[region];
-        if (realm.Project < 0 || realm.ProjectDays <= 1)
+        if (realm.Project < 0 || realm.ProjectDays <= 1 || ConstructionHoldDays(region) > 0)
         {
             return -1;
         }
@@ -1083,7 +1101,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (realm.Project >= 0 && !contested && !raided)
+        if (realm.Project >= 0 && !contested && !raided && ConstructionHoldDays(r) == 0)
         {
             realm.ProjectDays--;
             if (realm.ProjectDays <= 0)
@@ -1799,6 +1817,9 @@ public sealed partial class CampaignWorld
 
     // ---------------------------------------------------------------- victory
 
+    /// <summary>Days of custody required by this court's current great work, including recorded terms.</summary>
+    public int WonderDaysNeeded(int faction) => Math.Max(0, _victoryRules.WonderDays + (SagaWonderTermsOf(faction)?.Days ?? 0));
+
     private void CheckVictory()
     {
         if (_victor >= 0 || Day < _victoryRules.MinDay)
@@ -1831,7 +1852,7 @@ public sealed partial class CampaignWorld
             {
                 kind = VictoryKind.Conquest;
             }
-            else if (_factionRealm[f].WonderDay >= 0 && Day - _factionRealm[f].WonderDay >= _victoryRules.WonderDays)
+            else if (_factionRealm[f].WonderDay >= 0 && Day - _factionRealm[f].WonderDay >= WonderDaysNeeded(f))
             {
                 kind = VictoryKind.Heavenspire;
             }

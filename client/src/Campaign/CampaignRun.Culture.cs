@@ -42,7 +42,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.TraditionAdopted => Loc.F("{0} ❖ {1} 전통 {2} 받아들였다 (명성 -{3})", when, PeopleText.Subject(who), PeopleText.Object(TraditionName(e.Value)), e.Amount),
             CampaignEventKind.TraditionDropped => Loc.F("{0} {1} 전통 {2} 내려놓았다", when, PeopleText.Subject(court), PeopleText.Object(TraditionName(e.Value))),
-            CampaignEventKind.AgeReached => Loc.F("{0} ❖ {1} {2}에 들어섰다 · 전통 자리가 늘었다", when, PeopleText.Subject(court),
+            CampaignEventKind.AgeReached => Loc.F("{0} ❖ {1} {2}에 들어섰다, 전통 자리가 늘었다", when, PeopleText.Subject(court),
                 e.Value >= 0 && e.Value < World.AgeList.Count ? World.AgeList[e.Value].Names.Local() : "?"),
             CampaignEventKind.CultureAccepted => Loc.F("{0} {1} {2} 사람들을 한 식구로 받아들였다", when, PeopleText.Subject(court), CultureNameAt(e.Value)),
             _ => null,

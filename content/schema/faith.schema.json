@@ -125,6 +125,12 @@
         "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$"
       }
     },
+    "guestShrines": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:region/[a-z][a-z0-9_-]*$" },
+      "description": "Land shrines where a hero can perform a personal rite without adding a political holy site."
+    },
     "startCultures": {
       "type": "array",
       "items": {

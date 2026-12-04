@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_05_seals",
+  "names": {
+    "ko": "봉인이 없는 병",
+    "en": "The Bottle without a Seal"
+  },
+  "text": {
+    "ko": "벨타사르 우물문은 두 봉인이 있어서 한쪽 당번이 늦어도 다른 쪽에서 열 수 있었다. 우물에 처음 온 아이는 두 교단 이름을 다 쓰느라 물받는 줄에서 밀렸다. 엘렌은 아이 병에 물을 채운 뒤 봉인 없는 병을 올려 둘 받침을 하나 더 놓았다. 자기 할아버지 이름을 거기에 쓰지는 않았다.",
+    "en": "At Beltasar either keeper can open the well if the other one is late. A child new to the well falls out of the queue trying to write both churches' names. Ellen fills the child's bottle and sets out a stand for bottles that bear no seal. She does not put her grandfather's name on it."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "when": {
+    "reach": [
+      "core:region/beltasar"
+    ],
+    "atRest": true,
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "option": 0
+      }
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_03_well",
+        "days": 18
+      }
+    ],
+    "knowsAll": [
+      "core:lore/zz_karamsar_ashes_seals"
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_03_well",
+    "text": {
+      "ko": "두 교단이 우물을 함께 열었다. 교단 이름을 적기 어려운 아이도 마실 수 있도록 봉인 없는 병을 둘 자리를 냈다.",
+      "en": "Both churches opened the well together. They made a place for bottles with no seal so a child who could not write either name could drink."
+    }
+  }
+}

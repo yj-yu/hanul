@@ -10,7 +10,7 @@ using Hanul.Sim.Content;
 namespace Hanul.Client.Campaign;
 
 /// <summary>
-/// Stratagems and talk (계책·소문, Shift+R). The stratagems page lists the nine stratagems with what each costs and asks,
+/// Stratagems and talk (계책, 소문, Shift+R). The stratagems page lists the nine stratagems with what each costs and asks,
 /// lets the player pick a target (and, for a provocation, who takes the blame), shows the odds, and tries it as the
 /// player's schemer; the plots under way and the ambushes laid are listed under it. The talk page shows what is said
 /// where the schemer stands, swollen as it has travelled, with a mark on what smells planted, and the talk the schemer
@@ -244,7 +244,7 @@ public partial class StratagemScreen : Panel
             return;
         }
 
-        _title!.Text = Loc.F("{0}의 계책 · 계책력 {1}", schemer.Shown(), world.CunningOf(schemer));
+        _title!.Text = Loc.F("{0}의 계책, 계책력 {1}", schemer.Shown(), world.CunningOf(schemer));
         if (_page == 0)
         {
             DrawStratagems(world, schemer);
@@ -319,8 +319,8 @@ public partial class StratagemScreen : Panel
         _body.AddChild(text);
         text.Size = new Vector2(w, 38);
         string terms = def.Ploy
-            ? Loc.F("은 {0} · 곧바로 퍼진다 · 필요한 계책력 {1}", def.Cost, def.Cunning)
-            : Loc.F("은 {0} · {1}일 걸림 · 필요한 계책력 {2}", def.Cost, def.Days, def.Cunning);
+            ? Loc.F("은 {0}, 곧바로 퍼진다, 필요한 계책력 {1}", def.Cost, def.Cunning)
+            : Loc.F("은 {0}, {1}일 걸림, 필요한 계책력 {2}", def.Cost, def.Days, def.Cunning);
         _body.AddChild(Widgets.Text(terms, TextStyle.Small, new Vector2(x, top + 58), new Vector2(w, 12), UiPalette.Gold));
 
         List<int> targets = Targets(kind, schemer);
@@ -351,7 +351,7 @@ public partial class StratagemScreen : Panel
         }
         else if (def.Ploy)
         {
-            rows.Add((Loc.F("소문이 닿는 거리 {0}고을 · 멀리 갈수록 부풀고, 눈 밝은 이가 있는 곳에서는 들통날 수 있다", def.Reach + world.CunningOf(schemer) / 25), UiPalette.CreamLo));
+            rows.Add((Loc.F("소문이 닿는 거리 {0}고을, 멀리 갈수록 부풀고, 눈 밝은 이가 있는 곳에서는 들통날 수 있다", def.Reach + world.CunningOf(schemer) / 25), UiPalette.CreamLo));
         }
 
         float y = top + 74;
@@ -379,7 +379,7 @@ public partial class StratagemScreen : Panel
         foreach (Plot plot in world.Plots.Where(p => p.Owner == schemer.Id))
         {
             int left = Math.Max(0, plot.ReadyDay - world.Day);
-            _body.AddChild(Widgets.Text(Loc.F("· {0} — {1}, {2}일 남음", run.WileName(plot.Kind), TargetName(plot.Kind, plot.Target), left), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.CreamLo));
+            _body.AddChild(Widgets.Text(Loc.F(", {0} — {1}, {2}일 남음", run.WileName(plot.Kind), TargetName(plot.Kind, plot.Target), left), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.CreamLo));
             y += 12;
         }
 
@@ -387,12 +387,12 @@ public partial class StratagemScreen : Panel
         {
             foreach (Ambush ambush in world.Ambushes.Where(a => a.Faction == schemer.Faction))
             {
-                _body.AddChild(Widgets.Text(Loc.F("· 복병: {0}, {1}일 더 숨어 있다", run.RegionName(ambush.Region), Math.Max(0, ambush.Until - world.Day)), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.Jade));
+                _body.AddChild(Widgets.Text(Loc.F(", 복병: {0}, {1}일 더 숨어 있다", run.RegionName(ambush.Region), Math.Max(0, ambush.Until - world.Day)), TextStyle.Small, new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.Jade));
                 y += 12;
             }
         }
 
-        _hint!.Text = Loc.T("↑↓ 계책 · A 대상 · S 탓할 나라 · Enter 실행 · Tab 소문 · Esc 닫기");
+        _hint!.Text = Loc.T("↑↓ 계책, A 대상, S 탓할 나라, Enter 실행, Tab 소문, Esc 닫기");
     }
 
     /// <summary>A line about the target that the choice turns on: loyalty for a general, food and the general's wits for an army, the ground for an ambush.</summary>
@@ -406,7 +406,7 @@ public partial class StratagemScreen : Panel
             case WileKind.Praise:
             {
                 Character? person = world.CharacterById(target);
-                return person is null ? null : Loc.F("{0} · 명성 {1} · 충성 {2} · 계책력 {3}", _run!.FactionName(person.Faction), person.Fame, person.Loyalty, world.CunningOf(person));
+                return person is null ? null : Loc.F("{0}, 명성 {1}, 충성 {2}, 계책력 {3}", _run!.FactionName(person.Faction), person.Fame, person.Loyalty, world.CunningOf(person));
             }
 
             case WileKind.Sabotage:
@@ -419,7 +419,7 @@ public partial class StratagemScreen : Panel
                 }
 
                 string wits = world.CharacterById(army.General) is { } general ? world.CunningOf(general).ToString(System.Globalization.CultureInfo.InvariantCulture) : "-";
-                return Loc.F("{0}명 · 군량 {1}일 · 적장 계책력 {2}", army.Strength, army.Food.FloorToInt(), wits);
+                return Loc.F("{0}명, 군량 {1}일, 적장 계책력 {2}", army.Strength, army.Food.FloorToInt(), wits);
             }
 
             case WileKind.Ambush:
@@ -476,14 +476,14 @@ public partial class StratagemScreen : Panel
 
         foreach (Rumour rumour in mine)
         {
-            Label line = Widgets.Text(Loc.F("· {0} — {1}고을에 퍼짐 · {2}일 전", SoulText.Rumour(run, rumour), rumour.Regions.Count, world.Day - rumour.Day), TextStyle.Small,
+            Label line = Widgets.Text(Loc.F(", {0} — {1}고을에 퍼짐, {2}일 전", SoulText.Rumour(run, rumour), rumour.Regions.Count, world.Day - rumour.Day), TextStyle.Small,
                 new Vector2(x + 4, y), new Vector2(w - 4, 12), UiPalette.Sky);
             line.ClipText = true;
             _body.AddChild(line);
             y += 13;
         }
 
-        _hint!.Text = Loc.T("소문은 길을 따라, 나그네와 군대를 따라 퍼진다 · 계책력 55면 심은 소문을 알아챈다 · Tab 계책 · Esc 닫기");
+        _hint!.Text = Loc.T("소문은 길을 따라, 나그네와 군대를 따라 퍼진다, 계책력 55면 심은 소문을 알아챈다, Tab 계책, Esc 닫기");
     }
 
     private static string ObstacleWords(string obstacle) => obstacle switch

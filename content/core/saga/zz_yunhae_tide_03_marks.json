@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_yunhae_tide_03_marks",
+  "names": {
+    "ko": "물이 닿지 않은 일터",
+    "en": "A Landing the Water Did Not Reach"
+  },
+  "text": {
+    "ko": "잠긴궁으로 짐을 올려 보낸 날, 물이 밤새 낮은 기둥 네 개를 넘었다. 높은 길에서는 길손들이 아침까지 머물렀다. 처음으로 돈을 받은 높은 일터의 일꾼 가운데 다리를 다친 오륜은 없었다. 그는 빈 수레만 갖고 왔다가, 새 일터에는 뱃사공이 필요 없다는 말을 들었다. 마유는 위쪽 표식을 다시 칠하고, 그 아래 빈 줄에 오륜이 도울 수 있는 일을 함께 적었다.",
+    "en": "On the night the loads went uphill to Sunkencourt, the water rose over all four lower posts. Travelers stayed on the higher route until morning. Oryun, who has a bad leg, was not among the first paid hands at the new landing. He came with an empty cart and was told the new place had no need of ferrymen. Mayu repaints the higher mark, then sits with him to put work he can do in the space underneath."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/sunkencourt"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_02_line",
+        "days": 19
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yunhae_tide_02_line",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_yunhae_tide_02_line",
+    "text": {
+      "ko": "윤해의 물자국보다 아래에서는 밤에 짐을 받지 않았다. 높은 길은 물에 닿지 않았고, 표식 아래에는 옮기고 나서 일을 잃은 이들의 이름도 적었다.",
+      "en": "Night unloading stopped below the old Yunhae flood line. The high road stayed dry, and the names of those who lost work in the move were written beneath the mark."
+    }
+  }
+}

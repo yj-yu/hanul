@@ -90,7 +90,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new CylinderMesh { Height = 1f, TopRadius = 0.37f, BottomRadius = 0.49f, RadialSegments = 8, Material = straw }, targets);
     }
 
-    private void AddGardenPond(Rect2 lot, Material stone, Material clay, Material reeds)
+    private void AddGardenPond(Rect2 lot, Material stone, Material clay, Material reeds, string? culture)
     {
         Vector2 centre = lot.GetCenter();
         Vector2 radii = (lot.Size - new Vector2(9f, 9f)) * 0.5f;
@@ -101,6 +101,16 @@ internal sealed partial class TownSpatialView
         var bed = FieldSurface();
         var rocks = new List<Transform3D>();
         var plants = new List<Transform3D>();
+        var leafFans = new List<Transform3D>();
+        var pads = new List<Transform3D>();
+        var clusters = new List<Transform3D>();
+        (string waterTone, string leafTone, string fanTone, int drifts) = culture switch
+        {
+            "haein_tidecourt" => ("#29636a", "#52765e", "#78875f", 2),
+            "amanagi" => ("#365966", "#637f56", "#ab8b60", 2),
+            "solbaram_greatwood" or "mahadipa" => ("#3b5c48", "#577946", "#788745", 4),
+            _ => ("#305c57", "#677c50", "#8a8555", 3),
+        };
         for (int i = 0; i < sides; i++)
         {
             float angle = i * Mathf.Tau / sides;
@@ -135,6 +145,8 @@ internal sealed partial class TownSpatialView
             if (hash % 8 == 3)
             {
                 Vector2 tangent = (next - near).Normalized();
+                leafFans.Add(new Transform3D(new Basis(Vector3.Up, -tangent.Angle())
+                    .ScaledLocal(new Vector3(4.8f, 3.1f + hash % 3, 4.1f)), Spatial(centre + mid * 1.12f, Deck + 0.05f)));
                 for (int stem = -2; stem <= 2; stem++)
                 {
                     float height = 2.3f + (hash + (uint)(stem + 2)) % 4 * 0.67f;
@@ -144,10 +156,37 @@ internal sealed partial class TownSpatialView
             }
         }
 
+        // Keep open water through the centre and gather pads into small drifts.
+        for (int drift = 0; drift < drifts; drift++)
+        {
+            float angle = phase + drift * 2.40f;
+            Vector2 direction = Vector2.FromAngle(angle);
+            Vector2 anchor = centre + direction * radii * (drift % 2 == 0 ? 0.56f : 0.69f);
+            for (int i = 0; i < 3; i++)
+            {
+                float size = 2.3f + i * 0.45f;
+                Vector2 at = anchor + (i - 1) * 2.4f * direction.Orthogonal();
+                var turn = new Basis(Vector3.Up, angle + i * 1.71f);
+                (i == 1 ? clusters : pads).Add(new Transform3D(turn.ScaledLocal(new Vector3(size, 0.37f, size)),
+                    Spatial(at, Deck + 0.26f)));
+            }
+        }
+
         AddFieldSurface(bed, clay);
-        AddFieldSurface(water, WaterMaterial(new Color("#305c57"), hasShore: true));
+        AddFieldSurface(water, WaterMaterial(new Color(waterTone), hasShore: true));
         AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 7, Rings = 4, Material = stone }, rocks);
         AddFieldInstances(new CylinderMesh { Height = 1f, TopRadius = 0.12f, BottomRadius = 0.5f, RadialSegments = 5, Material = reeds }, plants);
+        AddPondPlants("kaykit-shore-fan", fanTone, leafFans);
+        AddPondPlants("kaykit-lily-pad", leafTone, pads);
+        AddPondPlants("kaykit-lily-cluster", leafTone, clusters);
+
+        void AddPondPlants(string name, string hue, List<Transform3D> copies)
+        {
+            if (copies.Count != 0 && PropMeshes.Load(name, FieldMaterial(new Color(hue))) is { } mesh)
+            {
+                AddFieldInstances(mesh, copies, castShadows: false);
+            }
+        }
     }
 
     private static Transform3D At(Vector2 point, float height, Vector3 size) =>

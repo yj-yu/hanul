@@ -1,0 +1,40 @@
+{
+  "id": "core:saga/zz_haein_inherited_05_2",
+  "names": {
+    "ko": "가장 뒤에서 읽은 사람",
+    "en": "The First Person to Read from the Back"
+  },
+  "text": {
+    "ko": "태경 서류 더미에서 견습 서리가 두 장을 먼저 풀었다. 견습은 날짜를 잘못 적은 줄보다 사람이 빠진 줄을 찾으려 했다. 옆집에 물을 준 사람은 알았지만 그에게 물을 주었다는 말을 공문에 적을 권한은 없었다. 견습은 자기 손으로 새 종이에 사는 곳만 적었다. 바다 쪽에서 그 종이를 다시 읽을 사람이 있어야 했다.",
+    "en": "An apprentice in the Taegyeong records room unties the two sheets first. She looks for the missing person before looking for the wrong date. She knows who gave water next door but has no authority to put the gift in the notice. On a new sheet of her own she writes just where he lives. Someone on the coast still has to read it."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_haein_inherited_04_roll",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_haein_inherited_04_roll",
+        "option": 2
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_haein_inherited_04_roll",
+    "text": {
+      "ko": "두 증언은 공문 뒤에 남았다. 견습은 빠진 사람의 거처를 자기 종이에 남겨 다음 기록을 기다렸다.",
+      "en": "Both statements stayed behind the notice. The apprentice wrote down where an omitted person lived and waited for the next entry."
+    }
+  }
+}

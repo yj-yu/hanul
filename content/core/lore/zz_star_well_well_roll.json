@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_star_well_well_roll",
+  "names": {
+    "ko": "미르자반 우물의 작업장",
+    "en": "The Mirzavan Well Work Book"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "경고를 접수한 사람은 봉인을 뜯을 수 없는 문지기였다.",
+    "en": "The person who received the warning was a gatekeeper who could not break its seal."
+  },
+  "text": {
+    "ko": "휘어진 바늘은 같은 우물에 계속 두었다. 셋째 배달을 받은 문지기는 일을 마쳤다고 품삯표에 적었지만 문서를 읽은 기록은 남기지 않았다.",
+    "en": "The bent needle stayed at the same well. The gatekeeper marked the third delivery done on the pay roll without recording anyone reading its contents."
+  },
+  "source": {
+    "ko": "미르자반 궁의 우물 품삯 장부",
+    "en": "The well pay book at Mirzavan Palace"
+  },
+  "accountOf": "core:lore/night_scattered",
+  "order": 52
+}

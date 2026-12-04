@@ -1,0 +1,45 @@
+{
+  "id": "core:saga/zz_graves_10_1",
+  "names": {
+    "ko": "새벽에 내놓은 걸상",
+    "en": "The Bench Set Out at Dawn"
+  },
+  "text": {
+    "ko": "은려가 앓아눕자 처음 보는 사람이 새벽에 먼저 와서 걸상을 내놓았다. 누구에게 배웠느냐고 묻자 이름을 대지 못했다. 지난 장마에 흠뻑 젖은 채 왔을 때 자리를 내 준 사람이 있었다고만 했다.\n\n며칠 뒤 새 당번은 아무것도 적히지 않은 기둥에 작은 못을 박았다. 은려가 돌아오는 날까지 그녀 몫의 마른 천을 걸어 두려는 것이었다.",
+    "en": "When Eunryeo falls ill, a stranger comes before dawn and sets out the bench. Asked who taught them, they cannot give a name. Someone made room for them when they arrived soaked during the last rains.\n\nA few days later, the new keeper drives a small nail into the blank post. It is for a dry cloth to hang there until Eunryeo comes back."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_graves_03_0",
+      "core:saga/zz_graves_03_1"
+    ],
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_graves_09_custom",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_graves_09_custom",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_graves_09_custom",
+    "text": {
+      "ko": "당번이 손님에게 자리를 내주었다. 누가 처음 가르쳤는지 잊힌 뒤에도 새벽이면 걸상이 밖에 나왔다.",
+      "en": "The keepers made room for visitors. Long after the first teacher's name was forgotten, the bench still went out at dawn."
+    }
+  }
+}

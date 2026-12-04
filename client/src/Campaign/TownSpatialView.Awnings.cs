@@ -8,6 +8,7 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode cull_disabled, diffuse_toon, specular_disabled;
         uniform vec4 cloth_color : source_color;
+        uniform vec4 trim_color : source_color;
 
         void vertex() {
             float hem = smoothstep(0.81, 1.0, UV.y);
@@ -25,18 +26,21 @@ internal sealed partial class TownSpatialView
             float stitched = seam * (0.35 + 0.65 * detail);
             float hem = smoothstep(0.76, 0.80, at.y);
             float border = smoothstep(0.91, 0.945, at.y) * (1.0 - smoothstep(0.966, 0.99, at.y));
-            ALBEDO = cloth_color.rgb * (bands + weave * detail * 0.07 - stitched * 0.09 - hem * 0.095 + border * 0.14);
+            float selvedge = smoothstep(0.43, 0.48, abs(at.x - 0.5));
+            vec3 dye = mix(cloth_color.rgb, trim_color.rgb, max(selvedge, border) * 0.88);
+            ALBEDO = dye * (bands + weave * detail * 0.07 - stitched * 0.09 - hem * 0.095);
             ROUGHNESS = 1.0;
         }
         """;
 
     private Shader? _awningShader;
 
-    private ArrayMesh StallAwning(Color color)
+    private ArrayMesh StallAwning(Color color, Color trim)
     {
         _awningShader ??= new Shader { Code = AwningShader };
         var cloth = new ShaderMaterial { Shader = _awningShader };
         cloth.SetShaderParameter("cloth_color", color);
+        cloth.SetShaderParameter("trim_color", trim);
         var mesh = FieldSurface();
         const int columns = 12;
         for (int i = 0; i < columns; i++)

@@ -1303,6 +1303,18 @@ public enum CampaignEventKind
 
     /// <summary>Hero CharacterA bought Amount of commodity Value in the local market for People silver.</summary>
     MarketFoodBought,
+
+    /// <summary>CharacterA gave one unit of commodity Amount to the named traveller CharacterB on way Value.</summary>
+    RoadFoodGiven,
+
+    /// <summary>The inherited observance Value could not be funded in Region.</summary>
+    LocalObservanceMissed,
+
+    /// <summary>CharacterA accepted a meal at the inherited kitchen in Region before riding to Value.</summary>
+    RoadMealGiven,
+
+    /// <summary>Hero CharacterA donated Amount of commodity Value in Region. People is the resulting food coverage percent.</summary>
+    MarketFoodDonated,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -1324,8 +1336,13 @@ public enum ContractEnd
     Lost,
 }
 
+/// <summary>Where a frontier food shipment started and which commodity it carried.</summary>
+public readonly record struct FrontierReliefCargo(int Origin, int Commodity);
+
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
-public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction, int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0);
+public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction,
+    int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
+    FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

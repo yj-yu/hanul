@@ -1,0 +1,29 @@
+{
+  "id": "core:saga/zz_haein_05_receipt",
+  "names": {
+    "ko": "두 물때를 적을 자리",
+    "en": "Room for Two Tide Times"
+  },
+  "text": {
+    "ko": "태경의 서리가 나마궁 전승장과 산호못 매듭줄에 관한 기록을 차례로 읽었다. 한쪽에서는 노래가 먼저 끊겼고, 다른 쪽에서는 물이 먼저 빠졌다. 서리는 순서가 맞지 않는 두 기록 중 어느 장만 남겨야 하느냐고 물었다. 백리 소연은 둘을 펼쳐 놓고, 천추를 시험할 때 누가 어느 물을 보고 적을 건지부터 물었다.\n\n소연은 문서 두 장에 접수 인장을 찍었다. 이름을 더 쓰려던 서리에게는 관측자를 부를 때 먼저 어디서 보았는지 묻자고 했다. 바다 쪽 물이 돌아오는 날은 태경 쪽 기록만으로 정할 수 없게 되었다.",
+    "en": "A clerk at Taegyeong reads the Nama Palace account and the record of the Corallagoon knots. In one the song broke first. In the other the water went out first. The clerk asks which sheet to keep if the order cannot be made to agree. Baekri Soyeon sets the papers side by side and asks who will be looking at which water when Heavenspire is tested.\n\nShe stamps a receipt on both sheets. When the clerk reaches to add more names, she asks him to find out where each person was watching first. The day the water returns to the coast can no longer be declared from the capital's record alone."
+  },
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/haein_song_keeper",
+  "scene": "heavenspire",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_haein_04_beat",
+      "core:saga/zz_haein_04_signal"
+    ],
+    "beforeVictory": true
+  },
+  "lore": [
+    "core:lore/zz_haein_coast_appendix"
+  ]
+}

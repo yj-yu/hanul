@@ -60,6 +60,9 @@ PASSERS = [
         ("모래바람 떼", "the Sand Wind"), ("까마귀 무리", "the Crows"), ("빈 자루패", "the Empty Sacks"),
         ("달 없는 밤 무리", "the Moonless"), ("소금도둑떼", "the Salt Thieves"), ("돌무더기패", "the Cairn Gang"),
     ]),
+    passer("zz_relief_wagon", "식량 구호 수레", "Relief wagon", "relief", "merchant", 1500, 1, [
+        ("장터에 먹을 것을 내려놓으러 가오. 자루는 받은 수대로 넘길 거요.", "We're taking food to the market. Every sack goes to the town."),
+    ], ["news"], units=12, guards=2),
 ]
 
 
@@ -78,7 +81,7 @@ def schema():
         "properties": {
             "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*:passer/[a-z][a-z0-9_-]*$"},
             "names": {"$ref": "#/$defs/localized"},
-            "role": {"type": "string", "enum": ["peddler", "caravan", "pilgrim", "hunter", "courier", "refugee", "bandit"]},
+            "role": {"type": "string", "enum": ["peddler", "caravan", "pilgrim", "hunter", "courier", "refugee", "bandit", "relief"]},
             "look": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
             "speed": {"type": "integer", "minimum": 300, "maximum": 3000},
             "weight": {"type": "integer", "minimum": 1, "maximum": 100},

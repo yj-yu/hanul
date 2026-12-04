@@ -1,0 +1,58 @@
+{
+  "id": "core:saga/zz_ashisle_tide_02_comparison",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "표의 시각과 물가의 시각",
+    "en": "The Hour on the Table and the Hour at the Shore"
+  },
+  "text": {
+    "ko": "서하는 당신이 썰물의 홈에서 본 돌과 밀물의 대에서 본 띠를 각각 다른 줄에 적었다. 두 표식을 살핀 뒤에도 조정의 표에는 뱃길을 준비하는 데 쓸 만한 시각이 있었다. 다만 짐을 싣고 바닥에서 밀어 내기에는 물이 더 차오를 때까지 기다려야 했다.\n\n미란은 나루마다 글을 쓸 사람과 표식을 보러 나갈 사람을 두자고 했다. 서하는 제 어머니가 어느 표에 적힌 나루인지 물어볼 힘조차 없던 날을 떠올렸다. 공통 표를 그대로 배포하면 먼 배도 같은 시각에 모일 수 있다. 재섬에서 따로 시각을 적어 보내면 출항을 한 번 미뤄야 하지만, 어느 표식 앞에서 기다릴지도 알려 줄 수 있다.",
+    "en": "Seohwa puts the stone you saw at low water and the ribbon you saw at high water on different lines. Having seen both, you can still use the court's table to begin preparing the boats. To push off with cargo, though, they would need to wait for the water to rise farther.\n\nMiran wants a reader and a watcher for each landing. Seohwa remembers the day her mother was too tired even to ask which landing a table was for. A common table means crews from a long way off can gather at the same hour. If Ashisle sends separate times, it will mean delaying one departure, but the crews will know which mark to wait for."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "after": [
+      "core:saga/zz_ashisle_tide_01_ebb",
+      "core:saga/zz_ashisle_tide_01_flood"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 8,
+  "ai": 0,
+  "options": [
+    {
+      "names": {
+        "ko": "조정의 표를 갈고리섬 장터에 건다",
+        "en": "Post the court's table in the Hookisle market"
+      },
+      "text": {
+        "ko": "서하는 다음 장날에 표를 나눠 주겠다고 했다. 미란은 가벼운 배도 같은 시각에 밀어 내도 되는지 묻는 말을 종이 뒷면에 적었다. 열이틀 뒤 갈고리섬에서 첫 배가 떠나는 것을 보기로 했다.",
+        "en": "Seohwa will hand out the table on market day. Miran writes on the back to ask whether boats of every draft can push off at the same hour. In twelve days you can watch the first boats leave Hookisle."
+      },
+      "repute": 5
+    },
+    {
+      "names": {
+        "ko": "재섬의 표식과 시각을 따로 적어 보낸다",
+        "en": "Send Ashisle's times with its shore marks"
+      },
+      "text": {
+        "ko": "미란은 나루마다 띠가 물에 닿는 때를 알려 줄 사람을 정했다. 서하는 빈 장을 더 받아 첫 장에는 조정의 시각을, 그 뒤에는 재섬의 표식이 보이는 시각을 적었다. 열엿새 뒤 재섬에서 첫 배를 기다리기로 했다.",
+        "en": "Miran finds someone at each landing to call when the ribbon touches water. Seohwa takes more paper. She puts the court's time on the first sheet and Ashisle's shore marks on the next. In sixteen days you can wait with them for the first boat at Ashisle."
+      },
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 3
+      },
+      "piety": 5,
+      "stress": 3
+    }
+  ]
+}

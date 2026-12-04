@@ -3,7 +3,7 @@ using Godot;
 
 namespace Hanul.Client.Campaign;
 
-/// <summary>The court's state screen (조정·국법·신분, Shift+C) on the campaign map: opening it, its screenshot flag and the way back to the affairs.</summary>
+/// <summary>The court's state screen (조정과 국법, 신분, Shift+C) on the campaign map: opening it, its screenshot flag and the way back to the affairs.</summary>
 public partial class CampaignScene
 {
     private CouncilScreen? _council;

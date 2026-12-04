@@ -1,0 +1,27 @@
+{
+  "id": "core:saga/zz_maenaru_refuge_03_receipt",
+  "names": {
+    "ko": "돛에 남겨 둔 이음매",
+    "en": "The Seam Left in the Sail"
+  },
+  "text": {
+    "ko": "이와미나토 사당의 신관 이소베 아키라가 짐표에 인장을 눌렀다. 만령 신앙에서는 오래 쓴 돛을 갈아 끼울 때 낡은 천 한 조각을 새 돛에 덧댄다. 처음 배를 타던 사람이 돌아오면 전에 쓰던 돛임을 알아볼 수 있게 해서라고 했다.\n\n아키라의 형은 처음 피난민 돛에 그 이음매를 남겼다가, 남의 배에 왜 사당 예법을 베풀었느냐는 소리를 들었다. “이 짐표에는 우리 쪽 곡식 담당자 이름을 적습니다. 배를 탈 사람까지 미리 정하는 종이는 아닙니다.”",
+    "en": "At the Iwaminato shrine, Isobe Akira seals the cargo voucher. In the Myriad Shrines, when a worn sail is replaced, a strip of old cloth is sewn into the new one. Akira says it lets someone from the first crew recognize the sail when they come back.\n\nHis brother left that seam in a refugee's sail and was asked why he had given a shrine's rite to another household's boat. “This voucher names the people responsible for our grain,” Akira says. “It does not name who has to take the boat.”"
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_maenaru_flood",
+  "scene": "garam_river",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/iwaminato"
+    ],
+    "after": [
+      "core:saga/zz_maenaru_refuge_02_roll"
+    ],
+    "knowsAll": [
+      "core:lore/zz_maenaru_refuge_receipt"
+    ]
+  }
+}

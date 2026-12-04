@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_harvest_42_witness",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "낮에 부르지 않은 이름",
+    "en": "The Name They Did Not Call by Day"
+  },
+  "text": {
+    "ko": "밤에 찾아온 이웃이 아이 어머니의 거처를 알고 있었다. 주인에게 들키면 자기도 빌린 방을 내줘야 할까 겁이 났다고 했다. 사언은 불씨를 살려 물부터 끓였다. 이령은 어머니 동의를 받고 나서야 묵는 곳을 종이에 옮겼다. 낮에 돌려 읽는 장부에는 그곳을 찾아갈 일을 맡은 자기 이름만 썼다. 다음 날 어머니가 자기 청구를 직접 읽어 달라며 아이를 데리고 관아에 왔다.",
+    "en": "A neighbor comes after dark who knows where the child's mother is staying. She was afraid the owner would make her give up her own rented room if he heard she had told anyone. Saeon coaxes the fire back and puts water on. Iryeong writes down the lodging only after the mother agrees. In the book read aloud by day, she leaves only her own name as the person responsible for the visit. The next morning the mother brings the child to the office and asks for her claim to be read in her presence."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_harvest_41_where_they_sleep",
+    "text": {
+      "ko": "묵는 곳은 당사자가 허락한 뒤에 적었다. 낮에 읽는 장부에는 찾아갈 일을 맡은 사람을 남겼다.",
+      "en": "Lodgings went in the book with the resident's permission. The public copy named the person responsible for the visit."
+    }
+  }
+}

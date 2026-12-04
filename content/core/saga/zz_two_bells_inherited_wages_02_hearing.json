@@ -1,0 +1,77 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_02_hearing",
+  "names": {
+    "ko": "그날 품을 잃는 값",
+    "en": "A Day's Pay to Be Heard"
+  },
+  "text": {
+    "ko": "바람재 서리 민도겸은 청구인을 앞에 두고 책상을 한 번 비웠다. 어릴 때 아버지가 받아 오지 못한 삯을 찾다가, 다른 집이 이미 받은 돈을 한 번 더 받아 갔다고 했다. 이웃이 영수증을 내밀기 전까지는 그 돈이 아버지 몫이라고 믿었다.\n\n정여울의 어머니와 함께 일했던 사람 중에는 이제 백수관 나루에서 배를 미는 이가 있다. 그를 부르면 두 곳의 장부를 맞춰 볼 수 있다. 여울은 그 사람이 자리를 비우면 그날 품을 잃는다고 했다. 자기 어머니도 겨울 전에는 종일 배를 밀고 저녁에야 둑으로 갔다고 했다.\n\n관아가 증인의 하루 품삯을 내고 백수관에서 두 장부를 맞추게 할 수 있다. 비용을 쓰지 않고 바람재에서 저녁마다 한 집씩 앉혀 기록을 읽어 줄 수도 있다. 도겸은 어두워진 뒤 시간을 낼 수 있는 집부터 오게 될 거라고 했다.",
+    "en": "Min Dogyeom, the Baramjae clerk, clears his desk for the claimant. When he was young he went looking for wages his father never brought home and took money another household had already been paid. He believed it belonged to his father until a neighbor showed him the receipt.\n\nOne of Yeoul's mother's fellow workers now poles a boat at the Baeksu ferry. If he comes, the two offices can compare their books. Yeoul says he will lose a day's pay to do it. Before winter her mother also used to pole a boat all day, then go to the embankment in the evening.\n\nThe court can pay the witness for his day and have both books checked at Baeksu. Or you can hold evening readings in Baramjae at no expense, one household at a time. Dogyeom says the first families heard will be the ones who can spare an evening."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_inherited_wages_01_home",
+      "core:saga/zz_two_bells_inherited_wages_01_sealed"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "증인의 품삯을 마련해 백수관에서 대조한다",
+        "en": "Pay the witness and compare the books at Baeksu"
+      },
+      "text": {
+        "ko": "도겸이 증인에게 나루에서 받는 품삯을 먼저 물었다. 영수증은 봉하고 장부의 번호와 액수만 베껴 냈다. 백수관에서 두 책을 맞출 때 함께 봐 달라는 부탁이 왔다. 보름이 지나면 그곳에서 만날 수 있다.",
+        "en": "Dogyeom first asks the witness what he earns at the ferry. The receipt is sealed. Only the numbers and sums are copied out. You are asked to be there when the two books are put side by side, in a fortnight at Baeksu."
+      },
+      "regionalJudgment": {
+        "cost": 36,
+        "order": 3
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 10
+        },
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "바람재에서 저녁마다 한 집씩 장부를 읽는다",
+        "en": "Hear one household each evening in Baramjae"
+      },
+      "text": {
+        "ko": "도겸은 저녁 종이 울리면 책상을 펴 두었다. 여울에게는 옆집 사람이 물을 길으러 나가면 들어오라고 했다. 그 안에 누가 있는지 기다리는 사람이 알 필요는 없다고 했다. 보름 뒤 바람재에서 어떤 집들이 왔는지 알려 주겠다고 했다.",
+        "en": "Dogyeom sets out his desk when the evening bell rings. He tells Yeoul to come in as her neighbor goes out to draw water. Those waiting have no need to know who is inside. In a fortnight he will tell you in Baramjae which households came."
+      },
+      "piety": 4,
+      "repute": 2,
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 9
+        },
+        {
+          "facet": "compassion",
+          "value": 6
+        }
+      ]
+    }
+  ]
+}

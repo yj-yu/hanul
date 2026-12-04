@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 /// <summary>The run's side of the world clock: what it stops for, from whose point of view, and the calendar turns.</summary>
 public sealed partial class CampaignRun
 {
-    private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _ebbWait;
+    private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _tideWait;
     private (int Hero, int Wake)? _roadWakeWait;
 
     internal bool WaitingForRoadWake => _roadWakeWait.HasValue;
@@ -18,7 +18,7 @@ public sealed partial class CampaignRun
             return;
         }
 
-        StopEbbWait();
+        StopTideWait();
         StopBanditDusk();
         _roadWakeWait = (hero.Id, wake);
         Time.Resume();
@@ -33,18 +33,18 @@ public sealed partial class CampaignRun
         }
     }
 
-    internal int? RoadEbbDestination => _ebbWait?.RoadTo;
+    internal int? RoadEbbDestination => _tideWait?.RoadTo;
 
-    internal bool IsWaitingForEbb(int site) => _ebbWait is { } wait && wait.Site == site;
+    internal bool IsWaitingForSiteTide(int site) => _tideWait is { } wait && wait.Site == site;
 
-    internal void WaitForEbb(int site)
+    internal void WaitForSiteTide(int site)
     {
-        if (Hero is not { } hero || World.ExploreObstacle(hero, site) != "tide")
+        if (Hero is not { } hero || World.ExploreObstacle(hero, site) is not string obstacle || obstacle is not ("tide" or "flood"))
         {
             return;
         }
 
-        BeginEbbWait(hero.Id, World.Sites[site].Region, site, roadTo: null);
+        BeginTideWait(hero.Id, World.Sites[site].Region, site, roadTo: null, low: obstacle == "tide");
     }
 
     internal bool WaitForRoadEbb(int destination)
@@ -55,21 +55,21 @@ public sealed partial class CampaignRun
             return false;
         }
 
-        BeginEbbWait(hero.Id, hero.Region, site: null, roadTo: destination);
+        BeginTideWait(hero.Id, hero.Region, site: null, roadTo: destination, low: true);
         return true;
     }
 
-    private void BeginEbbWait(int hero, int region, int? site, int? roadTo)
+    private void BeginTideWait(int hero, int region, int? site, int? roadTo, bool low)
     {
-        _ebbWait = (hero, region, World.NextLowTideChange(World.Tick), site, roadTo);
+        _tideWait = (hero, region, World.NextTideChange(World.Tick, low), site, roadTo);
         Time.Resume();
     }
 
-    internal void StopEbbWait()
+    internal void StopTideWait()
     {
-        if (_ebbWait is not null)
+        if (_tideWait is not null)
         {
-            _ebbWait = null;
+            _tideWait = null;
             Time.Pause();
         }
     }
@@ -81,11 +81,11 @@ public sealed partial class CampaignRun
             return false;
         }
 
-        if (_ebbWait is { } wait && (World.Tick >= wait.OpensAt || Hero is not { IsAlive: true, TravelTo: < 0 } hero ||
+        if (_tideWait is { } wait && (World.Tick >= wait.OpensAt || Hero is not { IsAlive: true, TravelTo: < 0 } hero ||
             hero.Id != wait.Hero || World.LocationOf(hero) != wait.Region ||
             wait.RoadTo is { } roadTo && World.TravelObstacle(hero, roadTo) is not null))
         {
-            StopEbbWait();
+            StopTideWait();
         }
         CheckBanditDusk();
         if (_roadWakeWait is { } rest && (Hero is not { IsAlive: true } rider || rider.Id != rest.Hero

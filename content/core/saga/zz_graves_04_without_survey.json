@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_graves_04_without_survey",
+  "names": {
+    "ko": "끝난 공사의 빈 도면",
+    "en": "The Blank in a Finished Plan"
+  },
+  "text": {
+    "ko": "온혜는 완성된 수로의 도면을 건네받고 나서야 석공이 챙겨 온 젖은 위패를 보았다. 어디서 나왔는지 물었더니 석공은 이미 돌을 놓은 자리 쪽을 가리켰다. 기원은 그 자리를 다시 헤집기 전에 누가 찾아올 수 있는지부터 알아보자고 했다. 온혜가 도면 옆에 놓은 첫 종이에는 이름 대신 방문 날짜를 쓸 칸만 있었다.",
+    "en": "Ohnye sees the wet tablet a stonecutter brought only after the finished plan comes into her hands. She asks where it came from. The cutter points to stone already set in place. Giwon wants to know who might come looking before anyone digs it up again. On the sheet beside the plan, Ohnye leaves room for a visitor's date."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "heavenspire",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "sponsoredWonder": "core:saga/zz_two_bells_04_restoration",
+    "knowsNone": [
+      "core:lore/zz_graves_cut"
+    ]
+  }
+}

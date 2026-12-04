@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_yunhae_tide_01_bell",
+  "names": {
+    "ko": "한 번 더 울린 종",
+    "en": "The Bell That Rang Once More"
+  },
+  "text": {
+    "ko": "밀물이 바위를 덮자 발밑에서 열한 번째 소리가 났다. 해인 노래지기 나려는 첫 열 번을 들을 때는 같이 노래했지만, 마지막 소리 뒤에는 손에 쥔 노끈을 놓았다. “아버지는 열한 번째 소리가 나면 배를 띄우지 않았어요. 그 말을 듣지 않은 날에는 제가 노래를 마친 뒤에도 아무도 돌아오지 않았지요.”\n\n선박을 고치는 오륜은 나려가 놓은 노끈을 주워 잔교에 묶었다. 오륜의 형은 같은 소리를 듣고도 넘어갈 수 있다고 말한 사람이었다. “육지에서 길을 잃었을 때 종이 나면 사람을 따라가죠. 바다에서는 종소리만으로 사람이 어디 있는지 모릅니다.”\n\n나려가 옛왕터 옥좌 앞의 돌계단을 가리켰다. 썰물에는 계단이 드러난다. 나려의 아버지는 윤해의 옛 물 높이를 거기서 처음 배웠다고 했다. 나려는 해가 지기 전에 건너가라는 말 대신, 다음 썰물이 언제 오는지 먼저 짚어 주었다.",
+    "en": "At flood tide the water covers the rocks and you hear an eleventh note beneath your feet. Naryeo, a Haein tide-singer, sang with the first ten. After the last she lets go of the rope in her hand. “My father never launched on the eleventh. On the day someone ignored it, I finished the song and nobody came back.”\n\nOryun, who repairs boats, picks up the rope and ties it to the landing. His brother heard the same note and said he could still make the crossing. “If you lose the road on land, you can follow a bell to people. At sea, a bell can't tell you where anybody is.”\n\nNaryeo points toward the stone steps below the throne at Oldkingstead. The steps show at ebb. Her father first learned the old heights of Yunhae's water there. Instead of telling you to cross before dark, Naryeo tells you when the tide will next be out."
+  },
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_yunhae_tide",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/sunkenisle"
+    ],
+    "atRest": true,
+    "visitedLandmarks": [
+      "core:landmark/bell_under_the_tide"
+    ]
+  }
+}

@@ -403,21 +403,21 @@ public partial class CultureScreen : Panel
             child.QueueFree();
         }
 
-        _title!.Text = Loc.F("문화 · {0}", CultureName(world, world.Factions[f].Culture));
+        _title!.Text = Loc.F("문화, {0}", CultureName(world, world.Factions[f].Culture));
         string footer;
         switch (_page)
         {
             case Page.Traditions:
                 DrawTraditions(world, f);
-                footer = Loc.T("↑↓ 전통 고르기 · ←→ 기둥 거르기 · Enter 받아들이기 (명성이 든다) · D 내려놓기 · Tab 다음 쪽");
+                footer = Loc.T("↑↓ 전통 고르기  /  ←→ 기둥 거르기  /  Enter 받아들이기 (명성이 든다)  /  D 내려놓기  /  Tab 다음 쪽");
                 break;
             case Page.Ages:
                 DrawAges(world, f);
-                footer = Loc.T("교리를 익히면 다음 시대가 열린다 · 시대마다 전통 자리가 는다 · Tab 다음 쪽");
+                footer = Loc.T("교리를 익히면 다음 시대가 열린다  /  시대마다 전통 자리가 는다  /  Tab 다음 쪽");
                 break;
             default:
                 DrawAcceptance(world, f);
-                footer = Loc.T("다른 문화의 땅을 다스리는 동안 다달이 융화가 오른다 · Tab 다음 쪽");
+                footer = Loc.T("다른 문화의 땅을 다스리는 동안 다달이 융화가 오른다  /  Tab 다음 쪽");
                 break;
         }
 
@@ -453,7 +453,7 @@ public partial class CultureScreen : Panel
     {
         Character? ruler = world.RulerOf(f);
         int fame = ruler?.Fame ?? 0;
-        _renown!.Text = Loc.F("군주의 명성 {0} · {1}", fame, FaithScreen.RenownLevel(CampaignWorld.RenownLevelOf(fame)));
+        _renown!.Text = Loc.F("군주의 명성 {0}, {1}", fame, FaithScreen.RenownLevel(CampaignWorld.RenownLevelOf(fame)));
         int kept = world.TraditionsOf(f).Count;
         int slots = world.TraditionSlotsOf(f);
         _slots!.Text = Loc.F("전통 자리 {0}/{1}", kept, slots);
@@ -533,7 +533,7 @@ public partial class CultureScreen : Panel
             {
                 Panel card = Widgets.Panel("well", new Vector2(10, y), new Vector2(ListX - 18, slotH - 3));
                 _body!.AddChild(card);
-                Text(Loc.T("빈 자리 · 오른쪽에서 고른다"), TextStyle.Muted, new Vector2(8, 8), new Vector2(ListX - 32, 10), parent: card);
+                Text(Loc.T("빈 자리, 오른쪽에서 고른다"), TextStyle.Muted, new Vector2(8, 8), new Vector2(ListX - 32, 10), parent: card);
             }
         }
 
@@ -575,7 +575,7 @@ public partial class CultureScreen : Panel
         _rows.AddRange(Order(world, f));
         _pick = Math.Clamp(_pick, 0, Math.Max(0, _rows.Count - 1));
         string filter = _pillar < 0 ? Loc.T("모든 기둥") : PillarName((TraditionPillar)_pillar);
-        Text(Loc.F("전통 일람 · {0}", filter), TextStyle.Small, new Vector2(x, Top + 2), new Vector2(220, 11), UiPalette.GoldHi);
+        Text(Loc.F("전통 일람, {0}", filter), TextStyle.Small, new Vector2(x, Top + 2), new Vector2(220, 11), UiPalette.GoldHi);
         Text(Loc.T("◂ ▸ 기둥"), TextStyle.Muted, new Vector2(W - 120, Top + 3), new Vector2(110, 10), align: HorizontalAlignment.Right);
         const int rowH = 14;
         int fit = (Bottom - (Top + 16)) / rowH;
@@ -595,7 +595,7 @@ public partial class CultureScreen : Panel
             Text(def.Names.Local() + (def.StartCultures.Contains(world.Factions[f].Culture) ? " ◆" : string.Empty), TextStyle.Small, new Vector2(11, 0), new Vector2(170, 11), ink, parent: row);
             string state = why switch
             {
-                null => Loc.F("명성 {0} · Enter", world.TraditionCostOf(f, t)),
+                null => Loc.F("명성 {0}, Enter", world.TraditionCostOf(f, t)),
                 TraditionBlock.Kept => Loc.T("지키는 중"),
                 TraditionBlock.Slots => Loc.F("명성 {0} 듦", world.TraditionCostOf(f, t)),
                 _ => Why(world, f, t, why.Value),
@@ -612,7 +612,7 @@ public partial class CultureScreen : Panel
 
         TraditionDef pick = world.TraditionList[chosen];
         string needs = Needs(world, pick);
-        _detail!.Text = $"{pick.Names.Local()} ({PillarName(pick.Pillar)}) · {RealmPanel.Effects(pick.Effects)}" + (needs.Length > 0 ? " · " + needs : string.Empty)
+        _detail!.Text = $"{pick.Names.Local()} ({PillarName(pick.Pillar)}), {RealmPanel.Effects(pick.Effects)}" + (needs.Length > 0 ? ", " + needs : string.Empty)
             + "\n" + (pick.Description?.Local() ?? string.Empty);
     }
 
@@ -649,7 +649,7 @@ public partial class CultureScreen : Panel
         {
             AgeDef next = world.AgeList[now + 1];
             int from = world.AgeList[now].Doctrines;
-            Text(Loc.F("익힌 교리 {0}개 · {1}까지 {2}개 더", known, next.Names.Local(), Math.Max(0, next.Doctrines - known)), TextStyle.Small, new Vector2(12, y), new Vector2(W - 24, 11), UiPalette.Cream);
+            Text(Loc.F("익힌 교리 {0}개, {1}까지 {2}개 더", known, next.Names.Local(), Math.Max(0, next.Doctrines - known)), TextStyle.Small, new Vector2(12, y), new Vector2(W - 24, 11), UiPalette.Cream);
             Meter(new Vector2(12, y + 15), W - 24, known - from, next.Doctrines - from, UiPalette.Gold);
             if (world.AgeEarnedBy(f) > now)
             {
@@ -658,11 +658,11 @@ public partial class CultureScreen : Panel
         }
         else
         {
-            Text(Loc.F("익힌 교리 {0}개 · 마지막 시대에 이르렀다", known), TextStyle.Small, new Vector2(12, y), new Vector2(W - 24, 11), UiPalette.GoldHi);
+            Text(Loc.F("익힌 교리 {0}개, 마지막 시대에 이르렀다", known), TextStyle.Small, new Vector2(12, y), new Vector2(W - 24, 11), UiPalette.GoldHi);
         }
 
         int waiting = Enumerable.Range(0, world.TraditionList.Count).Count(t => world.TraditionList[t].NeedsAge > now);
-        _detail!.Text = Loc.F("교리는 나라 화면(N)의 학문으로 익힌다 · 다음 시대를 기다리는 전통 {0}개", waiting)
+        _detail!.Text = Loc.F("교리는 나라 화면(N)의 학문으로 익힌다, 다음 시대를 기다리는 전통 {0}개", waiting)
             + "\n" + Loc.T("시대가 바뀌어도 지키던 전통은 그대로 남는다");
     }
 
@@ -696,7 +696,7 @@ public partial class CultureScreen : Panel
             Text(Loc.F("질서 {0}{1}", order >= 0 ? "+" : string.Empty, order), TextStyle.Small, new Vector2(510, 5), new Vector2(W - 20 - 516, 11), order < 0 ? UiPalette.Vermilion : UiPalette.Jade, HorizontalAlignment.Right, row);
         }
 
-        _detail!.Text = Loc.F("다른 문화의 고을은 질서 {0}에서 시작해, 융화가 차면 {1}까지 오른다 · 고을이 많을수록 빨리 섞인다", CampaignWorld.ForeignCultureOrder, "+" + CampaignWorld.AcceptedCultureOrder)
-            + "\n" + Loc.T("열린 화덕, 선물의 법도 같은 전통이 융화를 앞당긴다 · 땅을 잃으면 다달이 조금씩 잊힌다");
+        _detail!.Text = Loc.F("다른 문화의 고을은 질서 {0}에서 시작해, 융화가 차면 {1}까지 오른다, 고을이 많을수록 빨리 섞인다", CampaignWorld.ForeignCultureOrder, "+" + CampaignWorld.AcceptedCultureOrder)
+            + "\n" + Loc.T("열린 화덕, 선물의 법도 같은 전통이 융화를 앞당긴다, 땅을 잃으면 다달이 조금씩 잊힌다");
     }
 }

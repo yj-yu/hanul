@@ -103,6 +103,45 @@ public sealed class ActionSearchTests
         Assert.Same(drink, Assert.Single(search.Search(drink.Names.En + "?", options)).Option.Entry);
     }
 
+    [Theory]
+    [InlineData(0, 6)]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(1, -1)]
+    [InlineData(1, 1)]
+    [InlineData(1, 6)]
+    public void EmptyResultRequestsDoNotInvokeTheEncoder(int optionCount, int count)
+    {
+        ContentDatabase content = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(content, 3,
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon")));
+        ActionCatalog catalog = ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot));
+        ActionEntry drink = catalog.Find("core:activity/drink")!;
+        ActionOption[] options = new[] { new ActionOption { Entry = drink, Obstacle = "silver" } }
+            .Take(optionCount).ToArray();
+        var encoder = new CountingEncoder();
+        var search = new ActionSearch(catalog, encoder);
+        int calls = encoder.Calls;
+
+        List<ActionMatch> matches = search.Search(drink.Names.Ko, options, count);
+        if (optionCount == 0 || count <= 0)
+        {
+            Assert.Empty(matches);
+            Assert.Equal(calls, encoder.Calls);
+        }
+        else
+        {
+            Assert.Same(drink, Assert.Single(matches).Option.Entry);
+            Assert.Equal(calls + 1, encoder.Calls);
+        }
+
+        // A later context can offer the same action with a new availability state.
+        var reopened = new[] { new ActionOption { Entry = drink, Score = 100 } };
+        ActionMatch match = Assert.Single(search.Search(drink.Names.En, reopened, 1));
+        Assert.Same(reopened[0], match.Option);
+        Assert.True(match.Option.Open);
+    }
+
     private sealed class CountingEncoder : ISentenceEncoder
     {
         public string Name => "counting-test";

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_moon_carry_shortage_1",
+  "names": {
+    "ko": "두 번째 숟가락",
+    "en": "The Second Spoon"
+  },
+  "text": {
+    "ko": "그날의 배를 놓친 연목은 나루 건너에서 받기로 했던 하루 품삯도 놓쳤다. 저녁을 내준 이웃은 그 말을 듣고 다음에 같은 일이 생기면 밥을 내기 전에 어디까지 가야 하는지도 묻겠다고 했다.\n\n아이에게 숟가락을 빌려준 사람은 그 숟가락을 씻어 다음 손님이 쓰도록 곁에 놓았다. 옆에 다른 숟가락을 하나 더 얹은 것은 연목이었다. 어른이 배고프지 않다고 할 때 아이도 그 말을 따라 한다는 걸 그날 들었다고 했다.",
+    "en": "Missing the ferry cost Yeonmok a day's wages across the water. When the neighbor who fed them hears, she says next time she will ask how far someone needs to go before she offers supper.\n\nThe spoon loaned to the child is washed and set out for the next guest. Yeonmok puts a second one beside it. That day, he says, he heard a child repeat an adult who claimed not to be hungry."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_moon_carry_shortage",
+        "days": 13,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_moon_carry_shortage",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_moon_carry_shortage",
+    "text": {
+      "ko": "한 집이 저녁을 나누었다. 다음 길손에게는 밥을 내기 전에 어디까지 가야 하는지도 묻기로 했다.",
+      "en": "A household shared its supper. They decided to ask the next traveler how far they had to go before offering a meal."
+    }
+  }
+}

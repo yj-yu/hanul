@@ -61,6 +61,11 @@ public partial class BattleScene
             row.AddThemeStyleboxOverride("normal", _siegeRowSkin);
             _siegeRows[(int)sector] = row;
             column.AddChild(row);
+            var note = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            note.ClipText = true;
+            note.Visible = false;
+            _reliefNotes[(int)sector] = note;
+            column.AddChild(note);
         }
 
         _siegeDetail = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
@@ -81,6 +86,7 @@ public partial class BattleScene
         _siegeBrace.Pressed += IssueGateBrace;
         _siegeBrace.Hide();
         column.AddChild(_siegeBrace);
+        BuildReliefControls(column);
         _help!.AddChild(_siegePanel);
         BuildEnginePanel();
     }
@@ -121,6 +127,10 @@ public partial class BattleScene
         }
 
         UpdateSiegePanel();
+        if (_reliefControls.Visible)
+        {
+            UpdateReliefButtons();
+        }
     }
 
     private void UpdateSiegePanel()
@@ -180,17 +190,22 @@ public partial class BattleScene
                     _ => null,
                 };
                 bool breach = sector == SiegeSector.Gate && !World.GateStands;
-                status = pressure.Intruders > 0 ? Loc.F("침입 {0}", pressure.Intruders)
+                status = pressure.Intruders > 0 ? Loc.F("성 안에 적 {0}명", pressure.Intruders)
                     : breach ? Loc.T("돌파됨")
                     : engineStatus is not null ? engineStatus
                     : pressure.Critical ? Loc.F("위험 (적 {0}명)", pressure.Attackers)
                     : pressure.Attackers > 0 ? Loc.F("적 {0}명 접근", pressure.Attackers) : Loc.T("안정");
                 tint = breach || pressure.Critical ? UiPalette.Vermilion
                     : pressure.Attackers > 0 || engineStatus is not null ? UiPalette.GoldHi : UiPalette.CreamLo;
-                row.TooltipText = Loc.F("인근 병력 · 적 {0}명 / 아군 {1}명", pressure.Attackers, pressure.Defenders);
+                row.TooltipText = Loc.F("인근 병력, 적 {0}명 / 아군 {1}명", pressure.Attackers, pressure.Defenders);
                 if (engineStatus is not null)
                 {
                     row.TooltipText += "\n" + Loc.T("선택하면 위협 장비를 장비 지휘창에 표시한다.");
+                }
+
+                if (pressure.ThreateningEngine is { State: SiegeEngineState.Docked, BridgeDamaged: true })
+                {
+                    row.TooltipText += "\n" + Loc.T("손상된 다리에서는 병력이 성벽을 더 느리게 건넌다.");
                 }
 
                 if (_commandMode && SiegeAlertTarget(sector).HasValue)
@@ -204,13 +219,13 @@ public partial class BattleScene
                     ? World.GateStands ? Loc.F("내구도 {0}%", GatePercent()) : Loc.T("돌파됨")
                     : WallRouteStatus(sector);
                 tint = sector == SiegeSector.Gate ? UiPalette.GoldHi : pressure.Open ? UiPalette.Jade : UiPalette.Muted;
-                row.TooltipText = Loc.T("구역 선택 · 지휘 모드에서는 카메라 이동");
+                row.TooltipText = Loc.T("구역 선택, 지휘 모드에서는 카메라 이동");
             }
 
             if (sector == SiegeSector.Gate)
             {
                 int gateRow = World.GateCentre.Y.FloorToInt();
-                row.TooltipText += "\n" + Loc.F("성문 폭 {0}칸 · 문루 두께 {1}칸",
+                row.TooltipText += "\n" + Loc.F("성문 폭 {0}칸, 문루 두께 {1}칸",
                     SiegeOrders.GateWidth(World), World.WallInsideX(gateRow) - World.WallFaceX(gateRow));
                 if (World.GateBraceHp > 0)
                 {
@@ -219,7 +234,7 @@ public partial class BattleScene
 
                 if (World.GateStands && World.OrdinaryGateDamagePercent < 100)
                 {
-                    row.TooltipText += "\n" + Loc.F("견고한 성문 · 일반 무기 피해 {0}% 적용 · 충차와 공병은 감소 없음", World.OrdinaryGateDamagePercent);
+                    row.TooltipText += "\n" + Loc.F("견고한 성문, 일반 무기 피해 {0}% 적용, 충차와 공병은 감소 없음", World.OrdinaryGateDamagePercent);
                 }
             }
             else
@@ -232,7 +247,7 @@ public partial class BattleScene
 
                 if (terrain.Water)
                 {
-                    row.TooltipText += "\n" + (terrain.Ford.HasValue ? Loc.T("성벽 앞 수로 · 여울로 건널 수 있다.") : Loc.T("성벽 앞에 수로가 있다."));
+                    row.TooltipText += "\n" + (terrain.Ford.HasValue ? Loc.T("성벽 앞 수로, 여울로 건널 수 있다.") : Loc.T("성벽 앞에 수로가 있다."));
                 }
 
                 if (defending && SiegeOrders.PosternIn(World, sector) is not null)
@@ -262,6 +277,7 @@ public partial class BattleScene
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
         var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
         bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
+        bool canDeploySelected = defending && selected.Any(squad => CanDeployRelief(squad, _siegeSector));
         _siegeDetail.Text = selected.Count switch
         {
             0 when relief is not null => ReserveSummary(relief),
@@ -282,10 +298,10 @@ public partial class BattleScene
             FixVec2 post = SiegeOrders.ReinforcementPost(World, SiegeSector.Gate, depth: 5);
             string direction = post.Y < World.GateCentre.Y ? Loc.T("북쪽")
                 : post.Y > World.GateCentre.Y ? Loc.T("남쪽") : Loc.T("성문 중앙");
-            _siegeLead.TooltipText += "\n" + Loc.F("예비대 배치 방향 · {0}", direction);
+            _siegeLead.TooltipText += "\n" + Loc.F("예비대 배치 방향, {0}", direction);
         }
 
-        _siegeLead.Disabled = !canOrder || (defending ? !hasSelectedGarrison && relief is null
+        _siegeLead.Disabled = !canOrder || (defending ? !canDeploySelected && relief is null
             : !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
         bool canCancel = !defending && selected.Any(CanCancelBridgeAssault);
         _siegeCounter.Visible = defending || canCancel;
@@ -299,6 +315,19 @@ public partial class BattleScene
             int seconds = Math.Max(1, Fix64.Ceiling(plan.Seconds).FloorToInt());
             _siegeCounter.TooltipText += "\n" + Loc.F("{0} ({1}명)이 약 {2}초 뒤 적에게 닿는다.",
                 Loc.Of(World.UnitTypeOf(plan.Reserve).Names), plan.Reserve.Alive, seconds);
+        }
+
+        if (defending)
+        {
+            UpdateReliefOverview(newBattle);
+        }
+        else
+        {
+            _reliefControls.Hide();
+            foreach (Label note in _reliefNotes)
+            {
+                note.Hide();
+            }
         }
 
         UpdateGateBracePanel(defending && gate, canOrder, selected);
@@ -324,7 +353,7 @@ public partial class BattleScene
             BattleWorld.GateBraceDuration / SimClock.BattleTicksPerSecond, World.GateBraceMaxHp);
         if (builder is not null)
         {
-            _siegeBrace.TooltipText += "\n" + Loc.T("성문에 적이 접근하면 작업이 멈춘다. 다른 이동·공격 명령을 내리면 작업을 취소한다.");
+            _siegeBrace.TooltipText += "\n" + Loc.T("성문에 적이 접근하면 작업이 멈춘다. 다른 이동이나 공격 명령을 내리면 작업을 취소한다.");
         }
         else if (_siegeBrace.Disabled && canOrder)
         {
@@ -335,7 +364,7 @@ public partial class BattleScene
     private Squad? ChooseGateBraceBuilder(IReadOnlyCollection<Squad> selected)
     {
         IEnumerable<Squad> candidates = selected.Count > 0 ? selected : World.Squads.Where(squad =>
-            squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id));
+            squad.Order == SquadOrderKind.Hold && !HasSiegeAssignment(squad));
         return candidates.Where(World.CanBuildGateBrace)
             .OrderBy(squad => FixVec2.DistanceSquared(squad.Anchor, World.GateBracePost))
             .ThenBy(squad => squad.Id).FirstOrDefault();
@@ -353,6 +382,7 @@ public partial class BattleScene
         _swallowLeft = true;
         _queue.Clear(builder.Id);
         _siegeManeuvers.Remove(builder.Id);
+        ForgetReliefOrder(builder.Id);
         Submit(new SquadOrderCommand
         {
             Tick = 0, PlayerId = 0, Sequence = 0, SquadId = builder.Id, Order = SquadOrderKind.BraceGate,
@@ -569,7 +599,7 @@ public partial class BattleScene
 
             if (cancelled.Length > 0)
             {
-                _lastOrder = Loc.F("우회 명령 취소 · {0}개 부대", cancelled.Length);
+                _lastOrder = Loc.F("우회 명령 취소, {0}개 부대", cancelled.Length);
             }
 
             return;
@@ -581,8 +611,10 @@ public partial class BattleScene
             return;
         }
 
-        _lastOrder = Loc.F("{0} · {1} · {2}개 부대",
-            counter ? Loc.T("역습") : _siegeLead.Text, SiegeSectorName(_siegeSector), issued);
+        string action = counter ? Loc.T("역습") : _siegeLead.Text;
+        string sector = SiegeSectorName(_siegeSector);
+        _lastOrder = issued == 1 ? Loc.F("{0}, {1}, 부대 1개", action, sector)
+            : Loc.F("{0}, {1}, {2}개 부대", action, sector, issued);
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
     }
 
@@ -732,7 +764,7 @@ public partial class BattleScene
     }
 
     private string ReserveSummary(Squad squad) =>
-        Loc.F("자동 투입 · {0} ({1}명)", Loc.Of(World.UnitTypeOf(squad).Names), squad.Alive);
+        Loc.F("투입 대기, {0} ({1}명)", Loc.Of(World.UnitTypeOf(squad).Names), squad.Alive);
 
     private bool HasSiegeCounterattackTarget()
     {
@@ -753,7 +785,7 @@ public partial class BattleScene
     }
 
     private IEnumerable<Squad> AvailableSiegeReserves(FixVec2 post, bool counter) =>
-        SiegeOrders.ReservesFor(World, post, counter).Where(s => !_queue.Has(s.Id) && !_siegeManeuvers.ContainsKey(s.Id));
+        SiegeOrders.ReservesFor(World, post, counter).Where(squad => !HasSiegeAssignment(squad));
 
     private int IssueSiegeDefense(Squad[] selected, bool counter)
     {
@@ -776,7 +808,11 @@ public partial class BattleScene
             FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5 + issued % 3);
             if (!counter)
             {
-                Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
+                if (!CanDeployRelief(squad, _siegeSector))
+                {
+                    continue;
+                }
+                DeployRelief(squad, _siegeSector, post);
                 issued++;
             }
             else if ((automaticTarget ?? SiegeCounterattack.FirstContact(World, squad, _siegeSector, post)?.Enemy) is { } enemy)
@@ -856,10 +892,10 @@ public partial class BattleScene
                         laneSetbacks[row] = laneSetbacks.GetValueOrDefault(row) + SiegeRules.AssaultQueueSpacing(squad);
                     }
 
-                    _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴 · 다른 경로를 고른다", SiegeSectorName(order.Sector))
-                        : engine.HasReleasedApproach ? Loc.T("장비 후퇴 · 진입 명령 취소")
-                        : engine.State == SiegeEngineState.Holding ? Loc.T("공성탑 다리 접힘 · 진입 명령 취소")
-                        : Loc.T("공성탑 위치 변경 · 우회 경로를 다시 고른다");
+                    _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴, 다른 경로를 고른다", SiegeSectorName(order.Sector))
+                        : engine.HasReleasedApproach ? Loc.T("장비 후퇴, 진입 명령 취소")
+                        : engine.State == SiegeEngineState.Holding ? Loc.T("공성탑 다리 접힘, 진입 명령 취소")
+                        : Loc.T("공성탑 위치 변경, 우회 경로를 다시 고른다");
                 }
                 else
                 {
@@ -892,7 +928,7 @@ public partial class BattleScene
                 {
                     _siegeManeuvers.Remove(id);
                     _queue.Set(id, new[] { QueuedStep.MoveTo(order.ReturnTo), QueuedStep.FaceTo(Fix64.Pi) });
-                    _lastOrder = Loc.F("{0} 역습 종료 · 수비 위치로 복귀", SiegeSectorName(order.Sector));
+                    _lastOrder = Loc.F("{0} 역습 종료, 수비 위치로 복귀", SiegeSectorName(order.Sector));
                 }
                 else if (next.Value != counter)
                 {

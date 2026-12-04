@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_two_bells_divided_waters",
+  "names": {
+    "ko": "서로의 물을 적은 장부",
+    "en": "Two Copies of the Water Book"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "상류와 하류가 같은 수위를 따로 기록한다.",
+    "en": "Upstream and downstream each keep a record of the same water level."
+  },
+  "text": {
+    "ko": "같은 먹으로 베낀 장부가 바람재와 태경에 하나씩 남았다. 이름을 가린 증언은 베끼지 않았다. 두 장부의 날짜가 처음 어긋난 날, 서리들은 서로의 기록에 줄을 긋는 대신 어긋난 두 날짜를 아래에 적었다. 다음 달에도 그 두 줄은 남아 있었다.",
+    "en": "One copy in the same ink went to Baramjae and one to Taegyeong. The sealed testimony was never copied. On the first day the dates differed, the clerks wrote both at the bottom instead of crossing either one out. Both lines were still there the following month."
+  },
+  "source": {
+    "ko": "바람재와 태경에서 맞춰 본 사본",
+    "en": "A copy checked in Baramjae and Taegyeong"
+  },
+  "order": 126
+}

@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_bora_gauge_07_next_hand",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "가르치는 쪽의 두 손",
+    "en": "The Hands That Now Teach"
+  },
+  "text": {
+    "ko": "돌골의 작업장에 온 사람은 나무에 새긴 수는 잘 읽었지만 어둠 속에서 홈을 셀 때 자꾸 하나씩 건너뛰었다. 보라는 연서가 자기에게 해 줬던 것처럼 판의 반대쪽을 붙들었다. 그 사람에게 손을 언제 놓으면 되는지 먼저 말해 달라고 했다. 해가 지기 전에 두 사람은 그가 내일 다시 올 수 있는 시각을 정했다. 작업장 문은 보라가 닫았다.",
+    "en": "The learner in Dolgol reads the numbers on wood well enough. In the dark he keeps skipping a groove. Bora steadies the board from the other side, as Yeonseo did for her. She asks him to say first when she should let go. Before sunset they agree on a time he can come back tomorrow. Bora closes the shop herself."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_bora_gauge_06_destination",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_bora_gauge_06_destination",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localOrder": 2,
+  "annalsEcho": {
+    "beat": "core:saga/zz_bora_gauge_06_destination",
+    "text": {
+      "ko": "돌골에 남은 판을 보라가 다음 사람에게 가르쳤다. 작업장 문을 닫는 시각도 둘이 함께 정했다.",
+      "en": "Bora taught the next learner from the board kept in Dolgol. They set the shop's closing hour together."
+    }
+  }
+}

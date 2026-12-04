@@ -44,7 +44,7 @@ public static class CampaignBattles
             return null;
         }
 
-        return BattleSetup.FieldFor(SeedFor(world.Seed, battle), world.RegionData(battle.Region).Terrain);
+        return FieldAt(world, battle.Region);
     }
 
     /// <summary>Morale points a campaign army brings to the field from its march alone: a quarter of how far its spirit stands from the muster's 70, from -12 to +6.</summary>
@@ -97,7 +97,18 @@ public static class CampaignBattles
             world.GeneralStatsFor(right),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
             Veterans(left, 1),
-            Veterans(right, 1));
+            Veterans(right, 1),
+            FieldAt(world, battle.Region));
+    }
+
+    internal static Battlefield? FieldAt(CampaignWorld world, int region)
+    {
+        if (world.IsSea(region))
+        {
+            return null;
+        }
+
+        return Battlefield.GenerateRegional(world.Seed, world.RegionData(region), world.Content);
     }
 
     /// <summary>
@@ -400,7 +411,8 @@ public static class CampaignBattles
             world.GeneralStatsFor(b),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
             Veterans(a, divisor),
-            Veterans(b, divisor));
+            Veterans(b, divisor),
+            FieldAt(world, battle.Region));
     }
 
     internal static BattleOutcome Unscaled(CampaignWorld world, PendingBattle battle, BattleOutcome small, int divisor) => divisor <= 1

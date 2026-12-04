@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zz_bora_gauge_04_cutting",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "첫 홈을 맡긴 날",
+    "en": "The Day Bora Made the First Cut"
+  },
+  "text": {
+    "ko": "보라가 놓으라고 말해서 판을 내려놓았다. 홈 하나가 비뚤어져 있었다. 연서는 메우는 법을 가르쳐 줄 테니 어느 쪽 나무부터 건드릴지 보라에게 물었다. 보라는 판을 뒤집고 한번 더 보겠다고 했다.",
+    "en": "Bora tells you to let go and you set the board down. One groove runs crooked. Yeonseo will show her how to fill it and asks which edge to start from. Bora turns the board over and says she wants to look again."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "after": [
+      "core:saga/zz_bora_gauge_03_work_arrival"
+    ],
+    "performedActivity": "core:activity/zz_bora_cut_gauge"
+  },
+  "promisedVisit": true
+}

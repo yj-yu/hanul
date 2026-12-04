@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_hookisle_vow_02_vow",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "나루에 닿는 약속",
+    "en": "A Vow That Reaches the Landing"
+  },
+  "text": {
+    "ko": "재섬에서는 배가 물에 뜬 채 기다렸다. 내리던 널이 물에 휩쓸렸다. 배윤재는 향목을 세로로 쪼개면 이 물때가 끝나기 전에 사람 발 디딜 널을 놓을 수 있다고 했다. 고향에서 나오던 날 자기도 젖은 널을 잡다가 손을 놓친 적이 있었다. “나중에 오는 배도 걱정이지만 지금 저 배에 내릴 사람이 있어요.”\n\n소미란은 아버지가 건넨 마지막 나무에 아직 손톱 자국이 남아 있다고 했다. 아무도 길을 알려주지 않아 돌아간 배가 한 척 있었다. 그 배를 잊지 않으려고 먼 나루에서 온 집까지 한 토막씩 넣었다고 했다. 관아에서 은을 내면 얕은 물로 드나드는 작은 배를 빌릴 수 있다. 오늘은 조금씩 옮겨야 하지만, 각 집이 맡긴 향목은 묻을 수 있다.",
+    "en": "A boat lies afloat off Ashisle. The planks people used to climb from it have washed away. Bae Yunjae says he can split the incensewood lengthwise and lay a footing before the tide turns. On the day he left home, he caught a wet plank himself and lost his grip. “I'm thinking of the boats that will come later too. There are people waiting to get off that one now.”\n\nSo Miran says the last piece her father brought still has his thumbnail mark. There was a boat nobody guided in. To remember it, even families from distant landings put a piece in the chest. With silver from the local court they can hire a shallow boat. It will only take a little at a time, but they can bury what the households entrusted to them."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "after": [
+      "core:saga/zz_hookisle_vow_01_notice"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 6,
+  "options": [
+    {
+      "names": {
+        "ko": "작은 배를 빌리고 향목은 묻는다",
+        "en": "Hire a shallow boat and bury the incensewood"
+      },
+      "text": {
+        "ko": "미란은 작은 배에 곡식부터 싣고, 향목을 가져온 집들에 새 물때를 알렸다. 윤재는 상자를 묻을 구덩이에도 물이 들이치지 않게 낮은 돌담을 쌓기로 했다. 열엿새 뒤 재섬에서 그 자리를 함께 보기로 했다.",
+        "en": "Miran loads grain into the shallow boat first and tells the households when to come. Yunjae agrees to build a low stone wall to keep the water out of the burial hollow. You can see it with them in Ashisle in sixteen days."
+      },
+      "regionalJudgment": {
+        "cost": 28,
+        "order": 2
+      },
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "향목을 나루에 깔아 기다리던 배를 받는다",
+        "en": "Use the incensewood to bring in the waiting boat"
+      },
+      "text": {
+        "ko": "윤재가 첫 토막을 갈랐다. 미란은 아버지의 손톱 자국이 남은 쪽을 짚었다. “거기가 위로 오게 해 주세요. 누가 그 위를 지났는지 제가 보고 싶어요.” 열엿새 뒤 재섬에서 널을 걷고 돌을 놓는다.",
+        "en": "Yunjae splits the first piece. Miran points to her father's thumbnail mark. “Lay that side up. I'd like to see who puts a foot there.” In sixteen days Ashisle will lift the planks and set stones in their place."
+      },
+      "repute": 4,
+      "stress": 4
+    }
+  ]
+}

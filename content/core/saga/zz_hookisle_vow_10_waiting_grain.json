@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_hookisle_vow_10_waiting_grain",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "먼저 닫지 않은 장부",
+    "en": "The Book They Did Not Close"
+  },
+  "text": {
+    "ko": "재섬의 배급대에서 해진은 동생 몫을 내달라는 말이 아니라고 했다. 동생이 빌려 쓴 쌀을 아이들 밥에서 바로 제하지 말아 달라는 말이었다. 곡식을 들고 온 선주는 자기도 그 배에 실린 쌀값을 갚을 날이 있다며 밥을 내주는 장부와 빚을 적은 장부를 나란히 펴 보였다. 배의 소식은 없었다. 두 사람은 오늘 끓인 밥의 양만 두 번 세고, 다시 누가 올지는 쓰지 않았다.",
+    "en": "At the Ashisle ration table Haejin says she is not asking for her brother's share. She is asking that the rice he borrowed not be taken out of the children's supper. The boat owner who brings the grain has a date when he must pay for the rice his boat carried. He sets the supper book beside the debt book. There is still no word of the crew. They count what was cooked today twice and leave the list of who might return alone."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_09_missing_roll",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_09_missing_roll",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_09_missing_roll",
+    "text": {
+      "ko": "배의 소식을 기다리는 집에 저녁을 내주었다. 사망을 적는 칸과 쌀을 내준 날짜를 따로 두었다.",
+      "en": "The waiting households received supper. The date of death and the day rice was issued stayed in separate columns."
+    }
+  }
+}

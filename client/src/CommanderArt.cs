@@ -221,7 +221,7 @@ public sealed partial class CommanderArt
     public ImageTexture? Of(CampaignWorld world, int personId) =>
         personId < 0 ? null : Of(world, world.CharacterById(personId));
 
-    /// <summary>The hero and first founders use their painted travel look. Other adults keep their battle basis and palette.</summary>
+    /// <summary>Prefer civilian travel poses for founders and for other adults with a matching set of palette rows.</summary>
     public ImageTexture? DirectionalTraveller(CampaignWorld world, Character person, bool rear)
     {
         if (!person.IsAdultAt(world.Day, world.DaysPerYear))
@@ -229,14 +229,27 @@ public sealed partial class CommanderArt
             return null;
         }
 
+        const string prefix = "directional40/story_";
         string key = DirectionalKey(person, rear);
-        if (HasAuthoredTravel(world, person) && DirectionalSheet(_directionalTravel, "directional40/story_", key, 9) is { } story)
+        ImageTexture? story = DirectionalSheet(_directionalTravel, prefix, key, 9);
+        if (story is not null)
         {
-            return story;
+            if (HasAuthoredTravel(world, person))
+            {
+                return story;
+            }
+
+            // A single founder row would make every other adult look identical. Use the varied
+            // civilian atlas only if both headings offer the same rows, so turning never changes the palette.
+            if (story.GetHeight() > _frameSize &&
+                DirectionalSheet(_directionalTravel, prefix, DirectionalKey(person, !rear), 9) is { } opposite &&
+                TravellerIdlePolicy.CanUseVariedTravel(_frameSize, story.GetHeight(), opposite.GetHeight()))
+            {
+                return story;
+            }
         }
 
-        return DirectionalCommander(world, person, rear, allowLegacy: false)
-            ?? DirectionalSheet(_directionalTravel, "directional40/story_", key, 9);
+        return DirectionalCommander(world, person, rear, allowLegacy: false) ?? story;
     }
 
     public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true)
@@ -281,9 +294,11 @@ public sealed partial class CommanderArt
                 image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok &&
                 image.GetWidth() == _frameSize * frames && image.GetHeight() % _frameSize == 0)
             {
-                UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true);
+                bool authoredTravel = TravellerIdlePolicy.CanRegister(prefix == "directional40/story_", _frameSize, frames);
+                // Anchor the traveller's head while keeping the authored sleeve and robe motion.
+                UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true, preserveArmMotion: authoredTravel);
                 texture = ImageTexture.CreateFromImage(image);
-                if (_frameSize == 40 && prefix.StartsWith("directional40/", StringComparison.Ordinal))
+                if (authoredTravel)
                 {
                     RegisterTravellerIdle(image, texture, key);
                 }

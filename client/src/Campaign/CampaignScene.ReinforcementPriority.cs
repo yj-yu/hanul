@@ -61,7 +61,7 @@ public partial class CampaignScene
         {
             ContentId unit = group.Key;
             string name = World.Content.GetUnit(unit).Names.Local();
-            string row = $"{name} · {group.Sum(squad => squad.Count)}/{group.Sum(squad => squad.Full)}";
+            string row = $"{name}, {group.Sum(squad => squad.Count)}/{group.Sum(squad => squad.Full)}";
             if (preferred == unit)
             {
                 row = $"● {row}";
@@ -84,7 +84,7 @@ public partial class CampaignScene
         }
 
         choices.Add(close);
-        string body = Loc.F("{0} · 현재 징집병 {1}명", run.RegionName(region), World.Regions[region].Recruits);
+        string body = Loc.F("{0}, 현재 징집병 {1}명", run.RegionName(region), World.Regions[region].Recruits);
         body += "\n" + (preferred is { } priority
             ? Loc.F("다음 정규 충원 우선 병과는 {0}이다.", World.Content.GetUnit(priority).Names.Local())
             : Loc.T("다음 정규 충원에서 먼저 채울 병과를 고른다."));

@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_hookisle_vow_14_tide_for_the_dead",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "물이 들어오기 전에",
+    "en": "Before the Water Rises"
+  },
+  "text": {
+    "ko": "목수의 아내는 돌아오는 배에서 젖은 치맛단을 짜며 오토하 이야기를 했다. 그 집에는 목수에게 내 준 그릇이 아직 걸려 있었다. 둘은 한 그릇으로 묘 앞에 밥을 놓았다. 배를 빌려 준 사람은 화물 칸 하나를 비운 값까지는 내줄 수 없다고 했다. 해강은 다음 물때에 자기 몫의 일을 하겠다고 하고, 아내에게서 건네받은 빈 그릇을 씻었다.",
+    "en": "Wringing out her skirt on the way home, the carpenter's wife talks about Otoha. The house still had the bowl she once set out for the carpenter. The two women used it to leave rice at his grave. The skipper says he can't cover the cost of the bay he had to leave empty. Haegang promises a shift on the next tide and washes the bowl the widow has brought back."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/ashisle"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_13_return_register",
+        "days": 15
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_13_return_register",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_13_return_register",
+    "text": {
+      "ko": "곳간 곡식으로 배를 띄웠다. 목수의 아내가 운항할 수 있는 물때에 묘를 찾았다.",
+      "en": "Grain from the storehouse provisioned the crossing. The carpenter's wife reached the grave on a tide they could sail."
+    }
+  }
+}

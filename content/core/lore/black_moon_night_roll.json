@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/black_moon_night_roll",
+  "names": {
+    "ko": "관아가 돌려받은 도장",
+    "en": "The Seal Returned to the Court"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "실종된 수리공의 이름 둘이 같은 날 두 장부에서 지워졌다.",
+    "en": "Two missing sluice workers were struck from two rolls on the same day."
+  },
+  "text": {
+    "ko": "기록을 받는 날에는 윗고을에서 물을 가둔 날과 아랫고을에서 물이 닿은 날을 따로 썼다. 두 날짜가 어긋나면 맨 먼저 일꾼에게 물어보라는 규정이었다. 검은 원이 그려진 방이 붙은 뒤 그 규정을 써 보려 했다. 일꾼 둘이 이미 사라지고 없었다.\n\n그중 한 사람은 맏아들이었다. 관아는 돌아오지 않는 사람이 품삯을 청구할 수 없다며 명부에서 이름을 뺐다. 검은 달에서 온 사람은 그가 맡겼다는 도장을 가져와 놓고 갔다. 자기들도 그가 어디 있는지 모른다고 했다.\n\n나는 두 이야기를 같은 장에 적었다. 이쪽 사람이 와서 저쪽 이야기를 긁어 내라고 할 때마다 어느 날짜를 지우면 되는지 다시 물었다. 아무도 날짜까지 고쳐 적겠다고 나서지는 않았다.",
+    "en": "On reporting day we kept two dates: when the upper town held back the water and when it reached the lower one. If the dates differed, the rules were to ask the workers first. We tried to do that after the notices with the black circle went up. Two of the workers had already disappeared.\n\nOne was my eldest son. The court struck him from the roll, saying no man who failed to come home could claim wages. Someone from the Black Moon brought back his seal, saying he had left it with them. They said they did not know where he was either.\n\nI put both stories on one leaf. Whenever someone from either side came to have the other account scraped away, I asked which date I was to erase. Nobody offered to rewrite the dates."
+  },
+  "order": 97,
+  "source": {
+    "ko": "태경 수로계 서리의 개인 장부",
+    "en": "Private ledger of a Taegyeong water clerk"
+  },
+  "accountOf": "core:lore/era_18_black_moon_rises"
+}

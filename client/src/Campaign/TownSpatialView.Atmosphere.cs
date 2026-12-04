@@ -10,6 +10,7 @@ internal sealed partial class TownSpatialView
         uniform sampler2D clouds : source_color, repeat_enable, filter_linear;
         uniform float darkness;
         uniform float warmth;
+        uniform float rain_cover;
         uniform vec3 sunlight;
         uniform vec3 mist_tint : source_color;
 
@@ -24,6 +25,8 @@ internal sealed partial class TownSpatialView
             float zenith = clamp(EYEDIR.y * 1.45, 0.0, 1.0);
             vec3 mist = mix(mist_tint, vec3(0.37, 0.52, 0.64), zenith);
             vec3 day = mix(mist, overcast, 0.43);
+            float cloud_grey = dot(overcast, vec3(0.22, 0.69, 0.09));
+            day = mix(day, vec3(0.30, 0.34, 0.38) * (0.78 + cloud_grey * 0.38), rain_cover * 0.76);
             vec3 horizon = normalize(vec3(EYEDIR.x, 0.003, EYEDIR.z));
             float glow = warmth * exp(-abs(EYEDIR.y) * 4.2)
                 * pow(max(dot(horizon, sunlight), 0.0), 2.0);
@@ -52,7 +55,8 @@ internal sealed partial class TownSpatialView
         uniform float opacity;
         uniform float art_span;
         uniform bool painted_horizon;
-        uniform bool protect_town_ground;
+        uniform float land_protection;
+        uniform vec2 town_extent;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec3 pigment = texture(painting, vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y)).rgb;
@@ -68,14 +72,21 @@ internal sealed partial class TownSpatialView
             vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
             float separation = VERTEX.z - scene.z / scene.w;
             float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
-            if (painted_horizon && protect_town_ground && depth > 0.00001 && separation > 16.0) {
+            float town_land = 0.0;
+            if (painted_horizon && land_protection > 0.0 && depth > 0.00001 && separation > 16.0) {
                 vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
-                float height = (INV_VIEW_MATRIX * view_point).y;
-                // Keep the original panorama on the channel and sea, and blend it farther behind the solid bank.
-                separation -= 83.0 * smoothstep(-6.7, -2.5, height);
+                vec3 world_point = (INV_VIEW_MATRIX * view_point).xyz;
+                float land = smoothstep(-6.7, -2.5, world_point.y);
+                // Keep the panorama behind solid ground and trees when the camera turns along the coast.
+                separation -= land_protection * land;
+                if (town_extent.x > 0.0) {
+                    // Buildings and people should stay attached to the same visible town terrain.
+                    vec2 outside = max(-world_point.xz, world_point.xz - town_extent);
+                    town_land = land * (1.0 - smoothstep(0.0, 48.0, max(outside.x, outside.y)));
+                }
             }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
-            ALPHA = lower_fade * distance_fade * opacity;
+            ALPHA = lower_fade * distance_fade * opacity * (1.0 - town_land);
         }
         """;
 
@@ -86,35 +97,61 @@ internal sealed partial class TownSpatialView
     private float _fogAnchor = -1f;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
-    private readonly Dictionary<string, Texture2D?> _regionalArt = new();
+    private float _lastRainCover = -1f;
+    private float _lastDaylight;
+    private float _lastDawnMist;
+    private bool _seaMistDirty;
+    private static readonly Dictionary<(string Name, bool Mipmaps), Texture2D?> AtmosphereTextures = new();
     private string? _regionalBackdrop;
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
-    private (float Distance, float HalfSlope)? _ridgeGeometry;
-    private bool _ridgeStyleDirty;
+    private float _seaMist;
+    private (float Distance, float HalfSlope, float Pitch, float Focus, float Yaw)? _ridgeFrame;
+    private float _ridgeYawParallax;
     private float? _ridgeOpacity;
     private float? _ridgeOffset;
 
     private void SetOutdoorLight(float hour)
     {
         SetValleyMotion();
-        if (hour == _lastLightHour)
+        UpdateWetlandReedWind();
+        UpdateWaterMotion();
+        UpdateFoliageWind();
+        UpdateCascadeMist();
+        float rainCover = Mathf.Round(Mathf.SmoothStep(0.40f, 1f, _townWetness) * 12f) / 12f;
+        bool rainChanged = _lastRainCover != rainCover;
+        if (hour == _lastLightHour && !rainChanged)
         {
+            if (_seaMistDirty)
+            {
+                UpdateOutdoorMist();
+            }
+
             return;
         }
         _lastLightHour = hour;
+        if (rainChanged)
+        {
+            _lastRainCover = rainCover;
+            _skyArt?.SetShaderParameter("rain_cover", rainCover);
+        }
         SetWindowHour(hour);
         float day = Mathf.SmoothStep(4.75f, 8f, hour) * (1f - Mathf.SmoothStep(16.75f, 20.5f, hour));
         float sunrise = Mathf.SmoothStep(4.5f, 6f, hour) * (1f - Mathf.SmoothStep(6f, 8.4f, hour));
         float sunset = Mathf.SmoothStep(15.75f, 18f, hour) * (1f - Mathf.SmoothStep(18f, 20.5f, hour));
-        float warmth = Mathf.Max(sunrise, sunset);
+        float warmth = Mathf.Max(sunrise, sunset) * (1f - rainCover * 0.57f);
         _sun.LightColor = new Color("#8198c4").Lerp(new Color("#fff0d6"), day)
-            .Lerp(new Color("#efac77"), warmth * 0.62f);
-        _sun.LightEnergy = Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f;
+            .Lerp(new Color("#efac77"), warmth * 0.62f)
+            .Lerp(new Color("#b2c7df"), rainCover * 0.27f);
+        _sun.LightEnergy = (Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f) * (1f - rainCover * 0.29f);
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
         float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
         _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
+        _lastDaylight = day;
+        _lastDawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+        Vector3 towardSun = _sun.Basis.Z;
+        UpdateOutdoorMist(towardSun.Normalized());
 
         // Quantize art changes to avoid updating the sky radiance cache on every simulation tick.
         var light = (Darkness: Mathf.Round((1f - day) * 24f) / 24f, Warmth: Mathf.Round(warmth * 24f) / 24f);
@@ -123,7 +160,6 @@ internal sealed partial class TownSpatialView
             _atmosphereLight = light;
             Color mist = new Color("#a9bdc3").Lerp(new Color("#394962"), light.Darkness)
                 .Lerp(new Color("#d6af91"), light.Warmth * 0.64f);
-            Vector3 towardSun = _sun.Basis.Z;
             towardSun.Y = 0f;
             _skyArt?.SetShaderParameter("darkness", light.Darkness);
             _skyArt?.SetShaderParameter("warmth", light.Warmth);
@@ -139,12 +175,18 @@ internal sealed partial class TownSpatialView
                 environment.FogLightColor = mist.Lerp(new Color("#a9afad").Lerp(new Color("#34404e"), light.Darkness), 0.45f);
             }
         }
+    }
 
+    private void UpdateOutdoorMist(Vector3? towardSun = null)
+    {
+        _seaMistDirty = false;
+        UpdateCoastalWaterLight(_lastDaylight, towardSun);
         if (_outdoorEnvironment is { } outdoor)
         {
-            float dawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
+            SetCoastalMistLight(_lastDaylight, _lastDawnMist);
             float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
-            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * day) + dawnMist * (_wetAir ? 0.15f : 0.09f);
+            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * _lastDaylight)
+                + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f;
         }
     }
 
@@ -155,8 +197,10 @@ internal sealed partial class TownSpatialView
         _mountainBackdrop = false;
         _paintedHorizon = false;
         _wetAir = false;
+        _seaMist = 0f;
         _fogAnchor = -1f;
         _lastLightHour = -1f;
+        _lastRainCover = -1f;
         _atmosphereLight = (-1f, -1f);
         ResetRidgeFrame();
         environment.FogEnabled = true;
@@ -182,9 +226,11 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, bool protectTownGround = false)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f,
+        Vector2 townExtent = default, bool ferryApproach = false)
     {
-        _ridgeArt!.SetShaderParameter("protect_town_ground", protectTownGround);
+        _ridgeArt!.SetShaderParameter("land_protection", landProtection);
+        _ridgeArt.SetShaderParameter("town_extent", townExtent);
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
         {
@@ -199,7 +245,8 @@ internal sealed partial class TownSpatialView
                 environment.FogHeightDensity = mountainPass ? 0.0022f : 0f;
             }
         }
-        string file = mountainPass ? "haze-ridges.jpg" : terrain switch
+        bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && townExtent == Vector2.Zero);
+        string file = ferryApproach ? "regional/ferry-far-bank.jpg" : windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
         {
             Terrain.Forest => "regional/woodland.jpg",
             Terrain.Jungle => "regional/jungle.jpg",
@@ -211,17 +258,22 @@ internal sealed partial class TownSpatialView
             Terrain.Steppe => "regional/steppe.jpg",
             _ => "regional/field-basin.jpg",
         };
-        if (_regionalBackdrop == file)
+        bool paintedHorizon = !mountainPass && terrain != Terrain.Forest;
+        if (_regionalBackdrop == file && _paintedHorizon == paintedHorizon)
         {
             return;
         }
         _regionalBackdrop = file;
-        _paintedHorizon = !mountainPass && terrain != Terrain.Forest;
+        _paintedHorizon = paintedHorizon;
         ResetRidgeFrame();
-        if (!_regionalArt.TryGetValue(file, out Texture2D? texture))
+        Texture2D? texture = AtmosphereImage(file);
+        if (texture is null && windpassRidges)
         {
-            texture = AtmosphereImage(file);
-            _regionalArt.Add(file, texture);
+            texture = AtmosphereImage(mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg");
+        }
+        if (texture is null && ferryApproach)
+        {
+            texture = AtmosphereImage("regional/river-valley.jpg");
         }
         if (texture is not null)
         {
@@ -237,60 +289,97 @@ internal sealed partial class TownSpatialView
         if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
         {
             _fogAnchor = anchor;
-            environment.FogDepthEnd = anchor + (_mountainBackdrop ? 450f : 520f);
-            environment.FogDepthBegin = anchor + (_mountainBackdrop ? 120f : 145f);
+            // Sea fog shortens the far view without washing over the hero and nearby road surface.
+            environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, 32f, _seaMist));
+            environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist);
         }
-        if (_ridge is not { Visible: true } ridge)
+        // TrackCamera validates the live rotation before framing the horizon. Radians make a stable change key,
+        // while the opacity curve still uses Godot's original degree value.
+        float pitch = _appliedCameraOrbit?.Radians.X ?? _camera.Rotation.X;
+        float focus = _followFocus.X + _followFocus.Z * 0.4f;
+        var frame = (Distance: distance, HalfSlope: halfSlope, Pitch: pitch, Focus: focus, Yaw: _orbitYaw);
+        var previous = _ridgeFrame;
+        if (previous == frame || _ridge is not { Visible: true } ridge)
         {
             return;
         }
+        _ridgeFrame = frame;
 
         ShaderMaterial art = _ridgeArt!;
-        float perspective = Mathf.Abs(_camera.RotationDegrees.X);
         // The painted horizon can blend into distant terrain while the depth texture protects nearby geometry.
-        if (_ridgeGeometry != (distance, halfSlope))
+        if (previous?.Distance != distance || previous?.HalfSlope != halfSlope)
         {
-            _ridgeGeometry = (distance, halfSlope);
             float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
             float height = depth * halfSlope * 2f;
             ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
             ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
         }
 
-        float parallax = Mathf.Sin((_followFocus.X + _followFocus.Z * 0.4f) * 0.0021f) * 0.045f
-            + Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
         float span = _mountainBackdrop ? 0.69f : _paintedHorizon ? 0.86f : 0.77f;
-        float opacity = _mountainBackdrop
-            ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
-            : (_paintedHorizon ? 0.98f : 0.80f) * (1f - Mathf.SmoothStep(_paintedHorizon ? 36f : 31f, 51f, perspective));
-        if (_ridgeStyleDirty)
+        if (previous is null)
         {
-            _ridgeStyleDirty = false;
             art.SetShaderParameter("art_span", span);
             art.SetShaderParameter("painted_horizon", _paintedHorizon);
         }
-        if (_ridgeOpacity != opacity)
+        if (previous?.Pitch != pitch)
         {
-            _ridgeOpacity = opacity;
-            art.SetShaderParameter("opacity", opacity);
+            float perspective = Mathf.Abs(_camera.RotationDegrees.X);
+            float opacity = _mountainBackdrop
+                ? 0.86f * (1f - Mathf.SmoothStep(31f, 49f, perspective))
+                : (_paintedHorizon ? 0.98f : 0.80f) * (1f - Mathf.SmoothStep(_paintedHorizon ? 36f : 31f, 51f, perspective));
+            if (_ridgeOpacity != opacity)
+            {
+                _ridgeOpacity = opacity;
+                art.SetShaderParameter("opacity", opacity);
+            }
         }
-        float offset = (1f - span) / 2f + parallax;
-        if (_ridgeOffset != offset)
+        if (previous?.Yaw != _orbitYaw)
         {
-            _ridgeOffset = offset;
-            art.SetShaderParameter("offset", offset);
+            _ridgeYawParallax = Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
+        }
+        if (previous?.Focus != focus || previous?.Yaw != _orbitYaw)
+        {
+            float parallax = Mathf.Sin(focus * 0.0021f) * 0.045f + _ridgeYawParallax;
+            float offset = (1f - span) / 2f + parallax;
+            if (_ridgeOffset != offset)
+            {
+                _ridgeOffset = offset;
+                art.SetShaderParameter("offset", offset);
+            }
+        }
+    }
+
+    internal void SetSeaMist(float strength)
+    {
+        // Quantize transitions so the camera and lighting caches update only when visible.
+        strength = Mathf.Round(strength * 24f) / 24f;
+        if (strength != _seaMist)
+        {
+            _seaMist = strength;
+            _fogAnchor = -1f;
+            _seaMistDirty = true;
         }
     }
 
     private void ResetRidgeFrame()
     {
-        _ridgeGeometry = null;
-        _ridgeStyleDirty = true;
+        _ridgeFrame = null;
         _ridgeOpacity = null;
         _ridgeOffset = null;
     }
 
     private static Texture2D? AtmosphereImage(string name, bool mipmaps = false)
+    {
+        var key = (name, mipmaps);
+        if (!AtmosphereTextures.TryGetValue(key, out Texture2D? texture))
+        {
+            texture = LoadAtmosphereImage(name, mipmaps);
+            AtmosphereTextures.Add(key, texture);
+        }
+        return texture;
+    }
+
+    private static Texture2D? LoadAtmosphereImage(string name, bool mipmaps)
     {
         string path = "res://assets/travel-vistas/" + name;
         if (Godot.FileAccess.FileExists(path))

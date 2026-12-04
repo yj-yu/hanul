@@ -8,7 +8,7 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
-public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports }
+public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing }
 
 public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll, RoadItineraryKind Kind)
 {
@@ -195,6 +195,31 @@ public sealed partial class CampaignWorld
         return routes;
     }
 
+    /// <summary>Seaward departures from this port, using only charted water and charted landfalls.</summary>
+    public IReadOnlyList<RoadItinerary> SailingItineraries(Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!IsHero(hero.Id) || hero.TravelTo >= 0 || !MayTravel(hero)
+            || ExplorerOf(hero.Id) is not { } explorer || !_regionData[hero.Region].Port)
+        {
+            return Array.Empty<RoadItinerary>();
+        }
+
+        int here = hero.Region;
+        (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, here, explorer, seaOnly: true);
+        IEnumerable<int> landfalls = _landRegions.Where(r => first[r] >= 0 && _regionData[r].Port);
+        if (!landfalls.Any())
+        {
+            // A traveller with an incomplete chart can still sail into the first known waters.
+            landfalls = TravelLinksOf(here).Where(r => first[r] >= 0 && _sea[r]);
+        }
+
+        Dictionary<int, int> reports = KnownBanditReports(explorer);
+        return landfalls.OrderBy(r => ticks[r]).ThenBy(r => r)
+            .Select(r => DescribeRoadItinerary(hero, here, r, ticks, previous, reports, RoadItineraryKind.Sailing))
+            .ToArray();
+    }
+
     /// <summary>Estimate a second leg between two known stops without changing the rider's position or plans.</summary>
     public RoadItinerary? RoadContinuation(Character hero, int from, int destination)
     {
@@ -241,6 +266,12 @@ public sealed partial class CampaignWorld
             return null;
         }
 
+        return DescribeRoadItinerary(hero, from, destination, ticks, previous, reports, kind);
+    }
+
+    private RoadItinerary DescribeRoadItinerary(Character hero, int from, int destination, int[] ticks, int[] previous,
+        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind)
+    {
         var path = new List<int>();
         int toll = 0;
         int reportedLegs = 0;
@@ -249,7 +280,7 @@ public sealed partial class CampaignWorld
         {
             path.Add(region);
             int way = WayBetween(previous[region], region);
-            toll += HeroToll(hero, way);
+            toll += HeroToll(hero, way, region, Tick + ticks[previous[region]]);
             if (reports.TryGetValue(way, out int day))
             {
                 reportedLegs++;
@@ -262,12 +293,12 @@ public sealed partial class CampaignWorld
         {
             ReportedLegs = reportedLegs,
             LatestReportDay = reportedDay >= 0 ? reportedDay : null,
-            FirstCamp = from == hero.Region ? ForecastRoadCamp(hero, path[0]) : null,
+            FirstCamp = kind != RoadItineraryKind.Sailing && from == hero.Region ? ForecastRoadCamp(hero, path[0]) : null,
         };
     }
 
     private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer,
-        int excludedFirst = -1, bool tollFirst = false, IReadOnlyDictionary<int, int>? reports = null)
+        int excludedFirst = -1, bool tollFirst = false, IReadOnlyDictionary<int, int>? reports = null, bool seaOnly = false)
     {
         int[] ticks = new int[_regions.Length];
         int[] first = new int[_regions.Length];
@@ -295,9 +326,15 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (seaOnly && from != here && !_sea[from])
+            {
+                continue;
+            }
+
             foreach (int next in TravelLinksOf(from))
             {
-                if (explorer.Regions[next] == RegionKnowledge.Unknown || from == here && next == excludedFirst)
+                if (explorer.Regions[next] == RegionKnowledge.Unknown || from == here && next == excludedFirst
+                    || seaOnly && from == here && !_sea[next])
                 {
                     continue;
                 }
@@ -307,13 +344,13 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
-                int campTicks = from == here ? ForecastRoadCampOnLeg(hero, from, next, legTicks)?.RestTicks ?? 0 : 0;
+                int campTicks = !seaOnly && from == here ? ForecastRoadCampOnLeg(hero, from, next, legTicks)?.RestTicks ?? 0 : 0;
                 int cost = ticks[from] + legTicks + campTicks;
                 int rank = primary?[from] ?? 0;
                 if (primary is not null)
                 {
                     int way = WayBetween(from, next);
-                    rank += tollFirst ? HeroToll(hero, way) : reports!.ContainsKey(way) ? 1 : 0;
+                    rank += tollFirst ? HeroToll(hero, way, next, Tick + ticks[from]) : reports!.ContainsKey(way) ? 1 : 0;
                 }
 
                 int previousRank = primary?[next] ?? 0;

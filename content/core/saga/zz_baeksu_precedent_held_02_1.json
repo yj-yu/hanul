@@ -1,0 +1,39 @@
+{
+  "id": "core:saga/zz_baeksu_precedent_held_02_1",
+  "names": {
+    "ko": "아직 돈을 받지 못한 사람",
+    "en": "The Person Still Owed"
+  },
+  "text": {
+    "ko": "수문 판자가 뒤틀림 없이 열리는 날, 아이는 물동이를 지고 먼저 건넌다. 저녁에 담희는 새 수문 아래 붙인 공증문이 물에 지워져 가는 것을 본다. 호연은 집에서 가져온 사본을 펴 준다. 두 사람은 같은 문장을 다시 쓴다. 다 쓰고 담희가 묻는다. “다음 서리는 이 사람이 왜 빚을 지게 됐는지 어디서 읽죠?” 호연이 입김으로 먹을 말리며 비문이 있는 쪽을 가리킨다.",
+    "en": "The first day the sluice opens without its boards twisting, the child is the first across with a water jar. That evening Damhui finds the public bond near the new gate washing away. Hoyeon brings out her copy from the house. Together they write the same words again. When they finish, Damhui asks, “Where does the next clerk read why we came to owe this?” Hoyeon blows on the ink and points toward the stone."
+  },
+  "scope": "hero",
+  "act": 3,
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_held_01",
+        "days": 29
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_baeksu_precedent_held_01",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_baeksu_precedent_held_01",
+    "text": {
+      "ko": "밀린 품삯을 빌려 수문을 고쳤다. 물에 지워진 공증문은 검은 달의 집에서 간직하던 사본을 보고 다시 썼다.",
+      "en": "The pass borrowed from the unpaid wages to repair the sluice. When the public bond washed away, it was copied from the one kept at the Black Moon house."
+    }
+  }
+}

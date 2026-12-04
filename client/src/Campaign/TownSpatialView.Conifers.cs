@@ -40,9 +40,10 @@ internal sealed partial class TownSpatialView
                 float rise = Mathf.Lerp(firstTier, 0.91f, tier / (float)(tierCount - 1));
                 float spread = height * reachRatio * Mathf.Lerp(1f, cypress ? 0.46f : 0.28f, tier / (float)(tierCount - 1));
                 Vector3 fork = origin + lean * rise + up * height * rise;
-                float mass = _coniferAtlas is null ? 1.18f : 0.66f;
-                var crownSize = new Vector3(spread * mass, height * (cypress ? 0.26f : 0.20f), spread * mass * 0.93f);
-                crowns.Add(new Transform3D(new Basis(up, phase + tier).ScaledLocal(crownSize), fork + up * height * 0.031f));
+                float mass = _coniferAtlas is null ? 1.18f : 0.86f;
+                float thickness = cypress ? 0.23f : fir ? 0.145f : 0.115f + tier * 0.008f;
+                var crownSize = new Vector3(spread * mass, height * thickness, spread * mass * 0.94f);
+                crowns.Add(new Transform3D(new Basis(up, phase + tier * 0.78f).ScaledLocal(crownSize), fork + up * height * 0.022f));
 
                 for (int spoke = 0; spoke < 4; spoke++)
                 {
@@ -74,12 +75,14 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new CylinderMesh
         {
             Height = 1f, TopRadius = 0.19f, BottomRadius = 0.5f, RadialSegments = 6,
-            Material = FieldMaterial(new Color("#5c493a")),
+            Material = TreeBarkMaterials.Of(TreeBark.Conifer) ?? FieldMaterial(new Color("#5c493a")),
         }, wood);
-        AddFieldInstances(CanopyVolume(FoliageMaterial(foliage.Darkened(0.12f), seasonal: false)), crowns);
+        ShaderMaterial canopy = FoliageMaterial(foliage.Darkened(0.10f), seasonal: false);
+        canopy.SetShaderParameter("needle_crown", true);
+        AddFieldInstances(ForestCrownMesh(canopy), crowns);
         if (_coniferAtlas is { } needles)
         {
-            AddFoliageSprays(needles, sprays, seasonal: false, ConiferBoughMesh);
+            AddFoliageSprays(needles, sprays, seasonal: false, ConiferBoughMesh, conifer: true);
         }
 
         void AddBranch(Vector3 from, Vector3 to, float width)
@@ -92,7 +95,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static ArrayMesh ConiferBoughMesh(Material material)
+    internal static ArrayMesh ConiferBoughMesh(Material material)
     {
         var surface = FieldSurface();
         surface.SetMaterial(material);

@@ -11,6 +11,37 @@ public sealed partial class CampaignRun
     /// <summary>Raised for every event the world reports, as it is reported (the fields listen for the hero's).</summary>
     public event Action<CampaignEvent>? EventSeen;
 
+    internal const string SeaFogHazard = "sea_fog";
+    private (int Hero, int Way, int From, int To, int Start, int End)? _seaFog;
+
+    internal float SeaFogOn(int way, Character hero)
+    {
+        if (_seaFog is not { } fog || fog.Way != way || fog.Hero != hero.Id ||
+            fog.From != hero.Region || fog.To != hero.TravelTo || World.Tick >= fog.End)
+        {
+            return 0f;
+        }
+
+        float remaining = (fog.End - World.Tick) / (float)(fog.End - fog.Start);
+        return Godot.Mathf.SmoothStep(0f, 0.55f, remaining);
+    }
+
+    private void ObserveSeaFog(CampaignEvent e)
+    {
+        if (e.Kind != CampaignEventKind.WildDanger || e.CharacterA != HeroId ||
+            Hero is not { TravelTo: >= 0 } hero || (uint)e.Value >= (uint)World.Ways.Count)
+        {
+            return;
+        }
+
+        WildDef wild = World.WildOf(World.Ways[e.Value]);
+        if (wild.Sea && (uint)e.Amount < (uint)wild.Hazards.Count &&
+            wild.Hazards[e.Amount] is { Key: SeaFogHazard, Delay: > 0 } fog)
+        {
+            _seaFog = (hero.Id, e.Value, hero.Region, hero.TravelTo, e.Tick, e.Tick + fog.Delay * CampaignWorld.TicksPerHour);
+        }
+    }
+
     /// <summary>The hero stops on the road (or walks on again with <paramref name="halt"/> false).</summary>
     public void HaltOnWay(bool halt)
     {
@@ -59,6 +90,17 @@ public sealed partial class CampaignRun
         }
     }
 
+    public void GiveRoadFood(RoadFoodGift gift)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new GiveRoadFoodCommand
+            {
+                Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Gift = gift,
+            });
+        }
+    }
+
     public void MeetPasser(int passer, PasserAct act)
     {
         if (HeroMode)
@@ -101,6 +143,11 @@ public sealed partial class CampaignRun
             return $"{when} {MarketFoodBoughtLine(e)}";
         }
 
+        if (e.Kind == CampaignEventKind.MarketFoodDonated)
+        {
+            return $"{when} {MarketFoodDonatedLine(e)}";
+        }
+
         if (DescribeRoads(e, when) is { } road)
         {
             return road;
@@ -133,6 +180,48 @@ public sealed partial class CampaignRun
     internal string RoadGreetingLine(int person, int destination) =>
         Loc.F("{0}와 인사를 나눴다. {1}로 가는 길이라고 했다.", PersonName(person), RegionName(destination));
 
+    internal string RoadFoodLine(int person, int commodity) =>
+        Loc.F("{0}에게 {1} 한 몫을 건넸다.", PersonName(person), World.CommodityList[commodity].Names.Local());
+
+    private ActionExecution RunRoadFoodGift(RoadFoodGift? chosen)
+    {
+        if (chosen is not { } gift || Hero is not { } hero || World.CharacterById(gift.Contact.Person) is not { } traveller ||
+            World.QuoteRoadFoodGift(hero, traveller) != gift)
+        {
+            return new(Loc.T("식량을 나눌 조건이 바뀌었다."), Blocked: true);
+        }
+
+        GiveRoadFood(gift);
+        if (Time.Running)
+        {
+            return new(Loc.T("식량 나누기를 요청했다."));
+        }
+
+        bool accepted = false;
+        void Observe(CampaignEvent e)
+        {
+            accepted |= e.Kind == CampaignEventKind.RoadFoodGiven && e.CharacterA == hero.Id &&
+                e.CharacterB == traveller.Id && e.Amount == gift.Commodity;
+        }
+
+        EventSeen += Observe;
+        try
+        {
+            if (!StepOnce(wait: false))
+            {
+                return new(Loc.T("식량 나누기를 요청했다."));
+            }
+        }
+        finally
+        {
+            EventSeen -= Observe;
+        }
+
+        return accepted
+            ? new(RoadFoodLine(traveller.Id, gift.Commodity))
+            : new(Loc.T("식량을 나눌 조건이 바뀌었다."), Blocked: true);
+    }
+
     private string? DescribeRoads(CampaignEvent e, string when)
     {
         string Way() => e.Value >= 0 && e.Value < World.Ways.Count ? WayName(e.Value) : string.Empty;
@@ -151,12 +240,17 @@ public sealed partial class CampaignRun
                 (int)PasserAct.Buy => Loc.F("{0} 길에서 만난 장사꾼에게 은 {1}을 주고 물건을 샀다", when, e.People),
                 (int)PasserAct.Provisions => Loc.F("{0} 길에서 은 {1}을 내고 여행 식량 한 끼를 마련했다", when, e.People),
                 (int)PasserAct.Sell => Loc.F("{0} 길에서 만난 장사꾼에게 잡은 것을 넘기고 은 {1}을 받았다", when, e.People),
+                (int)PasserAct.Escort when e.ReliefCargo.HasValue => Loc.F("{0} 구호 수레를 호위하기로 했다", when),
                 (int)PasserAct.Escort => Loc.F("{0} 상단의 호위를 맡아 함께 길을 간다", when),
                 (int)PasserAct.Alms => Loc.F("{0} 길에서 만난 이들에게 먹을 것을 나눴다", when),
                 _ => null,
             },
             CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
             CampaignEventKind.NamedRoadGreeting => $"{when} {RoadGreetingLine(e.CharacterB, e.Region)}",
+            CampaignEventKind.RoadFoodGiven => $"{when} {RoadFoodLine(e.CharacterB, e.Amount)}",
+            CampaignEventKind.EscortPaid when e.ReliefCargo.HasValue =>
+                Loc.F("{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}", when,
+                    RegionName(e.Region), e.Amount, World.GratitudeOf(e.CharacterA, e.Region)),
             CampaignEventKind.EscortPaid => Loc.F("{0} 상단을 {1}까지 무사히 데려다주고 은 {2}을 받았다", when, RegionName(e.Region), e.Amount),
             CampaignEventKind.BanditsBarred => Loc.F("{0} {1}에서 {2} 길을 막아섰다", when, Way(), PeopleText.Subject(Gang())),
             CampaignEventKind.BanditsPaid => Loc.F("{0} {1}에게 길세 은 {2}을 냈다", when, Gang(), e.Amount),

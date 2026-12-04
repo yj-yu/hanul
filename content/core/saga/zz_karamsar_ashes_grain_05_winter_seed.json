@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_05_winter_seed",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "실 끝에 꿰어 둘 이름",
+    "en": "A Name to Tie to the Thread"
+  },
+  "text": {
+    "ko": "사르벤은 봄까지 빌려 준 씨앗값의 수납을 멈췄다. 지주 한 사람은 관아에서 받은 은으로 빌려 심은 동생에게 갚을 몫을 겨우 채웠다. 손에 든 은이 곡식값을 따라가지 못한다는 말도 덧붙였다.\n\n아렐은 자기 자루 끝에 천 조각을 꿰매 달았다. 우린이 누구 이름인지 묻자, 아이는 내년에는 이걸 빌려 갈 사람이 아직 누군지 몰라 빈 천을 달았다고 했다.\n\n사르벤은 씨앗을 건드리지 않고도 내줄 수 있는 몫을 따로 계산했다. 아렐은 그 종이를 봄에 벨타사르 우물가로 가져와 달라고 했다.",
+    "en": "Sarven suspends the seed repayments until spring. One landowner can just pay his own brother out of the court's silver for seed he had borrowed to sow. He adds that the silver in hand no longer buys quite as much grain.\n\nArel sews a label to the end of her sack. When Urin asks whose name it bears, she says she does not yet know who will need to borrow it next year. She has left the cloth blank.\n\nSarven works out how much they can spare without touching the seed. Arel asks him to bring the figures to the Beltasar well in spring."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "season": "winter",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "days": 16
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_karamsar_ashes_grain_04_harvest",
+    "text": {
+      "ko": "씨앗 빚을 봄까지 미루고 먼저 값을 받아야 했던 사람에게 국고에서 보탰다.",
+      "en": "Seed debts were put off until spring and the treasury helped those who had been due payment first."
+    }
+  }
+}

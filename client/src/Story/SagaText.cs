@@ -57,12 +57,13 @@ public static class SagaText
     public static string Act(int act) => Loc.F("제{0}막", act);
 
     /// <summary>The year of Strife a day of the war falls in.</summary>
-    public static string Year(CampaignWorld world, int day) => Loc.F("난세 {0}년", world.StrifeBase + day / world.DaysPerYear);
+    public static string Year(CampaignWorld world, int day) => Loc.F("난세 {0}년", world.StrifeYearOf(day));
 
     /// <summary>A beat's text with its court, ruler, hero, region and year filled in.</summary>
-    public static string Fill(CampaignRun run, SagaEntry entry)
+    public static string Fill(CampaignRun run, int entryIndex)
     {
         CampaignWorld world = run.World;
+        SagaEntry entry = world.SagaLog[entryIndex];
         SagaBeatDef beat = world.SagaBeats[entry.Beat];
         // A world beat is told from where the viewer stands: their own court and ruler, when they have one.
         int courtOf = beat.Scope == SagaScope.World && run.ViewFaction >= 0 && Unowned(beat) ? run.ViewFaction : entry.Court;
@@ -70,8 +71,8 @@ public static class SagaText
         string ruler = courtOf >= 0 && world.RulerOf(courtOf) is { } person ? person.Shown() : court;
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
-        string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return Tokens(beat.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero));
+        string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return NamedPeople(run, entry, Tokens(world.SagaNarration(entryIndex).Local(), court, ruler, hero, region, year));
     }
 
     /// <summary>An answer's name and what it led to, with the same names filled in as its beat.</summary>
@@ -83,13 +84,26 @@ public static class SagaText
         string ruler = entry.Court >= 0 && world.RulerOf(entry.Court) is { } person ? person.Shown() : court;
         string hero = entry.Hero >= 0 ? run.PersonName(entry.Hero) : Loc.T("누군가");
         string region = entry.Region >= 0 ? run.RegionName(entry.Region) : Loc.T("천하");
-        string year = (world.StrifeBase + entry.Day / world.DaysPerYear).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return (chosen.Names.Local(), Tokens(chosen.Text.Local(), court, ruler, hero, region, year).Replace("{rival}", Rival(run, entry.Hero)));
+        string year = world.StrifeYearOf(entry.Day).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return (chosen.Names.Local(), NamedPeople(run, entry, Tokens(chosen.Text.Local(), court, ruler, hero, region, year)));
     }
 
     /// <summary>A prologue panel's text: the year of Strife the war opens in.</summary>
     public static string Prologue(string text, int year) =>
         text.Replace("{year}", year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    private static string NamedPeople(CampaignRun run, SagaEntry entry, string text)
+    {
+        if (text.Contains("{subject"))
+        {
+            string name = entry.Subject >= 0 ? run.PersonName(entry.Subject) : Loc.T("누군가");
+            text = text.Replace("{subject}", name)
+                .Replace("{subjectTopic}", PeopleText.Topic(name))
+                .Replace("{subjectNominative}", PeopleText.Subject(name));
+        }
+
+        return text.Contains("{rival}") ? text.Replace("{rival}", Rival(run, entry.Hero)) : text;
+    }
 
     /// <summary>The hero's nemesis as the story names them, or a plain word when they have none now.</summary>
     private static string Rival(CampaignRun run, int hero) =>
@@ -107,10 +121,12 @@ public static class SagaText
     }
 
     /// <summary>Where an unknown entry may be found, so the codex reads as a list of things to go and see.</summary>
-    public static string Hint(CampaignRun run, LoreDef lore) => Hint(run.World.Content, run.World.SagaBeats, run.HeroMode, lore);
+    public static string Hint(CampaignRun run, LoreDef lore) =>
+        Hint(run.World.Content, run.World.SagaBeats, run.HeroMode, lore, id => run.World.RegionIndexOf(id) >= 0);
 
     /// <summary>Where an unknown entry may be found, from the content alone (the title's codex).</summary>
-    public static string Hint(ContentDatabase content, IEnumerable<SagaBeatDef> beats, bool heroMode, LoreDef lore)
+    public static string Hint(ContentDatabase content, IEnumerable<SagaBeatDef> beats, bool heroMode, LoreDef lore,
+        System.Func<ContentId, bool>? inScenario = null)
     {
         if (lore.Regions.Count > 0)
         {
@@ -131,10 +147,32 @@ public static class SagaText
             return Loc.F("단서: {0}의 터전에 가 보면 알게 된다.", folk.Names.Local());
         }
 
+        if (heroMode)
+        {
+            string[] archives = content.Books.Where(book => book.Teaches.Contains(lore.Id)).SelectMany(book => book.ArchiveCopies)
+                .Distinct().Where(copy => inScenario?.Invoke(copy.Region) != false).Take(2)
+                .Select(copy => Loc.F("{0} {1}", content.GetRegion(copy.Region).Names.Local(), content.GetStructure(copy.Structure).Names.Local()))
+                .ToArray();
+            if (archives.Length > 0)
+            {
+                return Loc.F("단서: {0}에서 필사본을 읽을 수 있다.", string.Join(", ", archives));
+            }
+        }
+
         foreach (SagaBeatDef beat in beats)
         {
             if (beat.Lore.Contains(lore.Id) || beat.Options.Any(o => o.Lore.Contains(lore.Id)))
             {
+                if (heroMode && beat.When.KnowsAll.Count > 0)
+                {
+                    string[] towns = beat.When.Reach.Where(id => inScenario?.Invoke(id) != false).Take(2)
+                        .Select(id => content.GetRegion(id).Names.Local()).ToArray();
+                    if (towns.Length > 0)
+                    {
+                        return Loc.F("단서: 관련 기록을 모두 확인한 뒤 {0}에서 증언을 들을 수 있다.", string.Join(", ", towns));
+                    }
+                }
+
                 return Loc.F("단서: {0}에 이야기가 흘러가면 드러난다.", Act(beat.Act));
             }
         }

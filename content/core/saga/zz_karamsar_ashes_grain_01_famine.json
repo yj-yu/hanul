@@ -1,0 +1,86 @@
+{
+  "id": "core:saga/zz_karamsar_ashes_grain_01_famine",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_karamsar_ashes",
+  "scene": "karamsar_domes",
+  "names": {
+    "ko": "흉년이라 적었던 줄",
+    "en": "Where the Clerk Wrote Bad Year"
+  },
+  "text": {
+    "ko": "미르자반에서 올해 굶어 죽은 사람을 세다 보니 지난해 끝에 남은 종이를 다 썼다. 서리 우린이 첫 줄에 ‘흉년’이라 적었다. 옆에 있던 아이가 어디에 가면 밥을 주느냐고 묻자, 우린은 그것도 같은 장에 써야겠다고 했다. 시장에서는 전날 비축한 보리값이 두 번 올랐다.\n\n사르벤이 파종에 쓸 자루에 묶어 둔 실을 보여 주었다. 어릴 적 빈 곳간을 연 해에는 당장 먹을 것이 생겼지만, 이듬해는 어머니가 빌린 씨앗의 값을 갚느라 타작마당을 두 철 비우지 못했다고 했다. 그는 실을 매지 않은 자루만 먼저 내고 누가 받았는지 부엌 앞에서 세자고 했다. 우린은 더 멀리서 곡식을 사 오면 씨앗을 모두 남길 수 있다며 국고의 은을 헤아렸다. 그 은은 올해 병든 짐승을 바꿔 주려고 남겨 뒀던 돈이기도 했다.\n\n엘렌은 곡식을 받을 아이에게 어떤 불을 섬기는지 물으면 그 대답을 배울 때까지 줄 밖에 서 있을 거라고 했다. 솥을 맡긴 사람이 달라도 같은 크기의 국자를 쓰게 하자는 말이었다. 당장 자루를 내지 못하더라도 이웃이 피운 불 앞에 앉을 자리를 만들 수 있다.",
+    "en": "In Mirzavan, counting those who died hungry this year has used up the paper left over from last year. The clerk Urin writes “Bad year” on the first line. A child beside him asks where she can get a meal. He decides that ought to go on the same page. The price of the barley set aside at the market rose twice the day before.\n\nSarven shows him the thread tied round the seed sacks. In his childhood, opening the granary put food on the table that day. His mother spent the following two harvests on the threshing floor paying for the seed she had to borrow. He wants to issue the sacks without thread first and count who eats at the kitchen door. Urin counts the treasury silver. Buying grain farther away would leave all the seed intact. The money was also meant to replace sick draft animals.\n\nEllen says that if a child is asked which flame she serves, she will stand out of the line until she learns the right answer. Ellen wants the same size of ladle at every pot, whoever keeps it. Even if no sacks can be issued, the neighbors can make room by the fires they have lit."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "hardship": "core:hardship/famine"
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "ai": 2,
+  "wait": 4,
+  "options": [
+    {
+      "names": {
+        "ko": "씨앗을 남기고 곳간을 연다",
+        "en": "Open the granary and keep the seed"
+      },
+      "text": {
+        "ko": "사르벤은 붉은 실이 걸린 자루를 안쪽에 놓고 나머지를 나눴다. 우린은 언제 나눴는지와 누가 문을 열었는지를 장부에 썼다. 열이레 뒤 미르자반에서 남은 자루를 확인한다.",
+        "en": "Sarven puts the sacks with the red thread inside and issues the rest. Urin records when grain was given and who opened the door. In seventeen days, check the remaining sacks at Mirzavan."
+      },
+      "regionalJudgment": {
+        "grain": 12,
+        "grainReserve": 28,
+        "reliefDays": 4,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "국고에서 곡식값을 치른다",
+        "en": "Buy grain with court silver"
+      },
+      "text": {
+        "ko": "우린은 임시로 수레 두 대를 빌리고, 전날 가격으로는 값을 치를 수 없는 까닭을 장부에 적었다. 장정 하나가 밭을 갈 소도 그 은으로 사기로 했다며 날짜를 다시 물었다. 열이레 뒤 미르자반 장터에서 배급표를 본다.",
+        "en": "Urin hires two carts and writes why they cannot pay yesterday's price. A farmhand asks for the new date of the ox he was promised from that same silver. In seventeen days, inspect the ration roll at the Mirzavan market."
+      },
+      "regionalJudgment": {
+        "cost": 52,
+        "reliefDays": 7,
+        "order": 2
+      }
+    },
+    {
+      "names": {
+        "ko": "이웃의 솥 곁에 자리를 낸다",
+        "en": "Make room at the neighbors’ pots"
+      },
+      "text": {
+        "ko": "엘렌이 빈 그릇을 모으고 우린은 어느 집 굴뚝에서 연기가 나는지 적었다. 첫 끼는 나눌 수 있어도 내일 쓸 보리는 약속할 수 없었다. 열이레 뒤 미르자반에서 불을 지킬 사람이 있는 집을 다시 센다.",
+        "en": "Ellen gathers empty bowls. Urin lists the houses with smoke rising. They can share the first meal, but cannot promise barley for tomorrow. In seventeen days, count again which Mirzavan households still have someone to keep a fire."
+      },
+      "stress": 3
+    },
+    {
+      "names": {
+        "ko": "두 교단에 같은 국자로 배급을 맡긴다",
+        "en": "Pay both churches to serve equal shares"
+      },
+      "text": {
+        "ko": "엘렌이 봉인 없는 병을 받던 받침 옆에 큰 국자를 놓았다. 사르벤은 곡식을 낸 교단 이름 대신 솥마다 들어간 곡식 무게를 적기로 했다. 열이레 뒤 벨타사르에서 두 솥의 장부를 읽는다.",
+        "en": "Ellen sets a large ladle beside the stand that took unsealed bottles. Sarven will record the weight issued to each pot in place of the church that gave it. In seventeen days, read both kitchen rolls at Beltasar."
+      },
+      "requiresBeat": "core:saga/zz_karamsar_ashes_05_seals",
+      "regionalJudgment": {
+        "cost": 34,
+        "reliefDays": 6,
+        "order": 6
+      }
+    }
+  ]
+}

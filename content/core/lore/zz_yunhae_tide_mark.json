@@ -1,0 +1,21 @@
+{
+  "id": "core:lore/zz_yunhae_tide_mark",
+  "names": {
+    "ko": "옥좌 아래의 두 물자국",
+    "en": "Two Water Marks Below the Throne"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "윤해의 옛 물자국과 새 부두 눈금은 같은 높이가 아니었다.",
+    "en": "Yunhae's old water line and the loading mark were at different heights."
+  },
+  "text": {
+    "ko": "옛왕터에서 가장 높은 물자국에는 물이 가져갈 자리라는 말이 남아 있다. 누가 언제 그 말을 새겼는지는 남은 글씨로 알 수 없다. 아래에는 짐꾼들이 쓰는 눈금이 있다. 같은 수위표에 두 줄을 옮겨 놓고 보니, 하나는 어디까지 물이 닿았는지 적었고 다른 하나는 무거운 짐을 옮기기 쉬운 때를 적었다.",
+    "en": "The highest line at Oldkingstead says what belongs to the water. What remains of the writing does not say who cut it or when. Below it is the mark used by the porters. Copy both onto one scale and it becomes plain that one says how far the water reached and the other says when heavy loads are easiest to move."
+  },
+  "source": {
+    "ko": "옛왕터에서 마유가 손으로 옮긴 계단 눈금",
+    "en": "Mayu's copy of the marks on the Oldkingstead steps"
+  },
+  "order": 134
+}

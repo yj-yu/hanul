@@ -1,0 +1,22 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_transfer_01_cart",
+  "names": {
+    "ko": "수레가 기다렸던 곳",
+    "en": "Where the Cart Waited"
+  },
+  "text": {
+    "ko": "바람재 비문을 읽는 동안 뒤에서 수레바퀴가 울렸다. 나루 짐꾼 한미로는 아버지 때에도 이 자리에 수레를 세웠다고 했다. 손님이 누구인지는 관문에서 묻지 말라고 했지만, 수레가 기다린 시간까지 품삯으로 받지는 못했다고 했다.\n\n미로의 오라비는 지난겨울 눈길에서 관아 수레를 몰다가 돌아오지 않았다. 집에는 관문을 지났다는 쪽지만 왔다. 미로는 서인하를 도왔던 짐꾼의 노잣돈을 받아 적은 사람이 날짜도 함께 적어 두었다고 했다. 이번에도 수레값을 낸 기록부터 찾아 달라고 부탁했다.",
+    "en": "As you read the Baramjae stone, a cart rattles behind you. Han Miro, a ferry hauler, says her father used to park his cart here. The gatekeepers told him never to ask who he carried, but they never paid him for the time he had to wait.\n\nMiro's brother drove a court cart into the snow last winter and never came home. The household received only a slip saying he had passed the gate. The clerk who entered the old hauler's expenses for Seo Inha wrote down the date too, Miro says. She asks you to start again with the record of who paid for the cart."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_17_public_receipt_0"
+  }
+}

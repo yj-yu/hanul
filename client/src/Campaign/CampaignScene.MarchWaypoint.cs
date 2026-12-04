@@ -62,7 +62,7 @@ public partial class CampaignScene
 
         _marchWaypoint = (army.Id, army.Node, region);
         _pickingWaypointArmy = -1;
-        _run!.Note(Loc.F("{0} 경유 · 행군할 목적지를 고른다.", _run.RegionName(region)));
+        _run!.Note(Loc.F("{0} 경유, 행군할 목적지를 고른다.", _run.RegionName(region)));
         GameAudio.Play("select_001", -12f, 150);
         return true;
     }

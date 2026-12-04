@@ -1,0 +1,59 @@
+{
+  "id": "core:saga/zz_graves_inherited_words",
+  "names": {
+    "ko": "문기둥의 글과 관아의 장부",
+    "en": "The Doorpost and the Ledger"
+  },
+  "text": {
+    "ko": "비문을 다 읽고 고개를 드니, 문기둥의 약속 아래 새 장부가 놓여 있었다. 밤에 찾아오는 사람은 이름과 소속 사당을 적어야 했다. 여자가 장부를 넘기다가 손을 뗐다. 동생은 죽기 전에 검은 달의 기도를 배웠다. 그녀는 그 기도로 동생을 보내고 싶었지만, 그 일을 자기 집이 사는 골목까지 알리고 싶지는 않았다.\n\n야간 당번 윤사월은 부임 첫해, 문턱에서 쓰러진 사람을 아무도 보지 못해 혼자 책임을 졌다고 했다. 두 사람이 함께 지키면 둘의 이름을 장부에 남길 수 있다. 삯을 마련하기 어렵다면 해가 진 뒤에는 사월이 한 사람씩 안에 들여보내고 끝날 때까지 곁을 지킬 수도 있다.",
+    "en": "When you look up from the inscription, a new ledger sits beneath the promise on the doorpost. Night visitors must give a name and a shrine. A woman turns a page, then lifts her hand. Her brother learned to pray with the Black Moon before he died. She wants to say that prayer for him without word of it reaching the lane where her family lives.\n\nYun Sawol keeps the night watch. In her first year a man collapsed at the threshold unseen, and she carried the blame alone. Two keepers could sign for the watch together. If there is no money for their wages, Sawol can admit visitors one at a time after dark and stay until each one is done."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "localSponsor": true,
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/taegyeong",
+      "core:region/baramjae"
+    ],
+    "readInscription": "core:saga/zz_graves_10_0",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_graves_09_custom",
+      "core:saga/zz_graves_inherited_words",
+      "core:saga/zz_graves_inherited_bench"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "두 당번에게 삯을 주고 당번만 서명하게 한다",
+        "en": "Pay two keepers and take only their signatures"
+      },
+      "text": {
+        "ko": "여자는 장부에 손을 대지 않고 안으로 들어갔다. 사월은 물 한 사발을 가져다 놓고 맞은편 당번에게 장부를 건넸다. 첫 줄에 같은 시각을 적는 손이 두 개였다.",
+        "en": "The woman walks inside without touching the ledger. Sawol brings a bowl of water and hands the book to the other keeper. Two hands write down the same hour on the first line."
+      },
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "밤에는 당번이 한 사람씩 안으로 안내하게 한다",
+        "en": "Have the keeper admit one visitor at a time after dark"
+      },
+      "text": {
+        "ko": "여자는 다른 사람이 나올 때까지 기다렸다. 안으로 들어가며 어디에 서 달라는 말은 하지 않았다. 사월은 두 걸음 뒤에 앉아 여자가 먼저 일어날 때까지 기다렸다.",
+        "en": "The woman waits for another visitor to leave. When she goes in, she makes no request about where Sawol should stand. The keeper sits two steps away until the woman gets up."
+      },
+      "repute": 2
+    }
+  ]
+}

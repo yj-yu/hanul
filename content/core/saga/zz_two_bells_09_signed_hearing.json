@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_two_bells_09_signed_hearing",
+  "names": {
+    "ko": "한밤의 몫",
+    "en": "A Turn in the Night"
+  },
+  "text": {
+    "ko": "방앗간 주인 임지완이 장부를 펴고 물이 충분했던 밤만 짚는다. “여기서 빻던 곡식은 장례집에도 보냈어요. 쌀이 없는 집이면 아무 장부에도 안 쓰고 한 됫박씩 줬지요. 이젠 주문한 몫도 다 못 대요.”\n\n연해온이 바람재 당번표를 내민다. 물을 돌리는 밤에는 아랫나루에서 우물에 물이 차길 기다려야 한다. “그 밤에도 물을 떠 갈 사람이 있소. 수차를 돌린 만큼 누가 나루에 가서 기다리는지 받는 집도 알아야 하오.”\n\n태경에 밤 한 차례를 더 주면 가장 오래 기다린 곡식부터 빻을 수 있다. 수문 시각을 지키고 급한 곡식을 다른 방앗간으로 보내면 낮은 나루에 물이 제때 닿는다. 수레값과 품삯은 당장 마련해야 한다.",
+    "en": "Miller Im Jiwan opens her book and points only to the nights when there was enough water. “Some of what we ground went to houses keeping vigil. If the family had no rice, we'd give them a measure and leave it out of the book. Now I can barely fill the orders paid for.”\n\nHaeon sets down the Baramjae rota. When the water is diverted, the lower ferry has to wait for its wells to fill. “People still come for water at night. The houses getting flour should know who will have to wait at the ferry for each hour the wheel turns.”\n\nGive Taegyeong one more turn at night and the longest-waiting grain can be ground. Keep the sluice hours and send the most urgent sacks to another mill, and the lower ferry will get its water on time. The carts and labor have to be paid for now."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_07_signed_notice"
+    ],
+    "knowsAll": [
+      "core:lore/zz_two_bells_signed_hearing_evidence"
+    ]
+  },
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "태경 방앗간에 밤 한 차례를 더 준다",
+        "en": "Give the Taegyeong mill one more night"
+      },
+      "text": {
+        "ko": "임지완이 평소보다 먼저 수차를 걸겠다고 한다. 해온은 어긋나는 나루의 시간도 같은 종이에 적어 달라며 당신 쪽으로 벼루를 민다.",
+        "en": "Jiwan offers to start the wheel early. Haeon pushes the inkstone toward you and asks you to write down the hours the ferry will lose on the same sheet."
+      },
+      "repute": 7,
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "수문 시각을 지키고 곡식 운임을 보탠다",
+        "en": "Keep the sluice hours and help pay for carts"
+      },
+      "text": {
+        "ko": "임지완이 급한 자루에 흰 끈을 매기 시작한다. 해온은 나루의 빈 수레를 알아보고 돌아오겠다고 한다.",
+        "en": "Jiwan ties white cords to the sacks that cannot wait. Haeon goes to ask whether the ferry has any carts going back empty."
+      },
+      "silver": -35,
+      "piety": 5,
+      "stress": 2
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

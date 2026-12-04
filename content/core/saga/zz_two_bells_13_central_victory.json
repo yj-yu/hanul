@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zz_two_bells_13_central_victory",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "수도에서 먼저 들은 종",
+    "en": "The Bell Heard First in the Capital"
+  },
+  "text": {
+    "ko": "천추를 지켜 승리를 거둔 날 태경에서는 배급소보다 먼저 종루의 문을 열었다. 바람재까지 돌아온 장계에는 큰비가 오면 어느 우물부터 살피는지 배급소 서기가 따로 적어 뒀다. 백리 소연은 그 줄을 손가락으로 훑더니, 몇 줄이 마를 때까지 종루 계단에 앉아 있었다고 했다.\n\n“계단에서 보니 아래 서 있던 사람이 종을 올려다보지도 않더군요. 뜬 물이 어느 골목까지 닿았는지 기다리느라.” 소연은 승전 장계 옆에 아직 봉투에 든 바람재 편지를 내려놨다. 승전 날짜는 벌써 깃발에 쓰였고, 편지에는 아직 답을 보낼 곳만 적혀 있었다.",
+    "en": "On the day the capital won by holding Heavenspire, Taegyeong opened the belfry before its ration office. The dispatch that reaches Baramjae carries a line the grain clerk added by hand, naming the first well to inspect if the rains come hard. Baekri Soyeon runs a finger along the line. She says she sat on the belfry steps until the ink was dry.\n\n“From the steps I could see the man below never looked up at the bell. He was waiting to hear which lane the water had reached.” Beside the victory dispatch Soyeon lays an unopened letter from Baramjae. The victory date is already on the flags. On the letter there is only an address for a reply."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zz_two_bells_05_central"
+    ],
+    "sponsoredWorkVictory": "core:saga/zz_two_bells_04_restoration"
+  }
+}

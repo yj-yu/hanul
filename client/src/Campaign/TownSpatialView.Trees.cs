@@ -78,15 +78,16 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6, Material = bark };
+        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6,
+            Material = TreeBarkMaterials.Of(TreeBark.Broadleaf) ?? bark };
         if (forest)
         {
             branch.Rings = 0;
         }
         AddFieldInstances(branch, limbs);
-        AddFieldInstances(Foliage("#3e5938", "#486042"), shade);
-        AddFieldInstances(Foliage(atlas is null ? "#6e8348" : "#5d7442", "#70854a"), sun);
-        AddFieldInstances(Foliage("#a36e39", "#96783f"), warm);
+        AddCanopyBatches(Foliage("#3e5938", "#486042"), shade, onField);
+        AddCanopyBatches(Foliage(atlas is null ? "#6e8348" : "#5d7442", "#70854a"), sun, onField);
+        AddCanopyBatches(Foliage("#a36e39", "#96783f"), warm, onField);
         if (atlas is not null && sprays.Count > 0)
         {
             AddFoliageSprays(atlas, sprays, seasonal: !onField, BroadleafSprayMesh, autumn: true);
@@ -106,6 +107,33 @@ internal sealed partial class TownSpatialView
         {
             Material material = FoliageMaterial(new Color(forest ? forestHex : hex), seasonal: !onField, autumn: true);
             return forest ? ForestCrownMesh(material) : CanopyVolume(material);
+        }
+    }
+
+    private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns, bool onField)
+    {
+        if (!onField || crowns.Count < 256)
+        {
+            AddFieldInstances(mesh, crowns);
+            return;
+        }
+
+        // A MultiMesh has one culling bound. Give dense canopies local bounds along the field's long axis.
+        var sections = new Dictionary<int, List<Transform3D>>();
+        foreach (Transform3D crown in crowns)
+        {
+            int section = Mathf.FloorToInt(crown.Origin.X / 384f);
+            if (!sections.TryGetValue(section, out List<Transform3D>? group))
+            {
+                sections.Add(section, group = new List<Transform3D>());
+            }
+            group.Add(crown);
+        }
+        foreach (List<Transform3D> group in sections.Values)
+        {
+            MultiMesh batch = AddFieldInstances(mesh, group)!.Multimesh;
+            // The leaf shader bends the local vertices in the wind.
+            batch.CustomAabb = batch.GetAabb().Grow(4f);
         }
     }
 }

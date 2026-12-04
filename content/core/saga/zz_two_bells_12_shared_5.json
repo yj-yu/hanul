@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_12_shared_5",
+  "names": {
+    "ko": "삯을 먼저 읽은 날",
+    "en": "The Day They Read the Wages First"
+  },
+  "text": {
+    "ko": "백수관에서 구정은 밀린 삯을 받았다. 아이의 새 짚신 한 짝이 아직 조금 크다고 했다. 서리는 물이 끊긴 시각부터 읽으려다가 구정이 도착할 때까지 기다렸다고 장부에 한 줄을 더 적었다. 바람재 당번은 손님들 앞에서 자기 이름을 밝히고 수문을 잠근 까닭을 말했다. 그날 있었던 다음 일도 적어 달라고 했다. 다시 열었을 때는 자기 집 우물부터 확인하지 않았다는 말이었다.\n\n그날 물을 받지 못한 집은 중단이 옳았는지 아직 답을 받지 못했다. 구정이 받은 돈과 자기 고을이 못 받은 물은 다른 장에 적기로 했다.",
+    "en": "Gujeong gets his lost pay at Baeksu. One of his son's new straw shoes is still a little large, he says. The clerk meant to begin with the hour the water stopped. Instead he adds a line to say they waited for Gujeong. The Baramjae keeper gives her name in front of the visitors and tells them why she closed the gate. She asks them to record what she did next too. When it opened again, she did not check her own well first.\n\nThe households that went without water still have no answer about whether the stoppage was right. The clerks will keep Gujeong's pay and the missing water on separate pages."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "days": 24
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_11_shared_commission",
+        "option": 5
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_11_shared_commission",
+    "text": {
+      "ko": "일꾼은 밀린 삯을 받았다. 수문을 닫은 당번이 심리에 나와 그날 일을 말했고, 물이 닿지 않은 고을의 청원은 따로 남았다.",
+      "en": "The worker received his pay. The keeper spoke at the hearing. The towns the water failed kept their own petition open."
+    }
+  }
+}

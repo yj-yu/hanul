@@ -1,0 +1,22 @@
+{
+  "id": "core:lore/zz_guarantor_review",
+  "names": {
+    "ko": "두 사람의 부역 장부를 고쳐 읽는 법",
+    "en": "How to Read the Two Workers' Rolls Again"
+  },
+  "summary": {
+    "ko": "유족이 밝히기로 한 사실로 옛 수로의 작업 날짜를 가려낸다.",
+    "en": "The council can use what the families consent to share to verify days worked on the old channel."
+  },
+  "text": {
+    "ko": "수로에서 일한 날과 집으로 돌아간 날은 같은 기록으로 증명할 수 없다. 유족이 어떤 말을 공개해도 되는지 정하면, 두 증인은 그 허락의 범위와 자기가 본 날짜에 따로 서명할 수 있다. 복원 조정에서는 이 기록으로 옛 물길의 작업 일지를 검증할 수 있다.",
+    "en": "Days worked on a channel and the day someone returned home cannot be proved by the same entry. Families may set what can be disclosed. Two witnesses can sign separately for those limits and for the dates they saw. The Restoration Council can use this record to check the old work logs."
+  },
+  "category": "history",
+  "source": {
+    "ko": "두 종의 장례 이후 남은 증거",
+    "en": "Evidence preserved after the Two Bells funeral"
+  },
+  "accountOf": "core:lore/era_18_black_moon_rises",
+  "order": 115
+}

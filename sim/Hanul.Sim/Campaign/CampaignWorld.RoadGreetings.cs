@@ -5,6 +5,9 @@ namespace Hanul.Sim.Campaign;
 /// <summary>A greeting applies to the traveller's present leg rather than a future journey by the same person.</summary>
 public readonly record struct RoadGreeting(int Person, int Way, int Destination, int Arrival);
 
+/// <summary>One unit of food offered to a traveller on their present leg.</summary>
+public readonly record struct RoadFoodGift(RoadGreeting Contact, int Commodity);
+
 public sealed partial class CampaignWorld
 {
     private const int RoadGreetingRange = 55;
@@ -17,7 +20,36 @@ public sealed partial class CampaignWorld
         && day >= 0 && Day - day is >= 0 and < RoadRecognitionDays;
 
     /// <summary>Whether two independent riders are close enough along their common land journey to greet.</summary>
-    public RoadGreeting? QuoteRoadGreeting(Character hero, Character other)
+    public RoadGreeting? QuoteRoadGreeting(Character hero, Character other) =>
+        SoulOf(hero.Id)?.LastWith(other.Id, MemoryKind.MetOnRoad) >= Day - RoadGreetingRestDays + 1
+            ? null
+            : QuoteRoadContact(hero, other);
+
+    /// <summary>While stopped, offer one unit from the largest edible stack in the hero's satchel.</summary>
+    public RoadFoodGift? QuoteRoadFoodGift(Character hero, Character other)
+    {
+        if (WayfarerOf(hero.Id) is not { Halted: true } cargo || IsHero(other.Id) ||
+            SoulOf(other.Id)?.LastWith(hero.Id, MemoryKind.ReceivedRoadFood) >= Day - RoadGreetingRestDays + 1 ||
+            QuoteRoadContact(hero, other) is not { } contact)
+        {
+            return null;
+        }
+
+        int commodity = -1;
+        int units = 0;
+        for (int i = 0; i < cargo.Satchel.Length; i++)
+        {
+            if (cargo.Satchel[i] > units && TrailFood(i))
+            {
+                commodity = i;
+                units = cargo.Satchel[i];
+            }
+        }
+
+        return commodity >= 0 ? new RoadFoodGift(contact, commodity) : null;
+    }
+
+    private RoadGreeting? QuoteRoadContact(Character hero, Character other)
     {
         if (!IsHero(hero.Id) || hero.Id == other.Id || !MayTravel(hero) || !MayTravel(other) ||
             IsBusy(hero) || IsBusy(other) ||
@@ -28,8 +60,7 @@ public sealed partial class CampaignWorld
 
         int way = WayOfTraveller(hero);
         if (way < 0 || WayOfTraveller(other) != way || WildOf(_ways[way]).Sea ||
-            hero.ArriveTick <= Tick || other.ArriveTick <= Tick ||
-            SoulOf(hero.Id)?.LastWith(other.Id, MemoryKind.MetOnRoad) >= Day - RoadGreetingRestDays + 1)
+            hero.ArriveTick <= Tick || other.ArriveTick <= Tick)
         {
             return null;
         }
@@ -78,5 +109,23 @@ public sealed partial class CampaignWorld
         AddJournal(ExplorerFor(hero), JournalKind.NamedRoadGreeting, greeting.Destination, traveller.Id, greeting.Way);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.NamedRoadGreeting, greeting.Destination, -1, -1, -1,
             hero.Id, traveller.Id, Value: greeting.Way));
+    }
+
+    private void GiveRoadFood(GiveRoadFoodCommand command)
+    {
+        RoadFoodGift gift = command.Gift;
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero ||
+            CharacterById(gift.Contact.Person) is not { } traveller ||
+            QuoteRoadFoodGift(hero, traveller) != gift)
+        {
+            return;
+        }
+
+        EnsureSouls();
+        WayfarerOf(hero.Id)!.Satchel[gift.Commodity]--;
+        traveller.ChangeRelation(hero.Id, 3);
+        SoulOf(traveller.Id)?.Remember(new Memory(Day, MemoryKind.ReceivedRoadFood, hero.Id, traveller.Region, gift.Commodity));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RoadFoodGiven, gift.Contact.Destination, -1, -1, -1,
+            hero.Id, traveller.Id, Value: gift.Contact.Way, Amount: gift.Commodity));
     }
 }

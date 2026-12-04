@@ -13,18 +13,32 @@ public partial class CampaignScene
         int region = _townView!.Region;
         int rations = world.DailyOf(hero.Id)?.Rations ?? 0;
         string? blocked = world.PackObstacle(hero);
-        string body = Loc.F("{0} · 은 {1} · 여행 식량 {2}/{3}",
+        string body = Loc.F("{0}, 은 {1}, 여행 식량 {2}/{3}",
             run.RegionName(region), hero.Silver, rations, CampaignWorld.MaxRations);
-        return (Loc.T("장터"), body, new[]
+        MarketFoodStatus food = world.MarketFoodAt(region);
+        if (food.Demand > 0 && (food.InCrisis || food.BlockedRoads > 0))
+        {
+            body += "\n" + Loc.F("식량 재고 {0}%, 전쟁으로 막힌 교역로 {1}곳", food.Coverage, food.BlockedRoads);
+        }
+        List<DoorChoice> choices = new()
         {
             new DoorChoice(Loc.T("장터 소식 보기"), null, () => _town?.OpenMarketNews(run)),
-            new DoorChoice(Loc.F("여행 식량 한 끼 구입 · 은 {0}", CampaignWorld.MealPrice),
+            new DoorChoice(Loc.F("여행 식량 한 끼 구입, 은 {0}", CampaignWorld.MealPrice),
                 blocked is null ? null : LifeText.Obstacle(blocked), BuyMarketRation, KeepOpen: true),
             new DoorChoice(Loc.T("장터 식량"), null, OpenLocalFoodMarket),
             new DoorChoice(Loc.T("장터 일거리 보기"), null, () => OpenVenueScreen("market")),
             new DoorChoice(Loc.T("다른 행동 찾기"), null, () => OpenActionMenu(venue: "market")),
-            new DoorChoice(Loc.T("물러난다"), null, () => { }),
-        });
+        };
+        if (world.LinksOf(region).Any(to => world.QuoteFrontierReliefWagon(hero, to) is not null))
+        {
+            choices.Add(new DoorChoice(Loc.T("구호 수레 보내기"), null, OpenFrontierReliefWagons));
+        }
+        else if (run.RecentFrontierReliefFrom(region) is not null || run.FrontierReliefWagonFrom(region) is not null)
+        {
+            choices.Add(new DoorChoice(Loc.T("구호 수레 확인하기"), null, OpenFrontierReliefWagons));
+        }
+        choices.Add(new DoorChoice(Loc.T("물러난다"), null, () => { }));
+        return (Loc.T("장터"), body, choices);
     }
 
     private void OpenLocalFoodMarket()
@@ -38,7 +52,7 @@ public partial class CampaignScene
         OpenCityPanel(run.World.LocationOf(hero), ref opened);
         if (opened)
         {
-            _city!.ShowMarket();
+            _city!.ShowMarket(foodOnly: true);
         }
     }
 

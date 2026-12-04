@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_hookisle_vow_12_harbor_testimony",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_star_well_warning",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "썰물에만 드러나는 묘",
+    "en": "A Grave the Tide Uncovers"
+  },
+  "text": {
+    "ko": "유키사키의 오토하는 해강을 데려오기 전에 뒷문의 빗장을 빼 두었다. 해강은 들어오자마자 해진이 보낸 편지에 코를 바짝 댔다. “집에선 종이를 쌀독 옆에 둬요. 꺼내 볼 때마다 볏짚 냄새가 나거든요.”\n\n물이 빠지자 둘은 목수를 묻은 둔덕을 보여 주었다. 오토하가 장례 밥을 내던 날, 사람들은 곳간 명부에서 그 집을 지웠다. 그때 뼈를 내놓으라는 말을 듣고 오토하는 아들의 것이라 둘러댔다. “내 자식 묻는 일에도 이웃 허락이 필요했다면 진작에 떠났을 거예요.” 해강은 돌아가기로 했다. 한 가지 청이 있었다. 자신이 산 곳은 숨겨도 좋으니, 목수가 어디 누웠는지는 그 집에 전해 달라는 것이었다.",
+    "en": "Otoha of Yukisaki unbars her back door before bringing Haegang inside. He presses Haejin's letter to his nose as soon as he enters. “We keep paper beside the rice jar at home. It always smells like straw when you pull it out.”\n\nAt low tide the two show you the mound where they buried the carpenter. When Otoha fed the mourners, her neighbors struck her household from the granary roll. When they demanded his bones, she told them he had been her son. “If I'd had to ask the neighbors to bury my own child, I'd have left years ago.” Haegang decides to go home. He has one request. Keep the house that sheltered him out of the book if you must. Let the carpenter's family know where he lies."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/yukisaki"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_11_returning_notice",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_hookisle_vow_11_returning_notice",
+        "option": 0
+      }
+    ],
+    "arriveFrom": "core:region/ashisle",
+    "arriveViaSea": "core:region/sea_misty_dawn_sea"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_hookisle_vow_11_returning_notice",
+    "text": {
+      "ko": "해강에게 직접 답장을 전했다. 오토하가 목수를 묻어 준 자리도 알게 됐다.",
+      "en": "Haegang received the reply in person. Otoha showed where she had buried the carpenter."
+    }
+  }
+}
