@@ -126,7 +126,14 @@ public partial class FieldView
         _spatial.SetSeaMist(_seaMist);
         _spatial.SetSkyMoon(world.MoonCycleDay, clock.Hour);
         float rain = visualSeason?.EndsWith("summer", StringComparison.Ordinal) == true ? 1f : 0f;
-        _spatial.BeginFrame(-_camera, 1f, clock.GroundTint, clock.Hour, delta, rain);
+        Color groundTint = clock.GroundTint;
+        if (_way >= 0 && _waySea && clock.Tint.R > clock.Tint.G)
+        {
+            // Let direct sunlight supply the warm edge while the ambient ground stays closer to neutral.
+            float value = 0.2126f * groundTint.R + 0.7152f * groundTint.G + 0.0722f * groundTint.B;
+            groundTint = groundTint.Lerp(new Color(value, value, value), 0.55f);
+        }
+        _spatial.BeginFrame(-_camera, 1f, groundTint, clock.Hour, delta, rain);
         StageFieldActors(_spatial, world, clock.ActorTint, delta);
         StageFieldBeasts(_spatial, world, clock.Tint);
         StageSettledMonster(_spatial, clock.Tint);
