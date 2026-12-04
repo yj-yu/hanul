@@ -117,6 +117,10 @@
           "$ref": "#/$defs/id",
           "description": "Bind a resident who returned from market exile after this hero scene in the same market."
         },
+        "pilgrimAccount": {
+          "enum": ["thanks", "referral"],
+          "description": "A supported traveler must tell their sponsor about the completed pilgrimage in person."
+        },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
@@ -404,6 +408,7 @@
             "maximum": 50
           },
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
+          "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
           "requestsPublicRelief": {

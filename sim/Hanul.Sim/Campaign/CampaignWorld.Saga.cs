@@ -146,8 +146,20 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             SagaCondition when = beat.When;
             if (!beat.PromisedVisit || beat.Scope != SagaScope.Hero || !Fits(beat, hero.Culture)
-                || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId)
-                || when.Reach.Count != 1 || !_regionIndex.TryGetValue(when.Reach[0], out int region))
+                || (beat.Chain is { } chain && !ChainPlays(chain)) || BeatHappened(b, -1, heroId))
+            {
+                continue;
+            }
+
+            int region = -1;
+            if (when.Reach.Count == 1)
+            {
+                if (!_regionIndex.TryGetValue(when.Reach[0], out region))
+                {
+                    continue;
+                }
+            }
+            else if (when.Reach.Count != 0 || when.AfterDays.Count != 1 || !when.AfterDays[0].SameRegion)
             {
                 continue;
             }
@@ -234,7 +246,11 @@ public sealed partial class CampaignWorld
             if (sourceEntry >= 0 && SagaChosen(sourceEntry) == choice.Option)
             {
                 SagaEntry entry = _sagaLog[sourceEntry];
-                if (!delay.SameRegion || entry.Region == region)
+                if (region < 0 && delay.SameRegion)
+                {
+                    region = entry.Region;
+                }
+                if (region >= 0 && (!delay.SameRegion || entry.Region == region))
                 {
                     int from = -1;
                     int via = -1;
@@ -593,7 +609,7 @@ public sealed partial class CampaignWorld
         {
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
-                || beat.When.PerformedActivity is not null
+                || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
                 continue;
@@ -685,6 +701,26 @@ public sealed partial class CampaignWorld
                 && Meets(beat, court, hero, 0, out int region) && region == destination)
             {
                 FireBeat(b, court, hero, destination);
+            }
+        }
+    }
+
+    private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception)
+    {
+        int court = ServiceOf(hero);
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.When.PilgrimAccount == reception && !BeatHappened(b, court, hero.Id)
+                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+                && Meets(beat, court, hero, 0, out int region) && region == shrine)
+            {
+                int keeper = HeroKeeperBase + hero.Id;
+                if (KeeperOf(keeper) is null)
+                {
+                    AddKeeper(NewKeeper(keeper, hero.Culture));
+                }
+                RecordSagaBeat(b, court, hero, shrine, pilgrim.Id);
             }
         }
     }
@@ -1530,6 +1566,10 @@ public sealed partial class CampaignWorld
             if (beat.Scope == SagaScope.Hero)
             {
                 person.Silver = Math.Max(0, person.Silver + chosen.Silver - chosen.PersonalCost);
+                if (chosen.SubjectRelation != 0 && CharacterById(entry.Subject) is { IsAlive: true } subject)
+                {
+                    subject.ChangeRelation(person.Id, chosen.SubjectRelation);
+                }
             }
         }
 

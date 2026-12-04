@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zz_pilgrim_words_01_referral",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_pilgrim_words",
+  "names": {
+    "ko": "누구를 위해 쓴 편지",
+    "en": "Who the Letter Was For"
+  },
+  "text": {
+    "ko": "성지 {region}에서 {subjectTopic} 입구에 젖은 신을 벗어 놓고 당신 옆에 앉았다. 추천장은 이미 보냈다고 했다. 글을 받아쓰던 사람이 당신도 여기 와서 같은 기도를 했느냐고 물었다고 한다.\n\n“저는 길에서 받은 도움을 썼어요. 절을 하셨는지는 보지도 못했는데요.” {subjectTopic} 어머니가 어릴 적 자기를 업고 기도하러 갔던 이야기를 했다. 집에 오는 내내 잠들어 있어서 무엇을 빌었는지는 물어보지 못했다. 이제 누군가가 자기를 위해 쓴 글을 읽을 때면 어머니에게 물을 수 없었던 말부터 떠오른다고 했다.\n\n문가에 있던 필사자가 어머니 이야기도 적어 남기겠느냐고 물었다. {subjectTopic} 추천장을 펼쳐 놓은 탁자에서 한 걸음 물러나 당신에게 먼저 물었다.",
+    "en": "At {region}, {subject} leaves wet shoes by the entrance and sits beside you. The letter of recommendation has already gone ahead. The person who took it down asked whether you came here to say the same prayers.\n\n“I wrote about the help I received on the road. I never saw whether you bowed.” {subject} remembers being carried to prayers as a child. They slept all the way home and never asked what their mother prayed for. Now, when someone writes on their behalf, it's always the question they never asked their mother that comes back first.\n\nThe copyist at the door asks whether to put that memory in writing too. {subject} steps away from the table where the recommendation lay and asks you first."
+  },
+  "when": {
+    "atRest": true,
+    "pilgrimAccount": "referral"
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 2,
+  "options": [
+    {
+      "names": {
+        "ko": "성지에 필사본 한 부를 둔다",
+        "en": "Leave a copy at the shrine"
+      },
+      "text": {
+        "ko": "필사자의 삯을 댄다. {subjectTopic} 자기가 읽고 고친 뒤 내놓겠다고 한다. 열이틀 뒤 이 성지에서 사본을 본다.",
+        "en": "Pay the copyist. {subject} will read the account and make any changes before it is put out. In twelve days, see the copy at this holy site."
+      },
+      "personalCost": 8,
+      "subjectRelation": 2
+    },
+    {
+      "names": {
+        "ko": "둘이 간직할 이야기로 둔다",
+        "en": "Keep the story between you"
+      },
+      "text": {
+        "ko": "{subjectTopic} 필사자에게 종이를 돌려준다. 길에서 미처 다 하지 못한 말은 접은 쪽지로 남기겠다고 한다. 열흘 뒤 이 성지에서 쪽지를 받는다.",
+        "en": "{subject} returns the sheet to the copyist. They will leave the words that did not come easily on the road in a folded note. In ten days, collect it at this holy site."
+      },
+      "subjectRelation": 6
+    },
+    {
+      "names": {
+        "ko": "순례자가 정하게 둔다",
+        "en": "Leave the decision to the pilgrim"
+      },
+      "text": {
+        "ko": "당신은 필사자에게 오늘 답을 정할 필요는 없다고 말한다. 순례자는 종이를 챙겨 문을 나선다.",
+        "en": "You tell the copyist no answer is needed today. The pilgrim takes the sheet and goes out."
+      }
+    }
+  ]
+}
