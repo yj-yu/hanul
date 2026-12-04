@@ -1819,7 +1819,7 @@ for (const [id, { file, scenario }] of scenarios) {
         }
       }
       if (option.regionalJudgment) {
-        const localDelegate = scope === "hero" && entry.localSponsor && (when.reach?.length || when.freedCaptiveReunion) &&
+        const localDelegate = scope === "hero" && entry.localSponsor && (when.reach?.length || when.freedCaptiveReunion || (when.atRest && when.visitMemorial?.length)) &&
           !when.sponsoredConstruction && !when.sponsoredWonder && !when.sponsoredWorkVictory;
         if ((!courtHolding && !localDelegate && !wonderDelegate) || entry.options[entry.ai ?? 0]?.regionalJudgment) {
           errors.push(`${file}: ${id} regional judgment needs a court holding, local delegate or sponsored work and an unrestricted fallback`);
