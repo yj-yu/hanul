@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Campaign;
 
@@ -128,12 +129,7 @@ public partial class TownView
                 continue;
             }
 
-            float speed = c.Kind switch
-            {
-                Beast.Chicken => 12f,
-                Beast.Cat => 16f,
-                _ => 30f,
-            };
+            float speed = c.WalkSpeed;
             Vector2 step = toward.Normalized() * Math.Min(speed * delta, toward.Length());
             if (Math.Abs(step.X) > 0.01f)
             {
@@ -141,7 +137,7 @@ public partial class TownView
             }
 
             c.Position += step;
-            c.Moving = true;
+            c.RecordStep(step.Length());
         }
     }
 
@@ -185,14 +181,14 @@ public partial class TownView
             return;
         }
 
-        Vector2 step = toward.Normalized() * Math.Min(14f * delta, toward.Length());
+        Vector2 step = toward.Normalized() * Math.Min(c.WalkSpeed * delta, toward.Length());
         if (Math.Abs(step.X) > 0.05f)
         {
             c.FaceLeft = step.X < 0;
         }
 
         c.Position += step;
-        c.Moving = true;
+        c.RecordStep(step.Length());
     }
 
     private void DrawCritter(Node2D canvas, Critter c)
@@ -207,7 +203,10 @@ public partial class TownView
         };
         bool walking = c.Moving || c.Kind == Beast.Cart;
         string name = $"{kind}{c.Coat}_{(walking ? "walk" : "idle")}";
-        int frame = c.Kind == Beast.Cart && !c.Moving ? 0 : art.FrameAt(name, _time + c.Phase, loop: true);
+        float animationTime = c.Moving
+            ? SceneryGait.LoopSeconds(c.Walked, c.WalkSpeed, c.Phase, art.Duration(name))
+            : _time + c.Phase;
+        int frame = c.Kind == Beast.Cart && !c.Moving ? 0 : art.FrameAt(name, animationTime, loop: true);
         float half = c.Kind switch
         {
             Beast.Cart => 18f,
@@ -248,5 +247,21 @@ public partial class TownView
         public bool FaceLeft { get; set; }
 
         public bool Moving { get; set; }
+
+        public double Walked { get; private set; }
+
+        public float WalkSpeed => Kind switch
+        {
+            Beast.Chicken => 12f,
+            Beast.Cat => 16f,
+            Beast.Dog => 30f,
+            _ => 14f,
+        };
+
+        public void RecordStep(float distance)
+        {
+            Walked += distance;
+            Moving = distance > 0f;
+        }
     }
 }
