@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.KeyMap;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Ui;
 
@@ -93,8 +94,16 @@ public sealed partial class CommandDock : HBoxContainer
         item.TooltipText = tooltip ?? (key is null ? words : $"{words}  [{key}]");
         item.Pressed += () =>
         {
-            Close();
-            onPress();
+            _ids.TryGetValue(item, out string? id);
+            // The world can change between the periodic refresh and the click.
+            if (!CommandDockPolicy.TryInvoke(id, Applies, () =>
+            {
+                Close();
+                onPress();
+            }))
+            {
+                Refresh();
+            }
         };
         list.AddChild(item);
         return item;
@@ -135,7 +144,8 @@ public sealed partial class CommandDock : HBoxContainer
             {
                 if (child is Button item)
                 {
-                    bool visible = !_ids.TryGetValue(item, out string? id) || Applies(id);
+                    _ids.TryGetValue(item, out string? id);
+                    bool visible = CommandDockPolicy.IsAvailable(id, Applies);
                     if (item.Visible != visible)
                     {
                         item.Visible = visible;
