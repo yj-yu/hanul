@@ -229,6 +229,12 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a regency scene needs a court and may wait for either the regency or its completed handover.");
             }
 
+            if (beat.When.RulerFaith is { } rulerFaith
+                && (beat.Scope != SagaScope.Court || !_faiths.TryGetValue(rulerFaith, out FaithDef? requiredFaith) || requiredFaith.Secret))
+            {
+                throw new ContentException(beat.Id.Value, "a ruler faith condition needs a court and a public faith.");
+            }
+
             if (beat.Options.Any(option => option.CourtSuccession.HasValue || option.CourtRegency.HasValue)
                 && (!courtHolding || !beat.KeepInAnnals || beat.Cultures.Count != 1
                     || !beat.When.Holds.Any(id => _regions[id].Capital && _regions[id].Culture == beat.Cultures[0])
