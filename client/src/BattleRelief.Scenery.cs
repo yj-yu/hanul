@@ -110,8 +110,19 @@ public partial class BattleRelief
                         float angle = turn + i * 2.4f;
                         Vector2 spread = Vector2.FromAngle(angle) * (i == 0 ? 1.2f : width * 0.39f);
                         float lift = height + (i == 0 ? 1.8f : -(i % 2) * 2.7f);
-                        Place(leaf, new Vector3(spread.X, lift, spread.Y),
-                        new Vector3(width * (1.12f - i * 0.07f), 8f - i * 0.45f, width * 0.94f));
+                        if (woodlandScale > 1f)
+                        {
+                            Scenery spray = leaf == Scenery.GoldenLeaf ? Scenery.CompactGold
+                                : leaf == Scenery.Blossoms ? Scenery.CompactBlossoms : Scenery.CompactLeaf;
+                            float layer = i == 0 ? 1f : 0.63f;
+                            Place(spray, new Vector3(spread.X, lift - 4f * layer, spread.Y),
+                                new Vector3(width * 1.85f, 14f, width * 1.74f) * layer, turn + i * 1.57f);
+                        }
+                        else
+                        {
+                            Place(leaf, new Vector3(spread.X, lift, spread.Y),
+                                new Vector3(width * (1.12f - i * 0.07f), 8f - i * 0.45f, width * 0.94f));
+                        }
                     }
                     CastTreeShade(height, width * 1.55f);
                     CastContact(0f, width * 1.12f, width);
@@ -278,7 +289,9 @@ public partial class BattleRelief
                             : piece.Name == "cherry" ? Scenery.CompactBlossoms : Scenery.CompactLeaf;
                         Scenery core = piece.Name == "maple" ? Scenery.GoldenLeaf
                             : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
-                        Place(core, Vector3.Up * height * 0.92f, new Vector3(13.5f, 7f, 11f), turn);
+                        float coreScale = woodlandScale > 1f ? 0.57f : 1f;
+                        Place(core, Vector3.Up * height * 0.91f,
+                            new Vector3(13.5f, 7f, 11f) * coreScale, turn);
                         Place(leaves, Vector3.Up * height * 0.88f, new Vector3(27f, 16f, 26f), turn);
                         break;
                 }
