@@ -213,7 +213,8 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f, Vector2 townExtent = default)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f,
+        Vector2 townExtent = default, bool ferryApproach = false)
     {
         _ridgeArt!.SetShaderParameter("land_protection", landProtection);
         _ridgeArt.SetShaderParameter("town_extent", townExtent);
@@ -232,7 +233,7 @@ internal sealed partial class TownSpatialView
             }
         }
         bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && townExtent == Vector2.Zero);
-        string file = windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
+        string file = ferryApproach ? "regional/ferry-far-bank.jpg" : windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
         {
             Terrain.Forest => "regional/woodland.jpg",
             Terrain.Jungle => "regional/jungle.jpg",
@@ -256,6 +257,10 @@ internal sealed partial class TownSpatialView
         if (texture is null && windpassRidges)
         {
             texture = AtmosphereImage(mountainPass ? "haze-ridges.jpg" : "regional/alpine.jpg");
+        }
+        if (texture is null && ferryApproach)
+        {
+            texture = AtmosphereImage("regional/river-valley.jpg");
         }
         if (texture is not null)
         {
