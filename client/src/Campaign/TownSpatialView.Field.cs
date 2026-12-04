@@ -291,22 +291,14 @@ internal sealed partial class TownSpatialView
     private int _shoreTide = -1;
     private Color _fieldDaylight;
     private Terrain _fieldBiome;
-    private TerrainMaterialAtlas? _materialAtlas;
-    private bool _materialAtlasLoaded;
-
     private Texture2D? MaterialTile(TerrainMaterial material)
     {
-        if (!_materialAtlasLoaded)
-        {
-            _materialAtlasLoaded = true;
-            _materialAtlas = TerrainMaterialAtlas.Load();
-        }
         if (material == TerrainMaterial.CoolGravel && _fieldRelief?.MountainPass == true
-            && _materialAtlas?.Of(TerrainMaterial.MountainTrack) is { } track)
+            && TerrainMaterialAtlas.Tile(TerrainMaterial.MountainTrack) is { } track)
         {
             return track;
         }
-        return _materialAtlas?.Of(material);
+        return TerrainMaterialAtlas.Tile(material);
     }
 
     private void UpdateFieldDaylight(Color tint)
