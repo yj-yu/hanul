@@ -321,6 +321,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a closed seasonal crossing needs a hero at rest at one of its two banks.");
             }
 
+            if (beat.When.DepartAtNight && (beat.When.ArriveFrom is null || beat.When.ArriveViaSea is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a night departure needs a promised land route.");
+            }
+
             if (beat.When.ArriveViaSea is not null && beat.When.ArriveFrom is null)
             {
                 throw new ContentException(beat.Id.Value, "a promised sea visit needs a departure port.");

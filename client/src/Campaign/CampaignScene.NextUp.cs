@@ -88,7 +88,8 @@ public partial class CampaignScene
             int left = visit.EarliestDay - day;
             string status = visit.Tide is not null ? run.SagaSurveyStatus(visit)
                 : left > 0 ? Loc.F("{0}일 뒤", left)
-                : visit.ViaRegion >= 0 ? Loc.T("출항 가능") : visit.Festival >= 0 ? Loc.T("오늘") : Loc.T("방문 가능");
+                : visit.DepartAtNight ? Loc.T("밤에 출발") : visit.ViaRegion >= 0 ? Loc.T("출항 가능")
+                : visit.Festival >= 0 ? Loc.T("오늘") : Loc.T("방문 가능");
             string destination = visit.Site >= 0 ? ExploreText.SiteName(World, World.Sites[visit.Site]) : run.RegionName(visit.Region);
             string text = $"{name}, {destination} ({status})";
             _nextUp.Add(new NextUpItem(group, "map", text, () => OpenChronicleBeat(visit.SourceEntry),

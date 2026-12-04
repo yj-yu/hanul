@@ -604,6 +604,7 @@ public partial class ExplorePanel : Control
 
         RoadDepartureQuote? PromisedDeparture(SagaVisit visit) =>
             visit.FromRegion >= 0 && visit.ViaRegion < 0 && visit.EarliestDay <= world.Day
+                && (!visit.DepartAtNight || world.IsNight)
                 && run.Hero is { TravelTo: < 0 } hero && hero.Region == visit.FromRegion
                 ? world.QuoteRoadDeparture(hero, visit.Region)
                 : null;
