@@ -33,48 +33,52 @@ public partial class FieldView
     private int _cardRider = -1;
     private bool _cardBandits;
     private Passer? _nearPasser;
-    private readonly List<Passer> _activeRoadPassers = new();
-    private (CampaignWorld World, int Way, int Tick, int Count, int LastId)? _roadPasserStamp;
+    private readonly List<RoadPasser> _activeRoadPassers = new();
+    private (CampaignWorld World, int Way, Vector2[] Road, int Tick, int Count, int LastId)? _roadPasserStamp;
     private bool _heldShown;
 
     private bool RoadCardOpen => _roadCard is { Visible: true };
 
     // ---------------------------------------------------------------- where they are
 
-    /// <summary>Where a traveller stands on the strip: along the road from their start, a little off it by who they are.</summary>
-    private Vector2 PasserPos(CampaignWorld world, Passer passer)
-    {
-        float t = world.PasserProgress(passer) / 1000f;
-        if (passer.From != _wayFrom)
-        {
-            t = 1f - t;
-        }
+    private readonly record struct RoadPasser(Passer Person, Vector2 Feet, float Progress);
 
+    private float PasserRoadPosition(CampaignWorld world, Passer passer)
+    {
+        float progress = world.PasserProgress(passer) / 1000f;
+        return passer.From == _wayFrom ? progress : 1f - progress;
+    }
+
+    /// <summary>Places the traveller a little to the side of the road so groups do not walk in single file.</summary>
+    private Vector2 PasserFeet(Passer passer, float position)
+    {
         float lateral = ((passer.Id * 37 % 13) - 6) * 1.6f;
-        return RoadAt(Mathf.Clamp(t, FirstRoadPoint, LastRoadPoint)) + new Vector2(0, lateral);
+        return RoadAt(Mathf.Clamp(position, FirstRoadPoint, LastRoadPoint)) + new Vector2(0, lateral);
     }
 
     private Vector2 CampPos => RoadAt(0.5f) + new Vector2(6, -30);
 
-    private List<Passer> PassersHere(CampaignWorld world)
+    private List<RoadPasser> PassersHere(CampaignWorld world)
     {
         IReadOnlyList<Passer> traffic = world.Passers;
         int count = traffic.Count;
         // IDs arrive in order. The tail also catches replacements at the same tick, including new relief wagons.
-        var stamp = (world, _way, world.Tick, count, count == 0 ? -1 : traffic[count - 1].Id);
+        var stamp = (world, _way, _wayRoad, world.Tick, count, count == 0 ? -1 : traffic[count - 1].Id);
         if (_roadPasserStamp is { } previous && previous == stamp)
         {
             return _activeRoadPassers;
         }
 
         _roadPasserStamp = stamp;
+        // Rendering and interaction can share positions until the world tick or route changes.
         _activeRoadPassers.Clear();
         for (int i = 0; i < count; i++)
         {
             Passer passer = traffic[i];
             if (passer.Way == _way && world.OnTheRoad(passer))
             {
-                _activeRoadPassers.Add(passer);
+                float position = PasserRoadPosition(world, passer);
+                _activeRoadPassers.Add(new RoadPasser(passer, PasserFeet(passer, position), position));
             }
         }
         return _activeRoadPassers;
@@ -86,13 +90,13 @@ public partial class FieldView
         RefreshRoadRiders(world, hero);
         _nearPasser = null;
         float best = PasserReach;
-        foreach (Passer passer in PassersHere(world))
+        foreach (RoadPasser traveller in PassersHere(world))
         {
-            float d = PasserPos(world, passer).DistanceTo(_hero);
+            float d = traveller.Feet.DistanceTo(_hero);
             if (d < best)
             {
                 best = d;
-                _nearPasser = passer;
+                _nearPasser = traveller.Person;
             }
         }
 
@@ -448,9 +452,10 @@ public partial class FieldView
     private bool RoadClick(Vector2 at)
     {
         CampaignWorld world = _run!.World;
-        foreach (Passer passer in PassersHere(world))
+        foreach (RoadPasser traveller in PassersHere(world))
         {
-            if (PasserPos(world, passer).DistanceTo(at) < 16
+            Passer passer = traveller.Person;
+            if (traveller.Feet.DistanceTo(at) < 16
                 || (SpatialActive && _spatialRoadCarts.TryGetValue(passer.Id, out Vector2 cart) && cart.DistanceTo(at) < 17f))
             {
                 OpenPasserCard(passer);
@@ -531,18 +536,18 @@ public partial class FieldView
         {
             if (_nearPasser is { } near)
             {
-                Vector2 feet = FieldPoint(PasserPos(world, near), o);
+                Vector2 feet = FieldPoint(PasserFeet(near, PasserRoadPosition(world, near)), o);
                 order.Add((feet.Y, () => DrawPasserMarker(feet)));
             }
         }
         else
         {
-            foreach (Passer passer in PassersHere(world))
+            foreach (RoadPasser traveller in PassersHere(world))
             {
-                Vector2 at = PasserPos(world, passer);
+                Vector2 at = traveller.Feet;
                 if (InView(at, 68))
                 {
-                    order.Add((at.Y, () => DrawPasser(world, passer, at, o)));
+                    order.Add((at.Y, () => DrawPasser(world, traveller, o)));
                 }
             }
         }
@@ -556,12 +561,8 @@ public partial class FieldView
         }
     }
 
-    private RoadPose PasserPose(CampaignWorld world, Passer passer)
-    {
-        bool returning = passer.From != _wayFrom;
-        float progress = world.PasserProgress(passer) / 1000f;
-        return RoadTravellerPose(returning, returning ? 1f - progress : progress);
-    }
+    private RoadPose PasserPose(RoadPasser traveller) =>
+        RoadTravellerPose(traveller.Person.From != _wayFrom, traveller.Progress);
 
     private RoadPose RoadTravellerPose(bool returning, float roadPosition)
     {
@@ -608,11 +609,13 @@ public partial class FieldView
     private static Vector2 RoadPartyPoint(Vector2 leader, Vector2 heading, Vector2 offset) =>
         leader + heading * offset.X + heading.Orthogonal() * offset.Y;
 
-    private void DrawPasser(CampaignWorld world, Passer passer, Vector2 at, Vector2 offset)
+    private void DrawPasser(CampaignWorld world, RoadPasser traveller, Vector2 offset)
     {
+        Passer passer = traveller.Person;
+        Vector2 at = traveller.Feet;
         PasserDef def = world.PasserKindOf(passer);
         ContentId culture = world.RegionData(passer.From).Culture;
-        RoadPose pose = PasserPose(world, passer);
+        RoadPose pose = PasserPose(traveller);
         if (def.Role is "caravan" or "relief" && RoadCart() is { } wagon)
         {
             Vector2 feet = FieldPoint(RoadPartyPoint(at, pose.Heading, CartBehindLeader), offset);
@@ -687,17 +690,18 @@ public partial class FieldView
             return;
         }
 
-        foreach (Passer passer in PassersHere(world))
+        foreach (RoadPasser traveller in PassersHere(world))
         {
-            Vector2 at = PasserPos(world, passer);
+            Vector2 at = traveller.Feet;
             if (!InView(at, 68))
             {
                 continue;
             }
 
+            Passer passer = traveller.Person;
             PasserDef def = world.PasserKindOf(passer);
             ContentId culture = world.RegionData(passer.From).Culture;
-            RoadPose pose = PasserPose(world, passer);
+            RoadPose pose = PasserPose(traveller);
             if (def.Role is "caravan" or "relief")
             {
                 Vector2 feet = RoadPartyPoint(at, pose.Heading, CartBehindLeader) + Vector2.Down * 8f;
@@ -962,12 +966,12 @@ public partial class FieldView
             return;
         }
 
-        foreach (Passer passer in PassersHere(world))
+        foreach (RoadPasser traveller in PassersHere(world))
         {
             _screenshotRoad = 0;
             _run!.HaltOnWay(true);
-            _hero = PasserPos(world, passer) + new Vector2(-18, 6);
-            OpenPasserCard(passer);
+            _hero = traveller.Feet + new Vector2(-18, 6);
+            OpenPasserCard(traveller.Person);
             return;
         }
     }
