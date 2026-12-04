@@ -1362,6 +1362,11 @@ public partial class FieldView
         }
         order.Clear();
 
+        if (!SpatialActive)
+        {
+            DrawFlatSeaMist(o);
+        }
+
         if (_leavings.Count > 0)
         {
             DrawCrows(o);
@@ -1404,7 +1409,6 @@ public partial class FieldView
         DrawMud(offset);
         DrawWayWater(offset, world);
         DrawWayRoad(offset, way);
-        DrawFlatSeaMist(offset);
     }
 
     private sealed record MudBedVisual(ArrayMesh Rim, ArrayMesh Floor);
