@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_wave_sword_02_after_loss",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "목검을 놓친 손",
+    "en": "The Hand That Dropped the Practice Sword"
+  },
+  "text": {
+    "ko": "하야테는 승패를 적은 뒤 바닥에 놓친 목검을 같이 주웠다. 자기도 첫 사범에게 졌던 날, 대답부터 하면 또 진 것 같아 집으로 뛰어갔다고 했다. 스승이 돌아서지 않은 것은 이튿날 그 칼을 제 손으로 찾아왔기 때문이었다고 했다. 하야테는 그날 자기에게 들려주고 싶었던 말을 이제 푸른곶에 가서 물어봐 달라고 했다.",
+    "en": "After marking the result, Hayate helps pick up the practice sword. On the day he first lost to his teacher, he bolted home because he thought answering would be another defeat. The next day he came back to pick up the sword himself. His teacher did not turn away. Hayate asks you to take to Bluepoint the question he wished he could have asked that day."
+  },
+  "when": {
+    "reach": [
+      "core:region/asashima"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_zzz_wave_sword_01_after_return",
+      "core:saga/zzz_zzz_zzz_wave_sword_01_after_invitation"
+    ],
+    "hallLost": "core:dojo/amanagi_wave_school"
+  }
+}

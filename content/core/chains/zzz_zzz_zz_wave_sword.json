@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "파도검을 놓은 자리",
+    "en": "Where the Wave Sword Was Set Down"
+  },
+  "summary": {
+    "ko": "아사시마에서 하야테와 겨룬다. 이기든 지든 푸른 새벽바다를 건너, 해인 조타수에게 칼을 내려놓는 법을 배운다.",
+    "en": "Face Hayate at Asashima. Win or lose, cross the Blue Dawn Sea and listen to what a Haein helmswoman learned about setting down a sword."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "duel_dusk"
+}

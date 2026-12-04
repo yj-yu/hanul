@@ -1,52 +1,68 @@
 {
   "id": "core:saga/is1_renji_asks",
-  "names": {
-    "ko": "렌지의 청",
-    "en": "Renji's request"
-  },
-  "text": {
-    "ko": "쿠로카와 렌지가 배 서른 척을 이끌고 {ruler} 앞에 왔다. \"본토의 칼들이 나를 기다립니다. 허락만 해 주십시오.\" 그날 밤 하늘무녀 아마네의 사자가 왔다. 무녀의 말은 한 줄이었다. '바다를 건너는 아들은 돌아오지 않는다.'",
-    "en": "Kurokawa Renji came before {ruler} with thirty ships: \"The mainland's blades await me. Only give me leave.\" That night a messenger came from the shrine maiden Amane with a single line: 'Sons who cross the sea do not come back.'"
-  },
   "scope": "court",
   "act": 2,
   "chain": "core:chain/isle_sword",
   "cultures": [
     "core:culture/amanagi"
   ],
+  "names": {
+    "ko": "렌지가 들고 온 빈 칼집",
+    "en": "The Empty Sheath Renji Brought"
+  },
+  "text": {
+    "ko": "쿠로카와 렌지가 가스미노에 빈 칼집을 들고 왔다. 젊었을 때 푸른곶의 기수에게 칼을 돌려주었는데, 그 사람이 죽은 뒤 그 집에서 칼집만 보냈다고 했다. 칼을 바쳤다는 말을 손자에게까지 남기기 싫었던 것이라며, 렌지는 건너가 그 집 손에 먼저 칼집을 돌려주고 싶다고 했다. 본토로 가는 배의 사람들도 갑판에서 그 모습을 볼 것이다.\n\n무녀 아마네는 바다에서 죽은 동생의 칼집을 여태 사당에 두고 있었다. “밖에 다녀오지 말라는 뜻으로 두는 건 아니에요. 집에 돌아오지 못한 날에도 누구의 칼이었는지는 기억해야 해서지요.” 아마네는 그 집에서 섬으로 오고 싶다고 하면 자리를 마련하자고 했다. 부탁의 말과 명령이 같은 배에 실리지 않도록, 문서에는 서명을 따로 받자고 했다.",
+    "en": "Kurokawa Renji comes to Kasumino carrying an empty sheath. As a young man he returned a blade to a rider from Bluepoint. After the rider died, the household sent only its sheath. Perhaps the rider did not want his grandson to inherit a story about giving up his sword. Renji wants to cross and put the sheath back into the household's own hands before the people on the mainland ships see it.\n\nAmane still keeps the sheath of her brother, who died at sea, in the shrine. “I don't keep it there to tell people to stay home. Someone has to remember whose blade it was even on the day he fails to return.” If the household wants to come to the islands, she says, give them a place. Ask for a separate signature on the letter so a request never travels on the same paper as an order."
+  },
   "when": {
+    "holds": [
+      "core:region/kasumino"
+    ],
     "minDay": 40
   },
+  "keepInAnnals": true,
   "lore": [
     "core:lore/kurokawa_renji",
     "core:lore/isle_lords"
   ],
+  "ai": 1,
+  "wait": 10,
   "options": [
     {
       "names": {
-        "ko": "렌지에게 바다를 열어 준다",
-        "en": "Open the sea to Renji"
+        "ko": "푸른곶에 사절을 보내 칼집을 돌려준다",
+        "en": "Send a delegation to Bluepoint to return the sheath"
       },
       "text": {
-        "ko": "새벽 안개 속으로 검은 돛 서른 개가 나아갔다. 해안의 무녀 사당에서는 종이 울리지 않았다.",
-        "en": "Thirty dark sails slipped into the dawn mist. At the shrine on the shore no bell rang."
+        "ko": "렌지는 갑판에 늘어설 사람부터 정하지 말라고 했다. 먼저 편지를 받은 집에서 누가 나올지 기다리겠다고 했다. 배에 드는 삯은 궁에서 따로 냈다.",
+        "en": "Renji says not to decide yet who will stand on deck. He will first wait to see who comes from the household that received the letter. The palace pays the passage separately."
       },
-      "fame": 15,
-      "stress": 10
+      "regionalJudgment": {
+        "cost": 45,
+        "order": 3
+      },
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 10
+        }
+      ]
     },
     {
       "names": {
-        "ko": "무녀의 뜻을 따른다",
-        "en": "Heed the maiden"
+        "ko": "아마네가 섬에서 손님을 맞을 자리를 마련한다",
+        "en": "Have Amane prepare a place to receive the guests on the islands"
       },
       "text": {
-        "ko": "렌지는 고개를 숙였다. \"주군의 뜻이라면.\" 그는 칼을 칼집에 넣었지만, 손을 칼자루에서 떼지 않았다.",
-        "en": "Renji bowed: \"If it is my lord's will.\" He sheathed his blade, but did not take his hand from the hilt."
+        "ko": "아마네는 선착장 돌 위에 초청장을 두었다. 렌지는 오는 사람이 칼을 차도 좋다는 말을 적었다. 그 밑에 오지 않겠다고 답해도 된다는 말을 아마네가 보탰다.",
+        "en": "Amane leaves the invitation on a landing stone. Renji writes that anyone who comes may wear a sword. Below it, Amane adds that they may answer that they will not come."
       },
-      "silver": 30,
-      "stress": -5
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 10
+        }
+      ]
     }
-  ],
-  "ai": 1,
-  "wait": 10
+  ]
 }

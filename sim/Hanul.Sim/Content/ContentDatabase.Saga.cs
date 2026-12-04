@@ -590,6 +590,13 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if ((beat.When.HallWon ?? beat.When.HallLost) is { } dojo
+                && (beat.Scope != SagaScope.Hero || !_dojos.ContainsKey(dojo)
+                    || (beat.When.HallWon.HasValue && beat.When.HallLost.HasValue)))
+            {
+                throw new ContentException(beat.Id.Value, "a hall result needs a hero beat, a known dojo and one outcome.");
+            }
+
             if (beat.When.HeardCourtOutcome is { } account
                 && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
                     || !_regions.TryGetValue(account.Seat, out Region? seat) || !seat.Capital

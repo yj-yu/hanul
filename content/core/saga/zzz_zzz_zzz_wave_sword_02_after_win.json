@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_wave_sword_02_after_win",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "먼저 손잡이를 내민 사람",
+    "en": "The First to Offer the Hilt"
+  },
+  "text": {
+    "ko": "하야테는 간판을 넘긴 뒤에야 손에 쥔 목검을 내주었다. 손잡이가 당신을 향했다. 이기면 사람들은 승자가 먼저 말을 고른다고 배우지만, 말이 더 필요한 쪽은 방금 넘어졌던 사람일 수도 있다고 했다. 푸른곶 사람한테 목검마저 내려놓고 먼저 들어 줄 말을 물어봐 달라고 했다.",
+    "en": "Hayate hands over the practice sword only after giving you the signboard. Its hilt faces you. Victors are taught that they get the first word, he says. Sometimes the person who has just fallen has more to say. He asks you to set even the practice sword down and ask what the people of Bluepoint would like heard first."
+  },
+  "when": {
+    "reach": [
+      "core:region/asashima"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_zzz_wave_sword_01_after_return",
+      "core:saga/zzz_zzz_zzz_wave_sword_01_after_invitation"
+    ],
+    "hallWon": "core:dojo/amanagi_wave_school"
+  }
+}
