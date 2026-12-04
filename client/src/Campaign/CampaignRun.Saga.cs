@@ -95,7 +95,7 @@ public sealed partial class CampaignRun
                 return Loc.F("{0}에서 배를 타고 {1} 지나 {2}에 닿는다.", RegionName(visit.FromRegion), sea, destination);
             }
             return visit.FromRegion >= 0
-                ? Loc.F("{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.", RegionName(visit.FromRegion), destination)
+                ? IceRoadNote(Loc.F("{0}에서 출발해 {1}까지 곧장 가면 만날 수 있다.", RegionName(visit.FromRegion), destination))
                 : Loc.F("{0}에 가면 약속한 사람을 만날 수 있다.", destination);
         }
 
@@ -104,11 +104,15 @@ public sealed partial class CampaignRun
         {
             return sea is not null
                 ? Loc.F("{0}부터 {1}에서 배를 타고 {2} 지나 {3}에 닿는다.", date, RegionName(visit.FromRegion), sea, destination)
-                : Loc.F("{0}부터 {1}에서 {2}로 곧장 가면 된다.", date, RegionName(visit.FromRegion), destination);
+                : IceRoadNote(Loc.F("{0}부터 {1}에서 {2}로 곧장 가면 된다.", date, RegionName(visit.FromRegion), destination));
         }
         return visit.Festival >= 0
             ? Loc.F("{0} {1}에서 {2} 의식이 예정돼 있다.", date, destination, World.FestivalDefs[visit.Festival].Names.Local())
             : Loc.F("{0}부터 {1}에서 다시 만날 수 있다.", date, destination);
+
+        string IceRoadNote(string directions) => World.IsIceRoad(visit.FromRegion, visit.Region)
+            ? Loc.F("{0} 얼음길은 겨울 초에만 열린다.", directions)
+            : directions;
     }
 
     private string SagaVisitDate(int day)

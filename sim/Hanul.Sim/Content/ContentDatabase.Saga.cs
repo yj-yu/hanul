@@ -291,14 +291,14 @@ public sealed partial class ContentDatabase
             {
                 SagaCondition when = beat.When;
                 if (beat.Scope != SagaScope.Hero || !beat.PromisedVisit || !when.AtRest || when.Reach.Count != 1
-                    || when.Chose.Count != 1 || when.AfterDays.Count != 1 || when.AfterDays[0].Days < 1
-                    || when.AfterDays[0].SameRegion || when.Chose[0].Beat != when.AfterDays[0].Beat
-                    || !_saga.TryGetValue(when.Chose[0].Beat, out SagaBeatDef? departure) || departure.Scope != SagaScope.Hero
+                    || when.AfterDays.Count != 1 || when.AfterDays[0].Days < 1 || when.AfterDays[0].SameRegion
+                    || when.Chose.Count > 1 || (when.Chose.Count == 1 && when.Chose[0].Beat != when.AfterDays[0].Beat)
+                    || !_saga.TryGetValue(when.AfterDays[0].Beat, out SagaBeatDef? departure) || departure.Scope != SagaScope.Hero
                     || departure.When.Reach.Count != 1 || departure.When.Reach[0] != origin
                     || !_regions.TryGetValue(origin, out Region? from) || from.IsSea
                     || !_regions.TryGetValue(when.Reach[0], out Region? to) || to.IsSea)
                 {
-                    throw new ContentException(beat.Id.Value, "a promised route needs a hero choice at its origin, a destination, and a departure date.");
+                    throw new ContentException(beat.Id.Value, "a promised route needs a hero scene at its origin, a destination, and a departure date.");
                 }
 
                 if (when.ArriveViaSea is { } sea)
@@ -309,7 +309,9 @@ public sealed partial class ContentDatabase
                         throw new ContentException(beat.Id.Value, "a promised sea route needs two ports joined by the named sea.");
                     }
                 }
-                else if (!from.Neighbours.Any(link => link.Region == to.Id))
+                else if (!from.Neighbours.Any(link => link.Region == to.Id)
+                    && !from.SeasonalLinks.Any(link => link.Region == to.Id)
+                    && !to.SeasonalLinks.Any(link => link.Region == from.Id))
                 {
                     throw new ContentException(beat.Id.Value, "a promised road visit needs a direct land route.");
                 }

@@ -279,21 +279,21 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (when.Chose.Count != 1 || when.AfterDays.Count != 1)
+            if (when.AfterDays.Count != 1 || (when.Chose.Count != 1 && (when.ArriveFrom is null || when.Chose.Count != 0)))
             {
                 continue;
             }
 
-            SagaChoiceRef choice = when.Chose[0];
             SagaDelayRef delay = when.AfterDays[0];
-            int source = BeatIndex(choice.Beat);
-            if (source < 0 || _beatDefs[source].Scope != SagaScope.Hero || delay.Beat != choice.Beat)
+            int source = BeatIndex(delay.Beat);
+            int? option = when.Chose.Count == 1 ? when.Chose[0].Option : null;
+            if (source < 0 || _beatDefs[source].Scope != SagaScope.Hero || (option.HasValue && delay.Beat != when.Chose[0].Beat))
             {
                 continue;
             }
 
             int sourceEntry = LatestHeroSagaEntry(source, heroId);
-            if (sourceEntry >= 0 && SagaChosen(sourceEntry) == choice.Option)
+            if (sourceEntry >= 0 && (!option.HasValue || SagaChosen(sourceEntry) == option.Value))
             {
                 SagaEntry entry = _sagaLog[sourceEntry];
                 if (region < 0 && delay.SameRegion)
@@ -317,7 +317,7 @@ public sealed partial class CampaignWorld
                                 continue;
                             }
                         }
-                        else if (WayBetween(from, region) < 0)
+                        else if (WayBetween(from, region) < 0 && SeasonalCrossingSeason(from, region) is null)
                         {
                             continue;
                         }
