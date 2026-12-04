@@ -229,6 +229,12 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a regency scene needs a court and may wait for either the regency or its completed handover.");
             }
 
+            if (beat.When.RulerFaith is { } rulerFaith
+                && (beat.Scope != SagaScope.Court || !_faiths.TryGetValue(rulerFaith, out FaithDef? requiredFaith) || requiredFaith.Secret))
+            {
+                throw new ContentException(beat.Id.Value, "a ruler faith condition needs a court and a public faith.");
+            }
+
             if (beat.Options.Any(option => option.CourtSuccession.HasValue || option.CourtRegency.HasValue)
                 && (!courtHolding || !beat.KeepInAnnals || beat.Cultures.Count != 1
                     || !beat.When.Holds.Any(id => _regions[id].Capital && _regions[id].Culture == beat.Cultures[0])
@@ -550,6 +556,19 @@ public sealed partial class ContentDatabase
                     || reliefWhen.Fallen > 0 || beat.PromisedVisit || beat.StartsHardship is not null))
             {
                 throw new ContentException(beat.Id.Value, "a public relief delivery scene needs a prior hero choice and the town receiving the supplies.");
+            }
+
+            if (beat.When.WrestlingWon.HasValue
+                && (beat.Scope != SagaScope.Hero || !beat.PromisedVisit || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || beat.When.After.Count != 1 || beat.When.Chose.Count != 1 || beat.When.Chose[0].Beat != beat.When.After[0]
+                    || !_regions.TryGetValue(beat.When.Reach[0], out Region? ring) || ring.IsSea || ring.City is null
+                    || beat.When.GuestShrinePilgrimage.Count > 0 || beat.When.PilgrimAccount is not null
+                    || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
+                    || beat.When.PerformedActivity is not null || beat.When.DeliveredStoryQuest is not null
+                    || beat.When.TideSurvey is not null || beat.When.ArriveFrom is not null
+                    || beat.When.LocalFestival is not null || beat.When.MissedLocalFestival is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a story wrestling result needs an accepted hero invitation and a single town.");
             }
 
             if (beat.When.DeliveredStoryQuest is { } courier

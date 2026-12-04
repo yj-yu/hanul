@@ -66,6 +66,7 @@ public static class GameOptions
                 return;
             }
             _lowGraphics = value;
+            ApplyDirectionalShadowBudget();
             GraphicsQualityChanged?.Invoke();
         }
     }
@@ -85,6 +86,7 @@ public static class GameOptions
             }
             _lowGraphics = value == GraphicsMode.Light;
             _balancedSpatial = value == GraphicsMode.Balanced;
+            ApplyDirectionalShadowBudget();
             GraphicsQualityChanged?.Invoke();
         }
     }
@@ -197,11 +199,31 @@ public static class GameOptions
     // What the window was last set to: changing a volume or the frame cap must not touch the window, because
     // re-setting its mode, size and v-sync makes it flash (on macOS every time).
     private static (ScreenMode Screen, int Size, bool VSync)? _appliedWindow;
+    private static (int Size, bool Use16Bits)? _appliedDirectionalShadows;
+
+    private static void ApplyDirectionalShadowBudget()
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+        const string settings = "rendering/lights_and_shadows/directional_shadow/";
+        int configuredSize = (int)ProjectSettings.GetSettingWithOverride(settings + "size");
+        bool use16Bits = (bool)ProjectSettings.GetSettingWithOverride(settings + "16_bits");
+        int size = LowGraphics ? Math.Min(configuredSize, 2048) : configuredSize;
+        var budget = (Size: size, Use16Bits: use16Bits);
+        if (_appliedDirectionalShadows != budget)
+        {
+            _appliedDirectionalShadows = budget;
+            RenderingServer.DirectionalShadowAtlasSetSize(size, use16Bits);
+        }
+    }
 
     public static void Apply()
     {
         Engine.MaxFps = FrameCaps[FrameCap];
         ApplyAudio();
+        ApplyDirectionalShadowBudget();
         if (DisplayServer.GetName() == "headless")
         {
             return;

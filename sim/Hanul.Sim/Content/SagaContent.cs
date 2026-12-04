@@ -173,6 +173,9 @@ public sealed record SagaCondition
     /// <summary>Days after the current ruler took the throne from a regency.</summary>
     public int? RulerAfterRegency { get; init; }
 
+    /// <summary>The ruling character must currently keep this public faith.</summary>
+    public ContentId? RulerFaith { get; init; }
+
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
 
@@ -334,6 +337,9 @@ public sealed record SagaCondition
 
     /// <summary>A hero who fought this hall's master and whose last bout there was a loss.</summary>
     public ContentId? HallLost { get; init; }
+
+    /// <summary>The hero's first wrestling bout after the invitation must end with this result.</summary>
+    public bool? WrestlingWon { get; init; }
 
     /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
     public bool Nemesis { get; init; }

@@ -520,6 +520,25 @@ public partial class ExplorePanel : Control
         void AddVisit(VBoxContainer row, SagaVisit visit)
         {
             row.AddChild(Row(run.SagaVisitText(visit), UiPalette.Cream, wrap: true));
+            if (world.CanWrestleSagaVisit(run.HeroId, visit))
+            {
+                Button wrestle = HotkeyButtons.Make(Loc.T("지금 씨름하기"), "map");
+                wrestle.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                wrestle.Pressed += () =>
+                {
+                    if (world.CanWrestleSagaVisit(run.HeroId, visit))
+                    {
+                        run.Wrestle();
+                        if (run.Time.PlayerPaused)
+                        {
+                            run.StepOnce();
+                        }
+                        Close();
+                    }
+                };
+                row.AddChild(wrestle);
+            }
+
             if (world.CanSurveySagaVisit(run.HeroId, visit))
             {
                 Button survey = HotkeyButtons.Make(Loc.T("지금 해안 탐색"), "map");

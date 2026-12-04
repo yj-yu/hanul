@@ -230,3 +230,9 @@ Slopes shelter taller patches of grass. Lower sand and existing routes remain vi
 ImageGen painted one continuous panorama for the field camera to pan between wooded headlands and offshore islands. The 2172 × 724 original PNG has SHA-256 `fdb8e9e855966f1d9dd22bbf9404e71b2728a3a7232dfb875654667583b9944a`. Resize to 960 × 320 with Lanczos sampling and save as RGB JPEG at quality 90 with 4:4:4 chroma and optimized Huffman tables. The [runtime panorama](../../client/assets/travel-vistas/regional/coastal-headland-panorama.jpg) has SHA-256 `05426f8b2514a064db353b50f2a384cbafc1b1677efc1b5d163c69823fcfe437`.
 
 The field camera selects a horizontal portion based on its angle toward the water. The existing depth pass keeps the panorama behind the playable ground and nearby water and skips the painting sample where the blend is fully transparent.
+
+### Coastal grasses and wildflowers
+
+ImageGen painted four original cutouts for coastal silver grass, seed plumes, daisies with sea thrift, and silver sage. The 1278 × 1230 source PNG has SHA-256 `0a422ef7dbed4d803be4676777a0a71e5b2ee7b15e32018e153afa69be64c751`. Split the original image into four equal quadrants. In each quadrant trim to pixels with alpha at least 140 plus six pixels of padding, discard alpha 3 and lower, and fit to at most 226 × 221 with Lanczos sampling. Place each cutout centered on a 256 × 256 cell with the base at row 253. The [runtime atlas](../../client/assets/travel-vistas/coastal-groundcover-2x2.png) has SHA-256 `62c17e9039a5ef51a319b7c68e29b9b9cc76847086f55fec121dc4a28eb189ff`.
+
+The atlas uses the shared alpha-scissor foliage shader. Two short bent planes retain each clump's shape as the camera turns. The field batches the four variants together and keeps its existing terrain placement and fallback meshes.

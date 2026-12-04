@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1, ContentId? Activity = null, bool DepartAtNight = false);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1, ContentId? Activity = null, bool DepartAtNight = false, bool Wrestling = false);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -194,6 +194,7 @@ public sealed partial class CampaignWorld
             yield break;
         }
 
+        HashSet<(int Source, int Region)>? ringVisits = null;
         for (int b = 0; b < _beatDefs.Length; b++)
         {
             SagaBeatDef beat = _beatDefs[b];
@@ -215,6 +216,21 @@ public sealed partial class CampaignWorld
             }
             else if (when.Reach.Count != 0 || when.AfterDays.Count != 1 || !when.AfterDays[0].SameRegion)
             {
+                continue;
+            }
+
+            if (when.WrestlingWon.HasValue)
+            {
+                ContentId invitation = when.After[0];
+                int invitationEntry = LatestHeroSagaEntry(BeatIndex(invitation), heroId);
+                if (invitationEntry >= 0 && region >= 0 && ChampionOf(region) >= 0
+                    && SagaChosen(invitationEntry) == when.Chose[0].Option && !StoryWrestlingResolved(heroId, invitation)
+                    && (ringVisits ??= new()).Add((invitationEntry, region)))
+                {
+                    int start = WrestlingOf(heroId)?.LastDay == Day ? Day + 1 : Day;
+                    yield return new SagaVisit(invitationEntry, region, start + DaysToCockpit(region, start), Wrestling: true);
+                }
+
                 continue;
             }
 
@@ -365,6 +381,10 @@ public sealed partial class CampaignWorld
     public bool CanPerformSagaActivity(int heroId, SagaVisit visit) => visit.Activity is { } activity
         && _content.TryGetActivity(activity, out ActivityDef? def) && def is not null
         && CharacterById(heroId) is { IsAlive: true } hero && ActivityObstacle(hero, def) is null;
+
+    public bool CanWrestleSagaVisit(int heroId, SagaVisit visit) => visit.Wrestling && Day >= visit.EarliestDay
+        && CharacterById(heroId) is { IsAlive: true } hero && AtRestForSaga(hero) && LocationOf(hero) == visit.Region
+        && WrestleObstacle(hero) is null;
 
     public bool CanVisitSagaLandmark(int heroId, SagaVisit visit) => visit.Site >= 0
         && CharacterById(heroId) is { IsAlive: true } hero && ExploreObstacle(hero, visit.Site) is null;
@@ -711,6 +731,7 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
                 || beat.When.PerformedActivity is not null || beat.When.PilgrimAccount is not null || beat.When.CrossTraditionPilgrimage
+                || beat.When.WrestlingWon.HasValue
                 || beat.When.GuestShrinePilgrimage.Count > 0
                 || (beat.Chain is { } chain && !ChainPlays(chain)))
             {
@@ -832,6 +853,12 @@ public sealed partial class CampaignWorld
         }
     }
 
+    private bool StoryWrestlingResolved(int hero, ContentId invitation) => _sagaLog.Any(entry =>
+        entry.Hero == hero && _beatDefs[entry.Beat].When is { WrestlingWon: not null } fought && fought.After[0] == invitation);
+
+    private void RecordStoryWrestling(Character hero, int region, bool won) =>
+        RecordHeroSagaAt(hero, region, when => when.WrestlingWon == won && !StoryWrestlingResolved(hero.Id, when.After[0]));
+
     private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception) =>
         RecordHeroSagaAt(hero, shrine, when => when.PilgrimAccount == reception, pilgrim.Id);
 
@@ -909,6 +936,7 @@ public sealed partial class CampaignWorld
             || (when.Season is { } season && CurrentSeason?.Id != season)
             || (when.UnderRegency && RegencyOf(f) is not { Regent: >= 0 })
             || (when.RulerAfterRegency is { } since && !RulerCrownedAfterRegency(f, since))
+            || (when.RulerFaith is { } rulerFaith && (RulerOf(f) is not { } reigning || FaithOf(reigning) != FaithIndexOf(rulerFaith)))
             || (when.Victory && _victor < 0) || (when.BeforeVictory && _victor >= 0)
             || (when.VictoryKind is { } won && (_victor < 0 || _victoryKind != won))
             || (when.MapRegions.Count > 0 && when.MapRegions.Any(place => !_regionIndex.ContainsKey(place))))

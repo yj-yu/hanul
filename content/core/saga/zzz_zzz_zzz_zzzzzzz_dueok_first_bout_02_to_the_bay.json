@@ -1,0 +1,26 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_02_to_the_bay",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/dueok_wager",
+  "scene": "dueok_isle",
+  "names": {
+    "ko": "이튿날, 쇳물만으로",
+    "en": "To Moltenbay the Next Day"
+  },
+  "text": {
+    "ko": "장사는 술독 마개를 닫고 길 쪽을 가리켰다. 당신이 이튿날 쇳물섬에서 쇳물만으로 곧장 가면, 불을 맡은 두억 나로와 해인 사공 유리를 만날 수 있다.",
+    "en": "The champion stoppers the jar and points to the road. Take the direct way from Moltenisle to Moltenbay from the next day on. There you can meet Naro, the Dueok keeper of the light, and Yuri, a Haein boatwoman."
+  },
+  "when": {
+    "reach": [
+      "core:region/moltenisle"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_01_won",
+      "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_01_lost",
+      "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_01_drinking_table"
+    ]
+  }
+}

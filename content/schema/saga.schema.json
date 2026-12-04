@@ -66,6 +66,10 @@
       "properties": {
         "underRegency": { "type": "boolean" },
         "rulerAfterRegency": { "type": "integer", "minimum": 0, "maximum": 365 },
+        "rulerFaith": {
+          "type": "string",
+          "description": "The public faith the ruler must currently keep for this court scene."
+        },
         "unsettledSuccession": { "type": "boolean" },
         "minDay": {
           "type": "integer",
@@ -365,6 +369,7 @@
           "description": "At least one of these answers must already have been given by the same keeper.",
           "items": { "$ref": "#/$defs/choiceRef" }
         },
+        "wrestlingWon": { "type": "boolean" },
         "hallLost": {
           "type": "string",
           "pattern": "^[a-z0-9_]+:dojo/[a-z0-9_]+$"
