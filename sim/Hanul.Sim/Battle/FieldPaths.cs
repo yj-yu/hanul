@@ -1,3 +1,4 @@
+using System.Numerics;
 using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
@@ -21,8 +22,9 @@ public sealed class FieldPaths
     private readonly int _width;
     private readonly byte[] _footCost;
     private readonly byte[] _mountCost;
-    private readonly bool[] _footBad;
-    private readonly bool[] _mountBad;
+    private readonly byte[] _footExits;
+    private readonly byte[] _mountExits;
+    private readonly (int X, int Y, int Offset, int Scale)[] _directions;
     private readonly bool[]? _blocked;
     private readonly int[] _g;
     private readonly int[] _parent;
@@ -44,8 +46,14 @@ public sealed class FieldPaths
         int cells = _width * _width;
         _footCost = new byte[cells];
         _mountCost = new byte[cells];
-        _footBad = new bool[cells];
-        _mountBad = new bool[cells];
+        var footBad = new bool[cells];
+        var mountBad = new bool[cells];
+        _directions =
+        [
+            (-1, -1, -_width - 1, DiagonalScale), (0, -1, -_width, StraightScale), (1, -1, -_width + 1, DiagonalScale),
+            (-1,  0,          -1, StraightScale),                                (1,  0,           1, StraightScale),
+            (-1,  1,  _width - 1, DiagonalScale), (0,  1,  _width, StraightScale), (1,  1,  _width + 1, DiagonalScale),
+        ];
         _blocked = field.HasCliffs ? new bool[cells] : null;
         _g = new int[cells];
         _parent = new int[cells];
@@ -60,8 +68,8 @@ public sealed class FieldPaths
             {
                 int foot = 0;
                 int mount = 0;
-                bool footBad = false;
-                bool mountBad = false;
+                bool badForFoot = false;
+                bool badForMount = false;
                 bool cliff = false;
                 for (int dy = 0; dy < CellTiles; dy++)
                 {
@@ -70,8 +78,8 @@ public sealed class FieldPaths
                         Ground ground = field.At(cx * CellTiles + dx, cy * CellTiles + dy);
                         foot = System.Math.Max(foot, TileCost(ground, mounted: false));
                         mount = System.Math.Max(mount, TileCost(ground, mounted: true));
-                        footBad |= IsBad(ground, mounted: false);
-                        mountBad |= IsBad(ground, mounted: true);
+                        badForFoot |= IsBad(ground, mounted: false);
+                        badForMount |= IsBad(ground, mounted: true);
                         cliff |= ground == Ground.Cliff;
                     }
                 }
@@ -79,14 +87,44 @@ public sealed class FieldPaths
                 int index = cy * _width + cx;
                 _footCost[index] = (byte)foot;
                 _mountCost[index] = (byte)mount;
-                _footBad[index] = footBad;
-                _mountBad[index] = mountBad;
+                footBad[index] = badForFoot;
+                mountBad[index] = badForMount;
                 if (_blocked is not null)
                 {
                     _blocked[index] = cliff;
                 }
             }
         }
+        // The field is immutable. Bake the same row-major neighbor order and corner rules once for every march.
+        _footExits = BuildExits(footBad);
+        _mountExits = BuildExits(mountBad);
+    }
+
+    private byte[] BuildExits(bool[] bad)
+    {
+        var exits = new byte[bad.Length];
+        for (int y = 0; y < _width; y++)
+        {
+            for (int x = 0; x < _width; x++)
+            {
+                int row = y * _width;
+                int cell = row + x;
+                for (int i = 0; i < _directions.Length; i++)
+                {
+                    var (dx, dy, offset, scale) = _directions[i];
+                    int nx = x + dx;
+                    int ny = y + dy;
+                    if ((uint)nx >= (uint)_width || (uint)ny >= (uint)_width
+                        || (_blocked is not null && _blocked[cell + offset])
+                        || (scale == DiagonalScale && (bad[row + nx] || bad[ny * _width + x])))
+                    {
+                        continue;
+                    }
+                    exits[cell] |= (byte)(1 << i);
+                }
+            }
+        }
+        return exits;
     }
 
     /// <summary>Ground a squad steers around when a reasonable way round exists: water, marsh, walls and gates, and woods or farm plots for mounts.</summary>
@@ -203,7 +241,7 @@ public sealed class FieldPaths
         ArgumentNullException.ThrowIfNull(path);
         path.Clear();
         byte[] cost = mounted ? _mountCost : _footCost;
-        bool[] bad = mounted ? _mountBad : _footBad;
+        byte[] exits = mounted ? _mountExits : _footExits;
         int start = CellOf(from.Y) * _width + CellOf(from.X);
         int goalX = CellOf(to.X);
         int goalY = CellOf(to.Y);
@@ -239,61 +277,32 @@ public sealed class FieldPaths
             _closed[current] = true;
             int cx = current % _width;
             int cy = current / _width;
-            int currentRow = cy * _width;
             int costSoFar = _g[current];
-            for (int dy = -1; dy <= 1; dy++)
+            for (uint neighbors = exits[current]; neighbors != 0; neighbors &= neighbors - 1)
             {
-                int ny = cy + dy;
-                if (ny < 0 || ny >= _width)
+                var (dx, dy, offset, scale) = _directions[BitOperations.TrailingZeroCount(neighbors)];
+                int next = current + offset;
+                bool fresh = _seen[next] != _search;
+                if (!fresh && _closed[next])
                 {
                     continue;
                 }
 
-                int nextRow = ny * _width;
-                for (int dx = -1; dx <= 1; dx++)
+                int tentative = costSoFar + cost[next] * scale;
+                if (fresh || tentative < _g[next])
                 {
-                    int nx = cx + dx;
-                    if ((dx == 0 && dy == 0) || nx < 0 || nx >= _width)
+                    _g[next] = tentative;
+                    _parent[next] = current;
+                    int key = tentative + Heuristic(cx + dx, cy + dy, goalX, goalY);
+                    if (fresh)
                     {
-                        continue;
+                        _seen[next] = _search;
+                        _closed[next] = false;
+                        Push(next, key);
                     }
-
-                    int next = nextRow + nx;
-                    if (_blocked is not null && _blocked[next])
+                    else
                     {
-                        continue;
-                    }
-
-                    bool fresh = _seen[next] != _search;
-                    if (!fresh && _closed[next])
-                    {
-                        continue;
-                    }
-
-                    bool diagonal = dx != 0 && dy != 0;
-                    if (diagonal && (bad[currentRow + nx] || bad[nextRow + cx]))
-                    {
-                        // No cutting the corner of water or marsh: the straight leg between the centres would touch it.
-                        continue;
-                    }
-
-                    int step = cost[next] * (diagonal ? DiagonalScale : StraightScale);
-                    int tentative = costSoFar + step;
-                    if (fresh || tentative < _g[next])
-                    {
-                        _g[next] = tentative;
-                        _parent[next] = current;
-                        int key = tentative + Heuristic(nx, ny, goalX, goalY);
-                        if (fresh)
-                        {
-                            _seen[next] = _search;
-                            _closed[next] = false;
-                            Push(next, key);
-                        }
-                        else
-                        {
-                            Decrease(next, key);
-                        }
+                        Decrease(next, key);
                     }
                 }
             }
@@ -379,10 +388,7 @@ public sealed class FieldPaths
     private void Push(int node, int key)
     {
         int slot = _heapCount++;
-        _heap[slot] = node;
-        _heapKey[slot] = key;
-        _heapSlot[node] = slot;
-        SiftUp(slot);
+        SiftUp(slot, node, key);
     }
 
     private int Pop()
@@ -391,10 +397,7 @@ public sealed class FieldPaths
         _heapCount--;
         if (_heapCount > 0)
         {
-            _heap[0] = _heap[_heapCount];
-            _heapKey[0] = _heapKey[_heapCount];
-            _heapSlot[_heap[0]] = 0;
-            SiftDown(0);
+            SiftDown(_heap[_heapCount], _heapKey[_heapCount]);
         }
 
         return top;
@@ -405,55 +408,50 @@ public sealed class FieldPaths
         int slot = _heapSlot[node];
         if (key < _heapKey[slot])
         {
-            _heapKey[slot] = key;
-            SiftUp(slot);
+            SiftUp(slot, node, key);
         }
     }
 
-    private void SiftUp(int slot)
+    private void SiftUp(int slot, int node, int key)
     {
         while (slot > 0)
         {
             int parent = (slot - 1) / 2;
-            if (_heapKey[parent] < _heapKey[slot] || (_heapKey[parent] == _heapKey[slot] && _heap[parent] <= _heap[slot]))
+            if (!Before(node, key, _heap[parent], _heapKey[parent]))
             {
                 break;
             }
 
-            Swap(slot, parent);
+            Place(slot, _heap[parent], _heapKey[parent]);
             slot = parent;
         }
+        Place(slot, node, key);
     }
 
-    private void SiftDown(int slot)
+    private void SiftDown(int node, int key)
     {
-        while (true)
+        int slot = 0;
+        for (int left = 1; left < _heapCount; left = slot * 2 + 1)
         {
-            int left = slot * 2 + 1;
-            if (left >= _heapCount)
-            {
-                break;
-            }
-
             int right = left + 1;
-            int child = right < _heapCount && Before(right, left) ? right : left;
-            if (!Before(child, slot))
+            int child = right < _heapCount && Before(_heap[right], _heapKey[right], _heap[left], _heapKey[left]) ? right : left;
+            if (!Before(_heap[child], _heapKey[child], node, key))
             {
                 break;
             }
 
-            Swap(slot, child);
+            Place(slot, _heap[child], _heapKey[child]);
             slot = child;
         }
+        Place(slot, node, key);
     }
 
-    private bool Before(int a, int b) => _heapKey[a] < _heapKey[b] || (_heapKey[a] == _heapKey[b] && _heap[a] < _heap[b]);
+    private static bool Before(int a, int aKey, int b, int bKey) => aKey < bKey || (aKey == bKey && a < b);
 
-    private void Swap(int a, int b)
+    private void Place(int slot, int node, int key)
     {
-        (_heap[a], _heap[b]) = (_heap[b], _heap[a]);
-        (_heapKey[a], _heapKey[b]) = (_heapKey[b], _heapKey[a]);
-        _heapSlot[_heap[a]] = a;
-        _heapSlot[_heap[b]] = b;
+        _heap[slot] = node;
+        _heapKey[slot] = key;
+        _heapSlot[node] = slot;
     }
 }

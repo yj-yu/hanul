@@ -950,14 +950,15 @@ public partial class BattleScene
             return;
         }
 
-        if (!_commandMode || Input.IsKeyPressed(Key.Alt) || _leftDragFrom is not null || _rightDragFrom is not null)
+        Vector2 cursor = GetViewport().GetMousePosition();
+        if (!_commandMode || _panningBattle || Input.IsKeyPressed(Key.Alt) || _leftDragFrom is not null || _rightDragFrom is not null
+            || (!_shotOdds && (!GetViewportRect().HasPoint(cursor) || PointerIsSky(cursor))))
         {
             _oddsCard.Show(null, Vector2.Zero);
             return;
         }
 
-        List<Squad> own = OwnSelected().Where(s => s.IsFighting).ToList();
-        Vector2 cursor = GetViewport().GetMousePosition();
+        List<Squad> own = OwnSelected().ToList();
         Squad? foe = own.Count == 0 ? null : SquadUnder(GetGlobalMousePosition(), own: false);
         if (_shotOdds && foe is null && own.Count > 0)
         {
@@ -1179,6 +1180,9 @@ public partial class BattleScene
         float px = 1f / _zoom;
         float thin = 1.5f * px;
         Rect2 overlayView = BattleRenderBounds().Grow(96f * px);
+        bool compactOrders = _commandMode && _selectedSquads.Count > 16;
+        int routeStride = compactOrders ? (_selectedSquads.Count + 7) / 8 : 1;
+        int selectedIndex = 0;
         DrawTerrainContour(px);
         foreach (Squad squad in World.Squads)
         {
@@ -1189,6 +1193,8 @@ public partial class BattleScene
 
             Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor));
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
+            // Keep army-wide orders readable while every squad keeps its own route and destination.
+            bool drawLegs = !selected || selectedIndex++ % routeStride == 0;
             if (_queue.IsWithdrawalGuard(squad.Id))
             {
                 Vector2 marker = anchor + new Vector2(0, -22f * px);
@@ -1217,7 +1223,7 @@ public partial class BattleScene
             bool executingMove = selected && squad.Order == SquadOrderKind.MoveTo;
             if (executingMove)
             {
-                DrawExecutedMove(squad, anchor, px);
+                DrawExecutedMove(squad, anchor, px, overlayView, drawLegs);
             }
 
             if (!_queue.Has(squad.Id))
@@ -1245,12 +1251,18 @@ public partial class BattleScene
                 if (step.Kind == QueuedStepKind.Move)
                 {
                     Vector2 next = PresentedBattleFoot(ToPixels(step.Target));
-                    if (selected)
+                    if (drawLegs && OrderLegInView(previous, next, overlayView))
                     {
-                        DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
+                        if (selected)
+                        {
+                            DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
+                        }
+                        DrawDashedLine(previous, next, routeColor, thin, 5);
                     }
-                    DrawDashedLine(previous, next, routeColor, thin, 5);
-                    DrawCircle(next, 1.5f * px, routeColor);
+                    if (overlayView.HasPoint(next))
+                    {
+                        DrawCircle(next, 1.5f * px, routeColor);
+                    }
                     previous = next;
                 }
                 else if (step.Kind == QueuedStepKind.Attack && step.TargetSquadId >= 0 && step.TargetSquadId < World.Squads.Count)
@@ -1278,9 +1290,16 @@ public partial class BattleScene
 
             if (last is { Kind: QueuedStepKind.Face } face && overlayView.HasPoint(previous))
             {
-                DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), routeColor, px);
+                if (selected && compactOrders)
+                {
+                    DrawCircle(previous, 2.5f * px, routeColor);
+                }
+                else
+                {
+                    DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), routeColor, px);
+                }
             }
-            else if (selected && last is { Kind: QueuedStepKind.Move })
+            else if (selected && last is { Kind: QueuedStepKind.Move } && overlayView.HasPoint(previous))
             {
                 DrawCircle(previous, 5f * px, RouteOutline, false, 3f * px);
                 DrawCircle(previous, 5f * px, routeColor, false, thin);
@@ -1294,9 +1313,11 @@ public partial class BattleScene
 
         Vector2 mouse = GetGlobalMousePosition();
         DrawTerrainInspectorPointer(px);
-        if (_leftDragFrom is null && _rightDragFrom is null)
+        Vector2 cursor = GetViewport().GetMousePosition();
+        if (!_panningBattle && _leftDragFrom is null && _rightDragFrom is null
+            && GetViewportRect().HasPoint(cursor) && !PointerIsSky(cursor))
         {
-            Squad? hover = SquadUnder(mouse, own: true) ?? SquadUnder(mouse, own: false);
+            Squad? hover = DrawnSquadUnder(mouse);
             if (hover is not null)
             {
                 Color ring = hover.Side == LocalSide ? SelectionColor : EnemyHover;
@@ -1319,38 +1340,60 @@ public partial class BattleScene
             FixVec2 a = ToTiles(GroundUnder(lineFrom));
             FixVec2 b = ToTiles(GroundUnder(mouse));
             DrawLine(lineFrom, mouse, new Color(PlanColor, 0.6f), thin);
+            int routeIndex = 0;
             foreach (PlannedMove move in BattlePlanner.AlongLine(squads, a, b, EnemyCentre() ?? b + (b - a)))
             {
                 Squad squad = World.Squads[move.Id];
                 Vector2 spot = PresentedBattleFoot(ToPixels(move.Target));
-                DrawDashedLine(PresentedBattleFoot(ToPixels(squad.Anchor)), spot, new Color(PlanColor, 0.35f), thin, 4);
+                Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor));
+                if (routeIndex++ % routeStride == 0 && OrderLegInView(anchor, spot, overlayView))
+                {
+                    DrawDashedLine(anchor, spot, new Color(PlanColor, 0.35f), thin, 4);
+                }
                 if (overlayView.HasPoint(spot))
                 {
-                    DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
+                    if (compactOrders)
+                    {
+                        DrawCircle(spot, 2.5f * px, PlanColor);
+                    }
+                    else
+                    {
+                        DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
+                    }
                 }
             }
         }
     }
 
-    private void DrawExecutedMove(Squad squad, Vector2 from, float pixel)
+    private static bool OrderLegInView(Vector2 from, Vector2 to, Rect2 view) =>
+        Mathf.Max(from.X, to.X) >= view.Position.X && Mathf.Min(from.X, to.X) <= view.End.X
+        && Mathf.Max(from.Y, to.Y) >= view.Position.Y && Mathf.Min(from.Y, to.Y) <= view.End.Y;
+
+    private void DrawExecutedMove(Squad squad, Vector2 from, float pixel, Rect2 overlayView, bool drawLegs)
     {
         Color color = new(UiPalette.Jade, 0.83f);
         Vector2 goal = PresentedBattleFoot(ToPixels(squad.TargetPosition));
         Vector2 previous = from;
-        if (squad.PathGoal == squad.TargetPosition)
+        if (drawLegs)
         {
-            for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+            if (squad.PathGoal == squad.TargetPosition)
             {
-                DrawLeg(PresentedBattleFoot(ToPixels(squad.Path[i])));
+                for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+                {
+                    DrawLeg(PresentedBattleFoot(ToPixels(squad.Path[i])));
+                }
             }
+            DrawLeg(goal);
         }
-        DrawLeg(goal);
-        DrawCircle(goal, 4f * pixel, RouteOutline, filled: false, width: 3f * pixel);
-        DrawCircle(goal, 4f * pixel, color, filled: false, width: 1.4f * pixel);
+        if (overlayView.HasPoint(goal))
+        {
+            DrawCircle(goal, 4f * pixel, RouteOutline, filled: false, width: 3f * pixel);
+            DrawCircle(goal, 4f * pixel, color, filled: false, width: 1.4f * pixel);
+        }
 
         void DrawLeg(Vector2 to)
         {
-            if (previous.DistanceSquaredTo(to) > 0.25f)
+            if (OrderLegInView(previous, to, overlayView) && previous.DistanceSquaredTo(to) > 0.25f)
             {
                 DrawLine(previous, to, RouteOutline, 3.5f * pixel);
                 DrawLine(previous, to, color, 1.5f * pixel);
@@ -1463,28 +1506,66 @@ public partial class BattleScene
         int found = -1;
         ReadOnlySpan<Soldier> soldiers = World.Soldiers;
         float alpha = _session!.TickFraction;
-        for (int i = 0; i < soldiers.Length; i++)
+        foreach (Squad squad in World.Squads)
         {
-            if (soldiers[i].State != SoldierState.Fighting || (soldiers[i].Side == LocalSide) != own)
+            if ((squad.Side == LocalSide) != own || !squad.IsFighting || Unseen(squad))
             {
                 continue;
             }
 
-            Squad squad = World.Squads[soldiers[i].SquadId];
-            if (!squad.IsFighting || Unseen(squad))
+            for (int i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
             {
-                continue;
-            }
+                if (soldiers[i].State != SoldierState.Fighting)
+                {
+                    continue;
+                }
 
-            float d = PresentedBattleFoot(_fx.SoldierAt(i, alpha)).DistanceSquaredTo(feetAt);
-            if (d < best)
-            {
-                best = d;
-                found = soldiers[i].SquadId;
+                float d = PresentedBattleFoot(_fx.SoldierAt(i, alpha)).DistanceSquaredTo(feetAt);
+                if (d < best)
+                {
+                    best = d;
+                    found = squad.Id;
+                }
             }
         }
 
         return found >= 0 ? World.Squads[found] : null;
+    }
+
+    // Hover only needs the soldiers already submitted for this frame. Clicks still use the authoritative pick.
+    private Squad? DrawnSquadUnder(Vector2 at)
+    {
+        float reachSquared = 9f * 9f / Mathf.Max(_zoom * _zoom, 0.36f);
+        float best = reachSquared;
+        Vector2 feetAt = at + new Vector2(0, 4).Rotated(_viewYawRadians);
+        int found = -1;
+        bool ownFound = false;
+        ReadOnlySpan<Soldier> soldiers = World.Soldiers;
+        float alpha = _session!.TickFraction;
+        foreach (var (_, kind, id) in _drawOrder)
+        {
+            if (kind != 0 || soldiers[id].State != SoldierState.Fighting)
+            {
+                continue;
+            }
+
+            ref readonly Soldier soldier = ref soldiers[id];
+            bool own = soldier.Side == LocalSide;
+            if ((ownFound && !own) || !World.Squads[soldier.SquadId].IsFighting)
+            {
+                continue;
+            }
+
+            float d = PresentedBattleFoot(_fx.SoldierAt(id, alpha)).DistanceSquaredTo(feetAt);
+            float limit = own && !ownFound ? reachSquared : best;
+            if (d < limit || (found >= 0 && own == ownFound && d == limit && id < found))
+            {
+                best = d;
+                found = id;
+                ownFound = own;
+            }
+        }
+        return found >= 0 ? World.Squads[soldiers[found].SquadId] : null;
     }
 
     /// <summary>The middle of a squad's living soldiers as drawn (its anchor when none stands).</summary>
