@@ -1788,6 +1788,16 @@ for (const [id, { file, scenario }] of scenarios) {
         (when.memorialTended && (!when.visitMemorial?.length || !when.atRest)))) {
       errors.push(file + ": " + id + " needs a boolean memorialTended, a memorial visit and a hero at rest");
     }
+    if (when.heardCourtOutcome) {
+      const { seat, beat } = when.heardCourtOutcome;
+      const origin = regions.get(seat)?.region;
+      const recorded = story.saga.get(beat)?.entry;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1 || !origin?.capital
+          || recorded?.scope !== "court" || !recorded.cultures?.includes(origin.culture)
+          || !recorded.when?.holds?.includes(seat) || !recorded.annalsEcho) {
+        errors.push(file + ": a hero hearing a court outcome needs a local scene and an attested outcome at its native seat");
+      }
+    }
     if (when.inscriptionChoiceGroup?.length) {
       const inscription = story.saga.get(when.readInscription)?.entry;
       const own = inscription?.annalsEcho?.beat;

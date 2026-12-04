@@ -1,0 +1,51 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_ridbruck_04_at_the_scales",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_first_flame_road",
+  "names": {
+    "ko": "저울 위에 놓지 않은 끈",
+    "en": "The Cord Left Off the Scales"
+  },
+  "text": {
+    "ko": "저울 앞에서 라심은 같은 자루를 들었다는 두 사람을 만났다. 니마는 자기가 매듭 하나를 잘못 묶었을 수 있다고 먼저 말했다. 뒤에 있던 상인은 집에 가져갈 자루를 그날 자기 아들도 들었다며, 그건 이 장부에서 빼도 된다고 했다. 계산이 끝났을 때 라심은 매듭을 풀지 않고 일의 순서만 판에 옮겼다. 뒷면에는 누가 자릿값을 받았는지도 적었다.",
+    "en": "At the scales Rasim meets two people who carried the same sack. Nima speaks first to say she may have tied one knot wrong. A merchant farther back says his son carried a sack for their own home that day and can be left out of this ledger. When the count is done, Rasim keeps the knots tied and copies only the order of the work onto the board. On the back he writes who took the hire fee."
+  },
+  "when": {
+    "reach": [
+      "core:region/mirzavan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_ridbruck_03_arrive",
+        "days": 8
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_ridbruck_03_arrive",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_ridbruck_03_arrive",
+    "text": {
+      "ko": "미르자반에서는 자루의 삯을 확인한 뒤에도 매듭을 풀지 않았다. 저울 옆 판에는 자리를 빌려 준 사람의 이름을 따로 적었다.",
+      "en": "At Mirzavan the knots stayed tied even after the pay was checked. The board beside the scales named the person who hired out the place on a separate side."
+    },
+    "memorial": {
+      "region": "core:region/mirzavan",
+      "names": {
+        "ko": "저울 곁의 두 면",
+        "en": "The Two Sides by the Scales"
+      },
+      "text": {
+        "ko": "앞에는 자루를 든 차례를, 뒤에는 자릿값을 받는 사람을 적었다. 매듭은 그 사이에 놓았다.",
+        "en": "The order of the carrying went on the front and the recipient of the fee on the back. They laid the knots between them."
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_ridbruck_01_after_riders",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_first_flame_road",
+  "names": {
+    "ko": "군량 차례를 기다린 사람",
+    "en": "The Person Who Waited for a Sack"
+  },
+  "text": {
+    "ko": "원정의 수레가 돌아간 뒤 리드브루크 창고에는 덜어 쓰고 남은 포대를 내걸었다. 니마는 군에 이름을 올리지 않아도 급한 집에는 곡식을 준다는 말을 믿고 두 번 줄을 섰다고 했다. 처음에는 받을 사람을 셈했고, 두 번째에는 받을 수 없어서 돌아간 사람도 셈하기 시작했다. 그래서 니마는 같은 끈에 매듭을 달리 묶었다.",
+    "en": "After the campaign wagons turn back, a half-empty sack hangs at the Ridbruck storehouse. Nima says she queued twice when she heard that households in need could draw grain even without a name on the army roll. The first time they counted recipients. The second time she began counting those who left without a share. She tied a different knot for them."
+  },
+  "when": {
+    "reach": [
+      "core:region/ridbruck"
+    ],
+    "atRest": true,
+    "heardCourtOutcome": {
+      "seat": "core:region/mirzavan",
+      "beat": "core:saga/zzz_zzz_zz_first_flame_01_bread"
+    }
+  }
+}
