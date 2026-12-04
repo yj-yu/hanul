@@ -13,6 +13,7 @@ public partial class BattleRelief : Node2D
     private DirectionalLight3D _sun = null!;
     private Godot.Environment _environment = null!;
     private BattleLighting? _lighting;
+    private Terrain _terrainLook;
     private Rect2 _visibleWorld;
     private Vector2I _renderSize;
     private int _renderDensity = 1;
@@ -57,6 +58,7 @@ public partial class BattleRelief : Node2D
 
     public void Present(Battlefield field, ShaderMaterial material)
     {
+        _terrainLook = field.Terrain;
         ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
         float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
@@ -82,12 +84,20 @@ public partial class BattleRelief : Node2D
         _sun.LightEnergy = lighting.Strength;
         SetHamletShadowStrength(lighting);
         _environment.AmbientLightColor = lighting.Sky;
-        _environment.FogLightColor = lighting.Sky.Lerp(new Color(0.57f, 0.65f, 0.69f), 0.72f);
+        _environment.FogLightColor = lighting.Sky.Lerp(DistanceHaze(_terrainLook), 0.72f);
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
         material.SetShaderParameter("sun_strength", lighting.Strength);
         RefreshTerrain();
     }
+
+    internal static Color DistanceHaze(Terrain terrain) => terrain switch
+    {
+        Terrain.Mountain => new Color(0.52f, 0.60f, 0.69f),
+        Terrain.Forest => new Color(0.48f, 0.57f, 0.50f),
+        Terrain.Coast => new Color(0.53f, 0.65f, 0.72f),
+        _ => new Color(0.57f, 0.65f, 0.69f),
+    };
 
     internal void RefreshTerrain()
     {
@@ -258,6 +268,11 @@ public partial class BattleRelief : Node2D
             CompactTerrainVertices(indices, ref positions, ref normals, ref uv);
         }
 
+        if (field.Terrain == Terrain.Coast)
+        {
+            ExtendCoastalWater(field, heights, ref positions, ref normals, ref uv, ref indices);
+        }
+
         var channels = new Godot.Collections.Array();
         channels.Resize((int)Mesh.ArrayType.Max);
         channels[(int)Mesh.ArrayType.Vertex] = positions;
@@ -269,6 +284,48 @@ public partial class BattleRelief : Node2D
         _groundHeights = heights;
         _groundStride = stride;
         return mesh;
+    }
+
+    private static void ExtendCoastalWater(Battlefield field, float[] heights, ref Vector3[] positions,
+        ref Vector3[] normals, ref Vector2[] uv, ref int[] indices)
+    {
+        int middle = field.Size / 2;
+        int edge = field.At(middle, 0) == Ground.Water ? 0 : field.Size - 1;
+        for (int x = 0; x < field.Size; x++)
+        {
+            if (field.At(x, edge) != Ground.Water)
+            {
+                return;
+            }
+        }
+
+        // The simulation ends at the map edge. The rendered ocean continues on the same material.
+        float extent = field.Size * BattleScene.PixelsPerTile;
+        float boundary = edge == 0 ? 0f : extent;
+        float outer = boundary + (edge == 0 ? -extent * 1.7f : extent * 1.7f);
+        float height = heights[(edge == 0 ? 0 : field.Size) * (field.Size + 1) + middle];
+        float north = Mathf.Min(boundary, outer), south = Mathf.Max(boundary, outer);
+        int first = positions.Length;
+        int next = indices.Length;
+        Array.Resize(ref positions, first + 4);
+        Array.Resize(ref normals, first + 4);
+        Array.Resize(ref uv, first + 4);
+        Array.Resize(ref indices, next + 6);
+        uv[first] = new Vector2(-extent, north);
+        uv[first + 1] = new Vector2(extent * 2f, north);
+        uv[first + 2] = new Vector2(-extent, south);
+        uv[first + 3] = new Vector2(extent * 2f, south);
+        for (int i = first; i < first + 4; i++)
+        {
+            positions[i] = RestGroundPosition(uv[i], height);
+            normals[i] = Vector3.Up;
+        }
+        indices[next] = first;
+        indices[next + 1] = first + 1;
+        indices[next + 2] = first + 2;
+        indices[next + 3] = first + 1;
+        indices[next + 4] = first + 3;
+        indices[next + 5] = first + 2;
     }
 
     private static int WriteTerrainIndices(int size, Vector3[] positions, Vector3[] normals, bool mergeFlatRows, Span<int> indices)

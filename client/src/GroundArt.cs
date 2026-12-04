@@ -59,6 +59,7 @@ public sealed class GroundArt
         uniform bool painted_forest = false;
         uniform bool alpine = false;
         uniform bool woodland = false;
+        uniform sampler2D shore_tex : filter_linear_mipmap_anisotropic, repeat_enable;
         #endif
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
@@ -445,7 +446,8 @@ public sealed class GroundArt
                             float strata = fract(ground_height * 0.18 + m2.b * 0.80);
                             float cleft = smoothstep(0.65, 0.88, strata) * (1.0 - smoothstep(1.5, 5.0, span));
                             vec3 granite = mix(vec3(0.315, 0.36, 0.411), vec3(0.49, 0.51, 0.53), m2.b);
-                            granite *= directional * (1.0 - 0.21 * cleft * face);
+                            float mineral = dot(col, vec3(0.30, 0.55, 0.15));
+                            granite *= directional * (1.0 - 0.21 * cleft * face) * (0.67 + mineral * 0.88);
                             lit = mix(lit, granite, ledge * 0.83);
                         }
                         if (w <= 0.28 && woodland) {
@@ -457,9 +459,12 @@ public sealed class GroundArt
                             float sand = smoothstep(0.024, 0.152, m.g);
                             sand *= 1.0 - max(max(m2.g, m2.a), m.r) * 0.85;
                             float wetSand = smoothstep(0.125, 0.26, m.g);
-                            vec3 drySand = mix(vec3(0.61, 0.50, 0.31), vec3(0.77, 0.63, 0.41), m2.b);
-                            vec3 swashSand = drySand * (0.57 + 0.28 * m2.b);
-                            lit = mix(lit, mix(drySand, swashSand, wetSand) * directional, sand * 0.89);
+                            if (sand > 0.0) {
+                                vec3 shells = sample_ground(shore_tex, tuv, tile_dx, tile_dy);
+                                vec3 drySand = shells * mix(0.85, 1.06, m2.b);
+                                vec3 swashSand = drySand * vec3(0.69, 0.74, 0.76);
+                                lit = mix(lit, mix(drySand, swashSand, wetSand) * directional, sand * 0.91);
+                            }
                         }
                         if (w <= 0.28 && ground_height < -0.4) {
                             // Shape the exposed bank with height bands and the existing mineral pigment.
@@ -523,9 +528,10 @@ public sealed class GroundArt
 
         var material = new ShaderMaterial { Shader = shader };
         bool paintedForest = relief && terrain == "forest";
-        ImageTexture? openSoil = paintedForest ? CachedTile("forest-open-loam") : null;
-        ImageTexture? leafLitter = paintedForest ? CachedTile("forest-leaf-litter") : null;
-        SetTexture(material, "base_tex", openSoil ?? Tile(terrain));
+        ImageTexture? openSoil = paintedForest ? CachedTile("battle-clearing-v2") ?? CachedTile("forest-open-loam") : null;
+        ImageTexture? leafLitter = paintedForest ? CachedTile("battle-litter-v2") ?? CachedTile("forest-leaf-litter") : null;
+        ImageTexture? slate = relief && field.Terrain == Terrain.Mountain ? CachedTile("battle-slate-v2") : null;
+        SetTexture(material, "base_tex", openSoil ?? slate ?? Tile(terrain));
         SetTexture(material, "forest_tex", leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
         SetTexture(material, "shallow_tex", Tile("shallow"));
@@ -545,6 +551,10 @@ public sealed class GroundArt
             material.SetShaderParameter("painted_forest", openSoil is not null && leafLitter is not null);
             material.SetShaderParameter("alpine", field.Terrain == Terrain.Mountain);
             material.SetShaderParameter("woodland", field.Terrain == Terrain.Forest);
+            if (field.Terrain == Terrain.Coast)
+            {
+                SetTexture(material, "shore_tex", CachedTile("battle-foreshore-v2") ?? Tile(terrain));
+            }
         }
         if (landscapePigment)
         {
