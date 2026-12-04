@@ -81,6 +81,7 @@ internal sealed partial class TownSpatialView
         uniform float land_protection;
         uniform vec2 ground_extent;
         uniform bool protect_river_water;
+        uniform float harbour_water_extent;
         uniform vec3 mist_tint : source_color;
         void fragment() {
             vec2 artwork_uv = vec2(clamp(UV.x * art_span + offset, 0.0, 1.0), UV.y);
@@ -111,6 +112,13 @@ internal sealed partial class TownSpatialView
                     vec2 outside = max(-world_point.xz, world_point.xz - ground_extent);
                     float coverage = 1.0 - smoothstep(0.0, 48.0, max(outside.x, outside.y));
                     local_ground = coverage * (protect_river_water ? 1.0 : land);
+                    if (harbour_water_extent > 0.0) {
+                        // Keep the water around the actual reef meshes underneath them in the panorama pass.
+                        outside.y = max(-world_point.z, world_point.z - harbour_water_extent);
+                        float harbour = 1.0 - smoothstep(0.0, 72.0, max(outside.x, outside.y));
+                        float below_sky = smoothstep(0.035, 0.22, SCREEN_UV.y);
+                        local_ground = max(local_ground, harbour * (1.0 - land) * below_sky);
+                    }
                 }
             }
             float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
@@ -302,11 +310,13 @@ internal sealed partial class TownSpatialView
     }
 
     private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f,
-        Vector2 groundExtent = default, bool ferryApproach = false, bool protectRiverWater = false)
+        Vector2 groundExtent = default, bool ferryApproach = false, bool protectRiverWater = false,
+        float harbourWaterExtent = 0f)
     {
         _ridgeArt!.SetShaderParameter("land_protection", landProtection);
         _ridgeArt.SetShaderParameter("ground_extent", groundExtent);
         _ridgeArt.SetShaderParameter("protect_river_water", protectRiverWater);
+        _ridgeArt.SetShaderParameter("harbour_water_extent", harbourWaterExtent);
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
         {

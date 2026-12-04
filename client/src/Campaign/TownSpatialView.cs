@@ -312,8 +312,11 @@ internal sealed partial class TownSpatialView : Node2D
     {
         _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
+        bool openHarbour = HasOpenHarbour(plan);
+        Vector2 townSize = new(plan.Width * tile, plan.Height * tile);
         SetRegionalBackdrop(terrain, mountainPass: false, landProtection: 83f,
-            groundExtent: new Vector2(plan.Width * tile, plan.Height * tile * DepthScale));
+            groundExtent: new Vector2(townSize.X, townSize.Y * DepthScale),
+            harbourWaterExtent: openHarbour ? (townSize.Y + HarbourReefReach) * DepthScale : 0f);
         Material townGround = TownGroundMaterial(texture, terrain);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
@@ -372,9 +375,9 @@ internal sealed partial class TownSpatialView : Node2D
         // Fortifications and the sea steps share the town's salt-weathered masonry.
         Material fortCap = tideCourt ? RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile") : coping;
         AddQuays(plan, tile, buildings, stone, gateTimber);
-        if (HasOpenHarbour(plan))
+        if (openHarbour)
         {
-            AddHarbourReefs(new Vector2(plan.Width * tile, plan.Height * tile), region);
+            AddHarbourReefs(townSize, region);
         }
         AddTownSkirts(plan, tile, terrain, region);
         AddTownPerimeter(plan, tile, style, stone, gateTimber, fortCap);
