@@ -1238,7 +1238,7 @@ public partial class TownView : Node2D
 
     private Vector2 ToView(Vector2 world) => CameraView?.GroundToView(world) ?? (world - _camera) * _zoom;
 
-    private Vector2 ToWorld(Vector2 view) => CameraView?.ViewToGround(view) ?? view / _zoom + _camera;
+    private Vector2 ToWorld(Vector2 view) => CameraView?.TownPointer(view) ?? view / _zoom + _camera;
 
     // ---------------------------------------------------------------- movement
 
