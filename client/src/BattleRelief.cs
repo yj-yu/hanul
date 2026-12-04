@@ -19,6 +19,9 @@ public partial class BattleRelief : Node2D
     private Viewport.Msaa _geometryAA;
     private float[] _groundHeights = Array.Empty<float>();
     private int _groundStride;
+    private float _minGroundHeight;
+    private float _maxGroundHeight;
+    internal float ReliefMargin => Mathf.Max(-_minGroundHeight, _maxGroundHeight);
 
     public override void _Ready()
     {
@@ -31,7 +34,7 @@ public partial class BattleRelief : Node2D
         };
         AddChild(_viewport);
 
-        // Compensate terrain heights in the mesh so every ground vertex keeps its tactical screen position.
+        // An orthographic camera keeps the tactical scale while projecting actual terrain elevations.
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
@@ -55,7 +58,8 @@ public partial class BattleRelief : Node2D
         ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
         float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
-        _terrain.CustomAabb = new Aabb(new Vector3(-extent, -1f, -extent), new Vector3(extent * 2f, 160f, extent * 2f));
+        _terrain.CustomAabb = new Aabb(new Vector3(-extent, _minGroundHeight - 1f, -extent),
+            new Vector3(extent * 2f, _maxGroundHeight - _minGroundHeight + 2f, extent * 2f));
         _terrain.MaterialOverride = material;
         material.SetShaderParameter("mesh_stretch", MeshStretch);
         SetTerrainProjection(material);
@@ -113,6 +117,7 @@ public partial class BattleRelief : Node2D
         }
 
         _visibleWorld = visibleWorld;
+        _projectionCentre = centre;
         if (_renderDensity != density)
         {
             _renderDensity = density;
@@ -129,8 +134,11 @@ public partial class BattleRelief : Node2D
             _renderSize = pixels;
             _viewport.Size = pixels;
         }
-        float distance = Mathf.Max(180f, size.Y * 1.35f);
-        _camera.Far = distance + size.Y + 250f;
+        // At a low pitch the lower screen edge is much closer along the camera ray.
+        float halfDepth = size.Y * 0.5f / Mathf.Tan(Mathf.DegToRad(_pitch));
+        float depthMargin = ReliefMargin / Mathf.Sin(Mathf.DegToRad(_pitch)) + 120f;
+        float distance = Mathf.Max(180f, halfDepth + depthMargin);
+        _camera.Far = distance + halfDepth + depthMargin;
         _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
         _camera.Size = size.Y;
         RefreshTerrain();
@@ -153,37 +161,52 @@ public partial class BattleRelief : Node2D
         float[]? cliffs = field.HasCliffs ? new float[heights.Length] : null;
         float slopeHeight = field.Terrain switch
         {
-            Terrain.Mountain => 8.5f,
-            Terrain.Hills => 5.8f,
-            _ => 3.2f,
+            Terrain.Mountain => 14f,
+            Terrain.Hills => 10f,
+            _ => 5f,
         };
         for (int y = 0; y < stride; y++)
         {
             for (int x = 0; x < stride; x++)
             {
                 int hills = 0;
+                int water = 0;
+                int ford = 0;
                 for (int dy = -1; dy <= 0; dy++)
                 {
                     for (int dx = -1; dx <= 0; dx++)
                     {
                         int cellX = x + dx;
                         int cellY = y + dy;
-                        if (cellX >= 0 && cellX < field.Size && cellY >= 0 && cellY < field.Size
-                            && field.At(cellX, cellY) is Ground.Hill or Ground.Cliff)
+                        if ((uint)cellX >= field.Size || (uint)cellY >= field.Size)
                         {
-                            hills++;
-                            if (cliffs is not null && field.At(cellX, cellY) == Ground.Cliff)
-                            {
-                                cliffs[y * stride + x] += 16.5f;
-                            }
+                            continue;
+                        }
+                        Ground ground = field.At(cellX, cellY);
+                        switch (ground)
+                        {
+                            case Ground.Hill:
+                                hills++;
+                                break;
+                            case Ground.Cliff:
+                                hills++;
+                                cliffs![y * stride + x] += 20f;
+                                break;
+                            case Ground.Water:
+                                water++;
+                                break;
+                            case Ground.Ford:
+                                ford++;
+                                break;
                         }
                     }
                 }
-                heights[y * stride + x] = hills * slopeHeight;
+                // A level river channel has shaped banks and shallower ramps where units cross.
+                heights[y * stride + x] = hills * slopeHeight - Math.Min(3, water) * 4f - ford * 1.35f;
             }
         }
 
-        if (field.Size < BattleSetup.GrandFieldSize && field.Terrain is Terrain.Hills or Terrain.Mountain)
+        if (field.Terrain is Terrain.Hills or Terrain.Mountain)
         {
             SoftenRidges(heights, stride, field.Terrain == Terrain.Mountain);
         }
@@ -196,6 +219,8 @@ public partial class BattleRelief : Node2D
             }
         }
 
+        _minGroundHeight = 0f;
+        _maxGroundHeight = 0f;
         var positions = new Vector3[heights.Length];
         var normals = new Vector3[heights.Length];
         var uv = new Vector2[heights.Length];
@@ -212,8 +237,14 @@ public partial class BattleRelief : Node2D
                 float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
                 float height = heights[sample];
-                // The vertex shader reprojects this mesh using its original ground coordinates in UV.
-                positions[sample] = new Vector3(at.X, height, (at.Y + MeshHeightOffset * height) * MeshStretch);
+                _minGroundHeight = Math.Min(_minGroundHeight, height);
+                _maxGroundHeight = Math.Max(_maxGroundHeight, height);
+                if (Mathf.Abs(dx) > 2f || Mathf.Abs(dz) > 2f)
+                {
+                    RegisterReliefCover(at);
+                }
+                // UV carries the original ground coordinates used by the vertex shader.
+                positions[sample] = RestGroundPosition(at, height);
                 normals[sample] = new Vector3(-dx, 2f * tile, -dz / MeshStretch).Normalized();
                 uv[sample] = at;
             }

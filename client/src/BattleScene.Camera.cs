@@ -239,6 +239,7 @@ public partial class BattleScene
             }
 
             Vector2 pan = motion.Relative.Rotated(_viewYawRadians) / _zoom;
+            pan = _groundLayer?.Relief?.ExpandBattleDepth(pan) ?? pan;
             if (_commandMode)
             {
                 _commandCam = ClampToField(_commandCam - pan);
@@ -309,7 +310,11 @@ public partial class BattleScene
 
     private Vector2 ToViewAxes(Vector2 point) => point.Rotated(-_viewYawRadians);
 
-    private Vector2 PointerToGround(Vector2 at) => GetCanvasTransform().AffineInverse() * at;
+    private Vector2 PointerToCanvas(Vector2 at) => GetCanvasTransform().AffineInverse() * at;
+
+    private Vector2 GroundUnder(Vector2 canvasPoint) => _groundLayer?.Relief?.PickGround(canvasPoint) ?? canvasPoint;
+
+    private Vector2 PointerToGround(Vector2 at) => GroundUnder(PointerToCanvas(at));
 
     private void ZoomBy(float step, Vector2? anchor = null)
     {
@@ -329,6 +334,7 @@ public partial class BattleScene
         {
             // Apply the same correction to the eased camera and the pan target so the cursor keeps its ground point.
             Vector2 shift = anchor.Rotated(_viewYawRadians) * (1f / previous - 1f / _zoom);
+            shift = _groundLayer?.Relief?.ExpandBattleDepth(shift) ?? shift;
             _commandCam = ClampToField(_commandCam + shift);
             _camPos = ClampToField(_camPos + shift);
         }

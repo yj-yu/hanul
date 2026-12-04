@@ -791,7 +791,7 @@ public partial class BattleScene : Node2D
             case "battle.move":
                 if (_battleHorizon?.Covers(GetViewport().GetMousePosition()) != true)
                 {
-                    OrderSelected(SquadOrderKind.MoveTo, ToTiles(GetGlobalMousePosition()));
+                    OrderSelected(SquadOrderKind.MoveTo, ToTiles(GroundUnder(GetGlobalMousePosition())));
                 }
                 break;
             case "battle.attack":
@@ -825,7 +825,7 @@ public partial class BattleScene : Node2D
                 FireArrowsSelected();
                 break;
             case "battle.cast":
-                CastSelected(ToTiles(GetGlobalMousePosition()));
+                CastSelected(ToTiles(GroundUnder(GetGlobalMousePosition())));
                 break;
             case "battle.follow":
                 FollowSelected();
@@ -861,10 +861,11 @@ public partial class BattleScene : Node2D
         DrawSiegeLandmarks();
         DrawSelectedEngine();
         Rect2 view = BattleRenderBounds();
-        DrawFires(view);
+        Rect2 groundView = relief is null ? view : ExpandedGroundView(relief);
+        DrawFires(groundView);
 
         // Draw the troops first so that their standards and orders are readable over the ranks.
-        DrawUnits(_session.TickFraction, relief, view.Grow(48f));
+        DrawUnits(_session.TickFraction, relief, groundView.Grow(48f));
         DrawSquadStandards(view);
         DrawCommandOverlay();
         DrawMarchPreview();
@@ -891,7 +892,7 @@ public partial class BattleScene : Node2D
             // A selected route may enter the view while its standard is offscreen.
             if (_selectedSquads.Contains(squad.Id))
             {
-                Vector2 anchor = ToPixels(squad.Anchor).Round();
+                Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor)).Round();
                 float pulse = 9.5f + 1.5f * MathF.Sin((float)Time.GetTicksMsec() / 180f);
                 DrawArc(anchor, pulse, 0, Mathf.Tau, 20, SelectionColor, 1);
                 DrawRoute(squad, anchor, color);
@@ -960,7 +961,7 @@ public partial class BattleScene : Node2D
     }
 
     private Vector2 PresentedBattleFoot(Vector2 point) =>
-        _groundLayer?.Relief?.ProjectSiegeFoot(point) ?? point;
+        _groundLayer?.Relief?.ProjectBattleFoot(point) ?? point;
 
     /// <summary>Burnt woods as ash, and flickering flames with a lick of smoke on every burning cell.</summary>
     private float _fireFrameReach;
@@ -1020,19 +1021,19 @@ public partial class BattleScene : Node2D
                 {
                     float offset = (cell * 7 + k * 5) % 11 / 11f;
                     int frame = art.FrameAt("flame", seconds + offset, loop: true);
-                    art.DrawStanding(this, "flame", frame, new Vector2(x + 5 + k * 6, y + PixelsPerTile), Colors.White, k == 0 ? 0.75f : 0.6f);
+                    art.DrawStanding(this, "flame", frame, PresentedBattleFoot(new Vector2(x + 5 + k * 6, y + PixelsPerTile)), Colors.White, k == 0 ? 0.75f : 0.6f);
                 }
 
                 float age = (seconds + cell % 13 * 0.37f) % (cycle * 1.6f);
                 if (age < cycle)
                 {
-                    art.DrawStanding(this, "smoke", art.FrameAt("smoke", age, loop: false), new Vector2(x + 8 + age * 4f, y - 6 - age * 10f), new Color(1f, 1f, 1f, 0.7f));
+                    art.DrawStanding(this, "smoke", art.FrameAt("smoke", age, loop: false), PresentedBattleFoot(new Vector2(x + 8, y)) + new Vector2(age * 4f, -6 - age * 10f), new Color(1f, 1f, 1f, 0.7f));
                 }
 
                 int emberBeat = (int)((now / 120 + (ulong)cell * 5) % 10);
                 if (emberBeat < 3)
                 {
-                    art.DrawStanding(this, "ember", emberBeat, new Vector2(x + 3 + cell % 9, y - 4 - emberBeat * 4), Colors.White);
+                    art.DrawStanding(this, "ember", emberBeat, PresentedBattleFoot(new Vector2(x + 3 + cell % 9, y)) + new Vector2(0, -4 - emberBeat * 4), Colors.White);
                 }
             }
 
@@ -1069,7 +1070,8 @@ public partial class BattleScene : Node2D
     {
         _fireScorch ??= BuildFireScorch();
         int variant = (cell ^ (cell >> 4)) & (FireScorchVariants - 1);
-        DrawTextureRectRegion(_fireScorch, new Rect2(x, y, PixelsPerTile, PixelsPerTile),
+        Vector2 centre = PresentedBattleFoot(new Vector2(x + PixelsPerTile / 2f, y + PixelsPerTile / 2f));
+        DrawTextureRectRegion(_fireScorch, new Rect2(centre - Vector2.One * (PixelsPerTile / 2f), PixelsPerTile, PixelsPerTile),
             new Rect2(variant * PixelsPerTile, 0, PixelsPerTile, PixelsPerTile), tint);
     }
 
@@ -1149,7 +1151,7 @@ public partial class BattleScene : Node2D
         Vector2 previous = anchor;
         for (int i = squad.PathIndex; i < squad.Path.Count; i++)
         {
-            Vector2 next = ToPixels(squad.Path[i]);
+            Vector2 next = PresentedBattleFoot(ToPixels(squad.Path[i]));
             DrawDashedLine(previous, next, faint, 1, 6);
             DrawCircle(next, 2, faint);
             previous = next;
@@ -1233,6 +1235,10 @@ public partial class BattleScene : Node2D
 
             Vector2 feet = where.Round();
             bool terrainDepth = UsesTerrainDepth(feet);
+            if (!terrainDepth && relief is not null)
+            {
+                feet = relief.ProjectGroundFoot(feet);
+            }
             _soldierDrawPoses[i] = new SoldierDrawPose(feet, terrainDepth);
             if (soldier.IsAlive)
             {
@@ -1322,13 +1328,15 @@ public partial class BattleScene : Node2D
             if (kind == 2)
             {
                 GroundArt.Decoration piece = _decor![index];
+                Vector2 foot = relief?.ProjectGroundFoot(piece.Feet) ?? piece.Feet;
                 if (_viewYawRadians == 0f)
                 {
-                    DrawTextureRectRegion(_ground!.SheetOf(piece), piece.Destination, piece.Source);
+                    DrawTextureRectRegion(_ground!.SheetOf(piece), new Rect2(piece.Destination.Position + foot - piece.Feet,
+                        piece.Destination.Size), piece.Source);
                 }
                 else
                 {
-                    DrawSetTransform(piece.Feet, _viewYawRadians, Vector2.One);
+                    DrawSetTransform(foot, _viewYawRadians, Vector2.One);
                     DrawTextureRectRegion(_ground!.SheetOf(piece),
                         new Rect2(piece.Destination.Position - piece.Feet, piece.Destination.Size), piece.Source);
                     DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
@@ -1436,7 +1444,11 @@ public partial class BattleScene : Node2D
                 {
                     Rect2 region = directional is null ? _sprites.FrameRect(frame) : _sprites.FrameRect(frame, sheet!, look);
                     relief!.AddTerrainTroop(sheet!, region, p, faceRight, generalTint, 1f, !general.IsAlive);
-                    p = relief.ProjectSiegeFoot(p);
+                    p = relief.ProjectBattleFoot(p);
+                }
+                else if (relief is not null)
+                {
+                    p = relief.ProjectGroundFoot(p);
                 }
 
                 if (general.IsAlive && general.InDuel && index < general.DuelWith)
@@ -1517,8 +1529,8 @@ public partial class BattleScene : Node2D
         {
             Vector2 groundOrigin = ToPixels(projectile.Origin);
             Vector2 groundTarget = ToPixels(projectile.Target);
-            Vector2 origin = siege?.ProjectSiegeFoot(groundOrigin) ?? groundOrigin;
-            Vector2 landing = siege?.ProjectSiegeFoot(groundTarget) ?? groundTarget;
+            Vector2 origin = PresentedBattleFoot(groundOrigin);
+            Vector2 landing = PresentedBattleFoot(groundTarget);
             Vector2 path = landing - origin;
             Vector2 direction = path.Normalized();
             // Arrows arc: lift them in the middle of the flight; the flight is read off the clock so it is smooth between ticks.
@@ -1551,7 +1563,7 @@ public partial class BattleScene : Node2D
             }
 
             Vector2 shadow = groundOrigin.Lerp(groundTarget, t);
-            shadow = siege?.ProjectSiegeFoot(shadow) ?? shadow;
+            shadow = PresentedBattleFoot(shadow);
             DrawRect(new Rect2(shadow.Round() + new Vector2(-1, -1), new Vector2(2, 1)), new Color(0f, 0f, 0f, 0.25f));
         }
 
@@ -1559,7 +1571,7 @@ public partial class BattleScene : Node2D
         _fx.Draw(this, PixelFont.Small, _viewYawRadians);
 
         bool UsesTerrainDepth(Vector2 point) =>
-            siege?.NearSiegeWall(point) == true || scenery?.NearTroopCover(point) == true;
+            siege?.NearSiegeWall(point) == true || relief?.NearGroundRelief(point) == true || scenery?.NearTroopCover(point) == true;
     }
 
     /// <summary>
@@ -1633,6 +1645,16 @@ public partial class BattleScene : Node2D
     {
         Vector2 half = BattleViewHalfExtent();
         return new Rect2(_camera!.GetScreenCenterPosition() - half, half * 2f);
+    }
+
+    private Rect2 ExpandedGroundView(BattleRelief relief)
+    {
+        Vector2 centre = _camera!.GetScreenCenterPosition();
+        Vector2 half = GetViewportRect().Size / (2f * _zoom);
+        Vector2 right = Vector2.Right.Rotated(_viewYawRadians) * half.X;
+        Vector2 down = relief.ExpandBattleDepth(Vector2.Down.Rotated(_viewYawRadians) * half.Y);
+        Vector2 extent = right.Abs() + down.Abs();
+        return new Rect2(centre - extent, extent * 2f).Grow(relief.ReliefMargin);
     }
 
     private void AddFireLights(BattleFire fires, Rect2 view, float seconds, float strength)
@@ -2027,7 +2049,7 @@ public partial class BattleScene : Node2D
             Vector2 worldMove = screenMove.Rotated(_viewYawRadians);
             move = new FixVec2(Fix64.FromDouble(worldMove.X), Fix64.FromDouble(worldMove.Y));
         }
-        FixVec2 aim = ToTiles(GetGlobalMousePosition()) - general.Position;
+        FixVec2 aim = ToTiles(GroundUnder(GetGlobalMousePosition())) - general.Position;
         var buttons = _tapButtons;
 
         // Clicks on the HUD (squad cards, order buttons, skill slots) are not sword swings.
