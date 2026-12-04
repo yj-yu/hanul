@@ -5091,6 +5091,8 @@ E 해도를 본다,E Read sea chart
 Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 구호 수레 확인하기,Check relief wagons
 "{0}행 구호 수레가 이동 중이다. {1} 입고 예정","A relief wagon is heading to {0}, due to post on {1}"
+"{0}에서 구호 도착, {1} {2}짐","Relief from {0}: {2} loads of {1}"
+"{0}의 구호 수레, {1} 입고 예정","Relief from {0} due {1}"
 "{0}에 {1} {2}짐을 전했다. 현재 식량 재고 {3}%","Delivered {2} loads of {1} to {0}. Food stock is now {3}%"
 {0}행 구호 수레가 도적에 털렸다.,Bandits robbed the relief wagon bound for {0}.
 {0} 입고가 막혀 구호 수레가 돌아왔다.,The relief wagon returned after delivery to {0} was blocked.
