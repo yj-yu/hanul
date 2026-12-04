@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_ridbruck_01_after_truce",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_first_flame_road",
+  "names": {
+    "ko": "은 상자 뒤에 건넌 사람",
+    "en": "The Person Who Followed the Silver"
+  },
+  "text": {
+    "ko": "리드브루크 다리에서 짐을 묶던 니마가 휴전 첫날 은 상자를 뒤따라 건넜다고 했다. 장부에는 짐을 맡긴 상인 이름만 있었다. 삯을 나눌 날 창고 문을 낯선 사람이 지키고 있어, 니마는 그날부터 제가 들었던 자루마다 매듭을 하나씩 묶었다. 다리는 다시 열렸고 니마는 일곱 개의 매듭을 갖고 돌아왔다.",
+    "en": "Binding a load at the Ridbruck bridge, Nima says she crossed behind the silver chests on the first day of the truce. Only the merchant's name was in the account. When pay was due, a stranger stood at the storehouse door, so Nima began tying a knot for each sack she carried. The bridge reopened. She came back with seven knots."
+  },
+  "when": {
+    "reach": [
+      "core:region/ridbruck"
+    ],
+    "atRest": true,
+    "heardCourtOutcome": {
+      "seat": "core:region/mirzavan",
+      "beat": "core:saga/zzz_zzz_zz_first_flame_01_bridge"
+    }
+  }
+}

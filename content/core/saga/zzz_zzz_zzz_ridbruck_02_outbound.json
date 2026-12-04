@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_ridbruck_02_outbound",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_first_flame_road",
+  "names": {
+    "ko": "강을 건너는 장부",
+    "en": "A Book That Crosses the River"
+  },
+  "text": {
+    "ko": "니마는 지금까지 묶었던 끈을 감았다. 다음 장부에는 자기가 입을 열기 전에 짐을 맡긴 사람부터 적지 않았으면 좋겠다고 했다. 미르자반에서 나디라의 계산을 배운 서기 라심이 종이를 두 장 펼쳐 놓겠다고 했다. 기다렸던 사람들과 같이 말하고 싶다면, 다음 날 리드브루크 쪽 다리에서 출발해 미르자반으로 건너간다.",
+    "en": "Nima winds up the cord. Next time, she says, she would like to speak before the person who paid for the load is written down. Rasim, a clerk who learned his figures from Nadira, will open two sheets at Mirzavan for the occasion. To speak beside those who waited, set out from the Ridbruck side of the bridge the next day and cross to Mirzavan."
+  },
+  "when": {
+    "reach": [
+      "core:region/ridbruck"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_zzz_ridbruck_01_after_truce",
+      "core:saga/zzz_zzz_zzz_ridbruck_01_after_riders",
+      "core:saga/zzz_zzz_zzz_ridbruck_01_after_copies"
+    ]
+  }
+}

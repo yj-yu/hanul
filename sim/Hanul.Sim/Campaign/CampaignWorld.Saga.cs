@@ -1021,6 +1021,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.HeardCourtOutcome is { } account && !CourtOutcomeRecorded(account))
+        {
+            return false;
+        }
+
         if (when.ReadInscription is { } inscription && (hero is null || !ReadAgeInscription(hero, region, inscription, when.InscriptionChoiceGroup)))
         {
             return false;
@@ -1521,6 +1526,18 @@ public sealed partial class CampaignWorld
     /// <summary>Whether the keeper has the experience an answer draws on.</summary>
     public bool SagaChoiceKnown(SagaEntry entry, SagaOption option) => option.RequiresBeat is not { } required
         || BeatHappened(BeatIndex(required), entry.Court, entry.Hero);
+
+    private bool CourtOutcomeRecorded(SagaCourtOutcome account)
+    {
+        if (!_regionIndex.TryGetValue(account.Seat, out int seat))
+        {
+            return false;
+        }
+
+        int beat = BeatIndex(account.Beat);
+        return _sagaLog.Any(entry => entry.Beat == beat && entry.Region == seat && ValidFaction(entry.Court)
+            && !_factions[entry.Court].Minor && _factions[entry.Court].Culture == _regionData[seat].Culture);
+    }
 
     private int SagaWarOpponent(int court, ContentId seat)
     {

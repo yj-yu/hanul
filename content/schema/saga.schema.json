@@ -249,6 +249,15 @@
           "$ref": "#/$defs/id",
           "description": "The hero must be present when this local observance goes unfunded."
         },
+        "heardCourtOutcome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["seat", "beat"],
+          "properties": {
+            "seat": { "type": "string", "pattern": "^[a-z0-9_]+:region/[a-z0-9_]+$" },
+            "beat": { "type": "string", "pattern": "^[a-z0-9_]+:saga/[a-z0-9_]+$" }
+          }
+        },
         "inscriptionChoiceGroup": {
           "$ref": "#/$defs/idList",
           "description": "Use the latest witnessed choice among these decisions at the inscription's location."
