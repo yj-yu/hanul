@@ -1716,6 +1716,16 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a promised visit needs one hero choice, a delay from that choice's beat, and one destination`);
       }
     }
+    if (when.deliveredStoryQuest !== undefined) {
+      const delivery = quests.get(when.deliveredStoryQuest)?.quest;
+      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
+          || !delivery?.story || (delivery.kind ?? "courier") !== "courier"
+          || entry.promisedVisit || when.performedActivity || when.deliveredReliefFor || when.tideSurvey
+          || when.escortedReliefFrom || when.guestShrinePilgrimage?.length || when.crossTraditionPilgrimage
+          || when.localFestival || when.missedLocalFestival || when.pilgrimAccount) {
+        errors.push(`${file}: a delivered story quest needs a hero at the named destination of a story courier with no other action trigger`);
+      }
+    }
     if (when.performedActivity !== undefined) {
       if (usedStoryActivities.has(when.performedActivity)) {
         errors.push(`${file}: a story activity can complete only one saga scene`);

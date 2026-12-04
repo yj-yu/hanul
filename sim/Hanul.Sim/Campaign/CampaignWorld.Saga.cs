@@ -1030,6 +1030,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        if (when.DeliveredStoryQuest is { } quest && (hero is null || !DeliveredStoryQuest(hero.Id, quest, region)))
+        {
+            return false;
+        }
+
         if (when.HeardCourtOutcome is { } account && !CourtOutcomeRecorded(account))
         {
             return false;
@@ -1491,7 +1496,12 @@ public sealed partial class CampaignWorld
 
         if (quest is not null && ValidFaction(f) && RulerOf(f) is not null)
         {
-            int to = beat.QuestRegion is { } named && _regionIndex.TryGetValue(named, out int r) ? r : CapitalOf(f);
+            int to = CapitalOf(f);
+            if (beat.QuestRegion is { } named && !_regionIndex.TryGetValue(named, out to))
+            {
+                return;
+            }
+
             if (to >= 0 && !_sea[to])
             {
                 if (!quest.DestinationTollWrit || _regions[to].Owner == f)
@@ -1536,6 +1546,9 @@ public sealed partial class CampaignWorld
     /// <summary>Whether the keeper has the experience an answer draws on.</summary>
     public bool SagaChoiceKnown(SagaEntry entry, SagaOption option) => option.RequiresBeat is not { } required
         || BeatHappened(BeatIndex(required), entry.Court, entry.Hero);
+
+    private bool DeliveredStoryQuest(int hero, ContentId quest, int destination) => _missions.Any(mission =>
+        mission.State == MissionState.Done && mission.Quest == quest && mission.Assignee == hero && mission.Region == destination);
 
     private bool CourtOutcomeRecorded(SagaCourtOutcome account)
     {
