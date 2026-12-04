@@ -180,6 +180,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     public override void _Ready()
     {
+        TextureFilter = TextureFilterEnum.Linear;
         ApplyWorldColourGrade();
         _viewport = new SubViewport
         {
@@ -287,7 +288,6 @@ internal sealed partial class TownSpatialView : Node2D
         _idleRenderElapsed = OutdoorIdleRenderInterval;
         _projectedFacingOrigin = null;
         _visibleGroundBounds = null;
-        TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
         QueueRedraw();
     }
 

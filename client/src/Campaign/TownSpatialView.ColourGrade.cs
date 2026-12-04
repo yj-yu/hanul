@@ -9,9 +9,25 @@ internal sealed partial class TownSpatialView
         render_mode unshaded;
 
         uniform float amount;
+        varying vec4 scene_modulate;
+        """ + "\n" + PaintedPixelSampling + """
+
+        void vertex() {
+            scene_modulate = COLOR;
+        }
 
         void fragment() {
-            vec4 scene = COLOR;
+            // A fractional window scale can place the pixel edge between output pixels.
+            // Filter in the narrow footprint of that edge and keep the pixel interiors crisp.
+            vec2 at = UV / TEXTURE_PIXEL_SIZE;
+            vec2 dx = dFdx(at);
+            vec2 dy = dFdy(at);
+            vec2 footprint = abs(dx) + abs(dy);
+            vec2 sample_at = UV;
+            if (max(footprint.x, footprint.y) < 0.99) {
+                sample_at = painted_texels(at, dx, dy) * TEXTURE_PIXEL_SIZE;
+            }
+            vec4 scene = texture(TEXTURE, sample_at) * scene_modulate;
             vec3 ink = scene.rgb;
             float value = dot(ink, vec3(0.2126, 0.7152, 0.0722));
             float peak = max(ink.r, max(ink.g, ink.b));
@@ -28,9 +44,11 @@ internal sealed partial class TownSpatialView
         }
         """;
 
+    private static readonly Lazy<Shader> SharedWorldGrade = new(() => new Shader { Code = WorldColourGrade });
+
     private void ApplyWorldColourGrade()
     {
-        var grade = new ShaderMaterial { Shader = new Shader { Code = WorldColourGrade } };
+        var grade = new ShaderMaterial { Shader = SharedWorldGrade.Value };
         grade.SetShaderParameter("amount", RoomView ? 0.66f : PreviewSize != Vector2I.Zero ? 0.48f : 1f);
         Material = grade;
     }
