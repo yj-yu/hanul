@@ -105,6 +105,13 @@ public enum SagaScope : byte
     Hero,
 }
 
+/// <summary>How the pilgrim chose to acknowledge earlier help.</summary>
+public enum PilgrimAccountReception : byte
+{
+    Thanks,
+    Referral
+}
+
 /// <summary>What must hold on a day for a beat of the saga to happen. Every condition given must hold; none is random.</summary>
 public sealed record SagaCondition
 {
@@ -156,6 +163,12 @@ public sealed record SagaCondition
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
 
+    /// <summary>Bind the actual traveler when their sponsor hears the completed pilgrimage in person.</summary>
+    public PilgrimAccountReception? PilgrimAccount { get; init; }
+
+    /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
+    public ChildhoodResponse? InheritedReliefLesson { get; init; }
+
     /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
 
@@ -201,6 +214,9 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>The hero witnessed the current local custom or read the inscription that carried it here.</summary>
+    public ContentId? ObservanceNotice { get; init; }
+
     /// <summary>The hero must stand at a visited memorial raised by one of these inherited outcomes.</summary>
     public IReadOnlyList<ContentId> VisitMemorial { get; init; } = Array.Empty<ContentId>();
 
@@ -233,6 +249,9 @@ public sealed record SagaCondition
 
     /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
     public ContentId? DeliveredReliefFor { get; init; }
+
+    /// <summary>Record this scene when a hero successfully performs the named story activity.</summary>
+    public ContentId? PerformedActivity { get; init; }
 
     /// <summary>The place this beat names is suffering this hardship.</summary>
     public ContentId? Hardship { get; init; }
@@ -297,6 +316,8 @@ public sealed record SagaBeatDef
     /// <summary>The passage; {court}, {ruler}, {hero}, {region} and {year} stand for the court, its ruler, the hero, the region and the year of Strife.</summary>
     public required LocalizedText Text { get; init; }
 
+    /// <summary>Alternate narration drawn from the same hero's resolved choice in an earlier scene.</summary>
+    public SagaRememberedChoice? RememberedChoice { get; init; }
     public SagaScope Scope { get; init; } = SagaScope.World;
 
     /// <summary>Chapter of the age, 1 (발단) to 5 (결말); orders the chronicle and the codex's saga page.</summary>
@@ -316,6 +337,9 @@ public sealed record SagaBeatDef
     /// <summary>Where the story quest leads; the court's seat when omitted.</summary>
     public ContentId? QuestRegion { get; init; }
 
+    /// <summary>A local landmark a guide shows the hero when the scene occurs.</summary>
+    public ContentId? RevealLandmark { get; init; }
+
     /// <summary>The court of the place can sponsor this beat for an unaffiliated hero.</summary>
     public bool LocalSponsor { get; init; }
 
@@ -327,6 +351,9 @@ public sealed record SagaBeatDef
 
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
+
+    /// <summary>Start serving the annals echo's road meal as soon as this outcome is witnessed.</summary>
+    public bool OpensRoadKitchen { get; init; }
 
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
@@ -361,6 +388,11 @@ public sealed record SagaBeatDef
     /// <summary>Days the choice waits before the default is taken.</summary>
     public int Wait { get; init; } = 10;
 }
+
+/// <summary>Passages to use in place of the usual scene text after a known choice.</summary>
+public sealed record SagaRememberedChoice(ContentId Beat, IReadOnlyList<SagaChoicePassage> Passages);
+
+public sealed record SagaChoicePassage(int Option, LocalizedText Text);
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(
@@ -405,6 +437,8 @@ public sealed record SagaOption
     /// <summary>How the hero or ruler is regarded in the place where the choice was offered.</summary>
     public int Repute { get; init; }
 
+    /// <summary>Change in a named subject's personal relation toward the hero.</summary>
+    public int SubjectRelation { get; init; }
 
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }

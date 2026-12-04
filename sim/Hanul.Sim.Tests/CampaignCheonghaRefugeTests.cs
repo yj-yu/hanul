@@ -150,6 +150,101 @@ public sealed class CampaignCheonghaRefugeTests
         AgeRecord age = WorldLegacy.Record(world, "cheongha-refuge", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(response, Assert.Single(age.Decisions, item => item.Beat == opening).EchoBeat);
         Assert.Equal(conclusion, Assert.Single(age.Decisions, item => item.Beat == hearing).EchoBeat);
+        if (answer is 0 or 2)
+        {
+            CheckBora(world, setup, id, town, offer.Day, shelter);
+        }
+    }
+
+    private static void CheckBora(CampaignWorld world, CampaignSetup setup, int id, int town, int shelterDay, int answer)
+    {
+        ContentId Saga(string name) => ContentId.Parse("core:saga/zz_bora_gauge_" + name);
+        ContentId activity = ContentId.Parse("core:activity/zz_bora_cut_gauge");
+        ActivityDef task = Assert.Single(world.ActivityList, item => item.Id == activity);
+        int yard = world.RegionIndexOf(Region("dolgol"));
+        int player = CampaignWorld.HeroPlayerId(id);
+        Character hero = world.CharacterById(id)!;
+
+        SkipToDay(world, shelterDay + 49);
+        world.Advance(Array.Empty<SimCommand>());
+        Assert.Equal(-1, Entry(world, id, Saga("02_support")));
+        Assert.DoesNotContain(task, world.ActivitiesFor(hero));
+        SkipToDay(world, shelterDay + 50);
+        TickUntil(world, () => Entry(world, id, Saga("02_support")) >= 0, 2);
+        Assert.Equal(answer == 0, Entry(world, id, Saga("01_muster")) >= 0);
+        Assert.Equal(answer == 1, Entry(world, id, Saga("01_lamp")) >= 0);
+        int offer = Entry(world, id, Saga("02_support"));
+        SagaEntry support = world.SagaLog[offer];
+        hero.Silver = 17;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(support, world.SagaBeats[support.Beat].Options[0]));
+        hero.Silver = 100;
+        Answer(world, id, offer, answer);
+        Assert.Equal(answer == 0 ? 82 : 100, hero.Silver);
+        var trip = new SagaVisit(offer, yard, support.Day + 9);
+        Assert.Contains(trip, world.PromisedSagaVisits(id));
+
+        RideTo(world, hero, yard);
+        ContentId cutting = Saga("04_cutting");
+        Assert.DoesNotContain(task, world.ActivitiesFor(hero));
+        DoWork(world);
+        Assert.Equal(-1, Entry(world, id, cutting));
+        SkipToDay(world, trip.EarliestDay);
+        ContentId arrival = Saga(answer == 0 ? "03_fee_arrival" : "03_work_arrival");
+        TickUntil(world, () => Entry(world, id, arrival) >= 0, 2);
+        Assert.DoesNotContain(trip, world.PromisedSagaVisits(id));
+
+        if (answer == 1)
+        {
+            int invitation = Entry(world, id, arrival);
+            world = Reload(world, setup);
+            hero = world.CharacterById(id)!;
+            SagaVisit work = Assert.Single(world.PromisedSagaVisits(id), item => item.SourceEntry == invitation);
+            Assert.Equal(yard, work.Region);
+            Assert.Equal(activity, work.Activity);
+            Assert.True(world.CanPerformSagaActivity(id, work), world.ActivityObstacle(hero, task));
+            Assert.Contains(task, world.ActivitiesFor(hero));
+            int reputation = world.ReputeIn(id, yard);
+            DoWork(world);
+            Assert.Equal(reputation + 2, world.ReputeIn(id, yard));
+            Assert.True(Entry(world, id, cutting) >= 0);
+            Assert.DoesNotContain(world.PromisedSagaVisits(id), item => item.Activity == activity);
+            Assert.False(world.CanPerformSagaActivity(id, work));
+            Assert.DoesNotContain(task, world.ActivitiesFor(hero));
+            DoWork(world);
+            Assert.Single(world.SagaLog, entry => entry.Hero == id && entry.Beat == world.BeatIndex(cutting));
+            world = Reload(world, setup);
+        }
+        else
+        {
+            Assert.DoesNotContain(task, world.ActivitiesFor(hero));
+            Assert.DoesNotContain(world.PromisedSagaVisits(id), item => item.Activity == activity);
+        }
+
+        SkipToDay(world, support.Day + 26);
+        ContentId destination = Saga("06_destination");
+        TickUntil(world, () => Entry(world, id, destination) >= 0, 2);
+        Assert.Equal(answer == 1, Entry(world, id, Saga("05_work_witnessed")) >= 0);
+        hero = world.CharacterById(id)!;
+        hero.Silver = 100;
+        int decision = Entry(world, id, destination);
+        Answer(world, id, decision, answer);
+        Assert.Equal(answer == 0 ? 88 : 100, hero.Silver);
+        var last = new SagaVisit(decision, answer == 0 ? town : yard, world.SagaLog[decision].Day + 14);
+        Assert.Contains(last, world.PromisedSagaVisits(id));
+        RideTo(world, hero, last.Region);
+        SkipToDay(world, last.EarliestDay);
+        ContentId outcome = Saga(answer == 0 ? "07_at_landing" : "07_next_hand");
+        TickUntil(world, () => Entry(world, id, outcome) >= 0, 1);
+        Assert.DoesNotContain(last, world.PromisedSagaVisits(id));
+        AgeRecord history = WorldLegacy.Record(world, "bora-gauge", Scenario.Value, id, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(answer == 0 ? arrival : Saga("05_work_witnessed"),
+            Assert.Single(history.Decisions, item => item.Beat == Saga("02_support")).EchoBeat);
+        Assert.Equal(outcome, Assert.Single(history.Decisions, item => item.Beat == destination).EchoBeat);
+
+        void DoWork(CampaignWorld current) => current.Advance(new SimCommand[] { new DoActivityCommand
+        {
+            Tick = current.Tick, PlayerId = player, Sequence = 4, Activity = activity
+        } });
     }
 
     private static CampaignSetup Setup()
@@ -161,10 +256,11 @@ public sealed class CampaignCheonghaRefugeTests
         };
         FactionSetup neighbor = full.Factions.First(faction => faction.Culture.Name == "hanmoe") with
         {
-            Seat = Baeksu, Holds = new[] { Baeksu }
+            Seat = Baeksu, Holds = new[] { Baeksu, Region("dolgol") }
         };
         return new CampaignSetup(Content.Value, full.Seed, new[] { host, neighbor }, Array.Empty<ArmyPlacement>(),
-            full.Regions.Where(region => region.Id == Taegyeong || region.Id == Cheongha || region.Id == Baeksu).ToArray(),
+            full.Regions.Where(region => region.Id == Taegyeong || region.Id == Cheongha || region.Id == Baeksu
+                || region.Id == Region("dolgol")).ToArray(),
             calendar: full.Calendar, drifters: 2)
         {
             Wars = "none", Victory = new VictoryRules { ConquestPercent = 100, Prosperity = 1000, WonderDays = 1000 }

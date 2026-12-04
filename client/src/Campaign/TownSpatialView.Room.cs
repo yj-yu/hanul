@@ -53,6 +53,7 @@ internal sealed partial class TownSpatialView
         float depth = bounds.Size.Y * DepthScale;
         var slab = new BoxMesh { Size = new Vector3(bounds.Size.X + 2f, 4.4f, depth + 1.8f), Material = edgeMaterial };
         _fortifications.AddChild(new MeshInstance3D { Mesh = slab, Position = Spatial(bounds.GetCenter(), -2.55f) });
+        AddRoomStage(bounds, style);
         var backing = new BoxMesh { Size = new Vector3(bounds.Size.X + 1.5f, _roomWallHeight, 2.7f), Material = edgeMaterial };
         _fortifications.AddChild(new MeshInstance3D
         {
@@ -172,6 +173,7 @@ internal sealed partial class TownSpatialView
             _roomLightHour = hour;
             float day = RoomDaylight(hour);
             GradeRoomWindowFloor(day);
+            _roomStage?.SetShaderParameter("daylight", day);
             _sun.RotationDegrees = new Vector3(-44f, 148f, 0f);
             _sun.LightColor = new Color("#9ba7c7").Lerp(new Color("#f5d7ad"), day);
             _sun.LightEnergy = Mathf.Lerp(0.07f, 0.36f, day);

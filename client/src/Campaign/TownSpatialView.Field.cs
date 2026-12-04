@@ -28,6 +28,7 @@ internal sealed partial class TownSpatialView
         uniform bool carved_banks;
         uniform bool forest_bank;
         uniform bool foothill_way;
+        uniform bool river_way;
         uniform bool alpine_ground;
         uniform int ground_season;
         varying vec2 season_terrain;
@@ -112,6 +113,18 @@ internal sealed partial class TownSpatialView
                     vec3 weathered = mix(color, grit * vec3(0.88, 0.91, 0.73), 0.35);
                     vec3 turf = mix(detail * vec3(0.64, 0.80, 0.47), weathered, 0.27);
                     color = mix(color, mix(weathered, turf, meadow * 0.62), travel);
+                }
+                if (river_way) {
+                    float terraces = sin(at.x * 0.032 + sin(at.y * 0.073))
+                        * cos(at.y * 0.058 - at.x * 0.039);
+                    float pockets = sin(at.y * 0.19 - at.x * 0.085)
+                        * sin(at.x * 0.17 + at.y * 0.11);
+                    float growth = smoothstep(-0.55, 0.76, terraces + 0.18 * pockets);
+                    float meadow = growth * (1.0 - 0.68 * smoothstep(0.05, 0.43, rock_slope));
+                    float value = dot(detail, vec3(0.24, 0.67, 0.09));
+                    vec3 grass = mix(vec3(0.080, 0.137, 0.061), vec3(0.26, 0.35, 0.16), value);
+                    float along = 0.83 - 0.34 * max(from_mix, to_mix);
+                    color = mix(color, grass, along * (0.21 + 0.72 * meadow));
                 }
                 if (alpine_ground) {
                     float bed = sin(at.x * 0.067 + at.y * 0.039 + sin(at.y * 0.091) * 0.89);
@@ -365,13 +378,15 @@ internal sealed partial class TownSpatialView
                 shader.SetShaderParameter("relief", true);
                 shader.SetShaderParameter("mountain_pass", relief.MountainPass);
                 shader.SetShaderParameter("carved_banks", relief.River is not null);
+                shader.SetShaderParameter("river_way", relief.TravelBank is not null);
                 if (relief.VolcanicRidge is not null && MaterialTile(TerrainMaterial.Basalt) is { } basalt)
                 {
                     shader.SetShaderParameter("basalt_tile", basalt);
                     shader.SetShaderParameter("volcanic_ground", true);
                 }
-                shader.SetShaderParameter("forest_bank", relief.ForestBank is not null);
-                if ((relief.MountainPass || relief.River is not null || relief.ForestBank is not null)
+                bool hasExposedBank = relief.ForestBank is not null || relief.TravelBank is not null;
+                shader.SetShaderParameter("forest_bank", hasExposedBank);
+                if ((relief.MountainPass || relief.River is not null || hasExposedBank)
                     && FieldRockAlbedo() is { } rock)
                 {
                     shader.SetShaderParameter("cliff_albedo", rock);
@@ -427,13 +442,19 @@ internal sealed partial class TownSpatialView
                 stone_dy = dFdy(stone_uv);
             }
             float cover = road_grade.r;
-            if (graded_road && cover < 0.88) {
-                float distance_fade = smoothstep(1.0, 4.5, footprint);
-                float grass = 0.07 * sin(ground_px.x * 0.89 + ground_px.y * 1.09)
-                    + 0.08 * sin(ground_px.x * 0.34 - ground_px.y * 0.57);
-                float grit = mix(hash(at), 0.42, distance_fade);
-                float edge = cover + grass * smoothstep(0.0, 0.24, cover) * (1.0 - distance_fade);
-                if (grit > smoothstep(0.04, 0.84, edge)) {
+            if (graded_road) {
+                // Follow the contours of the verge. Reserve dithering for the subpixel edge,
+                // with larger patches in world space to prevent the shoulder sparkling in motion.
+                vec2 p = ground_px;
+                float clumps = sin(p.x * 0.27 + sin(p.y * 0.34) * 1.6)
+                    * cos(p.y * 0.32 - p.x * 0.22);
+                float sprigs = sin(p.x * 0.84 - p.y * 0.65) * sin(p.y * 0.73 + p.x * 0.33);
+                float edge = cover - 0.45 + 0.13 * clumps
+                    + 0.065 * sprigs * (1.0 - smoothstep(0.65, 2.8, footprint));
+                float pixel = max(0.022, fwidth(edge) * 0.64);
+                vec2 phase = mod(floor(FRAGCOORD.xy), 2.0);
+                float threshold = (0.5 + 2.0 * abs(phase.x - phase.y) + phase.y) * 0.25;
+                if (smoothstep(-pixel, pixel, edge) < threshold) {
                     discard;
                 }
             } else if (feathered && !graded_road && cover < 0.995) {
@@ -608,7 +629,7 @@ internal sealed partial class TownSpatialView
             : WaterMaterial(marsh ? FieldMarshStyle.Peat : shore || sideChannel ? color : color.Lerp(new Color("#58786b"), 0.62f), hasShore: true,
                 flow: sideChannel ? 2.3f : 0f, direction: sideChannel ? Vector2.Right : Vector2.Down,
                 bed: shore ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles, quietPool: marsh, sideChannel: sideChannel,
-                coastalOptics: shore && !marsh);
+                coastalOptics: (shore || sideChannel) && !marsh);
         if (muddy && tile is not null)
         {
             material.SetShaderParameter("road_tile", tile);

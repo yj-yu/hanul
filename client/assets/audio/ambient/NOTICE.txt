@@ -1,0 +1,7 @@
+windpass-water.wav
+
+The recording is Flowing-water-100019.ogg, by Fg2.
+The author released it into the worldwide public domain.
+https://commons.wikimedia.org/wiki/File:Flowing-water-100019.ogg
+
+The game uses a mono excerpt with its ends crossfaded into a continuous loop.

@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_pilgrim_words_02_thanks_private",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_pilgrim_words",
+  "names": {
+    "ko": "문을 나설 때 주운 조약돌",
+    "en": "A Pebble From the Threshold"
+  },
+  "text": {
+    "ko": "약속한 자리에 접힌 천이 놓여 있었다. 그 안에는 문밖에서 주운 조약돌 하나가 있었다. {subjectTopic} 똑같이 둥근 돌을 하나 더 주워 자기 주머니에 넣었다고 했다. 아버지가 제삿날에 방 안에서 일어나던 소리를 이제는 전에 듣던 것과 다르게 기억한다는 짧은 쪽지도 들어 있었다.",
+    "en": "A folded cloth waits where you agreed to come back. Inside is a pebble from outside the door. {subject} writes that they found one just as round and slipped it into their own pocket. A short note says they now remember the sound of their father getting up on memorial days differently."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_pilgrim_words_01_thanks",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_thanks",
+        "days": 10,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_pilgrim_words_01_thanks",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "문 밖에서 주운 돌은 아직 갖고 있어요. 그때는 손에 들어오는 게 그 정도면 됐어요.",
+    "en": "I still have the stone from outside. That was about as much as I needed in my hand that day."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_pilgrim_words_01_thanks",
+    "text": {
+      "ko": "문밖에서 주운 돌 둘을 나눴다. 아버지 이야기는 쪽지로 건넸다.",
+      "en": "They shared two stones from outside the door. The memory of the pilgrim's father passed in a note."
+    }
+  }
+}

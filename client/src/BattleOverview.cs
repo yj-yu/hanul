@@ -24,6 +24,7 @@ internal sealed partial class BattleOverview : Control
 
     private readonly StyleBox _plate = UiKit.Box("panel_glass", 3);
     private readonly List<(Vector2 At, bool Own, bool Selected)> _markers = [];
+    private IReadOnlyList<BattleFordCrossing> _fords = [];
     private readonly Vector2[] _footprint = new Vector2[4];
     private Battlefield? _field;
     private ImageTexture? _terrain;
@@ -53,6 +54,7 @@ internal sealed partial class BattleOverview : Control
             _gate = world.GateStands;
             _worldSize = _field.Size * BattleScene.PixelsPerTile;
             _terrain = PaintField(_field, _gate);
+            _fords = BattleFordCrossings.Of(_field);
         }
 
         Rect2 area = MapRect;
@@ -103,6 +105,14 @@ internal sealed partial class BattleOverview : Control
             }
         }
 
+        foreach (BattleFordCrossing crossing in _fords)
+        {
+            Vector2 at = MapPoint(crossing.Centre * BattleScene.PixelsPerTile, area);
+            var direction = (Vector2)crossing.Axis;
+            DrawCircle(at, 3.1f, UiPalette.Ink);
+            DrawLine(at - direction * 2f, at + direction * 2f, UiPalette.Jade, 1.5f);
+        }
+
         foreach ((Vector2 at, bool own, bool selected) in _markers)
         {
             if (own)
@@ -131,7 +141,7 @@ internal sealed partial class BattleOverview : Control
             _dragging = click.Pressed && MapRect.HasPoint(click.Position);
             if (_dragging)
             {
-                Focus(click.Position);
+                Focus(click.Position, snapToFord: true);
             }
             AcceptEvent();
         }
@@ -149,8 +159,33 @@ internal sealed partial class BattleOverview : Control
 
     private Vector2 MapPoint(Vector2 at, Rect2 area) => area.Position + at / _worldSize * area.Size;
 
-    private void Focus(Vector2 pointer)
+    public override string _GetTooltip(Vector2 atPosition) => FordNear(atPosition) is null
+        ? TooltipText : Loc.T("여울 쪽으로 시점 이동");
+
+    private Vector2? FordNear(Vector2 pointer)
     {
+        Vector2? nearest = null;
+        float distance = 22.5f;
+        foreach (BattleFordCrossing crossing in _fords)
+        {
+            Vector2 worldPoint = crossing.Centre * BattleScene.PixelsPerTile;
+            float fromPointer = MapPoint(worldPoint, MapRect).DistanceSquaredTo(pointer);
+            if (fromPointer < distance)
+            {
+                nearest = worldPoint;
+                distance = fromPointer;
+            }
+        }
+        return nearest;
+    }
+
+    private void Focus(Vector2 pointer, bool snapToFord = false)
+    {
+        if (snapToFord && FordNear(pointer) is { } ford)
+        {
+            FocusRequested?.Invoke(ford);
+            return;
+        }
         Rect2 area = MapRect;
         Vector2 uv = ((pointer - area.Position) / area.Size).Clamp(Vector2.Zero, Vector2.One);
         FocusRequested?.Invoke(uv * _worldSize);

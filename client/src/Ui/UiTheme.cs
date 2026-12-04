@@ -38,10 +38,8 @@ public static class UiTheme
     public const int CampaignHeadingSize = 14;
     public const int CampaignReadingSize = 9;
     public const int JourneyPlaceSize = 13;
+    public const int JourneyPlaceCompactSize = 12;
     public const int JourneyDetailSize = 9;
-    public const int JourneyWaymarkSize = 12;
-    public const int JourneyLandmarkSize = 10;
-    public const int JourneyTagTextWidth = 184;
 
     // Radii in design pixels (the window draws them at 2x or more, so they stay round).
     public const int RadiusPanel = 8;
@@ -56,6 +54,11 @@ public static class UiTheme
     public const int Space3 = 6;
     public const int Space4 = 8;
     public const int Space5 = 12;
+
+    // Trail signs.
+    public const int JourneyWaymarkSize = 12;
+    public const int JourneyLandmarkSize = 10;
+    public const int JourneyTagTextWidth = 184;
 
     // Motion, in seconds.
     public const double Quick = 0.12;

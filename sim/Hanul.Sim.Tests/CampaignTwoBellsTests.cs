@@ -29,10 +29,23 @@ public sealed class CampaignTwoBellsTests
             .Select(path => (Path: path, Relative: Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/')))
             .Where(file => !IsWaterDispute(file.Relative)
                 && !file.Relative.StartsWith("core/saga/zz_haein_inherited_", StringComparison.Ordinal)
+                && !file.Relative.StartsWith("core/saga/zz_moon_height_", StringComparison.Ordinal)
+                && !file.Relative.StartsWith("core/saga/zz_inherited_work_ledger_", StringComparison.Ordinal)
                 && (includeHearing
                 || (!file.Relative.StartsWith("core/saga/zz_two_bells_06_", StringComparison.Ordinal)
                     && file.Relative is not ("core/lore/zz_two_bells_signed_waters.json" or "core/lore/zz_two_bells_divided_waters.json"))))
-            .Select(file => new ContentFile(file.Relative, File.ReadAllBytes(file.Path))));
+            .Select(file =>
+            {
+                byte[] bytes = File.ReadAllBytes(file.Path);
+                if (!includeHearing && file.Relative == "core/saga/zz_two_bells_04_restoration.json")
+                {
+                    JsonObject council = JsonNode.Parse(bytes)!.AsObject();
+                    council.Remove("rememberedChoice");
+                    bytes = System.Text.Encoding.UTF8.GetBytes(council.ToJsonString());
+                }
+
+                return new ContentFile(file.Relative, bytes);
+            }));
 
         static bool IsWaterDispute(string path) => path.StartsWith("core/saga/zz_two_bells_", StringComparison.Ordinal)
                 ? path == "core/saga/zz_two_bells_06_stoppage_ledger.json"
@@ -98,6 +111,15 @@ public sealed class CampaignTwoBellsTests
         BuildingDef project = world.BuildingList[building];
         Assert.Equal(project.Days, world.BuildDays(sponsor, building));
         SagaEntry council = world.SagaLog[restoration];
+        Assert.Equal(world.SagaBeats[council.Beat].Text, world.SagaNarration(restoration));
+        CampaignWorld updated = Reload(world, Setup(711, PriorWaterContent.Value));
+        Assert.True(updated.SagaWaits(restoration));
+        LocalizedText counsel = updated.SagaNarration(restoration);
+        Assert.Contains(option == 0 ? "장례가 끝나자 관아에서 찾아갔던 집" : "조카가 따라 쓸 수 있게", counsel.Ko);
+        Assert.Contains(option == 0 ? "the houses the court visited" : "for the child to copy", counsel.En);
+        Assert.DoesNotContain(option == 0 ? "for the child to copy" : "the houses the court visited", counsel.En);
+        Assert.Equal(updated.SagaBeats[updated.SagaLog[restoration].Beat].RememberedChoice!.Passages[option].Text, counsel);
+        Assert.Equal(updated.SagaBeats[updated.SagaLog[funeral].Beat].Text, updated.SagaNarration(funeral));
         Assert.Equal(-1, Entry(world, "03_joint_test", hero));
         Assert.Equal("evidence", world.SagaChoiceObstacle(council, world.SagaBeats[council.Beat].Options[2]));
         if (option == 0 && rebuild == 0)
@@ -1454,6 +1476,9 @@ public sealed class CampaignTwoBellsTests
             }
 
             AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.SagaLog[entry].Day + 23);
+            int town = world.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
+            Assert.Equal(ContentId.Parse(answer == 0 ? "core:festival/zz_second_bell_public" : "core:festival/zz_second_bell_families"),
+                Assert.Single(world.LocalObservancesAt(town)).Festival.Id);
             if (design == "central" && answer == 0)
             {
                 byte[] beforeRetry = File.ReadAllBytes(path);

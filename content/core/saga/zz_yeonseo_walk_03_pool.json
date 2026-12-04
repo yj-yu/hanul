@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zz_yeonseo_walk_03_pool",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zz_baeksu_witness",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "못으로 오르는 마지막 굽이",
+    "en": "The Last Bend to the Pool"
+  },
+  "text": {
+    "ko": "흰뫼에서 하늬가 두 사람을 부르더니 사람들이 오르는 넓은 길을 지나 한 사람씩 다니는 돌길을 알려 주었다. 연서의 어머니는 사람들의 축원이 끝날 때까지 아래 굽이에 자리를 펴고 앉아 있었다고 했다. 하늬는 거기서 본 못을 가리켰다.",
+    "en": "At Huinmoe, Hanui calls you both past the broad path to a stone track wide enough for one. Yeonseo's mother used to spread her cloth at the lower bend and wait there until the others had finished their blessings. Hanui shows you the pool from that place."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/huinmoe"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_02_two_paths",
+        "days": 1
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_yeonseo_walk_02_two_paths",
+        "option": 1
+      }
+    ],
+    "arriveFrom": "core:region/dolgol"
+  },
+  "promisedVisit": true,
+  "revealLandmark": "core:landmark/sky_pool",
+  "annalsEcho": {
+    "beat": "core:saga/zz_yeonseo_walk_02_two_paths",
+    "text": {
+      "ko": "돌골에서 흰뫼로 곧장 올라 하늬에게 못으로 가는 길을 배웠다.",
+      "en": "They went straight from Dolgol to Huinmoe and learned the path to the pool from Hanui."
+    }
+  }
+}

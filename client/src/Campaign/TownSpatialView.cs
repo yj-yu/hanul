@@ -125,6 +125,7 @@ internal sealed partial class TownSpatialView : Node2D
     private Vector2I RenderSize => PreviewSize != Vector2I.Zero ? PreviewSize
         : EstateView ? new Vector2I(ManorField.Width, ManorField.Height) : new Vector2I(TownView.Width, TownView.Height);
     private int _renderDensity = 1;
+    private Window? _displayWindow;
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
     private MeshInstance3D _ground = null!;
@@ -144,6 +145,8 @@ internal sealed partial class TownSpatialView : Node2D
             RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
         };
         AddChild(_viewport);
+        _displayWindow = GetWindow();
+        _displayWindow.SizeChanged += ApplyViewportQuality;
         ApplyViewportQuality();
         GameOptions.GraphicsQualityChanged += ApplyViewportQuality;
 
@@ -215,26 +218,46 @@ internal sealed partial class TownSpatialView : Node2D
         return ImageTexture.CreateFromImage(image);
     }
 
-    public override void _ExitTree() =>
+    public override void _ExitTree()
+    {
         GameOptions.GraphicsQualityChanged -= ApplyViewportQuality;
+        if (_displayWindow is { } window)
+        {
+            window.SizeChanged -= ApplyViewportQuality;
+        }
+    }
 
     private void ApplyViewportQuality()
     {
-        // The world view is drawn in logical UI coordinates. Give the 3D renderer twice the samples on each axis
-        // without scaling the camera, the UI, or the pixel-art atlas. Preview panels already render at their own size.
-        _projectedFacingOrigin = null;
-        _renderDensity = GameOptions.SpatialRenderDensity;
+        int density = RenderDensityForDisplay();
         // Balanced smooths geometry edges at the logical resolution while the sprite atlas stays nearest-sampled.
-        _viewport.Msaa3D = GameOptions.Graphics == GameOptions.GraphicsMode.Balanced
+        Viewport.Msaa sampling = GameOptions.Graphics == GameOptions.GraphicsMode.Balanced
             ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
-        Vector2I size = RenderSize * _renderDensity;
-        if (_viewport.Size != size)
+        Vector2I size = RenderSize * density;
+        if (_renderDensity == density && _viewport.Size == size && _viewport.Msaa3D == sampling)
         {
-            _viewport.Size = size;
+            return;
         }
+
+        _renderDensity = density;
+        _viewport.Msaa3D = sampling;
+        _viewport.Size = size;
+        _projectedFacingOrigin = null;
         _visibleGroundBounds = null;
         TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
         QueueRedraw();
+    }
+
+    private int RenderDensityForDisplay()
+    {
+        int density = GameOptions.SpatialRenderDensity;
+        // Preserve the small viewport on Balanced or Light and around the fixed-size scene previews.
+        if (density == 1 || PreviewSize != Vector2I.Zero || _displayWindow is not { } window)
+        {
+            return density;
+        }
+        Vector2I canvas = window.ContentScaleSize;
+        return canvas.X > 0 && canvas.Y > 0 && window.Size.X / canvas.X >= 3 && window.Size.Y / canvas.Y >= 3 ? 3 : density;
     }
 
     private Vector2 ProjectToView(Vector3 world) => _camera.UnprojectPosition(world) / _renderDensity;

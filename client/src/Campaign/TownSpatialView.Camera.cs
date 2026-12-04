@@ -197,13 +197,35 @@ internal sealed partial class TownSpatialView
             ? target : Mathf.Lerp(current, target, 1f - Mathf.Exp(-12f * delta));
 
     private float OrbitBaseTilt => _scenicView ? ScenicTilt : _baseCameraTilt;
-    private float MinimumOrbitTilt(bool mountain) => _scenicView || mountain ? ScenicTilt : 26f;
+    private Vector2 OrbitYawLimits => RoomView ? new(-48f, 35f)
+        : _fieldRelief is { MountainPass: true } ? new(-52f, 52f) : new(-180f, 180f);
+    private Vector2 OrbitTiltLimits => _fieldRelief is { MountainPass: true } ? new(ScenicTilt, 56f)
+        : new(_scenicView ? ScenicTilt : 26f, 68f);
+
+    internal (float Yaw, float Tilt, Vector2 YawLimits, Vector2 TiltLimits) CameraAngles
+    {
+        get
+        {
+            Vector2 tilt = OrbitTiltLimits;
+            return (_orbitYaw, Mathf.Clamp(OrbitBaseTilt + _orbitTilt, tilt.X, tilt.Y), OrbitYawLimits, tilt);
+        }
+    }
+
+    internal bool CanUseScenicView => !RoomView && _outdoorEnvironment is not null;
+    internal bool ScenicViewActive => _scenicView;
+    internal void SetCameraYaw(float yaw)
+    {
+        Vector2 limits = OrbitYawLimits;
+        _orbitYaw = Mathf.Clamp(yaw, limits.X, limits.Y);
+    }
+    internal void SetCameraTilt(float tilt) => ChangeCameraOrbit(0f, tilt - OrbitBaseTilt - _orbitTilt);
 
     private Transform3D ApplyCameraOrbit(float delta = 0f)
     {
         bool mountain = _fieldRelief is { MountainPass: true };
         float yaw = mountain ? Mathf.Clamp(_orbitYaw, -52f, 52f) : _orbitYaw;
-        float targetTilt = Mathf.Clamp(OrbitBaseTilt + _orbitTilt, MinimumOrbitTilt(mountain), mountain ? 56f : 68f);
+        Vector2 pitch = OrbitTiltLimits;
+        float targetTilt = Mathf.Clamp(OrbitBaseTilt + _orbitTilt, pitch.X, pitch.Y);
         float tilt = _scenicView || _viewFov != DefaultCameraFov
             ? EaseLens(-(_appliedCameraOrbit?.Degrees.X ?? -targetTilt), targetTilt, _orbitDragging ? 0f : delta)
             : targetTilt;
@@ -222,10 +244,12 @@ internal sealed partial class TownSpatialView
 
     private void ChangeCameraOrbit(float yaw, float tilt)
     {
-        bool mountain = _fieldRelief is { MountainPass: true };
-        _orbitYaw = RoomView ? Mathf.Clamp(_orbitYaw + yaw, -48f, 35f) : mountain ? Mathf.Clamp(_orbitYaw + yaw, -52f, 52f) : Mathf.Wrap(_orbitYaw + yaw, -180f, 180f);
+        Vector2 turn = OrbitYawLimits;
+        Vector2 pitch = OrbitTiltLimits;
+        _orbitYaw = turn.Y == 180f ? Mathf.Wrap(_orbitYaw + yaw, turn.X, turn.Y)
+            : Mathf.Clamp(_orbitYaw + yaw, turn.X, turn.Y);
         float basis = OrbitBaseTilt;
-        _orbitTilt = Mathf.Clamp(basis + _orbitTilt + tilt, MinimumOrbitTilt(mountain), mountain ? 56f : 68f) - basis;
+        _orbitTilt = Mathf.Clamp(basis + _orbitTilt + tilt, pitch.X, pitch.Y) - basis;
     }
 
     internal void EndCameraDrag() => _orbitDragging = false;
@@ -284,7 +308,7 @@ internal sealed partial class TownSpatialView
             ResetCamera();
             return true;
         }
-        if (key.Keycode == Key.F7 && !RoomView && _outdoorEnvironment is not null)
+        if (key.Keycode == Key.F7 && CanUseScenicView)
         {
             if (!key.Echo)
             {
