@@ -245,7 +245,9 @@ public sealed class GroundArt
             }
             float w = m.g + d * 0.16;
             if (w > 0.2 && w <= 0.28) {
-                #if LANDSCAPE_DETAIL
+                #if RELIEF_GROUND
+                col *= mix(0.87, 0.63, smoothstep(0.20, 0.28, w));
+                #elif LANDSCAPE_DETAIL
                 vec3 bank = mix(dry_tint * 0.77, vec3(0.62, 0.63, 0.51), smoothstep(0.21, 0.28, w));
                 col = mix(col, bank, 0.64);
                 #else
@@ -390,6 +392,8 @@ public sealed class GroundArt
                     .Replace("varying vec2 px;", """
                         varying vec2 px;
                         varying vec3 ground_normal;
+                        varying float ground_height;
+                        varying float slope_open;
                         uniform vec2 water_flow;
                         uniform vec3 sun_direction;
                         uniform vec3 sun_tint;
@@ -406,6 +410,8 @@ public sealed class GroundArt
                     .Replace("px = VERTEX;", """
                         px = UV;
                         vec2 slope = vec2(NORMAL.x, NORMAL.z * mesh_stretch);
+                        ground_height = VERTEX.y;
+                        slope_open = NORMAL.y * inversesqrt(max(0.001, dot(slope, slope) + NORMAL.y * NORMAL.y));
                         ground_normal = vec3(dot(slope, ground_right), NORMAL.y, dot(slope, ground_depth) / ground_stretch);
                         VERTEX.x = dot(px, ground_right);
                         VERTEX.z = (dot(px, ground_depth) + ground_offset * VERTEX.y) * ground_stretch;
@@ -429,6 +435,19 @@ public sealed class GroundArt
                         float warmFace = smoothstep(-0.08, 0.43, slopeLight) * sun_strength;
                         vec3 bounced = mix(vec3(0.81, 0.92, 1.0), vec3(1.13, 1.11, 1.08) * sun_tint, warmFace);
                         vec3 lit = col * directional * mix(vec3(1.0), bounced, min(abs(slopeLight) * 0.95, 0.57));
+                        if (w <= 0.28 && ground_height < -0.4) {
+                            // Shape the exposed bank with height bands and the existing mineral pigment.
+                            float damp = smoothstep(0.4, 5.0, -ground_height);
+                            float face = 1.0 - smoothstep(0.83, 0.995, slope_open);
+                            float shore = max(smoothstep(0.045, 0.22, m.g), damp * 0.58);
+                            float seam = fract(ground_height * 0.29 + m2.b * 0.54 + d * 0.09);
+                            float band = smoothstep(0.68, 0.91, seam) * (1.0 - smoothstep(1.6, 4.2, span));
+                            float grain = dot(col, vec3(0.26, 0.56, 0.18));
+                            vec3 silt = mix(vec3(0.25, 0.215, 0.145), vec3(0.39, 0.365, 0.26), m2.b);
+                            vec3 bank = silt * (0.84 + 0.36 * grain) * (1.0 - 0.26 * band * face);
+                            bank *= directional * (1.0 - 0.28 * damp);
+                            lit = mix(lit, bank, shore * (0.54 + 0.43 * face));
+                        }
                         if (w > 0.28) {
                             float deep = smoothstep(0.50, 0.86, w);
                             vec2 wave_px = floor(px);
@@ -446,13 +465,22 @@ public sealed class GroundArt
                             vec3 water = mix(shelf, channel, deep) * (0.93 + 0.15 * curl + broad * 0.045);
                             // Keep the painted wash underneath the irregular reflections and shelf colour.
                             lit = mix(water, lit, 0.24);
+
+                            // A shallow crossing shows ochre sediment. At grazing angles the sky catches the channel.
+                            float bed = (1.0 - deep) * smoothstep(0.32, 0.47, w);
+                            vec3 sediment = mix(vec3(0.22, 0.25, 0.16), vec3(0.34, 0.36, 0.24), curl);
+                            lit = mix(lit, sediment, bed * (ocean ? 0.14 : 0.43));
+                            float grazing = 1.0 - clamp(dot(VIEW, VIEW_MATRIX[1].xyz), 0.0, 1.0);
+                            float reflection = grazing * grazing;
+                            reflection *= reflection * (0.085 + 0.16 * deep) * (0.86 + 0.14 * broad);
+                            lit = mix(lit, vec3(0.32, 0.43, 0.51) * mix(vec3(1.0), sun_tint, sun_strength * 0.30), reflection);
                             lit += mix(vec3(0.14, 0.25, 0.22), sun_tint * 0.25, sun_strength * 0.65) * glint;
 
                             float edge = smoothstep(0.28, 0.35, w) * (1.0 - smoothstep(0.43, 0.55, w));
-                            float wash = smoothstep(ocean ? 0.08 : 0.34, 0.91, broad) * edge;
-                            float lace = 1.0 - smoothstep(0.018, 0.065,
+                            float wash = smoothstep(ocean ? 0.08 : 0.43, 0.91, broad) * edge;
+                            float lace = 1.0 - smoothstep(0.014, 0.048,
                                 abs(w - (0.36 + ripple * 0.031 + broad * 0.026)));
-                            lit += vec3(0.25, 0.37, 0.32) * wash * mix(0.20, 0.79, lace);
+                            lit += vec3(0.25, 0.37, 0.32) * wash * mix(0.11, 0.75, lace);
                         }
                         if (painted_forest && !OUTPUT_IS_SRGB && w <= 0.28) {
                             // The authored ground palette is sRGB. Decode it before linear lighting output.
