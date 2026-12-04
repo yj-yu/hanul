@@ -15,14 +15,20 @@ public sealed class ActionSearch
     /// <summary>Below this a match is not offered.</summary>
     public const float Floor = 0.30f;
 
-    private readonly ActionCatalog _catalog;
+    private readonly Dictionary<ActionEntry, int> _entryIndex;
     private readonly ISentenceEncoder? _model;
     private readonly List<Facet>[] _entryFacets;
     private readonly List<Facet>[] _intentFacets;
 
     public ActionSearch(ActionCatalog catalog, ISentenceEncoder? model)
     {
-        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        ArgumentNullException.ThrowIfNull(catalog);
+        // The catalog is static for this world, just like the precomputed facets.
+        _entryIndex = new Dictionary<ActionEntry, int>(catalog.Entries.Count);
+        for (int i = 0; i < catalog.Entries.Count; i++)
+        {
+            _entryIndex[catalog.Entries[i]] = i;
+        }
         _model = model;
         var entryTexts = catalog.Entries.Select(e => e.SearchText(false).Concat(e.SearchText(true)).ToList()).ToList();
         var intentTexts = catalog.Intents.Select(i => new[] { i.Names.Ko, i.Names.En }.Concat(i.Examples.Ko).Concat(i.Examples.En).ToList()).ToList();
@@ -39,6 +45,11 @@ public sealed class ActionSearch
     /// <summary>How close the query is to each intent, 0..1.</summary>
     public float[] IntentScores(string query)
     {
+        if (!HasSearchText(NameKey(query ?? string.Empty)))
+        {
+            return new float[_intentFacets.Length];
+        }
+
         Facet q = MakeFacet(query ?? string.Empty);
         return _intentFacets.Select(f => Best(q, f)).ToArray();
     }
@@ -47,24 +58,26 @@ public sealed class ActionSearch
     public List<ActionMatch> Search(string query, IReadOnlyList<ActionOption> options, int count = 6)
     {
         ArgumentNullException.ThrowIfNull(options);
-        if (string.IsNullOrWhiteSpace(query))
+        if (count <= 0 || options.Count == 0 || string.IsNullOrWhiteSpace(query))
         {
             return new List<ActionMatch>();
         }
 
         string nameQuery = NameKey(query);
+        // A punctuation-only input has no action meaning. A neural encoder can still
+        // produce a vector for its prefix/special tokens, so reject it before inference.
+        if (!HasSearchText(nameQuery))
+        {
+            return new List<ActionMatch>();
+        }
+
         Facet q = MakeFacet(query);
         float[] intents = _intentFacets.Select(f => Best(q, f)).ToArray();
-        var index = new Dictionary<ActionEntry, int>();
-        for (int i = 0; i < _catalog.Entries.Count; i++)
-        {
-            index[_catalog.Entries[i]] = i;
-        }
 
         var matches = new List<ActionMatch>();
         foreach (ActionOption option in options)
         {
-            float direct = Best(q, _entryFacets[index[option.Entry]]);
+            float direct = Best(q, _entryFacets[_entryIndex[option.Entry]]);
             float through = 0;
             int intent = -1;
             foreach (int i in option.Entry.Intents)
@@ -108,6 +121,8 @@ public sealed class ActionSearch
 
     private static string NameKey(string text) =>
         string.Join(" ", SenseModel.Normalize(text).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private static bool HasSearchText(string normalized) => normalized.Any(char.IsLetterOrDigit);
 
     private Facet MakeFacet(string text) => new(_model?.Embed(text), TextMatch.Grams(text));
 
