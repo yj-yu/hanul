@@ -143,17 +143,7 @@ internal sealed partial class TownSpatialView
                 break;
 
             case "spring":
-                Material water = WaterMaterial(new Color("#448484"));
-                var saucer = new CylinderMesh { Height = 0.55f, TopRadius = 8.9f, BottomRadius = 8.9f, RadialSegments = 18, Material = water };
-                Place(saucer, 0f, 0.28f, -7f, new Vector3(1f, 1f, 0.73f));
-                var cobble = new SphereMesh { Height = 1f, Radius = 0.5f, RadialSegments = 7, Rings = 4, Material = stoneTop };
-                for (int i = 0; i < 12; i++)
-                {
-                    float angle = i * Mathf.Tau / 12f;
-                    float h = 1.15f + (seed + (uint)i * 7) % 5 * 0.30f;
-                    Place(cobble, Mathf.Cos(angle) * 9.4f, h * 0.38f, -7f + Mathf.Sin(angle) * 6.8f,
-                        new Vector3(4f, h, 3.6f), -angle);
-                }
+                AddHotSpring(site, seed);
                 break;
 
             case "shard":
