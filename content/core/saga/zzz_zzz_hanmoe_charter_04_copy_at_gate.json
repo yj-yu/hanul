@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_zzz_hanmoe_charter_04_copy_at_gate",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_hanmoe_charter",
+  "scene": "hanmoe_peaks",
+  "names": {
+    "ko": "앞면부터 읽은 사람",
+    "en": "Someone Who Began on the Front"
+  },
+  "text": {
+    "ko": "바람재 역참 앞에서 말을 씻던 사람이 종이를 돌려 달라고 했다. 앞에는 옛 활쏘기나 표 이야기가 있었고, 뒤에는 오늘 자격을 물을 수 있는 곳이 있었다. 그는 종이 한 장을 더 가져가도 되느냐고 했다. 사본을 붙여 둔 곳에 올 수 없는 누나에게는 자기가 두 면을 다 읽어 주겠다고 했다.",
+    "en": "A man washing a horse at the Baramjae station asks to turn the sheet over. The old bows and ballots are on the front. The place to ask about eligibility today is on the back. He asks for a copy. His sister cannot come to the station, but he can read her both sides."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_hanmoe_charter_03_read_the_rules",
+        "days": 7
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_hanmoe_charter_03_read_the_rules",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_hanmoe_charter_03_read_the_rules",
+    "text": {
+      "ko": "바람재 역참은 옛 법과 오늘의 참가 절차를 다른 면에 적어 나누어 주었다.",
+      "en": "The Baramjae station gave out the old rule and the current procedure on opposite sides of the sheet."
+    }
+  }
+}

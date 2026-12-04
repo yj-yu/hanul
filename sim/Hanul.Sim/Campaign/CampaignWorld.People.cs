@@ -985,6 +985,10 @@ public sealed partial class CampaignWorld
                 case SuccessionLaw.Strongest:
                     heir = Best(children, p => p.Valour + p.Command + 20 + (p == named ? 10 : 0), Best(kin, p => p.Valour + p.Command + (p == named ? 10 : 0)));
                     break;
+                case SuccessionLaw.OpenBow:
+                case SuccessionLaw.LandedBow:
+                    heir = BowTrialSuccessor(f, law);
+                    break;
                 case SuccessionLaw.Elective:
                     heir = Best(CourtOf(f), p => p.Command + p.Governance + p.Charm + (house is not null && p.House == house.Id ? 20 : 0) + (p == named ? 20 : 0) + (int)(HouseOf(p)?.Rank ?? HouseRank.Common) * 5);
                     break;
@@ -1005,7 +1009,9 @@ public sealed partial class CampaignWorld
             heir ??= Eldest(kin);
         }
 
-        heir ??= Best(CourtOf(f), p => p.Command + p.Governance + p.Charm);
+        heir ??= law is SuccessionLaw.OpenBow or SuccessionLaw.LandedBow
+            ? BowTrialSuccessor(f, law)
+            : Best(CourtOf(f), p => p.Command + p.Governance + p.Charm);
         if (heir is null)
         {
             _factions[f].Ruler = -1;
@@ -1071,6 +1077,22 @@ public sealed partial class CampaignWorld
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.RulerSucceeded, LocationOf(heir), -1, -1, f, heir.Id, old?.Id ?? -1));
         IntrigueAfterSuccession(f, heir, old);
+    }
+
+    private Character? BowTrialSuccessor(int faction, SuccessionLaw law)
+    {
+        List<Character> entrants = CourtOf(faction);
+        if (law == SuccessionLaw.LandedBow)
+        {
+            List<Character> castellans = entrants.FindAll(person => person.Post == CharacterPost.Governor
+                && person.Governs >= 0 && _regions[person.Governs].Owner == faction);
+            if (castellans.Count > 0)
+            {
+                entrants = castellans;
+            }
+        }
+
+        return Best(entrants, person => person.Valour);
     }
 
     private bool Eligible(Character person, int f) =>

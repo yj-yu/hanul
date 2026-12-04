@@ -64,6 +64,7 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "unsettledSuccession": { "type": "boolean" },
         "minDay": {
           "type": "integer",
           "minimum": 0
@@ -385,6 +386,10 @@
             "text": { "$ref": "#/$defs/localized" }
           }
         },
+        "preservesSuccession": {
+          "type": "boolean",
+          "description": "Carry the law enacted by the echoed court choice into a later age."
+        },
         "guestShrineFaiths": {
           "type": "array",
           "description": "Public faiths that can perform a personal pilgrimage at this outcome's land destination.",
@@ -483,6 +488,7 @@
           },
           "piety": { "type": "integer", "minimum": -100, "maximum": 100 },
           "subjectRelation": { "type": "integer", "minimum": -30, "maximum": 30 },
+          "courtSuccession": { "enum": ["eldest", "elective", "chosen", "strongest", "open_bow", "landed_bow"] },
           "repute": { "type": "integer", "minimum": -30, "maximum": 30 },
           "greatWorkDays": { "type": "integer", "minimum": -30, "maximum": 30 },
           "requestsPublicRelief": {

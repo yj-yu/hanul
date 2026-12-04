@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_zzz_hanmoe_charter",
+  "scope": "hero",
+  "kind": "tale",
+  "scene": "hanmoe_peaks",
+  "names": {
+    "ko": "다음 사람이 설 곳",
+    "en": "Where the Next Person Will Stand"
+  },
+  "summary": {
+    "ko": "바람재의 옛 계승법을 읽고 흰뫼에서 오늘 누가 대성주를 정할 자리에 설 수 있는지 묻는다.",
+    "en": "Read Baramjae's old succession charter and ask at Huinmoe who can stand under the rule today."
+  }
+}

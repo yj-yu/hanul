@@ -702,6 +702,8 @@ public sealed partial class CampaignWorld
                     {
                         SagaKeeper keeper = KeeperOf(f)!;
                         if (!keeper.Beats[b] && held[f] > 0 && RulerOf(f) is not null && Fits(beat, _factions[f].Culture)
+                            && (!_factions[f].Minor || !beat.Options.Any(option => option.CourtSuccession.HasValue))
+                            && (!beat.When.UnsettledSuccession || InheritedSuccession(_factions[f].Culture) is null)
                             && Meets(beat, f, null, fallen, out int region)
                             && CanStartSagaHardship(beat, b, region))
                         {

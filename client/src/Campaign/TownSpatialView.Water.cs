@@ -26,6 +26,7 @@ internal sealed partial class TownSpatialView
         uniform vec3 local_lamp;
         varying vec3 water_position;
         varying float shore_distance;
+        """ + "\n" + PaintedPixelSampling + """
 
         float hash2(vec2 p) {
             return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -133,6 +134,27 @@ internal sealed partial class TownSpatialView
                     ALBEDO += vec3(0.052, 0.073, 0.062) * (lines * 0.42 + upper_ripple * 0.40);
                 }
                 ALBEDO = mix(ALBEDO, vec3(0.52, 0.64, 0.56), foam * (quiet_pool ? 0.26 : freshwater_channel ? 0.37 : 0.64));
+            }
+            if (has_shore && !quiet_pool) {
+                // These broken colour shapes move across the water like painted strokes.
+                // Sample in the water's world coordinates so the pattern stays attached during camera orbit.
+                vec2 tile = moving * vec2(0.49, 0.58);
+                vec2 brush = painted_texels(tile, dFdx(tile), dFdy(tile));
+                vec2 along = normalize(flow_direction + vec2(0.0001));
+                vec2 across = vec2(-along.y, along.x);
+                float sideways = dot(brush, across);
+                float downstream = dot(brush, along);
+                float stroke = sin(downstream * 0.62 + sin(sideways * 0.35 + warp * 3.2) * 0.75
+                    + warp * 2.84 - t * 1.55);
+                float seam = clamp(fwidth(stroke) * 0.49, 0.028, 0.28);
+                float taper = smoothstep(0.36, 0.83, broken + basin * 0.29);
+                float slender = smoothstep(0.63 - seam, 0.84 + seam, stroke);
+                float broad = smoothstep(-0.23 - seam, 0.51 + seam, stroke);
+                float proximity = (1.0 - smoothstep(1.0, 4.2, reach)) * taper;
+                float bank = 1.0 - smoothstep(0.10, 0.85, shore_distance);
+                vec3 glaze = mix(vec3(0.23, 0.46, 0.49), vec3(0.29, 0.52, 0.44), bank);
+                ALBEDO = mix(ALBEDO, glaze, proximity * broad * (0.12 + 0.17 * sheen));
+                ALBEDO += vec3(0.13, 0.17, 0.139) * slender * proximity * (0.38 + 0.26 * sheen);
             }
             // Place the shine on the wave surface so the sun and lamps follow the scene light as the camera turns.
             vec3 wave_normal = vec3(cross_wave * 0.071, 0.0, long_wave * 0.097) * ripple_detail;
