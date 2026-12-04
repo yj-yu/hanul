@@ -126,6 +126,10 @@
           "$ref": "#/$defs/id",
           "description": "Land region at the start of the direct route, which the hero must take on or after the promised date."
         },
+        "departAtNight": {
+          "type": "boolean",
+          "description": "For a promised overland route, require departure during campaign night."
+        },
         "arriveViaSea": {
           "$ref": "#/$defs/id",
           "description": "Optional sea region the hero must sail through between arriveFrom and the destination port."

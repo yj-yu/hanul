@@ -87,6 +87,13 @@ public sealed partial class CampaignRun
                 : Loc.F("{0}에서 밀물에 해안을 탐색한다.", destination);
         }
 
+        if (visit.DepartAtNight)
+        {
+            string directions = Loc.F("{0}에서 {1}로 곧장 간다. 출발은 {2:00}:00부터 {3:00}:00 전까지.",
+                RegionName(visit.FromRegion), destination, CampaignWorld.NightBegins, CampaignWorld.NightEnds);
+            return World.Day < visit.EarliestDay ? Loc.F("{0}부터, {1}", SagaVisitDate(visit.EarliestDay), directions) : directions;
+        }
+
         string? sea = visit.ViaRegion >= 0 ? PeopleText.Object(RegionName(visit.ViaRegion)) : null;
         if (visit.Festival < 0 && World.Day >= visit.EarliestDay)
         {

@@ -152,6 +152,9 @@ public sealed record SagaCondition
     /// <summary>A sea region the hero must cross between the departure and arrival ports.</summary>
     public ContentId? ArriveViaSea { get; init; }
 
+    /// <summary>The leg leading to this meeting must have started during campaign night.</summary>
+    public bool DepartAtNight { get; init; }
+
     /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
     public string? TideSurvey { get; init; }
 

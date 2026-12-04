@@ -35,7 +35,7 @@ public sealed class SagaKeeper
 public sealed record SagaPending(int Entry, int Deadline);
 
 /// <summary>A story visit, either from an earlier choice or on the day of a local observance.</summary>
-public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1, ContentId? Activity = null);
+public readonly record struct SagaVisit(int SourceEntry, int Region, int EarliestDay, int Festival = -1, int FromRegion = -1, string? Tide = null, int ViaRegion = -1, int Site = -1, ContentId? Activity = null, bool DepartAtNight = false);
 
 /// <summary>
 /// 사가: the story of the age. Beats of the saga are content: a world beat happens once when the first court meets its
@@ -355,7 +355,8 @@ public sealed partial class CampaignWorld
                             sourceEntry = invitation;
                         }
                     }
-                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from, ViaRegion: via);
+                    yield return new SagaVisit(sourceEntry, region, earliest, FromRegion: from, ViaRegion: via,
+                        DepartAtNight: when.DepartAtNight);
                 }
             }
         }
@@ -1025,7 +1026,7 @@ public sealed partial class CampaignWorld
             return false;
         }
 
-        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.ArriveViaSea, when.AfterDays[0])))
+        if (when.ArriveFrom is { } origin && (hero is null || !ArrivedForSaga(hero.Id, region, origin, when.ArriveViaSea, when.AfterDays[0], when.DepartAtNight)))
         {
             return false;
         }
@@ -1241,7 +1242,7 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private bool ArrivedForSaga(int hero, int destination, ContentId origin, ContentId? sea, SagaDelayRef delay)
+    private bool ArrivedForSaga(int hero, int destination, ContentId origin, ContentId? sea, SagaDelayRef delay, bool departAtNight)
     {
         IReadOnlyList<RoadLeg> legs = RecentRoadLegs(hero);
         if (legs.Count == 0 || !_regionIndex.TryGetValue(origin, out int from) || legs[0].To != destination)
@@ -1261,7 +1262,8 @@ public sealed partial class CampaignWorld
         }
 
         int source = LatestHeroSagaEntry(BeatIndex(delay.Beat), hero);
-        return departure.From == from && source >= 0 && departure.Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days;
+        return departure.From == from && source >= 0 && departure.Departure / TicksPerDay >= _sagaLog[source].Day + delay.Days
+            && (!departAtNight || IsNightAt(departure.Departure));
     }
 
     private bool SagaDelayMet(int beat, int court, int hero, int days, int? region)
