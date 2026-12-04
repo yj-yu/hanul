@@ -5,8 +5,8 @@
     "en": "The First Lamps on the Pass"
   },
   "description": {
-    "ko": "겨울 닷새, 백수관의 이웃들이 고갯길 등불을 점검하고 길손에게 한 끼를 싸 준다. 종은 마당에 그대로 둔다.",
-    "en": "On the fifth day of winter, Baeksu neighbors check the lamps along the pass and pack travelers a meal. The bell stays in the courtyard."
+    "ko": "겨울 닷새, 백수관의 이웃들이 고갯길 등불을 점검하고 길손에게 한 끼를 싸 준다. 겨울 동안 등불과 낮은 돌표지가 돌골까지 이어진다.",
+    "en": "On the fifth day of winter, Baeksu neighbors check the lamps along the pass and pack travelers a meal. The lamps and low stones show the faster path to Dolgol all winter."
   },
   "season": "winter",
   "day": 5,
@@ -18,6 +18,10 @@
     "order": 1,
     "quiet": true,
     "currentAge": true,
-    "rations": 1
+    "rations": 1,
+    "route": {
+      "to": "core:region/dolgol",
+      "timePercent": 90
+    }
   }
 }

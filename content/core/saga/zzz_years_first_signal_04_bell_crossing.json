@@ -1,0 +1,60 @@
+{
+  "id": "core:saga/zzz_years_first_signal_04_bell_crossing",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "localSponsor": true,
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 7,
+  "names": {
+    "ko": "맞은편 강둑의 북",
+    "en": "A Drum on the Far Bank"
+  },
+  "text": {
+    "ko": "바람재 둑에서 황은비가 배를 뒤집어 눈을 털었다. 물이 넓어지는 곳을 지나면 백수관 종이 잘 들리지 않는다. 예전에 신호를 놓친 뒤로는 얼음 가장자리까지 나와 살핀다고 했다.\n\n은비는 이쪽에서도 북을 치면 길손이 돌아설 때를 알 수 있다고 했다. 백수관에서 당번에게 삯을 준다는 말에 그는 배 가장자리를 쥐었다. “저쪽 장부에는 제가 건너편에 사는 사람으로만 적혀 있어요. 제가 지키는 둑은 이쪽인데요.”",
+    "en": "On the Baramjae bank, Hwang Eunbi turns a boat over to shake off the snow. The Baeksu bell fades where the river broadens. Ever since she missed a call, she goes all the way to the ice to check.\n\nEunbi offers to sound a drum when travelers should turn back. Hearing that Baeksu pays its watchers, she grips the boat's rim. “Their book says I live across the river. This is the bank where I keep watch.”"
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_years_first_signal_02_bell",
+        "days": 1
+      }
+    ],
+    "arriveFrom": "core:region/baeksugwan"
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "바람재 둑의 당번에게도 국고로 품삯을 준다",
+        "en": "Pay the far-bank watch from the treasury"
+      },
+      "text": {
+        "ko": "바람재 관아가 이쪽 당번의 삯을 맡았다. 은비는 어느 관아 돈인지보다 어느 둑을 살필 삯인지 첫 줄에 써 달라고 했다. 더 멀리 들리게 해 줄 북은 자기 집에서 가져오겠다고 했다.",
+        "en": "The Baramjae office takes on the wages for this bank. Eunbi asks that the first line identify the bank she is paid to watch. She will bring the drum that carries farther from her own house."
+      },
+      "regionalJudgment": {
+        "cost": 22,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "북을 기다리지 않아도 되는 돌아서는 지점을 함께 표시한다",
+        "en": "Mark a place where travelers know to turn back"
+      },
+      "text": {
+        "ko": "은비는 장대 하나를 더 꽂았다. 북소리가 안 들려도 그 장대를 지나서는 돌아 나오기로 했다. 그는 밤에 강둑에 나갈 때 그 지점을 먼저 살피겠다고 했다.",
+        "en": "Eunbi sets one more pole. Beyond it, travelers should turn around if they cannot hear the drum. When she goes to the bank at night she will check that place first."
+      },
+      "repute": 3
+    }
+  ]
+}

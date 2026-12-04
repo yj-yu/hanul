@@ -569,6 +569,28 @@ public partial class ExplorePanel : Control
                 row.AddChild(work);
             }
 
+            if (PromisedDeparture(visit) is { } quote)
+            {
+                int hours = (quote.TravelTicks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+                Button depart = HotkeyButtons.Make(Loc.F("약속한 길로 출발 (약 {0}시간)", hours), "map");
+                depart.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                depart.TooltipText = LifeText.FirstLegExpenses(quote);
+                depart.Pressed += () =>
+                {
+                    if (run.StoryVisits().Contains(visit) && PromisedDeparture(visit) is not null)
+                    {
+                        run.Travel(visit.Region);
+                        if (run.Time.PlayerPaused)
+                        {
+                            run.StepOnce();
+                        }
+
+                        Close();
+                    }
+                };
+                row.AddChild(depart);
+            }
+
             int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
             Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
             map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -579,6 +601,12 @@ public partial class ExplorePanel : Control
             };
             row.AddChild(map);
         }
+
+        RoadDepartureQuote? PromisedDeparture(SagaVisit visit) =>
+            visit.FromRegion >= 0 && visit.ViaRegion < 0 && visit.EarliestDay <= world.Day
+                && run.Hero is { TravelTo: < 0 } hero && hero.Region == visit.FromRegion
+                ? world.QuoteRoadDeparture(hero, visit.Region)
+                : null;
     }
 
     private void BuildFeats(CampaignWorld world, Explorer explorer)
