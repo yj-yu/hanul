@@ -1348,6 +1348,12 @@ public sealed partial class CampaignWorld
             return subject >= 0;
         }
 
+        if (when.SharedDefeatWithSwornKin)
+        {
+            subject = SwornWitnessToDefeat(hero, region);
+            return subject >= 0;
+        }
+
         if (when.SubjectFrom is { } subjectFrom)
         {
             int sourceEntry = LatestHeroSagaEntry(BeatIndex(subjectFrom), hero.Id);
@@ -1356,7 +1362,7 @@ public sealed partial class CampaignWorld
                 subject = _sagaLog[sourceEntry].Subject;
             }
 
-            return subject >= 0;
+            return subject >= 0 && (!when.SubjectHere || SagaSubjectIsHere(subject, region));
         }
 
         if (when.MarketHomecomingAfter is not { } after)
@@ -1407,6 +1413,37 @@ public sealed partial class CampaignWorld
         }
 
         return subject >= 0;
+    }
+
+    private bool SagaSubjectIsHere(int character, int region) =>
+        CharacterById(character) is { } person && AtRestForSaga(person) && LocationOf(person) == region
+        && (person.Follows < 0 || CharacterById(person.Follows) is { Follows: < 0 } leader && AtRestForSaga(leader));
+
+    private int SwornWitnessToDefeat(Character hero, int region)
+    {
+        if (!HasTown(region) || SoulOf(hero.Id) is not { } soul)
+        {
+            return -1;
+        }
+
+        const int talkDays = 30;
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory fought = soul.Memories[i];
+            if (Day - fought.Day > talkDays || fought.Day >= Day || fought.Kind != MemoryKind.FoughtBeside || fought.Value != 0
+                || !hero.IsSwornTo(fought.Other) || !SagaSubjectIsHere(fought.Other, region)
+                || SoulOf(fought.Other) is not { } companion)
+            {
+                continue;
+            }
+
+            if (companion.Memories.Contains(fought with { Other = hero.Id }))
+            {
+                return fought.Other;
+            }
+        }
+
+        return -1;
     }
 
     private void FireBeat(int b, int f, Character? hero, int region) => RecordSagaBeat(b, f, hero, region, -1);
