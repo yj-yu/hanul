@@ -56,6 +56,7 @@ public sealed class GroundArt
         uniform bool ocean = false;
         #if RELIEF_GROUND
         uniform bool has_cliffs = false;
+        uniform bool painted_forest = false;
         #endif
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
@@ -352,9 +353,11 @@ public sealed class GroundArt
     }
 
     /// <summary>The seamless ground of a terrain, or of the plain when that terrain has none.</summary>
-    public ImageTexture? Tile(string terrain)
+    public ImageTexture? Tile(string terrain) =>
+        CachedTile(Array.IndexOf(_manifest.Terrains, terrain) >= 0 ? terrain : "plain");
+
+    private ImageTexture? CachedTile(string key)
     {
-        string key = Array.IndexOf(_manifest.Terrains, terrain) >= 0 ? terrain : "plain";
         if (!_tiles.TryGetValue(key, out ImageTexture? texture))
         {
             texture = LoadPng(Root + key + ".png", mipmaps: true);
@@ -451,6 +454,10 @@ public sealed class GroundArt
                                 abs(w - (0.36 + ripple * 0.031 + broad * 0.026)));
                             lit += vec3(0.25, 0.37, 0.32) * wash * mix(0.20, 0.79, lace);
                         }
+                        if (painted_forest && !OUTPUT_IS_SRGB && w <= 0.28) {
+                            // The authored ground palette is sRGB. Decode it before linear lighting output.
+                            lit *= lit * (lit * 0.305306 + 0.682171) + 0.012523;
+                        }
                         ALBEDO = lit;
                         """);
             }
@@ -460,8 +467,11 @@ public sealed class GroundArt
         }
 
         var material = new ShaderMaterial { Shader = shader };
-        SetTexture(material, "base_tex", Tile(terrain));
-        SetTexture(material, "forest_tex", Tile(terrain == "jungle" ? "jungle" : "forest"));
+        bool paintedForest = relief && terrain == "forest";
+        ImageTexture? openSoil = paintedForest ? CachedTile("forest-open-loam") : null;
+        ImageTexture? leafLitter = paintedForest ? CachedTile("forest-leaf-litter") : null;
+        SetTexture(material, "base_tex", openSoil ?? Tile(terrain));
+        SetTexture(material, "forest_tex", leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
         SetTexture(material, "shallow_tex", Tile("shallow"));
         SetTexture(material, "road_tex", Tile("road"));
@@ -477,6 +487,7 @@ public sealed class GroundArt
         {
             material.SetShaderParameter("water_flow", WaterFlow(field));
             material.SetShaderParameter("has_cliffs", field.HasCliffs);
+            material.SetShaderParameter("painted_forest", openSoil is not null && leafLitter is not null);
         }
         if (landscapePigment)
         {
