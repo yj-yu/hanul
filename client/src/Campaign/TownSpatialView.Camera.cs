@@ -142,11 +142,12 @@ internal sealed partial class TownSpatialView
     {
         _viewFov = _camera.Fov = degrees;
         _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(degrees * 0.5f));
+        InvalidateFacingProjections();
+        _visibleGroundBounds = null;
     }
 
     private void TrackCamera(Vector2 centre, float zoom, float delta)
     {
-        _projectedFacingOrigin = null;
         if (_outdoorEnvironment is not null && !RoomView)
         {
             float fov = EaseLens(_viewFov, _scenicView ? ScenicCameraFov : DefaultCameraFov, delta);
@@ -156,6 +157,7 @@ internal sealed partial class TownSpatialView
             }
         }
         Transform3D cameraTransform = ApplyCameraOrbit(delta);
+        Vector3 previousFocus = _followFocus;
         float commandedZoom = zoom * _fieldZoom;
         if (!_followReady || delta <= 0f)
         {
@@ -190,10 +192,15 @@ internal sealed partial class TownSpatialView
             _camera.Position = position;
         }
         var pose = new Transform3D(cameraTransform.Basis, position);
-        if (_visibleGroundPose != pose)
+        bool moved = _visibleGroundPose != pose;
+        if (moved)
         {
             _visibleGroundPose = pose;
             _visibleGroundBounds = null;
+        }
+        if (moved || _followFocus != previousFocus)
+        {
+            InvalidateFacingProjections();
         }
         FrameAtmosphere(distance, _cameraHalfSlope);
     }

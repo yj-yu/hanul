@@ -242,7 +242,7 @@ internal sealed partial class TownSpatialView : Node2D
         _renderDensity = density;
         _viewport.Msaa3D = sampling;
         _viewport.Size = size;
-        _projectedFacingOrigin = null;
+        InvalidateFacingProjections();
         _visibleGroundBounds = null;
         TextureFilter = _renderDensity > 1 ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
         QueueRedraw();

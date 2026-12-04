@@ -51,13 +51,31 @@ internal sealed partial class TownSpatialView
         return _fieldRockAlbedo;
     }
 
+    private const int FacingCacheSize = 16;
+    private (Vector2 Heading, Vector2 Projection, bool Present)[]? _facingProjections;
     private Vector2? _projectedFacingOrigin;
 
     internal Vector2 FieldDirection(Vector2 direction)
     {
-        // The direction endpoint changes with each actor. Their reference point is shared by this camera.
-        Vector2 origin = _projectedFacingOrigin ??= ProjectToView(_followFocus);
-        return ProjectToView(_followFocus + Spatial(direction)) - origin;
+        // Walkers often share a heading. Keep the exact projected vector used by their sprite-facing thresholds.
+        var projections = _facingProjections ??= new (Vector2 Heading, Vector2 Projection, bool Present)[FacingCacheSize];
+        ref var sample = ref projections[direction.GetHashCode() & (FacingCacheSize - 1)];
+        if (!sample.Present || sample.Heading != direction)
+        {
+            Vector2 origin = _projectedFacingOrigin ??= ProjectToView(_followFocus);
+            sample = (direction, ProjectToView(_followFocus + Spatial(direction)) - origin, true);
+        }
+        return sample.Projection;
+    }
+
+    private void InvalidateFacingProjections()
+    {
+        if (_projectedFacingOrigin is null)
+        {
+            return;
+        }
+        Array.Clear(_facingProjections!);
+        _projectedFacingOrigin = null;
     }
 
     internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)
