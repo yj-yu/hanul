@@ -1314,7 +1314,7 @@ public sealed partial class CampaignWorld
         return false;
     }
 
-    private int NaturalSagaChoice(SagaEntry entry)
+    internal int NaturalSagaChoice(SagaEntry entry)
     {
         SagaBeatDef beat = _beatDefs[entry.Beat];
         Character? person = entry.Hero >= 0 ? CharacterById(entry.Hero) : RulerOf(entry.Court);

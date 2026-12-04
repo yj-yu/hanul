@@ -20,6 +20,8 @@ public sealed partial class BattleWorld : SimWorld
     public const int RetargetInterval = 10;
     public const int ChargeTicks = 10;
     private const int GridCellSize = 4;
+    private const int ContactCellSize = 2;
+    private const int ContactGridMinSoldiers = 2048;
     private const int DrawWinner = 2;
 
     /// <summary>With both sides still standing but no blow struck for this long, the field is left undecided.</summary>
@@ -160,6 +162,7 @@ public sealed partial class BattleWorld : SimWorld
     private readonly (int Outer, int Inner)[] _wallSpans;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
+    private readonly SpatialGrid? _contactGrid;
     private readonly List<int> _queryBuffer = new(256);
     private readonly List<int> _cleaveBuffer = new(64);
     private readonly List<PendingHit> _pendingHits = new(1024);
@@ -238,6 +241,12 @@ public sealed partial class BattleWorld : SimWorld
         _squads = squads;
         _generals = generals;
         _grid = new SpatialGrid(setup.FieldSize, GridCellSize, soldiers.Length);
+        int contactCellsPerSide = (setup.FieldSize - 1) / ContactCellSize + 1;
+        // Local repulsion benefits from small buckets. Cap their memory by troop count on large, sparse maps.
+        if (soldiers.Length >= ContactGridMinSoldiers && (long)contactCellsPerSide * contactCellsPerSide <= 8L * soldiers.Length)
+        {
+            _contactGrid = new SpatialGrid(setup.FieldSize, ContactCellSize, soldiers.Length);
+        }
     }
 
     public ContentDatabase Content => _content;
@@ -1266,6 +1275,7 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         _grid.Rebuild(_soldiers);
+        _contactGrid?.Rebuild(_soldiers);
         SnapshotPositions();
         UpdateCover();
 
@@ -2002,15 +2012,17 @@ public sealed partial class BattleWorld : SimWorld
 
     private void Separate(ref Soldier s)
     {
-        var (minX, minY, maxX, maxY) = _grid.CellBounds(s.Position, SeparationRadius);
-        int stride = _grid.CellsPerSide;
+        SpatialGrid grid = _contactGrid ?? _grid;
+        var (minX, minY, maxX, maxY) = grid.CellBounds(s.Position, SeparationRadius);
+        int stride = grid.CellsPerSide;
         FixVec2 push = FixVec2.Zero;
+        // Each contribution is less than one tile per axis. Their sum fits in Q32.32 regardless of cell order.
         for (int y = minY; y <= maxY; y++)
         {
             int end = y * stride + maxX;
             for (int cell = y * stride + minX; cell <= end; cell++)
             {
-                foreach (int other in _grid.CellSoldiers(cell))
+                foreach (int other in grid.CellSoldiers(cell))
                 {
                     if (other == s.Id || !_soldiers[other].IsAlive)
                     {
