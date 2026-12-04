@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_vigil_gate_02_companion",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "names": {
+    "ko": "날이 밝을 때 찾은 사람",
+    "en": "The Person She Asked at Dawn"
+  },
+  "text": {
+    "ko": "유진은 기도 소리가 잦아들 때까지 마당에 있었다. 그날 물을 길으러 나온 이웃 가운데 관아에 다녀온 아이를 데리고 있는 할머니가 있었다. 유진은 할머니에게 나루까지 같이 가 달라고 직접 부탁했다. 목하는 대답을 듣고 문 앞에 있던 물동이를 치웠다. 할머니가 일터에 늦어도 되느냐고 물어본 사람은 유진이었다.\n\n며칠 뒤 돌아온 할머니는 편지를 수영에게 전했다. 유진은 한동안 마당에서 기다려 준 당번에게 고맙다며, 이제는 그 문이 밀면 열리는지 한 번만 확인해 달라고 써 보냈다.",
+    "en": "Yujin stays in the yard until the prayers are nearly over. Among the neighbors drawing water is an old woman with a child returned from the court. Yujin asks her to walk to the ferry. When Mokha hears her answer, he moves the jar from in front of the door. Yujin is the one who asks the woman whether she can afford to be late for work.\n\nWhen the woman comes home a few days later, she brings Suyeong a letter. Yujin thanks the keeper for waiting with her in the yard. She asks him just once to check whether the door opens if someone pushes it."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_gate_01_hearing",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_vigil_gate_01_hearing",
+        "option": 2
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_vigil_gate_01_hearing",
+    "text": {
+      "ko": "유진은 길동무를 자기 입으로 청했다. 당번은 그 사람이 고른 동행이 올 때까지 마당에 함께 있었다.",
+      "en": "Yujin asked for her own company. The keeper waited with her in the yard until the person she chose could come."
+    }
+  }
+}
