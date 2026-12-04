@@ -3692,7 +3692,6 @@ E 싸움터 위령비,E Battlefield memorial
 Home:장수 보기,Home:Find general
 Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 전장 시점,Camera angle
-회전과 기울기 조절,Adjust camera rotation and tilt
 회전 {0}°,Turn {0}°
 축소,Zoom out
 카메라를 장수에게 되돌린다,Return the camera to your general
@@ -5165,3 +5164,10 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 휠:확대와 축소|Shift+휠 드래그:카메라 이동,Wheel:Zoom|Shift+middle drag:Pan the camera
 휠 드래그:회전과 기울기|Ctrl+A:전군 선택|Ctrl+1~9:부대 지정,Middle drag:Orbit and tilt|Ctrl+A:Select army|Ctrl+1–9:Assign group
 {0}번 부대 지정,Assigned group {0}
+카메라 시점,Camera view
+지면 시점,Ground
+전술 시점,Tactical
+전장의 기본 회전과 기울기로 돌아갑니다.,Restore the default battlefield angle.
+휠 드래그로 시점 조절,Middle-drag to orbit
+시점 {0}°,View {0}°
+{0} 또는 방향키:카메라 이동|Shift:빠르게 이동,{0} or arrows:Pan|Shift:Pan faster
