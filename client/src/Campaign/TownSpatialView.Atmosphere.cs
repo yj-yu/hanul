@@ -167,7 +167,9 @@ internal sealed partial class TownSpatialView
             Mathf.Sin(altitude), -Mathf.Cos(bearing) * Mathf.Cos(altitude));
 
         _skyArt.SetShaderParameter("moon_direction", direction);
-        _skyArt.SetShaderParameter("moon_terminator", new Vector2(Mathf.Sin(phase), -Mathf.Cos(phase)));
+        float terminator = -Mathf.Cos(phase);
+        _skyArt.SetShaderParameter("moon_terminator", new Vector2(Mathf.Sin(phase), terminator));
+        SetCoastalMoon(direction, (1f + terminator) * 0.5f);
     }
 
     private void SetOutdoorLight(float hour, float wetness = 0f)
