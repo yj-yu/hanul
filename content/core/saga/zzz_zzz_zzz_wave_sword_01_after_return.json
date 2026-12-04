@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_wave_sword_01_after_return",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "칼집이 놓여 있던 자리",
+    "en": "Where the Sheath Was Set Down"
+  },
+  "text": {
+    "ko": "아사시마 도장에 하야테가 한 자루를 칼집 없이 걸었다. 렌지가 푸른곶에 칼집을 받았느냐고 물으러 갔을 때, 그 집에서 먼저 물은 말은 겨뤄야 돌려받는 것이냐는 말이었다고 했다. 하야테는 그 질문을 들고 갈 사람이 필요하다고 했다. 도장에서 먼저 자기와 한 번 겨루고, 그날 이기든 지든 어떤 말부터 하고 싶었는지 들려 달라고 했다.",
+    "en": "At the Asashima hall Hayate hangs up a blade without a sheath. When Renji went to Bluepoint to ask who would take the sheath, the household first asked whether it would have to fight again to get it back. Hayate needs someone to carry that question. He asks to face you in the hall first and hear what you want to say afterward, whether you win or lose."
+  },
+  "when": {
+    "reach": [
+      "core:region/asashima"
+    ],
+    "atRest": true,
+    "mapRegions": [
+      "core:region/bluepoint",
+      "core:region/sea_blue_dawn_sea"
+    ],
+    "heardCourtOutcome": {
+      "seat": "core:region/kasumino",
+      "beat": "core:saga/is2_duel_shore"
+    }
+  }
+}

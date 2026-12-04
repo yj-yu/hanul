@@ -1,29 +1,44 @@
 {
   "id": "core:saga/is2_duel_shore",
-  "names": {
-    "ko": "해변의 결투",
-    "en": "The duel on the shore"
-  },
-  "text": {
-    "ko": "렌지가 본토 해안에서 그 땅의 이름난 장수와 결투를 했다. 렌지가 이겼고, 칼을 돌려주었다. 그 장수가 렌지의 가신이 되겠다며 따라왔다. 본토의 소문은 이렇게 돈다. '열도의 검은 베는 칼이 아니라 묶는 칼이다.'",
-    "en": "On the mainland shore Renji fought a duel with that land's famous general, won, and handed the blade back. The general followed him, asking to become his retainer. The mainland rumour runs: 'The isles' sword is not a blade that cuts but one that binds.'"
-  },
   "scope": "court",
   "act": 3,
   "chain": "core:chain/isle_sword",
   "cultures": [
     "core:culture/amanagi"
   ],
+  "names": {
+    "ko": "갑판을 가로지른 칼집",
+    "en": "The Sheath Carried Across the Deck"
+  },
+  "text": {
+    "ko": "푸른곶에 배가 닿자 렌지는 빈 칼집을 물가에 놓았다. 마중 나온 사람은 그 칼집이 자기 아버지 것이라고 했다. 그는 가져가면 다시 대결해야 하느냐고 물었다. 렌지는 예전에 칼을 돌려줄 때 그 질문을 들은 적 없다고 했다. 이번에는 아무도 그 질문의 답을 대신하지 않았다. 배가 떠나기 전에 칼집은 먼저 물가에 남았다.",
+    "en": "When the boat reaches Bluepoint, Renji sets the empty sheath by the water. Someone on the shore says it belonged to his father. If he takes it, must there be a rematch? Renji says no one asked him that question when he returned the sword years ago. This time no one speaks for the person who asked. When the boat leaves, the sheath stays on the shore."
+  },
   "when": {
+    "holds": [
+      "core:region/kasumino"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/is1_renji_asks",
+        "days": 16
+      }
+    ],
     "chose": [
       {
         "beat": "core:saga/is1_renji_asks",
         "option": 0
       }
-    ],
-    "minDay": 120
+    ]
   },
   "lore": [
     "core:lore/returned_blade"
-  ]
+  ],
+  "annalsEcho": {
+    "beat": "core:saga/is1_renji_asks",
+    "text": {
+      "ko": "렌지는 푸른곶에 칼집을 돌려주고 떠났다. 그 집을 다시 결투로 불러내는 서명은 받지 않았다.",
+      "en": "Renji returned the sheath at Bluepoint and left without a signature binding the household to a rematch."
+    }
+  }
 }
