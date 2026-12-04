@@ -37,7 +37,7 @@ public partial class BattleScene
         _camera!.Rotation = _viewYawRadians;
         _feet!.Rotation = _viewYawRadians;
         relief.SetView(_viewPitch, _viewYaw);
-        _battleHorizon?.Present(_viewPitch, _viewYawRadians, Daylight.FieldTint(_hour));
+        _battleHorizon?.Present(_viewPitch, _viewYawRadians, relief.OpticalPitch, relief.LensHalfFovTangent, Daylight.FieldTint(_hour));
         UpdateAngleButton();
     }
 }
