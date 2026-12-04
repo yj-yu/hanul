@@ -121,6 +121,10 @@
           "enum": ["thanks", "referral"],
           "description": "A supported traveler must tell their sponsor about the completed pilgrimage in person."
         },
+        "inheritedReliefLesson": {
+          "enum": ["hearThem", "giveResponsibility"],
+          "description": "Bind the prior played hero who taught the current heir their latest childhood lesson about famine relief."
+        },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."

@@ -166,6 +166,9 @@ public sealed record SagaCondition
     /// <summary>Bind the actual traveler when their sponsor hears the completed pilgrimage in person.</summary>
     public PilgrimAccountReception? PilgrimAccount { get; init; }
 
+    /// <summary>Bind a predecessor who taught this heir how to respond to a shortage.</summary>
+    public ChildhoodResponse? InheritedReliefLesson { get; init; }
+
     /// <summary>Carry the named resident from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
 

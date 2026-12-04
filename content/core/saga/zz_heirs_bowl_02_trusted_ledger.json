@@ -1,0 +1,38 @@
+{
+  "id": "core:saga/zz_heirs_bowl_02_trusted_ledger",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zz_heirs_bowl",
+  "names": {
+    "ko": "품을 적은 장부",
+    "en": "The Names in the Ledger"
+  },
+  "text": {
+    "ko": "쌀 씻은 사람의 이름까지 적자 관리인이 붓을 내려놓았다. “그 이름을 쓰면 내년에도 삯을 내야 합니다.” 당신은 붓을 다시 들어 관리인에게도 품을 얼마나 들였는지 물었다. 그 사람 입에서 나온 수는 장부에 적어 둔 그의 몫보다 작았다.",
+    "en": "When you write down even the name of the person who washed the rice, the steward puts down the brush. “Put them in the book and we'll have to pay them next year, too.” You pick the brush up again and ask the steward how much work they put in. The number they give you is smaller than the one already written beside their name."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_trusted",
+        "days": 14,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_heirs_bowl_01_trusted",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_heirs_bowl_01_trusted",
+    "text": {
+      "ko": "그해 제삿일을 한 사람들을 장부에 올렸다.",
+      "en": "The people who worked that year's memorial entered the ledger."
+    }
+  }
+}
