@@ -1,18 +1,27 @@
 using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
 
 public sealed record GeneralTraining(
-    TrainingTechniqueDef Technique, SkillDef PracticeSkill, int Level, bool Learned, GeneralSkill? Replaces, int Slot);
+    TrainingTechniqueDef Technique, SkillDef PracticeSkill, int Level, bool Learned, bool Equipped,
+    GeneralSkill Signature, GeneralSkill? Replaces, int Slot);
+
+public sealed record SetGeneralTechniqueCommand : SimCommand
+{
+    public required bool Equipped { get; init; }
+}
 
 public sealed partial class CampaignWorld
 {
     private const uint GeneralTrainingTag = 0x4E525447; // GTRN
+    private const uint CultureSkillLoadoutTag = 0x4F4C4353; // SCLO
     private readonly SortedDictionary<int, ContentId> _learnedGeneralTechniques = new();
+    private readonly SortedSet<int> _preferCultureSkill = new();
 
     /// <summary>The signature skill this person can learn, or has already learned, and where it fits.</summary>
     public GeneralTraining? GeneralTrainingOf(Character person)
@@ -29,9 +38,37 @@ public sealed partial class CampaignWorld
         ContentId culture = ArmyLedBy(person.Id)?.Culture ?? person.Culture;
         IReadOnlyList<GeneralSkill> skills = BattleSetup.GeneralStatsOf(_content, culture).Skills;
         int slot = TechniqueSlot(skills, technique.Skill);
+        int rank = SkillPaths.RankFor(person.Victories);
+        GeneralSkill? replaces = slot < skills.Count ? GrowCultureSkill(person, skills[slot], slot, rank) : null;
+        GeneralSkill signature = GrowSkill(technique.Skill, path, rank);
         return new GeneralTraining(technique, practice, SkillLevel(person.Id, technique.PracticeSkill),
-            learned, slot < skills.Count ? skills[slot] : null, slot);
+            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot);
     }
+
+    private void SetGeneralTechnique(SetGeneralTechniqueCommand command)
+    {
+        int id = HeroOf(command.PlayerId);
+        if (!IsHero(id) || CharacterById(id) is not { IsAlive: true } hero
+            || GeneralTrainingOf(hero) is not { Learned: true, Replaces: not null })
+        {
+            return;
+        }
+
+        if (command.Equipped)
+        {
+            _preferCultureSkill.Remove(id);
+        }
+        else
+        {
+            _preferCultureSkill.Add(id);
+        }
+    }
+
+    private GeneralSkill GrowCultureSkill(Character person, GeneralSkill skill, int slot, int rank) =>
+        GrowSkill(skill, rank > 0 ? SkillPathOf(person, skill.Kind, slot) : null, rank);
+
+    private static GeneralSkill GrowSkill(GeneralSkill skill, SkillPathDef? path, int rank) =>
+        path is not null && rank > 0 ? SkillPaths.Apply(skill, path, rank) : skill;
 
     private SkillPathDef? AptitudePath(Character person)
     {
@@ -106,6 +143,16 @@ public sealed partial class CampaignWorld
             hasher.Add(person);
             hasher.Add(path.Value);
         }
+
+        if (_preferCultureSkill.Count > 0)
+        {
+            hasher.Add(CultureSkillLoadoutTag);
+            hasher.Add(_preferCultureSkill.Count);
+            foreach (int person in _preferCultureSkill)
+            {
+                hasher.Add(person);
+            }
+        }
     }
 
     private void SaveGeneralTraining(SimWriter writer)
@@ -122,11 +169,22 @@ public sealed partial class CampaignWorld
             writer.WriteInt32(person);
             writer.WriteString(path.Value);
         }
+
+        if (_preferCultureSkill.Count > 0)
+        {
+            writer.WriteUInt32(CultureSkillLoadoutTag);
+            writer.WriteInt32(_preferCultureSkill.Count);
+            foreach (int person in _preferCultureSkill)
+            {
+                writer.WriteInt32(person);
+            }
+        }
     }
 
     private void LoadGeneralTraining(SimReader reader)
     {
         _learnedGeneralTechniques.Clear();
+        _preferCultureSkill.Clear();
         if (!reader.TryReadTag(GeneralTrainingTag))
         {
             return;
@@ -146,6 +204,26 @@ public sealed partial class CampaignWorld
                 || id.Category != "skillpath" || !_learnedGeneralTechniques.TryAdd(person, id))
             {
                 throw new InvalidDataException("Invalid learned general technique.");
+            }
+        }
+
+        if (!reader.TryReadTag(CultureSkillLoadoutTag))
+        {
+            return;
+        }
+
+        int preferences = reader.ReadInt32();
+        if (preferences < 0 || preferences > _learnedGeneralTechniques.Count)
+        {
+            throw new InvalidDataException("Invalid general loadout count.");
+        }
+
+        for (int i = 0; i < preferences; i++)
+        {
+            int person = reader.ReadInt32();
+            if (!_learnedGeneralTechniques.ContainsKey(person) || !_preferCultureSkill.Add(person))
+            {
+                throw new InvalidDataException("Invalid general loadout preference.");
             }
         }
     }
