@@ -141,7 +141,6 @@ ko,en
 ", 읊음",", recited"
 ", 이 땅 출신 태수가 융화를 앞당긴다",", a native governor speeds their acceptance"
 ", 이 땅 출신을 태수로 두면 융화가 빨라진다",", a native governor would speed their acceptance"
-", 이 땅 출신이라 융화가 빨라진다",", born to this land, they will speed its acceptance"
 ", 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다",", once a piece is famous, you can hold a feast to name it"
 ", 일꾼 {0}",", {0} workers"
 ", 임무 ",", task "
@@ -675,11 +674,9 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} {1}의 영물 {2} 자취를 감췄다,{0} The spirit {2} of the {1} vanished
 {0} {1}의 음모가 드러났다: {2},{0} {1}'s plot was discovered: {2}
 {0} {1}의 이름을 듣고 {2}의 젊은이 {3}명이 제 발로 무리에 들어왔다,{0} {3} young men of {2} came of their own will to march under {1}'s name
-{0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다),{0} to general of {1} (the army must be resting in the same land)
 {0} {1}의 장터에 잡은 것 {2}개를 팔아 은 {3}을 받았다,{0} Sold {2} pieces of catch at the market of {1} for {3} silver
 {0} {1}의 전설 '{2}'이(가) {3}고을에 다 퍼졌다,{0} {1}'s legend '{2}' has spread through {3} towns
 {0} {1}의 점쟁이가 {2}에게 '{3}' 점괘를 읽어 주었다 ({4}일),{0} A teller at {1} reads {2} the fortune '{3}' ({4} days)
-{0} {1}의 총독으로,{0} to governor of {1}
 {0} {1}일,{0} {1}d
 {0} {1}일 {2},"{0} day {1}, {2}"
 "{0}, {1} {2}단계","{0}, {1}, rank {2}"
@@ -786,7 +783,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "{0} 보냈다, {1}에 남는다","Dismissed {0}, they stay at {1}"
 "{0} 보물고, {1}점, 은 {2}","{0} Treasury, {1} items, Silver {2}"
 {0} 봉토로 받았다,received {0} as a fief
-{0} 봉토를 받을 수 없다,A {0} cannot receive a fief
 {0} 부대,{0}'s band
 {0} 불만 {1},{0} discontent: {1}
 {0} 불만 {1} → {2},{0} discontent: {1} → {2}
@@ -840,7 +836,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 의뢰 {1}일 남음,"{0} contract, {1} days left"
 "{0} 의형제로 맺었다, 급료 없이 함께 가고 어떤 앙금에도 떠나지 않는다","Swore kinship with {0}, they travel without wages and never leave over a grudge"
 {0} 이 땅에 살지 않는다,The {0} do not live in this land
-{0} 이미 {1}을 봉토로 쥐고 있다,{0} already holds {1} as a fief
 {0} 이미 다 갖췄다,{0} are already at full strength
 {0} 이미 동맹이다,Already allied with {0}
 {0} 이미 임무를 맡고 있다,{0} is already on an errand
@@ -858,7 +853,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 자리에 고을 아전을 들인다,A local clerk takes the {0} seat
 {0} 자리에서 물렸다,Relieved {0} of their post
 {0} 잡았다! 망태에 넣었다,Brought down the {0}! Into the satchel it goes
-{0} 장수로 세울 수 없다,A {0} cannot be made a general
 "{0} 장원, {1}, {2}","{0} Manor, {1}, {2}"
 {0} 장원의 백성에서 관직에 올랐다,Rose from the commons of the {0} manor into the court
 "{0} 저잣거리, 은 {1}, 명성 {2}, 시름 {3}, 악명 {4}{5}{6}","{0} town, silver {1}, fame {2}, stress {3}, notoriety {4}{5}{6}"
@@ -877,7 +871,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 첩보 담당 {1} {2}의 비밀({3})을 캐냈다,{0} Spymaster {1} uncovered {2}'s secret ({3})
 {0} 첩보 담당으로 세웠다,Made {0} spymaster
 "{0} 청혼했다{1}, 가망 {2}%","Proposed to {0}{1}, odds {2}%"
-{0} 총독으로 세울 수 없다,A {0} cannot be made a governor
 {0} 충성 흔들림 ({1}),{0} wavers (loyalty {1})
 "{0} 칙령, 자리 {1}/{2}, {3}","{0} edicts, slots {1}/{2}, {3}"
 {0} 크게 다퉜다,had a bitter quarrel with {0}
@@ -1021,7 +1014,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}에게 {1},{1} to {0}
 {0}에게 {1} 가르친다,Teaching {0}: {1}
 "{0}에게 {1} 내린다, 충성과 정이 오른다","Grants {1} to {0}, loyalty and affection rise"
-"{0}에게 {1} 봉토로 내린다, 수입의 1/4이 그의 몫이 된다","Grants {1} to {0} as a fief, a quarter of its income becomes theirs"
 {0}에게 {1} 자리를 맡긴다,{0} takes the {1} seat
 {0}에게 걸작을 맡긴다,Commission a masterwork from {0}
 {0}에게 군을 맡김,{0} takes the army in hand
@@ -1037,7 +1029,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}에는 맹세를 받을 군주가 없다,{0} has no ruler to swear to
 {0}에는 모을 사람이 없다,There is no one left to gather in {0}
 {0}에는 쌓아 둔 곡식이 없다,{0} holds no grain
-{0}에는 이미 봉토의 주인({1})이 있다,{0} already has a fief holder ({1})
 {0}에서 {1} 나란히 싸워 이겼다,fought side by side with {1} at {0} and won
 {0}에서 {1} 무찔렀다,defeated {1} at {0}
 {0}에서 {1} 이야기를 나눴다,talked with {1} in {0}
@@ -1199,7 +1190,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 ↑↓ 고르기  /  Enter 하기  /  Esc 사람 목록으로  /  사이와 성품이 가망을 바꾼다,↑↓ Choose  /  Enter Do it  /  Esc Back to people  /  Standing and temperament change the odds
 ↑↓ 고르기  /  Enter 하기  /  일마다 시간이 들고 솜씨가 붙는다  /  보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다)  /  Tab 다음 쪽  /  T 닫기,↑↓ select  /  Enter do it  /  every task takes time and builds skill  /  purple is a crime (with enough notoriety the constables come)  /  Tab next page  /  T close
 "↑↓ 고르기, Enter/숫자 하기, Esc 닫기","↑↓ pick, Enter/number do, Esc close"
-↑↓ 고르기  /  G 선택 부대의 장수로  /  T 마우스 아래 지역의 총독으로  /  F 마우스 아래 지역을 봉토로  /  V 신하로 물리기  /  W 군주와 혼인  /  N 후계 지명  /  I 선물  /  1~5 아이 교육  /  Q 혼처 견주기  /  Tab 다음 쪽  /  C/Esc 닫기,↑↓ select  /  G general of the selected army  /  T governor of the region under the mouse  /  F grant that region as a fief  /  V back to courtier  /  W marry the ruler  /  N name heir  /  I gift  /  1-5 educate a child  /  Q compare matches  /  Tab next page  /  C/Esc close
 ↑↓ 고르기  /  L 풀어주기  /  K 회유해 등용  /  R 몸값 요구  /  X 처형  /  Tab 다음 쪽  /  C/Esc 닫기,↑↓ Select  /  L Release  /  K Win over and recruit  /  R Demand ransom  /  X Execute  /  Tab Next page  /  C/Esc Close
 "↑↓ 고르기, N 이름 짓는 잔치 (은 {0}), Tab 공방, Esc 닫기","↑↓ Select, N Naming feast ({0} silver), Tab Workshop, Esc Close"
 "↑↓ 고르기, PgUp/PgDn 넘기기, Tab 새 인물, Enter 이 사람으로 길을 나선다, Esc 타이틀, 군주가 되면 그 나라를, 장수가 되면 그 군대를 내가 이끈다","↑↓ choose, PgUp/PgDn page, Tab new person, Enter set out as this person, Esc title, as a ruler you lead that realm, as a general that army"
@@ -1332,7 +1322,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 격문 읽기,Read proclamation
 격문은 {0}일에 한 번만 읽을 수 있다,A proclamation can be read only once every {0} days
 격문을 쓰고 외칠 사람에게 줄 은이 모자란다,Not enough silver to pay the scribes and criers
-"격이 {0} 이상이어야 한다 (지금 {1}, 공적 {2}/{3})","Rank {0} or higher is needed (now {1}, merit {2}/{3})"
 격파 {0},Kills {0}
 견준 혼처,Compared match
 결계,Ward
@@ -1573,7 +1562,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "군주, 한 나라의 궁정을 이끈다","Ruler, lead the court of a realm"
 군주 성품,Ruler's nature
 군주가 자기 물건을 신하에게 내린다,The ruler grants their own things to a courtier
-군주가 자기 핏줄이나 가문 사람을 후계로 세운다,The ruler names an heir from their blood or house
 군주는 이미 배우자가 있다,The ruler is already married
 군주는 출사하지 않는다,A ruler does not attend court
 "군주만이 궁정을 움직인다, 임무 쪽(Tab)에서 임무를 맡을 수 있다","Only the ruler runs the court, You can take errands on the Errands page (Tab)"
@@ -1979,7 +1967,6 @@ E {0}에게 인사한다,E Greet {0}
 도움말,Help
 도읍,capital
 도읍에만,capital only
-도읍은 군주의 것이다,The capital belongs to the ruler
 "도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다",See the runners and odds of the seat's next horse race; each press picks the next runner
 도읍이나 개발 3 이상인 고을에서만,Only in the capital or a town of development 3 or more
 도장,Training Hall
@@ -2100,7 +2087,6 @@ E {0}에게 인사한다,E Greet {0}
 마구간이 비었다. 이 고을에는 말 시장이 없다,Your stable is empty. This town has no horse fair
 마무리,Finishing
 마실 것,Drink
-마우스를 내 지역 위에 두고 누른다,Hover over one of your regions and press it
 마을,village
 마을 꾸미기,Arrange the town
 마을 어울림,Town harmony
@@ -4324,7 +4310,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 포로 소식,News of a capture
 포로({0}),Prisoner ({0})
 "포로, 아이, 길벗은 맡지 못하고, 이 궁정과 싸우는 쪽의 사람도 안 된다.","Prisoners, children and companions cannot take it, nor can anyone on a side at war with this court."
-포로는 후계가 될 수 없다,A prisoner cannot be heir
 포로를 베어도 체면을 잃지 않는다,Loses no face for executing prisoners
 포로에게 모질다,Harsh to prisoners
 포위,Encirclements
@@ -5233,3 +5218,20 @@ Shift+B 최대 수량 보기,Shift+B Quote maximum
 성장 기록 {0}건 보기,View childhood records ({0})
 최근 기억 ‘{0}’,Latest memory: {0}
 역할을 맡기려면 은 {0}이 필요하다.,Giving responsibility costs {0} silver.
+장수 임명,Appoint general
+총독 임명,Appoint governor
+봉토 내리기,Grant a fief
+직책에서 물리기,Remove from office
+교육 분야 고르기,Choose education
+후계 지명,Name heir
+선물 내리기,Give a gift
+군주의 청혼,Propose for ruler
+혼처 견주기,Compare matches
+지금은 이 명령을 내릴 수 없다.,This order is unavailable right now.
+{0} {1}의 장수로 임명했다.,Appointed {0} to command {1}.
+{0} {1}의 총독으로 임명했다.,Appointed {0} as governor of {1}.
+{0}에게 {1} 봉토로 내렸다.,Granted {1} to {0} as a fief.
+현재 장수 {0},Current general: {0}
+현재 총독 {0},Current governor: {0}
+봉토 수입의 4분의 1이 가신에게 돌아간다.,The vassal receives one quarter of the fief income.
+이 고을 출신이라 주민과 어울리기 쉽다.,A local governor helps integration.

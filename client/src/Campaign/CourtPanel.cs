@@ -172,8 +172,8 @@ public partial class CourtPanel : Panel
 
         // Tabs take their natural width (English words run longer), and the title gets what is left.
         float tabsWidth = _tabs.GetCombinedMinimumSize().X;
-        _tabs.Position = new Vector2(PanelWidth - 8 - tabsWidth, 5);
-        _title.Size = new Vector2(Math.Max(60, PanelWidth - 26 - tabsWidth), 14);
+        _tabs.Position = new Vector2(PanelWidth - 32 - tabsWidth, 5);
+        _title.Size = new Vector2(Math.Max(60, _tabs.Position.X - 16), 14);
 
         _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), new Vector2(PanelWidth - PortraitSize - 32, 74));
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -185,6 +185,7 @@ public partial class CourtPanel : Panel
         AddChild(_footer);
         _actions = PanelChrome.ActionBar(PanelWidth, PanelHeight);
         AddChild(_actions);
+        BuildCourtOrderMenu();
         _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
         {
             _scroll = 0;
@@ -229,6 +230,11 @@ public partial class CourtPanel : Panel
     /// <summary>Shows the panel for the run's player faction.</summary>
     public void Open(CampaignRun run, Color accent, int? missionBoard = null, int? missionId = null)
     {
+        if (_run != run)
+        {
+            _courtOrders?.Hide();
+            _pendingCourtOrder = null;
+        }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _missionBoard = missionBoard;
         _missionId = missionId;
@@ -258,6 +264,8 @@ public partial class CourtPanel : Panel
             return;
         }
 
+        _courtOrders?.Hide();
+        _pendingCourtOrder = null;
         _tween?.Kill();
         PivotOffset = Size / 2;
         _tween = CreateTween().SetParallel();
@@ -404,7 +412,7 @@ public partial class CourtPanel : Panel
         Character? hero = _run.Hero;
         PaintCompanyBudget(world, _page == Page.Drifters && faction is null ? hero : null);
         int roadTitleWidth = _companyBudget.Companions > 0 ? 326 : PanelWidth - 20;
-        _title!.Size = new Vector2(faction is null ? roadTitleWidth : PanelWidth - 18 - 9 * 38, 14);
+        _title!.Size = new Vector2(faction is null ? roadTitleWidth : Math.Max(60, _tabs!.Position.X - 16), 14);
         _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
@@ -430,7 +438,7 @@ public partial class CourtPanel : Panel
         _footer!.Text = _page switch
         {
             Page.Court or Page.Drifters when RoadView => HeroPersonActions(world),
-            Page.Court => Loc.T("↑↓ 고르기  /  G 선택 부대의 장수로  /  T 마우스 아래 지역의 총독으로  /  F 마우스 아래 지역을 봉토로  /  V 신하로 물리기  /  W 군주와 혼인  /  N 후계 지명  /  I 선물  /  1~5 아이 교육  /  Q 혼처 견주기  /  Tab 다음 쪽  /  C/Esc 닫기"),
+            Page.Court => CourtPersonActions(world, f),
             Page.Treasury => Loc.T("E 고른 물건 착용/해제  /  선물은 궁정 쪽에서 사람을 고르고 I  /  이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다  /  Tab 다음 쪽  /  C/Esc 닫기"),
             Page.House => Loc.T("가문은 식구의 승리, 자리, 혼인으로 명망을 쌓는다  /  궁정 쪽에서 N 으로 후계를 세우고, 다른 궁정과 혼인하면 두 해 휴전  /  ↑↓ 고르기  /  Tab 다음 쪽  /  C/Esc 닫기"),
             Page.Drifters => Loc.T("↑↓ 고르기  /  E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다)  /  Tab 다음 쪽  /  C/Esc 닫기"),
@@ -611,73 +619,12 @@ public partial class CourtPanel : Panel
                 }
 
                 return true;
-            case Page.Court when key.Keycode == Key.G:
-                if (selectedArmy < 0 || world.ArmyById(selectedArmy) is not { IsAlive: true } army || army.Faction != f)
-                {
-                    Notice(Loc.T("먼저 지도에서 내 부대를 고른다"));
-                }
-                else if (person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Prisoner)
-                {
-                    Notice(Loc.F("{0} 장수로 세울 수 없다", PeopleText.Topic(PeopleText.Post(person.Post))));
-                }
-                else
-                {
-                    _run.Appoint(person.Id, CharacterPost.General, army.Id);
-                    Notice(Loc.F("{0} {1}의 장수로 (부대가 쉬고 있고 같은 땅이어야 한다)", PeopleText.Object(person.Shown()), _run.ArmyName(army.Id)));
-                    GameAudio.Play("metalClick", -6f, 100);
-                }
-
-                return true;
-            case Page.Court when key.Keycode == Key.F:
-                switch (hoverRegion < 0 ? "region" : world.GrantObstacle(f, person, hoverRegion))
-                {
-                    case "region":
-                        Notice(Loc.T("마우스를 내 지역 위에 두고 누른다"));
-                        break;
-                    case "seat":
-                        Notice(Loc.T("도읍은 군주의 것이다"));
-                        break;
-                    case "held":
-                        Notice(Loc.F("{0}에는 이미 봉토의 주인({1})이 있다", _run.RegionName(hoverRegion), world.FiefHolderOf(hoverRegion)?.Name));
-                        break;
-                    case "court":
-                        Notice(Loc.F("{0} 봉토를 받을 수 없다", PeopleText.Topic(PeopleText.Post(person.Post))));
-                        break;
-                    case "rank":
-                        Notice(Loc.F("격이 {0} 이상이어야 한다 (지금 {1}, 공적 {2}/{3})", _run.RankTitle(f, Character.FiefRank), _run.RankTitle(person), person.Merit, Character.RankMerit[Character.FiefRank]));
-                        break;
-                    case "own":
-                        Notice(Loc.F("{0} 이미 {1}을 봉토로 쥐고 있다", PeopleText.Topic(person.Shown()), _run.RegionName(person.Fief)));
-                        break;
-                    default:
-                        _run.GrantFief(person.Id, hoverRegion);
-                        Notice(Loc.F("{0}에게 {1} 봉토로 내린다, 수입의 1/4이 그의 몫이 된다", person.Shown(), PeopleText.Object(_run.RegionName(hoverRegion))));
-                        GameAudio.Play("bookOpen", -8f, 100);
-                        break;
-                }
-
-                return true;
-            case Page.Court when key.Keycode == Key.T:
-                if (hoverRegion < 0 || world.Regions[hoverRegion].Owner != f)
-                {
-                    Notice(Loc.T("마우스를 내 지역 위에 두고 누른다"));
-                }
-                else if (person.Post is CharacterPost.Ruler or CharacterPost.Child or CharacterPost.Prisoner)
-                {
-                    Notice(Loc.F("{0} 총독으로 세울 수 없다", PeopleText.Topic(PeopleText.Post(person.Post))));
-                }
-                else
-                {
-                    _run.Appoint(person.Id, CharacterPost.Governor, hoverRegion);
-                    ContentId land = world.RegionData(hoverRegion).Culture;
-                    bool native = person.Culture == land && land != world.Factions[f].Culture && world.AcceptanceOf(f, land) < CampaignWorld.FullAcceptance;
-                    Notice(Loc.F("{0} {1}의 총독으로", PeopleText.Object(person.Shown()), _run.RegionName(hoverRegion)) + (native ? Loc.T(", 이 땅 출신이라 융화가 빨라진다") : string.Empty));
-                    GameAudio.Play("metalClick", -6f, 100);
-                }
-
+            case Page.Court when key.Keycode is Key.G or Key.T or Key.F or Key.E:
+                ShowCourtOrderMenu(world, f, person, key.Keycode);
                 return true;
             case Page.Court when key.Keycode == Key.V:
-                if (person.Post is CharacterPost.General or CharacterPost.Governor)
+                if (person.Post is CharacterPost.General or CharacterPost.Governor
+                    && world.CanAppoint(f, person, CharacterPost.Courtier, -1))
                 {
                     _run.Appoint(person.Id, CharacterPost.Courtier, -1);
                     Notice(Loc.F("{0} 자리에서 물렸다", PeopleText.Object(person.Shown())));
@@ -694,7 +641,7 @@ public partial class CourtPanel : Panel
                 {
                     Notice(Loc.T("군주는 이미 배우자가 있다"));
                 }
-                else if (person.Id == ruler.Id || person.Sex == ruler.Sex || person.Spouse >= 0 || !person.IsAdultAt(world.Day, world.DaysPerYear))
+                else if (!world.CanProposeCourtMarriage(f, ruler, person))
                 {
                     Notice(Loc.T("혼인할 수 없는 상대다"));
                 }
@@ -709,7 +656,7 @@ public partial class CourtPanel : Panel
             case Page.Court when key.Keycode == Key.I:
             {
                 Character? giver = world.RulerOf(f);
-                Item? spare = giver is null ? null : SpareOf(world, giver, person);
+                Item? spare = giver is null ? null : SpareOf(world, f, person);
                 if (giver is null || person.Id == giver.Id)
                 {
                     Notice(Loc.T("군주가 자기 물건을 신하에게 내린다"));
@@ -733,22 +680,13 @@ public partial class CourtPanel : Panel
             }
 
             case Page.Court when key.Keycode == Key.N:
-                Character? lord = world.RulerOf(f);
                 if (world.RegencyOf(f) is not null)
                 {
                     Notice(Loc.T("섭정은 왕위 계승자를 바꿀 수 없다."));
                 }
-                else if (lord is null || person.Id == lord.Id)
-                {
-                    Notice(Loc.T("군주가 자기 핏줄이나 가문 사람을 후계로 세운다"));
-                }
-                else if (person.House != lord.House && person.Father != lord.Id && person.Mother != lord.Id)
+                else if (!world.CanNameCourtHeir(f, person))
                 {
                     Notice(Loc.T("군주의 핏줄이거나 같은 가문이어야 후계가 된다"));
-                }
-                else if (person.Post == CharacterPost.Prisoner)
-                {
-                    Notice(Loc.T("포로는 후계가 될 수 없다"));
                 }
                 else
                 {
@@ -1904,13 +1842,13 @@ public partial class CourtPanel : Panel
     }
 
     /// <summary>The ruler's best piece they do not wear and may give: an heirloom only to one of its house, and first one for a slot the receiver has empty.</summary>
-    private Item? SpareOf(CampaignWorld world, Character giver, Character to)
+    private static Item? SpareOf(CampaignWorld world, int faction, Character to)
     {
         Item? best = null;
         int bestScore = -1;
         foreach (Item item in world.Items)
         {
-            if (item.Owner != giver.Id || item.Equipped || (item.Heirloom >= 0 && item.Heirloom != to.House))
+            if (item.Equipped || !world.CanGiveCourtItem(faction, item, to))
             {
                 continue;
             }
