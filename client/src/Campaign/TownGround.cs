@@ -25,29 +25,28 @@ public static class TownGround
 
     internal static bool HasSoftStreets(string? street) => street is "red_earth" or "moss" or "dirt" or "sand" or "snow";
 
-    public static ImageTexture? Compose(TownPlan plan, TownSheets sheets, GroundArt? ground, string terrain, ulong seed, int[] occupancy, bool softStreets = false)
+    public static ImageTexture Compose(TownPlan plan, TownSheets? sheets, GroundArt? ground, string terrain, ulong seed, int[] occupancy, bool softStreets = false)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        ArgumentNullException.ThrowIfNull(sheets);
         ArgumentNullException.ThrowIfNull(occupancy);
         using Image? baseImage = Rgba(ground?.Tile(terrain)?.GetImage());
         RgbaPixels? baseTile = baseImage is null ? null : new RgbaPixels(baseImage);
-        Image? paintedImage = PaintedFloor(sheets.Culture);
+        Image? paintedImage = sheets is null ? null : PaintedFloor(sheets.Culture);
         RgbaPixels? painted = paintedImage is null ? null : new RgbaPixels(paintedImage);
         int pw = painted?.Height ?? 0;
-        byte[]? harbourDepth = sheets.Culture == "haein_tidecourt" ? HarbourDepth(plan) : null;
+        byte[]? harbourDepth = sheets?.Culture == "haein_tidecourt" ? HarbourDepth(plan) : null;
         using Image? waterImage = harbourDepth is null ? Rgba(ground?.Tile("water")?.GetImage()) : null;
         RgbaPixels? waterTile = waterImage is null ? null : new RgbaPixels(waterImage);
-        Image sheet = sheets.PaintedImage;
-        RgbaPixels sheetPixels = painted is null ? new RgbaPixels(sheet) : default;
+        RgbaPixels sheetPixels = painted is null && sheets is not null ? new RgbaPixels(sheets.PaintedImage) : default;
         int width = plan.Width * Tile;
         int height = plan.Height * Tile;
         bool green = painted is null && terrain is "plain" or "river" or "forest" or "hills" or "jungle" or "coast" or "marsh";
         var pixels = GC.AllocateUninitializedArray<byte>(width * height * 4);
         var fallback = new Color("#6f9a4e");
-        Rect2I[] street = Sources(sheets, "street");
-        Rect2I[] plaza = Sources(sheets, "plaza");
-        Rect2I[] lane = Sources(sheets, "lane");
+        var fallbackPaving = new Color("#9a886e");
+        Rect2I[] street = sheets is null ? [] : Sources(sheets, "street");
+        Rect2I[] plaza = sheets is null ? [] : Sources(sheets, "plaza");
+        Rect2I[] lane = sheets is null ? [] : Sources(sheets, "lane");
         bool[]? inside = plan.Walled ? plan.Inside() : null;
         OpenEdge[] verges = new OpenEdge[plan.Width * plan.Height];
         for (int ty = 0; ty < plan.Height; ty++)
@@ -91,6 +90,10 @@ public static class TownGround
                     {
                         c = harbourDepth is null ? Foam : c.Lerp(HarbourFoam, 0.64f + 0.2f * n);
                     }
+                }
+                else if (sheets is null && paving is not null)
+                {
+                    c = c.Lerp(fallbackPaving, 0.68f);
                 }
                 else if (paving is { Length: > 0 })
                 {
@@ -168,8 +171,9 @@ public static class TownGround
         using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
 
         // Bridges laid over the water.
-        if (sheets.Piece("bridge") is { } bridge)
+        if (sheets is not null && sheets.Piece("bridge") is { } bridge)
         {
+            Image sheet = sheets.PaintedImage;
             var src = (Rect2I)bridge.Source;
             for (int ty = 0; ty < plan.Height; ty++)
             {
