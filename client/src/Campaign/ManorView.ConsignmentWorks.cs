@@ -1,4 +1,3 @@
-using System.Globalization;
 using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
@@ -33,8 +32,7 @@ public partial class ManorView
         }
 
         return Loc.F("첫 공사, {0}, 남은 작업 {1}일분\n기준 하루 필요 {2}, 현재 부족 {3}",
-            name, Quantity(work.DaysRemaining), Quantity(work.RequiredPerDay), Quantity(work.Shortage));
-
-        static string Quantity(long milli) => (milli / 1000m).ToString("0.###", CultureInfo.CurrentCulture);
+            name, CityText.MaterialQuantity(work.DaysRemaining), CityText.MaterialQuantity(work.RequiredPerDay),
+            CityText.MaterialQuantity(work.Shortage));
     }
 }
