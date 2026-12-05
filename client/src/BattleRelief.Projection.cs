@@ -34,7 +34,8 @@ public partial class BattleRelief
 
     private readonly record struct GroundedTransform(Transform3D Rest, float Elevation);
     private const int GroundedTransformStride = 12;
-    private readonly record struct GroundedBatch(MultiMesh Mesh, GroundedTransform[] Poses, float[]? Buffer);
+    private readonly record struct GroundedBatch(MultiMesh Mesh, GroundedTransform[] LiftedPoses,
+        int[]? InstanceIndices, float[]? Buffer);
 
     private sealed class GroundedModels
     {
@@ -49,6 +50,7 @@ public partial class BattleRelief
             return;
         }
 
+        bool pitchChanged = _pitch != pitch;
         _pitch = pitch;
         _yaw = yaw;
         // At eye level the optical axis levels off enough to put the geometric horizon inside the view.
@@ -67,6 +69,10 @@ public partial class BattleRelief
         _heightTowardCamera = Mathf.Sin(inclination) + _depthTowardCamera * _heightOffset;
         _groundRight = Vector2.FromAngle(azimuth);
         _groundDepth = new Vector2(-_groundRight.Y, _groundRight.X);
+        if (pitchChanged && _terrain?.Mesh is not null)
+        {
+            UpdateTerrainBounds();
+        }
 
         // Place models in the rotated, stretched ground plane. Their vertical geometry stays upright.
         // The small elevation compensation is shared by ground, scenery and sprite feet.
@@ -107,6 +113,15 @@ public partial class BattleRelief
         RefreshTerrain();
     }
 
+    private void UpdateTerrainBounds()
+    {
+        // The vertex shader rotates the surface and stretches depth at shallow angles.
+        float reach = _terrainHorizontalReach;
+        float depth = (reach + Mathf.Abs(_heightOffset) * ReliefMargin) * _groundStretch;
+        _terrain.CustomAabb = new Aabb(new Vector3(-reach, _minGroundHeight - 1f, -depth),
+            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + ApronReliefLimit + 2f, depth * 2f));
+    }
+
     private void SetTerrainProjection(ShaderMaterial material)
     {
         material.SetShaderParameter("ground_right", _groundRight);
@@ -135,12 +150,9 @@ public partial class BattleRelief
         {
             distance = viewHeight * 0.5f / LensHalfFovTangent;
             _perspectiveInverseDistance = 1f / distance;
-            float fieldReach = (_groundStride - 1) * BattleScene.PixelsPerTile * 1.42f * _depthTowardCamera;
+            float fieldReach = _terrainHorizontalReach * _depthTowardCamera;
             _camera.SetPerspective(fov, Mathf.Max(0.15f, distance * 0.006f), distance + fieldReach + 2f * ReliefMargin);
-            _environment.FogEnabled = true;
-            _environment.FogDensity = 0.53f * blend;
-            _environment.FogDepthBegin = distance * 1.16f;
-            _environment.FogDepthEnd = distance * 3.55f;
+            SetDistanceFog();
         }
         else
         {
@@ -152,6 +164,21 @@ public partial class BattleRelief
             _camera.SetOrthogonal(viewHeight, 0.15f, distance + halfDepth + margin);
         }
         _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
+    }
+
+    private void SetDistanceFog()
+    {
+        if (!HasPerspective)
+        {
+            return;
+        }
+        float distance = 1f / _perspectiveInverseDistance;
+        float blend = 1f - Mathf.SmoothStep(14f, PerspectiveStartsAt, _pitch);
+        float density = _lighting?.DistanceAir(_terrainLook).A ?? 0.21f;
+        _environment.FogEnabled = true;
+        _environment.FogDensity = Mathf.Min(0.66f, density * 2f) * blend;
+        _environment.FogDepthBegin = distance * 1.32f;
+        _environment.FogDepthEnd = distance * 3.62f;
     }
 
     internal Vector2 ProjectGroundFoot(Vector2 at) => ProjectGroundFoot(at, HeightAt(at));
@@ -173,10 +200,12 @@ public partial class BattleRelief
         return 1f / Mathf.Max(0.006f, relativeDepth);
     }
 
-    internal bool GroundSpriteInView(Vector2 feet, float margin)
+    internal bool GroundSpriteInView(Vector2 feet, float margin) =>
+        ProjectedSpriteInView(ProjectGroundFoot(feet), margin);
+
+    internal bool ProjectedSpriteInView(Vector2 projected, float margin)
     {
-        float height = HeightAt(feet);
-        Vector2 at = ProjectGroundFoot(feet, height) - _projectionCentre;
+        Vector2 at = projected - _projectionCentre;
         Vector2 half = _visibleWorld.Size * 0.5f + Vector2.One * margin;
         return Mathf.Abs(_groundRight.Dot(at)) <= half.X && Mathf.Abs(_groundDepth.Dot(at)) <= half.Y;
     }
@@ -301,9 +330,23 @@ public partial class BattleRelief
         int liftedCount = poses.Count(static pose => pose.Elevation != 0f);
         // One buffer upload is cheaper than crossing the managed boundary for every raised prop during a camera orbit.
         float[]? packed = liftedCount >= 24 ? new float[poses.Count * GroundedTransformStride] : null;
+        GroundedTransform[] lifted = liftedCount == 0 ? [] : new GroundedTransform[liftedCount];
+        int[]? instanceIndices = liftedCount > 0 && liftedCount < poses.Count ? new int[liftedCount] : null;
+        int cursor = 0;
         for (int i = 0; i < poses.Count; i++)
         {
-            Transform3D transform = Lift(poses[i]);
+            GroundedTransform pose = poses[i];
+            if (pose.Elevation != 0f)
+            {
+                lifted[cursor] = pose;
+                if (instanceIndices is not null)
+                {
+                    instanceIndices[cursor] = i;
+                }
+                cursor++;
+            }
+
+            Transform3D transform = Lift(pose);
             if (packed is null)
             {
                 batch.SetInstanceTransform(i, transform);
@@ -319,27 +362,25 @@ public partial class BattleRelief
         }
         if (liftedCount != 0)
         {
-            _groundedModels[root].Batches.Add(new GroundedBatch(batch, poses.ToArray(), packed));
+            _groundedModels[root].Batches.Add(new GroundedBatch(batch, lifted, instanceIndices, packed));
         }
         root.AddChild(new MultiMeshInstance3D { Multimesh = batch, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
     }
 
     private void UpdateGroundedBatch(GroundedBatch batch)
     {
-        for (int i = 0; i < batch.Poses.Length; i++)
+        // Zero-height props follow the shared root and require no per-instance update during an orbit.
+        for (int i = 0; i < batch.LiftedPoses.Length; i++)
         {
-            GroundedTransform pose = batch.Poses[i];
-            if (pose.Elevation == 0f)
-            {
-                continue;
-            }
+            GroundedTransform pose = batch.LiftedPoses[i];
+            int instance = batch.InstanceIndices?[i] ?? i;
             if (batch.Buffer is not { } buffer)
             {
-                batch.Mesh.SetInstanceTransform(i, Lift(pose));
+                batch.Mesh.SetInstanceTransform(instance, Lift(pose));
                 continue;
             }
 
-            int offset = i * GroundedTransformStride;
+            int offset = instance * GroundedTransformStride;
             buffer[offset + 3] = pose.Rest.Origin.X + _sceneryLift.X * pose.Elevation;
             buffer[offset + 11] = pose.Rest.Origin.Z + _sceneryLift.Z * pose.Elevation;
         }

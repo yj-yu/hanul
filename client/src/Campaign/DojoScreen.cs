@@ -17,6 +17,7 @@ internal sealed partial class DojoScreen : Panel
     private int _region = -1;
     private int _commandAt = -1;
     private Ability? _requestedAbility;
+    private ContentId? _requestedSchool;
     private DisplayState? _display;
     private string? _courseResult;
     private VBoxContainer _rows = null!;
@@ -76,7 +77,7 @@ internal sealed partial class DojoScreen : Panel
         return column;
     }
 
-    internal void Open(CampaignRun run, Ability? preferred = null)
+    internal void Open(CampaignRun run, Ability? preferred = null, ContentId? school = null)
     {
         DetachRun();
         _run = run;
@@ -85,6 +86,7 @@ internal sealed partial class DojoScreen : Panel
         _selected = 0;
         _commandAt = -1;
         _requestedAbility = preferred;
+        _requestedSchool = school;
         _findingSchools = false;
         _display = null;
         _courseResult = null;
@@ -155,6 +157,13 @@ internal sealed partial class DojoScreen : Panel
 
     private int PreferredHall(CampaignWorld world, Character hero)
     {
+        if (_requestedSchool is { } school)
+        {
+            _requestedSchool = null;
+            int index = Array.IndexOf(_halls, world.DojoIndexOf(school));
+            if (index >= 0)
+                return index;
+        }
         if (_requestedAbility is not { } ability)
         {
             return 0;

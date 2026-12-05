@@ -75,16 +75,14 @@ public partial class CampaignScene
         }
 
         int via = WaypointFor(army);
-        if (target < 0 || target == army.Node || !MapKnowsRegion(target) ||
-            World.MarchThrough(army, army.Node, via, target) is not { Path.Count: > 0 })
+        if (target < 0 || target == army.Node || !MapKnowsRegion(target))
         {
             _run!.Note(Loc.T("경유지에서 닿을 수 있는 목적지를 고른다."));
             return true;
         }
 
-        _run!.March(army.Id, World.RegionData(target).Id, World.RegionData(via).Id);
-        CancelMarchWaypoint();
-        GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+        if (OrderMapMarch(army.Id, target, via))
+            CancelMarchWaypoint();
         return true;
     }
 

@@ -42,6 +42,10 @@ public static class Hotkeys
         return loose;
     }
 
+    internal static bool IsCampaignShiftCommand(InputEventKey key) =>
+        key.ShiftPressed && Match(key, HotkeyScope.Map, HotkeyScope.HeroMap) is { } id
+        && Caption(id).StartsWith("Shift+", StringComparison.Ordinal);
+
     /// <summary>The "key:words|…" spec of a scope's bar buttons, in table order, with the words translated.</summary>
     public static string BarSpec(params HotkeyScope[] scopes) =>
         string.Join("|", HotkeyTable.In(scopes).Where(d => d.OnBar).Select(d => $"{Caption(d)}:{Loc.T(d.Label)}"));

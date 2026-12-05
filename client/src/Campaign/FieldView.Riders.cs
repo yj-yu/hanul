@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 
@@ -10,7 +11,6 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private const int MaxNamedRoadRiders = 6;
-    private const float RiderNameReach = 32f;
 
     private readonly record struct RoadRider(Character Person, bool Returning, float EntryDistance)
     {
@@ -162,7 +162,7 @@ public partial class FieldView
     private RoadRider? NearbyRoadRider(CampaignWorld world)
     {
         RoadRider? closest = null;
-        float best = RiderNameReach * RiderNameReach;
+        float best = RoadRiderPicking.ReachSquared;
         foreach (RoadRider rider in _roadRiders)
         {
             if (!StillOnThisRoad(rider, world))
@@ -184,18 +184,44 @@ public partial class FieldView
 
     private bool ClickRoadRider(Vector2 pointer)
     {
-        if (_run?.Hero is not { } hero || InteractionOpen || NearbyRoadRider(_run.World) is not { } rider)
+        if (_run is not { } run || run.Hero is not { } hero || InteractionOpen)
         {
             return false;
         }
 
-        Vector2 feet = RoadRiderFeet(rider, _run.World);
-        bool hit = SpatialActive
-            ? _spatial!.TrySpritePixel(pointer, feet, Vector2.One * SpriteSize,
-                new Vector2(0f, 3f - SpriteSize / 2f), out Vector2 pixel, out _) &&
-                pixel.X is > 9f and < 31f && pixel.Y > 5f
-            : new Rect2(feet - _camera - new Vector2(10f, 32f), new Vector2(20f, 35f)).HasPoint(pointer);
-        return hit && UseRoadRider(_run, hero, rider.Person);
+        CampaignWorld world = run.World;
+        RoadRider? selected = null;
+        float bestDepth = float.PositiveInfinity;
+        foreach (RoadRider rider in _roadRiders)
+        {
+            if (!StillOnThisRoad(rider, world))
+            {
+                continue;
+            }
+
+            Vector2 feet = RoadRiderFeet(rider, world);
+            float distance = feet.DistanceSquaredTo(_hero);
+            if (!RoadRiderPicking.CanReach(distance))
+            {
+                continue;
+            }
+
+            // Flat riders draw in increasing feet Y; spatial billboards return camera depth.
+            float depth = -feet.Y;
+            bool hit = SpatialActive
+                ? _spatial!.TrySpritePixel(pointer, feet, Vector2.One * SpriteSize,
+                    new Vector2(0f, 3f - SpriteSize / 2f), out Vector2 pixel, out depth) &&
+                    pixel.X is > 9f and < 31f && pixel.Y > 5f
+                : new Rect2(feet - _camera - new Vector2(10f, 32f), new Vector2(20f, 35f)).HasPoint(pointer);
+            if (RoadRiderPicking.PreferHit(hit, distance, depth, bestDepth))
+            {
+                selected = rider;
+                bestDepth = depth;
+            }
+        }
+
+        // Recheck the actual rider's available action; never substitute another person.
+        return selected is { } target && UseRoadRider(run, hero, target.Person);
     }
 
     private bool UseRoadRider(CampaignRun run, Character hero, Character rider)

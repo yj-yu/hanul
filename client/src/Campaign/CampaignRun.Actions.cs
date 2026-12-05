@@ -23,6 +23,75 @@ public sealed partial class CampaignRun
     private static SenseModel? _sense;
     private static bool _senseTried;
 
+    internal Func<string, bool>? CommandAvailable { get; set; }
+    internal Func<bool>? InFields { get; set; }
+    private readonly List<SavedConversationTurn> _conversationHistory = new();
+
+    internal IEnumerable<SavedConversationTurn> ConversationsWith(int actor, int person)
+    {
+        for (int i = _conversationHistory.Count - 1; i >= 0; i--)
+        {
+            SavedConversationTurn turn = _conversationHistory[i];
+            if (turn.Actor == actor && turn.Person == person)
+            {
+                yield return turn;
+            }
+        }
+    }
+
+    internal void RememberConversation(int actor, int person, string name, string question, string answer)
+    {
+        _conversationHistory.Add(new SavedConversationTurn(World.Tick, actor, person,
+            ShortConversationText(name, SavedConversationTurn.MaxNameLength),
+            ShortConversationText(question, SavedConversationTurn.MaxQuestionLength),
+            ShortConversationText(answer, SavedConversationTurn.MaxAnswerLength)));
+
+        int count = 0;
+        for (int i = _conversationHistory.Count - 1; i >= 0; i--)
+        {
+            SavedConversationTurn turn = _conversationHistory[i];
+            if (turn.Actor == actor && turn.Person == person && ++count > SavedConversationTurn.MaxTurnsPerPair)
+            {
+                _conversationHistory.RemoveAt(i);
+                break;
+            }
+        }
+        if (_conversationHistory.Count > SavedConversationTurn.MaxTurns)
+        {
+            _conversationHistory.RemoveAt(0);
+        }
+    }
+
+    internal static string ShortConversationText(string text, int limit)
+    {
+        string value = text.Trim();
+        if (value.Length <= limit)
+        {
+            return value;
+        }
+
+        int end = limit - 1;
+        if (char.IsHighSurrogate(value[end - 1]))
+        {
+            end--;
+        }
+        return value[..end] + "…";
+    }
+
+    internal bool CanOffer(ActionEntry entry)
+    {
+        if (entry.Builtin?.Hotkey is { } key && CommandAvailable?.Invoke(key) == false)
+        {
+            return false;
+        }
+        if (InFields?.Invoke() != true && (!HeroMode || Hero is { } hero && StationaryTownOf(hero) >= 0))
+        {
+            return true;
+        }
+        return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
+            && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books");
+    }
+
     private ActionAdvisor? _advisor;
     private ActionSearch? _search;
     private FreeTalk? _freeTalk;
@@ -87,7 +156,8 @@ public sealed partial class CampaignRun
         return new ActionContext { World = World, Actor = actor, HeroMode = HeroMode, Person = other, Venue = venue };
     }
 
-    internal readonly record struct ActionExecution(string Message, string? Hotkey = null, bool Blocked = false, bool AlreadyNoted = false);
+    internal readonly record struct ActionExecution(string Message, string? Hotkey = null, bool Blocked = false,
+        bool AlreadyNoted = false, RetirementQuote? Retirement = null);
 
     /// <summary>Checks the selected offer against the current campaign before submitting a command or opening a screen.</summary>
     internal ActionExecution RunAction(ActionOption option)
@@ -101,7 +171,7 @@ public sealed partial class CampaignRun
             return new(LifeText.Obstacle("state"), Blocked: true);
         }
 
-        if (!ActionAdvisor.Offered(context, entry))
+        if (!CanOffer(entry) || !ActionAdvisor.Offered(context, entry))
         {
             return new(LifeText.Obstacle(option.Person >= 0 && context.Person is null ? "target" : "state"), Blocked: true);
         }
@@ -130,6 +200,12 @@ public sealed partial class CampaignRun
         if (obstacle is not null)
         {
             return new(LifeText.Obstacle(obstacle), Blocked: true);
+        }
+
+        if (entry.Builtin?.Verb is "retire" or "retire_with_relief")
+        {
+            return World.QuoteRetirement(context.Actor, entry.Builtin.Verb == "retire_with_relief") is { } quote
+                ? new(name, Retirement: quote) : new(Loc.T("지금은 할 수 없다"), Blocked: true);
         }
 
         if (entry.Builtin is { Hotkey: { } key })
@@ -181,12 +257,6 @@ public sealed partial class CampaignRun
                         break;
                     case "drill":
                         Drill();
-                        break;
-                    case "retire":
-                        Retire();
-                        break;
-                    case "retire_with_relief":
-                        Retire(option.ReliefHandoff);
                         break;
                     case "take_disciple":
                         TakeDisciple(option.Person);

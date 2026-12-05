@@ -534,7 +534,8 @@ public sealed class CampaignCompanionTests
         hero.Silver = 1000;
         Assert.True(world.RoadEventDefs.Count >= 6, "too few events of the road");
         Assert.DoesNotContain(world.CourtOnlyEventDefs, d => d.Subject == CourtEventSubject.Road);
-        Assert.Equal(world.CourtEventDefs.Count, world.RoadEventDefs.Count + world.CourtOnlyEventDefs.Count + world.CourtEventDefs.Count(d => d.ChainOnly) + world.DilemmaDefs.Count + world.CourtEventDefs.Count(d => d.Artifact && !d.ChainOnly));
+        int specialEvents = world.CourtEventDefs.Count(d => d.ChainOnly || d.Artifact || CampaignWorld.IsHouseMatter(d));
+        Assert.Equal(world.CourtEventDefs.Count, world.RoadEventDefs.Count + world.CourtOnlyEventDefs.Count + world.DilemmaDefs.Count + specialEvents);
 
         PendingCourtEvent? pending = AwaitRoadEvent(simulation, hero, 200);
         Assert.NotNull(pending);

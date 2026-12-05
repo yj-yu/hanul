@@ -19,7 +19,8 @@ row as appropriate. Both directions should show alternating foot contacts and pa
 fixed ground line. Gameplay plays all eight poses in sequence. Test the eighth pose returning
 to the first, with compact steps and subtle foot lift. The client locks the upper layer across
 the sequence. Commanders use the idle pose for that layer so starting and stopping do not move
-the head and shoulders. Retain a neutral idle and keep the hand and gear attached in every pose.
+the head and shoulders. Travel art keeps the whole painted pose when the join would detach a part
+of the upper body. Retain a neutral idle and keep the hand and gear attached in every pose.
 
 For a new combat sheet, author a distinct wind-up, active weapon pose, follow-through, and return
 to guard. The silhouette must show the swing, thrust, draw, or release appropriate to the unit's

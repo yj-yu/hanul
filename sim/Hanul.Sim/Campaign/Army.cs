@@ -204,6 +204,12 @@ public sealed class Army
     }
 }
 
+/// <summary>The current supply available to a unit if it camps in a region.</summary>
+public readonly record struct ArmyCampSupply(int Region, bool IsLocal, Fix64 RationsAvailable);
+
+/// <summary>Expected arrival and food charges along a fixed march, before any resupply.</summary>
+public readonly record struct ArmyMarchForecast(int ArrivalTick, Fix64 RationsNeeded, int? FirstShortfallTick);
+
 /// <summary>Who holds a region now and how far an intruder has come toward taking it.</summary>
 public sealed class RegionState
 {
@@ -1321,6 +1327,15 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA and CharacterB acted on an old favor or feud.</summary>
     HouseTieEchoed,
+
+    /// <summary>CharacterA turned in aboard a ship without delaying its voyage.</summary>
+    RestedAfloat,
+
+    /// <summary>CharacterA learned the signature technique named in TechniqueName.</summary>
+    GeneralTechniqueLearned,
+
+    /// <summary>CharacterA advanced a signature technique through practice or victory.</summary>
+    GeneralTechniqueAdvanced,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -1345,10 +1360,16 @@ public enum ContractEnd
 /// <summary>Where a frontier food shipment started and which commodity it carried.</summary>
 public readonly record struct FrontierReliefCargo(int Origin, int Commodity);
 
+public sealed record TechniqueAdvance(GeneralSkill Previous, GeneralSkill Current);
+
+/// <summary>The two armies' remaining strength once a land battle has been applied.</summary>
+public readonly record struct LandBattleResolution(int BattleId, int WinningArmy, int StrengthA, int StrengthB, int RetreatTo);
+
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
 public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction,
     int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
-    FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null);
+    FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null,
+    LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null, LandBattleResolution? LandBattle = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

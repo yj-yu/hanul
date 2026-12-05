@@ -1,5 +1,4 @@
 using Godot;
-using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Shared.Sense;
 using Hanul.Sim.Campaign;
@@ -27,6 +26,7 @@ public partial class CampaignScene
         }
 
         _actionMenu?.Close();
+        _hudView?.CloseMenu();
         _commandBar.Open(_run);
     }
 
@@ -40,9 +40,17 @@ public partial class CampaignScene
         if (hit.Option is { } option)
         {
             CampaignRun.ActionExecution result = _run.RunAction(option);
-            if (result.Hotkey is { } hotkey)
+            if (result.Blocked)
             {
-                PressHotkey(hotkey);
+                _commandBar?.RestoreAfterFailure(result.Message);
+            }
+            else if (result.Retirement is { } retirement)
+            {
+                OpenRetirementReview(retirement);
+            }
+            else if (result.Hotkey is { } hotkey)
+            {
+                ChooseMapCommand(hotkey);
             }
             else if (!result.AlreadyNoted)
             {
@@ -61,16 +69,17 @@ public partial class CampaignScene
         switch (entry.Kind)
         {
             case MeaningKind.Menu:
-                PressHotkey(entry.Handle);
+                ChooseMapCommand(entry.Handle);
                 break;
             case MeaningKind.Place:
-                LookAtRegion(handle);
+                OpenRoadMap(handle);
                 break;
             case MeaningKind.Lore:
                 OpenCodex(handle);
                 break;
-            case MeaningKind.Book:
-                PressHotkey("hero.books");
+            case MeaningKind.Book when _run.World.BooksOf(_run.HeroId).Contains(handle):
+                _books?.OpenBook(_run, handle);
+                GameAudio.Play("bookOpen", -8f, 100);
                 break;
             case MeaningKind.Person when _run.World.CharacterById(handle) is { IsAlive: true } person:
                 if (_run.HeroMode)
@@ -102,16 +111,14 @@ public partial class CampaignScene
             return;
         }
 
-        if (_fieldView is { Active: true, OnWay: true } && run.World.QuoteRoadFoodGift(actor, person) is not null)
+        int here = run.InFields?.Invoke() == true ? -1 : run.StationaryTownOf(actor);
+        var contact = run.ContactWith(actor, person);
+        if (contact != CampaignRun.PersonContact.Away)
         {
-            OpenActionMenu(person.Id);
-            return;
-        }
-
-        int here = run.StationaryTownOf(actor);
-        if (here >= 0 && run.StationaryTownOf(person) == here && person.IsAdultAt(run.World.Day, run.World.DaysPerYear))
-        {
-            LookAtRegion(here);
+            if (contact == CampaignRun.PersonContact.Town)
+            {
+                LookAtRegion(here);
+            }
             OpenActionMenu(person.Id);
             return;
         }
@@ -123,7 +130,7 @@ public partial class CampaignScene
             return;
         }
 
-        LookAtRegion(clue.Region);
+        OpenRoadMap(clue.Region);
         string date = run.DayOf(clue.Day * CampaignWorld.TicksPerDay);
         string town = run.RegionName(clue.Region);
         run.Note(clue.Source switch
@@ -132,16 +139,5 @@ public partial class CampaignScene
             CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}, 길에서 {1}로 간다고 했다 ({2})", name, town, date),
             _ => Loc.F("{0}, {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)),
         });
-    }
-
-    /// <summary>Presses a map command's key, as the dock's buttons do.</summary>
-    private static void PressHotkey(string id)
-    {
-        Key code = Hotkeys.KeyOf(id);
-        bool shift = HotkeyTable.Find(id) is { } def && HotkeyTable.KeysOf(def)[0].StartsWith("Shift+", System.StringComparison.Ordinal);
-        if (code != Key.None)
-        {
-            HotkeyButtons.Send(code, shift);
-        }
     }
 }

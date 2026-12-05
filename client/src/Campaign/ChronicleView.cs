@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Campaign;
 
@@ -19,8 +20,6 @@ public sealed partial class ChronicleView : Panel
     private const float FilterWidth = 104;
     private const float ContentTop = 56;
     private const float FooterTop = Height - 31;
-    private const int TabAll = 0;
-    private const int TabOurs = 1;
 
     private static readonly string[] TabNames = { "전체", "우리 일", "전쟁", "조정과 외교", "내정", "인물" };
 
@@ -134,22 +133,6 @@ public sealed partial class ChronicleView : Panel
     /// <summary>Ctrl+F puts the caret in the search field; true when the key was taken.</summary>
     public bool HandleKey(InputEventKey key) => Visible && PanelChrome.FocusFilter(key, _filter);
 
-    private bool Shows(ChronicleEntry entry, string? filter)
-    {
-        bool topical = _tab switch
-        {
-            TabAll => true,
-            TabOurs => entry.Ours,
-            _ => (int)entry.Topic == _tab - 2,
-        };
-        if (!topical || (!_showRoutine && !entry.Headline && _tab != TabOurs))
-        {
-            return false;
-        }
-
-        return PanelChrome.Matches(filter, new[] { entry.Shown });
-    }
-
     private void Redraw()
     {
         if (_book is null || _dayOf is null || _tabs is null)
@@ -166,21 +149,28 @@ public sealed partial class ChronicleView : Panel
         }
 
         string? filter = _filter?.Text;
+        bool searching = !string.IsNullOrWhiteSpace(filter);
         string day = "\u0001";
-        int folded = 0;
+        int foldable = 0;
         int shown = 0;
         IReadOnlyList<ChronicleEntry> entries = _book.Entries;
         for (int i = entries.Count - 1; i >= 0; i--)
         {
             ChronicleEntry entry = entries[i];
-            if (!Shows(entry, filter))
+            bool matchesSearch = !searching || PanelChrome.Matches(filter, new[] { entry.Shown });
+            ChronicleRowKind kind = ChronicleRowFilter.Classify(_tab, (int)entry.Topic, entry.Ours, entry.Headline, matchesSearch);
+            if (kind == ChronicleRowKind.Excluded)
             {
-                if (!entry.Headline)
-                {
-                    folded += entry.Count;
-                }
-
                 continue;
+            }
+
+            if (kind == ChronicleRowKind.Foldable)
+            {
+                foldable += entry.Count;
+                if (!_showRoutine)
+                {
+                    continue;
+                }
             }
 
             string today = entry.Tick < 0 ? Loc.T("지난 기록") : _dayOf(entry.Tick);
@@ -194,13 +184,13 @@ public sealed partial class ChronicleView : Panel
             shown++;
         }
 
-        if (shown == 0)
+        if (shown == 0 && foldable == 0)
         {
             _rows.AddChild(Widgets.Text(Loc.T("아직 적힌 일이 없다"), TextStyle.Small, Vector2.Zero, color: UiPalette.Muted));
         }
 
-        _routineButton!.Text = _showRoutine ? Loc.T("일상 소식 접기") : Loc.F("일상 소식 {0}건 펼치기", folded);
-        _routineButton.Visible = _showRoutine || folded > 0;
+        _routineButton!.Text = _showRoutine ? Loc.T("일상 소식 접기") : Loc.F("일상 소식 {0}건 펼치기", foldable);
+        _routineButton.Visible = foldable > 0;
     }
 
     private static ColorRect Divider(float y) => new()

@@ -146,6 +146,58 @@ public sealed class OrderQueue
     public IEnumerable<QueuedStep> Waiting(int squadId) =>
         _steps.TryGetValue(squadId, out Queue<QueuedStep>? steps) ? steps : Enumerable.Empty<QueuedStep>();
 
+    /// <summary>An ordinary attack ends the plan, so further stages cannot follow it.</summary>
+    public bool HasTerminalAttack(int squadId) => Waiting(squadId).Any(step => step.Kind == QueuedStepKind.Attack);
+
+    /// <summary>Orders still awaiting execution, grouping the turn at a waypoint with its move.</summary>
+    public IEnumerable<QueuedStep> PendingOrders(int squadId)
+    {
+        QueuedStepKind? previous = Running(squadId)?.Kind;
+        foreach (QueuedStep step in Waiting(squadId))
+        {
+            if (step.Kind != QueuedStepKind.Face || previous != QueuedStepKind.Move)
+                yield return step;
+            if (step.Kind == QueuedStepKind.Attack)
+                yield break;
+            previous = step.Kind;
+        }
+
+        if (CoordinatedAttack(squadId) is { } attack)
+            yield return attack;
+    }
+
+    /// <summary>A synchronized attack still awaiting the signal or its staging moves.</summary>
+    public QueuedStep? CoordinatedAttack(int squadId)
+    {
+        foreach (AttackAssembly plan in _assemblies)
+        {
+            if (plan.Targets.TryGetValue(squadId, out int target))
+                return QueuedStep.AttackSquad(target);
+        }
+        return null;
+    }
+
+    /// <summary>Discards later orders while retaining a dispatched move and its final facing.</summary>
+    public bool CancelPendingOrders(int squadId)
+    {
+        if (!PendingOrders(squadId).Any())
+            return false;
+
+        if (Running(squadId) is { Kind: QueuedStepKind.Move }
+            && _steps.TryGetValue(squadId, out Queue<QueuedStep>? steps)
+            && steps.TryPeek(out QueuedStep facing) && facing.Kind == QueuedStepKind.Face)
+        {
+            steps.Clear();
+            steps.Enqueue(facing);
+        }
+        else
+        {
+            _steps.Remove(squadId);
+        }
+        RemovePlanMember(squadId);
+        return true;
+    }
+
     /// <summary>The step a squad is carrying out, if it came from the queue.</summary>
     public QueuedStep? Running(int squadId) => _running.TryGetValue(squadId, out var running) ? running.Step : null;
 
@@ -154,6 +206,11 @@ public sealed class OrderQueue
     {
         _steps.Remove(squadId);
         _running.Remove(squadId);
+        RemovePlanMember(squadId);
+    }
+
+    private void RemovePlanMember(int squadId)
+    {
         RemoveAssemblyMember(squadId);
         _withdrawal?.Guards.Remove(squadId);
         _withdrawal?.Withdrawing.Remove(squadId);

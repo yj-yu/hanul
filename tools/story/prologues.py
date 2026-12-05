@@ -12,8 +12,8 @@ P("world", "world", 0, "천추", "Heavenspire", [
    "Then, on the night of the black moon, Heavenspire broke. Its shards flew off as streams of light to the great wells of many lands.", "난세 원년", "Year 1 of Strife"),
   ("seven_lands", "여러 땅은 저마다 조각을 쥐고 천명을 말한다. 다섯 조각을 모아 천추각에 올리는 자가 하늘을 다시 묶으리라.",
    "Each of the many lands clutches a shard and claims the Mandate. Whoever raises five shards in the Heavenspire Hall will bind the sky again.", "주장자들", "The claimants"),
-  ("strife", "난세 {year}년. 거친 혈이 울고, 깃발이 일어선다. 그런데 아무도 묻지 않는다. 천추는 왜 깨졌는가.",
-   "Year {year} of Strife. Wild wells howl and banners rise. Yet nobody asks: why did Heavenspire break?", "난세 {year}년", "Year {year} of Strife"),
+  ("strife", "난세 {year}년. 거친 혈이 울고, 산등성이마다 봉화가 타오른다. 그런데 아무도 묻지 않는다. 천추는 왜 깨졌는가.",
+   "Year {year} of Strife. Wild wells howl and beacons flare along the ridges. Yet nobody asks: why did Heavenspire break?", "난세 {year}년", "Year {year} of Strife"),
 ])
 
 CULTURES = [

@@ -99,6 +99,30 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void JournalReachabilityMatchesTheFastestKnownRoute()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        var before = new StateHasher();
+        world.WriteHash(before);
+
+        IReadOnlyList<int> firstStops = world.RoadFirstStops(hero);
+        Assert.Contains(firstStops, stop => stop >= 0);
+        for (int destination = 0; destination < world.RegionCount; destination++)
+        {
+            IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, destination);
+            Assert.Equal(routes.Count > 0 ? routes[0].Regions[0] : -1, firstStops[destination]);
+        }
+
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+
+        hero.TravelTo = firstStops.First(stop => stop >= 0);
+        Assert.Empty(world.RoadFirstStops(hero));
+    }
+
+    [Fact]
     public void AHarbourItineraryUsesChartedWaterEvenWhenItsLandfallHasAShorterRoad()
     {
         CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 701);

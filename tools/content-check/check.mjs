@@ -887,7 +887,13 @@ for (const [id, { file, blood }] of bloods) {
 }
 
 // Court events: a relation with "the other" needs the event to name one.
+const houseMeetings = ["house_favor", "house_crown", "house_feud", "house_aid"];
 for (const [id, { file, courtEvent }] of events) {
+  const house = houseMeetings.includes(courtEvent.other);
+  if (house && (courtEvent.subject !== (courtEvent.other === "house_crown" ? "ruler" : "anyone")
+      || courtEvent.artifact || courtEvent.dilemma || courtEvent.chainOnly)) {
+    errors.push(file + ": a house meeting must be drawn from its own family history");
+  }
   if (["displaced", "shared_shift", "road_food", "road_greeting", "same_traveller"].includes(courtEvent.other)
       && (courtEvent.subject !== "road" || courtEvent.artifact || !!courtEvent.chainOnly !== (courtEvent.other === "same_traveller"))) {
     errors.push(file + ": a memory-based meeting starts a road event and the same traveler continues one");
@@ -897,7 +903,24 @@ for (const [id, { file, courtEvent }] of events) {
     if (["displaced", "shared_shift", "road_food", "road_greeting"].includes(next?.other) || (next?.other === "same_traveller" && !courtEvent.other)) {
       errors.push(file + ": a road follow-up needs the traveler named by the earlier event");
     }
-    for (const effect of option.effects ?? []) {
+    if (houseMeetings.includes(next?.other)) {
+      errors.push(file + ": a house meeting requires its own living participants");
+    }
+    const effects = [...(option.effects ?? []), ...(option.failure ?? [])];
+    if (house && effects.length > 1) errors.push(file + ": an option can settle only one house matter");
+    for (const effect of effects) {
+      const kind = effect.kind;
+      const expected = {
+        house_pact: ["house_favor", "house_crown"],
+        house_repayment: ["house_favor"],
+        house_aid: ["house_aid"],
+        house_retaliation: ["house_feud"],
+        house_reconciliation: ["house_feud"],
+      }[kind];
+      const amountFits = kind === "house_repayment" || kind === "house_aid" ? effect.amount > 0 : (effect.amount ?? 0) === 0;
+      if (expected ? !expected.includes(courtEvent.other) || !amountFits : house) {
+        errors.push(file + ": the effect must match the kind of house meeting");
+      }
       if (effect.kind === "receive_other_silver" && (!courtEvent.other || !(effect.amount > 0))) errors.push(file + ": taking silver needs a named payer and a positive amount");
       if (effect.kind === "relation_other" && !courtEvent.other) errors.push(`${file}: event ${id} changes the relation with an other it never names`);
       if (effect.kind === "ability" && !effect.ability) errors.push(`${file}: event ${id} raises an ability without naming it`);
