@@ -231,21 +231,18 @@ public partial class TownView
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
-        bool spatialEnabled = CanUseSpatialView;
-        if (spatialEnabled && Inside && !_roomPreparationAttempted)
-        {
-            PrepareSpatialRoom();
-            spatialEnabled = _roomPresented;
-        }
-
         PlaceTownGuide();
         if (_spatialDetails is not { } details)
         {
             return;
         }
 
-        bool active = spatialEnabled && !Inside;
-        bool roomActive = spatialEnabled && Inside;
+        bool roomActive = Inside;
+        bool active = !roomActive;
+        if (roomActive && !_roomPresented)
+        {
+            PrepareSpatialRoom(details);
+        }
         if (active)
         {
             _spatial ??= CreateSpatialTown(details);
@@ -256,8 +253,7 @@ public partial class TownView
         }
         _spatial?.SetActive(active);
         _roomSpatial?.SetActive(roomActive);
-        _world!.Visible = !active && !roomActive;
-        details.Visible = active || roomActive;
+        details.Visible = true;
         if (roomActive)
         {
             DrawSpatialRoom(_roomSpatial!, hour);
