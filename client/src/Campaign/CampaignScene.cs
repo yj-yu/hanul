@@ -106,6 +106,7 @@ public partial class CampaignScene : Node2D
     private float _fitScale = 1f;
     private string _scenarioName = Loc.T("국경 전쟁");
     private int _selectedArmy = -1;
+    private int _followedArmy = -1;
     private bool _savedByHand;
     private int _hoverRegion = -1;
     private float _zoom = 1f;
@@ -960,6 +961,7 @@ public partial class CampaignScene : Node2D
         if (!exploring)
         {
             PanWithKeys((float)delta);
+            UpdateArmyFollow();
             PlaceArmies();
             UpdateMapArt();
             float hour = MapHour;
@@ -970,6 +972,11 @@ public partial class CampaignScene : Node2D
                 _clip.Modulate = Daylight.MapTint(hour);
             }
             _map?.QueueRedraw();
+        }
+
+        else
+        {
+            _followedArmy = -1;
         }
 
         _hoverRegion = RegionAt(GetLocalMousePosition());
@@ -1121,6 +1128,7 @@ public partial class CampaignScene : Node2D
 
         if (@event is InputEventMouseMotion motion && _dragging)
         {
+            _followedArmy = -1;
             _camera -= motion.Relative / _zoom;
             ClampCamera();
             return;
@@ -1142,10 +1150,12 @@ public partial class CampaignScene : Node2D
 
             if (mouse.ButtonIndex == MouseButton.WheelUp)
             {
+                _followedArmy = -1;
                 ZoomAround(at, _zoom * ZoomStep);
             }
             else if (mouse.ButtonIndex == MouseButton.WheelDown)
             {
+                _followedArmy = -1;
                 ZoomAround(at, _zoom / ZoomStep);
             }
             else if (mouse.ButtonIndex == MouseButton.Left)
@@ -1698,16 +1708,7 @@ public partial class CampaignScene : Node2D
 
                 break;
             case "map.follow":
-                if (_clip is { Visible: false })
-                {
-                    PlaceArmies();
-                }
-                if (_selectedArmy >= 0 && _armyPixels.TryGetValue(_selectedArmy, out Vector2 at))
-                {
-                    _camera = FitFromScreen(at);
-                    ClampCamera();
-                }
-
+                ToggleArmyFollow();
                 break;
             case "map.chronicle":
                 ToggleChronicle();
@@ -1726,6 +1727,7 @@ public partial class CampaignScene : Node2D
                 }
                 break;
             case "map.home":
+                _followedArmy = -1;
                 _zoom = 1f;
                 _camera = MapArea.GetCenter();
                 ClampCamera();
@@ -2501,9 +2503,52 @@ public partial class CampaignScene : Node2D
 
         if (pan != Vector2.Zero)
         {
+            _followedArmy = -1;
             _camera += pan * (PanPerSecond * delta / _zoom);
             ClampCamera();
         }
+    }
+
+    private void ToggleArmyFollow()
+    {
+        if (_followedArmy >= 0 && _followedArmy == _selectedArmy)
+        {
+            _followedArmy = -1;
+        }
+        else if (CommandApplies("map.follow"))
+        {
+            _followedArmy = _selectedArmy;
+            UpdateArmyFollow();
+        }
+    }
+
+    private void UpdateArmyFollow()
+    {
+        if (_followedArmy < 0)
+        {
+            return;
+        }
+
+        if (_followedArmy != _selectedArmy || World.ArmyById(_followedArmy) is not { IsAlive: true } army || !_run!.Commands(army))
+        {
+            _followedArmy = -1;
+            return;
+        }
+
+        if (CampaignOverlayOpen || _run.AwaitingBattle is not null)
+        {
+            return;
+        }
+
+        if ((uint)army.Node < (uint)_regionPixels.Length)
+        {
+            _camera = _regionPixels[army.Node];
+        }
+        else if ((uint)army.EdgeFrom < (uint)_regionPixels.Length && (uint)army.EdgeTo < (uint)_regionPixels.Length)
+        {
+            _camera = MapTravelPoint(army.EdgeFrom, army.EdgeTo, ArmyLinkProgress(army));
+        }
+        ClampCamera();
     }
 
     private bool ShowArmyBanners => _fitScale * _zoom >= ArmyBannerScale;
@@ -3773,6 +3818,7 @@ public partial class CampaignScene : Node2D
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
         bool localActions = false;
+        int regionSubject = -1;
         if (traveller is not null)
         {
             title = Loc.T("길 위");
@@ -3846,6 +3892,7 @@ public partial class CampaignScene : Node2D
 
             if (region >= 0)
             {
+                regionSubject = region;
                 (title, subtitle) = MapRegionInfo(run, region, region == here, stats, info);
                 localActions = region == here && !World.IsSea(region) && run.AwaitingBattle is null;
             }
@@ -3856,7 +3903,11 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), localActions, armyStats: army is not null);
+        string? follow = army is { IsAlive: true } && run.AwaitingBattle is null && run.Commands(army)
+            ? (army.Id == _followedArmy ? Loc.T("따라가기 해제") : Loc.T("부대 따라가기"))
+            : null;
+        var subject = (Army: army?.Id ?? -1, Traveller: traveller?.Id ?? -1, Region: regionSubject);
+        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), subject, localActions, follow);
     }
 
     private (string Name, string Subtitle) MapRegionInfo(CampaignRun run, int region, bool resident,
