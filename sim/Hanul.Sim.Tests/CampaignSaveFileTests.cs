@@ -166,6 +166,21 @@ public sealed class CampaignSaveFileTests
                 && !path.SequenceEqual(world.FindPath(army, camp, path[^1]) ?? []))!.ToArray();
         var parked = new SavedSupplyMarch(army.Id, camp, route);
 
+        var halt = new ArmyHaltCommand
+        {
+            Tick = world.Tick, PlayerId = header.PlayerFaction, Sequence = 0, ArmyId = army.Id, SupplyMarch = parked,
+        };
+        SavedArmyManeuver haltOrder = SavedArmyManeuver.FromCommand(world, halt)!.Value;
+        byte[] pendingStop = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], ArmyManeuvers: [haltOrder]), world);
+        var reloadedStop = CampaignSaveFile.Restore(Content.Value, pendingStop);
+        Assert.Equal(9, reloadedStop.Header.Version);
+        Assert.Empty(reloadedStop.Extras.SupplyMarches!);
+        SavedArmyManeuver reloadedOrder = Assert.Single(reloadedStop.Extras.ArmyManeuvers!);
+        var reconstructedHalt = Assert.IsType<ArmyHaltCommand>(reloadedOrder.Command(reloadedStop.World, header.PlayerFaction, 0));
+        Assert.Equal(camp, reconstructedHalt.SupplyMarch!.Camp);
+        Assert.Equal(route, reconstructedHalt.SupplyMarch.Path.ToArray());
+        Assert.Equal(pendingStop, CampaignSaveFile.Write(reloadedStop.Header, reloadedStop.Extras, reloadedStop.World));
+
         byte[] stoppedFile = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], SupplyMarches: [parked]), world);
         var stopped = CampaignSaveFile.Restore(Content.Value, stoppedFile);
         Assert.Equal(9, stopped.Header.Version);

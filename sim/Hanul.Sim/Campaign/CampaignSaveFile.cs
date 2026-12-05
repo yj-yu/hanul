@@ -61,7 +61,8 @@ public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int 
             && (move.Via is null || world.TryGetRegionIndex(move.Via.Value, out _))
             => new SavedArmyManeuver(SavedArmyManeuverKind.March, move.ArmyId, target,
                 move.Via is { } via ? world.RegionIndexOf(via) : -1, move.FixedPath),
-        ArmyHaltCommand halt => new SavedArmyManeuver(SavedArmyManeuverKind.Halt, halt.ArmyId),
+        ArmyHaltCommand halt => new SavedArmyManeuver(SavedArmyManeuverKind.Halt, halt.ArmyId,
+            halt.SupplyMarch?.Camp ?? -1, FixedPath: halt.SupplyMarch?.Path),
         ArmyPursueCommand pursue => new SavedArmyManeuver(SavedArmyManeuverKind.Pursue, pursue.ArmyId, pursue.TargetArmyId),
         _ => null,
     };
@@ -76,6 +77,7 @@ public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int 
         SavedArmyManeuverKind.Halt => new ArmyHaltCommand
         {
             Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army,
+            SupplyMarch = FixedPath is { } path ? new SavedSupplyMarch(Army, Target, path) : null,
         },
         SavedArmyManeuverKind.Pursue => new ArmyPursueCommand
         {
@@ -486,7 +488,8 @@ public static class CampaignSaveFile
             SavedArmyManeuverKind.March => (uint)order.Target < (uint)world.RegionCount
                 && (order.Via == -1 || (uint)order.Via < (uint)world.RegionCount)
                 && (order.FixedPath is not { } path || (order.Via == -1 && ValidMarchPath(world, path) && path[^1] == order.Target)),
-            SavedArmyManeuverKind.Halt => true,
+            SavedArmyManeuverKind.Halt => order.FixedPath is not { } path
+                || ((uint)order.Target < (uint)world.RegionCount && ValidMarchPath(world, path)),
             SavedArmyManeuverKind.Pursue => world.ArmyById(order.Target) is { IsAlive: true },
             _ => false,
         };

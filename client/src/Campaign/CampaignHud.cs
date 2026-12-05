@@ -51,13 +51,14 @@ public sealed partial class CampaignHud : Control
     private ColorRect? _infoHeaderRule;
     private int _infoTitleExtra;
     private float _infoBodyHeight;
-    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions, bool FollowAction, bool SupplyAction)? _infoLayout;
+    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions, bool FollowAction, bool SupplyAction, bool WithdrawAction)? _infoLayout;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
     private VBoxContainer? _localActions;
     private Button? _followAction;
     private Button? _supplyAction;
+    private Button? _withdrawArmyOrders;
     private (int Army, int Traveller, int Region)? _infoSubject;
     private GridContainer? _statGrid;
     private Label? _hash;
@@ -116,6 +117,7 @@ public sealed partial class CampaignHud : Control
 
     internal event Action? DefensiveFightPressed;
     internal event Action? SupplyPressed;
+    internal event Action<int>? WithdrawArmyOrdersPressed;
 
     /// <summary>Raised when the encounter card's "let the AI fight" button is pressed.</summary>
     public event Action? AutoPressed;
@@ -203,6 +205,17 @@ public sealed partial class CampaignHud : Control
         info.AddChild(_supplyAction);
         _supplyAction.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
         _supplyAction.Hide();
+        _withdrawArmyOrders = HotkeyButtons.Make(Loc.T("대기 명령 취소"));
+        _withdrawArmyOrders.Name = "WithdrawArmyOrders";
+        _withdrawArmyOrders.TooltipText = Loc.T("이 부대의 대기 중인 행군, 정지, 추격 명령을 취소합니다.");
+        _withdrawArmyOrders.Pressed += () =>
+        {
+            if (_infoSubject is { Army: >= 0 } subject)
+                WithdrawArmyOrdersPressed?.Invoke(subject.Army);
+        };
+        info.AddChild(_withdrawArmyOrders);
+        _withdrawArmyOrders.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
+        _withdrawArmyOrders.Hide();
 
         // Keep the world visible: two recent headlines in a compact activity feed.
         // The full history is still one click or Z away.
@@ -425,7 +438,7 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
     public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats,
-        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction, bool supplyAction)
+        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction, bool supplyAction, bool withdrawAction)
     {
         ArgumentNullException.ThrowIfNull(stats);
         if (_infoTitle!.Text != title)
@@ -483,10 +496,11 @@ public sealed partial class CampaignHud : Control
         }
 
         bool follow = followAction is not null;
-        int rows = localActions ? 2 : (follow ? 1 : 0) + (supplyAction ? 1 : 0);
-        float footer = rows switch { 2 => 44f, 1 => 25f, _ => 7f };
+        int mapRows = (follow ? 1 : 0) + (supplyAction ? 1 : 0);
+        int rows = localActions ? 2 : mapRows + (withdrawAction ? 1 : 0);
+        float footer = rows == 0 ? 7f : 6f + rows * 19f;
         float bodyHeight = Mathf.Min(_infoBodyHeight, InfoHeight - top - footer);
-        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions, follow, supplyAction);
+        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions, follow, supplyAction, withdrawAction);
         if (_infoLayout != layout)
         {
             _infoLayout = layout;
@@ -507,6 +521,8 @@ public sealed partial class CampaignHud : Control
             _followAction.Visible = follow;
             _supplyAction!.Position = _localActions.Position + new Vector2(0, follow ? 19 : 0);
             _supplyAction.Visible = supplyAction;
+            _withdrawArmyOrders!.Position = _localActions.Position + new Vector2(0, mapRows * 19f);
+            _withdrawArmyOrders.Visible = withdrawAction;
         }
         if (_infoSubject != subject)
         {

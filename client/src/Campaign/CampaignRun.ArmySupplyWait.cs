@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 
 namespace Hanul.Client.Campaign;
@@ -55,12 +56,8 @@ public sealed partial class CampaignRun
         // An active route can still list the current link's endpoint as its first leg.
         int skip = army.Node < 0 && path.Count > 0 && path[0] == camp ? 1 : 0;
         int[] onward = path.Skip(skip).ToArray();
-        if (onward.Length > 0)
-            _supplyMarches[army.Id] = new SavedSupplyMarch(army.Id, camp, onward);
-        else
-            _supplyMarches.Remove(army.Id);
-
-        SubmitArmyHalt(army.Id);
+        SavedSupplyMarch? plan = onward.Length > 0 ? new SavedSupplyMarch(army.Id, camp, onward) : null;
+        SubmitArmyHalt(army.Id, plan);
     }
 
     internal bool CanResumeSupplyMarch(Army army, SavedSupplyMarch plan) =>
@@ -78,8 +75,29 @@ public sealed partial class CampaignRun
             Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId,
             Target = World.RegionData(plan.Path[^1]).Id, FixedPath = plan.Path,
         });
-        _supplyMarches.Remove(armyId);
         return true;
+    }
+
+    private void ApplySupplyMarchOrders()
+    {
+        foreach (SimCommand command in _simulation.LastCommands)
+        {
+            if (command.PlayerId != PlayerId)
+                continue;
+
+            switch (command)
+            {
+                case ArmyHaltCommand { SupplyMarch: { } plan }:
+                    _supplyMarches[plan.Army] = plan;
+                    break;
+                case ArmyMoveCommand move:
+                    _supplyMarches.Remove(move.ArmyId);
+                    break;
+                case ArmyPursueCommand pursue:
+                    _supplyMarches.Remove(pursue.ArmyId);
+                    break;
+            }
+        }
     }
 
     private void TrimSupplyMarches()

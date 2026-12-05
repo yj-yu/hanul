@@ -5453,3 +5453,6 @@ F8:전장 시점,F8:Camera angle
 {0}까지 행군 재개,Resume march to {0}
 남은 경로를 다시 확인하세요.,Check the remaining route again.
 남은 경로로 행군할 수 없습니다.,The remaining route is blocked.
+대기 명령 취소,Cancel queued orders
+"이 부대의 대기 중인 행군, 정지, 추격 명령을 취소합니다.","Cancel this army's queued march, halt, and pursuit orders."
+대기 중인 부대 명령을 취소했습니다.,Queued army orders canceled.

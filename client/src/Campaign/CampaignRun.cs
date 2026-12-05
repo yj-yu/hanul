@@ -502,6 +502,7 @@ public sealed partial class CampaignRun
         }
 
         _simulation.Advance();
+        ApplySupplyMarchOrders();
         foreach (CampaignEvent e in world.Events)
         {
             if (!Hidden(e) && !QuietRealmEvent(e) && !QuietFaithEvent(e) && !QuietCultureEvent(e) && !QuietManorEvent(e) && !HiddenSaga(e))
@@ -638,13 +639,16 @@ public sealed partial class CampaignRun
     {
         foreach (SimCommand command in pending)
         {
-            if (command.PlayerId == PlayerId && command.Tick == World.Tick
-                && SavedArmyManeuver.FromCommand(World, command) is { } order)
+            if (PlayerManeuver(command) is { } order)
             {
                 yield return order;
             }
         }
     }
+
+    private SavedArmyManeuver? PlayerManeuver(SimCommand command) =>
+        command.PlayerId == PlayerId && command.Tick == World.Tick
+            ? SavedArmyManeuver.FromCommand(World, command) : null;
 
     internal SavedArmyManeuver? PendingArmyManeuver(int armyId = -1)
     {
@@ -660,9 +664,38 @@ public sealed partial class CampaignRun
         return pending;
     }
 
+    internal bool CanWithdrawArmyOrders(Army army) =>
+        Time.PlayerPaused && AwaitingBattle is null && AutoResolvingBattle is null
+        && army.IsAlive && Commands(army) && PendingArmyManeuver(army.Id) is not null;
+
+    internal bool WithdrawArmyOrders(int armyId)
+    {
+        if (World.ArmyById(armyId) is not { } army || !CanWithdrawArmyOrders(army))
+            return false;
+
+        IReadOnlyList<int>? resumedPath = null;
+        foreach (SimCommand command in _simulation.Commands.Snapshot())
+        {
+            if (PlayerManeuver(command) is not { } order || order.Army != armyId)
+                continue;
+
+            if (order.Kind == SavedArmyManeuverKind.March && order.FixedPath is { } path)
+                resumedPath = path;
+            _simulation.Commands.Remove(command);
+        }
+
+        // Earlier v9 saves recorded a supply halt's route separately while the army was still marching.
+        // They also omitted the parked route when a resume was queued at camp.
+        if (army is { Node: < 0, Path.Count: > 0 })
+            _supplyMarches.Remove(armyId);
+        else if (army is { Node: >= 0, State: ArmyState.Idle } && resumedPath is not null)
+            _supplyMarches.TryAdd(armyId, new SavedSupplyMarch(armyId, army.Node, resumedPath));
+
+        return true;
+    }
+
     public void March(int armyId, ContentId target, ContentId? via = null)
     {
-        _supplyMarches.Remove(armyId);
         _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target, Via = via });
     }
 
@@ -718,8 +751,6 @@ public sealed partial class CampaignRun
         {
             foreach (SimCommand command in Hanul.Shared.Orders.OrderParser.Commands(World, order, PlayerId, ref _sequence))
             {
-                if (command is ArmyMoveCommand or ArmyHaltCommand)
-                    _supplyMarches.Remove(order.ArmyId);
                 _simulation.Submit(command);
             }
 
@@ -746,20 +777,18 @@ public sealed partial class CampaignRun
         });
     }
 
-    public void Halt(int armyId)
-    {
-        _supplyMarches.Remove(armyId);
-        SubmitArmyHalt(armyId);
-    }
+    public void Halt(int armyId) => SubmitArmyHalt(armyId);
 
-    private void SubmitArmyHalt(int armyId)
+    private void SubmitArmyHalt(int armyId, SavedSupplyMarch? supplyMarch = null)
     {
-        _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
+        _simulation.Submit(new ArmyHaltCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, SupplyMarch = supplyMarch,
+        });
     }
 
     public void Pursue(int armyId, int targetArmyId)
     {
-        _supplyMarches.Remove(armyId);
         _simulation.Submit(new ArmyPursueCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, TargetArmyId = targetArmyId });
     }
 
