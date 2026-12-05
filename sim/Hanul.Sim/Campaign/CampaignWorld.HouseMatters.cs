@@ -60,7 +60,7 @@ public sealed partial class CampaignWorld
 
     private string? HouseMatterKind(Character a, Character b, HouseConnection tie, HouseSettlement settlement)
     {
-        if (tie.Regard >= HouseConnectionThreshold && CanOfferHouseAlliance(a, b) && settlement.PactUntil <= Day)
+        if (tie.Regard >= HouseConnectionThreshold && CanOfferHouseAlliance(a, b))
         {
             return "house_crown";
         }

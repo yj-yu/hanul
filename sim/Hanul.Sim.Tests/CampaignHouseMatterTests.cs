@@ -109,10 +109,14 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         CampaignWorld world = CampaignWorld.Create(Border(51, reverse: true));
         Character old = world.RulerOf(0)!;
         Character other = world.RulerOf(1)!;
-        Character ancestor = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
+        Character mother = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
             && p.Sex == Sex.Female && p.House != other.House);
-        RememberChoice(world, ancestor, other, favor: true);
-        Character heir = Child(world, old, ancestor);
+        world.Factions[0].Silver = 500;
+        world.Advance([new DiplomacyCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0,
+            Target = 1, Action = DiplomaticAction.SendGift, Silver = 100 }]);
+        Assert.Equal(400, world.Factions[0].Silver);
+        Assert.Equal(8, world.HouseConnectionOf(old, other)!.Value.Regard);
+        Character heir = Child(world, old, mother);
         world.HouseOf(old)!.Heir = heir.Id;
         world.Die(old, world.Day, CampaignEventKind.CharacterDied, 0);
         Assert.Equal(heir.Id, world.RulerOf(0)!.Id);
