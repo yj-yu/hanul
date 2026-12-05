@@ -708,6 +708,12 @@ public partial class BattleScene : Node2D
                 return;
             }
 
+            if (CloseOrderReview())
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
             // Esc cancels the armed move before giving up the selection.
             if (MoveTargeting)
             {
