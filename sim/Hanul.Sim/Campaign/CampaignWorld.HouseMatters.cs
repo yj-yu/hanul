@@ -1,0 +1,439 @@
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Campaign;
+
+public sealed partial class CampaignWorld
+{
+    private const uint HouseSettlementsTag = 0x53544350; // PCTS
+    private const int HouseMeetingInterval = 9;
+    private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending);
+    private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
+    private ILookup<string?, CourtEventDef>? _houseMatterDefs;
+
+    private static bool IsHouseMatter(CourtEventDef def) =>
+        def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid";
+
+    public int HousePactEndOf(Character first, Character second) =>
+        HouseConnectionOf(first, second) is { Regard: > 0 } tie
+            && _houseSettlements.TryGetValue((tie.HouseA, tie.HouseB), out var state)
+            && state.PactUntil > Day ? state.PactUntil : 0;
+
+    public IEnumerable<(int OtherHouse, int Regard, int PactDays)> HouseRelationsOf(int house)
+    {
+        foreach (HouseConnection tie in _houseConnections.Values)
+        {
+            if (tie.HouseA != house && tie.HouseB != house)
+            {
+                continue;
+            }
+
+            int regard = HouseRegard(tie);
+            if (regard != 0)
+            {
+                int pact = regard > 0 ? _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).PactUntil - Day : 0;
+                yield return (tie.HouseA == house ? tie.HouseB : tie.HouseA, regard, Math.Max(0, pact));
+            }
+        }
+    }
+
+    private bool DescendedFromHouseWitness(Character person, HouseConnection tie)
+    {
+        bool Matches(Character subject) => tie.IsParentOf(subject);
+        return Matches(person) || (CharacterById(person.Father) is { } father && Matches(father))
+            || (CharacterById(person.Mother) is { } mother && Matches(mother));
+    }
+
+    private bool CanDiscussHouseMatter(Character person) =>
+        person.IsAdultAt(Day, DaysPerYear) && AtRestForSaga(person) && !IsBusy(person)
+        && person.Army < 0 && person.Follows < 0 && !Awaiting(person.Id);
+
+    private bool CanOfferHouseAlliance(Character a, Character b) =>
+        a.Faction >= 0 && b.Faction >= 0 && a.Faction != b.Faction
+        && RulerOf(a.Faction)?.Id == a.Id && RulerOf(b.Faction)?.Id == b.Id
+        && RegionsHeld(a.Faction) > 0 && RegionsHeld(b.Faction) > 0
+        && StanceOf(a.Faction, b.Faction) == Stance.Peace
+        && (Neighbours(a.Faction, b.Faction) || SharedEnemy(a.Faction, b.Faction))
+        && OpinionOf(a.Faction, b.Faction) >= -10 && OpinionOf(b.Faction, a.Faction) >= -10;
+
+    private string? HouseMatterKind(Character a, Character b, HouseConnection tie, HouseSettlement settlement)
+    {
+        if (tie.Regard >= HouseConnectionThreshold && CanOfferHouseAlliance(a, b) && settlement.PactUntil <= Day)
+        {
+            return "house_crown";
+        }
+
+        int where = LocationOf(a);
+        if (where < 0 || where != LocationOf(b) || !HasTown(where) || (a.Faction >= 0 && b.Faction >= 0 && AtWar(a.Faction, b.Faction)))
+        {
+            return null;
+        }
+
+        if (tie.Regard <= -HouseConnectionThreshold)
+        {
+            return "house_feud";
+        }
+
+        if (tie.Regard < HouseConnectionThreshold)
+        {
+            return null;
+        }
+
+        return settlement.PactUntil <= Day ? "house_favor"
+            : NeedsHouseAid(b) && a.Silver >= 12 && a.Silver - b.Silver > 8 ? "house_aid" : null;
+    }
+
+    private static bool NeedsHouseAid(Character person) => person.Silver <= 12 || person.Stress >= 50;
+
+    private void HouseMattersDaily()
+    {
+        if (_houseConnections.Count == 0)
+        {
+            return;
+        }
+
+        var eligible = _houseConnections.Values.Where(tie => Math.Abs(HouseRegard(tie)) >= HouseConnectionThreshold
+            && Day - tie.Day >= DaysPerYear / 12 && (Day + tie.HouseA + tie.HouseB) % HouseMeetingInterval == 0
+            && _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).ReviewDay <= Day).ToArray();
+        if (eligible.Length == 0)
+        {
+            return;
+        }
+
+        _houseMatterDefs ??= CourtEventDefs.Where(IsHouseMatter).ToLookup(def => def.Other);
+        var byHouse = new Dictionary<int, List<Character>>();
+        foreach (Character person in _people.Where(CanDiscussHouseMatter))
+        {
+            int father = CharacterById(person.Father)?.House ?? -1;
+            int mother = CharacterById(person.Mother)?.House ?? -1;
+            IndexHouseRepresentative(byHouse, person.House, person);
+            if (father != person.House)
+            {
+                IndexHouseRepresentative(byHouse, father, person);
+            }
+
+            if (mother != person.House && mother != father)
+            {
+                IndexHouseRepresentative(byHouse, mother, person);
+            }
+        }
+
+        var seen = new HashSet<int>();
+        foreach (HouseConnection tie in eligible)
+        {
+            var key = (tie.HouseA, tie.HouseB);
+            HouseSettlement prior = _houseSettlements.GetValueOrDefault(key);
+            if (!byHouse.TryGetValue(tie.HouseA, out var first) || !byHouse.TryGetValue(tie.HouseB, out var second)
+                || FindHouseMeeting(tie, prior, first, second, seen) is not { } meeting)
+            {
+                continue;
+            }
+
+            CourtEventDef[] defs = _houseMatterDefs[meeting.Kind].ToArray();
+            if (defs.Length == 0)
+            {
+                continue;
+            }
+
+            Character subject = meeting.Subject;
+            Character other = meeting.Other;
+            CourtEventDef def = defs[(Day + subject.Id + other.Id) % defs.Length];
+            int id = _nextCourtEventId++;
+            var pending = new PendingCourtEvent(id, def.Id, subject.Id, other.Id, subject.Faction, Day, Day + CourtEventDays);
+            _houseSettlements[key] = prior with { ReviewDay = Day + DaysPerYear, Pending = id };
+            seen.Add(subject.Id);
+            seen.Add(other.Id);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventFired, LocationOf(subject), -1, -1,
+                pending.Court, subject.Id, other.Id, Value: IndexOfEvent(def.Id), Amount: id));
+            if (IsHero(subject.Id) || subject.Post == CharacterPost.Ruler)
+            {
+                _pendingCourtEvents.Add(pending);
+            }
+            else
+            {
+                Resolve(pending, NaturalChoice(def, subject));
+            }
+        }
+    }
+
+    private static void IndexHouseRepresentative(Dictionary<int, List<Character>> index, int house, Character person)
+    {
+        if (house < 0)
+        {
+            return;
+        }
+
+        if (!index.TryGetValue(house, out var people))
+        {
+            index[house] = people = new List<Character>();
+        }
+
+        people.Add(person);
+    }
+
+    private (Character Subject, Character Other, string Kind)? FindHouseMeeting(HouseConnection lineage, HouseSettlement state,
+        List<Character> first, List<Character> second, HashSet<int> seen)
+    {
+        (Character Subject, Character Other, string Kind)? best = null;
+        int bestScore = int.MinValue;
+        foreach (Character a in first)
+        {
+            if (seen.Contains(a.Id) || Awaiting(a.Id))
+            {
+                continue;
+            }
+
+            foreach (Character b in second)
+            {
+                if (b.Id == a.Id || seen.Contains(b.Id) || Awaiting(b.Id) || AreKin(a, b)
+                    || HouseConnectionOf(a, b) is not { } tie || tie.HouseA != lineage.HouseA || tie.HouseB != lineage.HouseB)
+                {
+                    continue;
+                }
+
+                bool heirA = DescendedFromHouseWitness(a, tie);
+                bool heirB = DescendedFromHouseWitness(b, tie);
+                if (!heirA && !heirB)
+                {
+                    continue;
+                }
+
+                bool swap = IsHero(b.Id) || (!IsHero(a.Id) && (b.Post == CharacterPost.Ruler && a.Post != CharacterPost.Ruler
+                    || (b.Post == a.Post && heirB && !heirA)));
+                Character subject = swap ? b : a;
+                Character other = swap ? a : b;
+                if (state.PactUntil > Day && NeedsHouseAid(subject) && !IsHero(subject.Id))
+                {
+                    (subject, other) = (other, subject);
+                }
+
+                if (HouseMatterKind(subject, other, tie, state) is not { } kind)
+                {
+                    continue;
+                }
+
+                int score = (kind == "house_crown" ? 8 : 0) + (IsHero(subject.Id) ? 6 : 0) + (heirA && heirB ? 4 : 0)
+                    + (subject.Id == tie.WitnessA || subject.Id == tie.WitnessB ? 0 : 1)
+                    + (other.Id == tie.WitnessA || other.Id == tie.WitnessB ? 0 : 1);
+                if (score > bestScore)
+                {
+                    best = (subject, other, kind);
+                    bestScore = score;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    private void ResolveHouseMatter(PendingCourtEvent pending, CourtEventDef def, Character subject,
+        Character? other, CourtEffect effect)
+    {
+        if (other is null || !AtRestForSaga(other) || !AtRestForSaga(subject)
+            || subject.Faction != pending.Court || subject.Army >= 0 || other.Army >= 0
+            || HouseConnectionOf(subject, other) is not { } tie)
+        {
+            return;
+        }
+
+        var key = (tie.HouseA, tie.HouseB);
+        if (!_houseSettlements.TryGetValue(key, out var state) || state.Pending != pending.Id
+            || def.Other != HouseMatterKind(subject, other, tie, state))
+        {
+            return;
+        }
+
+        _houseSettlements[key] = state with { Pending = -1 };
+        int paid = 0;
+        int where = LocationOf(subject);
+        int regard = other.RelationWith(subject.Id);
+        int mercy = SoulOf(other.Id)?.FacetOf(Facet.Compassion) ?? 0;
+        int patience = SoulOf(other.Id)?.FacetOf(Facet.Temperance) ?? 0;
+        HouseEcho echo;
+        switch (effect.Kind)
+        {
+            case CourtEffectKind.HousePact:
+                if (regard + tie.Regard * 2 + mercy / 4 < -5)
+                {
+                    NoteHouseEcho(subject, other, tie, HouseEcho.PactRefused, where);
+                    return;
+                }
+
+                _houseSettlements[key] = state with
+                {
+                    Pending = -1, PactUntil = Day + 4 * DaysPerYear, ReviewDay = Day + DaysPerYear / 2,
+                };
+                StrengthenHouseTie(subject, other, tie, 8, 4);
+                if (def.Other == "house_crown")
+                {
+                    SendHouseAllianceOffer(subject, other);
+                }
+
+                echo = HouseEcho.Pact;
+                break;
+
+            case CourtEffectKind.HouseRepayment:
+            case CourtEffectKind.HouseAid:
+                int reserve = Math.Max(0, subject.Silver - (effect.Kind == CourtEffectKind.HouseAid ? 8 : 0));
+                paid = Math.Min(effect.Amount, Math.Min(reserve, int.MaxValue - other.Silver));
+                if (paid <= 0)
+                {
+                    NoteHouseEcho(subject, other, tie, HouseEcho.AidDeferred, where);
+                    return;
+                }
+
+                subject.Silver -= paid;
+                other.Silver += paid;
+                AddStress(other, -Math.Min(10, paid));
+                StrengthenHouseTie(subject, other, tie, 5, 2);
+                echo = effect.Kind == CourtEffectKind.HouseAid ? HouseEcho.Aid : HouseEcho.Repayment;
+                break;
+
+            case CourtEffectKind.HouseReconciliation:
+                if (regard + (mercy + patience) / 4 + 27 + tie.Regard < 0)
+                {
+                    NoteHouseEcho(subject, other, tie, HouseEcho.ReconciliationRefused, where);
+                    return;
+                }
+
+                _houseConnections.Remove(key);
+                _houseSettlements[key] = new HouseSettlement(Day + 2 * DaysPerYear, 0, -1);
+                subject.ChangeRelation(other.Id, 18);
+                other.ChangeRelation(subject.Id, 18);
+                AddStress(subject, -9);
+                AddStress(other, -9);
+                echo = HouseEcho.Reconciliation;
+                break;
+
+            case CourtEffectKind.HouseRetaliation:
+                if (other.HasTrait(CharacterTrait.Brave) || other.Valour + regard / 2 >= subject.Valour - 12)
+                {
+                    echo = Duel(subject, other, where) ? HouseEcho.RetaliationWon : HouseEcho.RetaliationLost;
+                }
+                else
+                {
+                    AddStress(subject, 3);
+                    AddStress(other, 6);
+                    echo = HouseEcho.Reproach;
+                }
+
+                StrengthenHouseTie(subject, other, tie, -8, -4);
+                break;
+
+            default:
+                return;
+        }
+
+        NoteHouseEcho(subject, other, tie, echo, where, paid);
+    }
+
+    private void StrengthenHouseTie(Character subject, Character other, HouseConnection tie, int personal, int house)
+    {
+        subject.ChangeRelation(other.Id, personal);
+        other.ChangeRelation(subject.Id, personal);
+        var key = (tie.HouseA, tie.HouseB);
+        HouseConnection source = _houseConnections[key];
+        _houseConnections[key] = source with { Regard = Math.Clamp(HouseRegard(source) + house,
+            -HouseConnectionLimit, HouseConnectionLimit), Day = Day };
+    }
+
+    private void SendHouseAllianceOffer(Character subject, Character other)
+    {
+        int from = subject.Faction;
+        int to = other.Faction;
+        ChangeOpinion(from, to, 6);
+        ChangeOpinion(to, from, 6);
+        if (PendingOffer(from, to, DiplomaticAction.ProposeAlliance) is null
+            && PendingOffer(to, from, DiplomaticAction.ProposeAlliance) is null)
+        {
+            MakeOffer(from, to, DiplomaticAction.ProposeAlliance, 0, -1);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.AllianceOffered, CapitalOf(from), -1, -1,
+                from, subject.Id, other.Id, Value: to));
+        }
+    }
+
+    private void HouseSettlementsYearly()
+    {
+        foreach (var entry in _houseSettlements.Where(entry => entry.Value.ReviewDay <= Day
+                     && entry.Value.PactUntil <= Day).ToArray())
+        {
+            _houseSettlements.Remove(entry.Key);
+        }
+    }
+
+    private void HashHouseSettlements(StateHasher hasher)
+    {
+        if (_houseSettlements.Count == 0)
+        {
+            return;
+        }
+
+        hasher.Add(HouseSettlementsTag);
+        hasher.Add(_houseSettlements.Count);
+        foreach (var (key, state) in _houseSettlements)
+        {
+            hasher.Add(key.A);
+            hasher.Add(key.B);
+            hasher.Add(state.ReviewDay);
+            hasher.Add(state.PactUntil);
+            hasher.Add(state.Pending);
+        }
+    }
+
+    private void SaveHouseSettlements(SimWriter writer)
+    {
+        if (_houseSettlements.Count == 0)
+        {
+            return;
+        }
+
+        var block = new SimWriter();
+        block.WriteInt32(_houseSettlements.Count);
+        foreach (var (key, state) in _houseSettlements)
+        {
+            block.WriteInt32(key.A);
+            block.WriteInt32(key.B);
+            block.WriteInt32(state.ReviewDay);
+            block.WriteInt32(state.PactUntil);
+            block.WriteInt32(state.Pending);
+        }
+
+        writer.WriteUInt32(HouseSettlementsTag);
+        writer.WriteBytes(block.WrittenMemory.Span);
+    }
+
+    private void LoadHouseSettlements(SimReader reader)
+    {
+        _houseSettlements.Clear();
+        if (!reader.TryReadTag(HouseSettlementsTag))
+        {
+            return;
+        }
+
+        var block = new SimReader(reader.ReadBytes());
+        int count = block.ReadInt32();
+        if (count < 0 || count > (long)_houses.Count * (_houses.Count - 1) / 2)
+        {
+            throw new InvalidDataException("Invalid house settlements count.");
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            int a = block.ReadInt32();
+            int b = block.ReadInt32();
+            var state = new HouseSettlement(block.ReadInt32(), block.ReadInt32(), block.ReadInt32());
+            if (a < 0 || a >= b || b >= _houses.Count || state.ReviewDay < 0 || state.PactUntil < 0
+                || state.Pending < -1 || state.Pending >= _nextCourtEventId || !_houseSettlements.TryAdd((a, b), state))
+            {
+                throw new InvalidDataException("Invalid house settlement.");
+            }
+        }
+
+        if (!block.EndOfData)
+        {
+            throw new InvalidDataException("Unexpected house settlement data.");
+        }
+    }
+}

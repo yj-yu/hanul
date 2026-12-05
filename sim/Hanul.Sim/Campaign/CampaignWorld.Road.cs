@@ -28,7 +28,7 @@ public sealed partial class CampaignWorld
     public IReadOnlyList<CourtEventDef> RoadEventDefs => _roadEventDefs ??= CourtEventDefs.Where(d => d.Subject == CourtEventSubject.Road && !d.ChainOnly && !d.Artifact).ToList();
 
     /// <summary>The events that happen at court, in content order.</summary>
-    public IReadOnlyList<CourtEventDef> CourtOnlyEventDefs => _courtOnlyEventDefs ??= CourtEventDefs.Where(d => d.Subject != CourtEventSubject.Road && !d.ChainOnly && !d.Dilemma && !d.Artifact).ToList();
+    public IReadOnlyList<CourtEventDef> CourtOnlyEventDefs => _courtOnlyEventDefs ??= CourtEventDefs.Where(d => d.Subject != CourtEventSubject.Road && !d.ChainOnly && !d.Dilemma && !d.Artifact && !IsHouseMatter(d)).ToList();
 
     /// <summary>Whose road has events of its own: a hero outside every court, and anyone leading a band or a gang there.</summary>
     private bool RoadSubject(Character person) => RoadStoryParticipant(person) && (IsHero(person.Id) || person.Post != CharacterPost.Drifter);

@@ -218,6 +218,11 @@ public sealed partial class CampaignWorld
                 }
 
                 int score = OpinionOf(to, from) + (SharedEnemy(from, to) ? 25 : 0) + (Neighbours(from, to) ? -5 : 5) + offer.Silver / 50;
+                if (RulerOf(from) is { } proposer && RulerOf(to) is { } recipient && HousePactEndOf(proposer, recipient) > Day)
+                {
+                    score += 15;
+                }
+
                 return score >= AllianceScore;
             }
 

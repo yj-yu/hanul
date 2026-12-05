@@ -680,6 +680,7 @@ public sealed partial class CampaignWorld
         {
             HousesYearly();
             HouseConnectionsYearly();
+            HouseSettlementsYearly();
         }
 
         for (int f = 0; f < _factions.Length; f++)
