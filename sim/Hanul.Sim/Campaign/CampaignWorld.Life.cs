@@ -131,7 +131,12 @@ public sealed partial class CampaignWorld
         }
 
         LifeRecord record = Life(person);
-        record.Practice[skill] = Math.Max(0, record.Practice[skill] + amount);
+        int previous = record.Practice[skill];
+        record.Practice[skill] = Math.Max(0, previous + amount);
+        if (amount > 0)
+        {
+            UpdateGeneralTechniqueAfterPractice(person, skill, previous, record.Practice[skill]);
+        }
     }
 
     /// <summary>Adds notoriety (a negative amount lets it fade); notoriety earned sullies the good name of the town where it was earned.</summary>
@@ -208,7 +213,10 @@ public sealed partial class CampaignWorld
     /// Why the person, standing where they stand, does not meet the requirement: "fame", "heat", "skill", "ability",
     /// "trait", "development", "building", "terrain", "culture", "port", "land", "calling", "repute", "business" (keeps no such venture), "hardship" (the land is spared it), "married", "silver"; null when they do.
     /// </summary>
-    public string? RequireObstacle(Character person, LifeRequire requires, int extraSilver = 0)
+    public string? RequireObstacle(Character person, LifeRequire requires, int extraSilver = 0) =>
+        RequireObstacle(person, requires, extraSilver, checkSilver: true);
+
+    private string? RequireObstacle(Character person, LifeRequire requires, int extraSilver, bool checkSilver)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(requires);
@@ -272,7 +280,7 @@ public sealed partial class CampaignWorld
             return "married";
         }
 
-        if (person.Silver < requires.MinSilver + extraSilver)
+        if (checkSilver && person.Silver < requires.MinSilver + extraSilver)
         {
             return "silver";
         }
@@ -373,7 +381,14 @@ public sealed partial class CampaignWorld
     /// Why the person cannot do the activity now: the state codes of the town life ("self", "state", "jailed", "travel",
     /// "place", "encounter", "busy"), any requirement code, or "crime" for a crime in the land of the court they rule; null when they can.
     /// </summary>
-    public string? ActivityObstacle(Character person, ActivityDef def)
+    public string? ActivityObstacle(Character person, ActivityDef def) =>
+        ActivityObstacle(person, def, forListing: false);
+
+    /// <summary>Whether this activity belongs in the local list, even while busy or short on silver.</summary>
+    public bool ActivityOffered(Character person, ActivityDef def) =>
+        ActivityObstacle(person, def, forListing: true) is null;
+
+    private string? ActivityObstacle(Character person, ActivityDef def, bool forListing)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(def);
@@ -383,7 +398,7 @@ public sealed partial class CampaignWorld
         }
 
         string? state = LifeStateObstacle(person);
-        if (state is not null)
+        if (state is not null && !(forListing && state is "busy" or "encounter"))
         {
             return state;
         }
@@ -393,17 +408,16 @@ public sealed partial class CampaignWorld
             return "crime";
         }
 
-        return RequireObstacle(person, def.Requires, def.Cost);
+        return RequireObstacle(person, def.Requires, def.Cost, checkSilver: !forListing);
     }
 
-    /// <summary>The activities open to the person where they stand, in content order.</summary>
+    /// <summary>The activities offered to the person where they stand, in content order.</summary>
     public List<ActivityDef> ActivitiesFor(Character person)
     {
         var open = new List<ActivityDef>();
         foreach (ActivityDef def in ActivityList)
         {
-            string? why = ActivityObstacle(person, def);
-            if (why is null or "busy" or "silver" or "encounter")
+            if (ActivityOffered(person, def))
             {
                 open.Add(def);
             }

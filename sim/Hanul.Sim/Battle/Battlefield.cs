@@ -45,7 +45,7 @@ public enum Ground : byte
 public sealed partial class Battlefield
 {
     public const int MinSize = 20;
-    private const int GroundKinds = 13;
+    internal const int GroundKinds = 13;
 
     private static readonly Fix64 FourFifths = Fix64.FromFraction(4, 5);
     private static readonly Fix64 ThreeFifths = Fix64.FromFraction(3, 5);

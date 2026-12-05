@@ -1,0 +1,62 @@
+{
+  "id": "core:event/zzz_displaced_account_bench",
+  "subject": "road",
+  "art": "market",
+  "chainOnly": true,
+  "other": "same_traveller",
+  "tone": "relief",
+  "names": {
+    "ko": "걸상 아래 남긴 것",
+    "en": "What Was Left Under the Bench"
+  },
+  "text": {
+    "ko": "다시 만난 {other:은} 그 걸상에서 옷을 깁는 사람을 만났다고 했다. 두 사람은 보퉁이를 되찾은 뒤에도 사람이 오면 앉을 자리를 하나씩 남겨 두었다. 오늘은 누가 두고 갔는지 모르는 장갑 한 짝이 걸상 아래 있다. 주인을 찾는다고 장터를 다 돌면 보고도 모른 척 지나가는 사람이 생길 거라고 했다.",
+    "en": "When you meet again, {other} says they met someone mending a coat on that bench. After the bundle came back, they kept one place free for whoever came next. Today there's a glove under the bench and nobody knows who left it. Ask the whole market for its owner, they say, and somebody who recognizes it might walk on pretending not to."
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "그 자리를 지나가는 사람이 알아볼 때까지 둔다",
+        "en": "Leave it where someone passing can recognize it"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 5
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "누구든 와서 찾아갈 수 있도록 장갑만 그림으로 알린다",
+        "en": "Post a drawing of the glove so anyone can reclaim it"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 2
+        },
+        {
+          "kind": "fame",
+          "amount": 2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "curiosity",
+          "value": 6
+        }
+      ]
+    }
+  ]
+}

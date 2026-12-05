@@ -10,7 +10,10 @@ public static class EstateWalkerPace
         float sway = MathF.Sin(phase);
         // Hold at each end of the path before turning. Match the moving flag to the actual path,
         // rather than continuing to slide while an idle sprite is displayed.
-        float offset = Math.Clamp(sway / TurnPoint, -1f, 1f) * reach;
+        float travel = Math.Clamp(sway / TurnPoint, -1f, 1f);
+        // Ease into the planted rest pose: the cubic has zero slope at either end,
+        // unlike a clipped sine, which stops with a non-zero walking velocity.
+        float offset = travel * (1.5f - 0.5f * travel * travel) * reach;
         bool moving = MathF.Abs(sway) < TurnPoint && reach > 0f;
         return (offset, moving, MathF.Cos(phase) < 0f);
     }

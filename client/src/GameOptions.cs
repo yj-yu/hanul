@@ -50,7 +50,7 @@ public static class GameOptions
     public static int FrameCap { get; set; }
 
     /// <summary>Whether blows and blasts shake the battle camera (some players feel sick with it).</summary>
-    public static bool ScreenShake { get; set; } = true;
+    public static bool ScreenShake { get; set; }
 
     /// <summary>
     /// Light graphics for weak or integrated GPUs: no cast shadows or relight on the map, no bloom or tilt-shift blur,
@@ -157,7 +157,7 @@ public static class GameOptions
                 // Untouched volumes from before the quieter defaults: move them to the new ones once.
                 (MasterVolume, MusicVolume, EffectsVolume) = (6, 4, 5);
             }
-            ScreenShake = (bool)file.GetValue("display", "shake", true);
+            ScreenShake = (bool)file.GetValue("display", "shake", false);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
             int defaultFrameCap = LowGraphics ? LightDefaultFrameCapIndex : 0;
             FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", defaultFrameCap), 0, FrameCaps.Count - 1);

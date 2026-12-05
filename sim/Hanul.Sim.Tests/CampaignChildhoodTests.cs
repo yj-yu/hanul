@@ -35,6 +35,8 @@ public sealed class CampaignChildhoodTests
         ChildhoodEpisode first = Assert.Single(world.ChildhoodOf(childId));
         Assert.Equal(ChildhoodExample.Relief, first.Example);
         Assert.Equal(0, first.Stage);
+        Assert.Equal(child.BirthDay + CampaignWorld.SecondChildhoodAge * world.DaysPerYear,
+            world.ChildhoodStageEndDay(child));
 
         Relieve(world, court, seat);
         Assert.Single(world.ChildhoodOf(childId));
@@ -49,7 +51,8 @@ public sealed class CampaignChildhoodTests
         world = Reload(world, setup);
         parent = world.CharacterById(parentId)!;
         child = world.CharacterById(childId)!;
-        AtDay(world, child.BirthDay + CampaignWorld.SecondChildhoodAge * world.DaysPerYear);
+        AtDay(world, world.ChildhoodStageEndDay(child));
+        Assert.Equal(child.BirthDay + Character.AdultAge * world.DaysPerYear, world.ChildhoodStageEndDay(child));
         AddFamine(world, seat);
         Relieve(world, court, seat);
         Assert.Equal(2, world.ChildhoodOf(childId).Count());
@@ -783,6 +786,10 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(witness.Id, seen.Parent);
         Assert.Contains(seen, world.ChildhoodLessonsFor(otherId));
         Assert.Null(world.ChildhoodLessonObstacle(other, seen, ChildhoodResponse.GiveResponsibility));
+        LifeRecord childLife = world.LifeOrNew(child);
+        childLife.JailedUntil = world.Tick + CampaignWorld.TicksPerHour;
+        Assert.Equal("family_apart", world.ChildhoodLessonObstacle(other, seen, ChildhoodResponse.HearThem));
+        childLife.JailedUntil = -1;
 
         int hero = CampaignWorld.HeroPlayerId(otherId);
         world.Advance(new SimCommand[]

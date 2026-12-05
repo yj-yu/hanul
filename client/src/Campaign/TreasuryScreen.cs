@@ -30,8 +30,10 @@ public partial class TreasuryScreen : Panel
     private CampaignRun? _run;
     private int _page;
     private int _selected;
+    private int _selectedItem = -1;
+    private int _selectionPatron = -1;
     private int _craft;
-    private int _artisanIndex;
+    private int _artisanId = -1;
     private int _funds = 1;
     private string _built = string.Empty;
     private Label? _title;
@@ -90,6 +92,10 @@ public partial class TreasuryScreen : Panel
         if (!ReferenceEquals(_run, run))
         {
             _detailItem = -1;
+            _selectedItem = -1;
+            _selectionPatron = -1;
+            _selected = 0;
+            _artisanId = -1;
         }
         _run = run;
         _page = Math.Clamp(page, 0, 1);
@@ -185,7 +191,16 @@ public partial class TreasuryScreen : Panel
 
         CampaignWorld world = _run.World;
         Character? patron = _run.Patron;
-        string key = $"{_page}|{_selected}|{_craft}|{_artisanIndex}|{_funds}|{world.Day}|{world.Items.Count}|{world.Commissions.Count}|{patron?.Silver}|{Loc.IsEnglish}";
+        if (_selectionPatron != (patron?.Id ?? -1))
+        {
+            _selectionPatron = patron?.Id ?? -1;
+            _selectedItem = -1;
+            _detailItem = -1;
+            _selected = 0;
+            _artisanId = -1;
+        }
+
+        string key = $"{_selectionPatron}|{_page}|{_selected}|{_craft}|{_artisanId}|{_funds}|{world.Day}|{world.Items.Count}|{world.Commissions.Count}|{patron?.Silver}|{Loc.IsEnglish}";
         if (key == _built)
         {
             return;
@@ -226,7 +241,13 @@ public partial class TreasuryScreen : Panel
     {
         CampaignRun run = _run!;
         List<Item> pieces = Pieces();
-        _selected = pieces.Count == 0 ? 0 : Math.Clamp(_selected, 0, pieces.Count - 1);
+        int indexToShow = TreasurySelection.Resolve(pieces, _selectedItem, _selected);
+        _selected = Math.Max(0, indexToShow);
+        _selectedItem = indexToShow < 0 ? -1 : pieces[indexToShow].Id;
+        if (indexToShow < 0)
+        {
+            _detailItem = -1;
+        }
         _body!.AddChild(Widgets.Panel("well", new Vector2(8, ListTop - 4), new Vector2(ListW, H - ListTop - 18)));
         if (pieces.Count == 0)
         {
@@ -258,6 +279,8 @@ public partial class TreasuryScreen : Panel
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 {
                     _selected = index;
+                    _selectedItem = item.Id;
+                    _built = string.Empty;
                     Refresh();
                 }
             };
@@ -398,6 +421,32 @@ public partial class TreasuryScreen : Panel
             : Loc.T("↑↓ 고르기, Tab 공방, Esc 닫기") + (naming == "stage" ? Loc.T(", 이름난 물건이 되면 잔치를 열어 이름을 지을 수 있다") : string.Empty);
     }
 
+    // Keyboard commands target the displayed item, never a new occupant of its old sorted row.
+    private Item? SelectedPiece()
+    {
+        if (_run?.Patron?.Id != _selectionPatron)
+        {
+            return null;
+        }
+
+        List<Item> pieces = Pieces();
+        int index = TreasurySelection.Find(pieces, _selectedItem);
+        return index < 0 ? null : pieces[index];
+    }
+
+    private void MovePiece(int direction)
+    {
+        List<Item> pieces = Pieces();
+        int index = TreasurySelection.Resolve(pieces, _selectedItem, _selected);
+        if (index < 0)
+        {
+            return;
+        }
+
+        _selected = Math.Clamp(index + direction, 0, pieces.Count - 1);
+        _selectedItem = pieces[_selected].Id;
+    }
+
     private void ToggleEquip(Item item)
     {
         if (_run is not { } run || !run.World.CanEquipItem(run.PlayerId, item))
@@ -474,8 +523,12 @@ public partial class TreasuryScreen : Panel
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 {
-                    _craft = index;
-                    Refresh();
+                    if (_craft != index)
+                    {
+                        _craft = index;
+                        _artisanId = -1;
+                        Refresh();
+                    }
                 }
             };
             _body.AddChild(hit);
@@ -483,8 +536,13 @@ public partial class TreasuryScreen : Panel
 
         CraftDef chosen = crafts[_craft];
         List<int> artisans = Artisans(chosen);
-        _artisanIndex = Math.Clamp(_artisanIndex, 0, artisans.Count - 1);
-        int artisan = artisans[_artisanIndex];
+        // Preserve the named maker when skill rankings change. Only drawing may fall back.
+        if (TreasurySelection.FindArtisan(artisans, _artisanId) < 0)
+        {
+            _artisanId = -1;
+            Notice(Loc.T("맡길 수 없다"));
+        }
+        int artisan = _artisanId;
         Character? maker = world.CharacterById(artisan);
         float x = ListW + 18;
         float w = W - x - 10;
@@ -562,8 +620,23 @@ public partial class TreasuryScreen : Panel
         }
 
         CampaignWorld world = _run.World;
+        if (_page != 1 || patron.Id != _selectionPatron || _craft < 0 || _craft >= world.CraftDefs.Count)
+        {
+            _built = string.Empty;
+            Refresh();
+            return;
+        }
+
         List<int> artisans = Artisans(world.CraftDefs[_craft]);
-        int artisan = artisans[Math.Clamp(_artisanIndex, 0, artisans.Count - 1)];
+        int artisan = _artisanId;
+        if (TreasurySelection.FindArtisan(artisans, artisan) < 0)
+        {
+            // Never substitute a different maker (including a paid master) for a stale offer.
+            Notice(Loc.T("맡길 수 없다"));
+            _built = string.Empty;
+            Refresh();
+            return;
+        }
         if (world.CommissionObstacle(patron, _craft, artisan, _funds) is { } obstacle)
         {
             Notice(ObstacleWords(obstacle));
@@ -612,6 +685,22 @@ public partial class TreasuryScreen : Panel
         _ => UiPalette.Cream,
     };
 
+    private void MoveCraft(int direction)
+    {
+        int count = _run!.World.CraftDefs.Count;
+        if (count == 0)
+        {
+            return;
+        }
+
+        int next = Math.Clamp(_craft + direction, 0, count - 1);
+        if (next != _craft)
+        {
+            _craft = next;
+            _artisanId = -1;
+        }
+    }
+
     // ---------------------------------------------------------------- input
 
     /// <summary>Keys while the screen is open; returns true when the key was the screen's.</summary>
@@ -636,29 +725,30 @@ public partial class TreasuryScreen : Panel
             case Key.Up:
                 if (_page == 0)
                 {
-                    _selected = Math.Max(0, _selected - 1);
+                    MovePiece(-1);
                 }
                 else
                 {
-                    _craft = Math.Max(0, _craft - 1);
-                    _artisanIndex = 0;
+                    MoveCraft(-1);
                 }
 
                 break;
             case Key.Down:
                 if (_page == 0)
                 {
-                    _selected++;
+                    MovePiece(1);
                 }
                 else
                 {
-                    _craft = Math.Min(_run.World.CraftDefs.Count - 1, _craft + 1);
-                    _artisanIndex = 0;
+                    MoveCraft(1);
                 }
 
                 break;
             case Key.A when _page == 1:
-                _artisanIndex = (_artisanIndex + 1) % Math.Max(1, Artisans(_run.World.CraftDefs[_craft]).Count);
+                if (_craft >= 0 && _craft < _run.World.CraftDefs.Count)
+                {
+                    _artisanId = TreasurySelection.NextArtisan(Artisans(_run.World.CraftDefs[_craft]), _artisanId);
+                }
                 break;
             case Key.F when _page == 1:
                 _funds = (_funds + 1) % 3;
@@ -667,18 +757,18 @@ public partial class TreasuryScreen : Panel
                 Order();
                 return true;
             case Key.E when _page == 0:
-                if (Pieces() is { } gear && _selected >= 0 && _selected < gear.Count)
+                if (SelectedPiece() is { } gear)
                 {
-                    ToggleEquip(gear[_selected]);
+                    ToggleEquip(gear);
                 }
 
                 return true;
             case Key.N when _page == 0:
-                if (_run.Patron is { } patron && Pieces() is { Count: > 0 } pieces && _selected < pieces.Count)
+                if (_run.Patron is { } patron && SelectedPiece() is { } piece)
                 {
-                    if (_run.World.NamingObstacle(patron, pieces[_selected]) is null)
+                    if (_run.World.NamingObstacle(patron, piece) is null)
                     {
-                        _run.NameArtifact(pieces[_selected].Id);
+                        _run.NameArtifact(piece.Id);
                         _run.StepOnce();
                         Notice(Loc.T("잔치를 열고 이름을 지었다"));
                         GameAudio.Play("confirmation_002", -6f, 200);

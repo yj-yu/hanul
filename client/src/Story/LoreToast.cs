@@ -1,20 +1,18 @@
 using System;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Story;
 
 /// <summary>A small notice that slides in when the viewer learns a lore entry; clicking it opens the codex there.</summary>
 public partial class LoreToast : Button
 {
-    private const float ShowSeconds = 4.5f;
     internal static readonly Rect2 MapDock = new(200, 34, 240, 20);
     private Rect2 _dock = MapDock;
     private Tween? _arrival;
-    private bool _covered;
-    private float _left;
+    private readonly LoreNoticeBatch _batch = new();
     private int _lore = -1;
-    private int _extra;
 
     /// <summary>Raised with the lore index when the notice is clicked.</summary>
     public event Action<int>? Opened;
@@ -43,7 +41,10 @@ public partial class LoreToast : Button
         Visible = false;
         Pressed += () =>
         {
-            _left = 0f;
+            _batch.Dismiss();
+            _arrival?.Kill();
+            _arrival = null;
+            Position = _dock.Position;
             Visible = false;
             Opened?.Invoke(_lore);
         };
@@ -52,12 +53,12 @@ public partial class LoreToast : Button
     /// <summary>A conversation keeps its header clear until the player is back in the world.</summary>
     internal void SetCovered(bool covered)
     {
-        if (_covered == covered)
+        if (_batch.Covered == covered)
         {
             return;
         }
 
-        _covered = covered;
+        _batch.SetCovered(covered);
         if (covered)
         {
             _arrival?.Kill();
@@ -65,7 +66,11 @@ public partial class LoreToast : Button
             Position = _dock.Position;
         }
 
-        Visible = !covered && _left > 0f;
+        Visible = _batch.Visible;
+        if (Visible)
+        {
+            Modulate = new Color(1f, 1f, 1f, _batch.Opacity);
+        }
     }
 
     /// <summary>Places the notice outside the active exploration frame.</summary>
@@ -81,40 +86,37 @@ public partial class LoreToast : Button
         _arrival = null;
         Position = slot.Position;
         Size = slot.Size;
-        if (Visible && _left > 0.6f)
+        if (Visible)
         {
-            Modulate = Colors.White;
+            Modulate = new Color(1f, 1f, 1f, _batch.Opacity);
         }
     }
 
     /// <summary>Shows that a lore entry was learnt; a second one within the time adds to the count instead.</summary>
     public void Announce(int lore, string name)
     {
-        bool showing = _left > 0f;
-        Visible = !_covered;
+        bool chime = _batch.Announce();
+        Visible = _batch.Visible;
         Modulate = Colors.White;
-        if (showing)
+        if (_batch.Extra > 0)
         {
-            _extra++;
-            Text = Loc.F("새 이야기: {0} 외 {1}", name, _extra);
+            Text = Loc.F("새 이야기: {0} 외 {1}", name, _batch.Extra);
         }
         else
         {
-            _extra = 0;
             Text = Loc.F("새 이야기: {0}", name);
-            if (!_covered)
-            {
-                _arrival = UiFx.SlideIn(this, new Vector2(0, -3));
-            }
+        }
+
+        if (chime)
+        {
+            _arrival?.Kill();
+            Position = _dock.Position;
+            _arrival = UiFx.SlideIn(this, new Vector2(0, -3));
+            GameAudio.Play("bookFlip2", -10f, 100);
         }
 
         TooltipText = Text + "\n" + Loc.T("눌러서 도감에서 읽기");
         _lore = lore;
-        _left = ShowSeconds;
-        if (!_covered)
-        {
-            GameAudio.Play("bookFlip2", -10f, 100);
-        }
     }
 
     public override void _Process(double delta)
@@ -124,13 +126,13 @@ public partial class LoreToast : Button
             return;
         }
 
-        _left -= (float)delta;
-        if (_left < 0.6f)
+        _batch.Advance((float)delta);
+        if (_batch.Opacity < 1f)
         {
-            Modulate = new Color(1f, 1f, 1f, Math.Max(0f, _left / 0.6f));
+            Modulate = new Color(1f, 1f, 1f, _batch.Opacity);
         }
 
-        if (_left <= 0f)
+        if (!_batch.Visible)
         {
             Visible = false;
         }

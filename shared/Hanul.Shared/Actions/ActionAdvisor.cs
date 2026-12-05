@@ -222,9 +222,21 @@ public sealed class ActionAdvisor
 
         List<ActionOption> options = Options(context);
         var reasons = new HashSet<int>();
-        foreach (ActionOption option in options)
+        bool hungry = Stat(context, "hunger") is >= CampaignWorld.HungryHunger;
+        bool weary = Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue;
+        // When the recommendation slots are scarce, direct relief of an urgent physical
+        // need comes before contextual bonuses and other needs. Preserve score order within each tier.
+        IEnumerable<ActionOption> ranked = hungry || weary
+            ? options.OrderByDescending(option => option.Entry.Builtin?.Verb switch
+            {
+                "dine" => hungry,
+                "sleep" => weary,
+                _ => false,
+            })
+            : options;
+        foreach (ActionOption option in ranked)
         {
-            if (option.Open && option.Reason >= 0 && reasons.Add(option.Reason))
+            if (option.Open && option.Reason >= 0 && !IsCrime(context, option) && !IsPreparationOnly(option) && reasons.Add(option.Reason))
             {
                 picked.Add(option);
                 if (picked.Count == count)
@@ -236,8 +248,7 @@ public sealed class ActionAdvisor
 
         // An optional pastime must not compete with food or sleep when the hero is already suffering.
         // Use the same thresholds as the urgent daily-life HUD, and respect needs-disabled games.
-        if (Stat(context, "hunger") is >= CampaignWorld.HungryHunger
-            || Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue)
+        if (hungry || weary)
         {
             return picked;
         }
@@ -252,7 +263,7 @@ public sealed class ActionAdvisor
             foreach (ActionOption option in options)
             {
                 if (!option.Open || option.Reason >= 0 || option.Entry.Kind != ActionKind.Activity
-                    || context.World.ActivityList[option.Entry.Index].Crime)
+                    || IsCrime(context, option))
                 {
                     continue;
                 }
@@ -290,6 +301,26 @@ public sealed class ActionAdvisor
 
         return picked;
     }
+
+    // The player may choose shady work explicitly, but a generic need such as earning
+    // silver is not consent to a crime. Keep these entries in Options and typed search.
+    private static bool IsCrime(ActionContext context, ActionOption option) => option.Entry.Kind switch
+    {
+        ActionKind.Activity => context.World.ActivityList[option.Entry.Index].Crime,
+        ActionKind.Interaction => context.World.InteractionList[option.Entry.Index].Crime,
+        _ => false,
+    };
+
+    // Search intentionally links preparations to the same broad intents, but buying supplies or
+    // a house does not itself relieve a physical need. The sleep command already finds a bed
+    // or sleeps rough; the camp activity is a separate stress-relief outing.
+    private bool IsPreparationOnly(ActionOption option) => _catalog.Intents[option.Reason].Id switch
+    {
+        "core:intent/eat" => option.Entry.Builtin?.Verb == "pack",
+        "core:intent/sleep" => option.Entry.Builtin?.Verb is "buy_home" or "lodge"
+            || option.Entry.Key == "core:activity/camp_out",
+        _ => false,
+    };
 
     /// <summary>Whether the entry belongs in this context at all (the right target, mode and place).</summary>
     public static bool Offered(ActionContext context, ActionEntry entry)

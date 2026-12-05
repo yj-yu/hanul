@@ -221,7 +221,7 @@ public sealed partial class CommanderArt
     public ImageTexture? Of(CampaignWorld world, int personId) =>
         personId < 0 ? null : Of(world, world.CharacterById(personId));
 
-    /// <summary>Prefer civilian travel poses for founders and for other adults with a matching set of palette rows.</summary>
+    /// <summary>Prefer civilian travel poses for every adult, even when only one palette row is available.</summary>
     public ImageTexture? DirectionalTraveller(CampaignWorld world, Character person, bool rear)
     {
         if (!person.IsAdultAt(world.Day, world.DaysPerYear))
@@ -232,46 +232,50 @@ public sealed partial class CommanderArt
         const string prefix = "directional40/story_";
         string key = DirectionalKey(person, rear);
         ImageTexture? story = DirectionalSheet(_directionalTravel, prefix, key, 9);
-        if (story is not null)
+        int storyHeight = story?.GetHeight() ?? 0;
+        int oppositeHeight = story is null ? 0
+            : DirectionalSheet(_directionalTravel, prefix, DirectionalKey(person, !rear), 9)?.GetHeight() ?? 0;
+        if (TravellerIdlePolicy.PreferStoryTravel(_frameSize, storyHeight, oppositeHeight))
         {
-            if (HasAuthoredTravel(world, person))
-            {
-                return story;
-            }
-
-            // A single founder row would make every other adult look identical. Use the varied
-            // civilian atlas only if both headings offer the same rows, so turning never changes the palette.
-            if (story.GetHeight() > _frameSize &&
-                DirectionalSheet(_directionalTravel, prefix, DirectionalKey(person, !rear), 9) is { } opposite &&
-                TravellerIdlePolicy.CanUseVariedTravel(_frameSize, story.GetHeight(), opposite.GetHeight()))
-            {
-                return story;
-            }
+            return story;
         }
 
-        return DirectionalCommander(world, person, rear, allowLegacy: false) ?? story;
+        // A battle outfit is only a fallback when there is no complete peaceful pair.
+        // Keep the same atlas family and palette rows in either heading.
+        return DirectionalCommander(world, person, rear, allowLegacy: false, requirePair: true);
     }
 
-    public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true)
+    public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true, bool requirePair = false)
     {
         if (!person.IsAdultAt(world.Day, world.DaysPerYear))
         {
             return null;
         }
 
+        ImageTexture? Load(string prefix, string ageSuffix = "")
+        {
+            ImageTexture? sheet = DirectionalSheet(_directionalBattle, prefix, DirectionalKey(person, rear, ageSuffix), 20);
+            if (!requirePair || sheet is null)
+            {
+                return sheet;
+            }
+
+            ImageTexture? opposite = DirectionalSheet(_directionalBattle, prefix, DirectionalKey(person, !rear, ageSuffix), 20);
+            return TravellerIdlePolicy.HasMatchingRows(_frameSize, sheet.GetHeight(), opposite?.GetHeight() ?? 0) ? sheet : null;
+        }
+
         if (!world.IsHero(person.Id) && FaceArt.PaintedRank(world, person) < 0)
         {
             int age = person.AgeAt(world.Day, world.DaysPerYear);
             string band = FaceBank.AgeBand(age) == "young" ? "_young" : "_mature";
-            if (DirectionalSheet(_directionalBattle, "directional40/basis_", DirectionalKey(person, rear, band), 20) is { } basis)
+            if (Load("directional40/basis_", band) is { } basis)
             {
                 return basis;
             }
         }
 
-        string key = DirectionalKey(person, rear);
-        ImageTexture? full = DirectionalSheet(_directionalBattle, "directional40/general_", key, 20);
-        return full ?? (allowLegacy ? DirectionalSheet(_directionalBattle, "preview32/general_", key, 20) : null);
+        ImageTexture? full = Load("directional40/general_");
+        return full ?? (allowLegacy ? Load("preview32/general_") : null);
     }
 
     public static int DirectionalVariant(CampaignWorld world, Character person) =>

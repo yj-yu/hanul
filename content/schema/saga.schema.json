@@ -190,6 +190,7 @@
         "sharedDefeatWithSwornKin": { "type": "boolean" },
         "subjectHere": { "type": "boolean" },
         "localHouseHead": { "type": "boolean" },
+        "localWitness": { "type": "boolean" },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
@@ -446,6 +447,7 @@
         }
       }
     },
+    "witnessFirstImpression": { "type": "integer", "minimum": -30, "maximum": 30 },
     "subjectGreeting": {
       "$ref": "#/$defs/localized",
       "description": "What the named subject tells the hero when they meet again after this choice's town outcome."

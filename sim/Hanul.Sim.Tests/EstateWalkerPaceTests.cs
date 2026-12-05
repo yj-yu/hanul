@@ -33,6 +33,43 @@ public sealed class EstateWalkerPaceTests
         Assert.Equal(outward.Offset, returning.Offset, 5);
     }
 
+    [Theory]
+    [InlineData(3f, 1f)]
+    [InlineData(7f, 1f)]
+    [InlineData(3f, -1f)]
+    [InlineData(7f, -1f)]
+    public void ApproachToRestSlowsBeforeFeetArePlanted(float reach, float direction)
+    {
+        float edge = MathF.Asin(0.8f);
+        var early = EstateWalkerPace.Sample(direction * (edge - 0.02f), reach);
+        var near = EstateWalkerPace.Sample(direction * (edge - 0.01f), reach);
+        var rest = EstateWalkerPace.Sample(direction * (edge + 0.01f), reach);
+        Assert.True(early.Moving);
+        Assert.True(near.Moving);
+        Assert.False(rest.Moving);
+        Assert.Equal(direction * reach, rest.Offset);
+        float finalStep = MathF.Abs(rest.Offset - near.Offset);
+        Assert.InRange(finalStep, 0f, reach * 0.0002f);
+        Assert.True(finalStep < MathF.Abs(near.Offset - early.Offset));
+    }
+
+    [Theory]
+    [InlineData(3f)]
+    [InlineData(7f)]
+    public void EasedWalkStaysMonotonicAndWithinWorkplace(float reach)
+    {
+        float edge = MathF.Asin(0.8f);
+        float previous = -reach;
+        for (int i = 0; i <= 40; i++)
+        {
+            float angle = edge * (i / 20f - 1f);
+            float offset = EstateWalkerPace.Sample(angle, reach).Offset;
+            Assert.InRange(offset, previous - 0.00001f, reach + 0.00001f);
+            Assert.Equal(-offset, EstateWalkerPace.Sample(-angle, reach).Offset, 5);
+            previous = offset;
+        }
+    }
+
     [Fact]
     public void ZeroReachNeverWalks()
     {

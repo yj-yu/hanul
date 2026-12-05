@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_two_bells_witness_02_margin",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "명부 가장자리의 날짜",
+    "en": "The Date at the Edge of the Roll"
+  },
+  "text": {
+    "ko": "바람재 게시판에는 입증된 죽음이 차례대로 적혔다. {subjectTopic} 그 아래에 작은 종이를 붙였다. 누가 어느 집에서 불려 갔는지는 비워 두고, 돌아오지 않은 날만 썼다. 서리는 그 종이에 도장이 없으니 장부로 옮길 수 없다고 했다. 당신이 돌아설 때에도 {subjectTopic} 두 손으로 종이를 누르고 있었다.",
+    "en": "The board lists the deaths the court could establish. Below it, {subject} pins a small sheet. It carries the date someone never came back. The name and house are blank. A clerk says it cannot enter the book without a seal. When you turn to go, {subject} still has both hands on the paper."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_two_bells_witness_01_public",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_public",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_public",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "우리 집 이름은 아직 붙어 있지요. 그 아래 날짜도 한 번 읽어 주겠어요?",
+    "en": "Our name is still up there. Will you read the date underneath it, too?"
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_witness_01_public",
+    "text": {
+      "ko": "공식 명부 아래에는 도장 받지 못한 날짜가 매달렸다.",
+      "en": "An unsealed date hung below the official roll."
+    }
+  }
+}

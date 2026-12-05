@@ -8,7 +8,9 @@ internal sealed partial class TownSpatialView
     private const float MaxFieldBridgeCrown = 5.8f;
     private const int FieldBridgeSections = 10;
     private const float MountainTrailRow = 210f;
-    private readonly List<Rect2> _fieldBridgeSpans = new();
+    private readonly List<FieldBridgeSpan> _fieldBridgeSpans = new();
+    private const int ActorGroundCacheSize = 128;
+    private (Vector2 Point, float Height, bool Present)[]? _actorGroundCache;
     private FieldRelief? _fieldRelief;
     private Texture2D? _fieldRockAlbedo;
     private bool _fieldRockAlbedoLoaded;
@@ -16,14 +18,41 @@ internal sealed partial class TownSpatialView
     private Vector3 GroundSpatial(Vector2 at, float above = 0f) =>
         Spatial(at, above + (TryTownBridgeHeight(at, out float bridge) ? bridge : FieldSurfaceLevel(at)));
 
+    // Reuse exact heights for actor placement, shadows, and repeated screen projections.
+    // The terrain builder and inverse pointer rays still sample their original surface directly.
+    private Vector3 GroundActorSpatial(Vector2 at, float above = 0f)
+    {
+        if (_fieldRelief is null)
+        {
+            return GroundSpatial(at, above);
+        }
+
+        var cache = _actorGroundCache ??= new (Vector2 Point, float Height, bool Present)[ActorGroundCacheSize];
+        ref var sample = ref cache[at.GetHashCode() & (ActorGroundCacheSize - 1)];
+        if (!sample.Present || sample.Point != at)
+        {
+            sample = (at, FieldSurfaceLevel(at), true);
+        }
+        return Spatial(at, above + sample.Height);
+    }
+
+    private void ClearActorGroundCache()
+    {
+        if (_actorGroundCache is { } cache)
+        {
+            Array.Clear(cache);
+        }
+    }
+
     private float FieldSurfaceLevel(Vector2 at)
     {
         float ground = _fieldRelief?.Height(at) ?? 0f;
-        foreach (Rect2 span in _fieldBridgeSpans)
+        foreach (FieldBridgeSpan bridge in _fieldBridgeSpans)
         {
+            Rect2 span = bridge.Bounds;
             if (span.HasPoint(at))
             {
-                float width = span.Size.X / FieldBridgeSections;
+                float width = bridge.SectionWidth;
                 float section = (at.X - span.Position.X) / width;
                 float left = span.Position.X + Mathf.Floor(section) * width;
                 float surface = Mathf.Lerp(FieldBridgeSurface(span, left), FieldBridgeSurface(span, left + width),
@@ -39,6 +68,26 @@ internal sealed partial class TownSpatialView
         float across = Mathf.Clamp((x - span.Position.X) / span.Size.X * 2f - 1f, -1f, 1f);
         float crown = Mathf.Clamp(span.Size.X * 0.055f, 2.1f, MaxFieldBridgeCrown);
         return FieldBridgeDeckHeight + (1f - across * across) * crown;
+    }
+
+    private readonly record struct FieldBridgeSpan(Rect2 Bounds, float SectionWidth, FieldBridgeSlope[] Deck);
+    private readonly record struct FieldBridgeSlope(float Left, float Right, float Low, float Slope);
+
+    private static FieldBridgeSpan BuildFieldBridgeSpan(Rect2 span)
+    {
+        float width = span.Size.X / FieldBridgeSections;
+        float left = span.Position.X;
+        float low = FieldBridgeSurface(span, left);
+        var deck = new FieldBridgeSlope[FieldBridgeSections];
+        for (int index = 0; index < deck.Length; index++)
+        {
+            float right = span.Position.X + (index + 1) * width;
+            float high = FieldBridgeSurface(span, right);
+            deck[index] = new FieldBridgeSlope(left, right, low, (high - low) / width);
+            left = right;
+            low = high;
+        }
+        return new FieldBridgeSpan(span, width, deck);
     }
 
     private Texture2D? FieldRockAlbedo()
@@ -57,13 +106,31 @@ internal sealed partial class TownSpatialView
         return _fieldRockAlbedo;
     }
 
+    private const int FacingCacheSize = 16;
+    private (Vector2 Heading, Vector2 Projection, bool Present)[]? _facingProjections;
     private Vector2? _projectedFacingOrigin;
 
     internal Vector2 FieldDirection(Vector2 direction)
     {
-        // The direction endpoint changes with each actor. Their reference point is shared by this camera.
-        Vector2 origin = _projectedFacingOrigin ??= ProjectToView(_followFocus);
-        return ProjectToView(_followFocus + Spatial(direction)) - origin;
+        // Walkers often share a heading. Keep the exact projected vector used by their sprite-facing thresholds.
+        var projections = _facingProjections ??= new (Vector2 Heading, Vector2 Projection, bool Present)[FacingCacheSize];
+        ref var sample = ref projections[direction.GetHashCode() & (FacingCacheSize - 1)];
+        if (!sample.Present || sample.Heading != direction)
+        {
+            Vector2 origin = _projectedFacingOrigin ??= ProjectToView(_followFocus);
+            sample = (direction, ProjectToView(_followFocus + Spatial(direction)) - origin, true);
+        }
+        return sample.Projection;
+    }
+
+    private void InvalidateFacingProjections()
+    {
+        if (_projectedFacingOrigin is null)
+        {
+            return;
+        }
+        Array.Clear(_facingProjections!);
+        _projectedFacingOrigin = null;
     }
 
     internal Vector2 FieldWalkDirection(Vector2 world, Vector2 screen)
@@ -71,6 +138,21 @@ internal sealed partial class TownSpatialView
         float height = FieldSurfaceLevel(world);
         Vector2 view = ProjectToView(Spatial(world, height));
         return ViewToGround(view + screen, height) - ViewToGround(view, height);
+    }
+
+    internal bool TryProjectFieldGround(Vector2 world, out Vector2 screen)
+    {
+        Vector3 ground = GroundSpatial(world);
+        Transform3D pose = _visibleGroundPose ?? _camera.GlobalTransform;
+        float depth = (pose.Origin - ground).Dot(pose.Basis.Z);
+        if (depth <= CameraNear || depth >= CameraFar)
+        {
+            screen = default;
+            return false;
+        }
+
+        screen = ProjectToView(ground);
+        return true;
     }
 
     internal static float CliffValleySide(Vector2 bearing)
@@ -141,34 +223,30 @@ internal sealed partial class TownSpatialView
         Vector2 atCrown = FieldLocal(origin + direction * ((FieldBridgeDeckHeight + MaxFieldBridgeCrown - origin.Y) / direction.Y));
         Vector2 atBase = FieldLocal(origin + direction * ((FieldBridgeDeckHeight - origin.Y) / direction.Y));
         Rect2 corridor = new Rect2(atCrown, Vector2.Zero).Expand(atBase).Grow(0.001f);
-        foreach (Rect2 span in _fieldBridgeSpans)
+        foreach (FieldBridgeSpan bridge in _fieldBridgeSpans)
         {
+            Rect2 span = bridge.Bounds;
             if (!span.Intersects(corridor))
             {
                 continue;
             }
 
-            float width = span.Size.X / FieldBridgeSections;
-            float left = span.Position.X;
-            float low = FieldBridgeSurface(span, left);
-            for (int section = 0; section < FieldBridgeSections; section++)
+            foreach (FieldBridgeSlope section in bridge.Deck)
             {
-                float right = span.Position.X + (section + 1) * width;
-                float high = FieldBridgeSurface(span, right);
-                float slope = (high - low) / width;
-                float closing = slope * direction.X - direction.Y;
+                float closing = section.Slope * direction.X - direction.Y;
                 if (closing > 0.00001f)
                 {
-                    float distance = (origin.Y - low - (origin.X - left) * slope) / closing;
-                    Vector2 hit = FieldLocal(origin + direction * distance);
-                    if (distance >= 0f && distance < nearest && hit.X >= left - 0.001f && hit.X <= right + 0.001f
-                        && hit.Y >= span.Position.Y && hit.Y < span.End.Y)
+                    float distance = (origin.Y - section.Low - (origin.X - section.Left) * section.Slope) / closing;
+                    if (distance >= 0f && distance < nearest)
                     {
-                        nearest = distance;
+                        Vector2 hit = FieldLocal(origin + direction * distance);
+                        if (hit.X >= section.Left - 0.001f && hit.X <= section.Right + 0.001f
+                            && hit.Y >= span.Position.Y && hit.Y < span.End.Y)
+                        {
+                            nearest = distance;
+                        }
                     }
                 }
-                left = right;
-                low = high;
             }
         }
         return nearest;
@@ -278,8 +356,8 @@ internal sealed partial class TownSpatialView
         int eastSteps = terrainColumns - 1 - westSteps;
         relief.Cache(start, end, terrainColumns, rows);
         // The height and normal grid stays at full resolution for roads, actors and picking.
-        // Channels and the bespoke mountain trail retain their own surface subdivisions.
-        bool plainGrid = river is null && !relief.MountainPass && relief.TravelBank is null;
+        // Channels, volcanic ridges and the bespoke mountain trail retain their own surface subdivisions.
+        bool plainGrid = river is null && !relief.MountainPass && relief.TravelBank is null && relief.VolcanicRidge is null;
         List<int>? sampledColumns = plainGrid ? FieldSurfaceSamples(start.X, end.X, playableSize.X, columns) : null;
         List<int>? sampledRows = relief.MountainPass ? MountainSurfaceRows(start.Y, end.Y, rows)
             : plainGrid ? FieldSurfaceSamples(start.Y, end.Y, playableSize.Y, rows) : null;
@@ -362,7 +440,12 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        _ground.Mesh = ReliefSurface(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+        ArrayMesh mesh = ReliefSurface(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+        if (relief.MountainPass)
+        {
+            AddMountainApron(mesh, material, relief, start, end, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+        }
+        _ground.Mesh = mesh;
 
         float ChannelColumn(float centre, float span, int column)
         {
@@ -377,6 +460,74 @@ internal sealed partial class TownSpatialView
             }
             return Mathf.Lerp(centre + span, end.X, (across - channelSteps) / (float)eastSteps);
         }
+    }
+
+    private static void AddMountainApron(ArrayMesh mesh, Material material, FieldRelief relief,
+        Vector2 start, Vector2 end, int columns, int rows, Vector3[] inner, Vector3[] innerNormals,
+        Vector2[] innerUv, Color[]? innerCover)
+    {
+        // Continue the same height field with coarse, widening bands. The first band shares the exact terrain edge.
+        ReadOnlySpan<float> bands = [0f, 24f, 48f, 74f, 103f, 136f, 174f, 218f, 269f, 329f,
+            399f, 481f, 577f, 687f, 814f, 960f];
+        int rimWidth = 2 * (columns + rows - 2) + 1;
+        var edge = new int[rimWidth];
+        int cursor = 0;
+        for (int x = columns - 1; x >= 0; x--)
+        {
+            edge[cursor++] = x;
+        }
+        for (int y = 1; y < rows; y++)
+        {
+            edge[cursor++] = y * columns;
+        }
+        for (int x = 1; x < columns; x++)
+        {
+            edge[cursor++] = (rows - 1) * columns + x;
+        }
+        for (int y = rows - 2; y >= 0; y--)
+        {
+            edge[cursor++] = y * columns + columns - 1;
+        }
+
+        var positions = new Vector3[bands.Length * rimWidth];
+        var normals = new Vector3[positions.Length];
+        var uvs = new Vector2[positions.Length];
+        var cover = innerCover is null ? null : new Color[positions.Length];
+        Vector2 centre = (start + end) * 0.5f;
+        Vector2 half = (end - start) * 0.5f;
+        for (int col = 0; col < rimWidth; col++)
+        {
+            int source = edge[col];
+            Vector2 point = innerUv[source];
+            float across = point.Y - relief.TrailY(point.X) + MountainTrailRow;
+            Vector2 direction = (new Vector2(point.X, across) - centre) / half;
+            // Stretch the walls around the valley, retaining the across-stream sample positions in its floor.
+            direction.Y *= Mathf.SmoothStep(254f, half.Y, Mathf.Abs(across - centre.Y));
+            positions[col] = inner[source];
+            normals[col] = innerNormals[source];
+            uvs[col] = point;
+            if (cover is not null)
+            {
+                cover[col] = innerCover![source];
+            }
+
+            for (int row = 1; row < bands.Length; row++)
+            {
+                int index = row * rimWidth + col;
+                Vector2 at = new Vector2(point.X, across) + direction * bands[row];
+                at.Y += relief.TrailY(at.X) - MountainTrailRow;
+                positions[index] = Spatial(at, relief.Height(at));
+                uvs[index] = at;
+                float slopeX = relief.Height(at + Vector2.Right * 7f) - relief.Height(at - Vector2.Right * 7f);
+                float slopeZ = relief.Height(at + Vector2.Down * 7f) - relief.Height(at - Vector2.Down * 7f);
+                normals[index] = new Vector3(-slopeX, 14f, -slopeZ / DepthScale).Normalized();
+                if (cover is not null)
+                {
+                    cover[index] = new Color(0f, relief.SeasonExposure(at), 0f);
+                }
+            }
+        }
+        ReliefSurface(material, rimWidth, bands.Length, positions, normals, uvs, cover, mesh);
     }
 
     private static List<int> FieldSurfaceSamples(float start, float end, float playableEnd, int count)
@@ -414,7 +565,7 @@ internal sealed partial class TownSpatialView
     }
 
     private static ArrayMesh ReliefSurface(Material material, int columns, int rows, Vector3[] positions,
-        Vector3[] normals, Vector2[] uvs, Color[]? cover)
+        Vector3[] normals, Vector2[] uvs, Color[]? cover, ArrayMesh? target = null)
     {
         int strips = rows - 1;
         var indices = new int[(columns - 1) * strips * 6];
@@ -444,9 +595,9 @@ internal sealed partial class TownSpatialView
             channels[(int)Mesh.ArrayType.Color] = cover;
         }
         channels[(int)Mesh.ArrayType.Index] = indices;
-        var mesh = new ArrayMesh();
+        ArrayMesh mesh = target ?? new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, channels);
-        mesh.SurfaceSetMaterial(0, material);
+        mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, material);
         return mesh;
     }
 }

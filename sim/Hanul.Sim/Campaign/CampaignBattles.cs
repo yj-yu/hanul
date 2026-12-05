@@ -6,6 +6,9 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Campaign;
 
+/// <summary>One army's choice of technique for a single pending battle.</summary>
+public readonly record struct BattleTechniqueChoice(int ArmyId, bool EquipSignature);
+
 /// <summary>
 /// The hand-off between the map and the field: a <see cref="PendingBattle"/> becomes a <see cref="BattleSetup"/> with the
 /// two armies' squads laid out, and a finished <see cref="BattleWorld"/> becomes the <see cref="BattleOutcome"/> the map
@@ -24,8 +27,9 @@ public static class CampaignBattles
     /// Army A fights from the left (side 0) and army B from the right (side 1), unless <paramref name="armyBOnLeft"/>
     /// swaps them so a player whose army is B still commands side 0.
     /// </summary>
-    public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false) =>
-        WithSpirit(world, battle, LaidOut(world, battle, seed, armyBOnLeft), armyBOnLeft);
+    public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false,
+        BattleTechniqueChoice? technique = null) =>
+        WithSpirit(world, battle, LaidOut(world, battle, seed, armyBOnLeft, technique), armyBOnLeft);
 
     /// <summary>Regional gratitude needed for townsfolk to offer a field survey to their benefactor.</summary>
     public const int LocalSurveyGratitude = 20;
@@ -72,7 +76,10 @@ public static class CampaignBattles
         return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region, right).Total, world.SpiritOf(right, left.Faction, battle.Region, left).Total);
     }
 
-    private static BattleSetup LaidOut(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft)
+    private static GeneralStats BattleStats(CampaignWorld world, Army army, BattleTechniqueChoice? technique) =>
+        world.GeneralStatsFor(army, technique is { } choice && choice.ArmyId == army.Id ? choice.EquipSignature : null);
+
+    private static BattleSetup LaidOut(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft, BattleTechniqueChoice? technique)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
@@ -82,7 +89,7 @@ public static class CampaignBattles
         Terrain terrain = world.RegionData(battle.Region).Terrain;
         if (AssaultOf(world, battle) is Assault assault && assault.Attacker == left.Id)
         {
-            return AssaultSetup(world, battle, seed, left, right, assault, Blocks(left), Blocks(right));
+            return AssaultSetup(world, battle, seed, left, right, assault, Blocks(left), Blocks(right), technique: technique);
         }
 
         return BattleSetup.FromArmies(
@@ -93,8 +100,8 @@ public static class CampaignBattles
             right.Culture,
             Blocks(right),
             terrain,
-            world.GeneralStatsFor(left),
-            world.GeneralStatsFor(right),
+            BattleStats(world, left, technique),
+            BattleStats(world, right, technique),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
             Veterans(left, 1),
             Veterans(right, 1),
@@ -147,13 +154,14 @@ public static class CampaignBattles
     /// result as the command the host submits. The battle seed comes from <see cref="SeedFor"/>, so every peer that
     /// fights it headless gets the same answer.
     /// </summary>
-    public static BattleResultCommand FightHeadless(CampaignWorld world, PendingBattle battle, int maxTicks, int playerId, int sequence)
+    public static BattleResultCommand FightHeadless(CampaignWorld world, PendingBattle battle, int maxTicks, int playerId, int sequence,
+        BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
         ulong seed = SeedFor(world.Seed, battle);
         bool bLeft = AssaultFromB(world, battle);
-        BattleSetup setup = Setup(world, battle, seed, bLeft);
+        BattleSetup setup = Setup(world, battle, seed, bLeft, technique);
         BattleOutcome outcome = Fight(setup, seed, maxTicks, bLeft);
         return ResultCommand(world, battle, outcome, playerId, sequence);
     }
@@ -325,7 +333,8 @@ public static class CampaignBattles
         Assault assault,
         List<(ContentId Unit, int Count)> besiegers,
         List<(ContentId Unit, int Count)> holders,
-        int divisor = 1)
+        int divisor = 1,
+        BattleTechniqueChoice? technique = null)
     {
         if (assault.Manor is int manorId && world.ManorById(manorId) is Manor manor)
         {
@@ -342,8 +351,8 @@ public static class CampaignBattles
             holders,
             assault.Works,
             world.RegionData(battle.Region).Terrain,
-            world.GeneralStatsFor(left),
-            world.GeneralStatsFor(right),
+            BattleStats(world, left, technique),
+            BattleStats(world, right, technique),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
             assault.Kit,
             Veterans(left, divisor),
@@ -539,7 +548,9 @@ public sealed class HeadlessBatch
     /// Optional: how much smaller to field each battle (1 = full size); see <see cref="CampaignBattles.FightScaledHeadless"/>.
     /// The result is the same command that call would give.
     /// </param>
-    public static HeadlessBatch Prepare(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, Func<PendingBattle, int>? divisorOf = null)
+    /// <param name="technique">An optional one-battle technique choice for an army fielded at full strength.</param>
+    public static HeadlessBatch Prepare(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks,
+        Func<PendingBattle, int>? divisorOf = null, BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battles);
@@ -556,7 +567,9 @@ public sealed class HeadlessBatch
             bool manor = world.ManorSiegeOf(battles[i]) is not null;
             divisors[i] = manor ? 1 : Math.Max(1, divisorOf?.Invoke(battles[i]) ?? 1);
             bLeft[i] = CampaignBattles.AssaultFromB(world, battles[i]);
-            setups[i] = CampaignBattles.ScaledSetup(world, battles[i], seeds[i], divisors[i], bLeft[i]);
+            setups[i] = divisors[i] == 1
+                ? CampaignBattles.Setup(world, battles[i], seeds[i], bLeft[i], technique)
+                : CampaignBattles.ScaledSetup(world, battles[i], seeds[i], divisors[i], bLeft[i]);
         }
 
         return new HeadlessBatch(list, setups, seeds, divisors, bLeft, maxTicks);

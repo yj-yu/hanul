@@ -106,6 +106,18 @@ public class FormationAndGridTests
         Assert.Equal(new[] { 0, 1, 3 }, results);
     }
 
+    [Theory]
+    [InlineData(1, 8, 0)]
+    [InlineData(1, 9, 1)]
+    [InlineData(1, 2, 4)]
+    [InlineData(0, -20, 0)]
+    [InlineData(7, 40, 0)]
+    public void GridCellLowerBoundIncludesSharedEdgesAndClampedCoordinates(int cell, int coordinate, int expected)
+    {
+        var grid = new SpatialGrid(32, 4, 0);
+        Assert.Equal(Fix64.FromInt(expected), grid.CellAxisDistanceSquared(Fix64.FromInt(coordinate), cell));
+    }
+
     private static Soldier Alive(int id, int x, int y) => new()
     {
         Id = id,

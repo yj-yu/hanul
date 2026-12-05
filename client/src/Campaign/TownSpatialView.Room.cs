@@ -77,7 +77,7 @@ internal sealed partial class TownSpatialView
         {
             AddSanctuaryWindowLight(bounds);
         }
-        foreach (float frac in new[] { 0.125f, 0.425f, 0.725f })
+        foreach (float frac in RoomWindowFractions)
         {
             var light = new OmniLight3D
             {
@@ -174,7 +174,7 @@ internal sealed partial class TownSpatialView
             float day = RoomDaylight(hour);
             GradeRoomWindowFloor(day);
             _roomStage?.SetShaderParameter("daylight", day);
-            _sun.RotationDegrees = new Vector3(-44f, 148f, 0f);
+            _sun.RotationDegrees = RoomSunAngles;
             _sun.LightColor = new Color("#9ba7c7").Lerp(new Color("#f5d7ad"), day);
             _sun.LightEnergy = Mathf.Lerp(0.07f, 0.36f, day);
             if (_roomEnvironment is { } environment)
@@ -206,7 +206,7 @@ internal sealed partial class TownSpatialView
 
         _roomRotation = _camera.Rotation;
         _roomCameraZoom = zoom;
-        _projectedFacingOrigin = null;
+        InvalidateFacingProjections();
         Basis basis = _camera.Basis;
         UpdateRoomCutaway(basis.Z.X);
         Vector3 origin = Spatial(_roomBounds.GetCenter(), _roomWallHeight / 2f);

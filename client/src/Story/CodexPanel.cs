@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -71,11 +72,7 @@ public partial class CodexPanel : Panel
         Widgets.Skin(this, "panel_title");
         Visible = false;
         PanelChrome.MakeDraggable(this, "codex");
-        AddChild(PanelChrome.CloseButton(PanelWidth, "G / Esc", () =>
-        {
-            Close();
-            GameAudio.Play("bookClose", -8f, 100);
-        }));
+        AddChild(PanelChrome.CloseButton(PanelWidth, "G / Esc", Close));
 
         AddChild(new TextureRect { Texture = UiKit.Icon("book"), Position = new Vector2(12, 9), MouseFilter = MouseFilterEnum.Ignore });
         AddChild(Widgets.Text(Loc.T("천추 도감"), TextStyle.Heading, new Vector2(25, 6), color: UiPalette.GoldHi));
@@ -297,8 +294,11 @@ public partial class CodexPanel : Panel
             Button shelf = ShelfButton(label, icon);
             shelf.Pressed += () =>
             {
-                GameAudio.Play("bookFlip1", -12f, 80);
-                ShowShelf(key);
+                if (key != _shelf)
+                {
+                    GameAudio.Play("bookFlip1", -12f, 80);
+                    ShowShelf(key);
+                }
             };
             _shelfColumn!.AddChild(shelf);
             _shelves.Add(shelf);
@@ -465,8 +465,11 @@ public partial class CodexPanel : Panel
         button.TooltipText = known ? text : string.Empty;
         button.Pressed += () =>
         {
-            GameAudio.Play("bookFlip2", -12f, 80);
-            Select(key);
+            if (CodexNavigation.IsNewEntry(_selected, key))
+            {
+                GameAudio.Play("bookFlip2", -12f, 80);
+                Select(key);
+            }
         };
         _list!.AddChild(button);
         _entries.Add(button);
@@ -757,22 +760,23 @@ public partial class CodexPanel : Panel
             {
                 int at = _shelfKeys.IndexOf(_shelf);
                 bool back = key.Keycode == Key.Left || (key.Keycode == Key.Tab && key.ShiftPressed);
-                int next = (at + (back ? -1 : 1) + _shelfKeys.Count) % _shelfKeys.Count;
-                GameAudio.Play("bookFlip1", -12f, 80);
-                ShowShelf(_shelfKeys[next]);
+                int next = CodexNavigation.Step(at, _shelfKeys.Count, back, wrap: true);
+                if (next >= 0)
+                {
+                    GameAudio.Play("bookFlip1", -12f, 80);
+                    ShowShelf(_shelfKeys[next]);
+                }
                 return true;
             }
 
             case Key.Up or Key.Down:
             {
-                if (_entryKeys.Count == 0)
+                int at = _entryKeys.IndexOf(_selected);
+                int next = CodexNavigation.Step(at, _entryKeys.Count, key.Keycode == Key.Up, wrap: false);
+                if (next >= 0 && CodexNavigation.IsNewEntry(_selected, _entryKeys[next]))
                 {
-                    return true;
+                    Select(_entryKeys[next]);
                 }
-
-                int at = Math.Max(0, _entryKeys.IndexOf(_selected));
-                int next = Math.Clamp(at + (key.Keycode == Key.Down ? 1 : -1), 0, _entryKeys.Count - 1);
-                Select(_entryKeys[next]);
                 return true;
             }
         }
