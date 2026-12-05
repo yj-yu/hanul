@@ -145,6 +145,18 @@ public sealed partial class CampaignWorld
             .Take(RoadLeadLimit).Select(c => c.Lead).ToArray();
     }
 
+    /// <summary>The first stop on the fastest known road to each reachable destination, or -1 where there is no route.</summary>
+    public IReadOnlyList<int> RoadFirstStops(Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!IsHero(hero.Id) || hero.TravelTo >= 0 || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } explorer)
+        {
+            return Array.Empty<int>();
+        }
+
+        return KnownRoads(hero, LocationOf(hero), explorer).First;
+    }
+
     /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>
     public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination)
     {

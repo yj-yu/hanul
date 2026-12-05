@@ -2070,6 +2070,7 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         layer.AddChild(_explorePanel);
         _explorePanel.JournalMapRequested += OpenRoadMap;
+        _explorePanel.PlanJournalRoute = region => _run is { } run && _peoplePanel?.OpenRoadDestination(run, region) == true;
         _explorePanel.JournalMarketRequested += OpenReportedMarket;
         _explorePanel.JournalStoryRequested += OpenChronicleBeat;
         _explorePanel.BanditReportRequested += ShowBanditReport;
@@ -2080,8 +2081,17 @@ public partial class CampaignScene : Node2D
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
         _peoplePanel.RoadDepartureRequested += region =>
         {
+            if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.TravelObstacle(hero, region) is not null)
+            {
+                return;
+            }
+
             OpenRoadMap(region);
-            _run?.Travel(region);
+            run.Travel(region);
+            if (!run.Time.Running)
+            {
+                run.StepOnce(wait: false);
+            }
         };
         _peoplePanel.RoadFieldsRequested += EnterFields;
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);

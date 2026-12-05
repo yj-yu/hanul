@@ -365,9 +365,11 @@ public partial class ExplorePanel : Control
         }
 
         _builtTick = _run.World.Tick;
+        _journalFirstStops = null;
         _filter!.Visible = _page != PostcardsPage;
         foreach (Node child in _rows.GetChildren())
         {
+            _rows.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -611,14 +613,7 @@ public partial class ExplorePanel : Control
             }
 
             int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
-            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
-            map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            map.Pressed += () =>
-            {
-                Close();
-                JournalMapRequested?.Invoke(mapRegion);
-            };
-            row.AddChild(map);
+            row.AddChild(DestinationActions(run, mapRegion));
         }
 
         RoadDepartureQuote? PromisedDeparture(SagaVisit visit) =>
@@ -660,14 +655,20 @@ public partial class ExplorePanel : Control
 
             string where = _run!.RegionName(site.Region);
             string head = $"{ExploreText.Glyph(world.KindOf(site).Category)} {landmark.Names.Local()}, {where}{(landmark.Shard ? Loc.T(", 별 조각") : string.Empty)}";
-            _rows!.AddChild(Row(head, known == SiteKnowledge.Visited ? UiPalette.GoldHi : known == SiteKnowledge.Found ? UiPalette.Jade : UiPalette.Sky));
+            var entry = new VBoxContainer();
+            _rows!.AddChild(entry);
+            entry.AddChild(Row(head, known == SiteKnowledge.Visited ? UiPalette.GoldHi : known == SiteKnowledge.Found ? UiPalette.Jade : UiPalette.Sky));
             string text = known == SiteKnowledge.Rumoured ? Loc.T("소문만 들었다.") : landmark.Text.Local();
             if (known == SiteKnowledge.Visited && landmark.Lore is { } lore)
             {
                 text += " " + lore.Local();
             }
 
-            _rows.AddChild(Row("    " + text, UiPalette.CreamLo, wrap: true));
+            entry.AddChild(Row("    " + text, UiPalette.CreamLo, wrap: true));
+            if (explorer.Regions[site.Region] != RegionKnowledge.Unknown)
+            {
+                entry.AddChild(DestinationActions(_run, site.Region));
+            }
         }
     }
 
