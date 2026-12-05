@@ -251,6 +251,13 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        // Re-selecting the current destination is not a new departure. Keep the arrival time,
+        // packed rations and road encounter state; resuming a halted ride uses HaltOnWayCommand.
+        if (command.Region == hero.TravelTo)
+        {
+            return;
+        }
+
         if (command.Region == hero.Region)
         {
             _roadDepartures.Remove(hero.Id);
