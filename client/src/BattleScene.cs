@@ -641,6 +641,12 @@ public partial class BattleScene : Node2D
 
         if (_resultShown && @event is InputEventKey { Pressed: true, Echo: false } resultKey)
         {
+            GetViewport().SetInputAsHandled();
+            if (SceneFade.Busy || _result?.HandleKey(resultKey) == true)
+            {
+                return;
+            }
+
             if (resultKey.Keycode == Key.Escape && CampaignHandoff.Active)
             {
                 // Leaving the result goes back to the map with the outcome, never out of the game.
