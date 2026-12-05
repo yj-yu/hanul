@@ -28,6 +28,7 @@ public partial class PeoplePanel
     private bool _showSailingOnly;
     private (int Junction, RoadItinerary Route)? _queuedRoad;
     private int _queuedDestination = -1;
+    private int[]? _comparingPinnedStops;
     private int _roadArrival = -1;
     private int _unreachableRoadStop = -1;
     private int? _builtEbbDestination;
@@ -363,13 +364,16 @@ public partial class PeoplePanel
         _mapRoadDestination = _mapRoadVisitPerson = _builtFamilyVisitTown = _builtFamilyVisitOrigin = -1;
         _changingFamilyRoute = false;
         _mapRoadReason = null;
+        _comparingPinnedStops = null;
         _mapRoadSchool = null;
         _showContinuationOnly = _showSailingOnly = false;
     }
 
-    private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead, ContentId? school = null, int visitPerson = -1)
+    private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead,
+        ContentId? school = null, int visitPerson = -1, bool replacingPath = false)
     {
-        if (_changingFamilyRoute && (run.RoadEbbDestination ?? run.ReadyRoadEbbDestination) is int awaited && stops[0] != awaited)
+        if ((_changingFamilyRoute || replacingPath) && (run.RoadEbbDestination ?? run.ReadyRoadEbbDestination) is int awaited
+            && stops[0] != awaited)
         {
             run.ClearRoadEbb();
         }
@@ -382,8 +386,17 @@ public partial class PeoplePanel
             run.FamilyVisit = new SavedFamilyVisit(hero.Id, stops[^1], visitPerson);
         else if (run.FamilyVisit is { } family && origin != family.Region && stops[^1] != family.Region)
             run.FamilyVisit = null;
-        _queuedRoad = null;
-        _queuedDestination = -1;
+        if (!replacingPath)
+        {
+            _queuedRoad = null;
+            _queuedDestination = -1;
+        }
+        else if (_queuedDestination >= 0)
+        {
+            int destination = stops[^1];
+            _queuedRoad = run.World.RoadContinuation(hero, destination, _queuedDestination) is { } route
+                ? (destination, route) : null;
+        }
         StoreRoadPlan(run);
         ClearMapRoadDestination();
         _roadArrival = -1;
@@ -417,9 +430,11 @@ public partial class PeoplePanel
             : world.RoadItineraries(hero, destination);
 
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
-        RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1)
+        RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
+        IReadOnlyList<RoadItinerary>? replacementRoutes = null)
     {
-        IReadOnlyList<RoadItinerary> routes = RoadRoutes(run.World, hero, destination, sailingOnly);
+        bool replacingPath = replacementRoutes is not null;
+        IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly);
         if (sailingOnly && routes.Count == 0)
         {
             Add(Loc.T("지금 이 나루에서 확인할 수 있는 해로가 없다."), UiPalette.Muted, wrap: true, entry: entry);
@@ -484,7 +499,7 @@ public partial class PeoplePanel
             }
             var actions = new VBoxContainer();
             lines.AddChild(actions);
-            Button show = HotkeyButtons.Make(Loc.T("이 경로를 지도에 표시"));
+            Button show = HotkeyButtons.Make(replacingPath ? Loc.T("이 경로로 바꾸기") : Loc.T("이 경로를 지도에 표시"));
             show.Pressed += () => SelectRoute(RoadChoice.Preview);
             actions.AddChild(show);
             Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
@@ -522,7 +537,7 @@ public partial class PeoplePanel
                 }
 
                 int origin = run.World.LocationOf(hero);
-                PinRoad(run, hero, origin, route.Regions.ToArray(), lead, school, visitPerson);
+                PinRoad(run, hero, origin, route.Regions.ToArray(), lead, school, visitPerson, replacingPath);
                 if (wait)
                 {
                     Rebuild();
@@ -704,6 +719,7 @@ public partial class PeoplePanel
         bool ready = next >= 0 && run.ReadyRoadEbbDestination == next;
         bool floodRisk = ready && run.World.ForecastTidalDeparture(hero, next) is { FloodNow: true };
         bool seasonalClosure = next >= 0 && hero.TravelTo < 0 && run.World.TravelObstacle(hero, next) == "seasonal_crossing";
+        bool interrupted = plan.Leg < 0 || seasonalClosure;
         if (seasonalClosure)
         {
             string message = run.World.ForecastSeasonalDeparture(hero, next) is int departure
@@ -749,6 +765,7 @@ public partial class PeoplePanel
             }
             if (ticks < 0)
             {
+                interrupted = true;
                 Add(Loc.T("예상 시각에 계절길을 건널 수 없다."), UiPalette.Vermilion, wrap: true, entry: entry);
             }
             else
@@ -799,6 +816,11 @@ public partial class PeoplePanel
 
         var shownFamilyVisit = _builtPinnedFamilyVisit;
         bool familyAway = shownFamilyVisit is { } shown && shown.Town != shown.Visit.Region;
+        if (interrupted && !familyAway && !waiting && !ready && hero.TravelTo < 0
+            && _mapRoadDestination < 0 && _mapRoadVisitPerson < 0)
+        {
+            AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg);
+        }
         var actions = new HBoxContainer();
         entry.AddChild(actions);
         if (waiting)
@@ -929,11 +951,46 @@ public partial class PeoplePanel
             _queuedRoad = null;
             _queuedDestination = -1;
             _unreachableRoadStop = -1;
+            _comparingPinnedStops = null;
             StoreRoadPlan(run);
             Rebuild();
         };
         actions.AddChild(clear);
         entry.AddChild(new HSeparator());
+    }
+
+    private void AddPinnedRouteAlternatives(VBoxContainer entry, CampaignRun run, Character hero, int here, int leg)
+    {
+        if (_pinnedRoad is not { } pin)
+            return;
+
+        int destination = pin.Stops[^1];
+        IEnumerable<int> remaining = leg >= 0 ? pin.Stops.Skip(leg) : Array.Empty<int>();
+        RoadItinerary[] alternatives = run.World.RoadItineraries(hero, destination)
+            .Where(route => !route.Regions.SequenceEqual(remaining)).ToArray();
+        if (alternatives.Length == 0)
+        {
+            Add(Loc.T("지금 확인할 수 있는 다른 길이 없다."), UiPalette.Muted, wrap: true, entry: entry);
+            return;
+        }
+
+        bool expanded = ReferenceEquals(_comparingPinnedStops, pin.Stops);
+        FamilyRouteLocation? family = _builtPinnedFamilyVisit;
+        bool StillHere() => _run == run && BookOpen && _page == RoadPage && hero.TravelTo < 0
+            && run.World.LocationOf(hero) == here && ReferenceEquals(_pinnedRoad?.Stops, pin.Stops)
+            && PinnedFamilyVisit(run, hero, here) == family;
+
+        Button compare = HotkeyButtons.Make(expanded ? Loc.T("경로 접기") : Loc.T("다른 길 비교"), "map");
+        compare.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        compare.Pressed += () =>
+        {
+            if (StillHere())
+                _comparingPinnedStops = expanded ? null : pin.Stops;
+            Rebuild();
+        };
+        entry.AddChild(compare);
+        if (expanded)
+            AddRouteChoices(entry, run, hero, destination, pin.Lead, StillHere, replacementRoutes: alternatives);
     }
 
     private static string? DepartureExpenses(CampaignRun run, Character hero, int destination) =>

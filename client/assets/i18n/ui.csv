@@ -5661,3 +5661,6 @@ M 건설 장부로,M Back to construction
 "{0} ({1}명), 약 {2}초","{0} ({1} troops), ~{2}s"
 "{0}개 투입, 첫 도착 약 {1}초","{0} can deploy, first arrives in ~{1}s"
 "{0}, {1}개 부대는 경로 없음","{0}, {1} blocked"
+다른 길 비교,Compare other routes
+지금 확인할 수 있는 다른 길이 없다.,No other route is known right now.
+이 경로로 바꾸기,Switch to this route
