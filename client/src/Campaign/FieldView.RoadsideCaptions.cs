@@ -107,6 +107,10 @@ public partial class FieldView
 
     public override void _ExitTree()
     {
+        if (_run is not null)
+        {
+            _run.EventSeen -= OnFieldEvent;
+        }
         ClearRoadsideCaptions();
         ClearFieldPlaces();
     }

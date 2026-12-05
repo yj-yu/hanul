@@ -59,7 +59,6 @@ public partial class FieldView
     private WayBeast? _pendingBeast;
     private WayNode? _pendingNode;
     private WildArt? _wildArt;
-    private bool _listening;
     private bool _screenshotCard;
     private int _screenshotRoad;
 
@@ -146,12 +145,6 @@ public partial class FieldView
         _river = false;
         _resuming = false;
         _wildArt ??= WildArt.Load();
-        if (!_listening)
-        {
-            _run.EventSeen += OnWayEvent;
-            _listening = true;
-        }
-
         Way data = world.Ways[way];
         WildDef kind = world.WildOf(data);
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (way * 104729 + 31)));
