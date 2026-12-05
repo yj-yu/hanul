@@ -551,11 +551,14 @@ public partial class BattleScene
             else if (_rightDragFrom is { } start)
             {
                 _rightDragFrom = null;
-                bool dockClick = button.AltPressed && start.DistanceTo(at) < DragThreshold / _zoom * 2;
-                if (!dockClick || !TryPreviewEngineDockAt(ToTiles(GroundUnder(at))))
-                {
-                    FinishOrder(start, at, button.ShiftPressed);
-                }
+                bool click = start.DistanceTo(at) < DragThreshold / _zoom * 2;
+                FixVec2 goal = ToTiles(GroundUnder(at));
+                if (click && button.AltPressed && TryPreviewEngineDockAt(goal))
+                    return true;
+                if (click && !button.AltPressed && !button.ShiftPressed && TryIssueClosedGateOrder(goal))
+                    return true;
+
+                FinishOrder(start, at, button.ShiftPressed);
             }
 
             return true;
@@ -1071,26 +1074,10 @@ public partial class BattleScene
             return;
         }
 
-        Ground ground = World.GroundAt(goal);
-        if (ground == Ground.Gate)
-        {
-            if (LocalSide != 0)
-            {
-                _lastOrder = BlockedMarchReason(ground);
-                return;
-            }
-
-            int issued = IssueSiegeAssault(OwnSelected().ToArray(), SiegeSector.Gate);
-            if (issued > 0)
-            {
-                _siegeSector = SiegeSector.Gate;
-                _moveTargetSquads.Clear();
-                _lastOrder = Loc.F("성문 돌파에 {0}개 부대 투입", issued);
-                GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
-            }
+        if (TryIssueClosedGateOrder(goal))
             return;
-        }
 
+        Ground ground = World.GroundAt(goal);
         var route = new List<FixVec2>();
         var reachable = new List<int>();
         foreach (Squad squad in OwnSelected())
@@ -1128,6 +1115,33 @@ public partial class BattleScene
         Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
         _ => Loc.T("이 지점까지 이동 경로 없음"),
     };
+
+    private bool IsClosedGateTarget(FixVec2 goal) =>
+        World.GateStands && IsMarchTargetOnField(goal) && World.GroundAt(goal) == Ground.Gate;
+
+    private bool TryIssueClosedGateOrder(FixVec2 goal)
+    {
+        if (!IsClosedGateTarget(goal))
+            return false;
+
+        Squad[] selected = OwnSelected().ToArray();
+        if (selected.Length == 0)
+            _lastOrder = Loc.T("부대를 먼저 고른다 (좌클릭 또는 드래그)");
+        else if (LocalSide != 0)
+            _lastOrder = BlockedMarchReason(Ground.Gate);
+        else
+        {
+            int issued = IssueSiegeAssault(selected, SiegeSector.Gate);
+            if (issued > 0)
+            {
+                _siegeSector = SiegeSector.Gate;
+                _moveTargetSquads.Clear();
+                _lastOrder = Loc.F("성문 돌파에 {0}개 부대 투입", issued);
+                GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+            }
+        }
+        return true;
+    }
 
     private void UpdateMarchPreview()
     {
@@ -1210,22 +1224,14 @@ public partial class BattleScene
 
         float unit = 1f / _camera!.Zoom.X;
         Ground targetGround = World.GroundAt(_marchPreviewGoal);
-        if (targetGround == Ground.Gate && LocalSide == 0)
+        if (targetGround == Ground.Gate)
         {
-            if (OwnSelected().Any(CanStormSelectedGate))
-            {
-                DrawMarchEndpoint(_marchPreviewCursor, UiPalette.GoldHi, unit);
-                DrawMarchTag(_marchPreviewCursor, Loc.T("클릭해 성문 돌파 명령"), UiPalette.GoldHi, unit, 10f);
-            }
-            else
-            {
-                DrawBlockedMarchTarget(Loc.T("성문 돌파에 투입할 부대가 없다"), unit);
-            }
+            DrawClosedGateTarget(_marchPreviewCursor, unit, direct: false);
             return;
         }
         if (_marchPreview.Count == 0 && _mountedMarchPreview.Count == 0)
         {
-            DrawBlockedMarchTarget(BlockedMarchReason(targetGround), unit);
+            DrawBlockedMarchTarget(_marchPreviewCursor, BlockedMarchReason(targetGround), unit);
             return;
         }
 
@@ -1261,7 +1267,7 @@ public partial class BattleScene
                 DrawDashedLine(reachable + direction * (7f * unit), requested - direction * (7f * unit),
                     new Color(EnemyHover, 0.62f), unit, 4f * unit);
             }
-            DrawBlockedMarchTarget(Loc.T("절벽 가장자리에서 멈춤"), unit);
+            DrawBlockedMarchTarget(_marchPreviewCursor, Loc.T("절벽 가장자리에서 멈춤"), unit);
         }
     }
 
@@ -1292,9 +1298,21 @@ public partial class BattleScene
     private void DrawMarchMobility(int squad, string label, Color ink, float unit)
         => DrawMarchTag(PresentedBattleFoot(ToPixels(World.Squads[squad].Anchor)), label, ink, unit, -21f);
 
-    private void DrawBlockedMarchTarget(string label, float unit)
+    private void DrawClosedGateTarget(Vector2 point, float unit, bool direct)
     {
-        Vector2 point = _marchPreviewCursor;
+        if (LocalSide != 0)
+            DrawBlockedMarchTarget(point, BlockedMarchReason(Ground.Gate), unit);
+        else if (!OwnSelected().Any(CanStormSelectedGate))
+            DrawBlockedMarchTarget(point, Loc.T("성문 돌파에 투입할 부대가 없다"), unit);
+        else
+        {
+            DrawMarchEndpoint(point, UiPalette.GoldHi, unit);
+            DrawMarchTag(point, direct ? Loc.T("우클릭으로 성문 돌파") : Loc.T("클릭해 성문 돌파 명령"), UiPalette.GoldHi, unit, 10f);
+        }
+    }
+
+    private void DrawBlockedMarchTarget(Vector2 point, string label, float unit)
+    {
         DrawCircle(point, 7f * unit, RouteOutline, filled: false, width: 3f * unit);
         DrawCircle(point, 7f * unit, EnemyHover, filled: false, width: 1.2f * unit);
         Vector2 first = new Vector2(2.4f, 2.4f).Rotated(_viewYawRadians) * unit;
@@ -1433,14 +1451,15 @@ public partial class BattleScene
             return;
         }
 
-        Vector2 mouse = GetGlobalMousePosition();
+        Vector2 cursor = _marchPointerInViewport ?? GetViewport().GetMousePosition();
+        Vector2 mouse = PointerToCanvas(cursor);
         DrawTerrainInspectorPointer(px);
-        Vector2 cursor = GetViewport().GetMousePosition();
         if (!_panningBattle && _leftDragFrom is null && _rightDragFrom is null
             && GetViewportRect().HasPoint(cursor) && !PointerIsSky(cursor))
         {
-            Squad? hover = DrawnSquadUnder(mouse);
-            if (hover is not null)
+            if (ShouldDrawDirectGateHint(cursor, out Vector2 gateAt))
+                DrawClosedGateTarget(gateAt, px, direct: true);
+            else if (DrawnSquadUnder(mouse) is { } hover)
             {
                 Color ring = hover.Side == LocalSide ? SelectionColor : EnemyHover;
                 DrawBrackets(SquadBoundsInView(hover), new Color(ring, 0.7f), px);
@@ -1485,6 +1504,23 @@ public partial class BattleScene
                 }
             }
         }
+    }
+
+    private bool ShouldDrawDirectGateHint(Vector2 pointer, out Vector2 at)
+    {
+        at = default;
+        if (!World.GateStands || MoveTargeting || _selectedSquads.Count == 0
+            || _session is not { AcceptsInput: true } || World.IsOver
+            || Input.IsKeyPressed(Key.Shift) || Input.IsKeyPressed(Key.Alt)
+            || GetViewport().GuiGetHoveredControl() is not null)
+            return false;
+
+        Vector2 ground = PointerToGround(pointer);
+        if (!IsClosedGateTarget(ToTiles(ground)) || !OwnSelected().Any())
+            return false;
+
+        at = PresentedBattleFoot(ground);
+        return true;
     }
 
     private static bool OrderLegInView(Vector2 from, Vector2 to, Rect2 view) =>

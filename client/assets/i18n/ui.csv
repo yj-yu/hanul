@@ -5048,6 +5048,7 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 이 지점까지 이동 경로 없음,No route to this point
 전장 안의 지면을 선택하세요.,Choose a point on the battlefield.
 클릭해 성문 돌파 명령,Click to storm the gate
+우클릭으로 성문 돌파,Right-click to storm the gate
 성문 돌파에 {0}개 부대 투입,Squads sent to storm the gate ({0})
 "{0}개 부대 이동, {1}개는 경로 없음","{0} squads moving, {1} have no route"
 절벽 가장자리에서 멈춤,March stops at the cliff edge
