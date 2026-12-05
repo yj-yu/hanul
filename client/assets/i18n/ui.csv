@@ -241,8 +241,13 @@ Enter 꾸민다,Enter Set it in motion
 Enter 맡긴다,Enter Commission
 "Enter 반포/거두기  /  칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다  /  거둔 칙령은 한동안 다시 펼 수 없다  /  Tab 다음 쪽",Enter enact/revoke  /  edicts cost silver every day and the dearest stop first when the treasury runs dry  /  a revoked edict cannot be re-enacted for a while  /  Tab next page
 Enter 선포,Enter to declare
-Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기,Enter enact or repeal  /  ←→ change tax rate
-같은 갈래의 시책은 하나만 펼 수 있습니다.,You can enact one policy per group.
+Enter 시책 펴기,Enter Enact policy
+Enter 시책 거두기,Enter Repeal policy
+Left 세율 낮추기 ({0}),Left Lower tax rate ({0})
+Right 세율 높이기 ({0}),Right Raise tax rate ({0})
+최저 단계,Lowest level
+최고 단계,Highest level
+이 시책을 펴면 {0} 시책이 끝납니다.,Enacting this policy ends {0}.
 "Enter 열기 / 키우기  /  X 팔기 (값의 절반)  /  사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다  /  Tab 다음 쪽","Enter open / grow  /  X sell (half the price)  /  a business earns silver every day, and on your death your spouse or eldest takes it over  /  Tab next page"
 Enter 이 교리에 학문 모으기  /  교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T)  /  마지막 교리가 천추의 대업을 연다  /  Tab 다음 쪽,Enter study this doctrine  /  enough doctrines open a new cultural age with room for more traditions (Shift+T)  /  the last one unlocks the Heavenspire wonder  /  Tab next page
 "Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험  /  X 그만두기  /  단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다  /  Tab 다음 쪽","Enter take up this calling / sit the next rank's test if it is yours  /  X give it up  /  each rank brings a title, a wage, work only it can do and better odds in its skill  /  Tab next page"
