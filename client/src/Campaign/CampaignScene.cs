@@ -2095,22 +2095,24 @@ public partial class CampaignScene : Node2D
         _peoplePanel.AttachRoadPlan(_run!);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
-        _peoplePanel.RoadDepartureRequested += (region, cliffPath) =>
-        {
-            if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.QuoteRoadDeparture(hero, region, cliffPath) is null)
-            {
-                return;
-            }
-
-            OpenRoadMap(region);
-            run.Travel(region, cliffPath);
-            if (!run.Time.Running)
-            {
-                run.StepOnce(wait: false);
-            }
-        };
+        _peoplePanel.RoadDepartureRequested += DepartPlannedRoad;
         _peoplePanel.RoadFieldsRequested += EnterFields;
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
+    }
+
+    private void DepartPlannedRoad(int region, bool cliffPath)
+    {
+        if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.QuoteRoadDeparture(hero, region, cliffPath) is null)
+        {
+            return;
+        }
+
+        OpenRoadMap(region);
+        run.Travel(region, cliffPath);
+        if (!run.Time.Running)
+        {
+            run.StepOnce(wait: false);
+        }
     }
 
     private void OpenRoadMap(int region)
@@ -3799,6 +3801,7 @@ public partial class CampaignScene : Node2D
         }
 
         UpdateNextUp();
+        UpdateSailingJourney();
         UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
