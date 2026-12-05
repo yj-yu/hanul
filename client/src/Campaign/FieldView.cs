@@ -1575,7 +1575,8 @@ public partial class FieldView : Control
             button.AccessibilityName = caption;
             button.TooltipText = text;
             float keySpace = hasKey ? key.Size.X + UiTheme.Space2 : 0f;
-            float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(caption, fontSize: fontSize).X) + 2f;
+            float textWidth = caption.Split('\n').Max(line =>
+                Mathf.Ceil(PixelFont.Bold.GetStringSize(line, fontSize: fontSize).X)) + 2f;
             float width = Mathf.Min(maxWidth - keySpace, textWidth);
             bool wrapped = textWidth > width || caption.Contains('\n');
             float height = Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
@@ -2607,6 +2608,19 @@ public partial class FieldView : Control
         if (seasonClosed)
         {
             name = Loc.F("{0} (계절길 닫힘)", name);
+        }
+        else if (!OnWay && ExitTerrain(_run.World, exit) is { Tidal: true })
+        {
+            name = Loc.F("{0} (해안길)", name);
+        }
+        else if (!OnWay && IsSailingExit(_run.World, exit))
+        {
+            name = Loc.F("{0} (배편)", name);
+        }
+        else if (!OnWay && _run.World.SeasonalCrossingSeason(_region, exit.Region) is not null)
+        {
+            name = _run.World.IsIceRoad(_region, exit.Region)
+                ? Loc.F("{0} (얼음길)", name) : Loc.F("{0} (계절 여울)", name);
         }
         if (exit.Caption is not { } caption || caption.Language != language || caption.Text != name)
         {
