@@ -34,7 +34,8 @@ public partial class BattleRelief
 
     private readonly record struct GroundedTransform(Transform3D Rest, float Elevation);
     private const int GroundedTransformStride = 12;
-    private readonly record struct GroundedBatch(MultiMesh Mesh, GroundedTransform[] Poses, float[]? Buffer);
+    private readonly record struct GroundedBatch(MultiMesh Mesh, GroundedTransform[] LiftedPoses,
+        int[]? InstanceIndices, float[]? Buffer);
 
     private sealed class GroundedModels
     {
@@ -118,7 +119,7 @@ public partial class BattleRelief
         float reach = _terrainHorizontalReach;
         float depth = (reach + Mathf.Abs(_heightOffset) * ReliefMargin) * _groundStretch;
         _terrain.CustomAabb = new Aabb(new Vector3(-reach, _minGroundHeight - 1f, -depth),
-            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + 2f, depth * 2f));
+            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + ApronReliefLimit + 2f, depth * 2f));
     }
 
     private void SetTerrainProjection(ShaderMaterial material)
@@ -149,7 +150,7 @@ public partial class BattleRelief
         {
             distance = viewHeight * 0.5f / LensHalfFovTangent;
             _perspectiveInverseDistance = 1f / distance;
-            float fieldReach = (_groundStride - 1) * BattleScene.PixelsPerTile * 1.42f * _depthTowardCamera;
+            float fieldReach = _terrainHorizontalReach * _depthTowardCamera;
             _camera.SetPerspective(fov, Mathf.Max(0.15f, distance * 0.006f), distance + fieldReach + 2f * ReliefMargin);
             SetDistanceFog();
         }
@@ -329,9 +330,23 @@ public partial class BattleRelief
         int liftedCount = poses.Count(static pose => pose.Elevation != 0f);
         // One buffer upload is cheaper than crossing the managed boundary for every raised prop during a camera orbit.
         float[]? packed = liftedCount >= 24 ? new float[poses.Count * GroundedTransformStride] : null;
+        GroundedTransform[] lifted = liftedCount == 0 ? [] : new GroundedTransform[liftedCount];
+        int[]? instanceIndices = liftedCount > 0 && liftedCount < poses.Count ? new int[liftedCount] : null;
+        int cursor = 0;
         for (int i = 0; i < poses.Count; i++)
         {
-            Transform3D transform = Lift(poses[i]);
+            GroundedTransform pose = poses[i];
+            if (pose.Elevation != 0f)
+            {
+                lifted[cursor] = pose;
+                if (instanceIndices is not null)
+                {
+                    instanceIndices[cursor] = i;
+                }
+                cursor++;
+            }
+
+            Transform3D transform = Lift(pose);
             if (packed is null)
             {
                 batch.SetInstanceTransform(i, transform);
@@ -347,27 +362,25 @@ public partial class BattleRelief
         }
         if (liftedCount != 0)
         {
-            _groundedModels[root].Batches.Add(new GroundedBatch(batch, poses.ToArray(), packed));
+            _groundedModels[root].Batches.Add(new GroundedBatch(batch, lifted, instanceIndices, packed));
         }
         root.AddChild(new MultiMeshInstance3D { Multimesh = batch, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
     }
 
     private void UpdateGroundedBatch(GroundedBatch batch)
     {
-        for (int i = 0; i < batch.Poses.Length; i++)
+        // Zero-height props follow the shared root and require no per-instance update during an orbit.
+        for (int i = 0; i < batch.LiftedPoses.Length; i++)
         {
-            GroundedTransform pose = batch.Poses[i];
-            if (pose.Elevation == 0f)
-            {
-                continue;
-            }
+            GroundedTransform pose = batch.LiftedPoses[i];
+            int instance = batch.InstanceIndices?[i] ?? i;
             if (batch.Buffer is not { } buffer)
             {
-                batch.Mesh.SetInstanceTransform(i, Lift(pose));
+                batch.Mesh.SetInstanceTransform(instance, Lift(pose));
                 continue;
             }
 
-            int offset = i * GroundedTransformStride;
+            int offset = instance * GroundedTransformStride;
             buffer[offset + 3] = pose.Rest.Origin.X + _sceneryLift.X * pose.Elevation;
             buffer[offset + 11] = pose.Rest.Origin.Z + _sceneryLift.Z * pose.Elevation;
         }

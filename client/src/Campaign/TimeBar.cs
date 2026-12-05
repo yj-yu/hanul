@@ -48,7 +48,13 @@ public sealed partial class TimeBar : Control
 
         Transform2D local = surface.GetGlobalTransformWithCanvas().AffineInverse() * GetGlobalTransformWithCanvas();
         Vector2 start = local * Vector2.Zero;
-        return new Rect2(start, local * Size - start).Abs().Grow(3f);
+        Rect2 bounds = new(start, local * Size - start);
+        if (_stopCard is { Visible: true } card)
+        {
+            Vector2 corner = local * card.Position;
+            bounds = bounds.Abs().Merge(new Rect2(corner, local * (card.Position + card.Size) - corner).Abs());
+        }
+        return bounds.Abs().Grow(3f);
     }
 
     internal bool NeedsRefresh => _flash > 0f || _hover != _shownHover;
@@ -78,6 +84,7 @@ public sealed partial class TimeBar : Control
             fontSize: UiTheme.CampaignHeadingSize);
         _status = AddLine(TextStyle.Small, new Rect2(Edge, 44, BarWidth - 2 * Edge, 11), UiTheme.JourneySecondary,
             fontSize: UiTheme.JourneyDetailSize);
+        BuildStopCard();
         MouseExited += () => { _hover = -1; QueueRedraw(); };
 
         Label AddLine(TextStyle style, Rect2 rect, Color color, HorizontalAlignment align = HorizontalAlignment.Left, int fontSize = 0)

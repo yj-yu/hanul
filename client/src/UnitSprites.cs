@@ -230,6 +230,11 @@ public sealed class UnitSprites
         // Story travel sheets share a floor anchor. Limit the join to the shoulders so arms and robes retain their motion.
         int start = preserveArmMotion ? size / 2 - 3 : size * 2 / 3;
         int end = preserveArmMotion ? size / 2 : size * 7 / 8;
+        // Idle-anchored civilian and commander sheets can also have a shifted walking silhouette.
+        // Keep the authored pose when pasting the idle layer would disconnect its upper body.
+        bool checkConnection = anchorIdle || preserveArmMotion;
+        byte[]? idleMask = checkConnection ? new byte[size * size] : null;
+        byte[]? walkMask = checkConnection ? new byte[size * size] : null;
         for (int row = 0; row < image.GetHeight(); row += size)
         {
             // Pick the row where the moving silhouette joins the fixed layer most cleanly.
@@ -257,9 +262,34 @@ public sealed class UnitSprites
 
             var upper = new Rect2I(anchorPose * size, row, size, seam);
             using Image layer = image.GetRegion(upper);
+            if (idleMask is not null)
+            {
+                ReadMask(anchorPose * size, row, idleMask);
+            }
             for (int pose = firstPose; pose <= poses; pose++)
             {
-                image.BlitRect(layer, new Rect2I(0, 0, size, seam), new Vector2I(pose * size, row));
+                int left = pose * size;
+                if (idleMask is not null && walkMask is not null)
+                {
+                    ReadMask(left, row, walkMask);
+                    if (!WalkPose.KeepsUpperBodyConnected(idleMask, walkMask, size, seam))
+                    {
+                        // The painted shoulder moved in this pose. Keep the connected artwork together.
+                        continue;
+                    }
+                }
+                image.BlitRect(layer, new Rect2I(0, 0, size, seam), new Vector2I(left, row));
+            }
+        }
+
+        void ReadMask(int left, int top, Span<byte> mask)
+        {
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    mask[y * size + x] = image.GetPixel(left + x, top + y).A > 0.5f ? (byte)1 : (byte)0;
+                }
             }
         }
     }

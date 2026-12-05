@@ -44,6 +44,10 @@ public partial class CampaignScene
             {
                 _commandBar?.RestoreAfterFailure(result.Message);
             }
+            else if (result.Retirement is { } retirement)
+            {
+                OpenRetirementReview(retirement);
+            }
             else if (result.Hotkey is { } hotkey)
             {
                 ChooseMapCommand(hotkey);
@@ -107,21 +111,14 @@ public partial class CampaignScene
             return;
         }
 
-        if (_fieldView is { Active: true, OnWay: true } && run.World.QuoteRoadFoodGift(actor, person) is not null)
-        {
-            OpenActionMenu(person.Id);
-            return;
-        }
-
-        if (person.Follows == actor.Id)
-        {
-            OpenActionMenu(person.Id);
-            return;
-        }
         int here = run.InFields?.Invoke() == true ? -1 : run.StationaryTownOf(actor);
-        if (here >= 0 && run.StationaryTownOf(person) == here && person.IsAdultAt(run.World.Day, run.World.DaysPerYear))
+        var contact = run.ContactWith(actor, person);
+        if (contact != CampaignRun.PersonContact.Away)
         {
-            LookAtRegion(here);
+            if (contact == CampaignRun.PersonContact.Town)
+            {
+                LookAtRegion(here);
+            }
             OpenActionMenu(person.Id);
             return;
         }

@@ -211,7 +211,7 @@ public sealed partial class CampaignWorld
     /// gear they wear and the companions riding with them, and cut by hunger and weariness when the general is a played
     /// hero who rode out unfed or unrested. An army nobody leads fights with the plain archetype.
     /// </summary>
-    public GeneralStats GeneralStatsFor(Army army)
+    public GeneralStats GeneralStatsFor(Army army, bool? equipSignature = null)
     {
         ArgumentNullException.ThrowIfNull(army);
         GeneralStats stats = BattleSetup.GeneralStatsOf(_content, army.Culture);
@@ -240,30 +240,42 @@ public sealed partial class CampaignWorld
             Attack = Math.Max(5, attack),
             Defense = Math.Max(0, defense),
             Speed = speed,
-            Skills = GrownSkills(general, stats.Skills),
+            Skills = GrownSkills(general, stats.Skills, equipSignature),
         };
     }
 
     /// <summary>
-    /// A general's culture skills as they have grown: each along the path that suits the person's temperament (the
-    /// fitting path whose facet runs strongest in them), one rank for every <see cref="SkillPaths.VictoriesPerRank"/>
-    /// victories up to <see cref="SkillPaths.MaxRank"/>. A general with no victories uses the culture's skills as they are.
+    /// Culture skills grow with victories. A practiced signature technique can fill or replace one slot.
     /// </summary>
-    public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills)
+    public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills, bool? equipSignature = null)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(skills);
         int rank = SkillPaths.RankFor(person.Victories);
-        if (rank == 0 || skills.Count == 0)
+        SkillPathDef? learnedPath = LearnedTechniquePath(person);
+        TrainingTechniqueDef? technique = learnedPath?.Technique;
+        if (technique is null && skills.Count == 0)
         {
             return skills;
         }
 
-        var grown = new GeneralSkill[skills.Count];
-        for (int k = 0; k < skills.Count; k++)
+        int techniqueSlot = technique is null ? -1 : TechniqueSlot(skills, technique.Skill);
+        if (techniqueSlot >= 0 && techniqueSlot < skills.Count && !(equipSignature ?? !_preferCultureSkill.Contains(person.Id)))
         {
-            SkillPathDef? path = SkillPathOf(person, skills[k].Kind, k);
-            grown[k] = path is null ? skills[k] : SkillPaths.Apply(skills[k], path, rank);
+            techniqueSlot = -1;
+        }
+
+        if (techniqueSlot < 0 && rank == 0)
+        {
+            return skills;
+        }
+
+        var grown = new GeneralSkill[Math.Max(skills.Count, techniqueSlot + 1)];
+        for (int slot = 0; slot < grown.Length; slot++)
+        {
+            grown[slot] = slot == techniqueSlot && learnedPath is not null && technique is not null
+                ? GrowTechnique(learnedPath, technique, rank, TechniquePractice(person, technique))
+                : GrowCultureSkill(person, skills[slot], slot, rank);
         }
 
         return grown;
@@ -273,7 +285,7 @@ public sealed partial class CampaignWorld
     public SkillPathDef? SkillPathOf(Character person, GeneralSkillKind kind, int slot)
     {
         ArgumentNullException.ThrowIfNull(person);
-        IReadOnlyList<SkillPathDef> paths = _content.SkillPathList;
+        IReadOnlyList<SkillPathDef> paths = _content.CultureSkillPaths;
         SkillPathDef? best = null;
         int bestScore = int.MinValue;
         int fitting = 0;
@@ -1377,7 +1389,7 @@ public sealed partial class CampaignWorld
         Character? gl = winner == a ? gb : ga;
         if (gw is not null && gw.IsAlive)
         {
-            gw.Victories++;
+            CreditCharacterVictory(gw);
             gw.Fame += 8;
             gw.Silver += VictorySpoils;
             AddPrestige(HouseOf(gw), VictoryPrestige);

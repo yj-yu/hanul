@@ -13,5 +13,30 @@
     "power": 3,
     "duration": 12
   },
-  "flourish": "rally"
+  "flourish": "rally",
+  "technique": {
+    "practiceSkill": "core:skill/medicine",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "rooted_oath",
+      "kind": "bind",
+      "names": {
+        "ko": "버팀의 맹세",
+        "en": "Rooted Oath"
+      },
+      "description": {
+        "ko": "둘레 아군의 사기를 끌어올리고 잠시 패주를 막는다.",
+        "en": "Raises nearby allies’ morale and keeps them from routing for a short time."
+      },
+      "cooldown": 33,
+      "stamina": 38,
+      "radius": "8",
+      "power": 10,
+      "duration": 6
+    },
+    "trainingHint": {
+      "ko": "약초를 익히거나 약을 달이며 의술을 닦는다.",
+      "en": "Study herbs or brew remedies to practice medicine."
+    }
+  }
 }

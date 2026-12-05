@@ -7,7 +7,6 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float DistantReefDistance = 128f;
-    private const float HarbourReefReach = DistantReefDistance + 46f;
 
     private const string HarbourMooringRippleShader = """
         shader_type spatial;

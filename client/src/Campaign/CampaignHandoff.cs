@@ -68,14 +68,14 @@ public static class CampaignHandoff
         return Run!.World.ArmyById(armyId);
     }
 
-    internal static bool PlayerArmyIsB(CampaignRun run, PendingBattle battle, bool siege)
+    internal static bool PlayerArmyIsB(CampaignRun run, PendingBattle battle)
     {
         Army? a = run.World.ArmyById(battle.ArmyA);
-        return !siege && run.HeroMode ? a?.General != run.HeroId : a?.Faction != run.PlayerFaction;
+        return run.HeroMode ? a?.General != run.HeroId : a?.Faction != run.PlayerFaction;
     }
 
     /// <summary>Lays out a waiting battle, keeping besiegers on the wall's outer side.</summary>
-    public static BattleSetup Open(CampaignRun run, PendingBattle battle, bool defensiveOpening = false)
+    public static BattleSetup Open(CampaignRun run, PendingBattle battle, bool defensiveOpening = false, BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(battle);
@@ -84,11 +84,11 @@ public static class CampaignHandoff
         Hour = run.World.HourOfDay;
         Army a = run.World.ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} is gone.");
         Assault? assault = CampaignBattles.AssaultOf(run.World, battle);
-        bool playerIsB = PlayerArmyIsB(run, battle, siege: assault is not null);
+        bool playerIsB = PlayerArmyIsB(run, battle);
         _defensiveOpeningBattle = defensiveOpening && assault is null ? battle.Id : null;
         ArmyBOnLeft = assault is null ? playerIsB : assault.Attacker == battle.ArmyB;
         PlayerSide = playerIsB == ArmyBOnLeft ? 0 : 1;
-        Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
+        Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft, technique);
         Army mine = playerIsB ? run.World.ArmyById(battle.ArmyB)! : a;
         Spirit = CampaignBattles.SpiritIn(run.World, battle, mine);
         return Setup;

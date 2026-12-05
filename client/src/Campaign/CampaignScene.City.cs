@@ -116,7 +116,7 @@ public partial class CampaignScene
     }
 
     /// <summary>Opens the town screen on a region's town, closing the other books first.</summary>
-    private void OpenCity(int region)
+    private void OpenCity(int region, bool showConstruction = false)
     {
         if (_city is null || _run is null)
         {
@@ -134,7 +134,7 @@ public partial class CampaignScene
         _realm?.Close();
         _manorView?.Close();
         _town?.Close();
-        _city.Open(_run, region);
+        _city.Open(_run, region, showConstruction);
         GameAudio.Play("bookOpen", -8f, 100);
     }
 }

@@ -102,6 +102,20 @@ public sealed class NextUpQueueTests
     }
 
     [Fact]
+    public void AReplacementWithTheSameTextCannotBeOpenedThroughTheOldRow()
+    {
+        var queue = new NextUpQueue();
+        int chosen = -1;
+        queue.Refresh(new[] { Row("one day left", go: () => chosen = 1) with { Identity = "offer:1" } });
+        long oldRevision = queue.Revision;
+        Assert.True(queue.Refresh(new[] { Row("one day left", go: () => chosen = 2) with { Identity = "offer:2" } }));
+        Assert.False(queue.GoAt(0, oldRevision));
+        Assert.Equal(-1, chosen);
+        Assert.True(queue.GoAt(0, queue.Revision));
+        Assert.Equal(2, chosen);
+    }
+
+    [Fact]
     public void RestoringEarlierVisibleRowsDoesNotReviveOldRevision()
     {
         var queue = new NextUpQueue();

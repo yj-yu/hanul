@@ -592,7 +592,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            person.Victories++;
+            CreditCharacterVictory(person);
             person.Fame += 3;
             person.Silver += VictorySpoils / 3;
             RememberFightingBeside(general, person, region, won: true);

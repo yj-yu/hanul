@@ -131,7 +131,9 @@ public partial class CampaignScene
     private void ToggleExplorationControls()
     {
         _hudView?.ToggleExplorationHelp(_townView is { Active: true }, _fieldView is { Active: true, OnWay: true },
-            _townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true });
+            _townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true },
+            _fieldView is { CanSellAtGate: true }, _fieldView is { CanSearchField: true },
+            _fieldView?.FieldGuidePrice);
     }
 
     private void ToggleExplorationFocus()

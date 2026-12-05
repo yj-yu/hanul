@@ -374,7 +374,12 @@ public sealed partial class CampaignWorld : SimWorld
     public Fix64 MarchPerTick(Army army, int from, int to) => MarchPerTick(army, MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed, from, to);
 
     /// <summary>As <see cref="MarchPerTick(Army, int, int)"/> with the army's march a day on plain ground already worked out; a link that touches the sea is sailed at the fleet's pace.</summary>
-    private Fix64 MarchPerTick(Army army, Fix64 perDay, int from, int to, int? seasonalDeparture = null)
+    private Fix64 MarchPerTick(Army army, Fix64 perDay, int from, int to, int? seasonalDeparture = null) =>
+        MarchPace(perDay, from, to,
+            seasonalDeparture is int departure ? SeasonAt(departure).Season : CurrentSeason,
+            seasonalDeparture is null && army.GraceTicks > 0);
+
+    private Fix64 MarchPace(Fix64 perDay, int from, int to, Season? season, bool retreating)
     {
         if (_sea[from] || _sea[to])
         {
@@ -387,13 +392,12 @@ public sealed partial class CampaignWorld : SimWorld
             factor *= RoadFactor;
         }
 
-        Season? season = seasonalDeparture is int departure ? SeasonAt(departure).Season : CurrentSeason;
         if (season is not null)
         {
             factor *= season.March;
         }
 
-        if (seasonalDeparture is null && army.GraceTicks > 0)
+        if (retreating)
         {
             factor *= RetreatSpeedFactor;
         }
@@ -437,16 +441,107 @@ public sealed partial class CampaignWorld : SimWorld
     }
 
     /// <summary>Rations that fall due over the coming ticks, before taking any future resupply into account.</summary>
-    public Fix64 MarchRationsNeeded(int ticks)
+    public Fix64 MarchRationsNeeded(int ticks) => ForecastMarchRations(ticks, Fix64.MaxValue).Needed;
+
+    private (Fix64 Needed, int? Shortfall) ForecastMarchRations(int ticks, Fix64 carried)
     {
         long endDay = (Tick + (long)Math.Max(0, ticks)) / TicksPerDay;
         Fix64 needed = Fix64.Zero;
+        int? shortfall = null;
         for (int day = Day; day < endDay; day++)
         {
             // The daily charge runs on the final step of the departing day, before Tick increments.
             needed += ArmyRation(SeasonOf(day).Season);
+            if (shortfall is null && needed > carried)
+                shortfall = (day + 1) * TicksPerDay;
         }
-        return needed;
+        return (needed, shortfall);
+    }
+
+    /// <summary>Whether a new route makes the army turn back on the link it is already crossing.</summary>
+    public static bool MarchTurnsBack(Army army, IReadOnlyList<int> path) =>
+        army.Node < 0 && path.Count > 0 && path[0] == army.EdgeFrom;
+
+    /// <summary>Whether a halted army can follow the exact route it had before a supply stop.</summary>
+    public bool CanResumeMarch(Army army, IReadOnlyList<int> path) =>
+        army is { Node: >= 0, State: ArmyState.Idle, IsAlive: true } && !army.Militia && !IsDazed(army)
+        && path.Count > 0 && path.Count <= 2 * RegionCount && path.All(region => (uint)region < (uint)RegionCount)
+        && ForecastMarch(army, path) is not null;
+
+    /// <summary>Arrival and ration needs for a fixed route, assuming the army's orders and strength hold.</summary>
+    public ArmyMarchForecast? ForecastMarch(Army army, IReadOnlyList<int> path, bool newOrder = false)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        ArgumentNullException.ThrowIfNull(path);
+        int arrival = Tick;
+        int from = army.Node;
+        int nextLeg = 0;
+        Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
+        if (from < 0)
+        {
+            bool turnBack = newOrder && MarchTurnsBack(army, path);
+            int edgeFrom = turnBack ? army.EdgeTo : army.EdgeFrom;
+            int edgeTo = turnBack ? army.EdgeFrom : army.EdgeTo;
+            Fix64 length = LinkLength(army.EdgeFrom, army.EdgeTo);
+            Fix64 left = turnBack ? army.Progress : length - army.Progress;
+            if (ForecastLinkArrival(army, perDay, edgeFrom, edgeTo, left, arrival) is not int edgeArrival)
+                return null;
+
+            arrival = edgeArrival;
+            from = edgeTo;
+            if (path.Count > 0 && path[0] == edgeTo)
+                nextLeg++;
+        }
+
+        for (int i = nextLeg; i < path.Count; i++)
+        {
+            int to = path[i];
+            if (!IsLinked(from, to) || !CanEnterTerrain(army, from, to))
+                return null;
+
+            Fix64 length = LinkLength(from, to);
+            Fix64 crossingPace = MarchPace(perDay, from, to, SeasonAt(arrival).Season, retreating: false);
+            if (SeasonalCrossingSeason(from, to) is not null
+                && !CanCompleteSeasonalCrossing(from, to, arrival, (length / crossingPace).FloorToInt() + 1))
+                return null;
+            if (ForecastLinkArrival(army, perDay, from, to, length, arrival) is not int legArrival)
+                return null;
+
+            arrival = legArrival;
+            from = to;
+        }
+
+        (Fix64 rations, int? shortfall) = ForecastMarchRations(arrival - Tick, army.Food);
+        return new ArmyMarchForecast(arrival, rations, shortfall);
+    }
+
+    private int? ForecastLinkArrival(Army army, Fix64 perDay, int from, int to, Fix64 distance, int start)
+    {
+        // March takes at least one tick per link. Speed changes only at a season boundary or when retreat grace expires.
+        int tick = start;
+        do
+        {
+            var (season, dayOfSeason) = SeasonAt(tick);
+            long untilChange = season is null ? int.MaxValue : (long)(season.Days - dayOfSeason) * TicksPerDay - tick % TicksPerDay;
+            int retreatLeft = army.GraceTicks - (tick - Tick) - 1;
+            Fix64 pace = MarchPace(perDay, from, to, season, retreatLeft > 0);
+            if (pace.Sign <= 0)
+                return null;
+
+            if (retreatLeft > 0)
+                untilChange = Math.Min(untilChange, retreatLeft);
+            long needed = distance.Sign <= 0 ? 1 : (distance.Raw - 1) / pace.Raw + 1;
+            int segment = (int)Math.Min(Math.Min(needed, untilChange), int.MaxValue);
+            if (segment > int.MaxValue - tick)
+                return null;
+
+            tick += segment;
+            if (segment == needed)
+                return tick;
+            distance -= pace * Fix64.FromInt(segment);
+        } while (distance.Sign > 0);
+
+        return tick;
     }
 
     private static Fix64 ArmyRation(Season? season) => season?.FoodUse ?? Fix64.One;
@@ -588,7 +683,15 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         _battles.RemoveAt(index);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
+        int retreatTo = -1;
+        if (loser is { IsAlive: true, State: ArmyState.Marching })
+        {
+            retreatTo = loser.Node < 0 ? loser.EdgeTo : loser.Path.Count > 0 ? loser.Path[0] : -1;
+        }
+
+        var resolution = new LandBattleResolution(battle.Id, winner?.Id ?? -1, a.Strength, b.Strength, retreatTo);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner),
+            LandBattle: resolution));
         BattleOnWays(battle.Region);
         SpendAmbushes(battle.Region, a, b, generalA, generalB);
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
@@ -757,6 +860,7 @@ public sealed partial class CampaignWorld : SimWorld
         HashRegencies(hasher);
         HashHouseConnections(hasher);
         HashHouseSettlements(hasher);
+        HashGeneralTraining(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -900,6 +1004,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveRegencies(writer);
         SaveHouseConnections(writer);
         SaveHouseSettlements(writer);
+        SaveGeneralTraining(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1054,6 +1159,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadRegencies(reader);
         LoadHouseConnections(reader);
         LoadHouseSettlements(reader);
+        LoadGeneralTraining(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1076,7 +1182,13 @@ public sealed partial class CampaignWorld : SimWorld
 
                 int from = army.Node >= 0 ? army.Node : army.EdgeTo;
                 List<int>? path;
-                if (move.Via is { } via)
+                if (move.FixedPath is { } fixedPath)
+                {
+                    if (army.Node < 0 || fixedPath.Count == 0 || fixedPath[^1] != target || !CanResumeMarch(army, fixedPath))
+                        return;
+                    path = fixedPath.ToList();
+                }
+                else if (move.Via is { } via)
                 {
                     if (!_regionIndex.TryGetValue(via, out int waypoint))
                     {
@@ -1231,6 +1343,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case SellLocalCraftCommand sale:
                 SellLocalCraft(sale);
+                break;
+            case SetGeneralTechniqueCommand loadout:
+                SetGeneralTechnique(loadout);
                 break;
             case TeaHouseLessonCommand lesson:
                 TakeTeaHouseLesson(lesson);
@@ -2526,7 +2641,7 @@ public sealed partial class CampaignWorld : SimWorld
     {
         army.Path.Clear();
         army.Path.AddRange(path);
-        if (army.Node < 0 && path.Count > 0 && path[0] == army.EdgeFrom)
+        if (MarchTurnsBack(army, path))
         {
             TurnAround(army);
         }

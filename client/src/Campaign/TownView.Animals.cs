@@ -173,22 +173,34 @@ public partial class TownView
             return;
         }
 
-        Vector2 target = TileCentre(c.Path[0]);
-        Vector2 toward = target - c.Position;
-        if (toward.Length() < 1f)
+        var budget = new CartTravelBudget(c.WalkSpeed * delta);
+        // A tile centre is a waypoint, not an unloading stop. Carry unused movement
+        // into the next tile in this same frame, without cutting across corners.
+        while (c.Path.Count > 0 && budget.Remaining > 0f)
         {
+            Vector2 target = TileCentre(c.Path[0]);
+            Vector2 toward = target - c.Position;
+            float distance = toward.Length();
+            float travel = budget.Take(distance, out bool reached);
+            if (travel > 0f)
+            {
+                Vector2 step = reached ? toward : toward * (travel / distance);
+                if (Math.Abs(step.X) > 0.05f)
+                {
+                    c.FaceLeft = step.X < 0;
+                }
+
+                c.Position = reached ? target : c.Position + step;
+                c.RecordStep(step.Length());
+            }
+
+            if (!reached)
+            {
+                break;
+            }
+
             c.Path.RemoveAt(0);
-            return;
         }
-
-        Vector2 step = toward.Normalized() * Math.Min(c.WalkSpeed * delta, toward.Length());
-        if (Math.Abs(step.X) > 0.05f)
-        {
-            c.FaceLeft = step.X < 0;
-        }
-
-        c.Position += step;
-        c.RecordStep(step.Length());
     }
 
     private void DrawCritter(Node2D canvas, Critter c)
