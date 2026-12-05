@@ -5485,7 +5485,6 @@ Esc 닫기,Esc Close
 "{0}, 후계","{0}, heir"
 {0}에 억류 중,Held in {0}
 "이동 중, 목적지 {0}",Travelling to {0}
-이 이야기를 나눌 수 있는 기간이 {0}일 남았다.,You have {0} days to discuss this memory.
 가족으로 돌아가기,Back to Family
 현재 머무는 곳은 {0}입니다.,Currently staying in {0}.
 이 가족을 만나러 갈 수 없습니다.,This family member cannot be visited.
@@ -5673,3 +5672,8 @@ M 건설 장부로,M Back to construction
 계절길이 열렸다. 이제 출발할 수 있다.,The crossing is open. You can leave now.
 대기가 멈췄다. 계절길이 열리기까지 {0} 남았다.,Waiting paused. The crossing opens in {0}.
 계절길이 열리기까지 {0} 남았다.,The crossing opens in {0}.
+{0} 전까지 이야기할 수 있다.,Talk before {0}.
+지금 여정을 시작하면 약 {0} 뒤 도착,Estimated arrival in {0} if you plan the trip now
+이야기를 나눌 수 있는 시기가 지난 뒤 도착할 것으로 보인다.,The visit would likely come too late for this lesson.
+하던 일이 끝나기까지 약 {0} 남았다.,Your current task ends in about {0}.
+{0} 남음,{0} left

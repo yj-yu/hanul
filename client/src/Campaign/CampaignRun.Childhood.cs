@@ -1,9 +1,48 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
+    private (int Hero, int From, int Tick) _childhoodJourneySnapshot = (-1, -1, -1);
+    private readonly Dictionary<int, int?> _childhoodJourneyTimes = new();
+
+    internal int? ChildhoodJourneyTicks(int town)
+    {
+        if (Hero is not { IsAlive: true, TravelTo: < 0 } hero || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || town < 0)
+            return null;
+
+        int here = World.LocationOf(hero);
+        if (here < 0 || town == here)
+            return null;
+
+        var snapshot = (hero.Id, here, World.Tick);
+        if (snapshot != _childhoodJourneySnapshot)
+        {
+            _childhoodJourneySnapshot = snapshot;
+            _childhoodJourneyTimes.Clear();
+        }
+
+        if (_childhoodJourneyTimes.TryGetValue(town, out int? known))
+            return known;
+
+        int? travel = World.RoadContinuation(hero, here, town)?.TravelTicks;
+        if (World.ForecastSeasonalDeparture(hero, town) is int opens
+            && World.EstimateRoadLegTicks(hero, here, town, opens) is int crossing)
+        {
+            long viaSeasonalRoad = (long)opens - World.Tick + crossing;
+            if (viaSeasonalRoad <= int.MaxValue && (travel is null || viaSeasonalRoad < travel))
+                travel = (int)viaSeasonalRoad;
+        }
+        _childhoodJourneyTimes.Add(town, travel);
+        return travel;
+    }
+
+    internal bool BeforeChildhoodDeadline(Character child, int travelTicks) =>
+        (long)World.Tick + travelTicks < (long)World.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay;
+
     public void TeachChildhood(int child, int stage, ChildhoodResponse response) =>
         _simulation.Submit(new ChildhoodLessonCommand
         {

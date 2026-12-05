@@ -28,7 +28,11 @@ public partial class PeoplePanel
     {
         _filter!.Text = string.Empty;
         Turn(FamilyPage);
-        _ = RevealFamilyRow(_rows!.GetNodeOrNull<Control>($"FamilyChild{person}"));
+        if (_rows!.GetNodeOrNull<Control>($"FamilyChild{person}") is { } card)
+        {
+            Control entry = card.GetChild<Control>(0);
+            _ = RevealFamilyRow(entry.GetNodeOrNull<Control>("CurrentChildhoodLesson") ?? entry.GetChild<Control>(0));
+        }
     }
 
     private void BuildFamily(CampaignRun run)
@@ -68,6 +72,7 @@ public partial class PeoplePanel
             .Select(child => (Child: child, Lesson: lessons.TryGetValue(child.Id, out FamilyLesson lesson) ? (FamilyLesson?)lesson : null))
             .OrderByDescending(entry => entry.Lesson?.Available == true)
             .ThenByDescending(entry => entry.Lesson.HasValue)
+            .ThenBy(entry => entry.Lesson.HasValue ? world.ChildhoodStageEndDay(entry.Child) : int.MaxValue)
             .ThenBy(entry => entry.Child.BirthDay).ThenBy(entry => entry.Child.Id).ToArray();
         if (family.Length == 0)
         {
@@ -139,7 +144,15 @@ public partial class PeoplePanel
         }
     }
 
-    private static string? FamilyLessonObstacle(CampaignRun run, Character parent, ChildhoodEpisode episode, ChildhoodResponse response) =>
+    internal static string ChildhoodTimeLeft(CampaignRun run, Character child)
+    {
+        int end = run.World.ChildhoodStageEndDay(child);
+        int days = end - run.World.Day;
+        return days > 1 ? Loc.F("{0}일 남음", days)
+            : Loc.F("{0} 남음", TimeText.Duration(Math.Max(0L, (long)end * CampaignWorld.TicksPerDay - run.World.Tick)));
+    }
+
+    internal static string? FamilyLessonObstacle(CampaignRun run, Character parent, ChildhoodEpisode episode, ChildhoodResponse response) =>
         run.World.ChildhoodLessonObstacle(parent, episode, response)
         ?? (run.InFields?.Invoke() == true ? "family_field" : null);
 
@@ -231,7 +244,7 @@ public partial class PeoplePanel
     {
         CampaignWorld world = run.World;
         var entry = FamilyCard(_rows!, "card", 8);
-        entry.Name = $"FamilyChild{child.Id}";
+        entry.GetParent().Name = $"FamilyChild{child.Id}";
         var heading = new HBoxContainer();
         heading.AddThemeConstantOverride("separation", 7);
         entry.AddChild(heading);
@@ -299,10 +312,13 @@ public partial class PeoplePanel
         if (lesson is { } current)
         {
             var memory = BuildChildhoodMemory(run, parent, entry, current.Episode);
+            memory.GetParent().Name = "CurrentChildhoodLesson";
             int days = world.ChildhoodStageEndDay(child) - world.Day;
             if (days > 0)
             {
-                memory.AddChild(FamilyLabel(Loc.F("이 이야기를 나눌 수 있는 기간이 {0}일 남았다.", days),
+                string until = run.DayOf(world.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay);
+                string timing = Loc.F("{0} 전까지 이야기할 수 있다.", until) + " " + ChildhoodTimeLeft(run, child);
+                memory.AddChild(FamilyLabel(timing,
                     TextStyle.Small, days <= 7 ? UiPalette.GoldHi : UiPalette.CreamLo));
             }
             ReadChildhoodChoices(run, parent, child, current, memory);
@@ -386,6 +402,21 @@ public partial class PeoplePanel
                 _ => ChildhoodReason(lesson.HearBlock),
             };
             memory.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.CreamLo));
+            if (lesson.HearBlock == "family_apart" && child.HeldBy < 0 && !run.World.IsJailed(child)
+                && run.ChildhoodJourneyTicks(run.StationaryTownOf(child)) is int travel)
+            {
+                bool inTime = run.BeforeChildhoodDeadline(child, travel);
+                string arrival = Loc.F("지금 여정을 시작하면 약 {0} 뒤 도착", TimeText.Duration(travel));
+                memory.AddChild(FamilyLabel(arrival, TextStyle.Small, UiPalette.CreamLo));
+                if (!inTime)
+                    memory.AddChild(FamilyLabel(Loc.T("이야기를 나눌 수 있는 시기가 지난 뒤 도착할 것으로 보인다."),
+                        TextStyle.Small, UiPalette.Vermilion));
+            }
+            else if (lesson.HearBlock == "busy" && run.World.LifeOf(parent.Id)?.BusyUntil is int until && until > run.World.Tick)
+            {
+                memory.AddChild(FamilyLabel(Loc.F("하던 일이 끝나기까지 약 {0} 남았다.", TimeText.Duration(until - run.World.Tick)),
+                    TextStyle.Small, UiPalette.CreamLo));
+            }
             return;
         }
         if (_familyLessonTick >= 0)
