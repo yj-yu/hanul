@@ -5140,7 +5140,7 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0} 우회 부대 {1}개 선택,Squads selected for {0} ({1})
 이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다.,Select a reserve from this sector. Redirect sends it to the highlighted sector.
 예비대 {0}번 선택,Reserve {0} selected
-{0}개 부대 경로 없음,No route for {0} squads
+{0}개 부대 경로 없음,Blocked squads ({0})
 경로 확인 중 {0}/{1},Checking routes {0}/{1}
 {0}개 부대 이동 가능,{0} squads can reach it
 이동 가능 {0} / 경로 없음 {1},Reachable {0} / No route {1}
@@ -5660,4 +5660,4 @@ M 건설 장부로,M Back to construction
 이미 이 구역에 배치 명령을 내렸다.,This squad is already assigned here.
 "{0} ({1}명), 약 {2}초","{0} ({1} troops), ~{2}s"
 "{0}개 투입, 첫 도착 약 {1}초","{0} can deploy, first arrives in ~{1}s"
-"{0}, {1}개 부대는 경로 없음","{0}, {1} squads have no route"
+"{0}, {1}개 부대는 경로 없음","{0}, {1} blocked"
