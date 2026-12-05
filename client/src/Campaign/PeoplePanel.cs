@@ -84,6 +84,7 @@ public partial class PeoplePanel : Control
             _showContinuationOnly = false;
             _familyLessonTick = -1;
             _familyHistoryChild = -1;
+            _familySuccessorTick = -1;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })
@@ -154,8 +155,9 @@ public partial class PeoplePanel : Control
         bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
             || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);
-        bool lessonChanged = _page == FamilyPage && _familyLessonTick >= 0 && _familyLessonTick != run.World.Tick;
-        if (hourChanged && !waitingForEbb || ebbChanged || lessonChanged)
+        bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
+            || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
+        if (hourChanged && !waitingForEbb || ebbChanged || familyActionSettled)
         {
             Rebuild();
         }
