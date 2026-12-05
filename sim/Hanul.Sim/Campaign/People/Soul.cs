@@ -143,6 +143,12 @@ public enum MemoryKind : byte
 
     /// <summary>Reunited with someone first greeted on the road; Value is the day of that greeting.</summary>
     RoadGreetingDiscussed,
+
+    /// <summary>Other's household history mattered more than a difference of belief, or made that difference harder to bear.</summary>
+    HouseFaithRemembered,
+
+    /// <summary>A feud was brought up when Other was considered for a match.</summary>
+    HouseMatchRemembered,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

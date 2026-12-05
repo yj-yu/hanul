@@ -648,6 +648,11 @@ public sealed partial class CampaignWorld
         Record(b, DeedKind.Married, a.Id, day);
         a.ChangeRelation(b.Id, 30);
         b.ChangeRelation(a.Id, 30);
+        if (day == int.MinValue)
+        {
+            HouseMarriage(a, b);
+        }
+
         House? houseA = HouseOf(a);
         House? houseB = HouseOf(b);
         if (houseA is not null && houseB is not null && houseA.Id != houseB.Id)
@@ -674,6 +679,7 @@ public sealed partial class CampaignWorld
         if (day > 0 && day % DaysPerYear == 0)
         {
             HousesYearly();
+            HouseConnectionsYearly();
         }
 
         for (int f = 0; f < _factions.Length; f++)
@@ -757,12 +763,14 @@ public sealed partial class CampaignWorld
         }
 
         Character? match = null;
+        (Character Person, HouseConnection Tie)? refused = null;
         int best = int.MinValue;
         for (int i = 0; i < _people.Count; i++)
         {
             Character other = _people[i];
             if (!other.IsAlive || other.Id == single.Id || other.Faction != single.Faction || other.Sex == single.Sex || other.Spouse >= 0
-                || !AdultPost(other.Post) || other.Post == CharacterPost.Ruler || AreKin(single, other) || IsHero(other.Id))
+                || !AdultPost(other.Post)
+                || other.Post == CharacterPost.Ruler || AreKin(single, other) || IsHero(other.Id))
             {
                 continue;
             }
@@ -773,7 +781,15 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int score = single.RelationWith(other.Id) * 2 - Math.Abs(age - otherAge);
+            HouseConnection? tie = HouseConnectionOf(single, other);
+            int regard = tie?.Regard ?? 0;
+            if (FeudBarsMarriage(single, other, regard))
+            {
+                refused ??= (other, tie!.Value);
+                continue;
+            }
+
+            int score = single.RelationWith(other.Id) * 2 - Math.Abs(age - otherAge) + regard * 2;
             if (score > best)
             {
                 best = score;
@@ -783,6 +799,11 @@ public sealed partial class CampaignWorld
 
         if (match is null)
         {
+            if (refused is { } pair)
+            {
+                RememberMarriageRefusal(single, pair.Person, pair.Tie, LocationOf(single));
+            }
+
             return;
         }
 
@@ -1102,6 +1123,11 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.RulerSucceeded, LocationOf(heir), -1, -1, f, heir.Id, old?.Id ?? -1));
+        if (old is not null)
+        {
+            HouseInheritance(heir, f, CapitalOf(f));
+        }
+
         IntrigueAfterSuccession(f, heir, old);
     }
 
