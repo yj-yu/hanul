@@ -976,6 +976,8 @@ public partial class CampaignScene : Node2D
         PresentPlayerBattleReview(_run);
         AnnounceLore(fresh);
         NoteAchievements(fresh);
+        if (_run.TakeMarketDeliveryNotice() is { } receipt && _city?.ShowsDeliveryAt(receipt.Region) != true)
+            _menu?.Toast(_run.MarketDeliveryReceiptLine(receipt.Commodity, receipt.Units), bad: receipt.Units <= 0);
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
         {
             _monthPending = true;
