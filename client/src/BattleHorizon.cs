@@ -55,11 +55,11 @@ internal sealed partial class BattleHorizon : ColorRect
             // The light belongs to the field. Turning the camera reveals the sunlit side of the haze.
             float toward_sun = smoothstep(0.38, 0.98, cos(azimuth - sun_bearing));
             float horizon_light = (1.0 - smoothstep(0.005, 0.24, abs(elevation))) * toward_sun;
-            // Dissolve the painted foreground below the horizon into the same air as the relief.
-            float base_haze = 1.0 - smoothstep(-0.19, -0.017, elevation);
+            // Meet the outer 3D ground at the same air colour around the geometric horizon.
+            float base_haze = 1.0 - smoothstep(0.005, 0.089, elevation);
             float air = mist_tint.a * (1.0 - smoothstep(0.01, 0.27, abs(elevation)));
             vec3 far_color = mix(art * sky_tint.rgb, mist_tint.rgb, base_haze + (1.0 - base_haze) * air);
-            COLOR = vec4(mix(far_color, sun_tint.rgb, horizon_light * sun_strength * 0.24), 1.0);
+            COLOR = vec4(mix(far_color, sun_tint.rgb, horizon_light * sun_strength * 0.24 * (1.0 - base_haze)), 1.0);
         }
         """;
 

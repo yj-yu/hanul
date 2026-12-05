@@ -118,7 +118,7 @@ public partial class BattleRelief
         float reach = _terrainHorizontalReach;
         float depth = (reach + Mathf.Abs(_heightOffset) * ReliefMargin) * _groundStretch;
         _terrain.CustomAabb = new Aabb(new Vector3(-reach, _minGroundHeight - 1f, -depth),
-            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + 2f, depth * 2f));
+            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + ApronReliefLimit + 2f, depth * 2f));
     }
 
     private void SetTerrainProjection(ShaderMaterial material)
@@ -149,7 +149,7 @@ public partial class BattleRelief
         {
             distance = viewHeight * 0.5f / LensHalfFovTangent;
             _perspectiveInverseDistance = 1f / distance;
-            float fieldReach = (_groundStride - 1) * BattleScene.PixelsPerTile * 1.42f * _depthTowardCamera;
+            float fieldReach = _terrainHorizontalReach * _depthTowardCamera;
             _camera.SetPerspective(fov, Mathf.Max(0.15f, distance * 0.006f), distance + fieldReach + 2f * ReliefMargin);
             SetDistanceFog();
         }

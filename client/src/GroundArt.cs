@@ -240,6 +240,9 @@ public sealed class GroundArt
             vec2 tile_dx = vec2(0.0);
             vec2 tile_dy = vec2(0.0);
             #if RELIEF_GROUND
+            float apron = length(px - clamp(px, vec2(0.0), vec2(field_px)));
+            // Roads and yards terminate with the battlefield rather than smearing along the far collar.
+            m2.ga *= 1.0 - smoothstep(0.0, 0.08 * field_px, apron);
             // Keep painted edges stable in both directions as low-angle views squeeze the distant field.
             vec2 world_dx = dFdx(px);
             vec2 world_dy = dFdy(px);
@@ -413,6 +416,7 @@ public sealed class GroundArt
                         uniform vec2 water_flow;
                         uniform vec3 sun_direction;
                         uniform vec3 sun_tint;
+                        uniform vec4 distance_air : source_color = vec4(0.58, 0.64, 0.67, 1.0);
                         uniform float sun_strength;
                         uniform float ground_stretch;
                         uniform float ground_offset;
@@ -542,7 +546,8 @@ public sealed class GroundArt
                             // The authored ground palette is sRGB. Decode it before linear lighting output.
                             lit *= lit * (lit * 0.305306 + 0.682171) + 0.012523;
                         }
-                        ALBEDO = lit;
+                        float far_haze = smoothstep(0.28, 1.13, apron / field_px);
+                        ALBEDO = mix(lit, distance_air.rgb, far_haze);
                         """);
             }
 
