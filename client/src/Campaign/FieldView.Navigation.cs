@@ -10,6 +10,7 @@ public partial class FieldView
     private void CancelFieldWalk()
     {
         _walkTo = null;
+        _resuming = false;
         _exitSteps.Clear();
         _fieldArrival = null;
         _pendingBeast = null;

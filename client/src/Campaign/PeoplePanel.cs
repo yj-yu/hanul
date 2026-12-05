@@ -70,17 +70,13 @@ public partial class PeoplePanel : Control
 
     public bool BookOpen => _book is { Visible: true };
 
-    public void Open(CampaignRun run)
+    public void Open(CampaignRun run) => Open(run, prepare: null);
+
+    private void Open(CampaignRun run, Action? prepare)
     {
         if (_run != run)
         {
-            _pinnedRoad = null;
-            _queuedRoad = null;
-            _roadArrival = -1;
-            _unreachableRoadStop = -1;
-            _mapRoadDestination = -1;
-            _showContinuationOnly = false;
-            _familyLessonTick = -1;
+            ResetActorView();
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })
@@ -88,6 +84,7 @@ public partial class PeoplePanel : Control
             _focus = Self(run)?.Id ?? -1;
         }
 
+        prepare?.Invoke();
         _book!.Visible = true;
         UiFx.PopIn(_book);
         GameAudio.Play("bookFlip2", -12f, 150);
@@ -99,6 +96,24 @@ public partial class PeoplePanel : Control
         StopRoadAdvice();
         StopRoadEbbWait();
         _book!.Visible = false;
+    }
+
+    internal void ResetActorView()
+    {
+        _focus = -1;
+        _pinnedRoad = null;
+        _queuedRoad = null;
+        _queuedDestination = -1;
+        _roadArrival = -1;
+        _unreachableRoadStop = -1;
+        _mapRoadDestination = -1;
+        _mapRoadReason = null;
+        _expandedRoad = null;
+        _showContinuationOnly = false;
+        _showSailingOnly = false;
+        _familyLessonTick = -1;
+        _familyHistoryChild = -1;
+        _familySuccessorTick = -1;
     }
 
     /// <summary>Keys while the book is open; returns true when the key was the book's.</summary>
@@ -138,11 +153,27 @@ public partial class PeoplePanel : Control
     {
         UpdatePinnedRoad();
         UpdateRoadAdvice();
-        if (BookOpen && _run is not null && (_run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour ||
-            _page == RoadPage && _builtEbbDestination != _run.RoadEbbDestination ||
-            _page == FamilyPage && _familyLessonTick >= 0 && _familyLessonTick != _run.World.Tick))
+        if (!BookOpen || _run is not { } run)
+        {
+            return;
+        }
+
+        bool roadPage = _page == RoadPage;
+        bool waitingForEbb = roadPage && run.RoadEbbDestination is not null;
+        // Keep the active wait buttons in place while the countdown changes.
+        bool hourChanged = run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
+        bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
+            || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
+            || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);
+        bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
+            || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
+        if (hourChanged && !waitingForEbb || ebbChanged || familyActionSettled)
         {
             Rebuild();
+        }
+        if (roadPage)
+        {
+            UpdateRoadEbbCountdown();
         }
     }
 
@@ -161,8 +192,13 @@ public partial class PeoplePanel : Control
         return run.ViewFaction >= 0 ? run.World.CapitalOf(run.ViewFaction) : -1;
     }
 
+    private bool PageAvailable(int page) => page is not (0 or 2)
+        || _run is { } run && (run.Hero is { } hero
+            ? run.InFields?.Invoke() != true && run.StationaryTownOf(hero) >= 0 : Here(run) >= 0);
+
     private void Turn(int page)
     {
+        if (!PageAvailable(page)) return;
         if (_page != page)
         {
             StopRoadAdvice();
@@ -200,13 +236,21 @@ public partial class PeoplePanel : Control
 
         _builtTick = _run.World.Tick;
         _builtEbbDestination = _run.RoadEbbDestination;
+        _builtReadyEbbDestination = _run.ReadyRoadEbbDestination;
+        _builtEbbPaused = _run.Time.PlayerPaused;
+        _roadEbbCountdown = null;
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);
             child.QueueFree();
         }
 
-        PanelChrome.PaintTabs(_tabs!, _page);
+        for (int page = 0; page < _tabs!.GetChildCount(); page++)
+        {
+            _tabs.GetChild<Control>(page).Visible = PageAvailable(page);
+        }
+        if (!PageAvailable(_page)) _page = 3;
+        PanelChrome.PaintTabs(_tabs, _page);
 
         CampaignWorld world = _run.World;
         int here = Here(_run);

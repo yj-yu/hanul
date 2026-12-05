@@ -45,6 +45,9 @@ public sealed record CommandHit(MeaningKind? Kind, string Text, string Detail, f
         return result;
     }
 
+    /// <summary>Whether these results open the same screen or target, including action aliases.</summary>
+    public bool SameDestination(CommandHit other) => Destination() is { } key && other.Destination() == key;
+
     private (MeaningKind? Kind, string Handle, int Person)? Destination()
     {
         if (Option is { } option)

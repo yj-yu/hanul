@@ -13,5 +13,29 @@
     "power": 8,
     "cooldown": 4
   },
-  "flourish": "sting"
+  "flourish": "sting",
+  "technique": {
+    "practiceSkill": "core:skill/arms",
+    "requiredLevel": 3,
+    "skill": {
+      "id": "ironbreak",
+      "kind": "sweep",
+      "names": {
+        "ko": "철진 가르기",
+        "en": "Ironbreak"
+      },
+      "description": {
+        "ko": "장수 가까이에 있는 적병을 한 번에 벤다. 적진 안으로 들어갔을 때 가장 위력적이다.",
+        "en": "Cuts through enemies close to the general. Most effective inside the enemy line."
+      },
+      "cooldown": 24,
+      "stamina": 44,
+      "radius": "5",
+      "power": 42
+    },
+    "trainingHint": {
+      "ko": "수련장에서 무예를 닦거나 대련에 나서면 익힐 수 있다.",
+      "en": "Practice in the training yard or enter sparring bouts."
+    }
+  }
 }

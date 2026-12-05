@@ -1,0 +1,32 @@
+{
+  "source": "Original Hanul artwork edited with the built-in OpenAI ImageGen tool",
+  "references": [
+    "opening-source.json",
+    "world-source.json"
+  ],
+  "atlas_prompt": "Edit this original HEAVENSPIRE game storyboard contact sheet. Preserve its exact 2x2 canvas split, framing, fully bleed artwork, intricate painterly HD-2D pixel-texture, architecture, color grading, and all non-flag scene structures. Remove all banners, pennants, flags, standards, hanging cloth heraldry, and their supporting bare poles from ALL FOUR CELLS. Top left fortress title art: replace the small red gate banner with a stone lantern beside the gate. Preserve the dark empty left region for the title and open sky. Top right traveler road: remove both flags and poles on the left wall; replace with warm fire beacons on squat stone plinths. Keep the solitary traveler's red scarf as clothing. Bottom left CLAIMANTS episode: replace all five oversized banners and poles completely with five low stone pedestals with restrained small luminous amber star-iron fragments, arranged across the existing eastern fortress forecourt near delegates; open visual space to see the architecture. This is an assembly around shards, no banners or ornamental cloth. Bottom right STRIFE episode: clear foreground banner and remove all distant ridge flags and poles; use a handful of tiny restrained amber signal braziers along the trail and the existing fine glowing rock fissures to convey mobilization. Keep the foreground pine and mountain contours. No typography, UI, logos, black borders, grids or gutters. Each quadrant is independent and changes are local. Exactly same split at 50% width and height.",
+  "claimants_prompt": "Edit this single widescreen original HEAVENSPIRE pixel-texture painting, preserving overall framing, stone stairs and fortress, people, mountains, clouds, bottom caption-safe foreground. Change exactly one story detail: remove every brazier and every flame in the forecourt. In their place there are FIVE distinct rugged solid blue-green star-iron mineral fragments, large enough to recognize at game scale, their teal crystal facets emitting quiet cool light. One jagged solid mineral chunk on each of five squat stone plinths, all grouped closely on the center-left terrace in front of the stair, just beside the five delegates. These are dense shards of an ancient magical pillar, not fire, no flame shapes, no floating light or sparks, no lights on the other existing empty plinths. Contrast the cool shards with the muted afternoon gold of the fortress. No flags, poles, writing, UI, or logos. Retain the restrained HD-2D pixel clusters.",
+  "claimants_asset": "world-claimants.webp",
+  "atlas_sha256": "0609a2ef23a87c6b462ad707045310a8dba8166a5c588979514147fa6e167c3b",
+  "claimants_sha256": "f5eac7b2927eb001a160e2ee7dcc263021bcd188407c681a1eb2272b6395e2f7",
+  "atlas_crop_boxes": {
+    "opening-title.webp": [
+      0,
+      0,
+      836,
+      470
+    ],
+    "opening-road.webp": [
+      836,
+      0,
+      1672,
+      470
+    ],
+    "world-strife.webp": [
+      836,
+      470,
+      1672,
+      940
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+using Hanul.Sim.Content;
+using Hanul.Sim.Numerics;
+
+namespace Hanul.Sim.Battle;
+
+[Flags]
+public enum BattleAbilityEffect
+{
+    Support = 1,
+    Recover = 2,
+    Disrupt = 4,
+    Mastery = 8,
+    Strike = 16,
+    Commander = 32,
+}
+
+public readonly record struct BattleAbilityTarget(int Subject, BattleAbilityEffect Effect, FixVec2 Position, int Soldiers = 0);
+
+/// <summary>Recent visible effects of a resolved ability. Used by the presentation and rebuilt from play after a snapshot.</summary>
+public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
+{
+    private readonly List<BattleAbilityTarget> _targets = new();
+    private HashSet<int>? _soldiersHit;
+
+    public int Tick { get; } = tick;
+    public GeneralSkill? Skill { get; } = skill;
+    public IReadOnlyList<BattleAbilityTarget> Targets => _targets;
+    public bool RecoveredStamina { get; internal set; }
+
+    internal void AffectFormation(Squad squad, BattleAbilityEffect effect)
+    {
+        for (int i = 0; i < _targets.Count; i++)
+        {
+            BattleAbilityTarget target = _targets[i];
+            if (target.Subject == squad.Id && target.Effect is not (BattleAbilityEffect.Strike or BattleAbilityEffect.Commander))
+            {
+                _targets[i] = target with { Effect = target.Effect | effect };
+                return;
+            }
+        }
+        _targets.Add(new BattleAbilityTarget(squad.Id, effect, squad.Anchor));
+    }
+
+    internal void HitSoldier(in Soldier soldier)
+    {
+        if (!(_soldiersHit ??= new HashSet<int>()).Add(soldier.Id))
+            return;
+
+        for (int i = 0; i < _targets.Count; i++)
+        {
+            BattleAbilityTarget target = _targets[i];
+            if (target.Subject == soldier.SquadId && target.Effect == BattleAbilityEffect.Strike)
+            {
+                int count = target.Soldiers + 1;
+                _targets[i] = target with { Soldiers = count, Position = target.Position + (soldier.Position - target.Position) / count };
+                return;
+            }
+        }
+        _targets.Add(new BattleAbilityTarget(soldier.SquadId, BattleAbilityEffect.Strike, soldier.Position, Soldiers: 1));
+    }
+
+    internal void HitGeneral(General general) =>
+        _targets.Add(new BattleAbilityTarget(general.Id, BattleAbilityEffect.Commander, general.Position));
+}

@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 
@@ -55,23 +56,34 @@ public partial class ExplorePanel
 
         var actions = new HBoxContainer();
         row.AddChild(actions);
+        int offeredHero = run.HeroId;
         AddAction(Loc.T("지도에 표시"), compare: false);
         int destination = BanditReportDestination(run, way);
         if (destination >= 0)
         {
-            AddAction(Loc.F("{0}까지 경로 비교", run.RegionName(destination)), compare: true);
+            AddAction(Loc.F("{0}까지 경로 비교", run.RegionName(destination)), compare: true, offeredDestination: destination);
         }
 
-        void AddAction(string label, bool compare)
+        void AddAction(string label, bool compare, int offeredDestination = -1)
         {
             Button button = HotkeyButtons.Make(label, "map");
             button.Pressed += () =>
             {
-                if (ReferenceEquals(_run, run) && ChartedBanditReport(run, entry) is { } current
-                    && (!compare || BanditReportDestination(run, current) >= 0))
+                if (!BookOpen || !ReferenceEquals(_run, run))
+                {
+                    return;
+                }
+
+                if (ChartedBanditReport(run, entry) is { } current
+                    && (!compare || RoadReportSelection.CanCompare(offeredHero, run.HeroId,
+                        offeredDestination, BanditReportDestination(run, current))))
                 {
                     Close();
                     BanditReportRequested?.Invoke(entry, compare);
+                }
+                else
+                {
+                    Rebuild();
                 }
             };
             actions.AddChild(button);

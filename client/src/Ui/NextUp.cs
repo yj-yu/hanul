@@ -13,13 +13,19 @@ public sealed partial class NextUp : Control
     private const int Width = 92;
     private const int Height = 18;
     private const int ListWidth = 236;
-    private const int MaxRows = 12;
+    private const int MaxListHeight = 240;
 
     private readonly NextUpQueue _items = new();
     private Button? _button;
     private Label? _badge;
     private PanelContainer? _flyout;
+    private ScrollContainer? _scroll;
+    private Label? _navHelp;
     private VBoxContainer? _rows;
+    private readonly List<Button> _taskButtons = new();
+    private StyleBox? _keyboardHighlight;
+    private StyleBox? _rowStyleBeforeHighlight;
+    private int _keyboardRow = -1;
     private Control? _catcher;
 
     /// <summary>True while the list is open.</summary>
@@ -57,6 +63,7 @@ public sealed partial class NextUp : Control
     public void Set(IReadOnlyList<NextUpItem> items)
     {
         int previousCount = _items.Count;
+        NextUpItem? keyboardItem = _keyboardRow >= 0 && _keyboardRow < previousCount ? _items[_keyboardRow] : null;
         if (!_items.Refresh(items))
         {
             return;
@@ -83,7 +90,7 @@ public sealed partial class NextUp : Control
 
         if (IsOpen)
         {
-            Rebuild();
+            Rebuild(keepScroll: true, keyboardItem);
         }
     }
 
@@ -121,7 +128,11 @@ public sealed partial class NextUp : Control
     public void Open()
     {
         EnsureFlyout();
-        Rebuild();
+        Rebuild(keepScroll: false);
+        if (_taskButtons.Count > 0)
+        {
+            MarkKeyboardRow(0, reveal: false);
+        }
         _catcher!.Visible = true;
         _flyout!.Visible = true;
         _flyout.Size = _flyout.GetCombinedMinimumSize();
@@ -136,16 +147,79 @@ public sealed partial class NextUp : Control
         GameAudio.Play("tick_001", -12f, 40);
     }
 
-    /// <summary>Goes to the first thing on the list (the "." key pressed twice, or Enter while it is open).</summary>
-    public bool GoFirst()
+    internal bool HandleKey(InputEventKey key)
     {
-        if (_items.Count == 0)
+        if (!IsOpen || key.CtrlPressed || key.AltPressed || key.MetaPressed)
         {
             return false;
         }
 
-        Close();
-        return _items.GoAt(0);
+        int last = _taskButtons.Count - 1;
+        int current = Math.Max(0, _keyboardRow);
+        if (key.Keycode is Key.Enter or Key.KpEnter)
+        {
+            if (!key.Echo && _keyboardRow >= 0)
+            {
+                Close();
+                _items.GoAt(_keyboardRow);
+            }
+            return true;
+        }
+
+        int next = key.Keycode switch
+        {
+            Key.Up => Math.Max(0, current - 1),
+            Key.Down => Math.Min(last, _keyboardRow + 1),
+            Key.Pageup => Math.Max(0, current - 10),
+            Key.Pagedown => Math.Min(last, current + 10),
+            Key.Home => 0,
+            Key.End => last,
+            _ => -2,
+        };
+        if (next == -2)
+        {
+            return false;
+        }
+        if (last < 0)
+        {
+            return true;
+        }
+
+        MarkKeyboardRow(next);
+        return true;
+    }
+
+    private void MarkKeyboardRow(int index, bool reveal = true)
+    {
+        if (_keyboardRow >= 0)
+        {
+            _taskButtons[_keyboardRow].AddThemeStyleboxOverride("normal", _rowStyleBeforeHighlight!);
+        }
+
+        _keyboardRow = index;
+        Button row = _taskButtons[index];
+        _rowStyleBeforeHighlight = row.GetThemeStylebox("normal");
+        row.AddThemeStyleboxOverride("normal", _keyboardHighlight!);
+        if (!reveal)
+        {
+            return;
+        }
+
+        Callable.From(() =>
+        {
+            if (!IsOpen || _keyboardRow < 0)
+            {
+                return;
+            }
+            if (_keyboardRow == 0)
+            {
+                _scroll!.ScrollVertical = 0;
+            }
+            else
+            {
+                _scroll!.EnsureControlVisible(_taskButtons[_keyboardRow]);
+            }
+        }).CallDeferred();
     }
 
     private void EnsureFlyout()
@@ -169,18 +243,46 @@ public sealed partial class NextUp : Control
 
         _flyout = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop, CustomMinimumSize = new Vector2(ListWidth, 0) };
         _flyout.AddThemeStyleboxOverride("panel", UiTheme.Flat(UiTheme.SurfaceRaised, UiTheme.HairlineStrong, UiTheme.RadiusCard, shadow: 10, content: new[] { 5, 4, 5, 5 }));
-        _rows = new VBoxContainer();
+        var body = new VBoxContainer();
+        body.AddThemeConstantOverride("separation", 2);
+        var header = new HBoxContainer();
+        Label title = Widgets.Text(Loc.T("다음 할 일"), TextStyle.Heading, Vector2.Zero, color: UiPalette.GoldHi);
+        title.CustomMinimumSize = new Vector2(0, 14);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        header.AddChild(title);
+        _navHelp = Widgets.Text(Loc.T("↑↓ 이동 / Enter 열기"), TextStyle.Muted, Vector2.Zero, color: UiPalette.Muted);
+        _navHelp.VerticalAlignment = VerticalAlignment.Center;
+        header.AddChild(_navHelp);
+        body.AddChild(header);
+        _scroll = new ScrollContainer
+        {
+            Name = "TaskList",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+        };
+        Widgets.StyleVerticalScroll(_scroll);
+        _rows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _rows.AddThemeConstantOverride("separation", 1);
-        _flyout.AddChild(_rows);
+        _scroll.AddChild(_rows);
+        body.AddChild(_scroll);
+        _flyout.AddChild(body);
+        _keyboardHighlight = UiTheme.Flat(UiTheme.AccentSoft, UiTheme.JourneyBrass, UiTheme.RadiusSmall,
+            content: new[] { 5, 1, 5, 3 });
         parent.AddChild(_flyout);
     }
 
-    private void Rebuild()
+    private void Rebuild(bool keepScroll, NextUpItem? keyboardItem = null)
     {
-        if (_rows is null)
+        if (_rows is null || _scroll is null)
         {
             return;
         }
+
+        int previousScroll = keepScroll ? _scroll.ScrollVertical : 0;
+        _keyboardRow = -1;
+        _rowStyleBeforeHighlight = null;
+        _taskButtons.Clear();
+        _navHelp!.Visible = _items.Count > 0;
 
         foreach (Node child in _rows.GetChildren())
         {
@@ -188,30 +290,26 @@ public sealed partial class NextUp : Control
             child.QueueFree();
         }
 
-        Label title = Widgets.Text(Loc.T("다음 할 일"), TextStyle.Heading, Vector2.Zero, color: UiPalette.GoldHi);
-        title.CustomMinimumSize = new Vector2(0, 14);
-        _rows.AddChild(title);
         if (_items.Count == 0)
         {
-            Label none = Widgets.Text(Loc.T("지금은 급한 일이 없다, 시간을 흘려보내도 된다"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            Label none = Widgets.Text(Loc.T("아직 처리할 일이 없다."), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             none.CustomMinimumSize = new Vector2(0, 13);
             _rows.AddChild(none);
-            return;
         }
 
         string group = string.Empty;
-        int shown = 0;
+        int matchingIndex = -1;
+        int matches = 0;
         for (int index = 0; index < _items.Count; index++)
         {
             NextUpItem item = _items[index];
-            if (shown == MaxRows)
+            if (keyboardItem is not null && (item.Identity is { } identity
+                ? identity == keyboardItem.Identity
+                : keyboardItem.Identity is null && item.Group == keyboardItem.Group && item.Icon == keyboardItem.Icon && item.Text == keyboardItem.Text))
             {
-                Label more = Widgets.Text(Loc.F("외 {0}가지", _items.Count - shown), TextStyle.Muted, Vector2.Zero);
-                more.CustomMinimumSize = new Vector2(0, 11);
-                _rows.AddChild(more);
-                break;
+                matchingIndex = index;
+                matches++;
             }
-
             if (item.Group != group)
             {
                 group = item.Group;
@@ -224,7 +322,7 @@ public sealed partial class NextUp : Control
             row.Alignment = HorizontalAlignment.Left;
             row.ClipText = true;
             row.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            row.CustomMinimumSize = new Vector2(ListWidth - 10, 15);
+            row.CustomMinimumSize = new Vector2(0, 16);
             row.TooltipText = item.Text;
             if (item.Urgent)
             {
@@ -245,9 +343,15 @@ public sealed partial class NextUp : Control
                 _items.GoAt(rowIndex, revision);
             };
             _rows.AddChild(row);
-            shown++;
+            _taskButtons.Add(row);
         }
 
+        _scroll.CustomMinimumSize = new Vector2(ListWidth - 10, Math.Min(MaxListHeight, _rows.GetCombinedMinimumSize().Y));
+        _scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, previousScroll);
         _flyout!.Size = _flyout.GetCombinedMinimumSize();
+        if (matches == 1)
+        {
+            MarkKeyboardRow(matchingIndex, reveal: false);
+        }
     }
 }

@@ -218,6 +218,11 @@ public sealed partial class CampaignWorld
                 }
 
                 int score = OpinionOf(to, from) + (SharedEnemy(from, to) ? 25 : 0) + (Neighbours(from, to) ? -5 : 5) + offer.Silver / 50;
+                if (RulerOf(from) is { } proposer && RulerOf(to) is { } recipient && HousePactEndOf(proposer, recipient) > Day)
+                {
+                    score += 15;
+                }
+
                 return score >= AllianceScore;
             }
 
@@ -504,6 +509,10 @@ public sealed partial class CampaignWorld
     {
         ChangeOpinion(a, b, 25);
         ChangeOpinion(b, a, 25);
+        if (RulerOf(a) is { } first && RulerOf(b) is { } second)
+        {
+            RememberHouseDeed(first, second, 8);
+        }
     }
 
     /// <summary>The prisoner goes home a courtier, or to the road if their court holds nothing.</summary>
@@ -546,11 +555,43 @@ public sealed partial class CampaignWorld
         return offer;
     }
 
+    public bool CanSendDiplomaticAction(int from, int to, DiplomaticAction action)
+    {
+        if (!ValidFaction(from) || !ValidFaction(to) || from == to)
+        {
+            return false;
+        }
+
+        if (action is DiplomaticAction.DemandTribute or DiplomaticAction.DemandCession)
+        {
+            if (!AtWar(from, to) || WarScoreOf(from, to) <= 0
+                || PendingOffer(from, to, DiplomaticAction.DemandTribute) is not null
+                || PendingOffer(from, to, DiplomaticAction.DemandCession) is not null)
+            {
+                return false;
+            }
+
+            int goal = WarGoalOf(from, to);
+            return action == DiplomaticAction.DemandTribute ? TributeAsked(from, to) > 0
+                : goal >= 0 && _regions[goal].Owner == to;
+        }
+
+        return action switch
+        {
+            DiplomaticAction.DeclareWar => !AtWar(from, to) && !AtTruce(from, to),
+            DiplomaticAction.OfferPeace => AtWar(from, to) && PendingOffer(from, to, action) is null,
+            DiplomaticAction.ProposeAlliance => StanceOf(from, to) == Stance.Peace && PendingOffer(from, to, action) is null,
+            DiplomaticAction.BreakAlliance => Allied(from, to),
+            DiplomaticAction.SendGift => _factions[from].Silver > 0,
+            _ => false,
+        };
+    }
+
     private void Diplomacy(DiplomacyCommand command)
     {
         int f = command.PlayerId;
         int t = command.Target;
-        if (!ValidFaction(f) || !ValidFaction(t) || f == t)
+        if (!CanSendDiplomaticAction(f, t, command.Action))
         {
             return;
         }
@@ -558,57 +599,32 @@ public sealed partial class CampaignWorld
         switch (command.Action)
         {
             case DiplomaticAction.DeclareWar:
-                if (!AtWar(f, t) && !AtTruce(f, t))
-                {
-                    DeclareWar(f, t);
-                    UnjustWar(f);
-                    AgainstNature(RulerOf(f), NatureAct.War);
-                }
-
+                DeclareWar(f, t);
+                UnjustWar(f);
+                AgainstNature(RulerOf(f), NatureAct.War);
                 break;
 
             case DiplomaticAction.OfferPeace:
-                if (AtWar(f, t) && PendingOffer(f, t, DiplomaticAction.OfferPeace) is null)
-                {
-                    int silver = Math.Clamp(command.Silver, 0, _factions[f].Silver);
-                    DiplomaticOffer offer = MakeOffer(f, t, DiplomaticAction.OfferPeace, silver, -1);
-                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.PeaceOffered, CapitalOf(f), -1, -1, f, -1, -1, -1, t, offer.Silver));
-                }
-
+            case DiplomaticAction.ProposeAlliance:
+            {
+                int silver = Math.Clamp(command.Silver, 0, _factions[f].Silver);
+                DiplomaticOffer offer = MakeOffer(f, t, command.Action, silver, -1);
+                CampaignEventKind kind = command.Action == DiplomaticAction.OfferPeace
+                    ? CampaignEventKind.PeaceOffered : CampaignEventKind.AllianceOffered;
+                _events.Add(new CampaignEvent(Tick, kind, CapitalOf(f), -1, -1, f, -1, -1, -1, t, offer.Silver));
                 break;
+            }
 
             case DiplomaticAction.DemandTribute:
             case DiplomaticAction.DemandCession:
-                if (AtWar(f, t) && WarScoreOf(f, t) > 0 && PendingOffer(f, t, DiplomaticAction.DemandTribute) is null && PendingOffer(f, t, DiplomaticAction.DemandCession) is null)
-                {
-                    bool cession = command.Action == DiplomaticAction.DemandCession;
-                    int goal = WarGoalOf(f, t);
-                    if (cession && (goal < 0 || _regions[goal].Owner != t))
-                    {
-                        break;
-                    }
-
-                    int silver = cession ? 0 : TributeAsked(f, t);
-                    if (!cession && silver <= 0)
-                    {
-                        break;
-                    }
-
-                    MakeOffer(f, t, command.Action, silver, -1);
-                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.TermsDemanded, CapitalOf(f), -1, -1, f, cession ? goal : -1, -1, -1, t, silver));
-                }
-
+            {
+                bool cession = command.Action == DiplomaticAction.DemandCession;
+                int silver = cession ? 0 : TributeAsked(f, t);
+                MakeOffer(f, t, command.Action, silver, -1);
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.TermsDemanded, CapitalOf(f), -1, -1, f,
+                    cession ? WarGoalOf(f, t) : -1, -1, -1, t, silver));
                 break;
-
-            case DiplomaticAction.ProposeAlliance:
-                if (StanceOf(f, t) == Stance.Peace && PendingOffer(f, t, DiplomaticAction.ProposeAlliance) is null)
-                {
-                    int silver = Math.Clamp(command.Silver, 0, _factions[f].Silver);
-                    DiplomaticOffer offer = MakeOffer(f, t, DiplomaticAction.ProposeAlliance, silver, -1);
-                    _events.Add(new CampaignEvent(Tick, CampaignEventKind.AllianceOffered, CapitalOf(f), -1, -1, f, -1, -1, -1, t, offer.Silver));
-                }
-
-                break;
+            }
 
             case DiplomaticAction.BreakAlliance:
                 BreakAlliance(f, t);
@@ -625,13 +641,15 @@ public sealed partial class CampaignWorld
                 _factions[f].Silver -= silver;
                 _factions[t].Silver += silver;
                 ChangeOpinion(t, f, Math.Min(30, silver / 10));
+                if (silver >= 100 && !AtWar(f, t) && RulerOf(f) is { } giver && RulerOf(t) is { } recipient)
+                {
+                    RememberHouseDeed(giver, recipient, 8);
+                }
+
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GiftSent, CapitalOf(f), -1, -1, f, -1, -1, -1, t, silver));
                 AgainstNature(RulerOf(f), NatureAct.Gift);
                 break;
             }
-
-            default:
-                break;
         }
     }
 
@@ -648,10 +666,32 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.RansomOffered, prisoner.Region, -1, -1, captor, prisoner.Id, -1, -1, home, offer.Silver));
     }
 
+    public bool CanAcceptDiplomaticOffer(DiplomaticOffer offer)
+    {
+        if (!ValidFaction(offer.From) || !ValidFaction(offer.To) || offer.From == offer.To || offer.ExpiresDay <= Day)
+        {
+            return false;
+        }
+
+        return offer.Action switch
+        {
+            DiplomaticAction.OfferPeace => AtWar(offer.From, offer.To),
+            DiplomaticAction.ProposeAlliance => StanceOf(offer.From, offer.To) == Stance.Peace,
+            DiplomaticAction.DemandTribute or DiplomaticAction.DemandCession => WouldYieldStill(offer),
+            DiplomaticAction.Ransom => PayablePrisoner(offer) is not null,
+            _ => false,
+        };
+    }
+
+    private Character? PayablePrisoner(DiplomaticOffer offer) =>
+        CharacterById(offer.Character) is { IsAlive: true, Post: CharacterPost.Prisoner } prisoner
+        && prisoner.HeldBy == offer.From && prisoner.Faction == offer.To && _factions[offer.To].Silver >= offer.Silver
+            ? prisoner : null;
+
     private void AnswerOffer(AnswerOfferCommand command)
     {
         DiplomaticOffer? offer = OfferById(command.OfferId);
-        if (offer is null || offer.To != command.PlayerId)
+        if (offer is null || offer.To != command.PlayerId || offer.ExpiresDay <= Day)
         {
             return;
         }
@@ -683,8 +723,8 @@ public sealed partial class CampaignWorld
 
             case DiplomaticAction.Ransom:
             {
-                Character? prisoner = CharacterById(offer.Character);
-                if (prisoner is null || !prisoner.IsAlive || prisoner.Post != CharacterPost.Prisoner || prisoner.HeldBy != from || prisoner.Faction != to || _factions[to].Silver < offer.Silver)
+                Character? prisoner = PayablePrisoner(offer);
+                if (prisoner is null)
                 {
                     _events.Add(new CampaignEvent(Tick, CampaignEventKind.OfferRefused, CapitalOf(to), -1, -1, to, offer.Character, -1, -1, from, (int)offer.Action));
                     return;

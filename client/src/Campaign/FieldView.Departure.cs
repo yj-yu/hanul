@@ -1,0 +1,175 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+
+namespace Hanul.Client.Campaign;
+
+public partial class FieldView
+{
+    private Army? ExitBand(CampaignWorld world, Character hero) =>
+        hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true } band ? band : null;
+
+    private string? ExitObstacle(CampaignRun run, Character hero, int destination)
+    {
+        CampaignWorld world = run.World;
+        if (hero.TravelTo >= 0 || run.AwaitingBattle is not null || world.LocationOf(hero) != _region)
+        {
+            return "state";
+        }
+
+        if (ExitBand(world, hero) is not { } band)
+        {
+            return world.TravelObstacle(hero, destination);
+        }
+
+        if (!run.Commands(band) || band.Militia || band.State == ArmyState.InBattle || world.IsDazed(band))
+        {
+            return "state";
+        }
+        if (!world.CanMarchSeasonalCrossing(band, _region, destination))
+        {
+            return "seasonal_crossing";
+        }
+
+        return world.CanEnter(band, _region, destination) ? null : "state";
+    }
+
+    private WildDef? ExitTerrain(CampaignWorld world, Exit exit)
+    {
+        int way = world.WayBetween(_region, exit.Region);
+        return way >= 0 ? world.WildOf(world.Ways[way]) : null;
+    }
+
+    private bool IsSailingExit(CampaignWorld world, Exit exit) =>
+        _sea || exit.ToSea || ExitTerrain(world, exit) is { Sea: true, Tidal: false };
+
+    private string? FieldExitPrompt(Exit exit)
+    {
+        if (_run?.Hero is not { } hero)
+        {
+            return null;
+        }
+
+        CampaignRun run = _run;
+        CampaignWorld world = run.World;
+        int destination = exit.Region;
+        string name = run.RegionName(destination);
+        if (ExitObstacle(run, hero, destination) is { } why)
+        {
+            if (why == "seasonal_crossing" && SeasonalFieldPlan(run, hero, destination) is int opens)
+            {
+                string forecast = PeoplePanel.SeasonalDepartureText(run, opens, world.IsIceRoad(_region, destination));
+                return Loc.F("E {0} 가는 길 확인", name) + "\n" + forecast;
+            }
+            return Loc.F("{0} 방면", name) + "\n" + FieldExitNotice(world, destination, why);
+        }
+
+        if (ExitBand(world, hero) is not null)
+        {
+            return Loc.F("E {0} 방면으로 행군", name);
+        }
+        if (world.QuoteRoadDeparture(hero, destination) is not { } quote)
+        {
+            return FieldExitNotice(world, destination, "state");
+        }
+
+        if (world.QuoteRoadDeparture(hero, destination, cliffPath: true) is not null)
+        {
+            string title = Loc.F("E {0} 방면 해안길 고르기", name);
+            string detail = world.IsHighTide(world.Tick)
+                ? Loc.T("만조에는 절벽길로 돌아갈 수 있다")
+                : QuoteText(quote, null);
+            return $"{title}\n{detail}";
+        }
+
+        string departure = IsSailingExit(world, exit)
+            ? Loc.F("E {0}행 배를 탄다", name)
+            : Loc.F("E {0} 방면으로 출발", name);
+        return $"{departure}\n{QuoteText(quote, null)}";
+    }
+
+    private int? SeasonalFieldPlan(CampaignRun run, Character hero, int destination) =>
+        OpenFieldRoadPlan is not null && hero.Army < 0 ? run.World.ForecastSeasonalDeparture(hero, destination) : null;
+
+    private string FieldExitNotice(CampaignWorld world, int destination, string why) => why switch
+    {
+        "seasonal_crossing" => CampaignScene.SeasonalCrossingNotice(world, _region, destination),
+        "busy" => Loc.T("하던 일을 마친 뒤 떠날 수 있다."),
+        _ => Loc.T("지금은 길을 떠날 수 없다"),
+    };
+
+    private void ApproachExit(Exit exit)
+    {
+        CancelFieldWalk();
+        if (_run?.Hero is not { } hero || ExitObstacle(_run, hero, exit.Region) is not null)
+        {
+            Depart(exit);
+            return;
+        }
+        WalkToFieldPoint(exit.Point, () => Depart(exit), approach: true);
+    }
+
+    private void Depart(Exit exit)
+    {
+        if (_run?.Hero is not { } hero)
+        {
+            return;
+        }
+
+        CampaignRun run = _run;
+        CampaignWorld world = run.World;
+        int destination = exit.Region;
+        if (ExitObstacle(run, hero, destination) is { } why)
+        {
+            if (why == "seasonal_crossing" && SeasonalFieldPlan(run, hero, destination) is not null
+                && OpenFieldRoadPlan?.Invoke(destination) == true)
+            {
+                CancelFieldWalk();
+                return;
+            }
+
+            Toast(FieldExitNotice(world, destination, why));
+            return;
+        }
+
+        if (ExitBand(world, hero) is { } army)
+        {
+            run.March(army.Id, world.RegionData(destination).Id);
+            StepPausedField(run);
+            Toast(Loc.F("무리를 이끌고 {0} 방면으로 행군한다", run.RegionName(destination)));
+            return;
+        }
+        if (world.QuoteRoadDeparture(hero, destination, cliffPath: true) is not null)
+        {
+            OpenShoreDeparture(exit);
+            return;
+        }
+
+        StartFieldRide(run, hero, exit, cliffPath: false);
+    }
+
+    private void StartFieldRide(CampaignRun run, Character hero, Exit exit, bool cliffPath)
+    {
+        run.RequestTravel(exit.Region, cliffPath, () =>
+        {
+            StepPausedField(run);
+            if (hero.TravelTo != exit.Region || cliffPath)
+                return;
+
+            CampaignWorld world = run.World;
+            int hours = world.TravelHoursLeft(hero);
+            Toast(IsSailingExit(world, exit)
+                ? Loc.F("{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours)
+                : Loc.F("{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours));
+            GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+        });
+    }
+
+    private static void StepPausedField(CampaignRun run)
+    {
+        if (!run.Time.Running)
+        {
+            run.StepOnce(wait: false);
+        }
+    }
+}

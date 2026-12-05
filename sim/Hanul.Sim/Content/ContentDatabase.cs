@@ -170,10 +170,14 @@ public sealed partial class ContentDatabase
 
     public bool TryGetBackground(ContentId id, out BackgroundDef? background) => _backgrounds.TryGetValue(id, out background);
 
-    /// <summary>The paths a general's culture skills grow along, in id order.</summary>
+    /// <summary>Culture skill paths and signature techniques, in id order.</summary>
     public IReadOnlyList<SkillPathDef> SkillPathList => _skillPathList ??= _skillPaths.Values.ToList();
 
+    internal IReadOnlyList<SkillPathDef> CultureSkillPaths => _cultureSkillPaths ??=
+        SkillPathList.Where(path => !path.TechniqueOnly).ToList();
+
     private List<SkillPathDef>? _skillPathList;
+    private List<SkillPathDef>? _cultureSkillPaths;
 
     /// <summary>Oaths a hero may swear, in id order.</summary>
     public IEnumerable<OathDef> Oaths => _oaths.Values;
@@ -1035,6 +1039,29 @@ public sealed partial class ContentDatabase
 
     private void Validate()
     {
+        var techniqueIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (SkillPathDef path in _skillPaths.Values)
+        {
+            if (path.Technique is not { } technique)
+            {
+                if (path.TechniqueOnly)
+                    throw new ContentException(path.Id.Value, "a technique-only path requires a signature technique.");
+
+                continue;
+            }
+
+            GeneralSkill skill = technique.Skill;
+            if (!TryGetSkill(technique.PracticeSkill, out _)
+                || technique.RequiredLevel is < 1 or > Campaign.People.LifeRecord.MaxLevel
+                || string.IsNullOrWhiteSpace(skill.Id) || !techniqueIds.Add(skill.Id)
+                || skill.Cooldown <= 0 || skill.Radius.Sign <= 0 || skill.Stamina is < 0 or > 100
+                || skill.Power < 0 || skill.Duration < 0
+                || (skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fog) && skill.Duration == 0)
+            {
+                throw new ContentException(path.Id.Value, "invalid training technique, practice requirement, or duplicate technique id.");
+            }
+        }
+
         foreach (BloodTraitDef blood in _bloodTraits.Values)
         {
             ValidateBloodTrait(blood);
@@ -1065,7 +1092,7 @@ public sealed partial class ContentDatabase
                     throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
                 }
 
-                if ((step.Other is "displaced" or "shared_shift" or "road_food" or "road_greeting") || (step.Other == "same_traveller" && courtEvent.Other is null))
+                if ((step.Other is "displaced" or "shared_shift" or "road_food" or "road_greeting" or "house_favor" or "house_crown" or "house_feud" or "house_aid") || (step.Other == "same_traveller" && courtEvent.Other is null))
                 {
                     throw new ContentException(courtEvent.Id.Value, $"cannot carry a traveler into {next.Event} without a named source.");
                 }
@@ -1585,7 +1612,7 @@ public sealed partial class ContentDatabase
             throw new ContentException(def.Id.Value, "a court event needs a positive weight and at least one option.");
         }
 
-        if (def.Other is not null and not "rival" and not "friend" and not "displaced" and not "shared_shift" and not "road_food" and not "road_greeting" and not "same_traveller")
+        if (def.Other is not null and not "rival" and not "friend" and not "displaced" and not "shared_shift" and not "road_food" and not "road_greeting" and not "same_traveller" and not "house_favor" and not "house_crown" and not "house_feud" and not "house_aid")
         {
             throw new ContentException(def.Id.Value, $"unknown event participant '{def.Other}'.");
         }
@@ -1594,6 +1621,13 @@ public sealed partial class ContentDatabase
             && (def.Subject != CourtEventSubject.Road || def.Artifact || def.ChainOnly != (def.Other == "same_traveller")))
         {
             throw new ContentException(def.Id.Value, "a memory-based meeting starts a road event and the same traveler continues one.");
+        }
+
+        bool houseMatter = def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid";
+        if (houseMatter && (def.Subject != (def.Other == "house_crown" ? CourtEventSubject.Ruler : CourtEventSubject.Anyone)
+            || def.Artifact || def.Dilemma || def.ChainOnly))
+        {
+            throw new ContentException(def.Id.Value, "a house meeting must be drawn from its own family history.");
         }
 
         foreach (string trait in def.RequiresTraits)
@@ -1618,8 +1652,26 @@ public sealed partial class ContentDatabase
                 CheckTraitName(def, trait);
             }
 
-            foreach (CourtEffect effect in option.Effects)
+            if (houseMatter && option.Effects.Count + option.Failure.Count > 1)
             {
+                throw new ContentException(def.Id.Value, "a house meeting option can settle only one matter at a time.");
+            }
+
+            foreach (CourtEffect effect in option.Effects.Concat(option.Failure))
+            {
+                bool validHouseEffect = effect.Kind switch
+                {
+                    CourtEffectKind.HousePact => def.Other is "house_favor" or "house_crown" && effect.Amount == 0,
+                    CourtEffectKind.HouseRepayment => def.Other == "house_favor" && effect.Amount > 0,
+                    CourtEffectKind.HouseAid => def.Other == "house_aid" && effect.Amount > 0,
+                    CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation => def.Other == "house_feud" && effect.Amount == 0,
+                    _ => !houseMatter,
+                };
+                if (!validHouseEffect)
+                {
+                    throw new ContentException(def.Id.Value, "the effect must match the kind of house meeting.");
+                }
+
                 if (effect.Kind == CourtEffectKind.Ability && !Enum.TryParse<Hanul.Sim.Campaign.People.Ability>(effect.Ability, ignoreCase: true, out _))
                 {
                     throw new ContentException(def.Id.Value, $"unknown ability '{effect.Ability}'.");

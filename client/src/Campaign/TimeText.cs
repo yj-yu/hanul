@@ -1,5 +1,6 @@
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -20,6 +21,12 @@ public static class TimeText
     {
         int seconds = CampaignWorld.TicksPerDay / WorldClock.RateOf(level);
         return seconds >= 60 ? Loc.F("하루 {0}분 {1}초", seconds / 60, seconds % 60) : Loc.F("하루 {0}초", seconds);
+    }
+
+    internal static string Duration(long ticks)
+    {
+        long minutes = (ticks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+        return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
     }
 
     /// <summary>The settings' name of what the clock stops for.</summary>
@@ -88,6 +95,14 @@ public static class TimeText
         < 21 => Loc.T("저녁"),
         _ => Loc.T("밤"),
     };
+
+    internal static string Sailing(CampaignWorld world, Character traveller)
+    {
+        int hours = world.TravelHoursLeft(traveller);
+        return world.SeaRestUntil(traveller) is not null
+            ? Loc.F("선상 휴식 중, 항해 {0}시간 남음", hours)
+            : Loc.F("항해 {0}시간 남음", hours);
+    }
 
     /// <summary>Why time stands still, for the line under the speed buttons; empty while it flows.</summary>
     public static string HeldBy(WorldClock clock)
