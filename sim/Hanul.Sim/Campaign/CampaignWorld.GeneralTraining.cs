@@ -70,6 +70,11 @@ public sealed partial class CampaignWorld
             && LifeRecord.LevelOf(practice) >= technique.RequiredLevel)
         {
             _learnedGeneralTechniques.Add(person.Id, path.Id);
+            if (IsHero(person.Id))
+            {
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.GeneralTechniqueLearned, LocationOf(person),
+                    -1, -1, person.Faction, person.Id, TechniqueName: technique.Skill.Names));
+            }
         }
     }
 

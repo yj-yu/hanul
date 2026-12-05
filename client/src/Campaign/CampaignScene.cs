@@ -930,6 +930,20 @@ public partial class CampaignScene : Node2D
         IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
         WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
+        if (fresh.FirstOrDefault(e => e.Kind == CampaignEventKind.GeneralTechniqueLearned && e.CharacterA == _run.HeroId)
+            ?.TechniqueName is { } technique)
+        {
+            string message = Loc.F("전투 기술 습득: {0}", technique.Local());
+            if (_town is { Visible: true } town)
+            {
+                town.ShowTechniqueLearned(message);
+            }
+            else
+            {
+                _menu?.Toast(message);
+            }
+            GameAudio.Play("confirmation_001", -8f, 300);
+        }
         AnnounceLore(fresh);
         NoteAchievements(fresh);
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
