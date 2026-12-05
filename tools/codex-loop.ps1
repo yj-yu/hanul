@@ -47,7 +47,7 @@ function Invoke-FreshCodex([string] $Prompt, [string] $RunDir) {
     $arguments = @('exec', '--ephemeral', '--disable', 'memories', '--sandbox', $Sandbox,
         '-c', 'approval_policy="never"', '--color', 'never', '--json',
         '--output-schema', $schemaFile, '--output-last-message', $messageFile, '-')
-    foreach ($argument in $arguments) { $start.ArgumentList.Add($argument) }
+    foreach ($argument in ($codexPrefix + $arguments)) { $start.ArgumentList.Add($argument) }
 
     $stdout = [IO.File]::Open($eventFile, 'CreateNew', 'Write', 'Read')
     try {
@@ -55,19 +55,28 @@ function Invoke-FreshCodex([string] $Prompt, [string] $RunDir) {
         try {
             $child = [Diagnostics.Process]::Start($start)
             try {
+                $timer = [Diagnostics.Stopwatch]::StartNew()
+                $budgetMs = $TaskMinutes * 60000
                 $copyOut = $child.StandardOutput.BaseStream.CopyToAsync($stdout)
                 $copyErr = $child.StandardError.BaseStream.CopyToAsync($stderr)
-                $child.StandardInput.Write($Prompt)
+                $child.StandardInput.AutoFlush = $true
+                if (!$child.StandardInput.WriteAsync($Prompt).Wait($budgetMs)) {
+                    throw "Codex did not read the task before the time limit. See $RunDir."
+                }
                 $child.StandardInput.Close()
-                if (!$child.WaitForExit($TaskMinutes * 60000)) {
+                if (!$child.WaitForExit([int][Math]::Max(0, $budgetMs - $timer.ElapsedMilliseconds))) {
                     throw "Codex exceeded the task time limit. See $RunDir."
                 }
-                [void] $copyOut.GetAwaiter().GetResult()
-                [void] $copyErr.GetAwaiter().GetResult()
+                if (![Threading.Tasks.Task]::WhenAll([Threading.Tasks.Task[]] @($copyOut, $copyErr)).Wait(5000)) {
+                    throw "Codex exited before its log streams closed. See $RunDir."
+                }
                 if ($child.ExitCode -ne 0) { throw "Codex exited with $($child.ExitCode). See $RunDir." }
             }
             finally {
-                if (!$child.HasExited) { $child.Kill($true) }
+                if (!$child.HasExited) {
+                    $child.Kill($true)
+                    [void] $child.WaitForExit(5000)
+                }
                 $child.Dispose()
             }
         }
@@ -123,12 +132,24 @@ try {
     }
     $state.sandbox = $Sandbox
     if (!$PSBoundParameters.ContainsKey('CodexPath')) { $CodexPath = $state.codex_path }
-    $codex = if ($CodexPath) {
+    $entry = if ($CodexPath) {
         (Get-Item -LiteralPath $CodexPath).FullName
     } else {
-        (Get-Command codex -CommandType Application).Source
+        $names = if ($IsWindows) { @('codex.exe', 'codex.cmd') } else { @('codex') }
+        (Get-Command $names -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
     }
-    $state.codex_path = if ($CodexPath) { $codex } else { $null }
+    if (!$entry) { throw 'Install the Codex CLI or provide its path with -CodexPath.' }
+    $codex = $entry
+    $codexPrefix = @()
+    if ($IsWindows -and [IO.Path]::GetExtension($entry) -eq '.cmd') {
+        $npmEntry = Join-Path (Split-Path -Parent $entry) 'node_modules/@openai/codex/bin/codex.js'
+        if (!(Test-Path -LiteralPath $npmEntry -PathType Leaf)) {
+            throw 'Provide the native Codex executable with -CodexPath for this launcher.'
+        }
+        $codex = (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source
+        $codexPrefix = @($npmEntry)
+    }
+    $state.codex_path = if ($CodexPath) { $entry } else { $null }
     Save-State
 
     [IO.File]::WriteAllText($schemaFile, @'
