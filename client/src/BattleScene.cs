@@ -423,12 +423,14 @@ public partial class BattleScene : Node2D
         _help.AddChild(BuildOrderBar());
         _help.AddChild(BuildCommandColumn());
         BuildBattleOverview();
-        _squadHud.CardClicked += index =>
+        _squadHud.CardClicked += (index, locate) =>
         {
             SelectOwnSquad(index);
+            if (locate)
+                LocateRosterSquad(index);
             _swallowLeft = true;
         };
-        _squadHud.GroupClicked += ids =>
+        _squadHud.GroupClicked += (ids, locate) =>
         {
             // A great host's card picks every squad of its kind.
             if (!Input.IsKeyPressed(Key.Ctrl))
@@ -441,6 +443,8 @@ public partial class BattleScene : Node2D
                 _selectedSquads.Add(id);
             }
 
+            if (locate)
+                LocateSelectedSquad(ids);
             _swallowLeft = true;
         };
         _topHud.SlotClicked += TapSkill;
@@ -585,9 +589,9 @@ public partial class BattleScene : Node2D
         UpdateSky(delta);
         float alpha = _session.TickFraction;
         UpdateCommandCamera(delta);
-        _routedLookLeft = Math.Max(0, _routedLookLeft - delta);
+        _inspectionLookLeft = Math.Max(0, _inspectionLookLeft - delta);
         Vector2 target = _commandMode ? _commandCam : _panningBattle && !_orbitingBattle ? _freeLook
-            : _routedLookLeft > 0 ? _routedLookAt : _lookAt ?? GeneralViewPoint(alpha);
+            : _inspectionLookLeft > 0 ? _inspectionLookAt : _lookAt ?? GeneralViewPoint(alpha);
         target = ClampToField(target);
         _camPos = _camPlaced ? ClampToField(_camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta))) : target;
         _camPlaced = true;
@@ -896,6 +900,7 @@ public partial class BattleScene : Node2D
         DrawSquadStandards(view);
         DrawAbilityTargetPreview(view);
         DrawSelectedRoutingSquad(view);
+        DrawLocatedSquad(view);
         DrawPlayerCommanderBadge();
         DrawCommandOverlay();
         DrawMarchPreview();
@@ -2308,6 +2313,8 @@ public partial class BattleScene : Node2D
         CancelChangedMoveTarget();
         _moveButton?.SetPressedNoSignal(MoveTargeting);
         bool open = fighting > 0;
+        if (_selectedSquadCameraButton is { } locate)
+            locate.Visible = open && !MoveTargeting;
 
         // A routed selection can be inspected or rallied, and cannot act as a fighting formation.
         foreach (Node child in _orderBar.GetChildren())
