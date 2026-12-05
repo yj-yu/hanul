@@ -516,21 +516,14 @@ public partial class CityPanel : Panel
     private bool ToggleWorkMarket(CampaignWorld world)
     {
         int commodity = -1;
+        CityProject? focusWork = null;
         if (_page == Page.Market && _workMarketLink is { } link)
         {
             Turn(Page.Build);
             _workDelivery = (link.Project, link.Commodity);
-            int index = world.CityAt(_region)?.Projects.IndexOf(link.Project) ?? -1;
+            focusWork = link.Project;
             if (_filter is not null)
-                _filter.Text = index >= 0 ? link.BuildFilter : string.Empty;
-            Refresh();
-            _selected = index >= 0 ? _rows.IndexOf(RowProject * Stride + index) : -1;
-            if (index >= 0 && _selected < 0 && _filter!.Text.Length > 0)
-            {
-                _filter.Text = string.Empty;
-                Refresh();
-                _selected = _rows.IndexOf(RowProject * Stride + index);
-            }
+                _filter.Text = world.CityAt(_region)?.Projects.Contains(focusWork) == true ? link.BuildFilter : string.Empty;
         }
         else if (_page == Page.Build && Picked(out int row) && world.CityAt(_region) is { } city)
         {
@@ -554,27 +547,26 @@ public partial class CityPanel : Panel
         }
 
         GameAudio.Play("bookFlip1", -10f, 60);
-        Refresh(focusCommodity: commodity);
+        Refresh(focusCommodity: commodity, focusWork: focusWork);
         return true;
     }
 
-    private int WorkDeliveryCommodity(City city, int row, int shortageCommodity)
+    private int WorkDeliveryCommodity(City city, CityProject? project, int shortageCommodity)
     {
         if (shortageCommodity < 0 && _workDelivery is { } completed && !city.Projects.Contains(completed.Project)
             && _run!.MarketDeliveryReceipt(_region, completed.Commodity) is not null)
             return completed.Commodity;
 
-        if (row != RowProject * Stride || city.Projects.Count == 0)
+        if (project is null)
             return -1;
 
-        CityProject current = city.Projects[0];
-        if (_workDelivery is { } delivery && delivery.Project == current
+        if (_workDelivery is { } delivery && delivery.Project == project
             && (_run!.TrackedMarketDelivery(_region, delivery.Commodity) is not null
-                || (shortageCommodity < 0 && _run.MarketDeliveryReceipt(_region, delivery.Commodity) is not null)))
+                || _run.MarketDeliveryReceipt(_region, delivery.Commodity) is not null))
             return delivery.Commodity;
 
         if (shortageCommodity >= 0)
-            _workDelivery = (current, shortageCommodity);
+            _workDelivery = (project, shortageCommodity);
 
         return shortageCommodity;
     }
@@ -955,7 +947,7 @@ public partial class CityPanel : Panel
     /// <summary>Rebuilds the page from the world; cheap enough to run every frame while open.</summary>
     public void Refresh() => Refresh(focusCommodity: -1);
 
-    private void Refresh(int focusCommodity)
+    private void Refresh(int focusCommodity, CityProject? focusWork = null)
     {
         if (!Visible || _run is null)
         {
@@ -1012,10 +1004,25 @@ public partial class CityPanel : Panel
                 break;
             case Page.Build:
                 CollectBuild(world, city);
+                if (focusWork is not null)
+                {
+                    int index = city.Projects.IndexOf(focusWork);
+                    int wanted = RowProject * Stride + index;
+                    _selected = index >= 0 ? _rows.IndexOf(wanted) : -1;
+                    if (index >= 0 && _selected < 0 && _filter!.Text.Length > 0)
+                    {
+                        _filter.Text = string.Empty;
+                        _rows.Clear();
+                        _text.Clear();
+                        _tint.Clear();
+                        CollectBuild(world, city);
+                        _selected = _rows.IndexOf(wanted);
+                    }
+                }
                 _buildProjects.Clear();
                 _buildProjects.AddRange(city.Projects);
                 _buildRowsBuilt = true;
-                if (previousBuildRow is int former)
+                if (focusWork is null && previousBuildRow is int former)
                 {
                     int current = previousProject is null ? former : city.Projects.IndexOf(previousProject);
                     _selected = current >= 0 ? _rows.IndexOf(current) : -1;
@@ -1079,13 +1086,11 @@ public partial class CityPanel : Panel
         int deliveryCommodity = _page switch
         {
             Page.Market => row,
-            Page.Build when queuedWork => -1,
-            Page.Build => WorkDeliveryCommodity(city, row, shortageCommodity),
+            Page.Build => WorkDeliveryCommodity(city, selectedWork, shortageCommodity),
             _ => -1,
         };
-        bool workDelivery = (_page == Page.Build && _workDelivery is { } observed && firstWork == observed.Project)
-            || (marketWorkMaterial && !queuedWork);
-        CityWorkMaterialNeed? workNeed = workDelivery ? world.CurrentCityWorkNeed(city.Region, deliveryCommodity) : null;
+        CityWorkStockNeed match = materialNeeds.FirstOrDefault(need => need.Commodity == deliveryCommodity);
+        CityWorkStockNeed? workNeed = match.RequiredPerDay > 0 ? match : null;
         SetMarketDelivery(world, deliveryCommodity, workNeed);
         SetMarketFoodTrade(world, _page == Page.Market ? row : -1);
         _detail!.Text = _page switch
@@ -1096,7 +1101,7 @@ public partial class CityPanel : Panel
             Page.Houses when row < 0 && _filter!.Text.Length == 0 => Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
-        if (workNeed is { } need)
+        if (!queuedWork && workNeed is { } need)
         {
             _detail.Text = Loc.F("{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}", world.CommodityList[deliveryCommodity].Names.Local(),
                 CityText.MaterialQuantity(need.RequiredPerDay), CityText.MaterialQuantity(need.OnHand),
@@ -1106,10 +1111,9 @@ public partial class CityPanel : Panel
         {
             _detail.Text = QueuedWorkMaterialDetail(world, materialNeeds) + _detail.Text;
         }
-        else if (marketWorkMaterial && queuedWork)
+        else if (marketWorkMaterial && queuedWork && workNeed is { } queuedNeed)
         {
-            var matching = materialNeeds.Where(need => need.Commodity == row).ToArray();
-            _detail.Text = QueuedWorkMaterialDetail(world, matching) + _detail.Text;
+            _detail.Text = QueuedWorkMaterialDetail(world, [queuedNeed]) + _detail.Text;
         }
         if (market is { BlockedRoads: > 0 } supply)
         {
@@ -1204,7 +1208,7 @@ public partial class CityPanel : Panel
         }
     }
 
-    private void SetMarketDelivery(CampaignWorld world, int commodity, CityWorkMaterialNeed? work = null)
+    private void SetMarketDelivery(CampaignWorld world, int commodity, CityWorkStockNeed? work = null)
     {
         CampaignRun run = _run!;
         if (_deliveryCommodity != commodity && run.TrackedMarketDelivery(_region, _deliveryCommodity) is not null)
@@ -1279,7 +1283,7 @@ public partial class CityPanel : Panel
         string estimate = Loc.F("다음 입고, {0} {1}짐, {2}, 약 {3}시간", goods, shipment.Units, where, hours);
         if (work is { Shortage: > 0 } need)
         {
-            long remaining = need.Shortage - shipment.Units * 1000L;
+            long remaining = need.ShortageAfter(shipment.Units * 1000L);
             estimate += ", " + (remaining > 0
                 ? Loc.F("입고 뒤에도 {0} 부족 예상", CityText.MaterialQuantity(remaining))
                 : Loc.T("입고 후 하루치 확보 예상"));

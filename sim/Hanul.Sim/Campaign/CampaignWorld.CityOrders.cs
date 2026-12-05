@@ -14,7 +14,9 @@ public readonly record struct CityWorkMaterialNeed(CityWorkKind Kind, int Defini
 /// <summary>A full day's material needs and the stock available for the work, in thousandths.</summary>
 public readonly record struct CityWorkStockNeed(int Commodity, long RequiredPerDay, long OnHand, long EarlierWork)
 {
-    public long Shortage => Math.Max(0L, RequiredPerDay - Math.Max(0L, OnHand - EarlierWork));
+    public long Shortage => ShortageAfter(0);
+
+    public long ShortageAfter(long incoming) => Math.Max(0L, RequiredPerDay - Math.Max(0L, OnHand - EarlierWork + incoming));
 }
 
 /// <summary>
