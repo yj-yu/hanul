@@ -25,7 +25,7 @@ public partial class TownView : Node2D
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
-    private const float TownStreetActorScale = 0.5f;
+    private const float TownStreetActorScale = UnitSprites.OutdoorPersonScale;
     private const float TownRoomActorScale = 0.70f;
     private const float TownActorAtlasSize = 40f;
     private static readonly Vector2 PersonSpriteOffset = new(0f, 3f - TownActorAtlasSize / 2f);

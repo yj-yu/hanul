@@ -674,13 +674,13 @@ public partial class FieldView
             return;
         }
 
-        WorldContactShadow.Draw(this, feet);
+        WorldContactShadow.Draw(this, feet, PersonScale);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
         }
 
-        var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
+        Rect2 dest = PersonDestination(feet);
         DrawTextureRectRegion(sheet, dest, src, tint ?? Colors.White);
     }
 
@@ -747,8 +747,8 @@ public partial class FieldView
                     passer.Id + member.Variation, member.Female, pose.Moving);
                 if (sheet is not null)
                 {
-                    view.AddContact(feet, field: true);
-                    view.AddSprite(sheet, frame, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, pose.Left);
+                    view.AddContact(feet, field: true, scale: PersonScale);
+                    view.AddSprite(sheet, frame, feet, PersonSpriteOffset, tint, pose.Left, pixelSize: PersonScale);
                 }
             }
         }
@@ -780,8 +780,8 @@ public partial class FieldView
             var (sheet, frame) = RoadFolkFrame(culture, look, false, 0f, i, moving: false);
             if (sheet is not null)
             {
-                view.AddSprite(sheet, frame, CampMemberAt(i), new Vector2(0f, 3f - SpriteSize / 2f),
-                    tint * CampTint, flip: i % 2 == 1);
+                view.AddSprite(sheet, frame, CampMemberAt(i), PersonSpriteOffset,
+                    tint * CampTint, flip: i % 2 == 1, pixelSize: PersonScale);
             }
         }
     }
