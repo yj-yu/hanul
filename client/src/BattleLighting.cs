@@ -1,11 +1,31 @@
 using Godot;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
 /// <summary>The light shared by the relief ground, scenery and the air above a battle.</summary>
 internal readonly record struct BattleLighting(Vector3 Direction, Color Sun, Color Sky, Color Haze, float Strength)
 {
+    internal Color DistanceAir(Terrain terrain)
+    {
+        Color region = terrain switch
+        {
+            Terrain.Mountain => new Color("#8598b4"),
+            Terrain.Forest => new Color("#809383"),
+            Terrain.Coast => new Color("#8caeb9"),
+            _ => new Color("#93a6ad"),
+        };
+        float density = terrain switch
+        {
+            Terrain.Mountain => 1.13f,
+            Terrain.Forest => 1.30f,
+            Terrain.Coast => 0.87f,
+            _ => 1f,
+        };
+        return new Color(Haze.Lerp(region, Haze.A * 1.65f), Haze.A * density);
+    }
+
     internal static BattleLighting At(float hour, BattleWeather weather)
     {
         float day = Mathf.Clamp((hour - 6f) / 12f, 0f, 1f);

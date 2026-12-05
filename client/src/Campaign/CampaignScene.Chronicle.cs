@@ -23,7 +23,7 @@ public partial class CampaignScene
     }
 
     /// <summary>Wires the short log's click and opens the chronicle when asked on the command line.</summary>
-    private void HookChronicle()
+    private void HookChronicle(CanvasLayer layer)
     {
         if (_hudView is null)
         {
@@ -33,6 +33,8 @@ public partial class CampaignScene
         _hudView.ChronicleClicked += ToggleChronicle;
         if (_hudView.ChronicleBook is { } book)
         {
+            layer.AddChild(book);
+            book.Build(MapFrame.GetCenter().X);
             book.Goto += region =>
             {
                 book.Close();
@@ -54,6 +56,7 @@ public partial class CampaignScene
             return;
         }
 
+        _followedArmy = -1;
         _camera = _regionPixels[region];
         if (_zoom < 1.5f)
         {

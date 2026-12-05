@@ -168,6 +168,8 @@ internal sealed partial class TownSpatialView : Node2D
         : EstateView ? new Vector2I(ManorField.Width, ManorField.Height) : new Vector2I(TownView.Width, TownView.Height);
     private int _renderDensity = 1;
     private Window? _displayWindow;
+    private const float CameraNear = 6f;
+    private const float CameraFar = 1600f;
     private Camera3D _camera = null!;
     private Node3D _fortifications = null!;
     private MeshInstance3D _ground = null!;
@@ -211,7 +213,7 @@ internal sealed partial class TownSpatialView : Node2D
             RotationDegrees = new Vector3(-47f, -38f, 0f),
             ShadowEnabled = true,
             DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
-            DirectionalShadowMaxDistance = 900f,
+            DirectionalShadowMaxDistance = DefaultShadowDistance,
         };
         _viewport.AddChild(_sun);
         _camera = new Camera3D
@@ -220,10 +222,10 @@ internal sealed partial class TownSpatialView : Node2D
                 ? Camera3D.ProjectionType.Orthogonal : Camera3D.ProjectionType.Perspective,
             KeepAspect = Camera3D.KeepAspectEnum.Height,
             Fov = DefaultCameraFov,
-            Near = 6f,
+            Near = CameraNear,
             RotationDegrees = new Vector3(-Tilt, Azimuth, 0f),
             Current = true,
-            Far = 1600f,
+            Far = CameraFar,
         };
         _viewport.AddChild(_camera);
         if (!RoomView && PreviewSize == Vector2I.Zero)
@@ -286,7 +288,7 @@ internal sealed partial class TownSpatialView : Node2D
         _viewport.Msaa3D = sampling;
         _viewport.Size = size;
         _idleRenderElapsed = OutdoorIdleRenderInterval;
-        _projectedFacingOrigin = null;
+        InvalidateFacingProjections();
         _visibleGroundBounds = null;
         QueueRedraw();
     }
@@ -310,8 +312,9 @@ internal sealed partial class TownSpatialView : Node2D
     {
         _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
-        SetRegionalBackdrop(terrain, mountainPass: false, landProtection: 83f,
-            townExtent: new Vector2(plan.Width * tile, plan.Height * tile * DepthScale));
+        bool openHarbour = HasOpenHarbour(plan);
+        Vector2 townSize = new(plan.Width * tile, plan.Height * tile);
+        SetRegionalBackdrop(terrain, mountainPass: false);
         Material townGround = TownGroundMaterial(texture, terrain);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
@@ -370,9 +373,9 @@ internal sealed partial class TownSpatialView : Node2D
         // Fortifications and the sea steps share the town's salt-weathered masonry.
         Material fortCap = tideCourt ? RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile") : coping;
         AddQuays(plan, tile, buildings, stone, gateTimber);
-        if (HasOpenHarbour(plan))
+        if (openHarbour)
         {
-            AddHarbourReefs(new Vector2(plan.Width * tile, plan.Height * tile), region);
+            AddHarbourReefs(townSize, region);
         }
         AddTownSkirts(plan, tile, terrain, region);
         AddTownPerimeter(plan, tile, style, stone, gateTimber, fortCap);
@@ -463,7 +466,7 @@ internal sealed partial class TownSpatialView : Node2D
     private const float OutdoorIdleRenderInterval = 1f / 30f;
     private float _idleRenderElapsed;
 
-    private void ScheduleOutdoorRender(float delta, bool cameraMoving)
+    private bool ScheduleOutdoorRender(float delta, bool cameraMoving)
     {
         if (!GameOptions.LowGraphics || cameraMoving || delta <= 0f)
         {
@@ -472,7 +475,7 @@ internal sealed partial class TownSpatialView : Node2D
             {
                 _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
             }
-            return;
+            return true;
         }
 
         // Render every frame while following or rotating. A still Light-mode camera only redraws at 30 Hz.
@@ -481,7 +484,9 @@ internal sealed partial class TownSpatialView : Node2D
         {
             _idleRenderElapsed = Mathf.Max(0f, _idleRenderElapsed - OutdoorIdleRenderInterval);
             _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            return true;
         }
+        return false;
     }
 
     internal void SetActive(bool active)
@@ -501,11 +506,12 @@ internal sealed partial class TownSpatialView : Node2D
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
-    internal void BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness)
+    internal bool BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness,
+        bool stageOnIdle)
     {
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
-        ScheduleOutdoorRender(delta, TrackCamera(centre, zoom, delta));
+        bool stageActors = ScheduleOutdoorRender(delta, TrackCamera(centre, zoom, delta)) || stageOnIdle;
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour, wetness);
         UpdateOutdoorRain(wetness);
@@ -517,12 +523,16 @@ internal sealed partial class TownSpatialView : Node2D
             UpdateFieldDaylight(tint);
         }
 
-        _lanternPaper.EmissionEnabled = night;
+        SetLanternEmission(night);
         SetFieldBridgeLights(night);
-        BeginActorFrame();
+        if (stageActors)
+        {
+            BeginActorFrame();
+        }
+        return stageActors;
     }
 
-    internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundSpatial(world));
+    internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundActorSpatial(world));
 
     internal Vector2 ViewToGround(Vector2 view, float height = 0f)
     {
@@ -543,10 +553,11 @@ internal sealed partial class TownSpatialView : Node2D
 
     internal const float BillboardAlphaThreshold = 0.4f;
 
-    private Vector3 SpriteOrigin(Vector2 feet) => GroundSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
+    private Vector3 SpriteOrigin(Vector2 feet) => GroundActorSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
 
-    internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false, bool markOcclusion = false) =>
-        AddBillboard(sheet, source, SpriteOrigin(feet), offset, tint, flip, markOcclusion);
+    internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false,
+        bool markOcclusion = false, float pixelSize = 1f) =>
+        AddBillboard(sheet, source, SpriteOrigin(feet), offset, tint, flip, markOcclusion, pixelSize);
 
     internal bool TrySpritePixel(Vector2 pointer, Vector2 feet, Vector2 size, Vector2 offset, out Vector2 pixel, out float depth)
     {
@@ -559,7 +570,7 @@ internal sealed partial class TownSpatialView : Node2D
             return false;
         }
 
-        // Sprite3D uses camera right and up for the billboard axes, with one world unit per atlas pixel.
+        // The caller supplies the billboard size and offset in world units.
         Vector2 corner = offset - size * 0.5f;
         Vector2 topLeft = ProjectToView(origin + camera.Basis.X * corner.X - camera.Basis.Y * corner.Y);
         Vector2 bottomRight = ProjectToView(origin + camera.Basis.X * (corner.X + size.X) - camera.Basis.Y * (corner.Y + size.Y));
@@ -576,7 +587,8 @@ internal sealed partial class TownSpatialView : Node2D
     internal void AddBoatPassenger(Texture2D sheet, Rect2 source, Vector3 deck, Color tint, bool flip) =>
         AddBillboard(sheet, source, deck, new Vector2(0f, 3f - source.Size.Y * 0.5f), tint, flip, markOcclusion: false);
 
-    private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip, bool markOcclusion)
+    private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip,
+        bool markOcclusion, float pixelSize = 1f)
     {
         int index = _used++;
         bool wasHidden = index >= _visibleBillboards && index < _billboards.Count;
@@ -597,6 +609,11 @@ internal sealed partial class TownSpatialView : Node2D
         BillboardSlot slot = _billboards[index];
         Sprite3D drawn = slot.Sprite;
         // Compare the last values here to avoid native reads and unchanged writes on every staged actor.
+        if (slot.PixelSize != pixelSize)
+        {
+            drawn.PixelSize = pixelSize;
+            slot.PixelSize = pixelSize;
+        }
         if (!ReferenceEquals(slot.Sheet, sheet))
         {
             drawn.Texture = sheet;
@@ -633,7 +650,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
         if (markOcclusion)
         {
-            ShowOccludedHero(sheet, source, feet, offset, flip);
+            ShowOccludedHero(sheet, source, feet, offset, flip, pixelSize);
         }
     }
 
@@ -647,7 +664,7 @@ internal sealed partial class TownSpatialView : Node2D
         public bool Flip;
         public Color Tint = Colors.White;
 
-        public float PixelSize { set => Sprite.PixelSize = value; }
+        public float PixelSize = 1f;
     }
 
     private void BeginActorFrame()
@@ -676,7 +693,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
     }
 
-    internal void AddContact(Vector2 feet, bool field = false)
+    internal void AddContact(Vector2 feet, bool field = false, float scale = 1f)
     {
         int index = _contactsUsed++;
         bool wasHidden = index >= _visibleContacts && index < _contacts.Count;
@@ -687,8 +704,13 @@ internal sealed partial class TownSpatialView : Node2D
             _contacts.Add(new ContactSlot(contact));
         }
         ContactSlot slot = _contacts[index];
-        Vector2 at = feet + Vector2.Right;
-        Vector3 position = field ? GroundSpatial(at, 0.42f)
+        if (slot.Scale != scale)
+        {
+            slot.Node.Scale = new Vector3(scale, 1f, scale);
+            slot.Scale = scale;
+        }
+        Vector2 at = feet + Vector2.Right * scale;
+        Vector3 position = field ? GroundActorSpatial(at, 0.42f)
             : Spatial(at, TryTownBridgeHeight(feet, out float bridge) ? bridge + 0.08f
                 : RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         if (slot.Position != position)
@@ -706,6 +728,7 @@ internal sealed partial class TownSpatialView : Node2D
     {
         public MeshInstance3D Node { get; } = node;
         public Vector3 Position;
+        public float Scale = 1f;
     }
 
     public override void _Draw() =>

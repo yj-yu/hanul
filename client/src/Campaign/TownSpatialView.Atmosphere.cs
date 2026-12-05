@@ -27,7 +27,10 @@ internal sealed partial class TownSpatialView
             vec3 overcast = texture(clouds, SKY_COORDS).rgb;
             float zenith = clamp(EYEDIR.y * 1.45, 0.0, 1.0);
             vec3 mist = mix(mist_tint, vec3(0.37, 0.52, 0.64), zenith);
+            float horizon_haze = 1.0 - smoothstep(0.014, 0.30, abs(EYEDIR.y));
             vec3 day = mix(mist, overcast, 0.43);
+            // Let cloud colour dominate overhead and meet the landscape's air colour at the skyline.
+            day = mix(day, mist_tint, horizon_haze * 0.63);
             float cloud_grey = dot(overcast, vec3(0.22, 0.69, 0.09));
             day = mix(day, vec3(0.30, 0.34, 0.38) * (0.78 + cloud_grey * 0.38), rain_cover * 0.76);
             vec3 horizon = normalize(vec3(EYEDIR.x, 0.003, EYEDIR.z));
@@ -35,6 +38,7 @@ internal sealed partial class TownSpatialView
                 * pow(max(dot(horizon, sunlight), 0.0), 2.0);
             vec3 night = mix(vec3(0.066, 0.107, 0.184), vec3(0.018, 0.028, 0.074), zenith);
             night += overcast * vec3(0.042, 0.061, 0.094);
+            night = mix(night, mist_tint * vec3(0.29, 0.37, 0.48), horizon_haze * 0.41);
             COLOR = mix(day, night, darkness) + glow * vec3(0.29, 0.105, 0.015);
             if (!AT_CUBEMAP_PASS && darkness > 0.21 && moon_direction.y > 0.0) {
                 float cloud_veil = 1.0 - rain_cover * 0.93;
@@ -67,49 +71,31 @@ internal sealed partial class TownSpatialView
 
     private const string RidgeShader = """
         shader_type spatial;
-        render_mode unshaded, fog_disabled, cull_disabled, depth_test_disabled, depth_draw_never, blend_mix;
+        render_mode unshaded, fog_disabled, cull_disabled, depth_draw_never, blend_mix;
         uniform sampler2D painting : source_color, repeat_disable, filter_linear;
         uniform sampler2D rain_painting : source_color, repeat_disable, filter_linear;
         uniform float rain_painting_mix;
-        uniform sampler2D world_depth : hint_depth_texture, repeat_disable, filter_nearest;
         uniform float offset;
         uniform float darkness;
         uniform float warmth;
         uniform float opacity;
         uniform float art_span;
         uniform bool painted_horizon;
-        uniform float land_protection;
-        uniform vec2 protected_extent;
         uniform bool coastal_field;
         uniform vec3 mist_tint : source_color;
-        void fragment() {
-            float depth = textureLod(world_depth, SCREEN_UV, 0.0).r;
+        void vertex() {
+            POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+            // Reverse-Z far plane. The normal depth test leaves every opaque 3D surface in front of the painting.
             #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-            vec3 ndc = vec3(SCREEN_UV, depth) * 2.0 - 1.0;
+            POSITION.z = -POSITION.w;
             #else
-            vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
+            POSITION.z = 0.0;
             #endif
-            vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
-            float separation = VERTEX.z - scene.z / scene.w;
+        }
+        void fragment() {
             float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
-            float playable = 0.0;
-            if (painted_horizon && land_protection > 0.0 && depth > 0.00001 && separation > 16.0) {
-                vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
-                vec3 world_point = (INV_VIEW_MATRIX * view_point).xyz;
-                float land = smoothstep(-6.7, -2.5, world_point.y);
-                // Keep the panorama behind solid ground and trees when the camera turns along the coast.
-                separation -= land_protection * land;
-                if (protected_extent.x > 0.0) {
-                    // The coastal field's walkable ground and near water stay in front of the painting.
-                    vec2 outside = max(-world_point.xz, world_point.xz - protected_extent);
-                    float outside_extent = max(outside.x, outside.y);
-                    playable = (coastal_field ? 1.0 : land)
-                        * (1.0 - smoothstep(0.0, coastal_field ? 90.0 : 48.0, outside_extent));
-                }
-            }
-            float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
             float sky_blend = smoothstep(0.0, 0.20, UV.y);
-            float visibility = sky_blend * lower_fade * distance_fade * opacity * (1.0 - playable);
+            float visibility = sky_blend * lower_fade * opacity;
             if (visibility <= 0.0) {
                 discard;
             }
@@ -122,16 +108,20 @@ internal sealed partial class TownSpatialView
             }
             pigment *= mix(vec3(1.0), vec3(1.06, 0.90, 0.78), warmth);
             pigment = mix(pigment, pigment * vec3(0.24, 0.33, 0.52), darkness);
-            ALBEDO = mix(pigment, mist_tint, smoothstep(0.27, 1.0, UV.y) * 0.65);
+            float foot_haze = smoothstep(0.27, 1.0, UV.y) * 0.68;
+            ALBEDO = mix(pigment, mist_tint, foot_haze);
             ALPHA = visibility;
         }
         """;
+
+    private const int HorizonRenderPriority = -20;
 
     private ShaderMaterial? _skyArt;
     private ShaderMaterial? _ridgeArt;
     private MeshInstance3D? _ridge;
     private Godot.Environment? _outdoorEnvironment;
     private float _fogAnchor = -1f;
+    private (float Anchor, float SeaMist, float Rain, bool Mountain)? _fogRange;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
     private float _lastRainCover = -1f;
@@ -152,7 +142,9 @@ internal sealed partial class TownSpatialView
     private bool _mountainBackdrop;
     private bool _paintedHorizon;
     private bool _wetAir;
+    private Terrain? _horizonTerrain;
     private float _seaMist;
+    private float _outdoorFogDensity;
     private (float Distance, float HalfSlope, float Pitch, float Focus, float Yaw)? _ridgeFrame;
     private float _ridgeYawParallax;
     private float? _ridgeOpacity;
@@ -192,6 +184,7 @@ internal sealed partial class TownSpatialView
         UpdateFoliageWind();
         UpdateCascadeMist();
         float rainCover = Mathf.Round(Mathf.SmoothStep(0.40f, 1f, wetness) * 12f) / 12f;
+        FrameOutdoorFog(rainCover);
         bool rainChanged = _lastRainCover != rainCover;
         if (hour == _lastLightHour && !rainChanged)
         {
@@ -219,8 +212,12 @@ internal sealed partial class TownSpatialView
             .Lerp(new Color("#b2c7df"), rainCover * 0.27f);
         _sun.LightEnergy = (Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f) * (1f - rainCover * 0.29f);
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
-        float azimuth = Mathf.Lerp(-111f, 49f, Mathf.Clamp((hour - 5f) / 14f, 0f, 1f));
-        _sun.RotationDegrees = new Vector3(-Mathf.Lerp(20f, 53f, day), azimuth, 0f);
+        float solarArc = Mathf.Clamp((hour - 5f) / 14f, 0f, 1f);
+        float azimuth = Mathf.Lerp(-111f, 49f, solarArc);
+        // Keep morning and evening light low even after the town has become bright enough to cast shadows.
+        float solarAltitude = Mathf.Lerp(8f, 54f, Mathf.Sin(solarArc * Mathf.Pi));
+        float altitude = Mathf.Lerp(20f, solarAltitude, Mathf.SmoothStep(0f, 0.60f, day));
+        _sun.RotationDegrees = new Vector3(-altitude, azimuth, 0f);
         _lastDaylight = day;
         _lastDawnMist = Mathf.SmoothStep(3.8f, 5.8f, hour) * (1f - Mathf.SmoothStep(6.8f, 10f, hour));
         Vector3 towardSun = _sun.Basis.Z;
@@ -231,8 +228,7 @@ internal sealed partial class TownSpatialView
         if (_atmosphereLight != light)
         {
             _atmosphereLight = light;
-            Color mist = new Color("#a9bdc3").Lerp(new Color("#394962"), light.Darkness)
-                .Lerp(new Color("#d6af91"), light.Warmth * 0.64f);
+            Color mist = HorizonMist(light.Darkness, light.Warmth);
             towardSun.Y = 0f;
             _skyArt?.SetShaderParameter("darkness", light.Darkness);
             _skyArt?.SetShaderParameter("warmth", light.Warmth);
@@ -250,6 +246,24 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private Color HorizonMist(float darkness, float warmth)
+    {
+        var (day, dusk) = _horizonTerrain switch
+        {
+            Terrain.Coast => ("#a7c6cf", "#e1b499"),
+            Terrain.River => ("#a7c3bd", "#ddbc95"),
+            Terrain.Forest => ("#aebaac", "#dfae82"),
+            Terrain.Jungle => ("#a4bdb0", "#d4b47f"),
+            Terrain.Desert => ("#d4bc97", "#eeaa76"),
+            Terrain.Mountain => ("#a9bfcb", "#d4ab9d"),
+            Terrain.Hills => ("#b5c3c2", "#dfb899"),
+            Terrain.Steppe => ("#bfc3ad", "#e6bc8c"),
+            _ => ("#a9bdc3", "#d6af91"),
+        };
+        return new Color(day).Lerp(new Color("#394962"), darkness)
+            .Lerp(new Color(dusk), warmth * 0.72f);
+    }
+
     private void UpdateOutdoorMist(Vector3? towardSun = null)
     {
         _seaMistDirty = false;
@@ -257,9 +271,14 @@ internal sealed partial class TownSpatialView
         if (_outdoorEnvironment is { } outdoor)
         {
             SetCoastalMistLight(_lastDaylight, _lastDawnMist);
-            float baseDensity = _mountainBackdrop ? 0.40f : _wetAir ? 0.29f : 0.23f;
-            outdoor.FogDensity = baseDensity * (0.82f + 0.18f * _lastDaylight)
-                + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f;
+            float baseDensity = _mountainBackdrop ? 0.28f : _wetAir ? 0.29f : 0.23f;
+            float density = baseDensity * (0.82f + 0.18f * _lastDaylight)
+                + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f + _lastRainCover * 0.17f;
+            if (_outdoorFogDensity != density)
+            {
+                _outdoorFogDensity = density;
+                outdoor.FogDensity = density;
+            }
         }
     }
 
@@ -272,15 +291,17 @@ internal sealed partial class TownSpatialView
         _mountainBackdrop = false;
         _paintedHorizon = false;
         _wetAir = false;
+        _horizonTerrain = null;
         _seaMist = 0f;
         _fogAnchor = -1f;
+        _fogRange = null;
         _lastLightHour = -1f;
         _lastRainCover = -1f;
         _atmosphereLight = (-1f, -1f);
         ResetRidgeFrame();
         environment.FogEnabled = true;
         environment.FogMode = Godot.Environment.FogModeEnum.Depth;
-        environment.FogDensity = 0.23f;
+        environment.FogDensity = _outdoorFogDensity = 0.23f;
         environment.FogDepthCurve = 1.25f;
         environment.FogLightEnergy = 1f;
         environment.FogSkyAffect = 0f;
@@ -291,7 +312,7 @@ internal sealed partial class TownSpatialView
             environment.Sky = new Sky { SkyMaterial = _skyArt };
             environment.BackgroundMode = Godot.Environment.BGMode.Sky;
         }
-        _ridgeArt = new ShaderMaterial { Shader = new Shader { Code = RidgeShader }, RenderPriority = -20 };
+        _ridgeArt = new ShaderMaterial { Shader = new Shader { Code = RidgeShader }, RenderPriority = HorizonRenderPriority };
         _ridge = new MeshInstance3D
         {
             Mesh = new QuadMesh { Material = _ridgeArt, Size = Vector2.One },
@@ -301,17 +322,20 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f,
-        Vector2 townExtent = default, bool ferryApproach = false, Vector2 coastExtent = default,
-        Vector2 coastBearing = default)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, bool field = false,
+        bool ferryApproach = false, bool coastalField = false, Vector2 coastBearing = default)
     {
-        _ridgeArt!.SetShaderParameter("land_protection", landProtection);
-        _ridgeArt.SetShaderParameter("protected_extent", townExtent != Vector2.Zero ? townExtent : coastExtent);
-        _ridgeArt.SetShaderParameter("coastal_field", coastExtent != Vector2.Zero);
+        _ridgeArt!.SetShaderParameter("coastal_field", coastalField);
         if (_coastBackdropBearing != coastBearing)
         {
             _coastBackdropBearing = coastBearing;
             ResetRidgeFrame();
+        }
+        if (_horizonTerrain != terrain)
+        {
+            _horizonTerrain = terrain;
+            _lastLightHour = -1f;
+            _atmosphereLight = (-1f, -1f);
         }
         bool wetAir = terrain is Terrain.Coast or Terrain.River;
         if (_mountainBackdrop != mountainPass || _wetAir != wetAir)
@@ -319,15 +343,14 @@ internal sealed partial class TownSpatialView
             _mountainBackdrop = mountainPass;
             _wetAir = wetAir;
             _lastLightHour = -1f;
-            _fogAnchor = -1f;
             if (_outdoorEnvironment is { } environment)
             {
                 // The playable mountain path sits around Y=0. Keep the low layer down in the ravine.
-                environment.FogHeight = -68f;
-                environment.FogHeightDensity = mountainPass ? 0.0022f : 0f;
+                environment.FogHeight = -86f;
+                environment.FogHeightDensity = mountainPass ? 0.0012f : 0f;
             }
         }
-        bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && townExtent == Vector2.Zero);
+        bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && field);
         string file = ferryApproach ? "regional/ferry-far-bank.jpg" : windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
         {
             Terrain.Forest => "regional/woodland.jpg",
@@ -411,15 +434,7 @@ internal sealed partial class TownSpatialView
 
     private void FrameAtmosphere(float distance, float halfSlope)
     {
-        // Distances are in world units beyond the camera focus, so zooming keeps the route clear.
-        float anchor = distance;
-        if (_outdoorEnvironment is { } environment && anchor != _fogAnchor)
-        {
-            _fogAnchor = anchor;
-            // Sea fog shortens the far view without washing over the hero and nearby road surface.
-            environment.FogDepthBegin = Mathf.Max(0f, anchor + Mathf.Lerp(_mountainBackdrop ? 120f : 145f, 32f, _seaMist));
-            environment.FogDepthEnd = anchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist);
-        }
+        _fogAnchor = distance;
         // TrackCamera validates the live rotation before framing the horizon. Radians make a stable change key,
         // while the opacity curve still uses Godot's original degree value.
         float pitch = _appliedCameraOrbit?.Radians.X ?? _camera.Rotation.X;
@@ -433,7 +448,6 @@ internal sealed partial class TownSpatialView
         _ridgeFrame = frame;
 
         ShaderMaterial art = _ridgeArt!;
-        // The painted horizon can blend into distant terrain while the depth texture protects nearby geometry.
         if (previous?.Distance != distance || previous?.HalfSlope != halfSlope)
         {
             float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
@@ -486,6 +500,20 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private void FrameOutdoorFog(float rainCover)
+    {
+        var range = (Anchor: _fogAnchor, SeaMist: _seaMist, Rain: rainCover, Mountain: _mountainBackdrop);
+        if (_outdoorEnvironment is not { } environment || _fogRange == range)
+        {
+            return;
+        }
+
+        _fogRange = range;
+        // Rain softens the far slopes while the start of the fog remains beyond the adventurer.
+        environment.FogDepthBegin = Mathf.Max(0f, _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 168f : 145f, 32f, _seaMist));
+        environment.FogDepthEnd = _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist) - rainCover * 100f;
+    }
+
     internal void SetSeaMist(float strength)
     {
         // Quantize transitions so the camera and lighting caches update only when visible.
@@ -493,7 +521,6 @@ internal sealed partial class TownSpatialView
         if (strength != _seaMist)
         {
             _seaMist = strength;
-            _fogAnchor = -1f;
             _seaMistDirty = true;
         }
     }

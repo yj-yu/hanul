@@ -212,6 +212,9 @@ public sealed record SagaCondition
     /// <summary>Meet a local, non-ruling house head who can accept the hero as heir.</summary>
     public bool LocalHouseHead { get; init; }
 
+    /// <summary>Bind an adult resident present in the town to an authored local witness role.</summary>
+    public bool LocalWitness { get; init; }
+
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
 
@@ -426,6 +429,9 @@ public sealed record SagaBeatDef
 
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
+
+    /// <summary>The local witness's change in regard for the hero when the meeting begins.</summary>
+    public int WitnessFirstImpression { get; init; }
 
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }

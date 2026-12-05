@@ -1055,7 +1055,13 @@ public sealed partial class CampaignWorld
             }
 
             bool family = person.Spouse == ruler.Id || person.Father == ruler.Id || person.Mother == ruler.Id;
-            if (PietyFacet(person) >= ZealousFacet)
+            int zeal = PietyFacet(person);
+            if (HouseFaithResponse(person, ruler, old, faith, zeal))
+            {
+                continue;
+            }
+
+            if (zeal >= ZealousFacet)
             {
                 person.Loyalty = Math.Max(0, person.Loyalty - 15);
             }
@@ -1197,6 +1203,11 @@ public sealed partial class CampaignWorld
             int zeal = PietyFacet(person);
             if (mine != theirs)
             {
+                if (HouseFaithResponse(person, lord, mine, theirs, zeal))
+                {
+                    continue;
+                }
+
                 if (zeal >= ZealousFacet && HostilityOf(mine, theirs) >= 2)
                 {
                     person.Loyalty = Math.Max(0, person.Loyalty - 1);

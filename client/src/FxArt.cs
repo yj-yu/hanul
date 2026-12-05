@@ -52,6 +52,19 @@ public sealed class FxArt
     /// <summary>The size of an animation's first frame, or zero when the sheet lacks it.</summary>
     public Vector2 FrameSize(string name) => _anims.TryGetValue(name, out var a) && a.Frames.Length > 0 ? a.Frames[0].Size : Vector2.Zero;
 
+    internal float FrameReach(string name)
+    {
+        float reach = 0f;
+        if (_anims.TryGetValue(name, out var animation))
+        {
+            foreach (Rect2 frame in animation.Frames)
+            {
+                reach = Math.Max(reach, Math.Max(frame.Size.X / 2f, frame.Size.Y));
+            }
+        }
+        return reach;
+    }
+
     public int FrameCount(string name) => _anims.TryGetValue(name, out var a) ? a.Frames.Length : 0;
 
     /// <summary>Seconds one play-through of an effect lasts.</summary>

@@ -245,7 +245,7 @@ public sealed partial class BattleFx
             float fade = (1f - progress) * (0.55f + burst.Strength * 0.21f) * opacity;
             if (ripple)
             {
-                Vector2 foot = walls?.ProjectSiegeFoot(burst.At) ?? burst.At;
+                Vector2 foot = walls?.ProjectBattleFoot(burst.At) ?? burst.At;
                 canvas.DrawSetTransform(foot, cameraYaw, new Vector2(1f, 0.44f));
                 float radius = (3.2f + progress * 10.5f) * burst.Strength;
                 canvas.DrawArc(Vector2.Zero, radius, 0.25f, Mathf.Pi - 0.28f, 8, new Color(burst.Tint, fade), 1.05f, antialiased: true);
@@ -280,7 +280,7 @@ public sealed partial class BattleFx
 
     private static Vector2 GroundEffectAnchor(CanvasItem canvas, Vector2 point, BattleRelief? walls, float cameraYaw)
     {
-        Vector2 foot = walls?.ProjectSiegeFoot(point) ?? point;
+        Vector2 foot = walls?.ProjectBattleFoot(point) ?? point;
         if (cameraYaw == 0f)
         {
             return foot;

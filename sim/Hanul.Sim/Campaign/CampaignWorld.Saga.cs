@@ -1314,7 +1314,7 @@ public sealed partial class CampaignWorld
         return false;
     }
 
-    private int NaturalSagaChoice(SagaEntry entry)
+    internal int NaturalSagaChoice(SagaEntry entry)
     {
         SagaBeatDef beat = _beatDefs[entry.Beat];
         Character? person = entry.Hero >= 0 ? CharacterById(entry.Hero) : RulerOf(entry.Court);
@@ -1375,6 +1375,15 @@ public sealed partial class CampaignWorld
         {
             Character? head = _people.FirstOrDefault(person => CanJoinSubjectHouse(hero, person, region));
             subject = head?.Id ?? -1;
+            return subject >= 0;
+        }
+
+        if (when.LocalWitness)
+        {
+            Character? witness = _people.FirstOrDefault(person => person.Id != hero.Id && person.Region == region
+                && person.Post != CharacterPost.Ruler && !IsHero(person.Id) && person.Follows < 0 && person.Army < 0
+                && person.IsAdultAt(Day, DaysPerYear) && SagaSubjectIsHere(person.Id, region));
+            subject = witness?.Id ?? -1;
             return subject >= 0;
         }
 
@@ -1505,6 +1514,11 @@ public sealed partial class CampaignWorld
         }
 
         _sagaLog.Add(new SagaEntry(Day, b, f, hero?.Id ?? -1, region, subject));
+        if (beat.WitnessFirstImpression != 0 && hero is not null && CharacterById(subject) is { IsAlive: true } witness)
+        {
+            witness.ChangeRelation(hero.Id, beat.WitnessFirstImpression);
+        }
+
         RememberSagaRoadMeal(b, region);
         _sagaChosen.Add(-1);
         if (beat.Options.Count > 0)

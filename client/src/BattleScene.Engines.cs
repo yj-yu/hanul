@@ -653,7 +653,7 @@ public partial class BattleScene
 
         if (_bastionAssignments.Count > 0)
         {
-            _pendingMove = false;
+            _moveTargetSquads.Clear();
             _swallowLeft = true;
             _lastOrder = Loc.F("궁병 망루 배치, {0}개 부대", _bastionAssignments.Count);
         }
@@ -683,7 +683,7 @@ public partial class BattleScene
             QueueBridgeAssault(squad, tower, sector, followsEngine: true);
         }
 
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         _swallowLeft = true;
         _lastOrder = Loc.F("공성탑 {0}호, 진입 명령 {1}개 부대", tower.Id + 1, squads.Length);
         UpdateEnginePanel(canOrder: true, defending: false);
@@ -830,7 +830,7 @@ public partial class BattleScene
             return;
         }
 
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         _swallowLeft = true;
         if (LocalSide == 0)
         {
@@ -863,7 +863,7 @@ public partial class BattleScene
             return;
         }
 
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         _swallowLeft = true;
         Submit(new SiegeEngineOrderCommand
         {
@@ -927,7 +927,7 @@ public partial class BattleScene
 
         Squad[] squads = EngineSortiesToRecall(engine).ToArray();
         TakeOver(squads.Select(s => s.Id));
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         _swallowLeft = true;
         foreach (Squad squad in squads)
         {

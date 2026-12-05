@@ -45,12 +45,11 @@ public sealed class CampaignOathTests
         Simulation<CampaignWorld> simulation = Border(102);
         CampaignWorld world = simulation.World;
         Character keeper = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General);
-        // The youngest grown courtier who leads no army, so age or illness is unlikely to take them before the oath runs
-        // out and no victory of the war can keep it for them by chance.
+        // Use a young courtier away from the armies and a short deadline so this test isolates oath expiry.
         Character breaker = world.People.Where(p => p.IsAlive && p.Post == CharacterPost.Courtier && p.Army < 0 && p.Id != keeper.Id
                 && p.IsAdultAt(world.Day, world.DaysPerYear) && p.AgeAt(world.Day, world.DaysPerYear) < 40)
             .OrderByDescending(p => p.BirthDay).ThenBy(p => p.Id).First();
-        OathDef deeds = Oath(OathKind.Victories);
+        OathDef deeds = Oath(OathKind.Victories) with { Days = 2 };
         world.Swear(keeper, deeds);
         world.Swear(breaker, deeds);
         keeper.Victories += deeds.Goal;

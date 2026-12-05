@@ -1,0 +1,63 @@
+{
+  "id": "core:event/zzz_living_shift_time",
+  "names": {
+    "ko": "마지막 짐을 넘기는 시각",
+    "en": "The Hour We Hand Over the Last Load"
+  },
+  "text": {
+    "ko": "{other:은} 다음 작업의 마감 시각이 적힌 종이를 가져왔다. 마감이 지나 도착한 수레는 다음 조가 맡기로 했다. 다만 첫날에 늦게 온 수레 한 대에는 해가 지기 전에 들여야 하는 물건이 있었다. 다음 조 사람은 아직 보이지 않는다.",
+    "en": "{other} brings the slip with the next shift's end time. Carts coming after that will be unloaded by the next crew. On the first day under the new rule, one late cart is carrying things that need to be indoors before sunset. The next crew is nowhere to be seen."
+  },
+  "subject": "road",
+  "other": "same_traveller",
+  "art": "market",
+  "tone": "neutral",
+  "chainOnly": true,
+  "options": [
+    {
+      "names": {
+        "ko": "한 번 더 돕되, 실제로 마친 시각을 장부에 넣는다",
+        "en": "Help this once and enter the actual finishing hour"
+      },
+      "effects": [
+        {
+          "kind": "stress",
+          "amount": 2
+        },
+        {
+          "kind": "relation_other",
+          "amount": 5
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "다음 조가 올 때까지 짐을 덮을 곳부터 찾는다",
+        "en": "Find shelter for the load while the next crew comes"
+      },
+      "effects": [
+        {
+          "kind": "ability",
+          "amount": 1,
+          "ability": "governance"
+        },
+        {
+          "kind": "relation_other",
+          "amount": 2
+        }
+      ],
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    }
+  ]
+}

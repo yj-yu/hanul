@@ -167,6 +167,40 @@ public sealed class CampaignDojoTests
     }
 
     [Fact]
+    public void AConfirmedDepartureEndsTrainingOnlyIfTheHeroCanLeave()
+    {
+        Simulation<CampaignWorld> simulation = Border(106);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int from = hero.Region;
+        int dojo = world.DojosAt(from)[0];
+        hero.Silver = 1000;
+        DojoCourse course = world.BeginCourse(hero, dojo);
+        int paid = hero.Silver;
+        Submit(from);
+        Assert.Equal(course, world.CourseOf(hero.Id));
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.TrainingAbandoned);
+
+        int to = world.LinksOf(from).First(region => !world.IsSea(region) && world.WayBetween(from, region) >= 0);
+        world.Ways[world.WayBetween(from, to)].Camp = 0;
+        Submit(to);
+        Assert.Equal(to, hero.TravelTo);
+        Assert.Null(world.CourseOf(hero.Id));
+        Assert.True(hero.Silver <= paid);
+        Assert.Single(world.Events, item => item.Kind == CampaignEventKind.TrainingAbandoned && item.CharacterA == hero.Id);
+
+        void Submit(int destination)
+        {
+            simulation.Submit(new TravelCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1,
+                Region = destination, AbandonTraining = true,
+            });
+            simulation.Step();
+        }
+    }
+
+    [Fact]
     public void AStudentCanFindAUsefulNewTeacherOnlyAlongKnownRoads()
     {
         Simulation<CampaignWorld> simulation = Border(107);

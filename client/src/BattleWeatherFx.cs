@@ -38,6 +38,7 @@ public partial class BattleWeatherFx : Node2D
 
     /// <summary>The painted weather particles; plain shapes are drawn without them.</summary>
     public FxArt? Art { get; set; }
+    internal bool HasDepthFog { get; init; }
 
     /// <summary>Throws a forked bolt down the sky for a moment (the scene flashes the light and shakes the camera).</summary>
     public void Strike()
@@ -307,7 +308,11 @@ public partial class BattleWeatherFx : Node2D
             return;
         }
 
-        DrawRect(new Rect2(0, 0, Width, Height), new Color(FogColor, 0.095f));
+        if (!HasDepthFog)
+        {
+            DrawRect(new Rect2(0, 0, Width, Height), new Color(FogColor, 0.095f));
+        }
+        float veil = HasDepthFog ? 0.31f : 1f;
         bool still = UiFx.Still || GameOptions.LowGraphics;
         for (int layer = 0; layer < 2; layer++)
         {
@@ -318,7 +323,7 @@ public partial class BattleWeatherFx : Node2D
                 var size = new Vector2(near ? 325f + _speeds[i] * 89f : 215f + _speeds[i] * 56f,
                     near ? 112f : 58f);
                 float breath = still ? 0.5f : 0.5f + 0.5f * MathF.Sin(_time * 0.24f + _phases[i]);
-                float opacity = (near ? 0.41f : 0.30f) * (0.85f + breath * 0.15f);
+                float opacity = veil * (near ? 0.41f : 0.30f) * (0.85f + breath * 0.15f);
                 float rise = still ? 0f : MathF.Sin(_time * 0.19f + _phases[i]) * (near ? 6f : 3f);
                 var area = new Rect2(c + new Vector2(0f, rise) - size / 2f, size);
                 DrawTextureRect(texture, area, tile: false, modulate: new Color(FogColor, opacity),

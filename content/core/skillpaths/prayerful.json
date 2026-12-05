@@ -13,5 +13,30 @@
     "power": 4,
     "radius": 4
   },
-  "flourish": "ward"
+  "flourish": "ward",
+  "technique": {
+    "practiceSkill": "core:skill/faith",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "dawnveil",
+      "kind": "fog",
+      "names": {
+        "ko": "새벽 장막",
+        "en": "Dawnveil"
+      },
+      "description": {
+        "ko": "둘레의 적 사격 부대가 잠시 화살을 쏘지 못하게 한다.",
+        "en": "Briefly silences nearby enemy ranged squads."
+      },
+      "cooldown": 39,
+      "stamina": 42,
+      "radius": "10",
+      "power": 0,
+      "duration": 5
+    },
+    "trainingHint": {
+      "ko": "사찰에서 제례를 치르며 신앙 솜씨를 닦는다.",
+      "en": "Practice your faith by taking part in temple rites."
+    }
+  }
 }

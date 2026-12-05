@@ -9,7 +9,7 @@ using static Hanul.Sim.Tests.CampaignTestTravel;
 
 namespace Hanul.Sim.Tests;
 
-public sealed class CampaignTwoBellsTests
+public sealed partial class CampaignTwoBellsTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 

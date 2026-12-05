@@ -13,6 +13,10 @@ public sealed partial class CampaignRun
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
                 Way = way, Commodity = ingredient, ShareWith = shareWith,
             });
+            if (!Time.Running)
+            {
+                StepOnce(wait: false);
+            }
         }
     }
 }

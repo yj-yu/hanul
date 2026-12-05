@@ -185,7 +185,7 @@ public static class ChronicleRules
         switch (kind)
         {
             case CampaignEventKind.MarriageRefused or CampaignEventKind.Marriage or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterRefused
-                or CampaignEventKind.CharacterLeft or CampaignEventKind.CharacterAppointed or CampaignEventKind.HeirNamed or CampaignEventKind.RulerSucceeded or CampaignEventKind.RegencyStarted
+                or CampaignEventKind.CharacterLeft or CampaignEventKind.CharacterAppointed or CampaignEventKind.HeirNamed or CampaignEventKind.RulerSucceeded or CampaignEventKind.RegencyStarted or CampaignEventKind.HouseTieEchoed
                 or CampaignEventKind.TruceSigned or CampaignEventKind.WarDeclared or CampaignEventKind.PeaceOffered or CampaignEventKind.PeaceMade
                 or CampaignEventKind.AllianceOffered or CampaignEventKind.AllianceFormed or CampaignEventKind.AllianceBroken or CampaignEventKind.GiftSent
                 or CampaignEventKind.RansomOffered or CampaignEventKind.RansomPaid or CampaignEventKind.OfferRefused or CampaignEventKind.OfferLapsed
@@ -238,7 +238,7 @@ public static class ChronicleRules
             or CampaignEventKind.RegionPlundered or CampaignEventKind.ArmyMerged or CampaignEventKind.ArmyStarving or CampaignEventKind.ArmyDisbanded
             or CampaignEventKind.CommonerArrived or CampaignEventKind.CommonerLeft or CampaignEventKind.CommonerDied or CampaignEventKind.EstateBuilt
             or CampaignEventKind.RegionDeveloped or CampaignEventKind.FeastToast or CampaignEventKind.CardsDrawn or CampaignEventKind.Slept
-            or CampaignEventKind.WokeUp or CampaignEventKind.Lodged or CampaignEventKind.Dined or CampaignEventKind.TrailMealCooked or CampaignEventKind.Packed or CampaignEventKind.RoadMealGiven or CampaignEventKind.Camped
+            or CampaignEventKind.WokeUp or CampaignEventKind.Lodged or CampaignEventKind.Dined or CampaignEventKind.TrailMealCooked or CampaignEventKind.Packed or CampaignEventKind.RoadMealGiven or CampaignEventKind.Camped or CampaignEventKind.RestedAfloat
             or CampaignEventKind.Hungry or CampaignEventKind.Weary or CampaignEventKind.SpymasterAppointed or CampaignEventKind.CharacterRecruited
             or CampaignEventKind.CharacterAppointed or CampaignEventKind.WandererAppeared or CampaignEventKind.SoughtService
             or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.TaxChanged or CampaignEventKind.MonsterLeft

@@ -199,7 +199,7 @@ public partial class BattleScene
         }
 
         _swallowLeft = true;
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         Squad squad = World.Squads[id];
         if (recall)
         {

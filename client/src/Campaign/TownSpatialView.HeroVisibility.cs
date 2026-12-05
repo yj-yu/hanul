@@ -75,12 +75,13 @@ internal sealed partial class TownSpatialView
     private Texture2D? _heroSilhouetteAtlas;
     private Rect2 _heroSilhouetteFrame;
     private Vector2 _heroSilhouetteOffset;
+    private float _heroSilhouettePixelSize;
     private bool _heroSilhouetteFlipped;
     private Vector3 _heroSilhouettePosition;
     private bool _heroSilhouetteUsed;
     private bool _heroSilhouetteShown;
 
-    private void ShowOccludedHero(Texture2D sheet, Rect2 source, Vector3 position, Vector2 offset, bool flip)
+    private void ShowOccludedHero(Texture2D sheet, Rect2 source, Vector3 position, Vector2 offset, bool flip, float pixelSize)
     {
         _heroSilhouetteUsed = true;
         bool needsInitialState = _heroSilhouette is null;
@@ -102,16 +103,18 @@ internal sealed partial class TownSpatialView
         }
 
         QuadMesh quad = _heroSilhouetteQuad!;
+        bool sizeChanged = _heroSilhouettePixelSize != pixelSize;
         // Leave one pixel outside the frame to outline the part hidden behind the scene.
-        if (needsInitialState || _heroSilhouetteFrame.Size != source.Size)
+        if (needsInitialState || sizeChanged || _heroSilhouetteFrame.Size != source.Size)
         {
-            quad.Size = source.Size + Vector2.One * 2f;
+            quad.Size = (source.Size + Vector2.One * 2f) * pixelSize;
         }
-        if (needsInitialState || _heroSilhouetteOffset != offset)
+        if (needsInitialState || sizeChanged || _heroSilhouetteOffset != offset)
         {
-            quad.CenterOffset = new Vector3(offset.X, -offset.Y, 0f);
+            quad.CenterOffset = new Vector3(offset.X, -offset.Y, 0f) * pixelSize;
             _heroSilhouetteOffset = offset;
         }
+        _heroSilhouettePixelSize = pixelSize;
 
         ShaderMaterial material = _heroSilhouetteMaterial!;
         if (needsInitialState || !ReferenceEquals(_heroSilhouetteAtlas, sheet))
