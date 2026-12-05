@@ -14,6 +14,7 @@ namespace Hanul.Client;
 public sealed class UnitSprites
 {
     public const string Root = "res://assets/sprites/";
+    internal const float OutdoorPersonScale = 0.5f;
 
     private readonly Dictionary<string, ImageTexture> _sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _paths;

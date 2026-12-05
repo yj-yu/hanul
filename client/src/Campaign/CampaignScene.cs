@@ -3445,7 +3445,6 @@ public partial class CampaignScene : Node2D
         ImageTexture? sheet = directional ?? _sprites?.Commanders.Of(World, hero) ?? _sprites?.ForGeneral(hero.Culture);
         if (sheet is not null && _sprites is not null)
         {
-            int size = _sprites.FrameSize;
             // Follow the drawn road at base-map scale, including its bend, rather than its endpoint chord.
             float walked = 0f;
             if (walking)
@@ -3458,9 +3457,7 @@ public partial class CampaignScene : Node2D
             }
             int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
-            bool left = heading.X < 0;
-            var destination = new Rect2(p.X + (left ? size / 2f : -size / 2f), p.Y - size + 4, left ? -size : size, size);
-            canvas.DrawTextureRectRegion(sheet, destination, source);
+            ArmyTokens.DrawFigure(canvas, sheet, source, p, _sprites.FrameSize, heading.X < 0);
         }
         else
         {
@@ -3562,18 +3559,10 @@ public partial class CampaignScene : Node2D
             }
             else if (!army.Militia && _sprites is { } sprites && sprites.ForDirectionalGeneral(army.Culture, rear) is { } sheet)
             {
-                int size = sprites.FrameSize;
                 // on the road the general walks; at sea they stand on deck
                 int frame = marching && !afloat ? UnitSprites.WalkFrame(walked, directional: true, phaseOffset: army.Id & 3) : 0;
                 float lift = afloat ? 3 : 0;
-                bool facingLeft = facing;
-                var rect = new Rect2(at.X - size / 2f, at.Y - size + 4 - lift, facingLeft ? -size : size, size);
-                if (facingLeft)
-                {
-                    rect.Position += new Vector2(size, 0);
-                }
-
-                canvas.DrawTextureRectRegion(sheet, rect, sprites.FrameRect(frame));
+                ArmyTokens.DrawFigure(canvas, sheet, sprites.FrameRect(frame), at - new Vector2(0f, lift), sprites.FrameSize, facing);
             }
             else if (army.Militia)
             {
