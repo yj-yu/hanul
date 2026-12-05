@@ -283,7 +283,7 @@ public partial class CampaignScene
     private void Armies(CampaignRun run)
     {
         string group = Loc.T("군대");
-        foreach (PlayerBattleReview review in run.RecentBattleReviews)
+        foreach (SavedBattleReview review in run.RecentBattleReviews)
         {
             string text = $"{BattleReviewSummary(run, review)} ({run.ArmyLabel(review.Army)})";
             _nextUp.Add(new NextUpItem(group, "sword", text, () => OpenBattleReview(run, review),

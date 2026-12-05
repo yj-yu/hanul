@@ -29,7 +29,8 @@ public sealed record CampaignSaveHeader(
 /// <summary>Player metadata carried alongside the simulation's snapshot.</summary>
 public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
     CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
-    IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null);
+    IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null,
+    IReadOnlyList<SavedBattleReview>? BattleReviews = null);
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -44,6 +45,16 @@ public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<i
         SurvivorsA = SurvivorsA,
         SurvivorsB = SurvivorsB,
     };
+}
+
+public enum BattleReviewCommanderStatus : byte { None, Killed, Captured, Escaped }
+
+/// <summary>The player's report of a resolved battle, kept outside the simulation snapshot.</summary>
+public sealed record SavedBattleReview(int BattleId, int Tick, int Region, int Army, int Commander, int Deployed,
+    int Remaining, int WinningArmy, int RetreatTo, BattleReviewCommanderStatus CommanderStatus, int EscapeRegion)
+{
+    public const int Limit = 6;
+    public const int Lifetime = 2 * CampaignWorld.TicksPerDay;
 }
 
 /// <summary>A dialogue line the player actually heard, kept outside the simulation.</summary>
@@ -69,14 +80,15 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain battle results awaiting the campaign tick.</summary>
-    public const int Version = BattleResultsVersion;
+    /// <summary>The latest save envelope, which can retain recent reports of completed battles.</summary>
+    public const int Version = BattleReviewsVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
     private const int FrontierReliefVersion = 4;
     private const int ConversationVersion = 5;
     private const int BattleResultsVersion = 6;
+    private const int BattleReviewsVersion = 7;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -92,7 +104,8 @@ public static class CampaignSaveFile
         }
 
         writer.WriteUInt32(Magic);
-        int version = extras.BattleResults is { Count: > 0 } ? BattleResultsVersion
+        int version = extras.BattleReviews is { Count: > 0 } ? BattleReviewsVersion
+            : extras.BattleResults is { Count: > 0 } ? BattleResultsVersion
             : extras.Conversations is { Count: > 0 } ? ConversationVersion
             : extras.FrontierRelief is { Count: > 0 } ? FrontierReliefVersion
             : extras.AnnalsRunId is not null ? AnnalsVersion
@@ -150,8 +163,13 @@ public static class CampaignSaveFile
         }
         if (version >= BattleResultsVersion)
         {
-            ValidateBattleResults(world, extras.BattleResults!);
-            WriteBattleResults(writer, extras.BattleResults!);
+            IReadOnlyList<SavedBattleResult> results = extras.BattleResults ?? Array.Empty<SavedBattleResult>();
+            ValidateBattleResults(world, results);
+            WriteBattleResults(writer, results);
+        }
+        if (version >= BattleReviewsVersion)
+        {
+            WriteBattleReviews(writer, extras.BattleReviews!);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -198,6 +216,7 @@ public static class CampaignSaveFile
         IReadOnlyList<SavedFrontierRelief>? relief = null;
         List<SavedConversationTurn>? conversations = null;
         IReadOnlyList<SavedBattleResult>? battleResults = null;
+        List<SavedBattleReview>? battleReviews = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -232,6 +251,10 @@ public static class CampaignSaveFile
             {
                 battleResults = ReadBattleResults(reader);
             }
+            if (header.Version >= BattleReviewsVersion)
+            {
+                battleReviews = ReadBattleReviews(reader);
+            }
 
             world.Load(reader);
             if (battleResults is not null)
@@ -250,8 +273,14 @@ public static class CampaignSaveFile
         }
 
         conversations?.RemoveAll(turn => world.CharacterById(turn.Actor) is null || world.CharacterById(turn.Person) is null);
-        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations, battleResults),
-            world, setup);
+        if (battleReviews is not null)
+        {
+            var seen = new HashSet<int>();
+            battleReviews = battleReviews.Where(report => ValidBattleReview(world, report) && seen.Add(report.BattleId))
+                .OrderBy(report => report.Tick).ToList();
+        }
+        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations,
+            battleResults, battleReviews), world, setup);
     }
 
     private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
@@ -353,6 +382,54 @@ public static class CampaignSaveFile
                 throw new InvalidDataException("The saved battle result has an invalid number of survivors.");
         }
     }
+
+    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports)
+    {
+        if (reports.Count > SavedBattleReview.Limit)
+            throw new ArgumentException("Too many saved battle reviews.", nameof(reports));
+
+        writer.WriteInt32(reports.Count);
+        foreach (SavedBattleReview report in reports)
+        {
+            writer.WriteInt32(report.BattleId);
+            writer.WriteInt32(report.Tick);
+            writer.WriteInt32(report.Region);
+            writer.WriteInt32(report.Army);
+            writer.WriteInt32(report.Commander);
+            writer.WriteInt32(report.Deployed);
+            writer.WriteInt32(report.Remaining);
+            writer.WriteInt32(report.WinningArmy);
+            writer.WriteInt32(report.RetreatTo);
+            writer.WriteByte((byte)report.CommanderStatus);
+            writer.WriteInt32(report.EscapeRegion);
+        }
+    }
+
+    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > SavedBattleReview.Limit)
+            throw new InvalidDataException("The save has too many battle reviews.");
+
+        var reports = new List<SavedBattleReview>(count);
+        for (int i = 0; i < count; i++)
+        {
+            reports.Add(new SavedBattleReview(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
+                reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
+                (BattleReviewCommanderStatus)reader.ReadByte(), reader.ReadInt32()));
+        }
+        return reports;
+    }
+
+    private static bool ValidBattleReview(CampaignWorld world, SavedBattleReview report) =>
+        report.BattleId >= 0 && report.Tick >= 0 && report.Tick <= world.Tick && world.Tick - report.Tick <= SavedBattleReview.Lifetime
+        && (uint)report.Region < (uint)world.RegionCount && world.ArmyById(report.Army) is not null
+        && (report.Commander == -1 || world.CharacterById(report.Commander) is not null)
+        && report.Deployed >= 0 && report.Remaining >= 0
+        && (report.WinningArmy == -1 || world.ArmyById(report.WinningArmy) is not null)
+        && (report.RetreatTo == -1 || (uint)report.RetreatTo < (uint)world.RegionCount)
+        && report.CommanderStatus is >= BattleReviewCommanderStatus.None and <= BattleReviewCommanderStatus.Escaped
+        && (report.EscapeRegion == -1 || (uint)report.EscapeRegion < (uint)world.RegionCount);
 
     private static void WriteConversations(SimWriter writer, IReadOnlyList<SavedConversationTurn> turns)
     {

@@ -62,7 +62,7 @@ public sealed class CampaignSaveFileTests
         byte[] oldFile = CampaignSaveFile.Write(header, extras with { BattleResults = null }, world);
         byte[] file = CampaignSaveFile.Write(header, extras, world);
         var saved = CampaignSaveFile.Restore(Content.Value, file);
-        Assert.Equal(CampaignSaveFile.Version, saved.Header.Version);
+        Assert.Equal(6, saved.Header.Version);
         Assert.Equal(Hash(world), Hash(saved.World));
         SavedBattleResult fromDisk = Assert.Single(saved.Extras.BattleResults!);
         Assert.Equal(completed.BattleId, fromDisk.BattleId);
@@ -78,6 +78,16 @@ public sealed class CampaignSaveFileTests
         }, world));
 
 
+        // Reports are read with and without a queued result. They carry presentation data only.
+        var prior = new SavedBattleReview(completed.BattleId + 1000, world.Tick - 1, battles[1].Region,
+            battles[1].ArmyA, world.ArmyById(battles[1].ArmyA)!.General, 152, 94, battles[1].ArmyA, -1,
+            BattleReviewCommanderStatus.Captured, -1);
+        byte[] withQueue = CampaignSaveFile.Write(header, extras with { BattleReviews = [prior] }, world);
+        var recentAndPending = CampaignSaveFile.Restore(Content.Value, withQueue);
+        Assert.Equal(CampaignSaveFile.Version, recentAndPending.Header.Version);
+        Assert.Equal(prior, Assert.Single(recentAndPending.Extras.BattleReviews!));
+        Assert.Equal(completed.BattleId, Assert.Single(recentAndPending.Extras.BattleResults!).BattleId);
+
         var restored = new Simulation<CampaignWorld>(saved.World);
         original.Submit(completed.Command(world.Tick, -1, 40));
         original.Submit(later.Command(world.Tick, -1, 41));
@@ -91,6 +101,19 @@ public sealed class CampaignSaveFileTests
         Assert.Null(old.Extras.BattleResults);
         Assert.Contains(old.World.PendingBattles, battle => battle.Id == completed.BattleId);
         Assert.Equal(new[] { completed.BattleId }, old.Extras.AnsweredBattles);
+
+        var finishedWorld = saved.World;
+        var finishedReports = new CampaignSaveExtras([], [], BattleReviews:
+        [
+            prior,
+            prior with { BattleId = prior.BattleId + 1, Region = -1 },
+            prior with { Remaining = 1 }, // duplicate
+        ]);
+        byte[] afterBattle = CampaignSaveFile.Write(header, finishedReports, finishedWorld);
+        var reopened = CampaignSaveFile.Restore(Content.Value, afterBattle);
+        Assert.Equal(prior, Assert.Single(reopened.Extras.BattleReviews!));
+        Assert.Empty(reopened.Extras.BattleResults!);
+        Assert.Equal(Hash(finishedWorld), Hash(reopened.World));
     }
 
     [Fact]

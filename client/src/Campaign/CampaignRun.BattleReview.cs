@@ -1,23 +1,22 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
-
-internal sealed record PlayerBattleReview(int BattleId, int Tick, int Region, int Army, int Commander, int Deployed, int Remaining, int WinningArmy, int RetreatTo);
 
 public sealed partial class CampaignRun
 {
     private readonly Dictionary<int, (int Army, int Commander, int Deployed)> _battleReviewsAwaited = new();
-    private readonly List<PlayerBattleReview> _recentBattleReviews = new(6);
-    private readonly List<PlayerBattleReview> _unreadBattleReviews = new();
+    private readonly List<SavedBattleReview> _recentBattleReviews = new(SavedBattleReview.Limit);
+    private readonly List<SavedBattleReview> _unreadBattleReviews = new();
 
-    internal IEnumerable<PlayerBattleReview> RecentBattleReviews
+    internal IEnumerable<SavedBattleReview> RecentBattleReviews
     {
         get
         {
             for (int i = _recentBattleReviews.Count - 1; i >= 0; i--)
             {
-                PlayerBattleReview review = _recentBattleReviews[i];
-                if (World.Tick - review.Tick > 2 * CampaignWorld.TicksPerDay)
+                SavedBattleReview review = _recentBattleReviews[i];
+                if (World.Tick - review.Tick > SavedBattleReview.Lifetime)
                     yield break;
 
                 yield return review;
@@ -25,12 +24,12 @@ public sealed partial class CampaignRun
         }
     }
 
-    internal PlayerBattleReview[] TakeBattleReviews()
+    internal SavedBattleReview[] TakeBattleReviews()
     {
         if (_unreadBattleReviews.Count == 0)
-            return Array.Empty<PlayerBattleReview>();
+            return Array.Empty<SavedBattleReview>();
 
-        PlayerBattleReview[] reports = _unreadBattleReviews.ToArray();
+        SavedBattleReview[] reports = _unreadBattleReviews.ToArray();
         _unreadBattleReviews.Clear();
         return reports;
     }
@@ -52,11 +51,20 @@ public sealed partial class CampaignRun
 
         int remaining = army.Army == e.ArmyA ? result.StrengthA : result.StrengthB;
         int retreatTo = army.Army == result.WinningArmy ? -1 : result.RetreatTo;
-        if (_recentBattleReviews.Count == 6)
+        if (_recentBattleReviews.Count == SavedBattleReview.Limit)
             _recentBattleReviews.RemoveAt(0);
 
-        var report = new PlayerBattleReview(result.BattleId, e.Tick, e.Region, army.Army, army.Commander,
-            army.Deployed, remaining, result.WinningArmy, retreatTo);
+        Character? commander = World.CharacterById(army.Commander);
+        BattleReviewCommanderStatus status = commander switch
+        {
+            { IsAlive: false } => BattleReviewCommanderStatus.Killed,
+            { Post: CharacterPost.Prisoner } => BattleReviewCommanderStatus.Captured,
+            { IsAlive: true } when remaining == 0 => BattleReviewCommanderStatus.Escaped,
+            _ => BattleReviewCommanderStatus.None,
+        };
+        int escapeRegion = status == BattleReviewCommanderStatus.Escaped ? World.LocationOf(commander!) : -1;
+        var report = new SavedBattleReview(result.BattleId, e.Tick, e.Region, army.Army, army.Commander,
+            army.Deployed, remaining, result.WinningArmy, retreatTo, status, escapeRegion);
         _recentBattleReviews.Add(report);
         _unreadBattleReviews.Add(report);
         Time.Pause();

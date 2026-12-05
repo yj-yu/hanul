@@ -98,6 +98,10 @@ public sealed partial class CampaignRun
         {
             _conversationHistory.AddRange(conversations);
         }
+        if (extras.BattleReviews is { } battleReviews)
+        {
+            _recentBattleReviews.AddRange(battleReviews);
+        }
         // Older saves stored answered IDs without the results. Offer those encounters again.
         if (extras.BattleResults is { } results)
         {
@@ -148,7 +152,7 @@ public sealed partial class CampaignRun
         // A battle still running on a worker has no queued command, so it is fought after loading.
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
-            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results), World);
+            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray()), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
