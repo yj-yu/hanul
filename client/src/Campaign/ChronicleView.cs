@@ -29,6 +29,8 @@ public sealed partial class ChronicleView : Panel
     private HBoxContainer? _tabs;
     private LineEdit? _filter;
     private Button? _routineButton;
+    private Button? _searchAllTopics;
+    private Label? _searchCount;
     private ScrollContainer? _scroll;
     private ChronicleBook? _book;
     private Func<int, string>? _dayOf;
@@ -63,17 +65,15 @@ public sealed partial class ChronicleView : Panel
             names.Add(Loc.T(name));
         }
 
-        _tabs = PanelChrome.TabStrip(names, 0, 28, pick =>
-        {
-            _tab = pick;
-            Redraw();
-        });
+        _tabs = PanelChrome.TabStrip(names, 0, 28, SelectTopic);
         _tabs.Position = new Vector2(Inset, _tabs.Position.Y);
         AddChild(_tabs);
         PanelChrome.PaintTabs(_tabs, _tab);
         AddChild(PanelChrome.CloseButton(Width, "Z / Esc", () => Close()));
 
-        _filter = PanelChrome.FilterField(new Vector2(Width - Inset - FilterWidth, 29), FilterWidth, Redraw);
+        _filter = PanelChrome.FilterField(new Vector2(Width - Inset - FilterWidth, 29), FilterWidth, RefreshFromTop);
+        _filter.ClearButtonEnabled = true;
+        _filter.TooltipText = Loc.T("사건 내용, 인물, 장소로 찾기");
         AddChild(_filter);
         AddChild(Divider(ContentTop - 4));
 
@@ -90,13 +90,20 @@ public sealed partial class ChronicleView : Panel
         Widgets.StyleVerticalScroll(_scroll);
         AddChild(Divider(FooterTop));
 
-        _routineButton = Widgets.Button(string.Empty, new Vector2(Inset, FooterTop + 6), new Vector2(150, 16), small: true);
+        _routineButton = Widgets.Button(string.Empty, new Vector2(Inset, FooterTop + 6), new Vector2(150, 16), small: true, padding: 3);
         _routineButton.Pressed += () =>
         {
             _showRoutine = !_showRoutine;
             Redraw();
         };
         AddChild(_routineButton);
+        _searchAllTopics = Widgets.Button(Loc.T("전체에서 찾기"), new Vector2(Inset, FooterTop + 6), new Vector2(150, 16), small: true, padding: 3);
+        _searchAllTopics.Pressed += () => SelectTopic(0);
+        AddChild(_searchAllTopics);
+        _searchCount = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(Width - Inset - 116, FooterTop + 8),
+            new Vector2(116, 12), UiPalette.Muted);
+        _searchCount.HorizontalAlignment = HorizontalAlignment.Right;
+        AddChild(_searchCount);
 
         PanelChrome.MakeDraggable(this, "chronicle");
     }
@@ -142,6 +149,35 @@ public sealed partial class ChronicleView : Panel
     /// <summary>Ctrl+F puts the caret in the search field; true when the key was taken.</summary>
     public bool HandleKey(InputEventKey key) => Visible && PanelChrome.FocusFilter(key, _filter);
 
+    public bool ClearFocusedSearch()
+    {
+        if (!Visible || _filter is not { } field || !field.HasFocus())
+        {
+            return false;
+        }
+
+        field.Text = string.Empty;
+        field.ReleaseFocus();
+        RefreshFromTop();
+        return true;
+    }
+
+    private void SelectTopic(int tab)
+    {
+        _tab = tab;
+        RefreshFromTop();
+    }
+
+    private void RefreshFromTop()
+    {
+        if (_scroll is { } scroll)
+        {
+            scroll.ScrollVertical = 0;
+        }
+
+        Redraw();
+    }
+
     private void Redraw()
     {
         if (_book is null || _dayOf is null || _tabs is null)
@@ -158,19 +194,22 @@ public sealed partial class ChronicleView : Panel
             child.QueueFree();
         }
 
-        string? filter = _filter?.Text;
-        bool searching = !string.IsNullOrWhiteSpace(filter);
+        var query = new PanelRowFilter(_filter?.Text);
+        bool searching = !query.IsEmpty;
+        var searchFields = new List<string>(6);
         string day = "\u0001";
         int foldable = 0;
         int shown = 0;
+        bool hasResultsInOtherTopics = false;
         IReadOnlyList<ChronicleEntry> entries = _book.Entries;
         for (int i = entries.Count - 1; i >= 0; i--)
         {
             ChronicleEntry entry = entries[i];
-            bool matchesSearch = !searching || PanelChrome.Matches(filter, new[] { entry.Shown });
-            ChronicleRowKind kind = ChronicleRowFilter.Classify(_tab, (int)entry.Topic, entry.Ours, entry.Headline, matchesSearch);
+            bool matchesSearch = !searching || MatchesSearch(query, searchFields, entry);
+            ChronicleRowKind kind = ChronicleRowFilter.Classify(_tab, (int)entry.Topic, entry.Ours, entry.Headline, matchesSearch, searching);
             if (kind == ChronicleRowKind.Excluded)
             {
+                hasResultsInOtherTopics |= searching && matchesSearch;
                 continue;
             }
 
@@ -198,11 +237,37 @@ public sealed partial class ChronicleView : Panel
 
         if (shown == 0 && foldable == 0)
         {
-            _rows.AddChild(Widgets.Text(Loc.T("아직 적힌 일이 없다"), TextStyle.Small, Vector2.Zero, color: UiPalette.Muted));
+            string empty = hasResultsInOtherTopics ? Loc.T("이 탭에는 일치하는 기록이 없습니다.")
+                : searching ? Loc.T("검색어와 일치하는 기록이 없습니다.")
+                : Loc.T("아직 적힌 일이 없다");
+            _rows.AddChild(Widgets.Text(empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Muted));
         }
 
         _routineButton!.Text = _showRoutine ? Loc.T("일상 소식 접기") : Loc.F("일상 소식 {0}건 펼치기", foldable);
         _routineButton.Visible = foldable > 0;
+        _searchAllTopics!.Visible = shown == 0 && hasResultsInOtherTopics;
+        _searchCount!.Visible = searching;
+        _searchCount.Text = searching ? Loc.F("검색 결과 {0}건", shown) : string.Empty;
+    }
+
+    private bool MatchesSearch(PanelRowFilter query, List<string> fields, ChronicleEntry entry)
+    {
+        fields.Clear();
+        fields.Add(entry.Shown);
+        if (_regionName?.Invoke(entry.Region) is { } region)
+        {
+            fields.Add(region);
+        }
+
+        foreach (int person in entry.NamedPeople)
+        {
+            if (_personName?.Invoke(person) is { } name)
+            {
+                fields.Add(name);
+            }
+        }
+
+        return query.Matches(fields);
     }
 
     private static ColorRect Divider(float y) => new()
