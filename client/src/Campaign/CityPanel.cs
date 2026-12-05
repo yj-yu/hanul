@@ -43,7 +43,7 @@ public partial class CityPanel : Panel
     {
         new[] { (Loc.T("계층"), 10), (Loc.T("사람"), 96), (Loc.T("집"), 150), (Loc.T("민심"), 204), (Loc.T("기본"), 246), (Loc.T("편의"), 286), (Loc.T("사치"), 326), (Loc.T("일"), 366), (Loc.T("오르는 곳"), 440) },
         new[] { (Loc.T("재화"), 10), (Loc.T("갈래"), 96), (Loc.T("쌓임"), 150), (Loc.T("바람"), 206), (Loc.T("값"), 262), (Loc.T("시세"), 306), (Loc.T("만듦"), 350), (Loc.T("씀"), 406), (Loc.T("오감"), 462), (Loc.T("평소 값"), 530) },
-        new[] { (Loc.T("짓기"), 10), (Loc.T("갈래"), 134), (Loc.T("값"), 180), (Loc.T("일"), 216), (Loc.T("만드는 것"), 244), (Loc.T("상태"), 470) },
+        new[] { (Loc.T("짓기"), 10), (Loc.T("갈래"), 138), (Loc.T("값"), 210), (Loc.T("일"), 246), (Loc.T("만드는 것"), 272), (Loc.T("상태"), 470) },
         new[] { (Loc.T("관직"), 10), (Loc.T("맡은 이"), 100), (Loc.T("재주"), 210), (Loc.T("녹봉"), 248), (Loc.T("효과"), 284), (Loc.T("상태"), 500) },
         new[] { (Loc.T("시책"), 10), (Loc.T("갈래"), 110), (Loc.T("유지"), 166), (Loc.T("효과"), 200), (Loc.T("상태"), 500) },
         new[] { (Loc.T("조합"), 10), (Loc.T("계층"), 110), (Loc.T("세력"), 170), (Loc.T("효과"), 214), (Loc.T("상태"), 500) },
@@ -220,6 +220,7 @@ public partial class CityPanel : Panel
             _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
             _workDelivery = null;
+            _workDistrictLink = null;
             _gateDraft = null;
             _gateForecast = null;
             _buildRowsBuilt = false;
@@ -265,6 +266,7 @@ public partial class CityPanel : Panel
         _run?.CancelMarketDeliveryWait(_region);
         _workMarketLink = null;
         _workDelivery = null;
+        _workDistrictLink = null;
         _gateDraft = null;
         if (!Visible)
         {
@@ -308,6 +310,7 @@ public partial class CityPanel : Panel
         _buildRowsBuilt = false;
         _marketFoodOnly = false;
         _workMarketLink = null;
+        _workDistrictLink = null;
         _page = page;
         _selected = 0;
         _scroll = 0;
@@ -502,6 +505,7 @@ public partial class CityPanel : Panel
             _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
             _workDelivery = null;
+            _workDistrictLink = null;
             _buildRowsBuilt = false;
             _region = next;
         }
@@ -579,6 +583,12 @@ public partial class CityPanel : Panel
 
     private bool BuildKey(InputEventKey key, CampaignWorld world, City city)
     {
+        if (key.Keycode == Key.G && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed)
+        {
+            NavigateWorkPlanning(world, city, key.ShiftPressed);
+            return true;
+        }
+
         if (!Picked(out int row))
         {
             return key.Keycode is Key.X or Key.Enter or Key.KpEnter;
@@ -614,7 +624,7 @@ public partial class CityPanel : Panel
         string? why = world.WorkObstacle(city, work, def, target);
         if (why is not null)
         {
-            Notice(CityText.Obstacle(why));
+            Notice(WorkRequirement(world, city, work, def, target, why));
             return true;
         }
 
@@ -977,7 +987,7 @@ public partial class CityPanel : Panel
         }
 
         bool governs = world.MayGovern(_run.PlayerId, _region);
-        string facts = Loc.F("{0}, {1}명, 곳간 은 {2}", CityText.TierName(world, city.Tier), city.Population.ToString("N0"), CityText.Silver(city.Coffer));
+        string facts = Loc.F("{0}, {1}명, 곳간 은 {2}", CityText.TierName(world, city.Tier), city.Population.ToString("N0"), CityText.ExactSilver(city.Coffer));
         bool localMarket = _page == Page.Market && _run.Hero is { } trader && _run.StationaryTownOf(trader) == _region;
         if (!governs && !localMarket)
         {
@@ -1120,7 +1130,8 @@ public partial class CityPanel : Panel
             Page.Market => (_workMarketLink is null ? string.Empty : Loc.T("M 건설 장부로") + PanelChrome.ActionSeparator) + MarketFoodActions()
                 + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다"),
             Page.Build => (shortageCommodity < 0 ? string.Empty : Loc.T("M 부족 자재 시세") + PanelChrome.ActionSeparator)
-                + BuildAction(world, city, row, governs) + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
+                + WorkPlanningActions(world, city, row) + BuildAction(world, city, row, governs)
+                + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
             Page.Offices => office.Actions,
             Page.Policies => governs ? PolicyActions(world, city, row) : string.Empty,
             Page.Houses => governs ? HouseActions(world, _region, row) : string.Empty,
@@ -1140,7 +1151,12 @@ public partial class CityPanel : Panel
             return;
 
         _actionsFor = footer;
-        PanelChrome.FillActions(_actions!, footer, "Tab", "Esc");
+        PanelChrome.FillActions(_actions!, footer, (key, shift) =>
+        {
+            if (key == Key.G && _page == Page.Build)
+                _filter?.ReleaseFocus();
+            HotkeyButtons.Send(key, shift);
+        }, "Tab", "Esc");
     }
 
     private void Row(int id, Color tint, params string[] cells)
@@ -1328,17 +1344,19 @@ public partial class CityPanel : Panel
         for (int w = 0; w < world.WorkshopList.Count; w++)
         {
             WorkshopDef def = world.WorkshopList[w];
-            if (!world.WorkshopFits(city, w) || def.Tier > city.Tier + 1)
+            if (!WorkshopListed(world, city, w))
             {
                 continue;
             }
 
             (CityWorkKind work, int d, int target) = Work(world, city, RowWorkshopDef, w);
             string? why = world.WorkObstacle(city, work, d, target);
+            string state = why == CityObstacle.Place && target < 0 ? WorkshopDistrictNeed(world, city, w).Status
+                : why is null ? Loc.T("새로 짓기") : CityText.Obstacle(why);
             int levels = city.LevelsOf(w);
             Row(RowWorkshopDef * Stride + w, why is null ? UiPalette.Cream : UiPalette.Muted, "◇ " + def.Names.Local() + (levels > 0 ? Loc.F(" {0}단", levels) : string.Empty),
                 world.DistrictIndexOf(def.District) is int di && di >= 0 ? world.DistrictList[di].Names.Local() : "-", world.WorkCost(city, CityWorkKind.Workshop, w, 1).ToString(), world.WorkDays(CityWorkKind.Workshop, w, 1).ToString(),
-                CityText.Amounts(world, def.Outputs), why is null ? Loc.T("새로 짓기") : CityText.Obstacle(why));
+                CityText.Amounts(world, def.Outputs), state);
         }
 
         for (int i = 0; i < city.Workshops.Count; i++)
@@ -1578,10 +1596,11 @@ public partial class CityPanel : Panel
             {
                 int kind = row / Stride;
                 int index = row % Stride;
+                string plan = WorkPlan(world, city, row);
                 if (kind == RowDistrict)
                 {
                     DistrictDef d = world.DistrictList[index];
-                    return (d.Description?.Local() ?? d.Names.Local()) + "\n" + Loc.F("공방 자리 {0}, 효과: {1}", d.Slots, CityText.Effects(world, d.Effects))
+                    return plan + (d.Description?.Local() ?? d.Names.Local()) + "\n" + Loc.F("공방 자리 {0}, 효과: {1}", d.Slots, CityText.Effects(world, d.Effects))
                         + "\n" + Loc.F("자재: {0}, 일손 품팔이 {1}명", CityText.Amounts(world, d.Materials), d.Labour);
                 }
 
@@ -1593,7 +1612,7 @@ public partial class CityPanel : Panel
 
                 WorkshopDef w = world.WorkshopList[def];
                 string cls = world.ClassIndexOf(w.Class) is int k && k >= 0 ? world.ClassList[k].Names.Local() : "-";
-                return (w.Description?.Local() ?? w.Names.Local()) + "\n"
+                return plan + (w.Description?.Local() ?? w.Names.Local()) + "\n"
                     + Loc.F("한 단에 {0} {1}명, 들어가는 것: {2}, 나오는 것: {3}, 유지 {4}", cls, w.Workers, CityText.Amounts(world, w.Inputs), CityText.Amounts(world, w.Outputs), w.Upkeep)
                     + "\n" + Loc.F("효과: {0}", CityText.Effects(world, w.Effects)) + (w.MaxLevel > 0 ? Loc.F(", 최대 {0}단", w.MaxLevel) : string.Empty)
                     + ", " + Loc.F("자재: {0}, 일손 품팔이 {1}명", CityText.Amounts(world, w.Materials), w.Labour);

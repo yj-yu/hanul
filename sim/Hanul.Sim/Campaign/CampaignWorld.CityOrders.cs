@@ -18,6 +18,8 @@ public readonly record struct CityWorkMaterialNeed(CityWorkKind Kind, int Defini
 /// </summary>
 public sealed partial class CampaignWorld
 {
+    public const int MaxCityProjects = 8;
+
     private readonly List<SimCommand> _appliedCityOrders = [];
     private int _cityOrderTick = -1;
 
@@ -137,7 +139,7 @@ public sealed partial class CampaignWorld
     public string? WorkObstacle(City city, CityWorkKind kind, int def, int target)
     {
         ArgumentNullException.ThrowIfNull(city);
-        if (city.Projects.Count >= 8)
+        if (city.Projects.Count >= MaxCityProjects)
         {
             return CityObstacle.Queue;
         }

@@ -253,6 +253,21 @@ Enter 이 교리에 학문 모으기  /  교리가 쌓이면 문화의 새 시�
 "Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험  /  X 그만두기  /  단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다  /  Tab 다음 쪽","Enter take up this calling / sit the next rank's test if it is yours  /  X give it up  /  each rank brings a title, a wage, work only it can do and better odds in its skill  /  Tab next page"
 "Enter 주막 안으로, Esc 닫기","Enter into the tavern, Esc close"
 Enter 짓기,Enter Build
+G 필요한 구역 보기,G View required district
+Shift+G 공방으로 돌아가기,Shift+G Back to workshop
+구역 공사 중,District queued
+필요한 {0} 구역이 공사 목록에 있습니다.,The required {0} district is in the construction queue.
+이 고을에는 {0} 구역을 지을 수 없습니다.,This town cannot build the {0} district.
+공방 자리 없음,No workshop space
+{0} 구역에 빈 공방 자리가 없습니다. 같은 구역을 늘리면 자리가 생깁니다.,The {0} district has no free workshop space. Build another to make room.
+필요한 구역 없음,Missing district
+먼저 {0} 구역을 지어야 합니다.,Build the {0} district first.
+공사 목록이 {0}건으로 찼습니다. 자리가 나면 새 공사를 시작할 수 있습니다.,The construction queue holds {0} projects. Wait for an opening to start another.
+고을 곳간에 은 {0}이 더 필요합니다.,The town treasury needs {0} more silver.
+{0}부터 지을 수 있습니다. 필요한 인구는 {1}명입니다.,Available at {0} with a population of {1}.
+"구역 자리가 모두 찼습니다. 이미 지은 구역과 공사 중인 구역을 합해 {0}/{1}입니다.",The district limit is full at {0}/{1} with completed and queued districts.
+완료된 공사와 대기 중인 공사를 합치면 최대 {0}단계입니다.,Completed and queued work reaches the maximum level of {0}.
+"착수 비용 은 {0}, 기본 공사 기간 {1}일","Upfront cost {0} silver, base construction time {1} days"
 장부에서 살펴볼 공사나 건물을 골라 주세요.,Choose a project or building in the ledger.
 Enter 증축,Enter Expand
 X 공사 중단,X Stop work
