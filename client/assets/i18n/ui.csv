@@ -4777,11 +4777,17 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 관문세는 세력의 군주만 바꿀 수 있다.,Only a ruler can change road tolls.
 다른 조정이 이 관문을 맡고 있다.,Another court controls this gate.
 우리 조정이 이 길의 어느 쪽도 관할하지 않는다.,Our court holds neither end of this road.
-"시행안, {0}단, 외국 화물세 {1}","Proposed, level {0}, foreign cargo tax {1}"
+{0} 방면 외국 화물세 {1} → {2},Foreign cargo tax towards {0} {1} → {2}
 이 세율에서는 이 길로 들어오는 곡물 거래가 막힐 수 있다.,At this rate the road may stop bringing in grain.
 관문을 거뒀다.,Gate removed.
 관문세를 {0}단으로 정했다.,Road toll set to level {0}.
-←→ 세율 고르기  /  Enter 시행,←→ Choose rate  /  Enter Enact
+Left 관문세 낮추기,Left Lower gate toll
+Right 관문세 높이기,Right Raise gate toll
+Enter 관문 철거,Enter Remove gate
+Enter 관문 설치,Enter Install gate
+Enter 관문세 변경,Enter Apply gate toll
+X 관문세 변경 취소,X Cancel toll change
+검색에 맞는 길이 없습니다.,No roads match your search.
 만난 곳으로 돌아가야 한다,Return to where you met
 물때가 맞지 않는다,Wait for the right tide
 "{0}, 은혜 {1}","{0}, Gratitude {1}"
