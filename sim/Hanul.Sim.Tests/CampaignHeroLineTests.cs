@@ -82,6 +82,7 @@ public sealed class CampaignHeroLineTests
         simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = parent.Id, Needs = true });
         simulation.Step();
         int eldest = world.HeirOf(parent);
+        Assert.Equal(new HeroSuccession(eldest, SuccessionSource.Child), world.SuccessionOf(parent));
         Character younger = other;
         Character stranger = world.People.First(c => c.IsAlive && c.Id != parent.Id && c.Id != other.Id && c.Father != parent.Id && c.Mother != parent.Id && c.Spouse != parent.Id && c.IsAdultAt(world.Day, world.DaysPerYear) && c.Post == CharacterPost.General && c.Faction != parent.Faction);
         Assert.Equal("post", world.SuccessorObstacle(parent, stranger));
@@ -93,6 +94,7 @@ public sealed class CampaignHeroLineTests
         simulation.Step();
         Assert.Equal(younger.Id, world.NamedSuccessorOf(parent.Id));
         Assert.Equal(younger.Id, world.HeirOf(parent));
+        Assert.Equal(new HeroSuccession(younger.Id, SuccessionSource.Named), world.SuccessionOf(parent));
         Assert.Equal("successor", world.SuccessorObstacle(parent, younger));
         Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SuccessorNamed && e.CharacterA == parent.Id && e.CharacterB == younger.Id);
 
@@ -102,6 +104,10 @@ public sealed class CampaignHeroLineTests
         copy.Load(new SimReader(writer.WrittenMemory));
         Assert.Equal(Hash(world), Hash(copy));
         Assert.Equal(younger.Id, copy.NamedSuccessorOf(parent.Id));
+        Character copiedParent = copy.CharacterById(parent.Id)!;
+        Character copiedSuccessor = copy.CharacterById(younger.Id)!;
+        copy.Die(copiedSuccessor, copy.Day, CampaignEventKind.CharacterDied, copiedSuccessor.Faction);
+        Assert.Equal(new HeroSuccession(eldest, SuccessionSource.Child), copy.SuccessionOf(copiedParent));
 
         world.Die(parent, world.Day, CampaignEventKind.CharacterDied, parent.Faction);
         Assert.True(world.IsHero(younger.Id));

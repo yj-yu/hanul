@@ -2,6 +2,11 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
+public enum SuccessionSource { Named, HouseSeat, Child, Spouse, Disciple, Sibling, Sworn }
+
+/// <summary>The eligible person who would take over the hero's story, and which rule puts them first.</summary>
+public readonly record struct HeroSuccession(int Person, SuccessionSource Source);
+
 /// <summary>
 /// The hero's line: when a played hero dies their story passes to an heir, the way a house outlives its head. The
 /// successor the hero named comes first, then the heir named to the seat of a house the hero heads; else the
@@ -13,40 +18,42 @@ namespace Hanul.Sim.Campaign;
 public sealed partial class CampaignWorld
 {
     /// <summary>Who would take up the person's story if they died now, or -1 when nobody could.</summary>
-    public int HeirOf(Character person)
+    public int HeirOf(Character person) => SuccessionOf(person)?.Person ?? -1;
+
+    public HeroSuccession? SuccessionOf(Character person)
     {
         ArgumentNullException.ThrowIfNull(person);
         if (DailyOf(person.Id) is { Heir: >= 0 } days && CharacterById(days.Heir) is { } named && CouldInherit(named, person.Id))
         {
-            return named.Id;
+            return new HeroSuccession(named.Id, SuccessionSource.Named);
         }
 
         if (HouseOf(person) is { } house && house.Head == person.Id && house.Heir >= 0 && CharacterById(house.Heir) is { } seatHeir && CouldInherit(seatHeir, person.Id))
         {
-            return seatHeir.Id;
+            return new HeroSuccession(seatHeir.Id, SuccessionSource.HouseSeat);
         }
 
         int heir = EldestGrown(p => p.Father == person.Id || p.Mother == person.Id, person.Id);
         if (heir >= 0)
         {
-            return heir;
+            return new HeroSuccession(heir, SuccessionSource.Child);
         }
 
         if (person.Spouse >= 0 && CharacterById(person.Spouse) is { } spouse && CouldInherit(spouse, person.Id))
         {
-            return spouse.Id;
+            return new HeroSuccession(spouse.Id, SuccessionSource.Spouse);
         }
 
         heir = FirstDiscipleWhoCouldInherit(person);
         if (heir >= 0)
         {
-            return heir;
+            return new HeroSuccession(heir, SuccessionSource.Disciple);
         }
 
         heir = EldestGrown(p => (person.Father >= 0 && p.Father == person.Father) || (person.Mother >= 0 && p.Mother == person.Mother), person.Id);
         if (heir >= 0)
         {
-            return heir;
+            return new HeroSuccession(heir, SuccessionSource.Sibling);
         }
 
         int sworn = -1;
@@ -59,7 +66,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return sworn;
+        return sworn >= 0 ? new HeroSuccession(sworn, SuccessionSource.Sworn) : null;
     }
 
     /// <summary>The person the hero has named as heir, or -1 when the custom (eldest child, spouse, sibling, sworn kin) decides.</summary>

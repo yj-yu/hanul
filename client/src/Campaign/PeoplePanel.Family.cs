@@ -11,6 +11,7 @@ public partial class PeoplePanel
     private int _familyLessonTick = -1;
     private int _familyLessonChild = -1;
     private int _familyHistoryChild = -1;
+    private int _familySuccessorTick = -1;
 
     private readonly record struct FamilyLesson(ChildhoodEpisode Episode, string? HearBlock, string? ResponsibilityBlock)
     {
@@ -26,6 +27,10 @@ public partial class PeoplePanel
         {
             _familyLessonTick = -1;
         }
+        if (_familySuccessorTick != world.Tick)
+        {
+            _familySuccessorTick = -1;
+        }
 
         if (Self(run) is not { IsAlive: true } parent)
         {
@@ -35,8 +40,9 @@ public partial class PeoplePanel
 
         House? house = world.HouseOf(parent);
         _summary!.Text = house is null ? parent.Shown() : Loc.F("{0} 가문", house.Shown());
-        int successor = run.HeroMode ? world.NamedSuccessorOf(parent.Id) : house?.Heir ?? -1;
-        BuildHousehold(run, parent, house, successor);
+        HeroSuccession? succession = run.HeroMode ? world.SuccessionOf(parent) : null;
+        int successor = run.HeroMode ? succession?.Person ?? -1 : house?.Heir ?? -1;
+        BuildHousehold(run, parent, house, successor, succession);
 
         var lessons = world.ChildhoodLessonsFor(parent.Id).ToDictionary(episode => episode.Child, episode =>
             run.Actor?.Id == parent.Id
@@ -63,7 +69,7 @@ public partial class PeoplePanel
         }
         foreach (var (child, lesson) in children)
         {
-            BuildChildhoodCard(run, parent, child, lesson, child.Id == successor);
+            BuildChildhoodCard(run, parent, child, lesson, child.Id == successor, succession?.Source);
         }
     }
 
@@ -71,7 +77,7 @@ public partial class PeoplePanel
         run.World.ChildhoodLessonObstacle(parent, episode, response)
         ?? (run.InFields?.Invoke() == true ? "family_field" : null);
 
-    private void BuildHousehold(CampaignRun run, Character parent, House? house, int successor)
+    private void BuildHousehold(CampaignRun run, Character parent, House? house, int successor, HeroSuccession? succession)
     {
         VBoxContainer card = FamilyCard(_rows!, "card", 8);
         var metrics = new HBoxContainer();
@@ -84,10 +90,11 @@ public partial class PeoplePanel
             Metric(Loc.T("가문의 위업"), $"{house.Renown}", UiPalette.Cream);
             Metric(Loc.T("세대"), $"{house.Generations}", UiPalette.Cream);
         }
-        Member(Loc.T("후계"), successor);
+        Member(run.HeroMode ? Loc.T("계승 예정자") : Loc.T("가문 후계"), successor,
+            succession is { } heir ? SuccessionReason(heir.Source) : null);
         Member(Loc.T("배우자"), parent.Spouse);
 
-        void Member(string label, int id)
+        void Member(string label, int id, string? reason = null)
         {
             if (run.World.CharacterById(id) is not { IsAlive: true } person)
             {
@@ -103,6 +110,10 @@ public partial class PeoplePanel
             link.TooltipText = place;
             cell.AddChild(link);
             cell.AddChild(FamilyLabel(place, TextStyle.Muted, UiPalette.CreamLo));
+            if (reason is not null)
+            {
+                cell.AddChild(FamilyLabel(reason, TextStyle.Muted, UiPalette.CreamLo));
+            }
         }
 
         void Metric(string label, string value, Color tone)
@@ -119,6 +130,17 @@ public partial class PeoplePanel
             return cell;
         }
     }
+
+    private static string SuccessionReason(SuccessionSource source) => source switch
+    {
+        SuccessionSource.Named => Loc.T("직접 지명했다"),
+        SuccessionSource.HouseSeat => Loc.T("가문에서 정한 후계"),
+        SuccessionSource.Child => Loc.T("성년 자녀 중 맏이"),
+        SuccessionSource.Spouse => Loc.T("배우자가 뒤를 잇는다"),
+        SuccessionSource.Disciple => Loc.T("가장 먼저 들인 제자"),
+        SuccessionSource.Sibling => Loc.T("성년 형제자매 중 맏이"),
+        _ => Loc.T("의형제가 뒤를 잇는다"),
+    };
 
     private static string FamilyWhere(CampaignRun run, Character person)
     {
@@ -138,7 +160,8 @@ public partial class PeoplePanel
         return destination >= 0 ? Loc.F("이동 중, 목적지 {0}", run.RegionName(destination)) : place;
     }
 
-    private void BuildChildhoodCard(CampaignRun run, Character parent, Character child, FamilyLesson? lesson, bool successor)
+    private void BuildChildhoodCard(CampaignRun run, Character parent, Character child, FamilyLesson? lesson,
+        bool successor, SuccessionSource? successionSource)
     {
         CampaignWorld world = run.World;
         var entry = FamilyCard(_rows!, "card", 8);
@@ -154,7 +177,10 @@ public partial class PeoplePanel
         var identity = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         identity.AddThemeConstantOverride("separation", 1);
         heading.AddChild(identity);
-        string name = successor ? Loc.F("{0}, 후계", child.Shown()) : child.Shown();
+        string name = !successor ? child.Shown()
+            : successionSource is null or SuccessionSource.Named or SuccessionSource.HouseSeat
+                ? Loc.F("{0}, 후계", child.Shown())
+                : Loc.F("{0}, 계승 예정", child.Shown());
         identity.AddChild(FamilyLabel(name, TextStyle.Heading, UiPalette.GoldHi));
         int age = child.AgeAt(world.Day, world.DaysPerYear);
         identity.AddChild(FamilyLabel(Loc.F("{0}세, {1}", age, FamilyWhere(run, child)), TextStyle.Small, UiPalette.CreamLo));
@@ -170,6 +196,28 @@ public partial class PeoplePanel
         relation.CustomMinimumSize = new Vector2(58, 19);
         relation.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         relation.Pressed += () => FocusOn(child.Id);
+        if (run.HeroMode && _familySuccessorTick < 0 && world.SuccessorObstacle(parent, child) is null)
+        {
+            Button designate = Widgets.Button(Loc.T("후계로 지명"), Vector2.Zero, new Vector2(0, 19), small: true);
+            designate.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            designate.Pressed += () =>
+            {
+                if (_familySuccessorTick == world.Tick || run.HeroId != parent.Id || world.SuccessorObstacle(parent, child) is not null)
+                {
+                    Rebuild();
+                    return;
+                }
+
+                _familySuccessorTick = world.Tick;
+                run.NameSuccessor(child.Id);
+                if (!run.Time.Running)
+                {
+                    run.StepOnce(wait: false);
+                }
+                Rebuild();
+            };
+            heading.AddChild(designate);
+        }
         heading.AddChild(relation);
 
         ChildhoodEpisode[] history = world.ChildhoodOf(child.Id)
