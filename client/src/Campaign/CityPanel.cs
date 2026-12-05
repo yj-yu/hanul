@@ -75,6 +75,8 @@ public partial class CityPanel : Panel
     private Label? _deliveryLabel;
     private Button? _waitDelivery;
     private bool _marketRowsBuilt;
+    private bool _buildRowsBuilt;
+    private readonly List<CityProject> _buildProjects = new();
     private bool _marketFoodOnly;
     private int _deliveryCommodity = -1;
     private Passer? _deliveryPasser;
@@ -164,7 +166,9 @@ public partial class CityPanel : Panel
         AddChild(_actions);
         _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
         {
+            CloseQuickMenu();
             _marketRowsBuilt = false;
+            _buildRowsBuilt = false;
             _scroll = 0;
             _selected = 0;
             Refresh();
@@ -216,6 +220,7 @@ public partial class CityPanel : Panel
             _workDelivery = null;
             _gateDraft = null;
             _gateForecast = null;
+            _buildRowsBuilt = false;
         }
         if (!ReferenceEquals(run, _run))
         {
@@ -252,6 +257,7 @@ public partial class CityPanel : Panel
 
     public void Close()
     {
+        CloseQuickMenu();
         _purchaseCard?.Close();
         _run?.CancelMarketDeliveryWait(_region);
         _workMarketLink = null;
@@ -292,8 +298,10 @@ public partial class CityPanel : Panel
 
     private void Turn(Page page)
     {
+        CloseQuickMenu();
         _purchaseCard?.Close();
         _marketRowsBuilt = false;
+        _buildRowsBuilt = false;
         _marketFoodOnly = false;
         _workMarketLink = null;
         _page = page;
@@ -369,6 +377,7 @@ public partial class CityPanel : Panel
                     return true;
                 break;
             case Key.Up:
+                CloseQuickMenu();
                 _selected = Math.Max(0, _selected - 1);
                 Refresh();
                 return true;
@@ -379,10 +388,12 @@ public partial class CityPanel : Panel
                 OpenMarketPurchase(fill: key.ShiftPressed);
                 return true;
             case Key.Down:
+                CloseQuickMenu();
                 _selected = Math.Min(Math.Max(0, _rows.Count - 1), _selected + 1);
                 Refresh();
                 return true;
             case Key.Comma or Key.Period:
+                CloseQuickMenu();
                 StepTown(world, key.Keycode == Key.Period ? 1 : -1);
                 GameAudio.Play("bookFlip1", -10f, 60);
                 Refresh();
@@ -483,6 +494,7 @@ public partial class CityPanel : Panel
             _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
             _workDelivery = null;
+            _buildRowsBuilt = false;
             _region = next;
         }
         _selected = 0;
@@ -498,14 +510,20 @@ public partial class CityPanel : Panel
             _workDelivery = (link.Project, link.Commodity);
             if (_filter is not null)
                 _filter.Text = world.CityAt(_region)?.Projects.FirstOrDefault() == link.Project ? link.BuildFilter : string.Empty;
+            Refresh();
+            int index = world.CityAt(_region)?.Projects.IndexOf(link.Project) ?? -1;
+            _selected = index >= 0 ? _rows.IndexOf(index) : -1;
         }
         else if (_page == Page.Build && Picked(out int row) && world.CityAt(_region) is { } city)
         {
+            if (BuildProjectShown(row) is not { } project || city.Projects.FirstOrDefault() != project)
+                return false;
+
             commodity = WorkMarketCommodity(world, city, row);
             if (commodity < 0)
                 return false;
 
-            var origin = new WorkMarketLink(city.Projects[0], commodity, _filter?.Text ?? string.Empty);
+            var origin = new WorkMarketLink(project, commodity, _filter?.Text ?? string.Empty);
             Turn(Page.Market);
             _workMarketLink = origin;
             if (_filter is not null)
@@ -555,14 +573,22 @@ public partial class CityPanel : Panel
     {
         if (!Picked(out int row))
         {
-            return false;
+            return key.Keycode is Key.X or Key.Enter or Key.KpEnter;
         }
 
         int kind = row / Stride;
         int index = row % Stride;
         if (key.Keycode == Key.X && kind == RowProject)
         {
-            ShowCityOrder(_run!.CityCancel(_region, index), Loc.T("공사를 멈추고 들인 은의 반을 돌려받는다"));
+            CityProject? project = BuildProjectShown(row);
+            int current = project is null ? -1 : city.Projects.IndexOf(project);
+            if (current < 0)
+            {
+                Refresh();
+                return true;
+            }
+
+            ShowCityOrder(_run!.CityCancel(_region, current), Loc.T("공사를 멈추고 들인 은의 반을 돌려받는다"));
             return true;
         }
 
@@ -571,13 +597,13 @@ public partial class CityPanel : Panel
             return false;
         }
 
-        (CityWorkKind work, int def, int target) = Work(world, city, kind, index);
         if (kind == RowProject)
         {
             Notice(Loc.T("짓고 있는 공사다, X로 멈춘다"));
             return true;
         }
 
+        (CityWorkKind work, int def, int target) = Work(world, city, kind, index);
         string? why = world.WorkObstacle(city, work, def, target);
         if (why is not null)
         {
@@ -611,6 +637,9 @@ public partial class CityPanel : Panel
 
         return (work == CityWorkKind.Level ? Loc.T("Enter 증축") : Loc.T("Enter 짓기")) + PanelChrome.ActionSeparator;
     }
+
+    private CityProject? BuildProjectShown(int row) => _buildRowsBuilt && (uint)row < (uint)_buildProjects.Count
+        ? _buildProjects[row] : null;
 
     private int CityFundingAmount(CampaignWorld world)
     {
@@ -923,7 +952,10 @@ public partial class CityPanel : Panel
         CampaignWorld world = _run.World;
         int previousCommodity = focusCommodity >= 0 ? focusCommodity
             : _marketRowsBuilt && _selected < _rows.Count ? _rows[_selected] : -1;
+        int? previousBuildRow = _buildRowsBuilt && Picked(out int buildRow) ? buildRow : null;
+        CityProject? previousProject = previousBuildRow is int previous ? BuildProjectShown(previous) : null;
         _marketRowsBuilt = false;
+        _buildRowsBuilt = false;
         _rows.Clear();
         _text.Clear();
         _tint.Clear();
@@ -967,6 +999,18 @@ public partial class CityPanel : Panel
                 break;
             case Page.Build:
                 CollectBuild(world, city);
+                _buildProjects.Clear();
+                _buildProjects.AddRange(city.Projects);
+                _buildRowsBuilt = true;
+                if (previousBuildRow is int former)
+                {
+                    int current = previousProject is null ? former : city.Projects.IndexOf(previousProject);
+                    _selected = current >= 0 ? _rows.IndexOf(current) : -1;
+                    if (_selected < 0)
+                    {
+                        CloseQuickMenu();
+                    }
+                }
                 facts += Loc.F(", 구역 {0}/{1}", world.DistrictCount(city), world.TierDistricts(city.Tier));
                 break;
             case Page.Offices:
@@ -990,8 +1034,8 @@ public partial class CityPanel : Panel
         MarketFoodStatus? market = _page == Page.Market ? world.MarketFoodAt(_region) : null;
         PaintCityHeader(_run.RegionName(_region), facts, market);
         SetFestivalContest(world, _page == Page.Overview ? world.Regions[_region].Owner : -1);
-        _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
-        if (_selected < _scroll)
+        _selected = Math.Clamp(_selected, _page == Page.Build ? -1 : 0, Math.Max(0, _rows.Count - 1));
+        if (_selected >= 0 && _selected < _scroll)
         {
             _scroll = _selected;
         }
@@ -1001,7 +1045,7 @@ public partial class CityPanel : Panel
         }
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - PageVisibleRows));
-        int row = _rows.Count == 0 ? -1 : _rows[_selected];
+        int row = Picked(out int selectedRow) ? selectedRow : -1;
         if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row || !governs
             || !CanSetGate(world, row, 0) || draft.Current != CurrentGateRate(world, world.Ways[row])))
         {
@@ -1025,6 +1069,7 @@ public partial class CityPanel : Panel
         {
             Page.Overview => Ledger(world, city),
             Page.Roads => RoadDetail(world, row, governs),
+            Page.Build when _selected < 0 => Loc.T("장부에서 살펴볼 공사나 건물을 골라 주세요."),
             Page.Houses when row < 0 && _filter!.Text.Length == 0 => Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
@@ -1668,7 +1713,7 @@ public partial class CityPanel : Panel
             }
         }
 
-        _highlight!.Visible = _rows.Count > 0;
+        _highlight!.Visible = _selected >= 0 && _rows.Count > 0;
         _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);
     }
 
@@ -1706,6 +1751,15 @@ public partial class CityPanel : Panel
             _selected = Math.Clamp(_selected + step, 0, Math.Max(0, _rows.Count - 1));
             Refresh();
             AcceptEvent();
+        }
+    }
+
+    private void CloseQuickMenu()
+    {
+        if (GetNodeOrNull<Control>("QuickMenu") is { } menu)
+        {
+            menu.Hide();
+            menu.QueueFree();
         }
     }
 
