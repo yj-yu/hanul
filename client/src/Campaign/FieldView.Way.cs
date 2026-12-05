@@ -37,6 +37,7 @@ public partial class FieldView
     private int _wayTo = -1;
     private int _wayTotal = 1;
     private bool _wayCliffs;
+    private bool _wayCliffDetour;
     private bool _waySea;
     private bool _wayRiver;
     private bool _wayPeatPonds;
@@ -148,14 +149,16 @@ public partial class FieldView
         Way data = world.Ways[way];
         WildDef kind = world.WildOf(data);
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (way * 104729 + 31)));
-        _flatJungleGround = kind.Ground == "jungle";
-        _tile = _ground?.Tile(kind.Ground);
-        _waterTile = _ground?.Tile("water");
-        _waySea = kind.Sea;
-        _wayRiver = kind.Id.Name == "river_ford";
-        _wayCliffs = kind.Ground == "mountain";
-        _wayPeatPonds = kind.Id.Name == "marsh";
         Character hero = _run.Hero!;
+        _wayCliffDetour = world.IsFollowingCliffDetour(hero);
+        string ground = _wayCliffDetour ? "mountain" : kind.Ground;
+        _flatJungleGround = ground == "jungle";
+        _tile = _ground?.Tile(ground);
+        _waterTile = _ground?.Tile("water");
+        _waySea = kind.Sea && !_wayCliffDetour;
+        _wayRiver = kind.Id.Name == "river_ford";
+        _wayCliffs = ground == "mountain";
+        _wayPeatPonds = ground == "marsh";
         _wayTotal = Math.Max(1, hero.ArriveTick - world.Tick);
 
         // The road: a winding line from the town left behind to the next.
@@ -247,8 +250,8 @@ public partial class FieldView
         }
 
         // Growth, thick where the kind is wooded and sparse in sand and grass; a wild way grows over its edges.
-        IReadOnlyList<string> pieces = _ground?.OpenPieces(kind.Ground) ?? Array.Empty<string>();
-        int count = kind.Ground switch
+        IReadOnlyList<string> pieces = _ground?.OpenPieces(ground) ?? Array.Empty<string>();
+        int count = ground switch
         {
             "forest" or "jungle" => 260,
             "desert" or "steppe" => 70,
@@ -305,7 +308,7 @@ public partial class FieldView
         _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
 
         // A battle's leavings strewn about the middle of the way.
-        if (data.Remains >= CampaignWorld.SpentStock)
+        if (!_wayCliffDetour && data.Remains >= CampaignWorld.SpentStock)
         {
             int strewn = 6 + data.Remains / 100;
             for (int i = 0; i < strewn; i++)
@@ -324,8 +327,11 @@ public partial class FieldView
             }
         }
 
-        LayBeasts(world, way, kind, rng);
-        LayNodes(world, way, kind, rng);
+        if (!_wayCliffDetour)
+        {
+            LayBeasts(world, way, kind, rng);
+            LayNodes(world, way, kind, rng);
+        }
     }
 
     private void LayBeasts(CampaignWorld world, int way, WildDef kind, Random rng)
@@ -501,11 +507,17 @@ public partial class FieldView
     {
         CampaignWorld world = _run!.World;
         int travelWay = world.WayOfTraveller(hero);
-        if (travelWay >= 0 && travelWay != _way)
+        if (travelWay >= 0 && (travelWay != _way || hero.Region != _wayFrom || hero.TravelTo != _wayTo
+            || world.IsFollowingCliffDetour(hero) != _wayCliffDetour))
         {
             HideTrailMeal();
             HideRoadWake();
             LayOutWay(travelWay, hero.Region, hero.TravelTo);
+            if (_wayCliffDetour)
+            {
+                _fieldReceipt = Loc.F("{0} 방면 절벽길로 우회한다. 약 {1}시간 남았다.",
+                    _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+            }
             _hero = RoadAt(WayProgress());
             _trail.Clear();
             _walkTo = null;
@@ -856,7 +868,7 @@ public partial class FieldView
         {
             facts.Add(Loc.F("관문 통행세 {0}", way.Toll * 3));
         }
-        if (TideNote(world, kind) is { } tide)
+        if (!_wayCliffDetour && TideNote(world, kind) is { } tide)
         {
             facts.Add(tide);
         }
@@ -869,7 +881,10 @@ public partial class FieldView
             facts.Add(way.Paved ? Loc.T("큰길") : Loc.T("옛길"));
         }
         facts.Add(Loc.F("발길 {0}/4", WayLevel(way.Worn)));
-        facts.Add(Loc.F("짐승 {0}/4", WayLevel(way.Game)));
+        if (!_wayCliffDetour)
+        {
+            facts.Add(Loc.F("짐승 {0}/4", WayLevel(way.Game)));
+        }
         facts.Add(Loc.F("망태 {0}/{1}", wayfarer?.Carried ?? 0, Wayfarer.SatchelSize));
         if (wayfarer is { } w && w.BlessedUntil > world.Day)
         {
@@ -882,7 +897,7 @@ public partial class FieldView
             stateHint = Loc.F("{0}에 야영하고 {1}에 다시 출발할 예정이다.", _run.Clock(overnight.Bedtime),
                 _run.Clock(overnight.Wake)) + "\n" + stateHint;
         }
-        SetFieldHeader(kind.Names.Local(), state, string.Join(UiTheme.JourneyFactSeparator, facts),
+        SetFieldHeader(_wayCliffDetour ? Loc.T("절벽길 우회") : kind.Names.Local(), state, string.Join(UiTheme.JourneyFactSeparator, facts),
             held ? UiPalette.Vermilion.Lightened(0.22f) : moving && nextCamp is null ? UiPalette.Cream : UiPalette.Gold,
             stateHint, WayMood(way));
     }
