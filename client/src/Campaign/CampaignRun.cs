@@ -149,6 +149,7 @@ public sealed partial class CampaignRun
         // A loaded war opens standing still at the speed the player likes.
         run.Time.SetLevel(GameOptions.ClockLevel);
         run.Time.Pause();
+        run.AwaitingBattle = world.PendingBattles.FirstOrDefault(battle => !run._answeredBattles.Contains(battle.Id) && run.InvolvesPlayer(battle));
         return run;
     }
 

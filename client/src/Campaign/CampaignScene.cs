@@ -72,6 +72,7 @@ public partial class CampaignScene : Node2D
     private (Vector2 Point, int Region)? _lastRegionPick;
     private CampaignRun? _run;
     private (CampaignRun Run, PendingBattle Battle)? _encounterBriefSource;
+    private int? _confirmAutoBattle;
     private WarSpirit? _openingSpirit;
     private CampaignSiegeBrief? _siegeBrief;
     private CampaignFieldSurvey? _fieldSurvey;
@@ -1430,24 +1431,37 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (_run.AwaitingBattle is { } waiting)
+        if (_run.AwaitingBattle is not null)
         {
-            if (CampaignHandoff.Active)
+            GetViewport().SetInputAsHandled();
+            if (CampaignHandoff.Active || overlayOpen)
             {
                 return;
             }
             string? call = Hotkeys.Match(key, HotkeyScope.BattleCall);
-            if (call == "call.fight")
+            if (call == "call.fight" && !_confirmAutoBattle.HasValue)
             {
                 OpenWaitingBattle();
             }
+            else if (call == "call.defend" && !_confirmAutoBattle.HasValue && _openingSpirit is not null)
+            {
+                OpenWaitingBattle(defensiveOpening: true);
+            }
             else if (call == "call.auto")
             {
-                _run.AutoResolve(waiting);
+                ChooseAutoBattle();
             }
             else if (call == "call.menu")
             {
-                OpenMenu();
+                if (_confirmAutoBattle.HasValue)
+                {
+                    _confirmAutoBattle = null;
+                    UpdatePrompt();
+                }
+                else
+                {
+                    OpenMenu();
+                }
             }
 
             return;
@@ -3662,12 +3676,11 @@ public partial class CampaignScene : Node2D
 
         _hudView.FightPressed += () => OpenWaitingBattle();
         _hudView.DefensiveFightPressed += () => OpenWaitingBattle(defensiveOpening: true);
-        _hudView.AutoPressed += () =>
+        _hudView.AutoPressed += ChooseAutoBattle;
+        _hudView.CancelAutoPressed += () =>
         {
-            if (!CampaignHandoff.Active && _run.AwaitingBattle is { } waiting)
-            {
-                _run.AutoResolve(waiting);
-            }
+            _confirmAutoBattle = null;
+            UpdatePrompt();
         };
         _court = new CourtPanel();
         layer.AddChild(_court);
@@ -5648,6 +5661,25 @@ public partial class CampaignScene : Node2D
         SceneFade.Go(GetTree(), Main.BattleScenePath);
     }
 
+    private void ChooseAutoBattle()
+    {
+        if (CampaignHandoff.Active || CampaignOverlayOpen || _run is not { AwaitingBattle: { } battle } run)
+        {
+            return;
+        }
+
+        if (_confirmAutoBattle == battle.Id)
+        {
+            _confirmAutoBattle = null;
+            run.AutoResolve(battle);
+        }
+        else
+        {
+            _confirmAutoBattle = battle.Id;
+        }
+        UpdatePrompt();
+    }
+
     private void UpdatePrompt()
     {
         CampaignRun run = _run!;
@@ -5655,6 +5687,7 @@ public partial class CampaignScene : Node2D
         if (waiting is null)
         {
             _encounterBriefSource = null;
+            _confirmAutoBattle = null;
             _siegeBrief = null;
             _fieldSurvey = null;
             _openingSpirit = null;
@@ -5665,12 +5698,14 @@ public partial class CampaignScene : Node2D
         if (_encounterBriefSource != (run, waiting))
         {
             _encounterBriefSource = (run, waiting);
+            _confirmAutoBattle = null;
+            _hudView?.CloseMenu();
             _siegeBrief = null;
             _fieldSurvey = null;
             _openingSpirit = null;
             if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
             {
-                bool attacking = run.World.ArmyById(assault.Attacker)?.Faction == run.PlayerFaction;
+                bool attacking = assault.Attacker == (CampaignHandoff.PlayerArmyIsB(run, waiting, siege: true) ? waiting.ArmyB : waiting.ArmyA);
                 var setup = CampaignBattles.Setup(run.World, waiting, CampaignBattles.SeedFor(run.World.Seed, waiting),
                     armyBOnLeft: assault.Attacker == waiting.ArmyB);
                 if (setup.Field is { } field)
@@ -5680,9 +5715,8 @@ public partial class CampaignScene : Node2D
             }
             else
             {
-                Army? armyA = run.World.ArmyById(waiting.ArmyA);
-                bool aIsPlayer = run.HeroMode ? armyA?.General == run.HeroId : armyA?.Faction == run.PlayerFaction;
-                Army? own = aIsPlayer ? armyA : run.World.ArmyById(waiting.ArmyB);
+                bool playerIsB = CampaignHandoff.PlayerArmyIsB(run, waiting, siege: false);
+                Army? own = run.World.ArmyById(playerIsB ? waiting.ArmyB : waiting.ArmyA);
                 if (own is not null)
                 {
                     _openingSpirit = CampaignBattles.SpiritIn(run.World, waiting, own);
@@ -5695,8 +5729,12 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        _hudView!.Prompt(Loc.F("{0}에서 {1} {2} 맞섰다", run.RegionName(waiting.Region),
-            PeopleText.Subject(run.ArmyName(waiting.ArmyA)), PeopleText.With(run.ArmyName(waiting.ArmyB))), _siegeBrief, _openingSpirit, _fieldSurvey);
+        bool ownIsB = CampaignHandoff.PlayerArmyIsB(run, waiting, siege: _siegeBrief is not null);
+        string location = run.RegionName(waiting.Region);
+        string ours = Loc.F("아군  {0}", run.ArmyName(ownIsB ? waiting.ArmyB : waiting.ArmyA));
+        string enemy = Loc.F("적군  {0}", run.ArmyName(ownIsB ? waiting.ArmyA : waiting.ArmyB));
+        _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey,
+            confirmAuto: _confirmAutoBattle == waiting.Id);
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch
