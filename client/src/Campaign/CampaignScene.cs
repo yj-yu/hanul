@@ -1732,11 +1732,7 @@ public partial class CampaignScene : Node2D
                 QuickSave();
                 break;
             case "map.load":
-                if (_menu?.LoadFrom?.Invoke(SaveSlots.Quick) is { } problem)
-                {
-                    _menu.Toast(Loc.F("불러오지 못했다: {0}", problem), bad: true);
-                }
-
+                _menu?.OpenQuickLoad();
                 break;
             default:
                 break;

@@ -5203,3 +5203,10 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 가는 길 보기,Plan a route
 지금은 이곳으로 가는 길을 잡을 수 없다.,A route here is unavailable right now.
 {0} (복구 가능),{0} (Backup available)
+{0} 불러오기,Load {0}
+기록을 불러올까요?,Load this save?
+빠른 저장 기록이 없다.,There is no quick save.
+취소,Cancel
+현재 진행에서 저장하지 않은 내용은 사라집니다.,Unsaved progress in the current game will be lost.
+"Enter로 선택, Esc로 취소","Enter to select, Esc to cancel"
+"F9 또는 Enter로 불러오기, Esc로 취소","F9 or Enter to load, Esc to cancel"
