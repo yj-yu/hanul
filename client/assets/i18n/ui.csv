@@ -5402,3 +5402,6 @@ T/Esc 닫기,T/Esc Close
 ‘{0}’ 숙련 {1}단계,“{0}” reached mastery rank {1}
 "새로 배운 무예 ‘{0}’, 숙련 {1}단계",Learned “{0}” at mastery rank {1}
 새로 배운 무예 ‘{0}’,Learned “{0}”
+이번 전투에서 ‘{0}’ 사용,Use “{0}” for this battle
+"현재 {0}번 칸, {1}","Currently in slot {0}, {1}"
+출전 무예 바꾸기,Switch battle technique

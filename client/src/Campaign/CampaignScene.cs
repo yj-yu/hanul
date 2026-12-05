@@ -77,6 +77,8 @@ public partial class CampaignScene : Node2D
     private CampaignSiegeBrief? _siegeBrief;
     private CampaignFieldSurvey? _fieldSurvey;
     private IReadOnlyList<GeneralSkill> _encounterSkills = Array.Empty<GeneralSkill>();
+    private BattleTechniqueChoice? _encounterTechniqueChoice;
+    private (int Slot, GeneralSkill Alternative)? _encounterTechniqueOption;
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private ArmyTokens? _tokens;
@@ -1510,6 +1512,10 @@ public partial class CampaignScene : Node2D
             else if (call == "call.auto")
             {
                 ChooseAutoBattle();
+            }
+            else if (call == "call.technique")
+            {
+                SwapWaitingBattleTechnique();
             }
             else if (call == "call.menu")
             {
@@ -3822,6 +3828,7 @@ public partial class CampaignScene : Node2D
         _hudView.FightPressed += () => OpenWaitingBattle();
         _hudView.DefensiveFightPressed += () => OpenWaitingBattle(defensiveOpening: true);
         _hudView.AutoPressed += ChooseAutoBattle;
+        _hudView.TechniquePressed += SwapWaitingBattleTechnique;
         _hudView.CancelAutoPressed += () =>
         {
             _confirmAutoBattle = null;
@@ -5814,7 +5821,7 @@ public partial class CampaignScene : Node2D
             return;
         }
         Autosave();
-        CampaignHandoff.Open(run, battle, defensiveOpening);
+        CampaignHandoff.Open(run, battle, defensiveOpening, _encounterTechniqueChoice);
         SceneFade.Go(GetTree(), Main.BattleScenePath);
     }
 
@@ -5828,7 +5835,7 @@ public partial class CampaignScene : Node2D
         if (_confirmAutoBattle == battle.Id)
         {
             _confirmAutoBattle = null;
-            run.AutoResolve(battle);
+            run.AutoResolve(battle, _encounterTechniqueChoice);
         }
         else
         {
@@ -5849,6 +5856,8 @@ public partial class CampaignScene : Node2D
             _fieldSurvey = null;
             _openingSpirit = null;
             _encounterSkills = Array.Empty<GeneralSkill>();
+            _encounterTechniqueChoice = null;
+            _encounterTechniqueOption = null;
             _hudView!.Prompt(null);
             return;
         }
@@ -5864,7 +5873,8 @@ public partial class CampaignScene : Node2D
             _fieldSurvey = null;
             _openingSpirit = null;
             Army? own = run.World.ArmyById(ownArmyId);
-            _encounterSkills = own is null ? Array.Empty<GeneralSkill>() : run.World.GeneralStatsFor(own).Skills;
+            _encounterTechniqueChoice = null;
+            UpdateWaitingBattleSkills(run, own);
             if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
             {
                 bool attacking = assault.Attacker == ownArmyId;
@@ -5890,7 +5900,38 @@ public partial class CampaignScene : Node2D
         string ours = Loc.F("아군  {0}", run.ArmyName(ownArmyId));
         string enemy = Loc.F("적군  {0}", run.ArmyName(ownIsB ? waiting.ArmyA : waiting.ArmyB));
         _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey, _encounterSkills,
-            confirmAuto: _confirmAutoBattle == waiting.Id);
+            _encounterTechniqueOption, confirmAuto: _confirmAutoBattle == waiting.Id);
+    }
+
+    private void SwapWaitingBattleTechnique()
+    {
+        if (SceneFade.Busy || CampaignHandoff.Active || CampaignOverlayOpen || _confirmAutoBattle.HasValue
+            || _run is not { AwaitingBattle: { } battle } run || _encounterBriefSource != (run, battle))
+        {
+            return;
+        }
+
+        int armyId = CampaignHandoff.PlayerArmyIsB(run, battle) ? battle.ArmyB : battle.ArmyA;
+        if (run.World.ArmyById(armyId) is not { } army || WaitingTechniqueOf(run, army) is not { } training)
+            return;
+
+        bool equipped = _encounterTechniqueChoice?.EquipSignature ?? training.Equipped;
+        _encounterTechniqueChoice = new BattleTechniqueChoice(armyId, !equipped);
+        UpdateWaitingBattleSkills(run, army);
+        UpdatePrompt();
+    }
+
+    private static GeneralTraining? WaitingTechniqueOf(CampaignRun run, Army? army) =>
+        run.HeroMode && run.Hero is { IsAlive: true } hero && army is { IsAlive: true } && hero.Id == army.General
+        && run.World.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } training ? training : null;
+
+    private void UpdateWaitingBattleSkills(CampaignRun run, Army? army)
+    {
+        bool? equipSignature = _encounterTechniqueChoice?.EquipSignature;
+        _encounterSkills = army is null ? Array.Empty<GeneralSkill>() : run.World.GeneralStatsFor(army, equipSignature).Skills;
+        _encounterTechniqueOption = WaitingTechniqueOf(run, army) is { Replaces: { } culture } training
+            ? (training.Slot, (equipSignature ?? training.Equipped) ? culture : training.Signature)
+            : null;
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch

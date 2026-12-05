@@ -30,6 +30,7 @@ public sealed partial class CampaignHud : Control
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
     private const int PromptTechniqueHeight = 28;
+    private const int PromptTechniqueChoiceHeight = 28;
     private const int LogWidth = 338;
     private const int LogInset = 9;
     private const int LogFirstRow = 17;
@@ -67,9 +68,11 @@ public sealed partial class CampaignHud : Control
     private Button? _promptDefensiveFight;
     private Label? _promptOpeningSpirit;
     private Label? _promptTechniqueTitle;
+    private Button? _promptTechniqueSwap;
     private readonly GeneralSkillIcon[] _promptTechniqueIcons = new GeneralSkillIcon[GeneralArchetype.MaxSkills];
     private readonly Label[] _promptTechniques = new Label[GeneralArchetype.MaxSkills];
     private IReadOnlyList<GeneralSkill>? _shownTechniques;
+    private (int Slot, GeneralSkill Alternative)? _shownTechniqueOption;
     private TextureRect? _promptMap;
     private Label? _promptSurvey;
     private Label? _promptMapLegend;
@@ -102,6 +105,7 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Raised when the encounter card's "fight on the field" button is pressed.</summary>
     public event Action? FightPressed;
+    internal event Action? TechniquePressed;
 
     internal event Action? DefensiveFightPressed;
 
@@ -583,14 +587,15 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Shows or hides the encounter card.</summary>
     internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null,
-        CampaignFieldSurvey? survey = null, IReadOnlyList<GeneralSkill>? techniques = null, bool confirmAuto = false)
+        CampaignFieldSurvey? survey = null, IReadOnlyList<GeneralSkill>? techniques = null,
+        (int Slot, GeneralSkill Alternative)? techniqueOption = null, bool confirmAuto = false)
     {
         bool show = text is not null;
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
             || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || !ReferenceEquals(_shownTechniques, techniques)
-            || _promptLanguage != Loc.Language)
+            || _shownTechniqueOption != techniqueOption || _promptLanguage != Loc.Language)
         {
-            UpdateEncounterBrief(siege, openingSpirit, survey, techniques);
+            UpdateEncounterBrief(siege, openingSpirit, survey, techniques, techniqueOption);
         }
 
         _promptShade!.Visible = show;
@@ -608,6 +613,7 @@ public sealed partial class CampaignHud : Control
         {
             _promptText!.Text = text;
             _promptFight!.Visible = !confirmAuto;
+            _promptTechniqueSwap!.Visible = !confirmAuto && techniqueOption.HasValue;
             _promptDefensiveFight!.Visible = !confirmAuto && openingSpirit is not null && siege is null;
             _promptCancel!.Visible = confirmAuto;
             _promptAuto!.Text = (confirmAuto ? Loc.T("자동 전투 확정") : Loc.T("자동 전투")) + "  A";
@@ -732,7 +738,7 @@ public sealed partial class CampaignHud : Control
     }
 
     private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey,
-        IReadOnlyList<GeneralSkill>? techniques)
+        IReadOnlyList<GeneralSkill>? techniques, (int Slot, GeneralSkill Alternative)? techniqueOption)
     {
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey))
         {
@@ -746,10 +752,22 @@ public sealed partial class CampaignHud : Control
         bool showOpening = !showSiege && openingSpirit is not null;
         _shownOpeningSpirit = openingSpirit;
         _shownTechniques = techniques;
+        _shownTechniqueOption = techniqueOption;
         int width = showSiege || showSurvey ? SiegePromptWidth : PromptWidth;
         int baseHeight = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
-        int height = baseHeight + (techniques is { Count: > 0 } ? PromptTechniqueHeight : 0);
+        int height = baseHeight + (techniques is { Count: > 0 } ? PromptTechniqueHeight : 0)
+            + (techniqueOption.HasValue ? PromptTechniqueChoiceHeight : 0);
         PresentEncounterTechniques(techniques, width, baseHeight - 31);
+        if (techniqueOption is { } option)
+        {
+            GeneralSkill alternative = option.Alternative;
+            _promptTechniqueSwap!.Position = new Vector2(12, height - 58);
+            _promptTechniqueSwap.Size = new Vector2(width - 24, 20);
+            _promptTechniqueSwap.Text = Loc.F("이번 전투에서 ‘{0}’ 사용", alternative.Names.Local()) + "  S";
+            string current = techniques is not null && option.Slot < techniques.Count
+                ? Loc.F("현재 {0}번 칸, {1}", option.Slot + 1, techniques[option.Slot].Names.Local()) : string.Empty;
+            _promptTechniqueSwap.TooltipText = $"{current}\n{EncounterTechniqueDetails(alternative)}";
+        }
         _prompt!.Position = new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20);
         _prompt.Size = new Vector2(width, height);
         _promptText!.Size = new Vector2(width - 24, 36);
@@ -843,8 +861,16 @@ public sealed partial class CampaignHud : Control
             line.Position = new Vector2(left + 15, top + 11);
             line.Size = new Vector2(rowWidth - 21, 13);
             line.Text = $"{key}  {name}";
-            line.TooltipText = $"{name}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
+            line.TooltipText = EncounterTechniqueDetails(skill);
         }
+    }
+
+    private static string EncounterTechniqueDetails(GeneralSkill skill)
+    {
+        string label = skill.Rank > 0 ? Loc.F("‘{0}’ 숙련 {1}단계", skill.Names.Local(), skill.Rank) : skill.Names.Local();
+        string details = $"{label}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
+        string flourish = GeneralSkillText.Flourish(skill);
+        return flourish.Length > 0 ? $"{details}\n{flourish}" : details;
     }
 
     private void BuildPrompt()
@@ -915,6 +941,12 @@ public sealed partial class CampaignHud : Control
         _promptDefensiveFight.Pressed += () => DefensiveFightPressed?.Invoke();
         _promptDefensiveFight.Hide();
         _prompt.AddChild(_promptDefensiveFight);
+        _promptTechniqueSwap = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(PromptWidth - 24, 20));
+        _promptTechniqueSwap.Name = "EncounterTechniqueSwap";
+        _promptTechniqueSwap.Pressed += () => TechniquePressed?.Invoke();
+        _promptTechniqueSwap.ClipText = true;
+        _promptTechniqueSwap.Hide();
+        _prompt.AddChild(_promptTechniqueSwap);
         _promptFight = Widgets.Button(Loc.T("직접 지휘") + "  Enter", new Vector2(12, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), primary: true, icon: "sword");
         _promptFight.Pressed += () => FightPressed?.Invoke();

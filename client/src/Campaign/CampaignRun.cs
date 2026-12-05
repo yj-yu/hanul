@@ -519,12 +519,12 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>Hands the waiting battle to the battle AI and applies the result at once.</summary>
-    public void AutoResolve(PendingBattle battle)
+    public void AutoResolve(PendingBattle battle, BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(battle);
         if (_answeredBattles.Add(battle.Id))
         {
-            _simulation.Submit(CampaignBattles.FightHeadless(World, battle, BattleTickLimit, HostPlayerId, _hostSequence++));
+            _simulation.Submit(CampaignBattles.FightHeadless(World, battle, BattleTickLimit, HostPlayerId, _hostSequence++, technique));
         }
 
         if (AwaitingBattle?.Id == battle.Id)
