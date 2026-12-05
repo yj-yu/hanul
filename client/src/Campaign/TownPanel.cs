@@ -64,6 +64,7 @@ public partial class TownPanel : Panel
     private Label? _title;
     private Label? _detail;
     private Label? _result;
+    private string? _techniqueNotice;
     private Label? _footer;
     private HFlowContainer? _actions;
     private string _actionsFor = string.Empty;
@@ -224,8 +225,12 @@ public partial class TownPanel : Panel
         Refresh();
     }
 
+    /// <summary>Keeps the learning milestone beside the activity result until the player closes the town panel.</summary>
+    public void ShowTechniqueLearned(string message) => _techniqueNotice = message;
+
     public void Close()
     {
+        _techniqueNotice = null;
         _marketLedger?.Hide();
         VenueFilter = null;
         _trainingFilter = null;
@@ -781,10 +786,12 @@ public partial class TownPanel : Panel
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, hero, _rows[_selected]);
         _welcomeInn!.Visible = _innForWelcome is not null;
-        _result!.Text = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
+        string townResult = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
             ? Loc.F("학당에서 {0} 지도, {1}: {2} +1", _run.PersonName(schoolLesson.Teacher),
                 _run.PersonName(schoolLesson.Student), PeopleText.Ability(schoolLesson.Ability))
             : LatestNote(world, hero);
+        _result!.Text = _techniqueNotice is { } technique && townResult.Length > 0
+            ? $"{technique}\n{townResult}" : _techniqueNotice ?? townResult;
         _footer!.Text = _page switch
         {
             Page.Deeds when _trainingFilter is not null && Picked(out int activityRow)

@@ -128,6 +128,9 @@ public sealed class SkillPathTests
         general = world.CharacterById(general.Id)!;
         soul = world.SoulOf(general.Id)!;
         Assert.False(world.GeneralTrainingOf(general)!.Learned);
+        int player = CampaignWorld.HeroPlayerId(general.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = general.Id }]);
+        Assert.True(world.IsHero(general.Id));
 
         ActivityDef lesson = world.ActivityList.Single(a => a.Id.Name == activityName);
         ActivityDef other = world.ActivityList.Single(a => a.Id.Name == (activityName == "busk" ? "read_stars" : "busk"));
@@ -137,6 +140,11 @@ public sealed class SkillPathTests
 
         GeneralTraining learned = world.GeneralTrainingOf(general)!;
         Assert.True(learned.Learned);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned
+            && e.CharacterA == general.Id && e.TechniqueName == learned.Technique.Skill.Names);
+        world.ClearEvents();
+        world.PerformActivity(general, lesson);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
         Assert.Equal(0, general.Victories);
         IReadOnlyList<GeneralSkill> equipped = world.GeneralStatsFor(army).Skills;
         Assert.Equal(before.Technique.Skill, equipped[learned.Slot]);
@@ -169,6 +177,7 @@ public sealed class SkillPathTests
         world.Save(saved);
         CampaignWorld loaded = CampaignWorld.Create(setup);
         loaded.Load(new SimReader(saved.WrittenMemory));
+        Assert.DoesNotContain(loaded.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
         CampaignWorld untrained = CampaignWorld.Create(setup);
         untrained.Load(new SimReader(legacy.WrittenMemory));
         var worldHash = new StateHasher();

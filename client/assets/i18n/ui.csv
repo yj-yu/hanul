@@ -5310,3 +5310,5 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  Tab next page  /  T/Esc close
 조건에 맞는 수련이 없다.,No training matches.
 ↑↓ 고르기  /  Esc 솜씨로 돌아가기,↑↓ choose  /  Esc back to Skills
+{0} {1} ‘{2}’ 기술을 익혔다,{0} {1} learned {2}.
+전투 기술 습득: {0},Battle technique learned: {0}
