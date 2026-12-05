@@ -981,7 +981,8 @@ public partial class CampaignScene : Node2D
             _monthPending = true;
         }
 
-        if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null && _encounterCard is not { Visible: true }
+        if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null
+            && _encounterCard is not { Visible: true } && _supplyLineCard is not { IsOpen: true }
             && _townView is not { Active: true, InnOpen: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
         {
             _monthPending = false;
@@ -1105,19 +1106,21 @@ public partial class CampaignScene : Node2D
 
         OpenActionMenuForScreenshot();
         // Finish the open prompt before showing another. A pending saga goes first when both are new.
-        if (_encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
+        bool reviewingSupply = _supplyLineCard is { IsOpen: true };
+        if (!reviewingSupply && _encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
         {
             WatchSaga();
         }
 
         ShowArrival();
 
-        if (!StoryShowing() && _eventWindow is not { Visible: true })
+        if (!reviewingSupply && !StoryShowing() && _eventWindow is not { Visible: true })
         {
             _encounterCard?.Watch(_run);
         }
 
-        WatchEventWindow();
+        if (!reviewingSupply)
+            WatchEventWindow();
         _town?.Refresh();
         QueueRedraw();
 
@@ -3714,6 +3717,7 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         _hudLayer = layer;
         _hudView = new CampaignHud();
+        _hudView.SupplyPressed += OpenSupplyLine;
         layer.AddChild(_hudView);
         _timeBar = new TimeBar { Position = new Vector2(640 - TimeBar.BarWidth - 4, 47) };
         layer.AddChild(_timeBar);
@@ -4032,7 +4036,8 @@ public partial class CampaignScene : Node2D
             ? (army.Id == _followedArmy ? Loc.T("따라가기 해제") : Loc.T("부대 따라가기"))
             : null;
         var subject = (Army: army?.Id ?? -1, Traveller: traveller?.Id ?? -1, Region: regionSubject);
-        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), subject, localActions, follow);
+        bool supply = army is not null && run.AwaitingBattle is null && run.AutoResolvingBattle is null && run.CanReadArmySupplyLine(army);
+        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), subject, localActions, follow, supply);
     }
 
     private (string Name, string Subtitle) MapRegionInfo(CampaignRun run, int region, bool resident,

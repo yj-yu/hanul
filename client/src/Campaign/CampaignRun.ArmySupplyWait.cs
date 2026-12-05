@@ -8,9 +8,28 @@ public sealed partial class CampaignRun
     private (int Army, int Camp, int Due, Fix64 Food)? _armySupplyWait;
     private (int Army, Fix64 Before, Fix64 After)? _armySupplyReceipt;
 
-    internal bool CanReadArmySupplyLine(Army army) =>
-        army is { Faction: >= 0, Node: >= 0, State: ArmyState.Idle, Outlaw: false }
-        && Commands(army) && !World.IsSea(army.Node) && World.Regions[army.Node].Owner != army.Faction;
+    internal static int ArmySupplyCamp(Army army) => army.Node >= 0 ? army.Node : army.EdgeTo;
+
+    internal bool CanReadArmySupplyLine(Army army)
+    {
+        int camp = ArmySupplyCamp(army);
+        return army is { Faction: >= 0, State: ArmyState.Idle or ArmyState.Marching, Outlaw: false }
+            && Commands(army) && (uint)camp < (uint)World.RegionCount && !World.IsSea(camp);
+    }
+
+    internal bool IsWaitingAtArmyCamp(Army army) => army is { Node: >= 0, State: ArmyState.Idle }
+        && (PendingArmyManeuver(army.Id) is null or { Kind: SavedArmyManeuverKind.Halt });
+
+    internal string? ArmySupplyWaitBlock(Army army)
+    {
+        if (AwaitingBattle is not null || AutoResolvingBattle is not null || !CanReadArmySupplyLine(army) || !IsWaitingAtArmyCamp(army))
+            return Loc.T("부대가 고을에서 정지한 뒤 보급을 기다릴 수 있습니다.");
+        if (World.SupplyAtArmyCamp(army, army.Node) is not { } supply || supply.RationsAvailable.Sign <= 0)
+            return Loc.T("지금 이 고을에서 받을 수 있는 군량이 없습니다.");
+
+        int limit = supply.IsLocal ? CampaignWorld.MaxFoodDays : CampaignWorld.MaxFoodDays - 1;
+        return army.Food.FloorToInt() >= limit ? Loc.T("지금은 필요한 군량이 가득하다.") : null;
+    }
 
     internal int? ArmySupplyWaitDue(int army) =>
         _armySupplyWait is { } wait && wait.Army == army ? wait.Due : null;
@@ -20,8 +39,7 @@ public sealed partial class CampaignRun
 
     internal bool WaitForArmySupply(int armyId)
     {
-        if (AwaitingBattle is not null || World.ArmyById(armyId) is not { } army || !CanReadArmySupplyLine(army)
-            || World.SupplyDepotOf(army) is null || army.Food.FloorToInt() >= CampaignWorld.MaxFoodDays - 1)
+        if (World.ArmyById(armyId) is not { } army || ArmySupplyWaitBlock(army) is not null)
         {
             return false;
         }
@@ -61,7 +79,7 @@ public sealed partial class CampaignRun
             _armySupplyReceipt = (army.Id, wait.Food, army.Food);
             Time.Pause();
         }
-        else if (!CanReadArmySupplyLine(army))
+        else if (!CanReadArmySupplyLine(army) || !IsWaitingAtArmyCamp(army))
         {
             CancelArmySupplyWait();
         }

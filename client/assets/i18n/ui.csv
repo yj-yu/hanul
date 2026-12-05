@@ -1486,7 +1486,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "자정 장부, 군량 {0:0.##} → {1:0.##}일분","Midnight ledger, rations {0:0.##}d → {1:0.##}d"
 {0} 장부를 기다리는 중,Waiting for the ledger at {0}
 자정 보급 기다리기,Wait for midnight supplies
-지금 열린 보급선이 없다.,There is no open supply line.
 지금은 필요한 군량이 가득하다.,The army already carries its field allowance.
 보급 상황이 달라졌다.,The supply situation has changed.
 "보이는 적대군 없음, 장부는 아직 차단","No hostiles visible, ledger still blocked"
@@ -1494,9 +1493,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 인접한 아군 장터가 없다.,No neighboring market belongs to your faction.
 "적대군이 보인다, 다음 보급에 위험","Hostiles visible, next supply at risk"
 지도에서 {0} 보기,Find {0} on the map
-"직전 장부, {0}에서 보급 가능","Last reckoning, supply available from {0}"
 "직전 장부, {0}에서 보급 중단","Last reckoning, supply blocked at {0}"
-직접 지휘하는 외지 주둔군을 고른다.,Select an army you command that is camped outside your territory.
 현재 주둔 상황을 지도에서 확인할 수 없다.,The map cannot confirm the forces at this town.
 현재 지도에 보이는 적대 주둔군이 없다.,No hostile force is visible here on the map.
 현재 지도에 적대군 주둔이 보인다.,A hostile force is stationed here on the map.
@@ -5443,3 +5440,13 @@ F8:전장 시점,F8:Camera angle
 예상 도착 {0},Expected arrival {0}
 보급이 없으면 {0}부터 군량 부족,Rations run short at {0} without resupply
 "군량 {0:0.##}일분 필요, {1:0.##}일분 보유","Rations: {0:0.##}d needed, {1:0.##}d carried"
+보급 확인,Check supply
+부대가 고을에서 정지한 뒤 보급을 기다릴 수 있습니다.,The army must halt in a town before it can wait for supplies.
+지금 이 고을에서 받을 수 있는 군량이 없습니다.,No rations are available here right now.
+보급을 확인할 부대를 고르세요.,Select an army to check its supply.
+"다음 고을 {0}, 군량 {1:0.#}일분","Next town {0}, {1:0.#} days of rations"
+고을 창고에 군량 {0:0.##}일분,{0:0.##} days of rations in the local stores
+{0} 장터에서 살 수 있는 군량 {1:0.##}일분,{1:0.##} days of rations available at the market in {0}
+정지 명령이 대기 중입니다.,The halt order is queued.
+대기 중인 명령에 따라 다음 정차지가 달라질 수 있습니다.,The queued orders may change the next stop.
+{0}에서 보급을 위해 정지,Halt for supplies at {0}
