@@ -761,6 +761,63 @@ public sealed class CampaignWorldTests
     }
 
     [Fact]
+    public void ARouteForecastTracksMidnightAndAChangeOfSeasonDuringTheMarch()
+    {
+        ContentDatabase content = Content.Value;
+        Calendar standard = content.Calendars.Single();
+        Calendar shortSpring = standard with
+        {
+            Seasons = [standard.Seasons.Single(season => season.Id == "spring") with { Days = 1 },
+                standard.Seasons.Single(season => season.Id == "winter")],
+        };
+        CampaignWorld world = SeasonWorld(content, shortSpring, 0);
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Run(CampaignWorld.TicksPerDay - 8);
+        Army army = world.Armies[0];
+        army.Food = Fix64.Half;
+        army.GraceTicks = 16;
+        int destination = world.RegionIndexOf(Taegyeong);
+        List<int> path = world.FindPath(army, army.Node, destination)!;
+        Assert.True(path.Count > 1);
+        ArmyMarchForecast forecast = Assert.IsType<ArmyMarchForecast>(world.ForecastMarch(army, path, newOrder: true));
+        Assert.Equal(CampaignWorld.TicksPerDay, forecast.FirstShortfallTick);
+        Assert.Equal(world.MarchRationsNeeded(forecast.ArrivalTick - world.Tick), forecast.RationsNeeded);
+
+        // Feed the army so the first shortage does not begin changing its strength.
+        army.Food = Fix64.FromInt(10);
+        simulation.Submit(Move(army.Id, 0, Taegyeong, world.Tick));
+        while (world.Tick < forecast.ArrivalTick - 1)
+            simulation.Advance();
+
+        Assert.NotEqual(destination, army.Node);
+        simulation.Advance();
+        Assert.Equal(destination, army.Node);
+    }
+
+    [Fact]
+    public void ReversingMidwayUsesTheDistanceAlreadyMarched()
+    {
+        CampaignWorld world = OneArmyWorld(Hanmoe, Huinmoe, foodDays: 10);
+        var simulation = new Simulation<CampaignWorld>(world);
+        Army army = world.Armies[0];
+        int home = army.Node;
+        simulation.Submit(Move(army.Id, 0, Baramjae, world.Tick));
+        simulation.Run(CampaignWorld.TicksPerHour);
+        Assert.Equal(-1, army.Node);
+
+        ArmyMarchForecast onward = Assert.IsType<ArmyMarchForecast>(world.ForecastMarch(army, army.Path));
+        ArmyMarchForecast back = Assert.IsType<ArmyMarchForecast>(world.ForecastMarch(army, [home], newOrder: true));
+        Assert.True(back.ArrivalTick < onward.ArrivalTick);
+        simulation.Submit(Move(army.Id, 0, Huinmoe, world.Tick));
+        while (world.Tick < back.ArrivalTick - 1)
+            simulation.Advance();
+
+        Assert.NotEqual(home, army.Node);
+        simulation.Advance();
+        Assert.Equal(home, army.Node);
+    }
+
+    [Fact]
     public void APursuerFollowsItsQuarryAndCatchesItWhereItStops()
     {
         ContentDatabase content = Content.Value;
