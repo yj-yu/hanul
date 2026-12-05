@@ -548,7 +548,9 @@ public sealed class HeadlessBatch
     /// Optional: how much smaller to field each battle (1 = full size); see <see cref="CampaignBattles.FightScaledHeadless"/>.
     /// The result is the same command that call would give.
     /// </param>
-    public static HeadlessBatch Prepare(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks, Func<PendingBattle, int>? divisorOf = null)
+    /// <param name="technique">An optional one-battle technique choice for an army fielded at full strength.</param>
+    public static HeadlessBatch Prepare(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks,
+        Func<PendingBattle, int>? divisorOf = null, BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battles);
@@ -565,7 +567,9 @@ public sealed class HeadlessBatch
             bool manor = world.ManorSiegeOf(battles[i]) is not null;
             divisors[i] = manor ? 1 : Math.Max(1, divisorOf?.Invoke(battles[i]) ?? 1);
             bLeft[i] = CampaignBattles.AssaultFromB(world, battles[i]);
-            setups[i] = CampaignBattles.ScaledSetup(world, battles[i], seeds[i], divisors[i], bLeft[i]);
+            setups[i] = divisors[i] == 1
+                ? CampaignBattles.Setup(world, battles[i], seeds[i], bLeft[i], technique)
+                : CampaignBattles.ScaledSetup(world, battles[i], seeds[i], divisors[i], bLeft[i]);
         }
 
         return new HeadlessBatch(list, setups, seeds, divisors, bLeft, maxTicks);

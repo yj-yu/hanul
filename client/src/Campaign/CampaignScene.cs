@@ -1127,7 +1127,7 @@ public partial class CampaignScene : Node2D
     // While an overlay owns the controls, the world can still advance under the existing clock rules.
     private bool ExploringLocally => _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
 
-    private bool CampaignOverlayOpen => _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
+    private bool CampaignOverlayOpen => _run?.AutoResolvingBattle is not null || _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
         || _retirementDialog is { Visible: true }
         || _actionMenu is { IsOpen: true } || _hudView is { HelpOpen: true } || _hudView?.ChronicleBook is { IsOpen: true }
         || _hudView?.NextUp is { IsOpen: true }
@@ -1145,6 +1145,12 @@ public partial class CampaignScene : Node2D
     {
         if (_run is null)
         {
+            return;
+        }
+
+        if (_run.AutoResolvingBattle is not null)
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -3016,7 +3022,7 @@ public partial class CampaignScene : Node2D
         bool banners = unit >= 0.3f;
         Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
-        int encounterRegion = _run?.AwaitingBattle?.Region ?? -1;
+        int encounterRegion = (_run?.AutoResolvingBattle ?? _run?.AwaitingBattle)?.Region ?? -1;
         int highlightedRegion = encounterRegion >= 0 ? encounterRegion : _hoverRegion;
         bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, highlightedRegion, destination);
         foreach (int r in _regionsInView)
@@ -5819,7 +5825,7 @@ public partial class CampaignScene : Node2D
 
     private void OpenWaitingBattle(bool defensiveOpening = false)
     {
-        if (SceneFade.Busy || CampaignHandoff.Active || _run is not { AwaitingBattle: { } battle } run)
+        if (SceneFade.Busy || CampaignHandoff.Active || _run is not { AutoResolvingBattle: null, AwaitingBattle: { } battle } run)
         {
             return;
         }
@@ -5838,6 +5844,7 @@ public partial class CampaignScene : Node2D
         if (_confirmAutoBattle == battle.Id)
         {
             _confirmAutoBattle = null;
+            Autosave();
             run.AutoResolve(battle, _encounterTechniqueChoice);
         }
         else
@@ -5850,7 +5857,7 @@ public partial class CampaignScene : Node2D
     private void UpdatePrompt()
     {
         CampaignRun run = _run!;
-        PendingBattle? waiting = run.AwaitingBattle;
+        PendingBattle? waiting = run.AutoResolvingBattle ?? run.AwaitingBattle;
         if (waiting is null)
         {
             _encounterBriefSource = null;
@@ -5904,7 +5911,8 @@ public partial class CampaignScene : Node2D
         string ours = Loc.F("아군  {0}", run.ArmyName(ownArmyId));
         string enemy = Loc.F("적군  {0}", run.ArmyName(ownIsB ? waiting.ArmyA : waiting.ArmyB));
         _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey, _encounterSkills,
-            _encounterTechniqueOption, confirmAuto: _confirmAutoBattle == waiting.Id, cardOnLeft: ExploringLocally ? null : _encounterCardOnLeft);
+            _encounterTechniqueOption, confirmAuto: _confirmAutoBattle == waiting.Id,
+            resolvingAuto: run.AutoResolvingBattle is not null, cardOnLeft: ExploringLocally ? null : _encounterCardOnLeft);
     }
 
     private void FocusWaitingBattle(PendingBattle battle, Army? own)
