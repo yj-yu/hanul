@@ -9,7 +9,7 @@ namespace Hanul.Sim.Campaign;
 
 public sealed record GeneralTraining(
     TrainingTechniqueDef Technique, SkillDef PracticeSkill, int Level, bool Learned, bool Equipped,
-    GeneralSkill Signature, GeneralSkill? Replaces, int Slot);
+    GeneralSkill Signature, GeneralSkill? Replaces, int Slot, Facet Aptitude);
 
 public sealed record SetGeneralTechniqueCommand : SimCommand
 {
@@ -42,7 +42,7 @@ public sealed partial class CampaignWorld
         GeneralSkill? replaces = slot < skills.Count ? GrowCultureSkill(person, skills[slot], slot, rank) : null;
         GeneralSkill signature = GrowSkill(technique.Skill, path, rank);
         return new GeneralTraining(technique, practice, SkillLevel(person.Id, technique.PracticeSkill),
-            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot);
+            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet);
     }
 
     private void SetGeneralTechnique(SetGeneralTechniqueCommand command)

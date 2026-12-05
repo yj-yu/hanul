@@ -63,6 +63,7 @@ public partial class TownPanel : Panel
     private int _lastTick = -1;
     private Label? _title;
     private Label? _detail;
+    private GeneralSkillIcon? _techniqueIcon;
     private Label? _result;
     private string? _techniqueNotice;
     private Label? _footer;
@@ -131,6 +132,8 @@ public partial class TownPanel : Panel
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _detail.ClipText = true;
         AddChild(_detail);
+        _techniqueIcon = new GeneralSkillIcon { Position = new Vector2(12, below + 2), Size = new Vector2(15, 15), Visible = false };
+        AddChild(_techniqueIcon);
         _result = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, PanelHeight - 54), new Vector2(PanelWidth - 24, 24), UiPalette.Gold);
         _result.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _result.ClipText = true;
@@ -719,6 +722,7 @@ public partial class TownPanel : Panel
         {
             _welcomeInn!.Visible = false;
             _title!.Text = Loc.T("저잣거리");
+            PresentTechniqueIcon(null);
             _detail!.Text = Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.");
             Lay();
             return;
@@ -784,6 +788,8 @@ public partial class TownPanel : Panel
         }
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
+        bool techniqueSelected = _page == Page.Skills && Picked(out int selectedRow) && selectedRow == GeneralTechniqueRow;
+        PresentTechniqueIcon(techniqueSelected ? world.GeneralTrainingOf(hero)?.Signature.Kind : null);
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, hero, _rows[_selected]);
         _welcomeInn!.Visible = _innForWelcome is not null;
         string townResult = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
@@ -1208,7 +1214,7 @@ public partial class TownPanel : Panel
             case Page.Skills when row == TeaHouseLessonRow && _teaHouseOffer is { } lesson:
                 return TeaHouseLessonDetail(world, lesson);
             case Page.Skills when row == GeneralTechniqueRow && world.GeneralTrainingOf(hero) is { } training:
-                return GeneralTechniqueDetail(training);
+                return GeneralTechniqueDetail(world, training);
             case Page.Skills:
                 return Loc.T("지난 일: ") + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
             default:
@@ -1216,19 +1222,32 @@ public partial class TownPanel : Panel
         }
     }
 
-    private static string GeneralTechniqueDetail(GeneralTraining training)
+    private void PresentTechniqueIcon(GeneralSkillKind? kind)
+    {
+        _techniqueIcon!.Visible = kind.HasValue;
+        _techniqueIcon.SetKind(kind);
+        int inset = kind.HasValue ? 20 : 0;
+        _detail!.Position = new Vector2(12 + inset, _detail.Position.Y);
+        _detail.Size = new Vector2(PanelWidth - 24 - inset, _detail.Size.Y);
+    }
+
+    private static string GeneralTechniqueDetail(CampaignWorld world, GeneralTraining training)
     {
         if (!training.Learned)
         {
             string requirement = training.Level >= training.Technique.RequiredLevel
                 ? Loc.F("{0} 수련을 한 번 더 하면 배운다.", training.PracticeSkill.Names.Local())
-                : Loc.F("기질에 맞는 기술. {0} {1}단에 익힌다.", training.PracticeSkill.Names.Local(), training.Technique.RequiredLevel);
-            return $"{requirement} {training.Technique.TrainingHint.Local()}";
+                : Loc.F("{0} {1}단에 익힌다.", training.PracticeSkill.Names.Local(), training.Technique.RequiredLevel);
+            string aptitude = world.FacetName(training.Aptitude) is { } facet
+                ? Loc.F("타고난 {0} 기질을 살리는 기술이다.", facet.Names.Local())
+                : string.Empty;
+            return $"{aptitude}  {requirement}\n{training.Technique.TrainingHint.Local()}\n{LoadoutLine(training.Signature)}";
         }
 
         if (training.Replaces is not { } culture)
         {
-            return Loc.F("습득 완료. 전투에서 {0}번 칸에 들어간다.", training.Slot + 1);
+            string slot = Loc.F("습득 완료. 전투에서 {0}번 칸에 들어간다.", training.Slot + 1);
+            return $"{slot}\n{LoadoutLine(training.Signature)}";
         }
 
         GeneralSkill chosen = training.Equipped ? training.Signature : culture;

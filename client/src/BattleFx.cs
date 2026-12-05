@@ -995,14 +995,7 @@ public sealed partial class BattleFx
             {
                 float t = b.Age / SkillPulseSeconds;
                 float reach = Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0f, 1f, t));
-                Color tint = b.Kind switch
-                {
-                    GeneralSkillKind.Bind => new Color(0.63f, 0.96f, 0.68f),
-                    GeneralSkillKind.Fervour => new Color(1f, 0.74f, 0.32f),
-                    GeneralSkillKind.Terror => new Color(0.76f, 0.46f, 0.93f),
-                    GeneralSkillKind.Fog => new Color(0.72f, 0.86f, 1f),
-                    _ => new Color(1f, 0.50f, 0.35f),
-                };
+                Color tint = Ui.GeneralSkillIcon.Accent(b.Kind);
                 TraceSkillRadius(_skillPulseOutline, b.Origin, b.Radius * reach, relief);
                 float fade = (1f - t) * 0.85f;
                 canvas.DrawPolyline(_skillPulseOutline, new Color(0.08f, 0.10f, 0.12f, fade * 0.7f), 4f / zoom, antialiased: true);

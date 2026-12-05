@@ -67,6 +67,7 @@ public sealed partial class CampaignHud : Control
     private Button? _promptDefensiveFight;
     private Label? _promptOpeningSpirit;
     private Label? _promptTechniqueTitle;
+    private readonly GeneralSkillIcon[] _promptTechniqueIcons = new GeneralSkillIcon[GeneralArchetype.MaxSkills];
     private readonly Label[] _promptTechniques = new Label[GeneralArchetype.MaxSkills];
     private IReadOnlyList<GeneralSkill>? _shownTechniques;
     private TextureRect? _promptMap;
@@ -826,7 +827,8 @@ public sealed partial class CampaignHud : Control
         for (int i = 0; i < _promptTechniques.Length; i++)
         {
             Label line = _promptTechniques[i];
-            line.Visible = i < count;
+            GeneralSkillIcon icon = _promptTechniqueIcons[i];
+            line.Visible = icon.Visible = i < count;
             if (!line.Visible)
             {
                 continue;
@@ -835,8 +837,11 @@ public sealed partial class CampaignHud : Control
             GeneralSkill skill = techniques![i];
             string name = skill.Names.Local();
             string key = KeyBinds.Label(KeyBinds.Of(i == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2));
-            line.Position = new Vector2(12 + rowWidth * i, top + 11);
-            line.Size = new Vector2(rowWidth - 6, 13);
+            float left = 12 + rowWidth * i;
+            icon.SetKind(skill.Kind);
+            icon.Position = new Vector2(left, top + 11);
+            line.Position = new Vector2(left + 15, top + 11);
+            line.Size = new Vector2(rowWidth - 21, 13);
             line.Text = $"{key}  {name}";
             line.TooltipText = $"{name}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
         }
@@ -898,6 +903,9 @@ public sealed partial class CampaignHud : Control
             line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             line.MouseFilter = MouseFilterEnum.Pass;
             line.Hide();
+            var icon = new GeneralSkillIcon { Size = new Vector2(12, 12), Visible = false };
+            _promptTechniqueIcons[i] = icon;
+            _prompt.AddChild(icon);
             _promptTechniques[i] = line;
             _prompt.AddChild(line);
         }
