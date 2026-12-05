@@ -4,6 +4,7 @@ using Godot;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -28,6 +29,7 @@ public sealed partial class CampaignHud : Control
     private const int SurveyPromptHeight = 256;
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
+    private const int PromptTechniqueHeight = 28;
     private const int LogWidth = 338;
     private const int LogInset = 9;
     private const int LogFirstRow = 17;
@@ -64,6 +66,9 @@ public sealed partial class CampaignHud : Control
     private ColorRect? _promptShade;
     private Button? _promptDefensiveFight;
     private Label? _promptOpeningSpirit;
+    private Label? _promptTechniqueTitle;
+    private readonly Label[] _promptTechniques = new Label[GeneralArchetype.MaxSkills];
+    private IReadOnlyList<GeneralSkill>? _shownTechniques;
     private TextureRect? _promptMap;
     private Label? _promptSurvey;
     private Label? _promptMapLegend;
@@ -576,13 +581,15 @@ public sealed partial class CampaignHud : Control
     }
 
     /// <summary>Shows or hides the encounter card.</summary>
-    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null, CampaignFieldSurvey? survey = null, bool confirmAuto = false)
+    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null,
+        CampaignFieldSurvey? survey = null, IReadOnlyList<GeneralSkill>? techniques = null, bool confirmAuto = false)
     {
         bool show = text is not null;
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
-            || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || _promptLanguage != Loc.Language)
+            || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || !ReferenceEquals(_shownTechniques, techniques)
+            || _promptLanguage != Loc.Language)
         {
-            UpdateEncounterBrief(siege, openingSpirit, survey);
+            UpdateEncounterBrief(siege, openingSpirit, survey, techniques);
         }
 
         _promptShade!.Visible = show;
@@ -723,7 +730,8 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey)
+    private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey,
+        IReadOnlyList<GeneralSkill>? techniques)
     {
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey))
         {
@@ -736,8 +744,11 @@ public sealed partial class CampaignHud : Control
         bool showSurvey = !showSiege && survey is not null;
         bool showOpening = !showSiege && openingSpirit is not null;
         _shownOpeningSpirit = openingSpirit;
+        _shownTechniques = techniques;
         int width = showSiege || showSurvey ? SiegePromptWidth : PromptWidth;
-        int height = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
+        int baseHeight = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
+        int height = baseHeight + (techniques is { Count: > 0 } ? PromptTechniqueHeight : 0);
+        PresentEncounterTechniques(techniques, width, baseHeight - 31);
         _prompt!.Position = new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20);
         _prompt.Size = new Vector2(width, height);
         _promptText!.Size = new Vector2(width - 24, 36);
@@ -805,6 +816,32 @@ public sealed partial class CampaignHud : Control
         _promptLanguage = Loc.Language;
     }
 
+    private void PresentEncounterTechniques(IReadOnlyList<GeneralSkill>? techniques, int width, int top)
+    {
+        int count = Math.Min(techniques?.Count ?? 0, _promptTechniques.Length);
+        _promptTechniqueTitle!.Visible = count > 0;
+        _promptTechniqueTitle.Position = new Vector2(12, top);
+        _promptTechniqueTitle.Text = Loc.T("출전 기술");
+        float rowWidth = (width - 24f) / Math.Max(1, count);
+        for (int i = 0; i < _promptTechniques.Length; i++)
+        {
+            Label line = _promptTechniques[i];
+            line.Visible = i < count;
+            if (!line.Visible)
+            {
+                continue;
+            }
+
+            GeneralSkill skill = techniques![i];
+            string name = skill.Names.Local();
+            string key = KeyBinds.Label(KeyBinds.Of(i == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2));
+            line.Position = new Vector2(12 + rowWidth * i, top + 11);
+            line.Size = new Vector2(rowWidth - 6, 13);
+            line.Text = $"{key}  {name}";
+            line.TooltipText = $"{name}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
+        }
+    }
+
     private void BuildPrompt()
     {
         _promptShade = new ColorRect
@@ -850,6 +887,21 @@ public sealed partial class CampaignHud : Control
         _promptOpeningSpirit.MouseFilter = MouseFilterEnum.Pass;
         _promptOpeningSpirit.Hide();
         _prompt.AddChild(_promptOpeningSpirit);
+        _promptTechniqueTitle = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
+        _promptTechniqueTitle.Hide();
+        _prompt.AddChild(_promptTechniqueTitle);
+        for (int i = 0; i < _promptTechniques.Length; i++)
+        {
+            Label line = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
+            line.Name = $"EncounterTechnique{i + 1}";
+            line.ClipText = true;
+            line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            line.MouseFilter = MouseFilterEnum.Pass;
+            line.Hide();
+            _promptTechniques[i] = line;
+            _prompt.AddChild(line);
+        }
+
         _promptDefensiveFight = Widgets.Button(string.Empty, new Vector2(12, 88), new Vector2(PromptWidth - 24, 22), icon: "sword");
         _promptDefensiveFight.Name = "DefensiveOpening";
         _promptDefensiveFight.Pressed += () => DefensiveFightPressed?.Invoke();
