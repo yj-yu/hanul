@@ -5575,6 +5575,7 @@ F8:전장 시점,F8:Camera angle
 E 건설 장부 / {0},E Construction Ledger / {0}
 M 부족 자재 시세,M Check material price
 M 대기 공사 자재 시세,M Check queued material price
+Shift+M 다음 부족 자재,Shift+M Next short material
 현재 재고와 앞 공사의 예상 사용량으로 계산한 첫날 자재입니다.,First-day materials estimated from current stock and work ahead in the queue.
 "{0} 첫날 {1} 필요, 재고 {2}, 앞 공사 {3} 사용 예상, 부족 {4}","{0} needs {1} on day one, stock {2}, earlier work uses about {3}, shortage {4}"
 M 건설 장부로,M Back to construction

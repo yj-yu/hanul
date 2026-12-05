@@ -383,8 +383,8 @@ public partial class CityPanel : Panel
                 GameAudio.Play("bookFlip1", -10f, 60);
                 Refresh();
                 return true;
-            case Key.M when !key.CtrlPressed && !key.AltPressed && !key.MetaPressed && !key.ShiftPressed:
-                if (ToggleWorkMarket(world))
+            case Key.M when !key.CtrlPressed && !key.AltPressed && !key.MetaPressed:
+                if (key.ShiftPressed ? AdvanceWorkMaterial(world) : ToggleWorkMarket(world))
                     return true;
                 break;
             case Key.Up:
@@ -537,7 +537,8 @@ public partial class CityPanel : Panel
             if (BuildProjectShown(row) is not { } project || !city.Projects.Contains(project))
                 return false;
 
-            commodity = WorkMarketCommodity(world, city, project, world.QueuedCityWorkNeeds(city, project));
+            int bottleneck = city.Projects.FirstOrDefault() == project ? project.Lacking : -1;
+            commodity = NextWorkMarketCommodity(world.CityWorkStockNeeds(city, project), bottleneck);
             if (commodity < 0)
                 return false;
 
@@ -1064,19 +1065,26 @@ public partial class CityPanel : Panel
             _gateDraft = null;
         }
 
-        CityProject? selectedWork = _page == Page.Build ? BuildProjectShown(row) : null;
-        IReadOnlyList<QueuedCityMaterialNeed> queuedNeeds = selectedWork is not null ? world.QueuedCityWorkNeeds(city, selectedWork) : [];
-        int shortageCommodity = selectedWork is not null ? WorkMarketCommodity(world, city, selectedWork, queuedNeeds) : -1;
+        CityProject? firstWork = city.Projects.FirstOrDefault();
+        CityProject? selectedWork = _page == Page.Build ? BuildProjectShown(row)
+            : _page == Page.Market ? _workMarketLink?.Project : null;
+        bool queuedWork = selectedWork is not null && selectedWork != firstWork;
+        IReadOnlyList<CityWorkStockNeed> materialNeeds = selectedWork is not null ? world.CityWorkStockNeeds(city, selectedWork) : [];
+        int bottleneck = selectedWork is not null && selectedWork == firstWork ? selectedWork.Lacking : -1;
+        int shortageCommodity = _page == Page.Build ? NextWorkMarketCommodity(materialNeeds, bottleneck) : -1;
+        bool marketWorkMaterial = _page == Page.Market && materialNeeds.Any(need => need.Commodity == row);
+        if (marketWorkMaterial && _workMarketLink is { } link && link.Commodity != row)
+            _workMarketLink = link with { Commodity = row };
+
         int deliveryCommodity = _page switch
         {
             Page.Market => row,
-            Page.Build when queuedNeeds.Count > 0 => -1,
+            Page.Build when queuedWork => -1,
             Page.Build => WorkDeliveryCommodity(city, row, shortageCommodity),
             _ => -1,
         };
-        CityProject? firstWork = city.Projects.FirstOrDefault();
         bool workDelivery = (_page == Page.Build && _workDelivery is { } observed && firstWork == observed.Project)
-            || (_page == Page.Market && _workMarketLink is { } origin && origin.Commodity == row && firstWork == origin.Project);
+            || (marketWorkMaterial && !queuedWork);
         CityWorkMaterialNeed? workNeed = workDelivery ? world.CurrentCityWorkNeed(city.Region, deliveryCommodity) : null;
         SetMarketDelivery(world, deliveryCommodity, workNeed);
         SetMarketFoodTrade(world, _page == Page.Market ? row : -1);
@@ -1094,13 +1102,13 @@ public partial class CityPanel : Panel
                 CityText.MaterialQuantity(need.RequiredPerDay), CityText.MaterialQuantity(need.OnHand),
                 CityText.MaterialQuantity(need.Shortage)) + "\n" + _detail.Text;
         }
-        else if (queuedNeeds.Count > 0)
+        else if (queuedWork && _page == Page.Build)
         {
-            _detail.Text = QueuedWorkMaterialDetail(world, queuedNeeds) + _detail.Text;
+            _detail.Text = QueuedWorkMaterialDetail(world, materialNeeds) + _detail.Text;
         }
-        else if (_page == Page.Market && _workMarketLink is { } queued && queued.Commodity == row)
+        else if (marketWorkMaterial && queuedWork)
         {
-            var matching = world.QueuedCityWorkNeeds(city, queued.Project).Where(need => need.Commodity == row).ToArray();
+            var matching = materialNeeds.Where(need => need.Commodity == row).ToArray();
             _detail.Text = QueuedWorkMaterialDetail(world, matching) + _detail.Text;
         }
         if (market is { BlockedRoads: > 0 } supply)
@@ -1136,9 +1144,11 @@ public partial class CityPanel : Panel
         string footer = (_page switch
         {
             Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다"),
-            Page.Market => (_workMarketLink is null ? string.Empty : Loc.T("M 건설 장부로") + PanelChrome.ActionSeparator) + MarketFoodActions()
+            Page.Market => (_workMarketLink is null ? string.Empty : Loc.T("M 건설 장부로") + PanelChrome.ActionSeparator)
+                + (NextWorkMarketCommodity(materialNeeds, bottleneck, row) >= 0 ? Loc.T("Shift+M 다음 부족 자재") + PanelChrome.ActionSeparator : string.Empty)
+                + MarketFoodActions()
                 + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다"),
-            Page.Build => (shortageCommodity < 0 ? string.Empty : (queuedNeeds.Count > 0 ? Loc.T("M 대기 공사 자재 시세") : Loc.T("M 부족 자재 시세"))
+            Page.Build => (shortageCommodity < 0 ? string.Empty : (queuedWork ? Loc.T("M 대기 공사 자재 시세") : Loc.T("M 부족 자재 시세"))
                 + PanelChrome.ActionSeparator)
                 + WorkPlanningActions(world, city, row) + BuildAction(world, city, row, governs)
                 + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
@@ -1163,7 +1173,7 @@ public partial class CityPanel : Panel
         _actionsFor = footer;
         PanelChrome.FillActions(_actions!, footer, (key, shift) =>
         {
-            if (key == Key.G && _page == Page.Build)
+            if ((key == Key.G && _page == Page.Build) || key == Key.M)
                 _filter?.ReleaseFocus();
             HotkeyButtons.Send(key, shift);
         }, "Tab", "Esc");

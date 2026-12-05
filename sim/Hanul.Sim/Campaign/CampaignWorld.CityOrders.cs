@@ -11,8 +11,8 @@ public readonly record struct CityWorkMaterialNeed(CityWorkKind Kind, int Defini
     public long Shortage => Math.Max(0L, RequiredPerDay - OnHand);
 }
 
-/// <summary>The first full day's material needs for a queued work, in stock thousandths.</summary>
-public readonly record struct QueuedCityMaterialNeed(int Commodity, long RequiredPerDay, long OnHand, long EarlierWork)
+/// <summary>A full day's material needs and the stock available for the work, in thousandths.</summary>
+public readonly record struct CityWorkStockNeed(int Commodity, long RequiredPerDay, long OnHand, long EarlierWork)
 {
     public long Shortage => Math.Max(0L, RequiredPerDay - Math.Max(0L, OnHand - EarlierWork));
 }
@@ -71,15 +71,15 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Plans from today's stock, estimating the remaining use of works ahead in the queue.</summary>
-    public IReadOnlyList<QueuedCityMaterialNeed> QueuedCityWorkNeeds(City city, CityProject project)
+    public IReadOnlyList<CityWorkStockNeed> CityWorkStockNeeds(City city, CityProject project)
     {
         int index = city.Projects.IndexOf(project);
-        if (_cityRules is not { } rules || index <= 0)
+        if (_cityRules is not { } rules || index < 0)
             return [];
 
         var (materials, _, scale) = rules.WorkNeeds(city, project);
         scale += EarlierWorkshopUpgrades(city, index, project);
-        var needs = new List<QueuedCityMaterialNeed>();
+        var needs = new List<CityWorkStockNeed>();
         foreach (int commodity in materials.Select(material => material.Commodity).Distinct())
         {
             if ((uint)commodity >= (uint)city.Stock.Length)
@@ -98,7 +98,7 @@ public sealed partial class CampaignWorld
                 long days = Math.Max(0L, (long)ahead.DaysLeft * 1000 - ahead.Done);
                 earlier += DailyWorkMaterial(aheadMaterials, commodity, aheadScale, ahead.Days) * days / 1000;
             }
-            needs.Add(new QueuedCityMaterialNeed(commodity, perDay, city.Stock[commodity], earlier));
+            needs.Add(new CityWorkStockNeed(commodity, perDay, city.Stock[commodity], earlier));
         }
         return needs;
     }

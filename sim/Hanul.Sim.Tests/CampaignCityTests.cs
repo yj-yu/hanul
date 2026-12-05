@@ -188,7 +188,7 @@ public sealed class CampaignCityTests
         long nextDay = (long)material.Amount * 1000 * 4 / 2 / 10;
         long stock = previousRemaining + nextDay / 2;
         city.Stock[commodity] = stock;
-        QueuedCityMaterialNeed forecast = Assert.Single(world.QueuedCityWorkNeeds(city, second), need => need.Commodity == commodity);
+        CityWorkStockNeed forecast = Assert.Single(world.CityWorkStockNeeds(city, second), need => need.Commodity == commodity);
         Assert.Equal(previousRemaining, forecast.EarlierWork);
         Assert.Equal(nextDay, forecast.RequiredPerDay);
         Assert.Equal(nextDay - nextDay / 2, forecast.Shortage);
@@ -196,7 +196,9 @@ public sealed class CampaignCityTests
 
         city.Projects.Remove(first);
         workshop.Level++;
-        Assert.Empty(world.QueuedCityWorkNeeds(city, second));
+        CityWorkStockNeed active = Assert.Single(world.CityWorkStockNeeds(city, second), need => need.Commodity == commodity);
+        Assert.Equal(0, active.EarlierWork);
+        Assert.Equal(nextDay, active.RequiredPerDay);
         Assert.Equal(nextDay, world.CurrentCityWorkNeed(city.Region, commodity)!.Value.RequiredPerDay);
     }
 
