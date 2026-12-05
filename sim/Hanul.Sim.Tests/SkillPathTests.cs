@@ -175,7 +175,19 @@ public sealed class SkillPathTests
 
         Array.Fill(soul.Facets, (sbyte)0);
         soul.Facets[(int)Path(pathName == "wide" ? "swift" : "wide").Facet] = 90;
-        // Matching practice can master the skill even before the first victory.
+        // Wins below the threshold are silent, then the next victory reports the new rank.
+        general.Victories = SkillPaths.VictoriesPerRank - 2;
+        world.ClearEvents();
+        world.CreditCharacterVictory(general);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
+        world.CreditCharacterVictory(general);
+        TechniqueAdvance victoryAdvance = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced)
+            .TechniqueAdvance!;
+        Assert.Equal(0, victoryAdvance.Previous.Rank);
+        Assert.Equal(1, victoryAdvance.Current.Rank);
+
+        // In the training route, the same technique can mature before the first victory.
+        general.Victories = 0;
         LifeRecord practiced = world.LifeOf(general.Id)!;
         foreach (int rank in Enumerable.Range(1, SkillPaths.MaxRank))
         {
@@ -184,9 +196,20 @@ public sealed class SkillPathTests
             Assert.Equal(developing.Technique.RequiredLevel + (rank == SkillPaths.MaxRank ? 4 : rank), developing.NextPracticeLevel);
             practiced.Practice[practiceIndex] = developing.NextPractice - 1;
             Assert.Equal(rank - 1, world.GeneralStatsFor(army).Skills[developing.Slot].Rank);
-            practiced.Practice[practiceIndex]++;
+            world.ClearEvents();
+            world.PerformActivity(general, other);
+            Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
+            world.PerformActivity(general, lesson);
             GeneralTraining trained = world.GeneralTrainingOf(general)!;
             Assert.Equal(rank, trained.Signature.Rank);
+            CampaignEvent announcement = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
+            Assert.Equal(general.Id, announcement.CharacterA);
+            TechniqueAdvance practiceAdvance = Assert.IsType<TechniqueAdvance>(announcement.TechniqueAdvance);
+            Assert.Equal(rank - 1, practiceAdvance.Previous.Rank);
+            Assert.Equal(trained.Signature, practiceAdvance.Current);
+            world.ClearEvents();
+            world.PerformActivity(general, lesson);
+            Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
             Assert.Equal(trained.Signature, world.GeneralStatsFor(army).Skills[trained.Slot]);
             Assert.Equal(original[1 - trained.Slot], world.GeneralStatsFor(army).Skills[1 - trained.Slot]);
         }
@@ -201,7 +224,8 @@ public sealed class SkillPathTests
         world.Save(saved);
         CampaignWorld loaded = CampaignWorld.Create(setup);
         loaded.Load(new SimReader(saved.WrittenMemory));
-        Assert.DoesNotContain(loaded.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
+        Assert.DoesNotContain(loaded.Events, e => e.Kind is CampaignEventKind.GeneralTechniqueLearned
+            or CampaignEventKind.GeneralTechniqueAdvanced);
         CampaignWorld untrained = CampaignWorld.Create(setup);
         untrained.Load(new SimReader(legacy.WrittenMemory));
         var worldHash = new StateHasher();

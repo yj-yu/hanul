@@ -131,10 +131,11 @@ public sealed partial class CampaignWorld
         }
 
         LifeRecord record = Life(person);
-        record.Practice[skill] = Math.Max(0, record.Practice[skill] + amount);
+        int previous = record.Practice[skill];
+        record.Practice[skill] = Math.Max(0, previous + amount);
         if (amount > 0)
         {
-            TryLearnGeneralTechnique(person, skill, record.Practice[skill]);
+            UpdateGeneralTechniqueAfterPractice(person, skill, previous, record.Practice[skill]);
         }
     }
 

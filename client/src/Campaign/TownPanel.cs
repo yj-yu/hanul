@@ -228,8 +228,8 @@ public partial class TownPanel : Panel
         Refresh();
     }
 
-    /// <summary>Keeps the learning milestone beside the activity result until the player closes the town panel.</summary>
-    public void ShowTechniqueLearned(string message) => _techniqueNotice = message;
+    /// <summary>Keeps a technique milestone beside the activity result until the player closes the town panel.</summary>
+    public void ShowTechniqueProgress(string message) => _techniqueNotice = message;
 
     public void Close()
     {

@@ -252,8 +252,7 @@ public sealed partial class CampaignWorld
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(skills);
         int rank = SkillPaths.RankFor(person.Victories);
-        SkillPathDef? learnedPath = _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned)
-            ? _content.SkillPathList.FirstOrDefault(p => p.Id == learned) : null;
+        SkillPathDef? learnedPath = LearnedTechniquePath(person);
         TrainingTechniqueDef? technique = learnedPath?.Technique;
         if (technique is null && skills.Count == 0)
         {
@@ -275,7 +274,7 @@ public sealed partial class CampaignWorld
         for (int slot = 0; slot < grown.Length; slot++)
         {
             grown[slot] = slot == techniqueSlot && learnedPath is not null && technique is not null
-                ? GrowTechnique(learnedPath, technique, rank, LifeRecord.LevelOf(TechniquePractice(person, technique)))
+                ? GrowTechnique(learnedPath, technique, rank, TechniquePractice(person, technique))
                 : GrowCultureSkill(person, skills[slot], slot, rank);
         }
 
@@ -1390,7 +1389,7 @@ public sealed partial class CampaignWorld
         Character? gl = winner == a ? gb : ga;
         if (gw is not null && gw.IsAlive)
         {
-            gw.Victories++;
+            CreditCharacterVictory(gw);
             gw.Fame += 8;
             gw.Silver += VictorySpoils;
             AddPrestige(HouseOf(gw), VictoryPrestige);

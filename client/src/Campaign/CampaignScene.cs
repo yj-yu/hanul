@@ -904,6 +904,37 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    private void AnnounceTechniqueGrowth(int hero, IReadOnlyList<CampaignEvent> fresh)
+    {
+        CampaignEvent? latest = fresh.LastOrDefault(e => e.CharacterA == hero
+            && e.Kind is CampaignEventKind.GeneralTechniqueLearned or CampaignEventKind.GeneralTechniqueAdvanced);
+        string message;
+        string details = string.Empty;
+        if (latest?.TechniqueAdvance is { } advance)
+        {
+            message = Loc.F("‘{0}’ 숙련 {1}단계", advance.Current.Names.Local(), advance.Current.Rank);
+            details = GeneralSkillText.AdvanceDetails(advance);
+        }
+        else if (latest?.TechniqueName is { } learned)
+        {
+            message = latest.Amount > 0
+                ? Loc.F("새로 배운 무예 ‘{0}’, 숙련 {1}단계", learned.Local(), latest.Amount)
+                : Loc.F("새로 배운 무예 ‘{0}’", learned.Local());
+        }
+        else
+        {
+            return;
+        }
+
+        string notice = details.Length > 0 ? $"{message}, {details}" : message;
+        if (_town is { Visible: true } town && _heroScreen is not { Visible: true })
+            town.ShowTechniqueProgress(notice);
+        else
+            _menu?.Toast(notice);
+
+        GameAudio.Play("confirmation_001", -8f, 300);
+    }
+
     public override void _Process(double delta)
     {
         if (_run is null || _loadingReplacement)
@@ -933,20 +964,7 @@ public partial class CampaignScene : Node2D
         FollowHandoverOnMap(_run, fresh);
         WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
-        if (fresh.FirstOrDefault(e => e.Kind == CampaignEventKind.GeneralTechniqueLearned && e.CharacterA == _run.HeroId)
-            ?.TechniqueName is { } technique)
-        {
-            string message = Loc.F("전투 기술 습득: {0}", technique.Local());
-            if (_town is { Visible: true } town)
-            {
-                town.ShowTechniqueLearned(message);
-            }
-            else
-            {
-                _menu?.Toast(message);
-            }
-            GameAudio.Play("confirmation_001", -8f, 300);
-        }
+        AnnounceTechniqueGrowth(_run.HeroId, fresh);
         AnnounceLore(fresh);
         NoteAchievements(fresh);
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
