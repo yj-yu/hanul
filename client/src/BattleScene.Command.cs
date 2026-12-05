@@ -40,6 +40,8 @@ public partial class BattleScene
     private static readonly Color AideColor = new("#62c59c");
 
     private bool _commandMode;
+    private bool _commanderWasDown;
+    private bool _commandModeAfterFall;
     private CrowdLayer? _crowd;
     private int _scale = 1;
     private bool _grand;
@@ -61,6 +63,7 @@ public partial class BattleScene
     private Panel? _battleControls;
     private VBoxContainer? _battleControlRows;
     private PanelContainer? _commandPlate;
+    private Button? _battleModeButton;
     private Button? _battlePauseButton;
     private Button? _battleSpeedButton;
     private Button? _planFold;
@@ -75,6 +78,13 @@ public partial class BattleScene
     /// <summary>A fresh lieutenant and an empty queue for a new battle.</summary>
     private void ResetCommand()
     {
+        if (_commandModeAfterFall)
+            _commandMode = false;
+
+        _commanderWasDown = false;
+        _commandModeAfterFall = false;
+        _commandCam = Vector2.Zero;
+        _pendingMove = false;
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
         _siegeReserves.Clear();
@@ -99,7 +109,9 @@ public partial class BattleScene
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 2);
         plate.AddChild(column);
-        column.AddChild(CommandButton("battle.command", Loc.T("장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다")));
+        _battleModeButton = CommandButton("battle.command", Loc.T("장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다"));
+        _battleModeButton.Name = "BattleModeToggle";
+        column.AddChild(_battleModeButton);
         _battlePauseButton = CommandButton("battle.pause", Loc.T("전투를 멈추고 차분히 명령을 내린다 (혼자 하는 전투)"));
         _battleSpeedButton = CommandButton("battle.speed", Loc.T("전투 속도를 바꾼다 (혼자 하는 전투)"));
         column.AddChild(_battlePauseButton);
@@ -253,14 +265,16 @@ public partial class BattleScene
         _overviewButton!.Visible = _commandMode;
         _overviewButton.Modulate = _overview is { Visible: true } ? UiPalette.GoldHi : Colors.White;
         UpdateOfficerRoster();
+        if (_battleModeButton is { } mode)
+        {
+            mode.Visible = !_commanderWasDown;
+            mode.Modulate = _commandMode ? UiPalette.GoldHi : Colors.White;
+        }
+
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
         _commandPlate.Size = size;
         _commandPlate.Position = new Vector2(640 - 3 - size.X, 52);
         _commandPlate.Modulate = new Color(1f, 1f, 1f, _commandMode ? 1f : 0.78f);
-        if (_commandPlate.GetChild(0).GetChild(0) is Button mode)
-        {
-            mode.Modulate = _commandMode ? UiPalette.GoldHi : Colors.White;
-        }
     }
 
     /// <summary>Controls for the way the player is fighting now.</summary>
@@ -314,15 +328,16 @@ public partial class BattleScene
         {
             rows.AddChild(Widgets.KeyHints(hint));
         }
-        rows.AddChild(Widgets.KeyHints(Loc.T("Ctrl+P:기술 범위 미리보기")));
+        if (!_commanderWasDown)
+            rows.AddChild(Widgets.KeyHints(Loc.T("Ctrl+P:기술 범위 미리보기")));
         rows.AddChild(Widgets.KeyHints(Loc.T("휠:확대와 축소|Shift+휠 드래그:카메라 이동")));
         if (_commandMode)
         {
             rows.AddChild(Widgets.KeyHints(Loc.F("{0} 또는 방향키:카메라 이동|Shift:빠르게 이동", KeyBinds.MoveLabel())));
         }
-        rows.AddChild(Widgets.KeyHints(_groundLayer?.Relief is null
-            ? Loc.T("Home:장수 보기")
-            : Loc.T("Home:장수 보기|F8:전장 시점")));
+        if (!_commanderWasDown || _groundLayer?.Relief is not null)
+            rows.AddChild(Widgets.KeyHints(_commanderWasDown ? Loc.T("F8:전장 시점")
+                : _groundLayer?.Relief is null ? Loc.T("Home:장수 보기") : Loc.T("Home:장수 보기|F8:전장 시점")));
         if (_groundLayer?.Relief is not null)
         {
             rows.AddChild(Widgets.KeyHints(Loc.T("휠 드래그:회전과 기울기|Ctrl+A:전군 선택|Ctrl+1~9:부대 지정")));
@@ -335,22 +350,51 @@ public partial class BattleScene
 
     private void ToggleCommandMode()
     {
-        _commandMode = !_commandMode;
+        if (PlayerCommander() is { IsAlive: false })
+            return;
+
+        SetCommandMode(!_commandMode);
+        _lastOrder = _commandMode ? Loc.T("지휘 모드") : Loc.T("장수를 직접 조작한다");
+        GameAudio.PlayOneOf("drawKnife", 3, -10f, 150, 0.1f);
+    }
+
+    private void SetCommandMode(bool enabled)
+    {
+        _commandMode = enabled;
         EndBattleCameraDrag();
         _zoomAnchor = null;
         _leftDragFrom = null;
         _rightDragFrom = null;
-        if (_commandMode)
-        {
+        if (enabled)
             _commandCam = _camPos;
-            _lastOrder = Loc.T("지휘 모드");
-        }
-        else
+
+        RefreshHints();
+    }
+
+    private void ContinueCommandAfterFall()
+    {
+        bool down = PlayerCommander() is { IsAlive: false };
+        if (down == _commanderWasDown)
+            return;
+
+        _commanderWasDown = down;
+        if (down && _session is { AcceptsInput: true } && !World.IsOver && !_resultShown)
         {
-            _lastOrder = Loc.T("장수를 직접 조작한다");
+            if (!_commandMode)
+            {
+                _commandModeAfterFall = true;
+                SetCommandMode(true);
+            }
+            else
+            {
+                RefreshHints();
+            }
+
+            _tapButtons = GeneralButtons.None;
+            _lastOrder = Loc.T("장수가 쓰러졌습니다. 부대 지휘를 이어갑니다");
+            return;
         }
 
-        GameAudio.PlayOneOf("drawKnife", 3, -10f, 150, 0.1f);
         RefreshHints();
     }
 
@@ -447,7 +491,7 @@ public partial class BattleScene
             return null;
         }
 
-        _aide.LeadsGeneral = _commandMode && LocalGeneralId >= 0;
+        _aide.LeadsGeneral = _commandMode && LivingPlayerCommander() is not null;
         if (_aide.Squads.Count == 0 && !_aide.LeadsGeneral)
         {
             return null;

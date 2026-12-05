@@ -374,9 +374,10 @@ public partial class BattleScene
         }
     }
 
-    private General? LivingPlayerCommander() =>
-        LocalGeneralId >= 0 && LocalGeneralId < World.Generals.Count && World.Generals[LocalGeneralId] is { IsAlive: true } general
-            ? general : null;
+    private General? PlayerCommander() => LocalGeneralId >= 0 && LocalGeneralId < World.Generals.Count
+        ? World.Generals[LocalGeneralId] : null;
+
+    private General? LivingPlayerCommander() => PlayerCommander() is { IsAlive: true } general ? general : null;
 
     private void UpdateCommanderCamera(float alpha)
     {

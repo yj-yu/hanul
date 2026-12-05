@@ -572,6 +572,7 @@ public partial class BattleScene : Node2D
 
         _groundLayer?.Relief?.SyncSiegeWalls(World);
         _fx.Sync(World, LocalGeneralId, LocalSide);
+        ContinueCommandAfterFall();
         if (_fx.LocalGeneralHit)
         {
             PostFx.Flash(_postFx, new Color(0.55f, 0.04f, 0.04f, 0.30f), 0.3f);
@@ -2197,6 +2198,7 @@ public partial class BattleScene : Node2D
     }
 
     private Button? _fireButton;
+    private Button? _followButton;
     private HBoxContainer? _formationRow;
 
     /// <summary>
@@ -2233,7 +2235,9 @@ public partial class BattleScene : Node2D
         _fireButton = HotkeyButtons.ForId("battle.fire");
         _orderBar.AddChild(_fireButton);
         _orderBar.AddChild(HotkeyButtons.ForId("battle.cast"));
-        _orderBar.AddChild(HotkeyButtons.ForId("battle.follow"));
+        _followButton = HotkeyButtons.ForId("battle.follow");
+        _followButton.Name = "FollowCommander";
+        _orderBar.AddChild(_followButton);
 
         var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         formations.AddThemeConstantOverride("separation", 2);
@@ -2296,6 +2300,9 @@ public partial class BattleScene : Node2D
         {
             _fireButton.Visible = OwnSelected().Any(s => s.IsFighting && World.UnitTypeOf(s).Stats.IsRanged);
         }
+
+        if (_followButton is not null && open)
+            _followButton.Visible = _session is { Ready: true } && LivingPlayerCommander() is not null;
 
         if (_formationRow is not null)
         {
@@ -2499,14 +2506,14 @@ public partial class BattleScene : Node2D
     /// </summary>
     private void FollowSelected()
     {
-        if (LocalGeneralId < 0 || LocalGeneralId >= World.Generals.Count || !World.Generals[LocalGeneralId].IsAlive)
+        if (LivingPlayerCommander() is not { } general)
         {
             _lastOrder = Loc.T("깃발을 들 장수가 없다");
             return;
         }
 
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
-        FixVec2 banner = World.Generals[LocalGeneralId].Position;
+        FixVec2 banner = general.Position;
         Fix64 reach = Fix64.FromInt(FollowReach);
         TakeOver(_selectedSquads.ToList());
         foreach (int squadId in _selectedSquads.OrderBy(id => id))
@@ -2654,6 +2661,7 @@ public partial class BattleScene : Node2D
         _resultFrames = 0;
         _result!.Visible = false;
         _help!.Visible = true;
+        RefreshHints();
     }
 
     private void ShowResult()
