@@ -201,7 +201,7 @@ public partial class TownView
         view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
-        if (_gateFlags.Count > 0 && TownHeraldry() is { } heraldry)
+        if (_gateFlags.Count > 0)
         {
             var buildings = new List<TownSpatialView.Building>();
             var gates = new List<Vector2>();
@@ -216,7 +216,7 @@ public partial class TownView
                     gates.Add(gate);
                 }
             }
-            view.PresentTownCrests(heraldry, buildings, gates, style?.Wall == "wagon");
+            view.PresentTownCrests(TownHeraldry(), buildings, gates, style?.Wall == "wagon");
         }
         // Live work-yard and relief props have spatial meshes. The sprite-only set changes with the town layout.
         _townBillboards.Clear();

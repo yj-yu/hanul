@@ -831,6 +831,10 @@ public partial class TownView : Node2D
         if (!force && ReferenceEquals(plan, _plan) && signature == _signature)
         {
             RefreshHomeDoor();
+            if (_spatial is { HasTownCrests: true } view)
+            {
+                view.SetTownCrestHeraldry(TownHeraldry());
+            }
             UpdateCityWorkYard(plan, reset: false);
             UpdateReliefCargo(plan, layoutChanged: false);
             UpdateFloodPools(plan, layoutChanged: false);

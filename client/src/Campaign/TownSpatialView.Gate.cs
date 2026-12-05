@@ -50,7 +50,26 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 ProjectHeight(Vector2 world, float height) => ProjectToView(Spatial(world, height));
 
-    internal void PresentTownCrests(Texture2D heraldry, IReadOnlyList<Building> buildings, IReadOnlyList<Vector2> gates, bool wagonGates)
+    private Node3D? _townCrests;
+    private readonly StandardMaterial3D _townCrestFace = new()
+    {
+        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+        Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
+        Roughness = 0.92f,
+    };
+
+    internal bool HasTownCrests => _townCrests is not null;
+
+    internal void SetTownCrestHeraldry(Texture2D? heraldry)
+    {
+        if (_townCrests is { } crests && !ReferenceEquals(_townCrestFace.AlbedoTexture, heraldry))
+        {
+            crests.Visible = heraldry is not null;
+            _townCrestFace.AlbedoTexture = heraldry;
+        }
+    }
+
+    internal void PresentTownCrests(Texture2D? heraldry, IReadOnlyList<Building> buildings, IReadOnlyList<Vector2> gates, bool wagonGates)
     {
         var frames = new List<Transform3D>();
         var faces = new List<Transform3D>();
@@ -79,16 +98,18 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        AddFieldInstances(new BoxMesh { Material = WeatheredTimber() ?? FieldMaterial(new Color("#543d30")) }, frames,
-            castShadows: false);
-        AddFieldInstances(new BoxMesh { Material = FieldMaterial(new Color("#a38353")) }, trims, castShadows: false);
-        AddFieldInstances(new QuadMesh { Size = Vector2.One, Material = new StandardMaterial3D
+        if (frames.Count == 0)
         {
-            AlbedoTexture = heraldry,
-            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-            Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
-            Roughness = 0.92f,
-        } }, faces, castShadows: false);
+            return;
+        }
+        var crests = new Node3D { Visible = heraldry is not null };
+        _fortifications.AddChild(crests);
+        _townCrests = crests;
+        _townCrestFace.AlbedoTexture = heraldry;
+        AddFieldInstances(new BoxMesh { Material = WeatheredTimber() ?? FieldMaterial(new Color("#543d30")) },
+            frames, crests, castShadows: false);
+        AddFieldInstances(new BoxMesh { Material = FieldMaterial(new Color("#a38353")) }, trims, crests, castShadows: false);
+        AddFieldInstances(new QuadMesh { Size = Vector2.One, Material = _townCrestFace }, faces, crests, castShadows: false);
 
         void PlaceCrest(Vector3 origin, Vector2 front)
         {
