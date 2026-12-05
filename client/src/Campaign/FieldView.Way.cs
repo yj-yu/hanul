@@ -837,6 +837,8 @@ public partial class FieldView
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
         bool moving = !held && restUntil is null && !busy && !halted && !ready;
+        int ridingHours = world.TravelHoursLeft(hero);
+        RoadCampForecast? nextCamp = moving ? world.ForecastRoadCamp(hero) : null;
         string state = held ? Loc.T("산적과 대치")
             : restUntil is not null ? Loc.T("야영 중")
             : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
@@ -844,7 +846,8 @@ public partial class FieldView
             : atRoadPaused ? Loc.T("시간을 재개하면 출발")
             : _resuming ? Loc.T("본길로 돌아가는 중")
             : halted ? Loc.T("길에서 멈춤")
-            : Loc.F("{0}시간 남음", world.TravelHoursLeft(hero));
+            : nextCamp is { } camp ? RoadCampHeader(world, ridingHours, camp)
+            : Loc.F("{0}시간 남음", ridingHours);
         var facts = new List<string>(8);
         if (_waySea && _run!.SeaFogOn(_way, hero) > 0f &&
             kind.Hazards.FirstOrDefault(h => h.Key == CampaignRun.SeaFogHazard) is { } fog)
@@ -879,9 +882,23 @@ public partial class FieldView
             facts.Add(Loc.F("영물의 가호 {0}일", w.BlessedUntil - world.Day));
         }
 
+        string? stateHint = moving ? Loc.T("길을 벗어나면 멈춘다.") : null;
+        if (nextCamp is { } overnight)
+        {
+            stateHint = Loc.F("{0}에 야영하고 {1}에 다시 출발할 예정이다.", _run.Clock(overnight.Bedtime),
+                _run.Clock(overnight.Wake)) + "\n" + stateHint;
+        }
         SetFieldHeader(kind.Names.Local(), state, string.Join(UiTheme.JourneyFactSeparator, facts),
-            held ? UiPalette.Vermilion.Lightened(0.22f) : moving ? UiPalette.Cream : UiPalette.Gold,
-            moving ? Loc.T("길을 벗어나면 멈춘다.") : null, WayMood(way));
+            held ? UiPalette.Vermilion.Lightened(0.22f) : moving && nextCamp is null ? UiPalette.Cream : UiPalette.Gold,
+            stateHint, WayMood(way));
+    }
+
+    private static string RoadCampHeader(CampaignWorld world, int ridingHours, RoadCampForecast camp)
+    {
+        int hour = camp.Bedtime % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour;
+        return camp.Bedtime / CampaignWorld.TicksPerDay == world.Day
+            ? Loc.F("이동 {0}시간, {1}시 야영 예정", ridingHours, hour)
+            : Loc.F("이동 {0}시간, 내일 {1}시 야영 예정", ridingHours, hour);
     }
 
     private static int WayLevel(int permille) => permille switch

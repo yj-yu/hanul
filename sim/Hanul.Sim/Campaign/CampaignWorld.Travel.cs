@@ -136,6 +136,21 @@ public sealed partial class CampaignWorld
             ? ForecastRoadCampOnLeg(hero, hero.Region, destination, quote.TravelTicks)
             : null;
 
+    /// <summary>Forecasts the next regular camp while the traveller continues along the current land route.</summary>
+    public RoadCampForecast? ForecastRoadCamp(Character traveller)
+    {
+        int way = WayOfTraveller(traveller);
+        if (way < 0 || WildOf(_ways[way]).Sea || IsBusy(traveller)
+            || WayfarerOf(traveller.Id) is { Halted: true } or { Held: true }
+            || DailyOf(traveller.Id) is not { } daily || daily.SleepUntil > Tick
+            || !FeelsNeeds(traveller) || IsWorkingMarketShift(traveller))
+        {
+            return null;
+        }
+
+        return ForecastRoadCampAt(daily, traveller.ArriveTick);
+    }
+
     private RoadCampForecast? ForecastRoadCampOnLeg(Character hero, int from, int to, int travelTicks)
     {
         if (hero.TravelTo >= 0 || from != hero.Region || DailyOf(hero.Id) is not { } daily ||
@@ -150,6 +165,11 @@ public sealed partial class CampaignWorld
             return null;
         }
 
+        return ForecastRoadCampAt(daily, (long)Tick + travelTicks);
+    }
+
+    private RoadCampForecast? ForecastRoadCampAt(DailyRecord daily, long arrival)
+    {
         long bedtime = (long)Day * TicksPerDay + BedHour * TicksPerHour;
         if (bedtime <= Tick)
         {
@@ -158,7 +178,7 @@ public sealed partial class CampaignWorld
         long wake = bedtime + NightHours * TicksPerHour;
         int fatigue = daily.Fatigue + (int)(bedtime / TicksPerHour - Tick / TicksPerHour) * FatiguePerHour;
         return wake <= int.MaxValue && fatigue < CollapseFatigue &&
-            NeedsRoadCamp(fatigue, bedtime - 1, (long)Tick + travelTicks)
+            NeedsRoadCamp(fatigue, bedtime - 1, arrival)
             ? new RoadCampForecast((int)bedtime, (int)wake)
             : null;
     }
