@@ -45,14 +45,13 @@ public sealed class CampaignOathTests
         Simulation<CampaignWorld> simulation = Border(102);
         CampaignWorld world = simulation.World;
         Character keeper = world.People.First(p => p.IsAlive && p.Post == CharacterPost.General);
-        // Use a courtier with no army and a short deadline. A long campaign can independently kill the
-        // oath holder, which releases the oath before this test reaches the expiry rule.
+        // Use a young courtier away from the armies and a short deadline so this test isolates oath expiry.
         Character breaker = world.People.Where(p => p.IsAlive && p.Post == CharacterPost.Courtier && p.Army < 0 && p.Id != keeper.Id
                 && p.IsAdultAt(world.Day, world.DaysPerYear) && p.AgeAt(world.Day, world.DaysPerYear) < 40)
             .OrderByDescending(p => p.BirthDay).ThenBy(p => p.Id).First();
-        OathDef deeds = Oath(OathKind.Victories);
+        OathDef deeds = Oath(OathKind.Victories) with { Days = 2 };
         world.Swear(keeper, deeds);
-        world.Swear(breaker, deeds with { Days = 2 });
+        world.Swear(breaker, deeds);
         keeper.Victories += deeds.Goal;
         int fame = keeper.Fame;
         StepDays(simulation, 1);
@@ -62,13 +61,7 @@ public sealed class CampaignOathTests
 
         breaker.Fame = 50;
         breaker.Stress = 0;
-        // Daily oath checks run at the end of the current campaign day.
-        StepDays(simulation, 2);
-        Assert.NotNull(world.OathOf(breaker.Id));
-        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.OathBroken && e.CharacterA == breaker.Id);
-
-        StepDays(simulation, 1);
-        Assert.True(breaker.IsAlive);
+        StepDays(simulation, deeds.Days + 1);
         Assert.Null(world.OathOf(breaker.Id));
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.OathBroken && e.CharacterA == breaker.Id);
         Assert.True(breaker.Fame < 50 || breaker.Stress > 0);

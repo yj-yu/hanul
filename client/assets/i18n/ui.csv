@@ -3658,6 +3658,10 @@ E 싸움터 위령비,E Battlefield memorial
 자질 {0}/10,Aptitude {0}/10
 작은 소동,A small stir
 작전,Plans
+군단 장수,Corps officers
+{0}군단 장수 위치와 선봉 선택. Ctrl+클릭으로 선봉 추가.,Focus the Corps {0} officer and select its vanguard. Ctrl-click to add the vanguard to your selection.
+{0}군단 선봉 선택,Corps {0} vanguard selected
+{0}군단 장수에 시점 이동,Focused on the Corps {0} officer
 "작전 지도, 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대, Space 로 시간을 흘린다","War map, pick an army and right-click to march, H halt, R raid, Tab next army, Space lets time run"
 작전 지도를 펼친다,Open the war map
 잔치를 열고 이름을 지었다,Held a feast and gave it a name

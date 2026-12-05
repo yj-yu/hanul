@@ -108,6 +108,7 @@ public partial class BattleScene
         column.AddChild(BuildBattleCameraControls());
         _overviewButton = CommandButton("battle.overview", Loc.T("전장 전체와 카메라 위치를 본다"));
         column.AddChild(_overviewButton);
+        column.AddChild(BuildOfficerRoster());
 
         // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
         var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
@@ -251,6 +252,7 @@ public partial class BattleScene
 
         _overviewButton!.Visible = _commandMode;
         _overviewButton.Modulate = _overview is { Visible: true } ? UiPalette.GoldHi : Colors.White;
+        UpdateOfficerRoster();
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
         _commandPlate.Size = size;
         _commandPlate.Position = new Vector2(640 - 3 - size.X, 52);
