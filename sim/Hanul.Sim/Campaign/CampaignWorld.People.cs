@@ -254,13 +254,13 @@ public sealed partial class CampaignWorld
         int rank = SkillPaths.RankFor(person.Victories);
         SkillPathDef? learnedPath = _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned)
             ? _content.SkillPathList.FirstOrDefault(p => p.Id == learned) : null;
-        GeneralSkill? technique = learnedPath?.Technique?.Skill;
+        TrainingTechniqueDef? technique = learnedPath?.Technique;
         if (technique is null && skills.Count == 0)
         {
             return skills;
         }
 
-        int techniqueSlot = technique is null ? -1 : TechniqueSlot(skills, technique);
+        int techniqueSlot = technique is null ? -1 : TechniqueSlot(skills, technique.Skill);
         if (techniqueSlot >= 0 && techniqueSlot < skills.Count && _preferCultureSkill.Contains(person.Id))
         {
             techniqueSlot = -1;
@@ -274,7 +274,8 @@ public sealed partial class CampaignWorld
         var grown = new GeneralSkill[Math.Max(skills.Count, techniqueSlot + 1)];
         for (int slot = 0; slot < grown.Length; slot++)
         {
-            grown[slot] = slot == techniqueSlot ? GrowSkill(technique!, learnedPath, rank)
+            grown[slot] = slot == techniqueSlot && learnedPath is not null && technique is not null
+                ? GrowTechnique(learnedPath, technique, rank, LifeRecord.LevelOf(TechniquePractice(person, technique)))
                 : GrowCultureSkill(person, skills[slot], slot, rank);
         }
 
@@ -285,7 +286,7 @@ public sealed partial class CampaignWorld
     public SkillPathDef? SkillPathOf(Character person, GeneralSkillKind kind, int slot)
     {
         ArgumentNullException.ThrowIfNull(person);
-        IReadOnlyList<SkillPathDef> paths = _content.SkillPathList;
+        IReadOnlyList<SkillPathDef> paths = _content.CultureSkillPaths;
         SkillPathDef? best = null;
         int bestScore = int.MinValue;
         int fitting = 0;

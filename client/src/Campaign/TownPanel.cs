@@ -815,13 +815,13 @@ public partial class TownPanel : Panel
             Page.Callings => Loc.T("Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험  /  X 그만두기  /  단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다  /  Tab 다음 쪽"),
             Page.News => Loc.T("이 고을 사람들의 근래 소식  /  가장 새 소식이 위에  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Ventures => Loc.T("Enter 열기 / 키우기  /  X 팔기 (값의 절반)  /  사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다  /  Tab 다음 쪽"),
-            Page.Skills when Picked(out int skillRow) && skillRow == GeneralTechniqueRow
-                && TrainingToFind(world, hero) is not null => Loc.T("Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기"),
+            Page.Skills when techniqueSelected && world.GeneralTrainingOf(hero) is { Learned: false } potential
+                && TrainingToFind(world, hero, potential) is not null => Loc.T("Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Skills when Picked(out int activeTechnique) && activeTechnique == GeneralTechniqueRow
                 && world.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } loadout
-                => loadout.Equipped
-                    ? Loc.T("Enter 기존 기술 쓰기  /  T/Esc 닫기")
-                    : Loc.T("Enter 수련 기술 쓰기  /  T/Esc 닫기"),
+                => TechniqueActions(loadout, TrainingToFind(world, hero, loadout) is not null),
+            Page.Skills when techniqueSelected && world.GeneralTrainingOf(hero) is { Learned: true } signature
+                && TrainingToFind(world, hero, signature) is not null => Loc.T("R 추가 수련 찾기  /  T/Esc 닫기"),
             Page.Skills when Picked(out int selectedLesson) && selectedLesson == TeaHouseLessonRow
                 && _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             _ => Loc.T("솜씨는 일을 할수록 오른다  /  단이 오르면 같은 일의 가망이 커지고 새 일이 열린다  /  Tab 다음 쪽  /  T/Esc 닫기"),
@@ -1046,9 +1046,10 @@ public partial class TownPanel : Panel
 
     private bool SkillsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
-        if (Enter(key) && Picked(out int row) && row == GeneralTechniqueRow)
+        if ((Enter(key) || key.Keycode == Key.R) && Picked(out int row) && row == GeneralTechniqueRow
+            && world.GeneralTrainingOf(hero) is { } training)
         {
-            if (TrainingToFind(world, hero) is { } practice)
+            if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && TrainingToFind(world, hero, training) is { } practice)
             {
                 Turn(Page.Deeds);
                 _trainingFilter = practice;
@@ -1059,9 +1060,9 @@ public partial class TownPanel : Panel
                 }
                 Refresh();
             }
-            else if (world.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } loadout)
+            else if (Enter(key) && training is { Learned: true, Replaces: not null })
             {
-                Act(() => _run!.SetGeneralTechnique(!loadout.Equipped));
+                Act(() => _run!.SetGeneralTechnique(!training.Equipped));
                 Refresh();
             }
             return true;
@@ -1070,10 +1071,18 @@ public partial class TownPanel : Panel
         return TeaHouseLessonKey(key, world, hero);
     }
 
-    private static SkillDef? TrainingToFind(CampaignWorld world, Character hero) =>
-        world.GeneralTrainingOf(hero) is { Learned: false } training
-        && world.ActivityList.Any(a => a.PracticeGain(training.PracticeSkill.Id).Max > 0 && world.ActivityOffered(hero, a))
-            ? training.PracticeSkill : null;
+    private static string TechniqueActions(GeneralTraining training, bool canPractise)
+    {
+        string use = training.Equipped ? Loc.T("Enter 기존 기술 쓰기") : Loc.T("Enter 수련 기술 쓰기");
+        string practise = canPractise ? $"  /  {Loc.T("R 추가 수련 찾기")}" : string.Empty;
+        return $"{use}{practise}  /  {Loc.T("T/Esc 닫기")}";
+    }
+
+    private static SkillDef? TrainingToFind(CampaignWorld world, Character hero, GeneralTraining? training = null) =>
+        (training ?? world.GeneralTrainingOf(hero)) is { NextPracticeLevel: > 0 } candidate
+        && world.ActivityList.Any(a => a.PracticeGain(candidate.PracticeSkill.Id).Max > 0
+            && world.ActivityOffered(hero, a) && world.ActivityObstacle(hero, a) is null)
+            ? candidate.PracticeSkill : null;
 
     private void CollectSkills(CampaignWorld world, Character hero)
     {
@@ -1081,7 +1090,8 @@ public partial class TownPanel : Panel
         if (world.GeneralTrainingOf(hero) is { } training)
         {
             int required = training.Technique.RequiredLevel;
-            string rank = $"{Math.Min(training.Level, required)}/{required}";
+            string rank = training.Learned ? training.Signature.Rank.ToString()
+                : $"{Math.Min(training.Level, required)}/{required}";
             string status = training.Learned
                 ? (training.Equipped ? Loc.T("사용 중") : Loc.T("습득"))
                 : training.PracticeSkill.Names.Local();
@@ -1248,16 +1258,15 @@ public partial class TownPanel : Panel
             return $"{aptitude} {requirement} {progress}\n{availability}{training.Technique.TrainingHint.Local()}\n{LoadoutLine(training.Signature)}";
         }
 
-        if (training.Replaces is not { } culture)
-        {
-            string slot = Loc.F("습득 완료. 전투에서 {0}번 칸에 들어간다.", training.Slot + 1);
-            return $"{slot}\n{LoadoutLine(training.Signature)}";
-        }
+        string mastery = GeneralSkillText.MasteryProgress(training);
+        string flourish = GeneralSkillText.Flourish(training.Signature);
+        if (flourish.Length > 0)
+            mastery = $"{mastery}. {flourish}";
 
-        GeneralSkill chosen = training.Equipped ? training.Signature : culture;
-        GeneralSkill other = training.Equipped ? culture : training.Signature;
+        GeneralSkill chosen = training.Equipped ? training.Signature : training.Replaces ?? training.Signature;
         string active = Loc.F("전투 {0}번 칸에서 ‘{1}’ 사용 중", training.Slot + 1, chosen.Names.Local());
-        return $"{active}\n{LoadoutLine(chosen)}\n{LoadoutLine(other)}";
+        string comparison = training.Replaces is { } culture ? $"\n{LoadoutLine(culture)}" : string.Empty;
+        return $"{active}\n{mastery}\n{LoadoutLine(training.Signature)}{comparison}";
 
         static string LoadoutLine(GeneralSkill skill) =>
             $"{skill.Names.Local()}  /  {GeneralSkillText.Effect(skill)}  /  {GeneralSkillText.Terms(skill)}";

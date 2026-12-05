@@ -12,6 +12,24 @@ public sealed record GeneralTraining(
     GeneralSkill Signature, GeneralSkill? Replaces, int Slot, Facet Aptitude, int Practice)
 {
     public int RequiredPractice => LifeRecord.LevelPractice[Technique.RequiredLevel];
+    public int NextPracticeLevel => Learned
+        ? Signature.Rank < SkillPaths.MaxRank ? PracticeLevel(Technique.RequiredLevel, Signature.Rank + 1) : 0
+        : Technique.RequiredLevel;
+    public int NextPractice => LifeRecord.LevelPractice[NextPracticeLevel];
+
+    internal static int PracticeRank(int requiredLevel, int level)
+    {
+        for (int rank = SkillPaths.MaxRank; rank > 0; rank--)
+        {
+            if (level >= PracticeLevel(requiredLevel, rank))
+                return rank;
+        }
+
+        return 0;
+    }
+
+    private static int PracticeLevel(int requiredLevel, int rank) =>
+        Math.Min(LifeRecord.MaxLevel, requiredLevel + (rank == SkillPaths.MaxRank ? 4 : rank));
 }
 
 public sealed record SetGeneralTechniqueCommand : SimCommand
@@ -43,11 +61,10 @@ public sealed partial class CampaignWorld
         int slot = TechniqueSlot(skills, technique.Skill);
         int rank = SkillPaths.RankFor(person.Victories);
         GeneralSkill? replaces = slot < skills.Count ? GrowCultureSkill(person, skills[slot], slot, rank) : null;
-        GeneralSkill signature = GrowSkill(technique.Skill, path, rank);
-        int skillIndex = SkillIndex(technique.PracticeSkill);
-        int progress = LifeOf(person.Id) is { } life && skillIndex >= 0 && skillIndex < life.Practice.Length
-            ? life.Practice[skillIndex] : 0;
-        return new GeneralTraining(technique, practice, LifeRecord.LevelOf(progress),
+        int progress = TechniquePractice(person, technique);
+        int level = LifeRecord.LevelOf(progress);
+        GeneralSkill signature = GrowTechnique(path, technique, rank, level);
+        return new GeneralTraining(technique, practice, level,
             learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress);
     }
 
@@ -70,6 +87,16 @@ public sealed partial class CampaignWorld
         }
     }
 
+    private int TechniquePractice(Character person, TrainingTechniqueDef technique)
+    {
+        int index = SkillIndex(technique.PracticeSkill);
+        return LifeOf(person.Id) is { } life && index >= 0 && index < life.Practice.Length
+            ? life.Practice[index] : 0;
+    }
+
+    private static GeneralSkill GrowTechnique(SkillPathDef path, TrainingTechniqueDef technique, int victoryRank, int level) =>
+        GrowSkill(technique.Skill, path, Math.Max(victoryRank, GeneralTraining.PracticeRank(technique.RequiredLevel, level)));
+
     private GeneralSkill GrowCultureSkill(Character person, GeneralSkill skill, int slot, int rank) =>
         GrowSkill(skill, rank > 0 ? SkillPathOf(person, skill.Kind, slot) : null, rank);
 
@@ -83,7 +110,7 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        IReadOnlyList<SkillPathDef> paths = _content.SkillPathList;
+        IReadOnlyList<SkillPathDef> paths = _content.CultureSkillPaths;
         SkillPathDef? best = null;
         int bestScore = int.MinValue;
         // Start at a different path for tied facets, without consuming campaign randomness.
@@ -92,6 +119,16 @@ public sealed partial class CampaignWorld
             SkillPathDef path = paths[(person.Id + offset) % paths.Count];
             int score = soul.FacetOf(path.Facet);
             if (path.Technique is not null && score > bestScore)
+            {
+                best = path;
+                bestScore = score;
+            }
+        }
+
+        foreach (SkillPathDef path in _content.SkillPathList)
+        {
+            int score = soul.FacetOf(path.Facet);
+            if (path.TechniqueOnly && score > bestScore)
             {
                 best = path;
                 bestScore = score;

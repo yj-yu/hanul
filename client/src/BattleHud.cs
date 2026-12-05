@@ -638,14 +638,7 @@ public partial class BattleTopHud : Control
     {
         string title = skill.Path is null ? Loc.Of(skill.Names)
             : Loc.F("{0}, {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
-        string flourish = skill.Flourish switch
-        {
-            SkillFlourish.Rally => Loc.T("숙련 효과로 아군의 사기가 더 오른다."),
-            SkillFlourish.Ward => Loc.T("숙련 효과로 아군이 잠시 보호받는다."),
-            SkillFlourish.SecondWind => Loc.T("숙련 효과로 자신의 기력을 일부 되찾는다."),
-            SkillFlourish.Sting => Loc.T("숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다."),
-            _ => string.Empty,
-        };
+        string flourish = GeneralSkillText.Flourish(skill);
         string details = $"{title}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
         return flourish.Length == 0 ? details : $"{details}\n{flourish}";
     }

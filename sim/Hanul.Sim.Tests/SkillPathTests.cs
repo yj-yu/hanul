@@ -99,6 +99,9 @@ public sealed class SkillPathTests
     [InlineData("steadfast", "herb_lore", GeneralSkillKind.Bind, 53)]
     [InlineData("swift", "read_stars", GeneralSkillKind.Fervour, 67)]
     [InlineData("wide", "busk", GeneralSkillKind.Terror, 79)]
+    [InlineData("bannerwise", "study", GeneralSkillKind.Bind, 83)]
+    [InlineData("hearthwise", "tavern_chores", GeneralSkillKind.Fervour, 89)]
+    [InlineData("trailwise", "hunt", GeneralSkillKind.Fog, 97)]
     public void MatchingPracticeTeachesAndPreservesTheTechnique(
         string pathName, string activityName, GeneralSkillKind kind, int seed)
     {
@@ -172,7 +175,24 @@ public sealed class SkillPathTests
 
         Array.Fill(soul.Facets, (sbyte)0);
         soul.Facets[(int)Path(pathName == "wide" ? "swift" : "wide").Facet] = 90;
-        general.Victories = 9;
+        // Matching practice can master the skill even before the first victory.
+        LifeRecord practiced = world.LifeOf(general.Id)!;
+        foreach (int rank in Enumerable.Range(1, SkillPaths.MaxRank))
+        {
+            GeneralTraining developing = world.GeneralTrainingOf(general)!;
+            Assert.Equal(rank - 1, developing.Signature.Rank);
+            Assert.Equal(developing.Technique.RequiredLevel + (rank == SkillPaths.MaxRank ? 4 : rank), developing.NextPracticeLevel);
+            practiced.Practice[practiceIndex] = developing.NextPractice - 1;
+            Assert.Equal(rank - 1, world.GeneralStatsFor(army).Skills[developing.Slot].Rank);
+            practiced.Practice[practiceIndex]++;
+            GeneralTraining trained = world.GeneralTrainingOf(general)!;
+            Assert.Equal(rank, trained.Signature.Rank);
+            Assert.Equal(trained.Signature, world.GeneralStatsFor(army).Skills[trained.Slot]);
+            Assert.Equal(original[1 - trained.Slot], world.GeneralStatsFor(army).Skills[1 - trained.Slot]);
+        }
+
+        Assert.Equal(0, general.Victories);
+        Assert.Equal(0, world.GeneralTrainingOf(general)!.NextPracticeLevel);
         GeneralSkill mastered = world.GeneralStatsFor(army).Skills[learned.Slot];
         Assert.Equal(learned.Technique.Skill.Id, mastered.Id);
         Assert.Equal(path.Flourish, mastered.Flourish);

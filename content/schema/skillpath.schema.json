@@ -21,6 +21,10 @@
     "description": {
       "$ref": "#/$defs/localized"
     },
+    "techniqueOnly": {
+      "type": "boolean",
+      "description": "This path offers a signature technique without modifying a culture's skills."
+    },
     "kinds": {
       "type": "array",
       "items": {

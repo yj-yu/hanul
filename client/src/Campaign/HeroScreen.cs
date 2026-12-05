@@ -555,7 +555,7 @@ public sealed partial class HeroScreen : Panel
         {
             string name = training.Signature.Names.Local();
             string status = training.Learned
-                ? Loc.F("{0} 습득", name)
+                ? Loc.F("{0}, {1}", name, GeneralSkillText.MasteryProgress(training))
                 : Loc.F("{0}, {1}", name, GeneralSkillText.PracticeProgress(training));
             lines.Add(status);
             lines.Add(string.Empty);
@@ -794,7 +794,7 @@ public sealed partial class HeroScreen : Panel
 
     private static AgendaSlot? SignaturePractice(CampaignWorld world, Character hero)
     {
-        if (hero.Army >= 0 || world.GeneralTrainingOf(hero) is not { Learned: false } training)
+        if (hero.Army >= 0 || world.GeneralTrainingOf(hero) is not { NextPracticeLevel: > 0 } training)
         {
             return null;
         }
@@ -889,7 +889,7 @@ public sealed partial class HeroScreen : Panel
         {
             case AgendaKind.Activity when slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def:
                 string chance = def.Check is null ? string.Empty : $", {world.CheckChance(hero, def.Check)}%";
-                string gains = world.GeneralTrainingOf(hero) is { Learned: false } training
+                string gains = world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training
                     && def.PracticeGain(training.PracticeSkill.Id).Max > 0
                     ? LifeText.TrainingGains(world, def, training.PracticeSkill)
                     : LifeText.Effects(world, def.Success);

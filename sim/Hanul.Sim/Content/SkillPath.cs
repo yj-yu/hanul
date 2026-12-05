@@ -60,8 +60,9 @@ public sealed record SkillPathDef
     public SkillFlourish Flourish { get; init; }
 
     public TrainingTechniqueDef? Technique { get; init; }
+    public bool TechniqueOnly { get; init; }
 
-    public bool Fits(GeneralSkillKind kind) => Kinds.Count == 0 || Kinds.Contains(kind);
+    public bool Fits(GeneralSkillKind kind) => !TechniqueOnly && (Kinds.Count == 0 || Kinds.Contains(kind));
 }
 
 /// <summary>A signature battle skill learned through a matching campaign aptitude.</summary>
