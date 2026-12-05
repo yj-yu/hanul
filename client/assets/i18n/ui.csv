@@ -5653,3 +5653,9 @@ M 건설 장부로,M Back to construction
 읽던 기록으로 돌아가기,Back to the Story
 "{0} 비문 읽기",Read the inscription from {0}
 "{0} 비문 접기",Hide the inscription from {0}
+"{0}개 복귀 중, 첫 복귀 약 {1}초","{0} returning, first back in ~{1}s"
+북쪽 배치,To North
+남쪽 배치,To South
+성문 배치,To Gate
+{0} ({1}초),{0} ({1}s)
+이미 이 구역에 배치 명령을 내렸다.,This squad is already assigned here.
