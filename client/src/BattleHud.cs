@@ -47,6 +47,7 @@ public partial class BattleHud : Control
         public required Label Count { get; init; }
         public required Label Alert { get; init; }
         public required Label Selection { get; init; }
+        public required Label RouteBlock { get; init; }
 
         public required PanelContainer Key { get; init; }
 
@@ -100,7 +101,7 @@ public partial class BattleHud : Control
     internal void Reveal(int index) => _reveal = index;
 
     /// <summary>Lays the cards out above the help line for the local side's squads.</summary>
-    public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent, float top)
+    public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent, float top, IReadOnlySet<int>? blockedMarchSquads)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(selected);
@@ -108,7 +109,7 @@ public partial class BattleHud : Control
         BindGroups(world, side);
         if (_groups.Count > 0)
         {
-            PositionRoster(PresentGrouped(selected, sprites, accent), top);
+            PositionRoster(PresentGrouped(selected, sprites, accent, blockedMarchSquads), top);
             return;
         }
 
@@ -141,6 +142,7 @@ public partial class BattleHud : Control
             card.Alert.Visible = alert is not null;
             PresentAlert(card, IsRoutingOnField(squad), squad.State == SquadState.Destroyed);
             card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
+            PresentRouteBlock(card, blockedMarchSquads?.Contains(squad.Id) == true ? 1 : 0);
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
             if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
@@ -212,7 +214,7 @@ public partial class BattleHud : Control
     }
 
     /// <summary>A great host: one card per kind of squad with the men and morale of all of them together.</summary>
-    private int PresentGrouped(IReadOnlySet<int> selected, UnitSprites sprites, Color accent)
+    private int PresentGrouped(IReadOnlySet<int> selected, UnitSprites sprites, Color accent, IReadOnlySet<int>? blockedMarchSquads)
     {
         for (int shown = 0; shown < _groups.Count; shown++)
         {
@@ -222,6 +224,7 @@ public partial class BattleHud : Control
             card.Ids.Clear();
             int selectedCount = 0;
             int selectedFighting = 0;
+            int blockedSelected = 0;
             int alive = 0;
             int total = 0;
             int alerted = 0;
@@ -240,6 +243,8 @@ public partial class BattleHud : Control
                     selectedCount++;
                     if (squad.IsFighting)
                         selectedFighting++;
+                    if (blockedMarchSquads?.Contains(squad.Id) == true)
+                        blockedSelected++;
                 }
                 alive += squad.Alive;
                 total += squad.SoldierCount;
@@ -311,6 +316,7 @@ public partial class BattleHud : Control
                 card.Panel.TooltipText += "\n" + Loc.F("전투에서 빠진 부대 {0}개, 생존 {1}명", escaped, escapedSoldiers);
             if (wiped > 0)
                 card.Panel.TooltipText += "\n" + Loc.F("전멸한 부대 {0}개", wiped);
+            PresentRouteBlock(card, blockedSelected);
             morale = fighting > 0 ? morale / fighting : 0f;
             int barWidth = isSelected ? SelectedBarWidth : BarWidth;
             SizeTracks(card, barWidth);
@@ -351,6 +357,19 @@ public partial class BattleHud : Control
     {
         card.Alert.Text = routing ? "↓" : terminal ? "–" : "!";
         card.Alert.Modulate = terminal ? new Color(0.82f, 0.84f, 0.90f, 0.82f) : Colors.White;
+    }
+
+    private static void PresentRouteBlock(Card card, int blocked)
+    {
+        card.RouteBlock.Visible = blocked > 0;
+        if (blocked == 0)
+        {
+            return;
+        }
+
+        card.RouteBlock.Text = card.Grouped ? $"×{blocked}" : "×";
+        card.RouteBlock.Size = new Vector2(card.Grouped ? 23 : 12, 11);
+        card.Panel.TooltipText += "\n" + (card.Grouped ? Loc.F("{0}개 부대 경로 없음", blocked) : Loc.T("이 지점까지 이동 경로 없음"));
     }
 
     private static void SizeTracks(Card card, int width)
@@ -437,6 +456,13 @@ public partial class BattleHud : Control
             alert.Visible = false;
             panel.AddChild(alert);
 
+            Label routeBlock = Widgets.Text("×", TextStyle.Small, new Vector2(2, 1), new Vector2(12, 11),
+                UiPalette.Vermilion.Lightened(0.40f), HorizontalAlignment.Center);
+            routeBlock.Name = "BattleSquadRouteBlock";
+            routeBlock.AddThemeStyleboxOverride("normal", UiTheme.Flat(UiPalette.Void, UiPalette.Vermilion, 3));
+            routeBlock.Hide();
+            panel.AddChild(routeBlock);
+
             PanelContainer key = Widgets.KeyCap("1");
             key.Position = new Vector2(CardWidth - 14, 3);
             panel.AddChild(key);
@@ -458,7 +484,8 @@ public partial class BattleHud : Control
 
             _cards.Add(new Card
             {
-                Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Selection = selection,
+                Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key,
+                Selection = selection, RouteBlock = routeBlock,
                 StrengthTrack = strengthTrack, Strength = strength, MoraleTrack = moraleTrack, Morale = morale,
             });
 
