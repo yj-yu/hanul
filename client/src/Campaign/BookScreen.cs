@@ -210,7 +210,7 @@ public partial class BookScreen : Panel
             return true;
         }
 
-        if (key.Keycode is Key.Up or Key.Down or Key.Left or Key.Right)
+        if (key.Keycode is Key.Up or Key.Down)
         {
             _pendingBook = -1;
         }
@@ -230,12 +230,10 @@ public partial class BookScreen : Panel
                 _page = 0;
                 break;
             case Key.Left:
-                _page = Math.Max(0, _page - 1);
-                GameAudio.Play("bookFlip1", -12f, 60);
+                if (!TurnPage(back: true)) return true;
                 break;
             case Key.Right:
-                _page++;
-                GameAudio.Play("bookFlip2", -12f, 60);
+                if (!TurnPage(back: false)) return true;
                 break;
             case Key.Key1:
                 Browse("1");
@@ -661,15 +659,41 @@ public partial class BookScreen : Panel
         Text(string.Join(", ", notes), TextStyle.Muted, new Vector2(x, Bottom - 14), new Vector2(w, 10), UiPalette.Jade);
     }
 
+    private bool TurnPage(bool back)
+    {
+        if (_run is null || _rowHero != _run.HeroId || _tab != 0)
+        {
+            return false;
+        }
+
+        int book = Picked();
+        if (book < 0 || book >= _run.World.BookList.Count)
+        {
+            return false;
+        }
+
+        int next = BookRowSelection.StepPage(_page, _run.World.BookList[book].Pages.Count, back);
+        if (next < 0)
+        {
+            return false;
+        }
+
+        _pendingBook = -1;
+        _page = next;
+        GameAudio.Play(back ? "bookFlip1" : "bookFlip2", -12f, 60);
+        return true;
+    }
+
     private void AddPageButton(string arrow, float x, int direction, string tooltip)
     {
         Button button = Widgets.Button(arrow, new Vector2(x, Bottom - 29), new Vector2(25, 15), small: true, padding: 2);
         button.TooltipText = tooltip;
         button.Pressed += () =>
         {
-            _page += direction;
-            GameAudio.Play("bookFlip1", -12f, 60);
-            Refresh();
+            if (TurnPage(back: direction < 0))
+            {
+                Refresh();
+            }
         };
         _body!.AddChild(button);
     }
