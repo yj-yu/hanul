@@ -9,6 +9,13 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private readonly record struct ReliefOrder(FixVec2 Home, Fix64 HomeFacing, SiegeSector Sector, FixVec2 Post, bool Returning);
+    private readonly record struct ReliefDeployment(Squad Squad, FixVec2 Post, int Eta);
+    private readonly List<ReliefDeployment> _reliefDeployments = new();
+    private readonly List<int> _reliefDeploymentBlocked = new();
+    private readonly List<int> _reliefDeploymentSelection = new();
+    private BattleWorld? _reliefDeploymentWorld;
+    private int _reliefDeploymentTick = int.MinValue / 2;
+    private SiegeSector _reliefDeploymentSector;
     private readonly SortedDictionary<int, ReliefOrder> _siegeReserves = new();
     private readonly Dictionary<int, int> _reliefEtas = new();
     private readonly List<FixVec2> _reliefRoute = new();
@@ -48,6 +55,9 @@ public partial class BattleScene
 
     private int ReliefEta(Squad squad, FixVec2 post, bool followCurrentPath)
     {
+        if (World.GroundAt(post) == Ground.Cliff)
+            return -1;
+
         if (FixVec2.DistanceSquared(squad.Anchor, post) <= Fix64.FromFraction(1, 16))
             return 1;
 
@@ -135,9 +145,7 @@ public partial class BattleScene
             string status = string.Empty;
             if (pressure.Urgency > 0 || pressure.Critical)
             {
-                FixVec2 post = SiegeOrders.ReinforcementPost(World, sector, 5);
-                Squad? reserve = AvailableSiegeReserves(post, counter: false).FirstOrDefault();
-                int eta = reserve is null ? -1 : ReliefEta(reserve, post, followCurrentPath: false);
+                int eta = PlanAutomaticRelief(sector)?.Eta ?? -1;
                 status = eta < 0 ? Loc.T("대기 예비대 없음") : Loc.F("투입 시 약 {0}초", eta);
             }
 
@@ -279,12 +287,88 @@ public partial class BattleScene
     private bool CanDeployRelief(Squad squad, SiegeSector sector) => SiegeOrders.InGarrison(World, squad)
         && (!_siegeReserves.TryGetValue(squad.Id, out ReliefOrder order) || order.Returning || order.Sector != sector);
 
+    private ReliefDeployment? PlanAutomaticRelief(SiegeSector sector)
+    {
+        FixVec2 post = SiegeOrders.ReinforcementPost(World, sector, 5);
+        if (AvailableSiegeReserves(post, counter: false).FirstOrDefault() is not { } squad)
+            return null;
+
+        int eta = ReliefEta(squad, post, followCurrentPath: false);
+        return eta >= 0 ? new ReliefDeployment(squad, post, eta) : null;
+    }
+
+    private void PrepareReliefDeployments(IReadOnlyList<Squad> selected, bool force = false)
+    {
+        if (!force && ReferenceEquals(_reliefDeploymentWorld, World) && _reliefDeploymentSector == _siegeSector
+            && World.Tick - _reliefDeploymentTick < 5
+            && _reliefDeploymentSelection.SequenceEqual(selected.Select(squad => squad.Id)))
+            return;
+
+        _reliefDeploymentWorld = World;
+        _reliefDeploymentTick = World.Tick;
+        _reliefDeploymentSector = _siegeSector;
+        _reliefDeploymentSelection.Clear();
+        _reliefDeployments.Clear();
+        _reliefDeploymentBlocked.Clear();
+        if (selected.Count == 0)
+        {
+            if (PlanAutomaticRelief(_siegeSector) is { } deployment)
+                _reliefDeployments.Add(deployment);
+            return;
+        }
+
+        foreach (Squad squad in selected)
+        {
+            _reliefDeploymentSelection.Add(squad.Id);
+            if (!CanDeployRelief(squad, _siegeSector))
+                continue;
+
+            int preferred = _reliefDeployments.Count % 3;
+            bool assigned = false;
+            for (int offset = 0; offset < 3; offset++)
+            {
+                FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5 + (preferred + offset) % 3);
+                int eta = ReliefEta(squad, post, followCurrentPath: false);
+                if (eta < 0)
+                    continue;
+
+                _reliefDeployments.Add(new ReliefDeployment(squad, post, eta));
+                assigned = true;
+                break;
+            }
+
+            if (!assigned)
+                _reliefDeploymentBlocked.Add(squad.Id);
+        }
+    }
+
+    private string ReliefDeploymentSummary(bool automatic)
+    {
+        if (_reliefDeployments.Count == 0)
+        {
+            return _reliefDeploymentBlocked.Count > 0 ? Loc.F("{0}개 부대 경로 없음", _reliefDeploymentBlocked.Count)
+                : automatic ? Loc.T("투입 가능한 예비대 없음") : Loc.T("투입할 성 안의 근접 부대를 고른다");
+        }
+
+        if (automatic)
+        {
+            ReliefDeployment plan = _reliefDeployments[0];
+            return Loc.F("{0} ({1}명), 약 {2}초", Loc.Of(World.UnitTypeOf(plan.Squad).Names), plan.Squad.Alive, plan.Eta);
+        }
+
+        int firstEta = _reliefDeployments.Min(plan => plan.Eta);
+        string travel = Loc.F("{0}개 투입, 첫 도착 약 {1}초", _reliefDeployments.Count, firstEta);
+        return _reliefDeploymentBlocked.Count == 0 ? travel
+            : travel + "\n" + Loc.F("{0}개 부대 경로 없음", _reliefDeploymentBlocked.Count);
+    }
+
     private void DeployRelief(Squad squad, SiegeSector sector, FixVec2 post)
     {
         ReliefOrder order = _siegeReserves.GetValueOrDefault(squad.Id,
             new ReliefOrder(squad.Anchor, squad.Facing, sector, post, Returning: false));
         Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
         _siegeReserves[squad.Id] = order with { Sector = sector, Post = post, Returning = false };
+        _reliefDeploymentTick = int.MinValue / 2;
         _reliefDisplayTick = int.MinValue / 2;
     }
 
@@ -345,6 +429,7 @@ public partial class BattleScene
     {
         if (_siegeReserves.Remove(squadId))
         {
+            _reliefDeploymentTick = int.MinValue / 2;
             _reliefDisplayTick = int.MinValue / 2;
         }
     }

@@ -291,16 +291,16 @@ public partial class BattleScene
         List<Squad> selected = OwnSelected().ToList();
         bool canOrderSelection = _selectedSquads.Count == 0 || selected.Count > 0;
         bool gate = _siegeSector == SiegeSector.Gate;
-        Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve() : null;
+        if (defending && canOrderSelection)
+            PrepareReliefDeployments(selected);
+
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
         var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
         bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
-        bool canDeploySelected = defending && selected.Any(squad => CanDeployRelief(squad, _siegeSector));
         _siegeDetail.Text = selected.Count switch
         {
             0 when !canOrderSelection => Loc.T("지휘할 수 있는 부대가 없습니다."),
-            0 when relief is not null => ReserveSummary(relief),
-            0 when defending => Loc.T("투입 가능한 예비대 없음"),
+            _ when defending => ReliefDeploymentSummary(automatic: selected.Count == 0),
             0 => Loc.T("부대를 고르지 않으면 알맞은 부대를 보낸다"),
             1 => Loc.T("선택한 부대 1개"),
             _ => Loc.F("선택한 부대 {0}개", selected.Count),
@@ -323,7 +323,7 @@ public partial class BattleScene
         bool cannotStormGate = !defending && gate && selected.Count > 0 && !selected.Any(CanStormSelectedGate);
         bool cannotClimb = !defending && !gate && selected.Count > 0
             && !selected.Any(squad => !World.InsideWalls(squad.Anchor) && SiegeOrders.CanClimb(World.UnitTypeOf(squad)));
-        _siegeLead.Disabled = !canOrder || !canOrderSelection || (defending ? !canDeploySelected && relief is null
+        _siegeLead.Disabled = !canOrder || !canOrderSelection || (defending ? _reliefDeployments.Count == 0
             : gate ? cannotStormGate : cannotClimb || !SiegeOrders.WallEngines(World, _siegeSector).Any());
         if (cannotStormGate)
             _siegeLead.TooltipText = Loc.T("성문 돌파에 투입할 부대가 없다");
@@ -761,8 +761,18 @@ public partial class BattleScene
 
         string action = counter ? Loc.T("역습") : _siegeLead.Text;
         string sector = SiegeSectorName(_siegeSector);
-        _lastOrder = issued == 1 ? Loc.F("{0}, {1}, 부대 1개", action, sector)
+        string receipt = issued == 1 ? Loc.F("{0}, {1}, 부대 1개", action, sector)
             : Loc.F("{0}, {1}, {2}개 부대", action, sector, issued);
+        if (LocalSide == 1 && !counter)
+        {
+            if (_reliefDeploymentBlocked.Count > 0)
+                receipt = Loc.F("{0}, {1}개 부대는 경로 없음", receipt, _reliefDeploymentBlocked.Count);
+            ShowMoveReceipt(receipt, _reliefDeploymentBlocked);
+        }
+        else
+        {
+            _lastOrder = receipt;
+        }
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
     }
 
@@ -926,19 +936,10 @@ public partial class BattleScene
         return false;
     }
 
-    private string ReserveSummary(Squad squad) =>
-        Loc.F("투입 대기, {0} ({1}명)", Loc.Of(World.UnitTypeOf(squad).Names), squad.Alive);
-
     private bool HasSiegeCounterattackTarget()
     {
         FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
         return World.Squads.Any(s => SiegeCounterattack.CanTarget(World, s, _siegeSector, post));
-    }
-
-    private Squad? ChooseSiegeReserve()
-    {
-        FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, depth: 5);
-        return AvailableSiegeReserves(post, counter: false).FirstOrDefault();
     }
 
     private (Squad Reserve, Squad Enemy, Fix64 Seconds)? ChooseCounterReserve()
@@ -952,33 +953,31 @@ public partial class BattleScene
 
     private int IssueSiegeDefense(Squad[] selected, bool counter)
     {
+        if (!counter)
+        {
+            PrepareReliefDeployments(selected, force: true);
+            foreach (ReliefDeployment plan in _reliefDeployments)
+                DeployRelief(plan.Squad, _siegeSector, plan.Post);
+
+            if (_reliefDeployments.Count == 0)
+                ShowMoveReceipt(ReliefDeploymentSummary(automatic: selected.Length == 0), _reliefDeploymentBlocked);
+
+            return _reliefDeployments.Count;
+        }
+
         IEnumerable<Squad> candidates = selected;
         Squad? automaticTarget = null;
-        if (selected.Length == 0)
+        if (selected.Length == 0 && ChooseCounterReserve() is { } automatic)
         {
-            var automaticCounter = counter ? ChooseCounterReserve() : null;
-            Squad? reserve = counter ? automaticCounter?.Reserve : ChooseSiegeReserve();
-            if (reserve is not null)
-            {
-                automaticTarget = automaticCounter?.Enemy;
-                candidates = new[] { reserve };
-            }
+            automaticTarget = automatic.Enemy;
+            candidates = new[] { automatic.Reserve };
         }
 
         int issued = 0;
         foreach (Squad squad in candidates.Where(s => SiegeOrders.InGarrison(World, s)))
         {
             FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5 + issued % 3);
-            if (!counter)
-            {
-                if (!CanDeployRelief(squad, _siegeSector))
-                {
-                    continue;
-                }
-                DeployRelief(squad, _siegeSector, post);
-                issued++;
-            }
-            else if ((automaticTarget ?? SiegeCounterattack.FirstContact(World, squad, _siegeSector, post)?.Enemy) is { } enemy)
+            if ((automaticTarget ?? SiegeCounterattack.FirstContact(World, squad, _siegeSector, post)?.Enemy) is { } enemy)
             {
                 TakeOver(new[] { squad.Id });
                 _queue.Set(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) });

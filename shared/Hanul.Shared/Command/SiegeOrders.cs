@@ -219,15 +219,30 @@ public static class SiegeOrders
                 && FixVec2.DistanceSquared(foe.Anchor, s.Anchor) <= Fix64.FromInt(64)));
 
     /// <summary>Ranks available reserves by estimated travel time to the post.</summary>
-    public static IEnumerable<Squad> ReservesFor(BattleWorld world, FixVec2 post, bool counter) => AvailableReserves(world)
-        .Where(s => counter || FixVec2.DistanceSquared(s.Anchor, post) > Fix64.FromInt(9))
-        .Select(s => (Squad: s, Travel: world.SiegeReinforcementTravelSeconds(s, post)))
-        .Where(candidate => candidate.Travel < Fix64.MaxValue)
-        .OrderBy(candidate => candidate.Travel)
-        .ThenByDescending(candidate => candidate.Squad.Alive)
-        .ThenByDescending(candidate => candidate.Squad.Morale)
-        .ThenBy(candidate => candidate.Squad.Id)
-        .Select(candidate => candidate.Squad);
+    public static IEnumerable<Squad> ReservesFor(BattleWorld world, FixVec2 post, bool counter)
+    {
+        var route = new List<FixVec2>();
+        var ranked = new List<(Squad Squad, Fix64 Travel)>();
+        foreach (Squad squad in AvailableReserves(world))
+        {
+            if (!counter && FixVec2.DistanceSquared(squad.Anchor, post) <= Fix64.FromInt(9))
+                continue;
+
+            world.PreviewMarchRoute(squad, post, route);
+            if (route.Count == 0 || route[^1] != post)
+                continue;
+
+            Fix64 travel = world.SiegeReinforcementTravelSeconds(squad, post, plannedRoute: route);
+            if (travel < Fix64.MaxValue)
+                ranked.Add((squad, travel));
+        }
+
+        return ranked.OrderBy(candidate => candidate.Travel)
+            .ThenByDescending(candidate => candidate.Squad.Alive)
+            .ThenByDescending(candidate => candidate.Squad.Morale)
+            .ThenBy(candidate => candidate.Squad.Id)
+            .Select(candidate => candidate.Squad);
+    }
 
     public static bool ThreatIn(BattleWorld world, Squad enemy, SiegeSector sector) =>
         enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden && SectorOf(world, enemy.Anchor) == sector
