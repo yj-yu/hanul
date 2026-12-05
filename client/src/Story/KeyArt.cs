@@ -9,6 +9,10 @@ internal static class KeyArt
     internal const string Stars = "res://assets/keyart/opening-stars.webp";
     internal const string Eclipse = "res://assets/keyart/opening-eclipse.webp";
     internal const string Road = "res://assets/keyart/opening-road.webp";
+    internal const string SilentTowers = "res://assets/keyart/world-silent-towers.webp";
+    internal const string HeavenspireRaised = "res://assets/keyart/world-heavenspire-raised.webp";
+    internal const string Claimants = "res://assets/keyart/world-claimants.webp";
+    internal const string Strife = "res://assets/keyart/world-strife.webp";
 
     internal static ImageTexture? Load(string path)
     {
