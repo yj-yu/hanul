@@ -230,8 +230,11 @@ public sealed class UnitSprites
         // Story travel sheets share a floor anchor. Limit the join to the shoulders so arms and robes retain their motion.
         int start = preserveArmMotion ? size / 2 - 3 : size * 2 / 3;
         int end = preserveArmMotion ? size / 2 : size * 7 / 8;
-        byte[]? idleMask = preserveArmMotion ? new byte[size * size] : null;
-        byte[]? walkMask = preserveArmMotion ? new byte[size * size] : null;
+        // Idle-anchored civilian and commander sheets can also have a shifted walking silhouette.
+        // Keep the authored pose when pasting the idle layer would disconnect its upper body.
+        bool checkConnection = anchorIdle || preserveArmMotion;
+        byte[]? idleMask = checkConnection ? new byte[size * size] : null;
+        byte[]? walkMask = checkConnection ? new byte[size * size] : null;
         for (int row = 0; row < image.GetHeight(); row += size)
         {
             // Pick the row where the moving silhouette joins the fixed layer most cleanly.
