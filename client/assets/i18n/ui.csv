@@ -45,7 +45,12 @@ ko,en
  (흉터가 남았다), (it left a scar)
  {0}단, L{0}
  {0}일째 {1}, day {0} {1}
-"  /  ,/. 다른 고을  /  R/Shift+R 상납 몫  /  S 아전에게 맡기기  /  F 은 보내기  /  Tab 다음 쪽","  /  ,/. other town  /  R/Shift+R court share  /  S leave to clerks  /  F send silver  /  Tab next page"
+R 상납 늘리기,R Raise court share
+Shift+R 상납 줄이기,Shift+R Lower court share
+S 아전에게 맡기기,S Delegate to steward
+S 직접 챙기기,S Take back management
+F 은 {0} 보내기,F Send {0} silver
+보낼 은이 없습니다.,No silver to send.
 ", F 어울리는 자리, Enter 놓기",", F best-fitting spot, Enter place"
 ", {0} {1}짐",", {0}, {1} loads"
 ", {0} 솜씨가 수입을 키운다",", {0} skill raises the income"
@@ -231,13 +236,18 @@ Enter 꾸민다,Enter Set it in motion
 Enter 맡긴다,Enter Commission
 "Enter 반포/거두기  /  칙령은 날마다 은이 들고, 곳간이 비면 가장 비싼 것부터 멈춘다  /  거둔 칙령은 한동안 다시 펼 수 없다  /  Tab 다음 쪽",Enter enact/revoke  /  edicts cost silver every day and the dearest stop first when the treasury runs dry  /  a revoked edict cannot be re-enacted for a while  /  Tab next page
 Enter 선포,Enter to declare
-Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기  /  같은 갈래의 시책은 하나만,Enter enact/repeal  /  ←→ change tax rate  /  one policy per group
+Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기,Enter enact or repeal  /  ←→ change tax rate
+같은 갈래의 시책은 하나만 펼 수 있습니다.,You can enact one policy per group.
 "Enter 열기 / 키우기  /  X 팔기 (값의 절반)  /  사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다  /  Tab 다음 쪽","Enter open / grow  /  X sell (half the price)  /  a business earns silver every day, and on your death your spouse or eldest takes it over  /  Tab next page"
 Enter 이 교리에 학문 모으기  /  교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T)  /  마지막 교리가 천추의 대업을 연다  /  Tab 다음 쪽,Enter study this doctrine  /  enough doctrines open a new cultural age with room for more traditions (Shift+T)  /  the last one unlocks the Heavenspire wonder  /  Tab next page
 "Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험  /  X 그만두기  /  단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다  /  Tab 다음 쪽","Enter take up this calling / sit the next rank's test if it is yours  /  X give it up  /  each rank brings a title, a wage, work only it can do and better odds in its skill  /  Tab next page"
 "Enter 주막 안으로, Esc 닫기","Enter into the tavern, Esc close"
-"Enter 짓기  /  X 공사 멈추기  /  구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다",Enter build  /  X stop work  /  districts grow with the town; workshops take slots inside districts
-Enter 특허장  /  X 특허 거두기  /  K 해산  /  조합은 계층이 크고 공방이 많으면 스스로 선다,Enter charter  /  X revoke  /  K disband  /  guilds form on their own when a class is large and its workshops many
+Enter 짓기,Enter Build
+Enter 증축,Enter Expand
+X 공사 중단,X Stop work
+"구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다","Growing towns gain districts, and workshops use slots within them."
+Enter 특허장  /  X 특허 거두기  /  K 해산,Enter charter  /  X revoke  /  K disband
+조합은 계층이 크고 공방이 많으면 스스로 선다,Guilds form when their class is large and has many workshops.
 Enter 퍼뜨린다,Enter Spread it
 Enter:계속|G:도감,Enter:Continue|G:Codex
 Enter:다시 싸우기|Esc:메뉴,Enter:Fight again|Esc:Menu
@@ -252,7 +262,8 @@ Godot 엔진 라이선스 전문,"Godot Engine licence, in full"
 H 성전 (신앙심 {0}),H holy war ({0} piety)
 H로 {0}에게 성전을 선포할 수 있다 (신앙심 {1}),Press H to call a holy war on {0} ({1} piety)
 J로 영주를 섬기거나 K로 의뢰를 맡는다,"Swear to a lord with J, or take a contract with K"
-K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)  /  상단은 상인이 많고 장사가 되는 고을에 스스로 선다,K seize hoarded grain  /  L levy the house (once a season)  /  houses rise by themselves where merchants are many and trade is good
+K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번),K seize hoarded grain  /  L levy the house (once a season)
+상단은 상인이 많고 장사가 되는 고을에 스스로 선다,Merchant houses form in thriving trade towns.
 "Kenney, Pixel UI Pack, Interface Sounds 외, CC0 (공유 저작물)","Kenney, Pixel UI Pack, Interface Sounds and more, CC0 (public domain)"
 "L 충성, S 은, J 출사","L loyalty, S silver, J service"
 "LB, RB, 문화 기술","LB, RB, Culture skills"

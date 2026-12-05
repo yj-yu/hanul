@@ -400,8 +400,14 @@ public partial class CityPanel : Panel
                 Notice(city.Steward ? Loc.T("아전에게 맡기던 일을 직접 챙긴다") : Loc.T("고을 일을 아전에게 맡긴다"));
                 return true;
             case Key.F:
-                _run.CityFund(_region, FundSilver);
-                Notice(Loc.F("고을 곳간에 은 {0}을 보낸다", FundSilver));
+                int silver = CityFundingAmount(world);
+                if (silver == 0)
+                {
+                    Notice(Loc.T("보낼 은이 없습니다."));
+                    return true;
+                }
+                _run.CityFund(_region, silver);
+                Notice(Loc.F("고을 곳간에 은 {0}을 보낸다", silver));
                 GameAudio.Play("handleCoins1", -6f, 100);
                 return true;
             default:
@@ -569,6 +575,44 @@ public partial class CityPanel : Panel
         Notice(Loc.F("공사를 시작한다: {0}", WorkName(world, city, work, def, target)));
         GameAudio.Play("handleCoins1", -6f, 100);
         return true;
+    }
+
+    private static string BuildAction(CampaignWorld world, City city, int row, bool governs)
+    {
+        if (!governs || row < 0)
+            return string.Empty;
+
+        int kind = row / Stride;
+        if (kind == RowProject)
+            return Loc.T("X 공사 중단") + PanelChrome.ActionSeparator;
+
+        var (work, definition, target) = Work(world, city, kind, row % Stride);
+        if (world.WorkObstacle(city, work, definition, target) is not null)
+            return string.Empty;
+
+        return (work == CityWorkKind.Level ? Loc.T("Enter 증축") : Loc.T("Enter 짓기")) + PanelChrome.ActionSeparator;
+    }
+
+    private int CityFundingAmount(CampaignWorld world)
+    {
+        int player = _run!.PlayerId;
+        int hero = CampaignWorld.HeroOf(player);
+        int available = hero >= 0 ? world.CharacterById(hero)?.Silver ?? 0
+            : (uint)player < world.Factions.Count ? world.Factions[player].Silver : 0;
+        return Math.Clamp(available, 0, FundSilver);
+    }
+
+    private string GovernanceActions(CampaignWorld world, City city)
+    {
+        string actions = string.Empty;
+        if (city.Remit < 100)
+            actions += PanelChrome.ActionSeparator + Loc.T("R 상납 늘리기");
+        if (city.Remit > 0)
+            actions += PanelChrome.ActionSeparator + Loc.T("Shift+R 상납 줄이기");
+        actions += PanelChrome.ActionSeparator + (city.Steward ? Loc.T("S 직접 챙기기") : Loc.T("S 아전에게 맡기기"));
+        if (CityFundingAmount(world) is > 0 and var silver)
+            actions += PanelChrome.ActionSeparator + Loc.F("F 은 {0} 보내기", silver);
+        return actions;
     }
 
     private bool OfficesKey(InputEventKey key, CampaignWorld world, City city)
@@ -783,6 +827,7 @@ public partial class CityPanel : Panel
             SetFestivalContest(world, -1);
             PaintCityHeader(Loc.T("고을이 없다"), string.Empty);
             _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
+            SetCityActions(string.Empty);
             Lay();
             return;
         }
@@ -903,30 +948,37 @@ public partial class CityPanel : Panel
             _detail.Text = MarketFoodPurchaseLine(purchase) + storage + "\n" + _detail.Text;
         }
 
-        string common = Loc.T("  /  ,/. 다른 고을  /  R/Shift+R 상납 몫  /  S 아전에게 맡기기  /  F 은 보내기  /  Tab 다음 쪽");
-        _footer!.Text = _page switch
+        string common = governs ? GovernanceActions(world, city) : string.Empty;
+        string footer = (_page switch
         {
-            Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다") + common,
+            Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다"),
             Page.Market => (_workMarketLink is null ? string.Empty : Loc.T("M 건설 장부로") + PanelChrome.ActionSeparator) + MarketFoodActions()
-                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다")
-                + (governs ? common : string.Empty),
+                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다"),
             Page.Build => (shortageCommodity < 0 ? string.Empty : Loc.T("M 부족 자재 시세") + PanelChrome.ActionSeparator)
-                + Loc.T("Enter 짓기  /  X 공사 멈추기  /  구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
-            Page.Offices => Loc.T("Enter 고을 아전 들이기  /  P 조정 사람 앉히기  /  X 자리 비우기") + common,
-            Page.Policies => Loc.T("Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기  /  같은 갈래의 시책은 하나만") + common,
-            Page.Houses => Loc.T("K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)  /  상단은 상인이 많고 장사가 되는 고을에 스스로 선다") + common,
-            Page.Roads => (row >= 0 && governs && CanSetGate(world, row, world.Ways[row].Toll)
-                ? Loc.T("←→ 세율 고르기  /  Enter 시행") : string.Empty) + common,
-            _ => Loc.T("Enter 특허장  /  X 특허 거두기  /  K 해산  /  조합은 계층이 크고 공방이 많으면 스스로 선다") + common,
-        };
+                + BuildAction(world, city, row, governs) + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
+            Page.Offices => governs ? Loc.T("Enter 고을 아전 들이기  /  P 조정 사람 앉히기  /  X 자리 비우기") : string.Empty,
+            Page.Policies => (governs ? Loc.T("Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기") + PanelChrome.ActionSeparator : string.Empty)
+                + Loc.T("같은 갈래의 시책은 하나만 펼 수 있습니다."),
+            Page.Houses => (governs ? Loc.T("K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)") + PanelChrome.ActionSeparator : string.Empty)
+                + Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
+            Page.Roads => row >= 0 && governs && CanSetGate(world, row, world.Ways[row].Toll)
+                ? Loc.T("←→ 세율 고르기  /  Enter 시행") : string.Empty,
+            _ => (governs ? Loc.T("Enter 특허장  /  X 특허 거두기  /  K 해산") + PanelChrome.ActionSeparator : string.Empty)
+                + Loc.T("조합은 계층이 크고 공방이 많으면 스스로 선다"),
+        }) + common;
         Lay();
-        if (_footer.Text != _actionsFor)
-        {
-            _actionsFor = _footer.Text;
-            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "Esc");
-        }
-
+        SetCityActions(footer);
         PaintTabs();
+    }
+
+    private void SetCityActions(string footer)
+    {
+        _footer!.Text = footer;
+        if (footer == _actionsFor)
+            return;
+
+        _actionsFor = footer;
+        PanelChrome.FillActions(_actions!, footer, "Tab", "Esc");
     }
 
     private void Row(int id, Color tint, params string[] cells)
