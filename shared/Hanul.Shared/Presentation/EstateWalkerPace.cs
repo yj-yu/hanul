@@ -5,6 +5,19 @@ public static class EstateWalkerPace
 {
     private const float TurnPoint = 0.8f;
 
+    /// <summary>Keep the visual stride within the 24-pixel WalkPose cycle, even in long-running estates.</summary>
+    public static float AdvanceStride(float previous, float step, bool moving, float maxStep)
+    {
+        float phase = float.IsFinite(previous) && previous >= 0f ? previous % 24f : 0f;
+        // A rest pose or a discontinuous sample must not advance the walking animation.
+        if (!moving || !float.IsFinite(step) || step < 0f || step > maxStep)
+        {
+            return phase;
+        }
+
+        return (phase + step) % 24f;
+    }
+
     public static (float Offset, bool Moving, bool Left) Sample(float phase, float reach)
     {
         float sway = MathF.Sin(phase);
