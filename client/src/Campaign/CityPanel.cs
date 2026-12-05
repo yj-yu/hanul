@@ -64,6 +64,7 @@ public partial class CityPanel : Panel
     }
 
     private CampaignRun? _run;
+    private bool _deliveryPaneOpen;
     private Page _page;
     private int _selected;
     private int _scroll;
@@ -219,10 +220,10 @@ public partial class CityPanel : Panel
     public void Open(CampaignRun run, int region, bool showConstruction = false)
     {
         ArgumentNullException.ThrowIfNull(run);
+        _deliveryPaneOpen = true;
         if (!ReferenceEquals(run, _run) || region != _region)
         {
             _workCancelCard?.Close();
-            _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
             _workDelivery = null;
             _workDistrictLink = null;
@@ -265,10 +266,10 @@ public partial class CityPanel : Panel
 
     public void Close()
     {
+        _deliveryPaneOpen = false;
         CloseQuickMenu();
         _workCancelCard?.Close();
         _purchaseCard?.Close();
-        _run?.CancelMarketDeliveryWait(_region);
         _workMarketLink = null;
         _workDelivery = null;
         _workDistrictLink = null;
@@ -291,6 +292,8 @@ public partial class CityPanel : Panel
             _tween = null;
         }));
     }
+
+    internal bool ShowsDeliveryAt(int region) => _deliveryPaneOpen && Visible && _region == region;
 
     /// <summary>Turns to a page by number: 0 overview through 7 roads.</summary>
     public void ShowPage(int page)
@@ -507,7 +510,6 @@ public partial class CityPanel : Panel
         int next = towns[((at < 0 ? 0 : at + step) % towns.Count + towns.Count) % towns.Count];
         if (next != _region)
         {
-            _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
             _workDelivery = null;
             _workDistrictLink = null;
@@ -1237,7 +1239,7 @@ public partial class CityPanel : Panel
         var receipt = run.MarketDeliveryReceiptAt(_region);
         string viewed = next is { } shipment ? MarketDeliveryEstimate(world, run, shipment, work) : string.Empty;
         if (receipt is { } received && received.Commodity == commodity)
-            viewed = MarketDeliveryReceiptLine(world, received.Commodity, received.Units);
+            viewed = run.MarketDeliveryReceiptLine(received.Commodity, received.Units);
         else if (viewed.Length == 0 && work is { Shortage: > 0 })
             viewed = Loc.F("{0} 입고 예정 없음", world.CommodityList[commodity].Names.Local());
 
@@ -1250,7 +1252,7 @@ public partial class CityPanel : Panel
                 : Loc.F("{0} 입고를 기다리는 중", goods);
         }
         else if (receipt is { } previous && previous.Commodity != commodity)
-            status = MarketDeliveryReceiptLine(world, previous.Commodity, previous.Units);
+            status = run.MarketDeliveryReceiptLine(previous.Commodity, previous.Units);
 
         bool waitButton = wait is not null || (next is not null && run.CanWaitAtSettlement(_region)
             && (_page != Page.Build || work is { Shortage: > 0 }));
@@ -1295,17 +1297,6 @@ public partial class CityPanel : Panel
         _detail.MaxLinesVisible = show ? Math.Max(1, (int)((DetailHeight - extra) / lineHeight)) : -1;
         _detail.Size = new Vector2(PanelWidth - 24, DetailHeight - extra);
         _detail.MouseFilter = show ? MouseFilterEnum.Pass : MouseFilterEnum.Ignore;
-    }
-
-    private static string MarketDeliveryReceiptLine(CampaignWorld world, int commodity, int posted)
-    {
-        string goods = world.CommodityList[commodity].Names.Local();
-        return posted switch
-        {
-            > 0 => Loc.F("입고 완료, {0} {1}짐", goods, posted),
-            < 0 => Loc.F("도적 습격으로 입고되지 않았다, {0} {1}짐", goods, -posted),
-            _ => Loc.F("{0} 입고가 취소됐습니다.", goods),
-        };
     }
 
     private static string MarketDeliveryEstimate(CampaignWorld world, CampaignRun run, Passer shipment, CityWorkStockNeed? work)

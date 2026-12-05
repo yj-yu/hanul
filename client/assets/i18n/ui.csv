@@ -3153,6 +3153,7 @@ E 물때표 읽기,E Read tide staff
 약 {0}시간 {1}분,About {0}h {1}m
 입고 기다리기,Wait for delivery
 {0} 입고를 기다리는 중,Waiting for {0} delivery
+{0} 입고 대기,Awaiting {0} delivery
 "{0} 입고 대기 중, 약 {1}시간","Waiting for {0} delivery, about {1}h"
 대기 취소,Cancel wait
 "입고 완료, {0} {1}짐","Received, {1} loads of {0}"
