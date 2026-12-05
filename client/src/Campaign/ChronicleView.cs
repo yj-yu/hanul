@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Shared.Presentation;
@@ -24,6 +25,7 @@ public sealed partial class ChronicleView : Panel
     private static readonly string[] TabNames = { "전체", "우리 일", "전쟁", "조정과 외교", "내정", "인물" };
 
     private readonly VBoxContainer _rows = new();
+    private readonly Dictionary<ChronicleEntry, Control> _entryRows = new();
     private HBoxContainer? _tabs;
     private LineEdit? _filter;
     private Button? _routineButton;
@@ -40,7 +42,7 @@ public sealed partial class ChronicleView : Panel
     public event Action<int>? MapRequested;
 
     /// <summary>Raised when the player asks to see a named person's relations.</summary>
-    public event Action<int>? PersonRequested;
+    public event Action<int, Action>? PersonRequested;
 
     /// <summary>Builds the panel, hidden.</summary>
     public void Build(float centerX, Func<int, string?> regionName, Func<int, string?> personName)
@@ -149,6 +151,7 @@ public sealed partial class ChronicleView : Panel
 
         PanelChrome.PaintTabs(_tabs, _tab);
         _drawn = _book.Version;
+        _entryRows.Clear();
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);
@@ -187,7 +190,9 @@ public sealed partial class ChronicleView : Panel
                 _rows.AddChild(DayHeading(today));
             }
 
-            _rows.AddChild(Row(entry));
+            Control row = Row(entry);
+            _entryRows.Add(entry, row);
+            _rows.AddChild(row);
             shown++;
         }
 
@@ -251,7 +256,7 @@ public sealed partial class ChronicleView : Panel
         account.AddThemeConstantOverride("separation", 2);
         account.AddChild(text);
         row.AddChild(account);
-        if (PeopleActions(entry.NamedPeople) is { } people)
+        if (PeopleActions(entry, row) is { } people)
         {
             account.AddChild(people);
         }
@@ -269,10 +274,10 @@ public sealed partial class ChronicleView : Panel
         return row;
     }
 
-    private HFlowContainer? PeopleActions(IReadOnlyList<int> people)
+    private HFlowContainer? PeopleActions(ChronicleEntry entry, Control row)
     {
         HFlowContainer? actions = null;
-        foreach (int person in people)
+        foreach (int person in entry.NamedPeople)
         {
             if (_personName?.Invoke(person) is not { } name)
             {
@@ -285,10 +290,40 @@ public sealed partial class ChronicleView : Panel
             link.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             link.MouseDefaultCursorShape = CursorShape.PointingHand;
             link.TooltipText = Loc.T("관계도") + "\n" + name;
-            link.Pressed += () => PersonRequested?.Invoke(person);
+            link.Pressed += () =>
+            {
+                int previousScroll = _scroll!.ScrollVertical;
+                float rowOffset = row.Position.Y - previousScroll;
+                PersonRequested?.Invoke(person, () => ReturnToEntry(entry, previousScroll, rowOffset));
+            };
             actions.AddChild(link);
         }
 
         return actions;
+    }
+
+    private void ReturnToEntry(ChronicleEntry entry, int previousScroll, float rowOffset)
+    {
+        if (_book is null || _dayOf is null)
+        {
+            return;
+        }
+
+        Open(_book, _dayOf);
+        _ = RestoreReadingPosition(entry, previousScroll, rowOffset);
+    }
+
+    private async Task RestoreReadingPosition(ChronicleEntry entry, int previousScroll, float rowOffset)
+    {
+        // Let Godot lay out the rebuilt rows and update the scrollbar before restoring the position.
+        var tree = GetTree();
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (IsInstanceValid(this) && IsOpen && _scroll is { } scroll)
+        {
+            scroll.ScrollVertical = _entryRows.TryGetValue(entry, out Control? row)
+                ? Mathf.RoundToInt(row.Position.Y - rowOffset)
+                : previousScroll;
+        }
     }
 }

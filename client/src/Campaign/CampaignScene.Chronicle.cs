@@ -42,9 +42,9 @@ public partial class CampaignScene
                 book.Close();
                 OpenRoadMap(region);
             };
-            book.PersonRequested += person =>
+            book.PersonRequested += (person, returnToRecord) =>
             {
-                if (_run is { } run && _peoplePanel?.OpenRelations(run, person) == true)
+                if (_run is { } run && _peoplePanel?.OpenRelations(run, person, returnToRecord) == true)
                 {
                     book.Close();
                 }
