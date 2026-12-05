@@ -1427,8 +1427,8 @@ public partial class FieldView : Control
     // Use the same 24-pixel gait cycle as UnitSprites.WalkFrame and the town walker.
     private void AdvanceFieldStride(float distance)
     {
-        bool onLand = !_sea && !(_way >= 0 && _waySea);
-        if (FieldStepCadence.Advance(ref _walked, distance, onLand))
+        // A tidal shore path is still a road on foot; only a boat carries the hero.
+        if (FieldStepCadence.Advance(ref _walked, distance, onLand: !_sea))
         {
             GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.06f, first: 0);
         }
