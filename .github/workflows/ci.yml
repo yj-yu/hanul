@@ -71,6 +71,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test saga prerequisite validation
+        run: node --test tools/content-check/saga-prerequisites.test.mjs
       - name: Validate JSON packs against schema
         run: node tools/content-check/check.mjs content
       - name: Every client string has an English line
