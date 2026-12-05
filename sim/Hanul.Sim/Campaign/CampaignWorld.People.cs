@@ -1681,11 +1681,30 @@ public sealed partial class CampaignWorld
         Record(person, DeedKind.Recruited, f);
     }
 
+    public bool CanAppoint(int faction, Character person, CharacterPost post, int target)
+    {
+        if (!ValidFaction(faction) || !person.IsAlive || person.Faction != faction || !AdultPost(person.Post))
+        {
+            return false;
+        }
+
+        return post switch
+        {
+            CharacterPost.General => ArmyById(target) is { IsAlive: true, Militia: false, Node: >= 0 } army
+                && army.Faction == faction && army.State != ArmyState.InBattle && army.General != person.Id
+                && (_regions[army.Node].Owner == faction || LocationOf(person) == army.Node),
+            CharacterPost.Governor => target >= 0 && target < _regions.Length && _regions[target].Owner == faction
+                && person.Post != CharacterPost.Ruler && person.Governs != target,
+            CharacterPost.Courtier => person.Army >= 0 || person.Governs >= 0,
+            _ => false,
+        };
+    }
+
     private void Appoint(AppointCommand command)
     {
         int f = command.PlayerId;
         Character? person = CharacterById(command.CharacterId);
-        if (!ValidFaction(f) || person is null || !person.IsAlive || person.Faction != f || !AdultPost(person.Post))
+        if (person is null || !CanAppoint(f, person, command.Post, command.Target))
         {
             return;
         }
@@ -1694,17 +1713,7 @@ public sealed partial class CampaignWorld
         {
             case CharacterPost.General:
             {
-                Army? army = ArmyById(command.Target);
-                if (army is null || !army.IsAlive || army.Militia || army.Faction != f || army.State == ArmyState.InBattle || army.Node < 0 || army.General == person.Id)
-                {
-                    return;
-                }
-
-                if (_regions[army.Node].Owner != f && LocationOf(person) != army.Node)
-                {
-                    return;
-                }
-
+                Army army = ArmyById(command.Target)!;
                 Character? previous = CharacterById(army.General);
                 if (previous is not null && previous.IsAlive)
                 {
@@ -1733,11 +1742,6 @@ public sealed partial class CampaignWorld
             case CharacterPost.Governor:
             {
                 int r = command.Target;
-                if (r < 0 || r >= _regions.Length || _regions[r].Owner != f || person.Post == CharacterPost.Ruler || person.Governs == r)
-                {
-                    return;
-                }
-
                 Character? previous = GovernorOf(r);
                 if (previous is not null)
                 {
@@ -1756,11 +1760,6 @@ public sealed partial class CampaignWorld
 
             case CharacterPost.Courtier:
             {
-                if (person.Army < 0 && person.Governs < 0)
-                {
-                    return;
-                }
-
                 int where = LocationOf(person);
                 Unseat(person);
                 person.Region = where >= 0 ? where : Math.Max(0, CapitalOf(f));
@@ -1778,43 +1777,37 @@ public sealed partial class CampaignWorld
         }
     }
 
+    public bool CanProposeCourtMarriage(int faction, Character first, Character second) =>
+        CanArrangeMarriage(faction, first, second) && !IsHero(first.Id) && !IsHero(second.Id);
+
+    private bool CanArrangeMarriage(int faction, Character first, Character second)
+    {
+        if (!ValidFaction(faction) || first.Id == second.Id || !first.IsAlive || !second.IsAlive
+            || (first.Faction != faction && second.Faction != faction)
+            || (first.Faction != faction && !Marriageable(first)) || (second.Faction != faction && !Marriageable(second))
+            || first.Post is CharacterPost.Child or CharacterPost.Prisoner
+            || second.Post is CharacterPost.Child or CharacterPost.Prisoner
+            || first.Spouse >= 0 || second.Spouse >= 0 || first.Sex == second.Sex
+            || !first.IsAdultAt(Day, DaysPerYear) || !second.IsAdultAt(Day, DaysPerYear) || AreKin(first, second))
+        {
+            return false;
+        }
+
+        Character other = second.Faction != faction ? second : first.Faction != faction ? first : second;
+        return Day - other.LastApproach >= RefusalDays;
+    }
+
     private void ProposeMarriage(ProposeMarriageCommand command)
     {
         int f = command.PlayerId;
         Character? a = CharacterById(command.CharacterId);
         Character? b = CharacterById(command.SpouseId);
-        if (!ValidFaction(f) || a is null || b is null || a.Id == b.Id || !a.IsAlive || !b.IsAlive)
-        {
-            return;
-        }
-
-        if (a.Faction != f && b.Faction != f)
-        {
-            return;
-        }
-
-        // The other party is a drifter or a grown member of another court: never its ruler, a child or a prisoner.
-        if ((a.Faction != f && !Marriageable(a)) || (b.Faction != f && !Marriageable(b)))
-        {
-            return;
-        }
-
-        if (a.Post is CharacterPost.Child or CharacterPost.Prisoner || b.Post is CharacterPost.Child or CharacterPost.Prisoner)
-        {
-            return;
-        }
-
-        if (a.Spouse >= 0 || b.Spouse >= 0 || a.Sex == b.Sex || !a.IsAdultAt(Day, DaysPerYear) || !b.IsAdultAt(Day, DaysPerYear) || AreKin(a, b))
+        if (a is null || b is null || !CanArrangeMarriage(f, a, b))
         {
             return;
         }
 
         Character other = b.Faction != f ? b : a.Faction != f ? a : b;
-        if (Day - other.LastApproach < RefusalDays)
-        {
-            return;
-        }
-
         if (IsHero(a.Id) || IsHero(b.Id))
         {
             // A played hero, on the road or sworn to this very court, marries by their own choice, not a court's envoys.
