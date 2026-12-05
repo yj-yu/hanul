@@ -166,6 +166,41 @@ public sealed class CampaignCityTests
     }
 
     [Fact]
+    public void QueuedMaterialForecastAccountsForEarlierWorkAndWorkshopLevels()
+    {
+        CampaignWorld world = Border(3).World;
+        City city = world.CityAt(world.CapitalOf(0))!;
+        int definition = Enumerable.Range(0, world.WorkshopList.Count).First(i => world.WorkshopList[i].Materials.Count > 0);
+        var material = world.WorkshopList[definition].Materials.First();
+        int commodity = world.CommodityIndexOf(material.Commodity);
+        int district = world.DistrictIndexOf(world.WorkshopList[definition].District);
+        city.Districts.Add(new CityDistrict(district));
+        var workshop = new CityWorkshop(definition, city.Districts.Count - 1) { Level = 1 };
+        int target = city.Workshops.Count;
+        city.Workshops.Add(workshop);
+        var first = new CityProject { Kind = CityWorkKind.Level, Def = definition, Target = target, Days = 10, DaysLeft = 2, Done = 500 };
+        var second = new CityProject { Kind = CityWorkKind.Level, Def = definition, Target = target, Days = 10, DaysLeft = 10 };
+        city.Projects.Clear();
+        city.Projects.AddRange([first, second]);
+
+        long previousDay = (long)material.Amount * 1000 * 3 / 2 / 10;
+        long previousRemaining = previousDay * 1500 / 1000;
+        long nextDay = (long)material.Amount * 1000 * 4 / 2 / 10;
+        long stock = previousRemaining + nextDay / 2;
+        city.Stock[commodity] = stock;
+        QueuedCityMaterialNeed forecast = Assert.Single(world.QueuedCityWorkNeeds(city, second), need => need.Commodity == commodity);
+        Assert.Equal(previousRemaining, forecast.EarlierWork);
+        Assert.Equal(nextDay, forecast.RequiredPerDay);
+        Assert.Equal(nextDay - nextDay / 2, forecast.Shortage);
+        Assert.Equal(stock, city.Stock[commodity]);
+
+        city.Projects.Remove(first);
+        workshop.Level++;
+        Assert.Empty(world.QueuedCityWorkNeeds(city, second));
+        Assert.Equal(nextDay, world.CurrentCityWorkNeed(city.Region, commodity)!.Value.RequiredPerDay);
+    }
+
+    [Fact]
     public void CityOrderReceiptDistinguishesAnAcceptedCommandFromARejectedOne()
     {
         var simulation = Border(3);

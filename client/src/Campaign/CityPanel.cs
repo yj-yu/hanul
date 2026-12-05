@@ -520,18 +520,24 @@ public partial class CityPanel : Panel
         {
             Turn(Page.Build);
             _workDelivery = (link.Project, link.Commodity);
-            if (_filter is not null)
-                _filter.Text = world.CityAt(_region)?.Projects.FirstOrDefault() == link.Project ? link.BuildFilter : string.Empty;
-            Refresh();
             int index = world.CityAt(_region)?.Projects.IndexOf(link.Project) ?? -1;
-            _selected = index >= 0 ? _rows.IndexOf(index) : -1;
+            if (_filter is not null)
+                _filter.Text = index >= 0 ? link.BuildFilter : string.Empty;
+            Refresh();
+            _selected = index >= 0 ? _rows.IndexOf(RowProject * Stride + index) : -1;
+            if (index >= 0 && _selected < 0 && _filter!.Text.Length > 0)
+            {
+                _filter.Text = string.Empty;
+                Refresh();
+                _selected = _rows.IndexOf(RowProject * Stride + index);
+            }
         }
         else if (_page == Page.Build && Picked(out int row) && world.CityAt(_region) is { } city)
         {
-            if (BuildProjectShown(row) is not { } project || city.Projects.FirstOrDefault() != project)
+            if (BuildProjectShown(row) is not { } project || !city.Projects.Contains(project))
                 return false;
 
-            commodity = WorkMarketCommodity(world, city, row);
+            commodity = WorkMarketCommodity(world, city, project, world.QueuedCityWorkNeeds(city, project));
             if (commodity < 0)
                 return false;
 
@@ -549,15 +555,6 @@ public partial class CityPanel : Panel
         GameAudio.Play("bookFlip1", -10f, 60);
         Refresh(focusCommodity: commodity);
         return true;
-    }
-
-    private static int WorkMarketCommodity(CampaignWorld world, City city, int row)
-    {
-        if (row != RowProject * Stride || city.Projects.Count == 0)
-            return -1;
-
-        int commodity = city.Projects[0].Lacking;
-        return world.CurrentCityWorkNeed(city.Region, commodity) is { Shortage: > 0 } ? commodity : -1;
     }
 
     private int WorkDeliveryCommodity(City city, int row, int shortageCommodity)
@@ -1067,10 +1064,13 @@ public partial class CityPanel : Panel
             _gateDraft = null;
         }
 
-        int shortageCommodity = _page == Page.Build ? WorkMarketCommodity(world, city, row) : -1;
+        CityProject? selectedWork = _page == Page.Build ? BuildProjectShown(row) : null;
+        IReadOnlyList<QueuedCityMaterialNeed> queuedNeeds = selectedWork is not null ? world.QueuedCityWorkNeeds(city, selectedWork) : [];
+        int shortageCommodity = selectedWork is not null ? WorkMarketCommodity(world, city, selectedWork, queuedNeeds) : -1;
         int deliveryCommodity = _page switch
         {
             Page.Market => row,
+            Page.Build when queuedNeeds.Count > 0 => -1,
             Page.Build => WorkDeliveryCommodity(city, row, shortageCommodity),
             _ => -1,
         };
@@ -1093,6 +1093,15 @@ public partial class CityPanel : Panel
             _detail.Text = Loc.F("{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}", world.CommodityList[deliveryCommodity].Names.Local(),
                 CityText.MaterialQuantity(need.RequiredPerDay), CityText.MaterialQuantity(need.OnHand),
                 CityText.MaterialQuantity(need.Shortage)) + "\n" + _detail.Text;
+        }
+        else if (queuedNeeds.Count > 0)
+        {
+            _detail.Text = QueuedWorkMaterialDetail(world, queuedNeeds) + _detail.Text;
+        }
+        else if (_page == Page.Market && _workMarketLink is { } queued && queued.Commodity == row)
+        {
+            var matching = world.QueuedCityWorkNeeds(city, queued.Project).Where(need => need.Commodity == row).ToArray();
+            _detail.Text = QueuedWorkMaterialDetail(world, matching) + _detail.Text;
         }
         if (market is { BlockedRoads: > 0 } supply)
         {
@@ -1129,7 +1138,8 @@ public partial class CityPanel : Panel
             Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다"),
             Page.Market => (_workMarketLink is null ? string.Empty : Loc.T("M 건설 장부로") + PanelChrome.ActionSeparator) + MarketFoodActions()
                 + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다"),
-            Page.Build => (shortageCommodity < 0 ? string.Empty : Loc.T("M 부족 자재 시세") + PanelChrome.ActionSeparator)
+            Page.Build => (shortageCommodity < 0 ? string.Empty : (queuedNeeds.Count > 0 ? Loc.T("M 대기 공사 자재 시세") : Loc.T("M 부족 자재 시세"))
+                + PanelChrome.ActionSeparator)
                 + WorkPlanningActions(world, city, row) + BuildAction(world, city, row, governs)
                 + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
             Page.Offices => office.Actions,
