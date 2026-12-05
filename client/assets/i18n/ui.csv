@@ -5054,6 +5054,11 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 성문 진입 중 {0}개 부대,Squads entering the gate ({0})
 클릭하면 성문에 접근하거나 진입 중인 부대를 모두 선택합니다.,Click to select all squads approaching or entering the gate.
 성문 돌파 부대 {0}개 선택,Gate assault squads selected ({0})
+클릭하면 이 성벽을 우회 중인 부대를 모두 선택합니다.,Click to select all squads assigned to climb this wall.
+접근 {0}개,Approaching {0}
+대기 {0}개,Waiting {0}
+건너는 중 {0}개,Crossing {0}
+{0} 우회 부대 {1}개 선택,Squads selected for {0} ({1})
 이미 성문 돌파를 지시한 부대입니다.,Those squads already have a gate assault order.
 "{0}개 부대 이동, {1}개는 경로 없음","{0} squads moving, {1} have no route"
 절벽 가장자리에서 멈춤,March stops at the cliff edge
