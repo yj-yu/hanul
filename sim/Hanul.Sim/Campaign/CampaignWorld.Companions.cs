@@ -131,7 +131,9 @@ public sealed partial class CampaignWorld
         person.ChangeRelation(hero.Id, 20);
         hero.Fame += 2;
         person.Loyalty = Character.MaxLoyalty;
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SwornKinship, LocationOf(hero), -1, -1, hero.Faction, hero.Id, person.Id));
+        int region = LocationOf(hero);
+        RememberSwearingKinship(hero, person, region);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SwornKinship, region, -1, -1, hero.Faction, hero.Id, person.Id));
         Record(hero, DeedKind.SworeKinship, person.Id);
         Record(person, DeedKind.SworeKinship, hero.Id);
     }
@@ -590,9 +592,10 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            person.Victories++;
+            CreditCharacterVictory(person);
             person.Fame += 3;
             person.Silver += VictorySpoils / 3;
+            RememberFightingBeside(general, person, region, won: true);
             person.ChangeRelation(general.Id, 3);
             general.ChangeRelation(person.Id, 2);
             if (person.Victories % 2 == 0)
@@ -622,6 +625,7 @@ public sealed partial class CampaignWorld
             person.Fame = Math.Max(0, person.Fame - 1);
             AddStress(person, 6);
             Record(person, DeedKind.Defeat, region);
+            RememberFightingBeside(general, person, region, won: false);
             if (!routed)
             {
                 continue;

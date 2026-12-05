@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzz_zzz_zz_house_of_ashes_01_filed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/lost_heir",
+  "names": {
+    "ko": "읽으러 온 사람",
+    "en": "Someone Came to Read"
+  },
+  "text": {
+    "ko": "다율은 증언을 읽으러 올 때 내야 한다던 은을 받지 않았다. 처음 찾아온 사람은 옛 가신도 새 가주도 아니었다. 아이들이 배급을 먹던 집의 이웃이었다. 배급을 계속 받을 수 있도록 어디에 가서 청해야 하는지 묻고서 한동안 종이를 읽었다. 다율은 인장이 서고로 넘어오지 않았으니 그 집에서 누구에게 청해야 할지 같이 찾아보겠다고 했다.",
+    "en": "Dayul does not charge the fee that was meant to be due for reading the testimony. The first person to come is neither an old retainer nor a new head. A neighbor from the house where the children ate asks where to petition for their meals to continue, then stays to read the page. Dayul says the seal never came to the archive. She will help find who can hear the petition at the house."
+  },
+  "when": {
+    "reach": [
+      "core:region/taegyeong"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/lh3_adoption",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/lh3_adoption",
+        "option": 2
+      }
+    ],
+    "subjectFrom": "core:saga/lh3_adoption"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/lh3_adoption",
+    "text": {
+      "ko": "태경 서고는 가문 인장을 받지 않았다. 배급이 이어지는지 궁금한 사람이 증언을 읽을 자리는 마련했다.",
+      "en": "The archive in Taegyeong did not take the house seal. It made room for anyone who came to read the testimony and ask whether the meals would continue."
+    }
+  }
+}

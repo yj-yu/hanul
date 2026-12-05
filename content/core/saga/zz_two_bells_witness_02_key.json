@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_two_bells_witness_02_key",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "집으로 돌아간 열쇠",
+    "en": "The Key That Went Home"
+  },
+  "text": {
+    "ko": "{subjectTopic} 바람재에서 접수증을 펼쳐 보였다. 궤짝에서 꺼낸 날짜 덕분에 밀린 삯을 받을 순서에 들었다. 다른 집이 열쇠를 빌려 달라고 했을 때는 그 집까지 같이 걸어가 본인이 열었다. 해온은 열쇠를 꿰던 끈이 비자 처음에는 손이 허전했다고 했다. 이제는 그 끈으로 두 사람이 마신 물그릇을 묶어 들었다.",
+    "en": "In Baramjae, {subject} unfolds the receipt. The dates from the chest put the unpaid wages in the queue. When another household asked for the key, {subject} walked to their door to open the chest with them. Haeon says his hand felt bare when he first took the key off its string. Now he uses the string to carry two drinking bowls together."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_two_bells_witness_01_sealed",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_sealed",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_sealed",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "열쇠는 제가 갖고 있어요. 함께 가 줄 사람은 그때마다 제가 고를 수 있게 됐지요.",
+    "en": "I keep the key. Each time I can choose who walks with me."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_witness_01_sealed",
+    "text": {
+      "ko": "가족이 열쇠를 받아, 밀린 삯에 필요한 날짜만 내놓았다.",
+      "en": "The household took the key and gave only the dates needed for its unpaid wages."
+    }
+  }
+}

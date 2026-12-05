@@ -186,7 +186,7 @@ public sealed class Character
     public string GivenName { get; }
 
     /// <summary>The house the person belongs to; children take their father's.</summary>
-    public string FamilyName { get; }
+    public string FamilyName { get; internal set; }
 
     /// <summary>Whether the culture says the house before the given name (한뫼 솔마루한) or after (엘드마르크 발트리크 하르트만).</summary>
     public bool FamilyFirst { get; }

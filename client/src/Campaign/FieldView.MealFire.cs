@@ -132,10 +132,11 @@ public partial class FieldView
             ? fire.Feet
             : null;
 
-    private void DrawFlatMealFire(Vector2 at)
+    private void DrawFlatMealFire(Vector2 at) => DrawSitePiece("campfire", at, Colors.White);
+
+    private void DrawFlatMealFireGlow(Vector2 at)
     {
-        float flicker = 0.92f + 0.08f * Mathf.Sin(_time * 13f);
+        float flicker = GameOptions.LowGraphics || Ui.UiFx.Still ? 0.92f : 0.92f + 0.08f * Mathf.Sin(_time * 13f);
         WorldLight.Draw(this, at + new Vector2(0f, -3f), 20f * flicker, new Color(1f, 0.6f, 0.3f, 0.35f));
-        DrawSitePiece("campfire", at, Colors.White);
     }
 }

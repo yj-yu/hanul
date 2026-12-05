@@ -89,20 +89,12 @@ public sealed class CampaignWaterRightsTests
         Array.Clear(soul.Facets);
         soul.Facets[(int)Facet.Compassion] = 100;
         soul.Facets[(int)Facet.Ambition] = (sbyte)(losesHolding ? 100 : 0);
-        // Keep the compensation unaffordable through the automatic decision.
-        while (world.SagaWaits(entry) && world.Day < hearing.Day + beat.Wait + 1)
-        {
-            if (!losesHolding)
-            {
-                world.Factions[court].Silver = 0;
-            }
-            world.Advance(Array.Empty<SimCommand>());
-        }
-
-        Assert.False(world.SagaWaits(entry));
-        Assert.Equal(2, world.SagaChosen(entry));
+        Assert.Equal(2, world.NaturalSagaChoice(hearing));
+        // Ownership stays invalid at the deadline. A daily income payment can make compensation affordable again.
         if (losesHolding)
         {
+            AdvanceUntil(world, () => !world.SagaWaits(entry), hearing.Day + beat.Wait + 1);
+            Assert.Equal(2, world.SagaChosen(entry));
             int opening = world.BeatIndex(ContentId.Parse("core:saga/zz_maenaru_water_rights_01_dry_mark"));
             Assert.Single(world.SagaLog, seen => seen.Beat == opening && seen.Region == region);
             Assert.Equal(droughtEnd, EndOf(world, region, drought));

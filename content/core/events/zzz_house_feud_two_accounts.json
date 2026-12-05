@@ -1,0 +1,86 @@
+{
+  "id": "core:event/zzz_house_feud_two_accounts",
+  "names": {
+    "ko": "한 사건, 두 집안의 기억",
+    "en": "One Deed, Two Accounts"
+  },
+  "text": {
+    "ko": "{other:이} 어른에게 들었다는 이야기를 들려주었다. 당신이 알고 있던 것과 같은 사건이었다. 다만 상대 집안의 이야기에서는 끝까지 말을 들어 주지 않은 사람이 당신의 조상이었다.",
+    "en": "{other} tells the story as it was told by an elder. You recognize the incident at once. In their telling, though, it was your ancestor who refused to hear the other side out."
+  },
+  "subject": "anyone",
+  "other": "house_feud",
+  "art": "garden",
+  "tone": "trouble",
+  "options": [
+    {
+      "names": {
+        "ko": "이번에는 끝까지 듣고, 우리 대에서 원한을 끝낸다",
+        "en": "Hear them out and offer to end the feud in your generation"
+      },
+      "effects": [
+        {
+          "kind": "house_reconciliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "kind": 8,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 9
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "사람들 앞에서 우리 집안의 이름을 걸고 맞선다",
+        "en": "Call them out publicly in your family’s name"
+      },
+      "effects": [
+        {
+          "kind": "house_retaliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "brave": 8,
+        "cruel": 5,
+        "stubborn": 2
+      },
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 7
+        },
+        {
+          "facet": "temperance",
+          "value": -6
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오늘은 아무 약속도 하지 않는다",
+        "en": "Make no promise today"
+      },
+      "traits": {
+        "greedy": 3,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

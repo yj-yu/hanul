@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_two_bells_witness_02_seal",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "접수증을 두 번 받은 날",
+    "en": "The Day They Took Two Receipts"
+  },
+  "text": {
+    "ko": "{subjectTopic} 접수증 두 장을 가져왔다. 한 장은 청을 받았다는 것이고 다른 한 장은 열람을 허락할 사람이 어디 있는지 모른다는 것이었다. 그래도 서고 덕분에 물이 들어도 원본을 잃지 않을 거라고 했다. 해온은 두 종이를 각각 접어 서로 다른 손에 쥐여 줬다. 두 번째 종이를 쓴 사람의 이름은 두 종이 어디에도 없었다.",
+    "en": "{subject} brings two receipts. The first says the request was received. The next says nobody knows where to find the person who can open the chest. At least the papers in the archive will survive the next flood, the witness says. Haeon folds the receipts separately and puts one in each of your hands. Neither sheet names the person who wrote the second."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_two_bells_witness_01_sealed",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_sealed",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_sealed",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "요즘은 접수증을 받으면 누가 써 줬는지부터 물어요. 우리 얘기를 들은 사람을 다시 찾을 수 있게요.",
+    "en": "When I get a receipt now, I ask who wrote it. I want to be able to find the person who heard us."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_witness_01_sealed",
+    "text": {
+      "ko": "봉한 원본은 남았고, 열람을 청한 사람은 접수증을 두 장 받았다.",
+      "en": "The sealed original survived. The person who asked to see it took two receipts home."
+    }
+  }
+}

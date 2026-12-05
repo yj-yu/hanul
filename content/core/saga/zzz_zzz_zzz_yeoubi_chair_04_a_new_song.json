@@ -1,0 +1,21 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_yeoubi_chair_04_a_new_song",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/yeoubi_illusion",
+  "scene": "yeoubi_market",
+  "names": {
+    "ko": "매듭을 묶던 손",
+    "en": "The Hands That Tied the Knot"
+  },
+  "text": {
+    "ko": "가위 손잡이가 닳아 반질반질하다. 소년 하나가 등불지기에게 아버지가 외지로 떠나며 부르던 노래를 재현할 수 있느냐고 묻는다. 등불지기는 불을 낮추고 소년이 어느 마디를 기억하는지 묻는다. 소년은 자기가 불러도 되느냐고 다시 묻는다. 등불지기는 그를 바라볼 수 있게 의자를 돌린다.",
+    "en": "The scissors have worn smooth at the handles. A boy asks the lantern keeper if she can bring back the song his father sang when he left to work abroad. She lowers the flame and asks which line he remembers. The boy asks if he can sing it himself. She turns her chair to face him."
+  },
+  "when": {
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zzz_zzz_zzz_yeoubi_chair_03_the_song"
+    ]
+  }
+}

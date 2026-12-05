@@ -177,7 +177,7 @@ public readonly struct Fix64 : IEquatable<Fix64>, IComparable<Fix64>
 
     public static bool operator >=(Fix64 a, Fix64 b) => a.Raw >= b.Raw;
 
-    /// <summary>Exact floor of the square root, computed digit by digit.</summary>
+    /// <summary>Exact floor of the square root, computed by integer Newton iteration.</summary>
     public static Fix64 Sqrt(Fix64 value)
     {
         if (value.Raw < 0)
@@ -210,29 +210,18 @@ public readonly struct Fix64 : IEquatable<Fix64>, IComparable<Fix64>
 
         // sqrt(raw / 2^32) * 2^32 == sqrt(raw * 2^32); the operand is below 2^95.
         UInt128 n = (UInt128)(ulong)value.Raw << FractionalBits;
-        UInt128 result = UInt128.Zero;
-        UInt128 bit = UInt128.One << 94;
-        while (bit > n)
+        int highestBit = BitOperations.Log2((ulong)value.Raw) + FractionalBits;
+        UInt128 guess = UInt128.One << ((highestBit + 2) / 2);
+        while (true)
         {
-            bit >>= 2;
-        }
-
-        while (bit != UInt128.Zero)
-        {
-            if (n >= result + bit)
+            UInt128 next = (guess + n / guess) >> 1;
+            if (next >= guess)
             {
-                n -= result + bit;
-                result = (result >> 1) + bit;
-            }
-            else
-            {
-                result >>= 1;
+                return new((long)guess);
             }
 
-            bit >>= 2;
+            guess = next;
         }
-
-        return new((long)result);
     }
 
     /// <summary>Sine of an angle in radians. Error is a few units of 2^-32 after range reduction.</summary>

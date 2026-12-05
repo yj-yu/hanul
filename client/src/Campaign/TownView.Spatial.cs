@@ -223,7 +223,7 @@ public partial class TownView
         var view = new TownSpatialView { Visible = false };
         AddChild(view);
         MoveChild(view, _roomSpatial?.GetIndex() ?? details.GetIndex());
-        view.ShowCityWorkYard(_yardProject is null ? null : _cityWorkSite, _yardLacking < 0);
+        view.ShowCityWorkYard(_cityWorkNotice is null ? null : _cityWorkSite, _yardStage, _yardLacking < 0);
         view.ShowReliefCargo(_reliefSite, ReliefSceneCrisis);
         PresentSpatialGarlands(view);
         return view;
@@ -283,7 +283,17 @@ public partial class TownView
         Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
         view.SetOutdoorNightAmbient(moon);
         view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
-        view.BeginFrame(offset, _zoom, pavingTint, hour, delta, _wetness);
+        if (view.BeginFrame(offset, _zoom, pavingTint, hour, delta, _wetness, stageOnIdle: _moving || Building))
+        {
+            StageSpatialStreet(view, tint, actorTint);
+        }
+        details.Position = offset;
+        details.Scale = new Vector2(_zoom, _zoom);
+        details.QueueRedraw();
+    }
+
+    private void StageSpatialStreet(TownSpatialView view, Color tint, Color actorTint)
+    {
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
         view.BeginMarketLoads();
@@ -298,15 +308,13 @@ public partial class TownView
                     if (partner is null || npc.Id < partner.Id || partner.Indoors || !visible.HasPoint(partner.Position))
                     {
                         Vector2 at = MarketLoadPosition(npc, partner, out Vector2 outward);
-                        view.PlaceMarketLoad(at, outward);
+                        view.PlaceMarketLoad(at, outward, MarketSackLift(npc, partner));
                     }
                 }
 
-                Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
                 (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
-                AddSpatialPerson(view, npc.Culture, npc.Position, left, npc.Walked,
-                    npc.Wait <= 0 && npc.Path.Count > 0, actorTint, npc.Look, person, rear, npc.CostumeTrade,
-                    workPose: StreetMarketWorkPose(npc), paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+                var (sheet, source) = SpatialStreetArt(npc, rear);
+                StageSpatialPerson(view, sheet, source, npc.Position, left, actorTint);
             }
         }
         view.EndMarketLoads();
@@ -315,9 +323,6 @@ public partial class TownView
             AddSpatialHero(view, hero, actorTint);
         }
         view.EndFrame();
-        details.Position = offset;
-        details.Scale = new Vector2(_zoom, _zoom);
-        details.QueueRedraw();
     }
 
     private void StageTownBillboards(TownSpatialView view, Rect2 visible, Color tint)
@@ -378,13 +383,46 @@ public partial class TownView
             }
         }
 
-        PaintSpatialSigns(canvas, visible);
         PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
             float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
             canvas.DrawArc(VisualPoint(_walkPath[^1]), pulse, 0, Mathf.Tau, 12, new Color(Ui.UiPalette.GoldHi, 0.8f), 1f);
         }
+    }
+
+    private readonly record struct StreetArt(UnitSprites Sprites, string? Trade, ImageTexture? Sheet, Rect2 Idle);
+
+    private (ImageTexture? Sheet, Rect2 Source) SpatialStreetArt(Npc npc, bool rear)
+    {
+        bool moving = npc.Wait <= 0f && npc.Path.Count > 0;
+        int workPose = StreetMarketWorkPose(npc);
+        int paletteSeed = npc.Id >= 0 ? npc.Id : npc.Serial;
+        string? trade = npc.CostumeTrade;
+        if (_sprites is not { } sprites || (uint)npc.Look >= (uint)sprites.FolkLooks.Count || trade == "watch")
+        {
+            Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
+            return PersonArt(npc.Culture, person, npc.Look, rear, moving, npc.Walked, trade, workPose, paletteSeed);
+        }
+
+        // A resident's civilian palette is a row in a directional sheet. Only the column changes with motion.
+        ref StreetArt? saved = ref (rear ? ref npc.RearStreetArt : ref npc.FrontStreetArt);
+        if (saved is not { } art || !ReferenceEquals(art.Sprites, sprites) || art.Trade != trade)
+        {
+            var (sheet, idle) = PersonArt(npc.Culture, null, npc.Look, rear, moving: false, 0f, trade, paletteSeed: paletteSeed);
+            art = new StreetArt(sprites, trade, sheet, idle);
+            saved = art;
+        }
+
+        if (art.Sheet is null)
+        {
+            return default;
+        }
+
+        int frame = moving ? UnitSprites.WalkFrame(npc.Walked, directional: true) : workPose >= 0 ? 9 + workPose : 0;
+        Rect2 source = art.Idle;
+        source.Position += new Vector2(frame * source.Size.X, 0f);
+        return (art.Sheet, source);
     }
 
     private void AddSpatialHero(TownSpatialView view, Character hero, Color tint)
@@ -397,11 +435,17 @@ public partial class TownView
         bool moving, Color tint, int look, Character? person, bool rear, string? trade = null, bool markOcclusion = false, int workPose = -1, int? paletteSeed = null)
     {
         var (sheet, source) = PersonArt(culture, person, look, rear, moving, walked, trade, workPose, paletteSeed);
+        StageSpatialPerson(view, sheet, source, feet, left, tint, markOcclusion);
+    }
+
+    private void StageSpatialPerson(TownSpatialView view, ImageTexture? sheet, Rect2 source, Vector2 feet,
+        bool left, Color tint, bool markOcclusion = false)
+    {
         if (sheet is null)
         {
             return;
         }
-        view.AddContact(feet);
-        view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left, markOcclusion);
+        view.AddContact(feet, scale: PersonScale);
+        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, markOcclusion, pixelSize: PersonScale);
     }
 }

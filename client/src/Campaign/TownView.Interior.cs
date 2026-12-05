@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -327,12 +328,13 @@ public partial class TownView
 
     private void MoveInside(float delta)
     {
-        Vector2 move = WalkStep(WalkDirection());
+        Vector2 keys = WalkDirection();
+        Vector2 move = WalkStep(keys);
         _moving = move != Vector2.Zero;
         if (_moving)
         {
             Vector2 before = _hero;
-            move = move.Normalized() * Mathf.Min(HeroSpeed * delta, Math.Max(move.Length(), 0.5f));
+            move = move.Normalized() * TownWalkDistance.Step(HeroSpeed, delta, move.Length(), keys != Vector2.Zero);
             Vector2 next = _hero + new Vector2(move.X, 0);
             if (!RoomBlocked(next))
             {
@@ -480,10 +482,11 @@ public partial class TownView
         float day = TownSpatialView.RoomDaylight(hour);
         if (day > 0.02f)
         {
-            for (int x = 2; x < RoomCols; x += 6)
+            Rect2 bounds = new(0f, RoomWall, RoomWidth, RoomHeight - RoomWall);
+            foreach (float fraction in TownSpatialView.RoomWindowFractions)
             {
-                var pool = new Vector2[] { new(x * Tile + 2, RoomWall), new(x * Tile + 14, RoomWall), new(x * Tile + 22, RoomWall + 30), new(x * Tile + 6, RoomWall + 30) };
-                canvas.DrawColoredPolygon(pool, new Color(1f, 0.95f, 0.75f, 0.12f * day));
+                var (nearLeft, nearRight, farLeft, farRight) = TownSpatialView.RoomWindowProjection(bounds, fraction);
+                canvas.DrawColoredPolygon([nearLeft, nearRight, farRight, farLeft], new Color(1f, 0.91f, 0.72f, 0.14f * day));
             }
         }
 
@@ -547,7 +550,7 @@ public partial class TownView
         if (_nearKeeperFeet is { } counter)
         {
             float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
-            canvas.DrawArc(counter - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
+            canvas.DrawArc(counter - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
 
 

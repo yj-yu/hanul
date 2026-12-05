@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
@@ -28,13 +29,95 @@ public sealed record CampaignSaveHeader(
 
 /// <summary>Player metadata carried alongside the simulation's snapshot.</summary>
 public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
-    CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null);
+    CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
+    IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null,
+    IReadOnlyList<SavedBattleReview>? BattleReviews = null, IReadOnlyList<SavedArmyManeuver>? ArmyManeuvers = null,
+    IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null);
+
+/// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
+public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
+{
+    public BattleResultCommand Command(int tick, int playerId, int sequence) => new()
+    {
+        Tick = tick,
+        PlayerId = playerId,
+        Sequence = sequence,
+        BattleId = BattleId,
+        Winner = Winner,
+        SurvivorsA = SurvivorsA,
+        SurvivorsB = SurvivorsB,
+    };
+}
+
+public enum SavedArmyManeuverKind : byte { March, Halt, Pursue }
+
+/// <summary>A player's army order waiting for the next campaign tick.</summary>
+public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int Army, int Target = -1, int Via = -1,
+    IReadOnlyList<int>? FixedPath = null)
+{
+    public static SavedArmyManeuver? FromCommand(CampaignWorld world, SimCommand command) => command switch
+    {
+        ArmyMoveCommand move when world.TryGetRegionIndex(move.Target, out int target)
+            && (move.Via is null || world.TryGetRegionIndex(move.Via.Value, out _))
+            => new SavedArmyManeuver(SavedArmyManeuverKind.March, move.ArmyId, target,
+                move.Via is { } via ? world.RegionIndexOf(via) : -1, move.FixedPath),
+        ArmyHaltCommand halt => new SavedArmyManeuver(SavedArmyManeuverKind.Halt, halt.ArmyId,
+            halt.SupplyMarch?.Camp ?? -1, FixedPath: halt.SupplyMarch?.Path),
+        ArmyPursueCommand pursue => new SavedArmyManeuver(SavedArmyManeuverKind.Pursue, pursue.ArmyId, pursue.TargetArmyId),
+        _ => null,
+    };
+
+    public SimCommand Command(CampaignWorld world, int playerId, int sequence) => Kind switch
+    {
+        SavedArmyManeuverKind.March => new ArmyMoveCommand
+        {
+            Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army,
+            Target = world.RegionData(Target).Id, Via = Via >= 0 ? world.RegionData(Via).Id : null, FixedPath = FixedPath,
+        },
+        SavedArmyManeuverKind.Halt => new ArmyHaltCommand
+        {
+            Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army,
+            SupplyMarch = FixedPath is { } path ? new SavedSupplyMarch(Army, Target, path) : null,
+        },
+        SavedArmyManeuverKind.Pursue => new ArmyPursueCommand
+        {
+            Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army, TargetArmyId = Target,
+        },
+        _ => throw new InvalidDataException("Unknown saved army order."),
+    };
+}
+
+/// <summary>The untraveled part of a march set aside for a supply stop.</summary>
+public sealed record SavedSupplyMarch(int Army, int Camp, IReadOnlyList<int> Path);
+
+public enum BattleReviewCommanderStatus : byte { None, Killed, Captured, Escaped }
+
+/// <summary>The player's report of a resolved battle, kept outside the simulation snapshot.</summary>
+public sealed record SavedBattleReview(int BattleId, int Tick, int Region, int Army, int Commander, int Deployed,
+    int Remaining, int WinningArmy, int RetreatTo, BattleReviewCommanderStatus CommanderStatus, int EscapeRegion)
+{
+    public const int Limit = 6;
+    public const int Lifetime = 2 * CampaignWorld.TicksPerDay;
+}
+
+/// <summary>A dialogue line the player actually heard, kept outside the simulation.</summary>
+public readonly record struct SavedConversationTurn(int Tick, int Actor, int Person, string Name, string Question, string Answer)
+{
+    public const int MaxTurns = 24;
+    public const int MaxTurnsPerPair = 5;
+    public const int MaxNameLength = 256;
+    public const int MaxQuestionLength = 768;
+    public const int MaxAnswerLength = 4096;
+}
 
 /// <summary>A recent market posting shown in the player's town and relief card.</summary>
 public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From, int To, ContentId Commodity, int Units);
 
 /// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
 public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1);
+
+/// <summary>A school the player intends to visit on a pinned journey or has just reached.</summary>
+public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School);
 
 /// <summary>
 /// The on-disk form of a campaign in progress: a magic number, the format version, the header, the client's extras and
@@ -43,11 +126,18 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain recent frontier relief receipts.</summary>
-    public const int Version = 4;
+    /// <summary>The latest save envelope, which can retain a planned school visit.</summary>
+    public const int Version = DojoVisitVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
+    private const int FrontierReliefVersion = 4;
+    private const int ConversationVersion = 5;
+    private const int BattleResultsVersion = 6;
+    private const int BattleReviewsVersion = 7;
+    private const int ArmyManeuversVersion = 8;
+    private const int SupplyMarchesVersion = 9;
+    private const int DojoVisitVersion = 10;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -63,8 +153,16 @@ public static class CampaignSaveFile
         }
 
         writer.WriteUInt32(Magic);
-        bool hasRelief = extras.FrontierRelief is { Count: > 0 };
-        int version = hasRelief ? Version : extras.AnnalsRunId is not null ? AnnalsVersion
+        bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
+            || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
+        int version = extras.DojoVisit is not null ? DojoVisitVersion
+            : hasSupplyRoutes ? SupplyMarchesVersion
+            : extras.ArmyManeuvers is { Count: > 0 } ? ArmyManeuversVersion
+            : extras.BattleReviews is { Count: > 0 } ? BattleReviewsVersion
+            : extras.BattleResults is { Count: > 0 } ? BattleResultsVersion
+            : extras.Conversations is { Count: > 0 } ? ConversationVersion
+            : extras.FrontierRelief is { Count: > 0 } ? FrontierReliefVersion
+            : extras.AnnalsRunId is not null ? AnnalsVersion
             : extras.RoadPlan is not null ? RoadPlanVersion : OriginalVersion;
         writer.WriteInt32(version);
         writer.WriteString(header.Scenario);
@@ -91,7 +189,7 @@ public static class CampaignSaveFile
             writer.WriteInt32(extras.AnsweredBattles[i]);
         }
 
-        if (hasRelief)
+        if (version >= FrontierReliefVersion)
         {
             writer.WriteBool(extras.AnnalsRunId.HasValue);
         }
@@ -109,9 +207,37 @@ public static class CampaignSaveFile
             WriteRoadPlan(writer, plan);
         }
 
-        if (hasRelief)
+        if (version >= FrontierReliefVersion)
         {
-            WriteFrontierRelief(writer, extras.FrontierRelief!);
+            WriteFrontierRelief(writer, extras.FrontierRelief ?? Array.Empty<SavedFrontierRelief>());
+        }
+        if (version >= ConversationVersion)
+        {
+            WriteConversations(writer, extras.Conversations ?? Array.Empty<SavedConversationTurn>());
+        }
+        if (version >= BattleResultsVersion)
+        {
+            IReadOnlyList<SavedBattleResult> results = extras.BattleResults ?? Array.Empty<SavedBattleResult>();
+            ValidateBattleResults(world, results);
+            WriteBattleResults(writer, results);
+        }
+        if (version >= BattleReviewsVersion)
+        {
+            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>());
+        }
+        if (version >= ArmyManeuversVersion)
+        {
+            WriteArmyManeuvers(writer, extras.ArmyManeuvers ?? Array.Empty<SavedArmyManeuver>(), version >= SupplyMarchesVersion);
+        }
+        if (version >= SupplyMarchesVersion)
+        {
+            WriteSupplyMarches(writer, extras.SupplyMarches ?? Array.Empty<SavedSupplyMarch>());
+        }
+        if (extras.DojoVisit is { } visit)
+        {
+            writer.WriteInt32(visit.Hero);
+            writer.WriteInt32(visit.Region);
+            writer.WriteString(visit.School.ToString());
         }
         world.Save(writer);
         return writer.ToArray();
@@ -156,6 +282,12 @@ public static class CampaignSaveFile
         CampaignRoadPlan? plan = null;
         Guid? annalsRunId = null;
         IReadOnlyList<SavedFrontierRelief>? relief = null;
+        List<SavedConversationTurn>? conversations = null;
+        IReadOnlyList<SavedBattleResult>? battleResults = null;
+        List<SavedBattleReview>? battleReviews = null;
+        List<SavedArmyManeuver>? armyManeuvers = null;
+        List<SavedSupplyMarch>? supplyMarches = null;
+        SavedDojoVisit? dojoVisit = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -178,11 +310,45 @@ public static class CampaignSaveFile
                 plan = ReadRoadPlan(reader, header, world);
             }
 
-            if (header.Version == Version)
+            if (header.Version >= FrontierReliefVersion)
             {
                 relief = ReadFrontierRelief(reader, header, world);
             }
+            if (header.Version >= ConversationVersion)
+            {
+                conversations = ReadConversations(reader, header.Tick);
+            }
+            if (header.Version >= BattleResultsVersion)
+            {
+                battleResults = ReadBattleResults(reader);
+            }
+            if (header.Version >= BattleReviewsVersion)
+            {
+                battleReviews = ReadBattleReviews(reader);
+            }
+            if (header.Version >= ArmyManeuversVersion)
+            {
+                armyManeuvers = ReadArmyManeuvers(reader, header.Version >= SupplyMarchesVersion);
+            }
+            if (header.Version >= SupplyMarchesVersion)
+            {
+                supplyMarches = ReadSupplyMarches(reader);
+            }
+
+            if (header.Version >= DojoVisitVersion)
+            {
+                int hero = reader.ReadInt32();
+                int region = reader.ReadInt32();
+                if (!ContentId.TryParse(reader.ReadString(), out ContentId dojo))
+                    throw new InvalidDataException("The save has an invalid school identifier.");
+                dojoVisit = new SavedDojoVisit(hero, region, dojo);
+            }
+
             world.Load(reader);
+            if (battleResults is not null)
+            {
+                ValidateBattleResults(world, battleResults);
+            }
         }
         catch (Exception ex) when (ex is not InvalidDataException)
         {
@@ -194,7 +360,311 @@ public static class CampaignSaveFile
             throw new InvalidDataException($"The saved world stops at tick {world.Tick}, but its header says {header.Tick}.");
         }
 
-        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief), world, setup);
+        conversations?.RemoveAll(turn => world.CharacterById(turn.Actor) is null || world.CharacterById(turn.Person) is null);
+        if (battleReviews is not null)
+        {
+            var seen = new HashSet<int>();
+            battleReviews = battleReviews.Where(report => ValidBattleReview(world, report) && seen.Add(report.BattleId))
+                .OrderBy(report => report.Tick).ToList();
+        }
+        CampaignRoadPlan? road = ValidateRoadPlan(world, plan);
+        return (header, new CampaignSaveExtras(chronicle, battles, road, annalsRunId, relief, conversations,
+            battleResults, battleReviews, armyManeuvers?.Where(order => ValidArmyManeuver(world, order)).ToArray(),
+            supplyMarches?.Where(plan => ValidSupplyMarch(world, plan)).ToArray(),
+            dojoVisit is { } visit && ValidDojoVisit(world, header.HeroId, road, visit) ? visit : null), world, setup);
+    }
+
+    private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
+    {
+        writer.WriteInt32(results.Count);
+        foreach (SavedBattleResult result in results)
+        {
+            writer.WriteInt32(result.BattleId);
+            writer.WriteInt32(result.Winner);
+            writer.WriteBool(result.PlayerReview);
+            WriteSurvivors(result.SurvivorsA);
+            WriteSurvivors(result.SurvivorsB);
+        }
+
+        void WriteSurvivors(IReadOnlyList<int> survivors)
+        {
+            writer.WriteInt32(survivors.Count);
+            foreach (int count in survivors)
+                writer.WriteInt32(count);
+        }
+    }
+
+    private static IReadOnlyList<SavedBattleResult> ReadBattleResults(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        const int minimumResultBytes = sizeof(int) * 4 + sizeof(byte);
+        if (count > reader.Remaining / minimumResultBytes)
+            throw new InvalidDataException("The save has a truncated set of battle results.");
+
+        var results = new List<SavedBattleResult>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int id = reader.ReadInt32();
+            int winner = reader.ReadInt32();
+            bool playerReview = reader.ReadBool();
+            results.Add(new SavedBattleResult(id, winner, ReadSurvivors(), ReadSurvivors(), playerReview));
+        }
+        return results;
+
+        int[] ReadSurvivors()
+        {
+            int length = ReadCount(reader);
+            if (length > reader.Remaining / sizeof(int))
+                throw new InvalidDataException("The save has a truncated battle roster.");
+
+            var survivors = new int[length];
+            for (int j = 0; j < survivors.Length; j++)
+                survivors[j] = reader.ReadInt32();
+            return survivors;
+        }
+    }
+
+    private static void ValidateBattleResults(CampaignWorld world, IReadOnlyList<SavedBattleResult> results)
+    {
+        var pending = world.PendingBattles.ToDictionary(battle => battle.Id);
+        var seen = new HashSet<int>();
+        foreach (SavedBattleResult result in results)
+        {
+            if (!seen.Add(result.BattleId) || !pending.TryGetValue(result.BattleId, out PendingBattle? battle)
+                || result.Winner is < 0 or > BattleOutcome.Draw)
+            {
+                throw new InvalidDataException("The save has an invalid or duplicate result for a waiting battle.");
+            }
+
+            Assault? assault = CampaignBattles.AssaultOf(world, battle);
+            ValidateRoster(battle.ArmyA, result.SurvivorsA, assault);
+            ValidateRoster(battle.ArmyB, result.SurvivorsB, assault);
+        }
+
+        void ValidateRoster(int armyId, IReadOnlyList<int> survivors, Assault? assault)
+        {
+            if (world.ArmyById(armyId) is not { } army || survivors.Count < army.Squads.Count)
+                throw new InvalidDataException("The saved battle result does not match its army.");
+
+            int i = 0;
+            for (; i < army.Squads.Count; i++)
+                ValidateCount(survivors[i], army.Squads[i].Count);
+
+            if (survivors.Count == i)
+                return;
+
+            if (assault is not { Manor: int manor, Defender: var defender } || defender != armyId
+                || world.ManorById(manor) is not { } site)
+            {
+                throw new InvalidDataException("The saved battle result has unexpected garrison troops.");
+            }
+
+            IReadOnlyList<(ContentId Unit, int Count)> garrison = world.GarrisonBlocks(site, army.Culture);
+            if (survivors.Count != i + garrison.Count)
+                throw new InvalidDataException("The saved battle result does not match its garrison.");
+
+            foreach (var (_, count) in garrison)
+                ValidateCount(survivors[i++], count);
+        }
+
+        static void ValidateCount(int survivors, int deployed)
+        {
+            if (survivors < 0 || survivors > deployed)
+                throw new InvalidDataException("The saved battle result has an invalid number of survivors.");
+        }
+    }
+
+    private static void WriteArmyManeuvers(SimWriter writer, IReadOnlyList<SavedArmyManeuver> orders, bool fixedPaths)
+    {
+        writer.WriteInt32(orders.Count);
+        foreach (SavedArmyManeuver order in orders)
+        {
+            writer.WriteByte((byte)order.Kind);
+            writer.WriteInt32(order.Army);
+            writer.WriteInt32(order.Target);
+            writer.WriteInt32(order.Via);
+            if (fixedPaths)
+                WriteMarchPath(writer, order.FixedPath ?? Array.Empty<int>());
+        }
+    }
+
+    private static List<SavedArmyManeuver> ReadArmyManeuvers(SimReader reader, bool fixedPaths)
+    {
+        int count = ReadCount(reader);
+        if (count > reader.Remaining / (sizeof(byte) + 3 * sizeof(int)))
+            throw new InvalidDataException("The save has a truncated list of army orders.");
+
+        var orders = new List<SavedArmyManeuver>(count);
+        for (int i = 0; i < count; i++)
+        {
+            var order = new SavedArmyManeuver((SavedArmyManeuverKind)reader.ReadByte(),
+                reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            int[]? route = fixedPaths ? ReadMarchPath(reader) : null;
+            orders.Add(route is { Length: > 0 } ? order with { FixedPath = route } : order);
+        }
+        return orders;
+    }
+
+    private static bool ValidArmyManeuver(CampaignWorld world, SavedArmyManeuver order) =>
+        world.ArmyById(order.Army) is { IsAlive: true } && order.Kind switch
+        {
+            SavedArmyManeuverKind.March => (uint)order.Target < (uint)world.RegionCount
+                && (order.Via == -1 || (uint)order.Via < (uint)world.RegionCount)
+                && (order.FixedPath is not { } path || (order.Via == -1 && ValidMarchPath(world, path) && path[^1] == order.Target)),
+            SavedArmyManeuverKind.Halt => order.FixedPath is not { } path
+                || ((uint)order.Target < (uint)world.RegionCount && ValidMarchPath(world, path)),
+            SavedArmyManeuverKind.Pursue => world.ArmyById(order.Target) is { IsAlive: true },
+            _ => false,
+        };
+
+    private static void WriteSupplyMarches(SimWriter writer, IReadOnlyList<SavedSupplyMarch> plans)
+    {
+        writer.WriteInt32(plans.Count);
+        foreach (SavedSupplyMarch plan in plans)
+        {
+            writer.WriteInt32(plan.Army);
+            writer.WriteInt32(plan.Camp);
+            WriteMarchPath(writer, plan.Path);
+        }
+    }
+
+    private static List<SavedSupplyMarch> ReadSupplyMarches(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > reader.Remaining / (3 * sizeof(int)))
+            throw new InvalidDataException("The save has a truncated list of supply stops.");
+
+        var plans = new List<SavedSupplyMarch>(count);
+        for (int i = 0; i < count; i++)
+            plans.Add(new SavedSupplyMarch(reader.ReadInt32(), reader.ReadInt32(), ReadMarchPath(reader)));
+        return plans;
+    }
+
+    private static void WriteMarchPath(SimWriter writer, IReadOnlyList<int> path)
+    {
+        writer.WriteInt32(path.Count);
+        foreach (int region in path)
+            writer.WriteInt32(region);
+    }
+
+    private static int[] ReadMarchPath(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > reader.Remaining / sizeof(int))
+            throw new InvalidDataException("The save has a truncated march route.");
+
+        var path = new int[count];
+        for (int i = 0; i < count; i++)
+            path[i] = reader.ReadInt32();
+        return path;
+    }
+
+    private static bool ValidSupplyMarch(CampaignWorld world, SavedSupplyMarch plan) =>
+        world.ArmyById(plan.Army) is { IsAlive: true } && (uint)plan.Camp < (uint)world.RegionCount
+        && ValidMarchPath(world, plan.Path);
+
+    private static bool ValidMarchPath(CampaignWorld world, IReadOnlyList<int> path) =>
+        path.Count > 0 && path.Count <= 2 * world.RegionCount && path.All(region => (uint)region < (uint)world.RegionCount);
+
+    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports)
+    {
+        if (reports.Count > SavedBattleReview.Limit)
+            throw new ArgumentException("Too many saved battle reviews.", nameof(reports));
+
+        writer.WriteInt32(reports.Count);
+        foreach (SavedBattleReview report in reports)
+        {
+            writer.WriteInt32(report.BattleId);
+            writer.WriteInt32(report.Tick);
+            writer.WriteInt32(report.Region);
+            writer.WriteInt32(report.Army);
+            writer.WriteInt32(report.Commander);
+            writer.WriteInt32(report.Deployed);
+            writer.WriteInt32(report.Remaining);
+            writer.WriteInt32(report.WinningArmy);
+            writer.WriteInt32(report.RetreatTo);
+            writer.WriteByte((byte)report.CommanderStatus);
+            writer.WriteInt32(report.EscapeRegion);
+        }
+    }
+
+    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > SavedBattleReview.Limit)
+            throw new InvalidDataException("The save has too many battle reviews.");
+
+        var reports = new List<SavedBattleReview>(count);
+        for (int i = 0; i < count; i++)
+        {
+            reports.Add(new SavedBattleReview(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
+                reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
+                (BattleReviewCommanderStatus)reader.ReadByte(), reader.ReadInt32()));
+        }
+        return reports;
+    }
+
+    private static bool ValidBattleReview(CampaignWorld world, SavedBattleReview report) =>
+        report.BattleId >= 0 && report.Tick >= 0 && report.Tick <= world.Tick && world.Tick - report.Tick <= SavedBattleReview.Lifetime
+        && (uint)report.Region < (uint)world.RegionCount && world.ArmyById(report.Army) is not null
+        && (report.Commander == -1 || world.CharacterById(report.Commander) is not null)
+        && report.Deployed >= 0 && report.Remaining >= 0
+        && (report.WinningArmy == -1 || world.ArmyById(report.WinningArmy) is not null)
+        && (report.RetreatTo == -1 || (uint)report.RetreatTo < (uint)world.RegionCount)
+        && report.CommanderStatus is >= BattleReviewCommanderStatus.None and <= BattleReviewCommanderStatus.Escaped
+        && (report.EscapeRegion == -1 || (uint)report.EscapeRegion < (uint)world.RegionCount);
+
+    private static void WriteConversations(SimWriter writer, IReadOnlyList<SavedConversationTurn> turns)
+    {
+        if (turns.Count > SavedConversationTurn.MaxTurns)
+        {
+            throw new ArgumentException("Too many saved conversation turns.", nameof(turns));
+        }
+
+        writer.WriteInt32(turns.Count);
+        foreach (SavedConversationTurn turn in turns)
+        {
+            if (turn.Name.Length > SavedConversationTurn.MaxNameLength || turn.Question.Length > SavedConversationTurn.MaxQuestionLength
+                || turn.Answer.Length > SavedConversationTurn.MaxAnswerLength)
+            {
+                throw new ArgumentException("A saved conversation line is too long.", nameof(turns));
+            }
+
+            writer.WriteInt32(turn.Tick);
+            writer.WriteInt32(turn.Actor);
+            writer.WriteInt32(turn.Person);
+            writer.WriteString(turn.Name);
+            writer.WriteString(turn.Question);
+            writer.WriteString(turn.Answer);
+        }
+    }
+
+    private static List<SavedConversationTurn> ReadConversations(SimReader reader, int latestTick)
+    {
+        int count = ReadCount(reader);
+        if (count > SavedConversationTurn.MaxTurns)
+        {
+            throw new InvalidDataException("The save has too many conversation turns.");
+        }
+
+        var turns = new List<SavedConversationTurn>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int tick = reader.ReadInt32();
+            int actor = reader.ReadInt32();
+            int person = reader.ReadInt32();
+            string name = reader.ReadString(3 * SavedConversationTurn.MaxNameLength);
+            string question = reader.ReadString(3 * SavedConversationTurn.MaxQuestionLength);
+            string answer = reader.ReadString(3 * SavedConversationTurn.MaxAnswerLength);
+            if (tick >= 0 && tick <= latestTick && actor >= 0 && person >= 0 && actor != person
+                && name.Length is > 0 and <= SavedConversationTurn.MaxNameLength
+                && question.Length is > 0 and <= SavedConversationTurn.MaxQuestionLength
+                && answer.Length is > 0 and <= SavedConversationTurn.MaxAnswerLength)
+            {
+                turns.Add(new SavedConversationTurn(tick, actor, person, name, question, answer));
+            }
+        }
+        return turns;
     }
 
     private static void WriteFrontierRelief(SimWriter writer, IReadOnlyList<SavedFrontierRelief> postings)
@@ -328,6 +798,12 @@ public static class CampaignSaveFile
             ? plan with { NextDestination = -1 }
             : plan;
     }
+    private static bool ValidDojoVisit(CampaignWorld world, int heroId, CampaignRoadPlan? road, SavedDojoVisit visit) =>
+        visit.Hero == heroId && world.IsHero(heroId) && world.CharacterById(heroId) is { IsAlive: true } hero
+        && (uint)visit.Region < (uint)world.RegionCount
+        && (world.LocationOf(hero) == visit.Region || road?.Stops[^1] == visit.Region)
+        && world.DojoIndexOf(visit.School) is >= 0 and var dojo && world.DojosAt(visit.Region).Contains(dojo);
+
     private static CampaignSaveHeader ReadHeader(SimReader reader)
     {
         try
@@ -338,7 +814,7 @@ public static class CampaignSaveFile
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or RoadPlanVersion or AnnalsVersion or Version))
+            if (version is < OriginalVersion or > Version)
             {
                 throw new InvalidDataException($"Save format {version} is not readable by this build (format {Version}).");
             }

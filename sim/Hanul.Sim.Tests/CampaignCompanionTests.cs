@@ -311,6 +311,10 @@ public sealed class CampaignCompanionTests
                 Assert.True(person.RelationWith(hero.Id) >= feeling[i] + 3, $"{person.Name} did not warm to the hero");
                 Assert.True(person.Silver >= pockets[i] + CampaignWorld.VictorySpoils / 3, $"{person.Name} got no share of the spoils");
                 Assert.Contains(person.Deeds, d => d.Kind == DeedKind.Victory && d.Subject == region);
+                Assert.Contains(world.SoulOf(person.Id)!.Memories, memory =>
+                    memory.Kind == MemoryKind.FoughtBeside && memory.Other == hero.Id && memory.Region == region && memory.Value == 1);
+                Assert.Contains(world.SoulOf(hero.Id)!.Memories, memory =>
+                    memory.Kind == MemoryKind.FoughtBeside && memory.Other == person.Id && memory.Region == region && memory.Value == 1);
             }
 
             Assert.Equal(1, hero.Victories);
@@ -364,6 +368,8 @@ public sealed class CampaignCompanionTests
             {
                 Assert.True(person.Battles >= 1 && person.Battles <= fought, $"{person.Name} fought {person.Battles} of the gang's {fought} battles");
                 Assert.Contains(person.Deeds, d => d.Kind == DeedKind.Defeat && d.Subject == region);
+                Assert.Contains(world.SoulOf(person.Id)!.Memories, memory =>
+                    memory.Kind == MemoryKind.FoughtBeside && memory.Other == hero.Id && memory.Region == region && memory.Value == 0);
                 if (!person.IsAlive)
                 {
                     lostSomeone = true;
@@ -528,7 +534,8 @@ public sealed class CampaignCompanionTests
         hero.Silver = 1000;
         Assert.True(world.RoadEventDefs.Count >= 6, "too few events of the road");
         Assert.DoesNotContain(world.CourtOnlyEventDefs, d => d.Subject == CourtEventSubject.Road);
-        Assert.Equal(world.CourtEventDefs.Count, world.RoadEventDefs.Count + world.CourtOnlyEventDefs.Count + world.CourtEventDefs.Count(d => d.ChainOnly) + world.DilemmaDefs.Count + world.CourtEventDefs.Count(d => d.Artifact && !d.ChainOnly));
+        int specialEvents = world.CourtEventDefs.Count(d => d.ChainOnly || d.Artifact || CampaignWorld.IsHouseMatter(d));
+        Assert.Equal(world.CourtEventDefs.Count, world.RoadEventDefs.Count + world.CourtOnlyEventDefs.Count + world.DilemmaDefs.Count + specialEvents);
 
         PendingCourtEvent? pending = AwaitRoadEvent(simulation, hero, 200);
         Assert.NotNull(pending);
@@ -739,6 +746,8 @@ public sealed class CampaignCompanionTests
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SwornKinship && e.CharacterA == hero.Id && e.CharacterB == brother.Id);
         Assert.Contains(hero.Deeds, d => d.Kind == DeedKind.SworeKinship && d.Subject == brother.Id);
         Assert.Contains(brother.Deeds, d => d.Kind == DeedKind.SworeKinship && d.Subject == hero.Id);
+        Assert.Contains(world.SoulOf(hero.Id)!.Memories, memory => memory.Kind == MemoryKind.SwornKin && memory.Other == brother.Id);
+        Assert.Contains(world.SoulOf(brother.Id)!.Memories, memory => memory.Kind == MemoryKind.SwornKin && memory.Other == hero.Id);
 
         // Sworn kin share the purse: no wage changes hands, while the other companion is paid as before.
         int brotherSilver = brother.Silver;
@@ -769,6 +778,139 @@ public sealed class CampaignCompanionTests
         Assert.Equal(hero.Sworn, twin.Sworn);
         twin.Sworn.Clear();
         Assert.NotEqual(Hash(world), Hash(restored));
+    }
+
+    [Fact]
+    public void ASharedDefeatOpensTheConversationAfterBothSwornKinSurviveTheBattle()
+    {
+        for (ulong seed = 200; seed < 216; seed++)
+        {
+            Simulation<CampaignWorld> simulation = Border(seed);
+            CampaignWorld world = simulation.World;
+            Character hero = Drifter(world);
+            int region = Enumerable.Range(0, world.RegionCount).First(r => world.HasTown(r) && world.Regions[r].Owner == 0
+                && !world.Armies.Any(army => army.IsAlive && army.Node == r));
+            hero.Region = region;
+            hero.Silver = 400;
+            hero.Fame = 50;
+            hero.Set(Ability.Charm, 80);
+            int sequence = 0;
+            Claim(simulation, hero, ref sequence);
+            List<Character> company = Willing(world, hero, 1);
+            if (company.Count == 0 || !Hire(simulation, hero, company[0], ref sequence))
+            {
+                continue;
+            }
+
+            Character witness = company[0];
+            hero.ChangeRelation(witness.Id, CampaignWorld.SwornRelation);
+            witness.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
+            int player = CampaignWorld.HeroPlayerId(hero.Id);
+            simulation.Submit(new SwearKinshipCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = witness.Id });
+            simulation.Step();
+            Assert.True(hero.IsSwornTo(witness.Id));
+            simulation.Submit(new TurnOutlawCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++ });
+            simulation.Step();
+
+            Army band = world.ArmyById(hero.Army)!;
+            (Army hunters, _) = FieldArmy(world, 0);
+            Hunt(simulation, hunters, band, ref sequence);
+            if (!hero.IsAlive || hero.HeldBy >= 0 || !witness.IsAlive || witness.HeldBy >= 0 || witness.Follows != hero.Id)
+            {
+                continue;
+            }
+
+            Assert.Contains(hero.Deeds, deed => deed.Kind == DeedKind.Defeat && deed.Subject == region);
+            Assert.Contains(world.SoulOf(witness.Id)!.Memories, memory =>
+                memory.Kind == MemoryKind.FoughtBeside && memory.Other == hero.Id && memory.Region == region && memory.Value == 0);
+            StepDays(simulation, 2);
+            int beat = world.BeatIndex(ContentId.Parse("core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return"));
+            SagaEntry opening = Assert.Single(world.SagaLog, entry => entry.Beat == beat && entry.Hero == hero.Id);
+            Assert.Equal(witness.Id, opening.Subject);
+            return;
+        }
+
+        Assert.Fail("No battle left both sworn kin free to meet again.");
+    }
+
+    [Theory]
+    [InlineData(0, "02_the_open_door")]
+    [InlineData(1, "02_the_warm_room")]
+    public void OnlyTheSwornWitnessToTheSameDefeatReturnsWithAPersonalGreeting(int answer, string ending)
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, List<Character> company, int sequence) = Company(700, 2);
+        CampaignWorld world = simulation.World;
+        Character sworn = company[0];
+        Character other = company[1];
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int town = world.LocationOf(hero);
+        hero.ChangeRelation(sworn.Id, CampaignWorld.SwornRelation);
+        sworn.ChangeRelation(hero.Id, CampaignWorld.SwornRelation);
+        simulation.Submit(new SwearKinshipCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = sworn.Id });
+        simulation.Step();
+        Assert.True(hero.IsSwornTo(sworn.Id));
+
+        ContentId opening = Beat("01_the_return");
+        int opener = world.BeatIndex(opening);
+        Memory defeat = new(world.Day, MemoryKind.FoughtBeside, sworn.Id, town, 0);
+        world.SoulOf(hero.Id)!.Remember(defeat);
+        world.SoulOf(hero.Id)!.Remember(defeat with { Other = other.Id });
+        world.SoulOf(other.Id)!.Remember(defeat with { Other = hero.Id });
+        world.SoulOf(sworn.Id)!.Remember(defeat with { Other = hero.Id, Value = 1 });
+        StepDays(simulation, 2);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Hero == hero.Id && entry.Beat == opener);
+
+        world.SoulOf(sworn.Id)!.Remember(defeat with { Other = hero.Id });
+        StepDays(simulation, 1);
+        int question = Enumerable.Range(0, world.SagaLog.Count).Single(i =>
+            world.SagaLog[i].Hero == hero.Id && world.SagaLog[i].Beat == opener);
+        Assert.Equal(sworn.Id, world.SagaLog[question].Subject);
+        hero.Silver = 21;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(world.SagaLog[question], world.SagaBeats[opener].Options[1]));
+        hero.Silver = 50;
+        int regard = sworn.RelationWith(hero.Id);
+        simulation.Submit(new ChooseSagaCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Entry = question, Option = answer });
+        simulation.Step();
+        Assert.Equal(answer, world.SagaChosen(question));
+        Assert.Equal(answer == 0 ? 50 : 28, hero.Silver);
+        Assert.Equal(Math.Min(100, regard + (answer == 0 ? 4 : 9)), sworn.RelationWith(hero.Id));
+        SagaVisit visit = Assert.Single(world.PromisedSagaVisits(hero.Id), candidate => candidate.SourceEntry == question);
+        Assert.Equal(town, visit.Region);
+
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 700, Hanmoe, Cheonwon);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld resumed = CampaignWorld.Create(setup);
+        resumed.Load(new SimReader(writer.WrittenMemory));
+        int heroId = hero.Id;
+        int swornId = sworn.Id;
+        sworn = resumed.CharacterById(swornId)!;
+        Assert.Contains(visit, resumed.PromisedSagaVisits(heroId));
+        sworn.HeldBy = 1;
+        while (resumed.Day <= visit.EarliestDay)
+        {
+            resumed.Advance([]);
+        }
+
+        ContentId outcome = Beat(ending);
+        int closing = resumed.BeatIndex(outcome);
+        Assert.DoesNotContain(resumed.SagaLog, entry => entry.Hero == heroId && entry.Beat == closing);
+        sworn.HeldBy = -1;
+        int nextDay = resumed.Day + 1;
+        while (resumed.Day <= nextDay)
+        {
+            resumed.Advance([]);
+        }
+
+        SagaEntry closed = Assert.Single(resumed.SagaLog, entry => entry.Hero == heroId && entry.Beat == closing);
+        Assert.Equal(swornId, closed.Subject);
+        Assert.Equal(town, closed.Region);
+        Assert.NotNull(resumed.SagaBeats[closing].SubjectGreeting);
+        AgeRecord age = WorldLegacy.Record(resumed, "sworn-after-defeat", CampaignSetup.BorderWarScenario.Value,
+            heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(outcome, Assert.Single(age.Decisions, decision => decision.Beat == opening).EchoBeat);
+
+        static ContentId Beat(string ending) => ContentId.Parse("core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_" + ending);
     }
 
     private static Simulation<CampaignWorld> Border(ulong seed) =>

@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_05_the_high_lamp",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzz_black_horse_road",
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "사람 키에 맞춰 건 등불",
+    "en": "A Lantern at a Person’s Height"
+  },
+  "text": {
+    "ko": "사란은 불 바위에 돌아와 사다리를 세웠다. 처음에는 말을 타고도 잘 보이게 등불을 높이 걸었다. 아이가 아래서 손을 들자 사란은 한 칸 내려 등을 걸었다. 새로 돌아가는 길에 혼자 온 사람도 남의 짐짝을 딛지 않고 불을 붙일 수 있게 했다.",
+    "en": "Saran comes back to Fire Rock and sets up a ladder. At first she hangs the lantern high so it will show to a rider. A child raises his hand from below, and Saran lowers it a rung. Someone alone on the longer road will be able to light it without climbing on anybody's luggage."
+  },
+  "when": {
+    "reach": [
+      "core:region/fire_rock"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_04_the_unmarked_sacks",
+        "days": 12
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_04_the_unmarked_sacks",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_04_the_unmarked_sacks",
+    "text": {
+      "ko": "걸어서 돌아오는 사람의 손이 닿는 높이에 불을 두었다.",
+      "en": "They placed the lamp within reach of someone walking home."
+    },
+    "memorial": {
+      "region": "core:region/fire_rock",
+      "names": {
+        "ko": "아이 손이 닿는 등불",
+        "en": "The Lantern a Child Could Reach"
+      },
+      "text": {
+        "ko": "걸어서 돌아오는 사람의 손이 닿는 높이에 불을 두었다.",
+        "en": "They placed the lamp within reach of someone walking home."
+      }
+    }
+  }
+}

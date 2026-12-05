@@ -100,10 +100,7 @@ public sealed class SpatialGrid
     private void Query(FixVec2 center, Fix64 radius, List<int> results, int excludedSide)
     {
         ArgumentNullException.ThrowIfNull(results);
-        int minX = CellCoordinate(center.X - radius);
-        int maxX = CellCoordinate(center.X + radius);
-        int minY = CellCoordinate(center.Y - radius);
-        int maxY = CellCoordinate(center.Y + radius);
+        var (minX, minY, maxX, maxY) = CellBounds(center, radius);
         for (int cy = minY; cy <= maxY; cy++)
         {
             for (int cx = minX; cx <= maxX; cx++)
@@ -122,6 +119,26 @@ public sealed class SpatialGrid
                 }
             }
         }
+    }
+
+    internal (int MinX, int MinY, int MaxX, int MaxY) CellBounds(FixVec2 center, Fix64 radius) =>
+        (CellCoordinate(center.X - radius), CellCoordinate(center.Y - radius),
+            CellCoordinate(center.X + radius), CellCoordinate(center.Y + radius));
+
+    internal ReadOnlySpan<int> CellSoldiers(int cell) => _items.AsSpan(_cellStart[cell], _cellCount[cell]);
+
+    internal ReadOnlySpan<int> EnemyCandidatesInCell(int cell, int side) =>
+        (uint)side <= byte.MaxValue && _cellSide[cell] == side ? ReadOnlySpan<int>.Empty : CellSoldiers(cell);
+
+    internal Fix64 CellAxisDistanceSquared(Fix64 coordinate, int cell)
+    {
+        // Positions at the extremes are clamped into the first or last cell.
+        Fix64 near = Fix64.FromInt(cell * _cellSize);
+        Fix64 far = near + Fix64.FromInt(_cellSize);
+        Fix64 distance = cell > 0 && coordinate < near ? near - coordinate
+            : cell < _cellsPerSide - 1 && coordinate > far ? coordinate - far
+            : Fix64.Zero;
+        return distance * distance;
     }
 
     private int CellIndexOf(FixVec2 position) => CellCoordinate(position.Y) * _cellsPerSide + CellCoordinate(position.X);

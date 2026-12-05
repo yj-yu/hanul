@@ -13,16 +13,19 @@ public partial class BattleRelief : Node2D
     private DirectionalLight3D _sun = null!;
     private Godot.Environment _environment = null!;
     private BattleLighting? _lighting;
+    private Terrain _terrainLook;
     private Rect2 _visibleWorld;
     private Vector2I _renderSize;
     private int _renderDensity = 1;
     private Viewport.Msaa _geometryAA;
     private float[] _groundHeights = Array.Empty<float>();
     private int _groundStride;
-    private bool _hasFlowingWater;
-    private bool _hasRainPuddles;
-    private ulong _waterFrame;
-    private ulong _rainFrame;
+    private float _minGroundHeight;
+    private float _maxGroundHeight;
+    private float _terrainHorizontalReach;
+    private const float TerrainApronReach = 3.65f;
+    private const float ApronReliefLimit = 96f;
+    internal float ReliefMargin => Mathf.Max(-_minGroundHeight, _maxGroundHeight);
 
     public override void _Ready()
     {
@@ -35,7 +38,7 @@ public partial class BattleRelief : Node2D
         };
         AddChild(_viewport);
 
-        // Compensate terrain heights in the mesh so every ground vertex keeps its tactical screen position.
+        // High tactical views use a constant scale. Low angles switch to a perspective lens.
         _camera = new Camera3D
         {
             Projection = Camera3D.ProjectionType.Orthogonal,
@@ -49,6 +52,8 @@ public partial class BattleRelief : Node2D
         _environment = new Godot.Environment
         {
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            FogMode = Godot.Environment.FogModeEnum.Depth,
+            FogSkyAffect = 0f,
         };
         _viewport.AddChild(new WorldEnvironment { Environment = _environment });
         SetView(DefaultPitch, 0f);
@@ -56,18 +61,15 @@ public partial class BattleRelief : Node2D
 
     public void Present(Battlefield field, ShaderMaterial material)
     {
+        _terrainLook = field.Terrain;
         ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
-        float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
-        _terrain.CustomAabb = new Aabb(new Vector3(-extent, -1f, -extent), new Vector3(extent * 2f, 160f, extent * 2f));
+        _terrainHorizontalReach = field.Size * BattleScene.PixelsPerTile * TerrainApronReach;
+        UpdateTerrainBounds();
         _terrain.MaterialOverride = material;
         material.SetShaderParameter("mesh_stretch", MeshStretch);
         SetTerrainProjection(material);
         _lighting = null;
-        _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
-        _hasRainPuddles = false;
-        _waterFrame = ulong.MaxValue;
-        _rainFrame = ulong.MaxValue;
         RefreshTerrain();
     }
 
@@ -84,49 +86,20 @@ public partial class BattleRelief : Node2D
         _sun.LightEnergy = lighting.Strength;
         SetHamletShadowStrength(lighting);
         _environment.AmbientLightColor = lighting.Sky;
+        Color distanceAir = lighting.DistanceAir(_terrainLook);
+        _environment.FogLightColor = distanceAir;
+        material.SetShaderParameter("distance_air", distanceAir);
+        SetDistanceFog();
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
         material.SetShaderParameter("sun_strength", lighting.Strength);
         RefreshTerrain();
     }
 
-    internal void WeatherChanged(float wet)
-    {
-        _hasRainPuddles = wet > 0f;
-        RefreshTerrain();
-    }
-
-    private void RefreshTerrain()
+    internal void RefreshTerrain()
     {
         // The terrain and scenery share a viewport. Draw it only when the surface or camera changes.
         _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
-    }
-
-    private void AdvanceSurfaceAnimation()
-    {
-        if (!_hasFlowingWater && !_hasRainPuddles)
-        {
-            return;
-        }
-
-        // The ground shader advances rain every 200 ms and water every third of a second.
-        ulong elapsed = Time.GetTicksMsec();
-        var material = (ShaderMaterial)_terrain.MaterialOverride!;
-        ulong waterFrame = elapsed * 3 / 1000;
-        if (_hasFlowingWater && waterFrame != _waterFrame)
-        {
-            _waterFrame = waterFrame;
-            material.SetShaderParameter("water_frame", (float)waterFrame);
-            RefreshTerrain();
-        }
-
-        ulong rainFrame = elapsed / 200;
-        if (_hasRainPuddles && rainFrame != _rainFrame)
-        {
-            _rainFrame = rainFrame;
-            material.SetShaderParameter("rain_frame", (float)rainFrame);
-            RefreshTerrain();
-        }
     }
 
     public void Follow(Camera2D camera, int soldierCount)
@@ -136,7 +109,6 @@ public partial class BattleRelief : Node2D
             return;
         }
 
-        AdvanceSurfaceAnimation();
         camera.ForceUpdateScroll();
         Viewport view = GetViewport();
         Rect2 screen = view.GetVisibleRect();
@@ -155,6 +127,7 @@ public partial class BattleRelief : Node2D
         }
 
         _visibleWorld = visibleWorld;
+        _projectionCentre = centre;
         if (_renderDensity != density)
         {
             _renderDensity = density;
@@ -171,10 +144,7 @@ public partial class BattleRelief : Node2D
             _renderSize = pixels;
             _viewport.Size = pixels;
         }
-        float distance = Mathf.Max(180f, size.Y * 1.35f);
-        _camera.Far = distance + size.Y + 250f;
-        _camera.Position = GroundPosition(centre, 0f) + _camera.Basis.Z * distance;
-        _camera.Size = size.Y;
+        PlaceTerrainCamera(centre, size.Y);
         RefreshTerrain();
         QueueRedraw();
     }
@@ -195,37 +165,52 @@ public partial class BattleRelief : Node2D
         float[]? cliffs = field.HasCliffs ? new float[heights.Length] : null;
         float slopeHeight = field.Terrain switch
         {
-            Terrain.Mountain => 8.5f,
-            Terrain.Hills => 5.8f,
-            _ => 3.2f,
+            Terrain.Mountain => 20f,
+            Terrain.Hills => 12f,
+            _ => 6f,
         };
         for (int y = 0; y < stride; y++)
         {
             for (int x = 0; x < stride; x++)
             {
                 int hills = 0;
+                int water = 0;
+                int ford = 0;
                 for (int dy = -1; dy <= 0; dy++)
                 {
                     for (int dx = -1; dx <= 0; dx++)
                     {
                         int cellX = x + dx;
                         int cellY = y + dy;
-                        if (cellX >= 0 && cellX < field.Size && cellY >= 0 && cellY < field.Size
-                            && field.At(cellX, cellY) is Ground.Hill or Ground.Cliff)
+                        if ((uint)cellX >= field.Size || (uint)cellY >= field.Size)
                         {
-                            hills++;
-                            if (cliffs is not null && field.At(cellX, cellY) == Ground.Cliff)
-                            {
-                                cliffs[y * stride + x] += 16.5f;
-                            }
+                            continue;
+                        }
+                        Ground ground = field.At(cellX, cellY);
+                        switch (ground)
+                        {
+                            case Ground.Hill:
+                                hills++;
+                                break;
+                            case Ground.Cliff:
+                                hills++;
+                                cliffs![y * stride + x] += 20f;
+                                break;
+                            case Ground.Water:
+                                water++;
+                                break;
+                            case Ground.Ford:
+                                ford++;
+                                break;
                         }
                     }
                 }
-                heights[y * stride + x] = hills * slopeHeight;
+                // A level river channel has shaped banks and shallower ramps where units cross.
+                heights[y * stride + x] = hills * slopeHeight - Math.Min(3, water) * 6f - ford * 1.7f;
             }
         }
 
-        if (field.Size < BattleSetup.GrandFieldSize && field.Terrain is Terrain.Hills or Terrain.Mountain)
+        if (field.Terrain is Terrain.Hills or Terrain.Mountain)
         {
             SoftenRidges(heights, stride, field.Terrain == Terrain.Mountain);
         }
@@ -238,6 +223,8 @@ public partial class BattleRelief : Node2D
             }
         }
 
+        _minGroundHeight = 0f;
+        _maxGroundHeight = 0f;
         var positions = new Vector3[heights.Length];
         var normals = new Vector3[heights.Length];
         var uv = new Vector2[heights.Length];
@@ -254,29 +241,31 @@ public partial class BattleRelief : Node2D
                 float dz = heights[next + x] - heights[previous + x];
                 var at = new Vector2(x * tile, y * tile);
                 float height = heights[sample];
-                // The vertex shader reprojects this mesh using its original ground coordinates in UV.
-                positions[sample] = new Vector3(at.X, height, (at.Y + MeshHeightOffset * height) * MeshStretch);
+                _minGroundHeight = Math.Min(_minGroundHeight, height);
+                _maxGroundHeight = Math.Max(_maxGroundHeight, height);
+                if (Mathf.Abs(dx) > 2f || Mathf.Abs(dz) > 2f)
+                {
+                    RegisterReliefCover(at);
+                }
+                // UV carries the original ground coordinates used by the vertex shader.
+                positions[sample] = RestGroundPosition(at, height);
                 normals[sample] = new Vector3(-dx, 2f * tile, -dz / MeshStretch).Normalized();
                 uv[sample] = at;
             }
         }
 
-        var indices = new int[field.Size * field.Size * 6];
-        int vertex = 0;
-        for (int y = 0; y < field.Size; y++)
+        bool mergeFlatRows = field.Size >= BattleSetup.GrandFieldSize;
+        int indexCount = mergeFlatRows
+            ? WriteTerrainIndices(field.Size, positions, normals, mergeFlatRows, Span<int>.Empty)
+            : field.Size * field.Size * 6;
+        var indices = new int[indexCount];
+        WriteTerrainIndices(field.Size, positions, normals, mergeFlatRows, indices);
+        if (mergeFlatRows)
         {
-            for (int x = 0; x < field.Size; x++)
-            {
-                int top = y * stride + x;
-                int bottom = top + stride;
-                indices[vertex++] = top;
-                indices[vertex++] = top + 1;
-                indices[vertex++] = bottom;
-                indices[vertex++] = top + 1;
-                indices[vertex++] = bottom + 1;
-                indices[vertex++] = bottom;
-            }
+            CompactTerrainVertices(indices, ref positions, ref normals, ref uv);
         }
+
+        ExtendTerrainApron(field, heights, ref positions, ref normals, ref uv, ref indices);
 
         var channels = new Godot.Collections.Array();
         channels.Resize((int)Mesh.ArrayType.Max);
@@ -289,6 +278,203 @@ public partial class BattleRelief : Node2D
         _groundHeights = heights;
         _groundStride = stride;
         return mesh;
+    }
+
+    private static void ExtendTerrainApron(Battlefield field, float[] heights, ref Vector3[] positions,
+        ref Vector3[] normals, ref Vector2[] uv, ref int[] indices)
+    {
+        // The first two rings share the full shoreline and elevation profile. Farther rings use
+        // one sample per four border tiles, with a stitched transition to keep the mesh watertight.
+        ReadOnlySpan<float> bands = [0f, 0.06f, 0.16f, 0.35f, 0.64f, 1.05f, 1.55f];
+        const int farStep = 4;
+        const int fullBands = 2;
+        int size = field.Size;
+        int stride = size + 1;
+        int nearCount = 4 * size;
+        int farSide = (size + farStep - 1) / farStep;
+        int farCount = 4 * farSide;
+        float extent = size * BattleScene.PixelsPerTile;
+        int first = positions.Length;
+        int next = indices.Length;
+        int firstFar = first + fullBands * nearCount;
+        int farBands = bands.Length - fullBands;
+        int vertices = firstFar + farCount * farBands;
+        float relief = field.Terrain switch
+        {
+            Terrain.Mountain => ApronReliefLimit,
+            Terrain.Hills => 72f,
+            Terrain.Forest or Terrain.Jungle => 60f,
+            Terrain.Coast => 47f,
+            _ => 33f,
+        };
+        Array.Resize(ref positions, vertices);
+        Array.Resize(ref normals, vertices);
+        Array.Resize(ref uv, vertices);
+        int triangles = 2 * nearCount + nearCount + farCount + 2 * farCount * (farBands - 1);
+        Array.Resize(ref indices, next + triangles * 3);
+        for (int band = 0; band < bands.Length; band++)
+        {
+            bool fine = band < fullBands;
+            int sideCount = fine ? size : farSide;
+            int ring = fine ? first + band * nearCount : firstFar + (band - fullBands) * farCount;
+            float spread = bands[band];
+            float heightBlend = Mathf.SmoothStep(0.04f, 0.64f, spread);
+            float ridgeWeight = Mathf.SmoothStep(0.07f, 0.38f, spread) * (1f - Mathf.SmoothStep(0.85f, 1.38f, spread));
+            float normalBlend = Mathf.SmoothStep(0f, 0.16f, spread);
+            for (int i = 0; i < sideCount * 4; i++)
+            {
+                int along = i % sideCount * (fine ? 1 : farStep);
+                (int x, int y) = (i / sideCount) switch
+                {
+                    0 => (size - along, 0),
+                    1 => (0, along),
+                    2 => (along, size),
+                    _ => (size, size - along),
+                };
+                int index = ring + i;
+                var point = new Vector2(x, y) * BattleScene.PixelsPerTile;
+                Vector2 at = point + (point * 2f - Vector2.One * extent) * spread;
+                float boundary = heights[y * stride + x];
+                float height = Mathf.Lerp(boundary, Mathf.Min(0f, boundary), heightBlend);
+                if (ridgeWeight > 0f)
+                {
+                    Vector2 p = at / extent;
+                    float ridge = Mathf.Sin(p.X * 8.1f + p.Y * 4.5f) * Mathf.Cos(p.Y * 5.7f - p.X * 3.4f);
+                    height += relief * Mathf.SmoothStep(-7f, 0f, boundary)
+                        * (0.32f + 0.68f * Mathf.Max(0f, ridge)) * ridgeWeight;
+                }
+
+                Vector3 normal = Vector3.Up;
+                if (normalBlend < 1f)
+                {
+                    float dx = heights[y * stride + Math.Min(x + 1, size)] - heights[y * stride + Math.Max(x - 1, 0)];
+                    float dz = heights[Math.Min(y + 1, size) * stride + x] - heights[Math.Max(y - 1, 0) * stride + x];
+                    var edgeNormal = new Vector3(-dx, 2f * BattleScene.PixelsPerTile, -dz / MeshStretch).Normalized();
+                    normal = edgeNormal.Lerp(Vector3.Up, normalBlend).Normalized();
+                }
+
+                positions[index] = RestGroundPosition(at, height);
+                normals[index] = normal;
+                uv[index] = at;
+            }
+        }
+
+        // Use the same winding on both regular strips and the fan where their sample counts differ.
+        int[] trianglesOut = indices;
+        JoinRings(first, first + nearCount, nearCount);
+        for (int i = 0; i < farCount; i++)
+        {
+            int side = i / farSide;
+            int along = i % farSide * farStep;
+            int nearStart = side * size + along;
+            int nearEnd = side * size + Math.Min(along + farStep, size);
+            int inner = first + nearCount;
+            int outer = firstFar + i;
+            for (int j = nearStart; j < nearEnd; j++)
+            {
+                Triangle(inner + j, inner + (j + 1) % nearCount, outer);
+            }
+            Triangle(inner + nearEnd % nearCount, firstFar + (i + 1) % farCount, outer);
+        }
+        for (int band = 1; band < farBands; band++)
+        {
+            int outer = firstFar + band * farCount;
+            JoinRings(outer - farCount, outer, farCount);
+        }
+
+        void JoinRings(int inner, int outer, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                int neighbour = (i + 1) % count;
+                Triangle(inner + i, inner + neighbour, outer + i);
+                Triangle(inner + neighbour, outer + neighbour, outer + i);
+            }
+        }
+
+        void Triangle(int a, int b, int c)
+        {
+            trianglesOut[next++] = a;
+            trianglesOut[next++] = b;
+            trianglesOut[next++] = c;
+        }
+    }
+
+    private static int WriteTerrainIndices(int size, Vector3[] positions, Vector3[] normals, bool mergeFlatRows, Span<int> indices)
+    {
+        int stride = size + 1;
+        int index = 0;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size;)
+            {
+                int top = y * stride + x;
+                int bottom = top + stride;
+                int width = 1;
+                // A flat strip has the same interpolated world UV and light normal as the original tiles.
+                if (mergeFlatRows)
+                {
+                    float height = positions[top].Y;
+                    if (FlatVertex(top, height) && FlatVertex(bottom, height)
+                        && FlatVertex(top + 1, height) && FlatVertex(bottom + 1, height))
+                    {
+                        while (x + width < size && FlatVertex(top + width + 1, height) && FlatVertex(bottom + width + 1, height))
+                        {
+                            width++;
+                        }
+                    }
+                }
+
+                if (!indices.IsEmpty)
+                {
+                    indices[index] = top;
+                    indices[index + 1] = top + width;
+                    indices[index + 2] = bottom;
+                    indices[index + 3] = top + width;
+                    indices[index + 4] = bottom + width;
+                    indices[index + 5] = bottom;
+                }
+                index += 6;
+                x += width;
+            }
+        }
+
+        return index;
+
+        bool FlatVertex(int at, float height) => positions[at].Y == height && normals[at] == Vector3.Up;
+    }
+
+    private static void CompactTerrainVertices(int[] indices, ref Vector3[] positions, ref Vector3[] normals, ref Vector2[] uv)
+    {
+        var remap = new int[positions.Length];
+        foreach (int vertex in indices)
+        {
+            remap[vertex] = 1;
+        }
+
+        int count = 0;
+        for (int source = 0; source < remap.Length; source++)
+        {
+            if (remap[source] == 0)
+            {
+                continue;
+            }
+
+            remap[source] = count;
+            positions[count] = positions[source];
+            normals[count] = normals[source];
+            uv[count] = uv[source];
+            count++;
+        }
+
+        for (int i = 0; i < indices.Length; i++)
+        {
+            indices[i] = remap[indices[i]];
+        }
+
+        Array.Resize(ref positions, count);
+        Array.Resize(ref normals, count);
+        Array.Resize(ref uv, count);
     }
 
     private static void SoftenRidges(float[] heights, int stride, bool highland)

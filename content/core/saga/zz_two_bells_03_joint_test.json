@@ -26,7 +26,8 @@
     "knowsAny": [
       "core:lore/zz_haein_coast_appendix",
       "core:lore/zz_star_well_accepted_warning",
-      "core:lore/zz_stone_on_the_steps_inherited_independent_logs"
+      "core:lore/zz_stone_on_the_steps_inherited_independent_logs",
+      "core:lore/zzz_soyeon_second_key"
     ],
     "beforeChoice": "core:saga/zz_two_bells_04_restoration",
     "beforeVictory": true,

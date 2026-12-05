@@ -1,0 +1,32 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_01_lost",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/dueok_wager",
+  "scene": "dueok_isle",
+  "names": {
+    "ko": "넘어진 뒤에 잡는 손",
+    "en": "The Hand You Take After the Fall"
+  },
+  "text": {
+    "ko": "마지막 판이 끝나고 두억 장사가 손을 내밀었다. 옆에서 일으켜 주겠다는 사람이 여럿 있었지만, 장사는 당신이 스스로 손을 잡을 때까지 기다렸다. 아버지는 늦게 씨름을 배웠는데 첫날에 아홉 번이나 졌다고 했다. 사람이 손을 잡을 때까지 기다리는 법은 그 아버지에게 배웠다며 술독을 열었다.\n\n장사는 조수 때문에 묶인 배가 쇳물만에 여럿이라고 했다. 누가 먼저 부두의 불을 보고 들어올 수 있는지를 두고 어촌에서 말이 많았다. 당신이 판에서 내려온 뒤에도 듣고 싶은 이야기가 있다며 쇳물만으로 같이 가자고 했다.",
+    "en": "When the final bout ends, the champion holds out his hand. Several people offer to lift you, but he waits until you take the hand yourself. His father took up wrestling late and fell nine times on the first day. It was his father who taught him to wait for a hand to be taken. He opens the jar.\n\nThe tide has held several boats out at Moltenbay. People by the harbor disagree over who ought to see the landing lights first. He wants to hear what you have to say now that the bout is over and asks you to come down to the bay."
+  },
+  "when": {
+    "reach": [
+      "core:region/moltenisle"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/du1_wager"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/du1_wager",
+        "option": 0
+      }
+    ],
+    "wrestlingWon": false
+  },
+  "promisedVisit": true
+}

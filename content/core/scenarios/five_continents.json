@@ -13,6 +13,13 @@
   "calendar": "core:calendar/hanul",
   "season": "spring",
   "wars": "neighbours",
+  "openingRegency": {
+    "culture": "core:culture/cheonwon",
+    "year": 24,
+    "rule": "council",
+    "heir": { "family": "기", "given": "윤", "age": 9, "sex": "male" },
+    "regent": { "family": "단", "given": "모", "age": 52, "sex": "male" }
+  },
   "minorLords": {
     "perCulture": 2,
     "regionsPerLord": 5,

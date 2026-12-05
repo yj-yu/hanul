@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_wave_sword_05_back_together",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "검을 받지 않고 내민 발",
+    "en": "A Foot Offered Without Taking the Sword"
+  },
+  "text": {
+    "ko": "아사시마의 젖은 바닥에서 미오는 먼저 자기 손의 목검을 내려놓았다. 그다음 배 옆에서 몸을 받쳐 주듯 하야테의 허리 옆에 발을 디뎠다. 하야테는 자기가 넘어질 줄 알고 앞에 버티고 섰다가, 미오가 발을 빼도 될 때를 알려 줄 때까지 기다렸다. 두 사람은 다음 대련 때도 같은 말을 먼저 쓰기로 했다.",
+    "en": "On the wet floor at Asashima, Mio puts down her practice sword first. Then she sets a foot beside Hayate to brace him the way someone would beside a boat. Hayate plants his own feet as if about to fall, then waits for Mio to tell him when he can move one. They agree to begin with the same words in their next bout."
+  },
+  "when": {
+    "reach": [
+      "core:region/asashima"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_wave_sword_04_bluepoint",
+        "days": 2
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_wave_sword_04_bluepoint",
+        "option": 0
+      }
+    ],
+    "arriveFrom": "core:region/bluepoint",
+    "arriveViaSea": "core:region/sea_blue_dawn_sea"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_wave_sword_04_bluepoint",
+    "text": {
+      "ko": "미오가 바다에서 배운 발디딤을 아사시마에서 보여 주었다. 다음 대련은 어느 때 발을 뺄 수 있는지 서로 말한 뒤 시작했다.",
+      "en": "Mio showed at Asashima the footing she learned at sea. The next bout began after both people had said when they could move a foot."
+    },
+    "memorial": {
+      "region": "core:region/asashima",
+      "names": {
+        "ko": "젖은 마루의 발자국",
+        "en": "Footprints on the Wet Floor"
+      },
+      "text": {
+        "ko": "하나가 몸을 받치면 하나는 언제 움직여도 되는지 먼저 들었다.",
+        "en": "One person braced the other. The other first heard when it was safe to move."
+      }
+    }
+  }
+}

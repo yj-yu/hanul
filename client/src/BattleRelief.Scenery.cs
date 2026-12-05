@@ -13,7 +13,7 @@ public partial class BattleRelief
         Pine, FrostedPine, PineBough, FirBough, Stone, Boulder, Crag, HillCrag,
         BankStone, LowWall, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow, WillowTrunk, ConiferTrunk,
         CompactLeaf, CompactGold, CompactBlossoms, CompactPine, CompactFir, CompactWillow,
-        FieldGrass, FieldFlowers, FieldDryGrass, FieldLilies, FieldShrub,
+        FieldGrass, FieldFlowers, FieldDryGrass, FieldLilies, FieldShrub, FieldMushrooms,
     }
 
     private Node3D? _scenery;
@@ -29,6 +29,7 @@ public partial class BattleRelief
         // Keep scenery bounded in a grand battle and let the viewport cull chunks off-camera.
         const int chunk = 768;
         bool distantScenery = _groundStride >= 320;
+        float woodlandScale = field.Terrain == Terrain.Forest ? 1.34f : 1f;
         int modelBudget = distantScenery ? 1200 : 4200;
         int stride = Math.Max(1, (decor.Count + modelBudget - 1) / modelBudget);
         const int compactTreeBudget = 3600;
@@ -97,8 +98,8 @@ public partial class BattleRelief
                 case "mangrove":
                 case "acacia":
                 case "baobab":
-                    float height = 16f + variation * 8.5f;
-                    const float width = 9.8f;
+                    float height = (16f + variation * 8.5f) * woodlandScale;
+                    float width = 9.8f * Mathf.Sqrt(woodlandScale);
                     RegisterTroopCover(piece.Feet, height);
                     Scenery leaf = piece.Name == "maple" ? Scenery.GoldenLeaf
                         : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
@@ -109,8 +110,19 @@ public partial class BattleRelief
                         float angle = turn + i * 2.4f;
                         Vector2 spread = Vector2.FromAngle(angle) * (i == 0 ? 1.2f : width * 0.39f);
                         float lift = height + (i == 0 ? 1.8f : -(i % 2) * 2.7f);
-                        Place(leaf, new Vector3(spread.X, lift, spread.Y),
-                        new Vector3(width * (1.12f - i * 0.07f), 8f - i * 0.45f, width * 0.94f));
+                        if (woodlandScale > 1f)
+                        {
+                            Scenery spray = leaf == Scenery.GoldenLeaf ? Scenery.CompactGold
+                                : leaf == Scenery.Blossoms ? Scenery.CompactBlossoms : Scenery.CompactLeaf;
+                            float layer = i == 0 ? 1f : 0.63f;
+                            Place(spray, new Vector3(spread.X, lift - 4f * layer, spread.Y),
+                                new Vector3(width * 1.85f, 14f, width * 1.74f) * layer, turn + i * 1.57f);
+                        }
+                        else
+                        {
+                            Place(leaf, new Vector3(spread.X, lift, spread.Y),
+                                new Vector3(width * (1.12f - i * 0.07f), 8f - i * 0.45f, width * 0.94f));
+                        }
                     }
                     CastTreeShade(height, width * 1.55f);
                     CastContact(0f, width * 1.12f, width);
@@ -133,8 +145,9 @@ public partial class BattleRelief
                     break;
                 case "pine":
                 case "fir_snow":
-                    RegisterTroopCover(piece.Feet, 31.5f);
-                    Conifer(22f + variation * 9.5f, piece.Name == "fir_snow");
+                    float coniferHeight = (22f + variation * 9.5f) * woodlandScale;
+                    RegisterTroopCover(piece.Feet, coniferHeight);
+                    Conifer(coniferHeight, piece.Name == "fir_snow");
                     break;
                 case "dead_tree":
                     Place(Scenery.Trunk, new Vector3(0f, 6.5f, 0f), new Vector3(3.7f, 13f, 3.2f));
@@ -173,6 +186,7 @@ public partial class BattleRelief
                     Place(Scenery.Cactus, new Vector3(1.8f, 3.4f, -0.5f), new Vector3(2.4f, 4.3f, 2.1f));
                     break;
                 case "mossy_log":
+                case "mushrooms":
                 case "tall_grass":
                 case "flowers":
                 case "cactus_flower":
@@ -202,6 +216,9 @@ public partial class BattleRelief
                         float mass = piece.Name == "boulder" ? 1.5f : piece.Name == "scree" ? 0.76f : 1f;
                         float height = piece.Name == "standing_stones" ? 7.4f : 4.1f;
                         Place(Scenery.BankStone, Vector3.Zero, new Vector3(7.2f, height, 6.2f) * (size * mass));
+                        break;
+                    case "mushrooms":
+                        Place(Scenery.FieldMushrooms, Vector3.Zero, new Vector3(6.8f, 4.8f, 6.2f) * size);
                         break;
                     case "mossy_log":
                         PlaceOriented(Scenery.Trunk, Vector3.Up * 1.5f, new Vector3(4.4f, 12.2f, 4.2f) * size,
@@ -235,7 +252,7 @@ public partial class BattleRelief
 
             void CompactTree()
             {
-                float height = 16f + variation * 9f;
+                float height = (16f + variation * 9f) * woodlandScale;
                 Scenery bark = piece.Name switch
                 {
                     "birch" => Scenery.Birch,
@@ -272,7 +289,9 @@ public partial class BattleRelief
                             : piece.Name == "cherry" ? Scenery.CompactBlossoms : Scenery.CompactLeaf;
                         Scenery core = piece.Name == "maple" ? Scenery.GoldenLeaf
                             : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
-                        Place(core, Vector3.Up * height * 0.92f, new Vector3(13.5f, 7f, 11f), turn);
+                        float coreScale = woodlandScale > 1f ? 0.57f : 1f;
+                        Place(core, Vector3.Up * height * 0.91f,
+                            new Vector3(13.5f, 7f, 11f) * coreScale, turn);
                         Place(leaves, Vector3.Up * height * 0.88f, new Vector3(27f, 16f, 26f), turn);
                         break;
                 }
@@ -423,7 +442,7 @@ public partial class BattleRelief
 
     private static bool IsSmallScenery(string name) => name is "bush" or "berry_bush" or "thicket"
         or "rock" or "boulder" or "scree" or "standing_stones" or "mossy_log" or "dead_tree" or "stump"
-        or "reeds" or "tall_grass" or "flowers" or "cactus_flower" or "dry_bush" or "lily" or "cactus";
+        or "reeds" or "tall_grass" or "flowers" or "cactus_flower" or "dry_bush" or "lily" or "cactus" or "mushrooms";
 
     private void AddBankScenery(Battlefield field,
         Dictionary<(int X, int Y, Scenery Shape), List<GroundedTransform>> batches, int chunk)
@@ -483,7 +502,7 @@ public partial class BattleRelief
                 var turn = new Basis(Vector3.Up, Mathf.Atan2(bank.X, bank.Y) + variation * 0.28f);
                 bool openWater = field.At(x + (int)bank.X, y + (int)bank.Y) == Ground.Water;
                 bool marsh = land == Ground.Marsh;
-                bool shelf = sea && !openWater && land != Ground.Hill;
+                bool shelf = sea && land != Ground.Hill;
                 float height = marsh ? 2.5f + variation * 2.6f
                     : shelf ? 2.7f + variation * 3.2f : 4.1f + variation * 5.4f;
                 float width = (shelf ? 13f : marsh ? 8.4f : 10.3f) + variation * 6.8f;
@@ -491,7 +510,7 @@ public partial class BattleRelief
                 {
                     float skew = shelf ? 0.14f : (variation - 0.5f) * 0.48f;
                     Place(Scenery.BankStone, Vector3.Up * (height * 0.23f),
-                        new Vector3(width, height, shelf ? 9.8f : 7.6f), skew);
+                        new Vector3(width, height, shelf ? 11.2f : 7.6f), skew);
                     if (!distant && chance % 2U == 0)
                     {
                         Place(Scenery.Shadow, new Vector3(-0.8f, 0.15f, 1.5f), new Vector3(width * 1.35f, 1f, 12f));
@@ -671,6 +690,7 @@ public partial class BattleRelief
         Scenery.FieldFlowers => GroundSprigs(new Color("#798752"), flower: true),
         Scenery.FieldDryGrass => GroundSprigs(new Color("#a49b68"), flower: false),
         Scenery.FieldLilies => LilyLeaves(),
+        Scenery.FieldMushrooms => ForestMushrooms(),
         Scenery.FieldShrub => Crown("#829650", 6, 3),
         _ => new PlaneMesh
         {
@@ -779,6 +799,53 @@ public partial class BattleRelief
             }
         }
         return FinishGroundPlant(surface);
+    }
+
+    private static Mesh ForestMushrooms()
+    {
+        using var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        surface.SetSmoothGroup(uint.MaxValue);
+        AddMushroom(new Vector3(-0.15f, 0f, -0.02f), 0.84f, new Color("#ac6342"));
+        AddMushroom(new Vector3(0.23f, 0f, 0.21f), 0.56f, new Color("#9e774c"));
+        return FinishGroundPlant(surface);
+
+        void AddMushroom(Vector3 foot, float height, Color cap)
+        {
+            const int sides = 6;
+            Color stemBase = new("#65533f");
+            Color stemTop = new("#c9b28a");
+            Color gills = new("#8f674a");
+            Color crest = cap.Lightened(0.21f);
+            Vector3 collar = foot + new Vector3(height * 0.048f, height * 0.70f, 0f);
+            Vector3 crown = foot + new Vector3(height * 0.085f, height, -0.026f);
+            for (int side = 0; side < sides; side++)
+            {
+                Vector3 a = Ring(side);
+                Vector3 b = Ring(side + 1);
+                Vector3 rimA = collar + a * height * 0.32f;
+                Vector3 rimB = collar + b * height * 0.32f;
+                AddColouredTriangle(surface, crown, rimB, rimA, crest, cap, cap);
+                AddColouredTriangle(surface, collar - Vector3.Up * 0.06f, rimA, rimB, stemTop, gills, gills);
+                if (side % 2 == 0)
+                {
+                    // A triangular stalk stays solid when the camera rotates about the group.
+                    Vector3 next = Ring(side + 2);
+                    Vector3 tailA = foot + a * height * 0.088f;
+                    Vector3 tailB = foot + next * height * 0.088f;
+                    Vector3 neckA = collar + a * height * 0.046f;
+                    Vector3 neckB = collar + next * height * 0.046f;
+                    AddColouredTriangle(surface, tailA, tailB, neckA, stemBase, stemBase, stemTop);
+                    AddColouredTriangle(surface, tailB, neckB, neckA, stemBase, stemTop, stemTop);
+                }
+            }
+        }
+
+        static Vector3 Ring(int step)
+        {
+            float turn = step * Mathf.Tau / 6f;
+            return new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn));
+        }
     }
 
     private static Mesh LilyLeaves()

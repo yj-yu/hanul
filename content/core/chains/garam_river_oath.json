@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/garam_river_oath",
+  "names": {
+    "ko": "가람 제방의 맹세",
+    "en": "The Oath at the Garam Dyke"
+  },
+  "summary": {
+    "ko": "왕이 별바퀴를 따르게 된 뒤, 사로둑 주민이 제방을 지킬 약속을 다시 쓴다.",
+    "en": "When the crown follows the Star Wheel, the people of Sarolevee rewrite the oath that keeps their dyke."
+  },
+  "kind": "tale",
+  "scope": "court",
+  "scene": "garam_river"
+}

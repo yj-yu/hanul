@@ -27,7 +27,7 @@ internal sealed partial class TownSpatialView
             _wayCamp = new Node3D { Position = GroundSpatial(at) };
             _fortifications.AddChild(_wayCamp);
             Vector3 centre = _wayCamp.Position;
-            AddCampGround(at + new Vector2(3f, 6f));
+            AddCampGround(_wayCamp, at + new Vector2(3f, 6f));
             Material hide = FieldMaterial(new Color("#a79269"));
             Material warm = FieldMaterial(new Color("#897451"));
             Material timber = TravelTimber();
@@ -93,26 +93,34 @@ internal sealed partial class TownSpatialView
     private bool AttachedToField(Node3D? node) =>
         node is not null && GodotObject.IsInstanceValid(node) && node.GetParent() == _fortifications;
 
-    private void AddCampGround(Vector2 at)
+    private void AddCampGround(Node3D camp, Vector2 at)
     {
         var ground = FieldSurface();
+        Vector3 origin = camp.Position;
         const int sides = 32;
         for (int i = 0; i < sides; i++)
         {
-            ground.SetColor(Colors.White);
-            FieldVertex(ground, at, 0.18f, _fieldRelief);
+            GroundVertex(at, Colors.White);
             Vertex(i);
             Vertex(i + 1);
         }
-        AddFieldSurface(ground, RoadMaterial("#65523a", TerrainMaterial.PackedEarth, 0.51f, feathered: true));
+        AddFieldSurface(ground, RoadMaterial("#65523a", TerrainMaterial.PackedEarth, 0.51f, feathered: true), camp);
 
         void Vertex(int corner)
         {
             float a = corner * Mathf.Tau / sides;
             float edge = 0.94f + 0.095f * Mathf.Sin(a * 5f) + 0.055f * Mathf.Cos(a * 8f);
             Vector2 foot = at + Vector2.FromAngle(a) * new Vector2(50f, 25f) * edge;
-            ground.SetColor(Colors.Black);
-            FieldVertex(ground, foot, 0.18f, _fieldRelief);
+            GroundVertex(foot, Colors.Black);
+        }
+
+        void GroundVertex(Vector2 foot, Color cover)
+        {
+            ground.SetColor(cover);
+            ground.SetNormal(Vector3.Up);
+            ground.SetUV(foot);
+            Vector3 position = Spatial(foot, 0.18f + (_fieldRelief?.Height(foot) ?? 0f));
+            ground.AddVertex(position - origin);
         }
     }
 

@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_02_the_warm_room",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzzz_sworn_after_defeat",
+  "scene": "inn_lamp",
+  "names": {
+    "ko": "밤이 다 지나도 남은 자리",
+    "en": "Room Left After the Night"
+  },
+  "text": {
+    "ko": "{region} 주막의 주모가 방 열쇠를 {subject} 쪽으로 미끄러뜨렸다. 방값을 받았을 때 누가 들지 몰랐다고 했다. 그 뒤로는 호주머니를 털어 보기도 전에 발을 녹일 사람인지부터 묻는다. 자기 손으로 군량 자루를 기웠던 이들이 밤새 의자를 빌려 썼다고도 했다.\n\n{subjectTopic} 남은 장작으로 불을 한 번 더 지피자고 했다. “내가 그날 네 손을 찾았던 이야기는 오늘 해도 될까? 오늘은 내 앞에 듣는 사람이 있어서 말이 나올 것 같아.”",
+    "en": "The innkeeper at {region} slides the room key toward {subject}. She hadn't known who would come when she took the money. Now she asks whether someone needs to warm their feet before anyone opens a purse. The people who used to mend provision sacks had use of the chairs all night.\n\n{subject} suggests using the last of the firewood. “Can I tell you today how I looked for your hand? I think I can say it with someone here to listen.”"
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+        "days": 11,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "먼저 불부터 지피자. 오늘은 내가 하고 싶은 말이 있어.",
+    "en": "Let's put a fire on first. There's something I want to tell you today."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+    "text": {
+      "ko": "발을 녹일 자리를 내어 주고, 각자가 말할 때까지 불을 꺼뜨리지 않았다.",
+      "en": "They made room for cold feet and kept the fire until everyone had spoken."
+    },
+    "memorial": {
+      "names": {
+        "ko": "빈 방의 열쇠",
+        "en": "The Key to the Empty Room"
+      },
+      "text": {
+        "ko": "발을 녹일 자리를 내어 주고, 각자가 말할 때까지 불을 꺼뜨리지 않았다.",
+        "en": "They made room for cold feet and kept the fire until everyone had spoken."
+      }
+    }
+  }
+}

@@ -8,7 +8,9 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode specular_disabled;
         varying vec2 pool_at;
+        uniform float water_motion = 1.0;
         varying vec2 water_detail;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             pool_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -16,16 +18,22 @@ internal sealed partial class TownSpatialView
         }
 
         void fragment() {
-            vec2 at = pool_at;
-            float time = TIME * 0.49;
+            vec2 texel_scale = vec2(0.73, 0.85);
+            vec2 tile = pool_at * texel_scale;
+            vec2 at = painted_texels(tile, dFdx(tile), dFdy(tile)) / texel_scale;
+            float time = TIME * 0.49 * water_motion;
             float soil = 0.5 + 0.5 * sin(at.x * 0.27 + cos(at.y * 0.19)) * cos(at.y * 0.30 - at.x * 0.14);
             float ripple = sin(at.x * 0.20 + at.y * 0.63 + sin(at.x * 0.52 - time) * 0.59 + time * 2.2);
             float warp = sin(at.x * 0.34 - at.y * 0.41 + time * 1.52);
             float soft = clamp(fwidth(ripple), 0.04, 0.29);
             float glint = smoothstep(0.72 - soft, 0.96, ripple) * smoothstep(-0.35, 0.91, warp);
             float grazing = 1.0 - max(dot(normalize(NORMAL), VIEW), 0.0);
-            vec3 silt = mix(vec3(0.16, 0.20, 0.13), vec3(0.28, 0.28, 0.17), soil);
-            vec3 sky = vec3(0.27, 0.41, 0.37) + glint * vec3(0.13, 0.18, 0.16);
+            float sediment = smoothstep(0.32, 0.65, soil + warp * 0.09);
+            float distant = smoothstep(1.1, 3.6, length(fwidth(pool_at)));
+            float stroke = glint * (1.0 - distant);
+            vec3 silt = mix(vec3(0.16, 0.21, 0.14), vec3(0.31, 0.31, 0.20), sediment);
+            vec3 sky = mix(vec3(0.24, 0.36, 0.35), vec3(0.37, 0.53, 0.47), 0.42 + grazing * 0.28);
+            sky += stroke * vec3(0.16, 0.22, 0.19);
             float reflection = 0.39 + grazing * grazing * 0.23 + glint * 0.19;
             if (water_detail.y > 0.5) {
                 float depth = smoothstep(0.0, 0.85, water_detail.x);
@@ -175,6 +183,7 @@ internal sealed partial class TownSpatialView
         if (hasRice)
         {
             _paddyWater ??= new ShaderMaterial { Shader = new Shader { Code = PaddyWaterShader } };
+            TrackWaterMotion(_paddyWater);
             AddFieldSurface(water, _paddyWater);
         }
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, channels);

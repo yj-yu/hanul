@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_01_oath",
+  "act": 3,
+  "scope": "court",
+  "chain": "core:chain/garam_river_oath",
+  "scene": "garam_river",
+  "names": {
+    "ko": "제관의 자리가 비면",
+    "en": "When the Priest's Place Is Empty"
+  },
+  "text": {
+    "ko": "사로둑에서 강바퀴를 섬기는 유하가 왕의 제관 인장을 돌려주었다. 별바퀴를 따르는 왕이 그 인장으로 물때를 알리면, 유하는 자기 어머니가 지은 기도문을 누구에게 건넬지 모르겠다고 했다. 그는 십 년 전 제방이 터지기 전날 피리를 불었다. 나루 서리가 왕의 인장이 없다는 이유로 배를 내주지 않았고, 어머니는 그 건너편에 있었다.\n\n별을 재는 사관 아진이 피리 부는 시각을 장부에 올리겠다고 했다. 그는 밤새 별을 볼 수 있지만, 어느 돌이 젖을 때 헛간부터 비워야 하는지는 유하에게 배웠다. 유하는 자기 맹세를 적을 자리를 요구했다. 아진은 다음 당번이 그 맹세를 같은 말로 읽지 않아도 피리를 불 수 있는지 물었다.",
+    "en": "At Sarolevee, Yuha comes to return the crown's seal of priesthood. The crown now follows the Star Wheel. If it uses that old seal to announce the waters, he no longer knows whose keeping his mother's prayers are in. The night before the dyke broke ten years ago, he blew the warning flute. The ferry clerk would not send a boat without the crown's seal. His mother was on the far bank.\n\nAjin, the court astronomer, offers to put the time of every warning in the register. She can watch the stars all night. From Yuha she learned which wet stone means the barns must be emptied first. Yuha asks for a place for his oath. Ajin asks whether the next watch keeper can sound the flute without saying the same words."
+  },
+  "when": {
+    "minDay": 4,
+    "rulerFaith": "core:faith/star_wheel",
+    "holds": [
+      "core:region/sarolevee"
+    ]
+  },
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "keepInAnnals": true,
+  "options": [
+    {
+      "names": {
+        "ko": "통행세를 내려 왕실이 당번의 삯을 낸다",
+        "en": "Lift the toll and pay the watch from court funds"
+      },
+      "text": {
+        "ko": "왕실에서 사로둑 당번의 첫 삯을 냈다. 피리는 왕실의 답을 기다리지 않고 불기로 했다. 유하는 어머니의 기도문을 집에 두고, 아진과 함께 피리를 분 시각과 물이 닿은 곳을 공책에 적겠다고 했다.",
+        "en": "The crown pays for the first watches at Sarolevee. The flute can sound before an answer comes from court. Yuha leaves his mother's prayers at home and agrees to enter the hour of each warning and how far the water came alongside Ajin."
+      },
+      "taxEdict": {
+        "region": "core:region/sarolevee",
+        "tax": "core:tax/toll",
+        "level": 0,
+        "cost": 34
+      }
+    },
+    {
+      "names": {
+        "ko": "나루가 삯을 대고 각자의 맹세로 일하게 한다",
+        "en": "Keep the ferry-funded watch and allow separate oaths"
+      },
+      "text": {
+        "ko": "나루가 지금처럼 당번의 삯을 댄다. 유하는 앞 당번의 맹세를 외우지 않아도 후임이 될 수 있다고 적었다. 아진은 피리를 분 사람이 누구든 수위 옆에 그 시각을 쓰기로 했다.",
+        "en": "The ferry will keep paying the watch. Yuha writes that no keeper must learn the previous keeper's oath to take a turn. Ajin agrees to enter the hour beside the water mark, whoever sounded the flute."
+      }
+    }
+  ],
+  "ai": 1,
+  "wait": 10
+}

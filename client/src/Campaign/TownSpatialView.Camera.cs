@@ -12,6 +12,8 @@ internal sealed partial class TownSpatialView
     private const float ScenicCameraFov = 40f;
     private const float ScenicTilt = 21f;
     private float _viewFov = DefaultCameraFov;
+    private const float DefaultShadowDistance = 900f;
+    private float _shadowDistance = DefaultShadowDistance;
     private float _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(DefaultCameraFov * 0.5f));
     private const float DefaultTownYaw = 32f;
     private float _baseCameraYaw = DefaultTownYaw;
@@ -28,6 +30,10 @@ internal sealed partial class TownSpatialView
     private float _opticalZoom = 1f;
     private bool _orbitDragging;
     private (Vector3 Degrees, Vector3 Radians, Basis Basis)? _appliedCameraOrbit;
+    private Vector2 _cameraGroundCentre = Vector2.Inf;
+    private float _cameraGroundZoom;
+    private float _cameraGroundOpticalZoom;
+    private Vector3 _cameraGroundTarget;
 
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
@@ -36,6 +42,7 @@ internal sealed partial class TownSpatialView
 
     private void ConfigureTownCamera(TownPlan plan, int tile, Terrain terrain, int region)
     {
+        InvalidateCameraGround();
         if (_framedTown != region)
         {
             _framedTown = region;
@@ -142,20 +149,24 @@ internal sealed partial class TownSpatialView
     {
         _viewFov = _camera.Fov = degrees;
         _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(degrees * 0.5f));
+        InvalidateFacingProjections();
+        _visibleGroundBounds = null;
     }
 
-    private void TrackCamera(Vector2 centre, float zoom, float delta)
+    private bool TrackCamera(Vector2 centre, float zoom, float delta)
     {
-        _projectedFacingOrigin = null;
+        bool lensChanged = false;
         if (_outdoorEnvironment is not null && !RoomView)
         {
             float fov = EaseLens(_viewFov, _scenicView ? ScenicCameraFov : DefaultCameraFov, delta);
             if (fov != _viewFov)
             {
                 SetCameraFov(fov);
+                lensChanged = true;
             }
         }
         Transform3D cameraTransform = ApplyCameraOrbit(delta);
+        Vector3 previousFocus = _followFocus;
         float commandedZoom = zoom * _fieldZoom;
         if (!_followReady || delta <= 0f)
         {
@@ -165,12 +176,7 @@ internal sealed partial class TownSpatialView
         {
             _opticalZoom = Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
         }
-        Vector3 target = GroundSpatial(centre + _focusOffset * (zoom / _opticalZoom));
-        if (_fieldRelief is { MountainPass: true })
-        {
-            // The view looks over the valley, but a steep drop beside the path must not pull the framing off the party.
-            target.Y = Mathf.Max(target.Y, FieldSurfaceLevel(centre) - 30f / _opticalZoom);
-        }
+        Vector3 target = CameraGroundTarget(centre, zoom);
         Vector3 difference = target - _followFocus;
         if (!_followReady || difference.LengthSquared() > 180f * 180f)
         {
@@ -190,13 +196,70 @@ internal sealed partial class TownSpatialView
             _camera.Position = position;
         }
         var pose = new Transform3D(cameraTransform.Basis, position);
-        if (_visibleGroundPose != pose)
+        bool poseChanged = _visibleGroundPose != pose;
+        bool moved = _visibleGroundPose is not { } previous
+            || pose.Basis != previous.Basis || pose.Origin.DistanceSquaredTo(previous.Origin) > 0.0004f;
+        if (poseChanged)
         {
             _visibleGroundPose = pose;
             _visibleGroundBounds = null;
         }
+        if (poseChanged || _followFocus != previousFocus)
+        {
+            InvalidateFacingProjections();
+        }
         FrameAtmosphere(distance, _cameraHalfSlope);
+        UpdateCameraShadows(distance);
+        return lensChanged || moved;
     }
+
+    private void UpdateCameraShadows(float focusDistance)
+    {
+        float cutoff = DefaultShadowDistance;
+        if (GameOptions.LowGraphics && !RoomView && !EstateView && PreviewSize == Vector2I.Zero)
+        {
+            // Give the party and nearby terrain room before the fade. Change the map in steps while zooming.
+            const float margin = 144f;
+            const float step = 48f;
+            cutoff = Mathf.Min(DefaultShadowDistance, Mathf.Ceil((focusDistance + margin) / step) * step);
+        }
+        if (_shadowDistance == cutoff)
+        {
+            return;
+        }
+
+        _shadowDistance = cutoff;
+        _sun.DirectionalShadowMaxDistance = cutoff;
+        _sun.DirectionalShadowFadeStart = cutoff == DefaultShadowDistance ? 0.8f : 1f - 96f / cutoff;
+    }
+
+    private Vector3 CameraGroundTarget(Vector2 centre, float zoom)
+    {
+        // The led point and trail clamp only depend on the centre and both zooms while the field is unchanged.
+        if (centre == _cameraGroundCentre && zoom == _cameraGroundZoom && _opticalZoom == _cameraGroundOpticalZoom
+            && _fieldRelief is not null)
+        {
+            return _cameraGroundTarget;
+        }
+
+        Vector3 target = GroundSpatial(centre + _focusOffset * (zoom / _opticalZoom));
+        if (_fieldRelief is { } relief)
+        {
+            if (relief.MountainPass)
+            {
+                // A steep drop beside the path must not pull the framing off the party.
+                target.Y = Mathf.Max(target.Y, FieldSurfaceLevel(centre) - 30f / _opticalZoom);
+            }
+            _cameraGroundCentre = centre;
+            _cameraGroundZoom = zoom;
+            _cameraGroundOpticalZoom = _opticalZoom;
+            _cameraGroundTarget = target;
+        }
+
+        return target;
+    }
+
+    private void InvalidateCameraGround() => _cameraGroundCentre = Vector2.Inf;
 
     private static float EaseLens(float current, float target, float delta) =>
         delta <= 0f || Mathf.Abs(target - current) < 0.03f

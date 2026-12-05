@@ -5,10 +5,10 @@
     "en": "The holy war for the First Flame"
   },
   "summary": {
-    "ko": "누르달의 성전이냐, 샤의 금으로 산 평화냐.",
-    "en": "Nurdal's holy war, or the shah's peace bought with gold."
+    "ko": "누르달의 원정과 샤의 휴전 사이에서, 리드브루크 다리 아래 기다리는 집들의 이름을 읽는다.",
+    "en": "Read the names of the households waiting by Ridbruck bridge as the court weighs Nurdal's campaign and the shah's truce."
   },
   "kind": "realm",
   "scope": "court",
-  "scene": "eldmark_rainwood"
+  "scene": "karamsar_domes"
 }

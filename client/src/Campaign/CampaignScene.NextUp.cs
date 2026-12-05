@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -48,6 +49,10 @@ public partial class CampaignScene
         int f = run.ViewFaction;
         int day = World.Day;
         StoryNextUp(run, day);
+        if (run.RulesCourt && f >= 0)
+        {
+            DiplomaticNextUp(run, f, day);
+        }
         Hero(run, day);
         FamilyLessons(run, f);
         CourtEvents(run, f, day);
@@ -87,7 +92,8 @@ public partial class CampaignScene
             int left = visit.EarliestDay - day;
             string status = visit.Tide is not null ? run.SagaSurveyStatus(visit)
                 : left > 0 ? Loc.F("{0}일 뒤", left)
-                : visit.ViaRegion >= 0 ? Loc.T("출항 가능") : visit.Festival >= 0 ? Loc.T("오늘") : Loc.T("방문 가능");
+                : visit.DepartAtNight ? Loc.T("밤에 출발") : visit.ViaRegion >= 0 ? Loc.T("출항 가능")
+                : visit.Festival >= 0 ? Loc.T("오늘") : Loc.T("방문 가능");
             string destination = visit.Site >= 0 ? ExploreText.SiteName(World, World.Sites[visit.Site]) : run.RegionName(visit.Region);
             string text = $"{name}, {destination} ({status})";
             _nextUp.Add(new NextUpItem(group, "map", text, () => OpenChronicleBeat(visit.SourceEntry),
@@ -103,6 +109,17 @@ public partial class CampaignScene
         }
 
         string group = Loc.T("나의 일");
+        if (run.RecentHandover(hero) is { } handover)
+        {
+            string text = Loc.F("{0}에게서 이어받은 이야기", run.PersonName(handover.Previous));
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), "book", text, () =>
+            {
+                if (_run == run && run.HeroId == hero.Id && run.AwaitingBattle is null)
+                {
+                    OpenHeroScreen(newMonth: false);
+                }
+            }, Identity: $"lineage:{hero.Id}:{handover.Entry.Generation}"));
+        }
         if (World.MissionOf(hero.Id) is { } mission)
         {
             int left = System.Math.Max(0, mission.DueDay - day);
@@ -110,19 +127,91 @@ public partial class CampaignScene
             _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("missions"), left <= UrgentDays));
         }
 
-        if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero) && !World.IsAsleep(hero))
+        if (PlannedSchoolHere(run, hero) is >= 0 and var dojo)
         {
-            if (daily.Hunger >= CampaignWorld.HungryHunger)
+            DojoDef hall = World.DojoDefs[dojo];
+            _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0} 수련 살펴보기", hall.Names.Local()), () =>
             {
-                _nextUp.Add(new NextUpItem(group, "food", Loc.F("배가 고프다 (허기 {0}), 먹을 것을 찾는다", daily.Hunger), () => OpenActionMenu(ask: Loc.T("밥 먹고 싶어")), true));
-            }
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && PlannedSchoolHere(run, hero) == dojo)
+                    OpenDojos(preferred: null, school: hall.Id);
+            }, Identity: $"dojo:{hero.Id}:{hall.Id}"));
+        }
 
-            if (daily.Fatigue >= CampaignWorld.WearyFatigue)
+        DailyNeedsNextUp(run, hero, group);
+    }
+
+    private void DailyNeedsNextUp(CampaignRun run, Character hero, string group)
+    {
+        CampaignWorld world = run.World;
+        if (run.AwaitingBattle is not null || world.DailyOf(hero.Id) is not { } daily
+            || !world.FeelsNeeds(hero) || world.IsAsleep(hero))
+        {
+            return;
+        }
+
+        bool hungry = daily.Hunger >= CampaignWorld.HungryHunger;
+        bool weary = daily.Fatigue >= CampaignWorld.WearyFatigue;
+        if (!hungry && !weary)
+        {
+            return;
+        }
+
+        if (hero.TravelTo >= 0)
+        {
+            int way = world.WayOfTraveller(hero);
+            if (_fieldView?.CanOfferTrailMeal(run, hero, way) == true)
             {
-                _nextUp.Add(new NextUpItem(group, "lamp", Loc.F("지쳤다 (피로 {0}), 쉴 곳을 찾는다", daily.Fatigue), () => OpenActionMenu(ask: Loc.T("잠자기")), true));
+                string text = Loc.F("길 위의 끼니 (허기 {0}, 피로 {1})", daily.Hunger, daily.Fatigue);
+                _nextUp.Add(new NextUpItem(group, "food", text, () =>
+                {
+                    if (!CanOpenNeedsReminder(run, hero) || _fieldView?.CanOfferTrailMeal(run, hero, way) != true)
+                    {
+                        return;
+                    }
+                    if (!WalkingField)
+                    {
+                        EnterFields();
+                    }
+                    _fieldView.OpenTrailMeal();
+                }, Urgent: true, Identity: $"need:trailMeal:{hero.Id}:{way}"));
             }
+            return;
+        }
+
+        int here = run.StationaryTownOf(hero);
+        if (!CanOfferTownNeeds(run, hero, here))
+        {
+            return;
+        }
+
+        if (hungry && world.DineObstacle(hero) is null)
+        {
+            AddTownNeed("dine", "food", Loc.F("주막에서 밥 사 먹기 (허기 {0})", daily.Hunger));
+        }
+        if (weary)
+        {
+            AddTownNeed("sleep", "lamp", Loc.F("잠자리 찾기 (피로 {0})", daily.Fatigue));
+        }
+
+        void AddTownNeed(string verb, string icon, string text)
+        {
+            _nextUp.Add(new NextUpItem(group, icon, text, () =>
+            {
+                if (CanOpenNeedsReminder(run, hero) && CanOfferTownNeeds(run, hero, here)
+                    && (verb != "dine" || world.DineObstacle(hero) is null))
+                {
+                    OpenActionMenu(venue: "tavern", offeredVerb: verb);
+                }
+            }, Urgent: true, Identity: $"need:{verb}:{hero.Id}:{here}"));
         }
     }
+
+    private bool CanOfferTownNeeds(CampaignRun run, Character hero, int town) => town >= 0 && !WalkingField
+        && _townView is not { Active: true, InnOpen: true } && run.StationaryTownOf(hero) == town
+        && run.World.DailyObstacle(hero) is null;
+
+    private bool CanOpenNeedsReminder(CampaignRun run, Character hero) =>
+        _run == run && run.Hero == hero && run.AwaitingBattle is null && !CampaignOverlayOpen;
 
     private void FamilyLessons(CampaignRun run, int court)
     {
@@ -165,6 +254,25 @@ public partial class CampaignScene
         }
     }
 
+    private void DiplomaticNextUp(CampaignRun run, int faction, int day)
+    {
+        string group = Loc.T("받은 외교 제안");
+        foreach (DiplomaticOffer offer in World.Offers
+            .Where(offer => offer.To == faction && offer.ExpiresDay > day)
+            .OrderBy(offer => offer.ExpiresDay).ThenBy(offer => offer.Id))
+        {
+            int left = offer.ExpiresDay - day;
+            string subject = offer.Action == DiplomaticAction.Ransom
+                ? Loc.F("{0}의 몸값", run.PersonName(offer.Character))
+                : PeopleText.ActionName(offer.Action);
+            string deadline = left == 1 ? Loc.T("하루 남음") : Loc.F("{0}일 남음", left);
+            string text = Loc.F("{0}, {1}의 {2}", deadline, run.FactionName(offer.From), subject);
+            int offerId = offer.Id;
+            _nextUp.Add(new NextUpItem(group, "scroll", text,
+                () => OpenDiplomaticOffer(run, offerId), left <= UrgentDays, Identity: $"offer:{offerId}"));
+        }
+    }
+
     private void Affairs(CampaignRun run, int f, int day)
     {
         string group = Loc.T("나랏일");
@@ -185,6 +293,13 @@ public partial class CampaignScene
     private void Armies(CampaignRun run)
     {
         string group = Loc.T("군대");
+        foreach (SavedBattleReview review in run.RecentBattleReviews)
+        {
+            string text = $"{BattleReviewSummary(run, review)} ({run.ArmyLabel(review.Army)})";
+            _nextUp.Add(new NextUpItem(group, "sword", text, () => OpenBattleReview(run, review),
+                Identity: $"battle:{review.BattleId}"));
+        }
+
         var idle = new List<NextUpItem>();
         foreach (Army army in World.Armies)
         {
@@ -249,6 +364,25 @@ public partial class CampaignScene
         {
             OpenCourtOn("missions", owner);
         }
+    }
+
+    private void OpenDiplomaticOffer(CampaignRun run, int offerId)
+    {
+        if (_run != run || !run.RulesCourt)
+        {
+            return;
+        }
+
+        DiplomaticOffer? offer = run.World.Offers.FirstOrDefault(item => item.Id == offerId
+            && item.To == run.ViewFaction && item.ExpiresDay > run.World.Day);
+        if (offer is null)
+        {
+            run.Note(Loc.T("이미 처리됐거나 기한이 지난 제안이다."));
+            return;
+        }
+
+        OpenCourtOn("diplomacy");
+        _court?.FocusDiplomacyOn(offer);
     }
 
     private void OpenCourtOn(string page, int? missionBoard = null, int? missionId = null)

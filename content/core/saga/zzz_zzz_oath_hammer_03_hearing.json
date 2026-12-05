@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zzz_zzz_oath_hammer_03_hearing",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/dolme_oath_stone",
+  "names": {
+    "ko": "아홉 이름 아래",
+    "en": "Under the Nine Names"
+  },
+  "text": {
+    "ko": "깊은 대장간에는 돌메를 다스린 아홉 망치의 이름이 걸렸다. 여섯째 이름만 글자를 돌려 안쪽 벽을 향하고 있었다. 브레나는 그가 태경으로 떠날 때 아린이 숨을 못 쉬는 걸 보고도 새벽 첫 쇠를 내보냈다고 했다. 그가 돌아오지 않자, 그날 무슨 일이 있었는지 물으러 온 사람에게 브레나는 안쪽 벽을 보여 줬다고 했다. 아린의 딸에게는 아무 말도 못 했다. “우리는 죽은 이가 산의 뿌리가 된다고 믿소. 그런데 나는 그 애와 풍구 앞에 앉는 게 두려웠소. 바위 아래 아린이 우리 말을 다 들을 것 같아서.”\n\n풍구지기들이 품삯으로 받았던 낡은 망치는 장터 사람들 입에선 열 번째가 되었다. 브레나는 원래 망치를 모루 밑에 걸어 두고, 스카만이 새 망치를 마련하도록 품삯을 보태면 좋겠다고 했다. 사라는 아버지가 배 소리를 듣고 아직도 보러 나온다고 했다. “기록에 이름을 쓰는 건 내가 할 수 있어요. 이걸 못 가져가면, 두 번 울리는 소리는 누가 기억할까요?”",
+    "en": "Inside the deep forge, the names of the nine Hammers who ruled the Dolme hang above the anvil. Only the Sixth faces the wall. Brena remembers him seeing Arin struggle for breath before he sent out the first iron at dawn and left for Taegyeong. After he failed to return, Brena would show that wall to anyone who came asking. When Arin's daughter came, Brena could not say a word. “We believe our dead become the roots of the mountain. I was afraid to sit at the bellows with her. It felt as if Arin could hear everything we said from under the stone.”\n\nAt the market, the old hammer paid to the bellows crew has become the tenth. Brena wants the original hung below the anvil, with money for Skabay to have another made. Sara's father still comes down when the boat rings in. “I can put my own name on a record. If I leave the hammer here, who will remember how those two strikes sounded?”"
+  },
+  "when": {
+    "reach": [
+      "core:region/dumhall"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zzz_zzz_oath_hammer_02_guide"
+    ],
+    "visitedLandmarks": [
+      "core:landmark/deephold_forge"
+    ]
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 8,
+  "options": [
+    {
+      "names": {
+        "ko": "스카만의 새 망치 값을 대고 원래 망치는 둠홀에 둔다",
+        "en": "Pay for Skabay’s new hammer and leave the original at Dumhall"
+      },
+      "text": {
+        "ko": "사라는 자기 이름을 첫 줄에 적고, 기록을 원하지 않는 집은 빗금만 남겨 달라고 했다. 브레나는 새 망치 값을 받아 사라에게 건넸다. 아린의 딸을 찾아갈 때 당신도 곁에 있어 달라고 부탁했다.",
+        "en": "Sara puts her own name on the first line and asks Brena to leave only the scores for households that want to keep their names private. Brena passes the silver for the new hammer to Sara and asks you to be there when she visits Arin's daughter."
+      },
+      "personalCost": 18
+    },
+    {
+      "names": {
+        "ko": "사라가 망치를 가져가고 나루의 약속을 돌에 새긴다",
+        "en": "Send the hammer back with Sara and carve the ferry promise"
+      },
+      "text": {
+        "ko": "브레나는 망치를 붙잡고 있던 손을 놓았다. 사라는 풍구지기들이 품삯으로 받은 물건이라는 것과 나룻줄을 당기는 때를 함께 새겨 달라고 했다. 새로 온 나룻사공에게 첫날 가르치는 말이라고 했다.",
+        "en": "Brena lets go of the hammer. Sara asks her to carve whom the hammer was paid to and when to haul the ferry line. That's what she teaches new ferrymen on their first day."
+      }
+    }
+  ]
+}

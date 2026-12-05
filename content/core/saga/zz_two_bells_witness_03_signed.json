@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_two_bells_witness_03_signed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "받아 적은 사람의 자리",
+    "en": "The Place of the One Who Wrote It Down"
+  },
+  "text": {
+    "ko": "후대의 필사자 윤서린은 비문을 읽은 당신을 게시판으로 데려갔다. 증언 아래에는 그 말을 받아 적은 사람의 이름이 있다. 오늘 적힌 이름의 주인은 왕실에서 온 감독관이다. 어린 물지기가 감독관이 틀리게 적은 시각을 바로잡아 달라고 했지만, 그가 떠난 뒤에야 바람재 사람들은 그 부탁을 들었다.",
+    "en": "Yun Seorin takes you from the inscription to the board. Below each statement is the name of the person who took it down. Today's name belongs to an inspector from the capital. A young water keeper asked to correct the hour on his record. The town only heard the request after he left."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_witness_02_signed",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_witness_01_public",
+      "core:saga/zz_two_bells_witness_01_sealed"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "은을 내 감독관에게 정정 사본을 보낸다",
+        "en": "Pay to send the inspector a corrected copy"
+      },
+      "text": {
+        "ko": "서린이 받아 적은 시각 옆에 물지기가 직접 수정한 시각을 쓴다. 사본 아래에는 정정을 받아 적은 서린의 이름도 넣었다.",
+        "en": "Seorin places the water keeper's correction next to the recorded hour and signs beneath it as the person who took it down."
+      },
+      "personalCost": 12,
+      "repute": 4
+    },
+    {
+      "names": {
+        "ko": "게시판에 이의가 접수된 시각부터 적는다",
+        "en": "Record when the correction was requested"
+      },
+      "text": {
+        "ko": "서린은 감독관이 돌아오면 고칠 수 있도록, 이의가 처음 들어온 날짜와 시각을 따로 남겼다.",
+        "en": "Seorin leaves the date and hour the correction first came in so the inspector can answer on his return."
+      },
+      "piety": 3
+    }
+  ]
+}

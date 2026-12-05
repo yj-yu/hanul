@@ -5,8 +5,8 @@
     "en": "Crown and relic"
   },
   "summary": {
-    "ko": "대성당의 별조각을 왕실 보고로 옮길지.",
-    "en": "Whether to move the cathedral's star shard into the royal treasury."
+    "ko": "로엔가르드의 별조각을 두고 왕실과 교단이 맞선다. 그 앞에서 기도할 수 있는 사람이 누구인지도 정해야 한다.",
+    "en": "The Crown and Church contend for Loengard's star shard. They must also decide who will be allowed to pray before it."
   },
   "kind": "realm",
   "scope": "court",

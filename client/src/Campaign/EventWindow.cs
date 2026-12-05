@@ -230,7 +230,13 @@ public partial class EventWindow : Panel
         };
         _art!.Texture = EventArt.Get(art);
         _artTint!.Color = def.Tone == CourtEventTone.Trouble ? new Color(0.35f, 0.05f, 0.08f, 0.18f) : new Color(0, 0, 0, 0);
-        _kind!.Text = def.Artifact ? Loc.T("보물 이야기") : def.Subject == CourtEventSubject.Road ? Loc.T("길 위의 사건") : Loc.T("궁정 사건");
+        _kind!.Text = def switch
+        {
+            { Artifact: true } => Loc.T("보물 이야기"),
+            { Other: "house_crown" or "house_favor" or "house_feud" or "house_aid" } => Loc.T("가문 사건"),
+            { Subject: CourtEventSubject.Road } => Loc.T("길 위의 사건"),
+            _ => Loc.T("궁정 사건"),
+        };
         _title!.Text = def.Names.Local();
         _text!.Text = run.EventWords(def.Text.Local(), pending);
         _verdict!.Text = string.Empty;

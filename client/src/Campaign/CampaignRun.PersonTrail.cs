@@ -37,6 +37,30 @@ public sealed partial class CampaignRun
 
     internal readonly record struct PersonTrailClue(int Region, int Day, PersonTrailSource Source, int HeardIn = -1);
 
+    internal enum PersonContact { Away, Town, Companion, Road }
+
+    internal PersonContact ContactWith(Character actor, Character other)
+    {
+        if (actor.Id == other.Id || !actor.IsAlive || !other.IsAlive
+            || !other.IsAdultAt(World.Day, World.DaysPerYear) || other.HeldBy >= 0
+            || World.IsJailed(other))
+        {
+            return PersonContact.Away;
+        }
+
+        if (InFields?.Invoke() != true && StationaryTownOf(actor) is >= 0 and var here && StationaryTownOf(other) == here)
+        {
+            return PersonContact.Town;
+        }
+
+        if ((other.Follows == actor.Id || actor.Follows == other.Id) && World.LocationOf(actor) == World.LocationOf(other))
+        {
+            return PersonContact.Companion;
+        }
+
+        return World.CanTalkOnRoad(actor, other) ? PersonContact.Road : PersonContact.Away;
+    }
+
     internal int StationaryTownOf(Character person)
     {
         if (!person.IsAlive || person.TravelTo >= 0 || person.HeldBy >= 0 || World.IsJailed(person))

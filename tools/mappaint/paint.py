@@ -5,7 +5,8 @@ For each scenario it writes three files into the output folder:
   <name>.png       the picture: sea and shallows, coasts, terrain, rivers, roads, sea lanes, harbours, region borders
                    and walled cities
   <name>_ids.png   one texel per picture texel: 0 where no region is, i + 1 for the i-th region of the sidecar's
-                   "regions" list, stored as red = low byte and green = high byte; sea regions own their open water
+                   "regions" list, stored as red = low byte and green = high byte; blue marks texels surrounded by
+                   their own region on all four sides, including clamped image edges; sea regions own their open water
   <name>_data.png  elevation, water depth and vegetation for the client's terrain shader (see relief.py)
   <name>.json      the sidecar: where the picture lies in map units, its texels per unit, the fitted scale the client
                    must use for region points, and the region order of the id picture
@@ -28,6 +29,22 @@ import zlib
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+def region_id_pixels(ids: np.ndarray) -> np.ndarray:
+    """Pack the region IDs and mark texels that can never be a territory border."""
+    interior = np.ones(ids.shape, dtype=bool)
+    neighbour = ids[:, 1:] == ids[:, :-1]
+    interior[:, 1:] &= neighbour
+    interior[:, :-1] &= neighbour
+    neighbour = ids[1:, :] == ids[:-1, :]
+    interior[1:, :] &= neighbour
+    interior[:-1, :] &= neighbour
+    rgb = np.empty((*ids.shape, 3), dtype=np.uint8)
+    rgb[..., 0] = ids & 0xFF
+    rgb[..., 1] = ids >> 8
+    rgb[..., 2] = interior.astype(np.uint8) * 255
+    return rgb
+
 
 AREA_W, AREA_H, FRAME_MARGIN = 456, 178, 18
 SNAP = [4.0, 3.0, 2.0, 1.5, 1.0, 0.75, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25, 1.0 / 6.0, 1.0 / 8.0, 1.0 / 12.0, 1.0 / 16.0]
@@ -671,10 +688,7 @@ class Painter:
         ids = np.where(self.ids < 0, 0, self.ids + 1)
         if self.sea_ids is not None:
             ids = np.where(self.sea_ids >= 0, self.sea_ids + 1, ids)
-        rgb = np.zeros((self.height, self.width, 3), dtype=np.uint8)
-        rgb[..., 0] = ids & 0xFF
-        rgb[..., 1] = ids >> 8
-        Image.fromarray(rgb, "RGB").save(out / f"{self.name}_ids.png", optimize=True)
+        Image.fromarray(region_id_pixels(ids), "RGB").save(out / f"{self.name}_ids.png", optimize=True)
         # elevation, water and vegetation for the client's terrain shader (see relief.py)
         Image.fromarray(self.data, "RGB").save(out / f"{self.name}_data.png", optimize=True)
         keep = out / f"{self.name}_data.png.import"

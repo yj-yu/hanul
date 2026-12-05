@@ -186,7 +186,7 @@ internal sealed partial class TownSpatialView
             _estateLightTint = tint;
             ground.SetShaderParameter("tint", tint);
         }
-        _lanternPaper.EmissionEnabled = Daylight.IsNight(hour);
+        SetLanternEmission(Daylight.IsNight(hour));
         BeginActorFrame();
     }
 
