@@ -416,6 +416,7 @@ public partial class BattleTopHud : Control
 
     /// <summary>Room for a skill name beside its slot: two Hangul syllables, or the start of one English word (the plate must stay clear of the balance bar).</summary>
     private static int NameWidth => Loc.IsEnglish ? 30 : 26;
+    private static int CommanderPlateWidth => Math.Max(PanelX + BarWidth + 36, PanelX + 3 * (SlotSize + NameWidth + 1) + 2);
     private const int BalanceX = 248;
     private const int BalanceWidth = 144;
 
@@ -448,10 +449,13 @@ public partial class BattleTopHud : Control
             return -1;
         }
     }
+    private TextureRect? _healthIcon;
+    private TextureRect? _staminaIcon;
     private ColorRect? _hp;
     private ColorRect? _stamina;
     private Label? _hpText;
     private Label? _kills;
+    private Label? _commanderDown;
     private ColorRect? _us;
     private ColorRect? _them;
     private Label? _usCount;
@@ -486,19 +490,24 @@ public partial class BattleTopHud : Control
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(Math.Max(PanelX + BarWidth + 36, PanelX + 3 * (SlotSize + NameWidth + 1) + 2), 52));
+        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(CommanderPlateWidth, 52));
         AddChild(_plate);
 
-        AddChild(new TextureRect { Texture = UiKit.Icon("heart"), Position = new Vector2(PanelX, 6), MouseFilter = MouseFilterEnum.Ignore });
+        _healthIcon = new TextureRect { Texture = UiKit.Icon("heart"), Position = new Vector2(PanelX, 6), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_healthIcon);
         (Panel hpTrack, ColorRect hp) = Widgets.Bar(new Vector2(PanelX + 11, 7), new Vector2(BarWidth, 7), HpColor);
         AddChild(hpTrack);
         _hp = hp;
-        AddChild(new TextureRect { Texture = UiKit.Icon("bolt"), Position = new Vector2(PanelX, 15), MouseFilter = MouseFilterEnum.Ignore });
+        _staminaIcon = new TextureRect { Texture = UiKit.Icon("bolt"), Position = new Vector2(PanelX, 15), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_staminaIcon);
         (Panel staminaTrack, ColorRect stamina) = Widgets.Bar(new Vector2(PanelX + 11, 17), new Vector2(BarWidth, 5), StaminaColor);
         AddChild(staminaTrack);
         _stamina = stamina;
         _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 14, 4), 30, HorizontalAlignment.Left, UiPalette.Cream);
         _kills = SmallLabel(new Vector2(PanelX + BarWidth + 14, 14), 30, HorizontalAlignment.Left, UiPalette.GoldHi);
+        _commanderDown = SmallLabel(new Vector2(PanelX, 18), 126, HorizontalAlignment.Left, UiPalette.Vermilion.Lightened(0.3f));
+        _commanderDown.Name = "CommanderDown";
+        _commanderDown.Hide();
 
         Panel centre = Widgets.Panel("panel_glass", new Vector2(BalanceX - 40, 3), new Vector2(BalanceWidth + 80, Location is null ? 28 : 37));
         AddChild(centre);
@@ -612,10 +621,18 @@ public partial class BattleTopHud : Control
         }
 
         bool hasGeneral = localGeneral >= 0 && localGeneral < world.Generals.Count;
-        _plate!.Visible = _hp!.GetParent<Control>().Visible = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasGeneral;
-        if (hasGeneral)
+        General? general = hasGeneral ? world.Generals[localGeneral] : null;
+        bool down = general is { IsAlive: false };
+        _commanderDown!.Visible = down;
+        if (down)
+            _commanderDown.Text = Loc.T("장수 전투 불능");
+        _plate!.Visible = hasGeneral;
+        _plate.Size = new Vector2(down ? PanelX + 106 : CommanderPlateWidth, 52);
+        bool hasVitals = general is { IsAlive: true };
+        _healthIcon!.Visible = _staminaIcon!.Visible = _hp!.GetParent<Control>().Visible
+            = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasVitals;
+        if (general is { IsAlive: true })
         {
-            General general = world.Generals[localGeneral];
             float hp = Mathf.Clamp((float)general.Hp / Math.Max(1, general.Stats.Hp), 0f, 1f);
             float stamina = Mathf.Clamp((float)general.Stamina.ToDouble() / Math.Max(1, general.Stats.MaxStamina), 0f, 1f);
             _hp.Size = new Vector2(MathF.Round((BarWidth - 2) * hp), 5);
