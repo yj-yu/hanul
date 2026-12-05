@@ -49,11 +49,36 @@ public sealed class CampaignSaveFileTests
         var loaded = CampaignSaveFile.Restore(Content.Value, file);
 
         Assert.Equal(11, loaded.Header.Version);
+        Assert.Null(loaded.Extras.ChroniclePeople);
         Assert.Equal(extras.Chronicle, loaded.Extras.Chronicle);
         var locations = Assert.IsAssignableFrom<IReadOnlyDictionary<int, int>>(loaded.Extras.ChronicleLocations);
         Assert.Equal(1, locations[0]);
         Assert.False(locations.ContainsKey(1));
         Assert.Equal(0, locations[2]);
+        Assert.Equal(Hash(world), Hash(loaded.World));
+        Assert.Equal(file, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NamedChroniclePeopleKeepTheirOrderAndOptionalLocation(bool withLocation)
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 31);
+        var world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        int[] named = world.People.Take(4).Reverse().Select(person => person.Id).ToArray();
+        var extras = new CampaignSaveExtras(["A chronicle of the court", "Two houses recall their ancestors"], [],
+            ChronicleLocations: withLocation ? new Dictionary<int, int> { [1] = 0 } : null,
+            ChroniclePeople: new Dictionary<int, IReadOnlyList<int>> { [1] = named });
+
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var loaded = CampaignSaveFile.Restore(Content.Value, file);
+
+        Assert.Equal(12, loaded.Header.Version);
+        var people = Assert.IsAssignableFrom<IReadOnlyDictionary<int, IReadOnlyList<int>>>(loaded.Extras.ChroniclePeople);
+        Assert.False(people.ContainsKey(0));
+        Assert.Equal(named, people[1]);
+        Assert.Equal(withLocation, loaded.Extras.ChronicleLocations!.ContainsKey(1));
         Assert.Equal(Hash(world), Hash(loaded.World));
         Assert.Equal(file, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
     }

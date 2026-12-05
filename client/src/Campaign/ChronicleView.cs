@@ -31,6 +31,7 @@ public sealed partial class ChronicleView : Panel
     private ChronicleBook? _book;
     private Func<int, string>? _dayOf;
     private Func<int, string?>? _regionName;
+    private Func<int, string?>? _personName;
     private int _tab;
     private bool _showRoutine;
     private int _drawn = -1;
@@ -38,10 +39,14 @@ public sealed partial class ChronicleView : Panel
     /// <summary>Raised when the player asks to see an event's region on the map.</summary>
     public event Action<int>? MapRequested;
 
+    /// <summary>Raised when the player asks to see a named person's relations.</summary>
+    public event Action<int>? PersonRequested;
+
     /// <summary>Builds the panel, hidden.</summary>
-    public void Build(float centerX, Func<int, string?> regionName)
+    public void Build(float centerX, Func<int, string?> regionName, Func<int, string?> personName)
     {
         _regionName = regionName;
+        _personName = personName;
         Position = new Vector2(centerX - Width / 2, 40);
         Size = new Vector2(Width, Height);
         Widgets.Skin(this, "campaign_plate");
@@ -242,8 +247,15 @@ public sealed partial class ChronicleView : Panel
         Label text = Widgets.Text(entry.Shown, TextStyle.Small, Vector2.Zero, color: colour);
         text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         text.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
-        text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        row.AddChild(text);
+        var account = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        account.AddThemeConstantOverride("separation", 2);
+        account.AddChild(text);
+        row.AddChild(account);
+        if (PeopleActions(entry.NamedPeople) is { } people)
+        {
+            account.AddChild(people);
+        }
+
         int region = entry.Region;
         if (_regionName?.Invoke(region) is { } destination)
         {
@@ -255,5 +267,28 @@ public sealed partial class ChronicleView : Panel
             row.AddChild(map);
         }
         return row;
+    }
+
+    private HFlowContainer? PeopleActions(IReadOnlyList<int> people)
+    {
+        HFlowContainer? actions = null;
+        foreach (int person in people)
+        {
+            if (_personName?.Invoke(person) is not { } name)
+            {
+                continue;
+            }
+
+            actions ??= new HFlowContainer { MouseFilter = MouseFilterEnum.Ignore };
+            Button link = Widgets.Button(name, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+            link.CustomMinimumSize = new Vector2(Mathf.Min(link.GetMinimumSize().X, 112f), 17);
+            link.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            link.MouseDefaultCursorShape = CursorShape.PointingHand;
+            link.TooltipText = Loc.T("관계도") + "\n" + name;
+            link.Pressed += () => PersonRequested?.Invoke(person);
+            actions.AddChild(link);
+        }
+
+        return actions;
     }
 }

@@ -35,11 +35,19 @@ public partial class CampaignScene
         {
             layer.AddChild(book);
             book.Build(MapFrame.GetCenter().X,
-                region => region >= 0 && region < _regionPixels.Length ? _run?.RegionName(region) : null);
+                region => region >= 0 && region < _regionPixels.Length ? _run?.RegionName(region) : null,
+                person => _run?.World.CharacterById(person)?.Shown());
             book.MapRequested += region =>
             {
                 book.Close();
                 OpenRoadMap(region);
+            };
+            book.PersonRequested += person =>
+            {
+                if (_run is { } run && _peoplePanel?.OpenRelations(run, person) == true)
+                {
+                    book.Close();
+                }
             };
         }
         if (_openChronicle)
