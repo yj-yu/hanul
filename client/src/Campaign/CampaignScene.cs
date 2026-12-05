@@ -967,6 +967,7 @@ public partial class CampaignScene : Node2D
         WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
         AnnounceTechniqueGrowth(_run.HeroId, fresh);
+        PresentPlayerBattleReview(_run);
         AnnounceLore(fresh);
         NoteAchievements(fresh);
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))

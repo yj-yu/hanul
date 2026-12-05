@@ -384,7 +384,10 @@ public sealed class CampaignWorldTests
         Assert.Equal(ArmyState.Marching, cheonwon.State);
         Assert.Equal(world.RegionIndexOf(Baeksugwan), cheonwon.Path.Single());
         Assert.True(cheonwon.GraceTicks > 0);
-        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.BattleResolved && e.Faction == 0);
+        CampaignEvent resolved = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.BattleResolved);
+        Assert.Equal(0, resolved.Faction);
+        Assert.Equal(new LandBattleResolution(battle.Id, hanmoe.Id, survivorsA.Sum(), survivorsB.Sum(),
+            world.RegionIndexOf(Baeksugwan)), resolved.LandBattle);
     }
 
     [Fact]

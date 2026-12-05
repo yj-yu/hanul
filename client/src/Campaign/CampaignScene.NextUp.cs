@@ -283,6 +283,12 @@ public partial class CampaignScene
     private void Armies(CampaignRun run)
     {
         string group = Loc.T("군대");
+        foreach (PlayerBattleReview review in run.RecentBattleReviews)
+        {
+            string text = Loc.F("{0} 전투 뒤 {1} 확인", run.RegionName(review.Region), run.ArmyLabel(review.Army));
+            _nextUp.Add(new NextUpItem(group, "sword", text, () => FocusPlayerBattleReview(run, review)));
+        }
+
         var idle = new List<NextUpItem>();
         foreach (Army army in World.Armies)
         {
