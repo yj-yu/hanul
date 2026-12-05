@@ -358,6 +358,7 @@ public sealed class CampaignDailyTests
         Assert.Equal(beforeAdvice, Hash(world));
         Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = next });
         Assert.Equal(next, hero.TravelTo);
+        Assert.Equal(forecast, world.ForecastRoadCamp(hero));
         int originalArrival = hero.ArriveTick;
         while (world.HourOfDay < CampaignWorld.BedHour)
         {
@@ -370,6 +371,7 @@ public sealed class CampaignDailyTests
         int progress = Assert.IsType<int>(world.RecordedRoadProgress(hero));
         Assert.True(wake > world.Tick);
         Assert.False(world.IsHalted(hero));
+        Assert.Null(world.ForecastRoadCamp(hero));
 
         var save = new SimWriter();
         world.Save(save);
@@ -400,6 +402,26 @@ public sealed class CampaignDailyTests
         }
         Assert.True(world.RecordedRoadProgress(hero) > progress);
         Assert.Equal(Hash(world), Hash(replay.World));
+
+        ulong beforeActiveForecast = Hash(world);
+        RoadCampForecast second = Assert.IsType<RoadCampForecast>(world.ForecastRoadCamp(hero));
+        Assert.Equal(second, replay.World.ForecastRoadCamp(restored));
+        Assert.Equal(beforeActiveForecast, Hash(world));
+        while (world.Tick < second.Bedtime)
+        {
+            simulation.Advance();
+        }
+        Assert.Equal(second.Wake, world.RoadRestUntil(hero));
+        Assert.Null(world.ForecastRoadCamp(hero));
+
+        int deadline = hero.ArriveTick + second.RestTicks;
+        while (hero.TravelTo >= 0 && world.Tick <= deadline)
+        {
+            simulation.Advance();
+        }
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(next, hero.Region);
+        Assert.Null(world.ForecastRoadCamp(hero));
     }
 
     [Fact]

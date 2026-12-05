@@ -5270,3 +5270,6 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 야영을 마쳤다. 상황을 살핀 뒤 길을 떠난다.,Camp is over. Check the road before setting out.
 본길로 돌아가는 중,Returning to the road
 시간을 재개하면 출발,Resume time to depart
+"이동 {0}시간, {1}시 야영 예정","{0}h riding, camp at {1}:00"
+"이동 {0}시간, 내일 {1}시 야영 예정","{0}h riding, camp tomorrow at {1}:00"
+{0}에 야영하고 {1}에 다시 출발할 예정이다.,Camp at {0} and set out again at {1}.
