@@ -25,6 +25,9 @@ public partial class BattleScene
     private Vector2? _zoomAnchor;
     private Button? _cameraAngleButton;
     private Button? _commanderCameraButton;
+    private Button? _selectedSquadCameraButton;
+    private Vector2 _inspectionLookAt;
+    private double _inspectionLookLeft;
     private VBoxContainer? _cameraAngles;
     private HSlider? _pitchSlider;
     private HSlider? _yawSlider;
@@ -61,6 +64,12 @@ public partial class BattleScene
         _commanderCameraButton = CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다"));
         _commanderCameraButton.Name = "CommanderCamera";
         controls.AddChild(_commanderCameraButton);
+        _selectedSquadCameraButton = HotkeyButtons.Make(Loc.T("선택 부대 보기"), "map");
+        _selectedSquadCameraButton.Name = "SelectedSquadCamera";
+        _selectedSquadCameraButton.TooltipText = Loc.T("여러 부대를 골랐다면 누를 때마다 다음 부대를 봅니다.");
+        _selectedSquadCameraButton.Pressed += () => LocateSelectedSquad();
+        _selectedSquadCameraButton.Hide();
+        controls.AddChild(_selectedSquadCameraButton);
         if (_groundLayer?.Relief is not null)
         {
             string keys = Loc.F("{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화",
@@ -177,7 +186,7 @@ public partial class BattleScene
                         EndBattleCameraDrag();
                         _zoomAnchor = null;
                         _lookAt = null;
-                        _routedLookLeft = 0;
+                        ClearSquadInspection();
                         LookAtGeneral();
                     }
                     return true;
@@ -243,6 +252,7 @@ public partial class BattleScene
                 _capturedOrbit = true;
             }
             _freeLook = _camPos;
+            ClearSquadInspection();
             _zoomAnchor = null;
             _leftDragFrom = null;
             _rightDragFrom = null;
@@ -320,6 +330,25 @@ public partial class BattleScene
                 Input.MouseMode = Input.MouseModeEnum.Visible;
             }
             _capturedOrbit = false;
+        }
+    }
+
+    private void InspectBattlePoint(Vector2 point)
+    {
+        point = ClampToField(point);
+        EndBattleCameraDrag();
+        _zoomAnchor = null;
+        _leftDragFrom = null;
+        _rightDragFrom = null;
+        _inspectionLookLeft = 0;
+        if (_commandMode)
+        {
+            _commandCam = point;
+        }
+        else
+        {
+            _inspectionLookAt = point;
+            _inspectionLookLeft = 2.5;
         }
     }
 
@@ -424,6 +453,7 @@ public partial class BattleScene
         {
             FocusRequested = point =>
             {
+                ClearSquadInspection();
                 _zoomAnchor = null;
                 EndBattleCameraDrag();
                 _leftDragFrom = null;

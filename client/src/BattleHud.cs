@@ -71,10 +71,10 @@ public partial class BattleHud : Control
     public const int GroupAbove = 9;
 
     /// <summary>Raised with a card's place (0 for the first) when the player clicks it.</summary>
-    public event Action<int>? CardClicked;
+    public event Action<int, bool>? CardClicked;
 
     /// <summary>Raised with the squads of a grouped card when the player clicks it.</summary>
-    public event Action<IReadOnlyList<int>>? GroupClicked;
+    public event Action<IReadOnlyList<int>, bool>? GroupClicked;
 
     public override void _Ready()
     {
@@ -143,6 +143,8 @@ public partial class BattleHud : Control
             card.Alert.Visible = alert is not null;
             PresentAlert(card, IsRoutingOnField(squad), squad.State == SquadState.Destroyed);
             card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
+            if (squad.Alive > 0 && squad.State != SquadState.Destroyed)
+                card.Panel.TooltipText += "\n" + Loc.T("두 번 눌러 전장에서 찾기");
             PresentRouteBlock(card, squad.IsFighting && blockedMarchSquads?.Contains(squad.Id) == true ? 1 : 0, showingMoveReceipt);
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
@@ -318,6 +320,8 @@ public partial class BattleHud : Control
                 card.Panel.TooltipText += "\n" + Loc.F("전투에서 빠진 부대 {0}개, 생존 {1}명", escaped, escapedSoldiers);
             if (wiped > 0)
                 card.Panel.TooltipText += "\n" + Loc.F("전멸한 부대 {0}개", wiped);
+            if (fighting + routing > 0)
+                card.Panel.TooltipText += "\n" + Loc.T("두 번 눌러 전장에서 찾기");
             PresentRouteBlock(card, blockedSelected, showingMoveReceipt);
             morale = fighting > 0 ? morale / fighting : 0f;
             int barWidth = isSelected ? SelectedBarWidth : BarWidth;
@@ -426,16 +430,16 @@ public partial class BattleHud : Control
             panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다, Ctrl+클릭으로 더한다, 위 막대는 병력, 아래 막대는 사기"), "사기");
             panel.GuiInput += input =>
             {
-                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
                 {
                     Card clicked = _cards[at];
                     if (clicked.Grouped)
                     {
-                        GroupClicked?.Invoke(clicked.Ids.ToList());
+                        GroupClicked?.Invoke(clicked.Ids.ToList(), click.DoubleClick);
                     }
                     else
                     {
-                        CardClicked?.Invoke(at);
+                        CardClicked?.Invoke(at, click.DoubleClick);
                     }
 
                     panel.AcceptEvent();
