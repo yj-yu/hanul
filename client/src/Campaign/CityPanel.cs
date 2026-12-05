@@ -214,6 +214,8 @@ public partial class CityPanel : Panel
             _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
             _workDelivery = null;
+            _gateDraft = null;
+            _gateForecast = null;
         }
         if (!ReferenceEquals(run, _run))
         {
@@ -254,6 +256,7 @@ public partial class CityPanel : Panel
         _run?.CancelMarketDeliveryWait(_region);
         _workMarketLink = null;
         _workDelivery = null;
+        _gateDraft = null;
         if (!Visible)
         {
             return;
@@ -987,7 +990,8 @@ public partial class CityPanel : Panel
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - PageVisibleRows));
         int row = _rows.Count == 0 ? -1 : _rows[_selected];
-        if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row))
+        if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row || !governs
+            || !CanSetGate(world, row, 0) || draft.Current != CurrentGateRate(world, world.Ways[row])))
         {
             _gateDraft = null;
         }
@@ -1008,7 +1012,7 @@ public partial class CityPanel : Panel
         _detail!.Text = _page switch
         {
             Page.Overview => Ledger(world, city),
-            Page.Roads => RoadDetail(world, row),
+            Page.Roads => RoadDetail(world, row, governs),
             Page.Houses when row < 0 && _filter!.Text.Length == 0 => Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
@@ -1058,8 +1062,7 @@ public partial class CityPanel : Panel
             Page.Offices => office.Actions,
             Page.Policies => governs ? PolicyActions(world, city, row) : string.Empty,
             Page.Houses => governs ? HouseActions(world, _region, row) : string.Empty,
-            Page.Roads => row >= 0 && governs && CanSetGate(world, row, world.Ways[row].Toll)
-                ? Loc.T("←→ 세율 고르기  /  Enter 시행") : string.Empty,
+            Page.Roads => governs ? RoadActions(world, row) : string.Empty,
             Page.Guilds => governs ? GuildActions(city, row) : string.Empty,
             _ => string.Empty,
         }) + common;
@@ -1673,7 +1676,7 @@ public partial class CityPanel : Panel
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
             if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + PageVisibleRows * RowHeight && row >= 0 && row < _rows.Count)
             {
-                if (row == _selected && click.DoubleClick)
+                if (row == _selected && click.DoubleClick && _page != Page.Roads)
                 {
                     HotkeyButtons.Send(Key.Enter);
                 }
