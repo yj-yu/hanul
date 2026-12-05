@@ -3718,8 +3718,6 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 장정이나 은이 모자란다,Not enough men or silver
 장터,Market
 장터 식량,Market food
-B 1개 구입,B Buy 1
-Shift+B 가능한 만큼 구입,Shift+B Buy as much as possible
 "장터 여유분, 1개 은 {0}, {1}개 은 {2}","Market surplus, 1 for {0} silver, {1} for {2} silver"
 "장터 여유분, 1개 은 {0}","Market surplus, 1 for {0} silver"
 길에서 상할 수 있다,May spoil on the road
@@ -5220,3 +5218,13 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 전장 이탈,Left the field
 부대 따라가기,Follow army
 따라가기 해제,Stop following
+1개 늘리기,Add one
+1개 줄이기,Remove one
+B 구입 수량 고르기,B Choose quantity
+Shift+B 최대 수량 보기,Shift+B Quote maximum
+{0}개 구입,Buy {0}
+살 수 있는 최대 수량이다.,This is the purchase limit.
+"수량 {0}/{1}, 합계 은 {2}\n소지금 은 {3}, 망태 {4}/{5}","Quantity {0}/{1}, total {2} silver\nPurse {3} silver, satchel {4}/{5}"
+지금은 이 물건을 살 수 없다.,This item is unavailable right now.
+최대 {0}개 담기,Set to maximum ({0})
+최소 수량은 1개다.,The minimum is one.

@@ -175,10 +175,18 @@ public partial class CityPanel : Panel
         }));
         BuildCityHeaderFacts();
         BuildFestivalContest();
+        BuildFoodPurchase();
     }
 
     public override void _Process(double delta)
     {
+        if (_foodOrder is { } order && _run is { } run && run.World.Tick > order.Tick)
+        {
+            _foodOrder = null;
+            string changed = Loc.T("장터의 거래 조건이 바뀌었다.");
+            if (_purchaseCard is { IsOpen: true } purchase) purchase.Notice(changed);
+            else Notice(changed);
+        }
         if (_noticeLeft > 0)
         {
             _noticeLeft -= delta;
@@ -189,6 +197,11 @@ public partial class CityPanel : Panel
         }
     }
 
+    public override void _ExitTree()
+    {
+        if (_run is { } run) run.EventSeen -= ObserveFoodOrder;
+    }
+
     /// <summary>Shows the town of a region, or tells the player there is none.</summary>
     public void Open(CampaignRun run, int region)
     {
@@ -196,6 +209,13 @@ public partial class CityPanel : Panel
         if (!ReferenceEquals(run, _run) || region != _region)
         {
             _run?.CancelMarketDeliveryWait(_region);
+        }
+        if (!ReferenceEquals(run, _run))
+        {
+            if (_run is { } previous) previous.EventSeen -= ObserveFoodOrder;
+            _purchaseCard?.Close();
+            _foodOrder = null;
+            run.EventSeen += ObserveFoodOrder;
         }
         _run = run;
         if (region != _region)
@@ -223,6 +243,7 @@ public partial class CityPanel : Panel
 
     public void Close()
     {
+        _purchaseCard?.Close();
         _run?.CancelMarketDeliveryWait(_region);
         if (!Visible)
         {
@@ -259,6 +280,7 @@ public partial class CityPanel : Panel
 
     private void Turn(Page page)
     {
+        _purchaseCard?.Close();
         _marketRowsBuilt = false;
         _marketFoodOnly = false;
         _page = page;
@@ -292,6 +314,10 @@ public partial class CityPanel : Panel
             return false;
         }
 
+        if (_purchaseCard is { IsOpen: true } purchase && purchase.HandleKey(key))
+        {
+            return true;
+        }
         if (PanelChrome.FocusFilter(key, _filter))
         {
             return true;
@@ -318,7 +344,7 @@ public partial class CityPanel : Panel
                 DonateFrontierFood(single: key.ShiftPressed);
                 return true;
             case Key.B when _page == Page.Market && _run.HeroMode:
-                BuyMarketFood(fill: key.ShiftPressed);
+                OpenMarketPurchase(fill: key.ShiftPressed);
                 return true;
             case Key.Down:
                 _selected = Math.Min(Math.Max(0, _rows.Count - 1), _selected + 1);
@@ -677,7 +703,8 @@ public partial class CityPanel : Panel
 
         bool governs = world.MayGovern(_run.PlayerId, _region);
         string facts = Loc.F("{0}, {1}명, 곳간 은 {2}", CityText.TierName(world, city.Tier), city.Population.ToString("N0"), CityText.Silver(city.Coffer));
-        if (!governs)
+        bool localMarket = _page == Page.Market && _run.Hero is { } trader && _run.StationaryTownOf(trader) == _region;
+        if (!governs && !localMarket)
         {
             facts += Loc.T(", 보기만");
         }
@@ -778,7 +805,8 @@ public partial class CityPanel : Panel
         {
             Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다") + common,
             Page.Market => MarketFoodActions()
-                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다") + common,
+                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다")
+                + (governs ? common : string.Empty),
             Page.Build => Loc.T("Enter 짓기  /  X 공사 멈추기  /  구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
             Page.Offices => Loc.T("Enter 고을 아전 들이기  /  P 조정 사람 앉히기  /  X 자리 비우기") + common,
             Page.Policies => Loc.T("Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기  /  같은 갈래의 시책은 하나만") + common,
