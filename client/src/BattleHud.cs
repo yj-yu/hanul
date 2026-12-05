@@ -427,6 +427,8 @@ public partial class BattleTopHud : Control
     /// <summary>Raised with a slot's place (0 rally, 1 first skill, 2 second) when the player clicks it.</summary>
     public event Action<int>? SlotClicked;
 
+    internal int PinnedAbilitySlot { get; set; } = -1;
+
     internal int HoveredAbilitySlot
     {
         get
@@ -475,6 +477,8 @@ public partial class BattleTopHud : Control
         public required ColorRect Shade { get; init; }
 
         public bool Ready { get; set; } = true;
+
+        public bool Pinned { get; set; }
     }
 
     public override void _Ready()
@@ -661,7 +665,8 @@ public partial class BattleTopHud : Control
             GeneralAbilityBlocker.None => Loc.T("사용 가능"),
             _ => Loc.T("사용할 수 없음"),
         };
-        slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}";
+        string previewHelp = _clockPaused ? Loc.T("일시정지 중 클릭하면 범위를 고정한다") : Loc.T("Ctrl+P로 범위 미리보기");
+        slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
         ((Label)slot.Key.GetChild(0)).Text = key;
         slot.Name.Text = name;
         slot.Status.Text = status.Blocker switch
@@ -681,12 +686,20 @@ public partial class BattleTopHud : Control
         {
             slot.Ready = ready;
             Widgets.Skin(slot.Panel, ready ? "card_selected" : "well");
-            slot.Key.Modulate = ready ? Colors.White : new Color(1f, 1f, 1f, 0.5f);
             if (ready)
             {
                 UiFx.Punch(slot.Panel, 0.25f);
             }
         }
+
+        bool pinned = index == PinnedAbilitySlot;
+        if (pinned != slot.Pinned)
+        {
+            slot.Pinned = pinned;
+            slot.Name.Modulate = pinned ? UiPalette.Sky : Colors.White;
+        }
+
+        slot.Key.Modulate = new Color(pinned ? UiPalette.Sky : Colors.White, ready ? 1f : 0.55f);
     }
 
     /// <summary>English skill names are phrases; the slot shows their first word.</summary>
