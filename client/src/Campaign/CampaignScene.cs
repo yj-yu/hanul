@@ -3829,9 +3829,10 @@ public partial class CampaignScene : Node2D
         int regionSubject = -1;
         if (traveller is not null)
         {
-            title = Loc.T("길 위");
+            bool afloat = World.IsAfloat(traveller);
+            title = afloat ? Loc.T("항해 중") : Loc.T("길 위");
             subtitle = $"{run.RegionName(World.LocationOf(traveller))} → {run.RegionName(traveller.TravelTo)}";
-            info.Append(Loc.F("{0}시간 남음", World.TravelHoursLeft(traveller)));
+            info.Append(afloat ? TimeText.Sailing(World, traveller) : Loc.F("{0}시간 남음", World.TravelHoursLeft(traveller)));
         }
         else if (army is not null)
         {
@@ -4023,7 +4024,7 @@ public partial class CampaignScene : Node2D
         switch (hero.Post)
         {
             case CharacterPost.Drifter:
-                text.Append(Loc.F("유랑 중, {0}", where));
+                text.Append(World.IsAfloat(hero) ? Loc.F("항해 중, {0}", where) : Loc.F("유랑 중, {0}", where));
                 if (hero.TravelTo >= 0)
                 {
                     text.Append(" → ").Append(run.RegionName(hero.TravelTo)).Append(" (").Append(World.TravelHoursLeft(hero)).Append(Loc.T("시간)"));
