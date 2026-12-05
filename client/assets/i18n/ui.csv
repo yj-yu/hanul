@@ -187,7 +187,7 @@ ko,en
 /를 눌러 할 수 있는 일을 찾아본다,Press / to see what you can do here
 1. 돕는다,1. Help
 1. 돕는다 (은이 {0} 모자라다),1. Help ({0} silver short)
-"1~3 일과 바꾸기, R 추천 일과, Space 한 달을 보낸다, Q/Esc 지도","1-3 change the plan, R suggested plan, Space spend the month, Q/Esc map"
+"1~3 일과 바꾸기, R 추천 일과, Space 달 시작, Q/Esc 돌아가기","1-3 change the plan, R suggested plan, Space start the month, Q/Esc go back"
 "1~{0} 또는 클릭으로 답한다, Esc 미루기, {1}일 안에 답하지 않으면 성품대로 정해진다","1–{0} or click to answer, Esc to put off, if unanswered in {1} days, nature decides"
 1~{0} 선택,pick 1-{0}
 1부대,Squad 1
@@ -1882,10 +1882,10 @@ E {0}에게 인사한다,E Greet {0}
 다음 재주 {0} ({1}/{2}),next gift {0} ({1}/{2})
 다음 큰 제례까지 {0}일,Next great rite in {0} days
 다음 할 일,Next up
-"다음: J 입조로 고을 주인을 섬겨 사관이 되거나, B로 사람을 모아 용병대장이 된다","Next: J swear to the lord of this land as a retainer, or B gather men and become a captain"
-"다음: K 의뢰로 급료를 받으며 이름을 쌓고, J 입조하면 그 궁정의 장수가 된다","Next: K take contracts for pay and renown, J swear service to become that court's officer"
+"고을 주인을 섬겨 사관이 되거나, 사람을 모아 용병대장이 될 수 있다.","Enter a lord's service as a retainer, or gather a band and become a captain."
+"의뢰를 맡아 급료와 명성을 얻거나, 궁정을 섬겨 장수가 될 수 있다.","Take contracts for pay and renown, or enter a court's service as an officer."
 "다음: 공적 {0}/{1}이면 봉토를 받을 만하다, 싸움과 임무가 지름길","Next: merit {0}/{1} earns a fief, battles and missions are the shortcut"
-다음: 사면금을 내고 J 입조하면 죄를 씻고 장수가 된다,Next: pay the pardon and J swear service to wash away your crimes
+사면을 받고 궁정에 들어가면 그곳의 장수가 된다.,Earn a pardon and enter a court's service to become one of its officers.
 다음: 왕좌는 이어받거나 명분 전쟁으로 빼앗는다,"Next: the throne is inherited, or taken in a claim war"
 "다음: 주군의 신임을 얻어 고을을 맡거나, 명분을 쌓아 왕좌를 노린다 (C 궁정 → 음모)","Next: win your lord's trust to govern a region, or build a claim on the throne (C court → intrigue)"
 다음: 출사와 임무로 공적 {0}/{1}을 채우면 장수로 오른다,Next: attend court and take missions; merit {0}/{1} makes you an officer
@@ -4085,7 +4085,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 책을 읽었다,Read a book
 "처음 빠르기, {0} ({1})","Starting speed, {0} ({1})"
 처음부터,From the start
-"처음이라면: R로 추천 일과를 받고 Space로 한 달을 보낸다, Esc 지도에서 우클릭으로 이웃 고을로, J로 고을 주인을 섬기면 출사로 공적을 쌓는다","New here? R takes a suggested plan, Space spends the month, on the map (Esc) right-click a neighbouring town to travel, J swears service, then attending court earns merit"
+R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a suggested plan and Space to start the month.
 처형을 싫어한다,Hates executions
 천거,Introduce
 천거되어 입조,Entered service by introduction

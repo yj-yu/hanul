@@ -1590,7 +1590,7 @@ public partial class CampaignScene : Node2D
             case "hero.books":
                 OpenBooks();
                 break;
-            case "hero.market":
+            case "hero.market" when CommandApplies("hero.market"):
                 if (_town is not null)
                 {
                     _court?.Close();
@@ -3781,7 +3781,11 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_town);
         if (_run.HeroMode)
         {
-            _heroScreen = new HeroScreen();
+            _heroScreen = new HeroScreen
+            {
+                CanUseMapShortcut = id => _run is { AwaitingBattle: null } && CommandApplies(id),
+            };
+            _heroScreen.MapShortcutChosen += ChooseMapCommand;
             layer.AddChild(_heroScreen);
             _heroScreen.MonthSent += () =>
             {
