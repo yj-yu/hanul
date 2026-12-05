@@ -383,15 +383,27 @@ public partial class FaithScreen : Panel
         return true;
     }
 
-    private bool Pilgrimage(CampaignWorld world, Character me, int site)
+    private bool Pilgrimage(CampaignWorld world, Character me, int site, FaithSiteAction? shownOffer = null)
     {
-        bool walker = _run!.HeroId >= 0 && me.Post != CharacterPost.Ruler;
+        // Rows can outlive the campaign/hero they were drawn for until the next refresh.
+        if (_run is null || !ReferenceEquals(_run.World, world) || !ReferenceEquals(Me(world), me) || !me.IsAlive)
+        {
+            return true;
+        }
+
+        bool walker = _run.HeroId >= 0 && me.Post != CharacterPost.Ruler;
         if (!walker && Forbidden(world))
         {
             return true;
         }
 
         string? why = world.PilgrimageObstacle(me, site, walker);
+        if (shownOffer is { } shown && !FaithSiteActionPolicy.MatchesPilgrimageOffer(shown, walker, me.TravelTo >= 0, Rules(world), why))
+        {
+            // The caller redraws the site list. Require a fresh click rather than changing the meaning of its button.
+            return true;
+        }
+
         if (FaithSiteActionPolicy.CanPlanRoute(walker, me.TravelTo >= 0, why))
         {
             if (PilgrimageRouteRequested?.Invoke(site) == true)
@@ -975,7 +987,7 @@ public partial class FaithScreen : Panel
                 action.SetDeferred(Control.PropertyName.Size, size);
                 action.Pressed += () =>
                 {
-                    Pilgrimage(world, me, site);
+                    Pilgrimage(world, me, site, offer);
                     _built = string.Empty;
                     Refresh();
                 };
