@@ -3197,6 +3197,11 @@ E 물때표 읽기,E Read tide staff
 연구 건의: {0},Study: {0}
 연구 중 {0}/{1},studying {0}/{1}
 연대기,Chronicle
+"사건 내용, 인물, 장소로 찾기","Search by event, person, or place"
+검색어와 일치하는 기록이 없습니다.,No records match your search.
+이 탭에는 일치하는 기록이 없습니다.,No matching records in this tab.
+전체에서 찾기,Search all topics
+검색 결과 {0}건,{0} results
 연대기로 돌아가기,Back to the chronicle
 연인,Lover
 연장,Tools
