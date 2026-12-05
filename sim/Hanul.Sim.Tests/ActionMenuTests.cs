@@ -283,6 +283,60 @@ public sealed class ActionMenuTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MoneyNeedDoesNotRecommendCrimeButExplicitSearchStillFindsIt(bool personTarget)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 0;
+        string key = personTarget ? "core:interaction/pick_pocket" : "core:activity/pickpocket";
+        Character? other = null;
+        if (personTarget)
+        {
+            var theft = world.InteractionList.Single(def => def.Id.ToString() == key);
+            other = world.People.First(p => world.InteractionObstacle(hero, p, theft) is null);
+        }
+
+        // Isolate the earn intent so an unrelated higher-ranked action cannot mask the regression.
+        IntentDef earn = Actions.Value.Intents.Single(i => i.Id == "core:intent/earn") with
+        {
+            Links = personTarget
+                ? new IntentLinks { Interactions = new[] { key } }
+                : new IntentLinks { Activities = new[] { key } },
+        };
+        var catalog = ActionCatalog.Build(world, new ActionContent(new[] { earn }, Actions.Value.Actions));
+        var advisor = new ActionAdvisor(catalog);
+        var context = new ActionContext { World = world, Actor = hero, Person = other, Venue = personTarget ? null : "market" };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption crime = Assert.Single(options, o => o.Entry.Key == key);
+        Assert.True(crime.Open);
+        Assert.Equal(0, crime.Reason);
+        Assert.Empty(advisor.Recommended(context, 100));
+
+        var search = new ActionSearch(catalog, null);
+        Assert.Equal(key, search.Search(crime.Entry.Names.Ko, options)[0].Option.Entry.Key);
+        Assert.Equal(key, search.Search(crime.Entry.Names.En, options)[0].Option.Entry.Key);
+    }
+
+    [Fact]
+    public void BrokeMarketHeroStillGetsLawfulWorkAdvice()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 0;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "market" };
+        int earn = Enumerable.Range(0, advisor.Catalog.Intents.Count)
+            .Single(i => advisor.Catalog.Intents[i].Id == "core:intent/earn");
+        List<ActionOption> picks = advisor.Recommended(context, 100);
+        ActionOption work = Assert.Single(picks, o => o.Reason == earn);
+        Assert.Equal(ActionKind.Activity, work.Entry.Kind);
+        Assert.False(world.ActivityList[work.Entry.Index].Crime);
+        Assert.Contains(advisor.Options(context), o => o.Open && o.Entry.Key == "core:activity/pickpocket");
+    }
+
     [Fact]
     public void RoadFoodAndHomeActionsReflectTheActualDailyObstacles()
     {
