@@ -615,7 +615,7 @@ public partial class FieldView
         UpdateWayHeader(world, hero, halted, busy, restUntil);
         UpdateRoadWakePanel(hero, restUntil);
         UpdateRoadReturnButton(hero);
-        UpdateTrailMealButton(world, hero);
+        UpdateTrailMealButton(hero);
         LayoutRoadActionRow();
         return true;
     }

@@ -37,7 +37,7 @@ public sealed partial class CampaignRun
             return true;
         }
         return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
-            && entry.Builtin?.Verb is not ("dine" or "lodge" or "buy_home" or "pack" or "gamble" or "browse_books");
+            && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books");
     }
 
     private ActionAdvisor? _advisor;
