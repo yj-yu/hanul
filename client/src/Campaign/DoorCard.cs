@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Campaign;
 
@@ -143,10 +144,10 @@ public sealed partial class DoorCard : Panel
                 Close();
                 break;
             case Key.Up or Key.W:
-                Select((_selected + _choices.Count - 1) % Math.Max(1, _choices.Count));
+                Select(CodexNavigation.Step(_selected, _choices.Count, back: true, wrap: true));
                 break;
             case Key.Down or Key.S:
-                Select((_selected + 1) % Math.Max(1, _choices.Count));
+                Select(CodexNavigation.Step(_selected, _choices.Count, back: false, wrap: true));
                 break;
             case Key.Enter or Key.KpEnter or Key.E or Key.Space:
                 Pick(_selected);
@@ -166,11 +167,19 @@ public sealed partial class DoorCard : Panel
 
     private void Select(int index)
     {
-        if (index >= 0 && index < _choices.Count && index != _selected)
+        if (DoorCardSelection.Change(_selected, index, _choices.Count) is not { } change)
         {
-            _selected = index;
-            Refresh();
+            return;
         }
+
+        // Hover and arrow navigation only repaint the selection. Asking the provider here
+        // can replace choices underneath the pointer and needlessly reflow the body.
+        _selected = change.Current;
+        if (change.Previous >= 0)
+        {
+            UpdateRowText(change.Previous);
+        }
+        UpdateRowText(change.Current);
     }
 
     private void Pick(int index)
@@ -202,6 +211,16 @@ public sealed partial class DoorCard : Panel
         {
             Refresh();
         }
+    }
+
+    private void UpdateRowText(int index)
+    {
+        DoorChoice choice = _choices[index];
+        Button row = _rows[index];
+        string mark = index == _selected ? "▶" : " ";
+        string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
+        row.Text = $"{mark}{index + 1}  {choice.Label}{reason}";
+        row.TooltipText = choice.Label + reason;
     }
 
     private void Refresh()
@@ -240,10 +259,7 @@ public sealed partial class DoorCard : Panel
             }
 
             DoorChoice choice = _choices[i];
-            string mark = i == _selected ? "▶" : " ";
-            string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
-            row.Text = $"{mark}{i + 1}  {choice.Label}{reason}";
-            row.TooltipText = choice.Label + reason;
+            UpdateRowText(i);
             row.Position = new Vector2(10, rowTop + i * RowHeight);
             row.Disabled = choice.Blocked is not null;
             row.MouseFilter = MouseFilterEnum.Stop;
