@@ -193,6 +193,9 @@ public sealed class CampaignCityTests
         Assert.Equal(nextDay, forecast.RequiredPerDay);
         Assert.Equal(nextDay - nextDay / 2, forecast.Shortage);
         Assert.Equal(stock, city.Stock[commodity]);
+        var beforeEarlierWork = forecast with { OnHand = 0 };
+        Assert.Equal(nextDay, beforeEarlierWork.ShortageAfter(previousRemaining));
+        Assert.Equal(0, beforeEarlierWork.ShortageAfter(previousRemaining + nextDay));
 
         city.Projects.Remove(first);
         workshop.Level++;
