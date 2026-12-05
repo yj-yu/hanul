@@ -143,6 +143,7 @@ public static class HotkeyTable
         new("map.menu", HotkeyScope.Map, "Esc", "메뉴", Group: MenuGroup.System),
 
         new("call.fight", HotkeyScope.BattleCall, "Enter/KpEnter", "직접 싸운다"),
+        new("call.defend", HotkeyScope.BattleCall, "Shift+Enter/Shift+KpEnter", "방어선으로 출전"),
         new("call.auto", HotkeyScope.BattleCall, "A", "자동 결판"),
         new("call.menu", HotkeyScope.BattleCall, "Esc", "메뉴"),
 

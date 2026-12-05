@@ -1038,7 +1038,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}에는 모을 사람이 없다,There is no one left to gather in {0}
 {0}에는 쌓아 둔 곡식이 없다,{0} holds no grain
 {0}에는 이미 봉토의 주인({1})이 있다,{0} already has a fief holder ({1})
-{0}에서 {1} {2} 맞섰다,"At {0}, {1} faces {2}"
 {0}에서 {1} 나란히 싸워 이겼다,fought side by side with {1} at {0} and won
 {0}에서 {1} 무찔렀다,defeated {1} at {0}
 {0}에서 {1} 이야기를 나눴다,talked with {1} in {0}
@@ -5210,3 +5209,9 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 현재 진행에서 저장하지 않은 내용은 사라집니다.,Unsaved progress in the current game will be lost.
 "Enter로 선택, Esc로 취소","Enter to select, Esc to cancel"
 "F9 또는 Enter로 불러오기, Esc로 취소","F9 or Enter to load, Esc to cancel"
+방어선으로 출전,Deploy in a defensive line
+아군  {0},Allies  {0}
+자동 전투 확정,Confirm auto-resolve
+적군  {0},Enemy  {0}
+지금 결과를 계산하고 전투를 끝낸다.,Resolve the battle now.
+직접 지휘 없이 전투 결과를 계산한다.,Resolve the battle without taking command.

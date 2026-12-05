@@ -201,7 +201,7 @@ public partial class CampaignScene
     {
         if (_realmGuide is { } realmGuide && GodotObject.IsInstanceValid(realmGuide) && !realmGuide.Complete)
         {
-            realmGuide.Visible = !overlayOpen;
+            realmGuide.Visible = !overlayOpen && _run?.AwaitingBattle is null;
         }
 
         if (_guideButton is not { } button)

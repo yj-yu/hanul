@@ -59,6 +59,8 @@ public sealed partial class CampaignHud : Control
     private Label? _promptText;
     private Button? _promptFight;
     private Button? _promptAuto;
+    private Button? _promptCancel;
+    private ColorRect? _promptShade;
     private Button? _promptDefensiveFight;
     private Label? _promptOpeningSpirit;
     private TextureRect? _promptMap;
@@ -98,6 +100,7 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Raised when the encounter card's "let the AI fight" button is pressed.</summary>
     public event Action? AutoPressed;
+    internal event Action? CancelAutoPressed;
 
     /// <summary>Builds every piece; <paramref name="hints"/> is the key hint strip, <paramref name="help"/> the F1 sheet.</summary>
     public void Build(HotkeyScope[] scopes, string help, Action<string> choose)
@@ -558,7 +561,7 @@ public sealed partial class CampaignHud : Control
     }
 
     /// <summary>Shows or hides the encounter card.</summary>
-    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null, CampaignFieldSurvey? survey = null)
+    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null, CampaignFieldSurvey? survey = null, bool confirmAuto = false)
     {
         bool show = text is not null;
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
@@ -567,6 +570,7 @@ public sealed partial class CampaignHud : Control
             UpdateEncounterBrief(siege, openingSpirit, survey);
         }
 
+        _promptShade!.Visible = show;
         if (show && !_prompt!.Visible)
         {
             _prompt.Visible = true;
@@ -580,6 +584,11 @@ public sealed partial class CampaignHud : Control
         if (text is not null)
         {
             _promptText!.Text = text;
+            _promptFight!.Visible = !confirmAuto;
+            _promptDefensiveFight!.Visible = !confirmAuto && openingSpirit is not null && siege is null;
+            _promptCancel!.Visible = confirmAuto;
+            _promptAuto!.Text = (confirmAuto ? Loc.T("자동 전투 확정") : Loc.T("자동 전투")) + "  A";
+            _promptAuto.TooltipText = confirmAuto ? Loc.T("지금 결과를 계산하고 전투를 끝낸다.") : Loc.T("직접 지휘 없이 전투 결과를 계산한다.");
         }
     }
 
@@ -719,10 +728,11 @@ public sealed partial class CampaignHud : Control
         _promptText!.Size = new Vector2(width - 24, 36);
         _promptFight!.Position = new Vector2(12, height - 32);
         _promptAuto!.Position = new Vector2(width / 2f + 2, height - 32);
+        _promptCancel!.Position = _promptFight.Position;
         _promptFight.ClipText = _promptAuto.ClipText = true;
-        _promptFight.Size = _promptAuto.Size = new Vector2(width / 2f - 14, 22);
+        _promptFight.Size = _promptAuto.Size = _promptCancel.Size = new Vector2(width / 2f - 14, 22);
         string fightLabel = Loc.T("직접 지휘");
-        _promptFight.Text = width == PromptWidth ? fightLabel : fightLabel + "  Enter";
+        _promptFight.Text = fightLabel + "  Enter";
         _promptFight.TooltipText = fightLabel + "  Enter";
         _promptAuto.Text = Loc.T("자동 전투") + "  A";
         _promptTitle!.Text = siege is null ? Loc.T("조우!") : siege.Attacking ? Loc.T("공성 공격") : Loc.T("공성 방어");
@@ -742,7 +752,7 @@ public sealed partial class CampaignHud : Control
         {
             _promptOpeningSpirit.Text = CampaignScene.SpiritLine(openingSpirit!);
             _promptOpeningSpirit.TooltipText = _promptOpeningSpirit.Text;
-            _promptDefensiveFight.Text = $"{Loc.T("직접 지휘")}, {Loc.T("방어선")}";
+            _promptDefensiveFight.Text = Loc.T("방어선으로 출전") + "  Shift+Enter";
             _promptDefensiveFight.TooltipText = Loc.T("보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다");
         }
         if (siege is not null)
@@ -782,6 +792,12 @@ public sealed partial class CampaignHud : Control
 
     private void BuildPrompt()
     {
+        _promptShade = new ColorRect
+        {
+            Color = new Color(UiPalette.Void, 0.5f), Size = new Vector2(ViewWidth, ViewHeight),
+            MouseFilter = MouseFilterEnum.Stop, Visible = false,
+        };
+        AddChild(_promptShade);
         _prompt = Widgets.Panel("panel_title", new Vector2((ViewWidth - PromptWidth) / 2f, (ViewHeight - PromptHeight) / 2f - 20),
             new Vector2(PromptWidth, PromptHeight));
         _prompt.Name = "EncounterPrompt";
@@ -828,6 +844,10 @@ public sealed partial class CampaignHud : Control
             new Vector2(PromptWidth / 2f - 14, 22), primary: true, icon: "sword");
         _promptFight.Pressed += () => FightPressed?.Invoke();
         _prompt.AddChild(_promptFight);
+        _promptCancel = Widgets.Button(Loc.T("취소") + "  Esc", _promptFight.Position, _promptFight.Size);
+        _promptCancel.Pressed += () => CancelAutoPressed?.Invoke();
+        _prompt.AddChild(_promptCancel);
+        _promptCancel.Hide();
         _promptAuto = Widgets.Button(Loc.T("자동 전투") + "  A", new Vector2(PromptWidth / 2f + 2, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), icon: "play");
         _promptAuto.Pressed += () => AutoPressed?.Invoke();
