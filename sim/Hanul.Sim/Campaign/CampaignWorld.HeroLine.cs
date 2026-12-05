@@ -144,6 +144,15 @@ public sealed partial class CampaignWorld
         return best;
     }
 
+    private static bool FollowsAsCompanion(Character person, int leader) =>
+        person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == leader;
+
+    private int CompanionsAvailableToPass(Character elder, Character heir) =>
+        Math.Max(0, CompanionCount(elder.Id) - (FollowsAsCompanion(heir, elder.Id) ? 1 : 0));
+
+    private int CompanionHandoffCount(Character elder, Character heir) =>
+        Math.Min(CompanionsAvailableToPass(elder, heir), Math.Max(0, CompanionSlots(heir) - CompanionCount(heir.Id)));
+
     /// <summary>
     /// The late hero's companions go over to the heir, in id order, as far as the heir's company has room; the rest
     /// part ways as they would at any leader's death. Returns how many followed.
@@ -156,7 +165,8 @@ public sealed partial class CampaignWorld
             return 0;
         }
 
-        if (heir.Post == CharacterPost.Companion && heir.Follows == late.Id)
+        int count = CompanionHandoffCount(late, heir);
+        if (FollowsAsCompanion(heir, late.Id))
         {
             // A companion who takes up the story stops riding behind anyone: they stand where the company stood.
             heir.Follows = -1;
@@ -165,13 +175,12 @@ public sealed partial class CampaignWorld
             heir.Loyalty = 0;
         }
 
-        int room = CompanionSlots(heir) - CompanionCount(heirId);
         int followed = 0;
         int where = LocationOf(heir);
-        for (int i = 0; i < _people.Count && followed < room; i++)
+        for (int i = 0; i < _people.Count && followed < count; i++)
         {
             Character person = _people[i];
-            if (person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == late.Id)
+            if (FollowsAsCompanion(person, late.Id))
             {
                 person.Follows = heirId;
                 if (where >= 0)

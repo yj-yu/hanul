@@ -33,6 +33,7 @@ public partial class CampaignScene
             }
         };
         _actionMenu.HotkeyChosen += ChooseMapCommand;
+        _actionMenu.RetirementRequested += OpenRetirementReview;
     }
 
     /// <summary>Opens the interaction menu on the actor alone, a person, or a town place; with words, answers them at once.</summary>

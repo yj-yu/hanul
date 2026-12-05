@@ -1211,14 +1211,15 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero steps back and hands the story to their heir.</summary>
-    public void Retire((int MissionId, int SuccessorId)? handoff = null)
+    public void Retire(RetirementQuote? review = null)
     {
         if (HeroMode)
         {
             _simulation.Submit(new RetireCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
-                ReliefMissionId = handoff?.MissionId ?? -1, SuccessorId = handoff?.SuccessorId ?? -1,
+                ReliefMissionId = review is { TransfersRelief: true } quote ? quote.Mission : -1,
+                SuccessorId = review?.Successor ?? -1, Expected = review,
             });
         }
     }
