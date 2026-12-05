@@ -123,7 +123,7 @@ public partial class FieldView : Control
     private (Vector2 Position, Vector2 Scale)? _fieldActionPlacement;
     private Panel? _fieldNotice;
     private Label? _toast;
-    private string? _scoutingReceipt;
+    private string? _fieldReceipt;
     private Label? _road;
     private double _toastLeft;
     private int _lastJournal;
@@ -304,7 +304,8 @@ public partial class FieldView : Control
         int way = world.WayOfTraveller(hero);
         if (way >= 0)
         {
-            bool sameJourney = sameRun && _way == way && _wayFrom == hero.Region && _wayTo == hero.TravelTo;
+            bool sameJourney = sameRun && _way == way && _wayFrom == hero.Region && _wayTo == hero.TravelTo
+                && _wayCliffDetour == world.IsFollowingCliffDetour(hero);
             if (!sameJourney)
             {
                 _region = hero.Region;
@@ -332,7 +333,7 @@ public partial class FieldView : Control
         _faceRear = false;
         CancelFieldWalk();
         _lastJournal = run.Explorer?.Journal.Count ?? 0;
-        _scoutingReceipt = null;
+        _fieldReceipt = null;
         Active = true;
         Visible = true;
         _card!.Visible = false;
@@ -504,10 +505,10 @@ public partial class FieldView : Control
                     GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
                     break;
                 case CampaignEventKind.Searched when entry.Amount == 0:
-                    _scoutingReceipt = Loc.T("고을을 수색했지만 새 장소를 찾지 못했다.");
+                    _fieldReceipt = Loc.T("고을을 수색했지만 새 장소를 찾지 못했다.");
                     break;
                 case CampaignEventKind.GuideHired:
-                    _scoutingReceipt = Loc.F("길잡이를 고용했다. 은 {0}, {1}일 동행", entry.Amount, CampaignWorld.GuideDays);
+                    _fieldReceipt = Loc.F("길잡이를 고용했다. 은 {0}, {1}일 동행", entry.Amount, CampaignWorld.GuideDays);
                     GameAudio.Play("handleCoins1", -8f, 100);
                     break;
             }
@@ -695,10 +696,10 @@ public partial class FieldView : Control
             _lastJournal = explorer.Journal.Count;
         }
 
-        if (_scoutingReceipt is { } receipt)
+        if (_fieldReceipt is { } receipt)
         {
             Toast(journalNotice is null ? receipt : $"{receipt}\n{journalNotice}");
-            _scoutingReceipt = null;
+            _fieldReceipt = null;
         }
         else if (journalNotice is not null)
         {

@@ -5335,3 +5335,6 @@ E {0} 방면으로 출발,E Depart for {0}
 약 {0}시간,About {0} hours
 {0} (계절 여울),{0} (seasonal ford)
 {0} (해안길),{0} (shore path)
+{0} 방면 절벽길로 우회한다. 약 {1}시간 남았다.,You take the cliff path toward {0}. About {1} hours remain.
+절벽길 우회,Cliff detour
+절벽길에서는 물가에 접근할 수 없다.,The shore is out of reach from the cliff path.

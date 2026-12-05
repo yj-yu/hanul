@@ -152,7 +152,7 @@ public partial class FieldView
     {
         run.Travel(exit.Region, cliffPath);
         StepPausedField(run);
-        if (hero.TravelTo != exit.Region)
+        if (hero.TravelTo != exit.Region || cliffPath)
         {
             return;
         }
