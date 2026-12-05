@@ -1956,6 +1956,22 @@ public sealed partial class BattleWorld : SimWorld
         return false;
     }
 
+    /// <summary>Whether a fighting soldier in the squad has reached striking distance of the closed gate.</summary>
+    public bool HasTroopsAtClosedGate(Squad squad)
+    {
+        if (!GateStands || squad.Side != 0 || !squad.IsFighting)
+            return false;
+
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier soldier = ref _soldiers[i];
+            if (soldier.State == SoldierState.Fighting && AtGate(in soldier, squad))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>One blow at the gate on the melee cooldown; riders cannot hack at it, war beasts and giants ram it at four times their attack.</summary>
     private void BatterGate(ref Soldier s, UnitType unit)
     {

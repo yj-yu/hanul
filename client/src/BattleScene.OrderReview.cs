@@ -35,7 +35,8 @@ public partial class BattleScene
     }
 
     // Siege maneuvers and reinforcement posts have their own orders and may add steps when their conditions change.
-    private bool CanReviewOrders(Squad squad) => !_siegeManeuvers.ContainsKey(squad.Id) && !_siegeReserves.ContainsKey(squad.Id);
+    private bool CanReviewOrders(Squad squad) =>
+        (!_siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver order) || order.EnteringGate) && !_siegeReserves.ContainsKey(squad.Id);
 
     private void UpdateOrderReview()
     {
