@@ -200,8 +200,8 @@ public static class HotkeyTable
         new("general.attack", HotkeyScope.BattleGeneral, "Space", "공격", OnBar: false),
         new("general.dash", HotkeyScope.BattleGeneral, "Shift", "돌진", OnBar: false),
         new("general.rally", HotkeyScope.BattleGeneral, "Q", "집결", OnBar: false),
-        new("general.skill1", HotkeyScope.BattleGeneral, "E", "문화 기술 1", OnBar: false),
-        new("general.skill2", HotkeyScope.BattleGeneral, "R", "문화 기술 2", OnBar: false),
+        new("general.skill1", HotkeyScope.BattleGeneral, "E", "장수 기술 1", OnBar: false),
+        new("general.skill2", HotkeyScope.BattleGeneral, "R", "장수 기술 2", OnBar: false),
         new("general.duel", HotkeyScope.BattleGeneral, "T", "일기토", OnBar: false),
     };
 

@@ -468,7 +468,7 @@ public partial class BattleTopHud : Control
     {
         public required Panel Panel { get; init; }
 
-        public required PanelContainer Key { get; init; }
+        public required GeneralSkillIcon Icon { get; init; }
 
         public required Label Name { get; init; }
 
@@ -616,7 +616,7 @@ public partial class BattleTopHud : Control
         string rallyTip = Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다") + "\n"
             + Loc.F("기력 {0}, 재사용 {1}초", General.RallyStaminaCost, SecondsRemaining(BattleWorld.RallyCooldownTicks));
         Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), rally, general.RallyStatus, BattleWorld.RallyCooldownTicks,
-            general.Stamina.FloorToInt(), rallyTip);
+            general.Stamina.FloorToInt(), rallyTip, null);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
@@ -625,7 +625,7 @@ public partial class BattleTopHud : Control
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
             string tip = SkillDetails(skill);
             Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)),
-                ShortName(Loc.Of(skill.Names)) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip);
+                ShortName(Loc.Of(skill.Names)) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind);
         }
 
         for (int i = shown; i < _slots.Count; i++)
@@ -653,7 +653,7 @@ public partial class BattleTopHud : Control
     private static int SecondsRemaining(int ticks) =>
         (ticks + Sim.Core.SimClock.BattleTicksPerSecond - 1) / Sim.Core.SimClock.BattleTicksPerSecond;
 
-    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip)
+    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip, GeneralSkillKind? kind)
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
@@ -667,17 +667,15 @@ public partial class BattleTopHud : Control
         };
         string previewHelp = _clockPaused ? Loc.T("일시정지 중 클릭하면 범위를 고정한다") : Loc.T("Ctrl+P로 범위 미리보기");
         slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
-        ((Label)slot.Key.GetChild(0)).Text = key;
+        slot.Icon.SetKind(kind);
         slot.Name.Text = name;
         slot.Status.Text = status.Blocker switch
         {
-            GeneralAbilityBlocker.Cooldown => Loc.F("{0}초", seconds),
-            GeneralAbilityBlocker.Stamina => Loc.T("기력 부족"),
-            _ => string.Empty,
+            GeneralAbilityBlocker.Cooldown => $"{key}  {Loc.F("{0}초", seconds)}",
+            GeneralAbilityBlocker.Stamina => $"{key}  {Loc.T("기력 부족")}",
+            _ => key,
         };
-        slot.Status.Visible = slot.Status.Text.Length > 0;
         slot.Status.Modulate = status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
-        slot.Name.Position = new Vector2(SlotSize + 1, slot.Status.Visible ? 0 : 5);
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)status.CooldownTicks / total, 0f, 1f);
         slot.Shade.Size = new Vector2(SlotSize - 4, MathF.Round((SlotSize - 4) * fraction));
         slot.Shade.Position = new Vector2(2, 2 + (SlotSize - 4) - slot.Shade.Size.Y);
@@ -699,7 +697,7 @@ public partial class BattleTopHud : Control
             slot.Name.Modulate = pinned ? UiPalette.Sky : Colors.White;
         }
 
-        slot.Key.Modulate = new Color(pinned ? UiPalette.Sky : Colors.White, ready ? 1f : 0.55f);
+        slot.Icon.Modulate = new Color(Colors.White, ready ? 1f : 0.65f);
     }
 
     /// <summary>English skill names are phrases; the slot shows their first word.</summary>
@@ -720,12 +718,11 @@ public partial class BattleTopHud : Control
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
             int at = _slots.Count;
             AddChild(panel);
+            var icon = new GeneralSkillIcon { Position = new Vector2(3, 3), Size = new Vector2(14, 14) };
+            panel.AddChild(icon);
             var shade = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(SlotSize - 4, 0), Color = new Color(0f, 0f, 0f, 0.6f), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(shade);
-            PanelContainer key = Widgets.KeyCap("Q");
-            key.Position = new Vector2(5, 4);
-            panel.AddChild(key);
-            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 5), new Vector2(nameWidth, 12), UiPalette.CreamLo);
+            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 0), new Vector2(nameWidth, 12), UiPalette.CreamLo);
             name.ClipText = true;
             name.MouseFilter = MouseFilterEnum.Pass;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -736,6 +733,7 @@ public partial class BattleTopHud : Control
                 new Vector2(nameWidth, 10));
             status.AddThemeFontSizeOverride("font_size", 6);
             status.ClipText = true;
+            status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             status.MouseFilter = MouseFilterEnum.Pass;
             panel.AddChild(status);
             panel.GuiInput += input =>
@@ -746,7 +744,7 @@ public partial class BattleTopHud : Control
                     panel.AcceptEvent();
                 }
             };
-            _slots.Add(new Slot { Panel = panel, Key = key, Name = name, Status = status, Shade = shade });
+            _slots.Add(new Slot { Panel = panel, Icon = icon, Name = name, Status = status, Shade = shade });
         }
 
         return _slots[index];
