@@ -694,6 +694,12 @@ public partial class BattleScene : Node2D
                 GetViewport().SetInputAsHandled();
                 return;
             }
+            if (_plansFlyout is { Visible: true })
+            {
+                SetPlansOpen(false);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (_battleControls is { Visible: true } controls)
             {
                 controls.Hide();
