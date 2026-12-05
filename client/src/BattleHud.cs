@@ -101,7 +101,8 @@ public partial class BattleHud : Control
     internal void Reveal(int index) => _reveal = index;
 
     /// <summary>Lays the cards out above the help line for the local side's squads.</summary>
-    public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent, float top, IReadOnlySet<int>? blockedMarchSquads)
+    public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent, float top,
+        IReadOnlySet<int>? blockedMarchSquads, bool showingMoveReceipt)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(selected);
@@ -109,7 +110,7 @@ public partial class BattleHud : Control
         BindGroups(world, side);
         if (_groups.Count > 0)
         {
-            PositionRoster(PresentGrouped(selected, sprites, accent, blockedMarchSquads), top);
+            PositionRoster(PresentGrouped(selected, sprites, accent, blockedMarchSquads, showingMoveReceipt), top);
             return;
         }
 
@@ -142,7 +143,7 @@ public partial class BattleHud : Control
             card.Alert.Visible = alert is not null;
             PresentAlert(card, IsRoutingOnField(squad), squad.State == SquadState.Destroyed);
             card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
-            PresentRouteBlock(card, blockedMarchSquads?.Contains(squad.Id) == true ? 1 : 0);
+            PresentRouteBlock(card, squad.IsFighting && blockedMarchSquads?.Contains(squad.Id) == true ? 1 : 0, showingMoveReceipt);
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
             if (card.LastAlive >= 0 && squad.Alive < card.LastAlive)
@@ -214,7 +215,8 @@ public partial class BattleHud : Control
     }
 
     /// <summary>A great host: one card per kind of squad with the men and morale of all of them together.</summary>
-    private int PresentGrouped(IReadOnlySet<int> selected, UnitSprites sprites, Color accent, IReadOnlySet<int>? blockedMarchSquads)
+    private int PresentGrouped(IReadOnlySet<int> selected, UnitSprites sprites, Color accent,
+        IReadOnlySet<int>? blockedMarchSquads, bool showingMoveReceipt)
     {
         for (int shown = 0; shown < _groups.Count; shown++)
         {
@@ -243,7 +245,7 @@ public partial class BattleHud : Control
                     selectedCount++;
                     if (squad.IsFighting)
                         selectedFighting++;
-                    if (blockedMarchSquads?.Contains(squad.Id) == true)
+                    if (squad.IsFighting && blockedMarchSquads?.Contains(squad.Id) == true)
                         blockedSelected++;
                 }
                 alive += squad.Alive;
@@ -316,7 +318,7 @@ public partial class BattleHud : Control
                 card.Panel.TooltipText += "\n" + Loc.F("전투에서 빠진 부대 {0}개, 생존 {1}명", escaped, escapedSoldiers);
             if (wiped > 0)
                 card.Panel.TooltipText += "\n" + Loc.F("전멸한 부대 {0}개", wiped);
-            PresentRouteBlock(card, blockedSelected);
+            PresentRouteBlock(card, blockedSelected, showingMoveReceipt);
             morale = fighting > 0 ? morale / fighting : 0f;
             int barWidth = isSelected ? SelectedBarWidth : BarWidth;
             SizeTracks(card, barWidth);
@@ -359,7 +361,7 @@ public partial class BattleHud : Control
         card.Alert.Modulate = terminal ? new Color(0.82f, 0.84f, 0.90f, 0.82f) : Colors.White;
     }
 
-    private static void PresentRouteBlock(Card card, int blocked)
+    private static void PresentRouteBlock(Card card, int blocked, bool showingMoveReceipt)
     {
         card.RouteBlock.Visible = blocked > 0;
         if (blocked == 0)
@@ -369,7 +371,14 @@ public partial class BattleHud : Control
 
         card.RouteBlock.Text = card.Grouped ? $"×{blocked}" : "×";
         card.RouteBlock.Size = new Vector2(card.Grouped ? 23 : 12, 11);
-        card.Panel.TooltipText += "\n" + (card.Grouped ? Loc.F("{0}개 부대 경로 없음", blocked) : Loc.T("이 지점까지 이동 경로 없음"));
+        string detail = (showingMoveReceipt, card.Grouped) switch
+        {
+            (true, true) => Loc.F("직전 이동에서 길을 찾지 못한 부대 {0}개", blocked),
+            (true, false) => Loc.T("직전 이동에서 경로를 찾지 못함"),
+            (false, true) => Loc.F("{0}개 부대 경로 없음", blocked),
+            _ => Loc.T("이 지점까지 이동 경로 없음"),
+        };
+        card.Panel.TooltipText += "\n" + detail;
     }
 
     private static void SizeTracks(Card card, int width)

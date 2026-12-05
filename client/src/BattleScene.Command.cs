@@ -85,6 +85,7 @@ public partial class BattleScene
         _commandModeAfterFall = false;
         _commandCam = Vector2.Zero;
         _moveTargetSquads.Clear();
+        ClearMoveReceipt();
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
         _siegeReserves.Clear();
@@ -691,6 +692,7 @@ public partial class BattleScene
         }
 
         var route = new List<FixVec2>();
+        var blocked = new List<int>();
         int issued = 0;
         foreach (PlannedMove move in moves)
         {
@@ -701,18 +703,22 @@ public partial class BattleScene
                 Give(move.Id, new[] { QueuedStep.MoveTo(route[^1]), QueuedStep.FaceTo(move.Facing) }, queue);
                 issued++;
             }
+            else
+            {
+                blocked.Add(move.Id);
+            }
         }
 
         if (issued == 0)
         {
-            _lastOrder = QueuedOrderReceipt(BlockedMarchReason(World.GroundAt(b)), 0, afterAttack);
+            ShowMoveReceipt(QueuedOrderReceipt(BlockedMarchReason(World.GroundAt(b)), 0, afterAttack), blocked);
             return;
         }
 
         string receipt = line
             ? Loc.F("진형 선 → {0}개 부대", issued)
             : queue ? Loc.F("경로 예약 → {0}개 부대", issued) : Loc.F("이동 → {0}개 부대", issued);
-        _lastOrder = QueuedOrderReceipt(receipt, moves.Count - issued, afterAttack);
+        ShowMoveReceipt(QueuedOrderReceipt(receipt, blocked.Count, afterAttack), blocked);
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
     }
 
@@ -1123,22 +1129,24 @@ public partial class BattleScene
         Ground ground = World.GroundAt(goal);
         var route = new List<FixVec2>();
         var reachable = new List<int>();
+        var blocked = new List<int>();
         foreach (Squad squad in selected)
         {
             if (FindMoveRoute(squad, goal, ground, route))
                 reachable.Add(squad.Id);
+            else
+                blocked.Add(squad.Id);
         }
         if (reachable.Count == 0)
         {
-            _lastOrder = BlockedMarchReason(ground);
+            ShowMoveReceipt(BlockedMarchReason(ground), blocked);
             return;
         }
 
-        int blocked = selected.Count - reachable.Count;
         _moveTargetSquads.Clear();
         IssueSquadOrders(SquadOrderKind.MoveTo, goal, reachable);
-        _lastOrder = blocked == 0 ? Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.MoveTo), reachable.Count)
-            : Loc.F("{0}개 부대 이동, {1}개는 경로 없음", reachable.Count, blocked);
+        ShowMoveReceipt(blocked.Count == 0 ? Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.MoveTo), reachable.Count)
+            : Loc.F("{0}개 부대 이동, {1}개는 경로 없음", reachable.Count, blocked.Count), blocked);
     }
 
     private bool IsMarchTargetOnField(FixVec2 goal) =>
