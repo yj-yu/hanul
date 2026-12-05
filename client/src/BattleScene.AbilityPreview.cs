@@ -9,17 +9,45 @@ public partial class BattleScene
 {
     private const int AbilityOutlineSegments = 64;
     private readonly Vector2[] _abilityOutline = new Vector2[AbilityOutlineSegments + 1];
+    private int _pinnedAbilitySlot = -1;
 
-    private (General Caster, GeneralSkill? Skill, float Radius, bool Ready)? HoveredAbility()
+    private General? PreviewCaster() =>
+        !_resultShown && _battleControls is not { Visible: true } && _overview is not { Visible: true }
+        && _menu is not { IsOpen: true } && _session is { Ready: true, AcceptsInput: true }
+        && LocalGeneralId >= 0 && LocalGeneralId < World.Generals.Count
+        && World.Generals[LocalGeneralId] is { IsAlive: true } caster ? caster : null;
+
+    private void CycleAbilityPreview()
     {
-        if (_resultShown || _battleControls is { Visible: true } || _session is not { Ready: true, AcceptsInput: true }
-            || LocalGeneralId < 0 || LocalGeneralId >= World.Generals.Count
-            || World.Generals[LocalGeneralId] is not { IsAlive: true } caster)
+        if (PreviewCaster() is not { } caster)
+        {
+            return;
+        }
+
+        int next = _pinnedAbilitySlot + 1;
+        PinAbilityPreview(next <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills) ? next : -1);
+    }
+
+    private void PinAbilityPreview(int slot)
+    {
+        if (PreviewCaster() is not { } caster || slot > Math.Min(caster.Stats.Skills.Count, General.MaxSkills))
+        {
+            return;
+        }
+
+        _pinnedAbilitySlot = slot;
+        _lastOrder = slot < 0 ? string.Empty : Loc.F("{0} 범위 미리보기",
+            slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names));
+    }
+
+    private (General Caster, GeneralSkill? Skill, float Radius, bool Ready)? PreviewedAbility()
+    {
+        if (PreviewCaster() is not { } caster)
         {
             return null;
         }
 
-        int slot = _topHud?.HoveredAbilitySlot ?? -1;
+        int slot = _pinnedAbilitySlot >= 0 ? _pinnedAbilitySlot : _topHud?.HoveredAbilitySlot ?? -1;
         if (slot == 0)
         {
             return (caster, null, (float)BattleWorld.RallyShoutRadius.ToDouble(), caster.RallyStatus.Ready);
@@ -37,7 +65,7 @@ public partial class BattleScene
 
     private void DrawAbilityRangePreview(Rect2 view)
     {
-        if (HoveredAbility() is not { } ability)
+        if (PreviewedAbility() is not { } ability)
         {
             return;
         }

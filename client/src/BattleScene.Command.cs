@@ -314,6 +314,7 @@ public partial class BattleScene
         {
             rows.AddChild(Widgets.KeyHints(hint));
         }
+        rows.AddChild(Widgets.KeyHints(Loc.T("Ctrl+P:기술 범위 미리보기")));
         rows.AddChild(Widgets.KeyHints(Loc.T("휠:확대와 축소|Shift+휠 드래그:카메라 이동")));
         if (_commandMode)
         {

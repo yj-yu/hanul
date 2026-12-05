@@ -691,6 +691,13 @@ public partial class BattleScene : Node2D
                 GetViewport().SetInputAsHandled();
                 return;
             }
+            if (_pinnedAbilitySlot >= 0)
+            {
+                PinAbilityPreview(-1);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
             // Esc cancels the armed move before giving up the selection.
             if (_pendingMove)
             {
@@ -770,6 +777,10 @@ public partial class BattleScene : Node2D
             case "battle.pause":
                 TogglePause();
                 break;
+            case "battle.preview":
+                CycleAbilityPreview();
+                GetViewport().SetInputAsHandled();
+                return;
             case "battle.speed":
                 CycleSpeed();
                 break;
@@ -2270,10 +2281,16 @@ public partial class BattleScene : Node2D
         _orderPlate.Modulate = new Color(1f, 1f, 1f, any || _pendingMove ? 1f : 0.7f);
     }
 
-    /// <summary>A click on a skill slot (0 rally, 1 and 2 the culture skills) presses it for a few frames.</summary>
+    /// <summary>A click casts in live play and pins the range while the battle is paused.</summary>
     private void TapSkill(int slot)
     {
         _swallowLeft = true;
+        if (_session is { Paused: true })
+        {
+            PinAbilityPreview(_pinnedAbilitySlot == slot ? -1 : slot);
+            return;
+        }
+
         _tapButtons |= slot switch
         {
             0 => GeneralButtons.Rally,
@@ -2665,6 +2682,14 @@ public partial class BattleScene : Node2D
             _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top);
         }
 
+        if (PreviewCaster() is null)
+        {
+            _pinnedAbilitySlot = -1;
+        }
+        if (_topHud is { } topHud)
+        {
+            topHud.PinnedAbilitySlot = _pinnedAbilitySlot;
+        }
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
             _session?.Paused == true, _session?.Speed ?? 1.0);
         UpdateTerrainInspector();

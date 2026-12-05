@@ -5315,3 +5315,8 @@ Enter 기존 기술 쓰기  /  T/Esc 닫기,Enter use original skill  /  T/Esc c
 Enter 수련 기술 쓰기  /  T/Esc 닫기,Enter use trained technique  /  T/Esc close
 전투 {0}번 칸에서 ‘{1}’ 사용 중,{1} equipped in battle slot {0}
 사용 중,Equipped
+기술 범위 미리보기,Preview ability range
+Ctrl+P:기술 범위 미리보기,Ctrl+P:preview ability range
+Ctrl+P로 범위 미리보기,Ctrl+P to preview range
+{0} 범위 미리보기,Previewing {0} range
+일시정지 중 클릭하면 범위를 고정한다,Click while paused to pin the range

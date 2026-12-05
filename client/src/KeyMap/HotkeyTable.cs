@@ -159,6 +159,7 @@ public static class HotkeyTable
         new("battle.command", HotkeyScope.Battle, "Tab", "지휘 모드"),
         new("battle.help", HotkeyScope.Battle, "F10", "조작", OnBar: false),
         new("battle.all", HotkeyScope.Battle, "Ctrl+A/`", "전체"),
+        new("battle.preview", HotkeyScope.Battle, "Ctrl+P", "기술 범위 미리보기", OnBar: false),
         new("battle.pause", HotkeyScope.Battle, "P", "전술 일시정지"),
         new("battle.speed", HotkeyScope.Battle, "O", "속도"),
         new("battle.aide", HotkeyScope.Battle, "K", "부관에게 맡기기"),
