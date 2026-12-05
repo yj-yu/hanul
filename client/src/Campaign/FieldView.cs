@@ -1371,7 +1371,8 @@ public partial class FieldView : Control
         }
 
         move = move.Normalized();
-        float speed = HeroSpeed * (NearRoad(_hero, 8) ? 1.25f : 1f) * (travelling ? 1.4f : 1f) * Footing(_hero);
+        float speed = HeroSpeed * _run!.Time.LocalWalkMultiplier * (NearRoad(_hero, 8) ? 1.25f : 1f)
+            * (travelling ? 1.4f : 1f) * Footing(_hero);
         Vector2 from = _hero;
         float distance = speed * delta;
         Vector2 next = _walkTo is { } destination ? _hero.MoveToward(destination, distance) : _hero + move * distance;

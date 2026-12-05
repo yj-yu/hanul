@@ -77,6 +77,9 @@ public sealed class WorldClock
     /// <summary>Whether time flows now.</summary>
     public bool Running => !PlayerPaused && Holds == ClockHold.None;
 
+    /// <summary>Player-controlled walking pace. Local movement stays available while the calendar is paused.</summary>
+    public int LocalWalkMultiplier => Running ? Level : 1;
+
     /// <summary>The level time actually flows at: the player's choice or the floor, whichever is faster.</summary>
     public int ActiveLevel => Math.Max(Level, Math.Clamp(Floor, 0, Levels));
 
