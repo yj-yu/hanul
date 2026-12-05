@@ -5347,3 +5347,10 @@ E {0} 방면으로 출발,E Depart for {0}
 {0} 습득,{0} learned
 Esc 닫기,Esc Close
 이 명령은 지금 여기서 쓸 수 없다.,This command is unavailable here.
+{0}에서 만남,Meeting in {0}
+곁에서 동행 중,Travelling together
+길에서 마주침,Met on the road
+지금은 곁에 없다,Currently away
+우호적,On friendly terms
+경계하는 사이,On wary terms
+다시 만나면 말을 걸 수 있다.,You can talk when you meet again.
