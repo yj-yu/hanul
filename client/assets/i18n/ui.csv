@@ -5474,6 +5474,9 @@ Esc 닫기,Esc Close
 {0}까지 알려진 길이 없습니다.,There is no known road to {0}.
 지금은 방문할 수 있는 고을에 머물고 있지 않습니다.,They are away from any town you can visit right now.
 {0} 만나러 가는 길,Route to visit {0}
+{0} 만나기,Meet {0}
+{0}의 성장 기록 보기,See {0}'s childhood record
+{0} 지금 이 고을에 없다,{0} is away from this town
 마을에 들어가 아이와 이야기를 나눌 수 있다.,You can talk to your child after entering town.
 아이가 이동 중이다. 도착하면 만날 수 있다.,Your child is travelling. You can meet them after they arrive.
 아이가 억류되어 지금 만날 수 없다.,Your child is in custody and cannot meet you now.

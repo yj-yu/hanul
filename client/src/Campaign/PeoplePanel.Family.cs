@@ -24,6 +24,13 @@ public partial class PeoplePanel
 
     public void ShowFamily() => Turn(FamilyPage);
 
+    internal void ShowFamily(int person)
+    {
+        _filter!.Text = string.Empty;
+        Turn(FamilyPage);
+        _ = RevealFamilyRow(_rows!.GetNodeOrNull<Control>($"FamilyChild{person}"));
+    }
+
     private void BuildFamily(CampaignRun run)
     {
         CampaignWorld world = run.World;
@@ -224,6 +231,7 @@ public partial class PeoplePanel
     {
         CampaignWorld world = run.World;
         var entry = FamilyCard(_rows!, "card", 8);
+        entry.Name = $"FamilyChild{child.Id}";
         var heading = new HBoxContainer();
         heading.AddThemeConstantOverride("separation", 7);
         entry.AddChild(heading);

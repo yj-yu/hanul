@@ -326,6 +326,47 @@ public sealed class CampaignSaveFileTests
     }
 
     [Fact]
+    public void AFamilyVisitSurvivesTheJourneyAndArrivalWithoutChangingTheWorld()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 107) with { PlayerFaction = -1 };
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Character hero = world.People.First(world.MayTravel);
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        });
+        simulation.Step();
+
+        header = header with { HeroId = hero.Id };
+        int origin = hero.Region;
+        int destination = world.TravelLinksOf(origin).First(world.HasTown);
+        Character relative = world.People.First(person => person.IsAlive && person.Id != hero.Id);
+        hero.Spouse = relative.Id;
+        world.ExplorerOf(hero.Id)!.Regions[destination] = RegionKnowledge.Known;
+        var visit = new SavedFamilyVisit(hero.Id, destination, relative.Id);
+        var route = new CampaignRoadPlan(hero.Id, origin, [destination], null);
+        var extras = new CampaignSaveExtras([], [], RoadPlan: route, FamilyVisit: visit);
+
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var restored = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(13, restored.Header.Version);
+        Assert.Equal(visit, restored.Extras.FamilyVisit);
+        Assert.Equal(Hash(world), Hash(restored.World));
+        Assert.Equal(file, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        Assert.Null(Restore(extras with { RoadPlan = null }));
+        Assert.Null(Restore(extras with { FamilyVisit = visit with { Person = hero.Id } }));
+
+        hero.Region = destination;
+        Assert.Equal(visit, Restore(extras with { RoadPlan = null }));
+        hero.TravelTo = origin;
+        Assert.Null(Restore(extras with { RoadPlan = null }));
+
+        SavedFamilyVisit? Restore(CampaignSaveExtras candidate) =>
+            CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, candidate, world)).Extras.FamilyVisit;
+    }
+
+    [Fact]
     public void APlannedSecondStopLivesInTheSlotWithoutChangingTheWorld()
     {
         CampaignSaveHeader header = Header("core:scenario/border_war", seed: 13) with { PlayerFaction = -1 };
