@@ -528,6 +528,16 @@ public sealed partial class HeroScreen : Panel
 
         HeroAgenda? agenda = world.AgendaOf(hero.Id);
         var lines = new List<string>();
+        if (world.GeneralTrainingOf(hero) is { } training)
+        {
+            string name = training.Signature.Names.Local();
+            string status = training.Learned
+                ? Loc.F("{0} 습득", name)
+                : Loc.F("{0}, {1}", name, GeneralSkillText.PracticeProgress(training));
+            lines.Add(status);
+            lines.Add(string.Empty);
+        }
+
         if (agenda?.Last is { } last)
         {
             lines.Add(Loc.F("지난 달 결산, 일과 {0}번 했고 {1}번 걸렀다", last.Done, last.Skipped));
@@ -772,7 +782,9 @@ public sealed partial class HeroScreen : Panel
 
         CampaignWorld world = _run.World;
         bool sworn = hero.Faction >= 0 && hero.Post != CharacterPost.Ruler;
-        AgendaSlot train = BestOf(world, hero, TrainIds.Skip(Math.Min((int)hero.BestAbility(), TrainIds.Length - 1)).Take(1).Concat(TrainIds)) ?? new AgendaSlot(AgendaKind.Rest);
+        AgendaSlot train = SignaturePractice(world, hero)
+            ?? BestOf(world, hero, TrainIds.Skip(Math.Min((int)hero.BestAbility(), TrainIds.Length - 1)).Take(1).Concat(TrainIds))
+            ?? new AgendaSlot(AgendaKind.Rest);
         AgendaSlot work = BestOf(world, hero, WorkIds, maxHours: 8) ?? new AgendaSlot(AgendaKind.Rest);
         _slots[0] = sworn ? new AgendaSlot(AgendaKind.Serve) : train;
         _slots[1] = sworn ? train : work;
@@ -781,6 +793,25 @@ public sealed partial class HeroScreen : Panel
         _run.Note(Loc.T("추천 일과를 받았다"));
         GameAudio.Play("bookFlip1", -10f, 60);
         Refresh();
+    }
+
+    private static AgendaSlot? SignaturePractice(CampaignWorld world, Character hero)
+    {
+        if (hero.Army >= 0 || world.GeneralTrainingOf(hero) is not { Learned: false } training)
+        {
+            return null;
+        }
+
+        ActivityDef? lesson = world.ActivityList
+            .Where(def => !def.Story && !def.Crime && def.Hours <= 8
+                && hero.Silver >= def.Cost + def.Requires.MinSilver
+                && def.PracticeGain(training.PracticeSkill.Id).Max > 0
+                && world.ActivityOffered(hero, def))
+            .OrderBy(def => def.Cost)
+            .ThenByDescending(def => def.PracticeGain(training.PracticeSkill.Id).Min)
+            .ThenBy(def => def.Hours)
+            .FirstOrDefault();
+        return lesson is null ? null : new AgendaSlot(AgendaKind.Activity, lesson.Id);
     }
 
     /// <summary>The first activity of the list the hero can do here, best chance first among those open.</summary>
@@ -798,8 +829,7 @@ public sealed partial class HeroScreen : Panel
             }
 
             ActivityDef def = world.ActivityList.First(d => d.Id == id);
-            string? why = world.ActivityObstacle(hero, def);
-            if (why is not (null or "busy") || def.Hours > maxHours)
+            if (def.Hours > maxHours || hero.Silver < def.Cost + def.Requires.MinSilver || !world.ActivityOffered(hero, def))
             {
                 continue;
             }
@@ -862,7 +892,11 @@ public sealed partial class HeroScreen : Panel
         {
             case AgendaKind.Activity when slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def:
                 string chance = def.Check is null ? string.Empty : $", {world.CheckChance(hero, def.Check)}%";
-                return $"{Loc.F("{0}시간", def.Hours)}{chance}, {LifeText.Effects(world, def.Success)}";
+                string gains = world.GeneralTrainingOf(hero) is { Learned: false } training
+                    && def.PracticeGain(training.PracticeSkill.Id).Max > 0
+                    ? LifeText.TrainingGains(world, def, training.PracticeSkill)
+                    : LifeText.Effects(world, def.Success);
+                return $"{Loc.F("{0}시간", def.Hours)}{chance}, {gains}";
             case AgendaKind.Serve:
                 return Loc.F("공적 +1~2, 녹봉 은 {0}, 주군과 가까워진다", 1 + hero.Rank);
             case AgendaKind.Visit:

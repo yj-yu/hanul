@@ -879,7 +879,7 @@ public partial class TownPanel : Panel
     {
         IReadOnlyList<ActivityDef> all = world.ActivityList;
         var choices = world.ActivitiesFor(hero)
-            .Where(def => _trainingFilter is { } practice ? TrainsSkill(def, practice.Id) : VenueFilter is null || def.Venue == VenueFilter)
+            .Where(def => _trainingFilter is { } practice ? def.PracticeGain(practice.Id).Max > 0 : VenueFilter is null || def.Venue == VenueFilter)
             .Select(def => (Def: def, Obstacle: world.ActivityObstacle(hero, def)))
             .OrderBy(choice => _trainingFilter is not null && choice.Obstacle is not null)
             .ThenBy(choice => VenueOrder(choice.Def.Venue))
@@ -888,7 +888,7 @@ public partial class TownPanel : Panel
         {
             int index = IndexOf(all, def);
             string chance = def.Check is { } check ? $"{world.CheckChance(hero, check)}%" : "-";
-            string gains = _trainingFilter is { } skill ? TrainingGains(world, def, skill) : LifeText.Effects(world, def.Success);
+            string gains = _trainingFilter is { } skill ? LifeText.TrainingGains(world, def, skill) : LifeText.Effects(world, def.Success);
             Row(index, def.Crime && why is null ? UiPalette.Plum : StateTint(why), LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours), def.Cost > 0 ? def.Cost.ToString() : "-", chance, gains, ActivityStatus(world, hero, def, why));
         }
     }
@@ -1072,52 +1072,8 @@ public partial class TownPanel : Panel
 
     private static SkillDef? TrainingToFind(CampaignWorld world, Character hero) =>
         world.GeneralTrainingOf(hero) is { Learned: false } training
-        && world.ActivityList.Any(a => TrainsSkill(a, training.PracticeSkill.Id) && world.ActivityOffered(hero, a))
+        && world.ActivityList.Any(a => a.PracticeGain(training.PracticeSkill.Id).Max > 0 && world.ActivityOffered(hero, a))
             ? training.PracticeSkill : null;
-
-    private static bool TrainsSkill(ActivityDef activity, ContentId skill) =>
-        PracticeRange(activity, skill).Max > 0;
-
-    private static (int Min, int Max) PracticeRange(ActivityDef activity, ContentId skill)
-    {
-        int onCompletion = activity.Check?.Skill == skill ? activity.Practice : 0;
-        var success = FromEffects(activity.Success);
-        if (activity.Check is null)
-        {
-            return success;
-        }
-
-        var failure = FromEffects(activity.Failure);
-        return (Math.Min(success.Min, failure.Min), Math.Max(success.Max, failure.Max));
-
-        (int Min, int Max) FromEffects(IReadOnlyList<LifeEffect> effects)
-        {
-            int min = onCompletion;
-            int max = onCompletion;
-            foreach (LifeEffect effect in effects)
-            {
-                if (GivesPractice(effect, skill))
-                {
-                    min += effect.Amount;
-                    max += Math.Max(effect.Amount, effect.Max ?? effect.Amount);
-                }
-            }
-
-            return (min, max);
-        }
-    }
-
-    private static bool GivesPractice(LifeEffect effect, ContentId skill) =>
-        effect.Kind == LifeEffectKind.Skill && effect.Skill == skill;
-
-    private static string TrainingGains(CampaignWorld world, ActivityDef activity, SkillDef skill)
-    {
-        var (min, max) = PracticeRange(activity, skill.Id);
-        string amount = min == max ? LifeText.Signed(max) : $"{LifeText.Signed(min)}~{max}";
-        string practice = Loc.F("{0} 숙련 {1}", skill.Names.Local(), amount);
-        string other = LifeText.Effects(world, activity.Success.Where(effect => !GivesPractice(effect, skill.Id)).ToArray());
-        return other.Length == 0 ? practice : $"{practice}, {other}";
-    }
 
     private void CollectSkills(CampaignWorld world, Character hero)
     {
@@ -1287,11 +1243,7 @@ public partial class TownPanel : Panel
             string aptitude = world.FacetName(training.Aptitude) is { } facet
                 ? Loc.F("타고난 {0} 기질을 살리는 기술이다.", facet.Names.Local())
                 : string.Empty;
-            int practiceIndex = world.SkillIndex(training.PracticeSkill.Id);
-            int practice = world.LifeOf(hero.Id) is { } life && practiceIndex >= 0 && practiceIndex < life.Practice.Length
-                ? life.Practice[practiceIndex] : 0;
-            int target = LifeRecord.LevelPractice[training.Technique.RequiredLevel];
-            string progress = Loc.F("수련 진척 {0}/{1}", Math.Min(practice, target), target);
+            string progress = GeneralSkillText.PracticeProgress(training);
             string availability = TrainingToFind(world, hero) is null ? Loc.T("이 고을에는 지금 맞는 수련이 없다.") + " " : string.Empty;
             return $"{aptitude} {requirement} {progress}\n{availability}{training.Technique.TrainingHint.Local()}\n{LoadoutLine(training.Signature)}";
         }
