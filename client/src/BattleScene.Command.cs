@@ -638,12 +638,13 @@ public partial class BattleScene
     /// <summary>Right click or drag released: attack the enemy under it, move the group there, or form on the drawn line.</summary>
     private void FinishOrder(Vector2 from, Vector2 to, bool queue)
     {
-        List<PlanSquad> squads = OwnSelected().Select(ToPlan).ToList();
-        if (squads.Count == 0)
+        List<Squad> selected = OrderableSelection();
+        if (selected.Count == 0)
         {
-            _lastOrder = Loc.T("부대를 먼저 고른다 (좌클릭 또는 드래그)");
             return;
         }
+
+        List<PlanSquad> squads = selected.Select(ToPlan).ToList();
         if (queue)
         {
             squads.RemoveAll(squad => _queue.HasTerminalAttack(squad.Id));
@@ -654,7 +655,7 @@ public partial class BattleScene
             }
         }
 
-        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+        int afterAttack = selected.Count - squads.Count;
         bool line = from.DistanceTo(to) >= DragThreshold / _zoom * 2;
         if (!line && SquadUnder(to, own: false) is { } enemy)
         {
@@ -663,13 +664,20 @@ public partial class BattleScene
                 Give(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) }, queue);
             }
 
-            _lastOrder = Loc.F("공격 → {0}개 부대", squads.Count);
+            _lastOrder = QueuedOrderReceipt(Loc.F("공격 → {0}개 부대", squads.Count), 0, afterAttack);
+            GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
             _fx.Call(SquadCentre(enemy) + new Vector2(0, -26), Loc.T("공격!"), EnemyHover);
             return;
         }
 
         FixVec2 a = ToTiles(GroundUnder(from));
         FixVec2 b = ToTiles(GroundUnder(to));
+        if (!IsMarchTargetOnField(b) || (line && !IsMarchTargetOnField(a)))
+        {
+            _lastOrder = Loc.T("전장 안의 지면을 선택하세요.");
+            return;
+        }
+
         IReadOnlyList<PlannedMove> moves;
         if (line)
         {
@@ -682,15 +690,58 @@ public partial class BattleScene
             moves = BattlePlanner.KeepShape(squads, b, b + (b - centre));
         }
 
+        var route = new List<FixVec2>();
+        int issued = 0;
         foreach (PlannedMove move in moves)
         {
-            FixVec2 target = World.MarchDestination(move.Target, World.Squads[move.Id].Anchor);
-            Give(move.Id, new[] { QueuedStep.MoveTo(target), QueuedStep.FaceTo(move.Facing) }, queue);
+            Squad squad = World.Squads[move.Id];
+            FixVec2 origin = queue ? QueuedMarchOrigin(squad) : squad.Anchor;
+            if (FindMoveRoute(squad, move.Target, World.GroundAt(move.Target), route, origin))
+            {
+                Give(move.Id, new[] { QueuedStep.MoveTo(route[^1]), QueuedStep.FaceTo(move.Facing) }, queue);
+                issued++;
+            }
         }
 
-        _lastOrder = line
-            ? Loc.F("진형 선 → {0}개 부대", squads.Count)
-            : queue ? Loc.F("경로 예약 → {0}개 부대", squads.Count) : Loc.F("이동 → {0}개 부대", squads.Count);
+        if (issued == 0)
+        {
+            _lastOrder = QueuedOrderReceipt(BlockedMarchReason(World.GroundAt(b)), 0, afterAttack);
+            return;
+        }
+
+        string receipt = line
+            ? Loc.F("진형 선 → {0}개 부대", issued)
+            : queue ? Loc.F("경로 예약 → {0}개 부대", issued) : Loc.F("이동 → {0}개 부대", issued);
+        _lastOrder = QueuedOrderReceipt(receipt, moves.Count - issued, afterAttack);
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+    }
+
+    private FixVec2 QueuedMarchOrigin(Squad squad)
+    {
+        FixVec2 origin = _queue.Running(squad.Id) is { Kind: QueuedStepKind.Move } running ? running.Target : squad.Anchor;
+        foreach (QueuedStep step in _queue.Waiting(squad.Id))
+        {
+            if (step.Kind == QueuedStepKind.Move)
+            {
+                origin = step.Target;
+            }
+        }
+
+        return origin;
+    }
+
+    private static string QueuedOrderReceipt(string receipt, int noRoute, int afterAttack)
+    {
+        if (noRoute > 0)
+        {
+            receipt = Loc.F("{0}, 경로 없음 {1}개", receipt, noRoute);
+        }
+        if (afterAttack > 0)
+        {
+            receipt = Loc.F("{0}, 공격 예약으로 {1}개 제외", receipt, afterAttack);
+        }
+
+        return receipt;
     }
 
     /// <summary>Sets (or with Shift appends) a squad's steps, taking it back from the lieutenant.</summary>
@@ -1077,10 +1128,16 @@ public partial class BattleScene
         if (TryIssueClosedGateOrder(goal))
             return;
 
+        List<Squad> selected = OrderableSelection();
+        if (selected.Count == 0)
+        {
+            return;
+        }
+
         Ground ground = World.GroundAt(goal);
         var route = new List<FixVec2>();
         var reachable = new List<int>();
-        foreach (Squad squad in OwnSelected())
+        foreach (Squad squad in selected)
         {
             if (FindMoveRoute(squad, goal, ground, route))
                 reachable.Add(squad.Id);
@@ -1091,7 +1148,7 @@ public partial class BattleScene
             return;
         }
 
-        int blocked = _moveTargetSquads.Count - reachable.Count;
+        int blocked = selected.Count - reachable.Count;
         _moveTargetSquads.Clear();
         IssueSquadOrders(SquadOrderKind.MoveTo, goal, reachable);
         _lastOrder = blocked == 0 ? Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.MoveTo), reachable.Count)
@@ -1101,10 +1158,11 @@ public partial class BattleScene
     private bool IsMarchTargetOnField(FixVec2 goal) =>
         (uint)goal.X.FloorToInt() < World.FieldSize && (uint)goal.Y.FloorToInt() < World.FieldSize;
 
-    private bool FindMoveRoute(Squad squad, FixVec2 goal, Ground ground, List<FixVec2> route)
+    private bool FindMoveRoute(Squad squad, FixVec2 goal, Ground ground, List<FixVec2> route, FixVec2? from = null)
     {
-        World.PreviewMarchRoute(squad, goal, route);
-        if (ground == Ground.Cliff && route.Count > 0 && route[^1] == squad.Anchor)
+        FixVec2 origin = from ?? squad.Anchor;
+        World.PreviewMarchRoute(squad, origin, goal, route);
+        if (ground == Ground.Cliff && route.Count > 0 && route[^1] == origin)
             route.Clear();
         return route.Count > 0;
     }

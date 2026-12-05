@@ -145,8 +145,15 @@ public class FieldPathTests
         Assert.Equal(Ground.Open, field.At(route.Last()));
         Assert.True(route.Last().X < Fix64.FromInt(cliff));
 
-        world.PreviewMarchRoute(squad, FixVec2.FromInts(cliff + 10, 100), route);
+        FixVec2 farSide = FixVec2.FromInts(cliff + 10, 100);
+        world.PreviewMarchRoute(squad, farSide, route);
         Assert.Empty(route);
+
+        FixVec2 previousWaypoint = FixVec2.FromInts(cliff + 4, 100);
+        FixVec2 originalAnchor = squad.Anchor;
+        world.PreviewMarchRoute(squad, previousWaypoint, farSide, route);
+        Assert.Equal(farSide, Assert.Single(route));
+        Assert.Equal(originalAnchor, squad.Anchor);
         Assert.Empty(squad.Path);
     }
 
