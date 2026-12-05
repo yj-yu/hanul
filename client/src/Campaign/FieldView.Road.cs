@@ -295,7 +295,7 @@ public partial class FieldView
             }
             if (gift is { } offer)
             {
-                Add(Loc.F("{0} 나누기, 1개", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
+                Add(Loc.F("{0} 한 몫 나누기", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
                     CommitRiderChoice(() => _run.GiveRoadFood(offer)));
             }
         }
@@ -393,8 +393,16 @@ public partial class FieldView
             return;
         }
 
+        bool riderChoice = _cardRider >= 0;
         _roadActions[index]();
-        GameAudio.PlayOneOf("handleCoins", 2, -8f, 200);
+        if (riderChoice)
+        {
+            GameAudio.UiConfirm();
+        }
+        else
+        {
+            GameAudio.PlayOneOf("handleCoins", 2, -8f, 200);
+        }
     }
 
     private void CommitRiderChoice(Action submit)
@@ -403,7 +411,7 @@ public partial class FieldView
         submit();
         if (!_run!.Time.Running)
         {
-            _run.StepOnce();
+            _run.StepOnce(wait: false);
         }
     }
 

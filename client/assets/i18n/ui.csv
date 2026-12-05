@@ -1658,7 +1658,7 @@ E {0}에게 인사한다,E Greet {0}
 {0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.,Returning to {0} after hearing that relief reached home.
 {0}에 구호가 닿았다는 소식을 듣고 가족이 있는 {1}에 남았다,Heard that relief reached {0} and stayed with family in {1}
 인사를 나눈다,Greet
-"{0} 나누기, 1개","Share {0}, 1"
+{0} 한 몫 나누기,Share a portion of {0}
 {0}에게 {1} 한 몫을 건넸다.,You shared one portion of {1} with {0}.
 "{0}, 길에서 {1}로 간다고 했다 ({2})","{0}, Said they were headed to {1} when we met on the road ({2})"
 {0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
