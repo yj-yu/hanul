@@ -71,6 +71,8 @@ public sealed class WalkPoseTests
     [InlineData(26, 5, false)]
     [InlineData(34, 0, true)]
     [InlineData(34, 5, false)]
+    [InlineData(35, 0, true)]
+    [InlineData(35, 5, false)]
     public void IdleAnchoredTorsoSplicePreservesTheConnectedWalkingSilhouette(int seam, int shift, bool expected)
     {
         const int size = 40;
