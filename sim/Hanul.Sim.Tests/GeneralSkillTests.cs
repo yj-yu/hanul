@@ -79,6 +79,11 @@ public class GeneralSkillTests
     {
         // 아마나기 「검무」 is a sweep: enemies all around the general are hit in one breath.
         Simulation<BattleWorld> sim = Arena("core:culture/amanagi", "core:unit/amanagi_infantry", "core:unit/cheonwon_infantry", enemyX: 21);
+        General caster = sim.World.Generals[0];
+        Fix64 reach = BattleWorld.GeneralSkillStrikeRadius(caster.Stats.Skills[0]);
+        Assert.Contains(sim.World.Soldiers.ToArray(), s => BattleWorld.IsGeneralSkillSoldierTarget(caster, s, reach * reach));
+        Assert.DoesNotContain(sim.World.Soldiers.ToArray().Where(s => s.Side == caster.Side),
+            s => BattleWorld.IsGeneralSkillSoldierTarget(caster, s, reach * reach));
         Cast(sim, GeneralButtons.Skill1);
         sim.Run(2);
 

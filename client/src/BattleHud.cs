@@ -460,6 +460,8 @@ public partial class BattleTopHud : Control
     private bool _clockPaused;
     private PanelContainer? _toast;
     private Label? _toastLabel;
+    private Panel? _abilityPreview;
+    private Label? _abilityPreviewLabel;
     private string _toastText = string.Empty;
     private double _toastAge = 99;
     private Panel? _plate;
@@ -522,6 +524,37 @@ public partial class BattleTopHud : Control
         Widgets.Style(_toastLabel, TextStyle.Body, UiPalette.GoldHi);
         _toast.AddChild(_toastLabel);
         AddChild(_toast);
+
+        _abilityPreview = Widgets.Panel("panel_glass", Vector2.Zero, new Vector2(1, 27));
+        _abilityPreview.MouseFilter = MouseFilterEnum.Ignore;
+        _abilityPreview.Hide();
+        AddChild(_abilityPreview);
+        _abilityPreviewLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(1, 25),
+            UiPalette.Cream, HorizontalAlignment.Center);
+        _abilityPreviewLabel.Name = "AbilityPreviewSummary";
+        _abilityPreviewLabel.VerticalAlignment = VerticalAlignment.Center;
+        _abilityPreviewLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _abilityPreviewLabel.ClipText = true;
+        _abilityPreview.AddChild(_abilityPreviewLabel);
+    }
+
+    internal void PresentAbilityPreview(string title, string targets)
+    {
+        if (_abilityPreview is null || _abilityPreviewLabel is null)
+            return;
+
+        _abilityPreview.Visible = title.Length > 0;
+        if (!_abilityPreview.Visible)
+            return;
+
+        _abilityPreviewLabel.Text = $"{title}\n{targets}";
+        Font font = _abilityPreviewLabel.GetThemeFont("font");
+        int fontSize = _abilityPreviewLabel.GetThemeFontSize("font_size");
+        float width = Mathf.Min(Mathf.Ceil(Mathf.Max(font.GetStringSize(title, fontSize: fontSize).X,
+            font.GetStringSize(targets, fontSize: fontSize).X)) + 14, 350);
+        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), 58);
+        _abilityPreview.Size = new Vector2(width, 27);
+        _abilityPreviewLabel.Size = new Vector2(width - 12, 25);
     }
 
     public override void _Process(double delta)
