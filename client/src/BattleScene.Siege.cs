@@ -34,7 +34,7 @@ public partial class BattleScene
 
     private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, FixVec2 ReturnTo,
         bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false, bool Withdrawing = false,
-        bool AwaitingBreach = false, SiegeCounterattack? Counterattack = null);
+        bool AwaitingBreach = false, bool EnteringGate = false, SiegeCounterattack? Counterattack = null);
 
     private void BuildSiegePanel()
     {
@@ -62,6 +62,8 @@ public partial class BattleScene
             _siegeRows[(int)sector] = row;
             column.AddChild(row);
             var note = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            if (sector == SiegeSector.Gate)
+                note.Name = "GateAssaultProgress";
             note.ClipText = true;
             note.Visible = false;
             _reliefNotes[(int)sector] = note;
@@ -324,15 +326,45 @@ public partial class BattleScene
         else
         {
             _reliefControls.Hide();
-            foreach (Label note in _reliefNotes)
+            foreach (SiegeSector sector in Sectors)
             {
-                note.Hide();
+                if (sector != SiegeSector.Gate)
+                    _reliefNotes[(int)sector].Hide();
             }
+            UpdateGateAssaultProgress();
         }
 
         UpdateGateBracePanel(defending && gate, canOrder, selected);
         UpdateEnginePanel(canOrder, defending);
         _enginePanel!.Position = _siegePanel.Position + new Vector2(_siegePanel.GetCombinedMinimumSize().X + 8, 0);
+    }
+
+    private void UpdateGateAssaultProgress()
+    {
+        int approaching = 0, atGate = 0, entering = 0;
+        foreach ((int id, SiegeManeuver order) in _siegeManeuvers)
+        {
+            Squad squad = World.Squads[id];
+            if (!squad.IsFighting)
+                continue;
+            if (order.AwaitingBreach)
+            {
+                if (World.HasTroopsAtClosedGate(squad))
+                    atGate++;
+                else if (World.GateStands)
+                    approaching++;
+            }
+            else if (order.EnteringGate && !World.InsideWalls(squad.Anchor) && PendingGateRow(squad) is not null)
+            {
+                entering++;
+            }
+        }
+
+        Label note = _reliefNotes[(int)SiegeSector.Gate];
+        note.Visible = approaching + atGate + entering > 0;
+        if (note.Visible)
+            note.Text = World.GateStands ? Loc.F("접근 {0}개, 성문 앞 {1}개", approaching, atGate)
+                : Loc.F("성문 진입 중 {0}개 부대", entering);
     }
 
     private void UpdateGateBracePanel(bool show, bool canOrder, List<Squad> selected)
@@ -635,16 +667,20 @@ public partial class BattleScene
             ? World.Squads.Where(s => s.Side == 0 && s.IsFighting && !World.UnitTypeOf(s).Stats.IsRanged)
             : selected;
         int issued = 0;
+        int alreadyAssigned = 0;
         var usedGateRows = new List<int>();
         var entering = new HashSet<int>();
         if (gate && !World.GateStands)
         {
             foreach (Squad other in World.Squads)
             {
-                if (other.Side != 0 || !other.IsFighting || selected.Contains(other) || World.InsideWalls(other.Anchor))
+                if (other.Side != 0 || !other.IsFighting || World.InsideWalls(other.Anchor))
                 {
                     continue;
                 }
+                if (selected.Contains(other)
+                    && (!_siegeManeuvers.TryGetValue(other.Id, out SiegeManeuver assignment) || !assignment.EnteringGate))
+                    continue;
 
                 if (PendingGateRow(other) is int row)
                 {
@@ -656,14 +692,25 @@ public partial class BattleScene
 
         foreach (Squad squad in candidates)
         {
-            if (World.InsideWalls(squad.Anchor) || entering.Contains(squad.Id))
+            if (World.InsideWalls(squad.Anchor))
             {
+                continue;
+            }
+            if (entering.Contains(squad.Id))
+            {
+                alreadyAssigned++;
                 continue;
             }
 
             var unit = World.UnitTypeOf(squad);
             if (gate && CanStormSelectedGate(squad))
             {
+                if (World.GateStands && _siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver previous) && previous.AwaitingBreach)
+                {
+                    alreadyAssigned++;
+                    continue;
+                }
+
                 int depth = 7 + issued % 3;
                 FixVec2 target = SiegeOrders.Post(World, SiegeSector.Gate, depth);
                 QueuedStep[] steps;
@@ -689,11 +736,8 @@ public partial class BattleScene
                 }
 
                 Give(squad.Id, steps, append: false);
-                if (World.GateStands)
-                {
-                    _siegeManeuvers[squad.Id] = new SiegeManeuver(null, sector, -1, target, AwaitingBreach: true);
-                }
-
+                _siegeManeuvers[squad.Id] = new SiegeManeuver(null, sector, -1, target,
+                    AwaitingBreach: World.GateStands, EnteringGate: !World.GateStands);
                 issued++;
             }
             else if (!gate && SiegeOrders.CanClimb(unit))
@@ -707,7 +751,8 @@ public partial class BattleScene
 
         if (issued == 0)
         {
-            _lastOrder = gate ? entering.Count > 0 ? Loc.T("투입한 부대가 이미 성문으로 진입 중") : Loc.T("성문 돌파에 투입할 부대가 없다")
+            _lastOrder = gate ? alreadyAssigned > 0 && World.GateStands ? Loc.T("이미 성문 돌파를 지시한 부대입니다.")
+                : alreadyAssigned > 0 ? Loc.T("투입한 부대가 이미 성문으로 진입 중") : Loc.T("성문 돌파에 투입할 부대가 없다")
                 : Loc.T("성벽을 오를 도보 부대가 없다");
         }
 
@@ -864,6 +909,11 @@ public partial class BattleScene
                         (breachedGateAssault ??= new List<Squad>()).Add(squad);
                     }
                 }
+            }
+            else if (order.EnteringGate)
+            {
+                if (World.InsideWalls(squad.Anchor) || PendingGateRow(squad) is null)
+                    _siegeManeuvers.Remove(id);
             }
             else if (order.Withdrawing)
             {
