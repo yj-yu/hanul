@@ -126,7 +126,8 @@ public partial class FieldView : Control
     private string? _fieldReceipt;
     private Label? _road;
     private double _toastLeft;
-    private int _lastJournal;
+    private Explorer? _journalExplorer;
+    private long _journalRevision;
 
     /// <summary>Raised when the hero walks in at the town gate; the scene opens the walkable town.</summary>
     public event Action? TownEntered;
@@ -332,7 +333,8 @@ public partial class FieldView : Control
         _faceLeft = false;
         _faceRear = false;
         CancelFieldWalk();
-        _lastJournal = run.Explorer?.Journal.Count ?? 0;
+        _journalExplorer = run.Explorer;
+        _journalRevision = _journalExplorer?.JournalRevision ?? 0;
         _fieldReceipt = null;
         Active = true;
         Visible = true;
@@ -681,9 +683,15 @@ public partial class FieldView : Control
         }
 
         string? journalNotice = null;
-        if (_run.Explorer is { } explorer && explorer.Journal.Count != _lastJournal)
+        if (!ReferenceEquals(_journalExplorer, _run.Explorer))
         {
-            for (int i = Math.Max(_lastJournal, explorer.Journal.Count - 2); i < explorer.Journal.Count; i++)
+            _journalExplorer = _run.Explorer;
+            _journalRevision = _journalExplorer?.JournalRevision ?? 0;
+        }
+        if (_journalExplorer is { } explorer && explorer.JournalRevision != _journalRevision)
+        {
+            int first = explorer.FirstUnreadJournalIndex(_journalRevision);
+            for (int i = Math.Max(first, explorer.Journal.Count - 2); i < explorer.Journal.Count; i++)
             {
                 JournalEntry entry = explorer.Journal[i];
                 if (entry.Kind is JournalKind.Found or JournalKind.Rumour or JournalKind.Feat or JournalKind.Cleared
@@ -693,7 +701,7 @@ public partial class FieldView : Control
                 }
             }
 
-            _lastJournal = explorer.Journal.Count;
+            _journalRevision = explorer.JournalRevision;
         }
 
         if (_fieldReceipt is { } receipt)
