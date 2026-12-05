@@ -141,6 +141,7 @@ public partial class PeoplePanel : Control
         _roadArrival = -1;
         _unreachableRoadStop = -1;
         ClearMapRoadDestination();
+        _builtPinnedFamilyVisit = null;
         _expandedRoad = null;
         _familyLessonTick = -1;
         _familyHistoryChild = -1;
@@ -194,8 +195,8 @@ public partial class PeoplePanel : Control
         bool waitingForEbb = roadPage && run.RoadEbbDestination is not null;
         // Keep the active wait buttons in place while the countdown changes.
         bool hourChanged = run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
-        bool familyVisitChanged = roadPage && _mapRoadVisitPerson >= 0
-            && (FamilyVisitTown(run) != _builtFamilyVisitTown || Here(run) != _builtFamilyVisitOrigin);
+        bool familyVisitChanged = roadPage && (PinnedFamilyVisitChanged(run)
+            || _mapRoadVisitPerson >= 0 && (FamilyVisitTown(run) != _builtFamilyVisitTown || Here(run) != _builtFamilyVisitOrigin));
         bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
             || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);

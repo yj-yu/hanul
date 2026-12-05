@@ -5477,6 +5477,12 @@ Esc 닫기,Esc Close
 {0} 만나기,Meet {0}
 {0}의 성장 기록 보기,See {0}'s childhood record
 {0} 지금 이 고을에 없다,{0} is away from this town
+새 경로 비교,Compare new routes
+저장한 목적지는 {0}입니다.,The saved destination is {0}.
+저장한 목적지에 다시 머물고 있습니다.,They are back at the saved destination.
+저장한 경로로 돌아가기,Back to saved route
+지금 가는 구간을 마치면 새 경로를 비교할 수 있습니다.,Finish the current leg to compare new routes.
+가족 화면 열기,Open the family book
 마을에 들어가 아이와 이야기를 나눌 수 있다.,You can talk to your child after entering town.
 아이가 이동 중이다. 도착하면 만날 수 있다.,Your child is travelling. You can meet them after they arrive.
 아이가 억류되어 지금 만날 수 없다.,Your child is in custody and cannot meet you now.
