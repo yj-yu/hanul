@@ -31,6 +31,55 @@ public sealed partial class CampaignWorld
         return CanCompleteSeasonalCrossing(from, to, departure, ticks) ? ticks : null;
     }
 
+    /// <summary>Estimate the remaining pinned journey from the given departure, including time spent waiting.</summary>
+    public (int Ticks, int GateToll, RoadCampForecast? FirstCamp)? ForecastPinnedRoad(
+        Character hero, IReadOnlyList<int> stops, int firstLeg, int departure)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || departure < Tick
+            || hero.TravelTo >= 0 && (hero.TravelTo != stops[firstLeg] || departure != Tick))
+        {
+            return null;
+        }
+
+        int from = LocationOf(hero);
+        if ((uint)from >= (uint)RegionCount)
+            return null;
+
+        long arrives = departure;
+        int toll = 0;
+        RoadCampForecast? firstCamp = hero.TravelTo < 0 && departure == Tick ? ForecastRoadCamp(hero, stops[firstLeg]) : null;
+        for (int leg = firstLeg; leg < stops.Count; leg++)
+        {
+            int to = stops[leg];
+            if (!TravelLinksOf(from).Contains(to))
+                return null;
+
+            if (leg == firstLeg && hero.TravelTo == to)
+            {
+                arrives = Math.Max(Tick, hero.ArriveTick);
+                if (RoadRestUntil(hero) is int wake)
+                    arrives += wake - Tick;
+            }
+            else
+            {
+                if (EstimateRoadLegTicks(hero, from, to, (int)arrives) is not int legTicks)
+                    return null;
+
+                toll += HeroToll(hero, WayBetween(from, to), to, (int)arrives);
+                arrives += legTicks;
+                if (leg == firstLeg && firstCamp is { } overnight)
+                    arrives += overnight.RestTicks;
+            }
+
+            if (arrives > int.MaxValue)
+                return null;
+
+            from = to;
+        }
+
+        return ((int)arrives - Tick, toll, firstCamp);
+    }
+
     /// <summary>Ticks to spare after the estimated ride and any work the lead requires.</summary>
     public long? RoadDeadlineMargin(RoadLead lead, int travelTicks)
     {
