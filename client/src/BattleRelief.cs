@@ -283,15 +283,22 @@ public partial class BattleRelief : Node2D
     private static void ExtendTerrainApron(Battlefield field, float[] heights, ref Vector3[] positions,
         ref Vector3[] normals, ref Vector2[] uv, ref int[] indices)
     {
-        // Continue all edges (including water), preserving each border vertex without extending the simulation grid.
+        // The first two rings share the full shoreline and elevation profile. Farther rings use
+        // one sample per four border tiles, with a stitched transition to keep the mesh watertight.
         ReadOnlySpan<float> bands = [0f, 0.06f, 0.16f, 0.35f, 0.64f, 1.05f, 1.55f];
+        const int farStep = 4;
+        const int fullBands = 2;
         int size = field.Size;
         int stride = size + 1;
-        int edge = size * 4;
+        int nearCount = 4 * size;
+        int farSide = (size + farStep - 1) / farStep;
+        int farCount = 4 * farSide;
         float extent = size * BattleScene.PixelsPerTile;
         int first = positions.Length;
         int next = indices.Length;
-        int vertices = edge * bands.Length;
+        int firstFar = first + fullBands * nearCount;
+        int farBands = bands.Length - fullBands;
+        int vertices = firstFar + farCount * farBands;
         float relief = field.Terrain switch
         {
             Terrain.Mountain => ApronReliefLimit,
@@ -300,60 +307,96 @@ public partial class BattleRelief : Node2D
             Terrain.Coast => 47f,
             _ => 33f,
         };
-        Array.Resize(ref positions, first + vertices);
-        Array.Resize(ref normals, first + vertices);
-        Array.Resize(ref uv, first + vertices);
-        Array.Resize(ref indices, next + edge * (bands.Length - 1) * 6);
-        for (int i = 0; i < edge; i++)
+        Array.Resize(ref positions, vertices);
+        Array.Resize(ref normals, vertices);
+        Array.Resize(ref uv, vertices);
+        int triangles = 2 * nearCount + nearCount + farCount + 2 * farCount * (farBands - 1);
+        Array.Resize(ref indices, next + triangles * 3);
+        for (int band = 0; band < bands.Length; band++)
         {
-            int along = i % size;
-            (int x, int y) = (i / size) switch
+            bool fine = band < fullBands;
+            int sideCount = fine ? size : farSide;
+            int ring = fine ? first + band * nearCount : firstFar + (band - fullBands) * farCount;
+            float spread = bands[band];
+            float heightBlend = Mathf.SmoothStep(0.04f, 0.64f, spread);
+            float ridgeWeight = Mathf.SmoothStep(0.07f, 0.38f, spread) * (1f - Mathf.SmoothStep(0.85f, 1.38f, spread));
+            float normalBlend = Mathf.SmoothStep(0f, 0.16f, spread);
+            for (int i = 0; i < sideCount * 4; i++)
             {
-                0 => (size - along, 0),
-                1 => (0, along),
-                2 => (along, size),
-                _ => (size, size - along),
-            };
-            float boundaryHeight = heights[y * stride + x];
-            var point = new Vector2(x, y) * BattleScene.PixelsPerTile;
-            Vector2 direction = point * (2f / extent) - Vector2.One;
-            float dx = heights[y * stride + Math.Min(x + 1, size)] - heights[y * stride + Math.Max(x - 1, 0)];
-            float dz = heights[Math.Min(y + 1, size) * stride + x] - heights[Math.Max(y - 1, 0) * stride + x];
-            var edgeNormal = new Vector3(-dx, 2f * BattleScene.PixelsPerTile, -dz / MeshStretch).Normalized();
-            for (int band = 0; band < bands.Length; band++)
-            {
-                int index = first + band * edge + i;
-                float spread = bands[band];
-                Vector2 at = point + direction * extent * spread;
-                // Distant terrain gradually relaxes toward its base level instead of extruding grid ridges.
-                float height = Mathf.Lerp(boundaryHeight, Mathf.Min(0f, boundaryHeight),
-                    Mathf.SmoothStep(0.04f, 0.64f, spread));
-                float inland = Mathf.SmoothStep(-7f, 0f, boundaryHeight);
-                float ridge = Mathf.Sin(at.X / extent * 8.1f + at.Y / extent * 4.5f)
-                    * Mathf.Cos(at.Y / extent * 5.7f - at.X / extent * 3.4f);
-                float silhouette = (0.32f + 0.68f * Mathf.Max(0f, ridge))
-                    * Mathf.SmoothStep(0.07f, 0.38f, spread) * (1f - Mathf.SmoothStep(0.85f, 1.38f, spread));
-                height += relief * inland * silhouette;
+                int along = i % sideCount * (fine ? 1 : farStep);
+                (int x, int y) = (i / sideCount) switch
+                {
+                    0 => (size - along, 0),
+                    1 => (0, along),
+                    2 => (along, size),
+                    _ => (size, size - along),
+                };
+                int index = ring + i;
+                var point = new Vector2(x, y) * BattleScene.PixelsPerTile;
+                Vector2 at = point + (point * 2f - Vector2.One * extent) * spread;
+                float boundary = heights[y * stride + x];
+                float height = Mathf.Lerp(boundary, Mathf.Min(0f, boundary), heightBlend);
+                if (ridgeWeight > 0f)
+                {
+                    Vector2 p = at / extent;
+                    float ridge = Mathf.Sin(p.X * 8.1f + p.Y * 4.5f) * Mathf.Cos(p.Y * 5.7f - p.X * 3.4f);
+                    height += relief * Mathf.SmoothStep(-7f, 0f, boundary)
+                        * (0.32f + 0.68f * Mathf.Max(0f, ridge)) * ridgeWeight;
+                }
+
+                Vector3 normal = Vector3.Up;
+                if (normalBlend < 1f)
+                {
+                    float dx = heights[y * stride + Math.Min(x + 1, size)] - heights[y * stride + Math.Max(x - 1, 0)];
+                    float dz = heights[Math.Min(y + 1, size) * stride + x] - heights[Math.Max(y - 1, 0) * stride + x];
+                    var edgeNormal = new Vector3(-dx, 2f * BattleScene.PixelsPerTile, -dz / MeshStretch).Normalized();
+                    normal = edgeNormal.Lerp(Vector3.Up, normalBlend).Normalized();
+                }
+
                 positions[index] = RestGroundPosition(at, height);
-                normals[index] = edgeNormal.Lerp(Vector3.Up, Mathf.SmoothStep(0f, 0.16f, spread)).Normalized();
+                normals[index] = normal;
                 uv[index] = at;
             }
         }
 
-        for (int band = 0; band < bands.Length - 1; band++)
+        // Use the same winding on both regular strips and the fan where their sample counts differ.
+        int[] trianglesOut = indices;
+        JoinRings(first, first + nearCount, nearCount);
+        for (int i = 0; i < farCount; i++)
         {
-            int inner = first + band * edge;
-            int outer = inner + edge;
-            for (int i = 0; i < edge; i++)
+            int side = i / farSide;
+            int along = i % farSide * farStep;
+            int nearStart = side * size + along;
+            int nearEnd = side * size + Math.Min(along + farStep, size);
+            int inner = first + nearCount;
+            int outer = firstFar + i;
+            for (int j = nearStart; j < nearEnd; j++)
             {
-                int neighbour = (i + 1) % edge;
-                indices[next++] = inner + i;
-                indices[next++] = inner + neighbour;
-                indices[next++] = outer + i;
-                indices[next++] = inner + neighbour;
-                indices[next++] = outer + neighbour;
-                indices[next++] = outer + i;
+                Triangle(inner + j, inner + (j + 1) % nearCount, outer);
             }
+            Triangle(inner + nearEnd % nearCount, firstFar + (i + 1) % farCount, outer);
+        }
+        for (int band = 1; band < farBands; band++)
+        {
+            int outer = firstFar + band * farCount;
+            JoinRings(outer - farCount, outer, farCount);
+        }
+
+        void JoinRings(int inner, int outer, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                int neighbour = (i + 1) % count;
+                Triangle(inner + i, inner + neighbour, outer + i);
+                Triangle(inner + neighbour, outer + neighbour, outer + i);
+            }
+        }
+
+        void Triangle(int a, int b, int c)
+        {
+            trianglesOut[next++] = a;
+            trianglesOut[next++] = b;
+            trianglesOut[next++] = c;
         }
     }
 
