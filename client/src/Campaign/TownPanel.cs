@@ -1081,7 +1081,7 @@ public partial class TownPanel : Panel
     private static SkillDef? TrainingToFind(CampaignWorld world, Character hero, GeneralTraining? training = null) =>
         (training ?? world.GeneralTrainingOf(hero)) is { NextPracticeLevel: > 0 } candidate
         && world.ActivityList.Any(a => a.PracticeGain(candidate.PracticeSkill.Id).Max > 0
-            && world.ActivityOffered(hero, a) && world.ActivityObstacle(hero, a) is null)
+            && world.ActivityOffered(hero, a))
             ? candidate.PracticeSkill : null;
 
     private void CollectSkills(CampaignWorld world, Character hero)
@@ -1160,7 +1160,17 @@ public partial class TownPanel : Panel
                 string text = def.Text is { } t ? LifeText.Fill(_run!, t.Local(), -1, world.LocationOf(hero)) : string.Empty;
                 string needs = LifeText.Requirement(world, def.Requires);
                 string check = def.Check is { } c ? Loc.F("\n판정: {0}{1} (어려움 {2}), 실패하면 {3}", LifeText.AbilityName(c.Ability), (c.Skill is not null ? "+" + LifeText.SkillName(world, c.Skill) : string.Empty), c.Difficulty, (def.Failure.Count > 0 ? LifeText.Effects(world, def.Failure) : Loc.T("헛걸음"))) : string.Empty;
-                return $"{text}{check}{(needs.Length > 0 ? Loc.T("\n조건: ") + needs : string.Empty)}{(def.Crime ? Loc.T("\n죄가 되는 일이다: 남의 땅에서 하면 악명이 붙는다") : string.Empty)}";
+                string details = $"{text}{check}{(needs.Length > 0 ? Loc.T("\n조건: ") + needs : string.Empty)}{(def.Crime ? Loc.T("\n죄가 되는 일이다: 남의 땅에서 하면 악명이 붙는다") : string.Empty)}";
+                if (_trainingFilter is { } skill && world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training
+                    && training.PracticeSkill.Id == skill.Id)
+                {
+                    string forecast = GeneralSkillText.PracticeForecast(training, def);
+                    string? obstacle = world.ActivityObstacle(hero, def);
+                    string status = obstacle is null ? string.Empty : ActivityStatus(world, hero, def, obstacle) + "\n";
+                    return $"{status}{forecast}\n{details}";
+                }
+
+                return details;
             }
 
             case Page.People when world.CharacterById(row) is { } p:

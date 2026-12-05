@@ -26,6 +26,27 @@ internal static class GeneralSkillText
             training.Signature.Rank, training.PracticeSkill.Names.Local(), training.NextPracticeLevel,
             training.Practice, training.NextPractice);
 
+    public static string PracticeForecast(GeneralTraining training, ActivityDef lesson)
+    {
+        int target = training.NextPractice;
+        var (minimum, maximum) = lesson.PracticeGain(training.PracticeSkill.Id);
+        int low = Math.Max(0, training.Practice + minimum);
+        int high = Math.Max(0, training.Practice + maximum);
+        string after = low == high ? low.ToString() : Loc.F("{0}~{1}", low, high);
+        string progress = Loc.F("수련 진척 {0}/{1} → {2}/{1}", training.Practice, target, after);
+
+        if (maximum <= 0 || high < target)
+        {
+            return progress;
+        }
+
+        bool certain = minimum > 0 && low >= target;
+        string outcome = training.Learned
+            ? Loc.T(certain ? "한 번 수련하면 다음 숙련 단계에 오른다." : "이번 수련으로 다음 숙련 단계에 오를 수 있다.")
+            : Loc.T(certain ? "한 번 수련하면 이 기술을 익힌다." : "이번 수련으로 이 기술을 익힐 수 있다.");
+        return $"{progress}  {outcome}";
+    }
+
     public static string Flourish(GeneralSkill skill) => skill.Flourish switch
     {
         SkillFlourish.Rally => Loc.T("숙련 효과로 아군의 사기가 더 오른다."),
