@@ -1056,6 +1056,79 @@ public partial class BattleScene
         }
     }
 
+    private void ConfirmMoveTarget(Vector2 pointer)
+    {
+        if (PointerIsSky(pointer))
+        {
+            _lastOrder = Loc.T("전장 안의 지면을 선택하세요.");
+            return;
+        }
+
+        FixVec2 goal = ToTiles(PointerToGround(pointer));
+        if (!IsMarchTargetOnField(goal))
+        {
+            _lastOrder = Loc.T("전장 안의 지면을 선택하세요.");
+            return;
+        }
+
+        Ground ground = World.GroundAt(goal);
+        if (ground == Ground.Gate)
+        {
+            if (LocalSide != 0)
+            {
+                _lastOrder = BlockedMarchReason(ground);
+                return;
+            }
+
+            int issued = IssueSiegeAssault(OwnSelected().ToArray(), SiegeSector.Gate);
+            if (issued > 0)
+            {
+                _siegeSector = SiegeSector.Gate;
+                _moveTargetSquads.Clear();
+                _lastOrder = Loc.F("성문 돌파에 {0}개 부대 투입", issued);
+                GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+            }
+            return;
+        }
+
+        var route = new List<FixVec2>();
+        var reachable = new List<int>();
+        foreach (Squad squad in OwnSelected())
+        {
+            if (FindMoveRoute(squad, goal, ground, route))
+                reachable.Add(squad.Id);
+        }
+        if (reachable.Count == 0)
+        {
+            _lastOrder = BlockedMarchReason(ground);
+            return;
+        }
+
+        int blocked = _moveTargetSquads.Count - reachable.Count;
+        _moveTargetSquads.Clear();
+        IssueSquadOrders(SquadOrderKind.MoveTo, goal, reachable);
+        _lastOrder = blocked == 0 ? Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.MoveTo), reachable.Count)
+            : Loc.F("{0}개 부대 이동, {1}개는 경로 없음", reachable.Count, blocked);
+    }
+
+    private bool IsMarchTargetOnField(FixVec2 goal) =>
+        (uint)goal.X.FloorToInt() < World.FieldSize && (uint)goal.Y.FloorToInt() < World.FieldSize;
+
+    private bool FindMoveRoute(Squad squad, FixVec2 goal, Ground ground, List<FixVec2> route)
+    {
+        World.PreviewMarchRoute(squad, goal, route);
+        if (ground == Ground.Cliff && route.Count > 0 && route[^1] == squad.Anchor)
+            route.Clear();
+        return route.Count > 0;
+    }
+
+    private static string BlockedMarchReason(Ground ground) => ground switch
+    {
+        Ground.Gate => Loc.T("성문이 닫혀 통과할 수 없다"),
+        Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
+        _ => Loc.T("이 지점까지 이동 경로 없음"),
+    };
+
     private void UpdateMarchPreview()
     {
         _showMarchPreview = false;
@@ -1087,7 +1160,7 @@ public partial class BattleScene
         FixVec2 goal = ToTiles(cursor);
         int x = goal.X.FloorToInt();
         int y = goal.Y.FloorToInt();
-        if ((foot is null && mounted is null) || (uint)x >= World.FieldSize || (uint)y >= World.FieldSize)
+        if ((foot is null && mounted is null) || !IsMarchTargetOnField(goal))
         {
             return;
         }
@@ -1103,8 +1176,9 @@ public partial class BattleScene
                 return;
             }
 
-            FillMarchPreview(foot, goal, _marchPreview, _marchCrossings);
-            FillMarchPreview(mounted, goal, _mountedMarchPreview, _mountedMarchCrossings);
+            Ground ground = World.GroundAt(goal);
+            FillMarchPreview(foot, goal, ground, _marchPreview, _marchCrossings);
+            FillMarchPreview(mounted, goal, ground, _mountedMarchPreview, _mountedMarchCrossings);
             _marchPreviewKey = stamp;
             _marchPreviewGoal = goal;
             _marchPreviewCursor = PresentedBattleFoot(cursor);
@@ -1114,7 +1188,7 @@ public partial class BattleScene
         _showMarchPreview = true;
     }
 
-    private void FillMarchPreview(Squad? squad, FixVec2 target, List<FixVec2> route, List<MarchCrossing> crossings)
+    private void FillMarchPreview(Squad? squad, FixVec2 target, Ground ground, List<FixVec2> route, List<MarchCrossing> crossings)
     {
         crossings.Clear();
         if (squad is null)
@@ -1123,8 +1197,8 @@ public partial class BattleScene
             return;
         }
 
-        World.PreviewMarchRoute(squad, target, route);
-        CaptureMarchCrossings(squad.Anchor, route, crossings);
+        if (FindMoveRoute(squad, target, ground, route))
+            CaptureMarchCrossings(squad.Anchor, route, crossings);
     }
 
     private void DrawMarchPreview()
@@ -1136,15 +1210,22 @@ public partial class BattleScene
 
         float unit = 1f / _camera!.Zoom.X;
         Ground targetGround = World.GroundAt(_marchPreviewGoal);
+        if (targetGround == Ground.Gate && LocalSide == 0)
+        {
+            if (OwnSelected().Any(CanStormSelectedGate))
+            {
+                DrawMarchEndpoint(_marchPreviewCursor, UiPalette.GoldHi, unit);
+                DrawMarchTag(_marchPreviewCursor, Loc.T("클릭해 성문 돌파 명령"), UiPalette.GoldHi, unit, 10f);
+            }
+            else
+            {
+                DrawBlockedMarchTarget(Loc.T("성문 돌파에 투입할 부대가 없다"), unit);
+            }
+            return;
+        }
         if (_marchPreview.Count == 0 && _mountedMarchPreview.Count == 0)
         {
-            string label = targetGround switch
-            {
-                Ground.Gate => Loc.T("성문이 닫혀 통과할 수 없다"),
-                Ground.Cliff => Loc.T("절벽은 통과할 수 없다"),
-                _ => Loc.T("이 지점까지 이동 경로 없음"),
-            };
-            DrawBlockedMarchTarget(label, unit);
+            DrawBlockedMarchTarget(BlockedMarchReason(targetGround), unit);
             return;
         }
 
