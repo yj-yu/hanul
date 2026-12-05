@@ -1356,11 +1356,14 @@ public readonly record struct FrontierReliefCargo(int Origin, int Commodity);
 
 public sealed record TechniqueAdvance(GeneralSkill Previous, GeneralSkill Current);
 
+/// <summary>The two armies' remaining strength once a land battle has been applied.</summary>
+public readonly record struct LandBattleResolution(int BattleId, int WinningArmy, int StrengthA, int StrengthB, int RetreatTo);
+
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
 public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction,
     int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
     FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null,
-    LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null);
+    LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null, LandBattleResolution? LandBattle = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

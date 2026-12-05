@@ -488,6 +488,7 @@ public sealed partial class CampaignRun
             _fresh.Add(e);
             ObserveSeaFog(e);
             ObserveFrontierReliefPosting(e);
+            ObservePlayerBattleReview(e);
             EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);
@@ -524,6 +525,7 @@ public sealed partial class CampaignRun
         ArgumentNullException.ThrowIfNull(battle);
         if (_answeredBattles.Add(battle.Id))
         {
+            RequestPlayerBattleReview(battle);
             _simulation.Submit(CampaignBattles.FightHeadless(World, battle, BattleTickLimit, HostPlayerId, _hostSequence++, technique));
         }
 
@@ -541,6 +543,7 @@ public sealed partial class CampaignRun
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(outcome);
         _answeredBattles.Add(battle.Id);
+        RequestPlayerBattleReview(battle);
         _simulation.Submit(new BattleResultCommand
         {
             Tick = World.Tick,

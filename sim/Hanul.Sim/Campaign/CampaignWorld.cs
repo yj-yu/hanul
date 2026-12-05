@@ -588,7 +588,15 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         _battles.RemoveAt(index);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner)));
+        int retreatTo = -1;
+        if (loser is { IsAlive: true, State: ArmyState.Marching })
+        {
+            retreatTo = loser.Node < 0 ? loser.EdgeTo : loser.Path.Count > 0 ? loser.Path[0] : -1;
+        }
+
+        var resolution = new LandBattleResolution(battle.Id, winner?.Id ?? -1, a.Strength, b.Strength, retreatTo);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner),
+            LandBattle: resolution));
         BattleOnWays(battle.Region);
         SpendAmbushes(battle.Region, a, b, generalA, generalB);
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);

@@ -5418,3 +5418,10 @@ F8:전장 시점,F8:Camera angle
 장수 없음,No commander
 장수 건재,Commander standing
 부관 건재 {0}/{1},Officers standing {0}/{1}
+"{0} 전투 {1}, 병력 {2} → {3}","Battle at {0}, {1}, strength {2} → {3}"
+{0} 사망,{0} died
+{0} 포로,{0} captured
+{0}에 도착,Arrived in {0}
+{0} 전투 뒤 {1} 확인,Find {1} after the battle at {0}
+{0} 쪽으로 후퇴,Retreating toward {0}
+"{0} 생환, 현재 {1}","{0} survived, now at {1}"
