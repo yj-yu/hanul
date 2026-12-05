@@ -24,6 +24,7 @@ public partial class BattleRelief : Node2D
     private float _maxGroundHeight;
     private float _terrainHorizontalReach;
     private const float TerrainApronReach = 3.65f;
+    private const float ApronReliefLimit = 96f;
     internal float ReliefMargin => Mathf.Max(-_minGroundHeight, _maxGroundHeight);
 
     public override void _Ready()
@@ -291,6 +292,14 @@ public partial class BattleRelief : Node2D
         int first = positions.Length;
         int next = indices.Length;
         int vertices = edge * bands.Length;
+        float relief = field.Terrain switch
+        {
+            Terrain.Mountain => ApronReliefLimit,
+            Terrain.Hills => 72f,
+            Terrain.Forest or Terrain.Jungle => 60f,
+            Terrain.Coast => 47f,
+            _ => 33f,
+        };
         Array.Resize(ref positions, first + vertices);
         Array.Resize(ref normals, first + vertices);
         Array.Resize(ref uv, first + vertices);
@@ -319,6 +328,12 @@ public partial class BattleRelief : Node2D
                 // Distant terrain gradually relaxes toward its base level instead of extruding grid ridges.
                 float height = Mathf.Lerp(boundaryHeight, Mathf.Min(0f, boundaryHeight),
                     Mathf.SmoothStep(0.04f, 0.64f, spread));
+                float inland = Mathf.SmoothStep(-7f, 0f, boundaryHeight);
+                float ridge = Mathf.Sin(at.X / extent * 8.1f + at.Y / extent * 4.5f)
+                    * Mathf.Cos(at.Y / extent * 5.7f - at.X / extent * 3.4f);
+                float silhouette = (0.32f + 0.68f * Mathf.Max(0f, ridge))
+                    * Mathf.SmoothStep(0.07f, 0.38f, spread) * (1f - Mathf.SmoothStep(0.85f, 1.38f, spread));
+                height += relief * inland * silhouette;
                 positions[index] = RestGroundPosition(at, height);
                 normals[index] = edgeNormal.Lerp(Vector3.Up, Mathf.SmoothStep(0f, 0.16f, spread)).Normalized();
                 uv[index] = at;

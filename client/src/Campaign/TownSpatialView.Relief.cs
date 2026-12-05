@@ -467,7 +467,8 @@ internal sealed partial class TownSpatialView
         Vector2[] innerUv, Color[]? innerCover)
     {
         // Continue the same height field with coarse, widening bands. The first band shares the exact terrain edge.
-        ReadOnlySpan<float> bands = [0f, 36f, 89f, 169f, 282f, 438f, 650f, 960f];
+        ReadOnlySpan<float> bands = [0f, 24f, 48f, 74f, 103f, 136f, 174f, 218f, 269f, 329f,
+            399f, 481f, 577f, 687f, 814f, 960f];
         int rimWidth = 2 * (columns + rows - 2) + 1;
         var edge = new int[rimWidth];
         int cursor = 0;
@@ -492,6 +493,8 @@ internal sealed partial class TownSpatialView
             Vector2 point = innerUv[source];
             float across = point.Y - relief.TrailY(point.X) + MountainTrailRow;
             Vector2 direction = (new Vector2(point.X, across) - centre) / half;
+            // Stretch the walls around the valley, retaining the across-stream sample positions in its floor.
+            direction.Y *= Mathf.SmoothStep(254f, half.Y, Mathf.Abs(across - centre.Y));
             positions[col] = inner[source];
             normals[col] = innerNormals[source];
             uvs[col] = point;

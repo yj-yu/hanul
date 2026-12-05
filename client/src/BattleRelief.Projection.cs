@@ -118,7 +118,7 @@ public partial class BattleRelief
         float reach = _terrainHorizontalReach;
         float depth = (reach + Mathf.Abs(_heightOffset) * ReliefMargin) * _groundStretch;
         _terrain.CustomAabb = new Aabb(new Vector3(-reach, _minGroundHeight - 1f, -depth),
-            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + 2f, depth * 2f));
+            new Vector3(reach * 2f, _maxGroundHeight - _minGroundHeight + ApronReliefLimit + 2f, depth * 2f));
     }
 
     private void SetTerrainProjection(ShaderMaterial material)

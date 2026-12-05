@@ -34,15 +34,16 @@ internal sealed partial class TownSpatialView
         bool woodedTrail = !highway && relief is null && _fieldBiome is (Terrain.Forest or Terrain.Jungle);
         Vector2 first = points[0];
         Vector2 last = points[^1];
+        const float mountainReach = 860f;
         var route = new List<Vector2>(points.Count + 2);
         if (way)
         {
-            route.Add(relief is not null ? first + Vector2.Left * 350f : FieldRelief.ContinueRoad(first, points[1]));
+            route.Add(relief is not null ? first + Vector2.Left * mountainReach : FieldRelief.ContinueRoad(first, points[1]));
         }
         route.AddRange(points);
         if (extend)
         {
-            route.Add(relief is not null ? last + Vector2.Right * 350f : FieldRelief.ContinueRoad(last, points[^2]));
+            route.Add(relief is not null ? last + Vector2.Right * mountainReach : FieldRelief.ContinueRoad(last, points[^2]));
         }
 
         var samples = new List<Vector2> { route[0] };
@@ -71,6 +72,9 @@ internal sealed partial class TownSpatialView
             Vector2 across = forward.Orthogonal();
             Vector3 tangent = Spatial(forward);
             float half = width;
+            float outside = relief is null ? 0f : Mathf.Max(first.X - at.X, at.X - last.X);
+            float cover = 1f - Mathf.SmoothStep(mountainReach * 0.67f, mountainReach, outside);
+            float clearance = relief is null ? 0f : 0.8f * Mathf.SmoothStep(170f, 500f, outside);
             if (way)
             {
                 if (i > 0)
@@ -91,7 +95,7 @@ internal sealed partial class TownSpatialView
                 float fringe = side < 0f ? left : right;
                 Vector2 point = at + across * (side * (half + 3.5f + fringe * feather) + wander);
                 float crown = sample.Elevation - sample.Rut * rutStrength * 0.29f;
-                row[col] = Spatial(point, 0.43f + crown + (relief?.Height(point) ?? 0f));
+                row[col] = Spatial(point, 0.43f + clearance + crown + (relief?.Height(point) ?? 0f));
             }
 
             for (int col = 0; col < columns; col++)
@@ -99,7 +103,7 @@ internal sealed partial class TownSpatialView
                 RoadCrossSection sample = profile[col];
                 float side = sample.Across;
                 float weathering = 0.035f * (side < 0f ? left : right) * Mathf.Abs(side);
-                surface.SetColor(new Color(Mathf.Clamp(sample.Cover - weathering, 0f, 1f), sample.Earth, sample.Rut * rutStrength));
+                surface.SetColor(new Color(Mathf.Clamp(sample.Cover - weathering, 0f, 1f) * cover, sample.Earth, sample.Rut * rutStrength));
                 if (way)
                 {
                     surface.SetUV2(new Vector2(distance, side));

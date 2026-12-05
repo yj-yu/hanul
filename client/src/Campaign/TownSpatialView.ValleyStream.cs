@@ -19,8 +19,10 @@ internal sealed partial class TownSpatialView
         {
             Vector2 centre = relief.ValleyStreamCentre(x);
             float halfWidth = FieldRelief.ValleyStreamHalfWidth(x);
-            AddRibbonRow(river, riverEdges, waterLift, row, centre, halfWidth, bank: false);
-            AddRibbonRow(banks, bankEdges, 0.57f, row, centre, halfWidth, bank: true);
+            // A small extra clearance at the coarse outer rim keeps the thin stream above interpolated rock.
+            float clearance = 3.8f * Mathf.SmoothStep(172f, 570f, Mathf.Max(-x, x - width));
+            AddRibbonRow(river, riverEdges, waterLift + clearance, row, centre, halfWidth, bank: false);
+            AddRibbonRow(banks, bankEdges, 0.57f + clearance, row, centre, halfWidth, bank: true);
             row++;
         }
 
