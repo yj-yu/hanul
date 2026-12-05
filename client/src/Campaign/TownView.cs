@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -24,7 +25,12 @@ public partial class TownView : Node2D
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
-    private const int SpriteSize = 40;
+    private const float TownStreetActorScale = 0.5f;
+    private const float TownRoomActorScale = 0.70f;
+    private const float TownActorAtlasSize = 40f;
+    private static readonly Vector2 PersonSpriteOffset = new(0f, 3f - TownActorAtlasSize / 2f);
+    private float PersonScale => Inside ? TownRoomActorScale : TownStreetActorScale;
+    private float SpriteSize => TownActorAtlasSize * PersonScale;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
 
     private readonly List<Placed> _placed = new();
@@ -271,6 +277,10 @@ public partial class TownView : Node2D
             return true;
         }
 
+        if (KeyMap.Hotkeys.IsCampaignShiftCommand(key))
+        {
+            return false;
+        }
         if (Inside)
         {
             switch (key.Keycode)
@@ -1274,7 +1284,8 @@ public partial class TownView : Node2D
 
     private void MoveHero(float delta)
     {
-        Vector2 move = WalkStep(WalkDirection());
+        Vector2 keys = WalkDirection();
+        Vector2 move = WalkStep(keys);
         _moving = false;
         if (move == Vector2.Zero)
         {
@@ -1283,7 +1294,7 @@ public partial class TownView : Node2D
 
         Vector2 before = _hero;
         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
-        move = move.Normalized() * Mathf.Min(speed * delta, Math.Max(move.Length(), 0.5f));
+        move = move.Normalized() * TownWalkDistance.Step(speed, delta, move.Length(), keys != Vector2.Zero);
         Vector2 next = _hero + new Vector2(move.X, 0);
         if (!HeroBlocked(next))
         {
@@ -1734,15 +1745,24 @@ public partial class TownView : Node2D
             : _atGate
                 ? "E " + Loc.T("들판")
                 : null;
-        string? streetNotice = text is null && _nearNpc is null ? NearbyReliefCargo() ?? NearbyCityWork() : null;
-        text ??= streetNotice;
+        string? workNotice = null;
+        if (text is null && _nearNpc is null)
+        {
+            text = NearbyReliefCargo();
+            if (text is null)
+            {
+                workNotice = NearbyCityWork();
+                text = workNotice;
+            }
+        }
         if (InnOpen || Chatting)
         {
             _townActionCaption!.Hide();
         }
         else if (text is not null)
         {
-            ShowTownAction(text, ToView(_hero) - new Vector2(0f, SpriteSize + 2f));
+            bool below = workNotice is not null;
+            ShowTownAction(text, ToView(_hero) + new Vector2(0f, below ? 4f : -(SpriteSize + 2f)), below);
         }
         else
         {
@@ -1788,6 +1808,10 @@ public partial class TownView : Node2D
         {
             GameAudio.Play("select_001", -12f, 150);
             PersonMet?.Invoke(npc.Id);
+        }
+        else if (_nearNpc is null && NearbyReliefCargo() is null && NearbyCityWork() is not null)
+        {
+            VenueEntered?.Invoke("city_works");
         }
     }
 
@@ -2024,7 +2048,7 @@ public partial class TownView : Node2D
                     Npc n = _npcs[index];
                     if (n == _hoverNpc)
                     {
-                        canvas.DrawArc(n.Position - new Vector2(0, 1), 8f, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
+                        canvas.DrawArc(n.Position - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
                     DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0,
@@ -2196,19 +2220,21 @@ public partial class TownView : Node2D
         bool ring = false, int look = -1, Character? person = null, string? trade = null, bool? rear = null, int workPose = -1, int? paletteSeed = null)
     {
         var (sheet, src) = PersonArt(culture, person, look, rear ?? (person is not null && _faceRear), moving, walked, trade, workPose, paletteSeed);
-        WorldContactShadow.Draw(canvas, feet);
+        WorldContactShadow.Draw(canvas, feet, PersonScale);
         if (ring)
         {
-            canvas.DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
+            canvas.DrawArc(feet - new Vector2(0, 1), 7f * PersonScale, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         }
 
         if (sheet is null || _sprites is null)
         {
-            canvas.DrawRect(new Rect2(feet.X - 4, feet.Y - 16, 8, 16), UiPalette.Cream);
+            canvas.DrawRect(new Rect2(feet + new Vector2(-4f, -16f) * PersonScale,
+                new Vector2(8f, 16f) * PersonScale), UiPalette.Cream);
             return;
         }
 
-        var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
+        Vector2 size = Vector2.One * SpriteSize;
+        var dest = new Rect2((feet + PersonSpriteOffset * PersonScale - size * 0.5f).Round(), size);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
@@ -2434,6 +2460,9 @@ public partial class TownView : Node2D
         public ContentId Culture { get; }
 
         public Vector2 Position { get; set; }
+
+        public StreetArt? FrontStreetArt;
+        public StreetArt? RearStreetArt;
 
         public float Wait { get; set; }
 

@@ -10,6 +10,47 @@ public partial class ExplorePanel
     public event Action<int>? JournalMapRequested;
     public event Action<int>? JournalMarketRequested;
     public event Action<int>? JournalStoryRequested;
+    internal Func<int, bool>? PlanJournalRoute { get; set; }
+    private IReadOnlyList<int>? _journalFirstStops;
+
+    private HBoxContainer DestinationActions(CampaignRun run, int region)
+    {
+        var actions = new HBoxContainer();
+        Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(region)), "map");
+        map.Pressed += () =>
+        {
+            Close();
+            JournalMapRequested?.Invoke(region);
+        };
+        actions.AddChild(map);
+
+        if (PlanJournalRoute is { } plan && run.Hero is { IsAlive: true, TravelTo: < 0 } hero
+            && run.Explorer is { } explorer && (uint)region < (uint)explorer.Regions.Length
+            && explorer.Regions[region] != RegionKnowledge.Unknown)
+        {
+            _journalFirstStops ??= run.World.RoadFirstStops(hero);
+            if ((region < _journalFirstStops.Count && _journalFirstStops[region] >= 0)
+                || PeoplePanel.HasSeasonalDeparture(run, hero, region))
+            {
+                Button route = HotkeyButtons.Make(Loc.T("가는 길 보기"), "scroll");
+                route.TooltipText = Loc.F("{0}까지 걸리는 시간과 통행료를 확인한다.", run.RegionName(region));
+                route.Pressed += () =>
+                {
+                    if (plan(region))
+                    {
+                        Close();
+                    }
+                    else
+                    {
+                        Rebuild();
+                        Notice(Loc.T("지금은 이곳으로 가는 길을 잡을 수 없다."));
+                    }
+                };
+                actions.AddChild(route);
+            }
+        }
+        return actions;
+    }
 
     private void BuildRoadJournalEntry(Explorer explorer, JournalEntry entry, bool latest)
     {
@@ -31,22 +72,13 @@ public partial class ExplorePanel
         var row = new VBoxContainer();
         _rows!.AddChild(row);
         row.AddChild(line);
-        Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(entry.Region)), "map");
-        map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        map.Pressed += () =>
-        {
-            Close();
-            JournalMapRequested?.Invoke(entry.Region);
-        };
+        var actions = DestinationActions(run, entry.Region);
+        row.AddChild(actions);
         if (entry.Kind != JournalKind.MarketShortageReport || run.World.CityAt(entry.Region) is null)
         {
-            row.AddChild(map);
             return;
         }
 
-        var actions = new HBoxContainer();
-        row.AddChild(actions);
-        actions.AddChild(map);
         Button market = HotkeyButtons.Make(Loc.T("현재 장터 보기"), "coin");
         market.Pressed += () =>
         {

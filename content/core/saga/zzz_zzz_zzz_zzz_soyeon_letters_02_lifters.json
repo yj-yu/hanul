@@ -1,0 +1,59 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzz_soyeon_letters_02_lifters",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_zzz_soyeon_letters",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "두 사람이 누웠던 들것",
+    "en": "The Bier That Held Them Both"
+  },
+  "text": {
+    "ko": "서령은 배급소 탁자에 말라붙은 풀을 긁어내고 당신과 나란히 앉았다. 천추가 무너지던 밤, 열쇠를 갖고 들어간 사람은 자기 오라비였다고 했다. 오라비는 죽은 황제의 이름으로 발급된 열쇠를 받았다. 지하에 갇힌 일꾼을 올려 보내라는 명령이었다. 서령은 문 밖에서 들것을 잡고 있었다.\n\n첫 들것에는 물을 막던 사람이 누웠다. 다음 사람은 수문을 열라고 했던 사람이었다. 둘 다 숨을 쉬고 있었다. 문이 닫히고 오라비가 돌아오지 않자, 검은 달에서 나온 사람이 서령의 등불을 껐다. 그믐의 맹세라며 이름을 묻지 않고 집까지 데려다 주었다. 다음 날 교단 쪽지에는 검은 달이 먼저 문을 열었다고 쓰여 있었다.\n\n서령이 서명한 것은 자기가 들것을 잡은 시각이었다. 황제 이름이 왜 쓰였는지, 누가 천추를 무너뜨렸는지는 직접 본 사람에게 물으라고 했다. 그녀는 서명한 장을 당신에게 내밀며, 태경에서 이 말을 누구에게 들려줄 생각인지 물었다.",
+    "en": "Seoryeong scrapes dried paste off the ration house table and sits beside you. Her brother went in with the key on the night Heavenspire broke. It was issued in the dead emperor's name, with orders to bring trapped workers out. Seoryeong waited outside with the bier.\n\nFirst came a man who held back the water. Next came one who called for the gate to be opened. Both were breathing. When the door closed and her brother failed to return, someone from the Black Moon put out her lamp and took her home without asking her name. They called it the oath to Geumeum. Next day a Black Moon note said the order had opened the door first.\n\nSeoryeong has signed for the hour she held the bier. If you want to know why they used the emperor's name or who broke Heavenspire, ask someone who saw it happen. She holds out the signed page and asks whom you mean to tell in Taegyeong."
+  },
+  "when": {
+    "reach": [
+      "core:region/cheonghahyeon"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzz_soyeon_letters_01_delivery",
+        "days": 1
+      }
+    ],
+    "arriveFrom": "core:region/taegyeong"
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 12,
+  "options": [
+    {
+      "names": {
+        "ko": "서령이 서명한 대로 공개한다",
+        "en": "Publish the account with Seoryeong's signature"
+      },
+      "text": {
+        "ko": "서령은 자기 이름을 앞장에 넣어 달라고 했다. 누가 자기 말을 바꿨을 때 자기도 따질 수 있게 해 달라고 했다. 당신은 태경에서 두 사람 몫의 필사비를 대기로 했다.",
+        "en": "Seoryeong asks for her name on the first page, where she can challenge anyone who changes what she said. You agree to pay for two copyists in Taegyeong."
+      },
+      "personalCost": 28,
+      "fame": 6,
+      "stress": 5
+    },
+    {
+      "names": {
+        "ko": "서령의 이름을 봉하고 들것의 기록을 남긴다",
+        "en": "Seal the witness's name and preserve her account"
+      },
+      "text": {
+        "ko": "서령은 봉투 뒤에 자기가 찾아갈 수 있는 서고의 문을 그렸다. 증언을 달라는 사람이 있으면 들것을 내려놓았던 시각까지만 전하기로 했다. 당신은 알아내지 못한 대목이 빈 줄로 남아 있는지 한 번 더 보았다.",
+        "en": "Seoryeong draws the door of the archive she can find on the back of the envelope. If someone asks for testimony, you will give them the hour she put the bier down. You check that the lines for what she could not tell you have been left blank."
+      },
+      "piety": 4,
+      "repute": 3
+    }
+  ]
+}

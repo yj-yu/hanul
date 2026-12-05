@@ -14,22 +14,37 @@ internal sealed partial class TownSpatialView
         uniform sampler2D stone_tile : source_color, filter_linear_mipmap, repeat_enable;
         uniform bool has_tile;
         varying vec2 bedding;
+        varying vec2 stone_uv;
+        varying float crown;
+        """ + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             bedding = COLOR.rg;
+            // Give each outcrop a different set of fractures while keeping adjoining facets continuous.
+            vec2 origin = MODEL_MATRIX[3].xz;
+            stone_uv = UV + fract(vec2(dot(origin, vec2(0.173, 0.047)), dot(origin, vec2(0.061, -0.149))));
+            crown = max(0.0, normalize(MODEL_NORMAL_MATRIX * NORMAL).y);
         }
 
         void fragment() {
-            float grain = 0.46;
+            vec3 pigment = vec3(0.46);
             if (has_tile) {
-                vec3 pigment = texture(stone_tile, UV).rgb;
-                grain = dot(pigment, vec3(0.23, 0.67, 0.10));
+                vec2 size = vec2(textureSize(stone_tile, 0));
+                vec2 dx = dFdx(stone_uv);
+                vec2 dy = dFdy(stone_uv);
+                vec2 painted = painted_texels(stone_uv * size, dx * size, dy * size) / size;
+                pigment = textureGrad(stone_tile, painted, dx, dy).rgb;
             }
-            vec3 stone = mix(vec3(0.17, 0.20, 0.22), vec3(0.60, 0.54, 0.42), smoothstep(0.12, 0.72, grain));
-            stone *= mix(0.76, 1.15, bedding.y);
-            vec3 wet = stone * vec3(0.54, 0.65, 0.69);
+            float grain = dot(pigment, vec3(0.23, 0.67, 0.10));
+            vec3 stone = mix(vec3(0.13, 0.17, 0.205), vec3(0.62, 0.55, 0.44), smoothstep(0.10, 0.74, grain));
+            float iron = smoothstep(0.022, 0.17, pigment.r - pigment.b);
+            float lichen = smoothstep(0.002, 0.064, pigment.g - pigment.r) * smoothstep(0.52, 0.96, bedding.x);
+            stone = mix(stone, stone * vec3(1.18, 0.98, 0.73), iron * 0.62);
+            stone = mix(stone, vec3(0.31, 0.36, 0.16) * (0.59 + grain * 0.86), lichen * (0.43 + crown * 0.34));
+            stone *= mix(0.73, 1.16, bedding.y);
+            vec3 wet = stone * vec3(0.43, 0.60, 0.67);
             ALBEDO = mix(wet, stone, bedding.x);
-            ROUGHNESS = mix(0.66, 0.97, bedding.x);
+            ROUGHNESS = mix(0.62, 0.97, bedding.x);
         }
         """;
 
@@ -48,7 +63,7 @@ internal sealed partial class TownSpatialView
         var surface = FieldSurface();
         surface.SetSmoothGroup(uint.MaxValue);
         var material = new ShaderMaterial { Shader = new Shader { Code = CoastalStackShader } };
-        if (MaterialTile(TerrainMaterial.Sandstone) is { } texture)
+        if (MaterialTile(TerrainMaterial.PaintedCoastalSchist) is { } texture)
         {
             material.SetShaderParameter("stone_tile", texture);
             material.SetShaderParameter("has_tile", true);
@@ -123,8 +138,11 @@ internal sealed partial class TownSpatialView
         ];
         Span<Vector3> previous = stackalloc Vector3[profile.Length];
         Span<Vector3> current = stackalloc Vector3[profile.Length];
+        Span<Vector2> previousUv = stackalloc Vector2[profile.Length];
+        Span<Vector2> currentUv = stackalloc Vector2[profile.Length];
         bool hasRock = false;
         float heading = inland.Angle();
+        float arcScale = radii.Length() * 0.028f;
         for (int patch = -6; patch <= 6; patch++)
         {
             float shape = Mathf.Sin(patch * 2.417f + 0.31f);
@@ -154,12 +172,20 @@ internal sealed partial class TownSpatialView
                 float fracture = Mathf.Sin(patch * 1.71f + section * 2.06f);
                 float height = joint * (6.4f + shape * 1.7f + fracture * 0.95f);
                 float setback = (1f - joint) * 6f + Mathf.Sin(section * 1.12f + patch * 2.04f) * 3.6f;
+                // Unwrap along the shoreline, then follow the surface up and over each ledge.
+                float u = (angle - heading) * arcScale + patch * 0.24f;
+                float v = patch * 0.17f;
                 for (int row = 0; row < profile.Length; row++)
                 {
                     (float offset, float rise) = profile[row];
                     Vector2 at = edge + outward * (offset + setback + row * fracture * 0.31f);
                     // Bury the back and the tapered ends to join the existing sand surface.
                     current[row] = GroundSpatial(at, height * rise - 0.16f);
+                    if (row > 0)
+                    {
+                        v += current[row].DistanceTo(current[row - 1]) * 0.060f;
+                    }
+                    currentUv[row] = new Vector2(u, v);
                 }
 
                 if (hasPrevious)
@@ -169,12 +195,15 @@ internal sealed partial class TownSpatialView
                         Color tone = bands[band];
                         float chip = Mathf.Sin(patch * 2.02f + section * 1.81f + band * 0.91f);
                         Color face = chip >= 0f ? tone.Lightened(chip * 0.10f) : tone.Darkened(-chip * 0.12f);
-                        Triangle(previous[band], previous[band + 1], current[band], face);
-                        Triangle(previous[band + 1], current[band + 1], current[band], face.Darkened(0.035f));
+                        Triangle(previous[band], previous[band + 1], current[band],
+                            previousUv[band], previousUv[band + 1], currentUv[band], face);
+                        Triangle(previous[band + 1], current[band + 1], current[band],
+                            previousUv[band + 1], currentUv[band + 1], currentUv[band], face.Darkened(0.035f));
                     }
                     hasRock = true;
                 }
                 current.CopyTo(previous);
+                currentUv.CopyTo(previousUv);
                 hasPrevious = true;
             }
         }
@@ -183,11 +212,9 @@ internal sealed partial class TownSpatialView
         {
             var stone = new StandardMaterial3D
             {
-                AlbedoTexture = MaterialTile(TerrainMaterial.Sandstone),
+                AlbedoTexture = MaterialTile(TerrainMaterial.PaintedCoastalSchist),
                 VertexColorUseAsAlbedo = true,
                 VertexColorIsSrgb = true,
-                Uv1Triplanar = true,
-                Uv1Scale = new Vector3(0.031f, 0.053f, 0.041f),
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
                 Roughness = 0.94f,
                 SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
@@ -195,12 +222,15 @@ internal sealed partial class TownSpatialView
             AddFieldSurface(shelf, stone);
         }
 
-        void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color)
+        void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector2 uvA, Vector2 uvB, Vector2 uvC, Color color)
         {
             shelf.SetNormal((c - a).Cross(b - a).Normalized());
             shelf.SetColor(color);
+            shelf.SetUV(uvA);
             shelf.AddVertex(a);
+            shelf.SetUV(uvB);
             shelf.AddVertex(b);
+            shelf.SetUV(uvC);
             shelf.AddVertex(c);
         }
     }

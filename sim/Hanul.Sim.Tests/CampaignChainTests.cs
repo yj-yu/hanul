@@ -59,7 +59,7 @@ public sealed class CampaignChainTests
         Choose(simulation, first, option, ref sequence, player);
         if (followUp is null)
         {
-            Assert.Empty(world.ScheduledCourtEvents);
+            Assert.DoesNotContain(world.ScheduledCourtEvents, step => step.Subject == hero.Id);
             return;
         }
 
@@ -98,7 +98,7 @@ public sealed class CampaignChainTests
         int sequence = 0;
         world.FireChainStep(Content.Value.GetCourtEvent(Theft), ruler, new ScheduledCourtEvent(Theft, ruler.Id, -1, 0, world.Day));
         Choose(simulation, Theft, 0, ref sequence);
-        ScheduledCourtEvent next = Assert.Single(world.ScheduledCourtEvents);
+        ScheduledCourtEvent next = Assert.Single(world.ScheduledCourtEvents, step => step.Subject == ruler.Id);
         Assert.Equal(Trail, next.EventId);
         Assert.Equal(ruler.Id, next.Subject);
         Assert.Equal(world.Day + 4, next.Day);
@@ -106,14 +106,14 @@ public sealed class CampaignChainTests
         StepDays(simulation, 2);
         Assert.DoesNotContain(world.PendingCourtEvents, p => p.EventId == Trail);
         AwaitStep(simulation, Trail, ruler, ref sequence);
-        Assert.Empty(world.ScheduledCourtEvents);
+        Assert.DoesNotContain(world.ScheduledCourtEvents, step => step.Subject == ruler.Id);
 
         Choose(simulation, Trail, 0, ref sequence);
         AwaitStep(simulation, Confession, ruler, ref sequence);
         int treasury = world.Factions[0].Silver;
         Choose(simulation, Confession, 0, ref sequence);
         Assert.True(world.Factions[0].Silver <= treasury, "forgiveness paid the court");
-        Assert.Empty(world.ScheduledCourtEvents);
+        Assert.DoesNotContain(world.ScheduledCourtEvents, step => step.Subject == ruler.Id);
         WorldInvariants.Check(world, world.Day);
     }
 
@@ -126,17 +126,17 @@ public sealed class CampaignChainTests
         int sequence = 0;
         world.FireChainStep(Content.Value.GetCourtEvent(Theft), ruler, new ScheduledCourtEvent(Theft, ruler.Id, -1, 0, world.Day));
         Choose(simulation, Theft, 1, ref sequence);
-        Assert.Single(world.ScheduledCourtEvents);
+        Assert.Single(world.ScheduledCourtEvents, step => step.Subject == ruler.Id);
 
         // An open event keeps the step waiting past its day.
         world.FireChainStep(Content.Value.GetCourtEvent(Confession), ruler, new ScheduledCourtEvent(Confession, ruler.Id, -1, 0, world.Day));
         StepDays(simulation, 3);
-        Assert.Single(world.ScheduledCourtEvents);
+        Assert.Single(world.ScheduledCourtEvents, step => step.Subject == ruler.Id);
         Assert.DoesNotContain(world.PendingCourtEvents, p => p.EventId == Trail);
 
         world.Die(ruler, world.Day, CampaignEventKind.CharacterDied, 0);
         StepDays(simulation, 1);
-        Assert.Empty(world.ScheduledCourtEvents);
+        Assert.DoesNotContain(world.ScheduledCourtEvents, step => step.Subject == ruler.Id);
         WorldInvariants.Check(world, world.Day);
     }
 

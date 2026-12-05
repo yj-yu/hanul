@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_zzz_zz_zzzzz_sworn_after_defeat",
+  "scope": "hero",
+  "kind": "tale",
+  "scene": "inn_lamp",
+  "names": {
+    "ko": "꺼지지 않은 쪽",
+    "en": "The Side Still Burning"
+  },
+  "summary": {
+    "ko": "함께 싸웠다가 돌아온 의형제와 패전 뒤의 일을 이야기한다.",
+    "en": "Talk over a defeat with the sworn companion who fought beside you and came back."
+  }
+}

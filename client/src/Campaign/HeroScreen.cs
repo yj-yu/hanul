@@ -15,7 +15,7 @@ namespace Hanul.Client.Campaign;
 /// ladder from drifter to ruler, the plan of their days for the month (morning, afternoon, evening), the ledger of the
 /// month that ended, the people that matter to them, what is due, and the doors open from here. The map stops on it at
 /// the start of every month; Space sends the month on its way. Pure presentation: changes become commands through
-/// <see cref="CampaignRun"/>, the doors press the map's own hotkeys.
+/// <see cref="CampaignRun"/>, and navigation uses the map's own command availability.
 /// </summary>
 public sealed partial class HeroScreen : Panel
 {
@@ -36,6 +36,11 @@ public sealed partial class HeroScreen : Panel
         "core:activity/clerk_work", "core:activity/copy_scrolls", "core:activity/tutor", "core:activity/guard_duty", "core:activity/tavern_chores",
         "core:activity/haul_sacks", "core:activity/peddle", "core:activity/soup_stall", "core:activity/dock_work", "core:activity/hunt",
         "core:activity/woodcut", "core:activity/busk",
+    };
+
+    private static readonly string[] MapShortcuts =
+    {
+        "hero.town", "hero.market", "hero.fields", "map.court", "hero.journal", "hero.serve", "hero.recruit", "map.realm",
     };
 
     private static readonly string[] VenueOrder = { "office", "school", "yard", "market", "smithy", "tavern", "temple", "harbour", "wilds", "alley" };
@@ -67,8 +72,7 @@ public sealed partial class HeroScreen : Panel
     private Panel? _picker;
     private Label? _pickHead;
     private Panel? _pickHighlight;
-    private HFlowContainer? _actions;
-    private string _actionsFor = string.Empty;
+    private readonly List<(string Id, Button Button)> _shortcutButtons = new();
     private int _row;
     private int _picking = -1;
     private int _pickIndex;
@@ -81,6 +85,9 @@ public sealed partial class HeroScreen : Panel
 
     /// <summary>Raised when the screen closes, by any way.</summary>
     public event Action? Closed;
+
+    internal Func<string, bool>? CanUseMapShortcut { get; init; }
+    internal event Action<string>? MapShortcutChosen;
 
     /// <summary>Whether the screen was opened by a new month (it then shows the banner and the ledger first).</summary>
     public bool NewMonth { get; private set; }
@@ -111,8 +118,7 @@ public sealed partial class HeroScreen : Panel
         _guide = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10, H - 60), new Vector2(W - 20, 12), UiPalette.Jade);
         _guide.ClipText = true;
         AddChild(_guide);
-        _actions = PanelChrome.ActionBar(W, H, 0);
-        AddChild(_actions);
+        BuildActions();
         PanelChrome.MakeDraggable(this, "hero");
         Button close = PanelChrome.CloseButton(W, "Q / Esc", () =>
         {
@@ -129,6 +135,7 @@ public sealed partial class HeroScreen : Panel
         NewMonth = newMonth;
         _picking = -1;
         _lastTick = -1;
+        Array.Fill(_slots, AgendaSlot.Free);
         if (run.PlannedAgenda is { } planned)
         {
             Array.Copy(planned, _slots, Math.Min(planned.Length, _slots.Length));
@@ -229,9 +236,10 @@ public sealed partial class HeroScreen : Panel
                 OpenPicker(_row);
                 return true;
             default:
-                if (Hotkeys.Match(key, HotkeyScope.Map, HotkeyScope.HeroMap) is not null)
+                if (Hotkeys.Match(key, HotkeyScope.Map, HotkeyScope.HeroMap) is { } command
+                    && CanUseMapShortcut?.Invoke(command) == true)
                 {
-                    // A door of the map (market, court, journal ...): leave the screen and let the map open it.
+                    // The map receives the original event, including any modifiers.
                     Close();
                     return false;
                 }
@@ -263,7 +271,11 @@ public sealed partial class HeroScreen : Panel
         if (ticked || _ties!.Text.Length == 0)
         {
             FillRoad(world, hero);
-            FillActions(world, hero);
+        }
+
+        foreach (var (id, button) in _shortcutButtons)
+        {
+            button.Visible = CanUseMapShortcut?.Invoke(id) == true;
         }
 
         FillPicker(world, hero);
@@ -528,6 +540,27 @@ public sealed partial class HeroScreen : Panel
 
         HeroAgenda? agenda = world.AgendaOf(hero.Id);
         var lines = new List<string>();
+        if (_run.RecentHandover(hero) is { } handover)
+        {
+            lines.Add(Loc.F("{0}에게서 이야기를 이어받았다.", _run.PersonName(handover.Previous)));
+            if (world.MissionOf(hero.Id) is { } mission)
+            {
+                lines.Add(Loc.F("맡은 일은 {0}, 목적지는 {1}이다.",
+                    PeopleText.MissionName(mission.Kind), _run.RegionName(mission.Region)));
+            }
+            lines.Add(string.Empty);
+        }
+
+        if (world.GeneralTrainingOf(hero) is { } training)
+        {
+            string name = training.Signature.Names.Local();
+            string status = training.Learned
+                ? Loc.F("{0}, {1}", name, GeneralSkillText.MasteryProgress(training))
+                : Loc.F("{0}, {1}", name, GeneralSkillText.PracticeProgress(training));
+            lines.Add(status);
+            lines.Add(string.Empty);
+        }
+
         if (agenda?.Last is { } last)
         {
             lines.Add(Loc.F("지난 달 결산, 일과 {0}번 했고 {1}번 걸렀다", last.Done, last.Skipped));
@@ -589,68 +622,42 @@ public sealed partial class HeroScreen : Panel
         _ties!.Text = Ties(world, hero);
         _due!.Text = Dues(world, hero);
         _guide!.Text = world.AgendaOf(hero.Id)?.Last is null
-            ? Loc.T("처음이라면: R로 추천 일과를 받고 Space로 한 달을 보낸다, Esc 지도에서 우클릭으로 이웃 고을로, J로 고을 주인을 섬기면 출사로 공적을 쌓는다")
-            : Loc.T("1~3 일과 바꾸기, R 추천 일과, Space 한 달을 보낸다, Q/Esc 지도");
+            ? Loc.T("R로 추천 일과를 받아 보고 Space로 달을 시작한다.")
+            : Loc.T("1~3 일과 바꾸기, R 추천 일과, Space 달 시작, Q/Esc 돌아가기");
     }
 
-    private void FillActions(CampaignWorld world, Character hero)
+    private void BuildActions()
     {
-        var ids = new List<string>();
-        int where = world.LocationOf(hero);
-        if (world.HasTown(where) && hero.Army < 0)
+        HFlowContainer actions = PanelChrome.ActionBar(W, H, 0);
+        AddChild(actions);
+        foreach (string id in MapShortcuts)
         {
-            ids.Add("hero.town");
-        }
-
-        ids.Add("hero.market");
-        ids.Add("hero.fields");
-        ids.Add("map.court");
-        ids.Add("hero.journal");
-        int owner = where >= 0 ? world.Regions[where].Owner : -1;
-        if (owner >= 0 && world.ServiceObstacle(hero, owner) is null)
-        {
-            ids.Add("hero.serve");
-        }
-
-        if (hero.Post is CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief)
-        {
-            ids.Add("hero.recruit");
-        }
-
-        if (hero.Post == CharacterPost.Ruler)
-        {
-            ids.Add("map.realm");
-        }
-
-        string key = string.Join(",", ids);
-        if (key == _actionsFor || _actions is null)
-        {
-            return;
-        }
-
-        _actionsFor = key;
-        foreach (Node child in _actions.GetChildren())
-        {
-            child.QueueFree();
-        }
-
-        foreach (string id in ids)
-        {
-            Button door = HotkeyButtons.ForId(id);
-            door.Pressed += Close;
-            _actions.AddChild(door);
+            HotkeyDef def = HotkeyTable.Find(id)!;
+            // Enter belongs to the agenda picker while this screen is open.
+            string? caption = id == "hero.town" ? null : Hotkeys.Caption(id);
+            Button button = HotkeyButtons.Make(Loc.T(def.Label), keyCaption: caption);
+            button.Pressed += () =>
+            {
+                if (CanUseMapShortcut?.Invoke(id) == true)
+                {
+                    Close();
+                    MapShortcutChosen?.Invoke(id);
+                }
+            };
+            _shortcutButtons.Add((id, button));
+            actions.AddChild(button);
         }
 
         Button plan = HotkeyButtons.Make(Loc.T("추천 일과"), keyCaption: "R");
         plan.Pressed += Recommend;
-        _actions.AddChild(plan);
-        Button map = HotkeyButtons.Make(Loc.T("지도"), keyCaption: "Q");
-        map.Pressed += Close;
-        _actions.AddChild(map);
+        actions.AddChild(plan);
+        Button back = HotkeyButtons.Make(Loc.T("돌아가기"), keyCaption: "Q");
+        back.Pressed += Close;
+        actions.AddChild(back);
         Button send = Widgets.Button(Loc.T("이 달을 보낸다") + "  Space", Vector2.Zero, Vector2.Zero, primary: true, small: true);
         send.CustomMinimumSize = new Vector2(0, 17);
         send.Pressed += SendMonth;
-        _actions.AddChild(send);
+        actions.AddChild(send);
     }
 
     private void FillPicker(CampaignWorld world, Character hero)
@@ -772,7 +779,9 @@ public sealed partial class HeroScreen : Panel
 
         CampaignWorld world = _run.World;
         bool sworn = hero.Faction >= 0 && hero.Post != CharacterPost.Ruler;
-        AgendaSlot train = BestOf(world, hero, TrainIds.Skip(Math.Min((int)hero.BestAbility(), TrainIds.Length - 1)).Take(1).Concat(TrainIds)) ?? new AgendaSlot(AgendaKind.Rest);
+        AgendaSlot train = SignaturePractice(world, hero)
+            ?? BestOf(world, hero, TrainIds.Skip(Math.Min((int)hero.BestAbility(), TrainIds.Length - 1)).Take(1).Concat(TrainIds))
+            ?? new AgendaSlot(AgendaKind.Rest);
         AgendaSlot work = BestOf(world, hero, WorkIds, maxHours: 8) ?? new AgendaSlot(AgendaKind.Rest);
         _slots[0] = sworn ? new AgendaSlot(AgendaKind.Serve) : train;
         _slots[1] = sworn ? train : work;
@@ -781,6 +790,25 @@ public sealed partial class HeroScreen : Panel
         _run.Note(Loc.T("추천 일과를 받았다"));
         GameAudio.Play("bookFlip1", -10f, 60);
         Refresh();
+    }
+
+    private static AgendaSlot? SignaturePractice(CampaignWorld world, Character hero)
+    {
+        if (hero.Army >= 0 || world.GeneralTrainingOf(hero) is not { NextPracticeLevel: > 0 } training)
+        {
+            return null;
+        }
+
+        ActivityDef? lesson = world.ActivityList
+            .Where(def => !def.Story && !def.Crime && def.Hours <= 8
+                && hero.Silver >= def.Cost + def.Requires.MinSilver
+                && def.PracticeGain(training.PracticeSkill.Id).Max > 0
+                && world.ActivityOffered(hero, def))
+            .OrderBy(def => def.Cost)
+            .ThenByDescending(def => def.PracticeGain(training.PracticeSkill.Id).Min)
+            .ThenBy(def => def.Hours)
+            .FirstOrDefault();
+        return lesson is null ? null : new AgendaSlot(AgendaKind.Activity, lesson.Id);
     }
 
     /// <summary>The first activity of the list the hero can do here, best chance first among those open.</summary>
@@ -798,8 +826,7 @@ public sealed partial class HeroScreen : Panel
             }
 
             ActivityDef def = world.ActivityList.First(d => d.Id == id);
-            string? why = world.ActivityObstacle(hero, def);
-            if (why is not (null or "busy") || def.Hours > maxHours)
+            if (def.Hours > maxHours || hero.Silver < def.Cost + def.Requires.MinSilver || !world.ActivityOffered(hero, def))
             {
                 continue;
             }
@@ -862,7 +889,11 @@ public sealed partial class HeroScreen : Panel
         {
             case AgendaKind.Activity when slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def:
                 string chance = def.Check is null ? string.Empty : $", {world.CheckChance(hero, def.Check)}%";
-                return $"{Loc.F("{0}시간", def.Hours)}{chance}, {LifeText.Effects(world, def.Success)}";
+                string gains = world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training
+                    && def.PracticeGain(training.PracticeSkill.Id).Max > 0
+                    ? LifeText.TrainingGains(world, def, training.PracticeSkill)
+                    : LifeText.Effects(world, def.Success);
+                return $"{Loc.F("{0}시간", def.Hours)}{chance}, {gains}";
             case AgendaKind.Serve:
                 return Loc.F("공적 +1~2, 녹봉 은 {0}, 주군과 가까워진다", 1 + hero.Rank);
             case AgendaKind.Visit:
@@ -922,9 +953,9 @@ public sealed partial class HeroScreen : Panel
         int fiefMerit = Character.RankMerit[Character.FiefRank];
         return now switch
         {
-            HeroStanding.Drifter => Loc.T("다음: J 입조로 고을 주인을 섬겨 사관이 되거나, B로 사람을 모아 용병대장이 된다"),
-            HeroStanding.Chief => Loc.T("다음: 사면금을 내고 J 입조하면 죄를 씻고 장수가 된다"),
-            HeroStanding.Captain => Loc.T("다음: K 의뢰로 급료를 받으며 이름을 쌓고, J 입조하면 그 궁정의 장수가 된다"),
+            HeroStanding.Drifter => Loc.T("고을 주인을 섬겨 사관이 되거나, 사람을 모아 용병대장이 될 수 있다."),
+            HeroStanding.Chief => Loc.T("사면을 받고 궁정에 들어가면 그곳의 장수가 된다."),
+            HeroStanding.Captain => Loc.T("의뢰를 맡아 급료와 명성을 얻거나, 궁정을 섬겨 장수가 될 수 있다."),
             HeroStanding.Retainer => Loc.F("다음: 출사와 임무로 공적 {0}/{1}을 채우면 장수로 오른다", hero.Merit, Character.RankMerit[2]),
             HeroStanding.Officer => Loc.F("다음: 공적 {0}/{1}이면 봉토를 받을 만하다, 싸움과 임무가 지름길", hero.Merit, fiefMerit),
             HeroStanding.Lord => Loc.T("다음: 주군의 신임을 얻어 고을을 맡거나, 명분을 쌓아 왕좌를 노린다 (C 궁정 → 음모)"),
@@ -953,10 +984,14 @@ public sealed partial class HeroScreen : Panel
             Tie(ruler.Id, Loc.T("주군"), 1000);
         }
 
-        int heir = world.HeirOf(hero);
-        if (heir >= 0)
+        if (world.SuccessionOf(hero) is { } heir)
         {
-            Tie(heir, world.NamedSuccessorOf(hero.Id) == heir ? Loc.T("뒤를 이을 이(지명)") : Loc.T("뒤를 이을 이(관습)"), 950);
+            Tie(heir.Person, heir.Source switch
+            {
+                SuccessionSource.Named => Loc.T("뒤를 이을 이(지명)"),
+                SuccessionSource.HouseSeat => Loc.T("뒤를 이을 이(가문 지명)"),
+                _ => Loc.T("뒤를 이을 이(관습)"),
+            }, 950);
         }
 
         Tie(hero.Spouse, Loc.T("배우자"), 900);

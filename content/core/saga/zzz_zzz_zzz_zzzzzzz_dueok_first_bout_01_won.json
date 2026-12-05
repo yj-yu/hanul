@@ -1,0 +1,32 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_01_won",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/dueok_wager",
+  "scene": "dueok_isle",
+  "names": {
+    "ko": "이긴 이가 먼저 묻는다",
+    "en": "The Winner Asks First"
+  },
+  "text": {
+    "ko": "쇳물섬 씨름판에서 마지막 판이 끝나자 두억 장사가 술독을 열었다. 그는 당신에게 먼저 잔을 내주고, 섬에서는 이긴 사람이 첫 질문을 한다고 했다. 앞줄의 아이가 누가 먼저 집에 돌아갈 수 있느냐고 물었다. 장사는 허리를 숙여 제 다친 무릎을 만지던 사람도 이긴 당신을 기다릴 필요는 없다고 했다.\n\n그날 장사가 궁금한 것은 씨름판 밖의 일이었다. 쇳물만에서 불을 지키는 사람들은 아직 어느 배부터 불을 보여 줄지 다투고 있었다. 어부들이 한창 돌아오기 전에 내려가 볼 생각이라며 당신도 같이 가겠느냐고 했다.",
+    "en": "At the Moltenisle ring the champion opens the jar when the last bout ends. He hands you the first cup. On the island, he says, the winner gets to ask the first question. A child in the front row asks who gets to go home first. The champion bends to touch his sore knee and says no one has to wait for the winner's leave to do that.\n\nHis own question is about a place outside the ring. The people who keep the fires at Moltenbay still disagree over which boats to show the light to first. He is going down before the fishing boats return and asks you to come."
+  },
+  "when": {
+    "reach": [
+      "core:region/moltenisle"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/du1_wager"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/du1_wager",
+        "option": 0
+      }
+    ],
+    "wrestlingWon": true
+  },
+  "promisedVisit": true
+}

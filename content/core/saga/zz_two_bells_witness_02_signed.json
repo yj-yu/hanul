@@ -1,0 +1,47 @@
+{
+  "id": "core:saga/zz_two_bells_witness_02_signed",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "당신 이름도 적어 달라는 사람",
+    "en": "The Person Who Asked for Your Name"
+  },
+  "text": {
+    "ko": "바람재 게시판에서 {subjectTopic} 연행 날짜 옆에 자기 이름을 썼다. 그 아래에 틀린 기록을 고쳐 달라고 찾아갈 사람의 이름도 쓰자고 했다. 당신이 빈 줄에 이름을 적자, 해온은 기다리던 이웃에게 처음으로 사본을 건넸다.",
+    "en": "At the Baramjae board, {subject} signs beside the date of the arrest. They ask for a name below it as well, so people know whom to find when the record is wrong. When you sign the empty line, Haeon hands the first copy to the neighbor who has been waiting."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_two_bells_witness_01_public",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_public",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_01_public",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "그날 내 이름 아래 당신 이름이 있어서, 같이 읽어 달라고 부를 수 있었어요.",
+    "en": "You put your name below mine that day. It meant I had someone I could ask to read beside me."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_witness_01_public",
+    "text": {
+      "ko": "바람재에서는 증언을 받은 사람이 증인 아래에 자기 이름을 썼다.",
+      "en": "At Baramjae the person who took the testimony signed beneath the witness."
+    }
+  }
+}

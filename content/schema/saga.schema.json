@@ -66,6 +66,10 @@
       "properties": {
         "underRegency": { "type": "boolean" },
         "rulerAfterRegency": { "type": "integer", "minimum": 0, "maximum": 365 },
+        "rulerFaith": {
+          "type": "string",
+          "description": "The public faith the ruler must currently keep for this court scene."
+        },
         "unsettledSuccession": { "type": "boolean" },
         "minDay": {
           "type": "integer",
@@ -126,6 +130,10 @@
           "$ref": "#/$defs/id",
           "description": "Land region at the start of the direct route, which the hero must take on or after the promised date."
         },
+        "departAtNight": {
+          "type": "boolean",
+          "description": "For a promised overland route, require departure during campaign night."
+        },
         "arriveViaSea": {
           "$ref": "#/$defs/id",
           "description": "Optional sea region the hero must sail through between arriveFrom and the destination port."
@@ -179,7 +187,10 @@
           },
           "description": "Bind the predecessor at the place where the heir experienced the named childhood lesson."
         },
+        "sharedDefeatWithSwornKin": { "type": "boolean" },
+        "subjectHere": { "type": "boolean" },
         "localHouseHead": { "type": "boolean" },
+        "localWitness": { "type": "boolean" },
         "subjectFrom": {
           "$ref": "#/$defs/id",
           "description": "Use the resident bound to the earlier hero scene named in chose."
@@ -294,6 +305,10 @@
           "$ref": "#/$defs/id",
           "description": "The hero's escorted relief wagon from this market must unload at the scene's market."
         },
+        "deliveredStoryQuest": {
+          "description": "The hero completed this authored courier quest at this scene's destination.",
+          "$ref": "#/$defs/id"
+        },
         "performedActivity": {
           "$ref": "#/$defs/id",
           "description": "Record the hero scene when the named story activity succeeds at the destination."
@@ -354,6 +369,11 @@
           "type": "array",
           "description": "At least one of these answers must already have been given by the same keeper.",
           "items": { "$ref": "#/$defs/choiceRef" }
+        },
+        "wrestlingWon": { "type": "boolean" },
+        "hallLost": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+:dojo/[a-z0-9_]+$"
         },
         "hallWon": {
           "type": "string",
@@ -427,6 +447,7 @@
         }
       }
     },
+    "witnessFirstImpression": { "type": "integer", "minimum": -30, "maximum": 30 },
     "subjectGreeting": {
       "$ref": "#/$defs/localized",
       "description": "What the named subject tells the hero when they meet again after this choice's town outcome."
@@ -449,9 +470,9 @@
     },
     "localFood": {
       "type": "integer",
-      "minimum": 0,
+      "minimum": -100,
       "maximum": 100,
-      "description": "Food added to the local granary when the beat happens, up to capacity."
+      "description": "Change in local granary food when the beat happens, limited by available food and capacity."
     },
     "localOrder": {
       "type": "integer",
@@ -577,7 +598,8 @@
               "order": { "type": "integer", "minimum": -30, "maximum": 30 },
               "reliefDays": { "type": "integer", "minimum": 0, "maximum": 30 },
               "grain": { "type": "integer", "minimum": 0, "maximum": 100 },
-              "grainReserve": { "type": "integer", "minimum": 0, "maximum": 200 }
+              "grainReserve": { "type": "integer", "minimum": 0, "maximum": 200 },
+              "grainDestination": { "$ref": "#/$defs/id" }
             }
           },
           "leans": {

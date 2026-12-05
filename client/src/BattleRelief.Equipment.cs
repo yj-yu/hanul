@@ -186,7 +186,7 @@ public partial class BattleRelief
 
     private bool EquipmentInView(Vector2 point)
     {
-        Vector2 offset = (point - _visibleWorld.GetCenter()).Rotated(-Mathf.DegToRad(_yaw)).Abs();
+        Vector2 offset = (ProjectGroundFoot(point) - _visibleWorld.GetCenter()).Rotated(-Mathf.DegToRad(_yaw)).Abs();
         Vector2 allowance = _visibleWorld.Size * 0.5f + Vector2.One * 90f;
         return offset.X <= allowance.X && offset.Y <= allowance.Y;
     }

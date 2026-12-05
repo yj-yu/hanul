@@ -310,6 +310,36 @@ public sealed class CampaignMarketRecoveryTests
     }
 
     [Fact]
+    public void HungerMigrationBecomesARealMeetingWithTheArrivingPerson()
+    {
+        var (_, world, hero, resident, home, refuge, _) = RefugeForHomeRoad();
+        ContentId account = ContentId.Parse("core:event/zzz_displaced_account_opening");
+        home.Peril = 1;
+        world.SoulOf(resident.Id)!.RestUntil = 7;
+        while (world.Day < 3 && !world.PendingCourtEvents.Any(item => item.Subject == hero.Id && item.EventId == account))
+        {
+            foreach (PendingCourtEvent unrelated in world.PendingCourtEvents.Where(item => item.Subject == hero.Id).ToArray())
+            {
+                Step(world, new ChooseCourtEventCommand
+                {
+                    Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, EventId = unrelated.Id, Option = 0,
+                });
+            }
+
+            int day = world.Day;
+            while (world.Day == day)
+            {
+                Step(world);
+            }
+        }
+
+        PendingCourtEvent meeting = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == account);
+        Assert.Equal(resident.Id, meeting.Other);
+        Assert.Equal(refuge.Region, world.LocationOf(resident));
+        Assert.Equal(home.Region, world.DisplacementOriginOf(meeting));
+    }
+
+    [Fact]
     public void RefugeesWaitForAnOpenHomeRoadEvenWhenTheMarketHasRecovered()
     {
         var (_, world, hero, resident, home, refuge, fish) = RefugeForHomeRoad();

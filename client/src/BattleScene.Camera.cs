@@ -1,16 +1,19 @@
 using Godot;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
+using Hanul.Sim.Battle;
 
 namespace Hanul.Client;
 
 public partial class BattleScene
 {
     private const float ZoomStep = 1.15f;
-    private const float LowBattlePitch = 29f;
-    private const float TacticalBattlePitch = 55f;
+    private const float LowBattlePitch = 14f;
+    private const float TacticalBattlePitch = 67f;
     private bool _panningBattle;
     private bool _orbitingBattle;
+    private bool _capturedOrbit;
+    private BattleHorizon? _battleHorizon;
     private float _viewPitch = BattleRelief.DefaultPitch;
     private float _viewPitchTarget = BattleRelief.DefaultPitch;
     private float _viewYaw;
@@ -21,6 +24,7 @@ public partial class BattleScene
     private Vector2 _freeLook;
     private Vector2? _zoomAnchor;
     private Button? _cameraAngleButton;
+    private Button? _commanderCameraButton;
     private VBoxContainer? _cameraAngles;
     private HSlider? _pitchSlider;
     private HSlider? _yawSlider;
@@ -54,7 +58,9 @@ public partial class BattleScene
         zoomIn.Pressed += () => ZoomBy(ZoomStep);
         zoom.AddChild(zoomIn);
 
-        controls.AddChild(CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다")));
+        _commanderCameraButton = CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다"));
+        _commanderCameraButton.Name = "CommanderCamera";
+        controls.AddChild(_commanderCameraButton);
         if (_groundLayer?.Relief is not null)
         {
             string keys = Loc.F("{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화",
@@ -62,34 +68,45 @@ public partial class BattleScene
                 Hotkeys.Caption("battle.camera_lower"), Hotkeys.Caption("battle.camera_raise"),
                 Hotkeys.Caption("battle.camera_reset"));
             string tip = Loc.T("전술 시점, 낮은 시점, 기본 시점을 전환합니다.") + System.Environment.NewLine + keys
-                + System.Environment.NewLine + Loc.T("Alt와 가운데 드래그로 시점을 조절합니다.");
+                + System.Environment.NewLine + Loc.T("휠 버튼을 누르고 드래그하면 시점이 돌아갑니다. Shift를 함께 누르면 카메라가 이동합니다.");
             _cameraAngleButton = HotkeyButtons.Make(string.Empty);
             _cameraAngleButton.Alignment = HorizontalAlignment.Left;
-            _cameraAngleButton.TooltipText = Loc.T("회전과 기울기 조절") + System.Environment.NewLine + tip;
+            _cameraAngleButton.TooltipText = Loc.T("카메라 시점") + System.Environment.NewLine + tip;
             _cameraAngleButton.Pressed += () => SetCameraAnglesOpen(_cameraAngles is { Visible: false });
             controls.AddChild(_cameraAngleButton);
-            controls.AddChild(BuildCameraAngles(tip));
+            controls.AddChild(BuildCameraAngles());
             UpdateAngleButton();
         }
 
         return controls;
     }
 
-    private Control BuildCameraAngles(string presetTip)
+    private Control BuildCameraAngles()
     {
         var panel = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
         panel.AddThemeConstantOverride("separation", 3);
         (_yawSlider, _yawValue) = Row(-BattleRelief.MaxYaw, BattleRelief.MaxYaw,
-            value => AdjustView((float)value - _viewYawTarget, 0f));
+            value => AdjustView(WrapBattleYaw((float)value - _viewYawTarget), 0f));
         (_pitchSlider, _pitchValue) = Row(BattleRelief.MinPitch, BattleRelief.MaxPitch,
             value => AdjustView(0f, (float)value - _viewPitchTarget));
 
-        panel.AddChild(CommandButton("battle.camera_angle", presetTip));
-        Button reset = HotkeyButtons.Make(Loc.T("시점 초기화"));
-        reset.Pressed += ResetBattleView;
-        panel.AddChild(reset);
+        var presets = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        presets.AddThemeConstantOverride("separation", 3);
+        AddPreset(Loc.T("지면 시점"), LowBattlePitch);
+        AddPreset(Loc.T("전술 시점"), TacticalBattlePitch);
+        panel.AddChild(presets);
+        panel.AddChild(CommandButton("battle.camera_reset", Loc.T("전장의 기본 회전과 기울기로 돌아갑니다.")));
+        panel.AddChild(Widgets.Text(Loc.T("휠 드래그로 시점 조절"), TextStyle.Small, Vector2.Zero, color: UiPalette.Muted));
         _cameraAngles = panel;
         return panel;
+
+        void AddPreset(string caption, float pitch)
+        {
+            Button preset = HotkeyButtons.Make(caption);
+            preset.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            preset.Pressed += () => AdjustView(0f, pitch - _viewPitchTarget);
+            presets.AddChild(preset);
+        }
 
         (HSlider Slider, Label Value) Row(float minimum, float maximum, Godot.Range.ValueChangedEventHandler change)
         {
@@ -122,7 +139,7 @@ public partial class BattleScene
             panel.Visible = open;
             if (_cameraAngleButton is { } button)
             {
-                button.Text = Loc.F("기울기 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
+                button.Text = Loc.F("시점 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
             }
         }
     }
@@ -133,11 +150,11 @@ public partial class BattleScene
         if (_cameraAngleButton is { } button && _shownPitch != degrees)
         {
             _shownPitch = degrees;
-            button.Text = Loc.F("기울기 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
+            button.Text = Loc.F("시점 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
             _pitchValue!.Text = Loc.F("기울기 {0}°", degrees);
             _pitchSlider!.TooltipText = _pitchValue.Text;
         }
-        int yaw = Mathf.RoundToInt(_viewYaw);
+        int yaw = Mathf.RoundToInt(WrapBattleYaw(_viewYaw));
         if (_yawValue is { } yawValue && _shownYaw != yaw)
         {
             _shownYaw = yaw;
@@ -145,7 +162,7 @@ public partial class BattleScene
             _yawSlider!.TooltipText = yawValue.Text;
         }
         _pitchSlider?.SetValueNoSignal(_viewPitchTarget);
-        _yawSlider?.SetValueNoSignal(_viewYawTarget);
+        _yawSlider?.SetValueNoSignal(WrapBattleYaw(_viewYawTarget));
     }
 
     private bool HandleBattleCamera(InputEvent input)
@@ -155,10 +172,14 @@ public partial class BattleScene
             switch (Hotkeys.Match(key, HotkeyScope.Battle))
             {
                 case "battle.camera":
-                    _panningBattle = false;
-                    _orbitingBattle = false;
-                    _zoomAnchor = null;
-                    LookAtGeneral();
+                    if (LivingPlayerCommander() is not null)
+                    {
+                        EndBattleCameraDrag();
+                        _zoomAnchor = null;
+                        _lookAt = null;
+                        _routedLookLeft = 0;
+                        LookAtGeneral();
+                    }
                     return true;
                 case "battle.camera_near":
                     ZoomBy(ZoomStep);
@@ -208,15 +229,23 @@ public partial class BattleScene
 
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Middle } middle)
         {
-            _panningBattle = middle.Pressed;
-            _orbitingBattle = middle.Pressed && middle.AltPressed && _groundLayer?.Relief is not null;
-            if (middle.Pressed)
+            if (!middle.Pressed)
             {
-                _freeLook = _camPos;
-                _zoomAnchor = null;
-                _leftDragFrom = null;
-                _rightDragFrom = null;
+                EndBattleCameraDrag();
+                return true;
             }
+
+            _panningBattle = true;
+            _orbitingBattle = !middle.ShiftPressed && _groundLayer?.Relief is not null;
+            if (_orbitingBattle && GetWindow().HasFocus() && Input.MouseMode == Input.MouseModeEnum.Visible)
+            {
+                Input.MouseMode = Input.MouseModeEnum.Captured;
+                _capturedOrbit = true;
+            }
+            _freeLook = _camPos;
+            _zoomAnchor = null;
+            _leftDragFrom = null;
+            _rightDragFrom = null;
             return true;
         }
 
@@ -224,11 +253,13 @@ public partial class BattleScene
         {
             if (_orbitingBattle)
             {
-                AdjustView(motion.Relative.X * 0.28f, motion.Relative.Y * 0.24f);
+                Vector2 drag = motion.ScreenRelative.IsZeroApprox() ? motion.Relative : motion.ScreenRelative;
+                AdjustView(drag.X * 0.28f, drag.Y * 0.24f);
                 return true;
             }
 
             Vector2 pan = motion.Relative.Rotated(_viewYawRadians) / _zoom;
+            pan = _groundLayer?.Relief?.ExpandBattleDepth(pan) ?? pan;
             if (_commandMode)
             {
                 _commandCam = ClampToField(_commandCam - pan);
@@ -252,7 +283,7 @@ public partial class BattleScene
 
     private void AdjustView(float yaw, float pitch)
     {
-        _viewYawTarget = Mathf.Clamp(_viewYawTarget + yaw, -BattleRelief.MaxYaw, BattleRelief.MaxYaw);
+        _viewYawTarget += yaw;
         _viewPitchTarget = Mathf.Clamp(_viewPitchTarget + pitch, BattleRelief.MinPitch, BattleRelief.MaxPitch);
         _zoomAnchor = null;
         _leftDragFrom = null;
@@ -268,16 +299,45 @@ public partial class BattleScene
 
         float easing = 1f - Mathf.Exp(-15f * dt);
         _viewYaw = EaseAngle(_viewYaw, _viewYawTarget, easing);
+        if (_viewYaw < -180f || _viewYaw >= 180f)
+        {
+            float wrapped = WrapBattleYaw(_viewYaw);
+            _viewYawTarget += wrapped - _viewYaw;
+            _viewYaw = wrapped;
+        }
         _viewPitch = EaseAngle(_viewPitch, _viewPitchTarget, easing);
         ApplyBattleView(relief);
     }
+
+    private void EndBattleCameraDrag()
+    {
+        _panningBattle = false;
+        _orbitingBattle = false;
+        if (_capturedOrbit)
+        {
+            if (Input.MouseMode == Input.MouseModeEnum.Captured)
+            {
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+            }
+            _capturedOrbit = false;
+        }
+    }
+
+    private static float WrapBattleYaw(float yaw) => Mathf.PosMod(yaw + 180f, 360f) - 180f;
 
     private static float EaseAngle(float current, float target, float weight) =>
         Mathf.Abs(current - target) <= 0.025f ? target : Mathf.Lerp(current, target, weight);
 
     private Vector2 ToViewAxes(Vector2 point) => point.Rotated(-_viewYawRadians);
 
-    private Vector2 PointerToGround(Vector2 at) => GetCanvasTransform().AffineInverse() * at;
+    private Vector2 PointerToCanvas(Vector2 at) => GetCanvasTransform().AffineInverse() * at;
+
+    private Vector2 GroundUnder(Vector2 canvasPoint) => _groundLayer?.Relief?.PickGround(canvasPoint) ?? canvasPoint;
+
+    private Vector2 PointerToGround(Vector2 at) => GroundUnder(PointerToCanvas(at));
+
+    private bool PointerIsSky(Vector2 at) =>
+        _groundLayer?.Relief?.CanPointAtGround(PointerToCanvas(at)) == false;
 
     private void ZoomBy(float step, Vector2? anchor = null)
     {
@@ -297,6 +357,7 @@ public partial class BattleScene
         {
             // Apply the same correction to the eased camera and the pan target so the cursor keeps its ground point.
             Vector2 shift = anchor.Rotated(_viewYawRadians) * (1f / previous - 1f / _zoom);
+            shift = _groundLayer?.Relief?.ExpandBattleDepth(shift) ?? shift;
             _commandCam = ClampToField(_commandCam + shift);
             _camPos = ClampToField(_camPos + shift);
         }
@@ -314,6 +375,45 @@ public partial class BattleScene
         }
     }
 
+    private General? PlayerCommander() => LocalGeneralId >= 0 && LocalGeneralId < World.Generals.Count
+        ? World.Generals[LocalGeneralId] : null;
+
+    private General? LivingPlayerCommander() => PlayerCommander() is { IsAlive: true } general ? general : null;
+
+    private void UpdateCommanderCamera(float alpha)
+    {
+        if (_commanderCameraButton is not { } button)
+            return;
+
+        General? commander = LivingPlayerCommander();
+        button.Visible = commander is not null;
+        if (commander is null)
+            return;
+
+        Vector2 world = PresentedBattleFoot(_fx.GeneralAt(commander.Id, alpha));
+        Vector2 screen = GetGlobalTransformWithCanvas() * world;
+        Rect2 viewport = GetViewportRect().Grow(-8f);
+        string direction = viewport.HasPoint(screen) ? string.Empty : CommanderDirection(screen - viewport.GetCenter());
+        string label = Loc.T("장수 보기");
+        string text = direction.Length == 0 ? label : $"{direction} {label}";
+        if (button.Text != text)
+            button.Text = text;
+        button.Modulate = direction.Length == 0 ? Colors.White : UiPalette.GoldHi;
+    }
+
+    private static string CommanderDirection(Vector2 direction)
+    {
+        float x = Mathf.Abs(direction.X);
+        float y = Mathf.Abs(direction.Y);
+        if (x >= y * 2f)
+            return direction.X < 0 ? "←" : "→";
+        if (y >= x * 2f)
+            return direction.Y < 0 ? "↑" : "↓";
+        if (direction.Y < 0)
+            return direction.X < 0 ? "↖" : "↗";
+        return direction.X < 0 ? "↙" : "↘";
+    }
+
     private Vector2 GeneralViewPoint(float alpha) => LocalGeneralId >= 0
         ? _fx.GeneralAt(LocalGeneralId, alpha)
         : Vector2.One * (World.FieldSize * PixelsPerTile * 0.5f);
@@ -325,8 +425,7 @@ public partial class BattleScene
             FocusRequested = point =>
             {
                 _zoomAnchor = null;
-                _panningBattle = false;
-                _orbitingBattle = false;
+                EndBattleCameraDrag();
                 _leftDragFrom = null;
                 _rightDragFrom = null;
                 _commandCam = ClampToField(point);

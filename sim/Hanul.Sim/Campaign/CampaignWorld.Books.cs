@@ -374,7 +374,7 @@ public sealed partial class CampaignWorld
             int level = LifeRecord.LevelOf(record.Practice[skill]);
             int target = Math.Min(LifeRecord.MaxLevel, level + def.Levels);
             rise = target - level;
-            record.Practice[skill] = Math.Max(record.Practice[skill], LifeRecord.LevelPractice[target]);
+            Practise(person, skill, Math.Max(0, LifeRecord.LevelPractice[target] - record.Practice[skill]));
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BookSetAnswered, region, -1, -1, person.Faction, person.Id, Value: set, Amount: rise));

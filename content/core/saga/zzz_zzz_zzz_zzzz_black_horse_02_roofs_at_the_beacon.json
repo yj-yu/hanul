@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_02_roofs_at_the_beacon",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzz_black_horse_road",
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "불 바위에서 얻은 자리",
+    "en": "A Place Found at Fire Rock"
+  },
+  "text": {
+    "ko": "불 바위의 도우미 사란은 어머니가 마지막 밤에 아이 셋을 옆집에 보냈다고 했다. 그 집 바르추의 깃발은 바람에 풀려 있었고, 그 바람이 부는 동안에는 어느 누구도 아이들에게 집안 이름을 묻지 않았다. 사란은 그때 두고 온 자루를 검은 골까지 가져가기로 했다.",
+    "en": "At Fire Rock Saran says her mother sent three children next door on the last night. Barchu's banner had come loose on that house. As long as that wind blew, nobody asked the children for their family names. Saran will take the sacks they left back to Black Vale."
+  },
+  "when": {
+    "reach": [
+      "core:region/fire_rock"
+    ],
+    "atRest": true,
+    "heardCourtOutcome": {
+      "seat": "core:region/sky_lake",
+      "beat": "core:saga/zzz_zzz_zzz_zzzz_black_horse_01_scattered_tents"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_02_the_open_door",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzzz_sworn_after_defeat",
+  "scene": "inn_lamp",
+  "names": {
+    "ko": "먼저 돌아온 사람의 말",
+    "en": "The First One Back Speaks"
+  },
+  "text": {
+    "ko": "{region} 주막에 다시 갔을 때 {subjectTopic} 문지방에 앉아 장갑의 터진 솔기를 꿰매고 있었다. 그날 뒤에서 불렀던 사람이 가족의 짐꾼을 따라 오늘 여기에 들렀다고 했다. 그 사람은 걷는 법을 가르쳐 준 동생을 찾는 중이었다. {subjectTopic} 원한다면 같이 가겠다고 했다.\n\n당신을 보고 나서는 바늘을 장갑에 꽂아 두었다. “그날 네가 내 앞에서 먼저 돌아왔다고 말했잖아. 이제 나도 기다리라는 소리를 들었다고 말할 수 있겠어.”",
+    "en": "When you return to the inn at {region}, {subject} is on the threshold sewing a torn glove. The person who called from behind stopped here today with a family carrier. They are looking for the younger brother who taught them to walk. {subject} offered to go along if asked.\n\nSeeing you, they leave the needle in the glove. “That day you told me you came back first. I think I can tell them now that I heard someone ask me to wait.”"
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+        "days": 8,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "그날 들은 말을 이제는 물어봐도 돼. 내가 먼저 말할게.",
+    "en": "You can ask what I heard that day. I'll be the first to say it."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+    "text": {
+      "ko": "돌아온 사람부터 자기 이야기를 했다. 그날 뒤에 있던 사람의 말을 듣기까지 자리를 지켰다.",
+      "en": "The first person back spoke first. Everyone stayed until they heard from the person who had been behind."
+    },
+    "memorial": {
+      "names": {
+        "ko": "솔기를 꿰맨 장갑",
+        "en": "The Glove with a Mended Seam"
+      },
+      "text": {
+        "ko": "돌아온 사람부터 자기 이야기를 했다. 그날 뒤에 있던 사람의 말을 듣기까지 자리를 지켰다.",
+        "en": "The first person back spoke first. Everyone stayed until they heard from the person who had been behind."
+      }
+    }
+  }
+}

@@ -17,6 +17,7 @@ public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Cul
 
     /// <summary>True for a great battle (대군 전투): four corps in two lines a side, some three thousand men each.</summary>
     public bool Grand { get; init; }
+    public bool GrandHost { get; init; }
 
     /// <summary>Sorcerer circles and monsters join the armies of a field battle.</summary>
     public bool Wonders { get; init; } = true;
@@ -54,7 +55,7 @@ public sealed partial class NewGamePanel : Control
     private const int WeatherRow = 5;
     private const int SiegeDaysRow = 6;
 
-    private enum BattleType { Field, Assault, Defense, RidgePractice }
+    private enum BattleType { Field, Assault, Defense, RidgePractice, GrandHost }
     private static readonly BattleType[] BattleTypes = Enum.GetValues<BattleType>();
 
     private static readonly Terrain?[] BattleTerrains = {
@@ -362,6 +363,7 @@ public sealed partial class NewGamePanel : Control
                 BattleType.Assault => Loc.T("공성 공격"),
                 BattleType.Defense => Loc.T("공성 방어"),
                 BattleType.RidgePractice => Loc.T("고지 사격 훈련"),
+                BattleType.GrandHost => Loc.T("만인 전투"),
                 _ => Loc.T("야전"),
             });
             Terrain? battlefield = RidgePracticeSelected ? Terrain.Hills : BattleTerrains[_terrain];
@@ -382,6 +384,7 @@ public sealed partial class NewGamePanel : Control
                 BattleType.Assault => Loc.T("충차로 성문을 부수거나 공성탑을 붙여 성벽을 넘는다."),
                 BattleType.Defense => Loc.T("궁병으로 공성 장비를 불태우거나 예비대를 출격시킨다."),
                 BattleType.RidgePractice => Loc.T("천원 강노병을 위쪽 능선에, 장창진을 아래쪽 길목에 세워 보자. 다시 싸우면 같은 곳에서 다른 배치를 시험할 수 있다."),
+                BattleType.GrandHost => Loc.T("양군이 각각 다섯 군단을 세 전열로 나누어 넓은 전장에서 맞붙는다."),
                 _ => Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G, F, H, B)."),
             };
         }
@@ -484,6 +487,7 @@ public sealed partial class NewGamePanel : Control
             {
                 Terrain = BattleTerrains[_terrain],
                 Weather = BattleWeathers[_weather],
+                GrandHost = _battleType == BattleType.GrandHost,
                 SiegeDays = SiegeSelected ? PreparationDays[_preparation] : 0,
                 DefendSiege = _battleType == BattleType.Defense,
             };

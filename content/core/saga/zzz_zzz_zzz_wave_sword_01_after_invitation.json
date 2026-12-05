@@ -1,0 +1,28 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_wave_sword_01_after_invitation",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "바다를 건너지 않는 답장",
+    "en": "An Answer That Does Not Cross"
+  },
+  "text": {
+    "ko": "아사시마 도장에 하야테가 푸른곶에서 온 답장을 걸었다. 그 집에서는 사당으로 오지 않겠다고 했는데, 도장에 드나드는 누군가는 그걸 결투에서 물러난 말로 받아 적었다. 하야테는 그러고도 그 집에 무슨 말을 전할 수 있는지 먼저 생각해 보자고 했다. 자기와 한 번 겨뤄 보고 이기든 지든 도장 문을 바로 나서지 말라고 했다.",
+    "en": "At the Asashima hall Hayate hangs up the answer from Bluepoint. The household said it would not come to the shrine. Someone in the hall entered those words as a concession in a duel. Hayate asks what they can still say to the household after that. Face him once, he says. Win or lose, do not leave by the hall door straight away."
+  },
+  "when": {
+    "reach": [
+      "core:region/asashima"
+    ],
+    "atRest": true,
+    "mapRegions": [
+      "core:region/bluepoint",
+      "core:region/sea_blue_dawn_sea"
+    ],
+    "heardCourtOutcome": {
+      "seat": "core:region/kasumino",
+      "beat": "core:saga/zzz_zzz_zzz_wave_sword_00_stay"
+    }
+  }
+}

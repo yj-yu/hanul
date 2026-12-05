@@ -1,0 +1,25 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_03_the_east_gate",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzz_black_horse_road",
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "검은 골로 가는 이튿날",
+    "en": "Tomorrow on the Road to Black Vale"
+  },
+  "text": {
+    "ko": "사란은 어느 자루가 어느 집 것인지 적힌 종이를 손에 넣었다. 검은 골까지 갈 때 첫 길목은 불 바위에서 바로 이어지는 길로 가야 한다고 했다. 이튿날 어귀에서 자루를 받을 사람들이 기다릴 것이다.",
+    "en": "Saran takes the sheet of which bag came from which house. The first stretch should be the direct road from Fire Rock to Black Vale. From the next day, people will be waiting at the gate to take the sacks."
+  },
+  "when": {
+    "reach": [
+      "core:region/fire_rock"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_zzz_zzzz_black_horse_02_sacks_at_the_beacon",
+      "core:saga/zzz_zzz_zzz_zzzz_black_horse_02_roofs_at_the_beacon"
+    ]
+  }
+}

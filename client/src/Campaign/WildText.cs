@@ -17,6 +17,7 @@ public static class WildText
 
     public static string Obstacle(string why) => why switch
     {
+        "cliff_detour" => Loc.T("절벽길에서는 물가에 접근할 수 없다."),
         "busy" => Loc.T("하던 일을 마저 끝내야 한다"),
         "far" => Loc.T("그 길 위에 있지 않다"),
         "beast" => Loc.T("짐승이 보이지 않는다"),

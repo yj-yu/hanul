@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_zzz_zz_zzz_soyeon_letters",
+  "scope": "hero",
+  "kind": "realm",
+  "scene": "heavenspire",
+  "names": {
+    "ko": "백리 소연의 편지",
+    "en": "The Letters of Baekri Soyeon"
+  },
+  "summary": {
+    "ko": "태경에 편지를 돌려놓고, 천추가 무너지던 밤에 들것을 잡았던 사람을 찾아간다.",
+    "en": "Return the letters to Taegyeong and find the woman who held the bier when Heavenspire broke."
+  }
+}

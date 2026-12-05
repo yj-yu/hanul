@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zz_eldmark_shard_02_first_prayer",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zz_eldmark_shard_rite",
+  "scene": "sea_shrine",
+  "names": {
+    "ko": "한 사람 몫의 새벽",
+    "en": "One Person's Dawn"
+  },
+  "text": {
+    "ko": "로엔가르드의 성소에서 기도를 마치자 계단을 쓸던 여인이 빗자루를 세워 두었다. 누가 먼저 불을 불렀느냐고 물을 줄 알았는데, 여인은 불씨가 꺼진 뒤 당신 집에서는 제일 먼저 무슨 일을 하느냐고 물었다. 어머니가 먼저 물을 끓인다고 하자 여인은 그 물의 첫 잔을 두 손으로 받는 시늉을 했다.\n\n여인의 어머니는 빛과 불의 전쟁 뒤 돌아오지 못한 오라비를 기다리며, 밥상 한쪽에 빈 잔을 두었다. 성당에서는 그 사람의 기도를 기억했지만 이름은 잊었다. 여인은 비어 있는 자리에 잠시 앉아 있어 달라고 했다. 이른 빛이 돌계단을 한 칸씩 내려오는 동안 두 사람은 서로 집에서 부르던 이름을 알려 주었다.",
+    "en": "When your prayer at Loengard ends, the woman sweeping the steps puts her broom aside. You expect her to ask who first called on the Flame. She asks what your household does first after the embers die down. When you say your mother puts the water on, she makes as if to receive the first cup in both hands.\n\nHer own mother left an empty cup at the table for a brother who never came home after the War of Light and Fire. The cathedral remembered his prayer and forgot his name. She asks you to sit for a while where there is room. As the early light comes down the stone steps one at a time, you tell each other what your families called you."
+  },
+  "when": {
+    "reach": [
+      "core:region/loengard"
+    ],
+    "atRest": true,
+    "guestShrinePilgrimage": [
+      "core:saga/zzz_zzz_zzz_zz_eldmark_shard_01_open_door"
+    ]
+  }
+}

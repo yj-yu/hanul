@@ -78,17 +78,24 @@ public sealed partial class BattleFx
     private struct SkillBurst
     {
         public string Name;
-        public int General;
+        public Vector2 Origin;
+        public GeneralSkillKind Kind;
+        public SkillFlourish Flourish;
+        public float Radius;
+        public float Duration;
         public float Age;
         public Color Tint;
         public bool Ground;
     }
 
+    private const float SkillPulseSeconds = 0.48f;
+    private const float FlourishSeconds = 0.72f;
     private readonly List<SkillBurst> _skillBursts = new();
+    private readonly Vector2[] _skillPulseOutline = new Vector2[49];
 
     private const int MaxEffects = 160;
     private readonly List<Effect> _effects = new(MaxEffects);
-    private readonly List<Particle> _particles = new(900);
+    private readonly List<Particle> _particles = new(MaxParticles);
     private readonly List<Callout> _callouts = new();
     private readonly List<Slash> _slashes = new();
     private readonly Random _random = new(7);
@@ -101,6 +108,7 @@ public sealed partial class BattleFx
     private SoldierState[] _prevState = Array.Empty<SoldierState>();
     private float[] _flash = Array.Empty<float>();
     private float[] _sinceDeath = Array.Empty<float>();
+    private readonly List<int> _activeSoldierTimers = new();
     private Vector2[] _gPrev = Array.Empty<Vector2>();
     private Vector2[] _gCurr = Array.Empty<Vector2>();
     private BattleWalkPhase[] _generalWalk = Array.Empty<BattleWalkPhase>();
@@ -125,7 +133,6 @@ public sealed partial class BattleFx
     private float _shake;
     private float _shakeTime;
     private Vector2 _shakeLean;
-    private float _hitStop;
     private readonly List<Vector2> _diedAt = new();
 
     /// <summary>Floats a word over the field (an order acknowledged, a plan begun) the way the battle's own shouts do.</summary>
@@ -208,13 +215,6 @@ public sealed partial class BattleFx
     /// <summary>Moves particles and fades flashes, slashes, callouts and the shake.</summary>
     public void Update(double delta)
     {
-        if (_hitStop > 0f)
-        {
-            // Everything holds still through a hit-stop: particles, flashes, the shake.
-            _hitStop -= (float)delta;
-            return;
-        }
-
         UpdateSpells((float)delta);
         float dt = (float)Math.Min(delta, 0.1);
         UpdateContactBursts(dt);
@@ -250,7 +250,7 @@ public sealed partial class BattleFx
         {
             SkillBurst b = _skillBursts[i];
             b.Age += dt;
-            if (Skills is null || b.Age >= Skills.Duration(b.Name))
+            if (b.Age >= b.Duration)
             {
                 _skillBursts.RemoveAt(i);
                 continue;
@@ -302,12 +302,18 @@ public sealed partial class BattleFx
             }
         }
 
-        for (int i = 0; i < _flash.Length; i++)
+        for (int at = _activeSoldierTimers.Count - 1; at >= 0; at--)
         {
-            _flash[i] = Math.Max(0, _flash[i] - dt);
-            if (_sinceDeath[i] < 10f)
+            int soldier = _activeSoldierTimers[at];
+            _flash[soldier] = Math.Max(0f, _flash[soldier] - dt);
+            if (_sinceDeath[soldier] < 10f)
             {
-                _sinceDeath[i] += dt;
+                _sinceDeath[soldier] += dt;
+            }
+            if (_flash[soldier] == 0f && _sinceDeath[soldier] >= 10f)
+            {
+                _activeSoldierTimers[at] = _activeSoldierTimers[^1];
+                _activeSoldierTimers.RemoveAt(_activeSoldierTimers.Count - 1);
             }
         }
 
@@ -321,7 +327,7 @@ public sealed partial class BattleFx
         // last heavy blow pushed and decays fast.
         _shakeTime += dt;
         _shake = Math.Max(0f, _shake - 9f * dt);
-        if (_shake <= 0f || ShakeScale <= 0f)
+        if (!GameOptions.ScreenShake || _shake <= 0f || ShakeScale <= 0f)
         {
             _shake = 0;
             ShakeOffset = Vector2.Zero;
@@ -338,15 +344,6 @@ public sealed partial class BattleFx
 
     /// <summary>How strong the camera shake is, 0 to 1 (the player can turn it down in the options).</summary>
     public float ShakeScale { get; set; } = 1f;
-
-    /// <summary>
-    /// Freezes the picture for a few hundredths of a second when a heavy blow lands, the way fighting games sell an
-    /// impact. The simulation keeps running; only the drawing holds.
-    /// </summary>
-    public void HitStop(float seconds) => _hitStop = Math.Max(_hitStop, Math.Min(seconds, 0.12f));
-
-    /// <summary>True while a hit-stop holds the picture.</summary>
-    public bool Frozen => _hitStop > 0f;
 
     /// <summary>Adds shake that leans one way: the direction the blow pushed, in screen space.</summary>
     public void Kick(float amount, Vector2 push)
@@ -382,26 +379,32 @@ public sealed partial class BattleFx
     }
 
     /// <summary>Draws impacts, slashes and shouted words over the soldiers.</summary>
-    public void Draw(CanvasItem canvas, Font font, float cameraYaw)
+    public void Draw(CanvasItem canvas, Font font, float cameraYaw, BattleRelief? relief, float zoom)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(font);
+        bool cull = GameOptions.LowGraphics && _contactView.HasArea();
         for (int i = 0; i < _particles.Count; i++)
         {
             Particle p = _particles[i];
+            if (cull && !_contactView.HasPoint(p.P))
+            {
+                continue;
+            }
+
             float fade = Math.Min(1f, p.Life / (p.MaxLife * 0.5f));
             float size = MathF.Round(p.Size);
             canvas.DrawRect(new Rect2(MathF.Round(p.P.X), MathF.Round(p.P.Y), size, size), new Color(p.C, p.C.A * fade));
         }
 
-        DrawSkills(canvas, ground: false);
+        DrawSkills(canvas, ground: false, relief, zoom);
         DrawSpellBursts(canvas);
         if (Art is not null)
         {
             for (int i = 0; i < _effects.Count; i++)
             {
                 Effect e = _effects[i];
-                if (e.Ground)
+                if (e.Ground || (cull && !_contactView.HasPoint(e.P)))
                 {
                     continue;
                 }
@@ -474,18 +477,18 @@ public sealed partial class BattleFx
     }
 
     /// <summary>Where generals' skills are going off now, with their colour and how far through they are (0 to 1).</summary>
-    public IEnumerable<(Vector2 At, Color Colour, float Through)> SkillLights(float alpha)
+    public IEnumerable<(Vector2 At, Color Colour, float Through)> SkillLights()
     {
         foreach (SkillBurst b in _skillBursts)
         {
-            float length = Skills?.Duration(b.Name) ?? 1f;
-            yield return (GeneralAt(b.General, alpha), b.Tint, length > 0 ? b.Age / length : 1f);
+            yield return (b.Origin, b.Tint, b.Age / b.Duration);
         }
     }
 
     private void Bind(BattleWorld world)
     {
         _world = world;
+        _skillBursts.Clear();
         _spellsSeen.Clear();
         _spellBursts.Clear();
         _spellMarks.Clear();
@@ -499,6 +502,7 @@ public sealed partial class BattleFx
         _flash = new float[soldiers.Length];
         _sinceDeath = new float[soldiers.Length];
         Array.Fill(_sinceDeath, float.MaxValue);
+        _activeSoldierTimers.Clear();
         for (int i = 0; i < soldiers.Length; i++)
         {
             _currPos[i] = _prevPos[i] = Pixels(soldiers[i].Position);
@@ -565,10 +569,22 @@ public sealed partial class BattleFx
     // Retain the last drawn view near a quadrant boundary, where tiny aim corrections would flip a sprite.
     private static readonly Fix64 FacingMargin = Fix64.FromFraction(1, 8);
 
+    private void ActivateSoldierTimer(int soldier)
+    {
+        if (_flash[soldier] == 0f && _sinceDeath[soldier] >= 10f)
+        {
+            _activeSoldierTimers.Add(soldier);
+        }
+    }
+
     private void Advance(BattleWorld world, int localGeneral, int localSide)
     {
         ReadOnlySpan<Soldier> soldiers = world.Soldiers;
-        bool showContact = !GameOptions.LowGraphics && !_contactView.Size.IsZeroApprox();
+        bool hasView = _contactView.HasArea();
+        bool showContact = !GameOptions.LowGraphics && hasView;
+        bool trimDecorations = GameOptions.LowGraphics && hasView;
+        // The last rendered bounds include the camera rotation. Keep a margin for moving particles and pans.
+        Rect2 effectsView = trimDecorations ? _contactView.Grow(128f) : default;
         bool useCavalryWakes = showContact && soldiers.Length >= 1500;
         if (showContact)
         {
@@ -591,23 +607,32 @@ public sealed partial class BattleFx
             if (wasAlive && s.State == SoldierState.Dead)
             {
                 fallen++;
+                ActivateSoldierTimer(i);
                 _sinceDeath[i] = 0f;
                 _diedAt.Add(_currPos[i]);
-                Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
-                Burst(_currPos[i], 3, blood: false);
-                Play("dust", _currPos[i] + new Vector2(0, 2));
-                Debris(_currPos[i], 2, Earth, 50f);
+                if (!trimDecorations || effectsView.HasPoint(_currPos[i]))
+                {
+                    Burst(_currPos[i] + new Vector2(0, -6), 8, blood: true);
+                    Burst(_currPos[i], 3, blood: false);
+                    Play("dust", _currPos[i] + new Vector2(0, 2));
+                    Debris(_currPos[i], 2, Earth, 50f);
+                }
             }
             else if (s.IsAlive && s.Hp < _prevHp[i])
             {
+                ActivateSoldierTimer(i);
                 _flash[i] = FlashSeconds;
-                Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
-                if (((uint)(world.Tick + s.Id) % 3) == 0)
+                if (!trimDecorations || effectsView.HasPoint(_currPos[i]))
                 {
-                    Play("spark", _currPos[i] + new Vector2(Jitter() * 3f, -9 + Jitter() * 3f));
+                    Burst(_currPos[i] + new Vector2(0, -8), 3, blood: true);
+                    if (((uint)(world.Tick + s.Id) % 3) == 0)
+                    {
+                        Play("spark", _currPos[i] + new Vector2(Jitter() * 3f, -9 + Jitter() * 3f));
+                    }
                 }
             }
-            else if (s.IsAlive && s.MovingTicks > 0 && SoldierIsMoving(i))
+            else if (s.IsAlive && s.MovingTicks > 0 && SoldierIsMoving(i)
+                && (!trimDecorations || effectsView.HasPoint(_currPos[i])))
             {
                 UnitType unit = world.UnitTypeAt(s.UnitIndex);
                 bool mounted = unit.Sprite.Mount is not null;
@@ -662,8 +687,6 @@ public sealed partial class BattleFx
                                  cos > FacingMargin || (right && cos >= -FacingMargin));
             if (!g.IsAlive && _gHp[i] > 0)
             {
-                // A general falls: the longest hold of the battle and a hard knock.
-                HitStop(0.12f);
                 Kick(5f);
             }
 
@@ -683,8 +706,7 @@ public sealed partial class BattleFx
                 _slashes.Add(new Slash { P = _gCurr[i] + new Vector2(0, -10), Angle = angle, Life = SlashSeconds, C = SideTint?.Invoke(g.Side) ?? new Color(1f, 0.95f, 0.8f) });
                 if (i == localGeneral)
                 {
-                    // The player's own blow: a beat of hit-stop when it connects, a longer one and a push of the camera
-                    // when it fells a man.
+                    // A finishing blow can push the camera when shake is enabled.
                     int felled = 0;
                     foreach (Vector2 dead in _diedAt)
                     {
@@ -696,7 +718,6 @@ public sealed partial class BattleFx
 
                     if (felled > 0)
                     {
-                        HitStop(0.06f + 0.02f * Math.Min(felled, 3));
                         Kick(1.5f + felled, new Vector2(MathF.Cos(angle), MathF.Sin(angle)));
                     }
                 }
@@ -709,7 +730,7 @@ public sealed partial class BattleFx
                 {
                     Kick(g.Stats.Skills[k].Kind == GeneralSkillKind.Sweep ? 4f : 2f);
                     Burst(_gCurr[i], 10, blood: false);
-                    StartSkill(g.Stats.Skills[k].Kind, i, g.Side);
+                    StartSkill(g.Stats.Skills[k], _gPrev[i], g.Side);
                 }
             }
 
@@ -952,50 +973,132 @@ public sealed partial class BattleFx
         }
     }
 
-    private void StartSkill(GeneralSkillKind kind, int general, int side)
+    private void StartSkill(GeneralSkill skill, Vector2 origin, int side)
     {
-        string name = "skill_" + kind.ToString().ToLowerInvariant();
-        if (Skills is null || Skills.FrameCount(name) == 0)
-        {
-            return;
-        }
-
+        string name = "skill_" + skill.Kind.ToString().ToLowerInvariant();
         _skillBursts.Add(new SkillBurst
         {
             Name = name,
-            General = general,
+            Origin = origin,
+            Kind = skill.Kind,
+            Flourish = skill.Flourish,
+            Radius = (float)skill.Radius.ToDouble() * BattleScene.PixelsPerTile,
+            Duration = Math.Max(skill.Flourish == SkillFlourish.None ? SkillPulseSeconds : FlourishSeconds,
+                Skills?.Duration(name) ?? 0f),
             Tint = SideTint?.Invoke(side) ?? Colors.White,
-            Ground = kind is GeneralSkillKind.Bind or GeneralSkillKind.Terror or GeneralSkillKind.Fog,
+            Ground = skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Terror or GeneralSkillKind.Fog,
         });
     }
 
-    /// <summary>
-    /// Draws the skill effects: the ground ones (seal, dread wave, mist) before the soldiers so the soldiers stand on
-    /// them, the war fire and the whirlwind over everything (the fire see-through, so the general shows inside it).
-    /// The glow layer is tinted with the side's culture colour, brightened so even a dark accent glows.
-    /// </summary>
-    public void DrawSkills(CanvasItem canvas, bool ground)
+    /// <summary>Draws the cast at its original position, with its footprint following the battlefield projection.</summary>
+    public void DrawSkills(CanvasItem canvas, bool ground, BattleRelief? relief, float zoom)
     {
-        if (Skills is null)
-        {
-            return;
-        }
-
         foreach (SkillBurst b in _skillBursts)
         {
-            if (b.Ground != ground || b.General >= _gCurr.Length)
+            if (ground && b.Age < SkillPulseSeconds && b.Radius > 0)
+            {
+                float t = b.Age / SkillPulseSeconds;
+                float reach = Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0f, 1f, t));
+                Color tint = Ui.GeneralSkillIcon.Accent(b.Kind);
+                TraceSkillRadius(_skillPulseOutline, b.Origin, b.Radius * reach, relief);
+                float fade = (1f - t) * 0.85f;
+                canvas.DrawPolyline(_skillPulseOutline, new Color(0.08f, 0.10f, 0.12f, fade * 0.7f), 4f / zoom, antialiased: true);
+                canvas.DrawPolyline(_skillPulseOutline, new Color(tint, fade), 2f / zoom, antialiased: true);
+            }
+
+            if (b.Ground != ground || Skills is not { } art || art.FrameCount(b.Name) == 0 || b.Age >= art.Duration(b.Name))
             {
                 continue;
             }
 
-            Vector2 feet = _gCurr[b.General].Round();
-            Vector2 size = Skills.FrameSize(b.Name);
-            Vector2 at = b.Name == "skill_fervour" ? feet + new Vector2(0, 6) : feet + new Vector2(0, MathF.Round(size.Y / 2f));
-            int frame = Skills.FrameAt(b.Name, b.Age, loop: false);
-            Skills.DrawStanding(canvas, b.Name, frame, at, b.Name == "skill_fervour" ? new Color(1f, 1f, 1f, 0.7f) : Colors.White);
+            Vector2 origin = (relief?.ProjectBattleFoot(b.Origin) ?? b.Origin).Round();
+            float scale = relief is { HasPerspective: true } ? Mathf.Clamp(relief.PerspectiveScaleAt(b.Origin), 0.35f, 1.4f) : 1f;
+            Vector2 size = art.FrameSize(b.Name) * scale;
+            bool fervour = b.Kind == GeneralSkillKind.Fervour;
+            Vector2 at = origin + new Vector2(0, fervour ? 6 * scale : size.Y / 2f);
+            int frame = art.FrameAt(b.Name, b.Age, loop: false);
+            art.DrawStanding(canvas, b.Name, frame, at, fervour ? new Color(1f, 1f, 1f, 0.7f) : Colors.White, scale);
             Color glow = b.Tint.Lightened(0.35f);
-            Skills.DrawStanding(canvas, b.Name + "_glow", frame, at, new Color(glow.R * 1.15f, glow.G * 1.15f, glow.B * 1.15f));
+            art.DrawStanding(canvas, b.Name + "_glow", frame, at, new Color(glow.R * 1.15f, glow.G * 1.15f, glow.B * 1.15f), scale);
         }
+
+        if (!ground)
+        {
+            foreach (SkillBurst burst in _skillBursts)
+            {
+                if (burst.Flourish != SkillFlourish.None && burst.Age < FlourishSeconds)
+                    DrawFlourish(canvas, burst, relief, zoom);
+            }
+        }
+    }
+
+    private static void DrawFlourish(CanvasItem canvas, SkillBurst burst, BattleRelief? relief, float zoom)
+    {
+        float t = burst.Age / FlourishSeconds;
+        float alpha = Mathf.Sin(t * Mathf.Pi) * 0.88f;
+        float unit = 1f / zoom;
+        Vector2 foot = (relief?.ProjectBattleFoot(burst.Origin) ?? burst.Origin).Round();
+        Vector2 centre = foot + new Vector2(0, -14 * unit);
+        Color tint = burst.Flourish switch
+        {
+            SkillFlourish.Rally => new Color(1f, 0.74f, 0.32f, alpha),
+            SkillFlourish.Ward => new Color(0.62f, 0.92f, 1f, alpha),
+            SkillFlourish.SecondWind => new Color(0.62f, 1f, 0.76f, alpha),
+            _ => new Color(1f, 0.58f, 0.44f, alpha),
+        };
+        void Line(Vector2 from, Vector2 to)
+        {
+            canvas.DrawLine(centre + from * unit, centre + to * unit, new Color(0.08f, 0.10f, 0.12f, alpha * 0.8f), 3f * unit, true);
+            canvas.DrawLine(centre + from * unit, centre + to * unit, tint, 1.4f * unit, true);
+        }
+
+        switch (burst.Flourish)
+        {
+            case SkillFlourish.Rally:
+                for (int i = -1; i <= 1; i++)
+                {
+                    Vector2 tip = new(i * 10, -t * 21 + Math.Abs(i) * 4);
+                    Line(tip, tip + new Vector2(-4, 5));
+                    Line(tip, tip + new Vector2(4, 5));
+                }
+                break;
+            case SkillFlourish.Ward:
+                for (int i = 0; i < 6; i++)
+                {
+                    float radius = Mathf.Lerp(8, 19, t);
+                    Line(Vector2.FromAngle((i + 0.5f) * Mathf.Tau / 6) * radius,
+                        Vector2.FromAngle((i + 1.5f) * Mathf.Tau / 6) * radius);
+                }
+                break;
+            case SkillFlourish.SecondWind:
+                for (int i = 0; i < 3; i++)
+                {
+                    float phase = i * Mathf.Tau / 3 + t * 2.6f;
+                    float radius = Mathf.Lerp(19, 6, t);
+                    for (int segment = 0; segment < 3; segment++)
+                    {
+                        float angle = phase + segment * 0.25f;
+                        Line(Vector2.FromAngle(angle) * radius, Vector2.FromAngle(angle + 0.25f) * radius);
+                    }
+                }
+                break;
+            case SkillFlourish.Sting:
+                float reach = Mathf.Lerp(8, 20, t);
+                Line(new Vector2(-reach, reach * 0.55f), new Vector2(reach, -reach * 0.55f));
+                Line(new Vector2(-reach * 0.7f, -reach * 0.45f), new Vector2(reach * 0.7f, reach * 0.45f));
+                break;
+        }
+    }
+
+    internal static void TraceSkillRadius(Vector2[] outline, Vector2 centre, float radius, BattleRelief? relief)
+    {
+        int segments = outline.Length - 1;
+        for (int i = 0; i < segments; i++)
+        {
+            Vector2 point = centre + Vector2.FromAngle(i * (Mathf.Tau / segments)) * radius;
+            outline[i] = relief?.ProjectBattleFoot(point) ?? point;
+        }
+        outline[segments] = outline[0];
     }
 
     /// <summary>Starts a one-shot effect from the sheet, if there is room and the sheet has it.</summary>

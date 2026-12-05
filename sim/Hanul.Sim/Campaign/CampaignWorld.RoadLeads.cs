@@ -23,14 +23,10 @@ public sealed partial class CampaignWorld
     public const int RoadLeadLimit = 6;
     public const int RoadReportRecentDays = 12;
 
-    /// <summary>Estimate one known leg; a seasonal link must remain open through the crossing.</summary>
+    /// <summary>Estimate one known leg at its projected departure; a seasonal link must remain open through the crossing.</summary>
     public int? EstimateRoadLegTicks(Character hero, int from, int to, int departure)
     {
-        if (SeasonalCrossingSeason(from, to) is null)
-        {
-            return RideTicks(hero, from, to);
-        }
-
+        // Ordinary roads also depend on the departure's season, tide and remaining guide days.
         int ticks = RideTicksAt(hero, from, to, departure);
         return CanCompleteSeasonalCrossing(from, to, departure, ticks) ? ticks : null;
     }
@@ -147,6 +143,18 @@ public sealed partial class CampaignWorld
             .ThenBy(c => c.Lead.DueDay ?? int.MaxValue)
             .ThenBy(c => c.Lead.Kind).ThenBy(c => c.Lead.Id)
             .Take(RoadLeadLimit).Select(c => c.Lead).ToArray();
+    }
+
+    /// <summary>The first stop on the fastest known road to each reachable destination, or -1 where there is no route.</summary>
+    public IReadOnlyList<int> RoadFirstStops(Character hero)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (!IsHero(hero.Id) || hero.TravelTo >= 0 || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } explorer)
+        {
+            return Array.Empty<int>();
+        }
+
+        return KnownRoads(hero, LocationOf(hero), explorer).First;
     }
 
     /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>

@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_two_bells_witness_03_key",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "아무 집에도 걸리지 않은 열쇠",
+    "en": "The Key That Hung in No House"
+  },
+  "text": {
+    "ko": "윤서린은 비문 곁에 빈 못을 하나 가리켰다. 나루가 옮겨 간 뒤로 서로 다른 고을에 사는 가족들은 열쇠를 번갈아 보관하지 못했다. 다른 고을에서 자란 아이가 처음 바람재에 왔다. 아이의 이름은 궤짝 안에 있지만, 두 집 모두 자기가 먼저 열겠다고 기다린다.",
+    "en": "Seorin points out an empty nail beside the stone. Since the ferry moved, family on opposite banks have been unable to take turns keeping the key. A child raised elsewhere has come to Baramjae for the first time. The child's name is inside the chest. Both houses are waiting to be the first to open it."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "readInscription": "core:saga/zz_two_bells_witness_02_key",
+    "inscriptionChoiceGroup": [
+      "core:saga/zz_two_bells_witness_01_public",
+      "core:saga/zz_two_bells_witness_01_sealed"
+    ]
+  },
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "나룻삯을 대고 아이가 두 집과 함께 궤짝을 열게 한다",
+        "en": "Pay the ferry fare so the child can open it with both households"
+      },
+      "text": {
+        "ko": "서린은 나룻배가 양쪽을 돎을 확인하고, 궤짝을 열기 전에 아이에게 읽을 줄을 먼저 가리켜 달라고 했다.",
+        "en": "Seorin makes sure the ferry calls at both banks, then asks the child to point out the line to read before the chest is opened."
+      },
+      "personalCost": 14,
+      "piety": 5
+    },
+    {
+      "names": {
+        "ko": "아이가 원하는 사람에게만 먼저 열어 보이게 한다",
+        "en": "Let the child choose who sees it first"
+      },
+      "text": {
+        "ko": "서린은 두 집에 같은 시각을 약속했다. 그때까지 열쇠는 아이가 품고 있었다.",
+        "en": "Seorin tells both houses the same hour. Until then, the child keeps the key."
+      },
+      "repute": 3
+    }
+  ]
+}

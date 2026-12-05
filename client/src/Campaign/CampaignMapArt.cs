@@ -44,10 +44,12 @@ public sealed class CampaignMapArt
         }
 
         void fragment() {
-            int id = region_id(texture(TEXTURE, UV));
+            vec4 region = texture(TEXTURE, UV);
+            int id = region_id(region);
             vec4 own = owner_of(id);
             vec4 col = vec4(own.rgb, own.a * fill_alpha);
-            if (!open_water(id)) {
+            // An interior texel has the same region on all four sides. Older ID images leave blue at zero.
+            if (region.b < 0.5 && !open_water(id)) {
                 int l = region_id(texture(TEXTURE, UV - vec2(texel.x, 0.0)));
                 int u = region_id(texture(TEXTURE, UV - vec2(0.0, texel.y)));
                 int r = region_id(texture(TEXTURE, UV + vec2(texel.x, 0.0)));
@@ -337,6 +339,15 @@ public sealed class CampaignMapArt
 
     private readonly int[] _regionOfId;
     private readonly RoadCurve[] _roads;
+    private Vector3? _terrainSeason;
+    private (float Daylight, float CloudTops, float TexelPixels)? _terrainView;
+    private float? _terrainSeconds;
+    private float? _sunHour;
+    private float _sunStrength;
+    private readonly Vector4[] _stormUniforms = new Vector4[4];
+    private bool _sentStorms;
+    private bool _stormSnow;
+
     private readonly Image _owners;
     private readonly ImageTexture _ownersTexture;
     private readonly Color[] _lastColors;
@@ -416,13 +427,29 @@ public sealed class CampaignMapArt
             return;
         }
 
-        Terrain.SetShaderParameter("t", seconds);
-        Terrain.SetShaderParameter("spring", spring);
-        Terrain.SetShaderParameter("autumn", autumn);
-        Terrain.SetShaderParameter("winter", winter);
-        Terrain.SetShaderParameter("daylight", daylight);
-        Terrain.SetShaderParameter("cloud_tops", cloudTops);
-        Terrain.SetShaderParameter("texel_px", texelPixels);
+        if (_terrainSeconds != seconds)
+        {
+            _terrainSeconds = seconds;
+            Terrain.SetShaderParameter("t", seconds);
+        }
+
+        var season = new Vector3(spring, autumn, winter);
+        if (_terrainSeason != season)
+        {
+            _terrainSeason = season;
+            Terrain.SetShaderParameter("spring", spring);
+            Terrain.SetShaderParameter("autumn", autumn);
+            Terrain.SetShaderParameter("winter", winter);
+        }
+
+        var view = (daylight, cloudTops, texelPixels);
+        if (_terrainView != view)
+        {
+            _terrainView = view;
+            Terrain.SetShaderParameter("daylight", daylight);
+            Terrain.SetShaderParameter("cloud_tops", cloudTops);
+            Terrain.SetShaderParameter("texel_px", texelPixels);
+        }
     }
 
     /// <summary>
@@ -437,9 +464,19 @@ public sealed class CampaignMapArt
             return;
         }
 
-        Terrain.SetShaderParameter("sun", SunAt(hour));
         // The relight and the 22-step shadow march are the map's dearest work per pixel; light graphics skip them.
-        Terrain.SetShaderParameter("sun_on", GameOptions.LowGraphics ? 0f : strength);
+        float visible = GameOptions.LowGraphics ? 0f : strength;
+        if (_sunStrength != visible)
+        {
+            _sunStrength = visible;
+            Terrain.SetShaderParameter("sun_on", visible);
+        }
+
+        if (visible > 0f && _sunHour != hour)
+        {
+            _sunHour = hour;
+            Terrain.SetShaderParameter("sun", SunAt(hour));
+        }
     }
 
     /// <summary>The direction toward the sun at an hour (x east, y south, z up), unit length.</summary>
@@ -462,14 +499,22 @@ public sealed class CampaignMapArt
             return;
         }
 
-        var packed = new Vector4[4];
-        for (int i = 0; i < packed.Length && i < storms.Length; i++)
+        Span<Vector4> packed = stackalloc Vector4[4];
+        int count = Math.Min(packed.Length, storms.Length);
+        storms[..count].CopyTo(packed);
+        packed[count..].Clear();
+        if (!_sentStorms || !packed.SequenceEqual(_stormUniforms))
         {
-            packed[i] = storms[i];
+            packed.CopyTo(_stormUniforms);
+            Terrain.SetShaderParameter("storms", _stormUniforms);
+            _sentStorms = true;
         }
 
-        Terrain.SetShaderParameter("storms", packed);
-        Terrain.SetShaderParameter("storm_snow", snow ? 1f : 0f);
+        if (_stormSnow != snow)
+        {
+            _stormSnow = snow;
+            Terrain.SetShaderParameter("storm_snow", snow ? 1f : 0f);
+        }
     }
 
     /// <summary>A tileable cloudy noise the terrain shader samples for swell, ripples and clouds.</summary>

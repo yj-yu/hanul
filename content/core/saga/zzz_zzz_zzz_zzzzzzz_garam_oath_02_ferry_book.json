@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_02_ferry_book",
+  "act": 3,
+  "scope": "court",
+  "chain": "core:chain/garam_river_oath",
+  "scene": "garam_river",
+  "names": {
+    "ko": "나루 건너에서 받은 대답",
+    "en": "The Answer from Across the Ferry"
+  },
+  "text": {
+    "ko": "사로둑의 피리가 울릴 때 나룻배는 곡물 마대를 싣고 있었다. 장정 두 사람이 마대를 내려놓고 건너편 아이들을 태웠다. 마대를 맡긴 사람은 쌀이 젖었는지 보러 왔다가 나루의 당번표에서 자기 조카 이름을 발견했다. 조카는 한 번도 유하의 맹세를 듣지 못했지만, 어젯밤 유하 대신 피리를 들고 있었다.\n\n유하는 쌀 주인에게 마대를 어디에 말릴지 물었다. 반 마대는 둑 위에 두고 다음 경보 때 젖은 사람들 밥으로 지으라고 했다. 아진은 앞줄에 물이 닿은 시각을, 뒤에 쌀 주인에게 갚기로 한 양을 썼다.",
+    "en": "The Sarolevee ferry is loading sacks of grain when the flute sounds. Two deckhands set the sacks down and board the children from across the river. The owner comes to see how much of his rice got wet and finds his nephew's name on the ferry's watch list. The boy has never heard Yuha's oath. Last night he carried the flute in Yuha's place.\n\nYuha asks where to dry the grain. Keep half a sack up on the dyke, its owner says, and cook it for whoever comes in wet at the next warning. Ajin enters the hour the water reached the stone, then how much rice they owe its owner."
+  },
+  "when": {
+    "holds": [
+      "core:region/sarolevee"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_01_oath",
+        "days": 11
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_01_oath",
+        "option": 1
+      }
+    ]
+  },
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_01_oath",
+    "text": {
+      "ko": "사로둑은 당번의 맹세를 하나로 정하지 않았다. 그날 곡물보다 먼저 아이들이 나루를 건넜다.",
+      "en": "Sarolevee kept the watch without a single oath. That day children crossed before the grain."
+    }
+  }
+}
