@@ -542,6 +542,7 @@ public partial class BattleTopHud : Control
             UiPalette.Cream, HorizontalAlignment.Center);
         _abilityPreviewLabel.Name = "AbilityPreviewSummary";
         _abilityPreviewLabel.VerticalAlignment = VerticalAlignment.Center;
+        _abilityPreviewLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _abilityPreviewLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _abilityPreviewLabel.ClipText = true;
         _abilityPreview.AddChild(_abilityPreviewLabel);
@@ -561,9 +562,14 @@ public partial class BattleTopHud : Control
         int fontSize = _abilityPreviewLabel.GetThemeFontSize("font_size");
         float width = Mathf.Min(Mathf.Ceil(Mathf.Max(font.GetStringSize(title, fontSize: fontSize).X,
             font.GetStringSize(targets, fontSize: fontSize).X)) + 14, 350);
-        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), 58);
-        _abilityPreview.Size = new Vector2(width, 27);
         _abilityPreviewLabel.Size = new Vector2(width - 12, 25);
+        int lines = _abilityPreviewLabel.GetLineCount();
+        float lineHeight = font.GetHeight(fontSize);
+        float spacing = _abilityPreviewLabel.GetThemeConstant("line_spacing");
+        float height = Mathf.Max(25f, Mathf.Ceil(lines * lineHeight + Math.Max(0, lines - 1) * spacing) + 2f);
+        _abilityPreviewLabel.Size = new Vector2(width - 12, height);
+        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), 58);
+        _abilityPreview.Size = new Vector2(width, height + 2f);
     }
 
     public override void _Process(double delta)

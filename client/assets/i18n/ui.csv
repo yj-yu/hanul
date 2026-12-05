@@ -5402,6 +5402,7 @@ T/Esc 닫기,T/Esc Close
 재집결 {0}개 부대,{0} squads can regroup
 적 {0}개 부대,{0} enemy squads
 적 병사 {0}명,{0} enemy soldiers
+적 {0}개 부대의 병사 {1}명,{1} soldiers across {0} enemy units
 적 장수 {0}명,{0} enemy commanders
 숙련 효과 {0}개 부대,Mastery affects {0} squads
 자신의 기력 회복,Restores own stamina
