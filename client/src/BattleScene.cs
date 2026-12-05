@@ -20,7 +20,7 @@ public partial class BattleScene : Node2D
 {
     public const int PixelsPerTile = 16;
     private const float FootSoldierDisplayScale = 0.66f;
-    private const float CommanderDisplayScale = 0.60f;
+    private const float CommanderDisplayScale = 0.55f;
     private static readonly Vector2[] PlayerCommanderBadgeOutline = [new(-5, -3), new(0, -6), new(5, -3), new(0, 4)];
     private static readonly Vector2[] PlayerCommanderBadgeFill = [new(-3, -2), new(0, -4), new(3, -2), new(0, 2)];
     private Vector2? _playerCommanderBadgeAt;
