@@ -285,8 +285,9 @@ public partial class CampaignScene
         string group = Loc.T("군대");
         foreach (PlayerBattleReview review in run.RecentBattleReviews)
         {
-            string text = Loc.F("{0} 전투 뒤 {1} 확인", run.RegionName(review.Region), run.ArmyLabel(review.Army));
-            _nextUp.Add(new NextUpItem(group, "sword", text, () => FocusPlayerBattleReview(run, review)));
+            string text = $"{BattleReviewSummary(run, review)} ({run.ArmyLabel(review.Army)})";
+            _nextUp.Add(new NextUpItem(group, "sword", text, () => OpenBattleReview(run, review),
+                Identity: $"battle:{review.BattleId}"));
         }
 
         var idle = new List<NextUpItem>();
