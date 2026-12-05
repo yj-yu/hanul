@@ -7,7 +7,7 @@ namespace Hanul.Client.Ui;
 /// <summary>
 /// The map's bottom dock: a few big menus (교류, 생계, 군사, 내정, 여행, 생활, 시스템) that
 /// each open into a column of their commands, so the screen shows seven doors instead of twenty buttons. Every
-/// command still presses its own key, so the mouse and the keyboard never drift apart; while one menu is open,
+/// command dispatches by id so a walking view cannot consume a different action on the same key. While one menu is open,
 /// moving over another opens that one, and a click outside or Esc closes it.
 /// </summary>
 public sealed partial class CommandDock : HBoxContainer
@@ -20,6 +20,7 @@ public sealed partial class CommandDock : HBoxContainer
     private readonly Dictionary<MenuGroup, VBoxContainer> _lists = new();
     private readonly Dictionary<MenuGroup, PanelContainer> _flyouts = new();
     private readonly Dictionary<Button, string> _ids = new();
+    private readonly Dictionary<Button, Func<bool>> _conditions = new();
     private Control? _catcher;
     private StyleBox? _dockSurface;
     private Tween? _flyoutMotion;
@@ -61,7 +62,7 @@ public sealed partial class CommandDock : HBoxContainer
     };
 
     /// <summary>Builds the doors and menus for these scopes' commands from the key table.</summary>
-    public void Build(params HotkeyScope[] scopes)
+    public void Build(Action<string> choose, params HotkeyScope[] scopes)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 2);
@@ -71,11 +72,7 @@ public sealed partial class CommandDock : HBoxContainer
         {
             foreach ((string id, string key, string words) in items)
             {
-                Key code = HotkeyButtons.Parse(key, out bool shift);
-                if (code != Key.None)
-                {
-                    _ids[Add(group, words, key, () => HotkeyButtons.Send(code, shift))] = id;
-                }
+                _ids[Add(group, words, key, () => choose(id))] = id;
             }
         }
     }
@@ -84,7 +81,7 @@ public sealed partial class CommandDock : HBoxContainer
     /// Puts a command into a menu (making the menu's door if it has none yet). Other features (the codex, the saga)
     /// use this to sit under the right menu without editing the dock.
     /// </summary>
-    public Button Add(MenuGroup group, string words, string? key, Action onPress, string? tooltip = null)
+    public Button Add(MenuGroup group, string words, string? key, Action onPress, string? tooltip = null, Func<bool>? available = null)
     {
         ArgumentNullException.ThrowIfNull(onPress);
         VBoxContainer list = ListOf(group);
@@ -92,15 +89,19 @@ public sealed partial class CommandDock : HBoxContainer
         ApplyRowSkin(item, tab: false);
         item.CustomMinimumSize = new Vector2(112, UiTheme.CommandRowHeight);
         item.TooltipText = tooltip ?? (key is null ? words : $"{words}  [{key}]");
+        if (available is not null)
+        {
+            _conditions[item] = available;
+        }
+        void InvokeCommand()
+        {
+            Close();
+            onPress();
+        }
+
         item.Pressed += () =>
         {
-            _ids.TryGetValue(item, out string? id);
-            // The world can change between the periodic refresh and the click.
-            if (!CommandDockPolicy.TryInvoke(id, Applies, () =>
-            {
-                Close();
-                onPress();
-            }))
+            if (!MeetsCondition(item) || !CommandDockPolicy.TryInvoke(_ids.GetValueOrDefault(item), Applies, InvokeCommand))
             {
                 Refresh();
             }
@@ -108,6 +109,12 @@ public sealed partial class CommandDock : HBoxContainer
         list.AddChild(item);
         return item;
     }
+
+    private bool MeetsCondition(Button item) =>
+        !_conditions.TryGetValue(item, out var condition) || condition();
+
+    private bool IsAvailable(Button item) =>
+        MeetsCondition(item) && CommandDockPolicy.IsAvailable(_ids.GetValueOrDefault(item), Applies);
 
     public override void _Process(double delta)
     {
@@ -144,8 +151,7 @@ public sealed partial class CommandDock : HBoxContainer
             {
                 if (child is Button item)
                 {
-                    _ids.TryGetValue(item, out string? id);
-                    bool visible = CommandDockPolicy.IsAvailable(id, Applies);
+                    bool visible = IsAvailable(item);
                     if (item.Visible != visible)
                     {
                         item.Visible = visible;
@@ -198,7 +204,8 @@ public sealed partial class CommandDock : HBoxContainer
     /// <summary>Opens one menu (closing any other) above its door.</summary>
     public void Show(MenuGroup group)
     {
-        if (!_flyouts.TryGetValue(group, out PanelContainer? flyout))
+        Refresh();
+        if (!_flyouts.TryGetValue(group, out PanelContainer? flyout) || !_doors[group].Visible)
         {
             return;
         }

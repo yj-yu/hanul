@@ -1,0 +1,39 @@
+{
+  "id": "core:skillpath/trailwise",
+  "names": {
+    "ko": "흔적 읽기",
+    "en": "Trailcraft"
+  },
+  "facet": "curiosity",
+  "techniqueOnly": true,
+  "perRank": {
+    "radius": 7,
+    "stamina": -4
+  },
+  "flourish": "ward",
+  "technique": {
+    "practiceSkill": "core:skill/hunting",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "silent_ravine",
+      "kind": "fog",
+      "names": {
+        "ko": "숨은 골짜기",
+        "en": "Silent Ravine"
+      },
+      "description": {
+        "ko": "적 궁수의 시야를 가려 잠시 화살을 쏘지 못하게 한다.",
+        "en": "Obscures enemy archers’ sight and briefly stops them from shooting."
+      },
+      "cooldown": 32,
+      "stamina": 37,
+      "radius": "8",
+      "power": 1,
+      "duration": 5
+    },
+    "trainingHint": {
+      "ko": "사냥을 나가 짐승의 발자국과 바람의 방향을 익힌다.",
+      "en": "Hunt to learn how tracks and wind reveal a hidden approach."
+    }
+  }
+}

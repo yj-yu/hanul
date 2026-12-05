@@ -1,0 +1,77 @@
+{
+  "id": "core:event/zzz_house_favor_accounts",
+  "names": {
+    "ko": "돌려받지 않은 빚",
+    "en": "The Debt Left Uncollected"
+  },
+  "text": {
+    "ko": "{other:이} 집안에서 물려받은 장부를 폈다. 돈을 빌리고 갚은 내역 사이에, 어느 셈에도 넣지 않겠다는 짤막한 메모가 있었다. 그 옆에 적힌 당신 집안의 이름을 보니 어른들이 왜 그날 일을 은혜라고 불렀는지 조금 알 것 같았다.",
+    "en": "{other} opens a ledger passed down through the family. Between records of loans and payments, a short note marks something that was never to be counted. Your family’s name beside it gives you an idea why your elders always spoke of that day as a favor."
+  },
+  "subject": "anyone",
+  "other": "house_favor",
+  "art": "study",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "두 집안이 어려울 때 서로 돕기로 서약한다",
+        "en": "Swear to stand by each house in hardship"
+      },
+      "effects": [
+        {
+          "kind": "house_pact",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "loyal": 6,
+        "kind": 2
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "지금 은을 건네 예전 은혜부터 갚는다",
+        "en": "Repay part of the old favor in silver"
+      },
+      "effects": [
+        {
+          "kind": "house_repayment",
+          "amount": 12
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "cautious": 2
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오늘은 아무 약속도 하지 않는다",
+        "en": "Make no promise today"
+      },
+      "traits": {
+        "greedy": 3,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

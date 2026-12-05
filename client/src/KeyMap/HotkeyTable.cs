@@ -143,7 +143,9 @@ public static class HotkeyTable
         new("map.menu", HotkeyScope.Map, "Esc", "메뉴", Group: MenuGroup.System),
 
         new("call.fight", HotkeyScope.BattleCall, "Enter/KpEnter", "직접 싸운다"),
+        new("call.defend", HotkeyScope.BattleCall, "Shift+Enter/Shift+KpEnter", "방어선으로 출전"),
         new("call.auto", HotkeyScope.BattleCall, "A", "자동 결판"),
+        new("call.technique", HotkeyScope.BattleCall, "S", "출전 무예 바꾸기"),
         new("call.menu", HotkeyScope.BattleCall, "Esc", "메뉴"),
 
         new("battle.squad1", HotkeyScope.Battle, "1", "1부대", OnBar: false),
@@ -158,6 +160,7 @@ public static class HotkeyTable
         new("battle.command", HotkeyScope.Battle, "Tab", "지휘 모드"),
         new("battle.help", HotkeyScope.Battle, "F10", "조작", OnBar: false),
         new("battle.all", HotkeyScope.Battle, "Ctrl+A/`", "전체"),
+        new("battle.preview", HotkeyScope.Battle, "Ctrl+P", "기술 범위 미리보기", OnBar: false),
         new("battle.pause", HotkeyScope.Battle, "P", "전술 일시정지"),
         new("battle.speed", HotkeyScope.Battle, "O", "속도"),
         new("battle.aide", HotkeyScope.Battle, "K", "부관에게 맡기기"),
@@ -198,8 +201,8 @@ public static class HotkeyTable
         new("general.attack", HotkeyScope.BattleGeneral, "Space", "공격", OnBar: false),
         new("general.dash", HotkeyScope.BattleGeneral, "Shift", "돌진", OnBar: false),
         new("general.rally", HotkeyScope.BattleGeneral, "Q", "집결", OnBar: false),
-        new("general.skill1", HotkeyScope.BattleGeneral, "E", "문화 기술 1", OnBar: false),
-        new("general.skill2", HotkeyScope.BattleGeneral, "R", "문화 기술 2", OnBar: false),
+        new("general.skill1", HotkeyScope.BattleGeneral, "E", "장수 기술 1", OnBar: false),
+        new("general.skill2", HotkeyScope.BattleGeneral, "R", "장수 기술 2", OnBar: false),
         new("general.duel", HotkeyScope.BattleGeneral, "T", "일기토", OnBar: false),
     };
 

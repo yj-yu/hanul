@@ -1,10 +1,9 @@
 using Godot;
-using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
 
-/// <summary>The scene's side of the interaction menu: building it, opening it on the hero, a person or a place, and pressing the keys it hands back.</summary>
+/// <summary>The scene's side of the interaction menu: building it, opening it on the hero, a person or a place, and dispatching the commands it hands back.</summary>
 public partial class CampaignScene
 {
     private ActionMenu? _actionMenu;
@@ -33,19 +32,12 @@ public partial class CampaignScene
                 _townView.ProcessMode = open ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
             }
         };
-        _actionMenu.HotkeyChosen += id =>
-        {
-            Key code = Hotkeys.KeyOf(id);
-            bool shift = HotkeyTable.Find(id) is { } def && HotkeyTable.KeysOf(def)[0].StartsWith("Shift+", System.StringComparison.Ordinal);
-            if (code != Key.None)
-            {
-                HotkeyButtons.Send(code, shift);
-            }
-        };
+        _actionMenu.HotkeyChosen += ChooseMapCommand;
+        _actionMenu.RetirementRequested += OpenRetirementReview;
     }
 
     /// <summary>Opens the interaction menu on the actor alone, a person, or a town place; with words, answers them at once.</summary>
-    private void OpenActionMenu(int person = -1, string? venue = null, string? ask = null)
+    private void OpenActionMenu(int person = -1, string? venue = null, string? ask = null, string? offeredVerb = null)
     {
         if (_run is null || _actionMenu is null || _run.Actor is null)
         {
@@ -56,6 +48,10 @@ public partial class CampaignScene
         _realm?.Close();
         _town?.Close();
         _actionMenu.Open(_run, person, venue, ask);
+        if (offeredVerb is not null)
+        {
+            _actionMenu.ShowOfferedVerb(offeredVerb);
+        }
     }
 }
 

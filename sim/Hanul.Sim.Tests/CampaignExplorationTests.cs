@@ -391,6 +391,27 @@ public sealed class CampaignExplorationTests
     }
 
     [Fact]
+    public void UnreadJournalEntriesRemainVisibleWhenTheOldestPagesRollOut()
+    {
+        var explorer = new Explorer(1, 3, 2);
+        for (int day = 0; day < Explorer.MaxJournal; day++)
+        {
+            explorer.AppendJournal(new JournalEntry(day, JournalKind.Guide, 0, -1, 0));
+        }
+
+        long seen = explorer.JournalRevision;
+        var arrival = new JournalEntry(Explorer.MaxJournal, JournalKind.Region, 1, -1, 0);
+        var discovery = new JournalEntry(Explorer.MaxJournal, JournalKind.Found, 1, 1, 0);
+        explorer.AppendJournal(arrival);
+        explorer.AppendJournal(discovery);
+
+        Assert.Equal(Explorer.MaxJournal, explorer.Journal.Count);
+        Assert.Equal([arrival, discovery], explorer.Journal.Skip(explorer.FirstUnreadJournalIndex(seen)));
+        Assert.Equal(Explorer.MaxJournal, explorer.FirstUnreadJournalIndex(explorer.JournalRevision));
+        Assert.Equal(0, explorer.FirstUnreadJournalIndex(0));
+    }
+
+    [Fact]
     public void SearchingFindsHiddenPlacesAndTakesHours()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(17);

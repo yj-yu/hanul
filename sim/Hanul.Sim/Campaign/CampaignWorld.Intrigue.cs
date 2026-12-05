@@ -548,6 +548,11 @@ public sealed partial class CampaignWorld
         for (int o = 0; o < def.Options.Count; o++)
         {
             CourtEventOption option = def.Options[o];
+            if (IsHouseMatter(def) && subject.Silver <= 0 && option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseRepayment))
+            {
+                continue;
+            }
+
             int score = FacetLean(subject, option);
             foreach (KeyValuePair<string, int> lean in option.Traits)
             {
@@ -2372,6 +2377,13 @@ public sealed partial class CampaignWorld
                     break;
                 case CourtEffectKind.Silver:
                     subject.Silver = Math.Max(0, subject.Silver + effect.Amount);
+                    break;
+                case CourtEffectKind.HousePact:
+                case CourtEffectKind.HouseRepayment:
+                case CourtEffectKind.HouseAid:
+                case CourtEffectKind.HouseReconciliation:
+                case CourtEffectKind.HouseRetaliation:
+                    ResolveHouseMatter(pending, def, subject, other, effect);
                     break;
                 case CourtEffectKind.ReceiveOtherSilver:
                     if (other is { IsAlive: true } && other.Id != subject.Id)

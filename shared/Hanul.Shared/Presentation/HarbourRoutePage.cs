@@ -5,12 +5,19 @@ public readonly record struct HarbourRoutePage(int Index, int PageCount, int Sta
 {
     public static HarbourRoutePage For(int routeCount, int requestedPage, int maxChoices)
     {
-        // Two permanent actions plus, on multi-page lists, up to two navigation actions.
+        // Two permanent actions. First and last pages need only one navigation row.
         int singlePageCapacity = maxChoices - 2;
-        int pageSize = routeCount <= singlePageCapacity ? singlePageCapacity : maxChoices - 4;
-        int pageCount = routeCount == 0 ? 1 : 1 + (routeCount - 1) / pageSize;
+        if (routeCount <= singlePageCapacity)
+        {
+            return new HarbourRoutePage(0, 1, 0, routeCount);
+        }
+
+        int middleCapacity = maxChoices - 4;
+        // Across multiple pages, the two edge pages fit one additional route each.
+        int pageCount = Math.Max(2, 1 + (routeCount - 3) / middleCapacity);
         int index = Math.Clamp(requestedPage, 0, pageCount - 1);
-        int start = index * pageSize;
-        return new HarbourRoutePage(index, pageCount, start, Math.Min(pageSize, routeCount - start));
+        int start = index == 0 ? 0 : index * middleCapacity + 1;
+        int capacity = middleCapacity + (index == 0 || index == pageCount - 1 ? 1 : 0);
+        return new HarbourRoutePage(index, pageCount, start, Math.Min(capacity, routeCount - start));
     }
 }

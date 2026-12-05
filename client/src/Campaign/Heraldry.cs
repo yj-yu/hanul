@@ -429,10 +429,12 @@ public sealed class Heraldry
     /// ripple that grows toward the fly and catches light on its crests. <paramref name="toLeft"/> flies it leftward,
     /// mirrored.
     /// </summary>
-    public static void DrawFlying(CanvasItem canvas, Texture2D banner, Vector2 hoist, float time, float lift, bool toLeft, float alpha = 1f)
+    public static void DrawFlying(CanvasItem canvas, Texture2D banner, Vector2 hoist, float time, float lift, bool toLeft,
+        float alpha = 1f, Color? lightTint = null)
     {
         int w = banner.GetWidth();
         int h = banner.GetHeight();
+        Color tint = lightTint ?? Colors.White;
         for (int x = 0; x < w; x++)
         {
             float phase = time * 5.2f - x * 0.62f;
@@ -440,7 +442,7 @@ public sealed class Heraldry
             float dy = MathF.Round(MathF.Sin(phase) * lift * along);
             float light = 1f + 0.16f * MathF.Cos(phase) * along;
             float px = toLeft ? hoist.X - x : hoist.X + x - 1;
-            canvas.DrawTextureRectRegion(banner, new Rect2(px, hoist.Y - 1 + dy, 1, h), new Rect2(x, 0, 1, h), new Color(light, light, light, alpha));
+            canvas.DrawTextureRectRegion(banner, new Rect2(px, hoist.Y - 1 + dy, 1, h), new Rect2(x, 0, 1, h), new Color(tint.R * light, tint.G * light, tint.B * light, alpha));
         }
     }
 

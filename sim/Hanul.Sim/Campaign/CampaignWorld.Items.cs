@@ -426,18 +426,18 @@ public sealed partial class CampaignWorld
     // ---------------------------------------------------------------- commands
 
     /// <summary>The ruler hands one of their own pieces to a grown person of the court; an heirloom only to one of its house. Loyalty and friendship rise with the tier.</summary>
+    public bool CanGiveCourtItem(int faction, Item item, Character recipient) =>
+        ValidFaction(faction) && RulerOf(faction) is { } ruler && item.Owner == ruler.Id
+        && recipient.IsAlive && recipient.Faction == faction && recipient.Id != ruler.Id && AdultPost(recipient.Post)
+        && (item.Heirloom < 0 || recipient.House == item.Heirloom);
+
     private void GiveItem(GiveItemCommand command)
     {
         int f = command.PlayerId;
         Character? ruler = ValidFaction(f) ? RulerOf(f) : null;
         Item? item = ItemById(command.ItemId);
         Character? to = CharacterById(command.CharacterId);
-        if (ruler is null || item is null || item.Owner != ruler.Id || to is null || !to.IsAlive || to.Faction != f || to.Id == ruler.Id || !AdultPost(to.Post))
-        {
-            return;
-        }
-
-        if (item.Heirloom >= 0 && to.House != item.Heirloom)
+        if (ruler is null || item is null || to is null || !CanGiveCourtItem(f, item, to))
         {
             return;
         }
