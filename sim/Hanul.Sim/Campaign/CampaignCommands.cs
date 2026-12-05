@@ -12,6 +12,9 @@ public sealed record ArmyMoveCommand : SimCommand
 
     /// <summary>An optional region to pass through before continuing to the target.</summary>
     public ContentId? Via { get; init; }
+
+    /// <summary>The remaining legs of a march resumed after a supply stop.</summary>
+    public IReadOnlyList<int>? FixedPath { get; init; }
 }
 
 /// <summary>Hand an army to the court's own AI to command (위임), or take it back; the player's orders still win while it is theirs.</summary>

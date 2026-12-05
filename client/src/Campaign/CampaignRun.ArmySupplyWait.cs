@@ -31,6 +31,69 @@ public sealed partial class CampaignRun
         return army.Food.FloorToInt() >= limit ? Loc.T("지금은 필요한 군량이 가득하다.") : null;
     }
 
+    private readonly Dictionary<int, SavedSupplyMarch> _supplyMarches = new();
+
+    internal SavedSupplyMarch? SupplyMarchOf(Army army) =>
+        _supplyMarches.TryGetValue(army.Id, out SavedSupplyMarch? plan) && plan.Camp == ArmySupplyCamp(army) ? plan : null;
+
+    internal void HaltForSupplyCamp(Army army, int camp)
+    {
+        SavedArmyManeuver? pending = PendingArmyManeuver(army.Id);
+        IReadOnlyList<int> path = army.Pursuing < 0 ? army.Path : Array.Empty<int>();
+        if (army.Node >= 0 && pending is { Kind: SavedArmyManeuverKind.March } planned)
+        {
+            IReadOnlyList<int>? route = planned.Via >= 0
+                ? World.MarchThrough(army, camp, planned.Via, planned.Target)?.Path
+                : World.FindPath(army, camp, planned.Target);
+            path = planned.FixedPath ?? route ?? Array.Empty<int>();
+        }
+        else if (pending is { Kind: SavedArmyManeuverKind.Pursue })
+        {
+            path = Array.Empty<int>();
+        }
+
+        // An active route can still list the current link's endpoint as its first leg.
+        int skip = army.Node < 0 && path.Count > 0 && path[0] == camp ? 1 : 0;
+        int[] onward = path.Skip(skip).ToArray();
+        if (onward.Length > 0)
+            _supplyMarches[army.Id] = new SavedSupplyMarch(army.Id, camp, onward);
+        else
+            _supplyMarches.Remove(army.Id);
+
+        SubmitArmyHalt(army.Id);
+    }
+
+    internal bool CanResumeSupplyMarch(Army army, SavedSupplyMarch plan) =>
+        AwaitingBattle is null && AutoResolvingBattle is null && Commands(army)
+        && army.Node == plan.Camp && IsWaitingAtArmyCamp(army)
+        && World.CanResumeMarch(army, plan.Path);
+
+    internal bool ResumeSupplyMarch(int armyId)
+    {
+        if (World.ArmyById(armyId) is not { } army || SupplyMarchOf(army) is not { } plan || !CanResumeSupplyMarch(army, plan))
+            return false;
+
+        _simulation.Submit(new ArmyMoveCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId,
+            Target = World.RegionData(plan.Path[^1]).Id, FixedPath = plan.Path,
+        });
+        _supplyMarches.Remove(armyId);
+        return true;
+    }
+
+    private void TrimSupplyMarches()
+    {
+        if (_supplyMarches.Count == 0)
+            return;
+
+        foreach (SavedSupplyMarch plan in _supplyMarches.Values.ToArray())
+        {
+            if (World.ArmyById(plan.Army) is not { } army || !Commands(army) || ArmySupplyCamp(army) != plan.Camp)
+                _supplyMarches.Remove(plan.Army);
+        }
+    }
+
     internal int? ArmySupplyWaitDue(int army) =>
         _armySupplyWait is { } wait && wait.Army == army ? wait.Due : null;
 

@@ -31,7 +31,8 @@ public sealed record CampaignSaveHeader(
 public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
     CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
     IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null,
-    IReadOnlyList<SavedBattleReview>? BattleReviews = null, IReadOnlyList<SavedArmyManeuver>? ArmyManeuvers = null);
+    IReadOnlyList<SavedBattleReview>? BattleReviews = null, IReadOnlyList<SavedArmyManeuver>? ArmyManeuvers = null,
+    IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null);
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -51,14 +52,15 @@ public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<i
 public enum SavedArmyManeuverKind : byte { March, Halt, Pursue }
 
 /// <summary>A player's army order waiting for the next campaign tick.</summary>
-public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int Army, int Target = -1, int Via = -1)
+public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int Army, int Target = -1, int Via = -1,
+    IReadOnlyList<int>? FixedPath = null)
 {
     public static SavedArmyManeuver? FromCommand(CampaignWorld world, SimCommand command) => command switch
     {
         ArmyMoveCommand move when world.TryGetRegionIndex(move.Target, out int target)
             && (move.Via is null || world.TryGetRegionIndex(move.Via.Value, out _))
             => new SavedArmyManeuver(SavedArmyManeuverKind.March, move.ArmyId, target,
-                move.Via is { } via ? world.RegionIndexOf(via) : -1),
+                move.Via is { } via ? world.RegionIndexOf(via) : -1, move.FixedPath),
         ArmyHaltCommand halt => new SavedArmyManeuver(SavedArmyManeuverKind.Halt, halt.ArmyId),
         ArmyPursueCommand pursue => new SavedArmyManeuver(SavedArmyManeuverKind.Pursue, pursue.ArmyId, pursue.TargetArmyId),
         _ => null,
@@ -69,7 +71,7 @@ public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int 
         SavedArmyManeuverKind.March => new ArmyMoveCommand
         {
             Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army,
-            Target = world.RegionData(Target).Id, Via = Via >= 0 ? world.RegionData(Via).Id : null,
+            Target = world.RegionData(Target).Id, Via = Via >= 0 ? world.RegionData(Via).Id : null, FixedPath = FixedPath,
         },
         SavedArmyManeuverKind.Halt => new ArmyHaltCommand
         {
@@ -82,6 +84,9 @@ public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int 
         _ => throw new InvalidDataException("Unknown saved army order."),
     };
 }
+
+/// <summary>The untraveled part of a march set aside for a supply stop.</summary>
+public sealed record SavedSupplyMarch(int Army, int Camp, IReadOnlyList<int> Path);
 
 public enum BattleReviewCommanderStatus : byte { None, Killed, Captured, Escaped }
 
@@ -116,8 +121,8 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain queued army orders.</summary>
-    public const int Version = ArmyManeuversVersion;
+    /// <summary>The latest save envelope, which can retain routes interrupted by supply stops.</summary>
+    public const int Version = SupplyMarchesVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -126,6 +131,7 @@ public static class CampaignSaveFile
     private const int BattleResultsVersion = 6;
     private const int BattleReviewsVersion = 7;
     private const int ArmyManeuversVersion = 8;
+    private const int SupplyMarchesVersion = 9;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -141,7 +147,10 @@ public static class CampaignSaveFile
         }
 
         writer.WriteUInt32(Magic);
-        int version = extras.ArmyManeuvers is { Count: > 0 } ? ArmyManeuversVersion
+        bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
+            || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
+        int version = hasSupplyRoutes ? SupplyMarchesVersion
+            : extras.ArmyManeuvers is { Count: > 0 } ? ArmyManeuversVersion
             : extras.BattleReviews is { Count: > 0 } ? BattleReviewsVersion
             : extras.BattleResults is { Count: > 0 } ? BattleResultsVersion
             : extras.Conversations is { Count: > 0 } ? ConversationVersion
@@ -211,7 +220,11 @@ public static class CampaignSaveFile
         }
         if (version >= ArmyManeuversVersion)
         {
-            WriteArmyManeuvers(writer, extras.ArmyManeuvers!);
+            WriteArmyManeuvers(writer, extras.ArmyManeuvers ?? Array.Empty<SavedArmyManeuver>(), version >= SupplyMarchesVersion);
+        }
+        if (version >= SupplyMarchesVersion)
+        {
+            WriteSupplyMarches(writer, extras.SupplyMarches ?? Array.Empty<SavedSupplyMarch>());
         }
         world.Save(writer);
         return writer.ToArray();
@@ -260,6 +273,7 @@ public static class CampaignSaveFile
         IReadOnlyList<SavedBattleResult>? battleResults = null;
         List<SavedBattleReview>? battleReviews = null;
         List<SavedArmyManeuver>? armyManeuvers = null;
+        List<SavedSupplyMarch>? supplyMarches = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -300,7 +314,11 @@ public static class CampaignSaveFile
             }
             if (header.Version >= ArmyManeuversVersion)
             {
-                armyManeuvers = ReadArmyManeuvers(reader);
+                armyManeuvers = ReadArmyManeuvers(reader, header.Version >= SupplyMarchesVersion);
+            }
+            if (header.Version >= SupplyMarchesVersion)
+            {
+                supplyMarches = ReadSupplyMarches(reader);
             }
 
             world.Load(reader);
@@ -327,7 +345,8 @@ public static class CampaignSaveFile
                 .OrderBy(report => report.Tick).ToList();
         }
         return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations,
-            battleResults, battleReviews, armyManeuvers?.Where(order => ValidArmyManeuver(world, order)).ToArray()), world, setup);
+            battleResults, battleReviews, armyManeuvers?.Where(order => ValidArmyManeuver(world, order)).ToArray(),
+            supplyMarches?.Where(plan => ValidSupplyMarch(world, plan)).ToArray()), world, setup);
     }
 
     private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
@@ -430,7 +449,7 @@ public static class CampaignSaveFile
         }
     }
 
-    private static void WriteArmyManeuvers(SimWriter writer, IReadOnlyList<SavedArmyManeuver> orders)
+    private static void WriteArmyManeuvers(SimWriter writer, IReadOnlyList<SavedArmyManeuver> orders, bool fixedPaths)
     {
         writer.WriteInt32(orders.Count);
         foreach (SavedArmyManeuver order in orders)
@@ -439,10 +458,12 @@ public static class CampaignSaveFile
             writer.WriteInt32(order.Army);
             writer.WriteInt32(order.Target);
             writer.WriteInt32(order.Via);
+            if (fixedPaths)
+                WriteMarchPath(writer, order.FixedPath ?? Array.Empty<int>());
         }
     }
 
-    private static List<SavedArmyManeuver> ReadArmyManeuvers(SimReader reader)
+    private static List<SavedArmyManeuver> ReadArmyManeuvers(SimReader reader, bool fixedPaths)
     {
         int count = ReadCount(reader);
         if (count > reader.Remaining / (sizeof(byte) + 3 * sizeof(int)))
@@ -451,8 +472,10 @@ public static class CampaignSaveFile
         var orders = new List<SavedArmyManeuver>(count);
         for (int i = 0; i < count; i++)
         {
-            orders.Add(new SavedArmyManeuver((SavedArmyManeuverKind)reader.ReadByte(),
-                reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+            var order = new SavedArmyManeuver((SavedArmyManeuverKind)reader.ReadByte(),
+                reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            int[]? route = fixedPaths ? ReadMarchPath(reader) : null;
+            orders.Add(route is { Length: > 0 } ? order with { FixedPath = route } : order);
         }
         return orders;
     }
@@ -461,11 +484,61 @@ public static class CampaignSaveFile
         world.ArmyById(order.Army) is { IsAlive: true } && order.Kind switch
         {
             SavedArmyManeuverKind.March => (uint)order.Target < (uint)world.RegionCount
-                && (order.Via == -1 || (uint)order.Via < (uint)world.RegionCount),
+                && (order.Via == -1 || (uint)order.Via < (uint)world.RegionCount)
+                && (order.FixedPath is not { } path || (order.Via == -1 && ValidMarchPath(world, path) && path[^1] == order.Target)),
             SavedArmyManeuverKind.Halt => true,
             SavedArmyManeuverKind.Pursue => world.ArmyById(order.Target) is { IsAlive: true },
             _ => false,
         };
+
+    private static void WriteSupplyMarches(SimWriter writer, IReadOnlyList<SavedSupplyMarch> plans)
+    {
+        writer.WriteInt32(plans.Count);
+        foreach (SavedSupplyMarch plan in plans)
+        {
+            writer.WriteInt32(plan.Army);
+            writer.WriteInt32(plan.Camp);
+            WriteMarchPath(writer, plan.Path);
+        }
+    }
+
+    private static List<SavedSupplyMarch> ReadSupplyMarches(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > reader.Remaining / (3 * sizeof(int)))
+            throw new InvalidDataException("The save has a truncated list of supply stops.");
+
+        var plans = new List<SavedSupplyMarch>(count);
+        for (int i = 0; i < count; i++)
+            plans.Add(new SavedSupplyMarch(reader.ReadInt32(), reader.ReadInt32(), ReadMarchPath(reader)));
+        return plans;
+    }
+
+    private static void WriteMarchPath(SimWriter writer, IReadOnlyList<int> path)
+    {
+        writer.WriteInt32(path.Count);
+        foreach (int region in path)
+            writer.WriteInt32(region);
+    }
+
+    private static int[] ReadMarchPath(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > reader.Remaining / sizeof(int))
+            throw new InvalidDataException("The save has a truncated march route.");
+
+        var path = new int[count];
+        for (int i = 0; i < count; i++)
+            path[i] = reader.ReadInt32();
+        return path;
+    }
+
+    private static bool ValidSupplyMarch(CampaignWorld world, SavedSupplyMarch plan) =>
+        world.ArmyById(plan.Army) is { IsAlive: true } && (uint)plan.Camp < (uint)world.RegionCount
+        && ValidMarchPath(world, plan.Path);
+
+    private static bool ValidMarchPath(CampaignWorld world, IReadOnlyList<int> path) =>
+        path.Count > 0 && path.Count <= 2 * world.RegionCount && path.All(region => (uint)region < (uint)world.RegionCount);
 
     private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports)
     {

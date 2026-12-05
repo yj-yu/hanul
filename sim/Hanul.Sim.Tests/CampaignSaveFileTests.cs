@@ -137,7 +137,7 @@ public sealed class CampaignSaveFileTests
 
         byte[] file = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], ArmyManeuvers: queued), world);
         var loaded = CampaignSaveFile.Restore(Content.Value, file);
-        Assert.Equal(CampaignSaveFile.Version, loaded.Header.Version);
+        Assert.Equal(8, loaded.Header.Version);
         Assert.Equal(queued, loaded.Extras.ArmyManeuvers);
         Assert.Equal(Hash(world), Hash(loaded.World));
         var original = new Simulation<CampaignWorld>(world);
@@ -150,6 +150,46 @@ public sealed class CampaignSaveFileTests
 
         Assert.Equal(original.Step(), restored.Step());
         Assert.Equal(destination, loaded.World.ArmyById(army.Id)!.Path.Last());
+    }
+
+    [Fact]
+    public void SupplyStopAndQueuedResumeKeepTheExactRoadAfterSaving()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 17);
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Army army = world.Armies.First(item => item.Faction == header.PlayerFaction && !item.Militia);
+        int camp = army.Node;
+        int waypoint = world.LinksOf(camp).First();
+        int[] route = world.LandRegions.Where(region => region != camp && region != waypoint)
+            .Select(region => world.MarchThrough(army, camp, waypoint, region)?.Path)
+            .First(path => path is { Count: > 1 } && world.CanResumeMarch(army, path)
+                && !path.SequenceEqual(world.FindPath(army, camp, path[^1]) ?? []))!.ToArray();
+        var parked = new SavedSupplyMarch(army.Id, camp, route);
+
+        byte[] stoppedFile = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], SupplyMarches: [parked]), world);
+        var stopped = CampaignSaveFile.Restore(Content.Value, stoppedFile);
+        Assert.Equal(9, stopped.Header.Version);
+        Assert.Empty(stopped.Extras.ArmyManeuvers!);
+        SavedSupplyMarch restoredPlan = Assert.Single(stopped.Extras.SupplyMarches!);
+        Assert.Equal(army.Id, restoredPlan.Army);
+        Assert.Equal(camp, restoredPlan.Camp);
+        Assert.Equal(route, restoredPlan.Path.ToArray());
+        Assert.Equal(stoppedFile, CampaignSaveFile.Write(stopped.Header, stopped.Extras, stopped.World));
+
+        var pending = new SavedArmyManeuver(SavedArmyManeuverKind.March, army.Id, route[^1], FixedPath: restoredPlan.Path);
+        byte[] resumedFile = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], ArmyManeuvers: [pending]), stopped.World);
+        var resumed = CampaignSaveFile.Restore(Content.Value, resumedFile);
+        Assert.Equal(9, resumed.Header.Version);
+        Assert.Empty(resumed.Extras.SupplyMarches!);
+        SavedArmyManeuver restoredOrder = Assert.Single(resumed.Extras.ArmyManeuvers!);
+        Assert.Equal(route, restoredOrder.FixedPath!.ToArray());
+        var simulation = new Simulation<CampaignWorld>(resumed.World);
+        simulation.Submit(restoredOrder.Command(resumed.World, header.PlayerFaction, 0));
+        simulation.Step();
+
+        Army moving = resumed.World.ArmyById(army.Id)!;
+        Assert.Equal(waypoint, moving.EdgeTo);
+        Assert.Equal(route.Skip(1), moving.Path.Skip(moving.Path.Count == route.Length ? 1 : 0));
     }
 
     [Fact]
