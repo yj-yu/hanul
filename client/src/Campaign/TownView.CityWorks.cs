@@ -56,7 +56,7 @@ public sealed partial class TownView
         }
         _yardProgress = progress;
         string? notice = opening && _yardOpening is { } completed
-            ? Loc.F("{0} 준공 / 새 일터를 열었습니다", WorkName((CityWorkKind)completed.Amount, completed.Value))
+            ? Loc.F("{0} 준공 / 기념 등불을 밝혔습니다", WorkName((CityWorkKind)completed.Amount, completed.Value))
             : project is not null ? ProgressNotice(project) : null;
         _cityWorkNotice = notice is not null ? Loc.F("E 건설 장부 / {0}", notice) : null;
         if (!rebuild)

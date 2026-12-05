@@ -1745,15 +1745,24 @@ public partial class TownView : Node2D
             : _atGate
                 ? "E " + Loc.T("들판")
                 : null;
-        string? streetNotice = text is null && _nearNpc is null ? NearbyReliefCargo() ?? NearbyCityWork() : null;
-        text ??= streetNotice;
+        string? workNotice = null;
+        if (text is null && _nearNpc is null)
+        {
+            text = NearbyReliefCargo();
+            if (text is null)
+            {
+                workNotice = NearbyCityWork();
+                text = workNotice;
+            }
+        }
         if (InnOpen || Chatting)
         {
             _townActionCaption!.Hide();
         }
         else if (text is not null)
         {
-            ShowTownAction(text, ToView(_hero) - new Vector2(0f, SpriteSize + 2f));
+            bool below = workNotice is not null;
+            ShowTownAction(text, ToView(_hero) + new Vector2(0f, below ? 4f : -(SpriteSize + 2f)), below);
         }
         else
         {

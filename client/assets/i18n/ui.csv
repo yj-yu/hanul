@@ -5474,7 +5474,7 @@ F8:전장 시점,F8:Camera angle
 방향 전환,Turn
 "이 부대의 대기 중인 행군, 정지, 추격 명령을 취소합니다.","Cancel this army's queued march, halt, and pursuit orders."
 대기 중인 부대 명령을 취소했습니다.,Queued army orders canceled.
-{0} 준공 / 새 일터를 열었습니다,{0} complete / The new workplace is open
+{0} 준공 / 기념 등불을 밝혔습니다,{0} complete / The lanterns are lit
 {0} 공사 {1}% / 일손을 기다리는 중,{0} construction {1}% / Waiting for workers
 {0} 공사 {1}% / {2} 부족,{0} construction {1}% / Short of {2}
 {0} 공사 {1}%,{0} construction {1}%
