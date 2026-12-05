@@ -1357,7 +1357,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 계절: {0},Season: {0}
 계절이 바뀔 때,A new season
 계책,Stratagems
-계책:,Stratagems:
 계책과 소문,Stratagems and rumours
 계책력이 모자라다,Not cunning enough
 계책을 꾸미기 시작했다. 무르익으면 기별이 온다.,The scheme is under way. Word will come when it's ripe.
@@ -1587,7 +1586,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 군주의 핏줄이거나 같은 가문이어야 후계가 된다,An heir must be of the ruler's blood or house
 군주의 호감 {0},Ruler's opinion {0}
 군주의 혼인은 나라의 일이다,The ruler's marriage is a matter of state
-굳건,Steady
 굶김,none
 궁정,Court
 궁정 사건,Court event
@@ -2017,7 +2015,6 @@ E {0}에게 인사한다,E Greet {0}
 동맹,Alliance
 동맹 파기,Break alliance
 동맹: ,Allies: 
-동요,Wavering
 동쪽,east
 "두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G, F, H, B).","Two peoples' armies meet on one field. Ride your general yourself (WASD) and order your squads (1-9, G, F, H, B)."
 두 마리 다 투계판에서 {0}번 넘게 이겨야 짝지을 수 있다,Both birds must have won more than {0} fights in the pit
@@ -5215,3 +5212,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 적군  {0},Enemy  {0}
 지금 결과를 계산하고 전투를 끝낸다.,Resolve the battle now.
 직접 지휘 없이 전투 결과를 계산한다.,Resolve the battle without taking command.
+계책과 피격 기록,Stratagems and hits
+출전한 편대,Deployed squads
+편대별 피해,Squad losses
+굳건,Steady
+동요,Wavering
