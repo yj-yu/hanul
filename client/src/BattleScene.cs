@@ -20,6 +20,7 @@ public partial class BattleScene : Node2D
 {
     public const int PixelsPerTile = 16;
     private const float FootSoldierDisplayScale = 0.66f;
+    private const float CommanderDisplayScale = 0.60f;
     private static readonly Vector2[] PlayerCommanderBadgeOutline = [new(-5, -3), new(0, -6), new(5, -3), new(0, 4)];
     private static readonly Vector2[] PlayerCommanderBadgeFill = [new(-3, -2), new(0, -4), new(3, -2), new(0, 2)];
     private Vector2? _playerCommanderBadgeAt;
@@ -1527,12 +1528,12 @@ public partial class BattleScene : Node2D
                 }
 
                 float markerScale = perspective ? Mathf.Clamp(relief!.PerspectiveScaleAt(p), 0.35f, 1.4f) : 1f;
-                float hud = -(directional is null ? 30f : 40f) * FootSoldierDisplayScale;
+                float hud = -(directional is null ? 30f : 40f) * CommanderDisplayScale;
                 bool terrainTroop = sheet is not null && UsesTerrainDepth(p);
                 if (terrainTroop)
                 {
                     Rect2 region = directional is null ? _sprites.FrameRect(frame) : _sprites.FrameRect(frame, sheet!, look);
-                    relief!.AddTerrainTroop(sheet!, region, p, faceRight, generalTint, FootSoldierDisplayScale, !general.IsAlive);
+                    relief!.AddTerrainTroop(sheet!, region, p, faceRight, generalTint, CommanderDisplayScale, !general.IsAlive);
                     p = relief.ProjectBattleFoot(p);
                 }
                 else if (relief is not null)
@@ -1567,7 +1568,7 @@ public partial class BattleScene : Node2D
 
                 if (!terrainTroop)
                 {
-                    DrawSprite(sheet, p, frame, faceRight, size, generalTint, directional is null ? -1 : look, FootSoldierDisplayScale);
+                    DrawSprite(sheet, p, frame, faceRight, size, generalTint, directional is null ? -1 : look, CommanderDisplayScale);
                 }
                 if (general.IsAlive)
                 {
