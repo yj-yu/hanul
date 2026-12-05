@@ -114,6 +114,7 @@ public sealed class SkillPathTests
         GeneralTraining before = Assert.IsType<GeneralTraining>(world.GeneralTrainingOf(general));
         Assert.Equal(kind, before.Technique.Skill.Kind);
         Assert.False(before.Learned);
+        Assert.Equal(0, before.Practice);
         IReadOnlyList<GeneralSkill> original = world.GeneralStatsFor(army).Skills;
         Assert.DoesNotContain(original, skill => skill.Id == before.Technique.Skill.Id);
         int practiceIndex = world.SkillIndex(before.PracticeSkill.Id);
@@ -127,7 +128,9 @@ public sealed class SkillPathTests
         army = world.ArmyById(army.Id)!;
         general = world.CharacterById(general.Id)!;
         soul = world.SoulOf(general.Id)!;
-        Assert.False(world.GeneralTrainingOf(general)!.Learned);
+        GeneralTraining restoredPractice = world.GeneralTrainingOf(general)!;
+        Assert.False(restoredPractice.Learned);
+        Assert.Equal(restoredPractice.RequiredPractice - 1, restoredPractice.Practice);
         int player = CampaignWorld.HeroPlayerId(general.Id);
         world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = general.Id }]);
         Assert.True(world.IsHero(general.Id));
@@ -140,6 +143,7 @@ public sealed class SkillPathTests
 
         GeneralTraining learned = world.GeneralTrainingOf(general)!;
         Assert.True(learned.Learned);
+        Assert.True(learned.Practice >= learned.RequiredPractice);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned
             && e.CharacterA == general.Id && e.TechniqueName == learned.Technique.Skill.Names);
         world.ClearEvents();
