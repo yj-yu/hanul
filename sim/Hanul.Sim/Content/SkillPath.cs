@@ -59,7 +59,18 @@ public sealed record SkillPathDef
     /// <summary>The touch the path adds at the top rank.</summary>
     public SkillFlourish Flourish { get; init; }
 
+    public TrainingTechniqueDef? Technique { get; init; }
+
     public bool Fits(GeneralSkillKind kind) => Kinds.Count == 0 || Kinds.Contains(kind);
+}
+
+/// <summary>A signature battle skill learned through a matching campaign aptitude.</summary>
+public sealed record TrainingTechniqueDef
+{
+    public required ContentId PracticeSkill { get; init; }
+    public required int RequiredLevel { get; init; }
+    public required GeneralSkill Skill { get; init; }
+    public required LocalizedText TrainingHint { get; init; }
 }
 
 /// <summary>Turns a culture skill along a path.</summary>

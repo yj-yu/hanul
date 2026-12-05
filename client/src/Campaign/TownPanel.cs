@@ -22,6 +22,7 @@ public partial class TownPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 14;
     private const int MarketShiftRow = int.MaxValue;
+    private const int GeneralTechniqueRow = int.MaxValue - 1;
 
     private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨"), Loc.T("소식") };
 
@@ -992,6 +993,16 @@ public partial class TownPanel : Panel
     private void CollectSkills(CampaignWorld world, Character hero)
     {
         CollectTeaHouseLesson(world, hero);
+        if (world.GeneralTrainingOf(hero) is { } training)
+        {
+            int required = training.Technique.RequiredLevel;
+            string rank = $"{Math.Min(training.Level, required)}/{required}";
+            string status = training.Learned ? Loc.T("습득") : training.PracticeSkill.Names.Local();
+            Row(GeneralTechniqueRow, training.Learned ? UiPalette.Cream : UiPalette.CreamLo,
+                training.Technique.Skill.Names.Local(), rank, status, string.Empty,
+                training.Technique.Skill.Description?.Local() ?? string.Empty);
+        }
+
         IReadOnlyList<SkillDef> skills = world.SkillList;
         LifeRecord? record = world.LifeOf(hero.Id);
         for (int i = 0; i < skills.Count; i++)
@@ -1117,11 +1128,28 @@ public partial class TownPanel : Panel
                 return Loc.T("고을 사람들도 저마다 직업을 얻고, 시험을 보고, 가게를 연다. 오랜만에 돌아오면 그새 달라진 것이 보인다.");
             case Page.Skills when row == TeaHouseLessonRow && _teaHouseOffer is { } lesson:
                 return TeaHouseLessonDetail(world, lesson);
+            case Page.Skills when row == GeneralTechniqueRow && world.GeneralTrainingOf(hero) is { } training:
+                return GeneralTechniqueDetail(training);
             case Page.Skills:
                 return Loc.T("지난 일: ") + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
             default:
                 return string.Empty;
         }
+    }
+
+    private static string GeneralTechniqueDetail(GeneralTraining training)
+    {
+        if (!training.Learned)
+        {
+            string requirement = training.Level >= training.Technique.RequiredLevel
+                ? Loc.F("{0} 수련을 한 번 더 하면 배운다.", training.PracticeSkill.Names.Local())
+                : Loc.F("기질에 맞는 기술. {0} {1}단에 익힌다.", training.PracticeSkill.Names.Local(), training.Technique.RequiredLevel);
+            return $"{requirement} {training.Technique.TrainingHint.Local()}";
+        }
+
+        return training.Replaces is { } replaced
+            ? Loc.F("습득 완료. 전투에서 {0}번 칸의 ‘{1}’ 대신 쓴다.", training.Slot + 1, replaced.Names.Local())
+            : Loc.F("습득 완료. 전투에서 {0}번 칸에 들어간다.", training.Slot + 1);
     }
 
     private static ContentId GamblingId(CampaignWorld world)
