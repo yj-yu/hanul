@@ -366,7 +366,7 @@ public partial class TownView : Node2D
             Vector2 localPoint = pointer;
             _hoverNpc = Inside ? null : NpcAtView(localPoint);
             bool live = Inside ? KeeperAtPointer(localPoint) is not null
-                : _hoverNpc is not null || VenueAtView(localPoint) is not null || TideStaffAtPointer(localPoint);
+                : _hoverNpc is not null || VenueAtView(localPoint) is not null || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint);
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
@@ -454,6 +454,12 @@ public partial class TownView : Node2D
             return;
         }
 
+        if (CityWorkAtPointer(local))
+        {
+            WalkToCityWork();
+            return;
+        }
+
         Vector2I tile = TileOf(at);
         _pendingGate = _plan.InBounds(tile.X, tile.Y) && _plan[tile.X, tile.Y] == TownTile.Gate;
         WalkTo(at);
@@ -488,6 +494,7 @@ public partial class TownView : Node2D
         _pendingBoard = false;
         _pendingTideStaff = false;
         _pendingSpot = null;
+        _pendingCityWorkSite = null;
         _stuck = 0;
     }
 
@@ -555,7 +562,7 @@ public partial class TownView : Node2D
         _walkPath.Add(goal);
     }
 
-    /// <summary>The click's goal is reached: go through the door, out the gate, or greet whoever was clicked.</summary>
+    /// <summary>Performs the chosen interaction if the clicked destination is still available.</summary>
     private void Arrive()
     {
         Placed? door = _pendingDoor;
@@ -565,6 +572,7 @@ public partial class TownView : Node2D
         bool board = _pendingBoard;
         bool tideStaff = _pendingTideStaff;
         TownSpot? spot = _pendingSpot;
+        Vector2? cityWorkSite = _pendingCityWorkSite;
         ClearWalk();
         if (Inside)
         {
@@ -578,6 +586,9 @@ public partial class TownView : Node2D
         }
 
         UpdatePrompts();
+        if (cityWorkSite is { } site && _cityWorkSite == site && OpenNearbyCityWork())
+            return;
+
         if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot) || (tideStaff && _atTideStaff))
         {
             Interact();
@@ -1825,9 +1836,9 @@ public partial class TownView : Node2D
             GameAudio.Play("select_001", -12f, 150);
             PersonMet?.Invoke(npc.Id);
         }
-        else if (_nearNpc is null && NearbyReliefCargo() is null && NearbyCityWork() is not null)
+        else if (_nearNpc is null && NearbyReliefCargo() is null)
         {
-            VenueEntered?.Invoke("city_works");
+            OpenNearbyCityWork();
         }
     }
 

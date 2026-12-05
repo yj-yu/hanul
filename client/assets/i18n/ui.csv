@@ -1723,6 +1723,8 @@ E {0}에게 인사한다,E Greet {0}
 나이,Age
 나이는 열여섯에서 예순 사이,Age must be between sixteen and sixty
 난세 24년. 조각을 쥔 자가 하늘을 묶는다.,The twenty-fourth year of Strife. Whoever holds the shards binds the sky.
+이슬,Iseul
+서,Seo
 난세 {0}년,Year {0} of Strife
 날물,Ebbing
 날조 명분,fabricated
@@ -5056,6 +5058,10 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 대기 {0}개,Waiting {0}
 건너는 중 {0}개,Crossing {0}
 {0} 우회 부대 {1}개 선택,Squads selected for {0} ({1})
+이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다.,Select a reserve from this sector. Redirect sends it to the highlighted sector.
+예비대 {0}번 선택,Reserve {0} selected
+{0}개 부대 경로 없음,No route for {0} squads
+이동 경로 없음,No route
 이미 성문 돌파를 지시한 부대입니다.,Those squads already have a gate assault order.
 "{0}개 부대 이동, {1}개는 경로 없음","{0} squads moving, {1} have no route"
 절벽 가장자리에서 멈춤,March stops at the cliff edge
@@ -5510,5 +5516,6 @@ F8:전장 시점,F8:Camera angle
 {0} 공사 {1}% / {2} 부족,{0} construction {1}% / Short of {2}
 {0} 공사 {1}%,{0} construction {1}%
 E 건설 장부 / {0},E Construction Ledger / {0}
-이슬,Iseul
-서,Seo
+M 부족 자재 시세,M Check material price
+M 건설 장부로,M Back to construction
+"{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}","{0} for construction, {1} per day, {2} in stock, {3} short"
