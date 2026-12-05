@@ -28,12 +28,34 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(original.World.Tick, readHeader.Tick);
         Assert.Equal("seoul", readHeader.Subtitle);
         Assert.Equal(new[] { "첫 줄", "둘째 줄" }, extras.Chronicle);
+        Assert.Null(extras.ChronicleLocations);
         Assert.Equal(Hash(original.World), Hash(restored.World));
 
         // Both go on with fresh AIs, as a loaded game does: the AIs keep no memory between ticks, so the two must not drift.
         Play(original, answered, days: 30);
         Play(restored, restoredAnswered, days: 30);
         Assert.Equal(Hash(original.World), Hash(restored.World));
+    }
+
+    [Fact]
+    public void ChronicleLocationsKeepTheirLinesWithoutChangingTheWorld()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 31);
+        var world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        var extras = new CampaignSaveExtras(["Arrival", "A conversation with no location", "Departure"], [],
+            ChronicleLocations: new Dictionary<int, int> { [2] = 0, [0] = 1 });
+
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var loaded = CampaignSaveFile.Restore(Content.Value, file);
+
+        Assert.Equal(11, loaded.Header.Version);
+        Assert.Equal(extras.Chronicle, loaded.Extras.Chronicle);
+        var locations = Assert.IsAssignableFrom<IReadOnlyDictionary<int, int>>(loaded.Extras.ChronicleLocations);
+        Assert.Equal(1, locations[0]);
+        Assert.False(locations.ContainsKey(1));
+        Assert.Equal(0, locations[2]);
+        Assert.Equal(Hash(world), Hash(loaded.World));
+        Assert.Equal(file, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
     }
 
     [Fact]
@@ -260,6 +282,13 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(10, planned.Header.Version);
         Assert.Equal(visit, planned.Extras.DojoVisit);
         Assert.Equal(beforeArrival, CampaignSaveFile.Write(planned.Header, planned.Extras, planned.World));
+
+        byte[] withChronicle = CampaignSaveFile.Write(header, new CampaignSaveExtras(["School found"], [],
+            RoadPlan: route, DojoVisit: visit, ChronicleLocations: new Dictionary<int, int> { [0] = destination }), world);
+        var plannedWithChronicle = CampaignSaveFile.Restore(Content.Value, withChronicle);
+        Assert.Equal(11, plannedWithChronicle.Header.Version);
+        Assert.Equal(visit, plannedWithChronicle.Extras.DojoVisit);
+        Assert.Equal(destination, plannedWithChronicle.Extras.ChronicleLocations![0]);
 
         byte[] unrelated = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], DojoVisit: visit), world);
         Assert.Null(CampaignSaveFile.Restore(Content.Value, unrelated).Extras.DojoVisit);

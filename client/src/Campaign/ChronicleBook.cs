@@ -132,13 +132,19 @@ public sealed class ChronicleBook
         return entry;
     }
 
-    /// <summary>Puts back lines from a save (plain text with the date inside).</summary>
-    public void AddSaved(IEnumerable<string> lines)
+    /// <summary>Puts back lines from a save with their known locations.</summary>
+    public void AddSaved(IReadOnlyList<string> lines, IReadOnlyDictionary<int, int>? locations)
     {
         ArgumentNullException.ThrowIfNull(lines);
-        foreach (string line in lines)
+        for (int i = 0; i < lines.Count; i++)
         {
-            _entries.Add(new ChronicleEntry { Tick = -1, FirstTick = -1, Text = line, Topic = ChronicleTopic.People, Weight = ChronicleWeight.Normal, Key = line });
+            string line = lines[i];
+            int region = locations?.GetValueOrDefault(i, -1) ?? -1;
+            _entries.Add(new ChronicleEntry
+            {
+                Tick = -1, FirstTick = -1, Text = line, Topic = ChronicleTopic.People,
+                Weight = ChronicleWeight.Normal, Key = line, Region = region,
+            });
         }
 
         _version++;

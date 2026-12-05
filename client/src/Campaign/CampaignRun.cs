@@ -90,7 +90,7 @@ public sealed partial class CampaignRun
         }
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
-        _chronicle.AddSaved(extras.Chronicle);
+        _chronicle.AddSaved(extras.Chronicle, extras.ChronicleLocations);
         RoadPlan = extras.RoadPlan;
         DojoVisit = extras.DojoVisit;
         AnnalsRunId = extras.AnnalsRunId;
@@ -164,12 +164,13 @@ public sealed partial class CampaignRun
                 _battleReviewsAwaited.ContainsKey(result.BattleId))).ToArray();
 
         SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
+        var (chronicle, chronicleLocations) = SavedChronicle();
 
         // A battle still running on a worker has no queued command, so it is fought after loading.
-        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), results.Select(result => result.BattleId).ToArray(),
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(chronicle, results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
-            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit), World);
+            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -298,15 +299,21 @@ public sealed partial class CampaignRun
     /// <summary>The hour part of a tick's date ("08시").</summary>
     public static string HourOf(int tick) => Loc.F("{0:00}시", tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
 
-    private List<string> SavedChronicle()
+    private (List<string> Lines, Dictionary<int, int> Locations) SavedChronicle()
     {
         var lines = new List<string>(_chronicle.Entries.Count);
+        var locations = new Dictionary<int, int>();
         foreach (ChronicleEntry entry in _chronicle.Entries)
         {
+            if ((uint)entry.Region < (uint)World.RegionCount)
+            {
+                locations.Add(lines.Count, entry.Region);
+            }
+
             lines.Add(entry.Tick < 0 ? entry.Shown : $"{Clock(entry.Tick)} {entry.Shown}");
         }
 
-        return lines;
+        return (lines, locations);
     }
 
     /// <summary>Writes an event into the chronicle, folding repeats and sorting it by topic and weight.</summary>
