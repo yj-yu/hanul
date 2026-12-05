@@ -11,6 +11,12 @@ public readonly record struct CityWorkMaterialNeed(CityWorkKind Kind, int Defini
     public long Shortage => Math.Max(0L, RequiredPerDay - OnHand);
 }
 
+/// <summary>The first full day's material needs for a queued work, in stock thousandths.</summary>
+public readonly record struct QueuedCityMaterialNeed(int Commodity, long RequiredPerDay, long OnHand, long EarlierWork)
+{
+    public long Shortage => Math.Max(0L, RequiredPerDay - Math.Max(0L, OnHand - EarlierWork));
+}
+
 /// <summary>
 /// The governor's orders for a town: works, offices, policies, taxes, the court's share, funding and guilds. A hero may
 /// give them for the town they govern or any town of the court they rule; a court for its own towns unless a hero
@@ -53,14 +59,7 @@ public sealed partial class CampaignWorld
 
         CityProject work = city.Projects[0];
         (var materials, _, int scale) = rules.WorkNeeds(city, work);
-        long perDay = 0;
-        foreach ((int material, int amount) in materials)
-        {
-            if (material == commodity && amount > 0)
-            {
-                perDay += (long)amount * 1000 * scale / 2 / Math.Max(1, work.Days);
-            }
-        }
+        long perDay = DailyWorkMaterial(materials, commodity, scale, work.Days);
         if (perDay <= 0)
         {
             return null;
@@ -69,6 +68,65 @@ public sealed partial class CampaignWorld
         int level = work.Kind == CityWorkKind.Level ? scale - 1 : work.Kind == CityWorkKind.Workshop ? 1 : 0;
         long remaining = Math.Max(0L, (long)work.DaysLeft * 1000 - work.Done);
         return new CityWorkMaterialNeed(work.Kind, work.Def, level, remaining, perDay, city.Stock[commodity]);
+    }
+
+    /// <summary>Plans from today's stock, estimating the remaining use of works ahead in the queue.</summary>
+    public IReadOnlyList<QueuedCityMaterialNeed> QueuedCityWorkNeeds(City city, CityProject project)
+    {
+        int index = city.Projects.IndexOf(project);
+        if (_cityRules is not { } rules || index <= 0)
+            return [];
+
+        var (materials, _, scale) = rules.WorkNeeds(city, project);
+        scale += EarlierWorkshopUpgrades(city, index, project);
+        var needs = new List<QueuedCityMaterialNeed>();
+        foreach (int commodity in materials.Select(material => material.Commodity).Distinct())
+        {
+            if ((uint)commodity >= (uint)city.Stock.Length)
+                continue;
+
+            long perDay = DailyWorkMaterial(materials, commodity, scale, project.Days);
+            if (perDay <= 0)
+                continue;
+
+            long earlier = 0;
+            for (int i = 0; i < index; i++)
+            {
+                CityProject ahead = city.Projects[i];
+                var (aheadMaterials, _, aheadScale) = rules.WorkNeeds(city, ahead);
+                aheadScale += EarlierWorkshopUpgrades(city, i, ahead);
+                long days = Math.Max(0L, (long)ahead.DaysLeft * 1000 - ahead.Done);
+                earlier += DailyWorkMaterial(aheadMaterials, commodity, aheadScale, ahead.Days) * days / 1000;
+            }
+            needs.Add(new QueuedCityMaterialNeed(commodity, perDay, city.Stock[commodity], earlier));
+        }
+        return needs;
+    }
+
+    private static long DailyWorkMaterial((int Commodity, int Amount)[] materials, int commodity, int scale, int days)
+    {
+        long perDay = 0;
+        foreach ((int material, int amount) in materials)
+        {
+            if (material == commodity && amount > 0)
+                perDay += (long)amount * 1000 * scale / 2 / Math.Max(1, days);
+        }
+        return perDay;
+    }
+
+    private static int EarlierWorkshopUpgrades(City city, int index, CityProject project)
+    {
+        if (project.Kind != CityWorkKind.Level)
+            return 0;
+
+        int levels = 0;
+        for (int i = 0; i < index; i++)
+        {
+            CityProject ahead = city.Projects[i];
+            if (ahead.Kind == CityWorkKind.Level && ahead.Target == project.Target)
+                levels++;
+        }
+        return levels;
     }
 
     /// <summary>Whether the player may run the region's town.</summary>
