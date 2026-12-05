@@ -116,7 +116,8 @@ public partial class FieldView : Control
     private Panel? _fieldActionCaption;
     private PanelContainer? _fieldActionKey;
     private Button? _fieldActionButton;
-    private (string? Text, bool Pointer) _fieldActionText;
+    private (string? Text, int? CatchPrice) _fieldActionText;
+    private Button? _sellCatchButton;
     private Key? _fieldActionCommand;
     private Vector2 _fieldActionSize;
     private (Vector2 Position, Vector2 Scale)? _fieldActionPlacement;
@@ -240,7 +241,6 @@ public partial class FieldView : Control
         _fieldActionButton.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("button_pressed"));
         _fieldActionButton.Pressed += ActivateFieldAction;
         _fieldActionCaption.AddChild(_fieldActionButton);
-        _fieldActionButton.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _fieldActionKey = Widgets.KeyCap("E");
         _fieldActionKey.Hide();
         _fieldActionCaption.AddChild(_fieldActionKey);
@@ -251,6 +251,12 @@ public partial class FieldView : Control
         _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _prompt.VerticalAlignment = VerticalAlignment.Center;
         _fieldActionCaption.AddChild(_prompt);
+        _sellCatchButton = HotkeyButtons.Make(Loc.T("잡은 것 판매"), keyCaption: "M");
+        _sellCatchButton.Name = "SellCatchAtGate";
+        _sellCatchButton.FocusMode = FocusModeEnum.None;
+        _sellCatchButton.Hide();
+        _sellCatchButton.Pressed += SellAtGate;
+        _fieldActionCaption.AddChild(_sellCatchButton);
         _fieldNotice = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
         _fieldNotice.Name = "FieldNotice";
         _fieldNotice.Hide();
@@ -273,6 +279,14 @@ public partial class FieldView : Control
     {
         ArgumentNullException.ThrowIfNull(run);
         bool sameRun = ReferenceEquals(_run, run);
+        if (!sameRun)
+        {
+            if (_run is not null)
+            {
+                _run.EventSeen -= OnFieldEvent;
+            }
+            run.EventSeen += OnFieldEvent;
+        }
         _run = run;
         _sprites = sprites;
         _shoreDepartureCard?.Close();
@@ -463,23 +477,35 @@ public partial class FieldView : Control
     }
 
     /// <summary>Sells the satchel's catch to the market of the town whose country the hero stands in.</summary>
+    internal bool CanSellAtGate => Active && Visible && AcceptsWorldInput && !InteractionOpen && !_postcardFrame
+        && _way < 0 && _hasTown && _gate.DistanceSquaredTo(_hero) < Reach * Reach
+        && _run is { AwaitingBattle: null, Hero: { } hero } run
+        && run.World.LocationOf(hero) == _region && run.World.SellCatchObstacle(hero) is null;
+
     private void SellAtGate()
     {
-        if (_run?.Hero is not { } hero)
+        if (!CanSellAtGate || _run is not { } run)
         {
             return;
         }
 
-        if (_run.World.SellCatchObstacle(hero) is { } why)
+        run.SellCatch();
+        if (!run.Time.Running)
         {
-            Toast(WildText.Obstacle(why));
-            return;
+            run.StepOnce(wait: false);
+        }
+    }
+
+    private void OnFieldEvent(CampaignEvent entry)
+    {
+        if (entry.Kind == CampaignEventKind.CatchSold && Active && Visible
+            && _run?.HeroId == entry.CharacterA && entry.Region == _region)
+        {
+            Toast(Loc.F("장터에 잡은 것을 넘겼다, 은 {0}", entry.Amount));
+            GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
         }
 
-        int worth = _run.World.CatchWorth(hero);
-        _run.SellCatch();
-        Toast(Loc.F("장터에 잡은 것을 넘겼다, 은 {0}", worth));
-        GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
+        OnWayEvent(entry);
     }
 
     public override void _Input(InputEvent @event)
@@ -1462,9 +1488,8 @@ public partial class FieldView : Control
             }
         }
 
-        _nearGate = _hasTown && _gate.DistanceTo(_hero) < 22;
+        _nearGate = _hasTown && _gate.DistanceSquaredTo(_hero) < Reach * Reach;
         string? text = null;
-        bool pointerAction = true;
         if (_nearSite is { } near)
         {
             Site site = _run!.World.Sites[near.Id];
@@ -1478,9 +1503,7 @@ public partial class FieldView : Control
         }
         else if (_nearGate)
         {
-            pointerAction = _run!.World.WayfarerOf(_run.HeroId) is not { Carried: > 0 };
-            text = pointerAction ? Loc.T("E 마을로 들어간다")
-                : Loc.F("E 마을로 들어간다, M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!));
+            text = Loc.T("E 마을로 들어간다");
         }
         else if (NearMemorial)
         {
@@ -1492,21 +1515,22 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        SetFieldAction(CardOpen || MemorialOpen || HuntOpen || ShoreDepartureOpen || travelling ? null : text, pointerAction);
+        int? catchPrice = CanSellAtGate ? _run.World.CatchWorth(_run.Hero!) : null;
+        SetFieldAction(InteractionOpen || travelling ? null : text, catchPrice);
     }
 
-    private void SetFieldAction(string? text, bool pointerAction = true)
+    private void SetFieldAction(string? text, int? catchPrice = null)
     {
         Panel panel = _fieldActionCaption!;
-        if (text is null || _postcardFrame)
+        if (text is null || _postcardFrame || !AcceptsWorldInput)
         {
             panel.Hide();
             return;
         }
 
-        if (_fieldActionText != (text, pointerAction))
+        if (_fieldActionText != (text, catchPrice))
         {
-            _fieldActionText = (text, pointerAction);
+            _fieldActionText = (text, catchPrice);
             const float maxWidth = 205f;
             const float inset = 6f;
             const int fontSize = PixelFont.SmallSize;
@@ -1520,7 +1544,7 @@ public partial class FieldView : Control
             }
 
             string caption = hasKey ? text[2..] : text;
-            _fieldActionCommand = hasKey && pointerAction ? (text[0] == 'R' ? Key.R : Key.E) : null;
+            _fieldActionCommand = hasKey ? (text[0] == 'R' ? Key.R : Key.E) : null;
             Button button = _fieldActionButton!;
             button.Visible = _fieldActionCommand.HasValue;
             button.AccessibilityName = caption;
@@ -1552,7 +1576,21 @@ public partial class FieldView : Control
                 key.Position = new Vector2(inset, Mathf.Round((height - key.Size.Y) / 2f) + 3f);
             }
             _prompt.Size = new Vector2(width, height);
-            panel.Size = new Vector2(width + keySpace + inset * 2f, height + 6f);
+            float panelWidth = width + keySpace + inset * 2f;
+            float topHeight = height + 6f;
+            Button sell = _sellCatchButton!;
+            sell.Visible = catchPrice.HasValue;
+            if (catchPrice is int price)
+            {
+                sell.Text = Loc.F("잡은 것 판매 (은 {0})", price);
+                sell.TooltipText = sell.Text;
+                panelWidth = Mathf.Max(panelWidth, sell.GetCombinedMinimumSize().X + inset * 2f);
+                sell.Position = new Vector2(inset, topHeight);
+                sell.Size = new Vector2(panelWidth - inset * 2f, sell.GetCombinedMinimumSize().Y);
+            }
+
+            button.Size = new Vector2(panelWidth, topHeight);
+            panel.Size = new Vector2(panelWidth, topHeight + (sell.Visible ? sell.Size.Y + 3f : 0f));
             _fieldActionSize = panel.Size;
         }
 

@@ -683,7 +683,7 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    internal void ToggleExplorationHelp(bool town, bool onRoad, bool camera)
+    internal void ToggleExplorationHelp(bool town, bool onRoad, bool camera, bool canSellCatch)
     {
         if (CloseHelp())
         {
@@ -702,7 +702,7 @@ public sealed partial class CampaignHud : Control
         Bind(9, camera ? town ? Loc.T("풍경 시점") : Loc.T("풍경 시점, 확대와 축소") : string.Empty,
             town ? "F7" : Loc.T("F7, 마우스 휠"));
         Bind(10, !town && !onRoad ? Loc.T("길잡이") : string.Empty, "G");
-        Bind(11, !town && !onRoad ? Loc.T("잡은 것 판매") : string.Empty, "M");
+        Bind(11, !town && canSellCatch ? Loc.T("잡은 것 판매") : string.Empty, "M");
         int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();
         float height = 37f + rows * ExplorationHelpRowHeight;
         _explorationHelp!.Size = new Vector2(ExplorationHelpWidth, height);

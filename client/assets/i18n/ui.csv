@@ -218,7 +218,6 @@ E {0} 쫓는다,E stalk the {0}
 E {0}에게 말을 건다,E talk to {0}
 "E 고른 물건 착용/해제  /  선물은 궁정 쪽에서 사람을 고르고 I  /  이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다  /  Tab 다음 쪽  /  C/Esc 닫기","E Wear/remove the item  /  To give a gift, pick someone on the Court page and press I  /  Victors take spoils, a ruler who takes a castle opens its vault, heirlooms pass to the head of the house  /  Tab Next page  /  C/Esc Close"
 E 마을로 들어간다,E enter the town
-"E 마을로 들어간다, M 잡은 것 팔기 (은 {0})","E enter the town, M sell the catch ({0} silver)"
 E 막다른 골목 끝을 살펴본다,E Search the end of the lane
 "E 맡기  /  X 포기  /  부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다  /  도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수  /  공적이 쌓이면 격이 오르고 봉토를 받는다  /  Tab 다음 쪽","E Take  /  X Give up  /  You must lead a band and serve this court or hold its contract  /  A hunt is done when the outlaws scatter, an expulsion when you stand in the land with no invaders left, a conquest when you stand there as it falls  /  Merit raises your rank and earns fiefs  /  Tab Next page"
 "E 맡기  /  X 포기  /  심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수  /  홀몸이면 지도 우클릭으로 이웃 고을로 간다  /  Tab 곁의 사람  /  C/Esc 닫기","E take  /  X abandon  /  a courier task is done by setting out from elsewhere and reaching the land, an escort by reaching it with enough men, an introduction by taking the person as a companion to the court's seat  /  alone, right-click the map to travel to a neighbouring town  /  Tab people  /  C/Esc close"
@@ -5321,3 +5320,4 @@ Ctrl+P로 범위 미리보기,Ctrl+P to preview range
 {0} 범위 미리보기,Previewing {0} range
 일시정지 중 클릭하면 범위를 고정한다,Click while paused to pin the range
 출전 기술,Battle skills
+잡은 것 판매 (은 {0}),Sell catch ({0} silver)
