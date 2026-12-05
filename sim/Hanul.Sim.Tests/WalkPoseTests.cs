@@ -42,6 +42,30 @@ public sealed class WalkPoseTests
     }
 
     [Fact]
+    public void AnIdleSpliceCannotLeaveAHeadAboveTheWalkingShoulders()
+    {
+        const int size = 40;
+        const int seam = 20;
+        byte[] idle = new byte[size * size];
+        byte[] walk = new byte[size * size];
+        for (int row = 10; row <= 37; row++)
+        {
+            for (int column = 10; column < 14; column++)
+            {
+                idle[row * size + column] = 1;
+                walk[row * size + column + 5] = 1;
+            }
+        }
+
+        Assert.False(WalkPose.KeepsUpperBodyConnected(idle, walk, size, seam));
+        Assert.True(WalkPose.KeepsUpperBodyConnected(walk, walk, size, seam));
+
+        byte[] accessory = (byte[])walk.Clone();
+        accessory[4 * size + 8] = 1;
+        Assert.True(WalkPose.KeepsUpperBodyConnected(accessory, walk, size, seam));
+    }
+
+    [Fact]
     public void ExtremeFiniteSamplesStayInsideTheWalkingColumns()
     {
         foreach (bool directional in new[] { false, true })
