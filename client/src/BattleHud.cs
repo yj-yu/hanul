@@ -18,6 +18,7 @@ public partial class BattleHud : Control
 
     private const int BarX = 30;
     private const int BarWidth = 92;
+    private const int SelectedBarWidth = 66;
 
     private static readonly Color MoraleHigh = UiPalette.Jade;
     private static readonly Color MoraleMid = UiPalette.Gold;
@@ -45,12 +46,15 @@ public partial class BattleHud : Control
 
         public required Label Count { get; init; }
         public required Label Alert { get; init; }
+        public required Label Selection { get; init; }
 
         public required PanelContainer Key { get; init; }
 
         public required ColorRect Strength { get; init; }
 
         public required ColorRect Morale { get; init; }
+        public required ColorRect StrengthTrack { get; init; }
+        public required ColorRect MoraleTrack { get; init; }
 
         public bool Selected { get; set; }
 
@@ -118,6 +122,8 @@ public partial class BattleHud : Control
 
             Card card = CardAt(shown);
             card.Grouped = false;
+            card.Selection.Hide();
+            SizeTracks(card, BarWidth);
             UnitType unit = world.UnitTypeOf(squad);
             bool isSelected = selected.Contains(squad.Id);
             card.Panel.Visible = true;
@@ -214,7 +220,8 @@ public partial class BattleHud : Control
             Card card = CardAt(shown);
             card.Grouped = true;
             card.Ids.Clear();
-            bool isSelected = false;
+            int selectedCount = 0;
+            int selectedFighting = 0;
             int alive = 0;
             int total = 0;
             int alerted = 0;
@@ -228,7 +235,12 @@ public partial class BattleHud : Control
             foreach (Squad squad in squads)
             {
                 card.Ids.Add(squad.Id);
-                isSelected |= selected.Contains(squad.Id);
+                if (selected.Contains(squad.Id))
+                {
+                    selectedCount++;
+                    if (squad.IsFighting)
+                        selectedFighting++;
+                }
                 alive += squad.Alive;
                 total += squad.SoldierCount;
                 if (IsRoutingOnField(squad))
@@ -259,6 +271,7 @@ public partial class BattleHud : Control
             }
             card.Panel.Visible = true;
             card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
+            bool isSelected = selectedCount > 0;
             if (card.Selected != isSelected || card.LastAlive < 0)
             {
                 card.Selected = isSelected;
@@ -270,6 +283,9 @@ public partial class BattleHud : Control
             card.Name.Text = Loc.Of(unit.Names);
             card.Alert.Visible = alerted + routing + escaped + wiped > 0;
             PresentAlert(card, routing > 0, alerted == 0 && routing == 0);
+            card.Selection.Visible = isSelected;
+            if (isSelected)
+                card.Selection.Text = $"{selectedCount}/{squads.Count}";
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
             {
@@ -285,6 +301,8 @@ public partial class BattleHud : Control
             }
 
             card.Panel.TooltipText = card.Name.Text + "\n" + Loc.F("교전 가능한 부대 {0}개 / 모두 {1}개", fighting, squads.Count);
+            if (isSelected)
+                card.Panel.TooltipText += "\n" + Loc.F("선택 {0}개 중 명령 가능 {1}개", selectedCount, selectedFighting);
             if (routing > 0)
                 card.Panel.TooltipText += "\n" + Loc.F("패주 중인 부대 {0}개", routing);
             if (alerted > 0)
@@ -294,9 +312,11 @@ public partial class BattleHud : Control
             if (wiped > 0)
                 card.Panel.TooltipText += "\n" + Loc.F("전멸한 부대 {0}개", wiped);
             morale = fighting > 0 ? morale / fighting : 0f;
-            card.Strength.Size = new Vector2(MathF.Round((BarWidth - 2) * alive / (float)Math.Max(1, total)), 2);
+            int barWidth = isSelected ? SelectedBarWidth : BarWidth;
+            SizeTracks(card, barWidth);
+            card.Strength.Size = new Vector2(MathF.Round((barWidth - 2) * alive / (float)Math.Max(1, total)), 2);
             card.Strength.Color = accent;
-            card.Morale.Size = new Vector2(MathF.Round((BarWidth - 2) * morale), 2);
+            card.Morale.Size = new Vector2(MathF.Round((barWidth - 2) * morale), 2);
             card.Morale.Color = morale > 0.5f ? MoraleMid.Lerp(MoraleHigh, (morale - 0.5f) * 2f) : MoraleLow.Lerp(MoraleMid, morale * 2f);
         }
 
@@ -331,6 +351,13 @@ public partial class BattleHud : Control
     {
         card.Alert.Text = routing ? "↓" : terminal ? "–" : "!";
         card.Alert.Modulate = terminal ? new Color(0.82f, 0.84f, 0.90f, 0.82f) : Colors.White;
+    }
+
+    private static void SizeTracks(Card card, int width)
+    {
+        Vector2 size = new(width, 4);
+        card.StrengthTrack.Size = size;
+        card.MoraleTrack.Size = size;
     }
 
     internal static bool IsRoutingOnField(Squad squad) => squad.State == SquadState.Routing && squad.Alive > 0;
@@ -414,14 +441,26 @@ public partial class BattleHud : Control
             key.Position = new Vector2(CardWidth - 14, 3);
             panel.AddChild(key);
 
-            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 15), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
+            Label selection = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX + SelectedBarWidth + 2, 13),
+                new Vector2(CardWidth - BarX - SelectedBarWidth - 6, 12), UiPalette.GoldHi, HorizontalAlignment.Right);
+            selection.Name = "GroupedSelectionCount";
+            selection.Hide();
+            panel.AddChild(selection);
+
+            var strengthTrack = new ColorRect { Position = new Vector2(BarX, 15), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore };
+            panel.AddChild(strengthTrack);
             var strength = new ColorRect { Position = new Vector2(BarX + 1, 16), Size = new Vector2(BarWidth - 2, 2), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(strength);
-            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 19), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
+            var moraleTrack = new ColorRect { Position = new Vector2(BarX, 19), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore };
+            panel.AddChild(moraleTrack);
             var morale = new ColorRect { Position = new Vector2(BarX + 1, 20), Size = new Vector2(BarWidth - 2, 2), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(morale);
 
-            _cards.Add(new Card { Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Strength = strength, Morale = morale });
+            _cards.Add(new Card
+            {
+                Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Selection = selection,
+                StrengthTrack = strengthTrack, Strength = strength, MoraleTrack = moraleTrack, Morale = morale,
+            });
 
         }
 

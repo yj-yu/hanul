@@ -2335,7 +2335,8 @@ public partial class BattleScene : Node2D
         UpdateOrderReview();
         bool hasCondition = _squadCondition is { Visible: true };
         _orderCaption!.Visible = open || !hasCondition;
-        _orderCaption.Text = _pendingMove ? Loc.T("이동, 경로 미리보기") : open ? SquadCountLabel(fighting) : Loc.T("부대를 고른다 ▸");
+        _orderCaption.Text = _pendingMove ? Loc.T("이동, 경로 미리보기") : !open ? Loc.T("부대를 고른다 ▸")
+            : fighting < _selectedSquads.Count ? Loc.F("{0}/{1}개 부대 지휘", fighting, _selectedSquads.Count) : SquadCountLabel(fighting);
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
