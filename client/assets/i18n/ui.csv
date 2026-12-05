@@ -266,7 +266,6 @@ K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)  /  상단�
 P 명분 전쟁,P claim war
 P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
-R 다시 길을 간다,R walk on
 여행 진행 {0}%,Journey progress {0}%
 R 큰 제례  /  ↑↓ 성지 고르기  /  P 순례  /  H 성전 선포  /  A 속죄  /  M 창세 이야기  /  B 깨진 밤의 기록  /  Tab 다음 쪽,R great rite  /  ↑↓ choose a holy site  /  P pilgrimage  /  H holy war  /  A atone  /  M creation story  /  B record of the breaking  /  Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
@@ -5269,3 +5268,5 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 "{0} 기상 예정, {1} 남음","Wake at {0}, {1} left"
 야영을 마쳤다. {0} 방면으로 이어 간다.,Camp is over. The road continues toward {0}.
 야영을 마쳤다. 상황을 살핀 뒤 길을 떠난다.,Camp is over. Check the road before setting out.
+본길로 돌아가는 중,Returning to the road
+시간을 재개하면 출발,Resume time to depart

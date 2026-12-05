@@ -17,7 +17,7 @@ public partial class FieldView
     {
         CampaignRun run = _run!;
         bool woke = run.ReadyAfterRoadWake;
-        if (_postcardFrame || !CanUseRoadWake || wake is null && !woke)
+        if (!CanUseRoadControls || wake is null && !woke)
         {
             _roadWakePanel?.Hide();
             return;
@@ -75,7 +75,7 @@ public partial class FieldView
         panel.Show();
     }
 
-    private bool CanUseRoadWake => Active && Visible && _way >= 0 && AcceptsWorldInput && !InteractionOpen
+    private bool CanUseRoadControls => !_postcardFrame && Active && Visible && _way >= 0 && AcceptsWorldInput && !InteractionOpen
         && _run is { AwaitingBattle: null };
 
     private void BuildRoadWakePanel()
@@ -109,7 +109,7 @@ public partial class FieldView
             Button button = Widgets.Button(text, Vector2.Zero, new Vector2(0, 16), small: true, primary: primary);
             button.Pressed += () =>
             {
-                if (button.Visible && CanUseRoadWake && _run is { } run)
+                if (button.Visible && CanUseRoadControls && _run is { } run)
                 {
                     action(run);
                 }
