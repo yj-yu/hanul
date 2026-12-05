@@ -22,6 +22,12 @@ public static class TimeText
         return seconds >= 60 ? Loc.F("하루 {0}분 {1}초", seconds / 60, seconds % 60) : Loc.F("하루 {0}초", seconds);
     }
 
+    internal static string Duration(long ticks)
+    {
+        long minutes = (ticks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+        return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
+    }
+
     /// <summary>The settings' name of what the clock stops for.</summary>
     public static string KindName(AutoPauseKind kind) => kind switch
     {

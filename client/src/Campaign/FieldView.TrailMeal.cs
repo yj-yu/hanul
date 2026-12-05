@@ -24,7 +24,8 @@ public partial class FieldView
 
     private void UpdateTrailMealButton(CampaignWorld world, Character hero)
     {
-        bool available = !InteractionOpen && world.IsHalted(hero) && world.TrailMealIngredients(hero, _way).Any();
+        bool available = !InteractionOpen && world.IsHalted(hero) && world.RoadRestUntil(hero) is null
+            && world.TrailMealIngredients(hero, _way).Any();
         if (_trailMealButton is null && available)
         {
             _trailMealButton = Widgets.Button(Loc.T("길 위의 끼니"), new Vector2(Width - 81, Height - 23),
@@ -34,9 +35,14 @@ public partial class FieldView
             _trailMealButton.Pressed += OpenTrailMeal;
             AddChild(_trailMealButton);
         }
-        if (_trailMealButton is { } button && button.Visible != available)
+        if (_trailMealButton is { } button)
         {
             button.Visible = available;
+            if (available)
+            {
+                float right = _roadWakePanel is { Visible: true } camp ? camp.Position.X : Width;
+                button.Position = new Vector2(right - button.Size.X - 7, Height - 23);
+            }
         }
     }
 

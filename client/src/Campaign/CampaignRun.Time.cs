@@ -8,31 +8,69 @@ public sealed partial class CampaignRun
 {
     private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _tideWait;
     private (int Hero, int Region, int Destination, int Until)? _readyRoadEbb;
-    private (int Hero, int Wake)? _roadWakeWait;
+    private RoadWakeLeg? _roadWakeWait;
+    private RoadWakeLeg? _finishedRoadWake;
+
+    private readonly record struct RoadWakeLeg(int Hero, int From, int To, int Wake);
 
     internal bool WaitingForRoadWake => _roadWakeWait.HasValue;
+    internal bool ReadyAfterRoadWake => _finishedRoadWake is { } rest && Time.PlayerPaused
+        && World.Tick == rest.Wake && StillOnWakeLeg(rest) && World.RoadRestUntil(Hero!) is null;
+    internal bool CanContinueAfterRoadWake => ReadyAfterRoadWake && !World.IsBusy(Hero!)
+        && World.WayfarerOf(HeroId) is not { Held: true } && AwaitingBattle is null;
 
     internal void WaitForRoadWake()
     {
-        if (Hero is not { } hero || World.RoadRestUntil(hero) is not int wake)
+        if (_roadWakeWait is not null || Hero is not { IsAlive: true, TravelTo: >= 0 } hero
+            || World.RoadRestUntil(hero) is not int wake)
         {
             return;
         }
 
         StopTideWait();
         StopBanditDusk();
-        _roadWakeWait = (hero.Id, wake);
+        StopTrainingWait();
+        _finishedRoadWake = null;
+        _roadWakeWait = new RoadWakeLeg(hero.Id, hero.Region, hero.TravelTo, wake);
         Time.Resume();
+    }
+
+    internal void ToggleRoadWakePause()
+    {
+        if (_roadWakeWait is not { } rest)
+        {
+            return;
+        }
+        if (!StillOnWakeLeg(rest) || World.RoadRestUntil(Hero!) != rest.Wake)
+        {
+            StopRoadWakeWait();
+            return;
+        }
+
+        Time.Toggle();
     }
 
     internal void StopRoadWakeWait()
     {
+        _finishedRoadWake = null;
         if (_roadWakeWait.HasValue)
         {
             _roadWakeWait = null;
             Time.Pause();
         }
     }
+
+    internal void ContinueAfterRoadWake()
+    {
+        if (CanContinueAfterRoadWake)
+        {
+            _finishedRoadWake = null;
+            Time.Resume();
+        }
+    }
+
+    private bool StillOnWakeLeg(RoadWakeLeg rest) => Hero is { IsAlive: true } hero
+        && hero.Id == rest.Hero && hero.Region == rest.From && hero.TravelTo == rest.To;
 
     internal int? RoadEbbDestination => _tideWait?.RoadTo;
     internal int? RoadEbbOpensAt => RoadEbbDestination is not null ? _tideWait?.OpensAt : null;
@@ -128,10 +166,17 @@ public sealed partial class CampaignRun
             }
         }
         CheckBanditDusk();
-        if (_roadWakeWait is { } rest && (Hero is not { IsAlive: true } rider || rider.Id != rest.Hero
-            || World.RoadRestUntil(rider) != rest.Wake))
+        if (_roadWakeWait is { } rest)
         {
-            StopRoadWakeWait();
+            bool sameLeg = StillOnWakeLeg(rest);
+            if (!sameLeg || World.RoadRestUntil(Hero!) != rest.Wake)
+            {
+                StopRoadWakeWait();
+                if (sameLeg && World.Tick == rest.Wake && World.RoadRestUntil(Hero!) is null)
+                {
+                    _finishedRoadWake = rest;
+                }
+            }
         }
         CheckTrainingWait();
         return true;
