@@ -10,8 +10,10 @@ public static class TownWalkDistance
             return 0f;
         }
 
-        // Keep a held-key collision step short after a long frame (four town pixels).
-        // Click movement still stops at its actual destination.
-        return Math.Min(speed * delta, heldDirection ? 4f : remaining);
+        // Collision is sampled at the end of each axis step. Bound both input modes
+        // to four town pixels (a quarter tile) after a long frame. Click movement
+        // must also stop at its actual waypoint; held input has no waypoint.
+        float limit = heldDirection ? 4f : Math.Min(4f, remaining);
+        return Math.Min(speed * delta, limit);
     }
 }

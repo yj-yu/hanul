@@ -203,7 +203,7 @@ public partial class CityPanel : Panel
     }
 
     /// <summary>Shows the town of a region, or tells the player there is none.</summary>
-    public void Open(CampaignRun run, int region)
+    public void Open(CampaignRun run, int region, bool showConstruction = false)
     {
         ArgumentNullException.ThrowIfNull(run);
         if (!ReferenceEquals(run, _run) || region != _region)
@@ -218,10 +218,10 @@ public partial class CityPanel : Panel
             run.EventSeen += ObserveFoodOrder;
         }
         _run = run;
-        if (region != _region)
+        if (region != _region || showConstruction)
         {
             _region = region;
-            Turn(_page);
+            Turn(showConstruction ? Page.Build : _page);
         }
 
         bool wasOpen = Visible && _tween is null;
