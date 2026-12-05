@@ -33,8 +33,10 @@ public partial class PeoplePanel
     private int _unreachableRoadStop = -1;
     private int? _builtEbbDestination;
     private int? _builtReadyEbbDestination;
-    private bool _builtEbbPaused;
-    private Label? _roadEbbCountdown;
+    private int? _builtSeasonalDestination;
+    private int? _builtReadySeasonalDestination;
+    private bool _builtRoadWaitPaused;
+    private Label? _roadWaitCountdown;
     private enum RoadChoice { Preview, Depart, WaitForEbb }
 
     internal void AttachRoadPlan(CampaignRun run)
@@ -63,10 +65,15 @@ public partial class PeoplePanel
             : null;
     }
 
-    private void StopRoadEbbWait() => _run?.ClearRoadEbb();
+    private void StopRoadWait()
+    {
+        _run?.ClearRoadEbb();
+        _run?.StopSeasonalRoadWait();
+    }
 
     public event Action<int>? RoadMapRequested;
     public event Action<int, bool, Action>? RoadDepartureRequested;
+    public event Action? SeasonalRoadWaitStarted;
     public event Action<int, IReadOnlyList<int>>? RoadPreviewRequested;
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
@@ -327,6 +334,21 @@ public partial class PeoplePanel
             RoadPreviewRequested?.Invoke(origin, stops);
         };
         entry.AddChild(pin);
+        if (run.SeasonalRoadDestination is not null || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
+            return;
+
+        Button wait = HotkeyButtons.Make(Loc.T("계절길이 열릴 때까지 기다리기"));
+        wait.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        wait.Pressed += () =>
+        {
+            if (available() && run.WaitForSeasonalRoad(destination))
+            {
+                PinRoad(run, hero, world.LocationOf(hero), [destination], null, _mapRoadSchool, _mapRoadVisitPerson);
+                SeasonalRoadWaitStarted?.Invoke();
+            }
+            Rebuild();
+        };
+        entry.AddChild(wait);
     }
 
     internal static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
@@ -380,6 +402,9 @@ public partial class PeoplePanel
         {
             run.ClearRoadEbb();
         }
+        if (run.SeasonalRoadDestination is int crossing && stops[0] != crossing)
+            run.StopSeasonalRoadWait();
+
         _pinnedRoad = (run, hero.Id, origin, stops, lead);
         if (school is { } selected)
             run.DojoVisit = new SavedDojoVisit(hero.Id, stops[^1], selected);
@@ -730,18 +755,21 @@ public partial class PeoplePanel
             : string.Join(" → ", plan.Stops.Skip(plan.Leg).Select(run.RegionName));
         Add(detail, UiPalette.Cream, wrap: true, entry: entry);
         int next = plan.Leg >= 0 ? plan.Stops[plan.Leg] : -1;
-        bool waiting = next >= 0 && run.RoadEbbDestination == next;
+        bool waitingSeasonal = next >= 0 && run.SeasonalRoadDestination == next;
+        bool waiting = waitingSeasonal || next >= 0 && run.RoadEbbDestination == next;
         bool ready = next >= 0 && run.ReadyRoadEbbDestination == next;
         bool floodRisk = ready && run.World.ForecastTidalDeparture(hero, next) is { FloodNow: true };
         bool seasonalClosure = next >= 0 && hero.TravelTo < 0 && run.World.TravelObstacle(hero, next) == "seasonal_crossing";
         bool interrupted = plan.Leg < 0 || seasonalClosure;
         int? waitedTicks = null;
+        bool canWaitForSeasonalRoad = false;
         CampaignWorld world = run.World;
         RoadLead? lead = _pinnedRoad!.Value.Lead;
         if (seasonalClosure)
         {
             if (world.ForecastSeasonalDeparture(hero, next) is int departure)
             {
+                canWaitForSeasonalRoad = departure > world.Tick;
                 Add(SeasonalDepartureText(run, departure, world.IsIceRoad(here, next)), UiPalette.GoldHi, wrap: true, entry: entry);
                 if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, departure) is { } forecast)
                 {
@@ -782,10 +810,14 @@ public partial class PeoplePanel
         }
         if (waiting)
         {
-            _roadEbbCountdown = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
-            _roadEbbCountdown.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            entry.AddChild(_roadEbbCountdown);
-            UpdateRoadEbbCountdown();
+            _roadWaitCountdown = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+            _roadWaitCountdown.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            entry.AddChild(_roadWaitCountdown);
+            UpdateRoadWaitCountdown();
+        }
+        else if (next >= 0 && run.ReadySeasonalRoadDestination == next)
+        {
+            Add(Loc.T("계절길이 열렸다. 이제 출발할 수 있다."), UiPalette.Jade, wrap: true, entry: entry);
         }
         else if (ready)
         {
@@ -815,11 +847,14 @@ public partial class PeoplePanel
             Button clock = HotkeyButtons.Make(paused ? Loc.T("대기 재개") : Loc.T("대기 잠시 멈추기"));
             clock.Pressed += () =>
             {
-                if (SamePlannedLeg() && run.RoadEbbDestination == next && run.Time.PlayerPaused == paused)
+                if (SamePlannedLeg() && StillWaiting() && run.Time.PlayerPaused == paused)
                 {
                     if (paused)
                     {
-                        run.ResumeRoadEbb(next);
+                        if (waitingSeasonal)
+                            run.ResumeSeasonalRoadWait(next);
+                        else
+                            run.ResumeRoadEbb(next);
                     }
                     else
                     {
@@ -830,16 +865,25 @@ public partial class PeoplePanel
             };
             actions.AddChild(clock);
 
-            Button cancel = HotkeyButtons.Make(Loc.T("물때 대기 취소"));
+            Button cancel = HotkeyButtons.Make(waitingSeasonal ? Loc.T("대기 취소") : Loc.T("물때 대기 취소"));
             cancel.Pressed += () =>
             {
-                if (run.RoadEbbDestination == next && SamePlannedLeg())
-                {
-                    StopRoadEbbWait();
-                }
+                if (StillWaiting() && SamePlannedLeg())
+                    StopRoadWait();
                 Rebuild();
             };
             actions.AddChild(cancel);
+        }
+        else if (canWaitForSeasonalRoad && !familyAway)
+        {
+            Button wait = HotkeyButtons.Make(Loc.T("계절길이 열릴 때까지 기다리기"));
+            wait.Pressed += () =>
+            {
+                if (SamePlannedLeg() && run.WaitForSeasonalRoad(next))
+                    SeasonalRoadWaitStarted?.Invoke();
+                Rebuild();
+            };
+            actions.AddChild(wait);
         }
         else if (next >= 0 && hero.TravelTo < 0 && run.World.TravelObstacle(hero, next) is null)
         {
@@ -870,6 +914,8 @@ public partial class PeoplePanel
                 actions.AddChild(wait);
             }
         }
+
+        bool StillWaiting() => waitingSeasonal ? run.SeasonalRoadDestination == next : run.RoadEbbDestination == next;
 
         bool SamePlannedLeg() =>
             _run == run && BookOpen && _page == RoadPage && hero.TravelTo < 0 && run.World.LocationOf(hero) == here
@@ -928,7 +974,7 @@ public partial class PeoplePanel
         Button clear = HotkeyButtons.Make(Loc.T("경로 지우기"));
         clear.Pressed += () =>
         {
-            StopRoadEbbWait();
+            StopRoadWait();
             if (run.DojoVisit is { } visit && plan.Stops[^1] == visit.Region)
                 run.DojoVisit = null;
             if (run.FamilyVisit is { } familyVisit && plan.Stops[^1] == familyVisit.Region)
@@ -1052,16 +1098,22 @@ public partial class PeoplePanel
         Loc.F("첫 구간 야영 포함, {0} {1:00}시까지 쉼",
             run.DayOf(overnight.Wake), overnight.Wake % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
 
-    private void UpdateRoadEbbCountdown()
+    private void UpdateRoadWaitCountdown()
     {
-        if (_roadEbbCountdown is not { } label || _run is not { RoadEbbOpensAt: int opens } run)
+        if (_roadWaitCountdown is not { } label || _run is not { } run
+            || (run.SeasonalRoadOpensAt ?? run.RoadEbbOpensAt) is not int opens)
         {
             return;
         }
 
         string duration = TimeText.Duration(Math.Max(0, opens - run.World.Tick));
-        string status = run.Time.PlayerPaused ? Loc.F("대기가 멈췄다. 썰물까지 {0} 남았다.", duration)
-            : Loc.F("썰물까지 {0} 남았다.", duration);
+        string status = (run.SeasonalRoadDestination.HasValue, run.Time.PlayerPaused) switch
+        {
+            (true, true) => Loc.F("대기가 멈췄다. 계절길이 열리기까지 {0} 남았다.", duration),
+            (true, false) => Loc.F("계절길이 열리기까지 {0} 남았다.", duration),
+            (false, true) => Loc.F("대기가 멈췄다. 썰물까지 {0} 남았다.", duration),
+            _ => Loc.F("썰물까지 {0} 남았다.", duration),
+        };
         if (label.Text != status)
         {
             label.Text = status;

@@ -984,6 +984,7 @@ public partial class CampaignScene : Node2D
         }
 
         if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null
+            && _run.ReadySeasonalRoadDestination is null
             && _encounterCard is not { Visible: true } && _supplyLineCard is not { IsOpen: true }
             && _townView is not { Active: true, InnOpen: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
         {
@@ -2226,6 +2227,7 @@ public partial class CampaignScene : Node2D
         _peoplePanel.RoadMapRequested += OpenRoadMap;
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
         _peoplePanel.RoadDepartureRequested += DepartPlannedRoad;
+        _peoplePanel.SeasonalRoadWaitStarted += () => _heroScreen?.Close();
         _peoplePanel.RoadFieldsRequested += EnterFields;
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
     }

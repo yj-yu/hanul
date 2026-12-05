@@ -91,7 +91,7 @@ public partial class PeoplePanel : Control
         }
 
         StopRoadAdvice();
-        StopRoadEbbWait();
+        StopRoadWait();
         Open(run, prepare: () =>
         {
             _page = RelationsPage;
@@ -127,7 +127,7 @@ public partial class PeoplePanel : Control
     public void Close()
     {
         StopRoadAdvice();
-        StopRoadEbbWait();
+        StopRoadWait();
         _returnToChronicle = null;
         _book!.Visible = false;
     }
@@ -192,23 +192,25 @@ public partial class PeoplePanel : Control
         }
 
         bool roadPage = _page == RoadPage;
-        bool waitingForEbb = roadPage && run.RoadEbbDestination is not null;
+        bool waitingForRoad = roadPage && (run.RoadEbbDestination is not null || run.SeasonalRoadDestination is not null);
         // Keep the active wait buttons in place while the countdown changes.
         bool hourChanged = run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
         bool familyVisitChanged = roadPage && (PinnedFamilyVisitChanged(run)
             || _mapRoadVisitPerson >= 0 && (FamilyVisitTown(run) != _builtFamilyVisitTown || Here(run) != _builtFamilyVisitOrigin));
-        bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
+        bool roadWaitChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
-            || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);
+            || _builtSeasonalDestination != run.SeasonalRoadDestination
+            || _builtReadySeasonalDestination != run.ReadySeasonalRoadDestination
+            || waitingForRoad && _builtRoadWaitPaused != run.Time.PlayerPaused);
         bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
             || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
-        if (hourChanged && !waitingForEbb || ebbChanged || familyActionSettled || familyVisitChanged)
+        if (hourChanged && !waitingForRoad || roadWaitChanged || familyActionSettled || familyVisitChanged)
         {
             Rebuild();
         }
         if (roadPage)
         {
-            UpdateRoadEbbCountdown();
+            UpdateRoadWaitCountdown();
         }
     }
 
@@ -237,7 +239,7 @@ public partial class PeoplePanel : Control
         if (_page != page)
         {
             StopRoadAdvice();
-            StopRoadEbbWait();
+            StopRoadWait();
         }
 
         _page = Math.Clamp(page, 0, FamilyPage);
@@ -272,8 +274,10 @@ public partial class PeoplePanel : Control
         _builtTick = _run.World.Tick;
         _builtEbbDestination = _run.RoadEbbDestination;
         _builtReadyEbbDestination = _run.ReadyRoadEbbDestination;
-        _builtEbbPaused = _run.Time.PlayerPaused;
-        _roadEbbCountdown = null;
+        _builtSeasonalDestination = _run.SeasonalRoadDestination;
+        _builtReadySeasonalDestination = _run.ReadySeasonalRoadDestination;
+        _builtRoadWaitPaused = _run.Time.PlayerPaused;
+        _roadWaitCountdown = null;
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);
