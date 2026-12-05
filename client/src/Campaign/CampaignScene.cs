@@ -3438,8 +3438,16 @@ public partial class CampaignScene : Node2D
         if (sheet is not null && _sprites is not null)
         {
             int size = _sprites.FrameSize;
-            // Use route progress at the base map scale, not the camera zoom or the chord to the current bend.
-            float walked = walking ? MapWalkDistance.AtProgress(_regionPixels[at].DistanceTo(_regionPixels[hero.TravelTo]), 1f, progress) : 0f;
+            // Follow the drawn road at base-map scale, including its bend, rather than its endpoint chord.
+            float walked = 0f;
+            if (walking)
+            {
+                Vector2 start = _regionPixels[at];
+                Vector2 end = _regionPixels[hero.TravelTo];
+                walked = _wayMarks?.BendOf(at, hero.TravelTo) is { } bend
+                    ? MapWalkDistance.AlongCurve(new(start.X, start.Y), new(bend.X, bend.Y), new(end.X, end.Y), progress)
+                    : MapWalkDistance.AtProgress(start.DistanceTo(end), 1f, progress);
+            }
             int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
             bool left = heading.X < 0;
