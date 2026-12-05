@@ -741,11 +741,12 @@ public partial class TitleScene : Node2D
             panel.Modulate = Colors.Transparent;
             artStack.AddChild(panel);
 
-            Label caption = Widgets.Text(lines[i], TextStyle.Title, new Vector2(78, 267),
+            Label caption = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(78, 264),
                 new Vector2(Width - 156, 46), UiPalette.Cream, HorizontalAlignment.Center);
             caption.AddThemeFontSizeOverride("font_size", 16);
             caption.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             caption.VerticalAlignment = VerticalAlignment.Center;
+            caption.Text = lines[i];
             caption.MouseFilter = Control.MouseFilterEnum.Ignore;
             caption.Modulate = Colors.Transparent;
             curtain.AddChild(caption);
