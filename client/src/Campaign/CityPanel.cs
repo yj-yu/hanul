@@ -73,6 +73,7 @@ public partial class CityPanel : Panel
     private Label? _detail;
     private Panel? _delivery;
     private Label? _deliveryLabel;
+    private Label? _deliveryStatus;
     private Button? _waitDelivery;
     private bool _marketRowsBuilt;
     private bool _buildRowsBuilt;
@@ -151,6 +152,10 @@ public partial class CityPanel : Panel
         _deliveryLabel.Name = "MarketDelivery";
         _deliveryLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _delivery.AddChild(_deliveryLabel);
+        _deliveryStatus = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, Vector2.Zero, UiPalette.Jade);
+        _deliveryStatus.Name = "MarketDeliveryStatus";
+        _deliveryStatus.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _delivery.AddChild(_deliveryStatus);
         _waitDelivery = HotkeyButtons.Make(Loc.T("입고 기다리기"));
         _waitDelivery.Alignment = HorizontalAlignment.Center;
         _waitDelivery.Name = "WaitMarketDelivery";
@@ -1143,6 +1148,7 @@ public partial class CityPanel : Panel
         {
             _detail.Text = office.Candidate + "\n" + _detail.Text;
         }
+        _detail.TooltipText = _delivery!.Visible ? _detail.Text : string.Empty;
 
         string common = governs ? GovernanceActions(world, city) : string.Empty;
         string footer = (_page switch
@@ -1211,11 +1217,8 @@ public partial class CityPanel : Panel
     private void SetMarketDelivery(CampaignWorld world, int commodity, CityWorkStockNeed? work = null)
     {
         CampaignRun run = _run!;
-        if (_deliveryCommodity != commodity && run.TrackedMarketDelivery(_region, _deliveryCommodity) is not null)
-        {
-            run.CancelMarketDeliveryWait(_region);
-        }
         _deliveryCommodity = commodity;
+        var wait = run.MarketDeliveryWaitAt(_region);
         int? tracked = run.TrackedMarketDelivery(_region, commodity);
         Passer? next = tracked is int id ? world.PasserById(id) : null;
         if (commodity >= 0 && tracked is null)
@@ -1231,56 +1234,86 @@ public partial class CityPanel : Panel
         }
 
         _deliveryPasser = next;
-        int? receipt = run.MarketDeliveryReceipt(_region, commodity);
-        bool show = next is not null || receipt.HasValue || work is { Shortage: > 0 };
-        bool waitButton = next is not null && run.CanWaitAtSettlement(_region)
-            && (_page != Page.Build || tracked.HasValue || work is { Shortage: > 0 });
+        var receipt = run.MarketDeliveryReceiptAt(_region);
+        string viewed = next is { } shipment ? MarketDeliveryEstimate(world, run, shipment, work) : string.Empty;
+        if (receipt is { } received && received.Commodity == commodity)
+            viewed = MarketDeliveryReceiptLine(world, received.Commodity, received.Units);
+        else if (viewed.Length == 0 && work is { Shortage: > 0 })
+            viewed = Loc.F("{0} 입고 예정 없음", world.CommodityList[commodity].Names.Local());
+
+        string status = string.Empty;
+        if (wait is { } waiting && (waiting.Commodity != commodity || next is null))
+        {
+            string goods = world.CommodityList[waiting.Commodity].Names.Local();
+            status = world.PasserById(waiting.Passer) is { } watched
+                ? Loc.F("{0} 입고 대기 중, 약 {1}시간", goods, MarketDeliveryHours(world, watched))
+                : Loc.F("{0} 입고를 기다리는 중", goods);
+        }
+        else if (receipt is { } previous && previous.Commodity != commodity)
+            status = MarketDeliveryReceiptLine(world, previous.Commodity, previous.Units);
+
+        bool waitButton = wait is not null || (next is not null && run.CanWaitAtSettlement(_region)
+            && (_page != Page.Build || work is { Shortage: > 0 }));
+        DrawMarketDelivery(viewed, status, waitButton, wait is not null);
+    }
+
+    private void DrawMarketDelivery(string viewed, string status, bool waitButton, bool waiting)
+    {
+        if (viewed.Length == 0 && status.Length > 0)
+            (viewed, status) = (status, string.Empty);
+        bool show = viewed.Length > 0;
+        bool twoLines = status.Length > 0;
         _delivery!.Visible = show;
         _waitDelivery!.Visible = waitButton;
-        _waitDelivery.Text = tracked is null ? Loc.T("입고 기다리기") : Loc.T("대기 취소");
-        float stripHeight = DeliveryHeight - 2;
+        _waitDelivery.Text = waiting ? Loc.T("대기 취소") : Loc.T("입고 기다리기");
+        float rowHeight = DeliveryHeight - 2;
         float labelWidth = PanelWidth - 28;
+        float buttonWidth = 0;
         if (waitButton)
         {
             Vector2 buttonSize = _waitDelivery.GetCombinedMinimumSize().Max(new Vector2(81f, 15f));
             _waitDelivery.Size = buttonSize;
-            stripHeight = Math.Max(stripHeight, buttonSize.Y + 4);
-            _waitDelivery.Position = new Vector2(PanelWidth - 24 - buttonSize.X, (stripHeight - buttonSize.Y) / 2);
-            labelWidth -= buttonSize.X + 6;
+            rowHeight = Math.Max(rowHeight, buttonSize.Y + 4);
+            _waitDelivery.Position = new Vector2(PanelWidth - 24 - buttonSize.X, (rowHeight - buttonSize.Y) / 2
+                + (twoLines && waiting ? rowHeight : 0));
+            buttonWidth = buttonSize.X + 6;
         }
+        float stripHeight = twoLines ? rowHeight * 2 : rowHeight;
         _delivery.Size = new Vector2(PanelWidth - 20, stripHeight);
-        _deliveryLabel!.Position = new Vector2(4, (stripHeight - 12) / 2);
-        _deliveryLabel.Size = new Vector2(labelWidth, 12);
+        _deliveryLabel!.Position = new Vector2(4, (rowHeight - 12) / 2);
+        _deliveryLabel.Size = new Vector2(labelWidth - (twoLines && waiting ? 0 : buttonWidth), 12);
+        _deliveryLabel.Text = viewed;
+        _deliveryStatus!.Visible = twoLines;
+        _deliveryStatus.Position = _deliveryLabel.Position + new Vector2(0, rowHeight);
+        _deliveryStatus.Size = new Vector2(labelWidth - (waiting ? buttonWidth : 0), 12);
+        _deliveryStatus.Text = status;
+        _delivery.TooltipText = twoLines ? viewed + "\n" + status : viewed;
         int extra = show ? (int)MathF.Ceiling(stripHeight + 3) : 0;
         _detail!.Position = new Vector2(12, DetailTop + extra);
+        float lineHeight = _detail.GetThemeFont("font").GetHeight(_detail.GetThemeFontSize("font_size"))
+            + _detail.GetThemeConstant("line_spacing");
+        _detail.MaxLinesVisible = show ? Math.Max(1, (int)((DetailHeight - extra) / lineHeight)) : -1;
         _detail.Size = new Vector2(PanelWidth - 24, DetailHeight - extra);
-        if (!show)
-        {
-            return;
-        }
+        _detail.MouseFilter = show ? MouseFilterEnum.Pass : MouseFilterEnum.Ignore;
+    }
 
+    private static string MarketDeliveryReceiptLine(CampaignWorld world, int commodity, int posted)
+    {
         string goods = world.CommodityList[commodity].Names.Local();
-        if (receipt is int posted)
+        return posted switch
         {
-            ShowMarketDeliveryLabel(posted switch
-            {
-                > 0 => Loc.F("입고 완료, {0} {1}짐", goods, posted),
-                < 0 => Loc.F("도적 습격으로 입고되지 않았다, {0} {1}짐", goods, -posted),
-                _ => Loc.T("예정된 입고가 취소됐다"),
-            });
-            return;
-        }
+            > 0 => Loc.F("입고 완료, {0} {1}짐", goods, posted),
+            < 0 => Loc.F("도적 습격으로 입고되지 않았다, {0} {1}짐", goods, -posted),
+            _ => Loc.F("{0} 입고가 취소됐습니다.", goods),
+        };
+    }
 
-        if (next is not { } shipment)
-        {
-            ShowMarketDeliveryLabel(Loc.F("{0} 입고 예정 없음", goods));
-            return;
-        }
-        int due = CampaignWorld.RoadPostingTick(shipment);
-        int hours = Math.Max(0, (due - world.Tick + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
+    private static string MarketDeliveryEstimate(CampaignWorld world, CampaignRun run, Passer shipment, CityWorkStockNeed? work)
+    {
+        string goods = world.CommodityList[shipment.Goods].Names.Local();
         string where = world.OnTheRoad(shipment) ? Loc.F("{0}에서 오는 중", run.RegionName(shipment.From))
             : Loc.T("도착, 장부 처리 대기");
-        string estimate = Loc.F("다음 입고, {0} {1}짐, {2}, 약 {3}시간", goods, shipment.Units, where, hours);
+        string estimate = Loc.F("다음 입고, {0} {1}짐, {2}, 약 {3}시간", goods, shipment.Units, where, MarketDeliveryHours(world, shipment));
         if (work is { Shortage: > 0 } need)
         {
             long remaining = need.ShortageAfter(shipment.Units * 1000L);
@@ -1288,14 +1321,11 @@ public partial class CityPanel : Panel
                 ? Loc.F("입고 뒤에도 {0} 부족 예상", CityText.MaterialQuantity(remaining))
                 : Loc.T("입고 후 하루치 확보 예상"));
         }
-        ShowMarketDeliveryLabel(estimate);
+        return estimate;
     }
 
-    private void ShowMarketDeliveryLabel(string text)
-    {
-        _deliveryLabel!.Text = text;
-        _delivery!.TooltipText = text;
-    }
+    private static int MarketDeliveryHours(CampaignWorld world, Passer shipment) =>
+        Math.Max(0, (CampaignWorld.RoadPostingTick(shipment) - world.Tick + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
 
     private void ActOnMarketDelivery()
     {
@@ -1303,7 +1333,7 @@ public partial class CityPanel : Panel
         {
             return;
         }
-        if (run.TrackedMarketDelivery(_region, _deliveryCommodity) is not null)
+        if (run.MarketDeliveryWaitAt(_region) is not null)
         {
             run.CancelMarketDeliveryWait(_region);
         }

@@ -3152,10 +3152,12 @@ E 물때표 읽기,E Read tide staff
 도중 밀물 가능,Rising tide risk
 약 {0}시간 {1}분,About {0}h {1}m
 입고 기다리기,Wait for delivery
+{0} 입고를 기다리는 중,Waiting for {0} delivery
+"{0} 입고 대기 중, 약 {1}시간","Waiting for {0} delivery, about {1}h"
 대기 취소,Cancel wait
 "입고 완료, {0} {1}짐","Received, {1} loads of {0}"
 "도적 습격으로 입고되지 않았다, {0} {1}짐","Lost to bandits, {1} loads of {0}"
-예정된 입고가 취소됐다,The expected shipment was cancelled
+{0} 입고가 취소됐습니다.,The {0} delivery was cancelled.
 {0}에서 오는 중,En route from {0}
 "도착, 장부 처리 대기","Arrived, awaiting the ledger"
 "다음 입고, {0} {1}짐, {2}, 약 {3}시간","Next delivery, {1} loads of {0}, {2}, about {3}h"

@@ -7,6 +7,12 @@ public sealed partial class CampaignRun
     private (int Hero, int Region, int Commodity, int Passer)? _marketWait;
     private (int Region, int Commodity, int Units)? _marketReceipt;
 
+    internal (int Commodity, int Passer)? MarketDeliveryWaitAt(int region) =>
+        _marketWait is { } wait && wait.Region == region ? (wait.Commodity, wait.Passer) : null;
+
+    internal (int Commodity, int Units)? MarketDeliveryReceiptAt(int region) =>
+        _marketReceipt is { } receipt && receipt.Region == region ? (receipt.Commodity, receipt.Units) : null;
+
     internal int? TrackedMarketDelivery(int region, int commodity) => _marketWait is { } wait &&
         wait.Region == region && wait.Commodity == commodity ? wait.Passer : null;
 
@@ -18,7 +24,7 @@ public sealed partial class CampaignRun
 
     internal void WaitForMarketDelivery(int region, int commodity, int passer)
     {
-        if (!CanWaitAtSettlement(region) || World.PasserById(passer) is not { } cargo ||
+        if (_marketWait is not null || !CanWaitAtSettlement(region) || World.PasserById(passer) is not { } cargo ||
             cargo.To != region || cargo.Goods != commodity || cargo.Units <= 0 || cargo.Start > World.Tick)
         {
             return;
