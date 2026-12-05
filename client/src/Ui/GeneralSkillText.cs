@@ -28,25 +28,35 @@ internal static class GeneralSkillText
 
     public static string PracticeForecast(GeneralTraining training, ActivityDef lesson)
     {
-        int target = training.NextPractice;
-        var (minimum, maximum) = lesson.PracticeGain(training.PracticeSkill.Id);
-        int low = Math.Max(0, training.Practice + minimum);
-        int high = Math.Max(0, training.Practice + maximum);
-        string after = low == high ? low.ToString() : Loc.F("{0}~{1}", low, high);
-        string progress = Loc.F("수련 진척 {0}/{1} → {2}/{1}", training.Practice, target, after);
+        TechniquePracticePreview preview = training.PreviewPractice(lesson);
+        string progress = Loc.F("수련 진척 {0}/{1} → {2}/{1}", preview.Before, preview.Target, PracticeAfter(preview));
 
-        if (maximum <= 0 || high < target)
+        if (preview.Milestone == TechniqueMilestone.FurtherPractice)
         {
             return progress;
         }
 
-        bool certain = minimum > 0 && low >= target;
+        bool certain = preview.Milestone == TechniqueMilestone.Guaranteed;
         string outcome = training.Learned
             ? Loc.T(certain ? "한 번 수련하면 다음 숙련 단계에 오른다." : "이번 수련으로 다음 숙련 단계에 오를 수 있다.")
             : Loc.T(certain ? "한 번 수련하면 이 기술을 익힌다." : "이번 수련으로 이 기술을 익힐 수 있다.");
         string mastery = NextMasteryEffects(training);
         return mastery.Length > 0 ? $"{progress}  {outcome}\n{mastery}" : $"{progress}  {outcome}";
     }
+
+    public static string PracticeResult(GeneralTraining training, TechniquePracticePreview preview) =>
+        (training.Learned, preview.Milestone) switch
+        {
+            (false, TechniqueMilestone.Guaranteed) => Loc.T("이번에 습득"),
+            (false, TechniqueMilestone.Possible) => Loc.T("습득 가능"),
+            (true, TechniqueMilestone.Guaranteed) => Loc.T("다음 단계 확정"),
+            (true, TechniqueMilestone.Possible) => Loc.T("다음 단계 가능"),
+            _ => Loc.F("{0} → {1}", preview.Before, $"{PracticeAfter(preview)}/{preview.Target}"),
+        };
+
+    private static string PracticeAfter(TechniquePracticePreview preview) =>
+        preview.MinimumAfter == preview.MaximumAfter ? preview.MinimumAfter.ToString()
+            : Loc.F("{0}~{1}", preview.MinimumAfter, preview.MaximumAfter);
 
     public static string NextMasteryEffects(GeneralTraining training)
     {

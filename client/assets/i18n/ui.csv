@@ -5421,6 +5421,12 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 전투 {0}번 칸에서 ‘{1}’ 사용 중,{1} equipped in battle slot {0}
 현재 전투 {0}번 칸,Currently in battle slot {0}
 다음 숙련 단계에서 {0},Next mastery rank ({0})
+수련 결과,Practice result
+성공률,Success
+이번에 습득,Will learn
+습득 가능,May learn
+다음 단계 확정,Rank up
+다음 단계 가능,May rank up
 사용 중,Equipped
 기술 범위 미리보기,Preview ability range
 Ctrl+P:기술 범위 미리보기,Ctrl+P:preview ability range

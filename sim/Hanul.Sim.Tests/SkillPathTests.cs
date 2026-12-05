@@ -49,6 +49,31 @@ public sealed class SkillPathTests
     }
 
     [Fact]
+    public void PracticePreviewDistinguishesGuaranteedAndPossibleUnlocks()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 31, Hanmoe, Cheonwon));
+        Character hero = world.CharacterById(world.Armies.First(army => army.Faction == 0 && army.General >= 0).General)!;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)Path("swift").Facet] = 95;
+        GeneralTraining training = world.GeneralTrainingOf(hero)!;
+        ActivityDef readStars = world.ActivityList.Single(def => def.Id.Name == "read_stars");
+        ActivityDef tellFortunes = world.ActivityList.Single(def => def.Id.Name == "street_fortune");
+        int target = training.NextPractice;
+
+        var close = training with { Practice = target - 2 };
+        TechniquePracticePreview uncertain = close.PreviewPractice(readStars);
+        Assert.Equal(TechniqueMilestone.Possible, uncertain.Milestone);
+        Assert.Equal(target - 1, uncertain.MinimumAfter);
+        Assert.Equal(target + 1, uncertain.MaximumAfter);
+        TechniquePracticePreview certain = close.PreviewPractice(tellFortunes);
+        Assert.Equal(TechniqueMilestone.Guaranteed, certain.Milestone);
+        Assert.Equal(target, certain.MinimumAfter);
+        Assert.Equal(target + 1, certain.MaximumAfter);
+        Assert.Equal(TechniqueMilestone.FurtherPractice, (training with { Practice = target - 4 }).PreviewPractice(readStars).Milestone);
+    }
+
+    [Fact]
     public void AWardingFlourishVeilsTheSquadsAroundTheGeneral()
     {
         GeneralSkill skill = SkillPaths.Apply(Content.Value.GetCulture(Hanmoe).General!.Skills[0], Path("prayerful"), SkillPaths.MaxRank);

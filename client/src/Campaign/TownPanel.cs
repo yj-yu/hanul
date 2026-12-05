@@ -24,6 +24,7 @@ public partial class TownPanel : Panel
     private const int MarketShiftRow = int.MaxValue;
     private const int GeneralTechniqueRow = int.MaxValue - 2;
     private SkillDef? _trainingFilter;
+    private GeneralTraining? _trainingComparison;
 
     private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨"), Loc.T("소식") };
 
@@ -769,6 +770,7 @@ public partial class TownPanel : Panel
         _tint.Clear();
         _innForWelcome = null;
         _marketShiftOffer = null;
+        _trainingComparison = null;
         if (_run.Hero is not { IsAlive: true } hero)
         {
             _welcomeInn!.Visible = false;
@@ -940,18 +942,32 @@ public partial class TownPanel : Panel
     private void CollectDeeds(CampaignWorld world, Character hero)
     {
         IReadOnlyList<ActivityDef> all = world.ActivityList;
+        SkillDef? practice = _trainingFilter;
+        GeneralTraining? training = practice is not null && world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } technique
+            && technique.PracticeSkill.Id == practice.Id ? technique : null;
+        _trainingComparison = training;
         var choices = world.ActivitiesFor(hero)
-            .Where(def => _trainingFilter is { } practice ? def.PracticeGain(practice.Id).Max > 0 : VenueFilter is null || def.Venue == VenueFilter)
-            .Select(def => (Def: def, Obstacle: world.ActivityObstacle(hero, def)))
-            .OrderBy(choice => _trainingFilter is not null && choice.Obstacle is not null)
+            .Where(def => practice is not null ? def.PracticeGain(practice.Id).Max > 0 : VenueFilter is null || def.Venue == VenueFilter)
+            .Select(def => (Def: def, Obstacle: world.ActivityObstacle(hero, def), Practice: training?.PreviewPractice(def)));
+        var ranked = choices.OrderBy(choice => practice is not null && choice.Obstacle is not null)
+            .ThenByDescending(choice => choice.Practice?.Milestone)
+            .ThenByDescending(choice => choice.Practice is { Milestone: TechniqueMilestone.FurtherPractice } progress ? progress.MinimumGain : 0)
+            .ThenBy(choice => choice.Practice.HasValue ? choice.Def.Hours : 0)
+            .ThenBy(choice => choice.Practice.HasValue ? choice.Def.Cost : 0)
             .ThenBy(choice => VenueOrder(choice.Def.Venue))
             .ThenBy(choice => choice.Def.Id.Value, StringComparer.Ordinal);
-        foreach (var (def, why) in choices)
+        foreach (var (def, why, preview) in ranked)
         {
             int index = IndexOf(all, def);
             string chance = def.Check is { } check ? $"{world.CheckChance(hero, check)}%" : "-";
-            string gains = _trainingFilter is { } skill ? LifeText.TrainingGains(world, def, skill) : LifeText.Effects(world, def.Success);
-            Row(index, def.Crime && why is null ? UiPalette.Plum : StateTint(why), LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours), def.Cost > 0 ? def.Cost.ToString() : "-", chance, gains, ActivityStatus(world, hero, def, why));
+            string gains = practice is not null ? LifeText.TrainingGains(world, def, practice) : LifeText.Effects(world, def.Success);
+            string result = why is null && training is not null && preview is { } resultPreview
+                ? GeneralSkillText.PracticeResult(training, resultPreview) : ActivityStatus(world, hero, def, why);
+            Color tint = why is not null ? StateTint(why)
+                : def.Crime ? UiPalette.Plum
+                : preview is { Milestone: TechniqueMilestone.Guaranteed } ? UiPalette.Jade : UiPalette.Cream;
+            Row(index, tint, LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours),
+                def.Cost > 0 ? def.Cost.ToString() : "-", chance, gains, result);
         }
     }
 
@@ -1223,8 +1239,7 @@ public partial class TownPanel : Panel
                 string needs = LifeText.Requirement(world, def.Requires);
                 string check = def.Check is { } c ? Loc.F("\n판정: {0}{1} (어려움 {2}), 실패하면 {3}", LifeText.AbilityName(c.Ability), (c.Skill is not null ? "+" + LifeText.SkillName(world, c.Skill) : string.Empty), c.Difficulty, (def.Failure.Count > 0 ? LifeText.Effects(world, def.Failure) : Loc.T("헛걸음"))) : string.Empty;
                 string details = $"{text}{check}{(needs.Length > 0 ? Loc.T("\n조건: ") + needs : string.Empty)}{(def.Crime ? Loc.T("\n죄가 되는 일이다: 남의 땅에서 하면 악명이 붙는다") : string.Empty)}";
-                if (_trainingFilter is { } skill && world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training
-                    && training.PracticeSkill.Id == skill.Id)
+                if (_trainingComparison is { } training)
                 {
                     string forecast = GeneralSkillText.PracticeForecast(training, def);
                     string? obstacle = world.ActivityObstacle(hero, def);
@@ -1411,7 +1426,12 @@ public partial class TownPanel : Panel
             header.Visible = used;
             header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
             header.Size = new Vector2(width, RowHeight);
-            header.Text = used ? columns[c].Title : string.Empty;
+            header.Text = !used ? string.Empty : (_trainingComparison is not null, c) switch
+            {
+                (true, 4) => Loc.T("성공률"),
+                (true, 6) => Loc.T("수련 결과"),
+                _ => columns[c].Title,
+            };
             for (int r = 0; r < VisibleRows; r++)
             {
                 Label cell = _cells[c * stride + 1 + r];
