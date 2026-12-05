@@ -154,13 +154,46 @@ public sealed class CampaignSaveFileTests
         byte[] file = CampaignSaveFile.Write(header, extras, world);
         var restored = CampaignSaveFile.Restore(Content.Value, file);
 
-        Assert.Equal(CampaignSaveFile.Version, restored.Header.Version);
+        Assert.Equal(4, restored.Header.Version);
+        Assert.Null(restored.Extras.Conversations);
         Assert.Equal(run, restored.Extras.AnnalsRunId);
         Assert.Equal(postings, restored.Extras.FrontierRelief);
         Assert.Equal(Hash(world), Hash(restored.World));
         Assert.Equal(file, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
         byte[] withoutPostings = CampaignSaveFile.Write(header, extras with { FrontierRelief = [] }, world);
         Assert.Equal(run.HasValue ? 3 : 1, CampaignSaveFile.ReadHeader(withoutPostings).Version);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConversationsKeepTheirSpeakerAndDayWithoutChangingTheWorld(bool withReceipts)
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 219);
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        int[] people = world.People.Where(p => p.IsAlive).Take(3).Select(p => p.Id).ToArray();
+        SavedConversationTurn[] conversations =
+        [
+            new(world.Tick, people[0], people[1], "청람", "길은 평안했소?", "바람이 잦아들었소."),
+            new(world.Tick, people[2], people[1], "청람", "오늘은 어땠소?", "기다리던 벗을 만났소."),
+        ];
+        SavedFrontierRelief[]? relief = withReceipts
+            ? [new(world.Tick, 10, 0, 1, ContentId.Parse("core:commodity/rice"), 5)]
+            : null;
+        Guid? run = withReceipts ? Guid.Parse("2b38314d-1f50-419d-a125-6e2872c09496") : null;
+        var old = new CampaignSaveExtras(["오래된 일지"], [], AnnalsRunId: run, FrontierRelief: relief);
+        var extras = old with { Conversations = conversations };
+        byte[] bytes = CampaignSaveFile.Write(header, extras, world);
+        var restored = CampaignSaveFile.Restore(Content.Value, bytes);
+
+        Assert.Equal(CampaignSaveFile.Version, restored.Header.Version);
+        Assert.Equal(conversations, restored.Extras.Conversations);
+        Assert.Equal(run, restored.Extras.AnnalsRunId);
+        Assert.Equal(relief ?? Array.Empty<SavedFrontierRelief>(), restored.Extras.FrontierRelief);
+        Assert.Equal(Hash(world), Hash(restored.World));
+        Assert.Equal(bytes, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        Assert.Equal(CampaignSaveFile.Write(header, old, world),
+            CampaignSaveFile.Write(restored.Header, restored.Extras with { Conversations = [] }, restored.World));
     }
 
     [Fact]

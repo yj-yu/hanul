@@ -25,6 +25,58 @@ public sealed partial class CampaignRun
 
     internal Func<string, bool>? CommandAvailable { get; set; }
     internal Func<bool>? InFields { get; set; }
+    private readonly List<SavedConversationTurn> _conversationHistory = new();
+
+    internal IEnumerable<SavedConversationTurn> ConversationsWith(int actor, int person)
+    {
+        for (int i = _conversationHistory.Count - 1; i >= 0; i--)
+        {
+            SavedConversationTurn turn = _conversationHistory[i];
+            if (turn.Actor == actor && turn.Person == person)
+            {
+                yield return turn;
+            }
+        }
+    }
+
+    internal void RememberConversation(int actor, int person, string name, string question, string answer)
+    {
+        _conversationHistory.Add(new SavedConversationTurn(World.Tick, actor, person,
+            ShortConversationText(name, SavedConversationTurn.MaxNameLength),
+            ShortConversationText(question, SavedConversationTurn.MaxQuestionLength),
+            ShortConversationText(answer, SavedConversationTurn.MaxAnswerLength)));
+
+        int count = 0;
+        for (int i = _conversationHistory.Count - 1; i >= 0; i--)
+        {
+            SavedConversationTurn turn = _conversationHistory[i];
+            if (turn.Actor == actor && turn.Person == person && ++count > SavedConversationTurn.MaxTurnsPerPair)
+            {
+                _conversationHistory.RemoveAt(i);
+                break;
+            }
+        }
+        if (_conversationHistory.Count > SavedConversationTurn.MaxTurns)
+        {
+            _conversationHistory.RemoveAt(0);
+        }
+    }
+
+    internal static string ShortConversationText(string text, int limit)
+    {
+        string value = text.Trim();
+        if (value.Length <= limit)
+        {
+            return value;
+        }
+
+        int end = limit - 1;
+        if (char.IsHighSurrogate(value[end - 1]))
+        {
+            end--;
+        }
+        return value[..end] + "…";
+    }
 
     internal bool CanOffer(ActionEntry entry)
     {

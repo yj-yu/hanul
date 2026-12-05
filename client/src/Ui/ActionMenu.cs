@@ -232,10 +232,6 @@ public partial class ActionMenu : Control
     {
         ArgumentNullException.ThrowIfNull(run);
         _orderRequest++;
-        if (!ReferenceEquals(_run, run))
-        {
-            _history.Clear();
-        }
         CloseHistory(restoreFocus: false);
         _run = run;
         run.WarmSense();
@@ -752,7 +748,7 @@ public partial class ActionMenu : Control
         string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
         string speaker = other.Shown();
         SetReply($"“{line}”");
-        RememberConversation(me.Id, other.Id, speaker, text, line);
+        _run.RememberConversation(me.Id, other.Id, speaker, text, line);
         if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
             _replyAction!.Text = $"Enter  {option.Entry.Names.Local()}";
