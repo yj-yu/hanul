@@ -172,8 +172,8 @@ public partial class CourtPanel : Panel
 
         // Tabs take their natural width (English words run longer), and the title gets what is left.
         float tabsWidth = _tabs.GetCombinedMinimumSize().X;
-        _tabs.Position = new Vector2(PanelWidth - 8 - tabsWidth, 5);
-        _title.Size = new Vector2(Math.Max(60, PanelWidth - 26 - tabsWidth), 14);
+        _tabs.Position = new Vector2(PanelWidth - 32 - tabsWidth, 5);
+        _title.Size = new Vector2(Math.Max(60, _tabs.Position.X - 16), 14);
 
         _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(10 + PortraitSize + 12, HeaderHeight + VisibleRows * RowHeight + 8), new Vector2(PanelWidth - PortraitSize - 32, 74));
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -412,7 +412,7 @@ public partial class CourtPanel : Panel
         Character? hero = _run.Hero;
         PaintCompanyBudget(world, _page == Page.Drifters && faction is null ? hero : null);
         int roadTitleWidth = _companyBudget.Companions > 0 ? 326 : PanelWidth - 20;
-        _title!.Size = new Vector2(faction is null ? roadTitleWidth : PanelWidth - 18 - 9 * 38, 14);
+        _title!.Size = new Vector2(faction is null ? roadTitleWidth : Math.Max(60, _tabs!.Position.X - 16), 14);
         _title.Text = faction is null ? (_page == Page.Missions ? RoadBoardTitle(world) : RoadTitle(world, hero)) : _page switch
         {
             Page.Intrigue => IntrigueTitle(world, f),
