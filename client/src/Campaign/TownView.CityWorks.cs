@@ -270,7 +270,7 @@ public sealed partial class TownView
 
     private bool OpenNearbyCityWork()
     {
-        if (NearbyCityWork() is null)
+        if (!AcceptsWorldInput || NearbyCityWork() is null)
             return false;
 
         ClearWalk();
