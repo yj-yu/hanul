@@ -147,6 +147,7 @@ public partial class PeoplePanel : Control
         _showSailingOnly = false;
         _familyLessonTick = -1;
         _familyHistoryChild = -1;
+        _rememberedChildrenOpen = false;
         _familySuccessorTick = -1;
     }
 
