@@ -66,5 +66,8 @@ public sealed class CommandQueue
     /// <summary>Copies the scheduled commands in execution order without removing them.</summary>
     public IReadOnlyList<SimCommand> Snapshot() => _pending.ToArray();
 
+    /// <summary>Withdraws a scheduled command before its tick is drained.</summary>
+    public bool Remove(SimCommand command) => _pending.Remove(command);
+
     public void Clear() => _pending.Clear();
 }

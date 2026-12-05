@@ -38,6 +38,9 @@ public sealed record ChooseLifestyleCommand : SimCommand
 public sealed record ArmyHaltCommand : SimCommand
 {
     public required int ArmyId { get; init; }
+
+    /// <summary>The player's saved march, set aside when this halt takes effect.</summary>
+    public SavedSupplyMarch? SupplyMarch { get; init; }
 }
 
 /// <summary>Follow a hostile army wherever it goes until it is caught, destroyed or out of reach; any other order ends the chase.</summary>

@@ -3718,6 +3718,11 @@ public partial class CampaignScene : Node2D
         _hudLayer = layer;
         _hudView = new CampaignHud();
         _hudView.SupplyPressed += OpenSupplyLine;
+        _hudView.WithdrawArmyOrdersPressed += army =>
+        {
+            if (!CampaignOverlayOpen && !ExploringLocally && _run?.WithdrawArmyOrders(army) == true)
+                _run.Note(Loc.T("대기 중인 부대 명령을 취소했습니다."));
+        };
         layer.AddChild(_hudView);
         _timeBar = new TimeBar { Position = new Vector2(640 - TimeBar.BarWidth - 4, 47) };
         layer.AddChild(_timeBar);
@@ -4037,7 +4042,8 @@ public partial class CampaignScene : Node2D
             : null;
         var subject = (Army: army?.Id ?? -1, Traveller: traveller?.Id ?? -1, Region: regionSubject);
         bool supply = army is not null && run.AwaitingBattle is null && run.AutoResolvingBattle is null && run.CanReadArmySupplyLine(army);
-        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), subject, localActions, follow, supply);
+        bool withdraw = army is not null && !CampaignOverlayOpen && !ExploringLocally && run.CanWithdrawArmyOrders(army);
+        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), subject, localActions, follow, supply, withdraw);
     }
 
     private (string Name, string Subtitle) MapRegionInfo(CampaignRun run, int region, bool resident,
