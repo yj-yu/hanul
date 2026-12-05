@@ -72,6 +72,7 @@ public partial class CampaignScene : Node2D
     private (Vector2 Point, int Region)? _lastRegionPick;
     private CampaignRun? _run;
     private (CampaignRun Run, PendingBattle Battle)? _encounterBriefSource;
+    private bool _encounterCardOnLeft;
     private int? _confirmAutoBattle;
     private WarSpirit? _openingSpirit;
     private CampaignSiegeBrief? _siegeBrief;
@@ -989,8 +990,9 @@ public partial class CampaignScene : Node2D
             _marks.Update(Math.Clamp(World.Tick - _marksTick, 0, CampaignWorld.TicksPerDay));
             _marksTick = World.Tick;
         }
+        UpdatePrompt();
         UpdateExplorationFocus();
-        bool exploring = _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
+        bool exploring = ExploringLocally;
         if (_clip is not null)
         {
             _clip.Visible = !exploring;
@@ -1036,10 +1038,6 @@ public partial class CampaignScene : Node2D
             _reliefWagonCard?.Close();
             _reinforcementCard?.Close();
             _campGamesCard?.Close();
-        }
-        UpdatePrompt();
-        if (_run.AwaitingBattle is not null)
-        {
             _supplyLineCard?.Close();
         }
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
@@ -1127,6 +1125,8 @@ public partial class CampaignScene : Node2D
     }
 
     // While an overlay owns the controls, the world can still advance under the existing clock rules.
+    private bool ExploringLocally => _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
+
     private bool CampaignOverlayOpen => _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
         || _retirementDialog is { Visible: true }
         || _actionMenu is { IsOpen: true } || _hudView is { HelpOpen: true } || _hudView?.ChronicleBook is { IsOpen: true }
@@ -3016,7 +3016,9 @@ public partial class CampaignScene : Node2D
         bool banners = unit >= 0.3f;
         Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
-        bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, _hoverRegion, destination);
+        int encounterRegion = _run?.AwaitingBattle?.Region ?? -1;
+        int highlightedRegion = encounterRegion >= 0 ? encounterRegion : _hoverRegion;
+        bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, highlightedRegion, destination);
         foreach (int r in _regionsInView)
         {
             Region data = World.RegionData(r);
@@ -3047,9 +3049,9 @@ public partial class CampaignScene : Node2D
                 canvas.DrawArc(p, radius + 5, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * t, 32, capturing, 2);
             }
 
-            if (r == _hoverRegion)
+            if (r == highlightedRegion)
             {
-                canvas.DrawArc(p, radius + 5, 0, Mathf.Tau, 32, Selection, 1);
+                canvas.DrawArc(p, radius + 5, 0, Mathf.Tau, 32, Selection, r == encounterRegion ? 2 : 1);
             }
 
             if (_art is null)
@@ -3058,9 +3060,9 @@ public partial class CampaignScene : Node2D
                 canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
             }
 
-            if (placeLabels && (labels || (seat && capitalLabels) || r == _hoverRegion || r == destination))
+            if (placeLabels && (labels || (seat && capitalLabels) || r == highlightedRegion || r == destination))
             {
-                MapRegionLabels.Rank rank = r == _hoverRegion ? MapRegionLabels.Rank.Hover
+                MapRegionLabels.Rank rank = r == highlightedRegion ? MapRegionLabels.Rank.Hover
                     : r == destination ? MapRegionLabels.Rank.Destination
                     : seat ? MapRegionLabels.Rank.Capital : MapRegionLabels.Rank.Town;
                 _regionLabels.Add(p, radius, data.Names.Local(), rank);
@@ -5874,6 +5876,7 @@ public partial class CampaignScene : Node2D
             _fieldSurvey = null;
             _openingSpirit = null;
             Army? own = run.World.ArmyById(ownArmyId);
+            FocusWaitingBattle(waiting, own);
             _encounterTechniqueChoice = null;
             UpdateWaitingBattleSkills(run, own);
             if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
@@ -5901,7 +5904,21 @@ public partial class CampaignScene : Node2D
         string ours = Loc.F("아군  {0}", run.ArmyName(ownArmyId));
         string enemy = Loc.F("적군  {0}", run.ArmyName(ownIsB ? waiting.ArmyA : waiting.ArmyB));
         _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey, _encounterSkills,
-            _encounterTechniqueOption, confirmAuto: _confirmAutoBattle == waiting.Id);
+            _encounterTechniqueOption, confirmAuto: _confirmAutoBattle == waiting.Id, cardOnLeft: ExploringLocally ? null : _encounterCardOnLeft);
+    }
+
+    private void FocusWaitingBattle(PendingBattle battle, Army? own)
+    {
+        CancelMarchWaypoint();
+        _selectedArmy = own?.Id ?? -1;
+        LookAtRegion(battle.Region);
+        Vector2 battlefield = _regionPixels[battle.Region];
+        _encounterCardOnLeft = battlefield.X >= MapArea.GetCenter().X;
+        float cardEdge = CampaignHud.EncounterMapEdge(_encounterCardOnLeft);
+        float mapEdge = _encounterCardOnLeft ? MapFrame.End.X : MapFrame.Position.X;
+        float mapCentre = (cardEdge + mapEdge) * 0.5f;
+        _camera = battlefield + new Vector2((MapArea.GetCenter().X - mapCentre) / _zoom, 0);
+        ClampCamera();
     }
 
     private void SwapWaitingBattleTechnique()
