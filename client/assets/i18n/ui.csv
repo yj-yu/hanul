@@ -5056,6 +5056,10 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 대기 {0}개,Waiting {0}
 건너는 중 {0}개,Crossing {0}
 {0} 우회 부대 {1}개 선택,Squads selected for {0} ({1})
+이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다.,Select a reserve from this sector. Redirect sends it to the highlighted sector.
+예비대 {0}번 선택,Reserve {0} selected
+{0}개 부대 경로 없음,No route for {0} squads
+이동 경로 없음,No route
 이미 성문 돌파를 지시한 부대입니다.,Those squads already have a gate assault order.
 "{0}개 부대 이동, {1}개는 경로 없음","{0} squads moving, {1} have no route"
 절벽 가장자리에서 멈춤,March stops at the cliff edge

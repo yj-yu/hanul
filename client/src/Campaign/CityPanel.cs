@@ -222,6 +222,8 @@ public partial class CityPanel : Panel
         {
             _region = region;
             Turn(showConstruction ? Page.Build : _page);
+            if (showConstruction && _filter is not null)
+                _filter.Text = string.Empty;
         }
 
         bool wasOpen = Visible && _tween is null;
