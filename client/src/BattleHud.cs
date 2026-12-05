@@ -426,6 +426,26 @@ public partial class BattleTopHud : Control
 
     /// <summary>Raised with a slot's place (0 rally, 1 first skill, 2 second) when the player clicks it.</summary>
     public event Action<int>? SlotClicked;
+
+    internal int HoveredAbilitySlot
+    {
+        get
+        {
+            Control? hovered = GetViewport().GuiGetHoveredControl();
+            if (hovered is not null)
+            {
+                for (int i = 0; i < _slots.Count; i++)
+                {
+                    Panel panel = _slots[i].Panel;
+                    if (panel.IsVisibleInTree() && (hovered == panel || panel.IsAncestorOf(hovered)))
+                    {
+                        return i;
+                    }
+                }
+            }
+            return -1;
+        }
+    }
     private ColorRect? _hp;
     private ColorRect? _stamina;
     private Label? _hpText;
@@ -705,6 +725,7 @@ public partial class BattleTopHud : Control
             panel.AddChild(key);
             Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 5), new Vector2(nameWidth, 12), UiPalette.CreamLo);
             name.ClipText = true;
+            name.MouseFilter = MouseFilterEnum.Pass;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             panel.AddChild(name);
             // Pin the label back to its room once it is in the tree; the full name shows on the slot's tooltip.
@@ -713,6 +734,7 @@ public partial class BattleTopHud : Control
                 new Vector2(nameWidth, 10));
             status.AddThemeFontSizeOverride("font_size", 6);
             status.ClipText = true;
+            status.MouseFilter = MouseFilterEnum.Pass;
             panel.AddChild(status);
             panel.GuiInput += input =>
             {
