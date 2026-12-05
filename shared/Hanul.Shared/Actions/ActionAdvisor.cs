@@ -236,7 +236,7 @@ public sealed class ActionAdvisor
             : options;
         foreach (ActionOption option in ranked)
         {
-            if (option.Open && option.Reason >= 0 && !IsPreparationOnly(option) && reasons.Add(option.Reason))
+            if (option.Open && option.Reason >= 0 && !IsCrime(context, option) && !IsPreparationOnly(option) && reasons.Add(option.Reason))
             {
                 picked.Add(option);
                 if (picked.Count == count)
@@ -263,7 +263,7 @@ public sealed class ActionAdvisor
             foreach (ActionOption option in options)
             {
                 if (!option.Open || option.Reason >= 0 || option.Entry.Kind != ActionKind.Activity
-                    || context.World.ActivityList[option.Entry.Index].Crime)
+                    || IsCrime(context, option))
                 {
                     continue;
                 }
@@ -301,6 +301,15 @@ public sealed class ActionAdvisor
 
         return picked;
     }
+
+    // The player may choose shady work explicitly, but a generic need such as earning
+    // silver is not consent to a crime. Keep these entries in Options and typed search.
+    private static bool IsCrime(ActionContext context, ActionOption option) => option.Entry.Kind switch
+    {
+        ActionKind.Activity => context.World.ActivityList[option.Entry.Index].Crime,
+        ActionKind.Interaction => context.World.InteractionList[option.Entry.Index].Crime,
+        _ => false,
+    };
 
     // Search intentionally links preparations to the same broad intents, but buying supplies or
     // a house does not itself relieve a physical need. The sleep command already finds a bed

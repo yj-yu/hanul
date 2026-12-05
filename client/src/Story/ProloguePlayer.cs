@@ -26,7 +26,8 @@ public partial class ProloguePlayer : Control
     private TextureRect? _picture;
     private TextureRect? _previous;
     private Label? _caption;
-    private PanelContainer? _captionChip;
+    private ColorRect? _captionRule;
+    private Tween? _transition;
     private Label? _text;
     private Label? _count;
     private Button? _back;
@@ -72,16 +73,20 @@ public partial class ProloguePlayer : Control
         _picture = NewPicture();
         AddChild(_picture);
 
-        // A soft fade from the picture into the words below it.
+        // Keep the art visible behind the chapter, with a deeper gradient where the body text sits.
         var fade = new TextureRect
         {
-            Position = new Vector2(0, 214),
-            Size = new Vector2(ViewWidth, 146),
+            Position = new Vector2(0, 180),
+            Size = new Vector2(ViewWidth, 180),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.Scale,
             Texture = new GradientTexture2D
             {
-                Gradient = new Gradient { Colors = new[] { new Color(UiPalette.Void, 0f), new Color(UiPalette.Void, 0.92f) }, Offsets = new[] { 0f, 0.55f } },
+                Gradient = new Gradient
+                {
+                    Colors = [new Color(UiPalette.Void, 0f), new Color(UiPalette.Void, 0.78f), UiPalette.Void],
+                    Offsets = [0f, 0.47f, 0.86f],
+                },
                 FillFrom = new Vector2(0, 0),
                 FillTo = new Vector2(0, 1),
                 Width = 4,
@@ -91,28 +96,32 @@ public partial class ProloguePlayer : Control
         };
         AddChild(fade);
 
-        _captionChip = Widgets.Chip("chip_gold");
-        _captionChip.Position = new Vector2(36, 240);
-        _caption = new Label { MouseFilter = MouseFilterEnum.Ignore };
-        Widgets.Style(_caption, TextStyle.Body, UiPalette.OnGold);
-        _caption.RemoveThemeColorOverride("font_shadow_color");
-        _captionChip.AddChild(_caption);
-        AddChild(_captionChip);
+        _caption = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(38, 225),
+            new Vector2(560, 24), UiPalette.GoldHi);
+        _caption.AddThemeFontSizeOverride("font_size", 19);
+        AddChild(_caption);
+        _captionRule = new ColorRect
+        {
+            Position = new Vector2(40, 252), Size = new Vector2(54, 1),
+            Color = UiPalette.GoldLo, MouseFilter = MouseFilterEnum.Ignore,
+        };
+        AddChild(_captionRule);
 
-        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(40, 266), new Vector2(560, 58), UiPalette.Cream);
+        _text = Widgets.Text(string.Empty, TextStyle.Body, new Vector2(40, 262), new Vector2(560, 62), UiPalette.Cream);
+        _text.AddThemeConstantOverride("line_spacing", 3);
         _text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _text.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
         AddChild(_text);
 
-        Button skip = Widgets.Button(Loc.T("건너뛰기"), new Vector2(36, 330), new Vector2(76, 20), small: true);
+        Button skip = Widgets.Button(Loc.T("건너뛰기"), new Vector2(36, 318), new Vector2(76, 20), small: true);
         skip.Pressed += Finish;
         AddChild(skip);
-        _count = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(270, 334), new Vector2(100, 12), align: HorizontalAlignment.Center);
+        _count = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(270, 325), new Vector2(100, 12), align: HorizontalAlignment.Center);
         AddChild(_count);
-        _back = Widgets.Button(Loc.T("이전"), new Vector2(446, 330), new Vector2(66, 20), small: true);
+        _back = Widgets.Button(Loc.T("이전"), new Vector2(446, 318), new Vector2(66, 20), small: true);
         _back.Pressed += () => Step(-1);
         AddChild(_back);
-        _next = Widgets.Button(Loc.T("다음"), new Vector2(518, 330), new Vector2(86, 20), primary: true);
+        _next = Widgets.Button(Loc.T("다음"), new Vector2(518, 318), new Vector2(86, 20), primary: true);
         _next.Pressed += () => Advance();
         AddChild(_next);
     }
@@ -132,15 +141,20 @@ public partial class ProloguePlayer : Control
             return cached;
         }
 
-        ImageTexture? texture = null;
-        string path = $"res://assets/story/{name}.png";
-        byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
-        var image = new Image();
-        if (bytes.Length > 0 && image.LoadPngFromBuffer(bytes) == Error.Ok)
+        string? keyArt = name switch
         {
-            texture = ImageTexture.CreateFromImage(image);
-        }
-        else
+            "nine_stars" => KeyArt.Stars,
+            "old_towers" => KeyArt.SilentTowers,
+            "heavenspire" => KeyArt.HeavenspireRaised,
+            "black_moon" => KeyArt.Eclipse,
+            "seven_lands" => KeyArt.Claimants,
+            "strife" => KeyArt.Strife,
+            "road" => KeyArt.Road,
+            _ => null,
+        };
+        string path = $"res://assets/story/{name}.png";
+        Texture2D? texture = (keyArt is not null ? KeyArt.Load(keyArt) : null) ?? KeyArt.Load(path);
+        if (texture is null)
         {
             GD.PushWarning($"Missing story scene {path}");
         }
@@ -153,32 +167,42 @@ public partial class ProloguePlayer : Control
     {
         _index = index;
         ProloguePanel panel = _panels[index];
-        if (!instant && !UiFx.Still && _picture!.Texture is not null)
+        Texture2D? next = Scene(panel.Scene);
+        _transition?.Kill();
+        if (!instant && !UiFx.Still && _picture!.Texture is not null && next is not null)
         {
-            // The old picture stays behind and fades while the new one comes up.
-            _previous!.Texture = _picture.Texture;
-            _previous.Position = _picture.Position;
-            _previous.Size = _picture.Size;
-            _previous.Modulate = Colors.White;
-            CreateTween().TweenProperty(_previous, "modulate:a", 0f, 0.6);
+            // Keep the previous plate opaque behind the incoming one, so the backdrop cannot flash through.
+            if (_picture.Modulate.A >= 0.5f || _previous!.Texture is null)
+            {
+                _previous!.Texture = _picture.Texture;
+                _previous.TextureFilter = _picture.TextureFilter;
+                _previous.Position = _picture.Position;
+                _previous.Size = _picture.Size;
+            }
             _picture.Modulate = new Color(1f, 1f, 1f, 0f);
-            CreateTween().TweenProperty(_picture, "modulate:a", 1f, 0.6);
+            _transition = CreateTween();
+            _transition.TweenProperty(_picture, "modulate:a", 1f, 0.46).SetTrans(Tween.TransitionType.Sine);
+            _transition.TweenCallback(Callable.From(() => _previous!.Texture = null));
         }
         else
         {
             _picture!.Modulate = Colors.White;
-            _previous!.Modulate = new Color(1f, 1f, 1f, 0f);
+            _previous!.Texture = null;
         }
 
-        _picture.Texture = Scene(panel.Scene);
+        _picture.Texture = next;
+        _picture.TextureFilter = next?.GetWidth() > ViewWidth ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+        float aspect = next is null ? ViewWidth / (float)ViewHeight : next.GetWidth() / (float)next.GetHeight();
+        float width = Mathf.Max(ViewWidth + 40f, aspect * 330f);
+        _picture.Size = new Vector2(width, width / aspect);
         _shown = 0f;
         _typed = UiFx.Still ? 9999f : 0f;
         _text!.Text = SagaText.Prologue(panel.Text.Local(), _year);
         _text.VisibleCharacters = UiFx.Still ? -1 : 0;
         string caption = panel.Caption is { } c ? SagaText.Prologue(c.Local(), _year) : string.Empty;
         _caption!.Text = caption;
-        _captionChip!.Visible = caption.Length > 0;
-        _captionChip.Size = Vector2.Zero;
+        _caption.Visible = caption.Length > 0;
+        _captionRule!.Visible = _caption.Visible;
         _count!.Text = $"{index + 1} / {_panels.Count}";
         _back!.Disabled = index == 0;
         _next!.Text = index == _panels.Count - 1 ? Loc.T("시작") : Loc.T("다음");
@@ -188,12 +212,9 @@ public partial class ProloguePlayer : Control
     /// <summary>Lays the picture a little larger than the screen and slides it across over the panel's time.</summary>
     private void Pan(float t)
     {
-        const float zoom = 2.2f;
-        var size = new Vector2(320 * zoom, 150 * zoom);
-        float slack = size.X - ViewWidth;
+        float slack = _picture!.Size.X - ViewWidth;
         // Even panels drift right to left, odd ones left to right, so a run of them reads as one long scroll.
         float x = _index % 2 == 0 ? -slack * t : -slack * (1f - t);
-        _picture!.Size = size;
         _picture.Position = new Vector2(Mathf.Round(x), Mathf.Round(-8f - 6f * t));
     }
 
@@ -205,7 +226,7 @@ public partial class ProloguePlayer : Control
         }
 
         _shown += (float)delta;
-        Pan(UiFx.Still ? 0.5f : Math.Min(1f, _shown / PanSeconds));
+        Pan(UiFx.Still || GameOptions.LowGraphics ? 0.5f : Math.Min(1f, _shown / PanSeconds));
         if (_text!.VisibleCharacters >= 0)
         {
             _typed += (float)delta * CharsPerSecond;
@@ -251,6 +272,11 @@ public partial class ProloguePlayer : Control
             return;
         }
 
+        _transition?.Kill();
+        _transition = null;
+        _previous!.Texture = null;
+        _picture!.Texture = null;
+        _scenes.Clear();
         Visible = false;
         GameAudio.Play("bookClose", -8f, 100);
         Finished?.Invoke();

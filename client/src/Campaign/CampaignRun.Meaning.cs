@@ -25,11 +25,27 @@ public sealed partial class CampaignRun
         var hits = new List<CommandHit>();
         if (string.IsNullOrWhiteSpace(words))
         {
+            string[] shortcuts = HeroMode
+                ? new[] { "hero.journal", "map.people", "hero.market", "hero.books", "map.chronicle", "map.codex" }
+                : new[] { "map.realm", "map.council", "map.people", "map.chronicle", "map.codex" };
+            foreach (string id in shortcuts)
+            {
+                if (hits.Count >= count) break;
+                if (CommandAvailable?.Invoke(id) == false || HotkeyTable.Find(id) is not { } def) continue;
+
+                var entry = new MeaningEntry(MeaningKind.Menu, id, Loc.T(def.Label), Array.Empty<string>(), Array.Empty<string>());
+                hits.Add(new CommandHit(entry.Kind, entry.Name, Detail(entry), 0, entry, null));
+            }
             return hits;
         }
 
         MeaningIndex fixedIndex = _fixedMeanings is { IsCompletedSuccessfully: true } built ? built.Result : _tableMeanings ??= BuildFixedMeanings(LoadSense());
-        foreach (MeaningHit hit in fixedIndex.Search(words, count, e => e.Kind != MeaningKind.Lore || KnowsLore(int.Parse(e.Handle))))
+        foreach (MeaningHit hit in fixedIndex.Search(words, count, e => e.Kind switch
+        {
+            MeaningKind.Menu => CommandAvailable?.Invoke(e.Handle) != false,
+            MeaningKind.Lore => KnowsLore(int.Parse(e.Handle)),
+            _ => true,
+        }))
         {
             hits.Add(new CommandHit(hit.Entry.Kind, hit.Entry.Name, Detail(hit.Entry), hit.Score, hit.Entry, null));
         }
@@ -61,7 +77,7 @@ public sealed partial class CampaignRun
 
         if (ActionContextFor() is { } context)
         {
-            List<ActionOption> options = Advisor.Options(context).Where(o => o.Open).ToList();
+            List<ActionOption> options = Advisor.Options(context).Where(o => o.Open && CanOffer(o.Entry)).ToList();
             foreach (ActionMatch match in Search.Search(words, options, options.Count))
             {
                 string why = match.Intent >= 0 ? Advisor.Catalog.Intents[match.Intent].Names.Local() : Loc.T("할 일");
@@ -95,18 +111,42 @@ public sealed partial class CampaignRun
 
     private MeaningIndex BuildFixedMeanings(ISentenceEncoder? encoder) => new(FixedMeaningEntries(), encoder);
 
-    /// <summary>The map's commands in this way of playing and every codex entry (filtered by what is known when searched).</summary>
-    private List<MeaningEntry> FixedMeaningEntries()
+    internal bool MatchesUnavailableCommand(string query)
     {
-        var entries = new List<MeaningEntry>();
-        HotkeyScope[] scopes = HeroMode ? new[] { HotkeyScope.Map, HotkeyScope.HeroMap } : new[] { HotkeyScope.Map, HotkeyScope.ArmyMap };
-        foreach (HotkeyDef def in HotkeyTable.In(scopes))
+        if (CommandAvailable is null || string.IsNullOrWhiteSpace(query))
         {
-            if (def.Group == MenuGroup.None || def.Id == "map.command")
+            return false;
+        }
+
+        string name = query.Trim();
+        bool known = false;
+        foreach (HotkeyDef def in SearchableCommands())
+        {
+            if (!string.Equals(Loc.T(def.Label), name, StringComparison.CurrentCultureIgnoreCase))
             {
                 continue;
             }
 
+            if (CommandAvailable(def.Id))
+            {
+                return false;
+            }
+            known = true;
+        }
+
+        return known;
+    }
+
+    private IEnumerable<HotkeyDef> SearchableCommands() =>
+        HotkeyTable.In(HotkeyScope.Map, HeroMode ? HotkeyScope.HeroMap : HotkeyScope.ArmyMap)
+            .Where(def => def.Group != MenuGroup.None && def.Id != "map.command");
+
+    /// <summary>The map's commands in this way of playing and every codex entry (filtered by what is known when searched).</summary>
+    private List<MeaningEntry> FixedMeaningEntries()
+    {
+        var entries = new List<MeaningEntry>();
+        foreach (HotkeyDef def in SearchableCommands())
+        {
             string[] meanings = HotkeyMeanings.Of.TryGetValue(def.Id, out string[]? words) ? words : Array.Empty<string>();
             entries.Add(new MeaningEntry(MeaningKind.Menu, def.Id, Loc.T(def.Label), meanings, new[] { def.Label }));
         }

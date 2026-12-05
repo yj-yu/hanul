@@ -13,6 +13,8 @@ namespace Hanul.Client.Campaign;
 /// </summary>
 public partial class CampaignScene
 {
+    private bool WalkingField => _fieldView is { Active: true, Visible: true };
+
     private bool CommandApplies(string id)
     {
         if (_run is not { } run)
@@ -24,27 +26,43 @@ public partial class CampaignScene
         bool mine = army is { IsAlive: true } && run.Commands(army);
         Character? hero = run.Hero;
         int at = hero is null ? -1 : World.LocationOf(hero);
+        bool field = WalkingField;
+        bool town = hero is not null && !field && run.StationaryTownOf(hero) >= 0;
+        int owner = at >= 0 ? World.Regions[at].Owner : -1;
         return id switch
         {
+            "map.act" => run.Actor is { IsAlive: true },
+            "map.home" or "map.zoom_in" or "map.zoom_out" => !CanFocusExploration,
+            "map.save" => !run.Autoplay && _screenshotPath is null,
+            "map.load" => SaveSlots.HasFiles(SaveSlots.Quick),
             "map.halt" => mine && (army!.State == ArmyState.Marching || army.Raiding),
             "map.march_waypoint" => WaypointArmy() is not null,
             "map.raid" => mine && army!.Node >= 0 && (army.Raiding || World.Regions[army.Node].Owner != army.Faction),
-            "map.merge" => mine && StrongestCompanionOf(_selectedArmy) >= 0,
-            "map.circle" => mine && World.WonderObstacleOf(army!, beasts: false) is not WonderObstacle.NoWonder,
-            "map.beasts" => mine && World.WonderObstacleOf(army!, beasts: true) is not WonderObstacle.NoWonder,
-            "map.follow" => mine,
+            "map.merge" => !field && mine && StrongestCompanionOf(_selectedArmy) >= 0,
+            "map.circle" => mine && World.WonderObstacleOf(army!, beasts: false) is null,
+            "map.beasts" => !field && mine && World.WonderObstacleOf(army!, beasts: true) is null,
+            "map.follow" => mine && !CanFocusExploration,
             "map.next_army" => World.Armies.Count(a => a.IsAlive && run.Commands(a)) >= 2,
             "map.realm" or "map.council" or "map.city" => run.ViewFaction >= 0 && run.RulesCourt,
             "map.manor" => !run.HeroMode || (hero is not null && World.ManorsOf(hero.Id).Any()),
-            "map.found_manor" => !run.HeroMode || CanFoundManor(run),
-            "hero.town" => hero is { IsAlive: true, TravelTo: < 0 } && at >= 0 && !World.IsSea(at),
+            "map.found_manor" => CanFoundManor(run),
+            "hero.town" => town && _townView is not { Active: true },
+            "hero.town_guide" => _townView is { CanOpenTownGuide: true },
+            "hero.fields" => !field && _townView is not { Active: true } && hero is { IsAlive: true } && (at >= 0 || World.WayOfTraveller(hero) >= 0),
+            "hero.market" => town,
+            "hero.food_market" => town && World.DailyObstacle(hero!) is null,
+            "hero.relief_wagon" => town && World.LinksOf(at).Any(to => World.QuoteFrontierReliefWagon(hero!, to) is not null),
+            "hero.camp_provisions" => hero is not null && (World.CampProvisionsOf(hero.Id) is not null
+                || World.ArmyLedBy(hero.Id) is { State: ArmyState.Idle, Node: >= 0 } camp
+                && World.LinksOf(camp.Node).Any(source => World.CityAt(source) is not null && World.QuoteCampProvisions(hero, camp.Id, source).Block == CampProvisionBlock.None)),
             "hero.focus_view" => CanFocusExploration,
-            "hero.recruit" => hero?.Post is CharacterPost.Drifter or CharacterPost.Captain && at >= 0,
-            "hero.contract" => hero?.Post == CharacterPost.Captain,
-            "hero.serve" => hero?.Post is CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief && at >= 0 && World.Regions[at].Owner >= 0,
+            "hero.recruit" => town && hero?.Post is CharacterPost.Drifter or CharacterPost.Captain
+                && CheapestFoot(World.RecruitsOf(at)) is { } foot && World.RaiseObstacle(hero, foot.Id, 1) is null,
+            "hero.contract" => hero?.Post == CharacterPost.Captain && (World.ArmyById(hero.Army) is { Employer: >= 0 } || town && owner >= 0 && World.ContractObstacle(owner, hero) is null),
+            "hero.serve" => town && owner >= 0 && hero?.Post is CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief && World.ServiceObstacle(hero, owner) is null,
             "hero.leave" => hero is { Faction: >= 0, Post: not (CharacterPost.Prisoner or CharacterPost.Drifter or CharacterPost.Captain or CharacterPost.Chief) },
             "hero.outlaw" => hero is not null && World.OutlawObstacle(hero) is null,
-            "hero.oath_swear" => _oathPick >= 0 && hero is not null && World.OathOf(hero.Id) is null,
+            "hero.oath_swear" => _oathPick >= 0 && hero is not null && World.Content.Oaths.ElementAtOrDefault(_oathPick) is { } oath && World.OathObstacle(hero, oath) is null,
             _ => true,
         };
     }

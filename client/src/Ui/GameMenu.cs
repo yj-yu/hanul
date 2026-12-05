@@ -23,6 +23,7 @@ public sealed partial class GameMenu : CanvasLayer
         Main,
         Save,
         Load,
+        ConfirmLoad,
         Options,
         Keys,
         Pad,
@@ -43,6 +44,9 @@ public sealed partial class GameMenu : CanvasLayer
     private ScrollContainer? _scroll;
     private Page _page;
     private string? _armed;
+    private SaveSlotInfo? _loadTarget;
+    private bool _quickLoad;
+    private int _loadRow;
     private readonly List<Button> _buttons = new();
     private readonly HashSet<Button> _primary = new();
     private readonly Dictionary<Button, (Action Refresh, Action<int> Change)> _options = new();
@@ -128,6 +132,26 @@ public sealed partial class GameMenu : CanvasLayer
 
     public void Open(bool toLoad = false, bool toSave = false)
     {
+        _loadTarget = null;
+        _quickLoad = false;
+        OpenPage(toLoad ? Page.Load : toSave ? Page.Save : Page.Main);
+    }
+
+    internal void OpenQuickLoad()
+    {
+        SaveSlotInfo slot = SaveSlots.Describe(SaveSlots.Quick);
+        if (slot.Header is null)
+        {
+            Toast(slot.Empty ? Loc.T("빠른 저장 기록이 없다.") : Loc.F("{0}, 열 수 없는 기록", slot.Label), bad: true);
+            return;
+        }
+        _loadTarget = slot;
+        _quickLoad = true;
+        OpenPage(Page.ConfirmLoad);
+    }
+
+    private void OpenPage(Page page)
+    {
         if (_root is null)
         {
             return;
@@ -136,7 +160,7 @@ public sealed partial class GameMenu : CanvasLayer
         _root.Visible = true;
         GetTree().Paused = PauseTree;
         GameAudio.Play("bookOpen", -8f, 60);
-        Show(toLoad ? Page.Load : toSave ? Page.Save : Page.Main);
+        Show(page);
         if (_panel is not null)
         {
             UiFx.PopIn(_panel);
@@ -151,6 +175,8 @@ public sealed partial class GameMenu : CanvasLayer
         }
 
         _root.Visible = false;
+        _loadTarget = null;
+        _quickLoad = false;
         GetTree().Paused = false;
         GameAudio.Play("bookClose", -8f, 60);
     }
@@ -193,6 +219,9 @@ public sealed partial class GameMenu : CanvasLayer
         {
             case Key.Escape when _page == Page.DemoEnd:
                 break;
+            case Key.Escape when _page == Page.ConfirmLoad:
+                CancelLoad();
+                break;
             case Key.Escape:
                 if (_page == Page.Main || LoadOnly)
                 {
@@ -211,10 +240,15 @@ public sealed partial class GameMenu : CanvasLayer
                 Adjust(+1);
                 break;
             case Key.Up or Key.W:
-                Select((_selected + _buttons.Count - 1) % Math.Max(1, _buttons.Count));
+                MoveSelection(-1);
                 break;
             case Key.Down or Key.S:
-                Select((_selected + 1) % Math.Max(1, _buttons.Count));
+                MoveSelection(1);
+                break;
+            case Key.F9 when _page == Page.ConfirmLoad && _quickLoad:
+                ConfirmLoad();
+                break;
+            case Key.Space when _page == Page.ConfirmLoad:
                 break;
             case Key.Enter or Key.KpEnter or Key.Space:
                 if (_selected < _buttons.Count && !_buttons[_selected].Disabled)
@@ -363,6 +397,24 @@ public sealed partial class GameMenu : CanvasLayer
 
                 AddEntry(Loc.T("돌아가기"), null, () => Show(Page.Keys), small: true);
                 break;
+            case Page.ConfirmLoad when _loadTarget is { } target:
+                _heading.Text = Loc.T("기록을 불러올까요?");
+                _footnote.Text = _quickLoad
+                    ? Loc.T("F9 또는 Enter로 불러오기, Esc로 취소")
+                    : Loc.T("Enter로 선택, Esc로 취소");
+                string detail = target.Header?.Subtitle ?? string.Empty;
+                string slotName = target.UsesBackup ? Loc.F("{0} (복구 가능)", target.Label) : target.Label;
+                var preview = Widgets.Text($"{slotName}\n{detail}\n{SaveSlots.Stamp(target.ModifiedUnix)}",
+                    TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
+                preview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                _list!.AddChild(preview);
+                var warning = Widgets.Text(Loc.T("현재 진행에서 저장하지 않은 내용은 사라집니다."),
+                    TextStyle.Small, Vector2.Zero, color: UiTheme.JourneySecondary);
+                warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                _list.AddChild(warning);
+                AddEntry(Loc.F("{0} 불러오기", target.Label), "map", ConfirmLoad, primary: true);
+                AddEntry(Loc.T("취소"), null, CancelLoad);
+                break;
             case Page.Save:
             case Page.Load:
                 _heading.Text = page == Page.Save ? Loc.T("어느 칸에 저장할까") : Loc.T("어느 기록을 열까");
@@ -397,13 +449,14 @@ public sealed partial class GameMenu : CanvasLayer
             int bottom = hasFootnote ? RowsBottom : PanelHeight - PanelInset;
             _scroll.Size = new Vector2(_scroll.Size.X, bottom - RowsTop);
         }
-        Select(0);
+        Select(Math.Max(0, _buttons.FindIndex(button => !button.Disabled)));
     }
 
     private void AddSlot(SaveSlotInfo slot, Page page)
     {
+        string label = slot.UsesBackup ? Loc.F("{0} (복구 가능)", slot.Label) : slot.Label;
         string line = slot.Header is { } header
-            ? $"{slot.Label}{SaveColumnSeparator}{header.Subtitle}{SaveColumnSeparator}{SaveSlots.Stamp(slot.ModifiedUnix)}"
+            ? $"{label}{SaveColumnSeparator}{header.Subtitle}{SaveColumnSeparator}{SaveSlots.Stamp(slot.ModifiedUnix)}"
             : slot.Problem is not null ? Loc.F("{0}, 열 수 없는 기록", slot.Label) : Loc.F("{0}, 비어 있음", slot.Label);
         bool disabled = page == Page.Save ? slot.Key == SaveSlots.Auto : slot.Header is null;
         Button button = AddEntry(line, null, () => PickSlot(slot, page), disabled: disabled, small: true);
@@ -414,7 +467,7 @@ public sealed partial class GameMenu : CanvasLayer
     {
         if (page == Page.Save)
         {
-            if (slot.Header is not null && _armed != slot.Key)
+            if (!slot.Empty && _armed != slot.Key)
             {
                 Arm(slot.Key, Loc.F("{0} 덮어쓰기? 다시 누르면 저장", slot.Label));
                 return;
@@ -435,7 +488,47 @@ public sealed partial class GameMenu : CanvasLayer
             return;
         }
 
-        string? problem = LoadFrom?.Invoke(slot.Key);
+        if (!LoadOnly)
+        {
+            _loadRow = _selected;
+            _loadTarget = slot;
+            Show(Page.ConfirmLoad);
+            return;
+        }
+
+        Load(slot);
+    }
+
+    private void ConfirmLoad()
+    {
+        if (_loadTarget is { } slot)
+        {
+            Load(slot);
+        }
+    }
+
+    private void CancelLoad()
+    {
+        if (_quickLoad)
+        {
+            Close();
+            return;
+        }
+        _loadTarget = null;
+        Show(Page.Load);
+        if (_loadRow < _buttons.Count && !_buttons[_loadRow].Disabled)
+        {
+            Select(_loadRow);
+        }
+    }
+
+    private void Load(SaveSlotInfo slot)
+    {
+        if (LoadFrom is not { } load)
+        {
+            return;
+        }
+        string? problem = load(slot.Key);
         if (problem is not null)
         {
             Toast(Loc.F("불러오지 못했다: {0}", problem), bad: true);
@@ -607,7 +700,10 @@ public sealed partial class GameMenu : CanvasLayer
         button.Disabled = disabled;
         button.ProcessMode = ProcessModeEnum.Always;
         int index = _buttons.Count;
-        button.MouseEntered += () => Select(index);
+        button.MouseEntered += () =>
+        {
+            if (!button.Disabled) Select(index);
+        };
         button.Pressed += () =>
         {
             Select(index);
@@ -620,6 +716,20 @@ public sealed partial class GameMenu : CanvasLayer
             _primary.Add(button);
         }
         return button;
+    }
+
+    private void MoveSelection(int direction)
+    {
+        int index = _selected;
+        for (int i = 0; i < _buttons.Count; i++)
+        {
+            index = (index + direction + _buttons.Count) % _buttons.Count;
+            if (!_buttons[index].Disabled)
+            {
+                Select(index);
+                return;
+            }
+        }
     }
 
     private void Select(int index)

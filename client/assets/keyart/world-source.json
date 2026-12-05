@@ -1,0 +1,39 @@
+{
+  "source": "Original artwork generated for Hanul with the built-in OpenAI ImageGen tool",
+  "style_reference": "opening-source.json",
+  "prompt": "Create one original 16:9 production storyboard atlas for HEAVENSPIRE, a Korean-inspired fantasy strategy RPG. Use the supplied existing Hanul illustration atlas as a style reference: the same richly textured HD-2D storybook landscapes, fine colored pixel clusters over painted mist, depth via overlapping silhouettes, restrained palette and modelled rock and timber. Original compositions. Split exactly at the canvas center in both directions into four complete independent 16:9 paintings, edge-to-edge with no gutters or frames. No letters, captions, numbers, insignia, UI, or logos. TOP LEFT, The Long Silence: silent ancient stone watchtowers with visibly closed gates among layered autumn pines and distant ridges. One moss-covered tower in the midground, a smaller abandoned tower beyond the ravine, low teal evening mist and muted ochre leaves. TOP RIGHT, Heavenspire Raised: an intact tall, narrow, dark bronze and stone celestial pillar with a single fine gold seam stands on a tiered ceremonial stone platform at Taegyeong; roofed halls framing the platform, clear cold early morning light and subtle smoke, a few tiny human silhouettes for scale. Pillar upright, clearly unbroken and fully contained below the sky margin. BOTTOM LEFT, The Claimants: five muted cloth banners of distinct plain colors gathered in front of a gate hall amid foothills, delegates as tiny understated silhouettes, pale overcast gold in the distant settlement, layered walls and terraced ground. BOTTOM RIGHT, Year of Strife: a rugged frontier pass at dusk, distant banners gathering along the winding ridgeline and faint amber fissures in stone, windblown grass and cold blue-purple atmosphere. Give the lower 20% of every frame quiet deep foreground colors for overlay captions. Keep important landmarks within each canvas's central 75%, with slight asymmetry, natural elevation and a legible big silhouette. No existing franchises or recognizable characters.",
+  "source_layout": "2x2 storyboard, row major",
+  "files": [
+    "world-silent-towers.webp",
+    "world-heavenspire-raised.webp",
+    "world-claimants.webp",
+    "world-strife.webp"
+  ],
+  "source_sha256": "d37d48fb1099b37517f1ea815f81bf03c6ab4d66ecaf73ff62a2f5c1736fd40d",
+  "crop_boxes": [
+    [
+      0,
+      0,
+      836,
+      470
+    ],
+    [
+      836,
+      0,
+      1672,
+      470
+    ],
+    [
+      0,
+      470,
+      836,
+      941
+    ],
+    [
+      836,
+      470,
+      1672,
+      941
+    ]
+  ]
+}

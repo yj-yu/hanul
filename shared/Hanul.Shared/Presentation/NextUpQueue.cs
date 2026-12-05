@@ -1,7 +1,7 @@
 namespace Hanul.Shared.Presentation;
 
 /// <summary>One pending task and the action that currently leads to it.</summary>
-public sealed record NextUpItem(string Group, string Icon, string Text, Action Go, bool Urgent = false, (string Kind, int Id)? Target = null);
+public sealed record NextUpItem(string Group, string Icon, string Text, Action Go, bool Urgent = false, string? Identity = null);
 
 /// <summary>Presentation-only task list. Urgent tasks come first, retaining source order within each tier.</summary>
 public sealed class NextUpQueue
@@ -13,7 +13,7 @@ public sealed class NextUpQueue
     public long Revision { get; private set; }
     public NextUpItem this[int index] => _items[index];
 
-    /// <summary>Refresh actions every time; return true when visible row data or its action target changes.</summary>
+    /// <summary>Refresh actions every time; return true when rows or their target identities change.</summary>
     public bool Refresh(IReadOnlyList<NextUpItem> items)
     {
         ArgumentNullException.ThrowIfNull(items);
@@ -36,7 +36,7 @@ public sealed class NextUpQueue
             NextUpItem old = _items[i];
             NextUpItem next = _incoming[i];
             changed = old.Group != next.Group || old.Icon != next.Icon || old.Text != next.Text
-                || old.Urgent != next.Urgent || old.Target != next.Target;
+                || old.Urgent != next.Urgent || old.Identity != next.Identity;
         }
 
         (_items, _incoming) = (_incoming, _items);
@@ -49,7 +49,7 @@ public sealed class NextUpQueue
         return changed;
     }
 
-    /// <summary>Reject a delayed row press if the visible task ordering, text or target changed.</summary>
+    /// <summary>Reject a delayed row press if the visible task ordering or text changed.</summary>
     public bool GoAt(int index, long revision) => revision == Revision && GoAt(index);
 
     public bool GoAt(int index)

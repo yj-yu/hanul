@@ -13,5 +13,29 @@
     "power": -2,
     "radius": 8
   },
-  "flourish": "rally"
+  "flourish": "rally",
+  "technique": {
+    "practiceSkill": "core:skill/performance",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "hollow_echo",
+      "kind": "terror",
+      "names": {
+        "ko": "메아리의 위세",
+        "en": "Hollow Echo"
+      },
+      "description": {
+        "ko": "전장을 가르는 함성으로 둘레 적 부대의 사기를 꺾는다.",
+        "en": "A cry that carries across the field and shakes nearby enemy squads."
+      },
+      "cooldown": 34,
+      "stamina": 38,
+      "radius": "13",
+      "power": 11
+    },
+    "trainingHint": {
+      "ko": "사람들 앞에서 연주하며 소리를 다루는 법을 익힌다.",
+      "en": "Practice carrying your voice and music by performing in public."
+    }
+  }
 }
