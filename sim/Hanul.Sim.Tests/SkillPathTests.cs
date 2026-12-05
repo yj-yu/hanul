@@ -262,5 +262,53 @@ public sealed class SkillPathTests
         Assert.DoesNotContain(restored.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void TheChosenTechniqueFollowsItsArmyWithoutChangingTheCampaignLoadout(bool siege, bool armyBOnLeft)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon));
+        Army mine = world.Armies.First(a => a.Faction == 0 && a.General >= 0);
+        Army theirs = world.Armies.First(a => a.Faction == 1 && a.General >= 0);
+        Character general = world.CharacterById(mine.General)!;
+        Soul soul = world.SoulOf(general.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)Facet.Compassion] = 85;
+        int region = Enumerable.Range(0, world.Regions.Count)
+            .First(r => world.Regions[r].Owner == mine.Faction && !world.IsSea(r)
+                && (world.WallsOf(r) >= CampaignBattles.TownSiegeWalls) == siege);
+        mine.Node = region;
+        var battle = new PendingBattle(90, mine.Id, theirs.Id, region, world.Tick);
+        int cooking = world.SkillIndex(ContentId.Parse("core:skill/cooking"));
+        world.LifeOrNew(general).Practice[cooking] = LifeRecord.LevelPractice[2] - 1;
+        world.PerformActivity(general, world.ActivityList.Single(a => a.Id.Name == "tavern_chores"));
+        GeneralTraining training = world.GeneralTrainingOf(general)!;
+        Assert.True(training.Equipped);
+
+        ulong seed = CampaignBattles.SeedFor(world.Seed, battle);
+        var choice = new BattleTechniqueChoice(mine.Id, EquipSignature: false);
+        BattleSetup normal = CampaignBattles.Setup(world, battle, seed, armyBOnLeft);
+        BattleSetup chosen = CampaignBattles.Setup(world, battle, seed, armyBOnLeft, choice);
+        Assert.Equal(siege, chosen.Field.HasWalls);
+        Assert.Equal(normal.Field.Checksum, chosen.Field.Checksum);
+        Assert.Equal(normal.Kit, chosen.Kit);
+        Assert.Equal(normal.GateHp, chosen.GateHp);
+        int side = armyBOnLeft ? 1 : 0;
+        GeneralSetup own = chosen.Generals.Single(g => g.Side == side && g.FieldCorps == 0);
+        Assert.Equal(training.Replaces, own.Stats!.Skills[training.Slot]);
+        Assert.Equal(normal.Generals.Single(g => g.Side != side && g.FieldCorps == 0).Stats!.Skills,
+            chosen.Generals.Single(g => g.Side != side && g.FieldCorps == 0).Stats!.Skills);
+        Assert.Equal(training.Signature, world.GeneralStatsFor(mine).Skills[training.Slot]);
+
+        bool aiBLeft = CampaignBattles.AssaultFromB(world, battle);
+        BattleSetup aiSetup = CampaignBattles.Setup(world, battle, seed, aiBLeft, choice);
+        BattleOutcome expected = CampaignBattles.Fight(aiSetup, seed, 120, aiBLeft);
+        BattleResultCommand resolved = CampaignBattles.FightHeadless(world, battle, 120, 0, 0, choice);
+        Assert.Equal(expected.Winner, resolved.Winner);
+        Assert.Equal(expected.SurvivorsA, resolved.SurvivorsA);
+        Assert.Equal(expected.SurvivorsB, resolved.SurvivorsB);
+    }
+
     private static SkillPathDef Path(string name) => Content.Value.SkillPathList.Single(p => p.Id.Name == name);
 }
