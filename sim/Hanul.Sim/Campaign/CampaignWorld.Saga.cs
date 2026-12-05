@@ -95,32 +95,64 @@ public sealed partial class CampaignWorld
     {
         SagaEntry entry = _sagaLog[entryIndex];
         SagaBeatDef beat = _beatDefs[entry.Beat];
+        return SagaRememberedPassage(entryIndex).Passage ?? beat.Text;
+    }
+
+    /// <summary>The settled entries whose choices shaped this passage or satisfied its choice conditions.</summary>
+    public IEnumerable<int> SagaChoiceSources(int entryIndex)
+    {
+        SagaBeatDef beat = _beatDefs[_sagaLog[entryIndex].Beat];
+        int remembered = SagaRememberedPassage(entryIndex).Source;
+        if (remembered >= 0)
+        {
+            yield return remembered;
+        }
+
+        var seen = new HashSet<int> { remembered };
+        foreach (SagaChoiceRef choice in beat.When.Chose.Concat(beat.When.ChoseAny))
+        {
+            int source = FindSagaChoiceSource(entryIndex, choice.Beat);
+            if (source >= 0 && SagaChosen(source) == choice.Option && seen.Add(source))
+            {
+                yield return source;
+            }
+        }
+    }
+
+    private (int Source, LocalizedText? Passage) SagaRememberedPassage(int entryIndex)
+    {
+        SagaBeatDef beat = _beatDefs[_sagaLog[entryIndex].Beat];
         if (beat.RememberedChoice is { } memory)
         {
-            int source = BeatIndex(memory.Beat);
-            for (int earlier = entryIndex - 1; earlier >= 0; earlier--)
+            int source = FindSagaChoiceSource(entryIndex, memory.Beat);
+            int chosen = SagaChosen(source);
+            foreach (SagaChoicePassage passage in memory.Passages)
             {
-                SagaEntry past = _sagaLog[earlier];
-                bool sameKeeper = beat.Scope == SagaScope.Hero ? past.Hero == entry.Hero : past.Court == entry.Court;
-                if (past.Beat != source || !sameKeeper)
+                if (passage.Option == chosen)
                 {
-                    continue;
+                    return (source, passage.Text);
                 }
-
-                int option = SagaChosen(earlier);
-                foreach (SagaChoicePassage passage in memory.Passages)
-                {
-                    if (passage.Option == option)
-                    {
-                        return passage.Text;
-                    }
-                }
-
-                break;
             }
         }
 
-        return beat.Text;
+        return (-1, null);
+    }
+
+    private int FindSagaChoiceSource(int entryIndex, ContentId source)
+    {
+        SagaEntry entry = _sagaLog[entryIndex];
+        int beat = BeatIndex(source);
+        bool personal = _beatDefs[entry.Beat].Scope == SagaScope.Hero;
+        for (int earlier = entryIndex - 1; earlier >= 0; earlier--)
+        {
+            SagaEntry past = _sagaLog[earlier];
+            if (past.Beat == beat && (personal ? past.Hero == entry.Hero : past.Court == entry.Court))
+            {
+                return earlier;
+            }
+        }
+
+        return -1;
     }
 
     /// <summary>Whether an entry of the saga log still waits for its answer.</summary>

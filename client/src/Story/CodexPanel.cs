@@ -38,6 +38,7 @@ public partial class CodexPanel : Panel
     private readonly List<Button> _entries = new();
     private readonly List<int> _entryKeys = new();
     private int _selected = -1;
+    private readonly Stack<(int Entry, string Filter)> _choiceTrail = new();
     private ScrollContainer? _shelfScroll;
     private VBoxContainer? _shelfColumn;
     private VBoxContainer? _list;
@@ -96,7 +97,11 @@ public partial class CodexPanel : Panel
 
         float listX = 8 + ShelfWidth + 4;
         AddChild(Widgets.Panel("well", new Vector2(listX, Top), new Vector2(ListWidth, PanelHeight - Top - 8)));
-        _filter = PanelChrome.FilterField(new Vector2(listX + 4, Top + 4), ListWidth - 8, () => ShowShelf(_shelf));
+        _filter = PanelChrome.FilterField(new Vector2(listX + 4, Top + 4), ListWidth - 8, () =>
+        {
+            _choiceTrail.Clear();
+            ShowShelf(_shelf);
+        });
         AddChild(_filter);
         _listScroll = new ScrollContainer
         {
@@ -167,6 +172,7 @@ public partial class CodexPanel : Panel
     /// <summary>Opens the codex in a war, on the chronicle or on a lore entry when one is named.</summary>
     public void Open(CampaignRun run, int lore = -1, bool chronicle = false)
     {
+        _choiceTrail.Clear();
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _content = run.World.Content;
         _defs = run.World.LoreDefs.ToArray();
@@ -348,6 +354,11 @@ public partial class CodexPanel : Panel
 
     private void ShowShelf(int shelf, int select = -1)
     {
+        if (shelf != ChronicleShelf)
+        {
+            _choiceTrail.Clear();
+        }
+
         _shelf = shelf;
         foreach (Node child in _list!.GetChildren())
         {
@@ -468,6 +479,7 @@ public partial class CodexPanel : Panel
             if (CodexNavigation.IsNewEntry(_selected, key))
             {
                 GameAudio.Play("bookFlip2", -12f, 80);
+                _choiceTrail.Clear();
                 Select(key);
             }
         };
@@ -517,6 +529,7 @@ public partial class CodexPanel : Panel
         if (_shelf == ChronicleShelf && _run is { } run)
         {
             ShowBeat(run, key);
+            ShowChoiceSources(run, key);
             ShowPromisedVisits(run, key);
             return;
         }
@@ -660,6 +673,69 @@ public partial class CodexPanel : Panel
         }
     }
 
+    private void ShowChoiceSources(CampaignRun run, int logIndex)
+    {
+        CampaignWorld world = run.World;
+        if (_choiceTrail.TryPeek(out var previous))
+        {
+            Button back = HotkeyButtons.Make(Loc.T("읽던 기록으로 돌아가기"), "book");
+            back.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            back.TooltipText = world.SagaBeats[world.SagaLog[previous.Entry].Beat].Names.Local();
+            back.Pressed += () =>
+            {
+                var origin = _choiceTrail.Pop();
+                OpenChoiceRecord(origin.Entry, origin.Filter);
+            };
+            _visitBox!.AddChild(back);
+            _visitBox.Show();
+        }
+
+        int[] sources = world.SagaChoiceSources(logIndex).Where(index => run.Concerns(world.SagaLog[index])).ToArray();
+        if (sources.Length == 0)
+        {
+            return;
+        }
+
+        _visitBox!.AddChild(Widgets.Text(Loc.T("앞서 내린 선택"), TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi));
+        foreach (int index in sources)
+        {
+            SagaEntry source = world.SagaLog[index];
+            string name = world.SagaBeats[source.Beat].Names.Local();
+            string chosen = SagaText.Option(run, source, world.SagaChosen(index)).Name;
+            Button link = HotkeyButtons.Make(name, "scroll");
+            link.Alignment = HorizontalAlignment.Left;
+            link.ClipText = true;
+            link.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            link.TooltipText = $"{name}\n{chosen}";
+            link.Pressed += () =>
+            {
+                _choiceTrail.Push((logIndex, _filter!.Text));
+                string filter = _entryKeys.Contains(index) ? _filter.Text : string.Empty;
+                OpenChoiceRecord(index, filter);
+            };
+            _visitBox.AddChild(link);
+
+            Label choice = Widgets.Text(chosen, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            choice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            choice.CustomMinimumSize = new Vector2(_body!.CustomMinimumSize.X, 0);
+            _visitBox.AddChild(choice);
+        }
+        _visitBox.Show();
+    }
+
+    private void OpenChoiceRecord(int entry, string filter)
+    {
+        GameAudio.Play("bookFlip2", -12f, 80);
+        if (_filter!.Text == filter && _entryKeys.Contains(entry))
+        {
+            Select(entry);
+            return;
+        }
+
+        _filter.Text = filter;
+        ShowShelf(ChronicleShelf, entry);
+    }
+
     private void ShowPromisedVisits(CampaignRun run, int logIndex)
     {
         if (_visits is null)
@@ -775,6 +851,7 @@ public partial class CodexPanel : Panel
                 int next = CodexNavigation.Step(at, _entryKeys.Count, key.Keycode == Key.Up, wrap: false);
                 if (next >= 0 && CodexNavigation.IsNewEntry(_selected, _entryKeys[next]))
                 {
+                    _choiceTrail.Clear();
                     Select(_entryKeys[next]);
                 }
                 return true;
