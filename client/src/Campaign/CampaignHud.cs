@@ -23,6 +23,7 @@ public sealed partial class CampaignHud : Control
     private const int InfoHeight = 162;
     private const int LogLines = 2;
     private const int HeadingLineHeight = 14;
+    private const int PromptInset = 12;
     private const int PromptWidth = 300;
     private const int PromptHeight = 104;
     private const int FieldPromptHeight = 146;
@@ -585,10 +586,13 @@ public sealed partial class CampaignHud : Control
         }
     }
 
+    internal static float EncounterMapEdge(bool cardOnLeft) =>
+        cardOnLeft ? PromptInset + SiegePromptWidth : ViewWidth - PromptInset - SiegePromptWidth;
+
     /// <summary>Shows or hides the encounter card.</summary>
     internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null,
         CampaignFieldSurvey? survey = null, IReadOnlyList<GeneralSkill>? techniques = null,
-        (int Slot, GeneralSkill Alternative)? techniqueOption = null, bool confirmAuto = false)
+        (int Slot, GeneralSkill Alternative)? techniqueOption = null, bool confirmAuto = false, bool? cardOnLeft = null)
     {
         bool show = text is not null;
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
@@ -596,6 +600,18 @@ public sealed partial class CampaignHud : Control
             || _shownTechniqueOption != techniqueOption || _promptLanguage != Loc.Language)
         {
             UpdateEncounterBrief(siege, openingSpirit, survey, techniques, techniqueOption);
+        }
+
+        if (show)
+        {
+            Panel prompt = _prompt!;
+            float x = cardOnLeft switch
+            {
+                true => PromptInset,
+                false => ViewWidth - PromptInset - prompt.Size.X,
+                null => (ViewWidth - prompt.Size.X) / 2f,
+            };
+            prompt.Position = new Vector2(x, prompt.Position.Y);
         }
 
         _promptShade!.Visible = show;
@@ -768,7 +784,7 @@ public sealed partial class CampaignHud : Control
                 ? Loc.F("현재 {0}번 칸, {1}", option.Slot + 1, techniques[option.Slot].Names.Local()) : string.Empty;
             _promptTechniqueSwap.TooltipText = $"{current}\n{EncounterTechniqueDetails(alternative)}";
         }
-        _prompt!.Position = new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20);
+        _prompt!.Position = new Vector2(_prompt.Position.X, (ViewHeight - height) / 2f - 20);
         _prompt.Size = new Vector2(width, height);
         _promptText!.Size = new Vector2(width - 24, 36);
         _promptFight!.Position = new Vector2(12, height - 32);
@@ -877,7 +893,7 @@ public sealed partial class CampaignHud : Control
     {
         _promptShade = new ColorRect
         {
-            Color = new Color(UiPalette.Void, 0.5f), Size = new Vector2(ViewWidth, ViewHeight),
+            Color = new Color(UiPalette.Void, 0.33f), Size = new Vector2(ViewWidth, ViewHeight),
             MouseFilter = MouseFilterEnum.Stop, Visible = false,
         };
         AddChild(_promptShade);
