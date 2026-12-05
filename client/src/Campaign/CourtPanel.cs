@@ -2284,23 +2284,41 @@ public partial class CourtPanel : Panel
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Offers between us and the court: "←화친 100" for one they made us, "동맹→" for one we made them.</summary>
     private string OffersWith(CampaignWorld world, int f, int g)
     {
-        var parts = new List<string>();
+        int incoming = 0;
+        int outgoing = 0;
+        DiplomaticOffer? firstIncoming = null;
+        DiplomaticOffer? firstOutgoing = null;
         foreach (DiplomaticOffer offer in world.Offers)
         {
+            if (offer.ExpiresDay <= world.Day)
+            {
+                continue;
+            }
             if (offer.From == g && offer.To == f)
             {
-                parts.Add($"←{PeopleText.ActionName(offer.Action)}{(offer.Silver > 0 ? " " + offer.Silver : string.Empty)}");
+                incoming++;
+                firstIncoming ??= offer;
             }
             else if (offer.From == f && offer.To == g)
             {
-                parts.Add($"{PeopleText.ActionName(offer.Action)}→");
+                outgoing++;
+                firstOutgoing ??= offer;
             }
         }
 
-        return parts.Count == 0 ? "—" : string.Join(" ", parts);
+        string received = incoming > 1 ? Loc.F("받음 {0}건", incoming)
+            : firstIncoming is not null ? $"←{PeopleText.ActionName(firstIncoming.Action)}" : string.Empty;
+        string sent = outgoing > 1 ? Loc.F("보냄 {0}건", outgoing)
+            : firstOutgoing is not null ? $"{PeopleText.ActionName(firstOutgoing.Action)}→" : string.Empty;
+        return (incoming, outgoing) switch
+        {
+            (0, 0) => "—",
+            (0, _) => sent,
+            (_, 0) => received,
+            _ => $"{received} / {sent}",
+        };
     }
 
     private string[] DiplomacyCells(CampaignWorld world, int f, int g)
@@ -2316,7 +2334,7 @@ public partial class CourtPanel : Panel
         {
             Trim(_run!.FactionName(g), 12), stance, Signed(world.OpinionOf(f, g)), Signed(world.OpinionOf(g, f)),
             truce > 0 ? Loc.F("{0}일", truce) : "—", world.Strength(g).ToString(System.Globalization.CultureInfo.InvariantCulture),
-            world.WearinessOf(g).ToString(System.Globalization.CultureInfo.InvariantCulture), Trim(OffersWith(world, f, g), 14),
+            world.WearinessOf(g).ToString(System.Globalization.CultureInfo.InvariantCulture), Trim(OffersWith(world, f, g), 26),
         };
     }
 

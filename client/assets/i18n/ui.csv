@@ -5249,3 +5249,5 @@ Shift+B 최대 수량 보기,Shift+B Quote maximum
 수락하려면 은 {0}이 더 필요하다.,You need {0} more silver to accept.
 상황이 바뀌어 이 제안을 받아들일 수 없다.,"Circumstances have changed, and this offer can no longer be accepted."
 외교 명령을 접수했다. 시간이 흐르면 처리된다.,Diplomatic order queued. It will take effect when time resumes.
+받음 {0}건,Received {0}
+보냄 {0}건,Sent {0}
