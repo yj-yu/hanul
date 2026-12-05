@@ -622,18 +622,18 @@ public partial class CityPanel : Panel
             return false;
         }
 
+        string? obstacle = world.AppointObstacle(city, office, -1);
+        if (obstacle is not null && key.Keycode is Key.Enter or Key.KpEnter or Key.P or Key.X)
+        {
+            Notice(CityText.Obstacle(obstacle));
+            return true;
+        }
+
         ContentId id = world.OfficeList[office].Id;
         switch (key.Keycode)
         {
             case Key.Enter or Key.KpEnter:
             {
-                string? why = world.AppointObstacle(city, office, -1);
-                if (why is not null)
-                {
-                    Notice(CityText.Obstacle(why));
-                    return true;
-                }
-
                 _run!.CityAppoint(_region, id, -1, hireClerk: true);
                 Notice(Loc.F("{0} 자리에 고을 아전을 들인다", world.OfficeList[office].Names.Local()));
                 return true;
@@ -644,7 +644,7 @@ public partial class CityPanel : Panel
                 Character? next = NextCandidate(world, city, office);
                 if (next is null)
                 {
-                    Notice(Loc.T("이 자리에 앉힐 조정 사람이 없다"));
+                    Notice(Loc.T("지금 임명할 수 있는 조정 인물이 없습니다."));
                     return true;
                 }
 
@@ -654,12 +654,41 @@ public partial class CityPanel : Panel
             }
 
             case Key.X:
+                if (city.Offices[office].IsEmpty)
+                {
+                    return true;
+                }
+
                 _run!.CityAppoint(_region, id, -1, hireClerk: false);
                 Notice(Loc.F("{0} 자리를 비운다", world.OfficeList[office].Names.Local()));
                 return true;
             default:
                 return false;
         }
+    }
+
+    private (string Actions, string Candidate) OfficeAppointment(CampaignWorld world, City city, int office)
+    {
+        if (world.AppointObstacle(city, office, -1) is not null)
+        {
+            return (string.Empty, string.Empty);
+        }
+
+        bool empty = city.Offices[office].IsEmpty;
+        string actions = empty ? Loc.T("Enter 아전 채용") : Loc.T("Enter 새 아전으로 교체");
+        Character? candidate = NextCandidate(world, city, office);
+        if (candidate is not null)
+        {
+            actions += PanelChrome.ActionSeparator + (empty ? Loc.T("P 조정 인물 임명") : Loc.T("P 조정 인물로 교체"));
+        }
+        if (!empty)
+        {
+            actions += PanelChrome.ActionSeparator + Loc.T("X 현직 해임");
+        }
+
+        string detail = candidate is null ? Loc.T("지금 임명할 수 있는 조정 인물이 없습니다.")
+            : Loc.F("임명 후보는 {0}입니다.", candidate.Shown());
+        return (actions, detail);
     }
 
     /// <summary>The next court person after the one in the seat who could take the office, by id.</summary>
@@ -948,6 +977,12 @@ public partial class CityPanel : Panel
             _detail.Text = MarketFoodPurchaseLine(purchase) + storage + "\n" + _detail.Text;
         }
 
+        var office = _page == Page.Offices && governs ? OfficeAppointment(world, city, row) : (Actions: string.Empty, Candidate: string.Empty);
+        if (office.Candidate.Length > 0)
+        {
+            _detail.Text = office.Candidate + "\n" + _detail.Text;
+        }
+
         string common = governs ? GovernanceActions(world, city) : string.Empty;
         string footer = (_page switch
         {
@@ -956,7 +991,7 @@ public partial class CityPanel : Panel
                 + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다"),
             Page.Build => (shortageCommodity < 0 ? string.Empty : Loc.T("M 부족 자재 시세") + PanelChrome.ActionSeparator)
                 + BuildAction(world, city, row, governs) + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
-            Page.Offices => governs ? Loc.T("Enter 고을 아전 들이기  /  P 조정 사람 앉히기  /  X 자리 비우기") : string.Empty,
+            Page.Offices => office.Actions,
             Page.Policies => (governs ? Loc.T("Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기") + PanelChrome.ActionSeparator : string.Empty)
                 + Loc.T("같은 갈래의 시책은 하나만 펼 수 있습니다."),
             Page.Houses => (governs ? Loc.T("K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)") + PanelChrome.ActionSeparator : string.Empty)

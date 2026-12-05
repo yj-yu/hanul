@@ -230,7 +230,12 @@ E 성벽 모퉁이를 살펴본다,E Search the corner of the wall
 답하는 동안 시간이 멈춘다,Time is paused while you answer
 미뤄 둔 이야기는 저잣거리에서 다시 열 수 있다,Deferred encounters can be reopened from town
 "Enter, 클릭으로 닫는다","Enter, click to close"
-Enter 고을 아전 들이기  /  P 조정 사람 앉히기  /  X 자리 비우기,Enter hire a local clerk  /  P seat a court member  /  X vacate
+Enter 아전 채용,Enter Hire a clerk
+Enter 새 아전으로 교체,Enter Replace with a clerk
+P 조정 인물 임명,P Appoint court member
+P 조정 인물로 교체,P Replace with court member
+X 현직 해임,X Dismiss officeholder
+임명 후보는 {0}입니다.,Available candidate is {0}.
 Enter 귀의: 신앙심 {0},Enter to convert: {0} piety
 Enter 꾸민다,Enter Set it in motion
 Enter 맡긴다,Enter Commission
@@ -3408,7 +3413,7 @@ E 싸움터 위령비,E Battlefield memorial
 이 시제로는 이미 시를 읊었다,You have already used this theme
 이 이야기는 이어진다…,This story continues…
 이 일을 전하는 기록들,Accounts of this
-이 자리에 앉힐 조정 사람이 없다,No court member can take this seat
+지금 임명할 수 있는 조정 인물이 없습니다.,No court member can take this seat right now.
 이 장원의 주인이 아니다,Not your manor
 이 판의 규칙과 맞지 않는 기록이다,This save does not fit this version of the game
 이곳 사람,here
