@@ -5435,6 +5435,11 @@ E {0} 방면으로 출발,E Depart for {0}
 다른 일이 끝나기까지 {0}시간,Current task ends in {0} hours
 은 {0} 부족,Short {0} silver
 수련 진척 {0}/{1},Practice progress {0}/{1}
+수련 진척 {0}/{1} → {2}/{1},Practice {0}/{1} → {2}/{1}
+한 번 수련하면 다음 숙련 단계에 오른다.,Reaches the next mastery rank in one session.
+이번 수련으로 다음 숙련 단계에 오를 수 있다.,May reach the next mastery rank in this session.
+한 번 수련하면 이 기술을 익힌다.,Learns this technique in one session.
+이번 수련으로 이 기술을 익힐 수 있다.,May learn this technique in this session.
 이 고을에는 지금 맞는 수련이 없다.,No suitable training is available in this town.
 "↑↓ 고르기  /  Tab 다음 쪽  /  T/Esc 닫기","↑↓ Select  /  Tab Next page  /  T/Esc Close"
 Esc 닫기,Esc Close
