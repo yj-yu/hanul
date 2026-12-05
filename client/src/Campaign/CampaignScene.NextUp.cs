@@ -116,19 +116,81 @@ public partial class CampaignScene
             _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("missions"), left <= UrgentDays));
         }
 
-        if (World.DailyOf(hero.Id) is { } daily && World.FeelsNeeds(hero) && !World.IsAsleep(hero))
-        {
-            if (daily.Hunger >= CampaignWorld.HungryHunger)
-            {
-                _nextUp.Add(new NextUpItem(group, "food", Loc.F("배가 고프다 (허기 {0}), 먹을 것을 찾는다", daily.Hunger), () => OpenActionMenu(ask: Loc.T("밥 먹고 싶어")), true));
-            }
+        DailyNeedsNextUp(run, hero, group);
+    }
 
-            if (daily.Fatigue >= CampaignWorld.WearyFatigue)
+    private void DailyNeedsNextUp(CampaignRun run, Character hero, string group)
+    {
+        CampaignWorld world = run.World;
+        if (run.AwaitingBattle is not null || world.DailyOf(hero.Id) is not { } daily
+            || !world.FeelsNeeds(hero) || world.IsAsleep(hero))
+        {
+            return;
+        }
+
+        bool hungry = daily.Hunger >= CampaignWorld.HungryHunger;
+        bool weary = daily.Fatigue >= CampaignWorld.WearyFatigue;
+        if (!hungry && !weary)
+        {
+            return;
+        }
+
+        if (hero.TravelTo >= 0)
+        {
+            int way = world.WayOfTraveller(hero);
+            if (_fieldView?.CanOfferTrailMeal(run, hero, way) == true)
             {
-                _nextUp.Add(new NextUpItem(group, "lamp", Loc.F("지쳤다 (피로 {0}), 쉴 곳을 찾는다", daily.Fatigue), () => OpenActionMenu(ask: Loc.T("잠자기")), true));
+                string text = Loc.F("길 위의 끼니 (허기 {0}, 피로 {1})", daily.Hunger, daily.Fatigue);
+                _nextUp.Add(new NextUpItem(group, "food", text, () =>
+                {
+                    if (!CanOpenNeedsReminder(run, hero) || _fieldView?.CanOfferTrailMeal(run, hero, way) != true)
+                    {
+                        return;
+                    }
+                    if (!WalkingField)
+                    {
+                        EnterFields();
+                    }
+                    _fieldView.OpenTrailMeal();
+                }, Urgent: true, Identity: $"need:trailMeal:{hero.Id}:{way}"));
             }
+            return;
+        }
+
+        int here = run.StationaryTownOf(hero);
+        if (!CanOfferTownNeeds(run, hero, here))
+        {
+            return;
+        }
+
+        if (hungry && world.DineObstacle(hero) is null)
+        {
+            AddTownNeed("dine", "food", Loc.F("주막에서 밥 사 먹기 (허기 {0})", daily.Hunger));
+        }
+        if (weary)
+        {
+            AddTownNeed("sleep", "lamp", Loc.F("잠자리 찾기 (피로 {0})", daily.Fatigue));
+        }
+
+        void AddTownNeed(string verb, string icon, string text)
+        {
+            _nextUp.Add(new NextUpItem(group, icon, text, () =>
+            {
+                if (CanOpenNeedsReminder(run, hero) && CanOfferTownNeeds(run, hero, here)
+                    && (verb != "dine" || world.DineObstacle(hero) is null))
+                {
+                    OpenActionMenu(venue: "tavern", offeredVerb: verb);
+                }
+            }, Urgent: true, Identity: $"need:{verb}:{hero.Id}:{here}"));
         }
     }
+
+    private bool CanOfferTownNeeds(CampaignRun run, Character hero, int town) => town >= 0 && !WalkingField
+        && _townView is not { Active: true, InnOpen: true } && run.StationaryTownOf(hero) == town
+        && run.World.DailyObstacle(hero) is null;
+
+    private bool CanOpenNeedsReminder(CampaignRun run, Character hero) =>
+        _run == run && run.Hero == hero && run.AwaitingBattle is null && !CampaignOverlayOpen;
 
     private void FamilyLessons(CampaignRun run, int court)
     {

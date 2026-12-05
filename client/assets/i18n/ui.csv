@@ -2295,7 +2295,6 @@ E {0} 사냥터,E {0} hunting ground
 발길을 돌린다,turns back
 발밑의 덫을 알아채고 비켜 갔다.,You spot the trap underfoot and step around it.
 밤,night
-밥 먹고 싶어,I want to eat
 방{0:+0;-0},Def{0:+0;-0}
 방랑,Wanderer
 방법,How
@@ -2311,7 +2310,6 @@ E {0} 사냥터,E {0} hunting ground
 방침 없음 (F로 정하기),No focus (F to set)
 "방침을 바꾼 지 얼마 안 됐다, {0}일 뒤에 다시","The focus changed recently, again in {0} days"
 방패를 올렸다,Shield raised
-"배가 고프다 (허기 {0}), 먹을 것을 찾는다","Hungry (hunger {0}), find something to eat"
 배급 {0},Ration: {0}
 배우자,Spouse
 배우자 {0},Spouse {0}
@@ -3616,7 +3614,6 @@ E 싸움터 위령비,E Battlefield memorial
 잠든 중,Asleep
 잠듦,asleep
 잠시 멈춤,Paused
-잠자기,Sleep
 잠자리에 들 시각이다,Too close to bedtime
 잡담,Banter
 잡아 둔 포로가 없다. 적장의 부대를 무너뜨리면 사로잡을 수 있다.,No prisoners held. Break an enemy general's army to take captives.
@@ -3999,7 +3996,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 지을 수 있는 전설,Legends to commission
 지을 수 있다,Can build
 지을 수 있음,can build
-"지쳤다 (피로 {0}), 쉴 곳을 찾는다","Worn out (fatigue {0}), find somewhere to rest"
 지키는 믿음이 없다,You keep no faith
 지키는 전통,Traditions kept
 지키는 중,Kept
@@ -5284,3 +5280,6 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 "{0}/{1} 구간, {2}에서 대기","Leg {0}/{1}, waiting at {2}"
 지금은 출항할 수 없다.,Cannot set sail yet.
 {0} 방면으로 출항,Set sail for {0}
+"길 위의 끼니 (허기 {0}, 피로 {1})","Trail meal (hunger {0}, fatigue {1})"
+주막에서 밥 사 먹기 (허기 {0}),Buy a meal at the inn (hunger {0})
+잠자리 찾기 (피로 {0}),Find a place to sleep (fatigue {0})

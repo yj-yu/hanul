@@ -769,6 +769,19 @@ public partial class ActionMenu : Control
         return Loc.F("{0}에게 말을 걸어 보세요 (예: {1}), Enter", other.Shown(), string.Join(" / ", hints));
     }
 
+    internal void ShowOfferedVerb(string verb)
+    {
+        if (_options.FirstOrDefault(option => option.Entry.Builtin?.Verb == verb) is not { } option)
+        {
+            Close();
+            return;
+        }
+
+        _category = null;
+        _picks.Clear();
+        Fill(ActionText.Category(option.Entry.Category), new List<ActionOption> { option });
+    }
+
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false,
         int requestedPage = 0)
     {

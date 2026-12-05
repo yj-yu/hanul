@@ -22,10 +22,9 @@ public partial class FieldView
         _trailMealButton?.Hide();
     }
 
-    private void UpdateTrailMealButton(CampaignWorld world, Character hero)
+    private void UpdateTrailMealButton(Character hero)
     {
-        bool available = CanUseRoadControls && !_resuming && world.IsHalted(hero) && world.RoadRestUntil(hero) is null
-            && world.TrailMealIngredients(hero, _way).Any();
+        bool available = CanUseRoadControls && CanOfferTrailMeal(_run!, hero, _way);
         if (_trailMealButton is null && available)
         {
             _trailMealButton = Widgets.Button(Loc.T("길 위의 끼니"), Vector2.Zero, new Vector2(0, 16), small: true);
@@ -41,8 +40,17 @@ public partial class FieldView
         }
     }
 
-    private void OpenTrailMeal()
+    internal bool CanOfferTrailMeal(CampaignRun run, Character hero, int way) =>
+        !_postcardFrame && (!(Active && Visible) || (_run == run && _way == way && !_resuming && !InteractionOpen))
+        && run.World.TrailMealIngredients(hero, way).Any();
+
+    internal void OpenTrailMeal()
     {
+        if (!CanUseRoadControls || _run?.Hero is not { } hero || !CanOfferTrailMeal(_run, hero, _way))
+        {
+            return;
+        }
+
         if (_trailMealCard is null)
         {
             _trailMealCard = new DoorCard
