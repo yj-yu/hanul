@@ -1942,7 +1942,7 @@ public partial class CampaignScene : Node2D
             _savedByHand |= problem is null && slot != SaveSlots.Auto;
             return problem;
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException)
         {
             return ex.Message;
         }

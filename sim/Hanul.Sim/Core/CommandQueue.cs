@@ -63,5 +63,8 @@ public sealed class CommandQueue
         return due;
     }
 
+    /// <summary>Copies the scheduled commands in execution order without removing them.</summary>
+    public IReadOnlyList<SimCommand> Snapshot() => _pending.ToArray();
+
     public void Clear() => _pending.Clear();
 }
