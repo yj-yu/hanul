@@ -1208,11 +1208,9 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 ↑↓ 놀이  /  ←→ 판돈 (Shift 50씩)  /  Q 고르기 바꾸기  /  C 속임수  /  Enter 한 판  /  판은 고을이 클수록 크다  /  Tab 다음 쪽,↑↓ game  /  ←→ stake (Shift by 50)  /  Q change pick  /  C cheat  /  Enter play a round  /  bigger towns run bigger tables  /  Tab next page
 "↑↓ 도안, A 만들 사람, F 지원, Enter 맡긴다, Tab 보물, Esc 닫기","↑↓ Design, A Maker, F Funding, Enter Commission, Tab Treasures, Esc Close"
 ↑↓ 성전 대상 고르기  /  Enter 성전 선포  /  포교는 조정의 대제관 직무가 맡는다  /  Tab 다음 쪽,↑↓ choose a target  /  Enter call the holy war  /  conversion is the Keeper of Rites' work  /  Tab next page
-↑↓ 수수께끼 고르기  /  1 사원 서고  /  2 서당과 장서각  /  3 장터 책장수  /  4 책방  /  Tab 서책,↑↓ Choose a riddle  /  1 Temple shelves  /  2 School or library  /  3 Market bookseller  /  4 Bookshop  /  Tab Books
 ↑↓ 일 고르기  /  1~4 답하기  /  기한까지 답하지 않으면 첫째 답으로 정해진다  /  Tab 다음 쪽,"↑↓ select an affair  /  1-4 answer  /  unanswered by the deadline, the first answer is taken  /  Tab next page"
 ↑↓ 전통 고르기  /  ←→ 기둥 거르기  /  Enter 받아들이기 (명성이 든다)  /  D 내려놓기  /  Tab 다음 쪽,↑↓ Choose a tradition  /  ←→ Filter by pillar  /  Enter Adopt (costs renown)  /  D Let go  /  Tab Next page
 "↑↓ 줄, ←→ 바꾸기(Shift 5씩), 이름 줄에서 글자 치기, ←→ 새 이름, F2 모두 무작위, Tab 세상의 인물, Enter 길을 나선다, Esc","↑↓ row, ←→ change (Shift by 5), type on a name row, ←→ new name, F2 randomize all, Tab the world's people, Enter set out, Esc"
-↑↓ 책 고르기  /  ←→ 쪽 넘기기  /  L 도감에서 보기  /  1 사원 서고  /  2 서당과 장서각  /  3 장터 책장수  /  4 책방  /  Tab 수수께끼,↑↓ Choose a book  /  ←→ Turn pages  /  L Open in the codex  /  1 Temple shelves  /  2 School or library  /  3 Market bookseller  /  4 Bookshop  /  Tab Riddles
 ↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기,↑↓:Select|Enter:Start|B:Battle|O:Settings|Esc:Quit
 ↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기,↑↓:Select|←→:Change|E:World settings|Enter:Start|Esc:Back
 ↑↓←→ 신앙 고르기  /  Enter 귀의 (신앙심이 든다)  /  M 그 믿음의 창세 이야기  /  B 깨진 밤의 기록  /  Tab 다음 쪽,↑↓←→ choose a faith  /  Enter convert (costs piety)  /  M its creation story  /  B its record of the breaking  /  Tab next page
@@ -3033,7 +3031,6 @@ E 물때표 읽기,E Read tide staff
 아직 알려지지 않은 이야기다.,This tale is not known yet.
 아직 어리다,Still too young
 아직 없다. 계책 쪽에서 소문을 퍼뜨려 보자.,None yet. Try spreading some from the stratagems page.
-"아직 읽은 책이 없다. 고을의 사원 서고나 서당에서 책을 빌려 읽고(1, 2), 장터와 책방에서 사거나(3, 4), 유적과 무덤의 가장 깊은 곳까지 들어가 보라. 책마다 쓴 이가 믿고 싶은 것이 있고, 몇 권은 서로 맞물려 수수께끼를 이룬다.","You have read no books yet. Borrow them at a town's temple or school (1, 2), buy them at the market or a bookshop (3, 4), or go down to the deepest rooms of ruins and tombs. Every writer has something they want believed, and some books lock together into a riddle."
 아직 잠잠하다,still quiet
 아직 적은 것이 없다.,Nothing written yet.
 아직 적힌 일이 없다,Nothing written yet
@@ -5058,7 +5055,6 @@ E 해도를 본다,E Read sea chart
 밀물은 {0} 뒤 물러난다,High tide ends in {0}
 밀물까지 {0},High tide in {0}
 "공사 기간 {0}일 연장","Add {0} days to construction"
-"5 궁궐 서고","5 Palace archive"
 "답장까지 공사 중단, 회의일부터 최대 {0}일","Pause work until the reply, up to {0} days from the hearing"
 공사 중단 최대 {0}일,Work paused up to {0} days
 {0} {1}에서 {2} 의식이 예정돼 있다.,{2} is scheduled in {1} on {0}.
@@ -5197,3 +5193,10 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 의형제 맺기,Swear kinship
 청혼하기,Propose marriage
 ↑↓ 선택 / Enter 열기 / Esc 닫기,↑↓ Select / Enter Open / Esc Close
+고을에 머물 때 서가를 둘러볼 수 있다.,You can browse shelves while staying in a town.
+궁궐 서고,Palace library
+사원 서고,Temple library
+서당과 장서각,School and archive
+장터 책장수,Market bookseller
+"아직 읽은 책이 없다. 고을에서 책을 빌리거나 살 수 있고, 유적과 무덤을 탐색하다 발견할 수도 있다.","You have yet to read a book. Borrow or buy books in town, or discover them in ruins and tombs."
+책방,Bookshop
