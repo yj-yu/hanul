@@ -3478,7 +3478,6 @@ E 싸움터 위령비,E Battlefield memorial
 지금 썰물,The flats are open now
 두 경우 모두 건너는 도중 밀물,Water rises during either crossing
 다음 썰물까지 기다리기,Wait for the next ebb
-썰물을 기다리는 중,Waiting for the ebb
 물때 대기 취소,Cancel tide wait
 지금은 절벽길로 우회,The cliff route is in use now
 지금 건너면 도중 밀물,Crossing now meets rising water
@@ -4690,7 +4689,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 "지난 이동, 실제 {0} (멈춘 시간 {1}), 당시 예상 {2}","Last crossing, actual {0} ({1} stopped), originally expected {2}"
 {0} 도착,Arrived at {0}
 계획한 경로에서 벗어남,Off the planned route
-{0}(으)로 출발,Depart for {0}
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
@@ -5257,3 +5255,12 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 하던 일을 마친 뒤 떠날 수 있다.,You can leave after finishing your current work.
 만조라 해안길이 잠겼다. 다음 썰물은 {0} 무렵이다.,High tide covers the shore. The next ebb is around {0}.
 썰물에 떠나는 길 살피기,Plan an ebb-tide departure
+썰물에 맞춰 시간이 멈췄다. 출발할 길을 고르자.,Time stopped at ebb tide. Choose where to cross.
+해안길은 건너는 도중 물이 찰 수 있다.,The tide may come in during the shore crossing.
+대기 재개,Resume waiting
+대기 잠시 멈추기,Pause waiting
+해안길로 출발 (약 {0}),Take the shore path (about {0})
+절벽길로 출발 (약 {0}),Take the cliff path (about {0})
+{0} 방면으로 출발,Depart for {0}
+대기가 멈췄다. 썰물까지 {0} 남았다.,Waiting paused. Ebb in {0}.
+썰물까지 {0} 남았다.,Ebb in {0}.
