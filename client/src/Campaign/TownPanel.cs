@@ -25,6 +25,7 @@ public partial class TownPanel : Panel
     private const int GeneralTechniqueRow = int.MaxValue - 2;
     private SkillDef? _trainingFilter;
     private GeneralTraining? _trainingComparison;
+    private CampaignRun.PracticeAppointment? _presentedReadyPractice;
 
     private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨"), Loc.T("소식") };
 
@@ -224,6 +225,7 @@ public partial class TownPanel : Panel
         {
             _run?.StopPracticeWait();
             _detailScrollContext = null;
+            _presentedReadyPractice = null;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         bool wasOpen = Visible && _tween is null;
@@ -409,7 +411,7 @@ public partial class TownPanel : Panel
         {
             run.StopPracticeWait();
         }
-        else if (!Picked(out int lesson) || !run.WaitForPractice(run.World.ActivityList[lesson]))
+        else if (!Picked(out int lesson) || !run.WaitForPractice(lesson))
         {
             return false;
         }
@@ -830,6 +832,21 @@ public partial class TownPanel : Panel
 
         _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? Loc.F("{0}, 사이 {1}, {2}", other.Shown(), other.RelationWith(hero.Id), head) : head;
         int retained = previousActivity >= 0 ? _rows.IndexOf(previousActivity) : -1;
+        if (_page == Page.Deeds && _run.ReadyPractice is { } ready && _trainingFilter?.Id == ready.Skill
+            && _presentedReadyPractice != ready)
+        {
+            int lessonRow = _rows.IndexOf(ready.Lesson);
+            if (lessonRow >= 0)
+            {
+                retained = lessonRow;
+                _presentedReadyPractice = ready;
+                Notice(Loc.F("{0} 수련을 시작할 수 있습니다.", world.ActivityList[ready.Lesson].Names.Local()));
+            }
+            else if (_filter is { Text.Length: > 0 } search)
+            {
+                search.SetDeferred(LineEdit.PropertyName.Text, string.Empty);
+            }
+        }
         _selected = retained >= 0 ? retained : Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
         {
@@ -1129,14 +1146,7 @@ public partial class TownPanel : Panel
         {
             if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && TrainingToFind(world, hero, training) is { } practice)
             {
-                Turn(Page.Deeds);
-                _trainingFilter = practice;
-                if (_filter is { } search)
-                {
-                    search.Text = string.Empty;
-                    search.ReleaseFocus();
-                }
-                Refresh();
+                ShowTechniquePractice(practice);
             }
             else if (Enter(key) && training is { Learned: true, Replaces: not null })
             {
@@ -1147,6 +1157,31 @@ public partial class TownPanel : Panel
         }
 
         return TeaHouseLessonKey(key, world, hero);
+    }
+
+    internal bool OpenReadyPractice(CampaignRun run, CampaignRun.PracticeAppointment ready)
+    {
+        if (run.ReadyPractice != ready || run.Hero is not { } hero || run.PracticeSkillOf(hero, ready.Lesson) is not { } practice)
+        {
+            return false;
+        }
+
+        Open(run);
+        _presentedReadyPractice = null;
+        ShowTechniquePractice(practice);
+        return true;
+    }
+
+    private void ShowTechniquePractice(SkillDef practice)
+    {
+        Turn(Page.Deeds);
+        _trainingFilter = practice;
+        if (_filter is { } search)
+        {
+            search.Text = string.Empty;
+            search.ReleaseFocus();
+        }
+        Refresh();
     }
 
     private static string TechniqueActions(GeneralTraining training, bool canPractise)
