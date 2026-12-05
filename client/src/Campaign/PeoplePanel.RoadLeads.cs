@@ -67,6 +67,10 @@ public partial class PeoplePanel
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
 
+    internal static bool HasSeasonalDeparture(CampaignRun run, Character hero, int destination) =>
+        run.World.TravelObstacle(hero, destination) == "seasonal_crossing"
+        && run.World.ForecastSeasonalDeparture(hero, destination) is not null;
+
     public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false)
     {
         if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero)
@@ -76,21 +80,23 @@ public partial class PeoplePanel
 
         bool reachable = continuationOnly
             ? QuoteRoadContinuation(run, hero, region) is not null
-            : (!sailingOnly && run.World.TravelObstacle(hero, region) == "seasonal_crossing"
-                && run.World.ForecastSeasonalDeparture(hero, region) is not null)
-                || RoadRoutes(run.World, hero, region, sailingOnly).Count > 0;
+            : !sailingOnly && HasSeasonalDeparture(run, hero, region) || RoadRoutes(run.World, hero, region, sailingOnly).Count > 0;
         if (!reachable)
         {
             return false;
         }
 
+        StopRoadAdvice();
         _page = RoadPage;
-        Open(run);
-        _mapRoadDestination = region;
-        _showContinuationOnly = continuationOnly;
-        _showSailingOnly = sailingOnly;
-        _mapRoadReason = reason;
-        Rebuild();
+        Open(run, prepare: () =>
+        {
+            _mapRoadDestination = region;
+            _showContinuationOnly = continuationOnly;
+            _showSailingOnly = sailingOnly;
+            _mapRoadReason = reason;
+            _filter!.Text = string.Empty;
+        });
+        _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
         return true;
     }
 

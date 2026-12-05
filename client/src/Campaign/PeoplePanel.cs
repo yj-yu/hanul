@@ -70,7 +70,9 @@ public partial class PeoplePanel : Control
 
     public bool BookOpen => _book is { Visible: true };
 
-    public void Open(CampaignRun run)
+    public void Open(CampaignRun run) => Open(run, prepare: null);
+
+    private void Open(CampaignRun run, Action? prepare)
     {
         if (_run != run)
         {
@@ -88,6 +90,7 @@ public partial class PeoplePanel : Control
             _focus = Self(run)?.Id ?? -1;
         }
 
+        prepare?.Invoke();
         _book!.Visible = true;
         UiFx.PopIn(_book);
         GameAudio.Play("bookFlip2", -12f, 150);

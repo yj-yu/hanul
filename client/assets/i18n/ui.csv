@@ -5200,3 +5200,6 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 장터 책장수,Market bookseller
 "아직 읽은 책이 없다. 고을에서 책을 빌리거나 살 수 있고, 유적과 무덤을 탐색하다 발견할 수도 있다.","You have yet to read a book. Borrow or buy books in town, or discover them in ruins and tombs."
 책방,Bookshop
+{0}까지 걸리는 시간과 통행료를 확인한다.,Check travel time and tolls to {0}.
+가는 길 보기,Plan a route
+지금은 이곳으로 가는 길을 잡을 수 없다.,A route here is unavailable right now.
