@@ -44,7 +44,7 @@ public partial class BattleScene
 
         int squadsWithOrders = 0;
         int orders = 0;
-        if (_session is { Ready: true, AcceptsInput: true } && !_pendingMove && !World.IsOver)
+        if (_session is { Ready: true, AcceptsInput: true } && !MoveTargeting && !World.IsOver)
         {
             foreach (Squad squad in OwnSelected().Where(CanReviewOrders))
             {
@@ -67,7 +67,7 @@ public partial class BattleScene
 
     private void CancelBattlePendingOrders()
     {
-        if (_session is not { Ready: true, AcceptsInput: true } || _pendingMove || World.IsOver)
+        if (_session is not { Ready: true, AcceptsInput: true } || MoveTargeting || World.IsOver)
             return;
 
         bool canceled = false;

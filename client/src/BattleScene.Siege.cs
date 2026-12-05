@@ -378,7 +378,7 @@ public partial class BattleScene
             return;
         }
 
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         _swallowLeft = true;
         _queue.Clear(builder.Id);
         _siegeManeuvers.Remove(builder.Id);
@@ -586,7 +586,7 @@ public partial class BattleScene
             return;
         }
 
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         _swallowLeft = true;
         Squad[] selected = OwnSelected().ToArray();
         if (LocalSide == 0 && counter)
