@@ -787,7 +787,7 @@ public sealed class CampaignChildhoodTests
         Assert.Contains(seen, world.ChildhoodLessonsFor(otherId));
         Assert.Null(world.ChildhoodLessonObstacle(other, seen, ChildhoodResponse.GiveResponsibility));
         LifeRecord childLife = world.LifeOrNew(child);
-        childLife.JailedUntil = world.Day + 1;
+        childLife.JailedUntil = world.Tick + CampaignWorld.TicksPerHour;
         Assert.Equal("family_apart", world.ChildhoodLessonObstacle(other, seen, ChildhoodResponse.HearThem));
         childLife.JailedUntil = -1;
 
