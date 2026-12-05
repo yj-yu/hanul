@@ -21,70 +21,139 @@ public partial class CampaignScene
     private int _marchTicks;
     private int _forcedPreview = -1;
 
+    private static int MarchOrigin(Army army) => army.Node >= 0 ? army.Node : army.EdgeTo;
+
+    private bool CanPreviewArmy(Army? army) =>
+        army is { IsAlive: true, State: not ArmyState.InBattle } && MarchOrigin(army) >= 0
+        && _run!.Commands(army) && !World.IsDazed(army);
+
     /// <summary>The army whose march is previewed, or null when there is nothing to preview.</summary>
     private Army? PreviewArmy(out int target)
     {
         target = _forcedPreview >= 0 ? _forcedPreview : _hoverRegion;
-        Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        if (army is not { IsAlive: true } || target < 0 || !MapKnowsRegion(target) || army.Node < 0 || target == army.Node || !_run!.Commands(army)
-            || (WaypointFor(army) < 0 && army.Path.Count > 0 && army.Path[^1] == target))
+        Army? army = World.ArmyById(_selectedArmy);
+        if (CampaignOverlayOpen || ExploringLocally || _run!.AwaitingBattle is not null || !CanPreviewArmy(army)
+            || target < 0 || !MapKnowsRegion(target) || target == MarchOrigin(army!))
         {
             return null;
         }
+
+        SavedArmyManeuver? pending = _run.PendingArmyManeuver(army!.Id);
+        int activeTarget = pending is null && army.Path.Count > 0 ? army.Path[^1] : -1;
+        if (WaypointFor(army) < 0 && (pending is { Kind: SavedArmyManeuverKind.March } ? pending.Value.Target : activeTarget) == target)
+            return null;
 
         return army;
     }
 
     /// <summary>Works out the route once per army, start, target and day.</summary>
-    private bool PlanPreview(Army army, int target)
+    private bool PlanPreview(Army army, int target, int via, bool refresh = false)
     {
-        int via = WaypointFor(army);
-        var key = (army.Id, army.Node, target, via, World.Day);
-        if (key != _marchKey)
+        int from = MarchOrigin(army);
+        var key = (army.Id, from, target, via, World.Day);
+        if (refresh || key != _marchKey)
         {
             _marchKey = key;
             if (via >= 0)
             {
-                var route = World.MarchThrough(army, army.Node, via, target);
+                var route = World.MarchThrough(army, from, via, target);
                 _marchPath = route?.Path;
                 _marchTicks = route is { } data ? Fix64.Ceiling(data.Cost).FloorToInt() : 0;
             }
             else
             {
-                MarchTable routes = World.MarchTable(army, army.Node);
+                MarchTable routes = World.MarchTable(army, from);
                 _marchPath = routes.PathTo(target);
                 _marchTicks = _marchPath is { Count: > 0 } ? Fix64.Ceiling(routes.Cost[target]).FloorToInt() : 0;
             }
         }
 
-        return _marchPath is { Count: > 0 };
+        return _marchPath is not null;
+    }
+
+    private bool OrderMapMarch(int armyId, int target, int via = -1)
+    {
+        Army? army = World.ArmyById(armyId);
+        if (!CanPreviewArmy(army))
+        {
+            _run!.Note(Loc.T("선택한 부대는 지금 행군할 수 없습니다."));
+            return false;
+        }
+        if ((uint)target >= (uint)World.RegionCount || !MapKnowsRegion(target) || !PlanPreview(army!, target, via, refresh: true))
+        {
+            _run!.Note(via >= 0 ? Loc.T("경유지에서 닿을 수 있는 목적지를 고른다.")
+                : Loc.T("부대가 지금 닿을 수 있는 목적지를 고르세요."));
+            return false;
+        }
+
+        _run!.March(armyId, World.RegionData(target).Id, via >= 0 ? World.RegionData(via).Id : null);
+        GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+        return true;
+    }
+
+    private bool DrawPendingArmyRoute(CanvasItem canvas, Army army)
+    {
+        if (_run!.AwaitingBattle is not null || _run.PendingArmyManeuver(army.Id) is not { } pending)
+            return false;
+
+        int from = MarchOrigin(army);
+        if (army.Node < 0 && MapKnowsRegion(army.EdgeFrom) && MapKnowsRegion(army.EdgeTo))
+        {
+            DrawMapRouteLeg(canvas, army.EdgeFrom, army.EdgeTo, UiPalette.Gold, 2f, ArmyLinkProgress(army), preview: false);
+        }
+        if (pending.Kind == SavedArmyManeuverKind.March && from >= 0 && PlanPreview(army, pending.Target, pending.Via))
+        {
+            DrawProposedRoute(canvas, from, pending.Target, UiPalette.Sky);
+        }
+        return true;
+    }
+
+    private void DrawProposedRoute(CanvasItem canvas, int from, int target, Color color)
+    {
+        int previous = from;
+        foreach (int region in _marchPath!)
+        {
+            if (!MapKnowsRegion(previous) || !MapKnowsRegion(region))
+                return;
+            DrawMapRouteLeg(canvas, previous, region, color, 2f, 0f, preview: true);
+            previous = region;
+        }
+
+        Vector2 at = Screen(_regionPixels[target]);
+        canvas.DrawArc(at, 7, 0, Mathf.Tau, 20, new Color(PathColor, PreviewAlpha), 3f);
+        canvas.DrawArc(at, 7, 0, Mathf.Tau, 20, color, 1.5f);
     }
 
     private void DrawMarchPreview(CanvasItem canvas)
     {
         DrawMarchWaypoint(canvas);
-        if (PreviewArmy(out int target) is not { } army || !PlanPreview(army, target))
+        if (PreviewArmy(out int target) is { } army && PlanPreview(army, target, WaypointFor(army)))
         {
-            return;
+            DrawProposedRoute(canvas, MarchOrigin(army), target, new Color(UiPalette.GoldHi, PreviewAlpha + 0.3f));
+        }
+    }
+
+    private bool ShowPendingArmyManeuver()
+    {
+        CampaignRun run = _run!;
+        if (CampaignOverlayOpen || ExploringLocally || run.AwaitingBattle is not null
+            || World.ArmyById(_selectedArmy) is not { IsAlive: true } army
+            || run.PendingArmyManeuver(army.Id) is not { } order)
+        {
+            return false;
         }
 
-        // A light dash over a dark one reads on both snow and forest; the planned road is fainter than a given order.
-        Color shade = new(PathColor, PreviewAlpha);
-        Color light = new(UiPalette.GoldHi, PreviewAlpha + 0.3f);
-        int previous = army.Node;
-        foreach (int region in _marchPath!)
+        string action = order.Kind switch
         {
-            if (!MapKnowsRegion(previous) || !MapKnowsRegion(region))
-            {
-                return;
-            }
-            DrawMapRouteLeg(canvas, previous, region, light, 2f, 0f, preview: true);
-            previous = region;
-        }
-
-        Vector2 at = Screen(_regionPixels[target]);
-        canvas.DrawArc(at, 7, 0, Mathf.Tau, 20, shade, 3f);
-        canvas.DrawArc(at, 7, 0, Mathf.Tau, 20, light, 1.5f);
+            SavedArmyManeuverKind.March => order.Via >= 0
+                ? Loc.F("{0} 경유, 목적지 {1}", run.RegionName(order.Via), run.RegionName(order.Target))
+                : Loc.F("행군 목적지 {0}", run.RegionName(order.Target)),
+            SavedArmyManeuverKind.Pursue => Loc.F("{0} 추격", run.ArmyLabel(order.Target)),
+            _ => Loc.T("부대 정지"),
+        };
+        string timing = run.Time.PlayerPaused ? Loc.T("시간을 재개하면 명령을 실행합니다.") : Loc.T("다음 차례에 명령을 실행합니다.");
+        _marchCard!.Show(action, Loc.T("명령 대기"), [(timing, UiPalette.CreamLo)], MapFrame);
+        return true;
     }
 
     private void UpdateMarchCard()
@@ -100,9 +169,10 @@ public partial class CampaignScene
             _hudView.AddChild(_marchCard);
         }
 
-        if (PreviewArmy(out int target) is not { } army || !PlanPreview(army, target))
+        if (PreviewArmy(out int target) is not { } army || !PlanPreview(army, target, WaypointFor(army)))
         {
-            _marchCard.Clear();
+            if (!ShowPendingArmyManeuver())
+                _marchCard.Clear();
             return;
         }
 

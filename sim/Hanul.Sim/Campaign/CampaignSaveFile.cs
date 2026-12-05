@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
@@ -30,7 +31,7 @@ public sealed record CampaignSaveHeader(
 public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
     CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
     IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null,
-    IReadOnlyList<SavedBattleReview>? BattleReviews = null);
+    IReadOnlyList<SavedBattleReview>? BattleReviews = null, IReadOnlyList<SavedArmyManeuver>? ArmyManeuvers = null);
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -44,6 +45,41 @@ public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<i
         Winner = Winner,
         SurvivorsA = SurvivorsA,
         SurvivorsB = SurvivorsB,
+    };
+}
+
+public enum SavedArmyManeuverKind : byte { March, Halt, Pursue }
+
+/// <summary>A player's army order waiting for the next campaign tick.</summary>
+public readonly record struct SavedArmyManeuver(SavedArmyManeuverKind Kind, int Army, int Target = -1, int Via = -1)
+{
+    public static SavedArmyManeuver? FromCommand(CampaignWorld world, SimCommand command) => command switch
+    {
+        ArmyMoveCommand move when world.TryGetRegionIndex(move.Target, out int target)
+            && (move.Via is null || world.TryGetRegionIndex(move.Via.Value, out _))
+            => new SavedArmyManeuver(SavedArmyManeuverKind.March, move.ArmyId, target,
+                move.Via is { } via ? world.RegionIndexOf(via) : -1),
+        ArmyHaltCommand halt => new SavedArmyManeuver(SavedArmyManeuverKind.Halt, halt.ArmyId),
+        ArmyPursueCommand pursue => new SavedArmyManeuver(SavedArmyManeuverKind.Pursue, pursue.ArmyId, pursue.TargetArmyId),
+        _ => null,
+    };
+
+    public SimCommand Command(CampaignWorld world, int playerId, int sequence) => Kind switch
+    {
+        SavedArmyManeuverKind.March => new ArmyMoveCommand
+        {
+            Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army,
+            Target = world.RegionData(Target).Id, Via = Via >= 0 ? world.RegionData(Via).Id : null,
+        },
+        SavedArmyManeuverKind.Halt => new ArmyHaltCommand
+        {
+            Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army,
+        },
+        SavedArmyManeuverKind.Pursue => new ArmyPursueCommand
+        {
+            Tick = world.Tick, PlayerId = playerId, Sequence = sequence, ArmyId = Army, TargetArmyId = Target,
+        },
+        _ => throw new InvalidDataException("Unknown saved army order."),
     };
 }
 
@@ -80,8 +116,8 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain recent reports of completed battles.</summary>
-    public const int Version = BattleReviewsVersion;
+    /// <summary>The latest save envelope, which can retain queued army orders.</summary>
+    public const int Version = ArmyManeuversVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -89,6 +125,7 @@ public static class CampaignSaveFile
     private const int ConversationVersion = 5;
     private const int BattleResultsVersion = 6;
     private const int BattleReviewsVersion = 7;
+    private const int ArmyManeuversVersion = 8;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -104,7 +141,8 @@ public static class CampaignSaveFile
         }
 
         writer.WriteUInt32(Magic);
-        int version = extras.BattleReviews is { Count: > 0 } ? BattleReviewsVersion
+        int version = extras.ArmyManeuvers is { Count: > 0 } ? ArmyManeuversVersion
+            : extras.BattleReviews is { Count: > 0 } ? BattleReviewsVersion
             : extras.BattleResults is { Count: > 0 } ? BattleResultsVersion
             : extras.Conversations is { Count: > 0 } ? ConversationVersion
             : extras.FrontierRelief is { Count: > 0 } ? FrontierReliefVersion
@@ -169,7 +207,11 @@ public static class CampaignSaveFile
         }
         if (version >= BattleReviewsVersion)
         {
-            WriteBattleReviews(writer, extras.BattleReviews!);
+            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>());
+        }
+        if (version >= ArmyManeuversVersion)
+        {
+            WriteArmyManeuvers(writer, extras.ArmyManeuvers!);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -217,6 +259,7 @@ public static class CampaignSaveFile
         List<SavedConversationTurn>? conversations = null;
         IReadOnlyList<SavedBattleResult>? battleResults = null;
         List<SavedBattleReview>? battleReviews = null;
+        List<SavedArmyManeuver>? armyManeuvers = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -255,6 +298,10 @@ public static class CampaignSaveFile
             {
                 battleReviews = ReadBattleReviews(reader);
             }
+            if (header.Version >= ArmyManeuversVersion)
+            {
+                armyManeuvers = ReadArmyManeuvers(reader);
+            }
 
             world.Load(reader);
             if (battleResults is not null)
@@ -280,7 +327,7 @@ public static class CampaignSaveFile
                 .OrderBy(report => report.Tick).ToList();
         }
         return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations,
-            battleResults, battleReviews), world, setup);
+            battleResults, battleReviews, armyManeuvers?.Where(order => ValidArmyManeuver(world, order)).ToArray()), world, setup);
     }
 
     private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
@@ -382,6 +429,43 @@ public static class CampaignSaveFile
                 throw new InvalidDataException("The saved battle result has an invalid number of survivors.");
         }
     }
+
+    private static void WriteArmyManeuvers(SimWriter writer, IReadOnlyList<SavedArmyManeuver> orders)
+    {
+        writer.WriteInt32(orders.Count);
+        foreach (SavedArmyManeuver order in orders)
+        {
+            writer.WriteByte((byte)order.Kind);
+            writer.WriteInt32(order.Army);
+            writer.WriteInt32(order.Target);
+            writer.WriteInt32(order.Via);
+        }
+    }
+
+    private static List<SavedArmyManeuver> ReadArmyManeuvers(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > reader.Remaining / (sizeof(byte) + 3 * sizeof(int)))
+            throw new InvalidDataException("The save has a truncated list of army orders.");
+
+        var orders = new List<SavedArmyManeuver>(count);
+        for (int i = 0; i < count; i++)
+        {
+            orders.Add(new SavedArmyManeuver((SavedArmyManeuverKind)reader.ReadByte(),
+                reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+        }
+        return orders;
+    }
+
+    private static bool ValidArmyManeuver(CampaignWorld world, SavedArmyManeuver order) =>
+        world.ArmyById(order.Army) is { IsAlive: true } && order.Kind switch
+        {
+            SavedArmyManeuverKind.March => (uint)order.Target < (uint)world.RegionCount
+                && (order.Via == -1 || (uint)order.Via < (uint)world.RegionCount),
+            SavedArmyManeuverKind.Halt => true,
+            SavedArmyManeuverKind.Pursue => world.ArmyById(order.Target) is { IsAlive: true },
+            _ => false,
+        };
 
     private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports)
     {

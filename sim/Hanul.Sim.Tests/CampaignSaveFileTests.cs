@@ -84,7 +84,7 @@ public sealed class CampaignSaveFileTests
             BattleReviewCommanderStatus.Captured, -1);
         byte[] withQueue = CampaignSaveFile.Write(header, extras with { BattleReviews = [prior] }, world);
         var recentAndPending = CampaignSaveFile.Restore(Content.Value, withQueue);
-        Assert.Equal(CampaignSaveFile.Version, recentAndPending.Header.Version);
+        Assert.Equal(7, recentAndPending.Header.Version);
         Assert.Equal(prior, Assert.Single(recentAndPending.Extras.BattleReviews!));
         Assert.Equal(completed.BattleId, Assert.Single(recentAndPending.Extras.BattleResults!).BattleId);
 
@@ -114,6 +114,42 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(prior, Assert.Single(reopened.Extras.BattleReviews!));
         Assert.Empty(reopened.Extras.BattleResults!);
         Assert.Equal(Hash(finishedWorld), Hash(reopened.World));
+    }
+
+    [Fact]
+    public void QueuedArmyManeuversKeepTheirOrderAfterSavingAtAPause()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 17);
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Army army = world.Armies.First(item => item.Faction == header.PlayerFaction && !item.Militia);
+        Army enemy = world.Armies.First(item => item.Faction != header.PlayerFaction && !item.Militia);
+        int from = army.Node;
+        int via = world.LinksOf(from).First();
+        int destination = world.LandRegions.First(region => region != from && region != via
+            && world.MarchThrough(army, from, via, region) is { Path.Count: > 1 });
+        SavedArmyManeuver[] queued =
+        [
+            new(SavedArmyManeuverKind.March, army.Id, via),
+            new(SavedArmyManeuverKind.Halt, army.Id),
+            new(SavedArmyManeuverKind.Pursue, army.Id, enemy.Id),
+            new(SavedArmyManeuverKind.March, army.Id, destination, via),
+        ];
+
+        byte[] file = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], ArmyManeuvers: queued), world);
+        var loaded = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(CampaignSaveFile.Version, loaded.Header.Version);
+        Assert.Equal(queued, loaded.Extras.ArmyManeuvers);
+        Assert.Equal(Hash(world), Hash(loaded.World));
+        var original = new Simulation<CampaignWorld>(world);
+        var restored = new Simulation<CampaignWorld>(loaded.World);
+        for (int i = 0; i < queued.Length; i++)
+        {
+            original.Submit(queued[i].Command(world, header.PlayerFaction, i));
+            restored.Submit(loaded.Extras.ArmyManeuvers![i].Command(loaded.World, header.PlayerFaction, i));
+        }
+
+        Assert.Equal(original.Step(), restored.Step());
+        Assert.Equal(destination, loaded.World.ArmyById(army.Id)!.Path.Last());
     }
 
     [Fact]

@@ -102,6 +102,11 @@ public sealed partial class CampaignRun
         {
             _recentBattleReviews.AddRange(battleReviews);
         }
+        if (extras.ArmyManeuvers is { } maneuvers)
+        {
+            foreach (SavedArmyManeuver order in maneuvers)
+                _simulation.Submit(order.Command(World, PlayerId, _sequence++));
+        }
         // Older saves stored answered IDs without the results. Offer those encounters again.
         if (extras.BattleResults is { } results)
         {
@@ -145,14 +150,18 @@ public sealed partial class CampaignRun
     {
         var header = new CampaignSaveHeader(
             ScenarioKey, LeftCulture, RightCulture, World.Seed, PlayerFaction, HeroId, Content.Version, title, subtitle, savedAt, World.Tick);
-        SavedBattleResult[] results = _simulation.Commands.Snapshot().OfType<BattleResultCommand>()
+        IReadOnlyList<SimCommand> pending = _simulation.Commands.Snapshot();
+        SavedBattleResult[] results = pending.OfType<BattleResultCommand>()
             .Select(result => new SavedBattleResult(result.BattleId, result.Winner, result.SurvivorsA, result.SurvivorsB,
                 _battleReviewsAwaited.ContainsKey(result.BattleId))).ToArray();
+
+        SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
 
         // A battle still running on a worker has no queued command, so it is fought after loading.
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
-            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray()), World);
+            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
+            maneuvers), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -616,6 +625,32 @@ public sealed partial class CampaignRun
         }
 
         StepOnce();
+    }
+
+    private IEnumerable<SavedArmyManeuver> PlayerManeuvers(IReadOnlyList<SimCommand> pending)
+    {
+        foreach (SimCommand command in pending)
+        {
+            if (command.PlayerId == PlayerId && command.Tick == World.Tick
+                && SavedArmyManeuver.FromCommand(World, command) is { } order)
+            {
+                yield return order;
+            }
+        }
+    }
+
+    internal SavedArmyManeuver? PendingArmyManeuver(int armyId = -1)
+    {
+        if (_simulation.Commands.Count == 0)
+            return null;
+
+        SavedArmyManeuver? pending = null;
+        foreach (SavedArmyManeuver order in PlayerManeuvers(_simulation.Commands.Snapshot()))
+        {
+            if (armyId < 0 || order.Army == armyId)
+                pending = order;
+        }
+        return pending;
     }
 
     public void March(int armyId, ContentId target, ContentId? via = null)

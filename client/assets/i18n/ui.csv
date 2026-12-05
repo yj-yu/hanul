@@ -5431,3 +5431,12 @@ F8:전장 시점,F8:Camera angle
 자동 전투를 끝내지 못했습니다. 출전 방식을 다시 고를 수 있습니다.,The battle could not be resolved. Choose how to fight again.
 이전 전투 보고,Previous battle report
 다음 전투 보고,Next battle report
+선택한 부대는 지금 행군할 수 없습니다.,The selected army cannot march right now.
+부대가 지금 닿을 수 있는 목적지를 고르세요.,Choose a destination the army can reach.
+"{0} 경유, 목적지 {1}","Via {0}, destination {1}"
+행군 목적지 {0},March to {0}
+{0} 추격,Pursue {0}
+부대 정지,Halt army
+시간을 재개하면 명령을 실행합니다.,The order will take effect when time resumes.
+다음 차례에 명령을 실행합니다.,The order will take effect on the next turn.
+명령 대기,Order queued

@@ -760,6 +760,11 @@ public partial class CampaignScene : Node2D
         }
         if (!fresh)
         {
+            if (_run.AwaitingBattle is null && _run.PendingArmyManeuver() is { } pending
+                && World.ArmyById(pending.Army) is { } ordered && _run.Commands(ordered))
+            {
+                _selectedArmy = ordered.Id;
+            }
             OpenStartupWalkViews();
             return;
         }
@@ -1229,8 +1234,7 @@ public partial class CampaignScene : Node2D
                 }
                 else if (region >= 0)
                 {
-                    _run.March(_selectedArmy, World.RegionData(region).Id);
-                    GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                    OrderMapMarch(_selectedArmy, region);
                 }
             }
             else if (mouse.ButtonIndex == MouseButton.Right && _selectedArmy < 0 && _run.AwaitingBattle is null && _run.HeroMode && _run.Hero is { } rider && World.MayTravel(rider))
@@ -2999,7 +3003,7 @@ public partial class CampaignScene : Node2D
     private void DrawSelectedPath(CanvasItem canvas)
     {
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        if (army is null || !army.IsAlive || army.Path.Count == 0)
+        if (army is null || !army.IsAlive || DrawPendingArmyRoute(canvas, army) || army.Path.Count == 0)
         {
             return;
         }
@@ -3027,7 +3031,13 @@ public partial class CampaignScene : Node2D
         bool capitalLabels = unit >= 0.3f;
         bool banners = unit >= 0.3f;
         Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
+        SavedArmyManeuver? pending = selected is null ? null : _run?.PendingArmyManeuver(selected.Id);
+        int destination = pending switch
+        {
+            { Kind: SavedArmyManeuverKind.March } order => order.Target,
+            null when selected is { Path.Count: > 0 } => selected.Path[^1],
+            _ => -1,
+        };
         int encounterRegion = (_run?.AutoResolvingBattle ?? _run?.AwaitingBattle)?.Region ?? -1;
         int highlightedRegion = encounterRegion >= 0 ? encounterRegion : _hoverRegion;
         bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, highlightedRegion, destination);
