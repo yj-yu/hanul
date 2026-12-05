@@ -46,6 +46,14 @@ public sealed partial class CampaignWorld
             : age < SecondChildhoodAge ? 0 : 1;
     }
 
+    /// <summary>First day on which the current childhood stage's lessons will no longer be available.</summary>
+    public int ChildhoodStageEndDay(Character child) => ChildhoodStageOf(child) switch
+    {
+        0 => child.BirthDay + SecondChildhoodAge * DaysPerYear,
+        1 => child.BirthDay + Character.AdultAge * DaysPerYear,
+        _ => -1,
+    };
+
     private void WitnessChildhood(Character parent, int region, ChildhoodExample example)
     {
         if (!parent.IsAlive || parent.Children == 0 || region < 0 || ChildhoodPlace(parent) != region)
@@ -56,7 +64,7 @@ public sealed partial class CampaignWorld
         foreach (Character child in _people)
         {
             if (!IsParent(parent, child) || !child.IsAlive || child.Post != CharacterPost.Child
-                || child.HeldBy >= 0 || ChildhoodPlace(child) != region)
+                || child.HeldBy >= 0 || IsJailed(child) || ChildhoodPlace(child) != region)
             {
                 continue;
             }
@@ -90,7 +98,7 @@ public sealed partial class CampaignWorld
         }
 
         int here = ChildhoodPlace(parent);
-        if (here < 0 || child.HeldBy >= 0 || ChildhoodPlace(child) != here)
+        if (here < 0 || child.HeldBy >= 0 || IsJailed(child) || ChildhoodPlace(child) != here)
         {
             return "family_apart";
         }
