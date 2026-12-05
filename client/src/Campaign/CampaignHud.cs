@@ -46,12 +46,13 @@ public sealed partial class CampaignHud : Control
     private ColorRect? _infoHeaderRule;
     private int _infoTitleExtra;
     private float _infoBodyHeight;
-    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions)? _infoLayout;
+    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions, bool FollowAction)? _infoLayout;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
     private VBoxContainer? _localActions;
-    private (string Title, string Subtitle) _infoSubject;
+    private Button? _followAction;
+    private (int Army, int Traveller, int Region)? _infoSubject;
     private GridContainer? _statGrid;
     private Label? _hash;
     private Panel? _prompt;
@@ -172,6 +173,12 @@ public sealed partial class CampaignHud : Control
         _localActions.AddChild(HotkeyButtons.ForId("hero.fields"));
         info.AddChild(_localActions);
         _localActions.Hide();
+        _followAction = HotkeyButtons.Make(Loc.T("부대 따라가기"), keyCaption: Hotkeys.Caption("map.follow"));
+        _followAction.CustomMinimumSize = new Vector2(0, 17);
+        _followAction.Pressed += () => choose("map.follow");
+        info.AddChild(_followAction);
+        _followAction.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
+        _followAction.Hide();
 
         // Keep the world visible: two recent headlines in a compact activity feed.
         // The full history is still one click or Z away.
@@ -394,7 +401,7 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
     public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats,
-        string body, bool localActions, bool armyStats)
+        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction)
     {
         ArgumentNullException.ThrowIfNull(stats);
         if (_infoTitle!.Text != title)
@@ -432,7 +439,7 @@ public sealed partial class CampaignHud : Control
                 _stats[i].Value.Text = stats[i].Value;
                 Control cell = _stats[i].Icon.GetParent<Control>();
                 cell.MouseFilter = MouseFilterEnum.Pass;
-                cell.TooltipText = StatTip(stats[i].Icon, armyStats);
+                cell.TooltipText = StatTip(stats[i].Icon, subject.Army >= 0);
             }
         }
 
@@ -445,9 +452,15 @@ public sealed partial class CampaignHud : Control
             _infoBodyHeight = MeasureInfoBody(body);
         }
 
-        float footer = localActions ? 44f : 7f;
+        if (followAction is not null)
+        {
+            _followAction!.Text = followAction;
+            _followAction.TooltipText = followAction + "  [F]";
+        }
+
+        float footer = localActions ? 44f : followAction is not null ? 25f : 7f;
         float bodyHeight = Mathf.Min(_infoBodyHeight, InfoHeight - top - footer);
-        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions);
+        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions, followAction is not null);
         if (_infoLayout != layout)
         {
             _infoLayout = layout;
@@ -461,13 +474,15 @@ public sealed partial class CampaignHud : Control
             _infoScroll.Size = new Vector2(InfoWidth - 18, bodyHeight);
             _infoScroll.Visible = bodyHeight > 0f;
             _infoFooterRule!.Position = new Vector2(8, height - footer);
-            _infoFooterRule.Visible = localActions;
+            _infoFooterRule.Visible = localActions || followAction is not null;
             _localActions!.Position = new Vector2(8, height - footer + 4f);
             _localActions.Visible = localActions;
+            _followAction!.Position = _localActions.Position;
+            _followAction.Visible = followAction is not null;
         }
-        if (_infoSubject != (title, subtitle))
+        if (_infoSubject != subject)
         {
-            _infoSubject = (title, subtitle);
+            _infoSubject = subject;
             _infoScroll!.ScrollVertical = 0;
         }
     }

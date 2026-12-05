@@ -41,7 +41,7 @@ public partial class CampaignScene
             "map.merge" => !field && mine && StrongestCompanionOf(_selectedArmy) >= 0,
             "map.circle" => mine && World.WonderObstacleOf(army!, beasts: false) is null,
             "map.beasts" => !field && mine && World.WonderObstacleOf(army!, beasts: true) is null,
-            "map.follow" => mine && !field,
+            "map.follow" => mine && !CanFocusExploration,
             "map.next_army" => World.Armies.Count(a => a.IsAlive && run.Commands(a)) >= 2,
             "map.realm" or "map.council" or "map.city" => run.ViewFaction >= 0 && run.RulesCourt,
             "map.manor" => !run.HeroMode || (hero is not null && World.ManorsOf(hero.Id).Any()),
