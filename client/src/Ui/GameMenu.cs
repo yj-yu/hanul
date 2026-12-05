@@ -402,8 +402,9 @@ public sealed partial class GameMenu : CanvasLayer
 
     private void AddSlot(SaveSlotInfo slot, Page page)
     {
+        string label = slot.UsesBackup ? Loc.F("{0} (복구 가능)", slot.Label) : slot.Label;
         string line = slot.Header is { } header
-            ? $"{slot.Label}{SaveColumnSeparator}{header.Subtitle}{SaveColumnSeparator}{SaveSlots.Stamp(slot.ModifiedUnix)}"
+            ? $"{label}{SaveColumnSeparator}{header.Subtitle}{SaveColumnSeparator}{SaveSlots.Stamp(slot.ModifiedUnix)}"
             : slot.Problem is not null ? Loc.F("{0}, 열 수 없는 기록", slot.Label) : Loc.F("{0}, 비어 있음", slot.Label);
         bool disabled = page == Page.Save ? slot.Key == SaveSlots.Auto : slot.Header is null;
         Button button = AddEntry(line, null, () => PickSlot(slot, page), disabled: disabled, small: true);
@@ -414,7 +415,7 @@ public sealed partial class GameMenu : CanvasLayer
     {
         if (page == Page.Save)
         {
-            if (slot.Header is not null && _armed != slot.Key)
+            if (!slot.Empty && _armed != slot.Key)
             {
                 Arm(slot.Key, Loc.F("{0} 덮어쓰기? 다시 누르면 저장", slot.Label));
                 return;

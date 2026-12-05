@@ -1868,12 +1868,7 @@ public partial class CampaignScene : Node2D
     {
         ArgumentNullException.ThrowIfNull(tree);
         byte[]? data = SaveSlots.Read(slot);
-        if (data is null)
-        {
-            return Loc.T("빈 칸이다");
-        }
-
-        string? problem = TryRestore(content, slot, data);
+        string? problem = data is null ? Loc.T("빈 칸이다") : TryRestore(content, slot, data);
         if (problem is not null)
         {
             // A damaged save falls back to the one it replaced, which the slot keeps beside it.
@@ -1882,7 +1877,7 @@ public partial class CampaignScene : Node2D
                 return problem;
             }
 
-            SaveSlots.RecoveredNote = Loc.T("마지막 기록이 상해 그 앞의 기록을 불러왔다");
+            SaveSlots.MarkRecovered(slot);
         }
 
         tree.Paused = false;
@@ -1896,10 +1891,11 @@ public partial class CampaignScene : Node2D
         try
         {
             CampaignRun run = CampaignRun.Load(content, data);
+            CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
+            string title = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
             CampaignHandoff.Abandon();
             CampaignHandoff.Run = run;
-            CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
-            CampaignHandoff.ScenarioName = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
+            CampaignHandoff.ScenarioName = title;
             return null;
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or IOException or ArgumentException or IndexOutOfRangeException
