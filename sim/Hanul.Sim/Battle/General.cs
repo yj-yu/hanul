@@ -177,6 +177,18 @@ public sealed class General
     public bool InDuel => DuelWith >= 0;
 
     public const int MaxSkills = GeneralArchetype.MaxSkills;
+    private BattleAbilityImpact?[]? _abilityImpacts;
+
+    /// <summary>The last result for rally (slot zero) or a culture technique, if this world observed its execution.</summary>
+    public BattleAbilityImpact? AbilityImpactAt(int slot) =>
+        (uint)slot <= MaxSkills ? _abilityImpacts?[slot] : null;
+
+    internal BattleAbilityImpact RecordAbility(int tick, int slot, GeneralSkill? skill = null)
+    {
+        var impact = new BattleAbilityImpact(tick, skill);
+        (_abilityImpacts ??= new BattleAbilityImpact?[MaxSkills + 1])[slot] = impact;
+        return impact;
+    }
     public const int RallyStaminaCost = 30;
 
     public GeneralAbilityStatus RallyStatus => AbilityStatus(RallyCooldown, RallyStaminaCost);

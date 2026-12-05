@@ -72,6 +72,41 @@ public class GeneralSkillTests
 
         Assert.True(archers.BlindTicks > 0, "the fog did not land");
         Assert.Equal(ammoBefore, Ammo(sim.World, archers));
+        BattleAbilityTarget target = Assert.Single(Assert.IsType<BattleAbilityImpact>(caster.AbilityImpactAt(2)).Targets);
+        Assert.Equal(BattleAbilityEffect.Disrupt, target.Effect);
+        Assert.Equal(archers.Id, target.Subject);
+    }
+
+    [Fact]
+    public void FogCanAffectAHiddenFormationWithoutRevealingItInTheResult()
+    {
+        var cells = new byte[200 * 200];
+        for (int y = 98; y <= 104; y++)
+            for (int x = 114; x <= 125; x++)
+                cells[y * 200 + x] = (byte)Ground.Forest;
+
+        ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
+        ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
+        ContentId bows = ContentId.Parse("core:unit/hanmoe_archer");
+        var setup = new BattleSetup(Content.Value, Seed,
+            new ArmySetup(0, cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 20, FixVec2.FromInts(100, 100), Fix64.Zero)]),
+            new ArmySetup(1, hanmoe, [new SquadSetup(bows, 20, FixVec2.FromInts(120, 100), Fix64.Pi),
+                new SquadSetup(bows, 20, FixVec2.FromInts(120, 95), Fix64.Pi)]),
+            [new GeneralSetup(0, 0, FixVec2.FromInts(120, 97), Fix64.Zero, BattleSetup.GeneralStatsOf(Content.Value, cheonwon))],
+            field: Battlefield.FromCells(200, Terrain.Forest, cells));
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        sim.Step();
+        Squad hidden = sim.World.Squads[1];
+        Squad visible = sim.World.Squads[2];
+        Assert.True(hidden.Hidden);
+        Assert.False(visible.Hidden);
+
+        Cast(sim, GeneralButtons.Skill2);
+        sim.Step();
+        Assert.True(hidden.BlindTicks > 0);
+        Assert.True(visible.BlindTicks > 0);
+        BattleAbilityTarget receipt = Assert.Single(Assert.IsType<BattleAbilityImpact>(sim.World.Generals[0].AbilityImpactAt(2)).Targets);
+        Assert.Equal(visible.Id, receipt.Subject);
     }
 
     [Fact]
@@ -99,6 +134,38 @@ public class GeneralSkillTests
 
         Assert.True(hurt >= 4, $"the sweep only hurt {hurt} soldiers");
         Assert.Equal(1, sim.World.Generals[0].SkillCasts);
+    }
+
+    [Fact]
+    public void AStingingSweepCountsEachWoundedSoldierOnlyOnce()
+    {
+        Simulation<BattleWorld> sim = Arena("core:culture/amanagi", "core:unit/amanagi_infantry", "core:unit/cheonwon_infantry",
+            enemyX: 21, sting: true);
+        General caster = sim.World.Generals[0];
+        Assert.Null(caster.AbilityImpactAt(1));
+        int tick = sim.World.Tick;
+        var before = sim.World.Soldiers.ToArray();
+        Cast(sim, GeneralButtons.Skill1);
+        sim.Step();
+
+        BattleAbilityImpact impact = Assert.IsType<BattleAbilityImpact>(caster.AbilityImpactAt(1));
+        BattleAbilityTarget strike = Assert.Single(impact.Targets);
+        Assert.Equal(tick, impact.Tick);
+        Assert.Equal(BattleAbilityEffect.Strike, strike.Effect);
+        Assert.Equal(sim.World.Squads[1].Id, strike.Subject);
+        int wounded = 0;
+        for (int i = 0; i < before.Length; i++)
+        {
+            if (before[i].Side != caster.Side && sim.World.Soldiers[i].Hp < before[i].Hp)
+                wounded++;
+        }
+        Assert.True(wounded > 0);
+        Assert.Equal(wounded, strike.Soldiers);
+
+        var writer = new SimWriter();
+        sim.World.Save(writer);
+        sim.World.Load(new SimReader(writer.WrittenMemory));
+        Assert.Null(sim.World.Generals[0].AbilityImpactAt(1));
     }
 
     [Fact]
@@ -210,16 +277,19 @@ public class GeneralSkillTests
         new(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"))));
 
     /// <summary>The general of <paramref name="culture"/> at (20,20) with a friendly squad beside it and an enemy squad at <paramref name="enemyX"/>.</summary>
-    private static Simulation<BattleWorld> Arena(string culture, string friendUnit, string enemyUnit, int enemyX)
+    private static Simulation<BattleWorld> Arena(string culture, string friendUnit, string enemyUnit, int enemyX, bool sting = false)
     {
         ContentId cultureId = ContentId.Parse(culture);
         ContentId enemyCulture = Content.Value.GetUnit(ContentId.Parse(enemyUnit)).Culture;
+        GeneralStats stats = BattleSetup.GeneralStatsOf(Content.Value, cultureId);
+        if (sting)
+            stats = stats with { Skills = [stats.Skills[0] with { Flourish = SkillFlourish.Sting }, stats.Skills[1]] };
         var setup = new BattleSetup(
             Content.Value,
             Seed,
             new ArmySetup(0, cultureId, new[] { new SquadSetup(ContentId.Parse(friendUnit), 30, FixVec2.FromInts(18, 20), Fix64.Zero) }),
             new ArmySetup(1, enemyCulture, new[] { new SquadSetup(ContentId.Parse(enemyUnit), 30, FixVec2.FromInts(enemyX, 20), Fix64.Pi) }),
-            new[] { new GeneralSetup(0, 0, FixVec2.FromInts(20, 20), Fix64.Zero, BattleSetup.GeneralStatsOf(Content.Value, cultureId)) });
+            new[] { new GeneralSetup(0, 0, FixVec2.FromInts(20, 20), Fix64.Zero, stats) });
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         sim.Run(1);
         return sim;
