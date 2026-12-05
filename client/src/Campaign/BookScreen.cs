@@ -149,6 +149,14 @@ public partial class BookScreen : Panel
         Refresh();
     }
 
+    internal void OpenBook(CampaignRun run, int book)
+    {
+        Open(run);
+        Turn(0);
+        _pendingBook = book;
+        Refresh();
+    }
+
     public void Close()
     {
         if (!Visible)
