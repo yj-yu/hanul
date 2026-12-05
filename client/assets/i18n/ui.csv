@@ -31,7 +31,6 @@ ko,en
  ({0}은 그만둔다), (leaving {0})
  ({0}일마다), (every {0} days)
  ({0}일째), (day {0})
- (나), (you)
 군에 새 명령을 내리지 않았다.,No new orders were issued.
  (노련병 {0}), ({0} veterans)
  (보기만), (view only)
@@ -1292,7 +1291,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "건물을 클릭해 살펴본다, 오른쪽 목록에서 지을 것을 고른다","Click a building to inspect it, pick what to build on the right"
 건물자리{0},slots {0}
 건설,Build
-건재,alive
 걸 만한 보물 지도 조각이 없다 (다 모은 지도는 걸 수 없다),You have no map piece to stake (a whole map cannot be staked)
 검객,Blade
 검소하게,Frugal
@@ -1787,7 +1785,6 @@ E {0}에게 인사한다,E Greet {0}
 넓은 영토,wide lands
 노년: 누그러지고 신앙에 기운다,"Elder years: mellowing, turning to the shrines"
 노래,Verse
-노련병 {0}명으로 싸워 {1}명이 새로 노련해졌다,"Fought with {0} veterans, {1} newly seasoned"
 노름,Gamble
 노름꾼,a card player
 노름판이 없는 마을,no gambling in this village
@@ -3618,7 +3615,6 @@ E 싸움터 위령비,E Battlefield memorial
 "잡을 확률 {0}%, 놓치면 {1}","Odds {0}%, on a miss {1}"
 "잡을 확률 {0}%, 살려 보낼 확률 {1}%","Odds to slay {0}%, to spare {1}%"
 잡힌 지,Held
-"장군 {0}, 직접 처치 {1}","General {0}, Own kills {1}"
 "장날 씨름판에서 고을 장사와 세 판 겨룬다 (무력, 이기면 황소와 명성, 이끄는 군의 사기가 오른다)","Wrestle the town champion for three falls on market day (valour; a win brings an ox, fame and morale for the army you lead)"
 장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다),"On market day, set your strongest bird against the pit's champion for 20 silver (a loser is wounded or killed)"
 장려,Focus
@@ -3780,7 +3776,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 전리품,Spoils
 "전리품 은 {0}, {1}일 안에 나눠야 한다, 군사 사기 {2}","Spoils {0} silver, share within {1} days, army morale {2}"
 전멸,Wiped out
-전사,fallen
 전사 소식,News of a death in battle
 전설,Legends
 전설 '{0}'을(를) 짓게 했다. 이제 고을에서 고을로 번진다,You had the legend '{0}' told. It will now spread from town to town
@@ -4046,7 +4041,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 집 없음,homeless
 집: ,Homes: 
 집결,Rally
-"집결 외침 {0}, 문화 기술 {1}","Rally shouts {0}, Culture skills {1}"
 집결!,Rally!
 집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다,Rally: call scattered soldiers to the general and lift their morale
 "짓고 있는 공사다, X로 멈춘다","Under construction, X stops it"
@@ -4201,7 +4195,6 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 타이틀로 돌아왔습니다.,You are back at the title.
 탁 트인 땅이라 숨기 어렵다,"Open ground, hard to hide in"
 탈것,Mount
-"탈출 {0}, 패주 중 {1}","Escaped {0}, Routing {1}"
 탐욕,Greedy
 태수,Governor
 태수 {0},governor {0}
@@ -5162,7 +5155,6 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 지금 결과를 계산하고 전투를 끝낸다.,Resolve the battle now.
 직접 지휘 없이 전투 결과를 계산한다.,Resolve the battle without taking command.
 계책과 피격 기록,Stratagems and hits
-출전한 편대,Deployed squads
 편대별 피해,Squad losses
 굳건,Steady
 동요,Wavering
@@ -5416,3 +5408,13 @@ T/Esc 닫기,T/Esc Close
 장수 전투 불능,Commander incapacitated
 F8:전장 시점,F8:Camera angle
 장수가 쓰러졌습니다. 부대 지휘를 이어갑니다,Your commander is down. Keep commanding your troops.
+전사자가 많은 편대부터,Highest losses first
+"패주 중 {0}, 전장 이탈 {1}","Routing {0}, left the field {1}"
+"장수와 부관, 직접 격파 {0}, 집결 {1}, 무예 {2}","Commanders and officers, kills {0}, rallies {1}, techniques {2}"
+{0} (아군),{0} (allies)
+{0} (적군),{0} (enemy)
+"대열 유지 {0}, 패주 중 {1}, 전장 이탈 {2}","In formation {0}, routing {1}, left the field {2}"
+출전 노련병 {0}명,Veterans deployed {0}
+장수 없음,No commander
+장수 건재,Commander standing
+부관 건재 {0}/{1},Officers standing {0}/{1}

@@ -1,5 +1,5 @@
-using System.Text;
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
@@ -39,6 +39,21 @@ public partial class BattleResultPanel : CanvasLayer
     private readonly Label?[] _sideBodies = new Label?[2];
     private readonly List<Control> _portraits = new();
     private ColorRect? _dim;
+
+    private readonly record struct Losses(int Fielded, int InFormation, int Routing, int Fled)
+    {
+        public int Survivors => InFormation + Routing + Fled;
+        public int Fallen => Fielded - Survivors;
+
+        public Losses Add(Losses other) => new(Fielded + other.Fielded, InFormation + other.InFormation,
+            Routing + other.Routing, Fled + other.Fled);
+
+        public static Losses Of(Squad squad)
+        {
+            int routing = squad.State == SquadState.Routing ? squad.Alive : 0;
+            return new Losses(squad.SoldierCount, squad.Alive - routing, routing, squad.Fled);
+        }
+    }
 
     public override void _Ready()
     {
@@ -154,8 +169,13 @@ public partial class BattleResultPanel : CanvasLayer
 
     private Control CreateSquadCard(BattleWorld world, int side, Color accent)
     {
-        Panel card = CreateDetailCard(side, accent, Loc.T("출전한 편대"), out VBoxContainer rows);
-        foreach (Squad squad in world.Squads.Where(squad => squad.Side == side))
+        Panel card = CreateDetailCard(side, accent, Loc.T("전사자가 많은 편대부터"), out VBoxContainer rows);
+        var squads = world.Squads.Where(squad => squad.Side == side)
+            .Select(squad => (Unit: squad, Losses: Losses.Of(squad)))
+            .OrderByDescending(entry => entry.Losses.Fallen)
+            .ThenByDescending(entry => entry.Losses.Routing + entry.Losses.Fled)
+            .ThenBy(entry => entry.Unit.Id);
+        foreach (var (squad, losses) in squads)
         {
             var row = new VBoxContainer();
             row.AddThemeConstantOverride("separation", 0);
@@ -165,16 +185,18 @@ public partial class BattleResultPanel : CanvasLayer
             name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             name.ClipText = true;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            name.MouseFilter = Control.MouseFilterEnum.Pass;
+            name.TooltipText = name.Text;
             heading.AddChild(name);
             heading.AddChild(Widgets.Text(StateName(squad), TextStyle.Small, Vector2.Zero,
                 color: UiPalette.CreamLo));
             row.AddChild(heading);
-            string losses = Loc.F("생존 {0}/{1}, 전사 {2}", squad.Survivors, squad.SoldierCount, squad.SoldierCount - squad.Survivors);
-            row.AddChild(Widgets.Text(losses, TextStyle.Small, Vector2.Zero));
-            if (squad.Fled > 0 || squad.Alive > 0 && squad.State == SquadState.Routing)
+            Color lossesColor = losses.Fallen > 0 ? UiPalette.Vermilion.Lightened(0.22f) : UiPalette.Cream;
+            row.AddChild(Widgets.Text(LossLine(losses), TextStyle.Small, Vector2.Zero, color: lossesColor));
+            if (losses.Fled > 0 || losses.Routing > 0)
             {
-                row.AddChild(Widgets.Text(Loc.F("탈출 {0}, 패주 중 {1}", squad.Fled,
-                    squad.State == SquadState.Routing ? squad.Alive : 0), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
+                row.AddChild(Widgets.Text(Loc.F("패주 중 {0}, 전장 이탈 {1}", losses.Routing, losses.Fled),
+                    TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
             }
             rows.AddChild(row);
         }
@@ -190,6 +212,15 @@ public partial class BattleResultPanel : CanvasLayer
         Label note = Widgets.Text(stratagems, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
         note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         rows.AddChild(note);
+        General[] generals = world.Generals.Where(general => general.Side == side).ToArray();
+        if (generals.Length > 0)
+        {
+            Label deeds = Widgets.Text(Loc.F("장수와 부관, 직접 격파 {0}, 집결 {1}, 무예 {2}",
+                generals.Sum(g => g.Kills), generals.Sum(g => g.RallyShouts), generals.Sum(g => g.SkillCasts)),
+                TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            deeds.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            rows.AddChild(deeds);
+        }
         rows.AddChild(new HSeparator());
         rows.AddChild(Widgets.Text(Loc.T("측후면 피격과 포위"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
 
@@ -332,57 +363,18 @@ public partial class BattleResultPanel : CanvasLayer
 
         for (int side = 0; side < 2; side++)
         {
-            int total = 0;
-            int alive = 0;
-            int routing = 0;
-            int fled = 0;
-            int veterans = 0;
-            int seasoned = 0;
-            foreach (Squad squad in world.Squads)
-            {
-                if (squad.Side != side)
-                {
-                    continue;
-                }
-
-                total += squad.SoldierCount;
-                alive += squad.Alive;
-                fled += squad.Fled;
-                veterans += squad.Veterans;
-                seasoned += Math.Max(0, squad.Survivors - squad.Veterans);
-                if (squad.State == SquadState.Routing)
-                {
-                    routing += squad.Alive;
-                }
-            }
-
-            int kills = 0;
-            int shouts = 0;
-            int casts = 0;
-            var generals = new StringBuilder();
-            foreach (General general in world.Generals)
-            {
-                if (general.Side != side)
-                {
-                    continue;
-                }
-
-                kills += general.Kills;
-                shouts += general.RallyShouts;
-                casts += general.SkillCasts;
-                generals.Append(general.IsAlive ? Loc.T("건재") : Loc.T("전사")).Append(' ');
-            }
-
+            (Losses losses, int veterans) = SideLosses(world, side);
             Color accent = sideCulture.TryGetValue(side, out ContentId cid) ? new Color(content.GetCulture(cid).Palette.Accent1) : UiPalette.Cream;
-            _sideTitles[side]!.Text = NameOf(side) + (side == localSide ? Loc.T(" (나)") : string.Empty);
+            _sideTitles[side]!.Text = localSide < 0 ? NameOf(side)
+                : side == localSide ? Loc.F("{0} (아군)", NameOf(side)) : Loc.F("{0} (적군)", NameOf(side));
             Color heading = accent.Lerp(UiPalette.Cream, 0.35f);
             _sideTitles[side]!.AddThemeColorOverride("font_color", heading);
-            _sideBodies[side]!.Text =
-                Loc.F("생존 {0}/{1}, 전사 {2}", alive + fled, total, total - alive - fled) + "\n"
-                + Loc.F("탈출 {0}, 패주 중 {1}", fled, routing) + "\n"
-                + Loc.F("장군 {0}, 직접 처치 {1}", generals.Length > 0 ? generals.ToString().TrimEnd() : Loc.T("없음"), kills) + "\n"
-                + Loc.F("집결 외침 {0}, 문화 기술 {1}", shouts, casts) + "\n"
-                + Loc.F("노련병 {0}명으로 싸워 {1}명이 새로 노련해졌다", veterans, seasoned);
+            Label body = _sideBodies[side]!;
+            body.Text = string.Join("\n", LossLine(losses),
+                Loc.F("대열 유지 {0}, 패주 중 {1}, 전장 이탈 {2}", losses.InFormation, losses.Routing, losses.Fled),
+                CommanderLine(world, side));
+            if (veterans > 0)
+                body.Text += "\n" + Loc.F("출전 노련병 {0}명", veterans);
             Control squads = CreateSquadCard(world, side, heading);
             _panel!.AddChild(squads);
             _squadCards.Add(squads);
@@ -425,6 +417,48 @@ public partial class BattleResultPanel : CanvasLayer
         Visible = true;
         UiFx.PopIn(_panel!);
         UiFx.Punch(_banner, 0.3f);
+    }
+
+    private static (Losses Losses, int Veterans) SideLosses(BattleWorld world, int side)
+    {
+        Losses losses = default;
+        int veterans = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side == side)
+            {
+                losses = losses.Add(Losses.Of(squad));
+                veterans += squad.Veterans;
+            }
+        }
+        return (losses, veterans);
+    }
+
+    private static string LossLine(Losses losses) => Loc.F("생존 {0}/{1}, 전사 {2}", losses.Survivors, losses.Fielded, losses.Fallen);
+
+    private static string CommanderLine(BattleWorld world, int side)
+    {
+        General? commander = world.Generals.FirstOrDefault(g => g.Side == side && g.FieldCorps == 0);
+        string state = commander is null ? Loc.T("장수 없음")
+            : commander.IsAlive ? Loc.T("장수 건재") : Loc.T("장수 전투 불능");
+        if (commander is not null && CampaignHandoff.Run is { } campaign
+            && CampaignHandoff.ArmyOnSide(side) is { General: >= 0 } army)
+        {
+            state += $" ({campaign.PersonName(army.General)})";
+        }
+
+        int stationed = 0;
+        int standing = 0;
+        foreach (General officer in world.Generals)
+        {
+            if (officer.Side == side && officer.FieldCorps > 0)
+            {
+                stationed++;
+                if (officer.IsAlive) standing++;
+            }
+        }
+
+        return stationed > 0 ? $"{state}\n{Loc.F("부관 건재 {0}/{1}", standing, stationed)}" : state;
     }
 
     /// <summary>Korean name of a stratagem for the report line.</summary>
