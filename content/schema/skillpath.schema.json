@@ -21,6 +21,10 @@
     "description": {
       "$ref": "#/$defs/localized"
     },
+    "techniqueOnly": {
+      "type": "boolean",
+      "description": "This path offers a signature technique without modifying a culture's skills."
+    },
     "kinds": {
       "type": "array",
       "items": {
@@ -88,6 +92,32 @@
         "sting"
       ],
       "description": "The extra touch at the top rank."
+    },
+    "technique": {
+      "type": "object",
+      "required": [
+        "practiceSkill",
+        "requiredLevel",
+        "skill",
+        "trainingHint"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "practiceSkill": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+:skill/[a-z0-9_-]+$"
+        },
+        "requiredLevel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "skill": {
+          "$ref": "#/$defs/techniqueSkill"
+        },
+        "trainingHint": {
+          "$ref": "#/$defs/localized"
+        }
+      }
     }
   },
   "$defs": {
@@ -107,6 +137,70 @@
       },
       "additionalProperties": {
         "type": "string"
+      }
+    },
+    "fixed": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+      "description": "Decimal string parsed with Fix64.Parse; no float enters the sim."
+    },
+    "techniqueSkill": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "names",
+        "cooldown",
+        "stamina",
+        "radius",
+        "power"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "bind",
+            "fervour",
+            "terror",
+            "sweep",
+            "fog"
+          ],
+          "description": "bind: friends nearby take heart and cannot break for the duration. fervour: friends nearby take heart and strike at once. terror: enemies nearby lose heart. sweep: everything around the general is struck. fog: enemy archers nearby cannot shoot for the duration."
+        },
+        "names": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "cooldown": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Seconds."
+        },
+        "stamina": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "radius": {
+          "$ref": "#/$defs/fixed",
+          "description": "Tiles around the general."
+        },
+        "power": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Morale points or damage, by kind."
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds, for bind and fog."
+        }
       }
     }
   }

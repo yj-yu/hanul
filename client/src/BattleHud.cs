@@ -18,6 +18,7 @@ public partial class BattleHud : Control
 
     private const int BarX = 30;
     private const int BarWidth = 92;
+    private const int SelectedBarWidth = 66;
 
     private static readonly Color MoraleHigh = UiPalette.Jade;
     private static readonly Color MoraleMid = UiPalette.Gold;
@@ -45,12 +46,15 @@ public partial class BattleHud : Control
 
         public required Label Count { get; init; }
         public required Label Alert { get; init; }
+        public required Label Selection { get; init; }
 
         public required PanelContainer Key { get; init; }
 
         public required ColorRect Strength { get; init; }
 
         public required ColorRect Morale { get; init; }
+        public required ColorRect StrengthTrack { get; init; }
+        public required ColorRect MoraleTrack { get; init; }
 
         public bool Selected { get; set; }
 
@@ -118,6 +122,8 @@ public partial class BattleHud : Control
 
             Card card = CardAt(shown);
             card.Grouped = false;
+            card.Selection.Hide();
+            SizeTracks(card, BarWidth);
             UnitType unit = world.UnitTypeOf(squad);
             bool isSelected = selected.Contains(squad.Id);
             card.Panel.Visible = true;
@@ -133,6 +139,7 @@ public partial class BattleHud : Control
             card.Name.Text = Loc.Of(unit.Names);
             string? alert = SquadAlert(squad);
             card.Alert.Visible = alert is not null;
+            PresentAlert(card, IsRoutingOnField(squad), squad.State == SquadState.Destroyed);
             card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
@@ -213,20 +220,46 @@ public partial class BattleHud : Control
             Card card = CardAt(shown);
             card.Grouped = true;
             card.Ids.Clear();
-            bool isSelected = false;
+            int selectedCount = 0;
+            int selectedFighting = 0;
             int alive = 0;
             int total = 0;
             int alerted = 0;
+            int routing = 0;
+            int escaped = 0;
+            int escapedSoldiers = 0;
+            int wiped = 0;
             float morale = 0f;
             int fighting = 0;
             int maxMorale = Math.Max(1, unit.Stats.Morale);
             foreach (Squad squad in squads)
             {
                 card.Ids.Add(squad.Id);
-                isSelected |= selected.Contains(squad.Id);
+                if (selected.Contains(squad.Id))
+                {
+                    selectedCount++;
+                    if (squad.IsFighting)
+                        selectedFighting++;
+                }
                 alive += squad.Alive;
                 total += squad.SoldierCount;
-                if (SquadAlert(squad) is not null)
+                if (IsRoutingOnField(squad))
+                {
+                    routing++;
+                }
+                else if (squad.State == SquadState.Destroyed)
+                {
+                    if (squad.Fled > 0)
+                    {
+                        escaped++;
+                        escapedSoldiers += squad.Fled;
+                    }
+                    else
+                    {
+                        wiped++;
+                    }
+                }
+                else if (SquadAlert(squad) is not null)
                 {
                     alerted++;
                 }
@@ -238,6 +271,7 @@ public partial class BattleHud : Control
             }
             card.Panel.Visible = true;
             card.Panel.Position = new Vector2(0, shown * (CardHeight + Gap));
+            bool isSelected = selectedCount > 0;
             if (card.Selected != isSelected || card.LastAlive < 0)
             {
                 card.Selected = isSelected;
@@ -247,7 +281,11 @@ public partial class BattleHud : Control
             card.Key.Visible = shown < GroupAbove;
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
-            card.Alert.Visible = alerted > 0;
+            card.Alert.Visible = alerted + routing + escaped + wiped > 0;
+            PresentAlert(card, routing > 0, alerted == 0 && routing == 0);
+            card.Selection.Visible = isSelected;
+            if (isSelected)
+                card.Selection.Text = $"{selectedCount}/{squads.Count}";
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
             {
@@ -263,14 +301,22 @@ public partial class BattleHud : Control
             }
 
             card.Panel.TooltipText = card.Name.Text + "\n" + Loc.F("교전 가능한 부대 {0}개 / 모두 {1}개", fighting, squads.Count);
+            if (isSelected)
+                card.Panel.TooltipText += "\n" + Loc.F("선택 {0}개 중 명령 가능 {1}개", selectedCount, selectedFighting);
+            if (routing > 0)
+                card.Panel.TooltipText += "\n" + Loc.F("패주 중인 부대 {0}개", routing);
             if (alerted > 0)
-            {
                 card.Panel.TooltipText += "\n" + Loc.F("전열에 이상이 있는 부대 {0}", alerted);
-            }
+            if (escaped > 0)
+                card.Panel.TooltipText += "\n" + Loc.F("전투에서 빠진 부대 {0}개, 생존 {1}명", escaped, escapedSoldiers);
+            if (wiped > 0)
+                card.Panel.TooltipText += "\n" + Loc.F("전멸한 부대 {0}개", wiped);
             morale = fighting > 0 ? morale / fighting : 0f;
-            card.Strength.Size = new Vector2(MathF.Round((BarWidth - 2) * alive / (float)Math.Max(1, total)), 2);
+            int barWidth = isSelected ? SelectedBarWidth : BarWidth;
+            SizeTracks(card, barWidth);
+            card.Strength.Size = new Vector2(MathF.Round((barWidth - 2) * alive / (float)Math.Max(1, total)), 2);
             card.Strength.Color = accent;
-            card.Morale.Size = new Vector2(MathF.Round((BarWidth - 2) * morale), 2);
+            card.Morale.Size = new Vector2(MathF.Round((barWidth - 2) * morale), 2);
             card.Morale.Color = morale > 0.5f ? MoraleMid.Lerp(MoraleHigh, (morale - 0.5f) * 2f) : MoraleLow.Lerp(MoraleMid, morale * 2f);
         }
 
@@ -301,11 +347,26 @@ public partial class BattleHud : Control
         }
     }
 
-    private static string? SquadAlert(Squad squad)
+    private static void PresentAlert(Card card, bool routing, bool terminal)
+    {
+        card.Alert.Text = routing ? "↓" : terminal ? "–" : "!";
+        card.Alert.Modulate = terminal ? new Color(0.82f, 0.84f, 0.90f, 0.82f) : Colors.White;
+    }
+
+    private static void SizeTracks(Card card, int width)
+    {
+        Vector2 size = new(width, 4);
+        card.StrengthTrack.Size = size;
+        card.MoraleTrack.Size = size;
+    }
+
+    internal static bool IsRoutingOnField(Squad squad) => squad.State == SquadState.Routing && squad.Alive > 0;
+
+    internal static string? SquadAlert(Squad squad)
     {
         if (squad.State == SquadState.Destroyed)
         {
-            return squad.Fled > 0 ? Loc.T("전열 이탈") : Loc.T("전멸");
+            return squad.Fled > 0 ? Loc.F("전열 이탈, 생존 {0}명", squad.Fled) : Loc.T("전멸");
         }
 
         if (squad.State == SquadState.Routing)
@@ -380,14 +441,26 @@ public partial class BattleHud : Control
             key.Position = new Vector2(CardWidth - 14, 3);
             panel.AddChild(key);
 
-            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 15), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
+            Label selection = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX + SelectedBarWidth + 2, 13),
+                new Vector2(CardWidth - BarX - SelectedBarWidth - 6, 12), UiPalette.GoldHi, HorizontalAlignment.Right);
+            selection.Name = "GroupedSelectionCount";
+            selection.Hide();
+            panel.AddChild(selection);
+
+            var strengthTrack = new ColorRect { Position = new Vector2(BarX, 15), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore };
+            panel.AddChild(strengthTrack);
             var strength = new ColorRect { Position = new Vector2(BarX + 1, 16), Size = new Vector2(BarWidth - 2, 2), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(strength);
-            panel.AddChild(new ColorRect { Position = new Vector2(BarX, 19), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore });
+            var moraleTrack = new ColorRect { Position = new Vector2(BarX, 19), Size = new Vector2(BarWidth, 4), Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore };
+            panel.AddChild(moraleTrack);
             var morale = new ColorRect { Position = new Vector2(BarX + 1, 20), Size = new Vector2(BarWidth - 2, 2), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(morale);
 
-            _cards.Add(new Card { Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Strength = strength, Morale = morale });
+            _cards.Add(new Card
+            {
+                Panel = panel, Icon = icon, Name = name, Count = count, Alert = alert, Key = key, Selection = selection,
+                StrengthTrack = strengthTrack, Strength = strength, MoraleTrack = moraleTrack, Morale = morale,
+            });
 
         }
 
@@ -416,6 +489,7 @@ public partial class BattleTopHud : Control
 
     /// <summary>Room for a skill name beside its slot: two Hangul syllables, or the start of one English word (the plate must stay clear of the balance bar).</summary>
     private static int NameWidth => Loc.IsEnglish ? 30 : 26;
+    private static int CommanderPlateWidth => Math.Max(PanelX + BarWidth + 36, PanelX + 3 * (SlotSize + NameWidth + 1) + 2);
     private const int BalanceX = 248;
     private const int BalanceWidth = 144;
 
@@ -448,10 +522,13 @@ public partial class BattleTopHud : Control
             return -1;
         }
     }
+    private TextureRect? _healthIcon;
+    private TextureRect? _staminaIcon;
     private ColorRect? _hp;
     private ColorRect? _stamina;
     private Label? _hpText;
     private Label? _kills;
+    private Label? _commanderDown;
     private ColorRect? _us;
     private ColorRect? _them;
     private Label? _usCount;
@@ -460,6 +537,8 @@ public partial class BattleTopHud : Control
     private bool _clockPaused;
     private PanelContainer? _toast;
     private Label? _toastLabel;
+    private Panel? _abilityPreview;
+    private Label? _abilityPreviewLabel;
     private string _toastText = string.Empty;
     private double _toastAge = 99;
     private Panel? _plate;
@@ -468,7 +547,7 @@ public partial class BattleTopHud : Control
     {
         public required Panel Panel { get; init; }
 
-        public required PanelContainer Key { get; init; }
+        public required GeneralSkillIcon Icon { get; init; }
 
         public required Label Name { get; init; }
 
@@ -484,19 +563,24 @@ public partial class BattleTopHud : Control
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(Math.Max(PanelX + BarWidth + 36, PanelX + 3 * (SlotSize + NameWidth + 1) + 2), 52));
+        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(CommanderPlateWidth, 52));
         AddChild(_plate);
 
-        AddChild(new TextureRect { Texture = UiKit.Icon("heart"), Position = new Vector2(PanelX, 6), MouseFilter = MouseFilterEnum.Ignore });
+        _healthIcon = new TextureRect { Texture = UiKit.Icon("heart"), Position = new Vector2(PanelX, 6), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_healthIcon);
         (Panel hpTrack, ColorRect hp) = Widgets.Bar(new Vector2(PanelX + 11, 7), new Vector2(BarWidth, 7), HpColor);
         AddChild(hpTrack);
         _hp = hp;
-        AddChild(new TextureRect { Texture = UiKit.Icon("bolt"), Position = new Vector2(PanelX, 15), MouseFilter = MouseFilterEnum.Ignore });
+        _staminaIcon = new TextureRect { Texture = UiKit.Icon("bolt"), Position = new Vector2(PanelX, 15), MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_staminaIcon);
         (Panel staminaTrack, ColorRect stamina) = Widgets.Bar(new Vector2(PanelX + 11, 17), new Vector2(BarWidth, 5), StaminaColor);
         AddChild(staminaTrack);
         _stamina = stamina;
         _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 14, 4), 30, HorizontalAlignment.Left, UiPalette.Cream);
         _kills = SmallLabel(new Vector2(PanelX + BarWidth + 14, 14), 30, HorizontalAlignment.Left, UiPalette.GoldHi);
+        _commanderDown = SmallLabel(new Vector2(PanelX, 18), 126, HorizontalAlignment.Left, UiPalette.Vermilion.Lightened(0.3f));
+        _commanderDown.Name = "CommanderDown";
+        _commanderDown.Hide();
 
         Panel centre = Widgets.Panel("panel_glass", new Vector2(BalanceX - 40, 3), new Vector2(BalanceWidth + 80, Location is null ? 28 : 37));
         AddChild(centre);
@@ -522,6 +606,43 @@ public partial class BattleTopHud : Control
         Widgets.Style(_toastLabel, TextStyle.Body, UiPalette.GoldHi);
         _toast.AddChild(_toastLabel);
         AddChild(_toast);
+
+        _abilityPreview = Widgets.Panel("panel_glass", Vector2.Zero, new Vector2(1, 27));
+        _abilityPreview.MouseFilter = MouseFilterEnum.Ignore;
+        _abilityPreview.Hide();
+        AddChild(_abilityPreview);
+        _abilityPreviewLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(1, 25),
+            UiPalette.Cream, HorizontalAlignment.Center);
+        _abilityPreviewLabel.Name = "AbilityPreviewSummary";
+        _abilityPreviewLabel.VerticalAlignment = VerticalAlignment.Center;
+        _abilityPreviewLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _abilityPreviewLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _abilityPreviewLabel.ClipText = true;
+        _abilityPreview.AddChild(_abilityPreviewLabel);
+    }
+
+    internal void PresentAbilityPreview(string title, string targets)
+    {
+        if (_abilityPreview is null || _abilityPreviewLabel is null)
+            return;
+
+        _abilityPreview.Visible = title.Length > 0;
+        if (!_abilityPreview.Visible)
+            return;
+
+        _abilityPreviewLabel.Text = $"{title}\n{targets}";
+        Font font = _abilityPreviewLabel.GetThemeFont("font");
+        int fontSize = _abilityPreviewLabel.GetThemeFontSize("font_size");
+        float width = Mathf.Min(Mathf.Ceil(Mathf.Max(font.GetStringSize(title, fontSize: fontSize).X,
+            font.GetStringSize(targets, fontSize: fontSize).X)) + 14, 350);
+        _abilityPreviewLabel.Size = new Vector2(width - 12, 25);
+        int lines = _abilityPreviewLabel.GetLineCount();
+        float lineHeight = font.GetHeight(fontSize);
+        float spacing = _abilityPreviewLabel.GetThemeConstant("line_spacing");
+        float height = Mathf.Max(25f, Mathf.Ceil(lines * lineHeight + Math.Max(0, lines - 1) * spacing) + 2f);
+        _abilityPreviewLabel.Size = new Vector2(width - 12, height);
+        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), 58);
+        _abilityPreview.Size = new Vector2(width, height + 2f);
     }
 
     public override void _Process(double delta)
@@ -579,10 +700,18 @@ public partial class BattleTopHud : Control
         }
 
         bool hasGeneral = localGeneral >= 0 && localGeneral < world.Generals.Count;
-        _plate!.Visible = _hp!.GetParent<Control>().Visible = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasGeneral;
-        if (hasGeneral)
+        General? general = hasGeneral ? world.Generals[localGeneral] : null;
+        bool down = general is { IsAlive: false };
+        _commanderDown!.Visible = down;
+        if (down)
+            _commanderDown.Text = Loc.T("장수 전투 불능");
+        _plate!.Visible = hasGeneral;
+        _plate.Size = new Vector2(down ? PanelX + 106 : CommanderPlateWidth, 52);
+        bool hasVitals = general is { IsAlive: true };
+        _healthIcon!.Visible = _staminaIcon!.Visible = _hp!.GetParent<Control>().Visible
+            = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasVitals;
+        if (general is { IsAlive: true })
         {
-            General general = world.Generals[localGeneral];
             float hp = Mathf.Clamp((float)general.Hp / Math.Max(1, general.Stats.Hp), 0f, 1f);
             float stamina = Mathf.Clamp((float)general.Stamina.ToDouble() / Math.Max(1, general.Stats.MaxStamina), 0f, 1f);
             _hp.Size = new Vector2(MathF.Round((BarWidth - 2) * hp), 5);
@@ -616,7 +745,7 @@ public partial class BattleTopHud : Control
         string rallyTip = Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다") + "\n"
             + Loc.F("기력 {0}, 재사용 {1}초", General.RallyStaminaCost, SecondsRemaining(BattleWorld.RallyCooldownTicks));
         Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), rally, general.RallyStatus, BattleWorld.RallyCooldownTicks,
-            general.Stamina.FloorToInt(), rallyTip);
+            general.Stamina.FloorToInt(), rallyTip, null);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
@@ -625,7 +754,7 @@ public partial class BattleTopHud : Control
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
             string tip = SkillDetails(skill);
             Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)),
-                ShortName(Loc.Of(skill.Names)) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip);
+                ShortName(Loc.Of(skill.Names)) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind);
         }
 
         for (int i = shown; i < _slots.Count; i++)
@@ -638,14 +767,7 @@ public partial class BattleTopHud : Control
     {
         string title = skill.Path is null ? Loc.Of(skill.Names)
             : Loc.F("{0}, {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
-        string flourish = skill.Flourish switch
-        {
-            SkillFlourish.Rally => Loc.T("숙련 효과로 아군의 사기가 더 오른다."),
-            SkillFlourish.Ward => Loc.T("숙련 효과로 아군이 잠시 보호받는다."),
-            SkillFlourish.SecondWind => Loc.T("숙련 효과로 자신의 기력을 일부 되찾는다."),
-            SkillFlourish.Sting => Loc.T("숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다."),
-            _ => string.Empty,
-        };
+        string flourish = GeneralSkillText.Flourish(skill);
         string details = $"{title}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
         return flourish.Length == 0 ? details : $"{details}\n{flourish}";
     }
@@ -653,7 +775,7 @@ public partial class BattleTopHud : Control
     private static int SecondsRemaining(int ticks) =>
         (ticks + Sim.Core.SimClock.BattleTicksPerSecond - 1) / Sim.Core.SimClock.BattleTicksPerSecond;
 
-    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip)
+    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip, GeneralSkillKind? kind)
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
@@ -667,17 +789,15 @@ public partial class BattleTopHud : Control
         };
         string previewHelp = _clockPaused ? Loc.T("일시정지 중 클릭하면 범위를 고정한다") : Loc.T("Ctrl+P로 범위 미리보기");
         slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
-        ((Label)slot.Key.GetChild(0)).Text = key;
+        slot.Icon.SetKind(kind);
         slot.Name.Text = name;
         slot.Status.Text = status.Blocker switch
         {
-            GeneralAbilityBlocker.Cooldown => Loc.F("{0}초", seconds),
-            GeneralAbilityBlocker.Stamina => Loc.T("기력 부족"),
-            _ => string.Empty,
+            GeneralAbilityBlocker.Cooldown => $"{key}  {Loc.F("{0}초", seconds)}",
+            GeneralAbilityBlocker.Stamina => $"{key}  {Loc.T("기력 부족")}",
+            _ => key,
         };
-        slot.Status.Visible = slot.Status.Text.Length > 0;
         slot.Status.Modulate = status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
-        slot.Name.Position = new Vector2(SlotSize + 1, slot.Status.Visible ? 0 : 5);
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)status.CooldownTicks / total, 0f, 1f);
         slot.Shade.Size = new Vector2(SlotSize - 4, MathF.Round((SlotSize - 4) * fraction));
         slot.Shade.Position = new Vector2(2, 2 + (SlotSize - 4) - slot.Shade.Size.Y);
@@ -699,7 +819,7 @@ public partial class BattleTopHud : Control
             slot.Name.Modulate = pinned ? UiPalette.Sky : Colors.White;
         }
 
-        slot.Key.Modulate = new Color(pinned ? UiPalette.Sky : Colors.White, ready ? 1f : 0.55f);
+        slot.Icon.Modulate = new Color(Colors.White, ready ? 1f : 0.65f);
     }
 
     /// <summary>English skill names are phrases; the slot shows their first word.</summary>
@@ -720,12 +840,11 @@ public partial class BattleTopHud : Control
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
             int at = _slots.Count;
             AddChild(panel);
+            var icon = new GeneralSkillIcon { Position = new Vector2(3, 3), Size = new Vector2(14, 14) };
+            panel.AddChild(icon);
             var shade = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(SlotSize - 4, 0), Color = new Color(0f, 0f, 0f, 0.6f), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(shade);
-            PanelContainer key = Widgets.KeyCap("Q");
-            key.Position = new Vector2(5, 4);
-            panel.AddChild(key);
-            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 5), new Vector2(nameWidth, 12), UiPalette.CreamLo);
+            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 0), new Vector2(nameWidth, 12), UiPalette.CreamLo);
             name.ClipText = true;
             name.MouseFilter = MouseFilterEnum.Pass;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -736,6 +855,7 @@ public partial class BattleTopHud : Control
                 new Vector2(nameWidth, 10));
             status.AddThemeFontSizeOverride("font_size", 6);
             status.ClipText = true;
+            status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             status.MouseFilter = MouseFilterEnum.Pass;
             panel.AddChild(status);
             panel.GuiInput += input =>
@@ -746,7 +866,7 @@ public partial class BattleTopHud : Control
                     panel.AcceptEvent();
                 }
             };
-            _slots.Add(new Slot { Panel = panel, Key = key, Name = name, Status = status, Shade = shade });
+            _slots.Add(new Slot { Panel = panel, Icon = icon, Name = name, Status = status, Shade = shade });
         }
 
         return _slots[index];

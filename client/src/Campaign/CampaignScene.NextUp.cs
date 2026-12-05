@@ -109,11 +109,32 @@ public partial class CampaignScene
         }
 
         string group = Loc.T("나의 일");
+        if (run.RecentHandover(hero) is { } handover)
+        {
+            string text = Loc.F("{0}에게서 이어받은 이야기", run.PersonName(handover.Previous));
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), "book", text, () =>
+            {
+                if (_run == run && run.HeroId == hero.Id && run.AwaitingBattle is null)
+                {
+                    OpenHeroScreen(newMonth: false);
+                }
+            }, Identity: $"lineage:{hero.Id}:{handover.Entry.Generation}"));
+        }
         if (World.MissionOf(hero.Id) is { } mission)
         {
             int left = System.Math.Max(0, mission.DueDay - day);
             string text = Loc.F("{0}, {1}, {2}일 남음", PeopleText.MissionName(mission.Kind), run.RegionName(mission.Region), left);
             _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("missions"), left <= UrgentDays));
+        }
+
+        if (PlannedSchoolHere(run, hero) is >= 0 and var dojo)
+        {
+            DojoDef hall = World.DojoDefs[dojo];
+            _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0} 수련 살펴보기", hall.Names.Local()), () =>
+            {
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && PlannedSchoolHere(run, hero) == dojo)
+                    OpenDojos(preferred: null, school: hall.Id);
+            }, Identity: $"dojo:{hero.Id}:{hall.Id}"));
         }
 
         DailyNeedsNextUp(run, hero, group);
@@ -272,6 +293,13 @@ public partial class CampaignScene
     private void Armies(CampaignRun run)
     {
         string group = Loc.T("군대");
+        foreach (SavedBattleReview review in run.RecentBattleReviews)
+        {
+            string text = $"{BattleReviewSummary(run, review)} ({run.ArmyLabel(review.Army)})";
+            _nextUp.Add(new NextUpItem(group, "sword", text, () => OpenBattleReview(run, review),
+                Identity: $"battle:{review.BattleId}"));
+        }
+
         var idle = new List<NextUpItem>();
         foreach (Army army in World.Armies)
         {

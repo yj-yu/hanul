@@ -36,6 +36,8 @@ public partial class ActionMenu : Control
     private int _selected;
     private Label? _title;
     private Label? _subtitle;
+    private Label? _presence;
+    private CampaignRun.PersonContact _personContact;
     private Panel? _contextPanel;
     private Control? _contextFace;
     private Button? _recommendedButton;
@@ -52,6 +54,7 @@ public partial class ActionMenu : Control
     private string? _lastTopic;
     private int _repeats;
     private int _turns;
+    private int _conversationBeganAt = -1;
     private int _orderRequest;
     private double _refreshDelay;
     private int _optionsTick;
@@ -59,6 +62,7 @@ public partial class ActionMenu : Control
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
+    internal event Action<RetirementQuote>? RetirementRequested;
 
     /// <summary>Whether the menu is up.</summary>
     public bool IsOpen => Visible;
@@ -120,6 +124,10 @@ public partial class ActionMenu : Control
         _subtitle = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(65, 36), new Vector2(ContextWidth - 75, 12));
         _subtitle.ClipText = true;
         _contextPanel.AddChild(_subtitle);
+        _presence = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(65, 49), new Vector2(ContextWidth - 75, 12), UiPalette.CreamLo);
+        _presence.ClipText = true;
+        _presence.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _contextPanel.AddChild(_presence);
 
         _recommendedButton = Widgets.Button(Loc.T("지금 추천"), new Vector2(10, 65), new Vector2(ContextWidth - 20, 21), icon: "scroll", small: true);
         _recommendedButton.Alignment = HorizontalAlignment.Left;
@@ -226,10 +234,6 @@ public partial class ActionMenu : Control
     {
         ArgumentNullException.ThrowIfNull(run);
         _orderRequest++;
-        if (!ReferenceEquals(_run, run))
-        {
-            _history.Clear();
-        }
         CloseHistory(restoreFocus: false);
         _run = run;
         run.WarmSense();
@@ -245,9 +249,7 @@ public partial class ActionMenu : Control
         UpdateHistoryButton();
         Reload();
         _category = null;
-        _lastTopic = null;
-        _repeats = 0;
-        _turns = 0;
+        ResumeConversation();
         _said!.Hide();
         SetReply(Greeting());
         _input!.PlaceholderText = Placeholder();
@@ -274,7 +276,13 @@ public partial class ActionMenu : Control
     }
 
     /// <summary>Puts the caret in the wish box.</summary>
-    public void FocusAsk() => _input?.GrabFocus();
+    public void FocusAsk()
+    {
+        if (_input is { Editable: true } input)
+        {
+            input.GrabFocus();
+        }
+    }
 
     public void Close()
     {
@@ -386,12 +394,28 @@ public partial class ActionMenu : Control
             Close();
             return;
         }
-        var options = _run.Advisor.Options(fresh).Where(o => o.Open && _run.CanOffer(o.Entry)).ToList();
+        _context = fresh;
+        var contact = CurrentContact();
+        bool changedContact = contact != _personContact;
+        var options = OfferedOptions(fresh, contact);
         _optionsTick = _run.World.Tick;
-        if (!_options.SequenceEqual(options))
+        if (changedContact || !_options.SequenceEqual(options))
         {
             Reload(options);
             RefreshList();
+        }
+        else if (fresh.Person is not null)
+        {
+            PresentContact(contact);
+        }
+
+        if (changedContact)
+        {
+            ResumeConversation();
+            SetReply(Greeting());
+            _said!.Hide();
+            ShowSuggestions();
+            _input!.PlaceholderText = Placeholder();
         }
     }
 
@@ -405,7 +429,8 @@ public partial class ActionMenu : Control
         // The person may have walked off or the hero's purse changed: ask the registry again.
         _context = _run.ActionContextFor(_context.Person?.Id ?? -1, _context.Venue) ?? _context;
         _optionsTick = _run.World.Tick;
-        _options = options ?? _run.Advisor.Options(_context).Where(o => o.Open && _run.CanOffer(o.Entry)).ToList();
+        PresentContact(CurrentContact());
+        _options = options ?? OfferedOptions(_context, _personContact);
         Character actor = _context.Actor;
         Character? other = _context.Person;
         _title!.Text = other is not null ? other.Shown() : _context.Venue is { } venue ? LifeText.Venue(venue) : actor.Shown();
@@ -442,10 +467,66 @@ public partial class ActionMenu : Control
         }
     }
 
+    private CampaignRun.PersonContact CurrentContact() =>
+        _run is { } run && _context?.Person is { } other
+            ? run.ContactWith(_context.Actor, other)
+            : CampaignRun.PersonContact.Away;
+
+    private List<ActionOption> OfferedOptions(ActionContext context, CampaignRun.PersonContact contact) =>
+        _run!.Advisor.Options(context).Where(o => o.Open && _run.CanOffer(o.Entry) && CanUseOption(context, contact, o)).ToList();
+
+    private static bool CanUseOption(ActionContext context, CampaignRun.PersonContact contact, ActionOption option) =>
+        context.Person is null || contact == CampaignRun.PersonContact.Town
+        || contact == CampaignRun.PersonContact.Road && option.RoadFood.HasValue;
+
+    private void PresentContact(CampaignRun.PersonContact contact)
+    {
+        _personContact = contact;
+        Character? other = _context?.Person;
+        _presence!.Visible = other is not null;
+        bool canSpeak = other is null || contact != CampaignRun.PersonContact.Away;
+        _recommendedButton!.Visible = canSpeak;
+        _input!.Editable = canSpeak;
+        _input.Visible = canSpeak;
+        if (!canSpeak)
+        {
+            _input.ReleaseFocus();
+        }
+
+        if (other is null || _run is null)
+        {
+            return;
+        }
+
+        Character actor = _context!.Actor;
+        string availability = contact switch
+        {
+            CampaignRun.PersonContact.Town => Loc.F("{0}에서 만남", _run.RegionName(_run.World.LocationOf(actor))),
+            CampaignRun.PersonContact.Companion => Loc.T("곁에서 동행 중"),
+            CampaignRun.PersonContact.Road => Loc.T("길에서 마주침"),
+            _ => Loc.T("지금은 곁에 없다"),
+        };
+        BondKind bond = _run.World.BondOf(actor, other);
+        string relationship = bond != BondKind.None ? SoulText.Bond(bond) : other.RelationWith(actor.Id) switch
+        {
+            >= 40 => Loc.T("우호적"),
+            <= -40 => Loc.T("경계하는 사이"),
+            _ => SoulText.Bond(BondKind.None),
+        };
+        _presence.Text = $"{availability} / {relationship}";
+        _presence.TooltipText = _presence.Text;
+        _presence.MouseFilter = MouseFilterEnum.Pass;
+    }
+
     private string Greeting()
     {
         if (_context?.Person is { } other)
         {
+            if (_personContact == CampaignRun.PersonContact.Away)
+            {
+                return Loc.T("다시 만나면 말을 걸 수 있다.");
+            }
+
             Character actor = _context.Actor;
             if (_run is { } run && actor.TravelTo < 0)
             {
@@ -465,7 +546,18 @@ public partial class ActionMenu : Control
                 }
             }
 
-            return other.RelationWith(actor.Id) switch
+            int relation = other.RelationWith(actor.Id);
+            if (_run is { } campaign && HasRecentReunion(campaign, actor, other))
+            {
+                return relation switch
+                {
+                    >= 40 => Loc.T("“다시 뵈니 반갑소. 지난번에 나눈 말이 생각나는군요.”"),
+                    <= -40 => Loc.T("“또 찾아왔소? 이번엔 무슨 일이오?”"),
+                    _ => Loc.T("“지난번에 뵌 분이군요. 오늘은 무슨 일로 오셨소?”"),
+                };
+            }
+
+            return relation switch
             {
                 >= 40 => Loc.T("“마침 잘 오셨소. 요즘은 어떻게 지내시오?”"),
                 <= -40 => Loc.T("“무슨 일로 날 찾으셨소?”"),
@@ -502,11 +594,15 @@ public partial class ActionMenu : Control
         }
         else
         {
-            picks = _run.Advisor.Recommended(_context, 4).Where(_options.Contains).ToList();
-            picks.AddRange(_options.Where(o => !picks.Contains(o) && o.Score > 0).Take(4 - picks.Count));
+            // A positive contextual score is not itself a recommendation. Do not refill
+            // spare slots with actions the advisor deliberately left out.
+            picks = ActionRecommendationView.Visible(_run.Advisor.Recommended(_context, 4), _options, 4);
         }
         _picks = _context.Person is null ? picks.ToHashSet() : new();
-        Fill(_recommendedButton!.Text, picks, selectFirst, recommended: true);
+        string heading = _personContact == CampaignRun.PersonContact.Away && _context.Person is not null
+            ? Loc.T("교류")
+            : _recommendedButton!.Text;
+        Fill(heading, picks, selectFirst, recommended: true);
     }
 
     private void Show(ActionCategory category, bool selectFirst = true, int requestedPage = 0)
@@ -542,6 +638,12 @@ public partial class ActionMenu : Control
     {
         if (_run is null || _context is null || string.IsNullOrWhiteSpace(text))
         {
+            return;
+        }
+
+        if (_context.Person is not null && CurrentContact() == CampaignRun.PersonContact.Away)
+        {
+            RefreshUnavailablePerson();
             return;
         }
 
@@ -639,6 +741,17 @@ public partial class ActionMenu : Control
             return false;
         }
 
+        if (CurrentContact() == CampaignRun.PersonContact.Away)
+        {
+            RefreshUnavailablePerson();
+            return true;
+        }
+
+        if (_conversationBeganAt >= 0 && _run.World.Tick - _conversationBeganAt >= RecentConversationTicks)
+        {
+            ResumeConversation();
+        }
+
         string name = topic?.Name ?? FreeTalk.Unclear;
         _repeats = name == _lastTopic && topic is not null ? _repeats + 1 : 0;
         _lastTopic = name;
@@ -653,8 +766,12 @@ public partial class ActionMenu : Control
         string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
         string speaker = other.Shown();
         SetReply($"“{line}”");
-        RememberConversation(me.Id, other.Id, speaker, text, line);
-        if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
+        _run.RememberConversation(me.Id, other.Id, speaker, text, line);
+        if (_conversationBeganAt < 0)
+        {
+            _conversationBeganAt = _run.World.Tick;
+        }
+        if (said != FreeTalk.Repeat && topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
             _replyAction!.Text = $"Enter  {option.Entry.Names.Local()}";
             _replyAction.Show();
@@ -708,21 +825,12 @@ public partial class ActionMenu : Control
             child.QueueFree();
         }
 
-        if (_run is null || _context?.Person is not { } other)
+        if (_run is null || _context?.Person is not { } other || _personContact == CampaignRun.PersonContact.Away)
         {
             return;
         }
 
-        var topics = _run.Talk.Suggest(_run.World, other, _context.Actor, 3);
-        foreach (string name in new[] { "how_are_you", "aim", "drink" })
-        {
-            if (topics.Count < 3 && _run.Talk.Find(name) is { } extra && !topics.Contains(extra) && extra.Name != _lastTopic)
-            {
-                topics.Add(extra);
-            }
-        }
-
-        foreach (var topic in topics.Where(t => t.Name != _lastTopic).Take(3))
+        foreach (TopicDef topic in SuggestedTopics(other))
         {
             IReadOnlyList<string> ways = Loc.IsEnglish ? topic.Examples.En : topic.Examples.Ko;
             if (ways.Count == 0)
@@ -750,6 +858,21 @@ public partial class ActionMenu : Control
         }
     }
 
+    private List<TopicDef> SuggestedTopics(Character other)
+    {
+        var topics = _run!.Talk.Suggest(_run.World, other, _context!.Actor, 4)
+            .Where(topic => topic.Name != _lastTopic).Take(3).ToList();
+        foreach (string name in new[] { "how_are_you", "aim", "drink" })
+        {
+            if (topics.Count < 3 && name != _lastTopic && _run.Talk.Find(name) is { } extra && !topics.Contains(extra))
+            {
+                topics.Add(extra);
+            }
+        }
+
+        return topics;
+    }
+
     /// <summary>The wish box's hint: with a person in view, a few things they have most to say about now.</summary>
     private string Placeholder()
     {
@@ -758,7 +881,12 @@ public partial class ActionMenu : Control
             return Loc.T("하고 싶은 일을 말로 적어 보세요 (예: 돈 좀 벌고 싶어, 술 한잔, 결혼하고 싶다), Enter");
         }
 
-        var hints = _run.Talk.Suggest(_run.World, other, _context.Actor, 3)
+        if (_personContact == CampaignRun.PersonContact.Away)
+        {
+            return Loc.T("지금은 곁에 없다");
+        }
+
+        var hints = SuggestedTopics(other)
             .Select(t => Loc.IsEnglish ? t.Examples.En.FirstOrDefault() : t.Examples.Ko.FirstOrDefault())
             .OfType<string>().Where(h => h.Length > 0).ToList();
         if (hints.Count == 0)
@@ -828,7 +956,9 @@ public partial class ActionMenu : Control
 
         if (_shown.Count == 0)
         {
-            list.AddChild(Widgets.Text(Loc.T("지금 여기서는 할 수 있는 일이 없다."), TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 14)));
+            string empty = _recommendedView && _options.Count > 0
+                ? Loc.T("다른 행동 찾기") : Loc.T("지금 여기서는 할 수 있는 일이 없다.");
+            list.AddChild(Widgets.Text(empty, TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 14)));
         }
 
         bool multiple = _page.Count > 1;
@@ -927,6 +1057,16 @@ public partial class ActionMenu : Control
         }
     }
 
+    private void RefreshUnavailablePerson()
+    {
+        Reload();
+        _said!.Hide();
+        SetReply(_personContact == CampaignRun.PersonContact.Away ? Greeting() : Loc.T("지금은 할 수 없다"));
+        _input!.PlaceholderText = Placeholder();
+        ShowSuggestions();
+        RefreshList();
+    }
+
     private void RefreshUnavailableAction()
     {
         Reload();
@@ -964,12 +1104,25 @@ public partial class ActionMenu : Control
             return;
         }
 
+        if (_context is not null && !CanUseOption(_context, CurrentContact(), option))
+        {
+            RefreshUnavailablePerson();
+            return;
+        }
+
         CampaignRun.ActionExecution result = _run.RunAction(option);
         if (result.Blocked)
         {
             SetReply(result.Message);
             GameAudio.Play("error_001", -10f, 100);
             RefreshUnavailableAction();
+            return;
+        }
+
+        if (result.Retirement is { } retirement)
+        {
+            Close();
+            RetirementRequested?.Invoke(retirement);
             return;
         }
 

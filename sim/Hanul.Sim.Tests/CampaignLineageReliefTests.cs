@@ -66,6 +66,11 @@ public sealed class CampaignLineageReliefTests
         ActionOption option = Assert.Single(advisor.Options(context), item => item.Entry.Builtin?.Verb == "retire_with_relief");
         Assert.Equal((market.Id, successor.Id), option.ReliefHandoff);
         Assert.True(option.Open);
+        RetirementQuote quote = Assert.IsType<RetirementQuote>(world.QuoteRetirement(elder, transferRelief: true));
+        Assert.True(quote.TransfersRelief);
+        Assert.Equal(market.Id, quote.Mission);
+        Assert.Equal(market.DueDay, quote.DueDay);
+        Assert.Equal(market.Region, quote.Destination);
 
         if (choice == "heir left town")
         {

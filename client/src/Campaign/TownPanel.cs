@@ -63,6 +63,7 @@ public partial class TownPanel : Panel
     private int _lastTick = -1;
     private Label? _title;
     private Label? _detail;
+    private GeneralSkillIcon? _techniqueIcon;
     private Label? _result;
     private string? _techniqueNotice;
     private Label? _footer;
@@ -131,6 +132,8 @@ public partial class TownPanel : Panel
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _detail.ClipText = true;
         AddChild(_detail);
+        _techniqueIcon = new GeneralSkillIcon { Position = new Vector2(12, below + 2), Size = new Vector2(15, 15), Visible = false };
+        AddChild(_techniqueIcon);
         _result = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, PanelHeight - 54), new Vector2(PanelWidth - 24, 24), UiPalette.Gold);
         _result.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _result.ClipText = true;
@@ -225,8 +228,8 @@ public partial class TownPanel : Panel
         Refresh();
     }
 
-    /// <summary>Keeps the learning milestone beside the activity result until the player closes the town panel.</summary>
-    public void ShowTechniqueLearned(string message) => _techniqueNotice = message;
+    /// <summary>Keeps a technique milestone beside the activity result until the player closes the town panel.</summary>
+    public void ShowTechniqueProgress(string message) => _techniqueNotice = message;
 
     public void Close()
     {
@@ -383,7 +386,7 @@ public partial class TownPanel : Panel
             }
             else
             {
-                Notice(LifeText.Obstacle(why));
+                Notice(ActivityStatus(world, hero, def, why));
                 GameAudio.Play("error_001", -10f, 100);
             }
 
@@ -710,6 +713,7 @@ public partial class TownPanel : Panel
         }
 
         CampaignWorld world = _run.World;
+        int previousActivity = _trainingFilter is not null && Picked(out int previousRow) ? previousRow : -1;
         _rows.Clear();
         _text.Clear();
         _tint.Clear();
@@ -719,6 +723,7 @@ public partial class TownPanel : Panel
         {
             _welcomeInn!.Visible = false;
             _title!.Text = Loc.T("저잣거리");
+            PresentTechniqueIcon(null);
             _detail!.Text = Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.");
             Lay();
             return;
@@ -773,7 +778,8 @@ public partial class TownPanel : Panel
         }
 
         _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? Loc.F("{0}, 사이 {1}, {2}", other.Shown(), other.RelationWith(hero.Id), head) : head;
-        _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
+        int retained = previousActivity >= 0 ? _rows.IndexOf(previousActivity) : -1;
+        _selected = retained >= 0 ? retained : Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
         {
             _scroll = _selected;
@@ -784,6 +790,8 @@ public partial class TownPanel : Panel
         }
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
+        bool techniqueSelected = _page == Page.Skills && Picked(out int selectedRow) && selectedRow == GeneralTechniqueRow;
+        PresentTechniqueIcon(techniqueSelected ? world.GeneralTrainingOf(hero)?.Signature.Kind : null);
         _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, hero, _rows[_selected]);
         _welcomeInn!.Visible = _innForWelcome is not null;
         string townResult = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
@@ -792,12 +800,14 @@ public partial class TownPanel : Panel
             : LatestNote(world, hero);
         _result!.Text = _techniqueNotice is { } technique && townResult.Length > 0
             ? $"{technique}\n{townResult}" : _techniqueNotice ?? townResult;
+        bool canDoActivity = _page == Page.Deeds && Picked(out int activityRow)
+            && world.ActivityObstacle(hero, world.ActivityList[activityRow]) is null;
         _footer!.Text = _page switch
         {
-            Page.Deeds when _trainingFilter is not null && Picked(out int activityRow)
-                && world.ActivityObstacle(hero, world.ActivityList[activityRow]) is null
+            Page.Deeds when _trainingFilter is not null && canDoActivity
                 => Loc.T("↑↓ 고르기  /  Enter 수련하기  /  Esc 솜씨로 돌아가기"),
             Page.Deeds when _trainingFilter is not null => Loc.T("↑↓ 고르기  /  Esc 솜씨로 돌아가기"),
+            Page.Deeds when !canDoActivity => Loc.T("↑↓ 고르기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Deeds => Loc.T("↑↓ 고르기  /  Enter 하기  /  일마다 시간이 들고 솜씨가 붙는다  /  보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다)  /  Tab 다음 쪽  /  T 닫기"),
             Page.People => Loc.T("↑↓ 고르기  /  Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…)  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Dealings => Loc.T("↑↓ 고르기  /  Enter 하기  /  Esc 사람 목록으로  /  사이와 성품이 가망을 바꾼다"),
@@ -805,13 +815,13 @@ public partial class TownPanel : Panel
             Page.Callings => Loc.T("Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험  /  X 그만두기  /  단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다  /  Tab 다음 쪽"),
             Page.News => Loc.T("이 고을 사람들의 근래 소식  /  가장 새 소식이 위에  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Ventures => Loc.T("Enter 열기 / 키우기  /  X 팔기 (값의 절반)  /  사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다  /  Tab 다음 쪽"),
-            Page.Skills when Picked(out int skillRow) && skillRow == GeneralTechniqueRow
-                && TrainingToFind(world, hero) is not null => Loc.T("Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기"),
+            Page.Skills when techniqueSelected && world.GeneralTrainingOf(hero) is { Learned: false } potential
+                && TrainingToFind(world, hero, potential) is not null => Loc.T("Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Skills when Picked(out int activeTechnique) && activeTechnique == GeneralTechniqueRow
                 && world.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } loadout
-                => loadout.Equipped
-                    ? Loc.T("Enter 기존 기술 쓰기  /  T/Esc 닫기")
-                    : Loc.T("Enter 수련 기술 쓰기  /  T/Esc 닫기"),
+                => TechniqueActions(loadout, TrainingToFind(world, hero, loadout) is not null),
+            Page.Skills when techniqueSelected && world.GeneralTrainingOf(hero) is { Learned: true } signature
+                && TrainingToFind(world, hero, signature) is not null => Loc.T("R 추가 수련 찾기  /  T/Esc 닫기"),
             Page.Skills when Picked(out int selectedLesson) && selectedLesson == TeaHouseLessonRow
                 && _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             _ => Loc.T("솜씨는 일을 할수록 오른다  /  단이 오르면 같은 일의 가망이 커지고 새 일이 열린다  /  Tab 다음 쪽  /  T/Esc 닫기"),
@@ -858,21 +868,28 @@ public partial class TownPanel : Panel
 
     private static string StateText(string? why) => why is null ? Loc.T("할 수 있다") : LifeText.Obstacle(why);
 
+    private static string ActivityStatus(CampaignWorld world, Character hero, ActivityDef activity, string? why) => why switch
+    {
+        "busy" => Loc.F("다른 일이 끝나기까지 {0}시간", world.BusyHoursLeft(hero)),
+        "silver" => Loc.F("은 {0} 부족", activity.Cost + activity.Requires.MinSilver - hero.Silver),
+        _ => StateText(why),
+    };
+
     private void CollectDeeds(CampaignWorld world, Character hero)
     {
         IReadOnlyList<ActivityDef> all = world.ActivityList;
-        List<ActivityDef> open = world.ActivitiesFor(hero);
-        foreach (ActivityDef def in open.OrderBy(d => VenueOrder(d.Venue)).ThenBy(d => d.Id.Value, StringComparer.Ordinal))
+        var choices = world.ActivitiesFor(hero)
+            .Where(def => _trainingFilter is { } practice ? def.PracticeGain(practice.Id).Max > 0 : VenueFilter is null || def.Venue == VenueFilter)
+            .Select(def => (Def: def, Obstacle: world.ActivityObstacle(hero, def)))
+            .OrderBy(choice => _trainingFilter is not null && choice.Obstacle is not null)
+            .ThenBy(choice => VenueOrder(choice.Def.Venue))
+            .ThenBy(choice => choice.Def.Id.Value, StringComparer.Ordinal);
+        foreach (var (def, why) in choices)
         {
-            if (_trainingFilter is { } practice ? !TrainsSkill(def, practice.Id) : VenueFilter is not null && def.Venue != VenueFilter)
-            {
-                continue;
-            }
-
             int index = IndexOf(all, def);
-            string? why = world.ActivityObstacle(hero, def);
             string chance = def.Check is { } check ? $"{world.CheckChance(hero, check)}%" : "-";
-            Row(index, def.Crime ? (why is null ? UiPalette.Plum : StateTint(why)) : StateTint(why), LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours), def.Cost > 0 ? def.Cost.ToString() : "-", chance, LifeText.Effects(world, def.Success), StateText(why));
+            string gains = _trainingFilter is { } skill ? LifeText.TrainingGains(world, def, skill) : LifeText.Effects(world, def.Success);
+            Row(index, def.Crime && why is null ? UiPalette.Plum : StateTint(why), LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours), def.Cost > 0 ? def.Cost.ToString() : "-", chance, gains, ActivityStatus(world, hero, def, why));
         }
     }
 
@@ -1029,9 +1046,10 @@ public partial class TownPanel : Panel
 
     private bool SkillsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
-        if (Enter(key) && Picked(out int row) && row == GeneralTechniqueRow)
+        if ((Enter(key) || key.Keycode == Key.R) && Picked(out int row) && row == GeneralTechniqueRow
+            && world.GeneralTrainingOf(hero) is { } training)
         {
-            if (TrainingToFind(world, hero) is { } practice)
+            if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && TrainingToFind(world, hero, training) is { } practice)
             {
                 Turn(Page.Deeds);
                 _trainingFilter = practice;
@@ -1042,9 +1060,9 @@ public partial class TownPanel : Panel
                 }
                 Refresh();
             }
-            else if (world.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } loadout)
+            else if (Enter(key) && training is { Learned: true, Replaces: not null })
             {
-                Act(() => _run!.SetGeneralTechnique(!loadout.Equipped));
+                Act(() => _run!.SetGeneralTechnique(!training.Equipped));
                 Refresh();
             }
             return true;
@@ -1053,19 +1071,18 @@ public partial class TownPanel : Panel
         return TeaHouseLessonKey(key, world, hero);
     }
 
-    private static SkillDef? TrainingToFind(CampaignWorld world, Character hero) =>
-        world.GeneralTrainingOf(hero) is { Learned: false } training
-        && world.ActivitiesFor(hero).Any(a => TrainsSkill(a, training.PracticeSkill.Id))
-            ? training.PracticeSkill : null;
-
-    private static bool TrainsSkill(ActivityDef activity, ContentId skill)
+    private static string TechniqueActions(GeneralTraining training, bool canPractise)
     {
-        return (activity.Practice > 0 && activity.Check?.Skill == skill)
-            || activity.Success.Any(Trains) || activity.Failure.Any(Trains);
-
-        bool Trains(LifeEffect effect) =>
-            effect.Kind == LifeEffectKind.Skill && effect.Skill == skill && effect.Amount > 0;
+        string use = training.Equipped ? Loc.T("Enter 기존 기술 쓰기") : Loc.T("Enter 수련 기술 쓰기");
+        string practise = canPractise ? $"  /  {Loc.T("R 추가 수련 찾기")}" : string.Empty;
+        return $"{use}{practise}  /  {Loc.T("T/Esc 닫기")}";
     }
+
+    private static SkillDef? TrainingToFind(CampaignWorld world, Character hero, GeneralTraining? training = null) =>
+        (training ?? world.GeneralTrainingOf(hero)) is { NextPracticeLevel: > 0 } candidate
+        && world.ActivityList.Any(a => a.PracticeGain(candidate.PracticeSkill.Id).Max > 0
+            && world.ActivityOffered(hero, a) && world.ActivityObstacle(hero, a) is null)
+            ? candidate.PracticeSkill : null;
 
     private void CollectSkills(CampaignWorld world, Character hero)
     {
@@ -1073,7 +1090,8 @@ public partial class TownPanel : Panel
         if (world.GeneralTrainingOf(hero) is { } training)
         {
             int required = training.Technique.RequiredLevel;
-            string rank = $"{Math.Min(training.Level, required)}/{required}";
+            string rank = training.Learned ? training.Signature.Rank.ToString()
+                : $"{Math.Min(training.Level, required)}/{required}";
             string status = training.Learned
                 ? (training.Equipped ? Loc.T("사용 중") : Loc.T("습득"))
                 : training.PracticeSkill.Names.Local();
@@ -1208,7 +1226,7 @@ public partial class TownPanel : Panel
             case Page.Skills when row == TeaHouseLessonRow && _teaHouseOffer is { } lesson:
                 return TeaHouseLessonDetail(world, lesson);
             case Page.Skills when row == GeneralTechniqueRow && world.GeneralTrainingOf(hero) is { } training:
-                return GeneralTechniqueDetail(training);
+                return GeneralTechniqueDetail(world, hero, training);
             case Page.Skills:
                 return Loc.T("지난 일: ") + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
             default:
@@ -1216,25 +1234,39 @@ public partial class TownPanel : Panel
         }
     }
 
-    private static string GeneralTechniqueDetail(GeneralTraining training)
+    private void PresentTechniqueIcon(GeneralSkillKind? kind)
+    {
+        _techniqueIcon!.Visible = kind.HasValue;
+        _techniqueIcon.SetKind(kind);
+        int inset = kind.HasValue ? 20 : 0;
+        _detail!.Position = new Vector2(12 + inset, _detail.Position.Y);
+        _detail.Size = new Vector2(PanelWidth - 24 - inset, _detail.Size.Y);
+    }
+
+    private static string GeneralTechniqueDetail(CampaignWorld world, Character hero, GeneralTraining training)
     {
         if (!training.Learned)
         {
             string requirement = training.Level >= training.Technique.RequiredLevel
                 ? Loc.F("{0} 수련을 한 번 더 하면 배운다.", training.PracticeSkill.Names.Local())
-                : Loc.F("기질에 맞는 기술. {0} {1}단에 익힌다.", training.PracticeSkill.Names.Local(), training.Technique.RequiredLevel);
-            return $"{requirement} {training.Technique.TrainingHint.Local()}";
+                : Loc.F("{0} {1}단에 익힌다.", training.PracticeSkill.Names.Local(), training.Technique.RequiredLevel);
+            string aptitude = world.FacetName(training.Aptitude) is { } facet
+                ? Loc.F("타고난 {0} 기질을 살리는 기술이다.", facet.Names.Local())
+                : string.Empty;
+            string progress = GeneralSkillText.PracticeProgress(training);
+            string availability = TrainingToFind(world, hero) is null ? Loc.T("이 고을에는 지금 맞는 수련이 없다.") + " " : string.Empty;
+            return $"{aptitude} {requirement} {progress}\n{availability}{training.Technique.TrainingHint.Local()}\n{LoadoutLine(training.Signature)}";
         }
 
-        if (training.Replaces is not { } culture)
-        {
-            return Loc.F("습득 완료. 전투에서 {0}번 칸에 들어간다.", training.Slot + 1);
-        }
+        string mastery = GeneralSkillText.MasteryProgress(training);
+        string flourish = GeneralSkillText.Flourish(training.Signature);
+        if (flourish.Length > 0)
+            mastery = $"{mastery}. {flourish}";
 
-        GeneralSkill chosen = training.Equipped ? training.Signature : culture;
-        GeneralSkill other = training.Equipped ? culture : training.Signature;
+        GeneralSkill chosen = training.Equipped ? training.Signature : training.Replaces ?? training.Signature;
         string active = Loc.F("전투 {0}번 칸에서 ‘{1}’ 사용 중", training.Slot + 1, chosen.Names.Local());
-        return $"{active}\n{LoadoutLine(chosen)}\n{LoadoutLine(other)}";
+        string comparison = training.Replaces is { } culture ? $"\n{LoadoutLine(culture)}" : string.Empty;
+        return $"{active}\n{mastery}\n{LoadoutLine(training.Signature)}{comparison}";
 
         static string LoadoutLine(GeneralSkill skill) =>
             $"{skill.Names.Local()}  /  {GeneralSkillText.Effect(skill)}  /  {GeneralSkillText.Terms(skill)}";

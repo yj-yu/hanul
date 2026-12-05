@@ -117,7 +117,7 @@ public sealed partial class BattleWorld : SimWorld
     private const int FlourishWardTicks = SimClock.BattleTicksPerSecond * 4;
     private static readonly Fix64 FlourishRallyMorale = Fix64.FromInt(6);
     private static readonly Fix64 FlourishSecondWind = Fix64.FromInt(15);
-    private static readonly Fix64 FlourishStingRadius = Fix64.FromInt(3);
+    public static readonly Fix64 FlourishStingRadius = Fix64.FromInt(3);
     private const int FlourishStingDamage = 10;
 
     public const int SwingCooldownTicks = 12;
@@ -1956,6 +1956,22 @@ public sealed partial class BattleWorld : SimWorld
         return false;
     }
 
+    /// <summary>Whether a fighting soldier in the squad has reached striking distance of the closed gate.</summary>
+    public bool HasTroopsAtClosedGate(Squad squad)
+    {
+        if (!GateStands || squad.Side != 0 || !squad.IsFighting)
+            return false;
+
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier soldier = ref _soldiers[i];
+            if (soldier.State == SoldierState.Fighting && AtGate(in soldier, squad))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>One blow at the gate on the melee cooldown; riders cannot hack at it, war beasts and giants ram it at four times their attack.</summary>
     private void BatterGate(ref Soldier s, UnitType unit)
     {
@@ -2544,7 +2560,8 @@ public sealed partial class BattleWorld : SimWorld
         }
     }
 
-    private static bool CanRally(Squad squad) =>
+    /// <summary>Whether a routed squad still has enough men and an unused chance to rally.</summary>
+    public static bool CanRally(Squad squad) =>
         squad.State == SquadState.Routing && squad.Rallies < Squad.MaxRallies && squad.Alive * 4 >= squad.SoldierCount;
 
     /// <summary>
@@ -2618,6 +2635,7 @@ public sealed partial class BattleWorld : SimWorld
     private void RallyShout(General g)
     {
         g.RallyShouts++;
+        BattleAbilityImpact impact = g.RecordAbility(Tick, 0);
         for (int i = 0; i < _squads.Length; i++)
         {
             Squad squad = _squads[i];
@@ -2628,29 +2646,46 @@ public sealed partial class BattleWorld : SimWorld
 
             if (squad.State == SquadState.Routing)
             {
-                squad.Anchor = AvoidCliffs(squad.Anchor, Centroid(squad));
-                if (CanRally(squad) && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+                squad.Anchor = RallyShoutAnchor(squad);
+                if (CanRally(squad) && RallyShoutReaches(g, squad.Anchor))
                 {
                     // Well above the wavering line, or the squad would break again at the first loss.
                     squad.Morale = Fix64.Max(squad.Morale, RallyShoutRalliedMorale);
                     Rally(squad);
                     squad.State = SquadState.Steady;
+                    impact.AffectFormation(squad, BattleAbilityEffect.Recover);
                 }
 
                 continue;
             }
 
-            if (squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+            if (squad.IsFighting && RallyShoutReaches(g, squad.Anchor))
             {
                 Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                var before = (squad.Morale, squad.State);
                 squad.Morale = Fix64.Min(maxMorale, squad.Morale + RallyShoutMorale);
                 if (squad.Morale >= WaverMorale)
                 {
                     squad.State = SquadState.Steady;
                 }
+                if (before != (squad.Morale, squad.State))
+                    impact.AffectFormation(squad, BattleAbilityEffect.Support);
             }
         }
     }
+
+    /// <summary>The point tested when the general calls this formation back into line.</summary>
+    public FixVec2 RallyShoutAnchor(Squad squad) => squad.State == SquadState.Routing
+        ? AvoidCliffs(squad.Anchor, Centroid(squad)) : squad.Anchor;
+
+    /// <summary>Whether a formation can hear and benefit from a rally shout right now.</summary>
+    public bool IsRallyShoutSquadTarget(General general, Squad squad) =>
+        squad.Side == general.Side && (squad.IsFighting || CanRally(squad))
+        && RallyShoutReaches(general, RallyShoutAnchor(squad));
+
+    /// <summary>Whether the general's rally reaches this point on the field.</summary>
+    public static bool RallyShoutReaches(General general, FixVec2 anchor) =>
+        FixVec2.DistanceSquared(anchor, general.Position) <= RallyShoutRadiusSquared;
 
     /// <summary>Whether a squad would receive the main effect of a nearby formation, morale, or fog skill.</summary>
     public bool IsGeneralSkillSquadTarget(General general, GeneralSkill skill, Squad squad) =>
@@ -2666,9 +2701,10 @@ public sealed partial class BattleWorld : SimWorld
         });
 
     /// <summary>Resolves a culture's skill using its authored range, strength, and duration.</summary>
-    private void CastSkill(General g, GeneralSkill skill)
+    private void CastSkill(General g, int slot, GeneralSkill skill)
     {
         g.SkillCasts++;
+        BattleAbilityImpact impact = g.RecordAbility(Tick, slot + 1, skill);
         Fix64 radiusSquared = skill.Radius * skill.Radius;
         int durationTicks = skill.Duration * SimClock.BattleTicksPerSecond;
         switch (skill.Kind)
@@ -2684,6 +2720,8 @@ public sealed partial class BattleWorld : SimWorld
                     }
 
                     Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                    var before = (squad.Morale, squad.State, squad.BoundTicks);
+                    bool refreshedAttack = false;
                     squad.Morale = Fix64.Min(maxMorale, squad.Morale + Fix64.FromInt(skill.Power));
                     if (squad.Morale >= WaverMorale)
                     {
@@ -2702,10 +2740,13 @@ public sealed partial class BattleWorld : SimWorld
                         {
                             if (_soldiers[j].IsAlive)
                             {
+                                refreshedAttack |= _soldiers[j].Cooldown != 0;
                                 _soldiers[j].Cooldown = 0;
                             }
                         }
                     }
+                    if (refreshedAttack || before != (squad.Morale, squad.State, squad.BoundTicks))
+                        impact.AffectFormation(squad, BattleAbilityEffect.Support);
                 }
 
                 break;
@@ -2720,6 +2761,7 @@ public sealed partial class BattleWorld : SimWorld
                         continue;
                     }
 
+                    var before = (squad.Morale, squad.BlindTicks);
                     if (skill.Kind == GeneralSkillKind.Terror)
                     {
                         squad.Morale = Fix64.Max(Fix64.Zero, squad.Morale - Fix64.FromInt(skill.Power));
@@ -2728,23 +2770,46 @@ public sealed partial class BattleWorld : SimWorld
                     {
                         squad.BlindTicks = System.Math.Max(squad.BlindTicks, durationTicks);
                     }
+                    if (!squad.Hidden && before != (squad.Morale, squad.BlindTicks))
+                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt);
                 }
 
                 break;
 
             case GeneralSkillKind.Sweep:
-                Sweep(g, skill, radiusSquared);
+                Sweep(g, skill, radiusSquared, impact);
                 break;
 
             default:
                 break;
         }
 
-        Flourish(g, skill, radiusSquared);
+        Flourish(g, skill, radiusSquared, impact);
     }
 
+    /// <summary>Whether a friendly formation would receive the separate mastery effect of this skill.</summary>
+    public bool IsGeneralSkillFlourishSquadTarget(General general, GeneralSkill skill, Squad squad) =>
+        skill.Flourish is SkillFlourish.Rally or SkillFlourish.Ward
+        && FlourishReaches(general, squad, skill.Radius * skill.Radius);
+
+    private static bool FlourishReaches(General general, Squad squad, Fix64 radiusSquared) =>
+        squad.Side == general.Side && squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, general.Position) <= radiusSquared;
+
+    /// <summary>The radius of an effect that hits individual enemies, if this skill has one.</summary>
+    public static Fix64 GeneralSkillStrikeRadius(GeneralSkill skill) => skill.Kind == GeneralSkillKind.Sweep
+        ? (skill.Flourish == SkillFlourish.Sting ? Fix64.Max(skill.Radius, FlourishStingRadius) : skill.Radius)
+        : skill.Flourish == SkillFlourish.Sting ? FlourishStingRadius : Fix64.Zero;
+
+    /// <summary>Whether a soldier would be struck by a sweep or a close-range mastery effect.</summary>
+    public static bool IsGeneralSkillSoldierTarget(General general, in Soldier soldier, Fix64 radiusSquared) =>
+        soldier.Side != general.Side && soldier.IsAlive && FixVec2.DistanceSquared(soldier.Position, general.Position) <= radiusSquared;
+
+    /// <summary>Whether a sweep would strike this opposing general.</summary>
+    public static bool IsSweepGeneralTarget(General general, General other, Fix64 radiusSquared) =>
+        other.Side != general.Side && other.IsAlive && FixVec2.DistanceSquared(other.Position, general.Position) <= radiusSquared;
+
     /// <summary>The extra touch of a mastered skill path, after the skill itself.</summary>
-    private void Flourish(General g, GeneralSkill skill, Fix64 radiusSquared)
+    private void Flourish(General g, GeneralSkill skill, Fix64 radiusSquared, BattleAbilityImpact impact)
     {
         switch (skill.Flourish)
         {
@@ -2753,11 +2818,12 @@ public sealed partial class BattleWorld : SimWorld
                 for (int i = 0; i < _squads.Length; i++)
                 {
                     Squad squad = _squads[i];
-                    if (squad.Side != g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    if (!FlourishReaches(g, squad, radiusSquared))
                     {
                         continue;
                     }
 
+                    var before = (squad.Morale, squad.WardTicks);
                     if (skill.Flourish == SkillFlourish.Ward)
                     {
                         squad.WardTicks = System.Math.Max(squad.WardTicks, FlourishWardTicks);
@@ -2767,12 +2833,16 @@ public sealed partial class BattleWorld : SimWorld
                         Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
                         squad.Morale = Fix64.Min(maxMorale, squad.Morale + FlourishRallyMorale);
                     }
+                    if (before != (squad.Morale, squad.WardTicks))
+                        impact.AffectFormation(squad, BattleAbilityEffect.Mastery);
                 }
 
                 break;
 
             case SkillFlourish.SecondWind:
+                Fix64 stamina = g.Stamina;
                 g.Stamina = Fix64.Min(Fix64.FromInt(g.Stats.MaxStamina), g.Stamina + FlourishSecondWind);
+                impact.RecoveredStamina = g.Stamina > stamina;
                 break;
 
             case SkillFlourish.Sting:
@@ -2781,9 +2851,9 @@ public sealed partial class BattleWorld : SimWorld
                 for (int k = 0; k < _queryBuffer.Count; k++)
                 {
                     ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
-                    if (target.Side != g.Side && target.IsAlive && FixVec2.DistanceSquared(target.Position, g.Position) <= FlourishStingRadius * FlourishStingRadius)
+                    if (IsGeneralSkillSoldierTarget(g, target, FlourishStingRadius * FlourishStingRadius))
                     {
-                        _pendingHits.Add(new PendingHit(target.Id, FlourishStingDamage, TargetIsGeneral: false, SourceGeneralId: g.Id));
+                        _pendingHits.Add(new PendingHit(target.Id, FlourishStingDamage, TargetIsGeneral: false, SourceGeneralId: g.Id, Ability: impact));
                     }
                 }
 
@@ -2795,26 +2865,26 @@ public sealed partial class BattleWorld : SimWorld
     }
 
     /// <summary>Strikes every enemy around the general, soldiers and generals alike, with no cone and no target cap.</summary>
-    private void Sweep(General g, GeneralSkill skill, Fix64 radiusSquared)
+    private void Sweep(General g, GeneralSkill skill, Fix64 radiusSquared, BattleAbilityImpact impact)
     {
         _queryBuffer.Clear();
         _grid.Query(g.Position, skill.Radius, _queryBuffer);
         for (int k = 0; k < _queryBuffer.Count; k++)
         {
             ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
-            if (target.Side == g.Side || !target.IsAlive || FixVec2.DistanceSquared(target.Position, g.Position) > radiusSquared)
+            if (!IsGeneralSkillSoldierTarget(g, target, radiusSquared))
             {
                 continue;
             }
 
             int damage = System.Math.Max(1, skill.Power - _unitTypes[target.UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 6));
-            _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: g.Id));
+            _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: g.Id, Ability: impact));
         }
 
         for (int i = 0; i < _generals.Length; i++)
         {
             General other = _generals[i];
-            if (other.Side == g.Side || !other.IsAlive || FixVec2.DistanceSquared(other.Position, g.Position) > radiusSquared)
+            if (!IsSweepGeneralTarget(g, other, radiusSquared))
             {
                 continue;
             }
@@ -2825,7 +2895,7 @@ public sealed partial class BattleWorld : SimWorld
                 damage = System.Math.Max(1, (Fix64.FromInt(damage) * BlockDamageFactor).FloorToInt());
             }
 
-            _pendingHits.Add(new PendingHit(other.Id, damage, TargetIsGeneral: true, SourceGeneralId: g.Id));
+            _pendingHits.Add(new PendingHit(other.Id, damage, TargetIsGeneral: true, SourceGeneralId: g.Id, Ability: impact));
         }
     }
 
@@ -3097,7 +3167,7 @@ public sealed partial class BattleWorld : SimWorld
             GeneralSkill skill = g.Stats.Skills[k];
             if ((buttons & button) != 0 && g.SkillStatus(k).Ready)
             {
-                CastSkill(g, skill);
+                CastSkill(g, k, skill);
                 g.SkillCooldowns[k] = skill.Cooldown * SimClock.BattleTicksPerSecond;
                 g.Stamina -= Fix64.FromInt(skill.Stamina);
             }
@@ -3324,6 +3394,7 @@ public sealed partial class BattleWorld : SimWorld
                 }
 
                 g.Hp -= hit.Damage;
+                hit.Ability?.HitGeneral(g);
                 if (g.Hp <= 0)
                 {
                     KillGeneral(g);
@@ -3338,7 +3409,10 @@ public sealed partial class BattleWorld : SimWorld
                     continue;
                 }
 
-                s.Hp -= Warded(hit.TargetId, hit.Damage);
+                int damage = Warded(hit.TargetId, hit.Damage);
+                s.Hp -= damage;
+                if (damage > 0 && hit.Ability is { } impact && !_squads[s.SquadId].Hidden)
+                    impact.HitSoldier(s);
                 if (hit.SourceGeneralId >= 0 && _generals[hit.SourceGeneralId].Side != _squads[s.SquadId].Side)
                 {
                     _generals[hit.SourceGeneralId].FrontTicks = FrontWindowTicks;
@@ -3380,7 +3454,7 @@ public sealed partial class BattleWorld : SimWorld
     }
 
     /// <summary>Damage dealt during a tick, applied once everyone has acted.</summary>
-    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false, bool Rear = false);
+    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false, bool Rear = false, BattleAbilityImpact? Ability = null);
 
     private void KillGeneral(General g)
     {

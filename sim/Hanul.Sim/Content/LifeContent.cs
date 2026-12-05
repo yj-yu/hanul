@@ -279,6 +279,36 @@ public sealed record ActivityDef
     /// <summary>Practice the skill of the check gains whatever happens.</summary>
     public int Practice { get; init; } = 1;
 
+    /// <summary>Possible uncapped changes in this skill over the outcomes the activity can roll.</summary>
+    public (int Min, int Max) PracticeGain(ContentId skill)
+    {
+        int onCompletion = Check?.Skill == skill ? Practice : 0;
+        var success = FromEffects(Success);
+        if (Check is null)
+        {
+            return success;
+        }
+
+        var failure = FromEffects(Failure);
+        return (Math.Min(success.Min, failure.Min), Math.Max(success.Max, failure.Max));
+
+        (int Min, int Max) FromEffects(IReadOnlyList<LifeEffect> effects)
+        {
+            int min = onCompletion;
+            int max = onCompletion;
+            foreach (LifeEffect effect in effects)
+            {
+                if (effect.Kind == LifeEffectKind.Skill && effect.Skill == skill)
+                {
+                    min += effect.Amount;
+                    max += Math.Max(effect.Amount, effect.Max ?? effect.Amount);
+                }
+            }
+
+            return (min, max);
+        }
+    }
+
     /// <summary>Odds in a hundred that an encounter of the venue follows.</summary>
     public int EncounterOdds { get; init; }
 

@@ -75,7 +75,7 @@ public static class CampaignHandoff
     }
 
     /// <summary>Lays out a waiting battle, keeping besiegers on the wall's outer side.</summary>
-    public static BattleSetup Open(CampaignRun run, PendingBattle battle, bool defensiveOpening = false)
+    public static BattleSetup Open(CampaignRun run, PendingBattle battle, bool defensiveOpening = false, BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(battle);
@@ -88,7 +88,7 @@ public static class CampaignHandoff
         _defensiveOpeningBattle = defensiveOpening && assault is null ? battle.Id : null;
         ArmyBOnLeft = assault is null ? playerIsB : assault.Attacker == battle.ArmyB;
         PlayerSide = playerIsB == ArmyBOnLeft ? 0 : 1;
-        Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft);
+        Setup = CampaignBattles.Setup(run.World, battle, CampaignBattles.SeedFor(run.World.Seed, battle), ArmyBOnLeft, technique);
         Army mine = playerIsB ? run.World.ArmyById(battle.ArmyB)! : a;
         Spirit = CampaignBattles.SpiritIn(run.World, battle, mine);
         return Setup;

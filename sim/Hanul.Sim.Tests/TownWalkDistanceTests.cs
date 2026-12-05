@@ -33,6 +33,33 @@ public sealed class TownWalkDistanceTests
         Assert.InRange(distance, expected - 0.0001f, expected + 0.0001f);
     }
 
+    [Theory]
+    [InlineData(1f, 40f, 4f)]
+    [InlineData(0.5f, 16f, 4f)]
+    [InlineData(0.2f, 6f, 4f)]
+    [InlineData(1f, 2.5f, 2.5f)]
+    [InlineData(1f, 0.25f, 0.25f)]
+    public void LongFrameClickStepsStayWithinCollisionBudgetAndWaypoint(float delta, float remaining, float expected)
+    {
+        Assert.Equal(expected, TownWalkDistance.Step(52f, delta, remaining, heldDirection: false));
+    }
+
+    [Theory]
+    [InlineData(15)]
+    [InlineData(30)]
+    [InlineData(60)]
+    [InlineData(120)]
+    public void ClickMovementMaintainsNormalWalkingSpeed(int fps)
+    {
+        float distance = 0f;
+        for (int frame = 0; frame < fps; frame++)
+        {
+            distance += TownWalkDistance.Step(52f, 1f / fps, 100f - distance, heldDirection: false);
+        }
+
+        Assert.InRange(distance, 51.999f, 52.001f);
+    }
+
     [Fact]
     public void LongFrameDoesNotProduceALargeHeldKeyCollisionStep()
     {

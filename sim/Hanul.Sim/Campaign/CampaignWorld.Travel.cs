@@ -125,7 +125,7 @@ public sealed partial class CampaignWorld
         ArgumentNullException.ThrowIfNull(person);
         return ((uint)person.Region < (uint)_sea.Length && _sea[person.Region])
             || ((uint)person.TravelTo < (uint)_sea.Length && _sea[person.TravelTo])
-            || (WayOfTraveller(person) is int way && way >= 0 && WildOf(_ways[way]).Sea);
+            || (!IsFollowingCliffDetour(person) && WayOfTraveller(person) is int way && way >= 0 && WildOf(_ways[way]).Sea);
     }
 
     /// <summary>The planned end of sleep aboard. The boat continues to sail meanwhile.</summary>
@@ -212,10 +212,12 @@ public sealed partial class CampaignWorld
         return marking?.Observance?.Route is { } route ? (int)(((long)ticks * route.TimePercent + 99) / 100) : ticks;
     }
 
-    private bool CanTakeCliffPath(Character hero, int destination)
+    private bool CanTakeCliffPath(Character hero, int destination) => hero.TravelTo < 0 && IsCliffRoute(hero.Region, destination);
+
+    private bool IsCliffRoute(int from, int to)
     {
-        int way = WayBetween(hero.Region, destination);
-        return hero.TravelTo < 0 && way >= 0 && WildOf(_ways[way]).Tidal;
+        int way = WayBetween(from, to);
+        return way >= 0 && WildOf(_ways[way]).Tidal;
     }
 
     /// <summary>What the rider would pay now for an adjacent destination, before any events en route.</summary>
@@ -257,6 +259,9 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        if (command.AbandonTraining && _courses.FindIndex(course => course.Hero == hero.Id && course.Region == hero.Region) is >= 0 and var course)
+            AbandonCourse(course, DojoIndexOf(_courses[course].Dojo), hero.Faction);
+
         hero.TravelTo = command.Region;
         if (WayfarerOf(hero.Id) is { } wayfarer)
         {
@@ -266,9 +271,10 @@ public sealed partial class CampaignWorld
         }
 
         hero.ArriveTick = Tick + RideTicksAt(hero, hero.Region, command.Region, Tick, command.CliffPath);
-        if (IsHero(hero.Id))
+        if (IsHero(hero.Id) || command.CliffPath)
         {
-            _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1);
+            _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1,
+                CliffPath: command.CliffPath);
         }
         PackRations(hero, hero.ArriveTick - Tick);
         HeroPaysToll(hero);

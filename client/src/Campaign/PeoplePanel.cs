@@ -76,14 +76,7 @@ public partial class PeoplePanel : Control
     {
         if (_run != run)
         {
-            _pinnedRoad = null;
-            _queuedRoad = null;
-            _roadArrival = -1;
-            _unreachableRoadStop = -1;
-            _mapRoadDestination = -1;
-            _showContinuationOnly = false;
-            _familyLessonTick = -1;
-            _familyHistoryChild = -1;
+            ResetActorView();
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })
@@ -103,6 +96,24 @@ public partial class PeoplePanel : Control
         StopRoadAdvice();
         StopRoadEbbWait();
         _book!.Visible = false;
+    }
+
+    internal void ResetActorView()
+    {
+        _focus = -1;
+        _pinnedRoad = null;
+        _queuedRoad = null;
+        _queuedDestination = -1;
+        _roadArrival = -1;
+        _unreachableRoadStop = -1;
+        _mapRoadDestination = -1;
+        _mapRoadReason = null;
+        _expandedRoad = null;
+        _showContinuationOnly = false;
+        _showSailingOnly = false;
+        _familyLessonTick = -1;
+        _familyHistoryChild = -1;
+        _familySuccessorTick = -1;
     }
 
     /// <summary>Keys while the book is open; returns true when the key was the book's.</summary>
@@ -154,8 +165,9 @@ public partial class PeoplePanel : Control
         bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
             || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);
-        bool lessonChanged = _page == FamilyPage && _familyLessonTick >= 0 && _familyLessonTick != run.World.Tick;
-        if (hourChanged && !waitingForEbb || ebbChanged || lessonChanged)
+        bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
+            || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
+        if (hourChanged && !waitingForEbb || ebbChanged || familyActionSettled)
         {
             Rebuild();
         }

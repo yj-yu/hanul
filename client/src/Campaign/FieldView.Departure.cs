@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -33,6 +34,15 @@ public partial class FieldView
         return world.CanEnter(band, _region, destination) ? null : "state";
     }
 
+    private WildDef? ExitTerrain(CampaignWorld world, Exit exit)
+    {
+        int way = world.WayBetween(_region, exit.Region);
+        return way >= 0 ? world.WildOf(world.Ways[way]) : null;
+    }
+
+    private bool IsSailingExit(CampaignWorld world, Exit exit) =>
+        _sea || exit.ToSea || ExitTerrain(world, exit) is { Sea: true, Tidal: false };
+
     private string? FieldExitPrompt(Exit exit)
     {
         if (_run?.Hero is not { } hero)
@@ -51,20 +61,31 @@ public partial class FieldView
                 string forecast = PeoplePanel.SeasonalDepartureText(run, opens, world.IsIceRoad(_region, destination));
                 return Loc.F("E {0} 가는 길 확인", name) + "\n" + forecast;
             }
-            return FieldExitNotice(world, destination, why);
+            return Loc.F("{0} 방면", name) + "\n" + FieldExitNotice(world, destination, why);
         }
 
         if (ExitBand(world, hero) is not null)
         {
             return Loc.F("E {0} 방면으로 행군", name);
         }
-        if (world.QuoteRoadDeparture(hero, destination, cliffPath: true) is not null)
+        if (world.QuoteRoadDeparture(hero, destination) is not { } quote)
         {
-            return Loc.F("E {0} 방면 해안길 고르기", name);
+            return FieldExitNotice(world, destination, "state");
         }
 
-        int hours = JourneyHours(world.RideTicks(hero, _region, destination));
-        return Loc.F("E {0} 방면으로 출발, 약 {1}시간", name, hours);
+        if (world.QuoteRoadDeparture(hero, destination, cliffPath: true) is not null)
+        {
+            string title = Loc.F("E {0} 방면 해안길 고르기", name);
+            string detail = world.IsHighTide(world.Tick)
+                ? Loc.T("만조에는 절벽길로 돌아갈 수 있다")
+                : QuoteText(quote, null);
+            return $"{title}\n{detail}";
+        }
+
+        string departure = IsSailingExit(world, exit)
+            ? Loc.F("E {0}행 배를 탄다", name)
+            : Loc.F("E {0} 방면으로 출발", name);
+        return $"{departure}\n{QuoteText(quote, null)}";
     }
 
     private int? SeasonalFieldPlan(CampaignRun run, Character hero, int destination) =>
@@ -114,7 +135,7 @@ public partial class FieldView
         if (ExitBand(world, hero) is { } army)
         {
             run.March(army.Id, world.RegionData(destination).Id);
-            ApplyFieldDeparture(run);
+            StepPausedField(run);
             Toast(Loc.F("무리를 이끌고 {0} 방면으로 행군한다", run.RegionName(destination)));
             return;
         }
@@ -124,17 +145,27 @@ public partial class FieldView
             return;
         }
 
-        int hours = JourneyHours(world.RideTicks(hero, _region, destination));
-        run.Travel(destination);
-        ApplyFieldDeparture(run);
-        Toast(Loc.F("{0} 방면으로 출발했다. 약 {1}시간 걸린다.", run.RegionName(destination), hours));
-        GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+        StartFieldRide(run, hero, exit, cliffPath: false);
     }
 
-    private static int JourneyHours(int ticks) => Math.Max(1,
-        (int)(((long)ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour));
+    private void StartFieldRide(CampaignRun run, Character hero, Exit exit, bool cliffPath)
+    {
+        run.RequestTravel(exit.Region, cliffPath, () =>
+        {
+            StepPausedField(run);
+            if (hero.TravelTo != exit.Region || cliffPath)
+                return;
 
-    private static void ApplyFieldDeparture(CampaignRun run)
+            CampaignWorld world = run.World;
+            int hours = world.TravelHoursLeft(hero);
+            Toast(IsSailingExit(world, exit)
+                ? Loc.F("{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours)
+                : Loc.F("{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours));
+            GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+        });
+    }
+
+    private static void StepPausedField(CampaignRun run)
     {
         if (!run.Time.Running)
         {

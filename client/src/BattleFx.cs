@@ -80,6 +80,7 @@ public sealed partial class BattleFx
         public string Name;
         public Vector2 Origin;
         public GeneralSkillKind Kind;
+        public SkillFlourish Flourish;
         public float Radius;
         public float Duration;
         public float Age;
@@ -88,6 +89,7 @@ public sealed partial class BattleFx
     }
 
     private const float SkillPulseSeconds = 0.48f;
+    private const float FlourishSeconds = 0.72f;
     private readonly List<SkillBurst> _skillBursts = new();
     private readonly Vector2[] _skillPulseOutline = new Vector2[49];
 
@@ -979,8 +981,10 @@ public sealed partial class BattleFx
             Name = name,
             Origin = origin,
             Kind = skill.Kind,
+            Flourish = skill.Flourish,
             Radius = (float)skill.Radius.ToDouble() * BattleScene.PixelsPerTile,
-            Duration = Math.Max(SkillPulseSeconds, Skills?.Duration(name) ?? 0f),
+            Duration = Math.Max(skill.Flourish == SkillFlourish.None ? SkillPulseSeconds : FlourishSeconds,
+                Skills?.Duration(name) ?? 0f),
             Tint = SideTint?.Invoke(side) ?? Colors.White,
             Ground = skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Terror or GeneralSkillKind.Fog,
         });
@@ -995,14 +999,7 @@ public sealed partial class BattleFx
             {
                 float t = b.Age / SkillPulseSeconds;
                 float reach = Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0f, 1f, t));
-                Color tint = b.Kind switch
-                {
-                    GeneralSkillKind.Bind => new Color(0.63f, 0.96f, 0.68f),
-                    GeneralSkillKind.Fervour => new Color(1f, 0.74f, 0.32f),
-                    GeneralSkillKind.Terror => new Color(0.76f, 0.46f, 0.93f),
-                    GeneralSkillKind.Fog => new Color(0.72f, 0.86f, 1f),
-                    _ => new Color(1f, 0.50f, 0.35f),
-                };
+                Color tint = Ui.GeneralSkillIcon.Accent(b.Kind);
                 TraceSkillRadius(_skillPulseOutline, b.Origin, b.Radius * reach, relief);
                 float fade = (1f - t) * 0.85f;
                 canvas.DrawPolyline(_skillPulseOutline, new Color(0.08f, 0.10f, 0.12f, fade * 0.7f), 4f / zoom, antialiased: true);
@@ -1023,6 +1020,73 @@ public sealed partial class BattleFx
             art.DrawStanding(canvas, b.Name, frame, at, fervour ? new Color(1f, 1f, 1f, 0.7f) : Colors.White, scale);
             Color glow = b.Tint.Lightened(0.35f);
             art.DrawStanding(canvas, b.Name + "_glow", frame, at, new Color(glow.R * 1.15f, glow.G * 1.15f, glow.B * 1.15f), scale);
+        }
+
+        if (!ground)
+        {
+            foreach (SkillBurst burst in _skillBursts)
+            {
+                if (burst.Flourish != SkillFlourish.None && burst.Age < FlourishSeconds)
+                    DrawFlourish(canvas, burst, relief, zoom);
+            }
+        }
+    }
+
+    private static void DrawFlourish(CanvasItem canvas, SkillBurst burst, BattleRelief? relief, float zoom)
+    {
+        float t = burst.Age / FlourishSeconds;
+        float alpha = Mathf.Sin(t * Mathf.Pi) * 0.88f;
+        float unit = 1f / zoom;
+        Vector2 foot = (relief?.ProjectBattleFoot(burst.Origin) ?? burst.Origin).Round();
+        Vector2 centre = foot + new Vector2(0, -14 * unit);
+        Color tint = burst.Flourish switch
+        {
+            SkillFlourish.Rally => new Color(1f, 0.74f, 0.32f, alpha),
+            SkillFlourish.Ward => new Color(0.62f, 0.92f, 1f, alpha),
+            SkillFlourish.SecondWind => new Color(0.62f, 1f, 0.76f, alpha),
+            _ => new Color(1f, 0.58f, 0.44f, alpha),
+        };
+        void Line(Vector2 from, Vector2 to)
+        {
+            canvas.DrawLine(centre + from * unit, centre + to * unit, new Color(0.08f, 0.10f, 0.12f, alpha * 0.8f), 3f * unit, true);
+            canvas.DrawLine(centre + from * unit, centre + to * unit, tint, 1.4f * unit, true);
+        }
+
+        switch (burst.Flourish)
+        {
+            case SkillFlourish.Rally:
+                for (int i = -1; i <= 1; i++)
+                {
+                    Vector2 tip = new(i * 10, -t * 21 + Math.Abs(i) * 4);
+                    Line(tip, tip + new Vector2(-4, 5));
+                    Line(tip, tip + new Vector2(4, 5));
+                }
+                break;
+            case SkillFlourish.Ward:
+                for (int i = 0; i < 6; i++)
+                {
+                    float radius = Mathf.Lerp(8, 19, t);
+                    Line(Vector2.FromAngle((i + 0.5f) * Mathf.Tau / 6) * radius,
+                        Vector2.FromAngle((i + 1.5f) * Mathf.Tau / 6) * radius);
+                }
+                break;
+            case SkillFlourish.SecondWind:
+                for (int i = 0; i < 3; i++)
+                {
+                    float phase = i * Mathf.Tau / 3 + t * 2.6f;
+                    float radius = Mathf.Lerp(19, 6, t);
+                    for (int segment = 0; segment < 3; segment++)
+                    {
+                        float angle = phase + segment * 0.25f;
+                        Line(Vector2.FromAngle(angle) * radius, Vector2.FromAngle(angle + 0.25f) * radius);
+                    }
+                }
+                break;
+            case SkillFlourish.Sting:
+                float reach = Mathf.Lerp(8, 20, t);
+                Line(new Vector2(-reach, reach * 0.55f), new Vector2(reach, -reach * 0.55f));
+                Line(new Vector2(-reach * 0.7f, -reach * 0.45f), new Vector2(reach * 0.7f, reach * 0.45f));
+                break;
         }
     }
 
