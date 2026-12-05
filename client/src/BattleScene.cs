@@ -2212,6 +2212,7 @@ public partial class BattleScene : Node2D
         var rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 2);
         _orderPlate.AddChild(rows);
+        rows.AddChild(BuildOrderReview());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         _orderBar.AddThemeConstantOverride("separation", 2);
         rows.AddChild(_orderBar);
@@ -2309,6 +2310,7 @@ public partial class BattleScene : Node2D
             _formationRow.Visible = open;
         }
 
+        UpdateOrderReview();
         _orderCaption!.Text = _pendingMove ? Loc.T("이동, 경로 미리보기") : any ? SquadCountLabel(_selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
