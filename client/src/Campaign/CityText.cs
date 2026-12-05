@@ -129,6 +129,9 @@ public static class CityText
         return units >= 100_000 ? Loc.F("{0}만", units / 10_000) : units.ToString("N0");
     }
 
+    public static string MaterialQuantity(long thousandths) =>
+        (thousandths / 1000m).ToString("0.###", System.Globalization.CultureInfo.CurrentCulture);
+
     /// <summary>Money counted in 푼, as silver.</summary>
     public static string Silver(long pun) => (pun / 100).ToString("N0");
 

@@ -5514,3 +5514,6 @@ F8:전장 시점,F8:Camera angle
 {0} 공사 {1}% / {2} 부족,{0} construction {1}% / Short of {2}
 {0} 공사 {1}%,{0} construction {1}%
 E 건설 장부 / {0},E Construction Ledger / {0}
+M 부족 자재 시세,M Check material price
+M 건설 장부로,M Back to construction
+"{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}","{0} for construction, {1} per day, {2} in stock, {3} short"
