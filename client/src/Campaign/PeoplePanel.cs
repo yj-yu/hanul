@@ -140,11 +140,8 @@ public partial class PeoplePanel : Control
         _queuedDestination = -1;
         _roadArrival = -1;
         _unreachableRoadStop = -1;
-        _mapRoadDestination = -1;
-        _mapRoadReason = null;
+        ClearMapRoadDestination();
         _expandedRoad = null;
-        _showContinuationOnly = false;
-        _showSailingOnly = false;
         _familyLessonTick = -1;
         _familyHistoryChild = -1;
         _rememberedChildrenOpen = false;
@@ -197,12 +194,14 @@ public partial class PeoplePanel : Control
         bool waitingForEbb = roadPage && run.RoadEbbDestination is not null;
         // Keep the active wait buttons in place while the countdown changes.
         bool hourChanged = run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
+        bool familyVisitChanged = roadPage && _mapRoadVisitPerson >= 0
+            && (FamilyVisitTown(run) != _builtFamilyVisitTown || Here(run) != _builtFamilyVisitOrigin);
         bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
             || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);
         bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
             || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
-        if (hourChanged && !waitingForEbb || ebbChanged || familyActionSettled)
+        if (hourChanged && !waitingForEbb || ebbChanged || familyActionSettled || familyVisitChanged)
         {
             Rebuild();
         }
