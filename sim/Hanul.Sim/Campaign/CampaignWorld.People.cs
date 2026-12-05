@@ -245,25 +245,29 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>
-    /// A general's culture skills as they have grown: each along the path that suits the person's temperament (the
-    /// fitting path whose facet runs strongest in them), one rank for every <see cref="SkillPaths.VictoriesPerRank"/>
-    /// victories up to <see cref="SkillPaths.MaxRank"/>. A general with no victories uses the culture's skills as they are.
+    /// Culture skills grow with victories. A practiced signature technique can fill or replace one slot.
     /// </summary>
     public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(skills);
         int rank = SkillPaths.RankFor(person.Victories);
-        if (rank == 0 || skills.Count == 0)
+        SkillPathDef? learnedPath = _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned)
+            ? _content.SkillPathList.FirstOrDefault(p => p.Id == learned) : null;
+        GeneralSkill? technique = learnedPath?.Technique?.Skill;
+        if (technique is null && (rank == 0 || skills.Count == 0))
         {
             return skills;
         }
 
-        var grown = new GeneralSkill[skills.Count];
-        for (int k = 0; k < skills.Count; k++)
+        int techniqueSlot = technique is null ? -1 : TechniqueSlot(skills, technique);
+        var grown = new GeneralSkill[Math.Max(skills.Count, techniqueSlot + 1)];
+        for (int slot = 0; slot < grown.Length; slot++)
         {
-            SkillPathDef? path = SkillPathOf(person, skills[k].Kind, k);
-            grown[k] = path is null ? skills[k] : SkillPaths.Apply(skills[k], path, rank);
+            bool signature = slot == techniqueSlot;
+            GeneralSkill skill = signature ? technique! : skills[slot];
+            SkillPathDef? path = signature ? learnedPath : rank > 0 ? SkillPathOf(person, skill.Kind, slot) : null;
+            grown[slot] = path is null || rank == 0 ? skill : SkillPaths.Apply(skill, path, rank);
         }
 
         return grown;

@@ -5300,3 +5300,8 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 사용 가능,Ready
 사용할 수 없음,Unavailable
 {0}초,{0}s
+습득,Learned
+{0} 수련을 한 번 더 하면 배운다.,One more session of {0} will teach you this technique.
+기질에 맞는 기술. {0} {1}단에 익힌다.,Matches your temperament. Learn it at {0} rank {1}.
+습득 완료. 전투에서 {0}번 칸의 ‘{1}’ 대신 쓴다.,Learned. Replaces {1} in battle slot {0}.
+습득 완료. 전투에서 {0}번 칸에 들어간다.,Learned. Equipped in battle slot {0}.

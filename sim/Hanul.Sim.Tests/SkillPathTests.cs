@@ -3,6 +3,8 @@ using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
 using Hanul.Sim.Numerics;
 using Xunit;
 
@@ -89,6 +91,93 @@ public sealed class SkillPathTests
                 Assert.Equal(strongest, soul.Facets[(int)path.Facet]);
             }
         }
+    }
+
+    [Theory]
+    [InlineData("fierce", "drill_arms", GeneralSkillKind.Sweep, 31)]
+    [InlineData("prayerful", "great_rite", GeneralSkillKind.Fog, 47)]
+    [InlineData("steadfast", "herb_lore", GeneralSkillKind.Bind, 53)]
+    [InlineData("swift", "read_stars", GeneralSkillKind.Fervour, 67)]
+    [InlineData("wide", "busk", GeneralSkillKind.Terror, 79)]
+    public void MatchingPracticeTeachesAndPreservesTheTechnique(
+        string pathName, string activityName, GeneralSkillKind kind, int seed)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, (ulong)seed, Hanmoe, Cheonwon);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Army army = world.Armies.First(a => a.Faction == 0 && a.General >= 0);
+        Character general = world.CharacterById(army.General)!;
+        Soul soul = world.SoulOf(general.Id)!;
+        SkillPathDef path = Path(pathName);
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)path.Facet] = 85;
+
+        GeneralTraining before = Assert.IsType<GeneralTraining>(world.GeneralTrainingOf(general));
+        Assert.Equal(kind, before.Technique.Skill.Kind);
+        Assert.False(before.Learned);
+        IReadOnlyList<GeneralSkill> original = world.GeneralStatsFor(army).Skills;
+        Assert.DoesNotContain(original, skill => skill.Id == before.Technique.Skill.Id);
+        int practiceIndex = world.SkillIndex(before.PracticeSkill.Id);
+        LifeRecord life = world.LifeOrNew(general);
+        life.Practice[practiceIndex] = LifeRecord.LevelPractice[before.Technique.RequiredLevel] - 1;
+
+        // The same save shape as an existing campaign: the optional section is absent before the first unlock.
+        var legacy = new SimWriter();
+        world.Save(legacy);
+        world.Load(new SimReader(legacy.WrittenMemory));
+        army = world.ArmyById(army.Id)!;
+        general = world.CharacterById(general.Id)!;
+        soul = world.SoulOf(general.Id)!;
+        Assert.False(world.GeneralTrainingOf(general)!.Learned);
+
+        ActivityDef lesson = world.ActivityList.Single(a => a.Id.Name == activityName);
+        ActivityDef other = world.ActivityList.Single(a => a.Id.Name == (activityName == "busk" ? "read_stars" : "busk"));
+        world.PerformActivity(general, other);
+        Assert.False(world.GeneralTrainingOf(general)!.Learned);
+        world.PerformActivity(general, lesson);
+
+        GeneralTraining learned = world.GeneralTrainingOf(general)!;
+        Assert.True(learned.Learned);
+        Assert.Equal(0, general.Victories);
+        IReadOnlyList<GeneralSkill> equipped = world.GeneralStatsFor(army).Skills;
+        Assert.Equal(before.Technique.Skill, equipped[learned.Slot]);
+        Assert.Equal(original[1 - learned.Slot], equipped[1 - learned.Slot]);
+
+        var battle = new BattleSetup(
+            Content.Value,
+            (ulong)seed,
+            new ArmySetup(0, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 30, FixVec2.FromInts(18, 20), Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 30, FixVec2.FromInts(24, 20), Fix64.Pi)]),
+            [new GeneralSetup(0, 0, FixVec2.FromInts(20, 20), Fix64.Zero, world.GeneralStatsFor(army))]);
+        var combat = new Simulation<BattleWorld>(BattleWorld.Create(battle));
+        combat.Run(1);
+        combat.Submit(new GeneralInputCommand
+        {
+            Tick = combat.World.Tick, PlayerId = 0, Sequence = 0, GeneralId = 0,
+            Buttons = learned.Slot == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2,
+        });
+        combat.Run(2);
+        Assert.True(combat.World.Generals[0].SkillCooldowns[learned.Slot] > 0);
+
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)Path(pathName == "wide" ? "swift" : "wide").Facet] = 90;
+        general.Victories = 9;
+        GeneralSkill mastered = world.GeneralStatsFor(army).Skills[learned.Slot];
+        Assert.Equal(learned.Technique.Skill.Id, mastered.Id);
+        Assert.Equal(path.Flourish, mastered.Flourish);
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        CampaignWorld loaded = CampaignWorld.Create(setup);
+        loaded.Load(new SimReader(saved.WrittenMemory));
+        CampaignWorld untrained = CampaignWorld.Create(setup);
+        untrained.Load(new SimReader(legacy.WrittenMemory));
+        var worldHash = new StateHasher();
+        var loadedHash = new StateHasher();
+        world.WriteHash(worldHash);
+        loaded.WriteHash(loadedHash);
+        Assert.Equal(worldHash.Finish(), loadedHash.Finish());
+        Assert.Equal(mastered, loaded.GeneralStatsFor(loaded.ArmyById(army.Id)!).Skills[learned.Slot]);
+        Assert.False(untrained.GeneralTrainingOf(untrained.CharacterById(general.Id)!)!.Learned);
     }
 
     private static SkillPathDef Path(string name) => Content.Value.SkillPathList.Single(p => p.Id.Name == name);

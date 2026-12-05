@@ -132,6 +132,10 @@ public sealed partial class CampaignWorld
 
         LifeRecord record = Life(person);
         record.Practice[skill] = Math.Max(0, record.Practice[skill] + amount);
+        if (amount > 0)
+        {
+            TryLearnGeneralTechnique(person, skill, record.Practice[skill]);
+        }
     }
 
     /// <summary>Adds notoriety (a negative amount lets it fade); notoriety earned sullies the good name of the town where it was earned.</summary>

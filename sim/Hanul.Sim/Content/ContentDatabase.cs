@@ -1035,6 +1035,26 @@ public sealed partial class ContentDatabase
 
     private void Validate()
     {
+        var techniqueIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (SkillPathDef path in _skillPaths.Values)
+        {
+            if (path.Technique is not { } technique)
+            {
+                continue;
+            }
+
+            GeneralSkill skill = technique.Skill;
+            if (!TryGetSkill(technique.PracticeSkill, out _)
+                || technique.RequiredLevel is < 1 or > Campaign.People.LifeRecord.MaxLevel
+                || string.IsNullOrWhiteSpace(skill.Id) || !techniqueIds.Add(skill.Id)
+                || skill.Cooldown <= 0 || skill.Radius.Sign <= 0 || skill.Stamina is < 0 or > 100
+                || skill.Power < 0 || skill.Duration < 0
+                || (skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fog) && skill.Duration == 0)
+            {
+                throw new ContentException(path.Id.Value, "invalid training technique, practice requirement, or duplicate technique id.");
+            }
+        }
+
         foreach (BloodTraitDef blood in _bloodTraits.Values)
         {
             ValidateBloodTrait(blood);
