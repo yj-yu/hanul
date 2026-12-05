@@ -1443,7 +1443,14 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 공사 건의: {0} ({1}),Build: {0} ({1})
 공사 중 {0}일,"building, {0} days"
 공사가 가득 찼다,The work queue is full
-공사를 멈추고 들인 은의 반을 돌려받는다,Work stopped; half the silver comes back
+공사 중단,Stop construction
+이 공사는 더 이상 중단할 수 없습니다.,This project can no longer be stopped.
+대기 순번 {0},Queue position {0}
+{0} ({1})\n돌려받는 은 {2},{0} ({1})\nSilver refund {2}
+지금까지 진행한 작업은 사라집니다.,Progress on this project will be lost.
+공사 유지,Keep project
+공사 중단 확정,Confirm cancellation
+공사를 중단하고 은 {0}을 돌려받았습니다.,Construction stopped and {0} silver refunded.
 공사를 멈췄다 (은 절반을 돌려받음),Work stopped (half the silver returned)
 공사를 시작한다: {0},Work begins: {0}
 공사비-{0}%,build cost -{0}%

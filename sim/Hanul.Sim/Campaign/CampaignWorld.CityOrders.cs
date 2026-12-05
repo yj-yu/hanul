@@ -248,7 +248,7 @@ public sealed partial class CampaignWorld
 
         // Only works on standing districts and workshops can be queued, so nothing later depends on this one.
         CityProject work = city.Projects[command.Index];
-        city.Coffer += work.Paid * 50L;
+        city.Coffer += work.CancellationRefund;
         city.Projects.RemoveAt(command.Index);
         return true;
     }

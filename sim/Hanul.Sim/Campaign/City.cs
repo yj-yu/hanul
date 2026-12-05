@@ -60,6 +60,8 @@ public sealed class CityProject
 
     /// <summary>Silver paid, half of which a cancellation returns.</summary>
     public int Paid { get; init; }
+    /// <summary>Refund in pun if the work is cancelled.</summary>
+    public long CancellationRefund => Paid * 50L;
 
     /// <summary>Days the work takes at full pace, for the share of its materials each day uses.</summary>
     public int Days { get; init; } = 1;

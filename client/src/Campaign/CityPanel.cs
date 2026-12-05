@@ -183,6 +183,7 @@ public partial class CityPanel : Panel
         BuildCityHeaderFacts();
         BuildFestivalContest();
         BuildFoodPurchase();
+        BuildWorkCancellation();
     }
 
     public override void _Process(double delta)
@@ -215,6 +216,7 @@ public partial class CityPanel : Panel
         ArgumentNullException.ThrowIfNull(run);
         if (!ReferenceEquals(run, _run) || region != _region)
         {
+            _workCancelCard?.Close();
             _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
             _workDelivery = null;
@@ -258,6 +260,7 @@ public partial class CityPanel : Panel
     public void Close()
     {
         CloseQuickMenu();
+        _workCancelCard?.Close();
         _purchaseCard?.Close();
         _run?.CancelMarketDeliveryWait(_region);
         _workMarketLink = null;
@@ -299,6 +302,7 @@ public partial class CityPanel : Panel
     private void Turn(Page page)
     {
         CloseQuickMenu();
+        _workCancelCard?.Close();
         _purchaseCard?.Close();
         _marketRowsBuilt = false;
         _buildRowsBuilt = false;
@@ -350,6 +354,10 @@ public partial class CityPanel : Panel
             return false;
         }
 
+        if (_workCancelCard is { IsOpen: true } cancellation && cancellation.HandleKey(key))
+        {
+            return true;
+        }
         if (_purchaseCard is { IsOpen: true } purchase && purchase.HandleKey(key))
         {
             return true;
@@ -581,14 +589,13 @@ public partial class CityPanel : Panel
         if (key.Keycode == Key.X && kind == RowProject)
         {
             CityProject? project = BuildProjectShown(row);
-            int current = project is null ? -1 : city.Projects.IndexOf(project);
-            if (current < 0)
+            if (project is null || !city.Projects.Contains(project))
             {
                 Refresh();
                 return true;
             }
 
-            ShowCityOrder(_run!.CityCancel(_region, current), Loc.T("공사를 멈추고 들인 은의 반을 돌려받는다"));
+            OpenWorkCancellation(project);
             return true;
         }
 
@@ -905,14 +912,12 @@ public partial class CityPanel : Panel
             return true;
         }
 
-        string levy = Loc.F("{0}에 은 {1}을 부과한다", name, HouseLevySilver(house));
+        string levy = Loc.F("{0}에 은 {1}을 부과한다", name, CityText.ExactSilver(house.LevyAmount));
         ShowCityOrder(_run!.CityHouse(_region, id, HouseAction.Levy), levy, "handleCoins1", -6f);
         return true;
     }
 
     private static string HouseName(MerchantHouse house) => Loc.F("{0}씨 상단", house.Shown());
-
-    private static string HouseLevySilver(MerchantHouse house) => (house.LevyAmount / 100m).ToString("#,0.##");
 
     private static string HouseActions(CampaignWorld world, int region, int row)
     {
@@ -1640,7 +1645,7 @@ public partial class CityPanel : Panel
                     : string.Empty;
                 int levyDays = house.LevyWaitDays(world.Day);
                 string credit = Loc.F("새 전쟁 대출 한도, 상단 자본의 {0}%", world.LoanShareOf(house));
-                string levy = house.LevyAmount > 0 ? Loc.F("부과하면 은 {0}을 걷습니다.", HouseLevySilver(house))
+                string levy = house.LevyAmount > 0 ? Loc.F("부과하면 은 {0}을 걷습니다.", CityText.ExactSilver(house.LevyAmount))
                     : Loc.T("이 상단에는 부과할 만한 자본이 없습니다.");
                 if (levyDays > 0)
                 {
