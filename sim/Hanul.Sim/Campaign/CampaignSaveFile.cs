@@ -29,7 +29,22 @@ public sealed record CampaignSaveHeader(
 /// <summary>Player metadata carried alongside the simulation's snapshot.</summary>
 public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
     CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
-    IReadOnlyList<SavedConversationTurn>? Conversations = null);
+    IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null);
+
+/// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
+public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
+{
+    public BattleResultCommand Command(int tick, int playerId, int sequence) => new()
+    {
+        Tick = tick,
+        PlayerId = playerId,
+        Sequence = sequence,
+        BattleId = BattleId,
+        Winner = Winner,
+        SurvivorsA = SurvivorsA,
+        SurvivorsB = SurvivorsB,
+    };
+}
 
 /// <summary>A dialogue line the player actually heard, kept outside the simulation.</summary>
 public readonly record struct SavedConversationTurn(int Tick, int Actor, int Person, string Name, string Question, string Answer)
@@ -54,13 +69,14 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain the player's recent conversation history.</summary>
-    public const int Version = ConversationVersion;
+    /// <summary>The latest save envelope, which can retain battle results awaiting the campaign tick.</summary>
+    public const int Version = BattleResultsVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
     private const int FrontierReliefVersion = 4;
     private const int ConversationVersion = 5;
+    private const int BattleResultsVersion = 6;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -76,7 +92,8 @@ public static class CampaignSaveFile
         }
 
         writer.WriteUInt32(Magic);
-        int version = extras.Conversations is { Count: > 0 } ? ConversationVersion
+        int version = extras.BattleResults is { Count: > 0 } ? BattleResultsVersion
+            : extras.Conversations is { Count: > 0 } ? ConversationVersion
             : extras.FrontierRelief is { Count: > 0 } ? FrontierReliefVersion
             : extras.AnnalsRunId is not null ? AnnalsVersion
             : extras.RoadPlan is not null ? RoadPlanVersion : OriginalVersion;
@@ -129,7 +146,12 @@ public static class CampaignSaveFile
         }
         if (version >= ConversationVersion)
         {
-            WriteConversations(writer, extras.Conversations!);
+            WriteConversations(writer, extras.Conversations ?? Array.Empty<SavedConversationTurn>());
+        }
+        if (version >= BattleResultsVersion)
+        {
+            ValidateBattleResults(world, extras.BattleResults!);
+            WriteBattleResults(writer, extras.BattleResults!);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -175,6 +197,7 @@ public static class CampaignSaveFile
         Guid? annalsRunId = null;
         IReadOnlyList<SavedFrontierRelief>? relief = null;
         List<SavedConversationTurn>? conversations = null;
+        IReadOnlyList<SavedBattleResult>? battleResults = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -205,7 +228,16 @@ public static class CampaignSaveFile
             {
                 conversations = ReadConversations(reader, header.Tick);
             }
+            if (header.Version >= BattleResultsVersion)
+            {
+                battleResults = ReadBattleResults(reader);
+            }
+
             world.Load(reader);
+            if (battleResults is not null)
+            {
+                ValidateBattleResults(world, battleResults);
+            }
         }
         catch (Exception ex) when (ex is not InvalidDataException)
         {
@@ -218,7 +250,108 @@ public static class CampaignSaveFile
         }
 
         conversations?.RemoveAll(turn => world.CharacterById(turn.Actor) is null || world.CharacterById(turn.Person) is null);
-        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations), world, setup);
+        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations, battleResults),
+            world, setup);
+    }
+
+    private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
+    {
+        writer.WriteInt32(results.Count);
+        foreach (SavedBattleResult result in results)
+        {
+            writer.WriteInt32(result.BattleId);
+            writer.WriteInt32(result.Winner);
+            writer.WriteBool(result.PlayerReview);
+            WriteSurvivors(result.SurvivorsA);
+            WriteSurvivors(result.SurvivorsB);
+        }
+
+        void WriteSurvivors(IReadOnlyList<int> survivors)
+        {
+            writer.WriteInt32(survivors.Count);
+            foreach (int count in survivors)
+                writer.WriteInt32(count);
+        }
+    }
+
+    private static IReadOnlyList<SavedBattleResult> ReadBattleResults(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        const int minimumResultBytes = sizeof(int) * 4 + sizeof(byte);
+        if (count > reader.Remaining / minimumResultBytes)
+            throw new InvalidDataException("The save has a truncated set of battle results.");
+
+        var results = new List<SavedBattleResult>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int id = reader.ReadInt32();
+            int winner = reader.ReadInt32();
+            bool playerReview = reader.ReadBool();
+            results.Add(new SavedBattleResult(id, winner, ReadSurvivors(), ReadSurvivors(), playerReview));
+        }
+        return results;
+
+        int[] ReadSurvivors()
+        {
+            int length = ReadCount(reader);
+            if (length > reader.Remaining / sizeof(int))
+                throw new InvalidDataException("The save has a truncated battle roster.");
+
+            var survivors = new int[length];
+            for (int j = 0; j < survivors.Length; j++)
+                survivors[j] = reader.ReadInt32();
+            return survivors;
+        }
+    }
+
+    private static void ValidateBattleResults(CampaignWorld world, IReadOnlyList<SavedBattleResult> results)
+    {
+        var pending = world.PendingBattles.ToDictionary(battle => battle.Id);
+        var seen = new HashSet<int>();
+        foreach (SavedBattleResult result in results)
+        {
+            if (!seen.Add(result.BattleId) || !pending.TryGetValue(result.BattleId, out PendingBattle? battle)
+                || result.Winner is < 0 or > BattleOutcome.Draw)
+            {
+                throw new InvalidDataException("The save has an invalid or duplicate result for a waiting battle.");
+            }
+
+            Assault? assault = CampaignBattles.AssaultOf(world, battle);
+            ValidateRoster(battle.ArmyA, result.SurvivorsA, assault);
+            ValidateRoster(battle.ArmyB, result.SurvivorsB, assault);
+        }
+
+        void ValidateRoster(int armyId, IReadOnlyList<int> survivors, Assault? assault)
+        {
+            if (world.ArmyById(armyId) is not { } army || survivors.Count < army.Squads.Count)
+                throw new InvalidDataException("The saved battle result does not match its army.");
+
+            int i = 0;
+            for (; i < army.Squads.Count; i++)
+                ValidateCount(survivors[i], army.Squads[i].Count);
+
+            if (survivors.Count == i)
+                return;
+
+            if (assault is not { Manor: int manor, Defender: var defender } || defender != armyId
+                || world.ManorById(manor) is not { } site)
+            {
+                throw new InvalidDataException("The saved battle result has unexpected garrison troops.");
+            }
+
+            IReadOnlyList<(ContentId Unit, int Count)> garrison = world.GarrisonBlocks(site, army.Culture);
+            if (survivors.Count != i + garrison.Count)
+                throw new InvalidDataException("The saved battle result does not match its garrison.");
+
+            foreach (var (_, count) in garrison)
+                ValidateCount(survivors[i++], count);
+        }
+
+        static void ValidateCount(int survivors, int deployed)
+        {
+            if (survivors < 0 || survivors > deployed)
+                throw new InvalidDataException("The saved battle result has an invalid number of survivors.");
+        }
     }
 
     private static void WriteConversations(SimWriter writer, IReadOnlyList<SavedConversationTurn> turns)
@@ -415,7 +548,7 @@ public static class CampaignSaveFile
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or RoadPlanVersion or AnnalsVersion or FrontierReliefVersion or ConversationVersion))
+            if (version is < OriginalVersion or > Version)
             {
                 throw new InvalidDataException($"Save format {version} is not readable by this build (format {Version}).");
             }

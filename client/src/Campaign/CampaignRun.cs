@@ -98,9 +98,16 @@ public sealed partial class CampaignRun
         {
             _conversationHistory.AddRange(conversations);
         }
-        foreach (int battle in extras.AnsweredBattles)
+        // Older saves stored answered IDs without the results. Offer those encounters again.
+        if (extras.BattleResults is { } results)
         {
-            _answeredBattles.Add(battle);
+            foreach (SavedBattleResult result in results)
+            {
+                _answeredBattles.Add(result.BattleId);
+                _simulation.Submit(result.Command(World.Tick, HostPlayerId, _hostSequence++));
+                if (result.PlayerReview)
+                    RequestPlayerBattleReview(World.PendingBattles.First(battle => battle.Id == result.BattleId));
+            }
         }
 
         ScenarioKey = header.Scenario;
@@ -134,19 +141,14 @@ public sealed partial class CampaignRun
     {
         var header = new CampaignSaveHeader(
             ScenarioKey, LeftCulture, RightCulture, World.Seed, PlayerFaction, HeroId, Content.Version, title, subtitle, savedAt, World.Tick);
-        var answered = new List<int>();
-        foreach (PendingBattle battle in World.PendingBattles)
-        {
-            // A battle still being fought elsewhere is left unanswered: the loaded war fights it again, to the same end.
-            if (_answeredBattles.Contains(battle.Id) && !(_fightingBatch?.Battles.Any(b => b.Id == battle.Id) ?? false))
-            {
-                answered.Add(battle.Id);
-            }
-        }
+        SavedBattleResult[] results = _simulation.Commands.Snapshot().OfType<BattleResultCommand>()
+            .Select(result => new SavedBattleResult(result.BattleId, result.Winner, result.SurvivorsA, result.SurvivorsB,
+                _battleReviewsAwaited.ContainsKey(result.BattleId))).ToArray();
 
-        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
+        // A battle still running on a worker has no queued command, so it is fought after loading.
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
-            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory), World);
+            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>

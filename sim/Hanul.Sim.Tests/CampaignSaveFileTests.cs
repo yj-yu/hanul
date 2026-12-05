@@ -37,6 +37,63 @@ public sealed class CampaignSaveFileTests
     }
 
     [Fact]
+    public void PlayedBattleResultsSurviveASaveWhileAnotherBattleWaits()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 17);
+        var original = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header)));
+        CampaignWorld world = original.World;
+        Army[] ours = world.Armies.Where(army => army.Faction == 0 && army.IsAlive && !army.Militia).Take(2).ToArray();
+        Army[] enemies = world.Armies.Where(army => army.Faction == 1 && army.IsAlive && !army.Militia).Take(2).ToArray();
+        int[] regions = world.LandRegions.Where(region => world.WallsOf(region) < CampaignBattles.TownSiegeWalls
+            && world.Armies.All(army => army.Node != region)).Take(2).ToArray();
+        for (int i = 0; i < 2; i++)
+            ours[i].Node = enemies[i].Node = regions[i];
+
+        original.Step();
+        PendingBattle[] battles = regions.Select(region => Assert.Single(world.PendingBattles, battle => battle.Region == region)).ToArray();
+        SavedBattleResult Result(PendingBattle battle, bool review) => new(battle.Id, Winner: 0,
+            world.ArmyById(battle.ArmyA)!.Squads.Select(squad => System.Math.Max(0, squad.Count - 3)).ToArray(),
+            world.ArmyById(battle.ArmyB)!.Squads.Select(squad => squad.Count / 2).ToArray(), PlayerReview: review);
+
+        SavedBattleResult completed = Result(battles[1], review: true);
+        SavedBattleResult later = Result(battles[0], review: false);
+        var extras = new CampaignSaveExtras(["A battle is waiting"], [completed.BattleId], BattleResults: [completed]);
+        header = header with { Tick = world.Tick };
+        byte[] oldFile = CampaignSaveFile.Write(header, extras with { BattleResults = null }, world);
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var saved = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(CampaignSaveFile.Version, saved.Header.Version);
+        Assert.Equal(Hash(world), Hash(saved.World));
+        SavedBattleResult fromDisk = Assert.Single(saved.Extras.BattleResults!);
+        Assert.Equal(completed.BattleId, fromDisk.BattleId);
+        Assert.Equal(completed.Winner, fromDisk.Winner);
+        Assert.True(fromDisk.PlayerReview);
+        Assert.Equal(completed.SurvivorsA, fromDisk.SurvivorsA);
+        Assert.Equal(completed.SurvivorsB, fromDisk.SurvivorsB);
+        Assert.Equal(file, CampaignSaveFile.Write(saved.Header, saved.Extras, saved.World));
+        Assert.Throws<InvalidDataException>(() => CampaignSaveFile.Write(header, extras with { BattleResults = [completed, completed] }, world));
+        Assert.Throws<InvalidDataException>(() => CampaignSaveFile.Write(header, extras with
+        {
+            BattleResults = [completed with { SurvivorsA = Array.Empty<int>() }],
+        }, world));
+
+
+        var restored = new Simulation<CampaignWorld>(saved.World);
+        original.Submit(completed.Command(world.Tick, -1, 40));
+        original.Submit(later.Command(world.Tick, -1, 41));
+        restored.Submit(fromDisk.Command(saved.World.Tick, -1, 0));
+        restored.Submit(later.Command(saved.World.Tick, -1, 1));
+        Assert.Equal(original.Step(), restored.Step());
+        Assert.DoesNotContain(saved.World.PendingBattles, battle => battle.Id == completed.BattleId || battle.Id == later.BattleId);
+        Assert.All(ours, army => Assert.Equal(1, saved.World.ArmyById(army.Id)!.Battles));
+
+        var old = CampaignSaveFile.Restore(Content.Value, oldFile);
+        Assert.Null(old.Extras.BattleResults);
+        Assert.Contains(old.World.PendingBattles, battle => battle.Id == completed.BattleId);
+        Assert.Equal(new[] { completed.BattleId }, old.Extras.AnsweredBattles);
+    }
+
+    [Fact]
     public void AFiveContinentsSaveBringsBackTheMinorLords()
     {
         CampaignSaveHeader header = Header("core:scenario/five_continents", seed: 9);
@@ -186,7 +243,7 @@ public sealed class CampaignSaveFileTests
         byte[] bytes = CampaignSaveFile.Write(header, extras, world);
         var restored = CampaignSaveFile.Restore(Content.Value, bytes);
 
-        Assert.Equal(CampaignSaveFile.Version, restored.Header.Version);
+        Assert.Equal(5, restored.Header.Version);
         Assert.Equal(conversations, restored.Extras.Conversations);
         Assert.Equal(run, restored.Extras.AnnalsRunId);
         Assert.Equal(relief ?? Array.Empty<SavedFrontierRelief>(), restored.Extras.FrontierRelief);
