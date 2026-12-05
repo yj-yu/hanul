@@ -270,6 +270,80 @@ public sealed class CampaignTownPlanTests
     }
 
     [Fact]
+    public void TownGrowthKeepsTheOldStreetsAndManagedLots()
+    {
+        Simulation<CampaignWorld> sim = Border();
+        CampaignWorld world = sim.World;
+        int seat = world.CapitalOf(0);
+        City city = world.CityAt(seat)!;
+        city.Tier = 1;
+        int well = world.StructureIndexOf(ContentId.Parse("core:structure/well"));
+        (int x, int y, Facing facing) = FreeSpot(world, seat, well);
+        sim.Submit(Cmd(world, 0, new BuildInTownCommand
+        {
+            Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, Structure = world.StructureList[well].Id, X = x, Y = y, Facing = facing,
+        }));
+        sim.Step();
+        TownPlan previous = world.KeptTownPlan(seat)!;
+        int wellId = previous.Lots[^1].Id;
+
+        city.People[0] = 125000;
+        city.Tier = 5;
+        Days(sim, 9);
+        TownPlan grown = world.KeptTownPlan(seat)!;
+        Assert.True(grown.Width > previous.Width + 16);
+        Assert.Equal((previous.CenterX, previous.CenterY, previous.Height), (grown.CenterX, grown.CenterY, grown.Height));
+        for (int row = 0; row < previous.Height; row++)
+        {
+            Assert.Equal(previous.Tiles.AsSpan(row * previous.Width, previous.Width).ToArray(),
+                grown.Tiles.AsSpan(row * grown.Width, previous.Width).ToArray());
+        }
+        TownLot oldWell = grown.LotById(wellId)!;
+        Assert.True(oldWell.ByHand);
+        Assert.Equal((x, y, facing), (oldWell.X, oldWell.Y, oldWell.Facing));
+        Assert.Contains(grown.Lots, lot => lot.X >= previous.Width && !lot.ByHand);
+        int exit = Enumerable.Range(1, grown.Height - 2)
+            .First(row => grown[grown.Width - 1, row] == TownTile.Road);
+        for (int roadX = previous.Width - 1; roadX < grown.Width; roadX++)
+        {
+            Assert.True(TownPlan.IsStreet(grown[roadX, exit]));
+        }
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = Border().World;
+        copy.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(Dump(world, grown), Dump(copy, copy.TownPlanOf(seat)));
+    }
+
+    [Fact]
+    public void AnExpandedCoastalTownCarriesItsShoreIntoTheNewDistrict()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 11));
+        int region = Enumerable.Range(0, world.RegionCount)
+            .First(r => world.RegionData(r).Port && world.CityAt(r) is not null);
+        City city = world.CityAt(region)!;
+        city.Tier = 1;
+        TownPlan original = world.TownPlanOf(region);
+        city.Tier = 2;
+        TownPlan grown = world.TownPlanOf(region);
+        Assert.Equal(original.Width + 16, grown.Width);
+        Assert.Contains(Enumerable.Range(0, original.Height), y => original[original.Width - 1, y] == TownTile.Water);
+        for (int y = 0; y < original.Height; y++)
+        {
+            if (original[original.Width - 1, y] == TownTile.Water)
+            {
+                for (int x = original.Width; x < grown.Width; x++)
+                {
+                    Assert.Equal(TownTile.Water, grown[x, y]);
+                }
+            }
+        }
+        Assert.Contains(grown.Lots, lot => lot.X >= original.Width);
+        Assert.Equal(Dump(world, grown), Dump(world, world.GenerateTown(region)));
+    }
+
+    [Fact]
     public void AKeptTownRaisesWhatTheRealmBuilds()
     {
         Simulation<CampaignWorld> sim = Border();

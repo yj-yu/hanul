@@ -137,10 +137,22 @@ public sealed class TownPlan
         _ => (x - 1, y + h / 2),
     };
 
-    public TownPlan Clone()
+    public TownPlan Clone() => CopyWithWidth(Width);
+
+    internal TownPlan CopyWithWidth(int width)
     {
-        var copy = new TownPlan(Width, Height) { NextLot = NextLot, CenterX = CenterX, CenterY = CenterY, Walled = Walled };
-        Array.Copy(Tiles, copy.Tiles, Tiles.Length);
+        var copy = new TownPlan(width, Height) { NextLot = NextLot, CenterX = CenterX, CenterY = CenterY, Walled = Walled };
+        if (width == Width)
+        {
+            Array.Copy(Tiles, copy.Tiles, Tiles.Length);
+        }
+        else
+        {
+            for (int y = 0; y < Height; y++)
+            {
+                Array.Copy(Tiles, y * Width, copy.Tiles, y * width, Width);
+            }
+        }
         foreach (TownLot lot in Lots)
         {
             copy.Lots.Add(new TownLot(lot.Id, lot.Structure, lot.X, lot.Y, lot.Facing) { ByHand = lot.ByHand });
