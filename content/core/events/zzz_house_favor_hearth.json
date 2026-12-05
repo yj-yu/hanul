@@ -1,0 +1,77 @@
+{
+  "id": "core:event/zzz_house_favor_hearth",
+  "names": {
+    "ko": "불씨를 빌린 집",
+    "en": "The House That Lent Its Fire"
+  },
+  "text": {
+    "ko": "{other:이} 어른들의 옛이야기를 꺼냈다. 그날 무슨 일이 있었는지는 집안마다 조금씩 다르게 기억했다. 그래도 한 집이 다른 집의 문을 두드렸고, 그 문이 열렸다는 데는 두 사람의 기억이 같았다.",
+    "en": "{other} brings up an old family story. The households remember the details differently. On one point you agree. One house knocked, and the other opened its door."
+  },
+  "subject": "anyone",
+  "other": "house_favor",
+  "art": "hall",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "우리도 어려운 날에 문을 열어 주겠다고 약속한다",
+        "en": "Promise that your door will open in their hour of need"
+      },
+      "effects": [
+        {
+          "kind": "house_pact",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "loyal": 6,
+        "kind": 2
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "이번에는 우리가 살림에 보탤 은을 내어놓는다",
+        "en": "This time, put silver toward their household"
+      },
+      "effects": [
+        {
+          "kind": "house_repayment",
+          "amount": 16
+        }
+      ],
+      "traits": {
+        "kind": 4,
+        "cautious": 2
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오늘은 아무 약속도 하지 않는다",
+        "en": "Make no promise today"
+      },
+      "traits": {
+        "greedy": 3,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

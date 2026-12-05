@@ -24,6 +24,9 @@ public sealed class CommandHitTests
         CommandHit holyWar = Action("holy_war", 0.9f);
         CommandHit place = Entry(MeaningKind.Place, "12", 0.7f);
 
+        Assert.True(faith.SameDestination(pilgrimage));
+        Assert.True(pilgrimage.SameDestination(holyWar));
+        Assert.False(faith.SameDestination(place));
         Assert.Equal(new[] { pilgrimage, place }, CommandHit.RankDistinct(new[] { faith, pilgrimage, holyWar, place }, 2, 4));
     }
 
@@ -60,6 +63,8 @@ public sealed class CommandHitTests
         CommandHit sameChat = Action("chat", 0.7f, person: 1, prefix: "interaction");
         CommandHit dine = Action("dine", 0.6f);
 
+        Assert.True(chatA.SameDestination(sameChat));
+        Assert.False(chatA.SameDestination(chatB));
         Assert.Equal(new[] { chatA, chatB, dine }, CommandHit.RankDistinct(new[] { chatA, chatB, sameChat, dine }, 9, 4));
     }
 

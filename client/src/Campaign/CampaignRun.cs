@@ -92,16 +92,52 @@ public sealed partial class CampaignRun
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         _chronicle.AddSaved(extras.Chronicle);
         RoadPlan = extras.RoadPlan;
+        DojoVisit = extras.DojoVisit;
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
-        foreach (int battle in extras.AnsweredBattles)
+        if (extras.Conversations is { } conversations)
         {
-            _answeredBattles.Add(battle);
+            _conversationHistory.AddRange(conversations);
+        }
+        if (extras.BattleReviews is { } battleReviews)
+        {
+            _recentBattleReviews.AddRange(battleReviews);
+        }
+        if (extras.ArmyManeuvers is { } maneuvers)
+        {
+            foreach (SavedArmyManeuver order in maneuvers)
+                _simulation.Submit(order.Command(World, PlayerId, _sequence++));
+        }
+        if (extras.SupplyMarches is { } supplyMarches)
+        {
+            foreach (SavedSupplyMarch plan in supplyMarches)
+                _supplyMarches[plan.Army] = plan;
+            TrimSupplyMarches();
+        }
+        // Older saves stored answered IDs without the results. Offer those encounters again.
+        if (extras.BattleResults is { } results)
+        {
+            foreach (SavedBattleResult result in results)
+            {
+                _answeredBattles.Add(result.BattleId);
+                _simulation.Submit(result.Command(World.Tick, HostPlayerId, _hostSequence++));
+                if (result.PlayerReview)
+                    RequestPlayerBattleReview(World.PendingBattles.First(battle => battle.Id == result.BattleId));
+            }
         }
 
         ScenarioKey = header.Scenario;
         LeftCulture = header.Left;
         RightCulture = header.Right;
+    }
+
+    public void SetGeneralTechnique(bool equipped)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SetGeneralTechniqueCommand
+                { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Equipped = equipped });
+        }
     }
 
     /// <summary>The scenario's full id, kept so the war can be saved and rebuilt.</summary>
@@ -113,6 +149,7 @@ public sealed partial class CampaignRun
     public string RightCulture { get; init; } = "core:culture/cheonwon";
 
     internal CampaignRoadPlan? RoadPlan { get; set; }
+    internal SavedDojoVisit? DojoVisit { get; set; }
 
     internal Guid? AnnalsRunId { get; }
 
@@ -121,19 +158,18 @@ public sealed partial class CampaignRun
     {
         var header = new CampaignSaveHeader(
             ScenarioKey, LeftCulture, RightCulture, World.Seed, PlayerFaction, HeroId, Content.Version, title, subtitle, savedAt, World.Tick);
-        var answered = new List<int>();
-        foreach (PendingBattle battle in World.PendingBattles)
-        {
-            // A battle still being fought elsewhere is left unanswered: the loaded war fights it again, to the same end.
-            if (_answeredBattles.Contains(battle.Id) && !(_fightingBatch?.Battles.Any(b => b.Id == battle.Id) ?? false))
-            {
-                answered.Add(battle.Id);
-            }
-        }
+        IReadOnlyList<SimCommand> pending = _simulation.Commands.Snapshot();
+        SavedBattleResult[] results = pending.OfType<BattleResultCommand>()
+            .Select(result => new SavedBattleResult(result.BattleId, result.Winner, result.SurvivorsA, result.SurvivorsB,
+                _battleReviewsAwaited.ContainsKey(result.BattleId))).ToArray();
 
-        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
+        SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
+
+        // A battle still running on a worker has no queued command, so it is fought after loading.
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
-            AnnalsRunId, SaveFrontierReliefPostings()), World);
+            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
+            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -149,6 +185,7 @@ public sealed partial class CampaignRun
         // A loaded war opens standing still at the speed the player likes.
         run.Time.SetLevel(GameOptions.ClockLevel);
         run.Time.Pause();
+        run.AwaitingBattle = world.PendingBattles.FirstOrDefault(battle => !run._answeredBattles.Contains(battle.Id) && run.InvolvesPlayer(battle));
         return run;
     }
 
@@ -275,9 +312,7 @@ public sealed partial class CampaignRun
     /// <summary>Writes an event into the chronicle, folding repeats and sorting it by topic and weight.</summary>
     private void WriteChronicle(CampaignEvent e)
     {
-        string line = Describe(e);
-        string when = Clock(e.Tick);
-        string text = line.StartsWith(when + " ", StringComparison.Ordinal) ? line[(when.Length + 1)..] : line;
+        string text = EventText(e);
         bool ours = Touches(e);
         ChronicleWeight weight = ChronicleRules.WeightOf(e.Kind);
         if (ours && e.Kind is CampaignEventKind.BattleResolved)
@@ -366,11 +401,18 @@ public sealed partial class CampaignRun
     /// <summary>Advances the map by real time at the current speed, stopping at a battle the player must answer.</summary>
     public void Update(double delta)
     {
-        Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null);
+        Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null || AutoResolvingBattle is not null);
+        int fromTick = World.Tick;
+        if (AutoResolvingBattle is { } autoBattle)
+        {
+            UpdateAutoBattle(autoBattle);
+            if (World.Tick > fromTick)
+                WatchCalendar(fromTick, World.Tick);
+            return;
+        }
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
         Time.Floor = _tideWait is not null || WaitingForTraining ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
-        int fromTick = World.Tick;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
         Time.Advance(delta, AdvanceClockTick, () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
@@ -395,15 +437,12 @@ public sealed partial class CampaignRun
 
         if (_fighting is not null)
         {
-            if (!wait && !_fighting.IsCompleted)
+            if ((!wait || AutoResolvingBattle is not null) && !_fighting.IsCompleted)
             {
                 return false;
             }
 
-            _fighting.GetAwaiter().GetResult();
-            SubmitResults(_fightingBatch!);
-            _fighting = null;
-            _fightingBatch = null;
+            FinishFighting();
         }
         else
         {
@@ -437,8 +476,7 @@ public sealed partial class CampaignRun
                 }
                 else
                 {
-                    _fightingBatch = batch;
-                    _fighting = Task.Run(batch.Fight);
+                    StartFighting(batch);
                     return false;
                 }
             }
@@ -466,6 +504,7 @@ public sealed partial class CampaignRun
         }
 
         _simulation.Advance();
+        ApplySupplyMarchOrders();
         foreach (CampaignEvent e in world.Events)
         {
             if (!Hidden(e) && !QuietRealmEvent(e) && !QuietFaithEvent(e) && !QuietCultureEvent(e) && !QuietManorEvent(e) && !HiddenSaga(e))
@@ -476,12 +515,24 @@ public sealed partial class CampaignRun
             _fresh.Add(e);
             ObserveSeaFog(e);
             ObserveFrontierReliefPosting(e);
+            ObservePlayerBattleReview(e);
+            if (e.Kind == CampaignEventKind.TrainingBegun && DojoVisit is { } visit && visit.Hero == e.CharacterA
+                && (uint)e.Value < (uint)world.DojoDefs.Count && world.DojoDefs[e.Value].Id == visit.School)
+            {
+                DojoVisit = null;
+            }
             EventSeen?.Invoke(e);
             FollowTheLine(e);
             NoteOutcome(e);
             WatchStop(e);
         }
+        if (DojoVisit is { } planned && (Hero is not { IsAlive: true } visitor || visitor.Id != planned.Hero
+            || (world.LocationOf(visitor) != planned.Region && RoadPlan?.Stops[^1] != planned.Region)))
+        {
+            DojoVisit = null;
+        }
         CheckMarketDeliveryWait();
+        TrimSupplyMarches();
         CheckArmySupplyWait();
         CheckEscortPayment();
 
@@ -506,21 +557,69 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>Hands the waiting battle to the battle AI and applies the result at once.</summary>
-    public void AutoResolve(PendingBattle battle)
+    private void StartFighting(HeadlessBatch batch)
+    {
+        _fightingBatch = batch;
+        _fighting = Task.Run(batch.Fight);
+    }
+
+    private void FinishFighting()
+    {
+        Task work = _fighting!;
+        HeadlessBatch batch = _fightingBatch!;
+        _fighting = null;
+        _fightingBatch = null;
+        work.GetAwaiter().GetResult();
+        SubmitResults(batch);
+    }
+
+    internal PendingBattle? AutoResolvingBattle { get; private set; }
+
+    /// <summary>Lets the battle AI fight the waiting encounter while the campaign map keeps drawing.</summary>
+    public void AutoResolve(PendingBattle battle, BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(battle);
-        if (_answeredBattles.Add(battle.Id))
+        if (AwaitingBattle?.Id != battle.Id || _fighting is not null || AutoResolvingBattle is not null)
         {
-            _simulation.Submit(CampaignBattles.FightHeadless(World, battle, BattleTickLimit, HostPlayerId, _hostSequence++));
+            return;
         }
 
-        if (AwaitingBattle?.Id == battle.Id)
+        StartFighting(HeadlessBatch.Prepare(World, [battle], BattleTickLimit, technique: technique));
+        AutoResolvingBattle = battle;
+    }
+
+    private void UpdateAutoBattle(PendingBattle battle)
+    {
+        if (AwaitingBattle is not null)
         {
+            if (!_fighting!.IsCompleted)
+            {
+                return;
+            }
+
+            try
+            {
+                FinishFighting();
+            }
+            catch (Exception error)
+            {
+                Godot.GD.PushError(error.ToString());
+                Note(Loc.T("자동 전투를 끝내지 못했습니다. 출전 방식을 다시 고를 수 있습니다."));
+                AutoResolvingBattle = null;
+                return;
+            }
+
+            _answeredBattles.Add(battle.Id);
+            RequestPlayerBattleReview(battle);
             AwaitingBattle = null;
         }
 
-        StepOnce();
+        // A second playable encounter can open before this tick applies its results.
+        // Otherwise keep polling any distant battles even if the player's clock is paused.
+        if (StepOnce(wait: false) || AwaitingBattle is not null)
+        {
+            AutoResolvingBattle = null;
+        }
     }
 
     /// <summary>Applies the outcome of a battle the player fought on the field.</summary>
@@ -529,6 +628,7 @@ public sealed partial class CampaignRun
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(outcome);
         _answeredBattles.Add(battle.Id);
+        RequestPlayerBattleReview(battle);
         _simulation.Submit(new BattleResultCommand
         {
             Tick = World.Tick,
@@ -545,6 +645,65 @@ public sealed partial class CampaignRun
         }
 
         StepOnce();
+    }
+
+    private IEnumerable<SavedArmyManeuver> PlayerManeuvers(IReadOnlyList<SimCommand> pending)
+    {
+        foreach (SimCommand command in pending)
+        {
+            if (PlayerManeuver(command) is { } order)
+            {
+                yield return order;
+            }
+        }
+    }
+
+    private SavedArmyManeuver? PlayerManeuver(SimCommand command) =>
+        command.PlayerId == PlayerId && command.Tick == World.Tick
+            ? SavedArmyManeuver.FromCommand(World, command) : null;
+
+    internal SavedArmyManeuver? PendingArmyManeuver(int armyId = -1)
+    {
+        if (_simulation.Commands.Count == 0)
+            return null;
+
+        SavedArmyManeuver? pending = null;
+        foreach (SavedArmyManeuver order in PlayerManeuvers(_simulation.Commands.Snapshot()))
+        {
+            if (armyId < 0 || order.Army == armyId)
+                pending = order;
+        }
+        return pending;
+    }
+
+    internal bool CanWithdrawArmyOrders(Army army) =>
+        Time.PlayerPaused && AwaitingBattle is null && AutoResolvingBattle is null
+        && army.IsAlive && Commands(army) && PendingArmyManeuver(army.Id) is not null;
+
+    internal bool WithdrawArmyOrders(int armyId)
+    {
+        if (World.ArmyById(armyId) is not { } army || !CanWithdrawArmyOrders(army))
+            return false;
+
+        IReadOnlyList<int>? resumedPath = null;
+        foreach (SimCommand command in _simulation.Commands.Snapshot())
+        {
+            if (PlayerManeuver(command) is not { } order || order.Army != armyId)
+                continue;
+
+            if (order.Kind == SavedArmyManeuverKind.March && order.FixedPath is { } path)
+                resumedPath = path;
+            _simulation.Commands.Remove(command);
+        }
+
+        // Earlier v9 saves recorded a supply halt's route separately while the army was still marching.
+        // They also omitted the parked route when a resume was queued at camp.
+        if (army is { Node: < 0, Path.Count: > 0 })
+            _supplyMarches.Remove(armyId);
+        else if (army is { Node: >= 0, State: ArmyState.Idle } && resumedPath is not null)
+            _supplyMarches.TryAdd(armyId, new SavedSupplyMarch(armyId, army.Node, resumedPath));
+
+        return true;
     }
 
     public void March(int armyId, ContentId target, ContentId? via = null)
@@ -630,9 +789,14 @@ public sealed partial class CampaignRun
         });
     }
 
-    public void Halt(int armyId)
+    public void Halt(int armyId) => SubmitArmyHalt(armyId);
+
+    private void SubmitArmyHalt(int armyId, SavedSupplyMarch? supplyMarch = null)
     {
-        _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
+        _simulation.Submit(new ArmyHaltCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, SupplyMarch = supplyMarch,
+        });
     }
 
     public void Pursue(int armyId, int targetArmyId)
@@ -755,14 +919,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>A lone hero rides to a neighbouring region, or turns back when it is the one they stand in.</summary>
-    public void Travel(int region, bool cliffPath = false)
+    public void Travel(int region, bool cliffPath = false, bool abandonTraining = false)
     {
         if (HeroMode)
         {
             _simulation.Submit(new TravelCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
-                Region = region, CliffPath = cliffPath,
+                Region = region, CliffPath = cliffPath, AbandonTraining = abandonTraining,
             });
         }
     }
@@ -1164,11 +1328,49 @@ public sealed partial class CampaignRun
         {
             HeroId = e.CharacterA;
             _bands = new BandsAi(HeroId);
+            PlannedAgenda = null;
+            RoadPlan = null;
+            StopTideWait();
+            StopBanditDusk();
+            StopRoadWakeWait();
+            StopTrainingWait();
+            if (!Autoplay)
+            {
+                Time.Pause();
+            }
         }
         else if (e.Kind == CampaignEventKind.HeroLineEnded && e.CharacterA == HeroId)
         {
             LineEnded = true;
         }
+    }
+
+    internal (LineageEntry Entry, int Previous)? RecentHandover(Character hero)
+    {
+        IReadOnlyList<LineageEntry> line = World.Lineage;
+        for (int i = line.Count - 1; i >= 0; i--)
+        {
+            LineageEntry entry = line[i];
+            if (entry.Hero != hero.Id || entry.ToDay >= 0)
+            {
+                continue;
+            }
+            if (entry.Generation <= 1 || World.Day - entry.FromDay > 3)
+            {
+                return null;
+            }
+
+            for (int j = i - 1; j >= 0; j--)
+            {
+                LineageEntry previous = line[j];
+                if (previous.Line == entry.Line && previous.Generation == entry.Generation - 1)
+                {
+                    return (entry, previous.Hero);
+                }
+            }
+            return null;
+        }
+        return null;
     }
 
     /// <summary>The hero names a kinsman or companion to take up their story after them.</summary>
@@ -1199,14 +1401,15 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>The hero steps back and hands the story to their heir.</summary>
-    public void Retire((int MissionId, int SuccessorId)? handoff = null)
+    public void Retire(RetirementQuote? review = null)
     {
         if (HeroMode)
         {
             _simulation.Submit(new RetireCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
-                ReliefMissionId = handoff?.MissionId ?? -1, SuccessorId = handoff?.SuccessorId ?? -1,
+                ReliefMissionId = review is { TransfersRelief: true } quote ? quote.Mission : -1,
+                SuccessorId = review?.Successor ?? -1, Expected = review,
             });
         }
     }
@@ -1806,6 +2009,49 @@ public sealed partial class CampaignRun
         _ => Loc.T("둘러보았다"),
     };
 
+    private string HouseEchoText(CampaignEvent e, string when)
+    {
+        string a = PersonName(e.CharacterA);
+        string b = PersonName(e.CharacterB);
+        HouseEchoDetails details = e.HouseEcho!.Value;
+        string line = details.Kind switch
+        {
+            HouseEcho.Marriage when details.Connection.Regard > 0 => Loc.F("{0} {1}의 집안에 입은 은혜를 기억해 혼인을 맺었다", PeopleText.Subject(a), b),
+            HouseEcho.Marriage => Loc.F("{0} {1} 혼인하며 두 집안의 오랜 앙금을 누그러뜨렸다", PeopleText.Subject(a), PeopleText.With(b)),
+            HouseEcho.MarriageRefused => Loc.F("두 집안의 원한 때문에 {0} {1}의 혼담이 멎었다", PeopleText.With(a), b),
+            HouseEcho.Inheritance when details.Connection.Regard > 0 => Loc.F("{0} 집안에 입은 은혜를 기억해 {1}의 상속에 힘을 보탰다", PeopleText.Subject(a), b),
+            HouseEcho.Inheritance => Loc.F("{0} 옛 원한을 들어 {1}의 상속에 반발했다", PeopleText.Subject(a), b),
+            HouseEcho.Faith when details.Connection.Regard > 0 => Loc.F("{0} {1} 다른 신앙을 따르지만 집안 사이의 은혜를 기억해 서로의 예법을 받아들였다", PeopleText.With(a), PeopleText.Topic(b)),
+            HouseEcho.Faith => Loc.F("{0} {1}의 신앙을 두고 반발했다. 예전 집안의 원한까지 다시 불거졌다", PeopleText.Subject(a), b),
+            HouseEcho.Pact => Loc.F("{0} {1} 두 집안이 어려울 때 서로 돕기로 서약했다", PeopleText.With(a), PeopleText.Subject(b)),
+            HouseEcho.PactRefused => Loc.F("{0} {1}의 가문 동맹 제안을 받아들이지 않았다", PeopleText.Subject(b), a),
+            HouseEcho.Repayment => Loc.F("{0} {1}에게 은 {2}푼을 건네 옛 은혜를 갚았다", PeopleText.Subject(a), b, details.Silver),
+            HouseEcho.Aid => Loc.F("{0} 집안끼리 맺은 서약을 지켜 {1}에게 은 {2}푼을 건넸다", PeopleText.Subject(a), b, details.Silver),
+            HouseEcho.AidDeferred => Loc.F("{0} 형편이 어려워 {1}에게 건넬 은을 마련하지 못했다", PeopleText.Subject(a), b),
+            HouseEcho.Reconciliation => Loc.F("{0} {1} 만나 두 집안이 물려받은 원한을 끝냈다", PeopleText.Subject(a), PeopleText.Object(b)),
+            HouseEcho.ReconciliationRefused => Loc.F("{0} 내민 손을 {1} 잡지 않았다. 두 집안의 원한은 남았다", PeopleText.Subject(a), PeopleText.Subject(b)),
+            HouseEcho.RetaliationWon => Loc.F("{0} 가문의 원한을 갚겠다며 맞선 결투에서 {1}에게 이겼다", PeopleText.Subject(a), b),
+            HouseEcho.RetaliationLost => Loc.F("{0} 가문의 원한을 걸고 결투에 나섰으나 {1}에게 졌다", PeopleText.Subject(a), b),
+            HouseEcho.Reproach => Loc.F("{0} 사람들이 보는 앞에서 원한을 꺼냈지만 {1} 결투를 거절했다", PeopleText.Subject(a), PeopleText.Topic(b)),
+            _ => throw new ArgumentOutOfRangeException(nameof(e)),
+        };
+
+        if (details.ReachedAChild)
+        {
+            line += " " + Loc.F("이야기의 시작은 {0} {1} 사이에 있었다.",
+                PeopleText.With(PersonName(details.Connection.WitnessA)), PersonName(details.Connection.WitnessB));
+        }
+
+        return $"{when} {line}";
+    }
+
+    private string EventText(CampaignEvent e)
+    {
+        string line = Describe(e);
+        string when = Clock(e.Tick);
+        return line.StartsWith(when + " ", StringComparison.Ordinal) ? line[(when.Length + 1)..] : line;
+    }
+
     private string Describe(CampaignEvent e)
     {
         string when = Clock(e.Tick);
@@ -1858,6 +2104,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.VentureClosed => Loc.F("{0} {1}의 {2} 가게가 문을 닫았다", when, PersonName(e.CharacterA), where),
             CampaignEventKind.Marriage => Loc.F("{0} {1} {2} {3}에서 혼인했다", when, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
+            CampaignEventKind.HouseTieEchoed => HouseEchoText(e, when),
             CampaignEventKind.Birth => Loc.F("{0} {1}에서 {2} {3} 낳았다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.ComingOfAge => Loc.F("{0} {1} 성년이 되어 궁정에 들었다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.TwinsBorn => Loc.F("{0} {1} 쌍둥이 {2}, {3} 낳았다", when, PeopleText.Subject(PersonName(e.People)), PersonName(e.CharacterA), PeopleText.Object(PersonName(e.CharacterB))),
@@ -1922,6 +2169,12 @@ public sealed partial class CampaignRun
             CampaignEventKind.SwornKinship => Loc.F("{0} {1} {2}에서 {3}하고 의형제를 맺었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
             CampaignEventKind.Slept => e.Value == 1 ? Loc.F("{0} {1} {2}의 객방에서 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where) : Loc.F("{0} {1} {2}에서 한데 잠을 잤다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.Collapsed => Loc.F("{0} {1} {2}에서 지쳐 쓰러져 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
+            CampaignEventKind.GeneralTechniqueLearned when e.TechniqueName is { } learned =>
+                Loc.F("{0} {1} ‘{2}’ 기술을 익혔다", when, PeopleText.Subject(PersonName(e.CharacterA)), learned.Local()),
+            CampaignEventKind.GeneralTechniqueAdvanced when e.TechniqueAdvance is { } advancement =>
+                Loc.F("{0} {1} ‘{2}’ 숙련 {3}단계에 올랐다", when, PeopleText.Subject(PersonName(e.CharacterA)),
+                    advancement.Current.Names.Local(), advancement.Current.Rank),
+            CampaignEventKind.RestedAfloat => Loc.F("{0} {1} 항해하는 배에서 잠을 청했다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.TrailMealCooked when e.CharacterA == HeroId =>

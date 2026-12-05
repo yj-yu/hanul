@@ -107,6 +107,15 @@ public static class LifeText
 
     public static string Skill(SkillDef skill) => skill.Names.Local();
 
+    public static string TrainingGains(CampaignWorld world, ActivityDef activity, SkillDef skill)
+    {
+        var (min, max) = activity.PracticeGain(skill.Id);
+        string amount = min == max ? Signed(max) : $"{Signed(min)}~{max}";
+        string practice = Loc.F("{0} 숙련 {1}", skill.Names.Local(), amount);
+        string other = Effects(world, activity.Success.Where(effect => effect.Kind != LifeEffectKind.Skill || effect.Skill != skill.Id).ToArray());
+        return other.Length == 0 ? practice : $"{practice}, {other}";
+    }
+
     /// <summary>The effects in a few words: "은 +3~5, 시름 -6~-10, 요리 +2".</summary>
     public static string Effects(CampaignWorld world, IReadOnlyList<LifeEffect> effects)
     {

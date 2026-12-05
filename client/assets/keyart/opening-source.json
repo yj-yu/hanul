@@ -1,0 +1,38 @@
+{
+  "source": "Original artwork generated for Hanul with the built-in OpenAI ImageGen tool",
+  "prompt": "Create one original 16:9 production storyboard atlas for the fantasy strategy RPG HEAVENSPIRE (Hanul). Perfect 2x2 equal-quadrant grid, split exactly at image center horizontally and vertically. Each quadrant is a completely separate widescreen cinematic painting, edge to edge with absolutely no gutter, frame, border, type, icons, logo, or captions. Richly textured HD-2D pixel cluster landscape backgrounds, small deliberate colored pixel clusters on edges and details over softly painted atmospheric depths, unique historical Korean-inspired fantasy architecture, disciplined warm gold against deep blue jade, distinct lighting per frame. No identifiable franchise characters or recreated reference compositions. TOP LEFT is the menu background: watched tiered stone fortress and small glowing gates built along the spine of a central limestone mountain at dawn, eye travels up a winding ridge and lily-colored clouds; hero landscape in central region x 38–66%, LEFT quarter softly dark indigo negative space for title, RIGHT quarter quiet deep blue-grey mist for menu. TOP RIGHT is the first cinematic shot: nine small falling white-gold stars of varying sizes emerge from a deep indigo sky above layered mountain ridges, faint jade traces converge in the earth and reveal old paths and streams, luminous silver foreground mist. BOTTOM LEFT is the second shot: an immense ancient dark bronze and stone celestial pillar fragmenting into seven large pieces suspended above a mountain sanctuary, behind it high black eclipse ring and dusky red clouds, calm scale, fractured edges in amber, foreground soot and ink. BOTTOM RIGHT is the third shot: after the black moon, a winding golden road and stone outposts in a quiet blue valley before daybreak, solitary cloaked traveler as a very small figure placed left of center, a dark ruined ridge and a far fortress lit by sunrise. Cinematic storytelling from wide celestial to architectural close view then human scale. In all three cinematic frames reserve the bottom 17 percent for open, quiet dark land value gradients for external subtitles. The four paints must stay inside their original quadrants with visible edge-to-edge independent compositions.",
+  "source_layout": "2x2 storyboard, row major",
+  "files": [
+    "opening-title.webp",
+    "opening-stars.webp",
+    "opening-eclipse.webp",
+    "opening-road.webp"
+  ],
+  "source_sha256": "febae3010f7271d2bb471c2d371e62d0995d0883a0cc4a87fb3e2691adbf15c7",
+  "crop_boxes": [
+    [
+      0,
+      0,
+      836,
+      470
+    ],
+    [
+      836,
+      0,
+      1672,
+      470
+    ],
+    [
+      0,
+      470,
+      836,
+      941
+    ],
+    [
+      836,
+      470,
+      1672,
+      941
+    ]
+  ]
+}

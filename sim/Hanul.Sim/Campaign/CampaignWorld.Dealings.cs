@@ -261,6 +261,7 @@ public sealed partial class CampaignWorld
         }
 
         winner.Fame += 5 + loser.Fame / 4;
+        RememberHouseDeed(winner, loser, -16);
         for (int i = 0; i < _people.Count; i++)
         {
             Character kin = _people[i];

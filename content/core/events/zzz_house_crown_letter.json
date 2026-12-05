@@ -1,0 +1,55 @@
+{
+  "id": "core:event/zzz_house_crown_letter",
+  "names": {
+    "ko": "옛 은혜로 쓰는 국서",
+    "en": "A Letter Written for an Old Favor"
+  },
+  "text": {
+    "ko": "{other:이} 왕실의 이름으로 서신을 보냈다. 당신의 집안에 신세를 졌던 일을 여전히 기억한다고 했다. 옛일을 다시 꺼낸 것이 인사인지, 두 나라가 등을 맡기자는 뜻인지는 당신이 어떤 답을 보내느냐에 달렸다.",
+    "en": "A letter arrives in {other}’s royal name. They still remember what one house did for the other. Whether that memory remains a courtesy or becomes the start of an alliance depends on your reply."
+  },
+  "subject": "ruler",
+  "other": "house_crown",
+  "art": "court",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "집안의 서약을 맺고 상대 나라에 동맹을 제안한다",
+        "en": "Seal a house pact and send a formal offer of alliance"
+      },
+      "effects": [
+        {
+          "kind": "house_pact",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "loyal": 7,
+        "ambitious": 4
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 9
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오늘은 아무 약속도 하지 않는다",
+        "en": "Make no promise today"
+      },
+      "traits": {
+        "greedy": 3,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

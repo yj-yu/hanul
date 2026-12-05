@@ -64,8 +64,8 @@ public static class KeyBinds
         GeneralKey.Attack => Loc.T("공격 (좌클릭도)"),
         GeneralKey.Dash => Loc.T("돌진"),
         GeneralKey.Rally => Loc.T("집결"),
-        GeneralKey.Skill1 => Loc.T("문화 기술 1"),
-        GeneralKey.Skill2 => Loc.T("문화 기술 2"),
+        GeneralKey.Skill1 => Loc.T("장수 기술 1"),
+        GeneralKey.Skill2 => Loc.T("장수 기술 2"),
         _ => Loc.T("일기토"),
     };
 

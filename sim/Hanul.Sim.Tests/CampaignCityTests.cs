@@ -1038,7 +1038,7 @@ public sealed class CampaignCityTests
         Simulation<CampaignWorld> simulation = Border(5);
         CampaignWorld world = simulation.World;
         Days(simulation, 2);
-        (Army army, _, int home) = ArmyAbroad(world);
+        (Army army, int abroad, int home) = ArmyAbroad(world);
         City depot = world.SupplyDepotOf(army)!;
         Assert.Equal(home, depot.Region);
         int[] staples = Staples(world);
@@ -1046,6 +1046,13 @@ public sealed class CampaignCityTests
         {
             depot.Stock[c] += 5_000_000;
         }
+
+        ArmyCampSupply market = Assert.IsType<ArmyCampSupply>(world.SupplyAtArmyCamp(army, abroad));
+        long saleable = staples.Sum(c => Math.Max(0, depot.Stock[c] - depot.Desired[c] / 4));
+        Assert.Equal(new ArmyCampSupply(home, IsLocal: false,
+            Fix64.FromFraction(saleable, (long)army.Strength * CampaignWorld.SoldierGrain)), market);
+        world.Regions[home].Food = 4;
+        Assert.Equal(new ArmyCampSupply(home, IsLocal: true, Fix64.FromInt(4)), world.SupplyAtArmyCamp(army, home));
 
         long before = staples.Sum(c => depot.Stock[c]);
         long owed = depot.ArmyBought;
@@ -1059,6 +1066,7 @@ public sealed class CampaignCityTests
         // An enemy in the depot's lands cuts the line.
         depot.Peril = 2;
         Assert.Null(world.SupplyDepotOf(army));
+        Assert.Null(world.SupplyAtArmyCamp(army, abroad));
     }
 
     [Fact]
