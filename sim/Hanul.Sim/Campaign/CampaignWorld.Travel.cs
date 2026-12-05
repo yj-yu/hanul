@@ -119,6 +119,19 @@ public sealed partial class CampaignWorld
         return person.TravelTo < 0 ? 0 : Math.Max(0, (person.ArriveTick - Tick + TicksPerHour - 1) / TicksPerHour);
     }
 
+    /// <summary>Whether the traveller is aboard, including when between legs in a sea region.</summary>
+    public bool IsAfloat(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return ((uint)person.Region < (uint)_sea.Length && _sea[person.Region])
+            || ((uint)person.TravelTo < (uint)_sea.Length && _sea[person.TravelTo])
+            || (WayOfTraveller(person) is int way && way >= 0 && WildOf(_ways[way]).Sea);
+    }
+
+    /// <summary>The planned end of sleep aboard. The boat continues to sail meanwhile.</summary>
+    public int? SeaRestUntil(Character person) =>
+        IsAfloat(person) && DailyOf(person.Id) is { } record && record.SleepUntil > Tick ? record.SleepUntil : null;
+
     /// <summary>The wake-up tick of a rider resting on a land road.</summary>
     public int? RoadRestUntil(Character person)
     {
@@ -128,7 +141,7 @@ public sealed partial class CampaignWorld
             return null;
         }
         int way = WayOfTraveller(person);
-        return way >= 0 && !WildOf(_ways[way]).Sea ? record.SleepUntil : null;
+        return way >= 0 && !IsAfloat(person) ? record.SleepUntil : null;
     }
 
     public RoadCampForecast? ForecastRoadCamp(Character hero, int destination) =>
@@ -140,7 +153,7 @@ public sealed partial class CampaignWorld
     public RoadCampForecast? ForecastRoadCamp(Character traveller)
     {
         int way = WayOfTraveller(traveller);
-        if (way < 0 || WildOf(_ways[way]).Sea || IsBusy(traveller)
+        if (way < 0 || IsAfloat(traveller) || IsBusy(traveller)
             || WayfarerOf(traveller.Id) is { Halted: true } or { Held: true }
             || DailyOf(traveller.Id) is not { } daily || daily.SleepUntil > Tick
             || !FeelsNeeds(traveller) || IsWorkingMarketShift(traveller))
@@ -332,6 +345,10 @@ public sealed partial class CampaignWorld
                     RecordRoadArrival(person, to);
                 }
                 WearWay(from, to, person);
+                if (!_sea[to] && SeaRestUntil(person) is int restingUntil)
+                {
+                    WakeAshore(person, to, restingUntil);
+                }
                 person.Region = to;
                 person.TravelTo = -1;
                 person.ArriveTick = -1;

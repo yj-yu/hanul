@@ -424,6 +424,80 @@ public sealed class CampaignDailyTests
         Assert.Null(world.ForecastRoadCamp(hero));
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ATravellerCanRestAboardAndDisembarkWithoutStoppingTheBoat(bool landfallBeforeWake, bool legacySleepTimer)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 701);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter
+            && p.Faction < 0 && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        int harbour = world.RegionIndexOf(ContentId.Parse("core:region/namapalace"));
+        int sea = world.RegionIndexOf(ContentId.Parse("core:region/sea_blue_dawn_sea"));
+        hero.Region = landfallBeforeWake ? sea : harbour;
+        int destination = landfallBeforeWake ? harbour : sea;
+        int departureHour = landfallBeforeWake ? 11 : CampaignWorld.BedHour - 1;
+        while (world.HourOfDay < departureHour)
+        {
+            simulation.Advance();
+        }
+        DailyRecord daily = world.DailyOf(hero.Id)!;
+        daily.Fatigue = CampaignWorld.SleepyFatigue - CampaignWorld.FatiguePerHour;
+        Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = destination });
+        Assert.Equal(destination, hero.TravelTo);
+        int arrival = hero.ArriveTick;
+        world.ClearEvents();
+        while (world.HourOfDay < CampaignWorld.BedHour)
+        {
+            simulation.Advance();
+        }
+
+        int wake = Assert.IsType<int>(world.SeaRestUntil(hero));
+        Assert.Equal(landfallBeforeWake, arrival < wake);
+        Assert.Null(world.RoadRestUntil(hero));
+        Assert.False(world.IsBusy(hero));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RestedAfloat && e.CharacterA == hero.Id);
+        Assert.DoesNotContain(world.Events, e => e.CharacterA == hero.Id
+            && e.Kind is CampaignEventKind.Camped or CampaignEventKind.Robbed);
+        int progress = Assert.IsType<int>(world.RecordedRoadProgress(hero));
+        int fatigue = daily.Fatigue;
+        if (legacySleepTimer)
+        {
+            world.LifeOrNew(hero).BusyUntil = wake;
+        }
+
+        var save = new SimWriter();
+        world.Save(save);
+        var loaded = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        loaded.World.Load(new SimReader(save.WrittenMemory));
+        Character restored = loaded.World.CharacterById(hero.Id)!;
+        Assert.Equal(wake, loaded.World.SeaRestUntil(restored));
+        Assert.Equal(legacySleepTimer, loaded.World.IsBusy(restored));
+        Assert.Equal(Hash(world), Hash(loaded.World));
+        for (int i = 0; i < CampaignWorld.TicksPerHour; i++)
+        {
+            loaded.Advance();
+        }
+        Assert.Equal(arrival, restored.ArriveTick);
+        Assert.True(loaded.World.RecordedRoadProgress(restored) > progress);
+        Assert.True(loaded.World.DailyOf(hero.Id)!.Fatigue < fatigue);
+
+        while (restored.TravelTo >= 0 && loaded.World.Tick <= arrival)
+        {
+            loaded.Advance();
+        }
+        Assert.Equal(arrival + 1, loaded.World.Tick);
+        Assert.Equal(destination, restored.Region);
+        Assert.Null(loaded.World.SeaRestUntil(restored));
+        Assert.False(loaded.World.IsAsleep(restored));
+        Assert.False(loaded.World.IsBusy(restored));
+    }
+
     [Fact]
     public void AHeroRidingOutPacksRoadFoodEatsFromTheBagAndCampsAtNight()
     {

@@ -841,6 +841,7 @@ public partial class FieldView
         RoadCampForecast? nextCamp = moving ? world.ForecastRoadCamp(hero) : null;
         string state = held ? Loc.T("산적과 대치")
             : restUntil is not null ? Loc.T("야영 중")
+            : world.IsAfloat(hero) && !halted ? TimeText.Sailing(world, hero)
             : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
             : ready ? Loc.T("기상 후 출발 대기")
             : atRoadPaused ? Loc.T("시간을 재개하면 출발")

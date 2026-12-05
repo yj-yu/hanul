@@ -1321,6 +1321,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA and CharacterB acted on an old favor or feud.</summary>
     HouseTieEchoed,
+
+    /// <summary>CharacterA turned in aboard a ship without delaying its voyage.</summary>
+    RestedAfloat,
 }
 
 /// <summary>Why a band's contract ended.</summary>

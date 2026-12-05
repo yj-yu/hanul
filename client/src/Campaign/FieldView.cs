@@ -408,6 +408,10 @@ public partial class FieldView : Control
         {
             return HandleWayKey(key);
         }
+        if (SailingPastField && key.Keycode is (Key.E or Key.Enter or Key.KpEnter or Key.F or Key.G or Key.M))
+        {
+            return true;
+        }
 
         if (CardOpen)
         {
@@ -510,7 +514,7 @@ public partial class FieldView : Control
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             AcceptEvent();
-            if (click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
+            if (SailingPastField || click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
             {
                 return;
             }
@@ -608,8 +612,11 @@ public partial class FieldView : Control
             Exit? way = _exits.Find(e => e.Region == hero.TravelTo);
             CancelFieldWalk();
             _walkTo = way?.Point;
-            _road!.Visible = true;
-            _road.Text = Loc.F("{0}(으)로 가는 길, {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+            _road!.Visible = !SailingPastField;
+            if (_road.Visible)
+            {
+                _road.Text = Loc.F("{0}(으)로 가는 길, {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+            }
         }
         else
         {
@@ -630,7 +637,7 @@ public partial class FieldView : Control
             }
 
             UpdateNear();
-            UpdateHeader(world);
+            UpdateHeader(world, hero);
             if (_cardSite is not null && CardOpen)
             {
                 RefreshCard();
@@ -1595,8 +1602,18 @@ public partial class FieldView : Control
     private bool FieldActionOverlaps(Rect2 bounds) => _fieldActionCaption is { Visible: true } panel
         && new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f).Intersects(bounds);
 
-    private void UpdateHeader(CampaignWorld world)
+    private bool SailingPastField => _run?.Hero is { TravelTo: >= 0 } hero && _run.World.IsAfloat(hero);
+
+    private void UpdateHeader(CampaignWorld world, Character hero)
     {
+        if (SailingPastField)
+        {
+            bool resting = world.SeaRestUntil(hero) is not null;
+            SetFieldHeader(_run!.RegionName(hero.TravelTo), resting ? Loc.T("선상 휴식 중") : Loc.T("항해 중"),
+                Loc.F("{0}시간 남음", world.TravelHoursLeft(hero)), resting ? UiPalette.Gold : UiPalette.Cream);
+            return;
+        }
+
         Region data = world.RegionData(_region);
         string where = _run!.RegionName(_region);
         int found = 0;
