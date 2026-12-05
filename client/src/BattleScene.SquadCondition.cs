@@ -12,6 +12,7 @@ public partial class BattleScene
     private Label? _squadConditionText;
     private Button? _locateRouted;
     private Button? _rallyRouted;
+    private Button? _selectRouted;
     private int _routedFocus = -1;
     private Vector2 _routedLookAt;
     private double _routedLookLeft;
@@ -33,6 +34,11 @@ public partial class BattleScene
         _squadConditionText.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _squadCondition.AddChild(_squadConditionText);
 
+        _selectRouted = HotkeyButtons.Make(Loc.T("패주 부대만 선택"));
+        _selectRouted.Name = "SelectRoutedSquads";
+        _selectRouted.Pressed += SelectRoutedSquads;
+        _squadCondition.AddChild(_selectRouted);
+
         _locateRouted = HotkeyButtons.Make(Loc.T("패주 부대 보기"));
         _locateRouted.Name = "LocateRoutedSquad";
         _locateRouted.Pressed += FocusRoutedSquad;
@@ -53,7 +59,7 @@ public partial class BattleScene
         int routed = 0, eligible = 0, inReach = 0;
         foreach (Squad squad in SelectedFriendlySquads())
         {
-            if (squad.State != SquadState.Routing || squad.Alive == 0)
+            if (!BattleHud.IsRoutingOnField(squad))
                 continue;
 
             first ??= squad;
@@ -80,7 +86,8 @@ public partial class BattleScene
 
     private void UpdateSquadCondition()
     {
-        if (_squadCondition is null || _squadConditionText is null || _locateRouted is null || _rallyRouted is null)
+        if (_squadCondition is null || _squadConditionText is null || _locateRouted is null
+            || _rallyRouted is null || _selectRouted is null)
             return;
 
         _routedFocus = -1;
@@ -94,10 +101,10 @@ public partial class BattleScene
         RoutingReview review = ReviewRouting(commander);
         if (review.First is not { } first)
         {
-            if (_selectedSquads.Count == 1 && SelectedFriendlySquads().FirstOrDefault() is { } squad
-                && BattleHud.SquadAlert(squad) is { } warning)
+            if (SelectedSquadWarning() is { } warning)
             {
                 _squadConditionText.Text = warning;
+                _selectRouted.Hide();
                 _locateRouted.Hide();
                 _rallyRouted.Hide();
                 _squadCondition.Show();
@@ -138,11 +145,51 @@ public partial class BattleScene
         }
 
         _squadConditionText.Text = $"{heading}, {reason}";
+        _selectRouted.Visible = _selectedSquads.Count > review.Routed;
         _locateRouted.Show();
         bool canCast = CanRallyNow(commander, review);
         _rallyRouted.Visible = review.Eligible > 0 && commander is not null;
         _rallyRouted.Text = canCast ? Loc.T("집결") : Loc.T("집결 범위 보기");
         _squadCondition.Show();
+    }
+
+    private string? SelectedSquadWarning()
+    {
+        int destroyed = 0;
+        int escaped = 0;
+        Squad? first = null;
+        foreach (Squad squad in SelectedFriendlySquads())
+        {
+            first ??= squad;
+            if (squad.State != SquadState.Destroyed)
+                return _selectedSquads.Count == 1 ? BattleHud.SquadAlert(squad) : null;
+
+            destroyed++;
+            escaped += squad.Fled;
+        }
+
+        return destroyed switch
+        {
+            0 => null,
+            1 => BattleHud.SquadAlert(first!),
+            _ when escaped == 0 => Loc.F("전멸한 부대 {0}개", destroyed),
+            _ => Loc.F("전투에서 빠진 부대 {0}개, 생존 {1}명", destroyed, escaped),
+        };
+    }
+
+    private void SelectRoutedSquads()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver)
+            return;
+
+        int[] routed = SelectedFriendlySquads().Where(BattleHud.IsRoutingOnField).Select(squad => squad.Id).ToArray();
+        if (routed.Length == 0)
+            return;
+
+        _selectedSquads.Clear();
+        _selectedSquads.UnionWith(routed);
+        _swallowLeft = true;
+        UpdateSquadCondition();
     }
 
     private bool CanRallyNow(General? commander, RoutingReview review) =>

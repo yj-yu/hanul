@@ -3787,7 +3787,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 전투 재개,Resume battle
 속도 {0},Speed {0}
 전열 동요,Wavering
-전열 이탈,Left the field
+"전열 이탈, 생존 {0}명","Left the field, {0} survivors"
 전열에 이상이 있는 부대 {0},Squads in trouble: {0}
 교전 가능한 부대 {0}개 / 모두 {1}개,{0} squads fit to fight out of {1}
 전우,Comrade
@@ -4044,6 +4044,9 @@ D 가능한 만큼 보태기,D Give as much as needed
 집: ,Homes: 
 집결,Rally
 패주 부대 보기,Find routed unit
+패주 부대만 선택,Select routed only
+"전투에서 빠진 부대 {0}개, 생존 {1}명","{0} squads out of battle, {1} survivors"
+전멸한 부대 {0}개,Squads wiped out ({0})
 집결 범위 보기,Show rally range
 패주 중인 부대 {0}개,Routing units ({0})
 재집결할 수 있는 부대 없음,No units can regroup

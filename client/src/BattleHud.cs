@@ -133,7 +133,7 @@ public partial class BattleHud : Control
             card.Name.Text = Loc.Of(unit.Names);
             string? alert = SquadAlert(squad);
             card.Alert.Visible = alert is not null;
-            card.Alert.Text = squad.State == SquadState.Routing ? "↓" : "!";
+            PresentAlert(card, IsRoutingOnField(squad), squad.State == SquadState.Destroyed);
             card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
@@ -219,6 +219,9 @@ public partial class BattleHud : Control
             int total = 0;
             int alerted = 0;
             int routing = 0;
+            int escaped = 0;
+            int escapedSoldiers = 0;
+            int wiped = 0;
             float morale = 0f;
             int fighting = 0;
             int maxMorale = Math.Max(1, unit.Stats.Morale);
@@ -228,9 +231,23 @@ public partial class BattleHud : Control
                 isSelected |= selected.Contains(squad.Id);
                 alive += squad.Alive;
                 total += squad.SoldierCount;
-                if (squad.State == SquadState.Routing)
+                if (IsRoutingOnField(squad))
+                {
                     routing++;
-                if (SquadAlert(squad) is not null)
+                }
+                else if (squad.State == SquadState.Destroyed)
+                {
+                    if (squad.Fled > 0)
+                    {
+                        escaped++;
+                        escapedSoldiers += squad.Fled;
+                    }
+                    else
+                    {
+                        wiped++;
+                    }
+                }
+                else if (SquadAlert(squad) is not null)
                 {
                     alerted++;
                 }
@@ -251,8 +268,8 @@ public partial class BattleHud : Control
             card.Key.Visible = shown < GroupAbove;
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
-            card.Alert.Visible = alerted > 0;
-            card.Alert.Text = routing > 0 ? "↓" : "!";
+            card.Alert.Visible = alerted + routing + escaped + wiped > 0;
+            PresentAlert(card, routing > 0, alerted == 0 && routing == 0);
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
             {
@@ -270,8 +287,12 @@ public partial class BattleHud : Control
             card.Panel.TooltipText = card.Name.Text + "\n" + Loc.F("교전 가능한 부대 {0}개 / 모두 {1}개", fighting, squads.Count);
             if (routing > 0)
                 card.Panel.TooltipText += "\n" + Loc.F("패주 중인 부대 {0}개", routing);
-            if (alerted > routing)
-                card.Panel.TooltipText += "\n" + Loc.F("전열에 이상이 있는 부대 {0}", alerted - routing);
+            if (alerted > 0)
+                card.Panel.TooltipText += "\n" + Loc.F("전열에 이상이 있는 부대 {0}", alerted);
+            if (escaped > 0)
+                card.Panel.TooltipText += "\n" + Loc.F("전투에서 빠진 부대 {0}개, 생존 {1}명", escaped, escapedSoldiers);
+            if (wiped > 0)
+                card.Panel.TooltipText += "\n" + Loc.F("전멸한 부대 {0}개", wiped);
             morale = fighting > 0 ? morale / fighting : 0f;
             card.Strength.Size = new Vector2(MathF.Round((BarWidth - 2) * alive / (float)Math.Max(1, total)), 2);
             card.Strength.Color = accent;
@@ -306,11 +327,19 @@ public partial class BattleHud : Control
         }
     }
 
+    private static void PresentAlert(Card card, bool routing, bool terminal)
+    {
+        card.Alert.Text = routing ? "↓" : terminal ? "–" : "!";
+        card.Alert.Modulate = terminal ? new Color(0.82f, 0.84f, 0.90f, 0.82f) : Colors.White;
+    }
+
+    internal static bool IsRoutingOnField(Squad squad) => squad.State == SquadState.Routing && squad.Alive > 0;
+
     internal static string? SquadAlert(Squad squad)
     {
         if (squad.State == SquadState.Destroyed)
         {
-            return squad.Fled > 0 ? Loc.T("전열 이탈") : Loc.T("전멸");
+            return squad.Fled > 0 ? Loc.F("전열 이탈, 생존 {0}명", squad.Fled) : Loc.T("전멸");
         }
 
         if (squad.State == SquadState.Routing)
