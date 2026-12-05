@@ -5427,6 +5427,8 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 습득 가능,May learn
 다음 단계 확정,Rank up
 다음 단계 가능,May rank up
+{0} 수련을 시작할 수 있습니다.,You can now start “{0}”.
+{0} 수련 준비 완료,Practice ready ({0})
 사용 중,Equipped
 기술 범위 미리보기,Preview ability range
 Ctrl+P:기술 범위 미리보기,Ctrl+P:preview ability range

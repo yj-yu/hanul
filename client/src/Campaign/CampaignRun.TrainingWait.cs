@@ -1,26 +1,45 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
+    internal readonly record struct PracticeAppointment(int Hero, int Region, int Until, int Lesson, ContentId Skill);
+
     private DojoCourse? _trainingWait;
-    private (int Hero, int Region, int Until, ActivityDef Lesson)? _practiceWait;
+    private PracticeAppointment? _practiceWait;
+    private PracticeAppointment? _readyPractice;
 
     internal bool WaitingForTraining => _trainingWait is not null;
-    internal ActivityDef? WaitingForPractice => _practiceWait?.Lesson;
+    internal ActivityDef? WaitingForPractice => _practiceWait is { } wait ? World.ActivityList[wait.Lesson] : null;
+
+    internal PracticeAppointment? ReadyPractice =>
+        _readyPractice is { } ready && Hero is { } hero && SamePracticeTown(ready, hero)
+        && AwaitingBattle is null && AutoResolvingBattle is null
+        && World.ActivityObstacle(hero, World.ActivityList[ready.Lesson]) is null
+        && PracticeSkillOf(hero, ready.Lesson)?.Id == ready.Skill ? ready : null;
+
+    internal SkillDef? PracticeSkillOf(Character hero, int lesson) => PracticeSkillOf(hero, World.ActivityList[lesson]);
+
+    private SkillDef? PracticeSkillOf(Character hero, ActivityDef lesson) =>
+        World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } technique
+        && lesson.PracticeGain(technique.PracticeSkill.Id).Max > 0 ? technique.PracticeSkill : null;
 
     internal bool CanWaitForPractice(ActivityDef lesson) =>
         Hero is { IsAlive: true, TravelTo: < 0 } hero && AwaitingBattle is null && AutoResolvingBattle is null
+        && StationaryTownOf(hero) >= 0
         && World.ActivityObstacle(hero, lesson) == "busy"
         && World.ActivityOffered(hero, lesson)
-        && World.RequireObstacle(hero, lesson.Requires, lesson.Cost) is null;
+        && World.RequireObstacle(hero, lesson.Requires, lesson.Cost) is null
+        && PracticeSkillOf(hero, lesson) is not null;
 
-    internal bool WaitForPractice(ActivityDef lesson)
+    internal bool WaitForPractice(int lesson)
     {
-        if (_practiceWait is not null || !CanWaitForPractice(lesson) || Hero is not { } hero
-            || World.LifeOf(hero.Id) is not { } life)
+        if (_practiceWait is not null || (uint)lesson >= (uint)World.ActivityList.Count
+            || !CanWaitForPractice(World.ActivityList[lesson]) || Hero is not { } hero
+            || World.LifeOf(hero.Id) is not { } life || PracticeSkillOf(hero, lesson) is not { } skill)
         {
             return false;
         }
@@ -29,7 +48,8 @@ public sealed partial class CampaignRun
         StopBanditDusk();
         StopRoadWakeWait();
         StopTrainingWait();
-        _practiceWait = (hero.Id, World.LocationOf(hero), life.BusyUntil, lesson);
+        _readyPractice = null;
+        _practiceWait = new PracticeAppointment(hero.Id, World.LocationOf(hero), life.BusyUntil, lesson, skill.Id);
         Time.Resume();
         return true;
     }
@@ -45,13 +65,51 @@ public sealed partial class CampaignRun
 
     private void CheckPracticeWait()
     {
-        if (_practiceWait is { } wait &&
-            (World.Tick >= wait.Until || Hero is not { IsAlive: true, TravelTo: < 0 } hero || hero.Id != wait.Hero
-                || World.LocationOf(hero) != wait.Region || World.LifeOf(hero.Id)?.BusyUntil != wait.Until
-                || World.ActivityObstacle(hero, wait.Lesson) != "busy"))
+        Character? hero = Hero;
+        if (_readyPractice is { } ready && (hero is null || !SamePracticeTown(ready, hero) || PractisedSince(ready)
+            || PracticeSkillOf(hero, ready.Lesson)?.Id != ready.Skill))
+        {
+            _readyPractice = null;
+        }
+        if (_practiceWait is not { } wait)
+        {
+            return;
+        }
+
+        if (hero is null || !SamePracticeTown(wait, hero) || World.LifeOf(hero.Id)?.BusyUntil != wait.Until)
         {
             StopPracticeWait();
         }
+        else if (World.Tick >= wait.Until)
+        {
+            StopPracticeWait();
+            if (PracticeSkillOf(hero, wait.Lesson)?.Id == wait.Skill)
+            {
+                _readyPractice = wait;
+            }
+        }
+        else if (World.ActivityObstacle(hero, World.ActivityList[wait.Lesson]) != "busy")
+        {
+            StopPracticeWait();
+        }
+    }
+
+    private bool SamePracticeTown(PracticeAppointment appointment, Character hero) =>
+        hero is { IsAlive: true, TravelTo: < 0 } && hero.Id == appointment.Hero
+        && StationaryTownOf(hero) == appointment.Region;
+
+    private bool PractisedSince(PracticeAppointment appointment)
+    {
+        IReadOnlyList<LifeNote> notes = World.LifeNotes;
+        for (int i = notes.Count - 1; i >= 0 && notes[i].Tick >= appointment.Until; i--)
+        {
+            LifeNote note = notes[i];
+            if (note.Person == appointment.Hero && note.Kind == LifeNoteKind.Activity && note.Def == appointment.Lesson)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     internal Action<DojoCourse, int, Func<bool>, Action?>? TrainingDepartureRequested { get; set; }

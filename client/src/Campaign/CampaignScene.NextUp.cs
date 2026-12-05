@@ -137,9 +137,25 @@ public partial class CampaignScene
             }, Identity: $"dojo:{hero.Id}:{hall.Id}"));
         }
 
+        if (PracticeReadyHere(run) is { } ready)
+        {
+            ActivityDef lesson = run.World.ActivityList[ready.Lesson];
+            _nextUp.Add(new NextUpItem(group, "sprout", Loc.F("{0} 수련 준비 완료", lesson.Names.Local()), () =>
+            {
+                if (_run == run && !CampaignOverlayOpen && PracticeReadyHere(run) == ready
+                    && _town?.OpenReadyPractice(run, ready) == true)
+                {
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+            }, Identity: $"ready-practice:{ready.Hero}:{ready.Region}:{ready.Lesson}:{ready.Until}"));
+        }
+
         AddFamilyVisitArrival(run, hero);
         DailyNeedsNextUp(run, hero, group);
     }
+
+    private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
+        !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.ReadyPractice : null;
 
     private void AddFamilyVisitArrival(CampaignRun run, Character hero)
     {
