@@ -117,7 +117,7 @@ public sealed partial class BattleWorld : SimWorld
     private const int FlourishWardTicks = SimClock.BattleTicksPerSecond * 4;
     private static readonly Fix64 FlourishRallyMorale = Fix64.FromInt(6);
     private static readonly Fix64 FlourishSecondWind = Fix64.FromInt(15);
-    private static readonly Fix64 FlourishStingRadius = Fix64.FromInt(3);
+    public static readonly Fix64 FlourishStingRadius = Fix64.FromInt(3);
     private const int FlourishStingDamage = 10;
 
     public const int SwingCooldownTicks = 12;
@@ -2628,8 +2628,8 @@ public sealed partial class BattleWorld : SimWorld
 
             if (squad.State == SquadState.Routing)
             {
-                squad.Anchor = AvoidCliffs(squad.Anchor, Centroid(squad));
-                if (CanRally(squad) && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+                squad.Anchor = RallyShoutAnchor(squad);
+                if (CanRally(squad) && RallyShoutReaches(g, squad.Anchor))
                 {
                     // Well above the wavering line, or the squad would break again at the first loss.
                     squad.Morale = Fix64.Max(squad.Morale, RallyShoutRalliedMorale);
@@ -2640,7 +2640,7 @@ public sealed partial class BattleWorld : SimWorld
                 continue;
             }
 
-            if (squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+            if (squad.IsFighting && RallyShoutReaches(g, squad.Anchor))
             {
                 Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
                 squad.Morale = Fix64.Min(maxMorale, squad.Morale + RallyShoutMorale);
@@ -2651,6 +2651,18 @@ public sealed partial class BattleWorld : SimWorld
             }
         }
     }
+
+    /// <summary>The point tested when the general calls this formation back into line.</summary>
+    public FixVec2 RallyShoutAnchor(Squad squad) => squad.State == SquadState.Routing
+        ? AvoidCliffs(squad.Anchor, Centroid(squad)) : squad.Anchor;
+
+    /// <summary>Whether a formation can hear and benefit from a rally shout right now.</summary>
+    public bool IsRallyShoutSquadTarget(General general, Squad squad) =>
+        squad.Side == general.Side && (squad.IsFighting || CanRally(squad))
+        && RallyShoutReaches(general, RallyShoutAnchor(squad));
+
+    private static bool RallyShoutReaches(General general, FixVec2 anchor) =>
+        FixVec2.DistanceSquared(anchor, general.Position) <= RallyShoutRadiusSquared;
 
     /// <summary>Whether a squad would receive the main effect of a nearby formation, morale, or fog skill.</summary>
     public bool IsGeneralSkillSquadTarget(General general, GeneralSkill skill, Squad squad) =>
@@ -2743,6 +2755,27 @@ public sealed partial class BattleWorld : SimWorld
         Flourish(g, skill, radiusSquared);
     }
 
+    /// <summary>Whether a friendly formation would receive the separate mastery effect of this skill.</summary>
+    public bool IsGeneralSkillFlourishSquadTarget(General general, GeneralSkill skill, Squad squad) =>
+        skill.Flourish is SkillFlourish.Rally or SkillFlourish.Ward
+        && FlourishReaches(general, squad, skill.Radius * skill.Radius);
+
+    private static bool FlourishReaches(General general, Squad squad, Fix64 radiusSquared) =>
+        squad.Side == general.Side && squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, general.Position) <= radiusSquared;
+
+    /// <summary>The radius of an effect that hits individual enemies, if this skill has one.</summary>
+    public static Fix64 GeneralSkillStrikeRadius(GeneralSkill skill) => skill.Kind == GeneralSkillKind.Sweep
+        ? (skill.Flourish == SkillFlourish.Sting ? Fix64.Max(skill.Radius, FlourishStingRadius) : skill.Radius)
+        : skill.Flourish == SkillFlourish.Sting ? FlourishStingRadius : Fix64.Zero;
+
+    /// <summary>Whether a soldier would be struck by a sweep or a close-range mastery effect.</summary>
+    public static bool IsGeneralSkillSoldierTarget(General general, in Soldier soldier, Fix64 radiusSquared) =>
+        soldier.Side != general.Side && soldier.IsAlive && FixVec2.DistanceSquared(soldier.Position, general.Position) <= radiusSquared;
+
+    /// <summary>Whether a sweep would strike this opposing general.</summary>
+    public static bool IsSweepGeneralTarget(General general, General other, Fix64 radiusSquared) =>
+        other.Side != general.Side && other.IsAlive && FixVec2.DistanceSquared(other.Position, general.Position) <= radiusSquared;
+
     /// <summary>The extra touch of a mastered skill path, after the skill itself.</summary>
     private void Flourish(General g, GeneralSkill skill, Fix64 radiusSquared)
     {
@@ -2753,7 +2786,7 @@ public sealed partial class BattleWorld : SimWorld
                 for (int i = 0; i < _squads.Length; i++)
                 {
                     Squad squad = _squads[i];
-                    if (squad.Side != g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    if (!FlourishReaches(g, squad, radiusSquared))
                     {
                         continue;
                     }
@@ -2781,7 +2814,7 @@ public sealed partial class BattleWorld : SimWorld
                 for (int k = 0; k < _queryBuffer.Count; k++)
                 {
                     ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
-                    if (target.Side != g.Side && target.IsAlive && FixVec2.DistanceSquared(target.Position, g.Position) <= FlourishStingRadius * FlourishStingRadius)
+                    if (IsGeneralSkillSoldierTarget(g, target, FlourishStingRadius * FlourishStingRadius))
                     {
                         _pendingHits.Add(new PendingHit(target.Id, FlourishStingDamage, TargetIsGeneral: false, SourceGeneralId: g.Id));
                     }
@@ -2802,7 +2835,7 @@ public sealed partial class BattleWorld : SimWorld
         for (int k = 0; k < _queryBuffer.Count; k++)
         {
             ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
-            if (target.Side == g.Side || !target.IsAlive || FixVec2.DistanceSquared(target.Position, g.Position) > radiusSquared)
+            if (!IsGeneralSkillSoldierTarget(g, target, radiusSquared))
             {
                 continue;
             }
@@ -2814,7 +2847,7 @@ public sealed partial class BattleWorld : SimWorld
         for (int i = 0; i < _generals.Length; i++)
         {
             General other = _generals[i];
-            if (other.Side == g.Side || !other.IsAlive || FixVec2.DistanceSquared(other.Position, g.Position) > radiusSquared)
+            if (!IsSweepGeneralTarget(g, other, radiusSquared))
             {
                 continue;
             }

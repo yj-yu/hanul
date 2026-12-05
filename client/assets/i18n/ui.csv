@@ -5309,7 +5309,6 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 기술 범위 미리보기,Preview ability range
 Ctrl+P:기술 범위 미리보기,Ctrl+P:preview ability range
 Ctrl+P로 범위 미리보기,Ctrl+P to preview range
-{0} 범위 미리보기,Previewing {0} range
 일시정지 중 클릭하면 범위를 고정한다,Click while paused to pin the range
 출전 기술,Battle skills
 잡은 것 판매 (은 {0}),Sell catch ({0} silver)
@@ -5405,3 +5404,12 @@ T/Esc 닫기,T/Esc Close
 이번 전투에서 ‘{0}’ 사용,Use “{0}” for this battle
 "현재 {0}번 칸, {1}","Currently in slot {0}, {1}"
 출전 무예 바꾸기,Switch battle technique
+아군 {0}개 부대,{0} allied squads
+재집결 {0}개 부대,{0} squads can regroup
+적 {0}개 부대,{0} enemy squads
+적 병사 {0}명,{0} enemy soldiers
+적 장수 {0}명,{0} enemy commanders
+숙련 효과 {0}개 부대,Mastery affects {0} squads
+자신의 기력 회복,Restores own stamina
+범위 안에 보이는 대상 없음,No visible targets in range
+재사용까지 {0}초,Ready in {0}s

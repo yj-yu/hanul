@@ -62,6 +62,10 @@ public sealed class SkillPathTests
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         sim.Run(1);
         Assert.Equal(0, sim.World.Squads[0].WardTicks);
+        General caster = sim.World.Generals[0];
+        Assert.True(sim.World.IsGeneralSkillFlourishSquadTarget(caster, skill, sim.World.Squads[0]));
+        Assert.False(sim.World.IsGeneralSkillFlourishSquadTarget(caster, skill, sim.World.Squads[1]));
+        Assert.False(sim.World.IsGeneralSkillFlourishSquadTarget(caster, skill with { Flourish = SkillFlourish.None }, sim.World.Squads[0]));
         sim.Submit(new GeneralInputCommand { Tick = sim.World.Tick, PlayerId = 0, Sequence = 0, GeneralId = 0, Buttons = GeneralButtons.Skill1 });
         sim.Run(2);
         Assert.True(sim.World.Squads[0].WardTicks > 0, "the mastered path laid no ward");

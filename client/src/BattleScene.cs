@@ -879,11 +879,12 @@ public partial class BattleScene : Node2D
         Rect2 view = BattleRenderBounds();
         Rect2 groundView = relief is null ? view : ExpandedGroundView(relief);
         DrawFires(groundView);
-        DrawAbilityRangePreview(view);
+        DrawAbilityRangePreview();
 
         // Draw the troops first so that their standards and orders are readable over the ranks.
         DrawUnits(_session.TickFraction, relief, groundView.Grow(48f));
         DrawSquadStandards(view);
+        DrawAbilityTargetPreview(view);
         DrawCommandOverlay();
         DrawMarchPreview();
     }
@@ -2693,6 +2694,7 @@ public partial class BattleScene : Node2D
         }
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
             _session?.Paused == true, _session?.Speed ?? 1.0);
+        PresentAbilityPreview();
         UpdateTerrainInspector();
         UpdateMarchPreview();
         PlaceTorches();
