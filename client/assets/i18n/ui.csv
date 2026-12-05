@@ -1383,7 +1383,9 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 고을 {0},{0} towns
 고을 {0}곳,{0} regions
 고을 {0}단+,town tier {0}+
-고을 곳간에 은 {0}을 보낸다,{0} silver sent to the town coffer
+고을 곳간에 은을 보냈습니다.,Silver sent to the town coffer.
+전투 처리가 끝난 뒤 다시 시도해 주세요.,Try again after the battle is resolved.
+상황이 바뀌어 명령을 실행할 수 없습니다.,The situation changed and the order could not be carried out.
 고을 곳간에 은이 모자란다,Not enough silver in the town coffer
 고을 교역{0}%,town trade {0}%
 "고을 사람들도 저마다 직업을 얻고, 시험을 보고, 가게를 연다. 오랜만에 돌아오면 그새 달라진 것이 보인다.","Townsfolk take up callings, sit their tests and open businesses of their own. Come back after a while and you will see what has changed."

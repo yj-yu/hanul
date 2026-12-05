@@ -311,6 +311,21 @@ public partial class CityPanel : Panel
         }
     }
 
+    private void ShowCityOrder(CityOrderResult result, string success, string? sound = null, float volume = -8f)
+    {
+        Notice(result switch
+        {
+            CityOrderResult.Applied => success,
+            CityOrderResult.BattlePending => Loc.T("전투 처리가 끝난 뒤 다시 시도해 주세요."),
+            _ => Loc.T("상황이 바뀌어 명령을 실행할 수 없습니다."),
+        });
+        if (result == CityOrderResult.Applied && sound is not null)
+        {
+            GameAudio.Play(sound, volume, 100);
+        }
+        Refresh();
+    }
+
     private bool Picked(out int row)
     {
         row = _selected >= 0 && _selected < _rows.Count ? _rows[_selected] : -1;
@@ -393,15 +408,20 @@ public partial class CityPanel : Panel
             case Key.R:
             {
                 int remit = Math.Clamp(city.Remit + (key.ShiftPressed ? -10 : 10), 0, 100);
-                _run.CityRun(_region, remit, null);
-                Notice(Loc.F("나라에 올리는 몫: {0}%", remit));
+                if (remit != city.Remit)
+                {
+                    ShowCityOrder(_run.CityRun(_region, remit, null), Loc.F("나라에 올리는 몫: {0}%", remit));
+                }
                 return true;
             }
 
             case Key.S:
-                _run.CityRun(_region, null, !city.Steward);
-                Notice(city.Steward ? Loc.T("아전에게 맡기던 일을 직접 챙긴다") : Loc.T("고을 일을 아전에게 맡긴다"));
+            {
+                bool steward = !city.Steward;
+                ShowCityOrder(_run.CityRun(_region, null, steward),
+                    steward ? Loc.T("고을 일을 아전에게 맡긴다") : Loc.T("아전에게 맡기던 일을 직접 챙긴다"));
                 return true;
+            }
             case Key.F:
                 int silver = CityFundingAmount(world);
                 if (silver == 0)
@@ -409,9 +429,7 @@ public partial class CityPanel : Panel
                     Notice(Loc.T("보낼 은이 없습니다."));
                     return true;
                 }
-                _run.CityFund(_region, silver);
-                Notice(Loc.F("고을 곳간에 은 {0}을 보낸다", silver));
-                GameAudio.Play("handleCoins1", -6f, 100);
+                ShowCityOrder(_run.CityFund(_region, silver), Loc.T("고을 곳간에 은을 보냈습니다."), "handleCoins1", -6f);
                 return true;
             default:
                 break;
@@ -544,8 +562,7 @@ public partial class CityPanel : Panel
         int index = row % Stride;
         if (key.Keycode == Key.X && kind == RowProject)
         {
-            _run!.CityCancel(_region, index);
-            Notice(Loc.T("공사를 멈추고 들인 은의 반을 돌려받는다"));
+            ShowCityOrder(_run!.CityCancel(_region, index), Loc.T("공사를 멈추고 들인 은의 반을 돌려받는다"));
             return true;
         }
 
@@ -574,9 +591,8 @@ public partial class CityPanel : Panel
             CityWorkKind.Workshop => world.WorkshopList[def].Id,
             _ => null,
         };
-        _run!.CityBuild(_region, work, id, target);
-        Notice(Loc.F("공사를 시작한다: {0}", WorkName(world, city, work, def, target)));
-        GameAudio.Play("handleCoins1", -6f, 100);
+        string success = Loc.F("공사를 시작한다: {0}", WorkName(world, city, work, def, target));
+        ShowCityOrder(_run!.CityBuild(_region, work, id, target), success, "handleCoins1", -6f);
         return true;
     }
 
@@ -637,8 +653,8 @@ public partial class CityPanel : Panel
         {
             case Key.Enter or Key.KpEnter:
             {
-                _run!.CityAppoint(_region, id, -1, hireClerk: true);
-                Notice(Loc.F("{0} 자리에 고을 아전을 들인다", world.OfficeList[office].Names.Local()));
+                ShowCityOrder(_run!.CityAppoint(_region, id, -1, hireClerk: true),
+                    Loc.F("{0} 자리에 고을 아전을 들인다", world.OfficeList[office].Names.Local()));
                 return true;
             }
 
@@ -651,8 +667,8 @@ public partial class CityPanel : Panel
                     return true;
                 }
 
-                _run!.CityAppoint(_region, id, next.Id, hireClerk: false);
-                Notice(Loc.F("{0}에게 {1} 자리를 맡긴다", next.Shown(), world.OfficeList[office].Names.Local()));
+                ShowCityOrder(_run!.CityAppoint(_region, id, next.Id, hireClerk: false),
+                    Loc.F("{0}에게 {1} 자리를 맡긴다", next.Shown(), world.OfficeList[office].Names.Local()));
                 return true;
             }
 
@@ -662,8 +678,8 @@ public partial class CityPanel : Panel
                     return true;
                 }
 
-                _run!.CityAppoint(_region, id, -1, hireClerk: false);
-                Notice(Loc.F("{0} 자리를 비운다", world.OfficeList[office].Names.Local()));
+                ShowCityOrder(_run!.CityAppoint(_region, id, -1, hireClerk: false),
+                    Loc.F("{0} 자리를 비운다", world.OfficeList[office].Names.Local()));
                 return true;
             default:
                 return false;
@@ -742,8 +758,7 @@ public partial class CityPanel : Panel
                 return true;
             }
 
-            _run!.CityTax(_region, def.Id, level);
-            Notice(Loc.F("{0}: {1}단 ({2})", def.Names.Local(), level, Rate(def, level)));
+            ShowCityOrder(_run!.CityTax(_region, def.Id, level), Loc.F("{0}: {1}단 ({2})", def.Names.Local(), level, Rate(def, level)));
             return true;
         }
 
@@ -760,9 +775,9 @@ public partial class CityPanel : Panel
             return true;
         }
 
-        _run!.CityPolicy(_region, world.PolicyList[row].Id, on);
-        Notice(on ? Loc.F("시책을 편다: {0}", world.PolicyList[row].Names.Local()) : Loc.F("시책을 거둔다: {0}", world.PolicyList[row].Names.Local()));
-        GameAudio.Play("bookFlip1", -8f, 100);
+        PolicyDef policy = world.PolicyList[row];
+        ShowCityOrder(_run!.CityPolicy(_region, policy.Id, on),
+            on ? Loc.F("시책을 편다: {0}", policy.Names.Local()) : Loc.F("시책을 거둔다: {0}", policy.Names.Local()), "bookFlip1");
         return true;
     }
 
@@ -817,9 +832,8 @@ public partial class CityPanel : Panel
             return true;
         }
 
-        _run!.CityGuild(_region, world.GuildList[def].Id, action.Value);
         string name = world.GuildList[def].Names.Local();
-        Notice(action switch
+        ShowCityOrder(_run!.CityGuild(_region, world.GuildList[def].Id, action.Value), action switch
         {
             GuildAction.Charter => Loc.F("{0}에 특허장을 내린다", name),
             GuildAction.Revoke => Loc.F("{0}의 특허를 거둔다", name),
@@ -844,9 +858,8 @@ public partial class CityPanel : Panel
                 return true;
             }
 
-            _run!.CityHouse(_region, id, HouseAction.Seize);
-            Notice(Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.MaterialQuantity(house.Hoarded)));
-            GameAudio.Play("bookFlip1", -8f, 100);
+            string success = Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.MaterialQuantity(house.Hoarded));
+            ShowCityOrder(_run!.CityHouse(_region, id, HouseAction.Seize), success, "bookFlip1");
             return true;
         }
 
@@ -863,9 +876,8 @@ public partial class CityPanel : Panel
             return true;
         }
 
-        _run!.CityHouse(_region, id, HouseAction.Levy);
-        Notice(Loc.F("{0}에 은 {1}을 부과한다", name, HouseLevySilver(house)));
-        GameAudio.Play("handleCoins1", -6f, 100);
+        string levy = Loc.F("{0}에 은 {1}을 부과한다", name, HouseLevySilver(house));
+        ShowCityOrder(_run!.CityHouse(_region, id, HouseAction.Levy), levy, "handleCoins1", -6f);
         return true;
     }
 

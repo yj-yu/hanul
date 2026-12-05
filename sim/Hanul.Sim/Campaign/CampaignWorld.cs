@@ -1166,6 +1166,8 @@ public sealed partial class CampaignWorld : SimWorld
         }
         _events.Clear();
         RestoreMarketMovementNews();
+        _appliedCityOrders.Clear();
+        _cityOrderTick = -1;
     }
 
     protected override void Apply(SimCommand command)
@@ -1550,7 +1552,7 @@ public sealed partial class CampaignWorld : SimWorld
                 FaceBandits(face);
                 break;
             case SetTollCommand toll:
-                SetToll(toll);
+                RecordCityOrder(toll, SetToll(toll));
                 break;
             case PostRewardCommand reward:
                 PostReward(reward);
@@ -1663,41 +1665,41 @@ public sealed partial class CampaignWorld : SimWorld
                 PromoteCommoner(promote);
                 break;
             case CityBuildCommand cityBuild:
-                CityBuild(cityBuild);
+                RecordCityOrder(cityBuild, CityBuild(cityBuild));
                 _cityDirty = true;
                 break;
             case CityCancelCommand cityCancel:
-                CityCancel(cityCancel);
+                RecordCityOrder(cityCancel, CityCancel(cityCancel));
                 _cityDirty = true;
                 break;
             case CityAppointCommand cityAppoint:
-                CityAppoint(cityAppoint);
+                RecordCityOrder(cityAppoint, CityAppoint(cityAppoint));
                 _cityDirty = true;
                 break;
             case CityPolicyCommand cityPolicy:
-                CityPolicy(cityPolicy);
+                RecordCityOrder(cityPolicy, CityPolicy(cityPolicy));
                 _cityDirty = true;
                 break;
             case CityTaxCommand cityTax:
-                CityTax(cityTax);
+                RecordCityOrder(cityTax, CityTax(cityTax));
                 break;
             case CityRunCommand cityRun:
-                CityRun(cityRun);
+                RecordCityOrder(cityRun, CityRun(cityRun));
                 _cityDirty = true;
                 break;
             case CityFundCommand cityFund:
-                CityFund(cityFund);
+                RecordCityOrder(cityFund, CityFund(cityFund));
                 _cityDirty = true;
                 break;
             case CityGuildCommand cityGuild:
-                CityGuildOrder(cityGuild);
+                RecordCityOrder(cityGuild, CityGuildOrder(cityGuild));
                 _cityDirty = true;
                 break;
             case RecordMarketHouseCommand houseLedger:
                 RecordMarketHouse(houseLedger);
                 break;
             case CityHouseCommand cityHouse:
-                CityHouseOrder(cityHouse);
+                RecordCityOrder(cityHouse, CityHouseOrder(cityHouse));
                 _cityDirty = true;
                 break;
             case ManorPolicyCommand policy:

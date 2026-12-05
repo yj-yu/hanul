@@ -136,15 +136,14 @@ public partial class CityPanel
         }
         else if (rate != current)
         {
-            _run!.SetRoadToll(index, rate);
-            _run.StepOnce();
-            _gateDraft = null;
-            _gateForecast = null;
-            if (way.Toll == rate)
+            CityOrderResult result = _run!.SetRoadToll(index, rate);
+            if (result != CityOrderResult.BattlePending)
             {
-                Notice(rate == 0 ? Loc.T("관문을 거뒀다.") : Loc.F("관문세를 {0}단으로 정했다.", rate));
-                GameAudio.Play("bookFlip1", -8f, 100);
+                _gateDraft = null;
+                _gateForecast = null;
             }
+            ShowCityOrder(result, rate == 0 ? Loc.T("관문을 거뒀다.") : Loc.F("관문세를 {0}단으로 정했다.", rate), "bookFlip1");
+            return true;
         }
 
         Refresh();
