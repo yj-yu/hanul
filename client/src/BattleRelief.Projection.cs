@@ -149,7 +149,7 @@ public partial class BattleRelief
         {
             distance = viewHeight * 0.5f / LensHalfFovTangent;
             _perspectiveInverseDistance = 1f / distance;
-            float fieldReach = (_groundStride - 1) * BattleScene.PixelsPerTile * 1.42f * _depthTowardCamera;
+            float fieldReach = _terrainHorizontalReach * _depthTowardCamera;
             _camera.SetPerspective(fov, Mathf.Max(0.15f, distance * 0.006f), distance + fieldReach + 2f * ReliefMargin);
             SetDistanceFog();
         }

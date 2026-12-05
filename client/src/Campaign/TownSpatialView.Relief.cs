@@ -440,7 +440,12 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        _ground.Mesh = ReliefSurface(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+        ArrayMesh mesh = ReliefSurface(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+        if (relief.MountainPass)
+        {
+            AddMountainApron(mesh, material, relief, start, end, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+        }
+        _ground.Mesh = mesh;
 
         float ChannelColumn(float centre, float span, int column)
         {
@@ -455,6 +460,59 @@ internal sealed partial class TownSpatialView
             }
             return Mathf.Lerp(centre + span, end.X, (across - channelSteps) / (float)eastSteps);
         }
+    }
+
+    private static void AddMountainApron(ArrayMesh mesh, Material material, FieldRelief relief,
+        Vector2 start, Vector2 end, int columns, int rows, Vector3[] inner, Vector3[] innerNormals,
+        Vector2[] innerUv, Color[]? innerCover)
+    {
+        // Continue the same height field with coarse, widening bands. The first band shares the exact terrain edge.
+        ReadOnlySpan<float> bands = [0f, 36f, 89f, 169f, 282f, 438f, 650f, 960f];
+        int rimWidth = 2 * (columns + rows - 2) + 1;
+        var edge = new int[rimWidth];
+        int cursor = 0;
+        for (int x = columns - 1; x >= 0; x--)
+            edge[cursor++] = x;
+        for (int y = 1; y < rows; y++)
+            edge[cursor++] = y * columns;
+        for (int x = 1; x < columns; x++)
+            edge[cursor++] = (rows - 1) * columns + x;
+        for (int y = rows - 2; y >= 0; y--)
+            edge[cursor++] = y * columns + columns - 1;
+
+        var positions = new Vector3[bands.Length * rimWidth];
+        var normals = new Vector3[positions.Length];
+        var uvs = new Vector2[positions.Length];
+        var cover = innerCover is null ? null : new Color[positions.Length];
+        Vector2 centre = (start + end) * 0.5f;
+        Vector2 half = (end - start) * 0.5f;
+        for (int col = 0; col < rimWidth; col++)
+        {
+            int source = edge[col];
+            Vector2 point = innerUv[source];
+            float across = point.Y - relief.TrailY(point.X) + MountainTrailRow;
+            Vector2 direction = (new Vector2(point.X, across) - centre) / half;
+            positions[col] = inner[source];
+            normals[col] = innerNormals[source];
+            uvs[col] = point;
+            if (cover is not null)
+                cover[col] = innerCover![source];
+
+            for (int row = 1; row < bands.Length; row++)
+            {
+                int index = row * rimWidth + col;
+                Vector2 at = new Vector2(point.X, across) + direction * bands[row];
+                at.Y += relief.TrailY(at.X) - MountainTrailRow;
+                positions[index] = Spatial(at, relief.Height(at));
+                uvs[index] = at;
+                float slopeX = relief.Height(at + Vector2.Right * 7f) - relief.Height(at - Vector2.Right * 7f);
+                float slopeZ = relief.Height(at + Vector2.Down * 7f) - relief.Height(at - Vector2.Down * 7f);
+                normals[index] = new Vector3(-slopeX, 14f, -slopeZ / DepthScale).Normalized();
+                if (cover is not null)
+                    cover[index] = new Color(0f, relief.SeasonExposure(at), 0f);
+            }
+        }
+        ReliefSurface(material, rimWidth, bands.Length, positions, normals, uvs, cover, mesh);
     }
 
     private static List<int> FieldSurfaceSamples(float start, float end, float playableEnd, int count)
@@ -492,7 +550,7 @@ internal sealed partial class TownSpatialView
     }
 
     private static ArrayMesh ReliefSurface(Material material, int columns, int rows, Vector3[] positions,
-        Vector3[] normals, Vector2[] uvs, Color[]? cover)
+        Vector3[] normals, Vector2[] uvs, Color[]? cover, ArrayMesh? target = null)
     {
         int strips = rows - 1;
         var indices = new int[(columns - 1) * strips * 6];
@@ -522,9 +580,9 @@ internal sealed partial class TownSpatialView
             channels[(int)Mesh.ArrayType.Color] = cover;
         }
         channels[(int)Mesh.ArrayType.Index] = indices;
-        var mesh = new ArrayMesh();
+        ArrayMesh mesh = target ?? new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, channels);
-        mesh.SurfaceSetMaterial(0, material);
+        mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, material);
         return mesh;
     }
 }

@@ -23,6 +23,7 @@ public partial class BattleRelief : Node2D
     private float _minGroundHeight;
     private float _maxGroundHeight;
     private float _terrainHorizontalReach;
+    private const float TerrainApronReach = 3.65f;
     internal float ReliefMargin => Mathf.Max(-_minGroundHeight, _maxGroundHeight);
 
     public override void _Ready()
@@ -62,8 +63,7 @@ public partial class BattleRelief : Node2D
         _terrainLook = field.Terrain;
         ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
-        // Bound horizontal rotation of the square and, on coasts, the extended ocean strip.
-        _terrainHorizontalReach = field.Size * BattleScene.PixelsPerTile * (field.Terrain == Terrain.Coast ? 3.5f : 1.42f);
+        _terrainHorizontalReach = field.Size * BattleScene.PixelsPerTile * TerrainApronReach;
         UpdateTerrainBounds();
         _terrain.MaterialOverride = material;
         material.SetShaderParameter("mesh_stretch", MeshStretch);
@@ -85,7 +85,9 @@ public partial class BattleRelief : Node2D
         _sun.LightEnergy = lighting.Strength;
         SetHamletShadowStrength(lighting);
         _environment.AmbientLightColor = lighting.Sky;
-        _environment.FogLightColor = lighting.DistanceAir(_terrainLook);
+        Color distanceAir = lighting.DistanceAir(_terrainLook);
+        _environment.FogLightColor = distanceAir;
+        material.SetShaderParameter("distance_air", distanceAir);
         SetDistanceFog();
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
@@ -262,10 +264,7 @@ public partial class BattleRelief : Node2D
             CompactTerrainVertices(indices, ref positions, ref normals, ref uv);
         }
 
-        if (field.Terrain == Terrain.Coast)
-        {
-            ExtendCoastalWater(field, heights, ref positions, ref normals, ref uv, ref indices);
-        }
+        ExtendTerrainApron(field, heights, ref positions, ref normals, ref uv, ref indices);
 
         var channels = new Godot.Collections.Array();
         channels.Resize((int)Mesh.ArrayType.Max);
@@ -280,46 +279,67 @@ public partial class BattleRelief : Node2D
         return mesh;
     }
 
-    private static void ExtendCoastalWater(Battlefield field, float[] heights, ref Vector3[] positions,
+    private static void ExtendTerrainApron(Battlefield field, float[] heights, ref Vector3[] positions,
         ref Vector3[] normals, ref Vector2[] uv, ref int[] indices)
     {
-        int middle = field.Size / 2;
-        int edge = field.At(middle, 0) == Ground.Water ? 0 : field.Size - 1;
-        for (int x = 0; x < field.Size; x++)
+        // Continue all edges (including water), preserving each border vertex without extending the simulation grid.
+        ReadOnlySpan<float> bands = [0f, 0.06f, 0.16f, 0.35f, 0.64f, 1.05f, 1.55f];
+        int size = field.Size;
+        int stride = size + 1;
+        int edge = size * 4;
+        float extent = size * BattleScene.PixelsPerTile;
+        int first = positions.Length;
+        int next = indices.Length;
+        int vertices = edge * bands.Length;
+        Array.Resize(ref positions, first + vertices);
+        Array.Resize(ref normals, first + vertices);
+        Array.Resize(ref uv, first + vertices);
+        Array.Resize(ref indices, next + edge * (bands.Length - 1) * 6);
+        for (int i = 0; i < edge; i++)
         {
-            if (field.At(x, edge) != Ground.Water)
+            int along = i % size;
+            (int x, int y) = (i / size) switch
             {
-                return;
+                0 => (size - along, 0),
+                1 => (0, along),
+                2 => (along, size),
+                _ => (size, size - along),
+            };
+            float boundaryHeight = heights[y * stride + x];
+            var point = new Vector2(x, y) * BattleScene.PixelsPerTile;
+            Vector2 direction = point * (2f / extent) - Vector2.One;
+            float dx = heights[y * stride + Math.Min(x + 1, size)] - heights[y * stride + Math.Max(x - 1, 0)];
+            float dz = heights[Math.Min(y + 1, size) * stride + x] - heights[Math.Max(y - 1, 0) * stride + x];
+            var edgeNormal = new Vector3(-dx, 2f * BattleScene.PixelsPerTile, -dz / MeshStretch).Normalized();
+            for (int band = 0; band < bands.Length; band++)
+            {
+                int index = first + band * edge + i;
+                float spread = bands[band];
+                Vector2 at = point + direction * extent * spread;
+                // Distant terrain gradually relaxes toward its base level instead of extruding grid ridges.
+                float height = Mathf.Lerp(boundaryHeight, Mathf.Min(0f, boundaryHeight),
+                    Mathf.SmoothStep(0.04f, 0.64f, spread));
+                positions[index] = RestGroundPosition(at, height);
+                normals[index] = edgeNormal.Lerp(Vector3.Up, Mathf.SmoothStep(0f, 0.16f, spread)).Normalized();
+                uv[index] = at;
             }
         }
 
-        // The simulation ends at the map edge. The rendered ocean continues on the same material.
-        float extent = field.Size * BattleScene.PixelsPerTile;
-        float boundary = edge == 0 ? 0f : extent;
-        float outer = boundary + (edge == 0 ? -extent * 1.7f : extent * 1.7f);
-        float height = heights[(edge == 0 ? 0 : field.Size) * (field.Size + 1) + middle];
-        float north = Mathf.Min(boundary, outer), south = Mathf.Max(boundary, outer);
-        int first = positions.Length;
-        int next = indices.Length;
-        Array.Resize(ref positions, first + 4);
-        Array.Resize(ref normals, first + 4);
-        Array.Resize(ref uv, first + 4);
-        Array.Resize(ref indices, next + 6);
-        uv[first] = new Vector2(-extent, north);
-        uv[first + 1] = new Vector2(extent * 2f, north);
-        uv[first + 2] = new Vector2(-extent, south);
-        uv[first + 3] = new Vector2(extent * 2f, south);
-        for (int i = first; i < first + 4; i++)
+        for (int band = 0; band < bands.Length - 1; band++)
         {
-            positions[i] = RestGroundPosition(uv[i], height);
-            normals[i] = Vector3.Up;
+            int inner = first + band * edge;
+            int outer = inner + edge;
+            for (int i = 0; i < edge; i++)
+            {
+                int neighbour = (i + 1) % edge;
+                indices[next++] = inner + i;
+                indices[next++] = inner + neighbour;
+                indices[next++] = outer + i;
+                indices[next++] = inner + neighbour;
+                indices[next++] = outer + neighbour;
+                indices[next++] = outer + i;
+            }
         }
-        indices[next] = first;
-        indices[next + 1] = first + 1;
-        indices[next + 2] = first + 2;
-        indices[next + 3] = first + 1;
-        indices[next + 4] = first + 3;
-        indices[next + 5] = first + 2;
     }
 
     private static int WriteTerrainIndices(int size, Vector3[] positions, Vector3[] normals, bool mergeFlatRows, Span<int> indices)
