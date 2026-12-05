@@ -130,7 +130,7 @@ public sealed partial class CampaignWorld
         ArgumentNullException.ThrowIfNull(house);
         int approval = MerchantClass >= 0 && CityAt(house.Home) is { } city ? city.Approval[MerchantClass] : 50;
         int trust = Math.Max(0, approval - 70) / 3 - Math.Max(0, 50 - approval) / 2;
-        int levy = (long)Day - house.LastLevyDay < LevyDays ? 10 : 0;
+        int levy = house.LevyWaitDays(Day) > 0 ? 10 : 0;
         return Math.Clamp(LoanShare + trust - levy, 10, 40);
     }
 
@@ -420,12 +420,12 @@ public sealed partial class CampaignWorld
 
             case HouseAction.Levy:
             {
-                if (Day - house.LastLevyDay < LevyDays || house.Capital <= 0)
+                long levy = house.LevyAmount;
+                if (house.LevyWaitDays(Day) > 0 || levy == 0)
                 {
                     return;
                 }
 
-                long levy = house.Capital / 5;
                 house.Capital -= levy;
                 city.Coffer += levy;
                 house.LastLevyDay = Day;

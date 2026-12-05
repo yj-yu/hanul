@@ -571,6 +571,14 @@ public sealed class CampaignCityTests
         Assert.Equal(0, house.Hoarded);
         Assert.True(city.Stock[grain] >= stock + 50_000 - 5_000);
 
+        int lastLevy = house.LastLevyDay;
+        house.Capital = 4;
+        simulation.Submit(Cmd(world, 0, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Levy }));
+        simulation.Step();
+        Assert.Equal(4, house.Capital);
+        Assert.Equal(lastLevy, house.LastLevyDay);
+
+        house.Capital = 100_000;
         long capital = house.Capital;
         long coffer = city.Coffer;
         simulation.Submit(Cmd(world, 0, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Levy }));
