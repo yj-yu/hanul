@@ -9,7 +9,8 @@ public partial class CampaignScene
 {
     private readonly record struct ClockFrame(CampaignRun Run, int Tick, string Language, int Faction, int CultureAge,
         int Level, int ActiveLevel, bool PlayerPaused, ClockHold Holds, AutoPauseKind LastStop, int Stops,
-        CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited, bool StoryShowing);
+        CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited, bool StoryShowing,
+        bool StopCardAvailable, bool MapVisible);
 
     private ClockFrame? _shownClock;
 
@@ -52,9 +53,11 @@ public partial class CampaignScene
             : -1;
         int activeLevel = clock.ActiveLevel;
         bool sleeping = clock.Running && activeLevel > clock.Level && run.Sleeping;
+        bool stopCardAvailable = CanShowStopCard(run);
+        bool mapVisible = StopMapVisible;
         var frame = new ClockFrame(run, world.Tick, Loc.Language, faction, age, clock.Level, activeLevel,
             clock.PlayerPaused, clock.Holds, clock.LastStop, clock.Stops, run.StoppedBy, sleeping,
-            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing());
+            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing(), stopCardAvailable, mapVisible);
         if (_shownClock == frame && !_timeBar.NeedsRefresh)
         {
             return;
@@ -62,8 +65,68 @@ public partial class CampaignScene
 
         _shownClock = frame;
         WorldDate date = WorldDate.Of(world, frame.Tick);
+        string reason = run.StopLine(date);
         _timeBar.Show(clock, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date, faction, age),
-            run.StopLine(), frame.Sleeping, frame.FightingElsewhere, frame.StoryShowing, delta);
+            reason, frame.Sleeping, frame.FightingElsewhere, frame.StoryShowing, delta);
+
+        string action = string.Empty;
+        Action? follow = null;
+        if (stopCardAvailable && reason.Length > 0 && run.StoppedBy is { } happening)
+        {
+            if (FindStopOffer(run, happening) is { } offer)
+            {
+                action = Loc.T("외교 제안 보기");
+                follow = () =>
+                {
+                    if (_run == run && CanShowStopCard(run) && run.Time.LastStop != AutoPauseKind.None
+                        && run.StoppedBy == happening && FindStopOffer(run, happening)?.Id == offer.Id)
+                    {
+                        OpenCourtOn("diplomacy");
+                        _court?.FocusDiplomacyOn(offer);
+                    }
+                };
+            }
+            else if (mapVisible && happening.Region >= 0 && happening.Region < world.RegionCount)
+            {
+                action = Loc.T("지도에서 보기");
+                follow = () =>
+                {
+                    if (_run == run && CanShowStopCard(run) && StopMapVisible
+                        && run.Time.LastStop != AutoPauseKind.None && run.StoppedBy == happening)
+                    {
+                        LookAtRegion(happening.Region);
+                    }
+                };
+            }
+        }
+        _timeBar.ShowAutomaticStop(run, reason, stopCardAvailable, action, follow);
+    }
+
+    private bool CanShowStopCard(CampaignRun run) =>
+        !CampaignOverlayOpen && _hudView?.NextUp?.IsOpen != true && run.AwaitingBattle is null;
+
+    private bool StopMapVisible => _townView is not { Active: true } && _fieldView is not { Active: true, Visible: true };
+
+    private static DiplomaticOffer? FindStopOffer(CampaignRun run, CampaignEvent happening)
+    {
+        int receiver = run.ViewFaction;
+        if (!run.RulesCourt || receiver < 0 || happening.Value != receiver)
+        {
+            return null;
+        }
+
+        DiplomaticAction? action = happening.Kind switch
+        {
+            CampaignEventKind.PeaceOffered => DiplomaticAction.OfferPeace,
+            CampaignEventKind.AllianceOffered => DiplomaticAction.ProposeAlliance,
+            CampaignEventKind.RansomOffered => DiplomaticAction.Ransom,
+            CampaignEventKind.TermsDemanded => happening.CharacterA >= 0
+                ? DiplomaticAction.DemandCession : DiplomaticAction.DemandTribute,
+            _ => null,
+        };
+        return action is null ? null : run.World.Offers.FirstOrDefault(offer => offer.From == happening.Faction && offer.To == receiver
+            && offer.Action == action && offer.ExpiresDay > run.World.Day
+            && (action != DiplomaticAction.Ransom || offer.Character == happening.CharacterA));
     }
 
     /// <summary>The tooltip's era lines: the age of strife, the year of this war, the month, and the age the realm's culture stands in.</summary>

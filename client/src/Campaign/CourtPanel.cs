@@ -120,6 +120,8 @@ public partial class CourtPanel : Panel
     /// <summary>The army whose bands the mercenary page shows; the scene sets it to the selected army each frame.</summary>
     public int ArmyId { get; set; } = -1;
 
+    private int _focusedOffer = -1;
+
     /// <summary>The person under the cursor, if any.</summary>
     public Character? Selected => _selected >= 0 && _selected < _rows.Count ? _rows[_selected] : null;
 
@@ -236,6 +238,7 @@ public partial class CourtPanel : Panel
             _pendingCourtOrder = null;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        _focusedOffer = -1;
         _missionBoard = missionBoard;
         _missionId = missionId;
         _accent = accent;
@@ -293,6 +296,28 @@ public partial class CourtPanel : Panel
 
         ShowPage(page);
         Move(row);
+    }
+
+    internal void FocusDiplomacyOn(DiplomaticOffer offer)
+    {
+        if (_page != Page.Diplomacy)
+        {
+            return;
+        }
+
+        if (!_courts.Contains(offer.From) && _filter is not null)
+        {
+            _filter.Clear();
+            Refresh();
+        }
+
+        int row = _courts.IndexOf(offer.From);
+        if (row >= 0)
+        {
+            _focusedOffer = offer.Id;
+            _selected = row;
+            Refresh();
+        }
     }
 
     private void ShowPage(string page)
@@ -2363,26 +2388,40 @@ public partial class CourtPanel : Panel
 
         text.Append('\n').Append(Loc.T("동맹: ")).Append(allies.Count == 0 ? Loc.T("없음") : string.Join(", ", allies))
             .Append(Loc.T(", 전쟁 중: ")).Append(enemies.Count == 0 ? Loc.T("없음") : string.Join(", ", enemies));
-        foreach (DiplomaticOffer offer in world.Offers)
+        if (OfferToAnswer(world, f, g) is { } offer)
         {
-            if (offer.From == g && offer.To == f)
+            text.Append('\n').Append(Loc.T("받은 제안: ")).Append(PeopleText.ActionName(offer.Action));
+            if (offer.Action == DiplomaticAction.Ransom)
             {
-                text.Append('\n').Append(Loc.T("받은 제안: ")).Append(PeopleText.ActionName(offer.Action));
-                if (offer.Action == DiplomaticAction.Ransom)
-                {
-                    text.Append(' ').Append(Loc.F("{0} 은 {1}", _run.PersonName(offer.Character), offer.Silver));
-                }
-                else if (offer.Silver > 0)
-                {
-                    text.Append(Loc.F(" (은 {0})", offer.Silver));
-                }
-
-                text.Append(", ").Append(Loc.F("{0}일 안에 Y 받아들임 / N 물리침, 조정의 판단: ", offer.ExpiresDay - world.Day)).Append(world.WouldAccept(offer) ? Loc.T("받을 만하다") : Loc.T("받을 이유가 없다"));
-                break;
+                text.Append(' ').Append(Loc.F("{0} 은 {1}", _run.PersonName(offer.Character), offer.Silver));
             }
+            else if (offer.Silver > 0)
+            {
+                text.Append(Loc.F(" (은 {0})", offer.Silver));
+            }
+
+            text.Append(", ").Append(Loc.F("{0}일 안에 Y 받아들임 / N 물리침, 조정의 판단: ", offer.ExpiresDay - world.Day)).Append(world.WouldAccept(offer) ? Loc.T("받을 만하다") : Loc.T("받을 이유가 없다"));
         }
 
         _detail!.Text = text.ToString();
+    }
+
+    private DiplomaticOffer? OfferToAnswer(CampaignWorld world, int receiver, int sender)
+    {
+        DiplomaticOffer? first = null;
+        foreach (DiplomaticOffer offer in world.Offers)
+        {
+            if (offer.From != sender || offer.To != receiver)
+            {
+                continue;
+            }
+            if (offer.Id == _focusedOffer)
+            {
+                return offer;
+            }
+            first ??= offer;
+        }
+        return first;
     }
 
     private bool HandleDiplomacyKey(InputEventKey key, CampaignWorld world, int f)
@@ -2494,16 +2533,7 @@ public partial class CourtPanel : Panel
                 break;
             default:
             {
-                DiplomaticOffer? offer = null;
-                foreach (DiplomaticOffer pending in world.Offers)
-                {
-                    if (pending.From == g && pending.To == f)
-                    {
-                        offer = pending;
-                        break;
-                    }
-                }
-
+                DiplomaticOffer? offer = OfferToAnswer(world, f, g);
                 if (offer is null)
                 {
                     Notice(Loc.F("{0}에서 온 제안이 없다", them));

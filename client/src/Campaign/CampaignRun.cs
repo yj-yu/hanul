@@ -276,9 +276,7 @@ public sealed partial class CampaignRun
     /// <summary>Writes an event into the chronicle, folding repeats and sorting it by topic and weight.</summary>
     private void WriteChronicle(CampaignEvent e)
     {
-        string line = Describe(e);
-        string when = Clock(e.Tick);
-        string text = line.StartsWith(when + " ", StringComparison.Ordinal) ? line[(when.Length + 1)..] : line;
+        string text = EventText(e);
         bool ours = Touches(e);
         ChronicleWeight weight = ChronicleRules.WeightOf(e.Kind);
         if (ours && e.Kind is CampaignEventKind.BattleResolved)
@@ -1841,6 +1839,13 @@ public sealed partial class CampaignRun
         }
 
         return $"{when} {line}";
+    }
+
+    private string EventText(CampaignEvent e)
+    {
+        string line = Describe(e);
+        string when = Clock(e.Tick);
+        return line.StartsWith(when + " ", StringComparison.Ordinal) ? line[(when.Length + 1)..] : line;
     }
 
     private string Describe(CampaignEvent e)
