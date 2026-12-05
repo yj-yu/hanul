@@ -164,7 +164,7 @@ public partial class PeoplePanel
                 {
                     AddSeasonalRoute(entry, run, hero, destination, CurrentDestination);
                 }
-                AddRouteChoices(entry, run, hero, destination, null, CurrentDestination, _showSailingOnly, _mapRoadSchool);
+                AddRouteChoices(entry, run, hero, destination, null, CurrentDestination, _showSailingOnly, _mapRoadSchool, visitPerson);
             }
             Button close = HotkeyButtons.Make(Loc.T(visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
             close.Pressed += () =>
@@ -301,7 +301,7 @@ public partial class PeoplePanel
 
             int origin = world.LocationOf(hero);
             int[] stops = { destination };
-            PinRoad(run, hero, origin, stops, null, _mapRoadSchool);
+            PinRoad(run, hero, origin, stops, null, _mapRoadSchool, _mapRoadVisitPerson);
             Close();
             RoadPreviewRequested?.Invoke(origin, stops);
         };
@@ -349,13 +349,17 @@ public partial class PeoplePanel
         _showContinuationOnly = _showSailingOnly = false;
     }
 
-    private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead, ContentId? school = null)
+    private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead, ContentId? school = null, int visitPerson = -1)
     {
         _pinnedRoad = (run, hero.Id, origin, stops, lead);
         if (school is { } selected)
             run.DojoVisit = new SavedDojoVisit(hero.Id, stops[^1], selected);
         else if (run.DojoVisit is { } visit && origin != visit.Region && stops[^1] != visit.Region)
             run.DojoVisit = null;
+        if (visitPerson >= 0)
+            run.FamilyVisit = new SavedFamilyVisit(hero.Id, stops[^1], visitPerson);
+        else if (run.FamilyVisit is { } family && origin != family.Region && stops[^1] != family.Region)
+            run.FamilyVisit = null;
         _queuedRoad = null;
         _queuedDestination = -1;
         StoreRoadPlan(run);
@@ -391,7 +395,7 @@ public partial class PeoplePanel
             : world.RoadItineraries(hero, destination);
 
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
-        RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null)
+        RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1)
     {
         IReadOnlyList<RoadItinerary> routes = RoadRoutes(run.World, hero, destination, sailingOnly);
         if (sailingOnly && routes.Count == 0)
@@ -496,7 +500,7 @@ public partial class PeoplePanel
                 }
 
                 int origin = run.World.LocationOf(hero);
-                PinRoad(run, hero, origin, route.Regions.ToArray(), lead, school);
+                PinRoad(run, hero, origin, route.Regions.ToArray(), lead, school, visitPerson);
                 if (wait)
                 {
                     Rebuild();
@@ -656,6 +660,10 @@ public partial class PeoplePanel
         var entry = new VBoxContainer();
         _rows!.AddChild(entry);
         Add(Loc.F("{0}까지 가는 길", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
+        if (run.FamilyVisit is { } family && family.Region == plan.Stops[^1])
+        {
+            Add(Loc.F("{0} 만나러 가는 길", PeopleText.Object(run.PersonName(family.Person))), UiPalette.Sky, wrap: true, entry: entry);
+        }
         if (run.DojoVisit is { } training && training.Region == plan.Stops[^1]
             && run.World.DojoIndexOf(training.School) is >= 0 and var school)
         {
@@ -886,6 +894,8 @@ public partial class PeoplePanel
             StopRoadEbbWait();
             if (run.DojoVisit is { } visit && plan.Stops[^1] == visit.Region)
                 run.DojoVisit = null;
+            if (run.FamilyVisit is { } familyVisit && plan.Stops[^1] == familyVisit.Region)
+                run.FamilyVisit = null;
             _pinnedRoad = null;
             _queuedRoad = null;
             _queuedDestination = -1;

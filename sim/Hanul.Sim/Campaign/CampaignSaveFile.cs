@@ -34,7 +34,8 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     IReadOnlyList<SavedBattleReview>? BattleReviews = null, IReadOnlyList<SavedArmyManeuver>? ArmyManeuvers = null,
     IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null,
     IReadOnlyDictionary<int, int>? ChronicleLocations = null,
-    IReadOnlyDictionary<int, IReadOnlyList<int>>? ChroniclePeople = null);
+    IReadOnlyDictionary<int, IReadOnlyList<int>>? ChroniclePeople = null,
+    SavedFamilyVisit? FamilyVisit = null);
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -121,6 +122,15 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// <summary>A school the player intends to visit on a pinned journey or has just reached.</summary>
 public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School);
 
+/// <summary>The relative the player intended to meet at the journey's destination.</summary>
+public readonly record struct SavedFamilyVisit(int Hero, int Region, int Person)
+{
+    public bool FitsJourney(CampaignWorld world, int heroId, CampaignRoadPlan? road) =>
+        Hero == heroId && world.IsHero(Hero) && world.CharacterById(Hero) is { IsAlive: true } hero
+        && Person != Hero && world.CharacterById(Person) is { IsAlive: true } && world.HasTown(Region)
+        && (world.LocationOf(hero) == Region && hero.TravelTo < 0 || road?.Stops[^1] == Region);
+}
+
 /// <summary>
 /// The on-disk form of a campaign in progress: a magic number, the format version, the header, the client's extras and
 /// the world's own snapshot. A world is restored by building it from the same setup and loading the snapshot into it,
@@ -128,8 +138,8 @@ public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId Sch
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain the places and people in chronicle lines.</summary>
-    public const int Version = ChroniclePeopleVersion;
+    /// <summary>The latest save envelope, which can retain a planned family visit.</summary>
+    public const int Version = FamilyVisitVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -142,6 +152,7 @@ public static class CampaignSaveFile
     private const int DojoVisitVersion = 10;
     private const int ChronicleLocationsVersion = 11;
     private const int ChroniclePeopleVersion = 12;
+    private const int FamilyVisitVersion = 13;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -160,7 +171,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.ChroniclePeople is { Count: > 0 } ? ChroniclePeopleVersion
+        int version = extras.FamilyVisit is not null ? FamilyVisitVersion
+            : extras.ChroniclePeople is { Count: > 0 } ? ChroniclePeopleVersion
             : extras.ChronicleLocations is { Count: > 0 } ? ChronicleLocationsVersion
             : extras.DojoVisit is not null ? DojoVisitVersion
             : hasSupplyRoutes ? SupplyMarchesVersion
@@ -256,7 +268,13 @@ public static class CampaignSaveFile
         }
         if (version >= ChroniclePeopleVersion)
         {
-            WriteChroniclePeople(writer, extras.ChroniclePeople!, extras.Chronicle.Count);
+            WriteChroniclePeople(writer, extras.ChroniclePeople, extras.Chronicle.Count);
+        }
+        if (extras.FamilyVisit is { } family)
+        {
+            writer.WriteInt32(family.Hero);
+            writer.WriteInt32(family.Region);
+            writer.WriteInt32(family.Person);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -309,6 +327,7 @@ public static class CampaignSaveFile
         SavedDojoVisit? dojoVisit = null;
         IReadOnlyDictionary<int, int>? chronicleLocations = null;
         IReadOnlyDictionary<int, IReadOnlyList<int>>? chroniclePeople = null;
+        SavedFamilyVisit? familyVisit = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -373,6 +392,10 @@ public static class CampaignSaveFile
             {
                 chroniclePeople = ReadChroniclePeople(reader, lines);
             }
+            if (header.Version >= FamilyVisitVersion)
+            {
+                familyVisit = new SavedFamilyVisit(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            }
             world.Load(reader);
             if (battleResults is not null)
             {
@@ -401,7 +424,8 @@ public static class CampaignSaveFile
             battleResults, battleReviews, armyManeuvers?.Where(order => ValidArmyManeuver(world, order)).ToArray(),
             supplyMarches?.Where(plan => ValidSupplyMarch(world, plan)).ToArray(),
             dojoVisit is { } visit && ValidDojoVisit(world, header.HeroId, road, visit) ? visit : null,
-            chronicleLocations, chroniclePeople), world, setup);
+            chronicleLocations, chroniclePeople,
+            familyVisit is { } family && family.FitsJourney(world, header.HeroId, road) ? family : null), world, setup);
     }
 
     private static void WriteChronicleLocations(SimWriter writer, IReadOnlyDictionary<int, int>? locations, int lines, int regions)
@@ -446,9 +470,14 @@ public static class CampaignSaveFile
         return locations;
     }
 
-    private static void WriteChroniclePeople(SimWriter writer, IReadOnlyDictionary<int, IReadOnlyList<int>> people, int lines)
+    private static void WriteChroniclePeople(SimWriter writer, IReadOnlyDictionary<int, IReadOnlyList<int>>? people, int lines)
     {
-        writer.WriteInt32(people.Count);
+        writer.WriteInt32(people?.Count ?? 0);
+        if (people is null)
+        {
+            return;
+        }
+
         foreach ((int line, IReadOnlyList<int> named) in people.OrderBy(item => item.Key))
         {
             if ((uint)line >= (uint)lines || named.Count is < 1 or > MaxChroniclePeoplePerLine || named.Any(id => id < 0))

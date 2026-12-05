@@ -137,8 +137,48 @@ public partial class CampaignScene
             }, Identity: $"dojo:{hero.Id}:{hall.Id}"));
         }
 
+        AddFamilyVisitArrival(run, hero);
         DailyNeedsNextUp(run, hero, group);
     }
+
+    private void AddFamilyVisitArrival(CampaignRun run, Character hero)
+    {
+        if (FamilyVisitHere(run, hero) is not { } visit || World.CharacterById(visit.Person) is not { } person)
+        {
+            return;
+        }
+
+        bool present = run.StationaryTownOf(person) == visit.Region;
+        bool canSpeak = present && run.ContactWith(hero, person) == CampaignRun.PersonContact.Town;
+        string text = canSpeak ? Loc.F("{0} 만나기", PeopleText.Object(person.Shown()))
+            : present ? Loc.F("{0}의 성장 기록 보기", person.Shown())
+            : Loc.F("{0} 지금 이 고을에 없다", PeopleText.Topic(person.Shown()));
+        _nextUp.Add(new NextUpItem(Loc.T("가족"), canSpeak ? "heart" : "book", text, () =>
+        {
+            if (_run != run || run.Hero != hero || CampaignOverlayOpen || FamilyVisitHere(run, hero) != visit)
+            {
+                return;
+            }
+
+            if (run.ContactWith(hero, person) == CampaignRun.PersonContact.Town)
+            {
+                OpenActionMenu(person.Id);
+                run.FamilyVisit = null;
+            }
+            else
+            {
+                OpenPeople();
+                _peoplePanel?.ShowFamily(person.Id);
+                if (run.StationaryTownOf(person) == visit.Region)
+                    run.FamilyVisit = null;
+            }
+        }, Identity: $"family-visit:{hero.Id}:{person.Id}:{visit.Region}:{present}:{canSpeak}"));
+    }
+
+    private SavedFamilyVisit? FamilyVisitHere(CampaignRun run, Character hero) =>
+        !WalkingField && _townView is not { Active: true, InnOpen: true } && run.AwaitingBattle is null
+        && run.FamilyVisit is { } visit && visit.Hero == hero.Id && run.StationaryTownOf(hero) == visit.Region
+        && World.CharacterById(visit.Person) is { IsAlive: true } ? visit : null;
 
     private void DailyNeedsNextUp(CampaignRun run, Character hero, string group)
     {
