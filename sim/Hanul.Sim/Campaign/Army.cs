@@ -204,6 +204,9 @@ public sealed class Army
     }
 }
 
+/// <summary>The current supply available to a unit if it camps in a region.</summary>
+public readonly record struct ArmyCampSupply(int Region, bool IsLocal, Fix64 RationsAvailable);
+
 /// <summary>Expected arrival and food charges along a fixed march, before any resupply.</summary>
 public readonly record struct ArmyMarchForecast(int ArrivalTick, Fix64 RationsNeeded, int? FirstShortfallTick);
 

@@ -51,12 +51,13 @@ public sealed partial class CampaignHud : Control
     private ColorRect? _infoHeaderRule;
     private int _infoTitleExtra;
     private float _infoBodyHeight;
-    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions, bool FollowAction)? _infoLayout;
+    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions, bool FollowAction, bool SupplyAction)? _infoLayout;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
     private VBoxContainer? _localActions;
     private Button? _followAction;
+    private Button? _supplyAction;
     private (int Army, int Traveller, int Region)? _infoSubject;
     private GridContainer? _statGrid;
     private Label? _hash;
@@ -114,6 +115,7 @@ public sealed partial class CampaignHud : Control
     internal event Action? TechniquePressed;
 
     internal event Action? DefensiveFightPressed;
+    internal event Action? SupplyPressed;
 
     /// <summary>Raised when the encounter card's "let the AI fight" button is pressed.</summary>
     public event Action? AutoPressed;
@@ -195,6 +197,12 @@ public sealed partial class CampaignHud : Control
         info.AddChild(_followAction);
         _followAction.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
         _followAction.Hide();
+        _supplyAction = HotkeyButtons.Make(Loc.T("보급 확인"), "food");
+        _supplyAction.Name = "ArmySupplyAction";
+        _supplyAction.Pressed += () => SupplyPressed?.Invoke();
+        info.AddChild(_supplyAction);
+        _supplyAction.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
+        _supplyAction.Hide();
 
         // Keep the world visible: two recent headlines in a compact activity feed.
         // The full history is still one click or Z away.
@@ -417,7 +425,7 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
     public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats,
-        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction)
+        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction, bool supplyAction)
     {
         ArgumentNullException.ThrowIfNull(stats);
         if (_infoTitle!.Text != title)
@@ -474,9 +482,11 @@ public sealed partial class CampaignHud : Control
             _followAction.TooltipText = followAction + "  [F]";
         }
 
-        float footer = localActions ? 44f : followAction is not null ? 25f : 7f;
+        bool follow = followAction is not null;
+        int rows = localActions ? 2 : (follow ? 1 : 0) + (supplyAction ? 1 : 0);
+        float footer = rows switch { 2 => 44f, 1 => 25f, _ => 7f };
         float bodyHeight = Mathf.Min(_infoBodyHeight, InfoHeight - top - footer);
-        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions, followAction is not null);
+        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions, follow, supplyAction);
         if (_infoLayout != layout)
         {
             _infoLayout = layout;
@@ -490,11 +500,13 @@ public sealed partial class CampaignHud : Control
             _infoScroll.Size = new Vector2(InfoWidth - 18, bodyHeight);
             _infoScroll.Visible = bodyHeight > 0f;
             _infoFooterRule!.Position = new Vector2(8, height - footer);
-            _infoFooterRule.Visible = localActions || followAction is not null;
+            _infoFooterRule.Visible = rows > 0;
             _localActions!.Position = new Vector2(8, height - footer + 4f);
             _localActions.Visible = localActions;
             _followAction!.Position = _localActions.Position;
-            _followAction.Visible = followAction is not null;
+            _followAction.Visible = follow;
+            _supplyAction!.Position = _localActions.Position + new Vector2(0, follow ? 19 : 0);
+            _supplyAction.Visible = supplyAction;
         }
         if (_infoSubject != subject)
         {

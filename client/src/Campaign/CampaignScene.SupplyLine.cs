@@ -11,10 +11,14 @@ public partial class CampaignScene
 
     private void OpenSupplyLine()
     {
-        if (_run is null || _run.AwaitingBattle is not null || _hudLayer is null)
+        if (CampaignOverlayOpen || _run is not { AwaitingBattle: null, AutoResolvingBattle: null } run || _hudLayer is null)
         {
             return;
         }
+
+        int armyId = _selectedArmy >= 0 ? _selectedArmy : run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1;
+        if (World.ArmyById(armyId) is not { } army || !run.CanReadArmySupplyLine(army))
+            return;
 
         if (_supplyLineCard is null)
         {
@@ -29,7 +33,7 @@ public partial class CampaignScene
         }
 
         _supplyLineCard.Close();
-        _supplyLineArmy = _selectedArmy >= 0 ? _selectedArmy : _run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1;
+        _supplyLineArmy = armyId;
         _explorePanel?.DismissArrival();
         _supplyLineCard.Open(SupplyLineChoices);
     }
@@ -45,45 +49,93 @@ public partial class CampaignScene
             : null;
         if (World.ArmyById(_supplyLineArmy) is not { } army || !run.CanReadArmySupplyLine(army))
         {
-            return (title, receiptStatus ?? Loc.T("직접 지휘하는 외지 주둔군을 고른다."), new[] { close });
+            return (title, receiptStatus ?? Loc.T("보급을 확인할 부대를 고르세요."), new[] { close });
         }
 
-        string camp = Loc.F("{0}, 군량 {1:0.#}일분", run.RegionName(army.Node), army.Food.ToDouble());
-        City? supplier = World.SupplyDepotOf(army);
-        DoorChoice wait = run.ArmySupplyWaitDue(army.Id) is not null
-            ? new DoorChoice(Loc.T("대기 취소"), null, run.CancelArmySupplyWait, KeepOpen: true)
-            : new DoorChoice(Loc.T("자정 보급 기다리기"), supplier is null
-                ? Loc.T("지금 열린 보급선이 없다.")
-                : army.Food.FloorToInt() >= CampaignWorld.MaxFoodDays - 1 ? Loc.T("지금은 필요한 군량이 가득하다.") : null,
-                () =>
+        int camp = CampaignRun.ArmySupplyCamp(army);
+        string campName = run.RegionName(camp);
+        string position = army.Node >= 0
+            ? Loc.F("{0}, 군량 {1:0.#}일분", campName, army.Food.ToDouble())
+            : Loc.F("다음 고을 {0}, 군량 {1:0.#}일분", campName, army.Food.ToDouble());
+        ArmyCampSupply? source = World.SupplyAtArmyCamp(army, camp);
+        int depot = source switch
+        {
+            { IsLocal: false } market => market.Region,
+            null => World.LinksOf(camp)
+                .Where(region => World.Regions[region].Owner == army.Faction && World.CityAt(region) is not null)
+                .DefaultIfEmpty(-1).Min(),
+            _ => -1,
+        };
+        var choices = new List<DoorChoice>();
+        string sourceStatus = source switch
+        {
+            { IsLocal: true } local => Loc.F("고을 창고에 군량 {0:0.##}일분", local.RationsAvailable.ToDouble()),
+            { } market => Loc.F("{0} 장터에서 살 수 있는 군량 {1:0.##}일분",
+                run.RegionName(market.Region), market.RationsAvailable.ToDouble()),
+            null when depot >= 0 => Loc.F("직전 장부, {0}에서 보급 중단", run.RegionName(depot)),
+            null => Loc.T("인접한 아군 장터가 없다."),
+        };
+        string? notice = receiptStatus ?? (run.ArmySupplyWaitDue(army.Id) is int due
+            ? Loc.F("{0} 장부를 기다리는 중", run.Clock(due)) : null);
+
+        if (run.IsWaitingAtArmyCamp(army))
+        {
+            if (run.ArmySupplyWaitDue(army.Id) is not null)
+            {
+                choices.Add(new DoorChoice(Loc.T("대기 취소"), null, run.CancelArmySupplyWait, KeepOpen: true));
+            }
+            else if (run.ArmySupplyWaitBlock(army) is { } blocked)
+            {
+                notice ??= blocked;
+            }
+            else
+            {
+                choices.Add(new DoorChoice(Loc.T("자정 보급 기다리기"), null, () =>
                 {
                     if (!run.WaitForArmySupply(army.Id))
-                    {
                         card.Notice(Loc.T("보급 상황이 달라졌다."));
-                    }
-                }, KeepOpen: true);
-        string? waitStatus = receiptStatus ?? (run.ArmySupplyWaitDue(army.Id) is int due
-            ? Loc.F("{0} 장부를 기다리는 중", run.Clock(due)) : null);
-        int depot = supplier?.Region ?? World.LinksOf(army.Node)
-            .Where(region => World.Regions[region].Owner == army.Faction && World.CityAt(region) is not null)
-            .DefaultIfEmpty(-1).Min();
-        if (depot < 0)
+                }, KeepOpen: true));
+            }
+        }
+        else if (run.PendingArmyManeuver(army.Id) is { Kind: SavedArmyManeuverKind.Halt })
         {
-            string noDepot = camp + "\n" + Loc.T("인접한 아군 장터가 없다.");
-            return (title, waitStatus is null ? noDepot : noDepot + "\n" + waitStatus, new[] { wait, close });
+            notice ??= Loc.T("정지 명령이 대기 중입니다.");
+        }
+        else if (army.Node < 0 && run.PendingArmyManeuver(army.Id) is not null)
+        {
+            notice ??= Loc.T("대기 중인 명령에 따라 다음 정차지가 달라질 수 있습니다.");
+        }
+        else if (source is { RationsAvailable.Sign: > 0 })
+        {
+            choices.Add(new DoorChoice(Loc.F("{0}에서 보급을 위해 정지", campName), null,
+                () => HaltAtSupplyCamp(run, army.Id, camp), KeepOpen: true));
         }
 
-        string depotName = run.RegionName(depot);
-        string ledger = supplier is not null
-            ? Loc.F("직전 장부, {0}에서 보급 가능", depotName)
-            : Loc.F("직전 장부, {0}에서 보급 중단", depotName);
-        string presence = waitStatus ?? ObservedSupplyPresence(run, depot, army.Faction, supplier is not null);
-        var focus = new DoorChoice(Loc.F("지도에서 {0} 보기", depotName), null, () =>
+        if (depot >= 0)
         {
-            card.Close();
-            LookAtRegion(depot);
-        });
-        return (title, $"{camp}\n{ledger}\n{presence}", new[] { wait, focus, close });
+            notice ??= ObservedSupplyPresence(run, depot, army.Faction, ledgerOpen: source is not null);
+            choices.Add(new DoorChoice(Loc.F("지도에서 {0} 보기", run.RegionName(depot)), null, () => LookAtRegion(depot)));
+        }
+
+        choices.Add(close);
+        string body = $"{position}\n{sourceStatus}";
+        return (title, notice is null ? body : $"{body}\n{notice}", choices);
+    }
+
+    private void HaltAtSupplyCamp(CampaignRun run, int armyId, int camp)
+    {
+        if (_run == run && run.AwaitingBattle is null && run.AutoResolvingBattle is null
+            && World.ArmyById(armyId) is { } army && run.CanReadArmySupplyLine(army)
+            && (army.Node >= 0 || run.PendingArmyManeuver(army.Id) is null)
+            && CampaignRun.ArmySupplyCamp(army) == camp && World.SupplyAtArmyCamp(army, camp) is { RationsAvailable.Sign: > 0 })
+        {
+            run.Halt(armyId);
+            _supplyLineCard!.Close();
+        }
+        else
+        {
+            _supplyLineCard!.Notice(Loc.T("보급 상황이 달라졌다."));
+        }
     }
 
     private string ObservedSupplyPresence(CampaignRun run, int depot, int faction, bool ledgerOpen)
