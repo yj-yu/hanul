@@ -70,10 +70,14 @@ public partial class BattleScene
             Button progress = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
             progress.Name = $"{sector}AssaultProgress";
             progress.Alignment = HorizontalAlignment.Left;
-            progress.TooltipText = sector == SiegeSector.Gate
-                ? Loc.T("클릭하면 성문에 접근하거나 진입 중인 부대를 모두 선택합니다.")
-                : Loc.T("클릭하면 이 성벽을 우회 중인 부대를 모두 선택합니다.");
-            progress.Pressed += () => SelectAssaultSquads(sector);
+            progress.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            progress.Pressed += () =>
+            {
+                if (LocalSide == 1)
+                    SelectSectorReserve(sector);
+                else
+                    SelectAssaultSquads(sector);
+            };
             progress.Hide();
             _assaultProgressButtons[(int)sector] = progress;
             column.AddChild(progress);
@@ -342,8 +346,6 @@ public partial class BattleScene
 
         if (defending)
         {
-            foreach (Button progress in _assaultProgressButtons)
-                progress.Hide();
             UpdateReliefOverview(newBattle);
         }
         else
@@ -406,6 +408,9 @@ public partial class BattleScene
         if (!progress.Visible)
             return;
 
+        progress.TooltipText = gate ? Loc.T("클릭하면 성문에 접근하거나 진입 중인 부대를 모두 선택합니다.")
+            : Loc.T("클릭하면 이 성벽을 우회 중인 부대를 모두 선택합니다.");
+
         if (gate)
         {
             progress.Text = World.GateStands ? Loc.F("접근 {0}개, 성문 앞 {1}개", approaching, waiting)
@@ -449,22 +454,24 @@ public partial class BattleScene
         _selectedSquads.UnionWith(assault.Select(squad => squad.Id));
         _siegeSector = sector;
         _swallowLeft = true;
-        if (_commandMode)
-        {
-            Squad closest = assault.OrderBy(squad => FixVec2.DistanceSquared(squad.Anchor, _siegeManeuvers[squad.Id].Engine?.Dock ?? World.GateCentre))
-                .ThenBy(squad => squad.Id).First();
-            Vector2 point = ToPixels(closest.Anchor);
-            if (!BattleRenderBounds().HasPoint(PresentedBattleFoot(point)))
-            {
-                EndBattleCameraDrag();
-                _zoomAnchor = null;
-                _commandCam = ClampToField(point);
-            }
-        }
+        Squad closest = assault.OrderBy(squad => FixVec2.DistanceSquared(squad.Anchor, _siegeManeuvers[squad.Id].Engine?.Dock ?? World.GateCentre))
+            .ThenBy(squad => squad.Id).First();
+        FocusOffscreenSiegeSquad(closest);
         _lastOrder = sector == SiegeSector.Gate ? Loc.F("성문 돌파 부대 {0}개 선택", assault.Length)
             : Loc.F("{0} 우회 부대 {1}개 선택", SiegeSectorName(sector), assault.Length);
         UpdateOrderBar();
         UpdateSiegePanel();
+    }
+
+    private void FocusOffscreenSiegeSquad(Squad squad)
+    {
+        Vector2 point = ToPixels(squad.Anchor);
+        if (!_commandMode || BattleRenderBounds().HasPoint(PresentedBattleFoot(point)))
+            return;
+
+        EndBattleCameraDrag();
+        _zoomAnchor = null;
+        _commandCam = ClampToField(point);
     }
 
     private void UpdateGateBracePanel(bool show, bool canOrder, List<Squad> selected)
