@@ -32,7 +32,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
     IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null,
     IReadOnlyList<SavedBattleReview>? BattleReviews = null, IReadOnlyList<SavedArmyManeuver>? ArmyManeuvers = null,
-    IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null);
+    IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null);
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -116,6 +116,9 @@ public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From,
 /// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
 public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1);
 
+/// <summary>A school the player intends to visit on a pinned journey or has just reached.</summary>
+public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School);
+
 /// <summary>
 /// The on-disk form of a campaign in progress: a magic number, the format version, the header, the client's extras and
 /// the world's own snapshot. A world is restored by building it from the same setup and loading the snapshot into it,
@@ -123,8 +126,8 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain routes interrupted by supply stops.</summary>
-    public const int Version = SupplyMarchesVersion;
+    /// <summary>The latest save envelope, which can retain a planned school visit.</summary>
+    public const int Version = DojoVisitVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -134,6 +137,7 @@ public static class CampaignSaveFile
     private const int BattleReviewsVersion = 7;
     private const int ArmyManeuversVersion = 8;
     private const int SupplyMarchesVersion = 9;
+    private const int DojoVisitVersion = 10;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -151,7 +155,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = hasSupplyRoutes ? SupplyMarchesVersion
+        int version = extras.DojoVisit is not null ? DojoVisitVersion
+            : hasSupplyRoutes ? SupplyMarchesVersion
             : extras.ArmyManeuvers is { Count: > 0 } ? ArmyManeuversVersion
             : extras.BattleReviews is { Count: > 0 } ? BattleReviewsVersion
             : extras.BattleResults is { Count: > 0 } ? BattleResultsVersion
@@ -228,6 +233,12 @@ public static class CampaignSaveFile
         {
             WriteSupplyMarches(writer, extras.SupplyMarches ?? Array.Empty<SavedSupplyMarch>());
         }
+        if (extras.DojoVisit is { } visit)
+        {
+            writer.WriteInt32(visit.Hero);
+            writer.WriteInt32(visit.Region);
+            writer.WriteString(visit.School.ToString());
+        }
         world.Save(writer);
         return writer.ToArray();
     }
@@ -276,6 +287,7 @@ public static class CampaignSaveFile
         List<SavedBattleReview>? battleReviews = null;
         List<SavedArmyManeuver>? armyManeuvers = null;
         List<SavedSupplyMarch>? supplyMarches = null;
+        SavedDojoVisit? dojoVisit = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -323,6 +335,15 @@ public static class CampaignSaveFile
                 supplyMarches = ReadSupplyMarches(reader);
             }
 
+            if (header.Version >= DojoVisitVersion)
+            {
+                int hero = reader.ReadInt32();
+                int region = reader.ReadInt32();
+                if (!ContentId.TryParse(reader.ReadString(), out ContentId dojo))
+                    throw new InvalidDataException("The save has an invalid school identifier.");
+                dojoVisit = new SavedDojoVisit(hero, region, dojo);
+            }
+
             world.Load(reader);
             if (battleResults is not null)
             {
@@ -346,9 +367,11 @@ public static class CampaignSaveFile
             battleReviews = battleReviews.Where(report => ValidBattleReview(world, report) && seen.Add(report.BattleId))
                 .OrderBy(report => report.Tick).ToList();
         }
-        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations,
+        CampaignRoadPlan? road = ValidateRoadPlan(world, plan);
+        return (header, new CampaignSaveExtras(chronicle, battles, road, annalsRunId, relief, conversations,
             battleResults, battleReviews, armyManeuvers?.Where(order => ValidArmyManeuver(world, order)).ToArray(),
-            supplyMarches?.Where(plan => ValidSupplyMarch(world, plan)).ToArray()), world, setup);
+            supplyMarches?.Where(plan => ValidSupplyMarch(world, plan)).ToArray(),
+            dojoVisit is { } visit && ValidDojoVisit(world, header.HeroId, road, visit) ? visit : null), world, setup);
     }
 
     private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
@@ -775,6 +798,12 @@ public static class CampaignSaveFile
             ? plan with { NextDestination = -1 }
             : plan;
     }
+    private static bool ValidDojoVisit(CampaignWorld world, int heroId, CampaignRoadPlan? road, SavedDojoVisit visit) =>
+        visit.Hero == heroId && world.IsHero(heroId) && world.CharacterById(heroId) is { IsAlive: true } hero
+        && (uint)visit.Region < (uint)world.RegionCount
+        && (world.LocationOf(hero) == visit.Region || road?.Stops[^1] == visit.Region)
+        && world.DojoIndexOf(visit.School) is >= 0 and var dojo && world.DojosAt(visit.Region).Contains(dojo);
+
     private static CampaignSaveHeader ReadHeader(SimReader reader)
     {
         try

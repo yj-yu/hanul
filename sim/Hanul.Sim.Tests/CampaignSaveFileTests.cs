@@ -235,6 +235,43 @@ public sealed class CampaignSaveFileTests
     }
 
     [Fact]
+    public void AChosenSchoolSurvivesSavingOnTheRoadAndAfterArrival()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 107) with { PlayerFaction = -1 };
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Character hero = world.People.First(world.MayTravel);
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        });
+        simulation.Step();
+
+        header = header with { HeroId = hero.Id };
+        int origin = hero.Region;
+        int destination = world.TravelLinksOf(origin).First(region => world.DojosAt(region).Count > 1);
+        int dojo = world.DojosAt(destination)[1];
+        var visit = new SavedDojoVisit(hero.Id, destination, world.DojoDefs[dojo].Id);
+        world.ExplorerOf(hero.Id)!.Regions[destination] = RegionKnowledge.Known;
+        var route = new CampaignRoadPlan(hero.Id, origin, [destination], null);
+
+        byte[] beforeArrival = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: route, DojoVisit: visit), world);
+        var planned = CampaignSaveFile.Restore(Content.Value, beforeArrival);
+        Assert.Equal(10, planned.Header.Version);
+        Assert.Equal(visit, planned.Extras.DojoVisit);
+        Assert.Equal(beforeArrival, CampaignSaveFile.Write(planned.Header, planned.Extras, planned.World));
+
+        byte[] unrelated = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], DojoVisit: visit), world);
+        Assert.Null(CampaignSaveFile.Restore(Content.Value, unrelated).Extras.DojoVisit);
+
+        hero.Region = destination;
+        byte[] afterArrival = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], DojoVisit: visit), world);
+        var arrived = CampaignSaveFile.Restore(Content.Value, afterArrival);
+        Assert.Equal(visit, arrived.Extras.DojoVisit);
+        Assert.Null(arrived.Extras.RoadPlan);
+    }
+
+    [Fact]
     public void APlannedSecondStopLivesInTheSlotWithoutChangingTheWorld()
     {
         CampaignSaveHeader header = Header("core:scenario/border_war", seed: 13) with { PlayerFaction = -1 };

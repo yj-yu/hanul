@@ -2738,6 +2738,7 @@ E {0} 사냥터,E {0} hunting ground
 "이동 약 {0}시간, 수련 {1}일, 은 {2}, 능력 +{3}","About {0}h away, {1} training days, {2} silver, +{3} ability"
 수련하러 가는 길,Plan this training trip
 "수련, {0}","Training, {0}"
+{0} 수련 살펴보기,View training at {0}
 "지난 겨루기, {0}","Last bout, {0}"
 "사범, {0}","Master, {0}"
 고을에 도착한 뒤 도장을 이용할 수 있다,Visit a hall after arriving in town
