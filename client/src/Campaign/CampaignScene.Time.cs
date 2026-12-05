@@ -10,7 +10,7 @@ public partial class CampaignScene
     private readonly record struct ClockFrame(CampaignRun Run, int Tick, string Language, int Faction, int CultureAge,
         int Level, int ActiveLevel, bool PlayerPaused, ClockHold Holds, AutoPauseKind LastStop, int Stops,
         CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited, bool StoryShowing,
-        bool StopCardAvailable, bool MapVisible, int? MarketDelivery);
+        bool StopCardAvailable, bool MapVisible, int? MarketDelivery, bool WaitingForPractice);
 
     private ClockFrame? _shownClock;
 
@@ -56,9 +56,10 @@ public partial class CampaignScene
         bool stopCardAvailable = CanShowStopCard(run);
         bool mapVisible = StopMapVisible;
         var delivery = run.ActiveMarketDelivery;
+        bool waitingForPractice = run.WaitingForPractice is not null;
         var frame = new ClockFrame(run, world.Tick, Loc.Language, faction, age, clock.Level, activeLevel,
             clock.PlayerPaused, clock.Holds, clock.LastStop, clock.Stops, run.StoppedBy, sleeping,
-            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing(), stopCardAvailable, mapVisible, delivery?.Passer);
+            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing(), stopCardAvailable, mapVisible, delivery?.Passer, waitingForPractice);
         if (_shownClock == frame && !_timeBar.NeedsRefresh)
         {
             return;
@@ -67,8 +68,8 @@ public partial class CampaignScene
         _shownClock = frame;
         WorldDate date = WorldDate.Of(world, frame.Tick);
         string reason = run.StopLine(date);
-        string waiting = delivery is { } tracked
-            ? Loc.F("{0} 입고 대기", world.CommodityList[tracked.Commodity].Names.Local()) : string.Empty;
+        string waiting = waitingForPractice ? Loc.T("수련 전 대기")
+            : delivery is { } tracked ? Loc.F("{0} 입고 대기", world.CommodityList[tracked.Commodity].Names.Local()) : string.Empty;
         _timeBar.Show(clock, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date, faction, age),
             reason, waiting, frame.Sleeping, frame.FightingElsewhere, frame.StoryShowing, delta);
 

@@ -30,6 +30,7 @@ public sealed partial class CampaignRun
         StopTideWait();
         StopBanditDusk();
         StopTrainingWait();
+        StopPracticeWait();
         _finishedRoadWake = null;
         _roadWakeWait = new RoadWakeLeg(hero.Id, hero.Region, hero.TravelTo, wake);
         Time.Resume();
@@ -128,6 +129,7 @@ public sealed partial class CampaignRun
 
     private void BeginTideWait(int hero, int region, int? site, int? roadTo, bool low)
     {
+        StopPracticeWait();
         _readyRoadEbb = null;
         _tideWait = (hero, region, World.NextTideChange(World.Tick, low), site, roadTo);
         Time.Resume();
