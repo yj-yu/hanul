@@ -2769,11 +2769,12 @@ public partial class BattleScene : Node2D
         Color accentUs = _sideAccent.TryGetValue(us, out Color c) ? c : Colors.White;
         Color accentThem = _sideAccent.TryGetValue(1 - us, out Color d) ? d : Colors.Gray;
         UpdateSiegePanel();
+        UpdateMarchPreview();
         if (_squadHud is not null && LocalSide >= 0)
         {
             float top = _siegePanel is { Visible: true } siege
                 ? siege.Position.Y + siege.GetCombinedMinimumSize().Y + 6 : 58;
-            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top);
+            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top, BlockedMarchSquads);
         }
 
         if (PreviewCaster() is null)
@@ -2788,7 +2789,6 @@ public partial class BattleScene : Node2D
             _session?.Paused == true, _session?.Speed ?? 1.0);
         PresentAbilityPreview();
         UpdateTerrainInspector();
-        UpdateMarchPreview();
         PlaceTorches();
         _hud!.Text = string.Join('\n', lines);
     }

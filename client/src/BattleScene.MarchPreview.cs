@@ -12,6 +12,7 @@ public partial class BattleScene
     private const ulong MarchPreviewWorkMicroseconds = 1800;
     private const ulong MarchPreviewIntervalMsec = 80;
     private const int MarchPreviewRefreshTicks = 20;
+    private const int MaxBlockedMarchMarks = 20;
 
     private readonly record struct MarchSource(Squad Squad, FixVec2 Anchor, bool Mounted);
 
@@ -27,7 +28,8 @@ public partial class BattleScene
         internal MarchSource? FootRoute { get; set; }
         internal MarchSource? MountedRoute { get; set; }
         internal int Checked { get; set; }
-        internal int Reachable { get; set; }
+        internal HashSet<int> BlockedSquads { get; } = new();
+        internal int Reachable => Checked - BlockedSquads.Count;
         internal int CompletedTick { get; set; }
         internal bool Complete => Checked == Sources.Count;
 
@@ -56,16 +58,31 @@ public partial class BattleScene
     private void UpdateMarchPreview()
     {
         _showMarchPreview = false;
-        Vector2 pointer = _marchPointerInViewport ?? GetViewport().GetMousePosition();
-        if (!MoveTargeting || World.IsOver || _battleControls is { Visible: true }
-            || PointerIsSky(pointer) || GetViewport().GuiGetHoveredControl() is not null)
+        if (!MoveTargeting || World.IsOver || _battleControls is { Visible: true })
         {
             _marchPreview = null;
             return;
         }
 
-        Vector2 cursor = PointerToGround(pointer);
-        FixVec2 goal = ToTiles(cursor);
+        Control? hovered = GetViewport().GuiGetHoveredControl();
+        Vector2 pointer = _marchPointerInViewport ?? GetViewport().GetMousePosition();
+        FixVec2 goal;
+        if (hovered is null && !PointerIsSky(pointer))
+        {
+            goal = ToTiles(PointerToGround(pointer));
+        }
+        else if (hovered is not null && _squadHud?.IsAncestorOf(hovered) == true
+            && _marchPreview is { } inspecting && inspecting.World == World)
+        {
+            // Keep the target while the player reads a squad's route status in the roster.
+            goal = inspecting.Goal;
+        }
+        else
+        {
+            _marchPreview = null;
+            return;
+        }
+
         if (!IsMarchTargetOnField(goal))
         {
             _marchPreview = null;
@@ -129,7 +146,6 @@ public partial class BattleScene
             MarchSource source = preview.Sources[preview.Checked++];
             if (FindMoveRoute(source.Squad, preview.Goal, preview.Ground, _marchPreviewScratch, source.Anchor))
             {
-                preview.Reachable++;
                 if (source.Mounted && preview.MountedRoute is null)
                 {
                     preview.MountedRoute = source;
@@ -143,6 +159,10 @@ public partial class BattleScene
                     CaptureMarchCrossings(source.Anchor, _footMarchPreview, _marchCrossings);
                 }
             }
+            else
+            {
+                preview.BlockedSquads.Add(source.Squad.Id);
+            }
         } while (preview.Checked < end && Time.GetTicksUsec() < deadline);
 
         if (preview.Complete)
@@ -150,6 +170,10 @@ public partial class BattleScene
             preview.CompletedTick = World.Tick;
         }
     }
+
+    private IReadOnlySet<int>? BlockedMarchSquads =>
+        MoveTargeting && _showMarchPreview && _marchPreview is { Complete: true } preview
+            ? preview.BlockedSquads : null;
 
     private void DrawMarchPreview()
     {
@@ -165,6 +189,10 @@ public partial class BattleScene
             return;
         }
 
+        if (BlockedMarchSquads is { Count: > 0 } blockedSquads)
+        {
+            DrawBlockedMarchSquads(blockedSquads, unit);
+        }
         if (preview.Complete && preview.Reachable == 0)
         {
             DrawBlockedMarchTarget(_marchPreviewCursor, BlockedMarchReason(preview.Ground), unit);
@@ -209,6 +237,33 @@ public partial class BattleScene
                 : blocked == 0 ? Loc.F("{0}개 부대 이동 가능", preview.Reachable)
                 : Loc.F("이동 가능 {0} / 경로 없음 {1}", preview.Reachable, blocked);
             DrawMarchTag(_marchPreviewCursor, label, UiPalette.Cream, unit, cliffEdge.HasValue ? 24f : 10f);
+        }
+    }
+
+    private void DrawBlockedMarchSquads(IReadOnlySet<int> blocked, float unit)
+    {
+        Rect2 view = BattleRenderBounds();
+        int shown = 0;
+        foreach (int id in blocked)
+        {
+            Squad squad = World.Squads[id];
+            Vector2 at = PresentedBattleFoot(ToPixels(squad.Anchor));
+            if (!squad.IsFighting || !view.HasPoint(at))
+            {
+                continue;
+            }
+
+            DrawSetTransform(at, _viewYawRadians, Vector2.One * unit);
+            Vector2 centre = new(0, -15f);
+            Color ink = UiPalette.Vermilion.Lightened(0.40f);
+            DrawCircle(centre, 6f, RouteOutline);
+            DrawLine(centre + new Vector2(-2.5f, -2.5f), centre + new Vector2(2.5f, 2.5f), ink, 1.5f, antialiased: true);
+            DrawLine(centre + new Vector2(-2.5f, 2.5f), centre + new Vector2(2.5f, -2.5f), ink, 1.5f, antialiased: true);
+            DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
+            if (++shown >= MaxBlockedMarchMarks)
+            {
+                break;
+            }
         }
     }
 
