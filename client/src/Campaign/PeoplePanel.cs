@@ -26,6 +26,8 @@ public partial class PeoplePanel : Control
     private ScrollContainer? _scroll;
     private VBoxContainer? _rows;
     private LineEdit? _filter;
+    private Button? _chronicleBack;
+    private Action? _returnToChronicle;
     private RelationWeb? _web;
     private int _page;
     private int _focus = -1;
@@ -64,6 +66,14 @@ public partial class PeoplePanel : Control
         _book.AddChild(_web);
         _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () => PanelChrome.FilterRows(_rows!, _filter?.Text));
         _book.AddChild(_filter);
+        _chronicleBack = Widgets.Button(Loc.T("연대기로 돌아가기"), new Vector2(10, PanelHeight - 24), new Vector2(138, 18), small: true);
+        _chronicleBack.Pressed += () =>
+        {
+            Action? returnToRecord = _returnToChronicle;
+            Close();
+            returnToRecord?.Invoke();
+        };
+        _book.AddChild(_chronicleBack);
         _book.AddChild(PanelChrome.CloseButton(PanelWidth, "I / Esc", Close));
         PanelChrome.MakeDraggable(_book, "people");
         _book.Visible = false;
@@ -73,7 +83,7 @@ public partial class PeoplePanel : Control
 
     public void Open(CampaignRun run) => Open(run, prepare: null);
 
-    public bool OpenRelations(CampaignRun run, int person)
+    public bool OpenRelations(CampaignRun run, int person, Action returnToRecord)
     {
         if (run.World.CharacterById(person) is null)
         {
@@ -86,6 +96,7 @@ public partial class PeoplePanel : Control
         {
             _page = RelationsPage;
             _focus = person;
+            _returnToChronicle = returnToRecord;
             _filter!.Text = string.Empty;
         });
         _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
@@ -104,7 +115,9 @@ public partial class PeoplePanel : Control
             _focus = Self(run)?.Id ?? -1;
         }
 
+        _returnToChronicle = null;
         prepare?.Invoke();
+        _chronicleBack!.Visible = _returnToChronicle is not null;
         _book!.Visible = true;
         UiFx.PopIn(_book);
         GameAudio.Play("bookFlip2", -12f, 150);
@@ -115,6 +128,7 @@ public partial class PeoplePanel : Control
     {
         StopRoadAdvice();
         StopRoadEbbWait();
+        _returnToChronicle = null;
         _book!.Visible = false;
     }
 
