@@ -812,10 +812,7 @@ public partial class BattleScene : Node2D
 
                 break;
             case "battle.move":
-                if (!PointerIsSky(GetViewport().GetMousePosition()))
-                {
-                    OrderSelected(SquadOrderKind.MoveTo, ToTiles(GroundUnder(GetGlobalMousePosition())));
-                }
+                ConfirmMoveTarget(GetViewport().GetMousePosition());
                 break;
             case "battle.attack":
                 OrderSelected(SquadOrderKind.Attack, FixVec2.Zero);

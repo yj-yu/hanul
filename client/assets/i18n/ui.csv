@@ -5127,6 +5127,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 예비대 {0}번 선택,Reserve {0} selected
 {0}개 부대 경로 없음,No route for {0} squads
 이동 경로 없음,No route
+"{0}, 경로 없음 {1}개","{0}, {1} without a route"
+"{0}, 공격 예약으로 {1}개 제외","{0}, {1} already end with an attack"
 이미 성문 돌파를 지시한 부대입니다.,Those squads already have a gate assault order.
 "{0}개 부대 이동, {1}개는 경로 없음","{0} squads moving, {1} have no route"
 절벽 가장자리에서 멈춤,March stops at the cliff edge

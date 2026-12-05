@@ -1627,7 +1627,7 @@ public sealed partial class BattleWorld : SimWorld
     /// </summary>
     private FixVec2 Steer(Squad squad, FixVec2 goal, bool mounted)
     {
-        if (DirectSiegeMarch(squad, goal, mounted))
+        if (DirectSiegeMarch(squad.Side, squad.Anchor, goal, mounted))
         {
             return goal;
         }
@@ -1655,9 +1655,9 @@ public sealed partial class BattleWorld : SimWorld
         return squad.PathIndex < squad.Path.Count ? squad.Path[squad.PathIndex] : goal;
     }
 
-    private bool DirectSiegeMarch(Squad squad, FixVec2 goal, bool mounted)
+    private bool DirectSiegeMarch(int side, FixVec2 from, FixVec2 goal, bool mounted)
     {
-        if (OverTheEngines(squad, goal))
+        if (OverTheEngines(side, from, goal))
         {
             return true;
         }
@@ -1668,20 +1668,27 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         // An attacking foothold can step down to its apron. A garrison can move along its own ramparts.
-        bool apron = squad.Side == 0 && GroundAt(squad.Anchor) == Ground.Wall
-            && Fix64.Abs(goal.Y - squad.Anchor.Y) <= Fix64.Half && OutsideSiegeWall(goal)
+        bool apron = side == 0 && GroundAt(from) == Ground.Wall
+            && Fix64.Abs(goal.Y - from.Y) <= Fix64.Half && OutsideSiegeWall(goal)
             && goal.X >= Fix64.FromInt(WallFaceX(goal.Y.FloorToInt()) - 7);
-        bool rampart = squad.Side == 1 && IsBastionTile(goal);
-        return (apron || rampart) && _paths.LineIsClear(squad.Anchor, goal, mounted: false, allowWalls: true);
+        bool rampart = side == 1 && IsBastionTile(goal);
+        return (apron || rampart) && _paths.LineIsClear(from, goal, mounted: false, allowWalls: true);
     }
 
     /// <summary>Computes the next march's waypoints without changing the squad's orders. An unreachable goal leaves the list empty.</summary>
     public void PreviewMarchRoute(Squad squad, FixVec2 target, List<FixVec2> route)
     {
         ArgumentNullException.ThrowIfNull(squad);
+        PreviewMarchRoute(squad, squad.Anchor, target, route);
+    }
+
+    /// <summary>Previews a route from a planned waypoint without moving the squad.</summary>
+    public void PreviewMarchRoute(Squad squad, FixVec2 from, FixVec2 target, List<FixVec2> route)
+    {
+        ArgumentNullException.ThrowIfNull(squad);
         ArgumentNullException.ThrowIfNull(route);
         route.Clear();
-        FixVec2 goal = MarchDestination(target, squad.Anchor);
+        FixVec2 goal = MarchDestination(target, from);
         if (GroundAt(goal) == Ground.Gate)
         {
             // A standing gate stops movement even when the coarse path grid can route to it.
@@ -1689,13 +1696,13 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         bool mounted = (UnitTypeOf(squad).Traits & UnitTraits.Mounted) != 0;
-        if (DirectSiegeMarch(squad, goal, mounted) || _paths.LineIsClear(squad.Anchor, goal, mounted))
+        if (DirectSiegeMarch(squad.Side, from, goal, mounted) || _paths.LineIsClear(from, goal, mounted))
         {
             route.Add(goal);
         }
         else
         {
-            _paths.Find(squad.Anchor, goal, mounted, route);
+            _paths.Find(from, goal, mounted, route);
         }
     }
 
