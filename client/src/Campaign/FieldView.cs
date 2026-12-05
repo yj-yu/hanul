@@ -396,6 +396,10 @@ public partial class FieldView : Control
             return true;
         }
 
+        if (!InteractionOpen && !WayCardOpen && KeyMap.Hotkeys.IsCampaignShiftCommand(key))
+        {
+            return false;
+        }
         if (_way >= 0)
         {
             return HandleWayKey(key);

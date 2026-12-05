@@ -1,5 +1,4 @@
 using Godot;
-using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Shared.Sense;
 using Hanul.Sim.Campaign;
@@ -42,7 +41,7 @@ public partial class CampaignScene
             CampaignRun.ActionExecution result = _run.RunAction(option);
             if (result.Hotkey is { } hotkey)
             {
-                PressHotkey(hotkey);
+                ChooseMapCommand(hotkey);
             }
             else if (!result.AlreadyNoted)
             {
@@ -61,7 +60,7 @@ public partial class CampaignScene
         switch (entry.Kind)
         {
             case MeaningKind.Menu:
-                PressHotkey(entry.Handle);
+                ChooseMapCommand(entry.Handle);
                 break;
             case MeaningKind.Place:
                 LookAtRegion(handle);
@@ -70,7 +69,7 @@ public partial class CampaignScene
                 OpenCodex(handle);
                 break;
             case MeaningKind.Book:
-                PressHotkey("hero.books");
+                ChooseMapCommand("hero.books");
                 break;
             case MeaningKind.Person when _run.World.CharacterById(handle) is { IsAlive: true } person:
                 if (_run.HeroMode)
@@ -108,7 +107,12 @@ public partial class CampaignScene
             return;
         }
 
-        int here = run.StationaryTownOf(actor);
+        if (person.Follows == actor.Id)
+        {
+            OpenActionMenu(person.Id);
+            return;
+        }
+        int here = run.InFields?.Invoke() == true ? -1 : run.StationaryTownOf(actor);
         if (here >= 0 && run.StationaryTownOf(person) == here && person.IsAdultAt(run.World.Day, run.World.DaysPerYear))
         {
             LookAtRegion(here);
@@ -132,16 +136,5 @@ public partial class CampaignScene
             CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}, 길에서 {1}로 간다고 했다 ({2})", name, town, date),
             _ => Loc.F("{0}, {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)),
         });
-    }
-
-    /// <summary>Presses a map command's key, as the dock's buttons do.</summary>
-    private static void PressHotkey(string id)
-    {
-        Key code = Hotkeys.KeyOf(id);
-        bool shift = HotkeyTable.Find(id) is { } def && HotkeyTable.KeysOf(def)[0].StartsWith("Shift+", System.StringComparison.Ordinal);
-        if (code != Key.None)
-        {
-            HotkeyButtons.Send(code, shift);
-        }
     }
 }

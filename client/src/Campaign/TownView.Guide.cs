@@ -11,7 +11,7 @@ public partial class TownView
     private Button? _townGuideButton;
     private int _townGuidePage;
 
-    private bool CanOpenTownGuide => Active && !Inside && !Building && !InnOpen && !Chatting;
+    internal bool CanOpenTownGuide => Active && !Inside && !Building && !InnOpen && !Chatting;
 
     private void BuildTownGuide()
     {
@@ -47,10 +47,15 @@ public partial class TownView
         {
             return false;
         }
+        OpenTownGuide();
+        return true;
+    }
+
+    internal void OpenTownGuide()
+    {
         ClearWalk();
         _townGuidePage = 0;
         Card.Open(TownGuideChoices);
-        return true;
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) TownGuideChoices()

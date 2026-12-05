@@ -53,6 +53,9 @@ public partial class ActionMenu : Control
     private int _repeats;
     private int _turns;
     private int _orderRequest;
+    private double _refreshDelay;
+    private int _optionsTick;
+    private bool _recommendedView;
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
@@ -238,6 +241,7 @@ public partial class ActionMenu : Control
         }
 
         Visible = true;
+        _recommendedButton!.Text = _context.Person is null ? Loc.T("지금 추천") : Loc.T("말 걸기");
         UpdateHistoryButton();
         Reload();
         _category = null;
@@ -368,7 +372,30 @@ public partial class ActionMenu : Control
         _replyScroll!.ScrollVertical = 0;
     }
 
-    private void Reload()
+    public override void _Process(double delta)
+    {
+        if (!Visible || _run is null || _context is null || _run.World.Tick == _optionsTick) return;
+        _refreshDelay -= delta;
+        if (_refreshDelay > 0) return;
+        _refreshDelay = 0.5;
+
+        var fresh = _run.ActionContextFor(_context.Person?.Id ?? -1, _context.Venue);
+        if (fresh is null || fresh.Actor.Id != _context.Actor.Id || fresh.Person?.Id != _context.Person?.Id
+            || fresh.Person is { IsAlive: false })
+        {
+            Close();
+            return;
+        }
+        var options = _run.Advisor.Options(fresh).Where(o => o.Open && _run.CanOffer(o.Entry)).ToList();
+        _optionsTick = _run.World.Tick;
+        if (!_options.SequenceEqual(options))
+        {
+            Reload(options);
+            RefreshList();
+        }
+    }
+
+    private void Reload(List<ActionOption>? options = null)
     {
         if (_run is null || _context is null)
         {
@@ -377,12 +404,13 @@ public partial class ActionMenu : Control
 
         // The person may have walked off or the hero's purse changed: ask the registry again.
         _context = _run.ActionContextFor(_context.Person?.Id ?? -1, _context.Venue) ?? _context;
-        _options = _run.Advisor.Options(_context);
+        _optionsTick = _run.World.Tick;
+        _options = options ?? _run.Advisor.Options(_context).Where(o => o.Open && _run.CanOffer(o.Entry)).ToList();
         Character actor = _context.Actor;
         Character? other = _context.Person;
         _title!.Text = other is not null ? other.Shown() : _context.Venue is { } venue ? LifeText.Venue(venue) : actor.Shown();
         _subtitle!.Text = other is not null
-            ? Loc.F("사이 {0}    명성 {1}", actor.RelationWith(other.Id), other.Fame)
+            ? $"{PeopleText.Post(other.Post)}    {_run.CultureName(other.Culture)}"
             : Loc.F("은 {0}    명성 {1}    시름 {2}", actor.Silver, actor.Fame, actor.Stress);
         if (_contextFace is { } previousFace)
         {
@@ -397,13 +425,19 @@ public partial class ActionMenu : Control
         _contextFace.MouseFilter = MouseFilterEnum.Ignore;
         _contextPanel!.AddChild(_contextFace);
 
+        int slot = 0;
         foreach ((ActionCategory category, Button button, Label count) in _categoryButtons)
         {
             int open = _options.Count(o => o.Open && o.Entry.Category == category);
-            int all = _options.Count(o => o.Entry.Category == category);
+            button.Visible = open > 0;
+            if (button.Visible)
+            {
+                button.Position = new Vector2(10 + slot % 2 * 148, 90 + slot / 2 * 25);
+                slot++;
+            }
             count.Text = open.ToString(System.Globalization.CultureInfo.InvariantCulture);
             count.Visible = open > 0;
-            button.Disabled = all == 0;
+            button.Disabled = open == 0;
             button.TooltipText = Loc.F("지금 가능한 행동 {0}가지", open);
         }
     }
@@ -431,7 +465,12 @@ public partial class ActionMenu : Control
                 }
             }
 
-            return Loc.F("{0}에게 무엇을 할까? 아래 칸에 하고 싶은 말을 적어도 된다.", other.Shown());
+            return other.RelationWith(actor.Id) switch
+            {
+                >= 40 => Loc.T("“마침 잘 오셨소. 요즘은 어떻게 지내시오?”"),
+                <= -40 => Loc.T("“무슨 일로 날 찾으셨소?”"),
+                _ => Loc.T("“반갑소. 무슨 일로 오셨소?”"),
+            };
         }
 
         return _context?.Venue is { } venue ? Loc.F("{0}에서 무엇을 할까?", LifeText.Venue(venue)) : Loc.T("이제 무엇을 할까?");
@@ -453,21 +492,21 @@ public partial class ActionMenu : Control
         }
 
         _category = null;
-        List<ActionOption> picks = _run.Advisor.Recommended(_context, 4);
-        if (_options.FirstOrDefault(option => option.HomeRoad.HasValue) is { } road)
+        List<ActionOption> picks;
+        if (_context.Person is not null)
         {
-            picks.Remove(road);
-            picks.Insert(0, road);
-            if (picks.Count > 4)
-            {
-                picks.RemoveAt(4);
-            }
+            picks = _options.Where(o => o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
+                "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice")
+                .OrderByDescending(o => o.HomeRoad.HasValue || o.RoadFood.HasValue)
+                .ThenByDescending(o => o.Entry.Key == "core:interaction/chat").Take(4).ToList();
         }
-        _picks = new HashSet<ActionOption>(picks);
-        // Do not pad meaningful recommendations with arbitrary available actions.
-        // The category buttons and typed search still expose the full catalog.
-        var rest = _options.Where(o => o.Open && !picks.Contains(o) && o.Score > 0).Take(Math.Max(0, 4 - picks.Count));
-        Fill(Loc.T("지금 추천"), picks.Concat(rest).ToList(), selectFirst, recommended: true);
+        else
+        {
+            picks = _run.Advisor.Recommended(_context, 4).Where(_options.Contains).ToList();
+            picks.AddRange(_options.Where(o => !picks.Contains(o) && o.Score > 0).Take(4 - picks.Count));
+        }
+        _picks = _context.Person is null ? picks.ToHashSet() : new();
+        Fill(_recommendedButton!.Text, picks, selectFirst, recommended: true);
     }
 
     private void Show(ActionCategory category, bool selectFirst = true, int requestedPage = 0)
@@ -733,6 +772,7 @@ public partial class ActionMenu : Control
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false,
         int requestedPage = 0)
     {
+        _recommendedView = recommended;
         _recommendedButton!.AddThemeStyleboxOverride("normal", UiKit.Box(recommended ? "button_selected" : "button"));
         foreach ((ActionCategory category, Button button, Label _) in _categoryButtons)
         {
@@ -815,6 +855,8 @@ public partial class ActionMenu : Control
         bool recommended = _picks.Contains(option);
         string detail = option switch
         {
+            { Entry.Builtin.Verb: "propose" } when _context?.Person is { } partner =>
+                Loc.F("청혼을 받아들일 가능성 {0}%", _run!.World.ProposalChance(_context.Actor, partner, 0)),
             { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
             { RoadFood: { } gift } when _run is { } run =>
@@ -874,9 +916,19 @@ public partial class ActionMenu : Control
 
     private void RefreshUnavailableAction()
     {
-        int page = _page.Index;
         Reload();
+        RefreshList();
+    }
 
+    private void RefreshList()
+    {
+        if (_recommendedView || _category is { } active && !_options.Any(o => o.Entry.Category == active))
+        {
+            ShowRecommended(selectFirst: false);
+            return;
+        }
+
+        int page = _page.Index;
         // Keep someone reading a category or search result in that list when its options change.
         if (_category is { } category)
         {

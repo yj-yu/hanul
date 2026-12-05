@@ -155,7 +155,6 @@ ko,en
 ", 지님: ",", Carries: "
 ", 짝 {0}",", spouse {0}"
 ", 착용 중",", worn"
-", 청혼 가망 ",", proposal odds "
 ", 최대 {0}단",", max L{0}"
 ", 평판 {0} ({1:+0;-0;0})",", Name here: {0} ({1:+0;-0;0})"
 ", 현상금 ",", bounty "
@@ -174,7 +173,6 @@ ko,en
  외 {0}명, and {0} more
  진행 중, under way
  패거리를,'s gang
-% (은 100 선물이면 ,% (with a 100 silver gift 
 '{0}' 지도 완성: {1}에 묻혀 있다. {2},Map to '{0}' complete: it lies buried in {1}. {2}
 '{0}' 지도 조각 {1}/{2},Map to '{0}': {1}/{2} pieces
 '{0}'에게서 들을 수도 있다.,Or hear it from '{0}'.
@@ -1030,7 +1028,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}에게 뜻을 털어놓았다,told {0} what they were after
 {0}에게 마음을 전했다,confessed their feelings to {0}
 "{0}에게 말을 걸어 보세요 (예: {1}), Enter","Say something to {0} (e.g. {1}), Enter"
-{0}에게 무엇을 할까? 아래 칸에 하고 싶은 말을 적어도 된다.,What to do with {0}? Or type what you want to say below.
 {0}에게 문전박대를 당했다,was turned away at the gate by {0}
 {0}에게 사람을 보냈다,Sent an envoy to {0}
 {0}에게 소품을 맡긴다,Commission a small piece from {0}
@@ -1195,7 +1192,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "↑↓, 휠: 넘기기","↑↓, wheel: scroll"
 "↑↓ 갈래  /  ←→ 단계  /  Enter 개혁 시작  /  X 개혁 그만두기  /  한 번에 한 단계씩, 한 번에 한 법만 고칠 수 있다  /  Tab 다음 쪽",↑↓ Law group  /  ←→ Rung  /  Enter Begin reform  /  X Abandon reform  /  One rung and one law at a time  /  Tab Next page
 "↑↓ 계책, A 대상, S 탓할 나라, Enter 실행, Tab 소문, Esc 닫기","↑↓ Stratagem, A Target, S Realm to blame, Enter Go, Tab Talk, Esc Close"
-↑↓ 고르기  /  E 길벗 삼기  /  X 길벗 보내기  /  S 의형제 맺기  /  N 뒤를 맡기기  /  W 청혼 (Shift+W: 은 100 선물)  /  1~4 사건에 답  /  등용은 군주의 일  /  Tab 다음 쪽  /  C/Esc 닫기,↑↓ select  /  E take as companion  /  X send away  /  S swear kinship  /  N name successor  /  W propose (Shift+W: 100 silver gift)  /  1–4 answer the event  /  recruiting is the ruler's  /  Tab next page  /  C/Esc close
 ↑↓ 고르기  /  E 등용(은을 치르고 설득; 거절하면 열흘을 기다린다)  /  Tab 다음 쪽  /  C/Esc 닫기,↑↓ Select  /  E Recruit (pay silver to persuade; a refusal means ten days' wait)  /  Tab Next page  /  C/Esc Close
 ↑↓ 고르기  /  Enter 그 고을 건설로  /  F 방침 바꾸기  /  R 그 고을에서 군대 일으키기  /  J 재해 든 고을 구휼  /  지도 위 고을에 마우스를 두고 G  /  T 세율  /  Tab 다음 쪽  /  N/Esc 닫기,↑↓ select  /  Enter build in that town  /  F change focus  /  R raise an army there  /  J relieve a stricken town  /  or hover a town on the map and press G  /  T tax  /  Tab next page  /  N/Esc close
 "↑↓ 고르기  /  Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…)  /  Tab 다음 쪽  /  T/Esc 닫기","↑↓ select  /  Enter deal with this person (befriend, gift, spar, duel, ask for teaching, bribe…)  /  Tab next page  /  T/Esc close"
@@ -1209,7 +1205,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "↑↓ 고르기, N 이름 짓는 잔치 (은 {0}), Tab 공방, Esc 닫기","↑↓ Select, N Naming feast ({0} silver), Tab Workshop, Esc Close"
 "↑↓ 고르기, PgUp/PgDn 넘기기, Tab 새 인물, Enter 이 사람으로 길을 나선다, Esc 타이틀, 군주가 되면 그 나라를, 장수가 되면 그 군대를 내가 이끈다","↑↓ choose, PgUp/PgDn page, Tab new person, Enter set out as this person, Esc title, as a ruler you lead that realm, as a general that army"
 "↑↓ 고르기, Tab 공방, Esc 닫기","↑↓ Select, Tab Workshop, Esc Close"
-"↑↓ 고르기  /  W 청혼 (Shift+W: 은 100 선물)  /  궁정을 움직이는 일은 군주의 것, 임무는 임무 쪽(Tab)  /  C/Esc 닫기",↑↓ select  /  W propose (Shift+W: 100 silver gift)  /  running the court is the ruler's work; tasks are on the Task page (Tab)  /  C/Esc close
 ↑↓ 놀이  /  ←→ 판돈 (Shift 50씩)  /  Q 고르기 바꾸기  /  C 속임수  /  Enter 한 판  /  판은 고을이 클수록 크다  /  Tab 다음 쪽,↑↓ game  /  ←→ stake (Shift by 50)  /  Q change pick  /  C cheat  /  Enter play a round  /  bigger towns run bigger tables  /  Tab next page
 "↑↓ 도안, A 만들 사람, F 지원, Enter 맡긴다, Tab 보물, Esc 닫기","↑↓ Design, A Maker, F Funding, Enter Commission, Tab Treasures, Esc Close"
 ↑↓ 성전 대상 고르기  /  Enter 성전 선포  /  포교는 조정의 대제관 직무가 맡는다  /  Tab 다음 쪽,↑↓ choose a target  /  Enter call the holy war  /  conversion is the Keeper of Rites' work  /  Tab next page
@@ -1314,7 +1309,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 찌가 물결에 가볍게 흔들린다…,The float rocks in the current…
 거둠,Withdrawn
 거인,Giant
-거절,refused
 거절 {0}일,Refused {0}d
 거절당한 뒤 열흘은 기다려야 한다 ({0}일),After a refusal you must wait ten days ({0} days)
 거절한다,Refuses
@@ -1674,7 +1668,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 기한,Due
 기한 안에 해내지 못했다,missed the deadline on
 기한이 찼다,term ended
-기혼,married
 "기획과 감독, Youngjae","Design and direction, Youngjae"
 긴장,tense
 길,Road
@@ -1748,7 +1741,6 @@ E {0}에게 인사한다,E Greet {0}
 나그네,the traveller
 나눌 먹을 것도 은도 없다,No food or silver to share
 나눌 전리품이 없다 (싸움에서 이기면 생긴다),There are no spoils to share (win a battle first)
-나는 기혼,you are married
 나는 이 사람 앞에서 움츠러든다,I shrink before them
 나는 이 사람이 몹시 두렵다,I am terrified of them
 나라,Realm
@@ -1885,7 +1877,6 @@ E {0}에게 인사한다,E Greet {0}
 다 키움,maxed
 다 퍼졌다,Fully spread
 "다녀간 고을 {0}, 아는 고을 {1}/{2}, 밟은 땅 {3}, 찾은 장소 {4}/{5}, 탐색 {6}, 뱃길 {7}, 업적 {8}/{9}","Visited {0}, known {1}/{2}, lands {3}, places {4}/{5}, delves {6}, voyages {7}, feats {8}/{9}"
-다른 곳,elsewhere
 다른 곳에서 길을 떠나 기한 안에 그 땅에 닿으면 완수. 홀몸이면 지도 우클릭으로 이웃 고을씩 간다. 길손도 맡을 수 있다.,"Set out from elsewhere and reach that land before the deadline. Alone, right-click the map to travel town by town. Travellers may take it."
 다른 곳을 탐색하는 중이다,You are delving somewhere else
 다른 공사 중,other work underway
@@ -1944,7 +1935,6 @@ E {0}에게 인사한다,E Greet {0}
 단서: 떠돌다 보면 '{0}'에게서 듣게 된다.,Clue: wander and you will hear it from '{0}'.
 단서: 아직 아무도 모른다.,Hint: nobody knows yet.
 닫기,Close
-
 달라진 것이 없다,Nothing changed
 달랠 법: {0} (Enter),Law to please them: {0} (Enter)
 달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다),Too few spirits linger here to need a rite (at least {0})
@@ -2532,7 +2522,6 @@ E {0} 사냥터,E {0} hunting ground
 사유지,Holding
 사이,Bond
 사이 {0},bond {0}
-사이 {0}    명성 {1},Bond {0}    Fame {1}
 사이가 맞지 않는다,your bond is not right
 사지! 결사항전,Death ground! No surrender
 사치,Luxury
@@ -3099,7 +3088,6 @@ E 물때표 읽기,E Read tide staff
 어린,Wedge
 "어린진 (돌격 위력 1.5배, 정면 돌파에 유리하고 측면에 약함)","Fish-scale wedge (charge x1.5, breaks a front, weak sides)"
 "어린진: 뾰족한 쐐기, 돌격 1.5배, 정면 피해 +1이지만 비스듬한 옆이 맞기 쉽다","Wedge: a point that widens, charge x1.5 and +1 frontal damage, but its slanted sides are easy to hit"
-어림,too young
 어머니,mother
 어제 벌이,Last profit
 언어,Language (언어)
@@ -3217,7 +3205,6 @@ E 물때표 읽기,E Read tide staff
 열의 {0} → {1},Fervour {0} → {1}
 열의 {0}{1},fervour {0}{1}
 영물,Spirit beast
-영웅,a hero
 영웅 없음,No hero
 영웅만 책을 찾아 읽는다,Only a hero goes looking for books
 영웅만 탐험할 수 있다,Only a hero explores
@@ -4178,7 +4165,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 첫걸음 {0}/{1},First steps {0}/{1}
 첫인사,First meeting
 청지기 맡김,Steward runs it
-청혼/길벗,Match/Comp
 청혼할 사람을 고른다,Pick someone to propose to
 체{0:+0;-0}%,HP{0:+0;-0}%
 체력,Health
@@ -4720,7 +4706,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 이곳,Here
 길 약 {0}시간,About {0}h by road
 길을 계산할 수 없음,Travel time unavailable
-
 "{0}, 오늘 마감","{0}, due today"
 "{0}, {1}일 후 마감","{0}, due in {1}d"
 {0} 구호,{0} relief
@@ -4851,7 +4836,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 {0} 하나로 끼니를 짓는다,Cook with {0}
 {0}개 남음,{0} left
 "다른 재료, {0}/{1}","More ingredients, {0}/{1}"
-↑↓ 고르기  /  E 길벗 삼기(거절하면 열흘)  /  X 길벗 보내기  /  S 의형제 맺기(정 60 넘는 길벗)  /  N 뒤를 맡기기(혈족이나 길벗; 내가 쓰러지면 이야기를 잇는다)  /  W 청혼 (Shift+W: 은 100 선물)  /  1~4 길 위의 사건에 답  /  C/Esc 닫기,↑↓ select  /  E take as companion (a refusal lasts ten days)  /  X send a companion away  /  S swear kinship (a companion with regard over 60)  /  N name successor (kin or companion; carries on the story if you fall)  /  W propose (Shift+W: 100 silver gift)  /  1–4 answer the event on the road  /  C/Esc close
 "길벗 급료 {0}은, 현재 {1}은","Company pay {0}, Purse {1}"
 다음 급료를 지금 가진 은과 길벗으로 견준다. 이후의 수입과 지출에 따라 달라진다.,Next payday budget with the current purse and companions. Later income and expenses may change it.
 살림을 함께 쓰는 길벗,Shared purse
@@ -5203,3 +5187,14 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0} 가문에 입은 은혜,Favor between your house and {0}
 {0} 가문과 맺힌 원한,Feud with {0}
 가문 사건,House event
+“마침 잘 오셨소. 요즘은 어떻게 지내시오?”,“Good to see you. How have you been?”
+“무슨 일로 날 찾으셨소?”,“What brings you to me?”
+“반갑소. 무슨 일로 오셨소?”,“Greetings. What’s on your mind?”
+말 걸기,Start a conversation
+청혼을 받아들일 가능성 {0}%,Chance of accepting your proposal: {0}%
+길벗 보내기,Part ways
+길벗 삼기,Invite to travel together
+뒤를 맡기기,Name as successor
+은 100을 예물로 청혼하기,Propose with 100 silver
+의형제 맺기,Swear kinship
+청혼하기,Propose marriage
