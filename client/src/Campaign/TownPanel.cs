@@ -22,7 +22,8 @@ public partial class TownPanel : Panel
     private const int RowHeight = 11;
     private const int VisibleRows = 14;
     private const int MarketShiftRow = int.MaxValue;
-    private const int GeneralTechniqueRow = int.MaxValue - 1;
+    private const int GeneralTechniqueRow = int.MaxValue - 2;
+    private SkillDef? _trainingFilter;
 
     private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨"), Loc.T("소식") };
 
@@ -227,6 +228,7 @@ public partial class TownPanel : Panel
     {
         _marketLedger?.Hide();
         VenueFilter = null;
+        _trainingFilter = null;
         if (!Visible)
         {
             return;
@@ -249,6 +251,7 @@ public partial class TownPanel : Panel
     private void Turn(Page page)
     {
         _page = page;
+        _trainingFilter = null;
         _selected = 0;
         _scroll = 0;
     }
@@ -289,6 +292,16 @@ public partial class TownPanel : Panel
         CampaignWorld world = _run.World;
         switch (key.Keycode)
         {
+            case Key.Escape or Key.Backspace when _trainingFilter is not null:
+                Turn(Page.Skills);
+                Refresh();
+                int trainingRow = _rows.IndexOf(GeneralTechniqueRow);
+                if (trainingRow >= 0)
+                {
+                    _selected = trainingRow;
+                    Refresh();
+                }
+                return true;
             case Key.Escape or Key.Backspace when _page == Page.Dealings:
                 Turn(Page.People);
                 _selected = _peopleSelected;
@@ -327,7 +340,7 @@ public partial class TownPanel : Panel
             Page.Games => GamesKey(key, world, hero),
             Page.Ventures => VenturesKey(key, world, hero),
             Page.Callings => CallingsKey(key, world, hero),
-            Page.Skills => TeaHouseLessonKey(key, world, hero),
+            Page.Skills => SkillsKey(key, world, hero),
             _ => key.Keycode is not (Key.Space or Key.Key1 or Key.Key2 or Key.Key3),
         };
     }
@@ -745,7 +758,11 @@ public partial class TownPanel : Panel
                 break;
         }
 
-        if (VenueFilter is not null && _page == Page.Deeds)
+        if (_page == Page.Deeds && _trainingFilter is { } practice)
+        {
+            head = Loc.F("{0} 수련", practice.Names.Local()) + $", {head}";
+        }
+        else if (VenueFilter is not null && _page == Page.Deeds)
         {
             head = $"{LifeText.Venue(VenueFilter)}, {head}";
         }
@@ -770,6 +787,10 @@ public partial class TownPanel : Panel
             : LatestNote(world, hero);
         _footer!.Text = _page switch
         {
+            Page.Deeds when _trainingFilter is not null && Picked(out int activityRow)
+                && world.ActivityObstacle(hero, world.ActivityList[activityRow]) is null
+                => Loc.T("↑↓ 고르기  /  Enter 수련하기  /  Esc 솜씨로 돌아가기"),
+            Page.Deeds when _trainingFilter is not null => Loc.T("↑↓ 고르기  /  Esc 솜씨로 돌아가기"),
             Page.Deeds => Loc.T("↑↓ 고르기  /  Enter 하기  /  일마다 시간이 들고 솜씨가 붙는다  /  보라색은 죄가 되는 일 (악명이 쌓이면 포졸이 쫓는다)  /  Tab 다음 쪽  /  T 닫기"),
             Page.People => Loc.T("↑↓ 고르기  /  Enter 이 사람을 대한다 (사귀기, 선물, 겨루기, 결투, 가르침 청하기, 뇌물…)  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Dealings => Loc.T("↑↓ 고르기  /  Enter 하기  /  Esc 사람 목록으로  /  사이와 성품이 가망을 바꾼다"),
@@ -777,7 +798,10 @@ public partial class TownPanel : Panel
             Page.Callings => Loc.T("Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험  /  X 그만두기  /  단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다  /  Tab 다음 쪽"),
             Page.News => Loc.T("이 고을 사람들의 근래 소식  /  가장 새 소식이 위에  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Ventures => Loc.T("Enter 열기 / 키우기  /  X 팔기 (값의 절반)  /  사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다  /  Tab 다음 쪽"),
-            Page.Skills when _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기"),
+            Page.Skills when Picked(out int skillRow) && skillRow == GeneralTechniqueRow
+                && TrainingToFind(world, hero) is not null => Loc.T("Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기"),
+            Page.Skills when Picked(out int selectedLesson) && selectedLesson == TeaHouseLessonRow
+                && _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             _ => Loc.T("솜씨는 일을 할수록 오른다  /  단이 오르면 같은 일의 가망이 커지고 새 일이 열린다  /  Tab 다음 쪽  /  T/Esc 닫기"),
         };
         if (_footer.Text != _actionsFor)
@@ -795,6 +819,7 @@ public partial class TownPanel : Panel
     private string EmptyText() => _page switch
     {
         Page.People => Loc.T("여기에는 말을 걸 만한 사람이 없다. 큰 고을이나 도읍에는 사람이 많다."),
+        Page.Deeds when _trainingFilter is not null => Loc.T("조건에 맞는 수련이 없다."),
         Page.Deeds => Loc.T("여기서 할 수 있는 일이 없다."),
         _ => string.Empty,
     };
@@ -827,7 +852,7 @@ public partial class TownPanel : Panel
         List<ActivityDef> open = world.ActivitiesFor(hero);
         foreach (ActivityDef def in open.OrderBy(d => VenueOrder(d.Venue)).ThenBy(d => d.Id.Value, StringComparer.Ordinal))
         {
-            if (VenueFilter is not null && def.Venue != VenueFilter)
+            if (_trainingFilter is { } practice ? !TrainsSkill(def, practice.Id) : VenueFilter is not null && def.Venue != VenueFilter)
             {
                 continue;
             }
@@ -988,6 +1013,41 @@ public partial class TownPanel : Panel
 
             Row(i, StateTint(why), def.Names.Local(), Loc.T("여기"), "-", "-", $"{def.Income}+", "-", Loc.F("은 {0}", def.Cost), why is null ? Loc.T("열 수 있다") : LifeText.Obstacle(why));
         }
+    }
+
+    private bool SkillsKey(InputEventKey key, CampaignWorld world, Character hero)
+    {
+        if (Enter(key) && Picked(out int row) && row == GeneralTechniqueRow)
+        {
+            if (TrainingToFind(world, hero) is { } practice)
+            {
+                Turn(Page.Deeds);
+                _trainingFilter = practice;
+                if (_filter is { } search)
+                {
+                    search.Text = string.Empty;
+                    search.ReleaseFocus();
+                }
+                Refresh();
+            }
+            return true;
+        }
+
+        return TeaHouseLessonKey(key, world, hero);
+    }
+
+    private static SkillDef? TrainingToFind(CampaignWorld world, Character hero) =>
+        world.GeneralTrainingOf(hero) is { Learned: false } training
+        && world.ActivitiesFor(hero).Any(a => TrainsSkill(a, training.PracticeSkill.Id))
+            ? training.PracticeSkill : null;
+
+    private static bool TrainsSkill(ActivityDef activity, ContentId skill)
+    {
+        return (activity.Practice > 0 && activity.Check?.Skill == skill)
+            || activity.Success.Any(Trains) || activity.Failure.Any(Trains);
+
+        bool Trains(LifeEffect effect) =>
+            effect.Kind == LifeEffectKind.Skill && effect.Skill == skill && effect.Amount > 0;
     }
 
     private void CollectSkills(CampaignWorld world, Character hero)
