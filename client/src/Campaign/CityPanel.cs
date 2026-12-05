@@ -723,16 +723,22 @@ public partial class CityPanel : Panel
         if (row / Stride == RowTax)
         {
             int tax = row % Stride;
-            if (key.Keycode is not (Key.Left or Key.Right or Key.Enter or Key.KpEnter))
+            if (key.Keycode is Key.Enter or Key.KpEnter)
+            {
+                return true;
+            }
+            if (key.Keycode is not (Key.Left or Key.Right))
             {
                 return false;
             }
 
             TaxDef def = world.TaxList[tax];
-            int levels = def.Levels.Count;
-            int level = key.Keycode == Key.Left ? Math.Max(0, city.TaxLevels[tax] - 1)
-                : key.Keycode == Key.Right ? Math.Min(levels - 1, city.TaxLevels[tax] + 1)
-                : (city.TaxLevels[tax] + 1) % levels;
+            int level = city.TaxLevels[tax] + (key.Keycode == Key.Left ? -1 : 1);
+            if ((uint)level >= (uint)def.Levels.Count)
+            {
+                return true;
+            }
+
             _run!.CityTax(_region, def.Id, level);
             Notice(Loc.F("{0}: {1}단 ({2})", def.Names.Local(), level, Rate(def, level)));
             return true;
@@ -755,6 +761,27 @@ public partial class CityPanel : Panel
         Notice(on ? Loc.F("시책을 편다: {0}", world.PolicyList[row].Names.Local()) : Loc.F("시책을 거둔다: {0}", world.PolicyList[row].Names.Local()));
         GameAudio.Play("bookFlip1", -8f, 100);
         return true;
+    }
+
+    private static string PolicyActions(CampaignWorld world, City city, int row)
+    {
+        if (row < 0)
+        {
+            return string.Empty;
+        }
+
+        if (row / Stride != RowTax)
+        {
+            return city.Policies[row] ? Loc.T("Enter 시책 거두기")
+                : world.PolicyObstacle(city, row) is null ? Loc.T("Enter 시책 펴기") : string.Empty;
+        }
+
+        int tax = row % Stride;
+        TaxDef def = world.TaxList[tax];
+        int level = city.TaxLevels[tax];
+        string lower = level > 0 ? Loc.F("Left 세율 낮추기 ({0})", Rate(def, level - 1)) : string.Empty;
+        string raise = level + 1 < def.Levels.Count ? Loc.F("Right 세율 높이기 ({0})", Rate(def, level + 1)) : string.Empty;
+        return lower.Length > 0 && raise.Length > 0 ? lower + PanelChrome.ActionSeparator + raise : lower + raise;
     }
 
     private bool GuildsKey(InputEventKey key, CampaignWorld world, City city)
@@ -992,8 +1019,7 @@ public partial class CityPanel : Panel
             Page.Build => (shortageCommodity < 0 ? string.Empty : Loc.T("M 부족 자재 시세") + PanelChrome.ActionSeparator)
                 + BuildAction(world, city, row, governs) + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
             Page.Offices => office.Actions,
-            Page.Policies => (governs ? Loc.T("Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기") + PanelChrome.ActionSeparator : string.Empty)
-                + Loc.T("같은 갈래의 시책은 하나만 펼 수 있습니다."),
+            Page.Policies => governs ? PolicyActions(world, city, row) : string.Empty,
             Page.Houses => (governs ? Loc.T("K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)") + PanelChrome.ActionSeparator : string.Empty)
                 + Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
             Page.Roads => row >= 0 && governs && CanSetGate(world, row, world.Ways[row].Toll)
@@ -1283,7 +1309,8 @@ public partial class CityPanel : Panel
             TaxDef def = world.TaxList[t];
             int level = city.TaxLevels[t];
             Row(RowTax * Stride + t, level == 0 ? UiPalette.Muted : UiPalette.Gold, "◆ " + def.Names.Local(), CityText.BaseName(def.Base), "-",
-                Loc.F("{0}단 / {1}, 세율 {2}, 민심 {3}", level, def.Levels.Count - 1, Rate(def, level), def.Levels[level].Approval), "← " + Loc.T("세율") + " →");
+                Loc.F("{0}단 / {1}, 세율 {2}, 민심 {3}", level, def.Levels.Count - 1, Rate(def, level), def.Levels[level].Approval),
+                level == 0 ? Loc.T("최저 단계") : level == def.Levels.Count - 1 ? Loc.T("최고 단계") : string.Empty);
         }
     }
 
@@ -1489,7 +1516,19 @@ public partial class CityPanel : Panel
 
                 PolicyDef def = world.PolicyList[row];
                 string mood = string.Join(", ", def.Approval.Select(a => (a.Class is { } c && world.ClassIndexOf(c) is int k && k >= 0 ? world.ClassList[k].Names.Local() : Loc.T("모두")) + (a.Value >= 0 ? " +" : " ") + a.Value));
-                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("효과: {0}", CityText.Effects(world, def.Effects)) + (mood.Length > 0 ? "\n" + Loc.F("민심: {0}", mood) : string.Empty);
+                string description = (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("효과: {0}", CityText.Effects(world, def.Effects))
+                    + (mood.Length > 0 ? "\n" + Loc.F("민심: {0}", mood) : string.Empty);
+                if (!city.Policies[row] && world.PolicyObstacle(city, row) is null)
+                {
+                    for (int i = 0; i < world.PolicyList.Count; i++)
+                    {
+                        if (city.Policies[i] && world.PolicyList[i].Group == def.Group)
+                        {
+                            return Loc.F("이 시책을 펴면 {0} 시책이 끝납니다.", world.PolicyList[i].Names.Local()) + "\n" + description;
+                        }
+                    }
+                }
+                return description;
             }
 
             case Page.Houses:
