@@ -1236,8 +1236,9 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 가주만이 유산을 세운다,Only the head of the house can establish a legacy
 가진 보물 지도 조각이 없다,You hold no treasure-map pieces
 갇혀 있다,You are locked up
-"이동, 경로 미리보기","Move, route preview"
-갈 곳을 클릭하라,Click where to go
+"{0}개 부대 이동, 목적지 선택","Choose destination for {0} squads"
+지형을 클릭해 목적지를 고릅니다. Esc로 취소합니다.,Click the ground to choose a destination. Esc cancels.
+명령할 부대가 바뀌어 이동 지정을 취소했습니다.,Move cancelled because the squads taking orders changed.
 갈라진 형제,Astray
 갈래,Branch
 "갈무리 (Galmuri), SIL Open Font License 1.1","Galmuri, SIL Open Font License 1.1"

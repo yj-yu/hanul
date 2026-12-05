@@ -90,9 +90,10 @@ public partial class BattleScene : Node2D
     private PanelContainer? _orderPlate;
     private HBoxContainer? _orderBar;
     private Label? _orderCaption;
+    private Button? _moveButton;
 
-    /// <summary>Set by the move button: the next left click on the field sends the selected squads there.</summary>
-    private bool _pendingMove;
+    private readonly HashSet<int> _moveTargetSquads = new();
+    private bool MoveTargeting => _moveTargetSquads.Count > 0;
 
     /// <summary>A left click that landed on the HUD keeps the general from swinging until the button is let go.</summary>
     private bool _swallowLeft;
@@ -708,10 +709,9 @@ public partial class BattleScene : Node2D
             }
 
             // Esc cancels the armed move before giving up the selection.
-            if (_pendingMove)
+            if (MoveTargeting)
             {
-                _pendingMove = false;
-                _lastOrder = Loc.T("이동 취소");
+                CancelMoveTarget(Loc.T("이동 취소"));
             }
             else if (_selectedSquads.Count > 0)
             {
@@ -731,19 +731,17 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        if (_pendingMove && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click
+        if (MoveTargeting && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click
             && _session is { Ready: true, AcceptsInput: true })
         {
             // The move button armed a target: a left click on the field sends the squads, a right click cancels.
-            _pendingMove = false;
             _swallowLeft = true;
-            if (click.ButtonIndex == MouseButton.Left && !PointerIsSky(click.Position))
+            if (!CancelChangedMoveTarget())
             {
-                OrderSelected(SquadOrderKind.MoveTo, ToTiles(PointerToGround(click.Position)));
-            }
-            else
-            {
-                _lastOrder = Loc.T("이동 취소");
+                if (click.ButtonIndex == MouseButton.Left && !PointerIsSky(click.Position))
+                    OrderSelected(SquadOrderKind.MoveTo, ToTiles(PointerToGround(click.Position)));
+                else
+                    CancelMoveTarget(Loc.T("이동 취소"));
             }
 
             GetViewport().SetInputAsHandled();
@@ -2153,7 +2151,7 @@ public partial class BattleScene : Node2D
         var buttons = _tapButtons;
 
         // Clicks on the HUD (squad cards, order buttons, skill slots) are not sword swings.
-        bool mouseFree = !_swallowLeft && !_pendingMove && !_panningBattle && GetViewport().GuiGetHoveredControl() is null;
+        bool mouseFree = !_swallowLeft && !MoveTargeting && !_panningBattle && GetViewport().GuiGetHoveredControl() is null;
         if ((mouseFree && Input.IsMouseButtonPressed(MouseButton.Left)) || KeyBinds.Held(GeneralKey.Attack))
         {
             buttons |= GeneralButtons.Attack;
@@ -2226,14 +2224,12 @@ public partial class BattleScene : Node2D
         _orderCaption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _orderBar.AddChild(_orderCaption);
         _orderBar.AddChild(HotkeyButtons.ForId("battle.all"));
-        Button move = HotkeyButtons.Make(Loc.T("이동"), keyCaption: Hotkeys.Caption("battle.move"));
-        move.TooltipText = Loc.T("누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다, 우클릭 취소  [G: 마우스 쪽으로]");
-        move.Pressed += () =>
-        {
-            _pendingMove = true;
-            _lastOrder = Loc.T("갈 곳을 클릭하라");
-        };
-        _orderBar.AddChild(move);
+        _moveButton = HotkeyButtons.Make(Loc.T("이동"), keyCaption: Hotkeys.Caption("battle.move"));
+        _moveButton.Name = "PickBattleMoveTarget";
+        _moveButton.ToggleMode = true;
+        _moveButton.TooltipText = Loc.T("누른 뒤 땅을 클릭하면 고른 부대가 그리로 간다, 우클릭 취소  [G: 마우스 쪽으로]");
+        _moveButton.Pressed += ToggleMoveTarget;
+        _orderBar.AddChild(_moveButton);
         _orderBar.AddChild(HotkeyButtons.ForId("battle.attack"));
         Button hold = HotkeyButtons.ForId("battle.hold");
         hold.TooltipText = Loc.T("적과 거리를 벌리고 장수 가까이에서 정지하면 사기를 더 빨리 회복한다");
@@ -2305,9 +2301,9 @@ public partial class BattleScene : Node2D
             }
         }
 
+        CancelChangedMoveTarget();
+        _moveButton?.SetPressedNoSignal(MoveTargeting);
         bool open = fighting > 0;
-        if (!open)
-            _pendingMove = false;
 
         // A routed selection can be inspected or rallied, and cannot act as a fighting formation.
         foreach (Node child in _orderBar.GetChildren())
@@ -2335,13 +2331,52 @@ public partial class BattleScene : Node2D
         UpdateOrderReview();
         bool hasCondition = _squadCondition is { Visible: true };
         _orderCaption!.Visible = open || !hasCondition;
-        _orderCaption.Text = _pendingMove ? Loc.T("이동, 경로 미리보기") : !open ? Loc.T("부대를 고른다 ▸")
+        _orderCaption.Text = MoveTargeting ? Loc.F("{0}개 부대 이동, 목적지 선택", _moveTargetSquads.Count) : !open ? Loc.T("부대를 고른다 ▸")
             : fighting < _selectedSquads.Count ? Loc.F("{0}/{1}개 부대 지휘", fighting, _selectedSquads.Count) : SquadCountLabel(fighting);
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
         _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
         _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition ? 1f : 0.7f);
+    }
+
+    private void ToggleMoveTarget()
+    {
+        _swallowLeft = true;
+        if (MoveTargeting)
+        {
+            CancelMoveTarget(Loc.T("이동 취소"));
+        }
+        else if (_session is { Ready: true, AcceptsInput: true } && !World.IsOver)
+        {
+            _moveTargetSquads.UnionWith(OwnSelected().Select(squad => squad.Id));
+            if (MoveTargeting)
+                _lastOrder = Loc.T("지형을 클릭해 목적지를 고릅니다. Esc로 취소합니다.");
+        }
+        UpdateOrderBar();
+    }
+
+    private void CancelMoveTarget(string message)
+    {
+        _moveTargetSquads.Clear();
+        _lastOrder = message;
+    }
+
+    private bool CancelChangedMoveTarget()
+    {
+        if (!MoveTargeting)
+            return false;
+
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver)
+        {
+            _moveTargetSquads.Clear();
+            return true;
+        }
+        if (_moveTargetSquads.SetEquals(OwnSelected().Select(squad => squad.Id)))
+            return false;
+
+        CancelMoveTarget(Loc.T("명령할 부대가 바뀌어 이동 지정을 취소했습니다."));
+        return true;
     }
 
     /// <summary>A click casts in live play and pins the range while the battle is paused.</summary>
@@ -2509,6 +2544,7 @@ public partial class BattleScene : Node2D
 
     private void OrderSelected(SquadOrderKind order, FixVec2 target)
     {
+        _moveTargetSquads.Clear();
         List<int> ordered = OrderableSelection().Select(squad => squad.Id).ToList();
         if (ordered.Count == 0)
             return;

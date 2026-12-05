@@ -84,7 +84,7 @@ public partial class BattleScene
         _commanderWasDown = false;
         _commandModeAfterFall = false;
         _commandCam = Vector2.Zero;
-        _pendingMove = false;
+        _moveTargetSquads.Clear();
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
         _siegeReserves.Clear();
@@ -1059,7 +1059,7 @@ public partial class BattleScene
     private void UpdateMarchPreview()
     {
         _showMarchPreview = false;
-        if (!_pendingMove || World.IsOver || _battleControls is { Visible: true }
+        if (!MoveTargeting || World.IsOver || _battleControls is { Visible: true }
             || PointerIsSky(_marchPointerInViewport ?? GetViewport().GetMousePosition())
             || GetViewport().GuiGetHoveredControl() is not null)
         {
@@ -1067,7 +1067,7 @@ public partial class BattleScene
         }
 
         Squad? foot = null, mounted = null;
-        foreach (int id in _selectedSquads)
+        foreach (int id in _moveTargetSquads)
         {
             if ((uint)id >= World.Squads.Count || World.Squads[id] is not { IsFighting: true } candidate
                 || candidate.Side != LocalSide)
@@ -1129,7 +1129,7 @@ public partial class BattleScene
 
     private void DrawMarchPreview()
     {
-        if (!_pendingMove || !_showMarchPreview || _marchPreviewKey is not { } preview)
+        if (!MoveTargeting || !_showMarchPreview || _marchPreviewKey is not { } preview)
         {
             return;
         }
