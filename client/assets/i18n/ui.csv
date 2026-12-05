@@ -2749,6 +2749,12 @@ E {0} 사냥터,E {0} hunting ground
 도장 수련을 본다,Compare training courses
 이곳에서 할 일을 본다,See what you can do here
 수련하기,Train
+수련 중에 출발,Leave during training
+{0} 수련이 {1}일 남았습니다.,{1} days of training left at {0}.
+{0} 방면으로 떠나면 수련이 중단됩니다.,Leaving for {0} will end your training.
+수련 계속하기,Keep training
+수련을 중단하고 출발,End training and leave
+출발할 수 있는지 다시 확인하세요.,Check whether you can still depart.
 수말,stallion
 수말과 암말을 짝지었다. {0}일 뒤 망아지가 태어난다 (은 {1}),Stallion and mare paired: a foal in {0} days ({1} silver)
 수말을,stallion
