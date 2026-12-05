@@ -23,6 +23,9 @@ public enum ClockHold
 
     /// <summary>A battle of the player's waits for them to take the field or let it be fought.</summary>
     Battle = 32,
+
+    /// <summary>The player is deciding whether to leave an unfinished course.</summary>
+    TrainingDeparture = 64,
 }
 
 /// <summary>

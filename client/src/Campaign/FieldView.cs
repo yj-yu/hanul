@@ -117,15 +117,18 @@ public partial class FieldView : Control
     private Panel? _fieldActionCaption;
     private PanelContainer? _fieldActionKey;
     private Button? _fieldActionButton;
-    private (string? Text, bool Pointer) _fieldActionText;
+    private (string? Text, int? CatchPrice) _fieldActionText;
+    private Button? _sellCatchButton;
     private Key? _fieldActionCommand;
     private Vector2 _fieldActionSize;
     private (Vector2 Position, Vector2 Scale)? _fieldActionPlacement;
     private Panel? _fieldNotice;
     private Label? _toast;
+    private string? _fieldReceipt;
     private Label? _road;
     private double _toastLeft;
-    private int _lastJournal;
+    private Explorer? _journalExplorer;
+    private long _journalRevision;
 
     /// <summary>Raised when the hero walks in at the town gate; the scene opens the walkable town.</summary>
     public event Action? TownEntered;
@@ -256,7 +259,6 @@ public partial class FieldView : Control
         _fieldActionButton.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("button_pressed"));
         _fieldActionButton.Pressed += ActivateFieldAction;
         _fieldActionCaption.AddChild(_fieldActionButton);
-        _fieldActionButton.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _fieldActionKey = Widgets.KeyCap("E");
         _fieldActionKey.Hide();
         _fieldActionCaption.AddChild(_fieldActionKey);
@@ -267,6 +269,12 @@ public partial class FieldView : Control
         _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _prompt.VerticalAlignment = VerticalAlignment.Center;
         _fieldActionCaption.AddChild(_prompt);
+        _sellCatchButton = HotkeyButtons.Make(Loc.T("잡은 것 판매"), keyCaption: "M");
+        _sellCatchButton.Name = "SellCatchAtGate";
+        _sellCatchButton.FocusMode = FocusModeEnum.None;
+        _sellCatchButton.Hide();
+        _sellCatchButton.Pressed += SellAtGate;
+        _fieldActionCaption.AddChild(_sellCatchButton);
         _fieldNotice = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
         _fieldNotice.Name = "FieldNotice";
         _fieldNotice.Hide();
@@ -289,6 +297,14 @@ public partial class FieldView : Control
     {
         ArgumentNullException.ThrowIfNull(run);
         bool sameRun = ReferenceEquals(_run, run);
+        if (!sameRun)
+        {
+            if (_run is not null)
+            {
+                _run.EventSeen -= OnFieldEvent;
+            }
+            run.EventSeen += OnFieldEvent;
+        }
         _run = run;
         _sprites = sprites;
         _shoreDepartureCard?.Close();
@@ -305,7 +321,8 @@ public partial class FieldView : Control
         int way = world.WayOfTraveller(hero);
         if (way >= 0)
         {
-            bool sameJourney = sameRun && _way == way && _wayFrom == hero.Region && _wayTo == hero.TravelTo;
+            bool sameJourney = sameRun && _way == way && _wayFrom == hero.Region && _wayTo == hero.TravelTo
+                && _wayCliffDetour == world.IsFollowingCliffDetour(hero);
             if (!sameJourney)
             {
                 _region = hero.Region;
@@ -335,7 +352,9 @@ public partial class FieldView : Control
         _faceLeft = false;
         _faceRear = false;
         CancelFieldWalk();
-        _lastJournal = run.Explorer?.Journal.Count ?? 0;
+        _journalExplorer = run.Explorer;
+        _journalRevision = _journalExplorer?.JournalRevision ?? 0;
+        _fieldReceipt = null;
         Active = true;
         Visible = true;
         _card!.Visible = false;
@@ -358,6 +377,7 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
+        _roadReturnButton?.Hide();
         StopWaterfallAudio();
         _run?.StopTideWait();
         _run?.StopBanditDusk();
@@ -377,6 +397,7 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
+        _roadReturnButton?.Hide();
         StopWaterfallAudio();
         _run?.StopTideWait();
         _run?.StopBanditDusk();
@@ -424,6 +445,10 @@ public partial class FieldView : Control
         if (_way >= 0)
         {
             return HandleWayKey(key);
+        }
+        if (SailingPastField && key.Keycode is (Key.E or Key.Enter or Key.KpEnter or Key.F or Key.G or Key.M))
+        {
+            return true;
         }
 
         if (CardOpen)
@@ -476,23 +501,41 @@ public partial class FieldView : Control
     }
 
     /// <summary>Sells the satchel's catch to the market of the town whose country the hero stands in.</summary>
+    internal bool CanSellAtGate => LocalFieldHero is { } hero && _hasTown
+        && _gate.DistanceSquaredTo(_hero) < Reach * Reach && _run!.World.SellCatchObstacle(hero) is null;
+
     private void SellAtGate()
     {
-        if (_run?.Hero is not { } hero)
+        if (!CanSellAtGate || _run is not { } run)
         {
             return;
         }
 
-        if (_run.World.SellCatchObstacle(hero) is { } why)
+        run.SellCatch();
+        StepPausedField(run);
+    }
+
+    private void OnFieldEvent(CampaignEvent entry)
+    {
+        if (Active && Visible && _way < 0 && _run?.HeroId == entry.CharacterA && entry.Region == _region)
         {
-            Toast(WildText.Obstacle(why));
-            return;
+            switch (entry.Kind)
+            {
+                case CampaignEventKind.CatchSold:
+                    Toast(Loc.F("장터에 잡은 것을 넘겼다, 은 {0}", entry.Amount));
+                    GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
+                    break;
+                case CampaignEventKind.Searched when entry.Amount == 0:
+                    _fieldReceipt = Loc.T("고을을 수색했지만 새 장소를 찾지 못했다.");
+                    break;
+                case CampaignEventKind.GuideHired:
+                    _fieldReceipt = Loc.F("길잡이를 고용했다. 은 {0}, {1}일 동행", entry.Amount, CampaignWorld.GuideDays);
+                    GameAudio.Play("handleCoins1", -8f, 100);
+                    break;
+            }
         }
 
-        int worth = _run.World.CatchWorth(hero);
-        _run.SellCatch();
-        Toast(Loc.F("장터에 잡은 것을 넘겼다, 은 {0}", worth));
-        GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
+        OnWayEvent(entry);
     }
 
     public override void _Input(InputEvent @event)
@@ -527,7 +570,7 @@ public partial class FieldView : Control
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             AcceptEvent();
-            if (click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
+            if (SailingPastField || click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
             {
                 return;
             }
@@ -544,7 +587,6 @@ public partial class FieldView : Control
 
             Vector2 at = FieldWorld(click.Position);
             CancelFieldWalk();
-            _resuming = false;
             if (_way >= 0)
             {
                 WayClick(at, click.Position);
@@ -558,7 +600,8 @@ public partial class FieldView : Control
             {
                 if (site.Shown(_run, Peek) && HitFieldSite(site, at, click.Position))
                 {
-                    WalkToFieldPoint(site.Feet + new Vector2(0, 6), () => OpenCard(site), approach: true);
+                    WalkToFieldPoint(site.Feet + new Vector2(0, 6),
+                        IsRumoured(site) ? null : () => OpenCard(site), approach: true);
                     return;
                 }
             }
@@ -629,8 +672,11 @@ public partial class FieldView : Control
             Exit? way = _exits.Find(e => e.Region == hero.TravelTo);
             CancelFieldWalk();
             _walkTo = way?.Point;
-            _road!.Visible = true;
-            _road.Text = Loc.F("{0}(으)로 가는 길, {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+            _road!.Visible = !SailingPastField;
+            if (_road.Visible)
+            {
+                _road.Text = Loc.F("{0}(으)로 가는 길, {1}시간 남음", _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
+            }
         }
         else
         {
@@ -651,26 +697,43 @@ public partial class FieldView : Control
             }
 
             UpdateNear();
-            UpdateHeader(world);
+            UpdateHeader(world, hero);
             if (_cardSite is not null && CardOpen)
             {
                 RefreshCard();
             }
         }
 
-        if (_run.Explorer is { } explorer && explorer.Journal.Count != _lastJournal)
+        string? journalNotice = null;
+        if (!ReferenceEquals(_journalExplorer, _run.Explorer))
         {
-            for (int i = Math.Max(_lastJournal, explorer.Journal.Count - 2); i < explorer.Journal.Count; i++)
+            _journalExplorer = _run.Explorer;
+            _journalRevision = _journalExplorer?.JournalRevision ?? 0;
+        }
+        if (_journalExplorer is { } explorer && explorer.JournalRevision != _journalRevision)
+        {
+            int first = explorer.FirstUnreadJournalIndex(_journalRevision);
+            for (int i = Math.Max(first, explorer.Journal.Count - 2); i < explorer.Journal.Count; i++)
             {
                 JournalEntry entry = explorer.Journal[i];
                 if (entry.Kind is JournalKind.Found or JournalKind.Rumour or JournalKind.Feat or JournalKind.Cleared
                     or JournalKind.MemorialHonored)
                 {
-                    Toast(ExploreText.Journal(world, entry, _run.RegionName));
+                    journalNotice = ExploreText.Journal(world, entry, _run.RegionName);
                 }
             }
 
-            _lastJournal = explorer.Journal.Count;
+            _journalRevision = explorer.JournalRevision;
+        }
+
+        if (_fieldReceipt is { } receipt)
+        {
+            Toast(journalNotice is null ? receipt : $"{receipt}\n{journalNotice}");
+            _fieldReceipt = null;
+        }
+        else if (journalNotice is not null)
+        {
+            Toast(journalNotice);
         }
 
         if (_toastLeft > 0 && (_toastLeft -= delta) <= 0)
@@ -1341,7 +1404,6 @@ public partial class FieldView : Control
                 move = _spatial!.FieldWalkDirection(_hero, move);
             }
             CancelFieldWalk();
-            _resuming = false;
         }
         else if (_walkTo is { } target)
         {
@@ -1478,15 +1540,12 @@ public partial class FieldView : Control
             }
         }
 
-        _nearGate = _hasTown && _gate.DistanceTo(_hero) < 22;
+        _nearGate = _hasTown && _gate.DistanceSquaredTo(_hero) < Reach * Reach;
         string? text = null;
-        bool pointerAction = true;
         if (_nearSite is { } near)
         {
             Site site = _run!.World.Sites[near.Id];
-            text = _run.Explorer is { } ex && ex.Sites[near.Id] == SiteKnowledge.Rumoured
-                ? Loc.T("소문만 들은 곳, F 로 고을을 뒤져 찾는다")
-                : $"E {ExploreText.SiteName(_run.World, site)}";
+            text = IsRumoured(near) ? RumourPrompt() : $"E {ExploreText.SiteName(_run.World, site)}";
         }
         else if (_nearExit is { } exit)
         {
@@ -1494,9 +1553,7 @@ public partial class FieldView : Control
         }
         else if (_nearGate)
         {
-            pointerAction = _run!.World.WayfarerOf(_run.HeroId) is not { Carried: > 0 };
-            text = pointerAction ? Loc.T("E 마을로 들어간다")
-                : Loc.F("E 마을로 들어간다, M 잡은 것 팔기 (은 {0})", _run.World.CatchWorth(_run.Hero!));
+            text = Loc.T("E 마을로 들어간다");
         }
         else if (NearMemorial)
         {
@@ -1508,25 +1565,33 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        SetFieldAction(CardOpen || MemorialOpen || HuntOpen || ShoreDepartureOpen || travelling ? null : text, pointerAction);
+        int? catchPrice = CanSellAtGate ? _run.World.CatchWorth(_run.Hero!) : null;
+        SetFieldAction(InteractionOpen || travelling ? null : text, catchPrice);
     }
 
-    private void SetFieldAction(string? text, bool pointerAction = true)
+    private void SetFieldAction(string? text, int? catchPrice = null)
     {
         Panel panel = _fieldActionCaption!;
-        if (text is null || _postcardFrame)
+        if (text is null || _postcardFrame || !AcceptsWorldInput)
         {
             panel.Hide();
             return;
         }
 
-        if (_fieldActionText != (text, pointerAction))
+        if (_fieldActionText != (text, catchPrice))
         {
-            _fieldActionText = (text, pointerAction);
+            _fieldActionText = (text, catchPrice);
             const float maxWidth = 205f;
             const float inset = 6f;
             const int fontSize = PixelFont.SmallSize;
-            bool hasKey = text.Length > 2 && text[1] == ' ' && text[0] is 'E' or 'R';
+            Key? action = text.Length > 2 && text[1] == ' ' ? text[0] switch
+            {
+                'E' => Key.E,
+                'R' => Key.R,
+                'F' => Key.F,
+                _ => null,
+            } : null;
+            bool hasKey = action.HasValue;
             PanelContainer key = _fieldActionKey!;
             key.Visible = hasKey;
             if (hasKey)
@@ -1536,13 +1601,14 @@ public partial class FieldView : Control
             }
 
             string caption = hasKey ? text[2..] : text;
-            _fieldActionCommand = hasKey && pointerAction ? (text[0] == 'R' ? Key.R : Key.E) : null;
+            _fieldActionCommand = action;
             Button button = _fieldActionButton!;
             button.Visible = _fieldActionCommand.HasValue;
             button.AccessibilityName = caption;
             button.TooltipText = text;
             float keySpace = hasKey ? key.Size.X + UiTheme.Space2 : 0f;
-            float textWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(caption, fontSize: fontSize).X) + 2f;
+            float textWidth = caption.Split('\n').Max(line =>
+                Mathf.Ceil(PixelFont.Bold.GetStringSize(line, fontSize: fontSize).X)) + 2f;
             float width = Mathf.Min(maxWidth - keySpace, textWidth);
             bool wrapped = textWidth > width || caption.Contains('\n');
             float height = Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
@@ -1568,7 +1634,21 @@ public partial class FieldView : Control
                 key.Position = new Vector2(inset, Mathf.Round((height - key.Size.Y) / 2f) + 3f);
             }
             _prompt.Size = new Vector2(width, height);
-            panel.Size = new Vector2(width + keySpace + inset * 2f, height + 6f);
+            float panelWidth = width + keySpace + inset * 2f;
+            float topHeight = height + 6f;
+            Button sell = _sellCatchButton!;
+            sell.Visible = catchPrice.HasValue;
+            if (catchPrice is int price)
+            {
+                sell.Text = Loc.F("잡은 것 판매 (은 {0})", price);
+                sell.TooltipText = sell.Text;
+                panelWidth = Mathf.Max(panelWidth, sell.GetCombinedMinimumSize().X + inset * 2f);
+                sell.Position = new Vector2(inset, topHeight);
+                sell.Size = new Vector2(panelWidth - inset * 2f, sell.GetCombinedMinimumSize().Y);
+            }
+
+            button.Size = new Vector2(panelWidth, topHeight);
+            panel.Size = new Vector2(panelWidth, topHeight + (sell.Visible ? sell.Size.Y + 3f : 0f));
             _fieldActionSize = panel.Size;
         }
 
@@ -1618,8 +1698,18 @@ public partial class FieldView : Control
     private bool FieldActionOverlaps(Rect2 bounds) => _fieldActionCaption is { Visible: true } panel
         && new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f).Intersects(bounds);
 
-    private void UpdateHeader(CampaignWorld world)
+    private bool SailingPastField => _run?.Hero is { TravelTo: >= 0 } hero && _run.World.IsAfloat(hero);
+
+    private void UpdateHeader(CampaignWorld world, Character hero)
     {
+        if (SailingPastField)
+        {
+            bool resting = world.SeaRestUntil(hero) is not null;
+            SetFieldHeader(_run!.RegionName(hero.TravelTo), resting ? Loc.T("선상 휴식 중") : Loc.T("항해 중"),
+                Loc.F("{0}시간 남음", world.TravelHoursLeft(hero)), resting ? UiPalette.Gold : UiPalette.Cream);
+            return;
+        }
+
         Region data = world.RegionData(_region);
         string where = _run!.RegionName(_region);
         int found = 0;
@@ -1759,13 +1849,36 @@ public partial class FieldView : Control
 
     // ---------------------------------------------------------------- actions
 
+    private bool IsRumoured(FieldSite site) =>
+        _run?.Explorer is { } explorer && explorer.Sites[site.Id] == SiteKnowledge.Rumoured;
+
+    private Character? LocalFieldHero => Active && Visible && AcceptsWorldInput && !InteractionOpen && !_postcardFrame
+        && _way < 0 && _run is { AwaitingBattle: null, Hero: { IsAlive: true } hero } run
+        && run.World.LocationOf(hero) == _region ? hero : null;
+
+    internal bool CanSearchField => LocalFieldHero is { } hero && _run!.World.SearchObstacle(hero) is null;
+    internal int? FieldGuidePrice => LocalFieldHero is { } hero && _run!.World.GuideObstacle(hero) is null
+        ? _run.World.GuideCost(_region) : null;
+
+    private string RumourPrompt()
+    {
+        if (LocalFieldHero is not { } hero)
+        {
+            return Loc.T("소문으로만 들은 곳");
+        }
+
+        return _run!.World.SearchObstacle(hero) is { } why
+            ? ExploreText.Obstacle(why)
+            : Loc.F("F 소문을 따라 주변을 수색한다 ({0}시간)", CampaignWorld.SearchHours);
+    }
+
     private void Interact()
     {
         if (_nearSite is { } site)
         {
-            if (_run!.Explorer is { } ex && ex.Sites[site.Id] == SiteKnowledge.Rumoured)
+            if (IsRumoured(site))
             {
-                Toast(Loc.T("소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다."));
+                Toast(CanSearchField ? Loc.T("소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다.") : RumourPrompt());
                 return;
             }
 
@@ -1791,38 +1904,36 @@ public partial class FieldView : Control
 
     private void Search()
     {
-        if (_run?.Hero is not { } hero)
+        if (LocalFieldHero is not { } hero || _run is not { } run)
         {
             return;
         }
 
-        if (_run.World.SearchObstacle(hero) is { } why)
+        if (run.World.SearchObstacle(hero) is { } why)
         {
             Toast(ExploreText.Obstacle(why));
             return;
         }
 
-        _run.SearchRegion();
-        Toast(Loc.F("{0}시간 동안 고을 구석구석을 뒤진다…", CampaignWorld.SearchHours));
-        GameAudio.Play("bookFlip1", -10f, 100);
+        run.SearchRegion();
+        StepPausedField(run);
     }
 
     private void HireGuide()
     {
-        if (_run?.Hero is not { } hero)
+        if (LocalFieldHero is not { } hero || _run is not { } run)
         {
             return;
         }
 
-        if (_run.World.GuideObstacle(hero) is { } why)
+        if (run.World.GuideObstacle(hero) is { } why)
         {
-            Toast(ExploreText.Obstacle(why) + (why == "silver" ? Loc.F(" (은 {0})", _run.World.GuideCost(_region)) : string.Empty));
+            Toast(ExploreText.Obstacle(why) + (why == "silver" ? Loc.F(" (은 {0})", run.World.GuideCost(_region)) : string.Empty));
             return;
         }
 
-        _run.HireGuide();
-        Toast(Loc.F("길잡이를 샀다 (은 {0}), {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다", _run.World.GuideCost(_region), CampaignWorld.GuideDays));
-        GameAudio.Play("handleCoins1", -8f, 100);
+        run.HireGuide();
+        StepPausedField(run);
     }
 
     private void Toast(string text)
@@ -2540,6 +2651,19 @@ public partial class FieldView : Control
         if (seasonClosed)
         {
             name = Loc.F("{0} (계절길 닫힘)", name);
+        }
+        else if (!OnWay && ExitTerrain(_run.World, exit) is { Tidal: true })
+        {
+            name = Loc.F("{0} (해안길)", name);
+        }
+        else if (!OnWay && IsSailingExit(_run.World, exit))
+        {
+            name = Loc.F("{0} (배편)", name);
+        }
+        else if (!OnWay && _run.World.SeasonalCrossingSeason(_region, exit.Region) is not null)
+        {
+            name = _run.World.IsIceRoad(_region, exit.Region)
+                ? Loc.F("{0} (얼음길)", name) : Loc.F("{0} (계절 여울)", name);
         }
         if (exit.Caption is not { } caption || caption.Language != language || caption.Text != name)
         {

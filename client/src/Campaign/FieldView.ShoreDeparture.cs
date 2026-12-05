@@ -70,12 +70,16 @@ public partial class FieldView
 
     private static string QuoteText(RoadDepartureQuote quote, string? risk)
     {
-        int minutes = (quote.TravelTicks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
-        string details = Loc.F("약 {0}시간 {1}분", minutes / 60, minutes % 60);
-        int silver = quote.RationSilver + quote.GateSilver;
-        if (silver > 0)
+        long minutes = ((long)quote.TravelTicks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+        string details = minutes < 60 ? Loc.F("약 {0}분", minutes) : minutes % 60 == 0
+            ? Loc.F("약 {0}시간", minutes / 60) : Loc.F("약 {0}시간 {1}분", minutes / 60, minutes % 60);
+        if (quote.RationSilver > 0)
         {
-            details += ", " + Loc.F("은 {0}", silver);
+            details += ", " + Loc.F("식량값 은 {0}", quote.RationSilver);
+        }
+        if (quote.GateSilver > 0)
+        {
+            details += ", " + Loc.F("통행료 은 {0}", quote.GateSilver);
         }
         if (quote.GivenRations > 0)
         {
@@ -93,17 +97,14 @@ public partial class FieldView
     {
         CampaignRun run = _run!;
         CampaignWorld world = run.World;
-        if (run.Hero is not { TravelTo: < 0 } hero || hero.Region != _region ||
-            world.QuoteRoadDeparture(hero, exit.Region, cliffPath) is not { } quote ||
+        if (run.Hero is not { IsAlive: true } hero || ExitObstacle(run, hero, exit.Region) is not null
+            || world.QuoteRoadDeparture(hero, exit.Region, cliffPath) is null ||
             (!cliffPath && world.IsHighTide(world.Tick)))
         {
             Toast(Loc.T("지금은 길을 떠날 수 없다"));
             return;
         }
 
-        run.Travel(exit.Region, cliffPath);
-        ApplyFieldDeparture(run);
-        Toast(Loc.F("{0} 방면으로 출발했다. 약 {1}시간 걸린다.", run.RegionName(exit.Region), JourneyHours(quote.TravelTicks)));
-        GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+        StartFieldRide(run, hero, exit, cliffPath);
     }
 }

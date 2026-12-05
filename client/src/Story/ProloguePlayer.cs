@@ -144,7 +144,11 @@ public partial class ProloguePlayer : Control
         string? keyArt = name switch
         {
             "nine_stars" => KeyArt.Stars,
+            "old_towers" => KeyArt.SilentTowers,
+            "heavenspire" => KeyArt.HeavenspireRaised,
             "black_moon" => KeyArt.Eclipse,
+            "seven_lands" => KeyArt.Claimants,
+            "strife" => KeyArt.Strife,
             "road" => KeyArt.Road,
             _ => null,
         };
@@ -271,6 +275,8 @@ public partial class ProloguePlayer : Control
         _transition?.Kill();
         _transition = null;
         _previous!.Texture = null;
+        _picture!.Texture = null;
+        _scenes.Clear();
         Visible = false;
         GameAudio.Play("bookClose", -8f, 100);
         Finished?.Invoke();

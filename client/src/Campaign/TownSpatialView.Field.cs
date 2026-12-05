@@ -373,7 +373,7 @@ internal sealed partial class TownSpatialView
         _regionalRoadVerge = !sea && !fromBiome.HasValue && !toBiome.HasValue ? terrain : null;
         ConfigureFieldCamera(bearing, shore, travelWay: fromBiome.HasValue && toBiome.HasValue);
         bool coastalField = !sea && biome == Terrain.Coast;
-        SetRegionalBackdrop(biome, relief?.MountainPass == true, mountainField: biome == Terrain.Mountain,
+        SetRegionalBackdrop(biome, relief?.MountainPass == true, field: true,
             ferryApproach: relief?.TravelBank is not null, coastalField: coastalField,
             coastBearing: coastalField ? new Vector2(shore.X, shore.Y * DepthScale).Normalized() : Vector2.Zero);
 
@@ -447,9 +447,6 @@ internal sealed partial class TownSpatialView
         uniform float texture_mix;
         uniform bool feathered;
         uniform bool graded_road;
-        #ifdef SOFT_SHORE
-        uniform float horizon_depth;
-        #endif
         uniform float edge_roughness = 1.0;
         uniform vec4 verge_pigment : source_color;
         uniform vec4 rut_pigment : source_color;
@@ -498,9 +495,6 @@ internal sealed partial class TownSpatialView
                 * cos(ground_px.x * 0.071 - ground_px.y * 0.23);
             float shoulder = smoothstep(0.02, 0.42, cover) * (1.0 - smoothstep(0.42, 0.88, cover));
             float coverage = smoothstep(0.04, 0.89, cover + drifts * shoulder * 0.19);
-            if (horizon_depth > 0.0) {
-                coverage *= 1.0 - smoothstep(80.0, 175.0, -VERTEX.z - horizon_depth);
-            }
             if (coverage < 0.008) {
                 discard;
             }
@@ -588,11 +582,6 @@ internal sealed partial class TownSpatialView
             ? _softShoreRoadShader ??= new Shader { Code = RoadShaderHeader + "#define SOFT_SHORE\n" + FieldRoadShader }
             : _fieldRoadShader ??= new Shader { Code = RoadShaderHeader + FieldRoadShader };
         var material = new ShaderMaterial { Shader = shader };
-        if (softShore)
-        {
-            // Let the horizon veil cover the blended road as well as the opaque ground below it.
-            material.RenderPriority = HorizonRenderPriority - 1;
-        }
         material.SetShaderParameter("pigment", new Color(color));
         material.SetShaderParameter("feathered", feathered);
         if (art is { } tile && MaterialTile(tile) is { } texture)

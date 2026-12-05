@@ -13,5 +13,29 @@
     "cooldown": -7,
     "stamina": -8
   },
-  "flourish": "second_wind"
+  "flourish": "second_wind",
+  "technique": {
+    "practiceSkill": "core:skill/divination",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "opening_call",
+      "kind": "fervour",
+      "names": {
+        "ko": "틈새 호령",
+        "en": "Opening Call"
+      },
+      "description": {
+        "ko": "둘레 아군의 사기를 높이고, 적과 맞선 병사들이 일제히 공격하게 한다.",
+        "en": "Rallies nearby allies and sends soldiers already in reach into an immediate attack."
+      },
+      "cooldown": 26,
+      "stamina": 35,
+      "radius": "7",
+      "power": 9
+    },
+    "trainingHint": {
+      "ko": "별을 읽고 점술을 익히며 기회를 보는 눈을 기른다.",
+      "en": "Read the stars and practice divination."
+    }
+  }
 }

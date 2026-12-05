@@ -1,5 +1,6 @@
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -94,6 +95,14 @@ public static class TimeText
         < 21 => Loc.T("저녁"),
         _ => Loc.T("밤"),
     };
+
+    internal static string Sailing(CampaignWorld world, Character traveller)
+    {
+        int hours = world.TravelHoursLeft(traveller);
+        return world.SeaRestUntil(traveller) is not null
+            ? Loc.F("선상 휴식 중, 항해 {0}시간 남음", hours)
+            : Loc.F("항해 {0}시간 남음", hours);
+    }
 
     /// <summary>Why time stands still, for the line under the speed buttons; empty while it flows.</summary>
     public static string HeldBy(WorldClock clock)

@@ -96,6 +96,29 @@ public sealed class CampaignLifeTests
     }
 
     [Fact]
+    public void ATemporaryBlockerDoesNotOfferAnActivityThatRequiresAnotherTown()
+    {
+        var (simulation, hero, _) = Hero(31);
+        CampaignWorld world = simulation.World;
+        ActivityDef local = world.ActivityList.Single(a => a.Id.Name == "herb_lore");
+        ActivityDef outOfTown = world.ActivityList.Single(a => a.Id.Name == "caravan_tales");
+        Assert.NotNull(world.ActivityObstacle(hero, outOfTown));
+        Assert.Contains(local, world.ActivitiesFor(hero));
+
+        hero.Silver = 0;
+        Assert.Equal("silver", world.ActivityObstacle(hero, local));
+        Assert.Equal("silver", world.ActivityObstacle(hero, outOfTown));
+        Assert.Contains(local, world.ActivitiesFor(hero));
+        Assert.DoesNotContain(outOfTown, world.ActivitiesFor(hero));
+
+        world.LifeOrNew(hero).BusyUntil = world.Tick + CampaignWorld.TicksPerHour;
+        Assert.Equal("busy", world.ActivityObstacle(hero, local));
+        Assert.Equal("busy", world.ActivityObstacle(hero, outOfTown));
+        Assert.Contains(local, world.ActivitiesFor(hero));
+        Assert.DoesNotContain(outOfTown, world.ActivitiesFor(hero));
+    }
+
+    [Fact]
     public void ChecksFollowTheAbilityAndTheSkillAndStayWithinBounds()
     {
         (Simulation<CampaignWorld> simulation, Character hero, _) = Hero(32);
