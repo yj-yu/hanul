@@ -5345,3 +5345,5 @@ E {0} 방면으로 출발,E Depart for {0}
 이 고을에는 지금 맞는 수련이 없다.,No suitable training is available in this town.
 "↑↓ 고르기  /  Tab 다음 쪽  /  T/Esc 닫기","↑↓ Select  /  Tab Next page  /  T/Esc Close"
 {0} 습득,{0} learned
+Esc 닫기,Esc Close
+이 명령은 지금 여기서 쓸 수 없다.,This command is unavailable here.
