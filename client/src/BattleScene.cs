@@ -382,7 +382,7 @@ public partial class BattleScene : Node2D
         AddChild(_lights);
         bool battleDepth = _groundLayer.Relief is not null;
         _postFx = battleDepth
-            ? PostFx.Attach(this, vignette: 0.29f, bloom: 0.68f, tilt: 0.84f, battleDepth: true)
+            ? PostFx.Attach(this, vignette: 0.29f, bloom: 0.55f, battleDepth: true)
             : PostFx.Attach(this, bloom: 0.5f, tilt: 0.7f);
 
         if (battleDepth)
@@ -394,7 +394,7 @@ public partial class BattleScene : Node2D
         }
         var weatherLayer = new CanvasLayer { Layer = 1, Name = "BattleWeather" };
         AddChild(weatherLayer);
-        _sky = new BattleWeatherFx { Art = FxArt.Load("weather") };
+        _sky = new BattleWeatherFx { Art = FxArt.Load("weather"), HasDepthFog = battleDepth };
         weatherLayer.AddChild(_sky);
 
         var hudLayer = new CanvasLayer();
@@ -551,6 +551,7 @@ public partial class BattleScene : Node2D
                 ? campaign.World.RegionData(encounter.Region).Culture.Name
                 : null;
             BattleLighting lighting = BattleLighting.At(_hour, World.Weather);
+            PostFx.SetBattleCrowd(_postFx, _groundLayer.Relief is not null && World.Soldiers.Length > 4000);
             _groundLayer.Present(_ground, _terrain, World.Field, culture, lighting);
             _lightingWeather = null;
             ulong scenerySeed = CampaignHandoff.Active ? World.Field.Checksum : World.Seed;
@@ -2390,7 +2391,7 @@ public partial class BattleScene : Node2D
     {
         _lightingWeather = World.Weather;
         relief.SetLighting(lighting);
-        PostFx.SetBattleAir(_postFx, lighting.Haze);
+        _battleHorizon?.SetLighting(lighting);
     }
 
     private void PlayBattleSounds()

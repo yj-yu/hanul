@@ -22,6 +22,7 @@ public partial class BattleRelief : Node2D
     private int _groundStride;
     private float _minGroundHeight;
     private float _maxGroundHeight;
+    private float _terrainHorizontalReach;
     internal float ReliefMargin => Mathf.Max(-_minGroundHeight, _maxGroundHeight);
 
     public override void _Ready()
@@ -61,9 +62,9 @@ public partial class BattleRelief : Node2D
         _terrainLook = field.Terrain;
         ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
-        float extent = field.Size * BattleScene.PixelsPerTile * 3.5f;
-        _terrain.CustomAabb = new Aabb(new Vector3(-extent, _minGroundHeight - 1f, -extent),
-            new Vector3(extent * 2f, _maxGroundHeight - _minGroundHeight + 2f, extent * 2f));
+        // Bound horizontal rotation of the square and, on coasts, the extended ocean strip.
+        _terrainHorizontalReach = field.Size * BattleScene.PixelsPerTile * (field.Terrain == Terrain.Coast ? 3.5f : 1.42f);
+        UpdateTerrainBounds();
         _terrain.MaterialOverride = material;
         material.SetShaderParameter("mesh_stretch", MeshStretch);
         SetTerrainProjection(material);
@@ -84,20 +85,13 @@ public partial class BattleRelief : Node2D
         _sun.LightEnergy = lighting.Strength;
         SetHamletShadowStrength(lighting);
         _environment.AmbientLightColor = lighting.Sky;
-        _environment.FogLightColor = lighting.Sky.Lerp(DistanceHaze(_terrainLook), 0.72f);
+        _environment.FogLightColor = lighting.DistanceAir(_terrainLook);
+        SetDistanceFog();
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
         material.SetShaderParameter("sun_strength", lighting.Strength);
         RefreshTerrain();
     }
-
-    internal static Color DistanceHaze(Terrain terrain) => terrain switch
-    {
-        Terrain.Mountain => new Color(0.52f, 0.60f, 0.69f),
-        Terrain.Forest => new Color(0.48f, 0.57f, 0.50f),
-        Terrain.Coast => new Color(0.53f, 0.65f, 0.72f),
-        _ => new Color(0.57f, 0.65f, 0.69f),
-    };
 
     internal void RefreshTerrain()
     {

@@ -20,7 +20,7 @@ public static class PostFx
         uniform float bloom : hint_range(0.0, 2.0) = 0.0;
         uniform float tilt : hint_range(0.0, 1.0) = 0.0;
         uniform bool battle_depth = false;
-        uniform vec4 battle_air : source_color = vec4(0.0);
+        uniform bool battle_crowd = false;
 
         void fragment() {
             vec3 c = texture(screen_tex, SCREEN_UV).rgb;
@@ -45,7 +45,7 @@ public static class PostFx
                     c = mix(c, (soft + c * 2.0) / 8.0, away);
                 }
             }
-            if (bloom > 0.0) {
+            if (bloom > 0.0 && !battle_crowd) {
                 // A cheap bloom: what is brighter than the threshold in a ring of 16 taps bleeds a soft glow around
                 // flames, spells and flashes.
                 vec3 glow = vec3(0.0);
@@ -69,12 +69,6 @@ public static class PostFx
             vec2 d = SCREEN_UV - vec2(0.5);
             float v = smoothstep(0.30, 0.95, length(d) * 1.25);
             c *= 1.0 - vignette * v;
-            if (battle_depth) {
-                // Atmospheric perspective frames the field while the central band holds the tactical detail.
-                float slope = (SCREEN_UV.x - 0.5) * 0.10;
-                float air = 1.0 - smoothstep(0.03, 0.55, SCREEN_UV.y + slope);
-                c = mix(c, battle_air.rgb, air * battle_air.a);
-            }
             c = mix(c, flash.rgb, flash.a);
             COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
         }
@@ -114,11 +108,11 @@ public static class PostFx
         return rect;
     }
 
-    internal static void SetBattleAir(ColorRect? rect, Color tint)
+    internal static void SetBattleCrowd(ColorRect? rect, bool crowded)
     {
         if (rect?.Material is ShaderMaterial material)
         {
-            material.SetShaderParameter("battle_air", tint);
+            material.SetShaderParameter("battle_crowd", crowded);
         }
     }
 
