@@ -339,6 +339,7 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
+        _roadReturnButton?.Hide();
         StopWaterfallAudio();
         _run?.StopTideWait();
         _run?.StopBanditDusk();
@@ -358,6 +359,7 @@ public partial class FieldView : Control
     {
         HideTrailMeal();
         HideRoadWake();
+        _roadReturnButton?.Hide();
         StopWaterfallAudio();
         _run?.StopTideWait();
         _run?.StopBanditDusk();
@@ -525,7 +527,6 @@ public partial class FieldView : Control
 
             Vector2 at = FieldWorld(click.Position);
             CancelFieldWalk();
-            _resuming = false;
             if (_way >= 0)
             {
                 WayClick(at, click.Position);
@@ -1319,7 +1320,6 @@ public partial class FieldView : Control
                 move = _spatial!.FieldWalkDirection(_hero, move);
             }
             CancelFieldWalk();
-            _resuming = false;
         }
         else if (_walkTo is { } target)
         {

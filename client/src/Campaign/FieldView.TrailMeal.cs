@@ -24,25 +24,20 @@ public partial class FieldView
 
     private void UpdateTrailMealButton(CampaignWorld world, Character hero)
     {
-        bool available = !InteractionOpen && world.IsHalted(hero) && world.RoadRestUntil(hero) is null
+        bool available = CanUseRoadControls && !_resuming && world.IsHalted(hero) && world.RoadRestUntil(hero) is null
             && world.TrailMealIngredients(hero, _way).Any();
         if (_trailMealButton is null && available)
         {
-            _trailMealButton = Widgets.Button(Loc.T("길 위의 끼니"), new Vector2(Width - 81, Height - 23),
-                new Vector2(74, 16), small: true);
+            _trailMealButton = Widgets.Button(Loc.T("길 위의 끼니"), Vector2.Zero, new Vector2(0, 16), small: true);
             _trailMealButton.Name = "TrailMealButton";
-            _trailMealButton.ZIndex = 4;
             _trailMealButton.Pressed += OpenTrailMeal;
-            AddChild(_trailMealButton);
+            HBoxContainer row = RoadActionRow();
+            row.AddChild(_trailMealButton);
+            row.MoveChild(_trailMealButton, 0);
         }
         if (_trailMealButton is { } button)
         {
             button.Visible = available;
-            if (available)
-            {
-                float right = _roadWakePanel is { Visible: true } camp ? camp.Position.X : Width;
-                button.Position = new Vector2(right - button.Size.X - 7, Height - 23);
-            }
         }
     }
 

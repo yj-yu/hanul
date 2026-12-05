@@ -80,7 +80,6 @@ public partial class FieldView
     private void ApproachExit(Exit exit)
     {
         CancelFieldWalk();
-        _resuming = false;
         if (_run?.Hero is not { } hero || ExitObstacle(_run, hero, exit.Region) is not null)
         {
             Depart(exit);
