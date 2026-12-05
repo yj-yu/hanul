@@ -135,6 +135,7 @@ public sealed partial class HeroScreen : Panel
         NewMonth = newMonth;
         _picking = -1;
         _lastTick = -1;
+        Array.Fill(_slots, AgendaSlot.Free);
         if (run.PlannedAgenda is { } planned)
         {
             Array.Copy(planned, _slots, Math.Min(planned.Length, _slots.Length));
@@ -539,11 +540,22 @@ public sealed partial class HeroScreen : Panel
 
         HeroAgenda? agenda = world.AgendaOf(hero.Id);
         var lines = new List<string>();
+        if (_run.RecentHandover(hero) is { } handover)
+        {
+            lines.Add(Loc.F("{0}에게서 이야기를 이어받았다.", _run.PersonName(handover.Previous)));
+            if (world.MissionOf(hero.Id) is { } mission)
+            {
+                lines.Add(Loc.F("맡은 일은 {0}, 목적지는 {1}이다.",
+                    PeopleText.MissionName(mission.Kind), _run.RegionName(mission.Region)));
+            }
+            lines.Add(string.Empty);
+        }
+
         if (world.GeneralTrainingOf(hero) is { } training)
         {
             string name = training.Signature.Names.Local();
             string status = training.Learned
-                ? Loc.F("{0} 습득", name)
+                ? Loc.F("{0}, {1}", name, GeneralSkillText.MasteryProgress(training))
                 : Loc.F("{0}, {1}", name, GeneralSkillText.PracticeProgress(training));
             lines.Add(status);
             lines.Add(string.Empty);
@@ -782,7 +794,7 @@ public sealed partial class HeroScreen : Panel
 
     private static AgendaSlot? SignaturePractice(CampaignWorld world, Character hero)
     {
-        if (hero.Army >= 0 || world.GeneralTrainingOf(hero) is not { Learned: false } training)
+        if (hero.Army >= 0 || world.GeneralTrainingOf(hero) is not { NextPracticeLevel: > 0 } training)
         {
             return null;
         }
@@ -877,7 +889,7 @@ public sealed partial class HeroScreen : Panel
         {
             case AgendaKind.Activity when slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def:
                 string chance = def.Check is null ? string.Empty : $", {world.CheckChance(hero, def.Check)}%";
-                string gains = world.GeneralTrainingOf(hero) is { Learned: false } training
+                string gains = world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training
                     && def.PracticeGain(training.PracticeSkill.Id).Max > 0
                     ? LifeText.TrainingGains(world, def, training.PracticeSkill)
                     : LifeText.Effects(world, def.Success);
@@ -972,10 +984,14 @@ public sealed partial class HeroScreen : Panel
             Tie(ruler.Id, Loc.T("주군"), 1000);
         }
 
-        int heir = world.HeirOf(hero);
-        if (heir >= 0)
+        if (world.SuccessionOf(hero) is { } heir)
         {
-            Tie(heir, world.NamedSuccessorOf(hero.Id) == heir ? Loc.T("뒤를 이을 이(지명)") : Loc.T("뒤를 이을 이(관습)"), 950);
+            Tie(heir.Person, heir.Source switch
+            {
+                SuccessionSource.Named => Loc.T("뒤를 이을 이(지명)"),
+                SuccessionSource.HouseSeat => Loc.T("뒤를 이을 이(가문 지명)"),
+                _ => Loc.T("뒤를 이을 이(관습)"),
+            }, 950);
         }
 
         Tie(hero.Spouse, Loc.T("배우자"), 900);

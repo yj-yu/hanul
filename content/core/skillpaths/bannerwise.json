@@ -1,0 +1,39 @@
+{
+  "id": "core:skillpath/bannerwise",
+  "names": {
+    "ko": "신호 맞추기",
+    "en": "Signalcraft"
+  },
+  "facet": "honor",
+  "techniqueOnly": true,
+  "perRank": {
+    "radius": 9,
+    "cooldown": -4
+  },
+  "flourish": "rally",
+  "technique": {
+    "practiceSkill": "core:skill/letters",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "unbroken_banner",
+      "kind": "bind",
+      "names": {
+        "ko": "깃발 아래 약속",
+        "en": "Unbroken Banner"
+      },
+      "description": {
+        "ko": "깃발 신호에 맞추어 둘레 아군이 대열을 바로잡고 잠시 패주하지 않는다.",
+        "en": "A flag signal steadies nearby allies and briefly keeps them from routing."
+      },
+      "cooldown": 34,
+      "stamina": 40,
+      "radius": "9",
+      "power": 7,
+      "duration": 5
+    },
+    "trainingHint": {
+      "ko": "글을 배우고 서찰을 쓰며 멀리서도 뜻을 전하는 법을 익힌다.",
+      "en": "Study letters and write dispatches to learn how to convey intent from afar."
+    }
+  }
+}

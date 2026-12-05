@@ -62,6 +62,10 @@ public sealed class SkillPathTests
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         sim.Run(1);
         Assert.Equal(0, sim.World.Squads[0].WardTicks);
+        General caster = sim.World.Generals[0];
+        Assert.True(sim.World.IsGeneralSkillFlourishSquadTarget(caster, skill, sim.World.Squads[0]));
+        Assert.False(sim.World.IsGeneralSkillFlourishSquadTarget(caster, skill, sim.World.Squads[1]));
+        Assert.False(sim.World.IsGeneralSkillFlourishSquadTarget(caster, skill with { Flourish = SkillFlourish.None }, sim.World.Squads[0]));
         sim.Submit(new GeneralInputCommand { Tick = sim.World.Tick, PlayerId = 0, Sequence = 0, GeneralId = 0, Buttons = GeneralButtons.Skill1 });
         sim.Run(2);
         Assert.True(sim.World.Squads[0].WardTicks > 0, "the mastered path laid no ward");
@@ -99,6 +103,9 @@ public sealed class SkillPathTests
     [InlineData("steadfast", "herb_lore", GeneralSkillKind.Bind, 53)]
     [InlineData("swift", "read_stars", GeneralSkillKind.Fervour, 67)]
     [InlineData("wide", "busk", GeneralSkillKind.Terror, 79)]
+    [InlineData("bannerwise", "study", GeneralSkillKind.Bind, 83)]
+    [InlineData("hearthwise", "tavern_chores", GeneralSkillKind.Fervour, 89)]
+    [InlineData("trailwise", "hunt", GeneralSkillKind.Fog, 97)]
     public void MatchingPracticeTeachesAndPreservesTheTechnique(
         string pathName, string activityName, GeneralSkillKind kind, int seed)
     {
@@ -172,7 +179,47 @@ public sealed class SkillPathTests
 
         Array.Fill(soul.Facets, (sbyte)0);
         soul.Facets[(int)Path(pathName == "wide" ? "swift" : "wide").Facet] = 90;
-        general.Victories = 9;
+        // Wins below the threshold are silent, then the next victory reports the new rank.
+        general.Victories = SkillPaths.VictoriesPerRank - 2;
+        world.ClearEvents();
+        world.CreditCharacterVictory(general);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
+        world.CreditCharacterVictory(general);
+        TechniqueAdvance victoryAdvance = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced)
+            .TechniqueAdvance!;
+        Assert.Equal(0, victoryAdvance.Previous.Rank);
+        Assert.Equal(1, victoryAdvance.Current.Rank);
+
+        // In the training route, the same technique can mature before the first victory.
+        general.Victories = 0;
+        LifeRecord practiced = world.LifeOf(general.Id)!;
+        foreach (int rank in Enumerable.Range(1, SkillPaths.MaxRank))
+        {
+            GeneralTraining developing = world.GeneralTrainingOf(general)!;
+            Assert.Equal(rank - 1, developing.Signature.Rank);
+            Assert.Equal(developing.Technique.RequiredLevel + (rank == SkillPaths.MaxRank ? 4 : rank), developing.NextPracticeLevel);
+            practiced.Practice[practiceIndex] = developing.NextPractice - 1;
+            Assert.Equal(rank - 1, world.GeneralStatsFor(army).Skills[developing.Slot].Rank);
+            world.ClearEvents();
+            world.PerformActivity(general, other);
+            Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
+            world.PerformActivity(general, lesson);
+            GeneralTraining trained = world.GeneralTrainingOf(general)!;
+            Assert.Equal(rank, trained.Signature.Rank);
+            CampaignEvent announcement = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
+            Assert.Equal(general.Id, announcement.CharacterA);
+            TechniqueAdvance practiceAdvance = Assert.IsType<TechniqueAdvance>(announcement.TechniqueAdvance);
+            Assert.Equal(rank - 1, practiceAdvance.Previous.Rank);
+            Assert.Equal(trained.Signature, practiceAdvance.Current);
+            world.ClearEvents();
+            world.PerformActivity(general, lesson);
+            Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
+            Assert.Equal(trained.Signature, world.GeneralStatsFor(army).Skills[trained.Slot]);
+            Assert.Equal(original[1 - trained.Slot], world.GeneralStatsFor(army).Skills[1 - trained.Slot]);
+        }
+
+        Assert.Equal(0, general.Victories);
+        Assert.Equal(0, world.GeneralTrainingOf(general)!.NextPracticeLevel);
         GeneralSkill mastered = world.GeneralStatsFor(army).Skills[learned.Slot];
         Assert.Equal(learned.Technique.Skill.Id, mastered.Id);
         Assert.Equal(path.Flourish, mastered.Flourish);
@@ -181,7 +228,8 @@ public sealed class SkillPathTests
         world.Save(saved);
         CampaignWorld loaded = CampaignWorld.Create(setup);
         loaded.Load(new SimReader(saved.WrittenMemory));
-        Assert.DoesNotContain(loaded.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
+        Assert.DoesNotContain(loaded.Events, e => e.Kind is CampaignEventKind.GeneralTechniqueLearned
+            or CampaignEventKind.GeneralTechniqueAdvanced);
         CampaignWorld untrained = CampaignWorld.Create(setup);
         untrained.Load(new SimReader(legacy.WrittenMemory));
         var worldHash = new StateHasher();
@@ -216,6 +264,62 @@ public sealed class SkillPathTests
         Assert.True(restored.GeneralTrainingOf(restoredGeneral)!.Equipped);
         Assert.Equal(mastered, restored.GeneralStatsFor(restored.ArmyById(army.Id)!).Skills[stored.Slot]);
         Assert.DoesNotContain(restored.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void TheChosenTechniqueFollowsItsArmyWithoutChangingTheCampaignLoadout(bool siege, bool armyBOnLeft)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon));
+        Army mine = world.Armies.First(a => a.Faction == 0 && a.General >= 0);
+        Army theirs = world.Armies.First(a => a.Faction == 1 && a.General >= 0);
+        Character general = world.CharacterById(mine.General)!;
+        Soul soul = world.SoulOf(general.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)Facet.Compassion] = 85;
+        int region = Enumerable.Range(0, world.Regions.Count)
+            .First(r => world.Regions[r].Owner == mine.Faction && !world.IsSea(r)
+                && (world.WallsOf(r) >= CampaignBattles.TownSiegeWalls) == siege);
+        mine.Node = region;
+        var battle = new PendingBattle(90, mine.Id, theirs.Id, region, world.Tick);
+        int cooking = world.SkillIndex(ContentId.Parse("core:skill/cooking"));
+        world.LifeOrNew(general).Practice[cooking] = LifeRecord.LevelPractice[2] - 1;
+        world.PerformActivity(general, world.ActivityList.Single(a => a.Id.Name == "tavern_chores"));
+        GeneralTraining training = world.GeneralTrainingOf(general)!;
+        Assert.True(training.Equipped);
+
+        ulong seed = CampaignBattles.SeedFor(world.Seed, battle);
+        var choice = new BattleTechniqueChoice(mine.Id, EquipSignature: false);
+        BattleSetup normal = CampaignBattles.Setup(world, battle, seed, armyBOnLeft);
+        BattleSetup chosen = CampaignBattles.Setup(world, battle, seed, armyBOnLeft, choice);
+        Assert.Equal(siege, chosen.Field.HasWalls);
+        Assert.Equal(normal.Field.Checksum, chosen.Field.Checksum);
+        Assert.Equal(normal.Kit, chosen.Kit);
+        Assert.Equal(normal.GateHp, chosen.GateHp);
+        int side = armyBOnLeft ? 1 : 0;
+        GeneralSetup own = chosen.Generals.Single(g => g.Side == side && g.FieldCorps == 0);
+        Assert.Equal(training.Replaces, own.Stats!.Skills[training.Slot]);
+        Assert.Equal(normal.Generals.Single(g => g.Side != side && g.FieldCorps == 0).Stats!.Skills,
+            chosen.Generals.Single(g => g.Side != side && g.FieldCorps == 0).Stats!.Skills);
+        Assert.Equal(training.Signature, world.GeneralStatsFor(mine).Skills[training.Slot]);
+
+        bool aiBLeft = CampaignBattles.AssaultFromB(world, battle);
+        BattleSetup aiSetup = CampaignBattles.Setup(world, battle, seed, aiBLeft, choice);
+        BattleOutcome expected = CampaignBattles.Fight(aiSetup, seed, 120, aiBLeft);
+        BattleResultCommand resolved = CampaignBattles.FightHeadless(world, battle, 120, 0, 0, choice);
+        Assert.Equal(expected.Winner, resolved.Winner);
+        Assert.Equal(expected.SurvivorsA, resolved.SurvivorsA);
+        Assert.Equal(expected.SurvivorsB, resolved.SurvivorsB);
+
+        HeadlessBatch batch = HeadlessBatch.Prepare(world, [battle], 120, technique: choice);
+        batch.Fight();
+        BattleResultCommand background = Assert.Single(batch.Commands(world, 0, 0));
+        Assert.Equal(resolved.Winner, background.Winner);
+        Assert.Equal(resolved.SurvivorsA, background.SurvivorsA);
+        Assert.Equal(resolved.SurvivorsB, background.SurvivorsB);
+        Assert.True(world.GeneralTrainingOf(general)!.Equipped);
     }
 
     private static SkillPathDef Path(string name) => Content.Value.SkillPathList.Single(p => p.Id.Name == name);

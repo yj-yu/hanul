@@ -20,6 +20,42 @@ internal static class GeneralSkillText
     public static string PracticeProgress(GeneralTraining training) =>
         Loc.F("수련 진척 {0}/{1}", Math.Min(training.Practice, training.RequiredPractice), training.RequiredPractice);
 
+    public static string MasteryProgress(GeneralTraining training) => training.NextPracticeLevel == 0
+        ? Loc.F("숙련 {0}단계", training.Signature.Rank)
+        : Loc.F("숙련 {0}단계, {1} {2}단에서 다음 단계 ({3}/{4})",
+            training.Signature.Rank, training.PracticeSkill.Names.Local(), training.NextPracticeLevel,
+            training.Practice, training.NextPractice);
+
+    public static string Flourish(GeneralSkill skill) => skill.Flourish switch
+    {
+        SkillFlourish.Rally => Loc.T("숙련 효과로 아군의 사기가 더 오른다."),
+        SkillFlourish.Ward => Loc.T("숙련 효과로 아군이 잠시 보호받는다."),
+        SkillFlourish.SecondWind => Loc.T("숙련 효과로 자신의 기력을 일부 되찾는다."),
+        SkillFlourish.Sting => Loc.T("숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다."),
+        _ => string.Empty,
+    };
+
+    public static string AdvanceDetails(TechniqueAdvance advance)
+    {
+        GeneralSkill before = advance.Previous;
+        GeneralSkill after = advance.Current;
+        if (after.Flourish != before.Flourish && Flourish(after) is { Length: > 0 } bonus)
+            return bonus;
+
+        var changes = new List<string>(5);
+        if (before.Power != after.Power)
+            changes.Add(Loc.F("위력 {0} → {1}", before.Power, after.Power));
+        if (before.Duration != after.Duration)
+            changes.Add(Loc.F("지속 {0}초 → {1}초", before.Duration, after.Duration));
+        if (before.Radius != after.Radius)
+            changes.Add(Loc.F("반경 {0:0.#}칸 → {1:0.#}칸", before.Radius.ToDouble(), after.Radius.ToDouble()));
+        if (before.Cooldown != after.Cooldown)
+            changes.Add(Loc.F("재사용 {0}초 → {1}초", before.Cooldown, after.Cooldown));
+        if (before.Stamina != after.Stamina)
+            changes.Add(Loc.F("기력 소모 {0} → {1}", before.Stamina, after.Stamina));
+        return string.Join(", ", changes.Take(2));
+    }
+
     public static string Terms(GeneralSkill skill) => Loc.F("기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸",
         skill.Stamina, skill.Cooldown, skill.Radius.ToDouble());
 }

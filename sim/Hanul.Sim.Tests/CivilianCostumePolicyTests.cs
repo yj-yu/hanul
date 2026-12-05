@@ -70,6 +70,37 @@ public sealed class CivilianCostumePolicyTests
     }
 
     [Theory]
+    [InlineData(false, "male")]
+    [InlineData(true, "female")]
+    public void SharedCommonerPairWinsOverUnrelatedIndividualFallbacks(bool female, string gender)
+    {
+        var assets = new Dictionary<(string, string, bool), Sheet>
+        {
+            [("moraeiri", "pilgrim", false)] = new Sheet("local-front"),
+            [("hanmoe", "elder", true)] = new Sheet("shared-rear"),
+        };
+        AddPair(assets, "hanmoe", "commoner_" + gender);
+
+        var pair = Resolve(assets, female: female);
+
+        Assert.Equal("commoner_" + gender + "-front", pair.Front?.Name);
+        Assert.Equal("commoner_" + gender + "-rear", pair.Rear?.Name);
+    }
+
+    [Fact]
+    public void SharedRolePairStillWinsOverSharedCommoner()
+    {
+        var assets = new Dictionary<(string, string, bool), Sheet>();
+        AddPair(assets, "hanmoe", "pilgrim");
+        AddPair(assets, "hanmoe", "commoner_male");
+
+        var pair = Resolve(assets);
+
+        Assert.Equal("pilgrim-front", pair.Front?.Name);
+        Assert.Equal("pilgrim-rear", pair.Rear?.Name);
+    }
+
+    [Theory]
     [InlineData(360, 40, 40, true)]
     [InlineData(640, 160, 40, true)]
     [InlineData(320, 160, 40, false)]

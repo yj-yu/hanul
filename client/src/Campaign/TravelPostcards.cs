@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Campaign;
 
@@ -7,10 +8,7 @@ internal static class TravelPostcards
 {
     private const string DirectoryName = "user://postcards";
 
-    internal sealed record Caption(string Place, string Date, string Region);
-    internal sealed record Card(string ImagePath, Caption Caption);
-
-    internal static bool Save(Image image, Caption caption)
+    internal static bool Save(Image image, PostcardArchive.Caption caption)
     {
         try
         {
@@ -32,48 +30,6 @@ internal static class TravelPostcards
         }
     }
 
-    internal static IReadOnlyList<Card> Recent()
-    {
-        string directory = ProjectSettings.GlobalizePath(DirectoryName);
-        if (!Directory.Exists(directory))
-        {
-            return Array.Empty<Card>();
-        }
-
-        var cards = new List<Card>();
-        try
-        {
-            foreach (string path in Directory.EnumerateFiles(directory, "*.json").OrderByDescending(path => path, StringComparer.Ordinal))
-            {
-                string imagePath = Path.ChangeExtension(path, ".png");
-                if (!File.Exists(imagePath))
-                {
-                    continue;
-                }
-
-                try
-                {
-                    if (JsonSerializer.Deserialize<Caption>(File.ReadAllText(path)) is { } caption
-                        && !string.IsNullOrEmpty(caption.Place) && !string.IsNullOrEmpty(caption.Date))
-                    {
-                        cards.Add(new Card(imagePath, caption));
-                    }
-                }
-                catch (JsonException)
-                {
-                    continue;
-                }
-
-                if (cards.Count == 12)
-                {
-                    break;
-                }
-            }
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning(error.Message);
-        }
-        return cards;
-    }
+    internal static IReadOnlyList<PostcardArchive.Card> Recent() =>
+        PostcardArchive.Recent(ProjectSettings.GlobalizePath(DirectoryName), error => GD.PushWarning(error.Message));
 }

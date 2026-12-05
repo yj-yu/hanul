@@ -160,6 +160,11 @@ public class GeneralTests
         Assert.Equal(SquadState.Routing, friends.State);
 
         General general = sim.World.Generals[0];
+        Assert.True(sim.World.IsRallyShoutSquadTarget(general, friends));
+        Assert.False(sim.World.IsRallyShoutSquadTarget(general, sim.World.Squads[1]));
+        friends.Rallies = Squad.MaxRallies;
+        Assert.False(sim.World.IsRallyShoutSquadTarget(general, friends));
+        friends.Rallies = 0;
         Fix64 staminaBefore = general.Stamina;
         sim.Submit(Input(11, buttons: GeneralButtons.Rally));
         sim.Submit(Input(12, buttons: GeneralButtons.Rally));

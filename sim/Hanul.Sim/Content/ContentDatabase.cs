@@ -170,10 +170,14 @@ public sealed partial class ContentDatabase
 
     public bool TryGetBackground(ContentId id, out BackgroundDef? background) => _backgrounds.TryGetValue(id, out background);
 
-    /// <summary>The paths a general's culture skills grow along, in id order.</summary>
+    /// <summary>Culture skill paths and signature techniques, in id order.</summary>
     public IReadOnlyList<SkillPathDef> SkillPathList => _skillPathList ??= _skillPaths.Values.ToList();
 
+    internal IReadOnlyList<SkillPathDef> CultureSkillPaths => _cultureSkillPaths ??=
+        SkillPathList.Where(path => !path.TechniqueOnly).ToList();
+
     private List<SkillPathDef>? _skillPathList;
+    private List<SkillPathDef>? _cultureSkillPaths;
 
     /// <summary>Oaths a hero may swear, in id order.</summary>
     public IEnumerable<OathDef> Oaths => _oaths.Values;
@@ -1040,6 +1044,9 @@ public sealed partial class ContentDatabase
         {
             if (path.Technique is not { } technique)
             {
+                if (path.TechniqueOnly)
+                    throw new ContentException(path.Id.Value, "a technique-only path requires a signature technique.");
+
                 continue;
             }
 

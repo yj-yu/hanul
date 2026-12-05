@@ -42,7 +42,6 @@ public partial class FieldView
 
     private FieldDepartureFeedback DepartureFeedback(CampaignWorld world, Exit exit)
     {
-        // Explicit vessel endpoints take precedence over the terrain of the connecting way.
         WildDef? terrain = _sea || exit.ToSea ? null : ExitTerrain(world, exit);
         return FieldDepartureFeedback.ForExit(_sea, exit.ToSea, terrain is { Sea: true }, terrain is { Tidal: true });
     }
@@ -156,23 +155,23 @@ public partial class FieldView
 
     private void StartFieldRide(CampaignRun run, Character hero, Exit exit, bool cliffPath)
     {
-        run.Travel(exit.Region, cliffPath);
-        StepPausedField(run);
-        if (hero.TravelTo != exit.Region || cliffPath)
+        run.RequestTravel(exit.Region, cliffPath, () =>
         {
-            return;
-        }
+            StepPausedField(run);
+            if (hero.TravelTo != exit.Region || cliffPath)
+                return;
 
-        CampaignWorld world = run.World;
-        int hours = world.TravelHoursLeft(hero);
-        FieldDepartureFeedback feedback = DepartureFeedback(world, exit);
-        Toast(feedback.Sailing
-            ? Loc.F("{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours)
-            : Loc.F("{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours));
-        if (feedback.PlayFootstep)
-        {
-            GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.1f, first: 0);
-        }
+            CampaignWorld world = run.World;
+            int hours = world.TravelHoursLeft(hero);
+            FieldDepartureFeedback feedback = DepartureFeedback(world, exit);
+            Toast(feedback.Sailing
+                ? Loc.F("{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours)
+                : Loc.F("{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours));
+            if (feedback.PlayFootstep)
+            {
+                GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.1f, first: 0);
+            }
+        });
     }
 
     private static void StepPausedField(CampaignRun run)

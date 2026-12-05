@@ -62,6 +62,7 @@ public partial class ActionMenu : Control
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
+    internal event Action<RetirementQuote>? RetirementRequested;
 
     /// <summary>Whether the menu is up.</summary>
     public bool IsOpen => Visible;
@@ -593,8 +594,9 @@ public partial class ActionMenu : Control
         }
         else
         {
-            picks = _run.Advisor.Recommended(_context, 4).Where(_options.Contains).ToList();
-            picks.AddRange(_options.Where(o => !picks.Contains(o) && o.Score > 0).Take(4 - picks.Count));
+            // A positive contextual score is not itself a recommendation. Do not refill
+            // spare slots with actions the advisor deliberately left out.
+            picks = ActionRecommendationView.Visible(_run.Advisor.Recommended(_context, 4), _options, 4);
         }
         _picks = _context.Person is null ? picks.ToHashSet() : new();
         string heading = _personContact == CampaignRun.PersonContact.Away && _context.Person is not null
@@ -954,7 +956,9 @@ public partial class ActionMenu : Control
 
         if (_shown.Count == 0)
         {
-            list.AddChild(Widgets.Text(Loc.T("지금 여기서는 할 수 있는 일이 없다."), TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 14)));
+            string empty = _recommendedView && _options.Count > 0
+                ? Loc.T("다른 행동 찾기") : Loc.T("지금 여기서는 할 수 있는 일이 없다.");
+            list.AddChild(Widgets.Text(empty, TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 14)));
         }
 
         bool multiple = _page.Count > 1;
@@ -1112,6 +1116,13 @@ public partial class ActionMenu : Control
             SetReply(result.Message);
             GameAudio.Play("error_001", -10f, 100);
             RefreshUnavailableAction();
+            return;
+        }
+
+        if (result.Retirement is { } retirement)
+        {
+            Close();
+            RetirementRequested?.Invoke(retirement);
             return;
         }
 

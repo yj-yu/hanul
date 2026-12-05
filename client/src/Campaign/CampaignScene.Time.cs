@@ -31,7 +31,7 @@ public partial class CampaignScene
         clock.HoldWhile(ClockHold.Encounter, _encounterCard is { Visible: true } || _fieldView is { ShoreDepartureOpen: true });
         clock.HoldWhile(ClockHold.Story, StoryShowing());
         clock.HoldWhile(ClockHold.HeroScreen, _heroScreen is { Visible: true });
-        clock.HoldWhile(ClockHold.Menu, _menu is { IsOpen: true });
+        clock.HoldWhile(ClockHold.Menu, _menu is { IsOpen: true } || _retirementDialog is { Visible: true });
         _run.AutoPause = GameOptions.AutoPause;
     }
 

@@ -1,6 +1,7 @@
 using Godot;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
+using Hanul.Sim.Battle;
 
 namespace Hanul.Client;
 
@@ -23,6 +24,7 @@ public partial class BattleScene
     private Vector2 _freeLook;
     private Vector2? _zoomAnchor;
     private Button? _cameraAngleButton;
+    private Button? _commanderCameraButton;
     private VBoxContainer? _cameraAngles;
     private HSlider? _pitchSlider;
     private HSlider? _yawSlider;
@@ -56,7 +58,9 @@ public partial class BattleScene
         zoomIn.Pressed += () => ZoomBy(ZoomStep);
         zoom.AddChild(zoomIn);
 
-        controls.AddChild(CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다")));
+        _commanderCameraButton = CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다"));
+        _commanderCameraButton.Name = "CommanderCamera";
+        controls.AddChild(_commanderCameraButton);
         if (_groundLayer?.Relief is not null)
         {
             string keys = Loc.F("{0}/{1} 회전, {2}/{3} 기울기, {4} 초기화",
@@ -168,9 +172,14 @@ public partial class BattleScene
             switch (Hotkeys.Match(key, HotkeyScope.Battle))
             {
                 case "battle.camera":
-                    EndBattleCameraDrag();
-                    _zoomAnchor = null;
-                    LookAtGeneral();
+                    if (LivingPlayerCommander() is not null)
+                    {
+                        EndBattleCameraDrag();
+                        _zoomAnchor = null;
+                        _lookAt = null;
+                        _routedLookLeft = 0;
+                        LookAtGeneral();
+                    }
                     return true;
                 case "battle.camera_near":
                     ZoomBy(ZoomStep);
@@ -364,6 +373,45 @@ public partial class BattleScene
             _shownZoom = percent;
             label.Text = $"{percent}%";
         }
+    }
+
+    private General? PlayerCommander() => LocalGeneralId >= 0 && LocalGeneralId < World.Generals.Count
+        ? World.Generals[LocalGeneralId] : null;
+
+    private General? LivingPlayerCommander() => PlayerCommander() is { IsAlive: true } general ? general : null;
+
+    private void UpdateCommanderCamera(float alpha)
+    {
+        if (_commanderCameraButton is not { } button)
+            return;
+
+        General? commander = LivingPlayerCommander();
+        button.Visible = commander is not null;
+        if (commander is null)
+            return;
+
+        Vector2 world = PresentedBattleFoot(_fx.GeneralAt(commander.Id, alpha));
+        Vector2 screen = GetGlobalTransformWithCanvas() * world;
+        Rect2 viewport = GetViewportRect().Grow(-8f);
+        string direction = viewport.HasPoint(screen) ? string.Empty : CommanderDirection(screen - viewport.GetCenter());
+        string label = Loc.T("장수 보기");
+        string text = direction.Length == 0 ? label : $"{direction} {label}";
+        if (button.Text != text)
+            button.Text = text;
+        button.Modulate = direction.Length == 0 ? Colors.White : UiPalette.GoldHi;
+    }
+
+    private static string CommanderDirection(Vector2 direction)
+    {
+        float x = Mathf.Abs(direction.X);
+        float y = Mathf.Abs(direction.Y);
+        if (x >= y * 2f)
+            return direction.X < 0 ? "←" : "→";
+        if (y >= x * 2f)
+            return direction.Y < 0 ? "↑" : "↓";
+        if (direction.Y < 0)
+            return direction.X < 0 ? "↖" : "↗";
+        return direction.X < 0 ? "↙" : "↘";
     }
 
     private Vector2 GeneralViewPoint(float alpha) => LocalGeneralId >= 0
