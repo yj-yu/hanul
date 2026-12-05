@@ -102,7 +102,7 @@ public partial class FieldView
         }
 
         run.Travel(exit.Region, cliffPath);
-        ApplyFieldDeparture(run);
+        StepPausedField(run);
         Toast(Loc.F("{0} 방면으로 출발했다. 약 {1}시간 걸린다.", run.RegionName(exit.Region), JourneyHours(quote.TravelTicks)));
         GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
     }
