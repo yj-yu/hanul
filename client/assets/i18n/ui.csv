@@ -885,7 +885,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}({1}냥),{0} ({1} silver)
 {0}({1}명),{0} ({1})
 "{0}(으)로 가는 길, {1}시간 남음","On the road to {0}, {1} h left"
-"{0} 방면으로 출발했다. 약 {1}시간 걸린다.","Setting out for {0}, {1} h"
 {0}(으)로 배를 띄웠다,Set sail for {0}
 "{0}에 그대가 이끌었던 {1} 여기 잠들어 있다. 명성 {2}, 승전 {3}회.","Your hero from {0}, {1}, lies here. Renown {2}, {3} victories."
 "{0}, 다음 시대까지 교리 {1}개","{0}, {1} doctrines to the next age"
@@ -5238,7 +5237,6 @@ Shift+B 최대 수량 보기,Shift+B Quote maximum
 E {0} 가는 길 확인,E Check the road to {0}
 E {0} 방면으로 행군,E March to {0}
 E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
-"E {0} 방면으로 출발, 약 {1}시간","E Leave for {0}, about {1} hr"
 하던 일을 마친 뒤 떠날 수 있다.,You can leave after finishing your current work.
 만조라 해안길이 잠겼다. 다음 썰물은 {0} 무렵이다.,High tide covers the shore. The next ebb is around {0}.
 썰물에 떠나는 길 살피기,Plan an ebb-tide departure
@@ -5323,3 +5321,17 @@ Ctrl+P로 범위 미리보기,Ctrl+P to preview range
 소문으로만 들은 곳,Known only by rumor
 F 소문을 따라 주변을 수색한다 ({0}시간),F Search the area for the rumored site ({0} hours)
 길잡이 고용 (은 {0}),Hire a guide ({0} silver)
+{0} 방면,Toward {0}
+만조에는 절벽길로 돌아갈 수 있다,"At high tide, the cliff path remains open"
+E {0}행 배를 탄다,E Sail to {0}
+E {0} 방면으로 출발,E Depart for {0}
+{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.,You set sail for {0}. About {1} hours remain.
+{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.,You set out for {0}. About {1} hours remain.
+식량값 은 {0},{0} silver for provisions
+통행료 은 {0},{0} silver toll
+{0} (배편),{0} (by boat)
+{0} (얼음길),{0} (ice road)
+약 {0}분,About {0} minutes
+약 {0}시간,About {0} hours
+{0} (계절 여울),{0} (seasonal ford)
+{0} (해안길),{0} (shore path)
