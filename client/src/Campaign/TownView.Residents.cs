@@ -158,12 +158,10 @@ public partial class TownView
         }
 
         _arrivingResidents.Clear();
-        _yardOpening = null;
     }
 
     private void ResidentEvent(CampaignEvent item)
     {
-        ObserveCityWorkOpening(item);
         if (_residentRun is { } run && item.Kind == CampaignEventKind.Arrived && item.Region == _region && item.CharacterA >= 0
             && item.CharacterA != run.HeroId && _arrivingResidents.Count < ResidentSlots + VisitorSlots
             && !_arrivingResidents.Exists(arrival => arrival.Person == item.CharacterA))
