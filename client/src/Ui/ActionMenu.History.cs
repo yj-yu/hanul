@@ -1,22 +1,16 @@
-using System.Collections.Generic;
 using Godot;
+using Hanul.Client.Campaign;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Ui;
 
 public partial class ActionMenu
 {
-    private const int HistoryTurnsPerPerson = 5;
-    private const int HistoryTotalTurns = 24;
-    private const int HistoryQuestionLimit = 768;
-
-    private readonly List<ConversationTurn> _history = new();
     private Button? _historyButton;
     private Control? _historyOverlay;
     private ScrollContainer? _historyScroll;
     private VBoxContainer? _historyRows;
     private bool _historyRestoreInput;
-
-    private readonly record struct ConversationTurn(int Actor, int Person, string Name, string Question, string Answer);
 
     private void BuildHistory(Control talk)
     {
@@ -96,41 +90,12 @@ public partial class ActionMenu
         _input!.Size = new Vector2(enabled ? 496 : 592, 26);
     }
 
-    private static string ShortQuestion(string text)
-    {
-        string question = text.Trim();
-        if (question.Length > HistoryQuestionLimit)
-        {
-            int end = char.IsHighSurrogate(question[HistoryQuestionLimit - 1]) ? HistoryQuestionLimit - 1 : HistoryQuestionLimit;
-            question = question[..end] + "…";
-        }
-
-        return question;
-    }
-
-    private void RememberConversation(int actor, int person, string name, string text, string answer)
-    {
-        _history.Add(new ConversationTurn(actor, person, name, ShortQuestion(text), answer));
-        int count = 0;
-        for (int i = _history.Count - 1; i >= 0; i--)
-        {
-            ConversationTurn turn = _history[i];
-            if (turn.Actor == actor && turn.Person == person && ++count > HistoryTurnsPerPerson)
-            {
-                _history.RemoveAt(i);
-                break;
-            }
-        }
-
-        if (_history.Count > HistoryTotalTurns)
-        {
-            _history.RemoveAt(0);
-        }
-    }
+    private static string ShortQuestion(string text) =>
+        CampaignRun.ShortConversationText(text, SavedConversationTurn.MaxQuestionLength);
 
     private void OpenHistory()
     {
-        if (!Visible || _context?.Person is not { } other || _historyOverlay is not { Visible: false })
+        if (!Visible || _run is null || _context?.Person is not { } other || _historyOverlay is not { Visible: false })
         {
             return;
         }
@@ -139,21 +104,25 @@ public partial class ActionMenu
         ClearHistoryRows(rows);
 
         int actor = _context.Actor.Id;
-        for (int i = _history.Count - 1; i >= 0; i--)
+        int previousDay = -1;
+        var separatorStyle = new StyleBoxLine { Color = UiPalette.Line, Thickness = 1 };
+        foreach (SavedConversationTurn turn in _run.ConversationsWith(actor, other.Id))
         {
-            ConversationTurn turn = _history[i];
-            if (turn.Actor != actor || turn.Person != other.Id)
-            {
-                continue;
-            }
-
             if (rows.GetChildCount() > 0)
             {
-                rows.AddChild(new HSeparator());
+                var separator = new HSeparator();
+                separator.AddThemeStyleboxOverride("separator", separatorStyle);
+                rows.AddChild(separator);
             }
 
             var pair = new VBoxContainer { Name = "HistoryTurn", MouseFilter = MouseFilterEnum.Pass };
             pair.AddThemeConstantOverride("separation", 2);
+            int day = turn.Tick / CampaignWorld.TicksPerDay;
+            if (day != previousDay)
+            {
+                pair.AddChild(HistoryText(_run.DayText(day), UiPalette.Muted));
+                previousDay = day;
+            }
             pair.AddChild(HistoryText(Loc.F("나: {0}", turn.Question), UiPalette.Cream));
             pair.AddChild(HistoryText($"{turn.Name}: {turn.Answer}", UiPalette.GoldHi));
             rows.AddChild(pair);

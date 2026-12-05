@@ -28,7 +28,18 @@ public sealed record CampaignSaveHeader(
 
 /// <summary>Player metadata carried alongside the simulation's snapshot.</summary>
 public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOnlyList<int> AnsweredBattles,
-    CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null);
+    CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
+    IReadOnlyList<SavedConversationTurn>? Conversations = null);
+
+/// <summary>A dialogue line the player actually heard, kept outside the simulation.</summary>
+public readonly record struct SavedConversationTurn(int Tick, int Actor, int Person, string Name, string Question, string Answer)
+{
+    public const int MaxTurns = 24;
+    public const int MaxTurnsPerPair = 5;
+    public const int MaxNameLength = 256;
+    public const int MaxQuestionLength = 768;
+    public const int MaxAnswerLength = 4096;
+}
 
 /// <summary>A recent market posting shown in the player's town and relief card.</summary>
 public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From, int To, ContentId Commodity, int Units);
@@ -43,11 +54,13 @@ public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> S
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain recent frontier relief receipts.</summary>
-    public const int Version = 4;
+    /// <summary>The latest save envelope, which can retain the player's recent conversation history.</summary>
+    public const int Version = ConversationVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
+    private const int FrontierReliefVersion = 4;
+    private const int ConversationVersion = 5;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -63,8 +76,9 @@ public static class CampaignSaveFile
         }
 
         writer.WriteUInt32(Magic);
-        bool hasRelief = extras.FrontierRelief is { Count: > 0 };
-        int version = hasRelief ? Version : extras.AnnalsRunId is not null ? AnnalsVersion
+        int version = extras.Conversations is { Count: > 0 } ? ConversationVersion
+            : extras.FrontierRelief is { Count: > 0 } ? FrontierReliefVersion
+            : extras.AnnalsRunId is not null ? AnnalsVersion
             : extras.RoadPlan is not null ? RoadPlanVersion : OriginalVersion;
         writer.WriteInt32(version);
         writer.WriteString(header.Scenario);
@@ -91,7 +105,7 @@ public static class CampaignSaveFile
             writer.WriteInt32(extras.AnsweredBattles[i]);
         }
 
-        if (hasRelief)
+        if (version >= FrontierReliefVersion)
         {
             writer.WriteBool(extras.AnnalsRunId.HasValue);
         }
@@ -109,9 +123,13 @@ public static class CampaignSaveFile
             WriteRoadPlan(writer, plan);
         }
 
-        if (hasRelief)
+        if (version >= FrontierReliefVersion)
         {
-            WriteFrontierRelief(writer, extras.FrontierRelief!);
+            WriteFrontierRelief(writer, extras.FrontierRelief ?? Array.Empty<SavedFrontierRelief>());
+        }
+        if (version >= ConversationVersion)
+        {
+            WriteConversations(writer, extras.Conversations!);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -156,6 +174,7 @@ public static class CampaignSaveFile
         CampaignRoadPlan? plan = null;
         Guid? annalsRunId = null;
         IReadOnlyList<SavedFrontierRelief>? relief = null;
+        List<SavedConversationTurn>? conversations = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -178,9 +197,13 @@ public static class CampaignSaveFile
                 plan = ReadRoadPlan(reader, header, world);
             }
 
-            if (header.Version == Version)
+            if (header.Version >= FrontierReliefVersion)
             {
                 relief = ReadFrontierRelief(reader, header, world);
+            }
+            if (header.Version >= ConversationVersion)
+            {
+                conversations = ReadConversations(reader, header.Tick);
             }
             world.Load(reader);
         }
@@ -194,7 +217,61 @@ public static class CampaignSaveFile
             throw new InvalidDataException($"The saved world stops at tick {world.Tick}, but its header says {header.Tick}.");
         }
 
-        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief), world, setup);
+        conversations?.RemoveAll(turn => world.CharacterById(turn.Actor) is null || world.CharacterById(turn.Person) is null);
+        return (header, new CampaignSaveExtras(chronicle, battles, ValidateRoadPlan(world, plan), annalsRunId, relief, conversations), world, setup);
+    }
+
+    private static void WriteConversations(SimWriter writer, IReadOnlyList<SavedConversationTurn> turns)
+    {
+        if (turns.Count > SavedConversationTurn.MaxTurns)
+        {
+            throw new ArgumentException("Too many saved conversation turns.", nameof(turns));
+        }
+
+        writer.WriteInt32(turns.Count);
+        foreach (SavedConversationTurn turn in turns)
+        {
+            if (turn.Name.Length > SavedConversationTurn.MaxNameLength || turn.Question.Length > SavedConversationTurn.MaxQuestionLength
+                || turn.Answer.Length > SavedConversationTurn.MaxAnswerLength)
+            {
+                throw new ArgumentException("A saved conversation line is too long.", nameof(turns));
+            }
+
+            writer.WriteInt32(turn.Tick);
+            writer.WriteInt32(turn.Actor);
+            writer.WriteInt32(turn.Person);
+            writer.WriteString(turn.Name);
+            writer.WriteString(turn.Question);
+            writer.WriteString(turn.Answer);
+        }
+    }
+
+    private static List<SavedConversationTurn> ReadConversations(SimReader reader, int latestTick)
+    {
+        int count = ReadCount(reader);
+        if (count > SavedConversationTurn.MaxTurns)
+        {
+            throw new InvalidDataException("The save has too many conversation turns.");
+        }
+
+        var turns = new List<SavedConversationTurn>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int tick = reader.ReadInt32();
+            int actor = reader.ReadInt32();
+            int person = reader.ReadInt32();
+            string name = reader.ReadString(3 * SavedConversationTurn.MaxNameLength);
+            string question = reader.ReadString(3 * SavedConversationTurn.MaxQuestionLength);
+            string answer = reader.ReadString(3 * SavedConversationTurn.MaxAnswerLength);
+            if (tick >= 0 && tick <= latestTick && actor >= 0 && person >= 0 && actor != person
+                && name.Length is > 0 and <= SavedConversationTurn.MaxNameLength
+                && question.Length is > 0 and <= SavedConversationTurn.MaxQuestionLength
+                && answer.Length is > 0 and <= SavedConversationTurn.MaxAnswerLength)
+            {
+                turns.Add(new SavedConversationTurn(tick, actor, person, name, question, answer));
+            }
+        }
+        return turns;
     }
 
     private static void WriteFrontierRelief(SimWriter writer, IReadOnlyList<SavedFrontierRelief> postings)
@@ -338,7 +415,7 @@ public static class CampaignSaveFile
             }
 
             int version = reader.ReadInt32();
-            if (version is not (OriginalVersion or RoadPlanVersion or AnnalsVersion or Version))
+            if (version is not (OriginalVersion or RoadPlanVersion or AnnalsVersion or FrontierReliefVersion or ConversationVersion))
             {
                 throw new InvalidDataException($"Save format {version} is not readable by this build (format {Version}).");
             }

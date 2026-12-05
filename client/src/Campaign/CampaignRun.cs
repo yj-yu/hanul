@@ -94,6 +94,10 @@ public sealed partial class CampaignRun
         RoadPlan = extras.RoadPlan;
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
+        if (extras.Conversations is { } conversations)
+        {
+            _conversationHistory.AddRange(conversations);
+        }
         foreach (int battle in extras.AnsweredBattles)
         {
             _answeredBattles.Add(battle);
@@ -142,7 +146,7 @@ public sealed partial class CampaignRun
 
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), answered,
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
-            AnnalsRunId, SaveFrontierReliefPostings()), World);
+            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
