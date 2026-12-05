@@ -76,6 +76,7 @@ public partial class CampaignScene : Node2D
     private WarSpirit? _openingSpirit;
     private CampaignSiegeBrief? _siegeBrief;
     private CampaignFieldSurvey? _fieldSurvey;
+    private IReadOnlyList<GeneralSkill> _encounterSkills = Array.Empty<GeneralSkill>();
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private ArmyTokens? _tokens;
@@ -5768,10 +5769,13 @@ public partial class CampaignScene : Node2D
             _siegeBrief = null;
             _fieldSurvey = null;
             _openingSpirit = null;
+            _encounterSkills = Array.Empty<GeneralSkill>();
             _hudView!.Prompt(null);
             return;
         }
 
+        bool ownIsB = CampaignHandoff.PlayerArmyIsB(run, waiting);
+        int ownArmyId = ownIsB ? waiting.ArmyB : waiting.ArmyA;
         if (_encounterBriefSource != (run, waiting))
         {
             _encounterBriefSource = (run, waiting);
@@ -5780,9 +5784,11 @@ public partial class CampaignScene : Node2D
             _siegeBrief = null;
             _fieldSurvey = null;
             _openingSpirit = null;
+            Army? own = run.World.ArmyById(ownArmyId);
+            _encounterSkills = own is null ? Array.Empty<GeneralSkill>() : run.World.GeneralStatsFor(own).Skills;
             if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
             {
-                bool attacking = assault.Attacker == (CampaignHandoff.PlayerArmyIsB(run, waiting, siege: true) ? waiting.ArmyB : waiting.ArmyA);
+                bool attacking = assault.Attacker == ownArmyId;
                 var setup = CampaignBattles.Setup(run.World, waiting, CampaignBattles.SeedFor(run.World.Seed, waiting),
                     armyBOnLeft: assault.Attacker == waiting.ArmyB);
                 if (setup.Field is { } field)
@@ -5790,27 +5796,21 @@ public partial class CampaignScene : Node2D
                     _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit, assault.CrewLimit);
                 }
             }
-            else
+            else if (own is not null)
             {
-                bool playerIsB = CampaignHandoff.PlayerArmyIsB(run, waiting, siege: false);
-                Army? own = run.World.ArmyById(playerIsB ? waiting.ArmyB : waiting.ArmyA);
-                if (own is not null)
+                _openingSpirit = CampaignBattles.SpiritIn(run.World, waiting, own);
+                if (run.Hero is { } hero && own.General == hero.Id
+                    && CampaignBattles.LocalSurveyOf(run.World, waiting, hero.Id) is { } field)
                 {
-                    _openingSpirit = CampaignBattles.SpiritIn(run.World, waiting, own);
-                    if (run.Hero is { } hero && own.General == hero.Id
-                        && CampaignBattles.LocalSurveyOf(run.World, waiting, hero.Id) is { } field)
-                    {
-                        _fieldSurvey = new CampaignFieldSurvey(field, run.World.GratitudeOf(hero.Id, waiting.Region));
-                    }
+                    _fieldSurvey = new CampaignFieldSurvey(field, run.World.GratitudeOf(hero.Id, waiting.Region));
                 }
             }
         }
 
-        bool ownIsB = CampaignHandoff.PlayerArmyIsB(run, waiting, siege: _siegeBrief is not null);
         string location = run.RegionName(waiting.Region);
-        string ours = Loc.F("아군  {0}", run.ArmyName(ownIsB ? waiting.ArmyB : waiting.ArmyA));
+        string ours = Loc.F("아군  {0}", run.ArmyName(ownArmyId));
         string enemy = Loc.F("적군  {0}", run.ArmyName(ownIsB ? waiting.ArmyA : waiting.ArmyB));
-        _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey,
+        _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey, _encounterSkills,
             confirmAuto: _confirmAutoBattle == waiting.Id);
     }
 
