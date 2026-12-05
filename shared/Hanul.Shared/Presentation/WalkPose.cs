@@ -18,7 +18,10 @@ public static class WalkPose
     {
         Span<int> queue = stackalloc int[pixels.Length];
         int largest = 0;
-        int lowerEdge = Math.Min(size - 1, join + size / 10);
+        // Shoulder splices need a little depth to distinguish a neck from a detached head.
+        // Near the legs, however, demanding the same margin can classify the entire
+        // original figure as detached (there may be only a few rows below the seam).
+        int lowerEdge = join >= size * 2 / 3 ? join - 1 : Math.Min(size - 1, join + size / 10);
         for (int start = 0; start < join * size; start++)
         {
             if (pixels[start] == 0)
