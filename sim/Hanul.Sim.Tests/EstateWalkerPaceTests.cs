@@ -70,6 +70,41 @@ public sealed class EstateWalkerPaceTests
         }
     }
 
+    [Theory]
+    [InlineData(23f, 2f, true, 1f)]
+    [InlineData(23f, 0f, true, 23f)]
+    [InlineData(23f, 2f, false, 23f)]
+    [InlineData(23f, 33f, true, 23f)]
+    [InlineData(23f, 32f, true, 7f)]
+    [InlineData(23f, -1f, true, 23f)]
+    [InlineData(23f, float.NaN, true, 23f)]
+    [InlineData(23f, float.PositiveInfinity, true, 23f)]
+    [InlineData(float.NaN, 2f, true, 2f)]
+    public void StrideWrapsAndIgnoresDiscontinuousSamples(float previous, float step, bool moving, float expected)
+    {
+        Assert.Equal(expected, EstateWalkerPace.AdvanceStride(previous, step, moving, 32f));
+    }
+
+    [Fact]
+    public void SmallStepsStillAdvanceAfterVeryLongSessions()
+    {
+        // At this magnitude a quarter-pixel step disappears when added to an unbounded float.
+        float distance = 16_777_216f;
+        Assert.Equal(distance, distance + 0.25f);
+        float phase = EstateWalkerPace.AdvanceStride(distance, 0.25f, true, 32f);
+        Assert.Equal(distance % 24f + 0.25f, phase);
+
+        for (int i = 0; i < 100_000; i++)
+        {
+            phase = EstateWalkerPace.AdvanceStride(phase, 0.25f, true, 32f);
+            Assert.True(phase >= 0f && phase < 24f);
+        }
+        float expected = (distance % 24f + 0.25f + 25_000f) % 24f;
+        Assert.Equal(expected, phase);
+        Assert.Equal(WalkPose.Frame(expected, true), WalkPose.Frame(phase, true));
+        Assert.Equal(WalkPose.Frame(expected, false), WalkPose.Frame(phase, false));
+    }
+
     [Fact]
     public void ZeroReachNeverWalks()
     {

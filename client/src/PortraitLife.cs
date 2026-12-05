@@ -266,7 +266,7 @@ public static class PortraitLife
         EyeBand? found = null;
         if (ImageOf(root) is { } image)
         {
-            Image part = image.GetRegion(key.Item2);
+            using Image part = image.GetRegion(key.Item2);
             part.Convert(Image.Format.Rgba8);
             found = PortraitEyes.Find(part.GetData(), part.GetWidth(), part.GetHeight(), skinHint);
         }

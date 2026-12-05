@@ -75,6 +75,8 @@ public partial class CityPanel : Panel
     private Label? _deliveryLabel;
     private Button? _waitDelivery;
     private bool _marketRowsBuilt;
+    private bool _buildRowsBuilt;
+    private readonly List<CityProject> _buildProjects = new();
     private bool _marketFoodOnly;
     private int _deliveryCommodity = -1;
     private Passer? _deliveryPasser;
@@ -92,6 +94,7 @@ public partial class CityPanel : Panel
     private double _noticeLeft;
     private readonly record struct WorkMarketLink(CityProject Project, int Commodity, string BuildFilter);
     private WorkMarketLink? _workMarketLink;
+    private (CityProject Project, int Commodity)? _workDelivery;
 
     /// <summary>The town on show.</summary>
     public int Region => _region;
@@ -143,7 +146,7 @@ public partial class CityPanel : Panel
         AddChild(_detail);
 
         _delivery = Widgets.Panel("well", new Vector2(10, DetailTop), new Vector2(PanelWidth - 20, DeliveryHeight - 2));
-        _delivery.MouseFilter = MouseFilterEnum.Ignore;
+        _delivery.MouseFilter = MouseFilterEnum.Pass;
         _deliveryLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(4, 1), new Vector2(PanelWidth - 28, 12), UiPalette.Jade);
         _deliveryLabel.Name = "MarketDelivery";
         _deliveryLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -163,7 +166,9 @@ public partial class CityPanel : Panel
         AddChild(_actions);
         _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () =>
         {
+            CloseQuickMenu();
             _marketRowsBuilt = false;
+            _buildRowsBuilt = false;
             _scroll = 0;
             _selected = 0;
             Refresh();
@@ -178,6 +183,7 @@ public partial class CityPanel : Panel
         BuildCityHeaderFacts();
         BuildFestivalContest();
         BuildFoodPurchase();
+        BuildWorkCancellation();
     }
 
     public override void _Process(double delta)
@@ -210,8 +216,13 @@ public partial class CityPanel : Panel
         ArgumentNullException.ThrowIfNull(run);
         if (!ReferenceEquals(run, _run) || region != _region)
         {
+            _workCancelCard?.Close();
             _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
+            _workDelivery = null;
+            _gateDraft = null;
+            _gateForecast = null;
+            _buildRowsBuilt = false;
         }
         if (!ReferenceEquals(run, _run))
         {
@@ -248,9 +259,13 @@ public partial class CityPanel : Panel
 
     public void Close()
     {
+        CloseQuickMenu();
+        _workCancelCard?.Close();
         _purchaseCard?.Close();
         _run?.CancelMarketDeliveryWait(_region);
         _workMarketLink = null;
+        _workDelivery = null;
+        _gateDraft = null;
         if (!Visible)
         {
             return;
@@ -286,8 +301,11 @@ public partial class CityPanel : Panel
 
     private void Turn(Page page)
     {
+        CloseQuickMenu();
+        _workCancelCard?.Close();
         _purchaseCard?.Close();
         _marketRowsBuilt = false;
+        _buildRowsBuilt = false;
         _marketFoodOnly = false;
         _workMarketLink = null;
         _page = page;
@@ -303,6 +321,21 @@ public partial class CityPanel : Panel
             SetCityNotice(text);
             _noticeLeft = 3;
         }
+    }
+
+    private void ShowCityOrder(CityOrderResult result, string success, string? sound = null, float volume = -8f)
+    {
+        Notice(result switch
+        {
+            CityOrderResult.Applied => success,
+            CityOrderResult.BattlePending => Loc.T("전투 처리가 끝난 뒤 다시 시도해 주세요."),
+            _ => Loc.T("상황이 바뀌어 명령을 실행할 수 없습니다."),
+        });
+        if (result == CityOrderResult.Applied && sound is not null)
+        {
+            GameAudio.Play(sound, volume, 100);
+        }
+        Refresh();
     }
 
     private bool Picked(out int row)
@@ -321,6 +354,10 @@ public partial class CityPanel : Panel
             return false;
         }
 
+        if (_workCancelCard is { IsOpen: true } cancellation && cancellation.HandleKey(key))
+        {
+            return true;
+        }
         if (_purchaseCard is { IsOpen: true } purchase && purchase.HandleKey(key))
         {
             return true;
@@ -348,6 +385,7 @@ public partial class CityPanel : Panel
                     return true;
                 break;
             case Key.Up:
+                CloseQuickMenu();
                 _selected = Math.Max(0, _selected - 1);
                 Refresh();
                 return true;
@@ -358,10 +396,12 @@ public partial class CityPanel : Panel
                 OpenMarketPurchase(fill: key.ShiftPressed);
                 return true;
             case Key.Down:
+                CloseQuickMenu();
                 _selected = Math.Min(Math.Max(0, _rows.Count - 1), _selected + 1);
                 Refresh();
                 return true;
             case Key.Comma or Key.Period:
+                CloseQuickMenu();
                 StepTown(world, key.Keycode == Key.Period ? 1 : -1);
                 GameAudio.Play("bookFlip1", -10f, 60);
                 Refresh();
@@ -387,19 +427,28 @@ public partial class CityPanel : Panel
             case Key.R:
             {
                 int remit = Math.Clamp(city.Remit + (key.ShiftPressed ? -10 : 10), 0, 100);
-                _run.CityRun(_region, remit, null);
-                Notice(Loc.F("나라에 올리는 몫: {0}%", remit));
+                if (remit != city.Remit)
+                {
+                    ShowCityOrder(_run.CityRun(_region, remit, null), Loc.F("나라에 올리는 몫: {0}%", remit));
+                }
                 return true;
             }
 
             case Key.S:
-                _run.CityRun(_region, null, !city.Steward);
-                Notice(city.Steward ? Loc.T("아전에게 맡기던 일을 직접 챙긴다") : Loc.T("고을 일을 아전에게 맡긴다"));
+            {
+                bool steward = !city.Steward;
+                ShowCityOrder(_run.CityRun(_region, null, steward),
+                    steward ? Loc.T("고을 일을 아전에게 맡긴다") : Loc.T("아전에게 맡기던 일을 직접 챙긴다"));
                 return true;
+            }
             case Key.F:
-                _run.CityFund(_region, FundSilver);
-                Notice(Loc.F("고을 곳간에 은 {0}을 보낸다", FundSilver));
-                GameAudio.Play("handleCoins1", -6f, 100);
+                int silver = CityFundingAmount(world);
+                if (silver == 0)
+                {
+                    Notice(Loc.T("보낼 은이 없습니다."));
+                    return true;
+                }
+                ShowCityOrder(_run.CityFund(_region, silver), Loc.T("고을 곳간에 은을 보냈습니다."), "handleCoins1", -6f);
                 return true;
             default:
                 break;
@@ -447,8 +496,15 @@ public partial class CityPanel : Panel
         }
 
         int at = towns.IndexOf(_region);
-        _region = towns[((at < 0 ? 0 : at + step) % towns.Count + towns.Count) % towns.Count];
-        _workMarketLink = null;
+        int next = towns[((at < 0 ? 0 : at + step) % towns.Count + towns.Count) % towns.Count];
+        if (next != _region)
+        {
+            _run?.CancelMarketDeliveryWait(_region);
+            _workMarketLink = null;
+            _workDelivery = null;
+            _buildRowsBuilt = false;
+            _region = next;
+        }
         _selected = 0;
         _scroll = 0;
     }
@@ -459,16 +515,23 @@ public partial class CityPanel : Panel
         if (_page == Page.Market && _workMarketLink is { } link)
         {
             Turn(Page.Build);
+            _workDelivery = (link.Project, link.Commodity);
             if (_filter is not null)
                 _filter.Text = world.CityAt(_region)?.Projects.FirstOrDefault() == link.Project ? link.BuildFilter : string.Empty;
+            Refresh();
+            int index = world.CityAt(_region)?.Projects.IndexOf(link.Project) ?? -1;
+            _selected = index >= 0 ? _rows.IndexOf(index) : -1;
         }
         else if (_page == Page.Build && Picked(out int row) && world.CityAt(_region) is { } city)
         {
+            if (BuildProjectShown(row) is not { } project || city.Projects.FirstOrDefault() != project)
+                return false;
+
             commodity = WorkMarketCommodity(world, city, row);
             if (commodity < 0)
                 return false;
 
-            var origin = new WorkMarketLink(city.Projects[0], commodity, _filter?.Text ?? string.Empty);
+            var origin = new WorkMarketLink(project, commodity, _filter?.Text ?? string.Empty);
             Turn(Page.Market);
             _workMarketLink = origin;
             if (_filter is not null)
@@ -493,19 +556,46 @@ public partial class CityPanel : Panel
         return world.CurrentCityWorkNeed(city.Region, commodity) is { Shortage: > 0 } ? commodity : -1;
     }
 
+    private int WorkDeliveryCommodity(City city, int row, int shortageCommodity)
+    {
+        if (shortageCommodity < 0 && _workDelivery is { } completed && !city.Projects.Contains(completed.Project)
+            && _run!.MarketDeliveryReceipt(_region, completed.Commodity) is not null)
+            return completed.Commodity;
+
+        if (row != RowProject * Stride || city.Projects.Count == 0)
+            return -1;
+
+        CityProject current = city.Projects[0];
+        if (_workDelivery is { } delivery && delivery.Project == current
+            && (_run!.TrackedMarketDelivery(_region, delivery.Commodity) is not null
+                || (shortageCommodity < 0 && _run.MarketDeliveryReceipt(_region, delivery.Commodity) is not null)))
+            return delivery.Commodity;
+
+        if (shortageCommodity >= 0)
+            _workDelivery = (current, shortageCommodity);
+
+        return shortageCommodity;
+    }
+
     private bool BuildKey(InputEventKey key, CampaignWorld world, City city)
     {
         if (!Picked(out int row))
         {
-            return false;
+            return key.Keycode is Key.X or Key.Enter or Key.KpEnter;
         }
 
         int kind = row / Stride;
         int index = row % Stride;
         if (key.Keycode == Key.X && kind == RowProject)
         {
-            _run!.CityCancel(_region, index);
-            Notice(Loc.T("공사를 멈추고 들인 은의 반을 돌려받는다"));
+            CityProject? project = BuildProjectShown(row);
+            if (project is null || !city.Projects.Contains(project))
+            {
+                Refresh();
+                return true;
+            }
+
+            OpenWorkCancellation(project);
             return true;
         }
 
@@ -514,13 +604,13 @@ public partial class CityPanel : Panel
             return false;
         }
 
-        (CityWorkKind work, int def, int target) = Work(world, city, kind, index);
         if (kind == RowProject)
         {
             Notice(Loc.T("짓고 있는 공사다, X로 멈춘다"));
             return true;
         }
 
+        (CityWorkKind work, int def, int target) = Work(world, city, kind, index);
         string? why = world.WorkObstacle(city, work, def, target);
         if (why is not null)
         {
@@ -534,10 +624,50 @@ public partial class CityPanel : Panel
             CityWorkKind.Workshop => world.WorkshopList[def].Id,
             _ => null,
         };
-        _run!.CityBuild(_region, work, id, target);
-        Notice(Loc.F("공사를 시작한다: {0}", WorkName(world, city, work, def, target)));
-        GameAudio.Play("handleCoins1", -6f, 100);
+        string success = Loc.F("공사를 시작한다: {0}", WorkName(world, city, work, def, target));
+        ShowCityOrder(_run!.CityBuild(_region, work, id, target), success, "handleCoins1", -6f);
         return true;
+    }
+
+    private static string BuildAction(CampaignWorld world, City city, int row, bool governs)
+    {
+        if (!governs || row < 0)
+            return string.Empty;
+
+        int kind = row / Stride;
+        if (kind == RowProject)
+            return Loc.T("X 공사 중단") + PanelChrome.ActionSeparator;
+
+        var (work, definition, target) = Work(world, city, kind, row % Stride);
+        if (world.WorkObstacle(city, work, definition, target) is not null)
+            return string.Empty;
+
+        return (work == CityWorkKind.Level ? Loc.T("Enter 증축") : Loc.T("Enter 짓기")) + PanelChrome.ActionSeparator;
+    }
+
+    private CityProject? BuildProjectShown(int row) => _buildRowsBuilt && (uint)row < (uint)_buildProjects.Count
+        ? _buildProjects[row] : null;
+
+    private int CityFundingAmount(CampaignWorld world)
+    {
+        int player = _run!.PlayerId;
+        int hero = CampaignWorld.HeroOf(player);
+        int available = hero >= 0 ? world.CharacterById(hero)?.Silver ?? 0
+            : (uint)player < world.Factions.Count ? world.Factions[player].Silver : 0;
+        return Math.Clamp(available, 0, FundSilver);
+    }
+
+    private string GovernanceActions(CampaignWorld world, City city)
+    {
+        string actions = string.Empty;
+        if (city.Remit < 100)
+            actions += PanelChrome.ActionSeparator + Loc.T("R 상납 늘리기");
+        if (city.Remit > 0)
+            actions += PanelChrome.ActionSeparator + Loc.T("Shift+R 상납 줄이기");
+        actions += PanelChrome.ActionSeparator + (city.Steward ? Loc.T("S 직접 챙기기") : Loc.T("S 아전에게 맡기기"));
+        if (CityFundingAmount(world) is > 0 and var silver)
+            actions += PanelChrome.ActionSeparator + Loc.F("F 은 {0} 보내기", silver);
+        return actions;
     }
 
     private bool OfficesKey(InputEventKey key, CampaignWorld world, City city)
@@ -547,20 +677,20 @@ public partial class CityPanel : Panel
             return false;
         }
 
+        string? obstacle = world.AppointObstacle(city, office, -1);
+        if (obstacle is not null && key.Keycode is Key.Enter or Key.KpEnter or Key.P or Key.X)
+        {
+            Notice(CityText.Obstacle(obstacle));
+            return true;
+        }
+
         ContentId id = world.OfficeList[office].Id;
         switch (key.Keycode)
         {
             case Key.Enter or Key.KpEnter:
             {
-                string? why = world.AppointObstacle(city, office, -1);
-                if (why is not null)
-                {
-                    Notice(CityText.Obstacle(why));
-                    return true;
-                }
-
-                _run!.CityAppoint(_region, id, -1, hireClerk: true);
-                Notice(Loc.F("{0} 자리에 고을 아전을 들인다", world.OfficeList[office].Names.Local()));
+                ShowCityOrder(_run!.CityAppoint(_region, id, -1, hireClerk: true),
+                    Loc.F("{0} 자리에 고을 아전을 들인다", world.OfficeList[office].Names.Local()));
                 return true;
             }
 
@@ -569,22 +699,51 @@ public partial class CityPanel : Panel
                 Character? next = NextCandidate(world, city, office);
                 if (next is null)
                 {
-                    Notice(Loc.T("이 자리에 앉힐 조정 사람이 없다"));
+                    Notice(Loc.T("지금 임명할 수 있는 조정 인물이 없습니다."));
                     return true;
                 }
 
-                _run!.CityAppoint(_region, id, next.Id, hireClerk: false);
-                Notice(Loc.F("{0}에게 {1} 자리를 맡긴다", next.Shown(), world.OfficeList[office].Names.Local()));
+                ShowCityOrder(_run!.CityAppoint(_region, id, next.Id, hireClerk: false),
+                    Loc.F("{0}에게 {1} 자리를 맡긴다", next.Shown(), world.OfficeList[office].Names.Local()));
                 return true;
             }
 
             case Key.X:
-                _run!.CityAppoint(_region, id, -1, hireClerk: false);
-                Notice(Loc.F("{0} 자리를 비운다", world.OfficeList[office].Names.Local()));
+                if (city.Offices[office].IsEmpty)
+                {
+                    return true;
+                }
+
+                ShowCityOrder(_run!.CityAppoint(_region, id, -1, hireClerk: false),
+                    Loc.F("{0} 자리를 비운다", world.OfficeList[office].Names.Local()));
                 return true;
             default:
                 return false;
         }
+    }
+
+    private (string Actions, string Candidate) OfficeAppointment(CampaignWorld world, City city, int office)
+    {
+        if (world.AppointObstacle(city, office, -1) is not null)
+        {
+            return (string.Empty, string.Empty);
+        }
+
+        bool empty = city.Offices[office].IsEmpty;
+        string actions = empty ? Loc.T("Enter 아전 채용") : Loc.T("Enter 새 아전으로 교체");
+        Character? candidate = NextCandidate(world, city, office);
+        if (candidate is not null)
+        {
+            actions += PanelChrome.ActionSeparator + (empty ? Loc.T("P 조정 인물 임명") : Loc.T("P 조정 인물로 교체"));
+        }
+        if (!empty)
+        {
+            actions += PanelChrome.ActionSeparator + Loc.T("X 현직 해임");
+        }
+
+        string detail = candidate is null ? Loc.T("지금 임명할 수 있는 조정 인물이 없습니다.")
+            : Loc.F("임명 후보는 {0}입니다.", candidate.Shown());
+        return (actions, detail);
     }
 
     /// <summary>The next court person after the one in the seat who could take the office, by id.</summary>
@@ -619,18 +778,23 @@ public partial class CityPanel : Panel
         if (row / Stride == RowTax)
         {
             int tax = row % Stride;
-            if (key.Keycode is not (Key.Left or Key.Right or Key.Enter or Key.KpEnter))
+            if (key.Keycode is Key.Enter or Key.KpEnter)
+            {
+                return true;
+            }
+            if (key.Keycode is not (Key.Left or Key.Right))
             {
                 return false;
             }
 
             TaxDef def = world.TaxList[tax];
-            int levels = def.Levels.Count;
-            int level = key.Keycode == Key.Left ? Math.Max(0, city.TaxLevels[tax] - 1)
-                : key.Keycode == Key.Right ? Math.Min(levels - 1, city.TaxLevels[tax] + 1)
-                : (city.TaxLevels[tax] + 1) % levels;
-            _run!.CityTax(_region, def.Id, level);
-            Notice(Loc.F("{0}: {1}단 ({2})", def.Names.Local(), level, Rate(def, level)));
+            int level = city.TaxLevels[tax] + (key.Keycode == Key.Left ? -1 : 1);
+            if ((uint)level >= (uint)def.Levels.Count)
+            {
+                return true;
+            }
+
+            ShowCityOrder(_run!.CityTax(_region, def.Id, level), Loc.F("{0}: {1}단 ({2})", def.Names.Local(), level, Rate(def, level)));
             return true;
         }
 
@@ -647,10 +811,31 @@ public partial class CityPanel : Panel
             return true;
         }
 
-        _run!.CityPolicy(_region, world.PolicyList[row].Id, on);
-        Notice(on ? Loc.F("시책을 편다: {0}", world.PolicyList[row].Names.Local()) : Loc.F("시책을 거둔다: {0}", world.PolicyList[row].Names.Local()));
-        GameAudio.Play("bookFlip1", -8f, 100);
+        PolicyDef policy = world.PolicyList[row];
+        ShowCityOrder(_run!.CityPolicy(_region, policy.Id, on),
+            on ? Loc.F("시책을 편다: {0}", policy.Names.Local()) : Loc.F("시책을 거둔다: {0}", policy.Names.Local()), "bookFlip1");
         return true;
+    }
+
+    private static string PolicyActions(CampaignWorld world, City city, int row)
+    {
+        if (row < 0)
+        {
+            return string.Empty;
+        }
+
+        if (row / Stride != RowTax)
+        {
+            return city.Policies[row] ? Loc.T("Enter 시책 거두기")
+                : world.PolicyObstacle(city, row) is null ? Loc.T("Enter 시책 펴기") : string.Empty;
+        }
+
+        int tax = row % Stride;
+        TaxDef def = world.TaxList[tax];
+        int level = city.TaxLevels[tax];
+        string lower = level > 0 ? Loc.F("Left 세율 낮추기 ({0})", Rate(def, level - 1)) : string.Empty;
+        string raise = level + 1 < def.Levels.Count ? Loc.F("Right 세율 높이기 ({0})", Rate(def, level + 1)) : string.Empty;
+        return lower.Length > 0 && raise.Length > 0 ? lower + PanelChrome.ActionSeparator + raise : lower + raise;
     }
 
     private bool GuildsKey(InputEventKey key, CampaignWorld world, City city)
@@ -672,15 +857,19 @@ public partial class CityPanel : Panel
             return false;
         }
 
-        if (city.GuildOf(def) is null)
+        if (city.GuildOf(def) is not { } guild)
         {
             Notice(Loc.T("이 고을에는 아직 그 조합이 서지 않았다"));
             return true;
         }
 
-        _run!.CityGuild(_region, world.GuildList[def].Id, action.Value);
+        if (action == (guild.Chartered ? GuildAction.Charter : GuildAction.Revoke))
+        {
+            return true;
+        }
+
         string name = world.GuildList[def].Names.Local();
-        Notice(action switch
+        ShowCityOrder(_run!.CityGuild(_region, world.GuildList[def].Id, action.Value), action switch
         {
             GuildAction.Charter => Loc.F("{0}에 특허장을 내린다", name),
             GuildAction.Revoke => Loc.F("{0}의 특허를 거둔다", name),
@@ -691,7 +880,7 @@ public partial class CityPanel : Panel
 
     private bool HousesKey(InputEventKey key, CampaignWorld world)
     {
-        if (key.Keycode is not (Key.K or Key.L) || !Picked(out int id) || world.MerchantHouseById(id) is not MerchantHouse house)
+        if (key.Keycode is not (Key.K or Key.L) || !Picked(out int id) || world.MerchantHouseById(id) is not MerchantHouse house || house.Home != _region)
         {
             return false;
         }
@@ -705,26 +894,53 @@ public partial class CityPanel : Panel
                 return true;
             }
 
-            _run!.CityHouse(_region, id, HouseAction.Seize);
-            Notice(Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.Units(house.Hoarded)));
-            GameAudio.Play("bookFlip1", -8f, 100);
+            string success = Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.MaterialQuantity(house.Hoarded));
+            ShowCityOrder(_run!.CityHouse(_region, id, HouseAction.Seize), success, "bookFlip1");
             return true;
         }
 
-        int wait = house.LastLevyDay + CampaignWorld.LevyDays - world.Day;
+        int wait = house.LevyWaitDays(world.Day);
         if (wait > 0)
         {
             Notice(Loc.F("{0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시)", name, wait));
             return true;
         }
 
-        _run!.CityHouse(_region, id, HouseAction.Levy);
-        Notice(Loc.F("{0}에 은 {1}을 부과한다", name, CityText.Silver(house.Capital / 5)));
-        GameAudio.Play("handleCoins1", -6f, 100);
+        if (house.LevyAmount == 0)
+        {
+            Notice(Loc.T("이 상단에는 부과할 만한 자본이 없습니다."));
+            return true;
+        }
+
+        string levy = Loc.F("{0}에 은 {1}을 부과한다", name, CityText.ExactSilver(house.LevyAmount));
+        ShowCityOrder(_run!.CityHouse(_region, id, HouseAction.Levy), levy, "handleCoins1", -6f);
         return true;
     }
 
     private static string HouseName(MerchantHouse house) => Loc.F("{0}씨 상단", house.Shown());
+
+    private static string HouseActions(CampaignWorld world, int region, int row)
+    {
+        if (world.MerchantHouseById(row) is not { } house || house.Home != region)
+        {
+            return string.Empty;
+        }
+
+        string seize = house.Hoarded > 0 ? Loc.T("K 쌓은 곡식 거두기") : string.Empty;
+        string levy = house.LevyWaitDays(world.Day) == 0 && house.LevyAmount > 0 ? Loc.T("L 부과금 걷기") : string.Empty;
+        return seize.Length > 0 && levy.Length > 0 ? seize + PanelChrome.ActionSeparator + levy : seize + levy;
+    }
+
+    private static string GuildActions(City city, int row)
+    {
+        if (row < 0 || city.GuildOf(row) is not { } guild)
+        {
+            return string.Empty;
+        }
+
+        return (guild.Chartered ? Loc.T("X 특허 거두기") : Loc.T("Enter 특허 내주기"))
+            + PanelChrome.ActionSeparator + Loc.T("K 조합 해산");
+    }
 
     // ---------------------------------------------------------------- rows
 
@@ -741,7 +957,10 @@ public partial class CityPanel : Panel
         CampaignWorld world = _run.World;
         int previousCommodity = focusCommodity >= 0 ? focusCommodity
             : _marketRowsBuilt && _selected < _rows.Count ? _rows[_selected] : -1;
+        int? previousBuildRow = _buildRowsBuilt && Picked(out int buildRow) ? buildRow : null;
+        CityProject? previousProject = previousBuildRow is int previous ? BuildProjectShown(previous) : null;
         _marketRowsBuilt = false;
+        _buildRowsBuilt = false;
         _rows.Clear();
         _text.Clear();
         _tint.Clear();
@@ -752,6 +971,7 @@ public partial class CityPanel : Panel
             SetFestivalContest(world, -1);
             PaintCityHeader(Loc.T("고을이 없다"), string.Empty);
             _detail!.Text = Loc.T("지도에서 고을 위에 마우스를 두고 Shift+N을 누르거나, ,/. 로 다스리는 고을을 고른다.");
+            SetCityActions(string.Empty);
             Lay();
             return;
         }
@@ -784,6 +1004,18 @@ public partial class CityPanel : Panel
                 break;
             case Page.Build:
                 CollectBuild(world, city);
+                _buildProjects.Clear();
+                _buildProjects.AddRange(city.Projects);
+                _buildRowsBuilt = true;
+                if (previousBuildRow is int former)
+                {
+                    int current = previousProject is null ? former : city.Projects.IndexOf(previousProject);
+                    _selected = current >= 0 ? _rows.IndexOf(current) : -1;
+                    if (_selected < 0)
+                    {
+                        CloseQuickMenu();
+                    }
+                }
                 facts += Loc.F(", 구역 {0}/{1}", world.DistrictCount(city), world.TierDistricts(city.Tier));
                 break;
             case Page.Offices:
@@ -807,8 +1039,8 @@ public partial class CityPanel : Panel
         MarketFoodStatus? market = _page == Page.Market ? world.MarketFoodAt(_region) : null;
         PaintCityHeader(_run.RegionName(_region), facts, market);
         SetFestivalContest(world, _page == Page.Overview ? world.Regions[_region].Owner : -1);
-        _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
-        if (_selected < _scroll)
+        _selected = Math.Clamp(_selected, _page == Page.Build ? -1 : 0, Math.Max(0, _rows.Count - 1));
+        if (_selected >= 0 && _selected < _scroll)
         {
             _scroll = _selected;
         }
@@ -818,26 +1050,37 @@ public partial class CityPanel : Panel
         }
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - PageVisibleRows));
-        int row = _rows.Count == 0 ? -1 : _rows[_selected];
-        if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row))
+        int row = Picked(out int selectedRow) ? selectedRow : -1;
+        if (_gateDraft is { } draft && (_page != Page.Roads || draft.Way != row || !governs
+            || !CanSetGate(world, row, 0) || draft.Current != CurrentGateRate(world, world.Ways[row])))
         {
             _gateDraft = null;
         }
 
-        SetMarketDelivery(world, _page == Page.Market ? row : -1);
+        int shortageCommodity = _page == Page.Build ? WorkMarketCommodity(world, city, row) : -1;
+        int deliveryCommodity = _page switch
+        {
+            Page.Market => row,
+            Page.Build => WorkDeliveryCommodity(city, row, shortageCommodity),
+            _ => -1,
+        };
+        CityProject? firstWork = city.Projects.FirstOrDefault();
+        bool workDelivery = (_page == Page.Build && _workDelivery is { } observed && firstWork == observed.Project)
+            || (_page == Page.Market && _workMarketLink is { } origin && origin.Commodity == row && firstWork == origin.Project);
+        CityWorkMaterialNeed? workNeed = workDelivery ? world.CurrentCityWorkNeed(city.Region, deliveryCommodity) : null;
+        SetMarketDelivery(world, deliveryCommodity, workNeed);
         SetMarketFoodTrade(world, _page == Page.Market ? row : -1);
         _detail!.Text = _page switch
         {
             Page.Overview => Ledger(world, city),
-            Page.Roads => RoadDetail(world, row),
+            Page.Roads => RoadDetail(world, row, governs),
+            Page.Build when _selected < 0 => Loc.T("장부에서 살펴볼 공사나 건물을 골라 주세요."),
+            Page.Houses when row < 0 && _filter!.Text.Length == 0 => Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
-        int shortageCommodity = _page == Page.Build ? WorkMarketCommodity(world, city, row) : -1;
-        if (_page == Page.Market && _workMarketLink is { } origin && origin.Commodity == row
-            && city.Projects.FirstOrDefault() == origin.Project
-            && world.CurrentCityWorkNeed(city.Region, row) is { } need)
+        if (workNeed is { } need)
         {
-            _detail.Text = Loc.F("{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}", world.CommodityList[row].Names.Local(),
+            _detail.Text = Loc.F("{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}", world.CommodityList[deliveryCommodity].Names.Local(),
                 CityText.MaterialQuantity(need.RequiredPerDay), CityText.MaterialQuantity(need.OnHand),
                 CityText.MaterialQuantity(need.Shortage)) + "\n" + _detail.Text;
         }
@@ -864,30 +1107,40 @@ public partial class CityPanel : Panel
             _detail.Text = MarketFoodPurchaseLine(purchase) + storage + "\n" + _detail.Text;
         }
 
-        string common = Loc.T("  /  ,/. 다른 고을  /  R/Shift+R 상납 몫  /  S 아전에게 맡기기  /  F 은 보내기  /  Tab 다음 쪽");
-        _footer!.Text = _page switch
+        var office = _page == Page.Offices && governs ? OfficeAppointment(world, city, row) : (Actions: string.Empty, Candidate: string.Empty);
+        if (office.Candidate.Length > 0)
         {
-            Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다") + common,
-            Page.Market => (_workMarketLink is null ? string.Empty : Loc.T("M 건설 장부로") + PanelChrome.ActionSeparator) + MarketFoodActions()
-                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다")
-                + (governs ? common : string.Empty),
-            Page.Build => (shortageCommodity < 0 ? string.Empty : Loc.T("M 부족 자재 시세") + PanelChrome.ActionSeparator)
-                + Loc.T("Enter 짓기  /  X 공사 멈추기  /  구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다") + common,
-            Page.Offices => Loc.T("Enter 고을 아전 들이기  /  P 조정 사람 앉히기  /  X 자리 비우기") + common,
-            Page.Policies => Loc.T("Enter 시책 펴기/거두기  /  ←→ 세율 바꾸기  /  같은 갈래의 시책은 하나만") + common,
-            Page.Houses => Loc.T("K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)  /  상단은 상인이 많고 장사가 되는 고을에 스스로 선다") + common,
-            Page.Roads => (row >= 0 && governs && CanSetGate(world, row, world.Ways[row].Toll)
-                ? Loc.T("←→ 세율 고르기  /  Enter 시행") : string.Empty) + common,
-            _ => Loc.T("Enter 특허장  /  X 특허 거두기  /  K 해산  /  조합은 계층이 크고 공방이 많으면 스스로 선다") + common,
-        };
-        Lay();
-        if (_footer.Text != _actionsFor)
-        {
-            _actionsFor = _footer.Text;
-            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "Esc");
+            _detail.Text = office.Candidate + "\n" + _detail.Text;
         }
 
+        string common = governs ? GovernanceActions(world, city) : string.Empty;
+        string footer = (_page switch
+        {
+            Page.Overview => Loc.T("계층마다 바라는 재화가 채워지면 민심이 오르고, 집이 넉넉하면 사람이 늘며, 넘치면 윗 계층으로 오른다"),
+            Page.Market => (_workMarketLink is null ? string.Empty : Loc.T("M 건설 장부로") + PanelChrome.ActionSeparator) + MarketFoodActions()
+                + Loc.T("값은 쌓인 양과 바라는 양으로 정해지고, 상인이 싼 고을에서 비싼 고을로 실어 나른다"),
+            Page.Build => (shortageCommodity < 0 ? string.Empty : Loc.T("M 부족 자재 시세") + PanelChrome.ActionSeparator)
+                + BuildAction(world, city, row, governs) + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
+            Page.Offices => office.Actions,
+            Page.Policies => governs ? PolicyActions(world, city, row) : string.Empty,
+            Page.Houses => governs ? HouseActions(world, _region, row) : string.Empty,
+            Page.Roads => governs ? RoadActions(world, row) : string.Empty,
+            Page.Guilds => governs ? GuildActions(city, row) : string.Empty,
+            _ => string.Empty,
+        }) + common;
+        Lay();
+        SetCityActions(footer);
         PaintTabs();
+    }
+
+    private void SetCityActions(string footer)
+    {
+        _footer!.Text = footer;
+        if (footer == _actionsFor)
+            return;
+
+        _actionsFor = footer;
+        PanelChrome.FillActions(_actions!, footer, "Tab", "Esc");
     }
 
     private void Row(int id, Color tint, params string[] cells)
@@ -915,7 +1168,7 @@ public partial class CityPanel : Panel
         }
     }
 
-    private void SetMarketDelivery(CampaignWorld world, int commodity)
+    private void SetMarketDelivery(CampaignWorld world, int commodity, CityWorkMaterialNeed? work = null)
     {
         CampaignRun run = _run!;
         if (_deliveryCommodity != commodity && run.TrackedMarketDelivery(_region, _deliveryCommodity) is not null)
@@ -939,8 +1192,9 @@ public partial class CityPanel : Panel
 
         _deliveryPasser = next;
         int? receipt = run.MarketDeliveryReceipt(_region, commodity);
-        bool show = next is not null || receipt.HasValue;
-        bool waitButton = next is not null && run.CanWaitAtSettlement(_region);
+        bool show = next is not null || receipt.HasValue || work is { Shortage: > 0 };
+        bool waitButton = next is not null && run.CanWaitAtSettlement(_region)
+            && (_page != Page.Build || tracked.HasValue || work is { Shortage: > 0 });
         _delivery!.Visible = show;
         _waitDelivery!.Visible = waitButton;
         _waitDelivery.Text = tracked is null ? Loc.T("입고 기다리기") : Loc.T("대기 취소");
@@ -968,21 +1222,39 @@ public partial class CityPanel : Panel
         string goods = world.CommodityList[commodity].Names.Local();
         if (receipt is int posted)
         {
-            _deliveryLabel.Text = posted switch
+            ShowMarketDeliveryLabel(posted switch
             {
                 > 0 => Loc.F("입고 완료, {0} {1}짐", goods, posted),
                 < 0 => Loc.F("도적 습격으로 입고되지 않았다, {0} {1}짐", goods, -posted),
                 _ => Loc.T("예정된 입고가 취소됐다"),
-            };
+            });
             return;
         }
 
-        Passer shipment = next!;
+        if (next is not { } shipment)
+        {
+            ShowMarketDeliveryLabel(Loc.F("{0} 입고 예정 없음", goods));
+            return;
+        }
         int due = CampaignWorld.RoadPostingTick(shipment);
         int hours = Math.Max(0, (due - world.Tick + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
         string where = world.OnTheRoad(shipment) ? Loc.F("{0}에서 오는 중", run.RegionName(shipment.From))
             : Loc.T("도착, 장부 처리 대기");
-        _deliveryLabel.Text = Loc.F("다음 입고, {0} {1}짐, {2}, 약 {3}시간", goods, shipment.Units, where, hours);
+        string estimate = Loc.F("다음 입고, {0} {1}짐, {2}, 약 {3}시간", goods, shipment.Units, where, hours);
+        if (work is { Shortage: > 0 } need)
+        {
+            long remaining = need.Shortage - shipment.Units * 1000L;
+            estimate += ", " + (remaining > 0
+                ? Loc.F("입고 뒤에도 {0} 부족 예상", CityText.MaterialQuantity(remaining))
+                : Loc.T("입고 후 하루치 확보 예상"));
+        }
+        ShowMarketDeliveryLabel(estimate);
+    }
+
+    private void ShowMarketDeliveryLabel(string text)
+    {
+        _deliveryLabel!.Text = text;
+        _delivery!.TooltipText = text;
     }
 
     private void ActOnMarketDelivery()
@@ -1138,7 +1410,8 @@ public partial class CityPanel : Panel
             TaxDef def = world.TaxList[t];
             int level = city.TaxLevels[t];
             Row(RowTax * Stride + t, level == 0 ? UiPalette.Muted : UiPalette.Gold, "◆ " + def.Names.Local(), CityText.BaseName(def.Base), "-",
-                Loc.F("{0}단 / {1}, 세율 {2}, 민심 {3}", level, def.Levels.Count - 1, Rate(def, level), def.Levels[level].Approval), "← " + Loc.T("세율") + " →");
+                Loc.F("{0}단 / {1}, 세율 {2}, 민심 {3}", level, def.Levels.Count - 1, Rate(def, level), def.Levels[level].Approval),
+                level == 0 ? Loc.T("최저 단계") : level == def.Levels.Count - 1 ? Loc.T("최고 단계") : string.Empty);
         }
     }
 
@@ -1344,7 +1617,19 @@ public partial class CityPanel : Panel
 
                 PolicyDef def = world.PolicyList[row];
                 string mood = string.Join(", ", def.Approval.Select(a => (a.Class is { } c && world.ClassIndexOf(c) is int k && k >= 0 ? world.ClassList[k].Names.Local() : Loc.T("모두")) + (a.Value >= 0 ? " +" : " ") + a.Value));
-                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("효과: {0}", CityText.Effects(world, def.Effects)) + (mood.Length > 0 ? "\n" + Loc.F("민심: {0}", mood) : string.Empty);
+                string description = (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("효과: {0}", CityText.Effects(world, def.Effects))
+                    + (mood.Length > 0 ? "\n" + Loc.F("민심: {0}", mood) : string.Empty);
+                if (!city.Policies[row] && world.PolicyObstacle(city, row) is null)
+                {
+                    for (int i = 0; i < world.PolicyList.Count; i++)
+                    {
+                        if (city.Policies[i] && world.PolicyList[i].Group == def.Group)
+                        {
+                            return Loc.F("이 시책을 펴면 {0} 시책이 끝납니다.", world.PolicyList[i].Names.Local()) + "\n" + description;
+                        }
+                    }
+                }
+                return description;
             }
 
             case Page.Houses:
@@ -1358,14 +1643,17 @@ public partial class CityPanel : Panel
                 string loan = house.LentTo >= 0
                     ? "\n" + Loc.F("{0}에 전쟁 빚 은 {1}을 빌려주었다 ({2}일째, {3}일이 지나면 떼인 것으로 친다)", _run!.FactionName(house.LentTo), CityText.Silver(house.Lent), world.Day - house.LentDay, CampaignWorld.LoanTermDays)
                     : string.Empty;
-                int levyDays = Math.Max(0, house.LastLevyDay + CampaignWorld.LevyDays - world.Day);
+                int levyDays = house.LevyWaitDays(world.Day);
                 string credit = Loc.F("새 전쟁 대출 한도, 상단 자본의 {0}%", world.LoanShareOf(house));
+                string levy = house.LevyAmount > 0 ? Loc.F("부과하면 은 {0}을 걷습니다.", CityText.ExactSilver(house.LevyAmount))
+                    : Loc.T("이 상단에는 부과할 만한 자본이 없습니다.");
                 if (levyDays > 0)
                 {
                     credit += ", " + Loc.F("최근 부과금의 영향 {0}일 남음", levyDays);
+                    levy = Loc.F("부과금은 {0}일 뒤에 다시 걷을 수 있습니다.", levyDays);
                 }
 
-                return Loc.F("{0}: {1}일에 섰다, 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard) + loan
+                return levy + "\n" + Loc.F("{0}: {1}일에 섰다, 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard) + loan
                     + "\n" + credit
                     + "\n" + Loc.T("흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.");
             }
@@ -1374,7 +1662,9 @@ public partial class CityPanel : Panel
             {
                 GuildDef def = world.GuildList[row];
                 string wants = def.Wants is { } p && world.PolicyIndexOf(p) is int pi && pi >= 0 ? Loc.F(", 바라는 시책: {0}", world.PolicyList[pi].Names.Local()) : string.Empty;
-                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("특허를 내리면: {0}{1}", CityText.Effects(world, def.Charter), wants);
+                string detail = (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("특허를 내리면: {0}{1}", CityText.Effects(world, def.Charter), wants);
+                return detail + "\n" + (city.GuildOf(row) is null ? Loc.T("조합은 계층이 크고 공방이 많으면 스스로 선다")
+                    : Loc.T("해산하면 해당 계층의 민심이 떨어지고, 조합은 한 해 동안 다시 서지 못합니다."));
             }
 
             default:
@@ -1428,7 +1718,7 @@ public partial class CityPanel : Panel
             }
         }
 
-        _highlight!.Visible = _rows.Count > 0;
+        _highlight!.Visible = _selected >= 0 && _rows.Count > 0;
         _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);
     }
 
@@ -1448,7 +1738,7 @@ public partial class CityPanel : Panel
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
             if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + PageVisibleRows * RowHeight && row >= 0 && row < _rows.Count)
             {
-                if (row == _selected && click.DoubleClick)
+                if (row == _selected && click.DoubleClick && _page != Page.Roads)
                 {
                     HotkeyButtons.Send(Key.Enter);
                 }
@@ -1466,6 +1756,15 @@ public partial class CityPanel : Panel
             _selected = Math.Clamp(_selected + step, 0, Math.Max(0, _rows.Count - 1));
             Refresh();
             AcceptEvent();
+        }
+    }
+
+    private void CloseQuickMenu()
+    {
+        if (GetNodeOrNull<Control>("QuickMenu") is { } menu)
+        {
+            menu.Hide();
+            menu.QueueFree();
         }
     }
 

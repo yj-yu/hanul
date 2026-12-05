@@ -166,6 +166,26 @@ public sealed class CampaignCityTests
     }
 
     [Fact]
+    public void CityOrderReceiptDistinguishesAnAcceptedCommandFromARejectedOne()
+    {
+        var simulation = Border(3);
+        CampaignWorld world = simulation.World;
+        int seat = world.CapitalOf(0);
+        var accepted = new CityRunCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Region = seat, Remit = 80 };
+        var rejected = accepted with { PlayerId = 1, Remit = 0 };
+
+        simulation.Submit(accepted);
+        simulation.Submit(rejected);
+        Assert.False(world.CityOrderApplied(accepted));
+        simulation.Step();
+        Assert.True(world.CityOrderApplied(accepted));
+        Assert.False(world.CityOrderApplied(rejected));
+        Assert.Equal(80, world.CityAt(seat)!.Remit);
+        simulation.Step();
+        Assert.False(world.CityOrderApplied(accepted));
+    }
+
+    [Fact]
     public void TheCourtRunsItsSeatTown()
     {
         Simulation<CampaignWorld> simulation = Border(3);
@@ -571,6 +591,14 @@ public sealed class CampaignCityTests
         Assert.Equal(0, house.Hoarded);
         Assert.True(city.Stock[grain] >= stock + 50_000 - 5_000);
 
+        int lastLevy = house.LastLevyDay;
+        house.Capital = 4;
+        simulation.Submit(Cmd(world, 0, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Levy }));
+        simulation.Step();
+        Assert.Equal(4, house.Capital);
+        Assert.Equal(lastLevy, house.LastLevyDay);
+
+        house.Capital = 100_000;
         long capital = house.Capital;
         long coffer = city.Coffer;
         simulation.Submit(Cmd(world, 0, new CityHouseCommand { Tick = 0, PlayerId = 0, Sequence = 0, Region = seat, House = house.Id, Action = HouseAction.Levy }));

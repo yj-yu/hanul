@@ -710,8 +710,8 @@ public partial class ManorField : Control
             if (_walkerMotions.TryGetValue(c.Id, out WalkerMotion previous))
             {
                 float step = feet.DistanceTo(previous.Feet);
-                // Do not turn an hour jump or a workplace change into a single very long footstep.
-                distance = previous.Distance + (moving && step <= 2 * Tile ? step : 0f);
+                // Keep the visual gait phase bounded; do not count jumps between workplaces.
+                distance = EstateWalkerPace.AdvanceStride(previous.Distance, step, moving, 2 * Tile);
                 if (!moving && previous.Heading != Vector2.Zero)
                 {
                     heading = previous.Heading;

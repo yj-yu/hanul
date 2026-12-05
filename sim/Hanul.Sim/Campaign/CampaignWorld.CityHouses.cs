@@ -130,7 +130,7 @@ public sealed partial class CampaignWorld
         ArgumentNullException.ThrowIfNull(house);
         int approval = MerchantClass >= 0 && CityAt(house.Home) is { } city ? city.Approval[MerchantClass] : 50;
         int trust = Math.Max(0, approval - 70) / 3 - Math.Max(0, 50 - approval) / 2;
-        int levy = (long)Day - house.LastLevyDay < LevyDays ? 10 : 0;
+        int levy = house.LevyWaitDays(Day) > 0 ? 10 : 0;
         return Math.Clamp(LoanShare + trust - levy, 10, 40);
     }
 
@@ -384,11 +384,11 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private void CityHouseOrder(CityHouseCommand command)
+    private bool CityHouseOrder(CityHouseCommand command)
     {
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city || MerchantHouseById(command.House) is not MerchantHouse house || house.Home != command.Region)
         {
-            return;
+            return false;
         }
 
         int merchant = MerchantClass;
@@ -399,7 +399,7 @@ public sealed partial class CampaignWorld
                 long units = house.Hoarded;
                 if (units <= 0)
                 {
-                    return;
+                    return false;
                 }
 
                 for (int c = 0; c < house.Hoard.Length; c++)
@@ -415,17 +415,17 @@ public sealed partial class CampaignWorld
                 }
 
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.HoardSeized, city.Region, -1, -1, _regions[city.Region].Owner, Value: house.Id, Amount: (int)Math.Min(int.MaxValue, units / 1000)));
-                break;
+                return true;
             }
 
             case HouseAction.Levy:
             {
-                if (Day - house.LastLevyDay < LevyDays || house.Capital <= 0)
+                long levy = house.LevyAmount;
+                if (house.LevyWaitDays(Day) > 0 || levy == 0)
                 {
-                    return;
+                    return false;
                 }
 
-                long levy = house.Capital / 5;
                 house.Capital -= levy;
                 city.Coffer += levy;
                 house.LastLevyDay = Day;
@@ -434,11 +434,11 @@ public sealed partial class CampaignWorld
                     city.Approval[merchant] = Math.Max(0, city.Approval[merchant] - 6);
                 }
 
-                break;
+                return true;
             }
 
             default:
-                break;
+                return false;
         }
     }
 
