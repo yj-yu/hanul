@@ -5423,7 +5423,7 @@ F8:전장 시점,F8:Camera angle
 {0} 포로,{0} captured
 {0}에 도착,Arrived in {0}
 {0} 쪽으로 후퇴,Retreating toward {0}
-"{0} 생환, 현재 {1}","{0} survived, now at {1}"
+"{0} 생환, {1}에 도착","{0} survived and reached {1}"
 성벽을 공격합니다. 확정하면 승패와 병력 손실이 기록됩니다.,Your army will storm the walls. Confirm to record the outcome and troop losses.
 성벽을 지킵니다. 확정하면 승패와 병력 손실이 기록됩니다.,Your army will defend the walls. Confirm to record the outcome and troop losses.
 양군이 자동으로 싸웁니다. 확정하면 승패와 병력 손실이 기록됩니다.,Both sides will fight automatically. Confirm to record the outcome and troop losses.

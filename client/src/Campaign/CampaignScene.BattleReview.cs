@@ -1,7 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
-using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -17,8 +16,9 @@ public partial class CampaignScene
     private Button? _battleReviewClose;
     private Label? _battleReviewPage;
     private Tween? _battleReviewFade;
-    private PlayerBattleReview[] _shownBattleReviews = [];
+    private SavedBattleReview[] _shownBattleReviews = [];
     private int _battleReviewIndex;
+    private bool _hideBattleReviewsOnResume;
 
     private void PresentPlayerBattleReview(CampaignRun run)
     {
@@ -28,19 +28,24 @@ public partial class CampaignScene
             return;
         }
 
-        PlayerBattleReview[] reports = run.TakeBattleReviews();
+        SavedBattleReview[] reports = run.TakeBattleReviews();
         if (reports.Length == 0)
         {
-            if (run.Time.Running && _shownBattleReviews.Length > 1 && _battleReviewNotice is { Visible: true })
+            if (_battleReviewNotice is { Visible: true } && _shownBattleReviews.Length > 1
+                && ((run.Time.Running && _hideBattleReviewsOnResume)
+                    || run.World.Tick - _shownBattleReviews[^1].Tick > SavedBattleReview.Lifetime))
+            {
                 HideBattleReviewNotice();
+            }
             return;
         }
 
         _shownBattleReviews = reports;
+        _hideBattleReviewsOnResume = true;
         ShowBattleReview(run, 0, automatic: true);
     }
 
-    private void OpenBattleReview(CampaignRun run, PlayerBattleReview review)
+    private void OpenBattleReview(CampaignRun run, SavedBattleReview review)
     {
         if (_run != run || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
             return;
@@ -48,10 +53,14 @@ public partial class CampaignScene
         int index = Array.IndexOf(_shownBattleReviews, review);
         if (index < 0)
         {
-            _shownBattleReviews = [review];
-            index = 0;
+            SavedBattleReview[] group = run.RecentBattleReviews.Where(item => item.Tick == review.Tick).Reverse().ToArray();
+            index = Array.IndexOf(group, review);
+            if (index < 0)
+                return;
+            _shownBattleReviews = group;
         }
 
+        _hideBattleReviewsOnResume = run.Time.PlayerPaused;
         ShowBattleReview(run, index, automatic: false);
     }
 
@@ -67,7 +76,7 @@ public partial class CampaignScene
         if (_hudView is null)
             return;
 
-        PlayerBattleReview review = _shownBattleReviews[index];
+        SavedBattleReview review = _shownBattleReviews[index];
         // Succession already placed the camera on the new protagonist.
         if (!automatic || !run.HeroMode || review.Commander == run.HeroId)
             FocusPlayerBattleReview(run, review);
@@ -159,28 +168,24 @@ public partial class CampaignScene
         notice.Hide();
     }
 
-    private static string BattleReviewSummary(CampaignRun run, PlayerBattleReview review)
+    private static string BattleReviewSummary(CampaignRun run, SavedBattleReview review)
     {
         string result = review.WinningArmy < 0 ? Loc.T("무승부")
             : review.WinningArmy == review.Army ? Loc.T("승리") : Loc.T("패배");
         return Loc.F("{0} 전투 {1}, 병력 {2} → {3}", run.RegionName(review.Region), result, review.Deployed, review.Remaining);
     }
 
-    private static string BattleReviewText(CampaignRun run, PlayerBattleReview review)
+    private static string BattleReviewText(CampaignRun run, SavedBattleReview review)
     {
         string summary = BattleReviewSummary(run, review);
-        if (run.World.CharacterById(review.Commander) is { } commander)
+        if (review.CommanderStatus == BattleReviewCommanderStatus.Killed)
+            return $"{summary}, {Loc.F("{0} 사망", run.PersonName(review.Commander))}";
+        if (review.CommanderStatus == BattleReviewCommanderStatus.Captured)
+            return $"{summary}, {Loc.F("{0} 포로", run.PersonName(review.Commander))}";
+        if (review.CommanderStatus == BattleReviewCommanderStatus.Escaped && review.EscapeRegion >= 0)
         {
-            if (!commander.IsAlive)
-                return $"{summary}, {Loc.F("{0} 사망", commander.Shown())}";
-            if (commander.Post == CharacterPost.Prisoner)
-                return $"{summary}, {Loc.F("{0} 포로", commander.Shown())}";
-            if (review.Remaining == 0)
-            {
-                int where = run.World.LocationOf(commander);
-                if (where >= 0)
-                    return $"{summary}, {Loc.F("{0} 생환, 현재 {1}", commander.Shown(), run.RegionName(where))}";
-            }
+            return $"{summary}, {Loc.F("{0} 생환, {1}에 도착", run.PersonName(review.Commander),
+                run.RegionName(review.EscapeRegion))}";
         }
 
         if (review.RetreatTo >= 0 && run.World.ArmyById(review.Army) is { IsAlive: true } army)
@@ -193,7 +198,7 @@ public partial class CampaignScene
         return summary;
     }
 
-    private void FocusPlayerBattleReview(CampaignRun run, PlayerBattleReview review)
+    private void FocusPlayerBattleReview(CampaignRun run, SavedBattleReview review)
     {
         if (_run != run || run.AwaitingBattle is not null)
             return;
