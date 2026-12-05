@@ -109,6 +109,17 @@ public partial class CampaignScene
         }
 
         string group = Loc.T("나의 일");
+        if (run.RecentHandover(hero) is { } handover)
+        {
+            string text = Loc.F("{0}에게서 이어받은 이야기", run.PersonName(handover.Previous));
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), "book", text, () =>
+            {
+                if (_run == run && run.HeroId == hero.Id && run.AwaitingBattle is null)
+                {
+                    OpenHeroScreen(newMonth: false);
+                }
+            }, Identity: $"lineage:{hero.Id}:{handover.Entry.Generation}"));
+        }
         if (World.MissionOf(hero.Id) is { } mission)
         {
             int left = System.Math.Max(0, mission.DueDay - day);

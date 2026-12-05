@@ -1176,11 +1176,49 @@ public sealed partial class CampaignRun
         {
             HeroId = e.CharacterA;
             _bands = new BandsAi(HeroId);
+            PlannedAgenda = null;
+            RoadPlan = null;
+            StopTideWait();
+            StopBanditDusk();
+            StopRoadWakeWait();
+            StopTrainingWait();
+            if (!Autoplay)
+            {
+                Time.Pause();
+            }
         }
         else if (e.Kind == CampaignEventKind.HeroLineEnded && e.CharacterA == HeroId)
         {
             LineEnded = true;
         }
+    }
+
+    internal (LineageEntry Entry, int Previous)? RecentHandover(Character hero)
+    {
+        IReadOnlyList<LineageEntry> line = World.Lineage;
+        for (int i = line.Count - 1; i >= 0; i--)
+        {
+            LineageEntry entry = line[i];
+            if (entry.Hero != hero.Id || entry.ToDay >= 0)
+            {
+                continue;
+            }
+            if (entry.Generation <= 1 || World.Day - entry.FromDay > 3)
+            {
+                return null;
+            }
+
+            for (int j = i - 1; j >= 0; j--)
+            {
+                LineageEntry previous = line[j];
+                if (previous.Line == entry.Line && previous.Generation == entry.Generation - 1)
+                {
+                    return (entry, previous.Hero);
+                }
+            }
+            return null;
+        }
+        return null;
     }
 
     /// <summary>The hero names a kinsman or companion to take up their story after them.</summary>

@@ -135,6 +135,7 @@ public sealed partial class HeroScreen : Panel
         NewMonth = newMonth;
         _picking = -1;
         _lastTick = -1;
+        Array.Fill(_slots, AgendaSlot.Free);
         if (run.PlannedAgenda is { } planned)
         {
             Array.Copy(planned, _slots, Math.Min(planned.Length, _slots.Length));
@@ -539,6 +540,17 @@ public sealed partial class HeroScreen : Panel
 
         HeroAgenda? agenda = world.AgendaOf(hero.Id);
         var lines = new List<string>();
+        if (_run.RecentHandover(hero) is { } handover)
+        {
+            lines.Add(Loc.F("{0}에게서 이야기를 이어받았다.", _run.PersonName(handover.Previous)));
+            if (world.MissionOf(hero.Id) is { } mission)
+            {
+                lines.Add(Loc.F("맡은 일은 {0}, 목적지는 {1}이다.",
+                    PeopleText.MissionName(mission.Kind), _run.RegionName(mission.Region)));
+            }
+            lines.Add(string.Empty);
+        }
+
         if (world.GeneralTrainingOf(hero) is { } training)
         {
             string name = training.Signature.Names.Local();
