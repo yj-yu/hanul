@@ -30,16 +30,18 @@ public sealed partial class ChronicleView : Panel
     private ScrollContainer? _scroll;
     private ChronicleBook? _book;
     private Func<int, string>? _dayOf;
+    private Func<int, string?>? _regionName;
     private int _tab;
     private bool _showRoutine;
     private int _drawn = -1;
 
-    /// <summary>Raised with a region when the player clicks a line that happened somewhere (ui-principles 3: take me there).</summary>
-    public event Action<int>? Goto;
+    /// <summary>Raised when the player asks to see an event's region on the map.</summary>
+    public event Action<int>? MapRequested;
 
     /// <summary>Builds the panel, hidden.</summary>
-    public void Build(float centerX)
+    public void Build(float centerX, Func<int, string?> regionName)
     {
+        _regionName = regionName;
         Position = new Vector2(centerX - Width / 2, 40);
         Size = new Vector2(Width, Height);
         Widgets.Skin(this, "campaign_plate");
@@ -242,27 +244,16 @@ public sealed partial class ChronicleView : Panel
         text.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
         text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(text);
-        if (entry.Region < 0)
-        {
-            return row;
-        }
-
-        // A line that happened somewhere is a link: it lights under the mouse and a click looks there.
         int region = entry.Region;
-        row.MouseFilter = MouseFilterEnum.Stop;
-        row.MouseDefaultCursorShape = CursorShape.PointingHand;
-        row.TooltipText = Loc.T("눌러서 그곳을 지도에서 본다");
-        row.MouseEntered += () => text.AddThemeColorOverride("font_color", UiPalette.GoldHi);
-        row.MouseExited += () => text.AddThemeColorOverride("font_color", colour);
-        row.GuiInput += input =>
+        if (_regionName?.Invoke(region) is { } destination)
         {
-            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-            {
-                row.AcceptEvent();
-                GameAudio.Play("tick_001", -10f, 40);
-                Goto?.Invoke(region);
-            }
-        };
+            Button map = Widgets.Button(Loc.T("지도"), Vector2.Zero, new Vector2(34, 18), small: true, padding: 3);
+            map.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            map.MouseDefaultCursorShape = CursorShape.PointingHand;
+            map.TooltipText = Loc.T("지도에서 보기") + "\n" + destination;
+            map.Pressed += () => MapRequested?.Invoke(region);
+            row.AddChild(map);
+        }
         return row;
     }
 }
