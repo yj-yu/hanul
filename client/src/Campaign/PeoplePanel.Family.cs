@@ -168,7 +168,7 @@ public partial class PeoplePanel
             string place = FamilyWhere(run, person);
             link.TooltipText = place;
             cell.AddChild(link);
-            cell.AddChild(FamilyLabel(place, TextStyle.Muted, UiPalette.CreamLo));
+            cell.AddChild(FamilyPlace(run, person, place, TextStyle.Muted));
             if (reason is not null)
             {
                 cell.AddChild(FamilyLabel(reason, TextStyle.Muted, UiPalette.CreamLo));
@@ -248,7 +248,7 @@ public partial class PeoplePanel
         int age = child.AgeAt(child.IsAlive ? world.Day : child.DeathDay, world.DaysPerYear);
         string life = child.IsAlive ? Loc.F("{0}세, {1}", age, FamilyWhere(run, child))
             : Loc.F("{0}, {1}세에 세상을 떠났다.", run.DayText(child.DeathDay), age);
-        identity.AddChild(FamilyLabel(life, TextStyle.Small, UiPalette.CreamLo));
+        identity.AddChild(FamilyPlace(run, child, life, TextStyle.Small));
         if (child.IsAlive && child.Post == CharacterPost.Child && child.Education >= 0 && child.Education < Character.AbilityCount)
         {
             identity.AddChild(FamilyLabel(Loc.F("교육 분야 {0}", PeopleText.Ability((Ability)child.Education)), TextStyle.Small, UiPalette.Sky));
@@ -378,24 +378,6 @@ public partial class PeoplePanel
                 _ => ChildhoodReason(lesson.HearBlock),
             };
             memory.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.CreamLo));
-            if (lesson.HearBlock == "family_apart" && TryFamilyVisit(run, child, out int destination))
-            {
-                Button visit = Widgets.Button(Loc.T("자녀가 있는 곳까지 길 찾기"), Vector2.Zero, new Vector2(0, 20), small: true);
-                visit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-                visit.Pressed += () =>
-                {
-                    if (TryFamilyVisit(run, child, out int current))
-                    {
-                        OpenRoadDestination(run, current, reason: Loc.F("{0} 만나러 가는 길", PeopleText.Object(child.Shown())));
-                    }
-                    else
-                    {
-                        Rebuild();
-                    }
-                };
-                visit.TooltipText = run.RegionName(destination);
-                memory.AddChild(visit);
-            }
             return;
         }
         if (_familyLessonTick >= 0)
@@ -425,9 +407,35 @@ public partial class PeoplePanel
         }
     }
 
-    private bool TryFamilyVisit(CampaignRun run, Character child, out int destination)
+    private Control FamilyPlace(CampaignRun run, Character person, string caption, TextStyle style)
     {
-        destination = run.StationaryTownOf(child);
+        if (!TryFamilyVisit(run, person, out _))
+        {
+            return FamilyLabel(caption, style, UiPalette.CreamLo);
+        }
+
+        Button visit = Widgets.Button(caption, Vector2.Zero, Vector2.Zero, icon: "map", small: true, padding: 4);
+        visit.Name = $"VisitFamilyPerson{person.Id}";
+        visit.ClipText = true;
+        visit.Alignment = HorizontalAlignment.Left;
+        visit.TooltipText = Loc.F("{0} 만나러 가는 길", PeopleText.Object(person.Shown()));
+        visit.Pressed += () =>
+        {
+            if (_run == run && _page == FamilyPage && TryFamilyVisit(run, person, out int current))
+            {
+                OpenRoadDestination(run, current, visitPerson: person.Id);
+            }
+            else
+            {
+                Rebuild();
+            }
+        };
+        return visit;
+    }
+
+    private bool TryFamilyVisit(CampaignRun run, Character person, out int destination)
+    {
+        destination = run.StationaryTownOf(person);
         return destination >= 0 && run.Hero is { IsAlive: true, TravelTo: < 0 } hero
             && run.World.LocationOf(hero) != destination && CanOpenRoadDestination(run, destination);
     }
