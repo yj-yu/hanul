@@ -40,7 +40,7 @@ public partial class FieldView
     private bool _waySea;
     private bool _wayRiver;
     private bool _wayPeatPonds;
-    private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, string Language)? _wayHeaderStamp;
+    private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, bool Ready, string Language)? _wayHeaderStamp;
     private Label? _wayOriginLabel;
     private Label? _wayDestinationLabel;
     private Control? _wayProgressHint;
@@ -510,6 +510,7 @@ public partial class FieldView
         if (travelWay >= 0 && travelWay != _way)
         {
             HideTrailMeal();
+            HideRoadWake();
             LayOutWay(travelWay, hero.Region, hero.TravelTo);
             _hero = RoadAt(WayProgress());
             _trail.Clear();
@@ -520,6 +521,7 @@ public partial class FieldView
         {
             CloseRoadCard();
             HideTrailMeal();
+            HideRoadWake();
             int back = _way;
             int from = _wayFrom;
             _way = -1;
@@ -605,8 +607,8 @@ public partial class FieldView
         UpdateRoad(world, hero);
         UpdateNearWay(halted, busy, restUntil.HasValue);
         UpdateWayHeader(world, hero, halted, busy, restUntil);
+        UpdateRoadWakePanel(hero, restUntil);
         UpdateTrailMealButton(world, hero);
-        UpdateRoadWakeButton(restUntil.HasValue);
         return true;
     }
 
@@ -796,7 +798,8 @@ public partial class FieldView
     {
         Wayfarer? wayfarer = world.WayfarerOf(hero.Id);
         bool held = wayfarer is { Held: true };
-        var stamp = (world.Tick, halted, busy, restUntil, held, Loc.Language);
+        bool ready = _run!.ReadyAfterRoadWake;
+        var stamp = (world.Tick, halted, busy, restUntil, held, ready, Loc.Language);
         if (_wayHeaderStamp == stamp)
         {
             return;
@@ -828,10 +831,11 @@ public partial class FieldView
 
         Way way = world.Ways[_way];
         WildDef kind = world.WildOf(way);
-        bool moving = !held && restUntil is null && !busy && !halted;
+        bool moving = !held && restUntil is null && !busy && !halted && !ready;
         string state = held ? Loc.T("산적과 대치")
-            : restUntil is int wake ? Loc.F("야영 중, {0} 기상", _run!.Clock(wake))
+            : restUntil is not null ? Loc.T("야영 중")
             : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
+            : ready ? Loc.T("기상 후 출발 대기")
             : halted ? Loc.T("길에서 멈춤")
             : Loc.F("{0}시간 남음", world.TravelHoursLeft(hero));
         var facts = new List<string>(8);
@@ -925,10 +929,16 @@ public partial class FieldView
                 }
 
                 return true;
+            case Key.R when _run!.ReadyAfterRoadWake:
+                ContinueWakeJourney(_run);
+                return true;
             case Key.R or Key.Space:
                 if (_run!.Hero is { } hero && _run.World.IsHalted(hero) && _run.World.RoadRestUntil(hero) is null)
                 {
-                    _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
+                    if (ReturnToWay() && _run.ReadyAfterRoadWake)
+                    {
+                        _run.ContinueAfterRoadWake();
+                    }
                     return true;
                 }
 
@@ -940,6 +950,8 @@ public partial class FieldView
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
     }
+
+    private bool ReturnToWay() => _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
 
     private void WayClick(Vector2 at, Vector2 viewPoint)
     {

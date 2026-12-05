@@ -736,9 +736,9 @@ public partial class PeoplePanel
             if (ready && run.World.QuoteRoadDeparture(hero, next) is { } coast
                 && run.World.QuoteRoadDeparture(hero, next, cliffPath: true) is { } cliff)
             {
-                AddDeparture(Loc.F("해안길로 출발 (약 {0})", RoadDuration(coast.TravelTicks)),
+                AddDeparture(Loc.F("해안길로 출발 (약 {0})", TimeText.Duration(coast.TravelTicks)),
                     cliffPath: false, primary: !floodRisk, quote: coast);
-                AddDeparture(Loc.F("절벽길로 출발 (약 {0})", RoadDuration(cliff.TravelTicks)),
+                AddDeparture(Loc.F("절벽길로 출발 (약 {0})", TimeText.Duration(cliff.TravelTicks)),
                     cliffPath: true, primary: floodRisk, quote: cliff);
             }
             else
@@ -884,14 +884,8 @@ public partial class PeoplePanel
     private static string RoadReading(RoadLeg leg) =>
         leg.HaltedTicks > 0
             ? Loc.F("지난 이동, 실제 {0} (멈춘 시간 {1}), 당시 예상 {2}",
-                RoadDuration(leg.ElapsedTicks), RoadDuration(leg.HaltedTicks), RoadDuration(leg.ExpectedTicks))
-            : Loc.F("지난 이동, 실제 {0}, 당시 예상 {1}", RoadDuration(leg.ElapsedTicks), RoadDuration(leg.ExpectedTicks));
-
-    private static string RoadDuration(long ticks)
-    {
-        long minutes = (ticks * 60 + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
-        return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
-    }
+                TimeText.Duration(leg.ElapsedTicks), TimeText.Duration(leg.HaltedTicks), TimeText.Duration(leg.ExpectedTicks))
+            : Loc.F("지난 이동, 실제 {0}, 당시 예상 {1}", TimeText.Duration(leg.ElapsedTicks), TimeText.Duration(leg.ExpectedTicks));
 
     private static string RoadCampOutlook(CampaignRun run, RoadCampForecast overnight) =>
         Loc.F("첫 구간 야영 포함, {0} {1:00}시까지 쉼",
@@ -904,7 +898,7 @@ public partial class PeoplePanel
             return;
         }
 
-        string duration = RoadDuration(Math.Max(0, opens - run.World.Tick));
+        string duration = TimeText.Duration(Math.Max(0, opens - run.World.Tick));
         string status = run.Time.PlayerPaused ? Loc.F("대기가 멈췄다. 썰물까지 {0} 남았다.", duration)
             : Loc.F("썰물까지 {0} 남았다.", duration);
         if (label.Text != status)
@@ -921,7 +915,7 @@ public partial class PeoplePanel
         }
 
         string text = Loc.F("첫 구간 물때, 지금 {0}, 다음 썰물까지 {1}, 기다리면 도착까지 {2}",
-            RoadDuration(tide.NowTicks), RoadDuration(tide.EbbWaitTicks), RoadDuration((long)tide.EbbWaitTicks + tide.EbbRideTicks));
+            TimeText.Duration(tide.NowTicks), TimeText.Duration(tide.EbbWaitTicks), TimeText.Duration((long)tide.EbbWaitTicks + tide.EbbRideTicks));
         string phase = world.IsLowTide(world.Tick) ? Loc.T("지금 썰물") :
             world.IsHighTide(world.Tick) ? Loc.T("지금은 절벽길로 우회") : string.Empty;
         string risk = (tide.FloodNow, tide.FloodAtEbb) switch

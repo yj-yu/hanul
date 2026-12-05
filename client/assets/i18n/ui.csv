@@ -4929,7 +4929,6 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 길잡이 {0}일,Guide for {0} more days
 물때 {0} ({1}),Tide {0} ({1})
 산적과 대치,Facing bandits
-"야영 중, {0} 기상",Camped until {0}
 일하는 중 {0}시간,"Working, {0} h left"
 {0}시간 남음,{0} h to go
 산적 소굴,Bandit camp
@@ -5264,3 +5263,12 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 {0} 방면으로 출발,Depart for {0}
 대기가 멈췄다. 썰물까지 {0} 남았다.,Waiting paused. Ebb in {0}.
 썰물까지 {0} 남았다.,Ebb in {0}.
+야영 중,Camping
+기상 후 출발 대기,"Awake, ready to travel"
+기상 대기 재개,Resume waiting
+길로 돌아가기,Return to the road
+여정 계속하기,Continue journey
+"대기 일시정지, 기상까지 {0}","Waiting paused, {0} to wake"
+"{0} 기상 예정, {1} 남음","Wake at {0}, {1} left"
+야영을 마쳤다. {0} 방면으로 이어 간다.,Camp is over. The road continues toward {0}.
+야영을 마쳤다. 상황을 살핀 뒤 길을 떠난다.,Camp is over. Check the road before setting out.
