@@ -1800,6 +1800,10 @@ public partial class TownView : Node2D
             GameAudio.Play("select_001", -12f, 150);
             PersonMet?.Invoke(npc.Id);
         }
+        else if (_nearNpc is null && NearbyReliefCargo() is null && NearbyCityWork() is not null)
+        {
+            VenueEntered?.Invoke("city_works");
+        }
     }
 
     // ---------------------------------------------------------------- the inn card

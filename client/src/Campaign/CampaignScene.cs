@@ -2151,6 +2151,12 @@ public partial class CampaignScene : Node2D
                 return;
             }
 
+            if (venue == "city_works")
+            {
+                OpenCity(_townView.Region, showConstruction: true);
+                return;
+            }
+
             if (OpenDoorCard(venue))
             {
                 return;

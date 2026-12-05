@@ -12,6 +12,18 @@ public sealed partial class TownView
     private Vector2? _cityWorkSite;
     private bool _pickedWorkSite;
     private string? _cityWorkNotice;
+    private CityWorkStage _yardStage;
+    private int _yardProgress = -1;
+    private CampaignEvent? _yardOpening;
+
+    private void ObserveCityWorkOpening(CampaignEvent item)
+    {
+        if (item.Kind == CampaignEventKind.CityWorkDone && item.Region == _region)
+        {
+            _yardOpening = item;
+            _yardProgress = -1;
+        }
+    }
 
     private void UpdateCityWorkYard(TownPlan plan, bool reset)
     {
@@ -25,21 +37,43 @@ public sealed partial class TownView
         City? city = world.CityAt(_region);
         CityProject? project = city is { Projects.Count: > 0 } ? city.Projects[0] : null;
         int lacking = project?.Lacking ?? -1;
-        if (!reset && ReferenceEquals(_yardProject, project) && _yardLacking == lacking)
+        bool opening = _yardOpening is { } done && world.Tick - done.Tick < CampaignWorld.TicksPerDay;
+        if (!opening)
+        {
+            _yardOpening = null;
+        }
+
+        int progress = project is null ? 0 : (int)Math.Clamp(
+            (((long)project.Days - project.DaysLeft) * 1000 + project.Done)
+            / (10L * Math.Max(1, project.Days)), 0, 99);
+        CityWorkStage stage = opening ? CityWorkStage.Opening
+            : progress < 34 ? CityWorkStage.Foundation
+            : progress < 75 ? CityWorkStage.Frame : CityWorkStage.Roof;
+        bool rebuild = reset || !ReferenceEquals(_yardProject, project) || _yardLacking != lacking || _yardStage != stage;
+        if (!rebuild && _yardProgress == progress)
+        {
+            return;
+        }
+        _yardProgress = progress;
+        string? notice = opening && _yardOpening is { } completed
+            ? Loc.F("{0} 준공 / 새 일터를 열었습니다", WorkName((CityWorkKind)completed.Amount, completed.Value))
+            : project is not null ? ProgressNotice(project) : null;
+        _cityWorkNotice = notice is not null ? Loc.F("E 건설 장부 / {0}", notice) : null;
+        if (!rebuild)
         {
             return;
         }
 
         _yardProject = project;
         _yardLacking = lacking;
+        _yardStage = stage;
         foreach (Placed prop in _cityWorkProps)
         {
             _placed.Remove(prop);
         }
         _cityWorkProps.Clear();
-        _cityWorkNotice = null;
 
-        if (project is null)
+        if (project is null && !opening)
         {
             _spatial?.ShowCityWorkYard(null);
             return;
@@ -56,21 +90,21 @@ public sealed partial class TownView
             return;
         }
 
-        string name = project.Kind == CityWorkKind.District
-            ? world.DistrictList[project.Def].Names.Local() : world.WorkshopList[project.Def].Names.Local();
-        _cityWorkNotice = lacking switch
-        {
-            -2 => Loc.F("{0} 공사, 일손을 기다리는 중", name),
-            >= 0 when lacking < world.CommodityList.Count =>
-                Loc.F("{0} 공사, {1} 부족", name, world.CommodityList[lacking].Names.Local()),
-            _ => Loc.F("{0} 공사 중", name),
-        };
-
         bool stocked = lacking < 0;
-        _spatial?.ShowCityWorkYard(site, stocked);
+        _spatial?.ShowCityWorkYard(site, stage, stocked);
         StreetProps props = StreetProps.Load();
-        Add("bs_frame_house", site + new Vector2(0f, -4f));
-        Add("bs_sawhorse", site + new Vector2(7f, 9f));
+        if (stage != CityWorkStage.Foundation)
+        {
+            Add("bs_frame_house", site + new Vector2(0f, -4f));
+        }
+        if (!opening)
+        {
+            Add("bs_sawhorse", site + new Vector2(7f, 9f));
+        }
+        if (opening)
+        {
+            return;
+        }
         if (stocked)
         {
             Add("bs_timber", site + new Vector2(-8f, 8f));
@@ -79,6 +113,21 @@ public sealed partial class TownView
         else
         {
             Add("bs_handcart", site + new Vector2(-7f, 9f));
+        }
+
+        string WorkName(CityWorkKind kind, int def) => kind == CityWorkKind.District
+            ? world.DistrictList[def].Names.Local() : world.WorkshopList[def].Names.Local();
+
+        string ProgressNotice(CityProject work)
+        {
+            string name = WorkName(work.Kind, work.Def);
+            return lacking switch
+            {
+                -2 => Loc.F("{0} 공사 {1}% / 일손을 기다리는 중", name, progress),
+                >= 0 when lacking < world.CommodityList.Count =>
+                    Loc.F("{0} 공사 {1}% / {2} 부족", name, progress, world.CommodityList[lacking].Names.Local()),
+                _ => Loc.F("{0} 공사 {1}%", name, progress),
+            };
         }
 
         void Add(string id, Vector2 feet)
