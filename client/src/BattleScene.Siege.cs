@@ -605,7 +605,7 @@ public partial class BattleScene
             return;
         }
 
-        int issued = LocalSide == 0 ? IssueSiegeAssault(selected) : IssueSiegeDefense(selected, counter);
+        int issued = LocalSide == 0 ? IssueSiegeAssault(selected, _siegeSector) : IssueSiegeDefense(selected, counter);
         if (issued == 0)
         {
             return;
@@ -618,9 +618,11 @@ public partial class BattleScene
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
     }
 
-    private int IssueSiegeAssault(Squad[] selected, bool breachOpened = false)
+    private bool CanStormSelectedGate(Squad squad) =>
+        !World.InsideWalls(squad.Anchor) && SiegeOrders.CanStormGate(World, World.UnitTypeOf(squad));
+
+    private int IssueSiegeAssault(Squad[] selected, SiegeSector sector, bool breachOpened = false)
     {
-        SiegeSector sector = breachOpened ? SiegeSector.Gate : _siegeSector;
         bool gate = sector == SiegeSector.Gate;
         SiegeEngine[] engines = SiegeOrders.WallEngines(World, sector).ToArray();
         if (!gate && engines.Length == 0)
@@ -660,7 +662,7 @@ public partial class BattleScene
             }
 
             var unit = World.UnitTypeOf(squad);
-            if (gate && SiegeOrders.CanStormGate(World, unit))
+            if (gate && CanStormSelectedGate(squad))
             {
                 int depth = 7 + issued % 3;
                 FixVec2 target = SiegeOrders.Post(World, SiegeSector.Gate, depth);
@@ -939,7 +941,7 @@ public partial class BattleScene
 
         if (breachedGateAssault is { Count: > 0 })
         {
-            IssueSiegeAssault(breachedGateAssault.ToArray(), breachOpened: true);
+            IssueSiegeAssault(breachedGateAssault.ToArray(), SiegeSector.Gate, breachOpened: true);
         }
     }
 }

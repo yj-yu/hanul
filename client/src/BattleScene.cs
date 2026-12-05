@@ -738,8 +738,8 @@ public partial class BattleScene : Node2D
             _swallowLeft = true;
             if (!CancelChangedMoveTarget())
             {
-                if (click.ButtonIndex == MouseButton.Left && !PointerIsSky(click.Position))
-                    OrderSelected(SquadOrderKind.MoveTo, ToTiles(PointerToGround(click.Position)));
+                if (click.ButtonIndex == MouseButton.Left)
+                    ConfirmMoveTarget(click.Position);
                 else
                     CancelMoveTarget(Loc.T("이동 취소"));
             }
@@ -2549,6 +2549,12 @@ public partial class BattleScene : Node2D
         if (ordered.Count == 0)
             return;
 
+        IssueSquadOrders(order, target, ordered);
+        _lastOrder = Loc.F("{0} → {1}개 부대", OrderName(order), ordered.Count);
+    }
+
+    private void IssueSquadOrders(SquadOrderKind order, FixVec2 target, IReadOnlyList<int> ordered)
+    {
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
         TakeOver(ordered);
         foreach (int squadId in ordered)
@@ -2563,8 +2569,6 @@ public partial class BattleScene : Node2D
                 TargetPosition = target,
             });
         }
-
-        _lastOrder = Loc.F("{0} → {1}개 부대", OrderName(order), ordered.Count);
     }
 
     /// <summary>
