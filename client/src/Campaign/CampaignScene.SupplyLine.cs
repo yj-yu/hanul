@@ -117,6 +117,26 @@ public partial class CampaignScene
             choices.Add(new DoorChoice(Loc.F("지도에서 {0} 보기", run.RegionName(depot)), null, () => LookAtRegion(depot)));
         }
 
+        if (run.SupplyMarchOf(army) is { } plan && army.Node == camp)
+        {
+            if (run.CanResumeSupplyMarch(army, plan))
+            {
+                string? onward = plan.Path.Count > 1 ? string.Join(" → ", plan.Path.Select(run.RegionName)) : null;
+                var resume = new DoorChoice(Loc.F("{0}까지 행군 재개", run.RegionName(plan.Path[^1])), null, () =>
+                {
+                    if (run.ResumeSupplyMarch(army.Id))
+                        card.Close();
+                    else
+                        card.Notice(Loc.T("남은 경로를 다시 확인하세요."));
+                }, Hint: onward, KeepOpen: true);
+                choices.Insert(0, resume);
+            }
+            else if (run.IsWaitingAtArmyCamp(army))
+            {
+                notice ??= Loc.T("남은 경로로 행군할 수 없습니다.");
+            }
+        }
+
         choices.Add(close);
         string body = $"{position}\n{sourceStatus}";
         return (title, notice is null ? body : $"{body}\n{notice}", choices);
@@ -129,7 +149,7 @@ public partial class CampaignScene
             && (army.Node >= 0 || run.PendingArmyManeuver(army.Id) is null)
             && CampaignRun.ArmySupplyCamp(army) == camp && World.SupplyAtArmyCamp(army, camp) is { RationsAvailable.Sign: > 0 })
         {
-            run.Halt(armyId);
+            run.HaltForSupplyCamp(army, camp);
             _supplyLineCard!.Close();
         }
         else

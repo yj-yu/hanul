@@ -17,7 +17,7 @@ public partial class CampaignScene
 
     private PreviewCard? _marchCard;
     private (int Army, int From, int To, int Via, int Day) _marchKey = (-1, -1, -1, -1, -1);
-    private List<int>? _marchPath;
+    private IReadOnlyList<int>? _marchPath;
     private (int Army, int Tick, IReadOnlyList<int> Path, bool NewOrder)? _marchForecastKey;
     private ArmyMarchForecast? _marchForecast;
     private int _forcedPreview = -1;
@@ -68,6 +68,16 @@ public partial class CampaignScene
         return _marchPath is not null;
     }
 
+    private bool PlanPendingMarch(Army army, SavedArmyManeuver pending)
+    {
+        if (pending.FixedPath is not { } path)
+            return PlanPreview(army, pending.Target, pending.Via);
+
+        _marchKey = (-1, -1, -1, -1, -1);
+        _marchPath = path;
+        return true;
+    }
+
     private bool OrderMapMarch(int armyId, int target, int via = -1)
     {
         Army? army = World.ArmyById(armyId);
@@ -93,7 +103,7 @@ public partial class CampaignScene
         if (_run!.AwaitingBattle is not null || _run.PendingArmyManeuver(army.Id) is not { } pending)
             return false;
 
-        if (pending.Kind == SavedArmyManeuverKind.March && MarchOrigin(army) >= 0 && PlanPreview(army, pending.Target, pending.Via))
+        if (pending.Kind == SavedArmyManeuverKind.March && MarchOrigin(army) >= 0 && PlanPendingMarch(army, pending))
         {
             DrawProposedRoute(canvas, army, pending.Target, UiPalette.Sky);
         }
@@ -169,7 +179,7 @@ public partial class CampaignScene
         };
         string timing = run.Time.PlayerPaused ? Loc.T("시간을 재개하면 명령을 실행합니다.") : Loc.T("다음 차례에 명령을 실행합니다.");
         var lines = new List<(string Text, Color Colour)> { (timing, UiPalette.CreamLo) };
-        if (order.Kind == SavedArmyManeuverKind.March && MarchOrigin(army) >= 0 && PlanPreview(army, order.Target, order.Via))
+        if (order.Kind == SavedArmyManeuverKind.March && MarchOrigin(army) >= 0 && PlanPendingMarch(army, order))
             AddMarchForecast(lines, army, _marchPath!, newOrder: true);
 
         _marchCard!.Show(action, Loc.T("명령 대기"), lines, MapFrame);

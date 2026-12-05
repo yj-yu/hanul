@@ -462,6 +462,12 @@ public sealed partial class CampaignWorld : SimWorld
     public static bool MarchTurnsBack(Army army, IReadOnlyList<int> path) =>
         army.Node < 0 && path.Count > 0 && path[0] == army.EdgeFrom;
 
+    /// <summary>Whether a halted army can follow the exact route it had before a supply stop.</summary>
+    public bool CanResumeMarch(Army army, IReadOnlyList<int> path) =>
+        army is { Node: >= 0, State: ArmyState.Idle, IsAlive: true } && !army.Militia && !IsDazed(army)
+        && path.Count > 0 && path.Count <= 2 * RegionCount && path.All(region => (uint)region < (uint)RegionCount)
+        && ForecastMarch(army, path) is not null;
+
     /// <summary>Arrival and ration needs for a fixed route, assuming the army's orders and strength hold.</summary>
     public ArmyMarchForecast? ForecastMarch(Army army, IReadOnlyList<int> path, bool newOrder = false)
     {
@@ -1176,7 +1182,13 @@ public sealed partial class CampaignWorld : SimWorld
 
                 int from = army.Node >= 0 ? army.Node : army.EdgeTo;
                 List<int>? path;
-                if (move.Via is { } via)
+                if (move.FixedPath is { } fixedPath)
+                {
+                    if (army.Node < 0 || fixedPath.Count == 0 || fixedPath[^1] != target || !CanResumeMarch(army, fixedPath))
+                        return;
+                    path = fixedPath.ToList();
+                }
+                else if (move.Via is { } via)
                 {
                     if (!_regionIndex.TryGetValue(via, out int waypoint))
                     {

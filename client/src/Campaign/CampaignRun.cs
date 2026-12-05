@@ -107,6 +107,12 @@ public sealed partial class CampaignRun
             foreach (SavedArmyManeuver order in maneuvers)
                 _simulation.Submit(order.Command(World, PlayerId, _sequence++));
         }
+        if (extras.SupplyMarches is { } supplyMarches)
+        {
+            foreach (SavedSupplyMarch plan in supplyMarches)
+                _supplyMarches[plan.Army] = plan;
+            TrimSupplyMarches();
+        }
         // Older saves stored answered IDs without the results. Offer those encounters again.
         if (extras.BattleResults is { } results)
         {
@@ -161,7 +167,7 @@ public sealed partial class CampaignRun
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
-            maneuvers), World);
+            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray()), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -513,6 +519,7 @@ public sealed partial class CampaignRun
             WatchStop(e);
         }
         CheckMarketDeliveryWait();
+        TrimSupplyMarches();
         CheckArmySupplyWait();
         CheckEscortPayment();
 
@@ -655,6 +662,7 @@ public sealed partial class CampaignRun
 
     public void March(int armyId, ContentId target, ContentId? via = null)
     {
+        _supplyMarches.Remove(armyId);
         _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target, Via = via });
     }
 
@@ -710,6 +718,8 @@ public sealed partial class CampaignRun
         {
             foreach (SimCommand command in Hanul.Shared.Orders.OrderParser.Commands(World, order, PlayerId, ref _sequence))
             {
+                if (command is ArmyMoveCommand or ArmyHaltCommand)
+                    _supplyMarches.Remove(order.ArmyId);
                 _simulation.Submit(command);
             }
 
@@ -738,11 +748,18 @@ public sealed partial class CampaignRun
 
     public void Halt(int armyId)
     {
+        _supplyMarches.Remove(armyId);
+        SubmitArmyHalt(armyId);
+    }
+
+    private void SubmitArmyHalt(int armyId)
+    {
         _simulation.Submit(new ArmyHaltCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
     }
 
     public void Pursue(int armyId, int targetArmyId)
     {
+        _supplyMarches.Remove(armyId);
         _simulation.Submit(new ArmyPursueCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, TargetArmyId = targetArmyId });
     }
 
