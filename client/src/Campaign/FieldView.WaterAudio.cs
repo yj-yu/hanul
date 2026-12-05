@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Campaign;
 
@@ -38,9 +39,15 @@ public partial class FieldView
 
         float gain = falls is null ? 0f : 1f - Mathf.SmoothStep(24f, WaterfallReach, Mathf.Sqrt(closest));
         _waterfallGain = Mathf.MoveToward(_waterfallGain, gain, delta * 2.2f);
-        if (_waterfallGain < 0.002f)
+        bool playing = _waterfallAmbience is { Playing: true };
+        if (!WaterfallAmbiencePolicy.ShouldPlay(_waterfallGain, playing))
         {
-            StopWaterfallAudio();
+            // Keep accumulating the fade-in while below the start threshold.
+            // Only stop a live voice; otherwise a small frame step could never start it.
+            if (playing)
+            {
+                StopWaterfallAudio();
+            }
             return;
         }
 
