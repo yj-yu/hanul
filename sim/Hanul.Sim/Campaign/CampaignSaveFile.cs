@@ -32,7 +32,8 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     CampaignRoadPlan? RoadPlan = null, Guid? AnnalsRunId = null, IReadOnlyList<SavedFrontierRelief>? FrontierRelief = null,
     IReadOnlyList<SavedConversationTurn>? Conversations = null, IReadOnlyList<SavedBattleResult>? BattleResults = null,
     IReadOnlyList<SavedBattleReview>? BattleReviews = null, IReadOnlyList<SavedArmyManeuver>? ArmyManeuvers = null,
-    IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null);
+    IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null,
+    IReadOnlyDictionary<int, int>? ChronicleLocations = null);
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -126,8 +127,8 @@ public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId Sch
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain a planned school visit.</summary>
-    public const int Version = DojoVisitVersion;
+    /// <summary>The latest save envelope, which can retain the regions of chronicle lines.</summary>
+    public const int Version = ChronicleLocationsVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -138,6 +139,7 @@ public static class CampaignSaveFile
     private const int ArmyManeuversVersion = 8;
     private const int SupplyMarchesVersion = 9;
     private const int DojoVisitVersion = 10;
+    private const int ChronicleLocationsVersion = 11;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
 
@@ -155,7 +157,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.DojoVisit is not null ? DojoVisitVersion
+        int version = extras.ChronicleLocations is { Count: > 0 } ? ChronicleLocationsVersion
+            : extras.DojoVisit is not null ? DojoVisitVersion
             : hasSupplyRoutes ? SupplyMarchesVersion
             : extras.ArmyManeuvers is { Count: > 0 } ? ArmyManeuversVersion
             : extras.BattleReviews is { Count: > 0 } ? BattleReviewsVersion
@@ -233,11 +236,19 @@ public static class CampaignSaveFile
         {
             WriteSupplyMarches(writer, extras.SupplyMarches ?? Array.Empty<SavedSupplyMarch>());
         }
+        if (version >= ChronicleLocationsVersion)
+        {
+            writer.WriteBool(extras.DojoVisit.HasValue);
+        }
         if (extras.DojoVisit is { } visit)
         {
             writer.WriteInt32(visit.Hero);
             writer.WriteInt32(visit.Region);
             writer.WriteString(visit.School.ToString());
+        }
+        if (version >= ChronicleLocationsVersion)
+        {
+            WriteChronicleLocations(writer, extras.ChronicleLocations!, extras.Chronicle.Count, world.RegionCount);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -288,6 +299,7 @@ public static class CampaignSaveFile
         List<SavedArmyManeuver>? armyManeuvers = null;
         List<SavedSupplyMarch>? supplyMarches = null;
         SavedDojoVisit? dojoVisit = null;
+        IReadOnlyDictionary<int, int>? chronicleLocations = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -335,7 +347,7 @@ public static class CampaignSaveFile
                 supplyMarches = ReadSupplyMarches(reader);
             }
 
-            if (header.Version >= DojoVisitVersion)
+            if (header.Version == DojoVisitVersion || (header.Version >= ChronicleLocationsVersion && reader.ReadBool()))
             {
                 int hero = reader.ReadInt32();
                 int region = reader.ReadInt32();
@@ -344,6 +356,10 @@ public static class CampaignSaveFile
                 dojoVisit = new SavedDojoVisit(hero, region, dojo);
             }
 
+            if (header.Version >= ChronicleLocationsVersion)
+            {
+                chronicleLocations = ReadChronicleLocations(reader, lines, world.RegionCount);
+            }
             world.Load(reader);
             if (battleResults is not null)
             {
@@ -371,7 +387,45 @@ public static class CampaignSaveFile
         return (header, new CampaignSaveExtras(chronicle, battles, road, annalsRunId, relief, conversations,
             battleResults, battleReviews, armyManeuvers?.Where(order => ValidArmyManeuver(world, order)).ToArray(),
             supplyMarches?.Where(plan => ValidSupplyMarch(world, plan)).ToArray(),
-            dojoVisit is { } visit && ValidDojoVisit(world, header.HeroId, road, visit) ? visit : null), world, setup);
+            dojoVisit is { } visit && ValidDojoVisit(world, header.HeroId, road, visit) ? visit : null,
+            chronicleLocations), world, setup);
+    }
+
+    private static void WriteChronicleLocations(SimWriter writer, IReadOnlyDictionary<int, int> locations, int lines, int regions)
+    {
+        writer.WriteInt32(locations.Count);
+        foreach ((int line, int region) in locations.OrderBy(location => location.Key))
+        {
+            if ((uint)line >= (uint)lines || (uint)region >= (uint)regions)
+            {
+                throw new ArgumentException("A chronicle location must refer to a saved line and a region in the campaign.", nameof(locations));
+            }
+
+            writer.WriteInt32(line);
+            writer.WriteInt32(region);
+        }
+    }
+
+    private static Dictionary<int, int> ReadChronicleLocations(SimReader reader, int lines, int regions)
+    {
+        int count = ReadCount(reader);
+        if (count > lines || count > reader.Remaining / (2 * sizeof(int)))
+        {
+            throw new InvalidDataException("The save has an invalid number of chronicle locations.");
+        }
+
+        var locations = new Dictionary<int, int>(count);
+        for (int i = 0; i < count; i++)
+        {
+            int line = reader.ReadInt32();
+            int region = reader.ReadInt32();
+            if ((uint)line < (uint)lines && (uint)region < (uint)regions)
+            {
+                locations.TryAdd(line, region);
+            }
+        }
+
+        return locations;
     }
 
     private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
