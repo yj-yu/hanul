@@ -39,19 +39,13 @@ public partial class BattleScene
         int id = candidates[(after + 1) % candidates.Length];
         _locatedCandidates = candidates;
         _locatedSquad = id;
-        _locatedSquadUntil = Time.GetTicksMsec() + 2500;
         _swallowLeft = true;
         InspectBattlePoint(SquadInspectionPoint(World.Squads[id]));
+        _locatedSquadUntil = Time.GetTicksMsec() + 2500;
     }
 
     private Vector2 SquadInspectionPoint(Squad squad) =>
         ToPixels(BattleHud.IsRoutingOnField(squad) ? World.RallyShoutAnchor(squad) : squad.Anchor);
-
-    private void ClearSquadInspection()
-    {
-        _inspectionLookLeft = 0;
-        _locatedSquadUntil = 0;
-    }
 
     private void DrawLocatedSquad(Rect2 view)
     {

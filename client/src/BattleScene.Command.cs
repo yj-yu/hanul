@@ -84,7 +84,7 @@ public partial class BattleScene
         _commanderWasDown = false;
         _commandModeAfterFall = false;
         _commandCam = Vector2.Zero;
-        ClearSquadInspection();
+        ClearBattleInspection();
         _locatedCandidates = [];
         _locatedSquad = -1;
         _moveTargetSquads.Clear();
@@ -278,6 +278,7 @@ public partial class BattleScene
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
         _commandPlate.Size = size;
         _commandPlate.Position = new Vector2(640 - 3 - size.X, 52);
+        PositionOrderReview();
         _commandPlate.Modulate = new Color(1f, 1f, 1f, _commandMode ? 1f : 0.78f);
     }
 
@@ -365,7 +366,7 @@ public partial class BattleScene
     private void SetCommandMode(bool enabled)
     {
         _commandMode = enabled;
-        ClearSquadInspection();
+        ClearBattleInspection();
         EndBattleCameraDrag();
         _zoomAnchor = null;
         _leftDragFrom = null;
@@ -1044,7 +1045,7 @@ public partial class BattleScene
 
         if (pan != Vector2.Zero)
         {
-            ClearSquadInspection();
+            ClearBattleInspection();
             float speed = Input.IsKeyPressed(Key.Shift) ? 700f : 420f;
             Vector2 motion = pan.Normalized().Rotated(_viewYawRadians) * (float)(speed * delta) / _zoom;
             _commandCam = ClampToField(_commandCam + (_groundLayer?.Relief?.ExpandBattleDepth(motion) ?? motion));

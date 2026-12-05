@@ -422,6 +422,7 @@ public partial class BattleScene : Node2D
         BuildBattleControls();
         _help.AddChild(BuildOrderBar());
         _help.AddChild(BuildCommandColumn());
+        _help.AddChild(BuildOrderReview());
         BuildBattleOverview();
         _squadHud.CardClicked += (index, locate) =>
         {
@@ -903,6 +904,7 @@ public partial class BattleScene : Node2D
         DrawLocatedSquad(view);
         DrawPlayerCommanderBadge();
         DrawCommandOverlay();
+        DrawLocatedPendingMove(view);
         DrawMarchPreview();
     }
 
@@ -2224,7 +2226,6 @@ public partial class BattleScene : Node2D
         rows.AddThemeConstantOverride("separation", 2);
         _orderPlate.AddChild(rows);
         rows.AddChild(BuildSquadCondition());
-        rows.AddChild(BuildOrderReview());
         rows.AddChild(BuildMoveReceipt());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         _orderBar.AddThemeConstantOverride("separation", 2);
@@ -2350,6 +2351,7 @@ public partial class BattleScene : Node2D
         _orderPlate.Size = size;
         _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
         _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition ? 1f : 0.7f);
+        PositionOrderReview();
     }
 
     private void ToggleMoveTarget()
