@@ -2544,7 +2544,8 @@ public sealed partial class BattleWorld : SimWorld
         }
     }
 
-    private static bool CanRally(Squad squad) =>
+    /// <summary>Whether a routed squad still has enough men and an unused chance to rally.</summary>
+    public static bool CanRally(Squad squad) =>
         squad.State == SquadState.Routing && squad.Rallies < Squad.MaxRallies && squad.Alive * 4 >= squad.SoldierCount;
 
     /// <summary>
@@ -2666,7 +2667,8 @@ public sealed partial class BattleWorld : SimWorld
         squad.Side == general.Side && (squad.IsFighting || CanRally(squad))
         && RallyShoutReaches(general, RallyShoutAnchor(squad));
 
-    private static bool RallyShoutReaches(General general, FixVec2 anchor) =>
+    /// <summary>Whether the general's rally reaches this point on the field.</summary>
+    public static bool RallyShoutReaches(General general, FixVec2 anchor) =>
         FixVec2.DistanceSquared(anchor, general.Position) <= RallyShoutRadiusSquared;
 
     /// <summary>Whether a squad would receive the main effect of a nearby formation, morale, or fog skill.</summary>

@@ -4043,6 +4043,16 @@ D 가능한 만큼 보태기,D Give as much as needed
 집 없음,homeless
 집: ,Homes: 
 집결,Rally
+패주 부대 보기,Find routed unit
+집결 범위 보기,Show rally range
+패주 중인 부대 {0}개,Routing units ({0})
+재집결할 수 있는 부대 없음,No units can regroup
+이미 재집결한 부대,This unit has already regrouped
+남은 병력이 부족합니다.,Too few soldiers left
+집결을 외칠 장수가 없습니다.,No commander can issue a rally
+집결 범위까지 {0}칸,{0} tiles to rally range
+집결 범위 안 {0}개 부대,Units in rally range ({0})
+지휘할 수 있는 부대가 없습니다.,No selected units can take orders
 집결!,Rally!
 집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다,Rally: call scattered soldiers to the general and lift their morale
 "짓고 있는 공사다, X로 멈춘다","Under construction, X stops it"

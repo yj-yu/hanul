@@ -133,6 +133,7 @@ public partial class BattleHud : Control
             card.Name.Text = Loc.Of(unit.Names);
             string? alert = SquadAlert(squad);
             card.Alert.Visible = alert is not null;
+            card.Alert.Text = squad.State == SquadState.Routing ? "↓" : "!";
             card.Panel.TooltipText = alert is null ? card.Name.Text : card.Name.Text + ", " + alert;
 
             card.Count.Text = $"{squad.Alive}/{squad.SoldierCount}";
@@ -217,6 +218,7 @@ public partial class BattleHud : Control
             int alive = 0;
             int total = 0;
             int alerted = 0;
+            int routing = 0;
             float morale = 0f;
             int fighting = 0;
             int maxMorale = Math.Max(1, unit.Stats.Morale);
@@ -226,6 +228,8 @@ public partial class BattleHud : Control
                 isSelected |= selected.Contains(squad.Id);
                 alive += squad.Alive;
                 total += squad.SoldierCount;
+                if (squad.State == SquadState.Routing)
+                    routing++;
                 if (SquadAlert(squad) is not null)
                 {
                     alerted++;
@@ -248,6 +252,7 @@ public partial class BattleHud : Control
             ((Label)card.Key.GetChild(0)).Text = (shown + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             card.Name.Text = Loc.Of(unit.Names);
             card.Alert.Visible = alerted > 0;
+            card.Alert.Text = routing > 0 ? "↓" : "!";
             card.Count.Text = $"{alive}/{total}";
             if (card.LastAlive >= 0 && alive < card.LastAlive)
             {
@@ -263,10 +268,10 @@ public partial class BattleHud : Control
             }
 
             card.Panel.TooltipText = card.Name.Text + "\n" + Loc.F("교전 가능한 부대 {0}개 / 모두 {1}개", fighting, squads.Count);
-            if (alerted > 0)
-            {
-                card.Panel.TooltipText += "\n" + Loc.F("전열에 이상이 있는 부대 {0}", alerted);
-            }
+            if (routing > 0)
+                card.Panel.TooltipText += "\n" + Loc.F("패주 중인 부대 {0}개", routing);
+            if (alerted > routing)
+                card.Panel.TooltipText += "\n" + Loc.F("전열에 이상이 있는 부대 {0}", alerted - routing);
             morale = fighting > 0 ? morale / fighting : 0f;
             card.Strength.Size = new Vector2(MathF.Round((BarWidth - 2) * alive / (float)Math.Max(1, total)), 2);
             card.Strength.Color = accent;
@@ -301,7 +306,7 @@ public partial class BattleHud : Control
         }
     }
 
-    private static string? SquadAlert(Squad squad)
+    internal static string? SquadAlert(Squad squad)
     {
         if (squad.State == SquadState.Destroyed)
         {
