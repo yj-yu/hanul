@@ -22,6 +22,7 @@ public partial class BattleScene
     private Button _siegeLead = null!;
     private Button _siegeCounter = null!;
     private Button _siegeBrace = null!;
+    private Button _gateProgressButton = null!;
     private SiegeSector _siegeSector = SiegeSector.Gate;
     private int _localSiegeSide;
     private BattleWorld? _siegeObservedWorld;
@@ -62,12 +63,20 @@ public partial class BattleScene
             _siegeRows[(int)sector] = row;
             column.AddChild(row);
             var note = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
-            if (sector == SiegeSector.Gate)
-                note.Name = "GateAssaultProgress";
             note.ClipText = true;
             note.Visible = false;
             _reliefNotes[(int)sector] = note;
             column.AddChild(note);
+            if (sector == SiegeSector.Gate)
+            {
+                _gateProgressButton = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
+                _gateProgressButton.Name = "GateAssaultProgress";
+                _gateProgressButton.Alignment = HorizontalAlignment.Left;
+                _gateProgressButton.TooltipText = Loc.T("클릭하면 성문에 접근하거나 진입 중인 부대를 모두 선택합니다.");
+                _gateProgressButton.Pressed += SelectGateAssaultSquads;
+                _gateProgressButton.Hide();
+                column.AddChild(_gateProgressButton);
+            }
         }
 
         _siegeDetail = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
@@ -75,6 +84,7 @@ public partial class BattleScene
         column.AddChild(_siegeDetail);
         var actions = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         _siegeLead = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, primary: true, small: true);
+        _siegeLead.Name = "IssuePrimarySiegeOrder";
         _siegeLead.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _siegeLead.Pressed += () => IssueSiegeOrder(counter: false);
         actions.AddChild(_siegeLead);
@@ -274,6 +284,7 @@ public partial class BattleScene
         }
 
         List<Squad> selected = OwnSelected().ToList();
+        bool canOrderSelection = _selectedSquads.Count == 0 || selected.Count > 0;
         bool gate = _siegeSector == SiegeSector.Gate;
         Squad? relief = defending && selected.Count == 0 ? ChooseSiegeReserve() : null;
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
@@ -282,6 +293,7 @@ public partial class BattleScene
         bool canDeploySelected = defending && selected.Any(squad => CanDeployRelief(squad, _siegeSector));
         _siegeDetail.Text = selected.Count switch
         {
+            0 when !canOrderSelection => Loc.T("지휘할 수 있는 부대가 없습니다."),
             0 when relief is not null => ReserveSummary(relief),
             0 when defending => Loc.T("투입 가능한 예비대 없음"),
             0 => Loc.T("부대를 고르지 않으면 알맞은 부대를 보낸다"),
@@ -303,12 +315,16 @@ public partial class BattleScene
             _siegeLead.TooltipText += "\n" + Loc.F("예비대 배치 방향, {0}", direction);
         }
 
-        _siegeLead.Disabled = !canOrder || (defending ? !canDeploySelected && relief is null
-            : !gate && !SiegeOrders.WallEngines(World, _siegeSector).Any());
+        bool cannotStormGate = !defending && gate && selected.Count > 0 && !selected.Any(CanStormSelectedGate);
+        _siegeLead.Disabled = !canOrder || !canOrderSelection || (defending ? !canDeploySelected && relief is null
+            : gate ? cannotStormGate : !SiegeOrders.WallEngines(World, _siegeSector).Any());
+        if (cannotStormGate)
+            _siegeLead.TooltipText = Loc.T("성문 돌파에 투입할 부대가 없다");
         bool canCancel = !defending && selected.Any(CanCancelBridgeAssault);
         _siegeCounter.Visible = defending || canCancel;
         _siegeCounter.Text = defending ? Loc.T("역습") : Loc.T("우회 명령 취소");
-        _siegeCounter.Disabled = !canOrder || (defending ? !hasCounterTarget || (!hasSelectedGarrison && counterReserve is null) : !canCancel);
+        _siegeCounter.Disabled = !canOrder || !canOrderSelection
+            || (defending ? !hasCounterTarget || (!hasSelectedGarrison && counterReserve is null) : !canCancel);
         _siegeCounter.TooltipText = defending
             ? Loc.T("성벽이나 열린 성문 주변의 적과 짧게 교전하고 복귀한다. 적이 물러나면 추격하지 않는다.")
             : Loc.T("선택한 부대의 우회 명령을 취소한다. 건너던 부대는 성벽 밖으로 물린다.");
@@ -321,20 +337,20 @@ public partial class BattleScene
 
         if (defending)
         {
+            _gateProgressButton.Hide();
             UpdateReliefOverview(newBattle);
         }
         else
         {
             _reliefControls.Hide();
-            foreach (SiegeSector sector in Sectors)
+            foreach (Label note in _reliefNotes)
             {
-                if (sector != SiegeSector.Gate)
-                    _reliefNotes[(int)sector].Hide();
+                note.Hide();
             }
             UpdateGateAssaultProgress();
         }
 
-        UpdateGateBracePanel(defending && gate, canOrder, selected);
+        UpdateGateBracePanel(defending && gate, canOrder && canOrderSelection, selected);
         UpdateEnginePanel(canOrder, defending);
         _enginePanel!.Position = _siegePanel.Position + new Vector2(_siegePanel.GetCombinedMinimumSize().X + 8, 0);
     }
@@ -345,26 +361,61 @@ public partial class BattleScene
         foreach ((int id, SiegeManeuver order) in _siegeManeuvers)
         {
             Squad squad = World.Squads[id];
-            if (!squad.IsFighting)
+            if (!IsActiveGateAssault(squad, order))
                 continue;
             if (order.AwaitingBreach)
             {
                 if (World.HasTroopsAtClosedGate(squad))
                     atGate++;
-                else if (World.GateStands)
+                else
                     approaching++;
             }
-            else if (order.EnteringGate && !World.InsideWalls(squad.Anchor) && PendingGateRow(squad) is not null)
+            else
             {
                 entering++;
             }
         }
 
-        Label note = _reliefNotes[(int)SiegeSector.Gate];
-        note.Visible = approaching + atGate + entering > 0;
-        if (note.Visible)
-            note.Text = World.GateStands ? Loc.F("접근 {0}개, 성문 앞 {1}개", approaching, atGate)
+        _gateProgressButton.Visible = approaching + atGate + entering > 0;
+        if (_gateProgressButton.Visible)
+            _gateProgressButton.Text = World.GateStands ? Loc.F("접근 {0}개, 성문 앞 {1}개", approaching, atGate)
                 : Loc.F("성문 진입 중 {0}개 부대", entering);
+    }
+
+    private bool IsActiveGateAssault(Squad squad, SiegeManeuver order) =>
+        squad.Side == 0 && squad.IsFighting && (World.GateStands ? order.AwaitingBreach
+            : order.EnteringGate && !World.InsideWalls(squad.Anchor) && PendingGateRow(squad) is not null);
+
+    private void SelectGateAssaultSquads()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver || LocalSide != 0)
+            return;
+
+        Squad[] assault = _siegeManeuvers.Select(pair => (Squad: World.Squads[pair.Key], Order: pair.Value))
+            .Where(entry => IsActiveGateAssault(entry.Squad, entry.Order))
+            .Select(entry => entry.Squad).ToArray();
+        if (assault.Length == 0)
+            return;
+
+        _selectedSquads.Clear();
+        _selectedSquads.UnionWith(assault.Select(squad => squad.Id));
+        _siegeSector = SiegeSector.Gate;
+        _swallowLeft = true;
+        if (_commandMode)
+        {
+            Squad closest = assault.OrderBy(squad => FixVec2.DistanceSquared(squad.Anchor, World.GateCentre))
+                .ThenBy(squad => squad.Id).First();
+            Vector2 point = ToPixels(closest.Anchor);
+            if (!BattleRenderBounds().HasPoint(PresentedBattleFoot(point)))
+            {
+                EndBattleCameraDrag();
+                _zoomAnchor = null;
+                _commandCam = ClampToField(point);
+            }
+        }
+        _lastOrder = Loc.F("성문 돌파 부대 {0}개 선택", assault.Length);
+        UpdateOrderBar();
+        UpdateSiegePanel();
     }
 
     private void UpdateGateBracePanel(bool show, bool canOrder, List<Squad> selected)
@@ -404,8 +455,11 @@ public partial class BattleScene
 
     private void IssueGateBrace()
     {
-        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || _siegeSector != SiegeSector.Gate
-            || ChooseGateBraceBuilder(OwnSelected().ToArray()) is not { } builder)
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || _siegeSector != SiegeSector.Gate)
+            return;
+
+        Squad[] selected = OwnSelected().ToArray();
+        if ((_selectedSquads.Count > 0 && selected.Length == 0) || ChooseGateBraceBuilder(selected) is not { } builder)
         {
             return;
         }
@@ -618,9 +672,15 @@ public partial class BattleScene
             return;
         }
 
+        Squad[] selected = OwnSelected().ToArray();
+        if (_selectedSquads.Count > 0 && selected.Length == 0)
+        {
+            _lastOrder = Loc.T("지휘할 수 있는 부대가 없습니다.");
+            return;
+        }
+
         _moveTargetSquads.Clear();
         _swallowLeft = true;
-        Squad[] selected = OwnSelected().ToArray();
         if (LocalSide == 0 && counter)
         {
             Squad[] cancelled = selected.Where(CanCancelBridgeAssault).ToArray();
