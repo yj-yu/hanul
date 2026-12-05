@@ -11,14 +11,9 @@ public static class TravellerIdlePolicy
     public static bool HasMatchingRows(int frameSize, int height, int oppositeHeight) =>
         frameSize > 0 && height >= frameSize && height % frameSize == 0 && height == oppositeHeight;
 
-    /// <summary>Non-founder travellers need matching multi-row palettes in both headings.</summary>
-    public static bool CanUseVariedTravel(int frameSize, int height, int oppositeHeight) =>
-        frameSize == 40 && height >= 2 * frameSize && HasMatchingRows(frameSize, height, oppositeHeight);
-
-    /// <summary>Founders may use a complete single-row story outfit; other adults prefer varied story art.</summary>
-    public static bool PreferStoryTravel(bool authoredCharacter, int frameSize, int height, int oppositeHeight) =>
-        HasMatchingRows(frameSize, height, oppositeHeight)
-        && (authoredCharacter || CanUseVariedTravel(frameSize, height, oppositeHeight));
+    /// <summary>Prefer peaceful travel art for every adult when both headings match, even with one palette row.</summary>
+    public static bool PreferStoryTravel(int frameSize, int height, int oppositeHeight) =>
+        frameSize == 40 && HasMatchingRows(frameSize, height, oppositeHeight);
 
     // Validate actual image geometry for callers that do not go through DirectionalSheet.
     public static bool HasTravelGeometry(int frameSize, int width, int height) =>

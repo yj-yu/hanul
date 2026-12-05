@@ -111,18 +111,42 @@ public sealed partial class CampaignRun
 
     private MeaningIndex BuildFixedMeanings(ISentenceEncoder? encoder) => new(FixedMeaningEntries(), encoder);
 
-    /// <summary>The map's commands in this way of playing and every codex entry (filtered by what is known when searched).</summary>
-    private List<MeaningEntry> FixedMeaningEntries()
+    internal bool MatchesUnavailableCommand(string query)
     {
-        var entries = new List<MeaningEntry>();
-        HotkeyScope[] scopes = HeroMode ? new[] { HotkeyScope.Map, HotkeyScope.HeroMap } : new[] { HotkeyScope.Map, HotkeyScope.ArmyMap };
-        foreach (HotkeyDef def in HotkeyTable.In(scopes))
+        if (CommandAvailable is null || string.IsNullOrWhiteSpace(query))
         {
-            if (def.Group == MenuGroup.None || def.Id == "map.command")
+            return false;
+        }
+
+        string name = query.Trim();
+        bool known = false;
+        foreach (HotkeyDef def in SearchableCommands())
+        {
+            if (!string.Equals(Loc.T(def.Label), name, StringComparison.CurrentCultureIgnoreCase))
             {
                 continue;
             }
 
+            if (CommandAvailable(def.Id))
+            {
+                return false;
+            }
+            known = true;
+        }
+
+        return known;
+    }
+
+    private IEnumerable<HotkeyDef> SearchableCommands() =>
+        HotkeyTable.In(HotkeyScope.Map, HeroMode ? HotkeyScope.HeroMap : HotkeyScope.ArmyMap)
+            .Where(def => def.Group != MenuGroup.None && def.Id != "map.command");
+
+    /// <summary>The map's commands in this way of playing and every codex entry (filtered by what is known when searched).</summary>
+    private List<MeaningEntry> FixedMeaningEntries()
+    {
+        var entries = new List<MeaningEntry>();
+        foreach (HotkeyDef def in SearchableCommands())
+        {
             string[] meanings = HotkeyMeanings.Of.TryGetValue(def.Id, out string[]? words) ? words : Array.Empty<string>();
             entries.Add(new MeaningEntry(MeaningKind.Menu, def.Id, Loc.T(def.Label), meanings, new[] { def.Label }));
         }

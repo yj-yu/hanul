@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Ui;
 
@@ -162,6 +163,7 @@ public static class PanelChrome
     {
         ArgumentNullException.ThrowIfNull(rows);
         int shown = 0;
+        var query = new PanelRowFilter(filter);
         var cells = new List<string>();
         foreach (Node child in rows.GetChildren())
         {
@@ -170,9 +172,17 @@ public static class PanelChrome
                 continue;
             }
 
-            cells.Clear();
-            Collect(row, cells);
-            row.Visible = Matches(filter, cells);
+            if (query.IsEmpty)
+            {
+                row.Visible = true;
+            }
+            else
+            {
+                cells.Clear();
+                Collect(row, cells);
+                row.Visible = query.Matches(cells);
+            }
+
             shown += row.Visible ? 1 : 0;
         }
 
@@ -200,34 +210,8 @@ public static class PanelChrome
         }
     }
 
-    /// <summary>True when every space-separated word of <paramref name="filter"/> appears in one of the cells.</summary>
-    public static bool Matches(string? filter, IReadOnlyList<string> cells)
-    {
-        if (string.IsNullOrWhiteSpace(filter))
-        {
-            return true;
-        }
-
-        foreach (string word in filter.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            bool found = false;
-            foreach (string cell in cells)
-            {
-                if (cell.Contains(word, StringComparison.OrdinalIgnoreCase))
-                {
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    /// <summary>True when every whitespace-separated word of <paramref name="filter"/> appears in one of the cells.</summary>
+    public static bool Matches(string? filter, IReadOnlyList<string> cells) => new PanelRowFilter(filter).Matches(cells);
 
     /// <summary>
     /// A right-click menu at <paramref name="at"/> (in <paramref name="host"/>'s space) listing the buttons now on
@@ -355,7 +339,10 @@ public static class PanelChrome
     /// entry led by a pressable key becomes a small button that presses it; the rest wait behind a "?" tooltip.
     /// Keys in <paramref name="skip"/> (tabs and closing, which have their own controls) are left out.
     /// </summary>
-    public static void FillActions(HFlowContainer bar, string footer, params string[] skip)
+    public static void FillActions(HFlowContainer bar, string footer, params string[] skip) =>
+        FillActions(bar, footer, onAction: null, skip);
+
+    public static void FillActions(HFlowContainer bar, string footer, Action<Key, bool>? onAction, params string[] skip)
     {
         ArgumentNullException.ThrowIfNull(bar);
         ArgumentNullException.ThrowIfNull(footer);
@@ -384,8 +371,8 @@ public static class PanelChrome
 
             if (key == "←→" && words.Length > 0)
             {
-                bar.AddChild(Small("◀", $"{words}  [←]", Key.Left, false));
-                bar.AddChild(Small("▶", $"{words}  [→]", Key.Right, false));
+                bar.AddChild(Small("◀", $"{words}  [←]", Key.Left, false, onAction));
+                bar.AddChild(Small("▶", $"{words}  [→]", Key.Right, false, onAction));
                 continue;
             }
 
@@ -394,7 +381,7 @@ public static class PanelChrome
                 // "1~4 답하기": one numbered button per answer.
                 for (char digit = key[0]; digit <= key[2]; digit++)
                 {
-                    bar.AddChild(Small(digit.ToString(), $"{words}  [{digit}]", Key.Key0 + (digit - '0'), false));
+                    bar.AddChild(Small(digit.ToString(), $"{words}  [{digit}]", Key.Key0 + (digit - '0'), false, onAction));
                 }
 
                 continue;
@@ -414,7 +401,7 @@ public static class PanelChrome
 
             int paren = words.IndexOf('(', StringComparison.Ordinal);
             string label = paren > 0 ? words[..paren].Trim() : words;
-            bar.AddChild(Small(label, $"{entry}  [{key}]", code, shift));
+            bar.AddChild(Small(label, $"{entry}  [{key}]", code, shift, onAction));
         }
 
         if (notes.Count > 0)
@@ -441,7 +428,7 @@ public static class PanelChrome
         return words;
     }
 
-    private static Button Small(string label, string tooltip, Key code, bool shift)
+    private static Button Small(string label, string tooltip, Key code, bool shift, Action<Key, bool>? onAction)
     {
         Button button = Widgets.Button(label, Vector2.Zero, Vector2.Zero, small: true);
         button.CustomMinimumSize = new Vector2(label.Length == 1 ? 14 : 0, 12);
@@ -458,7 +445,17 @@ public static class PanelChrome
         }
 
         button.TooltipText = tooltip;
-        button.Pressed += () => HotkeyButtons.Send(code, shift);
+        button.Pressed += () =>
+        {
+            if (onAction is null)
+            {
+                HotkeyButtons.Send(code, shift);
+            }
+            else
+            {
+                onAction(code, shift);
+            }
+        };
         return button;
     }
 

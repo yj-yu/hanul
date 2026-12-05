@@ -4,6 +4,7 @@ using Godot;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -22,12 +23,16 @@ public sealed partial class CampaignHud : Control
     private const int InfoHeight = 162;
     private const int LogLines = 2;
     private const int HeadingLineHeight = 14;
+    private const int PromptInset = 12;
     private const int PromptWidth = 300;
     private const int PromptHeight = 104;
     private const int FieldPromptHeight = 146;
     private const int SurveyPromptHeight = 256;
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
+    private const int PromptTechniqueHeight = 28;
+    private const int PromptTechniqueChoiceHeight = 28;
+    private const int PromptAutoReviewHeight = 24;
     private const int LogWidth = 338;
     private const int LogInset = 9;
     private const int LogFirstRow = 17;
@@ -46,12 +51,15 @@ public sealed partial class CampaignHud : Control
     private ColorRect? _infoHeaderRule;
     private int _infoTitleExtra;
     private float _infoBodyHeight;
-    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions)? _infoLayout;
+    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions, bool FollowAction, bool SupplyAction, bool WithdrawAction)? _infoLayout;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
     private VBoxContainer? _localActions;
-    private (string Title, string Subtitle) _infoSubject;
+    private Button? _followAction;
+    private Button? _supplyAction;
+    private Button? _withdrawArmyOrders;
+    private (int Army, int Traveller, int Region)? _infoSubject;
     private GridContainer? _statGrid;
     private Label? _hash;
     private Panel? _prompt;
@@ -59,8 +67,20 @@ public sealed partial class CampaignHud : Control
     private Label? _promptText;
     private Button? _promptFight;
     private Button? _promptAuto;
+    private Button? _promptCancel;
+    private ColorRect? _promptShade;
     private Button? _promptDefensiveFight;
     private Label? _promptOpeningSpirit;
+    private Label? _promptAutoReview;
+    private bool _promptConfirmingAuto;
+    private bool _promptResolvingAuto;
+    private ProgressBar? _promptAutoProgress;
+    private Label? _promptTechniqueTitle;
+    private Button? _promptTechniqueSwap;
+    private readonly GeneralSkillIcon[] _promptTechniqueIcons = new GeneralSkillIcon[GeneralArchetype.MaxSkills];
+    private readonly Label[] _promptTechniques = new Label[GeneralArchetype.MaxSkills];
+    private IReadOnlyList<GeneralSkill>? _shownTechniques;
+    private (int Slot, GeneralSkill Alternative)? _shownTechniqueOption;
     private TextureRect? _promptMap;
     private Label? _promptSurvey;
     private Label? _promptMapLegend;
@@ -93,11 +113,15 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Raised when the encounter card's "fight on the field" button is pressed.</summary>
     public event Action? FightPressed;
+    internal event Action? TechniquePressed;
 
     internal event Action? DefensiveFightPressed;
+    internal event Action? SupplyPressed;
+    internal event Action<int>? WithdrawArmyOrdersPressed;
 
     /// <summary>Raised when the encounter card's "let the AI fight" button is pressed.</summary>
     public event Action? AutoPressed;
+    internal event Action? CancelAutoPressed;
 
     /// <summary>Builds every piece; <paramref name="hints"/> is the key hint strip, <paramref name="help"/> the F1 sheet.</summary>
     public void Build(HotkeyScope[] scopes, string help, Action<string> choose)
@@ -169,6 +193,29 @@ public sealed partial class CampaignHud : Control
         _localActions.AddChild(HotkeyButtons.ForId("hero.fields"));
         info.AddChild(_localActions);
         _localActions.Hide();
+        _followAction = HotkeyButtons.Make(Loc.T("부대 따라가기"), keyCaption: Hotkeys.Caption("map.follow"));
+        _followAction.CustomMinimumSize = new Vector2(0, 17);
+        _followAction.Pressed += () => choose("map.follow");
+        info.AddChild(_followAction);
+        _followAction.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
+        _followAction.Hide();
+        _supplyAction = HotkeyButtons.Make(Loc.T("보급 확인"), "food");
+        _supplyAction.Name = "ArmySupplyAction";
+        _supplyAction.Pressed += () => SupplyPressed?.Invoke();
+        info.AddChild(_supplyAction);
+        _supplyAction.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
+        _supplyAction.Hide();
+        _withdrawArmyOrders = HotkeyButtons.Make(Loc.T("대기 명령 취소"));
+        _withdrawArmyOrders.Name = "WithdrawArmyOrders";
+        _withdrawArmyOrders.TooltipText = Loc.T("이 부대의 대기 중인 행군, 정지, 추격 명령을 취소합니다.");
+        _withdrawArmyOrders.Pressed += () =>
+        {
+            if (_infoSubject is { Army: >= 0 } subject)
+                WithdrawArmyOrdersPressed?.Invoke(subject.Army);
+        };
+        info.AddChild(_withdrawArmyOrders);
+        _withdrawArmyOrders.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
+        _withdrawArmyOrders.Hide();
 
         // Keep the world visible: two recent headlines in a compact activity feed.
         // The full history is still one click or Z away.
@@ -391,7 +438,7 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
     public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats,
-        string body, bool localActions, bool armyStats)
+        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction, bool supplyAction, bool withdrawAction)
     {
         ArgumentNullException.ThrowIfNull(stats);
         if (_infoTitle!.Text != title)
@@ -429,7 +476,7 @@ public sealed partial class CampaignHud : Control
                 _stats[i].Value.Text = stats[i].Value;
                 Control cell = _stats[i].Icon.GetParent<Control>();
                 cell.MouseFilter = MouseFilterEnum.Pass;
-                cell.TooltipText = StatTip(stats[i].Icon, armyStats);
+                cell.TooltipText = StatTip(stats[i].Icon, subject.Army >= 0);
             }
         }
 
@@ -442,9 +489,18 @@ public sealed partial class CampaignHud : Control
             _infoBodyHeight = MeasureInfoBody(body);
         }
 
-        float footer = localActions ? 44f : 7f;
+        if (followAction is not null)
+        {
+            _followAction!.Text = followAction;
+            _followAction.TooltipText = followAction + "  [F]";
+        }
+
+        bool follow = followAction is not null;
+        int mapRows = (follow ? 1 : 0) + (supplyAction ? 1 : 0);
+        int rows = localActions ? 2 : mapRows + (withdrawAction ? 1 : 0);
+        float footer = rows == 0 ? 7f : 6f + rows * 19f;
         float bodyHeight = Mathf.Min(_infoBodyHeight, InfoHeight - top - footer);
-        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions);
+        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions, follow, supplyAction, withdrawAction);
         if (_infoLayout != layout)
         {
             _infoLayout = layout;
@@ -458,13 +514,19 @@ public sealed partial class CampaignHud : Control
             _infoScroll.Size = new Vector2(InfoWidth - 18, bodyHeight);
             _infoScroll.Visible = bodyHeight > 0f;
             _infoFooterRule!.Position = new Vector2(8, height - footer);
-            _infoFooterRule.Visible = localActions;
+            _infoFooterRule.Visible = rows > 0;
             _localActions!.Position = new Vector2(8, height - footer + 4f);
             _localActions.Visible = localActions;
+            _followAction!.Position = _localActions.Position;
+            _followAction.Visible = follow;
+            _supplyAction!.Position = _localActions.Position + new Vector2(0, follow ? 19 : 0);
+            _supplyAction.Visible = supplyAction;
+            _withdrawArmyOrders!.Position = _localActions.Position + new Vector2(0, mapRows * 19f);
+            _withdrawArmyOrders.Visible = withdrawAction;
         }
-        if (_infoSubject != (title, subtitle))
+        if (_infoSubject != subject)
         {
-            _infoSubject = (title, subtitle);
+            _infoSubject = subject;
             _infoScroll!.ScrollVertical = 0;
         }
     }
@@ -557,16 +619,37 @@ public sealed partial class CampaignHud : Control
         }
     }
 
+    internal static float EncounterMapEdge(bool cardOnLeft) =>
+        cardOnLeft ? PromptInset + SiegePromptWidth : ViewWidth - PromptInset - SiegePromptWidth;
+
     /// <summary>Shows or hides the encounter card.</summary>
-    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null, CampaignFieldSurvey? survey = null)
+    internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null,
+        CampaignFieldSurvey? survey = null, IReadOnlyList<GeneralSkill>? techniques = null,
+        (int Slot, GeneralSkill Alternative)? techniqueOption = null, bool confirmAuto = false, bool resolvingAuto = false, bool? cardOnLeft = null)
     {
         bool show = text is not null;
+        bool beganConfirming = confirmAuto && !_promptConfirmingAuto;
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
-            || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || _promptLanguage != Loc.Language)
+            || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || !ReferenceEquals(_shownTechniques, techniques)
+            || _shownTechniqueOption != techniqueOption || _promptLanguage != Loc.Language
+            || _promptConfirmingAuto != confirmAuto || _promptResolvingAuto != resolvingAuto)
         {
-            UpdateEncounterBrief(siege, openingSpirit, survey);
+            UpdateEncounterBrief(siege, openingSpirit, survey, techniques, techniqueOption, confirmAuto, resolvingAuto);
         }
 
+        if (show)
+        {
+            Panel prompt = _prompt!;
+            float x = cardOnLeft switch
+            {
+                true => PromptInset,
+                false => ViewWidth - PromptInset - prompt.Size.X,
+                null => (ViewWidth - prompt.Size.X) / 2f,
+            };
+            prompt.Position = new Vector2(x, prompt.Position.Y);
+        }
+
+        _promptShade!.Visible = show;
         if (show && !_prompt!.Visible)
         {
             _prompt.Visible = true;
@@ -580,6 +663,16 @@ public sealed partial class CampaignHud : Control
         if (text is not null)
         {
             _promptText!.Text = text;
+            bool choosing = !confirmAuto && !resolvingAuto;
+            _promptFight!.Visible = choosing;
+            _promptTechniqueSwap!.Visible = choosing && techniqueOption.HasValue;
+            _promptDefensiveFight!.Visible = choosing && openingSpirit is not null && siege is null;
+            _promptCancel!.Visible = confirmAuto && !resolvingAuto;
+            _promptAuto!.Visible = !resolvingAuto;
+            if (beganConfirming)
+            {
+                _promptCancel.GrabFocus();
+            }
         }
     }
 
@@ -652,7 +745,7 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    internal void ToggleExplorationHelp(bool town, bool onRoad, bool camera)
+    internal void ToggleExplorationHelp(bool town, bool onRoad, bool camera, bool canSellCatch, bool canSearch, int? guidePrice)
     {
         if (CloseHelp())
         {
@@ -661,7 +754,7 @@ public sealed partial class CampaignHud : Control
 
         Bind(0, Loc.T("이동"), Loc.T("WASD, 방향키, 클릭"));
         Bind(1, Loc.T("상호작용"), "E");
-        Bind(2, town ? Loc.T("행동 찾기") : onRoad ? Loc.T("여행 재개") : Loc.T("수색"), town ? "/" : onRoad ? "R" : "F");
+        Bind(2, town ? Loc.T("행동 찾기") : onRoad ? Loc.T("여행 재개") : canSearch ? Loc.T("수색") : string.Empty, town ? "/" : onRoad ? "R" : "F");
         Bind(3, Loc.T("여행 화면 보기"), "F8");
         Bind(4, Loc.T("돌아가기"), "Esc");
         Bind(5, !town ? Loc.T("여행 일지") : string.Empty, "U");
@@ -670,8 +763,8 @@ public sealed partial class CampaignHud : Control
         Bind(8, camera ? Loc.T("시점 초기화") : string.Empty, "Home");
         Bind(9, camera ? town ? Loc.T("풍경 시점") : Loc.T("풍경 시점, 확대와 축소") : string.Empty,
             town ? "F7" : Loc.T("F7, 마우스 휠"));
-        Bind(10, !town && !onRoad ? Loc.T("길잡이") : string.Empty, "G");
-        Bind(11, !town && !onRoad ? Loc.T("잡은 것 판매") : string.Empty, "M");
+        Bind(10, !town && guidePrice is int price ? Loc.F("길잡이 고용 (은 {0})", price) : string.Empty, "G");
+        Bind(11, !town && canSellCatch ? Loc.T("잡은 것 판매") : string.Empty, "M");
         int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();
         float height = 37f + rows * ExplorationHelpRowHeight;
         _explorationHelp!.Size = new Vector2(ExplorationHelpWidth, height);
@@ -699,7 +792,8 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey)
+    private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey,
+        IReadOnlyList<GeneralSkill>? techniques, (int Slot, GeneralSkill Alternative)? techniqueOption, bool confirmAuto, bool resolvingAuto)
     {
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey))
         {
@@ -712,19 +806,63 @@ public sealed partial class CampaignHud : Control
         bool showSurvey = !showSiege && survey is not null;
         bool showOpening = !showSiege && openingSpirit is not null;
         _shownOpeningSpirit = openingSpirit;
+        _shownTechniques = techniques;
+        _shownTechniqueOption = techniqueOption;
+        _promptConfirmingAuto = confirmAuto;
+        _promptResolvingAuto = resolvingAuto;
+        bool showAutoReview = confirmAuto || resolvingAuto;
         int width = showSiege || showSurvey ? SiegePromptWidth : PromptWidth;
-        int height = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
-        _prompt!.Position = new Vector2((ViewWidth - width) / 2f, (ViewHeight - height) / 2f - 20);
+        int baseHeight = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
+        if (showAutoReview && showOpening)
+        {
+            // Use the space freed by the defensive deployment button to keep the field briefing compact.
+            baseHeight -= PromptAutoReviewHeight;
+        }
+        int height = baseHeight + (techniques is { Count: > 0 } ? PromptTechniqueHeight : 0)
+            + (showAutoReview ? PromptAutoReviewHeight : techniqueOption.HasValue ? PromptTechniqueChoiceHeight : 0);
+        PresentEncounterTechniques(techniques, width, baseHeight - 31);
+        if (techniqueOption is { } option)
+        {
+            GeneralSkill alternative = option.Alternative;
+            _promptTechniqueSwap!.Position = new Vector2(12, height - 58);
+            _promptTechniqueSwap.Size = new Vector2(width - 24, 20);
+            _promptTechniqueSwap.Text = Loc.F("이번 전투에서 ‘{0}’ 사용", alternative.Names.Local()) + "  " + Hotkeys.Caption("call.technique");
+            string current = techniques is not null && option.Slot < techniques.Count
+                ? Loc.F("현재 {0}번 칸, {1}", option.Slot + 1, techniques[option.Slot].Names.Local()) : string.Empty;
+            _promptTechniqueSwap.TooltipText = $"{current}\n{EncounterTechniqueDetails(alternative)}";
+        }
+        _prompt!.Position = new Vector2(_prompt.Position.X, (ViewHeight - height) / 2f - 20);
         _prompt.Size = new Vector2(width, height);
         _promptText!.Size = new Vector2(width - 24, 36);
         _promptFight!.Position = new Vector2(12, height - 32);
         _promptAuto!.Position = new Vector2(width / 2f + 2, height - 32);
+        _promptCancel!.Position = _promptFight.Position;
         _promptFight.ClipText = _promptAuto.ClipText = true;
-        _promptFight.Size = _promptAuto.Size = new Vector2(width / 2f - 14, 22);
+        _promptFight.Size = _promptAuto.Size = _promptCancel.Size = new Vector2(width / 2f - 14, 22);
         string fightLabel = Loc.T("직접 지휘");
-        _promptFight.Text = width == PromptWidth ? fightLabel : fightLabel + "  Enter";
-        _promptFight.TooltipText = fightLabel + "  Enter";
-        _promptAuto.Text = Loc.T("자동 전투") + "  A";
+        _promptFight.Text = fightLabel + "  " + Hotkeys.Caption("call.fight");
+        _promptFight.TooltipText = _promptFight.Text;
+        _promptCancel.Text = Loc.T("취소") + "  " + Hotkeys.Caption("call.menu");
+        _promptAuto.Text = (confirmAuto ? Loc.T("자동 전투 확정") : Loc.T("자동 전투")) + "  " + Hotkeys.Caption("call.auto");
+        _promptAuto.TooltipText = confirmAuto ? Loc.T("지금 결과를 계산하고 전투를 끝낸다.") : Loc.T("직접 지휘 없이 전투 결과를 계산한다.");
+        _promptAutoProgress!.Visible = resolvingAuto;
+        _promptAutoReview!.Visible = showAutoReview;
+        if (showAutoReview)
+        {
+            _promptAutoReview.Position = new Vector2(12, height - 56);
+            _promptAutoReview.Size = new Vector2(width - 24, PromptAutoReviewHeight - 2);
+            _promptAutoReview.Text = resolvingAuto ? Loc.T("자동 전투 결과를 계산하는 중입니다") : siege switch
+            {
+                { Attacking: true } => Loc.T("성벽을 공격합니다. 확정하면 승패와 병력 손실이 기록됩니다."),
+                { Attacking: false } => Loc.T("성벽을 지킵니다. 확정하면 승패와 병력 손실이 기록됩니다."),
+                null => Loc.T("양군이 자동으로 싸웁니다. 확정하면 승패와 병력 손실이 기록됩니다."),
+            };
+        }
+        if (resolvingAuto)
+        {
+            _promptAutoProgress.Position = new Vector2(12, height - 27);
+            _promptAutoProgress.Size = new Vector2(width - 24, 6);
+        }
         _promptTitle!.Text = siege is null ? Loc.T("조우!") : siege.Attacking ? Loc.T("공성 공격") : Loc.T("공성 방어");
         _promptMap!.Visible = showSiege || showSurvey;
         _promptMap.Size = showSurvey ? Vector2.One * CampaignFieldSurvey.MapSize : new Vector2(CampaignSiegeBrief.MapWidth, CampaignSiegeBrief.MapHeight);
@@ -742,7 +880,7 @@ public sealed partial class CampaignHud : Control
         {
             _promptOpeningSpirit.Text = CampaignScene.SpiritLine(openingSpirit!);
             _promptOpeningSpirit.TooltipText = _promptOpeningSpirit.Text;
-            _promptDefensiveFight.Text = $"{Loc.T("직접 지휘")}, {Loc.T("방어선")}";
+            _promptDefensiveFight.Text = Loc.T("방어선으로 출전") + "  " + Hotkeys.Caption("call.defend");
             _promptDefensiveFight.TooltipText = Loc.T("보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다");
         }
         if (siege is not null)
@@ -780,8 +918,52 @@ public sealed partial class CampaignHud : Control
         _promptLanguage = Loc.Language;
     }
 
+    private void PresentEncounterTechniques(IReadOnlyList<GeneralSkill>? techniques, int width, int top)
+    {
+        int count = Math.Min(techniques?.Count ?? 0, _promptTechniques.Length);
+        _promptTechniqueTitle!.Visible = count > 0;
+        _promptTechniqueTitle.Position = new Vector2(12, top);
+        _promptTechniqueTitle.Text = Loc.T("출전 기술");
+        float rowWidth = (width - 24f) / Math.Max(1, count);
+        for (int i = 0; i < _promptTechniques.Length; i++)
+        {
+            Label line = _promptTechniques[i];
+            GeneralSkillIcon icon = _promptTechniqueIcons[i];
+            line.Visible = icon.Visible = i < count;
+            if (!line.Visible)
+            {
+                continue;
+            }
+
+            GeneralSkill skill = techniques![i];
+            string name = skill.Names.Local();
+            string key = KeyBinds.Label(KeyBinds.Of(i == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2));
+            float left = 12 + rowWidth * i;
+            icon.SetKind(skill.Kind);
+            icon.Position = new Vector2(left, top + 11);
+            line.Position = new Vector2(left + 15, top + 11);
+            line.Size = new Vector2(rowWidth - 21, 13);
+            line.Text = $"{key}  {name}";
+            line.TooltipText = EncounterTechniqueDetails(skill);
+        }
+    }
+
+    private static string EncounterTechniqueDetails(GeneralSkill skill)
+    {
+        string label = skill.Rank > 0 ? Loc.F("‘{0}’ 숙련 {1}단계", skill.Names.Local(), skill.Rank) : skill.Names.Local();
+        string details = $"{label}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
+        string flourish = GeneralSkillText.Flourish(skill);
+        return flourish.Length > 0 ? $"{details}\n{flourish}" : details;
+    }
+
     private void BuildPrompt()
     {
+        _promptShade = new ColorRect
+        {
+            Color = new Color(UiPalette.Void, 0.33f), Size = new Vector2(ViewWidth, ViewHeight),
+            MouseFilter = MouseFilterEnum.Stop, Visible = false,
+        };
+        AddChild(_promptShade);
         _prompt = Widgets.Panel("panel_title", new Vector2((ViewWidth - PromptWidth) / 2f, (ViewHeight - PromptHeight) / 2f - 20),
             new Vector2(PromptWidth, PromptHeight));
         _prompt.Name = "EncounterPrompt";
@@ -819,16 +1001,63 @@ public sealed partial class CampaignHud : Control
         _promptOpeningSpirit.MouseFilter = MouseFilterEnum.Pass;
         _promptOpeningSpirit.Hide();
         _prompt.AddChild(_promptOpeningSpirit);
+        _promptAutoReview = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+        _promptAutoReview.Name = "AutoBattleReview";
+        _promptAutoReview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _promptAutoReview.Hide();
+        _prompt.AddChild(_promptAutoReview);
+        _promptAutoProgress = new ProgressBar
+        {
+            Name = "AutoBattleProgress",
+            Indeterminate = true,
+            ShowPercentage = false,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        _promptAutoProgress.AddThemeStyleboxOverride("background",
+            UiTheme.Flat(UiPalette.Muted.Darkened(0.65f), Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0));
+        _promptAutoProgress.AddThemeStyleboxOverride("fill", UiTheme.Flat(UiPalette.GoldHi, Colors.Transparent, UiTheme.RadiusSmall));
+        _prompt.AddChild(_promptAutoProgress);
+        _promptTechniqueTitle = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
+        _promptTechniqueTitle.Hide();
+        _prompt.AddChild(_promptTechniqueTitle);
+        for (int i = 0; i < _promptTechniques.Length; i++)
+        {
+            Label line = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
+            line.Name = $"EncounterTechnique{i + 1}";
+            line.ClipText = true;
+            line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            line.MouseFilter = MouseFilterEnum.Pass;
+            line.Hide();
+            var icon = new GeneralSkillIcon { Size = new Vector2(12, 12), Visible = false };
+            _promptTechniqueIcons[i] = icon;
+            _prompt.AddChild(icon);
+            _promptTechniques[i] = line;
+            _prompt.AddChild(line);
+        }
+
         _promptDefensiveFight = Widgets.Button(string.Empty, new Vector2(12, 88), new Vector2(PromptWidth - 24, 22), icon: "sword");
         _promptDefensiveFight.Name = "DefensiveOpening";
         _promptDefensiveFight.Pressed += () => DefensiveFightPressed?.Invoke();
         _promptDefensiveFight.Hide();
         _prompt.AddChild(_promptDefensiveFight);
-        _promptFight = Widgets.Button(Loc.T("직접 지휘") + "  Enter", new Vector2(12, PromptHeight - 32),
+        _promptTechniqueSwap = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(PromptWidth - 24, 20));
+        _promptTechniqueSwap.Name = "EncounterTechniqueSwap";
+        _promptTechniqueSwap.Pressed += () => TechniquePressed?.Invoke();
+        _promptTechniqueSwap.ClipText = true;
+        _promptTechniqueSwap.Hide();
+        _prompt.AddChild(_promptTechniqueSwap);
+        _promptFight = Widgets.Button(string.Empty, new Vector2(12, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), primary: true, icon: "sword");
         _promptFight.Pressed += () => FightPressed?.Invoke();
         _prompt.AddChild(_promptFight);
-        _promptAuto = Widgets.Button(Loc.T("자동 전투") + "  A", new Vector2(PromptWidth / 2f + 2, PromptHeight - 32),
+        _promptCancel = Widgets.Button(string.Empty, _promptFight.Position, _promptFight.Size);
+        _promptCancel.FocusMode = FocusModeEnum.All;
+        _promptCancel.AddThemeStyleboxOverride("focus", UiTheme.Flat(Colors.Transparent, UiPalette.GoldHi, UiTheme.RadiusSmall, borderWidth: 1));
+        _promptCancel.Pressed += () => CancelAutoPressed?.Invoke();
+        _prompt.AddChild(_promptCancel);
+        _promptCancel.Hide();
+        _promptAuto = Widgets.Button(string.Empty, new Vector2(PromptWidth / 2f + 2, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), icon: "play");
         _promptAuto.Pressed += () => AutoPressed?.Invoke();
         _prompt.AddChild(_promptAuto);

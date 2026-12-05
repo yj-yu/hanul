@@ -33,10 +33,11 @@ public partial class CampaignScene
             }
         };
         _actionMenu.HotkeyChosen += ChooseMapCommand;
+        _actionMenu.RetirementRequested += OpenRetirementReview;
     }
 
     /// <summary>Opens the interaction menu on the actor alone, a person, or a town place; with words, answers them at once.</summary>
-    private void OpenActionMenu(int person = -1, string? venue = null, string? ask = null)
+    private void OpenActionMenu(int person = -1, string? venue = null, string? ask = null, string? offeredVerb = null)
     {
         if (_run is null || _actionMenu is null || _run.Actor is null)
         {
@@ -47,6 +48,10 @@ public partial class CampaignScene
         _realm?.Close();
         _town?.Close();
         _actionMenu.Open(_run, person, venue, ask);
+        if (offeredVerb is not null)
+        {
+            _actionMenu.ShowOfferedVerb(offeredVerb);
+        }
     }
 }
 

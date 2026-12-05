@@ -221,7 +221,7 @@ public sealed partial class CommanderArt
     public ImageTexture? Of(CampaignWorld world, int personId) =>
         personId < 0 ? null : Of(world, world.CharacterById(personId));
 
-    /// <summary>Prefer civilian travel poses for founders and for other adults with a matching set of palette rows.</summary>
+    /// <summary>Prefer civilian travel poses for every adult, even when only one palette row is available.</summary>
     public ImageTexture? DirectionalTraveller(CampaignWorld world, Character person, bool rear)
     {
         if (!person.IsAdultAt(world.Day, world.DaysPerYear))
@@ -235,16 +235,14 @@ public sealed partial class CommanderArt
         int storyHeight = story?.GetHeight() ?? 0;
         int oppositeHeight = story is null ? 0
             : DirectionalSheet(_directionalTravel, prefix, DirectionalKey(person, !rear), 9)?.GetHeight() ?? 0;
-        bool pairedStory = TravellerIdlePolicy.HasMatchingRows(_frameSize, storyHeight, oppositeHeight);
-        if (TravellerIdlePolicy.PreferStoryTravel(HasAuthoredTravel(world, person), _frameSize, storyHeight, oppositeHeight))
+        if (TravellerIdlePolicy.PreferStoryTravel(_frameSize, storyHeight, oppositeHeight))
         {
             return story;
         }
 
-        // Select the same atlas family and palette rows in either heading. If a varied battle
-        // fallback is incomplete, prefer a complete single-row peaceful outfit to a mixed pair.
-        return DirectionalCommander(world, person, rear, allowLegacy: false, requirePair: true)
-            ?? (pairedStory ? story : null);
+        // A battle outfit is only a fallback when there is no complete peaceful pair.
+        // Keep the same atlas family and palette rows in either heading.
+        return DirectionalCommander(world, person, rear, allowLegacy: false, requirePair: true);
     }
 
     public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true, bool requirePair = false)

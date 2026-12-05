@@ -108,7 +108,6 @@ public partial class FieldView
         if (held && !_heldShown)
         {
             _heldShown = true;
-            _walkTo = null;
             OpenBanditCard();
         }
         else if (!held)
@@ -180,6 +179,10 @@ public partial class FieldView
 
     private void OpenRoadCard(int passer = -1, int rider = -1, bool bandits = false)
     {
+        if (bandits || _resuming)
+        {
+            CancelFieldWalk();
+        }
         if (_roadCard is null)
         {
             BuildRoadCard();

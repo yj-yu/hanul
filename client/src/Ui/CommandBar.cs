@@ -16,6 +16,7 @@ public partial class CommandBar : Control
     private const int Width = 420;
     private const int RowHeight = 24;
     private const int Rows = 9;
+    private const double RefreshInterval = 0.4;
 
     private CampaignRun? _run;
     private LineEdit? _input;
@@ -23,6 +24,9 @@ public partial class CommandBar : Control
     private Label? _hint;
     private List<CommandHit> _hits = new();
     private int _selected;
+    private string _emptyMessage = string.Empty;
+    private int _resultsTick;
+    private double _refreshIn;
     private Tween? _tween;
 
     /// <summary>Raised with the chosen line after the bar has closed.</summary>
@@ -70,7 +74,7 @@ public partial class CommandBar : Control
         _input.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize + 1);
         _input.AddThemeColorOverride("font_color", UiPalette.Cream);
         _input.AddThemeColorOverride("font_placeholder_color", UiPalette.Muted);
-        _input.TextChanged += Refresh;
+        _input.TextChanged += words => Refresh(words);
         _input.TextSubmitted += _ => Take(_selected);
         _input.GuiInput += OnInputKey;
         head.AddChild(_input);
@@ -78,6 +82,20 @@ public partial class CommandBar : Control
         _list = new VBoxContainer { Position = new Vector2(left, 88), Size = new Vector2(Width, Rows * (RowHeight + 3)), MouseFilter = MouseFilterEnum.Ignore };
         _list.AddThemeConstantOverride("separation", 3);
         AddChild(_list);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!Visible || _run is null)
+        {
+            return;
+        }
+
+        _refreshIn = Math.Max(0, _refreshIn - delta);
+        if (_refreshIn == 0 && _resultsTick != _run.World.Tick)
+        {
+            Refresh(_input!.Text, preserveSelection: true);
+        }
     }
 
     /// <summary>Opens the bar with the caret in it; starts the sentence model warming if it has not yet.</summary>
@@ -160,15 +178,48 @@ public partial class CommandBar : Control
         }
     }
 
-    private void Refresh(string words)
+    private void Refresh(string words, bool preserveSelection = false)
     {
         if (_run is null || _list is null)
         {
             return;
         }
 
-        _hits = _run.Find(words, Rows);
-        _hint!.Text = Loc.T("↑↓ 선택 / Enter 열기 / Esc 닫기");
+        bool unavailable = _run.MatchesUnavailableCommand(words);
+        List<CommandHit> results = unavailable ? new() : _run.Find(words, Rows);
+        _resultsTick = _run.World.Tick;
+        _refreshIn = RefreshInterval;
+        int selection = string.IsNullOrWhiteSpace(words) ? -1 : 0;
+        if (preserveSelection)
+        {
+            selection = _selected >= 0 && _selected < _hits.Count
+                ? results.FindIndex(_hits[_selected].SameDestination)
+                : -1;
+        }
+
+        string emptyMessage = results.Count == 0 && !string.IsNullOrWhiteSpace(words)
+            ? (unavailable
+                ? Loc.T("이 명령은 지금 여기서 쓸 수 없다.")
+                : Loc.T("맞는 것을 찾지 못했다. 다르게 말해 보세요."))
+            : string.Empty;
+        bool sameRows = preserveSelection && _emptyMessage == emptyMessage && DisplayMatches(results);
+        bool actionsChanged = (_hits.Count == 0) != (results.Count == 0);
+        _hits = results;
+        _emptyMessage = emptyMessage;
+        if (!preserveSelection || actionsChanged)
+        {
+            _hint!.Text = results.Count > 0 ? Loc.T("↑↓ 선택 / Enter 열기 / Esc 닫기") : Loc.T("Esc 닫기");
+        }
+
+        if (sameRows)
+        {
+            if (_selected != selection)
+            {
+                Select(selection);
+            }
+            return;
+        }
+
         foreach (Node child in _list.GetChildren())
         {
             _list.RemoveChild(child);
@@ -177,21 +228,41 @@ public partial class CommandBar : Control
 
         for (int i = 0; i < _hits.Count; i++)
         {
-            _list.AddChild(Row(_hits[i], i));
+            _list.AddChild(Row(_hits[i], i, animate: !preserveSelection));
         }
 
-        if (_hits.Count == 0 && words.Trim().Length > 0)
+        if (_emptyMessage.Length > 0)
         {
             var none = Widgets.Panel("panel", Vector2.Zero, new Vector2(Width, RowHeight));
             none.CustomMinimumSize = new Vector2(Width, RowHeight);
-            none.AddChild(Widgets.Text(Loc.T("맞는 것을 찾지 못했다. 다르게 말해 보세요."), TextStyle.Muted, new Vector2(10, 5), new Vector2(Width - 20, 12)));
+            none.AddChild(Widgets.Text(_emptyMessage, TextStyle.Muted, new Vector2(10, 5), new Vector2(Width - 20, 12)));
             _list.AddChild(none);
         }
 
-        Select(string.IsNullOrWhiteSpace(words) ? -1 : 0);
+        Select(selection);
     }
 
-    private Control Row(CommandHit hit, int index)
+    private bool DisplayMatches(List<CommandHit> results)
+    {
+        if (_hits.Count != results.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _hits.Count; i++)
+        {
+            CommandHit old = _hits[i];
+            CommandHit next = results[i];
+            if (!old.SameDestination(next) || old.Kind != next.Kind || old.Text != next.Text || old.Detail != next.Detail)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private Control Row(CommandHit hit, int index, bool animate)
     {
         var row = new Panel { CustomMinimumSize = new Vector2(Width, RowHeight), MouseFilter = MouseFilterEnum.Stop };
         Widgets.Skin(row, "card");
@@ -211,16 +282,19 @@ public partial class CommandBar : Control
         var detail = Widgets.Text(hit.Detail, TextStyle.Muted, new Vector2(Width - 134, 5), new Vector2(124, 12), UiPalette.Muted, HorizontalAlignment.Right);
         detail.ClipText = true;
         row.AddChild(detail);
-        row.MouseEntered += () => Select(index);
         row.GuiInput += e =>
         {
-            if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            if (e is InputEventMouseMotion && _selected != index)
+            {
+                Select(index);
+            }
+            else if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
                 Take(index);
                 AcceptEvent();
             }
         };
-        if (!UiFx.Still)
+        if (animate && !UiFx.Still)
         {
             UiFx.PopIn(row, 0.015 * index);
         }
@@ -256,7 +330,13 @@ public partial class CommandBar : Control
         }
 
         CommandHit hit = _hits[index];
-        if (hit.Entry is { Kind: MeaningKind.Menu } entry && _run!.CommandAvailable?.Invoke(entry.Handle) == false)
+        if (_run!.AwaitingBattle is not null)
+        {
+            RestoreAfterFailure(Loc.T("싸움이 끝난 뒤에 하자"));
+            return;
+        }
+
+        if (hit.Entry is { Kind: MeaningKind.Menu } entry && _run.CommandAvailable?.Invoke(entry.Handle) == false)
         {
             RestoreAfterFailure(Loc.T("지금은 할 수 없다"));
             return;
@@ -270,7 +350,7 @@ public partial class CommandBar : Control
     internal void RestoreAfterFailure(string message)
     {
         Visible = true;
-        Refresh(_input!.Text);
+        Refresh(_input!.Text, preserveSelection: true);
         _input.GrabFocus();
         _hint!.Text = message;
     }

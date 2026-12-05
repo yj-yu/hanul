@@ -36,6 +36,8 @@ public sealed partial class DoorCard : Panel
 
     public bool IsOpen => Visible;
 
+    public bool SelectOnHover { get; init; } = true;
+
     public override void _Ready()
     {
         Widgets.Skin(this, "panel_title");
@@ -59,7 +61,8 @@ public sealed partial class DoorCard : Panel
             row.Alignment = HorizontalAlignment.Left;
             row.ClipText = true;
             row.Pressed += () => Pick(index);
-            row.MouseEntered += () => Select(index);
+            if (SelectOnHover)
+                row.MouseEntered += () => Select(index);
             AddChild(row);
             _rows.Add(row);
         }

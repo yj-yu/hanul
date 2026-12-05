@@ -175,7 +175,7 @@ public partial class FieldView
         Terrain? fromBiome = null;
         Terrain? toBiome = null;
         Vector2 bearing = Vector2.Right;
-        Terrain biome = world.RegionData(_region).Terrain;
+        Terrain biome = onWay && _wayCliffDetour ? Terrain.Mountain : world.RegionData(_region).Terrain;
         bool riverWay = false;
         bool marshWay = false;
         if (onWay)

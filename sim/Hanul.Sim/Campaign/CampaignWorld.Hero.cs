@@ -264,7 +264,16 @@ public sealed partial class CampaignWorld
 
             record.FatigueWarned = fatigueStage;
 
-            if (record.Fatigue >= CollapseFatigue)
+            bool exhausted = record.Fatigue >= CollapseFatigue;
+            if (IsAfloat(hero))
+            {
+                if (exhausted || (hourNext == BedHour && record.Fatigue >= SleepyFatigue
+                    && (hero.TravelTo < 0 || NeedsRoadCamp(record.Fatigue, Tick, hero.ArriveTick))))
+                {
+                    RestAfloat(hero, record);
+                }
+            }
+            else if (exhausted)
             {
                 BedDown(hero, record, NightHours, collapsed: true);
             }
@@ -324,6 +333,26 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, collapsed ? CampaignEventKind.Collapsed : CampaignEventKind.Slept, where, -1, -1, -1, hero.Id, Value: lodged ? 1 : 0, Amount: hours));
+    }
+
+    private void RestAfloat(Character hero, DailyRecord record)
+    {
+        record.RoughSleep = false;
+        record.SleepUntil = Tick + 1 + NightHours * TicksPerHour;
+        record.Nights++;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RestedAfloat, LocationOf(hero), -1, -1, -1, hero.Id));
+    }
+
+    private void WakeAshore(Character person, int shore, int restingUntil)
+    {
+        DailyRecord record = DailyOf(person.Id)!;
+        record.SleepUntil = -1;
+        // Older voyages shared the land camp's busy timer. Clear only the matching sleep timer.
+        if (LifeOf(person.Id) is { } life && life.BusyUntil == restingUntil)
+        {
+            life.BusyUntil = Tick;
+        }
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.WokeUp, shore, -1, -1, -1, person.Id, Value: record.Fatigue));
     }
 
     /// <summary>
