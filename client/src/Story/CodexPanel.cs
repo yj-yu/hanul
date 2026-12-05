@@ -530,6 +530,7 @@ public partial class CodexPanel : Panel
         {
             ShowBeat(run, key);
             ShowChoiceSources(run, key);
+            ShowInheritedInscription(run.World, key);
             ShowPromisedVisits(run, key);
             return;
         }
@@ -734,6 +735,31 @@ public partial class CodexPanel : Panel
 
         _filter.Text = filter;
         ShowShelf(ChronicleShelf, entry);
+    }
+
+    private void ShowInheritedInscription(CampaignWorld world, int logIndex)
+    {
+        if (world.SagaInscriptionSource(logIndex) is not { } source)
+        {
+            return;
+        }
+
+        string age = AgeText.AgeName(source.Age.Number);
+        Button inscription = HotkeyButtons.Make(Loc.F("{0} 비문 읽기", age), "scroll");
+        inscription.ToggleMode = true;
+        inscription.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        Label record = Widgets.Text(AgeText.DecisionLine(source.Decision), TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
+        record.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        record.CustomMinimumSize = new Vector2(_body!.CustomMinimumSize.X, 0);
+        record.Hide();
+        inscription.Toggled += expanded =>
+        {
+            record.Visible = expanded;
+            inscription.Text = expanded ? Loc.F("{0} 비문 접기", age) : Loc.F("{0} 비문 읽기", age);
+        };
+        _visitBox!.AddChild(inscription);
+        _visitBox.AddChild(record);
+        _visitBox.Show();
     }
 
     private void ShowPromisedVisits(CampaignRun run, int logIndex)

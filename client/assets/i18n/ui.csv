@@ -5651,3 +5651,5 @@ M 건설 장부로,M Back to construction
 "{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}","{0} for construction, {1} per day, {2} in stock, {3} short"
 앞서 내린 선택,Earlier Choices
 읽던 기록으로 돌아가기,Back to the Story
+"{0} 비문 읽기",Read the inscription from {0}
+"{0} 비문 접기",Hide the inscription from {0}
