@@ -20,6 +20,9 @@ public partial class BattleScene : Node2D
 {
     public const int PixelsPerTile = 16;
     private const float FootSoldierDisplayScale = 0.66f;
+    private static readonly Vector2[] PlayerCommanderBadgeOutline = [new(-5, -3), new(0, -6), new(5, -3), new(0, 4)];
+    private static readonly Vector2[] PlayerCommanderBadgeFill = [new(-3, -2), new(0, -4), new(3, -2), new(0, 2)];
+    private Vector2? _playerCommanderBadgeAt;
 
     private static readonly Color FieldColor = new("#4f5d3a");
     private static readonly Color FieldLine = new("#3d4a2d");
@@ -587,6 +590,7 @@ public partial class BattleScene : Node2D
         _groundLayer!.AdvanceSurfaceAnimation();
         _groundLayer.Relief?.SyncSiegeEquipment(World, alpha);
         _groundLayer.Relief?.Follow(_camera, World.Soldiers.Length);
+        UpdateCommanderCamera(alpha);
         UpdateLights();
         UpdateBattleOverview();
         UpdateHud();
@@ -886,8 +890,20 @@ public partial class BattleScene : Node2D
         DrawUnits(_session.TickFraction, relief, groundView.Grow(48f));
         DrawSquadStandards(view);
         DrawAbilityTargetPreview(view);
+        DrawPlayerCommanderBadge();
         DrawCommandOverlay();
         DrawMarchPreview();
+    }
+
+    private void DrawPlayerCommanderBadge()
+    {
+        if (_playerCommanderBadgeAt is not Vector2 badge || _resultShown)
+            return;
+
+        DrawSetTransform(badge, _viewYawRadians, Vector2.One / _zoom);
+        DrawColoredPolygon(PlayerCommanderBadgeOutline, UiPalette.Void);
+        DrawColoredPolygon(PlayerCommanderBadgeFill, UiPalette.GoldHi);
+        DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
 
     private void DrawSquadStandards(Rect2 view)
@@ -1221,6 +1237,7 @@ public partial class BattleScene : Node2D
         _fx.DrawSkills(this, ground: true, relief, _zoom);
         _fx.DrawSpellMarks(this);
         _fx.DrawMarchDust(this, view, relief, _viewYawRadians);
+        _playerCommanderBadgeAt = null;
         _drawOrder.Clear();
         _feet!.Begin();
         relief?.BeginTerrainTroops();
@@ -1558,7 +1575,16 @@ public partial class BattleScene : Node2D
                     DrawRect(new Rect2(-8, hud, 16 * hp, 2), HpColor);
                     DrawRect(new Rect2(-8, hud + 3, 16, 2), Outline);
                     DrawRect(new Rect2(-8, hud + 3, 16 * stamina, 2), StaminaColor);
-                    DrawRect(new Rect2(-2, hud - 6, 4, 5), color);
+                    if (index == LocalGeneralId)
+                    {
+                        Vector2 offset = new(0f, hud * markerScale - 7f / _zoom);
+                        _playerCommanderBadgeAt = p + offset.Rotated(_viewYawRadians);
+                    }
+                    else
+                    {
+                        DrawRect(new Rect2(-2, hud - 6, 4, 5), color);
+                    }
+
                     DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
                     if (general.RallyCooldown > BattleWorld.RallyCooldownTicks - 12)
                     {
