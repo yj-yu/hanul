@@ -44,7 +44,22 @@ internal static class GeneralSkillText
         string outcome = training.Learned
             ? Loc.T(certain ? "한 번 수련하면 다음 숙련 단계에 오른다." : "이번 수련으로 다음 숙련 단계에 오를 수 있다.")
             : Loc.T(certain ? "한 번 수련하면 이 기술을 익힌다." : "이번 수련으로 이 기술을 익힐 수 있다.");
-        return $"{progress}  {outcome}";
+        string mastery = NextMasteryEffects(training);
+        return mastery.Length > 0 ? $"{progress}  {outcome}\n{mastery}" : $"{progress}  {outcome}";
+    }
+
+    public static string NextMasteryEffects(GeneralTraining training)
+    {
+        if (training.NextMastery is not { } next)
+            return string.Empty;
+
+        GeneralSkill before = training.Signature;
+        List<string> changes = EffectChanges(before, next);
+        if (next.Flourish != before.Flourish && Flourish(next) is { Length: > 0 } bonus)
+            changes.Add(bonus);
+
+        return changes.Count == 0 ? string.Empty
+            : Loc.F("다음 숙련 단계에서 {0}", string.Join("  /  ", changes));
     }
 
     public static string Flourish(GeneralSkill skill) => skill.Flourish switch
@@ -63,10 +78,15 @@ internal static class GeneralSkillText
         if (after.Flourish != before.Flourish && Flourish(after) is { Length: > 0 } bonus)
             return bonus;
 
+        return string.Join(", ", EffectChanges(before, after).Take(2));
+    }
+
+    private static List<string> EffectChanges(GeneralSkill before, GeneralSkill after)
+    {
         var changes = new List<string>(5);
-        if (before.Power != after.Power)
+        if (before.Power != after.Power && after.Kind != GeneralSkillKind.Fog)
             changes.Add(Loc.F("위력 {0} → {1}", before.Power, after.Power));
-        if (before.Duration != after.Duration)
+        if (before.Duration != after.Duration && after.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fog)
             changes.Add(Loc.F("지속 {0}초 → {1}초", before.Duration, after.Duration));
         if (before.Radius != after.Radius)
             changes.Add(Loc.F("반경 {0:0.#}칸 → {1:0.#}칸", before.Radius.ToDouble(), after.Radius.ToDouble()));
@@ -74,7 +94,7 @@ internal static class GeneralSkillText
             changes.Add(Loc.F("재사용 {0}초 → {1}초", before.Cooldown, after.Cooldown));
         if (before.Stamina != after.Stamina)
             changes.Add(Loc.F("기력 소모 {0} → {1}", before.Stamina, after.Stamina));
-        return string.Join(", ", changes.Take(2));
+        return changes;
     }
 
     public static string Terms(GeneralSkill skill) => Loc.F("기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸",

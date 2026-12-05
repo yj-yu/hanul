@@ -121,6 +121,7 @@ public sealed class SkillPathTests
         GeneralTraining before = Assert.IsType<GeneralTraining>(world.GeneralTrainingOf(general));
         Assert.Equal(kind, before.Technique.Skill.Kind);
         Assert.False(before.Learned);
+        Assert.Null(before.NextMastery);
         Assert.Equal(0, before.Practice);
         IReadOnlyList<GeneralSkill> original = world.GeneralStatsFor(army).Skills;
         Assert.DoesNotContain(original, skill => skill.Id == before.Technique.Skill.Id);
@@ -206,6 +207,7 @@ public sealed class SkillPathTests
             world.PerformActivity(general, lesson);
             GeneralTraining trained = world.GeneralTrainingOf(general)!;
             Assert.Equal(rank, trained.Signature.Rank);
+            Assert.Equal(trained.Signature, developing.NextMastery);
             CampaignEvent announcement = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
             Assert.Equal(general.Id, announcement.CharacterA);
             TechniqueAdvance practiceAdvance = Assert.IsType<TechniqueAdvance>(announcement.TechniqueAdvance);
@@ -220,6 +222,7 @@ public sealed class SkillPathTests
 
         Assert.Equal(0, general.Victories);
         Assert.Equal(0, world.GeneralTrainingOf(general)!.NextPracticeLevel);
+        Assert.Null(world.GeneralTrainingOf(general)!.NextMastery);
         GeneralSkill mastered = world.GeneralStatsFor(army).Skills[learned.Slot];
         Assert.Equal(learned.Technique.Skill.Id, mastered.Id);
         Assert.Equal(path.Flourish, mastered.Flourish);
