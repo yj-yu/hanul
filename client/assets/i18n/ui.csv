@@ -935,8 +935,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}까지 가 보았다,travelled as far as {0}
 "{0}까지 가는 길, {1}시간","On the road to {0}, {1} h"
 {0}까지 심부름,courier to {0}
-"보급 필요, 휴대 {0:0.##} / 소모 {1:0.##}일분","Resupply needed, {0:0.##}d carried / {1:0.##}d used"
-"군량, 휴대 {0:0.##} / 소모 {1:0.##}일분","Rations, {0:0.##}d carried / {1:0.##}d used"
 {0}까지 호위,escort to {0}
 {0}냥,{0} silver
 {0}년 {1} {2}일,"Year {0}, {1} day {2}"
@@ -5440,3 +5438,8 @@ F8:전장 시점,F8:Camera angle
 시간을 재개하면 명령을 실행합니다.,The order will take effect when time resumes.
 다음 차례에 명령을 실행합니다.,The order will take effect on the next turn.
 명령 대기,Order queued
+행군 중,On the march
+현재 경로의 도착 시각을 예상하기 어렵습니다.,Arrival time is uncertain on this route.
+예상 도착 {0},Expected arrival {0}
+보급이 없으면 {0}부터 군량 부족,Rations run short at {0} without resupply
+"군량 {0:0.##}일분 필요, {1:0.##}일분 보유","Rations: {0:0.##}d needed, {1:0.##}d carried"

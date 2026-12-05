@@ -204,6 +204,9 @@ public sealed class Army
     }
 }
 
+/// <summary>Expected arrival and food charges along a fixed march, before any resupply.</summary>
+public readonly record struct ArmyMarchForecast(int ArrivalTick, Fix64 RationsNeeded, int? FirstShortfallTick);
+
 /// <summary>Who holds a region now and how far an intruder has come toward taking it.</summary>
 public sealed class RegionState
 {

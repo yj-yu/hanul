@@ -3003,23 +3003,10 @@ public partial class CampaignScene : Node2D
     private void DrawSelectedPath(CanvasItem canvas)
     {
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        if (army is null || !army.IsAlive || DrawPendingArmyRoute(canvas, army) || army.Path.Count == 0)
-        {
+        if (army is null || !army.IsAlive || DrawPendingArmyRoute(canvas, army))
             return;
-        }
 
-        int previous = army.Node >= 0 ? army.Node : army.EdgeFrom;
-        float progress = army.Node >= 0 ? 0f : ArmyLinkProgress(army);
-        foreach (int next in army.Path)
-        {
-            if (!MapKnowsRegion(previous) || !MapKnowsRegion(next))
-            {
-                break;
-            }
-            DrawMapRouteLeg(canvas, previous, next, new Color(UiPalette.Gold, 0.90f), 2f, progress, preview: false);
-            previous = next;
-            progress = 0f;
-        }
+        DrawMarchPath(canvas, army, army.Path, new Color(UiPalette.Gold, 0.90f), proposed: false);
     }
 
     private void DrawRegions(CanvasItem canvas, bool night)
