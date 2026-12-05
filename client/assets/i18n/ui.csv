@@ -5298,7 +5298,6 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 {0} 수련을 한 번 더 하면 배운다.,One more session of {0} will teach you this technique.
 {0} {1}단에 익힌다.,Learn it at {0} rank {1}.
 타고난 {0} 기질을 살리는 기술이다.,A technique for your natural {0}
-습득 완료. 전투에서 {0}번 칸에 들어간다.,Learned. Equipped in battle slot {0}.
 {0} 수련,{0} practice
 ↑↓ 고르기  /  Enter 수련하기  /  Esc 솜씨로 돌아가기,↑↓ choose  /  Enter practice  /  Esc back to Skills
 Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  Tab next page  /  T/Esc close
@@ -5306,8 +5305,6 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 ↑↓ 고르기  /  Esc 솜씨로 돌아가기,↑↓ choose  /  Esc back to Skills
 {0} {1} ‘{2}’ 기술을 익혔다,{0} {1} learned {2}.
 전투 기술 습득: {0},Battle technique learned: {0}
-Enter 기존 기술 쓰기  /  T/Esc 닫기,Enter use original skill  /  T/Esc close
-Enter 수련 기술 쓰기  /  T/Esc 닫기,Enter use trained technique  /  T/Esc close
 전투 {0}번 칸에서 ‘{1}’ 사용 중,{1} equipped in battle slot {0}
 사용 중,Equipped
 기술 범위 미리보기,Preview ability range
@@ -5344,7 +5341,6 @@ E {0} 방면으로 출발,E Depart for {0}
 수련 진척 {0}/{1},Practice progress {0}/{1}
 이 고을에는 지금 맞는 수련이 없다.,No suitable training is available in this town.
 "↑↓ 고르기  /  Tab 다음 쪽  /  T/Esc 닫기","↑↓ Select  /  Tab Next page  /  T/Esc Close"
-{0} 습득,{0} learned
 Esc 닫기,Esc Close
 이 명령은 지금 여기서 쓸 수 없다.,This command is unavailable here.
 {0}에서 만남,Meeting in {0}
@@ -5391,3 +5387,10 @@ Esc 닫기,Esc Close
 {0}에게서 이야기를 이어받았다.,Took up the story from {0}.
 "맡은 일은 {0}, 목적지는 {1}이다.","Current assignment: {0}, destination {1}."
 {0}에게서 이어받은 이야기,Story inherited from {0}
+숙련 {0}단계,Mastery rank {0}
+"숙련 {0}단계, {1} {2}단에서 다음 단계 ({3}/{4})","Mastery rank {0}, next at {1} level {2} ({3}/{4})"
+R 추가 수련 찾기,R Find further training
+R 추가 수련 찾기  /  T/Esc 닫기,R Find further training  /  T/Esc Close
+Enter 기존 기술 쓰기,Enter Use the original skill
+Enter 수련 기술 쓰기,Enter Use the learned technique
+T/Esc 닫기,T/Esc Close
