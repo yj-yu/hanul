@@ -126,6 +126,8 @@ public class GeneralSkillTests
         Simulation<BattleWorld> sim = Arena("core:culture/mahadipa", "core:unit/mahadipa_infantry", "core:unit/hanmoe_spear", enemyX: 24);
         General general = sim.World.Generals[0];
         GeneralSkill terror = general.Stats.Skills[0];
+        Assert.True(general.SkillStatus(0).Ready);
+        Assert.Equal(terror.Stamina, general.SkillStatus(0).StaminaCost);
 
         Cast(sim, GeneralButtons.Skill1);
         sim.Run(1);
@@ -135,6 +137,20 @@ public class GeneralSkillTests
         Assert.Equal(1, general.SkillCasts);
         Assert.Equal(terror.Cooldown * SimClock.BattleTicksPerSecond - 1, general.SkillCooldowns[0]);
         Assert.True(general.Stamina < Fix64.FromInt(general.Stats.MaxStamina), "no stamina was spent");
+        Assert.Equal(GeneralAbilityBlocker.Cooldown, general.SkillStatus(0).Blocker);
+
+        general.SkillCooldowns[0] = 0;
+        general.Stamina = Fix64.Zero;
+        Assert.Equal(GeneralAbilityBlocker.Stamina, general.SkillStatus(0).Blocker);
+        Assert.Equal(GeneralAbilityBlocker.Stamina, general.RallyStatus.Blocker);
+        Cast(sim, GeneralButtons.Skill1 | GeneralButtons.Rally);
+        sim.Run(1);
+        Assert.Equal(1, general.SkillCasts);
+        Assert.Equal(0, general.RallyShouts);
+
+        general.Stamina = Fix64.FromInt(terror.Stamina);
+        Assert.True(general.SkillStatus(0).Ready);
+        Assert.Equal(GeneralAbilityBlocker.Unavailable, general.SkillStatus(General.MaxSkills).Blocker);
     }
 
     [Fact]

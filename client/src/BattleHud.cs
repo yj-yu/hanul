@@ -450,6 +450,8 @@ public partial class BattleTopHud : Control
 
         public required Label Name { get; init; }
 
+        public required Label Status { get; init; }
+
         public required ColorRect Shade { get; init; }
 
         public bool Ready { get; set; } = true;
@@ -586,15 +588,20 @@ public partial class BattleTopHud : Control
     private void PresentSlots(General general)
     {
         int shown = 0;
-        Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), Loc.T("집결"), general.RallyCooldown, BattleWorld.RallyCooldownTicks, Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다"));
+        string rally = Loc.T("집결");
+        string rallyTip = Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다") + "\n"
+            + Loc.F("기력 {0}, 재사용 {1}초", General.RallyStaminaCost, SecondsRemaining(BattleWorld.RallyCooldownTicks));
+        Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), rally, general.RallyStatus, BattleWorld.RallyCooldownTicks,
+            general.Stamina.FloorToInt(), rallyTip);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
             int total = Math.Max(1, skill.Cooldown * Sim.Core.SimClock.BattleTicksPerSecond);
             // A skill grown along a path shows its rank as stars and the path in the tooltip.
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
-            string tip = skill.Path is null ? Loc.Of(skill.Names) : Loc.F("{0}, {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
-            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)), ShortName(Loc.Of(skill.Names)) + stars, general.SkillCooldowns[k], total, tip);
+            string tip = SkillDetails(skill);
+            Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)),
+                ShortName(Loc.Of(skill.Names)) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip);
         }
 
         for (int i = shown; i < _slots.Count; i++)
@@ -603,17 +610,64 @@ public partial class BattleTopHud : Control
         }
     }
 
-    private void Fill(int index, string key, string name, int cooldown, int total, string tooltip)
+    private static string SkillDetails(GeneralSkill skill)
+    {
+        string title = skill.Path is null ? Loc.Of(skill.Names)
+            : Loc.F("{0}, {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
+        string effect = skill.Kind switch
+        {
+            GeneralSkillKind.Bind => Loc.F("아군 부대의 사기 +{0}, {1}초 동안 패주 방지", skill.Power, skill.Duration),
+            GeneralSkillKind.Fervour => Loc.F("아군 부대의 사기 +{0}, 다음 공격을 즉시 준비", skill.Power),
+            GeneralSkillKind.Terror => Loc.F("적 부대의 사기 −{0}", skill.Power),
+            GeneralSkillKind.Fog => Loc.F("적 원거리 부대의 사격을 {0}초 동안 방해", skill.Duration),
+            GeneralSkillKind.Sweep => Loc.F("주위의 적 병사와 장수를 공격, 위력 {0}", skill.Power),
+            _ => string.Empty,
+        };
+        string flourish = skill.Flourish switch
+        {
+            SkillFlourish.Rally => Loc.T("숙련 효과로 아군의 사기가 더 오른다."),
+            SkillFlourish.Ward => Loc.T("숙련 효과로 아군이 잠시 보호받는다."),
+            SkillFlourish.SecondWind => Loc.T("숙련 효과로 자신의 기력을 일부 되찾는다."),
+            SkillFlourish.Sting => Loc.T("숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다."),
+            _ => string.Empty,
+        };
+        string terms = Loc.F("기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸",
+            skill.Stamina, skill.Cooldown, skill.Radius.ToDouble());
+        string details = $"{title}\n{effect}\n{terms}";
+        return flourish.Length == 0 ? details : $"{details}\n{flourish}";
+    }
+
+    private static int SecondsRemaining(int ticks) =>
+        (ticks + Sim.Core.SimClock.BattleTicksPerSecond - 1) / Sim.Core.SimClock.BattleTicksPerSecond;
+
+    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip)
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
-        slot.Panel.TooltipText = tooltip.StartsWith(name, StringComparison.Ordinal) ? $"{tooltip}  [{key}]" : $"{name}, {tooltip}  [{key}]";
+        int seconds = SecondsRemaining(status.CooldownTicks);
+        string state = status.Blocker switch
+        {
+            GeneralAbilityBlocker.Cooldown => Loc.F("재사용까지 {0}초", seconds),
+            GeneralAbilityBlocker.Stamina => Loc.F("기력 부족 ({0}/{1})", stamina, status.StaminaCost),
+            GeneralAbilityBlocker.None => Loc.T("사용 가능"),
+            _ => Loc.T("사용할 수 없음"),
+        };
+        slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}";
         ((Label)slot.Key.GetChild(0)).Text = key;
         slot.Name.Text = name;
-        float fraction = total <= 0 ? 0f : Mathf.Clamp((float)cooldown / total, 0f, 1f);
+        slot.Status.Text = status.Blocker switch
+        {
+            GeneralAbilityBlocker.Cooldown => Loc.F("{0}초", seconds),
+            GeneralAbilityBlocker.Stamina => Loc.T("기력 부족"),
+            _ => string.Empty,
+        };
+        slot.Status.Visible = slot.Status.Text.Length > 0;
+        slot.Status.Modulate = status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
+        slot.Name.Position = new Vector2(SlotSize + 1, slot.Status.Visible ? 0 : 5);
+        float fraction = total <= 0 ? 0f : Mathf.Clamp((float)status.CooldownTicks / total, 0f, 1f);
         slot.Shade.Size = new Vector2(SlotSize - 4, MathF.Round((SlotSize - 4) * fraction));
         slot.Shade.Position = new Vector2(2, 2 + (SlotSize - 4) - slot.Shade.Size.Y);
-        bool ready = cooldown == 0;
+        bool ready = status.Ready;
         if (ready != slot.Ready)
         {
             slot.Ready = ready;
@@ -655,6 +709,11 @@ public partial class BattleTopHud : Control
             panel.AddChild(name);
             // Pin the label back to its room once it is in the tree; the full name shows on the slot's tooltip.
             name.Size = new Vector2(nameWidth, 12);
+            Label status = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 10),
+                new Vector2(nameWidth, 10));
+            status.AddThemeFontSizeOverride("font_size", 6);
+            status.ClipText = true;
+            panel.AddChild(status);
             panel.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
@@ -663,7 +722,7 @@ public partial class BattleTopHud : Control
                     panel.AcceptEvent();
                 }
             };
-            _slots.Add(new Slot { Panel = panel, Key = key, Name = name, Shade = shade });
+            _slots.Add(new Slot { Panel = panel, Key = key, Name = name, Status = status, Shade = shade });
         }
 
         return _slots[index];

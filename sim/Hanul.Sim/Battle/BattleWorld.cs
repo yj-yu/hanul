@@ -95,7 +95,6 @@ public sealed partial class BattleWorld : SimWorld
 
     /// <summary>Thirty seconds between 「집결」 shouts.</summary>
     public const int RallyCooldownTicks = SimClock.BattleTicksPerSecond * 30;
-    private static readonly Fix64 RallyCost = Fix64.FromInt(30);
     private static readonly Fix64 RallyShoutRadiusSquared = Fix64.FromInt(64);
     private static readonly Fix64 RallyShoutMorale = Fix64.FromInt(15);
     private static readonly Fix64 RallyShoutRalliedMorale = Fix64.FromInt(60);
@@ -3074,18 +3073,18 @@ public sealed partial class BattleWorld : SimWorld
             g.Stamina -= DashCost;
         }
 
-        if ((buttons & GeneralButtons.Rally) != 0 && g.RallyCooldown == 0 && g.Stamina >= RallyCost)
+        if ((buttons & GeneralButtons.Rally) != 0 && g.RallyStatus.Ready)
         {
             RallyShout(g);
             g.RallyCooldown = RallyCooldownTicks;
-            g.Stamina -= RallyCost;
+            g.Stamina -= Fix64.FromInt(General.RallyStaminaCost);
         }
 
         for (int k = 0; k < g.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralButtons button = k == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
             GeneralSkill skill = g.Stats.Skills[k];
-            if ((buttons & button) != 0 && g.SkillCooldowns[k] == 0 && g.Stamina >= Fix64.FromInt(skill.Stamina))
+            if ((buttons & button) != 0 && g.SkillStatus(k).Ready)
             {
                 CastSkill(g, skill);
                 g.SkillCooldowns[k] = skill.Cooldown * SimClock.BattleTicksPerSecond;

@@ -5283,3 +5283,20 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 "길 위의 끼니 (허기 {0}, 피로 {1})","Trail meal (hunger {0}, fatigue {1})"
 주막에서 밥 사 먹기 (허기 {0}),Buy a meal at the inn (hunger {0})
 잠자리 찾기 (피로 {0}),Find a place to sleep (fatigue {0})
+"기력 {0}, 재사용 {1}초","Stamina {0}, cooldown {1}s"
+"아군 부대의 사기 +{0}, {1}초 동안 패주 방지","Allied squads gain {0} morale and hold for {1}s"
+"아군 부대의 사기 +{0}, 다음 공격을 즉시 준비","Allied squads gain {0} morale and ready their next attack"
+적 부대의 사기 −{0},Enemy squads lose {0} morale
+적 원거리 부대의 사격을 {0}초 동안 방해,Disrupts enemy ranged fire for {0}s
+"주위의 적 병사와 장수를 공격, 위력 {0}","Strikes nearby enemies and commanders, power {0}"
+숙련 효과로 아군의 사기가 더 오른다.,Mastery boosts allied morale further.
+숙련 효과로 아군이 잠시 보호받는다.,Mastery briefly wards allies.
+숙련 효과로 자신의 기력을 일부 되찾는다.,Mastery restores some of the caster’s stamina.
+숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다.,Mastery deals extra damage to enemies very close by.
+"기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸","Stamina {0}, cooldown {1}s, radius {2:0.#} tiles"
+재사용까지 {0}초,Ready in {0}s
+기력 부족 ({0}/{1}),Low stamina ({0}/{1})
+기력 부족,Low stamina
+사용 가능,Ready
+사용할 수 없음,Unavailable
+{0}초,{0}s
