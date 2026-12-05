@@ -142,6 +142,23 @@ public sealed partial class CampaignRun
     /// <summary>The happening that last stopped the clock by itself (null for a turn of the calendar).</summary>
     public CampaignEvent? StoppedBy { get; private set; }
 
-    /// <summary>The chronicle line of what last stopped the clock, for the time bar's tooltip (empty for a turn of the calendar).</summary>
-    public string StopLine() => Time.LastStop != AutoPauseKind.None && StoppedBy is { } e ? Describe(e) : string.Empty;
+    public string StopLine(WorldDate date)
+    {
+        if (Time.LastStop == AutoPauseKind.None)
+        {
+            return string.Empty;
+        }
+        if (StoppedBy is { } happening)
+        {
+            return EventText(happening);
+        }
+
+        return Time.LastStop switch
+        {
+            AutoPauseKind.Season when date.Season is { } season => Loc.F("계절이 바뀌었다. 이제 {0}이다.", season.Names.Local()),
+            AutoPauseKind.Season => Loc.T("새 계절이 시작됐다."),
+            AutoPauseKind.Year => Loc.T("새해가 밝았다."),
+            _ => string.Empty,
+        };
+    }
 }
