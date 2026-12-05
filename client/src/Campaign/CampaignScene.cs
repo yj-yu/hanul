@@ -2089,6 +2089,8 @@ public partial class CampaignScene : Node2D
 
     private void OpenRoadMap(int region)
     {
+        if (region < 0 || region >= _regionPixels.Length) return;
+
         _roadComparison = null;
         if (_fieldView is { Active: true })
         {
@@ -3565,11 +3567,11 @@ public partial class CampaignScene : Node2D
         _hudView.Build(dock, help, ChooseMapCommand);
         BuildExplorationFocus();
         _run.CommandAvailable = CommandApplies;
-        _run.InFields = () => _fieldView is { Active: true };
+        _run.InFields = () => WalkingField;
         _hudView.CommandsApply(CommandApplies);
         HookChronicle(layer);
         bool WithHero(Func<Character, bool> check) => _run.Hero is { IsAlive: true } hero && check(hero);
-        bool InTown(Func<Character, bool> check) => _fieldView is not { Active: true }
+        bool InTown(Func<Character, bool> check) => !WalkingField
             && WithHero(hero => _run.StationaryTownOf(hero) >= 0 && check(hero));
         int Pick(IReadOnlyList<int> choices, int index) => choices.Count == 0 ? -1 : choices[Math.Clamp(index, 0, choices.Count - 1)];
         int ArmyInView() => _selectedArmy >= 0 ? _selectedArmy : _run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1;

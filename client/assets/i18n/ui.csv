@@ -2094,7 +2094,6 @@ E {0}에게 인사한다,E Greet {0}
 뜻,Aim
 뜻: {0},Aim: {0}
 "뜻: {0} ({1}/{2}, {3}일 남음)","Vow: {0} ({1}/{2}, {3} days left)"
-뜻으로 찾기,Search by meaning
 뜻을 밝힘,Telling an aim
 뜻을 이루었다,It went your way
 뜻을 이루었다: {0},fulfilled an aim: {0}
@@ -2266,7 +2265,6 @@ E {0}에게 인사한다,E Greet {0}
 문은 동쪽,door east
 문은 북쪽,door north
 문은 서쪽,door west
-낱말로 찾기,Search by word
 문전박대,Turned away
 문패를 달았다 — 여기가 집이다,The nameplate is up — this is home
 문화,Culture
@@ -5198,3 +5196,4 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 은 100을 예물로 청혼하기,Propose with 100 silver
 의형제 맺기,Swear kinship
 청혼하기,Propose marriage
+↑↓ 선택 / Enter 열기 / Esc 닫기,↑↓ Select / Enter Open / Esc Close

@@ -25,6 +25,17 @@ public sealed partial class CampaignRun
         var hits = new List<CommandHit>();
         if (string.IsNullOrWhiteSpace(words))
         {
+            string[] shortcuts = HeroMode
+                ? new[] { "hero.journal", "map.people", "hero.market", "hero.books", "map.chronicle", "map.codex" }
+                : new[] { "map.realm", "map.council", "map.people", "map.chronicle", "map.codex" };
+            foreach (string id in shortcuts)
+            {
+                if (hits.Count >= count) break;
+                if (CommandAvailable?.Invoke(id) == false || HotkeyTable.Find(id) is not { } def) continue;
+
+                var entry = new MeaningEntry(MeaningKind.Menu, id, Loc.T(def.Label), Array.Empty<string>(), Array.Empty<string>());
+                hits.Add(new CommandHit(entry.Kind, entry.Name, Detail(entry), 0, entry, null));
+            }
             return hits;
         }
 

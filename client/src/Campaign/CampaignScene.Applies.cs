@@ -13,6 +13,8 @@ namespace Hanul.Client.Campaign;
 /// </summary>
 public partial class CampaignScene
 {
+    private bool WalkingField => _fieldView is { Active: true, Visible: true };
+
     private bool CommandApplies(string id)
     {
         if (_run is not { } run)
@@ -24,7 +26,7 @@ public partial class CampaignScene
         bool mine = army is { IsAlive: true } && run.Commands(army);
         Character? hero = run.Hero;
         int at = hero is null ? -1 : World.LocationOf(hero);
-        bool field = _fieldView is { Active: true };
+        bool field = WalkingField;
         bool town = hero is not null && !field && run.StationaryTownOf(hero) >= 0;
         int owner = at >= 0 ? World.Regions[at].Owner : -1;
         return id switch
@@ -46,7 +48,7 @@ public partial class CampaignScene
             "map.found_manor" => CanFoundManor(run),
             "hero.town" => town && _townView is not { Active: true },
             "hero.town_guide" => _townView is { CanOpenTownGuide: true },
-            "hero.fields" => !field && hero is { IsAlive: true } && (at >= 0 || World.WayOfTraveller(hero) >= 0),
+            "hero.fields" => !field && _townView is not { Active: true } && hero is { IsAlive: true } && (at >= 0 || World.WayOfTraveller(hero) >= 0),
             "hero.market" => town,
             "hero.food_market" => town && World.DailyObstacle(hero!) is null,
             "hero.relief_wagon" => town && World.LinksOf(at).Any(to => World.QuoteFrontierReliefWagon(hero!, to) is not null),

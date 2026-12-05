@@ -26,6 +26,7 @@ public partial class CampaignScene
         }
 
         _actionMenu?.Close();
+        _hudView?.CloseMenu();
         _commandBar.Open(_run);
     }
 
@@ -39,7 +40,11 @@ public partial class CampaignScene
         if (hit.Option is { } option)
         {
             CampaignRun.ActionExecution result = _run.RunAction(option);
-            if (result.Hotkey is { } hotkey)
+            if (result.Blocked)
+            {
+                _commandBar?.RestoreAfterFailure(result.Message);
+            }
+            else if (result.Hotkey is { } hotkey)
             {
                 ChooseMapCommand(hotkey);
             }
@@ -63,13 +68,14 @@ public partial class CampaignScene
                 ChooseMapCommand(entry.Handle);
                 break;
             case MeaningKind.Place:
-                LookAtRegion(handle);
+                OpenRoadMap(handle);
                 break;
             case MeaningKind.Lore:
                 OpenCodex(handle);
                 break;
-            case MeaningKind.Book:
-                ChooseMapCommand("hero.books");
+            case MeaningKind.Book when _run.World.BooksOf(_run.HeroId).Contains(handle):
+                _books?.OpenBook(_run, handle);
+                GameAudio.Play("bookOpen", -8f, 100);
                 break;
             case MeaningKind.Person when _run.World.CharacterById(handle) is { IsAlive: true } person:
                 if (_run.HeroMode)
@@ -127,7 +133,7 @@ public partial class CampaignScene
             return;
         }
 
-        LookAtRegion(clue.Region);
+        OpenRoadMap(clue.Region);
         string date = run.DayOf(clue.Day * CampaignWorld.TicksPerDay);
         string town = run.RegionName(clue.Region);
         run.Note(clue.Source switch
