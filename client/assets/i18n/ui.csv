@@ -5419,6 +5419,8 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 ↑↓ 고르기  /  Esc 솜씨로 돌아가기,↑↓ choose  /  Esc back to Skills
 {0} {1} ‘{2}’ 기술을 익혔다,{0} {1} learned {2}.
 전투 {0}번 칸에서 ‘{1}’ 사용 중,{1} equipped in battle slot {0}
+현재 전투 {0}번 칸,Currently in battle slot {0}
+다음 숙련 단계에서 {0},Next mastery rank ({0})
 사용 중,Equipped
 기술 범위 미리보기,Preview ability range
 Ctrl+P:기술 범위 미리보기,Ctrl+P:preview ability range

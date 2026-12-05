@@ -16,6 +16,7 @@ public sealed record GeneralTraining(
         ? Signature.Rank < SkillPaths.MaxRank ? PracticeLevel(Technique.RequiredLevel, Signature.Rank + 1) : 0
         : Technique.RequiredLevel;
     public int NextPractice => LifeRecord.LevelPractice[NextPracticeLevel];
+    public GeneralSkill? NextMastery { get; init; }
 
     internal static int PracticeRank(int requiredLevel, int level)
     {
@@ -63,7 +64,12 @@ public sealed partial class CampaignWorld
         int level = LifeRecord.LevelOf(progress);
         GeneralSkill signature = GrowTechnique(path, technique, rank, progress);
         return new GeneralTraining(technique, practice, level,
-            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress);
+            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress)
+        {
+            NextMastery = learned && signature.Rank < SkillPaths.MaxRank
+                ? GrowSkill(technique.Skill, path, signature.Rank + 1)
+                : null,
+        };
     }
 
     private void SetGeneralTechnique(SetGeneralTechniqueCommand command)
