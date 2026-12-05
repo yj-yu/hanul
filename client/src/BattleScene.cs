@@ -2346,6 +2346,7 @@ public partial class BattleScene : Node2D
         }
         else if (_session is { Ready: true, AcceptsInput: true } && !World.IsOver)
         {
+            _marchPreview = null;
             _moveTargetSquads.UnionWith(OwnSelected().Select(squad => squad.Id));
             if (MoveTargeting)
                 _lastOrder = Loc.T("지형을 클릭해 목적지를 고릅니다. Esc로 취소합니다.");
