@@ -12,7 +12,7 @@ public sealed partial class CampaignRun
     internal CampaignEvent? RecentCityOpening(int region)
     {
         return _latestCityOpening.TryGetValue(region, out CampaignEvent? opening)
-            && World.Tick - opening.Tick < CampaignWorld.TicksPerDay ? opening : null;
+            && opening.Tick <= World.Tick && World.Tick - opening.Tick < CampaignWorld.TicksPerDay ? opening : null;
     }
 
     public void CityBuild(int region, CityWorkKind kind, ContentId? def, int target) =>
