@@ -10,6 +10,7 @@ public sealed partial class TownView
     private CityProject? _yardProject;
     private int _yardLacking = -1;
     private Vector2? _cityWorkSite;
+    private Vector2? _pendingCityWorkSite;
     private bool _pickedWorkSite;
     private string? _cityWorkNotice;
     private CityWorkStage _yardStage;
@@ -37,7 +38,8 @@ public sealed partial class TownView
         City? city = world.CityAt(_region);
         CityProject? project = city is { Projects.Count: > 0 } ? city.Projects[0] : null;
         int lacking = project?.Lacking ?? -1;
-        bool opening = _yardOpening is { } done && world.Tick - done.Tick < CampaignWorld.TicksPerDay;
+        bool opening = _yardOpening is { } done && done.Region == _region && done.Tick <= world.Tick
+            && world.Tick - done.Tick < CampaignWorld.TicksPerDay;
         if (!opening)
         {
             _yardOpening = null;
@@ -231,4 +233,49 @@ public sealed partial class TownView
 
     private string? NearbyCityWork() =>
         _cityWorkSite is { } site && site.DistanceSquaredTo(_hero) < 38f * 38f ? _cityWorkNotice : null;
+
+    private bool CityWorkAtPointer(Vector2 pointer)
+    {
+        if (_cityWorkNotice is null || _cityWorkSite is not { } site)
+            return false;
+
+        Vector2 ground = ToWorld(pointer);
+        var yard = new Rect2(site - new Vector2(13f, 8f), new Vector2(26f, 28f));
+        if (yard.HasPoint(ground))
+            return true;
+
+        if (!SpatialActive)
+            return _cityWorkProps.Any(prop => new Rect2(prop.Position, prop.Sprite.Source.Size).HasPoint(ground));
+
+        if (_yardStage == CityWorkStage.Foundation)
+            return false;
+
+        var frame = new Rect2(site - new Vector2(12f, 8f), new Vector2(24f, 16f));
+        float height = _yardStage == CityWorkStage.Frame ? 17f : 20f;
+        return frame.HasPoint(_spatial!.ViewToGround(pointer, height * 0.5f))
+            || frame.HasPoint(_spatial.ViewToGround(pointer, height));
+    }
+
+    private void WalkToCityWork()
+    {
+        if (OpenNearbyCityWork())
+            return;
+
+        if (_cityWorkNotice is not null && _cityWorkSite is { } site)
+        {
+            _pendingCityWorkSite = site;
+            WalkTo(site + new Vector2(0f, 14f));
+        }
+    }
+
+    private bool OpenNearbyCityWork()
+    {
+        if (NearbyCityWork() is null)
+            return false;
+
+        ClearWalk();
+        Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+        VenueEntered?.Invoke("city_works");
+        return true;
+    }
 }
