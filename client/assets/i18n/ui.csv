@@ -5279,3 +5279,8 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 항해 중,Under sail
 "항해 중, {0}","Under sail, {0}"
 선상 휴식 중,Resting aboard
+{0}까지 항해,Sailing to {0}
+"{0}/{1} 구간, {2} 방면","Leg {0}/{1}, bound for {2}"
+"{0}/{1} 구간, {2}에서 대기","Leg {0}/{1}, waiting at {2}"
+지금은 출항할 수 없다.,Cannot set sail yet.
+{0} 방면으로 출항,Set sail for {0}
