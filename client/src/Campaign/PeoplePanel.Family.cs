@@ -35,13 +35,14 @@ public partial class PeoplePanel
 
         House? house = world.HouseOf(parent);
         _summary!.Text = house is null ? parent.Shown() : Loc.F("{0} 가문", house.Shown());
-        BuildHousehold(run, parent, house);
+        int successor = run.HeroMode ? world.NamedSuccessorOf(parent.Id) : house?.Heir ?? -1;
+        BuildHousehold(run, parent, house, successor);
 
         var lessons = world.ChildhoodLessonsFor(parent.Id).ToDictionary(episode => episode.Child, episode =>
             run.Actor?.Id == parent.Id
                 ? new FamilyLesson(episode,
-                    world.ChildhoodLessonObstacle(parent, episode, ChildhoodResponse.HearThem),
-                    world.ChildhoodLessonObstacle(parent, episode, ChildhoodResponse.GiveResponsibility))
+                    FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem),
+                    FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.GiveResponsibility))
                 : new FamilyLesson(episode, "state", "state"));
         var children = world.People.Where(child => child.IsAlive && (child.Mother == parent.Id || child.Father == parent.Id))
             .Select(child => (Child: child, Lesson: lessons.TryGetValue(child.Id, out FamilyLesson lesson) ? (FamilyLesson?)lesson : null))
@@ -62,11 +63,15 @@ public partial class PeoplePanel
         }
         foreach (var (child, lesson) in children)
         {
-            BuildChildhoodCard(run, parent, child, lesson);
+            BuildChildhoodCard(run, parent, child, lesson, child.Id == successor);
         }
     }
 
-    private void BuildHousehold(CampaignRun run, Character parent, House? house)
+    private static string? FamilyLessonObstacle(CampaignRun run, Character parent, ChildhoodEpisode episode, ChildhoodResponse response) =>
+        run.World.ChildhoodLessonObstacle(parent, episode, response)
+        ?? (run.InFields?.Invoke() == true ? "family_field" : null);
+
+    private void BuildHousehold(CampaignRun run, Character parent, House? house, int successor)
     {
         VBoxContainer card = FamilyCard(_rows!, "card", 8);
         var metrics = new HBoxContainer();
@@ -79,23 +84,61 @@ public partial class PeoplePanel
             Metric(Loc.T("가문의 위업"), $"{house.Renown}", UiPalette.Cream);
             Metric(Loc.T("세대"), $"{house.Generations}", UiPalette.Cream);
         }
-        int successor = run.HeroMode ? run.World.NamedSuccessorOf(parent.Id) : house?.Heir ?? -1;
-        Metric(Loc.T("후계"), FamilyPerson(successor), UiPalette.Cream);
-        Metric(Loc.T("배우자"), FamilyPerson(parent.Spouse), UiPalette.Cream);
+        Member(Loc.T("후계"), successor);
+        Member(Loc.T("배우자"), parent.Spouse);
 
-        string FamilyPerson(int id) => run.World.CharacterById(id) is { IsAlive: true } person ? person.Shown() : Loc.T("없음");
+        void Member(string label, int id)
+        {
+            if (run.World.CharacterById(id) is not { IsAlive: true } person)
+            {
+                Metric(label, Loc.T("없음"), UiPalette.Cream);
+                return;
+            }
+
+            var cell = MetricCell(label);
+            Button link = NameButton(id);
+            link.CustomMinimumSize = new Vector2(76, 18);
+            link.Alignment = HorizontalAlignment.Left;
+            string place = FamilyWhere(run, person);
+            link.TooltipText = place;
+            cell.AddChild(link);
+            cell.AddChild(FamilyLabel(place, TextStyle.Muted, UiPalette.CreamLo));
+        }
 
         void Metric(string label, string value, Color tone)
+        {
+            MetricCell(label).AddChild(FamilyLabel(value, TextStyle.Body, tone));
+        }
+
+        VBoxContainer MetricCell(string label)
         {
             var cell = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             cell.AddThemeConstantOverride("separation", 1);
             cell.AddChild(FamilyLabel(label, TextStyle.Muted, UiPalette.Muted));
-            cell.AddChild(FamilyLabel(value, TextStyle.Body, tone));
             metrics.AddChild(cell);
+            return cell;
         }
     }
 
-    private void BuildChildhoodCard(CampaignRun run, Character parent, Character child, FamilyLesson? lesson)
+    private static string FamilyWhere(CampaignRun run, Character person)
+    {
+        CampaignWorld world = run.World;
+        int here = world.LocationOf(person);
+        string place = run.RegionName(here);
+        if (person.HeldBy >= 0 || world.IsJailed(person))
+        {
+            return Loc.F("{0}에 억류 중", place);
+        }
+
+        int destination = person.TravelTo;
+        if (destination < 0 && (world.ArmyById(person.Army) ?? world.OfficerArmyOf(person)) is { IsAlive: true, Node: < 0 } army)
+        {
+            destination = army.EdgeTo;
+        }
+        return destination >= 0 ? Loc.F("이동 중, 목적지 {0}", run.RegionName(destination)) : place;
+    }
+
+    private void BuildChildhoodCard(CampaignRun run, Character parent, Character child, FamilyLesson? lesson, bool successor)
     {
         CampaignWorld world = run.World;
         var entry = FamilyCard(_rows!, "card", 8);
@@ -111,12 +154,17 @@ public partial class PeoplePanel
         var identity = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         identity.AddThemeConstantOverride("separation", 1);
         heading.AddChild(identity);
-        identity.AddChild(FamilyLabel(child.Shown(), TextStyle.Heading, UiPalette.GoldHi));
+        string name = successor ? Loc.F("{0}, 후계", child.Shown()) : child.Shown();
+        identity.AddChild(FamilyLabel(name, TextStyle.Heading, UiPalette.GoldHi));
         int age = child.AgeAt(world.Day, world.DaysPerYear);
-        identity.AddChild(FamilyLabel(Loc.F("{0}세, {1}", age, run.RegionName(world.LocationOf(child))), TextStyle.Small, UiPalette.CreamLo));
+        identity.AddChild(FamilyLabel(Loc.F("{0}세, {1}", age, FamilyWhere(run, child)), TextStyle.Small, UiPalette.CreamLo));
         if (child.Post == CharacterPost.Child && child.Education >= 0 && child.Education < Character.AbilityCount)
         {
             identity.AddChild(FamilyLabel(Loc.F("교육 분야 {0}", PeopleText.Ability((Ability)child.Education)), TextStyle.Small, UiPalette.Sky));
+        }
+        else if (child.Post != CharacterPost.Child)
+        {
+            identity.AddChild(FamilyLabel(PeopleText.Post(child.Post), TextStyle.Small, UiPalette.CreamLo));
         }
         Button relation = Widgets.Button(Loc.T("관계도"), Vector2.Zero, new Vector2(58, 19), small: true);
         relation.CustomMinimumSize = new Vector2(58, 19);
@@ -130,7 +178,13 @@ public partial class PeoplePanel
         if (lesson is { } current)
         {
             var memory = BuildChildhoodMemory(run, parent, entry, current.Episode);
-            ReadChildhoodChoices(parent, current, memory);
+            int days = world.ChildhoodStageEndDay(child) - world.Day;
+            if (days > 0)
+            {
+                memory.AddChild(FamilyLabel(Loc.F("이 이야기를 나눌 수 있는 기간이 {0}일 남았다.", days),
+                    TextStyle.Small, days <= 7 ? UiPalette.GoldHi : UiPalette.CreamLo));
+            }
+            ReadChildhoodChoices(run, parent, child, current, memory);
         }
 
         if (history.Length == 0 && lesson is null)
@@ -194,11 +248,35 @@ public partial class PeoplePanel
         return memory;
     }
 
-    private void ReadChildhoodChoices(Character parent, FamilyLesson lesson, VBoxContainer memory)
+    private void ReadChildhoodChoices(CampaignRun run, Character parent, Character child, FamilyLesson lesson, VBoxContainer memory)
     {
         if (!lesson.Available)
         {
-            memory.AddChild(FamilyLabel(ChildhoodReason(lesson.HearBlock), TextStyle.Small, UiPalette.CreamLo));
+            string reason = lesson.HearBlock switch
+            {
+                "family_apart" when child.TravelTo >= 0 => Loc.T("아이가 이동 중이다. 도착하면 만날 수 있다."),
+                "family_apart" when child.HeldBy >= 0 || run.World.IsJailed(child) => Loc.T("아이가 억류되어 지금 만날 수 없다."),
+                _ => ChildhoodReason(lesson.HearBlock),
+            };
+            memory.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.CreamLo));
+            if (lesson.HearBlock == "family_apart" && TryFamilyVisit(run, child, out int destination))
+            {
+                Button visit = Widgets.Button(Loc.T("자녀가 있는 곳까지 길 찾기"), Vector2.Zero, new Vector2(0, 20), small: true);
+                visit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                visit.Pressed += () =>
+                {
+                    if (TryFamilyVisit(run, child, out int current))
+                    {
+                        OpenRoadDestination(run, current, reason: Loc.F("{0} 만나러 가는 길", PeopleText.Object(child.Shown())));
+                    }
+                    else
+                    {
+                        Rebuild();
+                    }
+                };
+                visit.TooltipText = run.RegionName(destination);
+                memory.AddChild(visit);
+            }
             return;
         }
         if (_familyLessonTick >= 0)
@@ -228,6 +306,13 @@ public partial class PeoplePanel
         }
     }
 
+    private bool TryFamilyVisit(CampaignRun run, Character child, out int destination)
+    {
+        destination = run.StationaryTownOf(child);
+        return destination >= 0 && run.Hero is { IsAlive: true, TravelTo: < 0 } hero
+            && run.World.LocationOf(hero) != destination && CanOpenRoadDestination(run, destination);
+    }
+
     private void AddChildhoodChoice(HBoxContainer row, Character parent, ChildhoodEpisode episode, ChildhoodResponse response)
     {
         var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -242,7 +327,7 @@ public partial class PeoplePanel
         option.Pressed += () =>
         {
             CampaignRun run = _run!;
-            if (_familyLessonTick == run.World.Tick || run.Actor?.Id != parent.Id || run.World.ChildhoodLessonObstacle(parent, episode, response) is not null)
+            if (_familyLessonTick == run.World.Tick || run.Actor?.Id != parent.Id || FamilyLessonObstacle(run, parent, episode, response) is not null)
             {
                 Rebuild();
                 return;
@@ -262,7 +347,10 @@ public partial class PeoplePanel
 
         string cost = response == ChildhoodResponse.HearThem ? Loc.F("{0}시간", CampaignWorld.HearChildHours)
             : Loc.F("은 {0}, {1}시간", CampaignWorld.ResponsibilitySilver, CampaignWorld.ResponsibilityHours);
-        action.AddChild(FamilyLabel(cost, TextStyle.Muted, UiPalette.CreamLo));
+        Label duration = FamilyLabel(cost, TextStyle.Muted, UiPalette.CreamLo);
+        duration.AutowrapMode = TextServer.AutowrapMode.Off;
+        duration.VerticalAlignment = VerticalAlignment.Center;
+        action.AddChild(duration);
         column.AddChild(FamilyLabel(ChildhoodOutcome(episode.Example, response), TextStyle.Small, UiPalette.Cream));
     }
 
@@ -287,8 +375,12 @@ public partial class PeoplePanel
     private static string ChildhoodChoice(ChildhoodResponse response) => response == ChildhoodResponse.HearThem
         ? Loc.T("아이의 말을 듣는다") : Loc.T("역할을 맡긴다");
 
-    private static string ChildhoodReason(string? obstacle) => obstacle == "family_apart"
-        ? Loc.T("같은 고을에서 아이를 만나야 한다.") : LifeText.Obstacle(obstacle);
+    private static string ChildhoodReason(string? obstacle) => obstacle switch
+    {
+        "family_apart" => Loc.T("같은 고을에서 아이를 만나야 한다."),
+        "family_field" => Loc.T("마을에 들어가 아이와 이야기를 나눌 수 있다."),
+        _ => LifeText.Obstacle(obstacle),
+    };
 
     private static string ChildhoodOutcome(ChildhoodExample example, ChildhoodResponse response) => (example, response) switch
     {

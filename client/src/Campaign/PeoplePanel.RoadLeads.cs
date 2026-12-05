@@ -70,15 +70,7 @@ public partial class PeoplePanel
 
     public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false)
     {
-        if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero)
-        {
-            return false;
-        }
-
-        bool reachable = continuationOnly
-            ? QuoteRoadContinuation(run, hero, region) is not null
-            : !sailingOnly && HasSeasonalDeparture(run, hero, region) || RoadRoutes(run.World, hero, region, sailingOnly).Count > 0;
-        if (!reachable)
+        if (!CanOpenRoadDestination(run, region, continuationOnly, sailingOnly))
         {
             return false;
         }
@@ -95,6 +87,17 @@ public partial class PeoplePanel
         });
         _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
         return true;
+    }
+
+    private bool CanOpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, bool sailingOnly = false)
+    {
+        if (run.Hero is not { IsAlive: true, TravelTo: < 0 } hero)
+        {
+            return false;
+        }
+
+        return continuationOnly ? QuoteRoadContinuation(run, hero, region) is not null
+            : !sailingOnly && HasSeasonalDeparture(run, hero, region) || RoadRoutes(run.World, hero, region, sailingOnly).Count > 0;
     }
 
     private void BuildRoadLeads(CampaignRun run, int here)
