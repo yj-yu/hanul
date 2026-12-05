@@ -92,6 +92,7 @@ public partial class CityPanel : Panel
     private double _noticeLeft;
     private readonly record struct WorkMarketLink(CityProject Project, int Commodity, string BuildFilter);
     private WorkMarketLink? _workMarketLink;
+    private (CityProject Project, int Commodity)? _workDelivery;
 
     /// <summary>The town on show.</summary>
     public int Region => _region;
@@ -143,7 +144,7 @@ public partial class CityPanel : Panel
         AddChild(_detail);
 
         _delivery = Widgets.Panel("well", new Vector2(10, DetailTop), new Vector2(PanelWidth - 20, DeliveryHeight - 2));
-        _delivery.MouseFilter = MouseFilterEnum.Ignore;
+        _delivery.MouseFilter = MouseFilterEnum.Pass;
         _deliveryLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(4, 1), new Vector2(PanelWidth - 28, 12), UiPalette.Jade);
         _deliveryLabel.Name = "MarketDelivery";
         _deliveryLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -212,6 +213,7 @@ public partial class CityPanel : Panel
         {
             _run?.CancelMarketDeliveryWait(_region);
             _workMarketLink = null;
+            _workDelivery = null;
         }
         if (!ReferenceEquals(run, _run))
         {
@@ -251,6 +253,7 @@ public partial class CityPanel : Panel
         _purchaseCard?.Close();
         _run?.CancelMarketDeliveryWait(_region);
         _workMarketLink = null;
+        _workDelivery = null;
         if (!Visible)
         {
             return;
@@ -447,8 +450,14 @@ public partial class CityPanel : Panel
         }
 
         int at = towns.IndexOf(_region);
-        _region = towns[((at < 0 ? 0 : at + step) % towns.Count + towns.Count) % towns.Count];
-        _workMarketLink = null;
+        int next = towns[((at < 0 ? 0 : at + step) % towns.Count + towns.Count) % towns.Count];
+        if (next != _region)
+        {
+            _run?.CancelMarketDeliveryWait(_region);
+            _workMarketLink = null;
+            _workDelivery = null;
+            _region = next;
+        }
         _selected = 0;
         _scroll = 0;
     }
@@ -459,6 +468,7 @@ public partial class CityPanel : Panel
         if (_page == Page.Market && _workMarketLink is { } link)
         {
             Turn(Page.Build);
+            _workDelivery = (link.Project, link.Commodity);
             if (_filter is not null)
                 _filter.Text = world.CityAt(_region)?.Projects.FirstOrDefault() == link.Project ? link.BuildFilter : string.Empty;
         }
@@ -491,6 +501,27 @@ public partial class CityPanel : Panel
 
         int commodity = city.Projects[0].Lacking;
         return world.CurrentCityWorkNeed(city.Region, commodity) is { Shortage: > 0 } ? commodity : -1;
+    }
+
+    private int WorkDeliveryCommodity(City city, int row, int shortageCommodity)
+    {
+        if (shortageCommodity < 0 && _workDelivery is { } completed && !city.Projects.Contains(completed.Project)
+            && _run!.MarketDeliveryReceipt(_region, completed.Commodity) is not null)
+            return completed.Commodity;
+
+        if (row != RowProject * Stride || city.Projects.Count == 0)
+            return -1;
+
+        CityProject current = city.Projects[0];
+        if (_workDelivery is { } delivery && delivery.Project == current
+            && (_run!.TrackedMarketDelivery(_region, delivery.Commodity) is not null
+                || (shortageCommodity < 0 && _run.MarketDeliveryReceipt(_region, delivery.Commodity) is not null)))
+            return delivery.Commodity;
+
+        if (shortageCommodity >= 0)
+            _workDelivery = (current, shortageCommodity);
+
+        return shortageCommodity;
     }
 
     private bool BuildKey(InputEventKey key, CampaignWorld world, City city)
@@ -824,7 +855,18 @@ public partial class CityPanel : Panel
             _gateDraft = null;
         }
 
-        SetMarketDelivery(world, _page == Page.Market ? row : -1);
+        int shortageCommodity = _page == Page.Build ? WorkMarketCommodity(world, city, row) : -1;
+        int deliveryCommodity = _page switch
+        {
+            Page.Market => row,
+            Page.Build => WorkDeliveryCommodity(city, row, shortageCommodity),
+            _ => -1,
+        };
+        CityProject? firstWork = city.Projects.FirstOrDefault();
+        bool workDelivery = (_page == Page.Build && _workDelivery is { } observed && firstWork == observed.Project)
+            || (_page == Page.Market && _workMarketLink is { } origin && origin.Commodity == row && firstWork == origin.Project);
+        CityWorkMaterialNeed? workNeed = workDelivery ? world.CurrentCityWorkNeed(city.Region, deliveryCommodity) : null;
+        SetMarketDelivery(world, deliveryCommodity, workNeed);
         SetMarketFoodTrade(world, _page == Page.Market ? row : -1);
         _detail!.Text = _page switch
         {
@@ -832,12 +874,9 @@ public partial class CityPanel : Panel
             Page.Roads => RoadDetail(world, row),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
-        int shortageCommodity = _page == Page.Build ? WorkMarketCommodity(world, city, row) : -1;
-        if (_page == Page.Market && _workMarketLink is { } origin && origin.Commodity == row
-            && city.Projects.FirstOrDefault() == origin.Project
-            && world.CurrentCityWorkNeed(city.Region, row) is { } need)
+        if (workNeed is { } need)
         {
-            _detail.Text = Loc.F("{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}", world.CommodityList[row].Names.Local(),
+            _detail.Text = Loc.F("{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}", world.CommodityList[deliveryCommodity].Names.Local(),
                 CityText.MaterialQuantity(need.RequiredPerDay), CityText.MaterialQuantity(need.OnHand),
                 CityText.MaterialQuantity(need.Shortage)) + "\n" + _detail.Text;
         }
@@ -915,7 +954,7 @@ public partial class CityPanel : Panel
         }
     }
 
-    private void SetMarketDelivery(CampaignWorld world, int commodity)
+    private void SetMarketDelivery(CampaignWorld world, int commodity, CityWorkMaterialNeed? work = null)
     {
         CampaignRun run = _run!;
         if (_deliveryCommodity != commodity && run.TrackedMarketDelivery(_region, _deliveryCommodity) is not null)
@@ -939,8 +978,9 @@ public partial class CityPanel : Panel
 
         _deliveryPasser = next;
         int? receipt = run.MarketDeliveryReceipt(_region, commodity);
-        bool show = next is not null || receipt.HasValue;
-        bool waitButton = next is not null && run.CanWaitAtSettlement(_region);
+        bool show = next is not null || receipt.HasValue || work is { Shortage: > 0 };
+        bool waitButton = next is not null && run.CanWaitAtSettlement(_region)
+            && (_page != Page.Build || tracked.HasValue || work is { Shortage: > 0 });
         _delivery!.Visible = show;
         _waitDelivery!.Visible = waitButton;
         _waitDelivery.Text = tracked is null ? Loc.T("입고 기다리기") : Loc.T("대기 취소");
@@ -968,21 +1008,39 @@ public partial class CityPanel : Panel
         string goods = world.CommodityList[commodity].Names.Local();
         if (receipt is int posted)
         {
-            _deliveryLabel.Text = posted switch
+            ShowMarketDeliveryLabel(posted switch
             {
                 > 0 => Loc.F("입고 완료, {0} {1}짐", goods, posted),
                 < 0 => Loc.F("도적 습격으로 입고되지 않았다, {0} {1}짐", goods, -posted),
                 _ => Loc.T("예정된 입고가 취소됐다"),
-            };
+            });
             return;
         }
 
-        Passer shipment = next!;
+        if (next is not { } shipment)
+        {
+            ShowMarketDeliveryLabel(Loc.F("{0} 입고 예정 없음", goods));
+            return;
+        }
         int due = CampaignWorld.RoadPostingTick(shipment);
         int hours = Math.Max(0, (due - world.Tick + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
         string where = world.OnTheRoad(shipment) ? Loc.F("{0}에서 오는 중", run.RegionName(shipment.From))
             : Loc.T("도착, 장부 처리 대기");
-        _deliveryLabel.Text = Loc.F("다음 입고, {0} {1}짐, {2}, 약 {3}시간", goods, shipment.Units, where, hours);
+        string estimate = Loc.F("다음 입고, {0} {1}짐, {2}, 약 {3}시간", goods, shipment.Units, where, hours);
+        if (work is { Shortage: > 0 } need)
+        {
+            long remaining = need.Shortage - shipment.Units * 1000L;
+            estimate += ", " + (remaining > 0
+                ? Loc.F("입고 뒤에도 {0} 부족 예상", CityText.MaterialQuantity(remaining))
+                : Loc.T("입고 후 하루치 확보 예상"));
+        }
+        ShowMarketDeliveryLabel(estimate);
+    }
+
+    private void ShowMarketDeliveryLabel(string text)
+    {
+        _deliveryLabel!.Text = text;
+        _delivery!.TooltipText = text;
     }
 
     private void ActOnMarketDelivery()
