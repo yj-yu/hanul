@@ -135,6 +135,8 @@ public partial class FieldView : Control
     /// <summary>Raised when the hero asks for the journal (U).</summary>
     public event Action? JournalWanted;
 
+    internal Func<int, bool>? OpenFieldRoadPlan { get; set; }
+
     public bool Active { get; private set; }
 
     /// <summary>Screenshot tooling: draw every place of the region as if found (the hero's knowledge is untouched).</summary>
@@ -516,8 +518,7 @@ public partial class FieldView : Control
                 // On an active way, endpoint names mark the route. The journey continues underneath them.
                 if (!OnWay)
                 {
-                    _resuming = false;
-                    WalkToFieldPoint(taggedExit.Point, () => Depart(taggedExit), approach: true);
+                    ApproachExit(taggedExit);
                 }
                 return;
             }
@@ -550,7 +551,7 @@ public partial class FieldView : Control
                     && anchor.DistanceSquaredTo(click.Position) < 13f * 13f;
                 if (clickedBoat || exit.Point.DistanceTo(at) < 18)
                 {
-                    WalkToFieldPoint(exit.Point, () => Depart(exit), approach: true);
+                    ApproachExit(exit);
                     return;
                 }
             }
@@ -745,9 +746,7 @@ public partial class FieldView : Control
         _mud.Clear();
         _leavings.Clear();
         _region = region;
-        _exits.Clear();
-        _drawnExitTags.Clear();
-        _sites.Clear();
+        ClearFieldPlaces();
         _waterfallSites.Clear();
         _decor.Clear();
         _flatDecorationDrawers = Array.Empty<Action>();
@@ -1468,10 +1467,7 @@ public partial class FieldView : Control
         }
         else if (_nearExit is { } exit)
         {
-            CampaignWorld world = _run!.World;
-            text = _run.Hero is { } hero && !CanCrossSeasonalExit(world, hero, exit.Region)
-                ? CampaignScene.SeasonalCrossingNotice(world, _region, exit.Region)
-                : Loc.F("E {0}(으)로 떠난다", _run.RegionName(exit.Region));
+            text = FieldExitPrompt(exit);
         }
         else if (_nearGate)
         {
@@ -1758,52 +1754,6 @@ public partial class FieldView : Control
             OpenHunt();
         }
     }
-
-    private void Depart(Exit exit)
-    {
-        if (_run?.Hero is not { } hero)
-        {
-            return;
-        }
-
-        CampaignWorld world = _run.World;
-        if (!CanCrossSeasonalExit(world, hero, exit.Region))
-        {
-            Toast(CampaignScene.SeasonalCrossingNotice(world, _region, exit.Region));
-            return;
-        }
-
-        if (hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true })
-        {
-            _run.March(hero.Army, world.RegionData(exit.Region).Id);
-            Toast(Loc.F("무리를 이끌고 {0}(으)로 행군한다", _run.RegionName(exit.Region)));
-            return;
-        }
-
-        switch (world.TravelObstacle(hero, exit.Region))
-        {
-            case null:
-                if (world.QuoteRoadDeparture(hero, exit.Region, cliffPath: true) is not null)
-                {
-                    OpenShoreDeparture(exit);
-                    break;
-                }
-
-                _run.Travel(exit.Region);
-                Toast(Loc.F("{0}(으)로 길을 잡는다, {1}시간", _run.RegionName(exit.Region), Math.Max(1, world.TravelTicks(_region, exit.Region) / CampaignWorld.TicksPerHour)));
-                GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
-                break;
-            default:
-                Toast(Loc.T("지금은 길을 떠날 수 없다"));
-                break;
-        }
-    }
-
-    private bool CanCrossSeasonalExit(CampaignWorld world, Character hero, int destination) =>
-        world.SeasonalCrossingSeason(_region, destination) is null
-        || (hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true } band
-            ? world.CanMarchSeasonalCrossing(band, _region, destination)
-            : world.CanCompleteSeasonalCrossing(_region, destination, world.Tick, world.RideTicks(hero, _region, destination)));
 
     private void Search()
     {
@@ -2465,7 +2415,10 @@ public partial class FieldView : Control
         foreach (var candidate in _exitTagCandidates)
         {
             Exit exit = candidate.Exit;
-            Rect2 anchor = ExitTag(exit, FieldPoint(exit.Point, offset));
+            bool seasonClosed = !OnWay && _run is { Hero: { } hero } run
+                && run.World.SeasonalCrossingSeason(_region, exit.Region) is not null
+                && ExitObstacle(run, hero, exit.Region) == "seasonal_crossing";
+            Rect2 anchor = ExitTag(exit, FieldPoint(exit.Point, offset), seasonClosed);
             if (!PlaceExitTag(anchor, top, clock, notice, out Rect2 bounds))
             {
                 continue;
@@ -2475,7 +2428,8 @@ public partial class FieldView : Control
             StyleBoxFlat surface = near
                 ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
                 : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
-            DrawFieldTag(exit.Caption!, bounds, near ? UiPalette.GoldHi : UiPalette.Cream, surface);
+            Color tint = seasonClosed ? UiPalette.Muted : near ? UiPalette.GoldHi : UiPalette.Cream;
+            DrawFieldTag(exit.Caption!, bounds, tint, surface);
             _drawnExitTags.Add((exit, bounds));
         }
     }
@@ -2545,13 +2499,18 @@ public partial class FieldView : Control
 
     private bool ExitInView(Exit exit) => !SpatialActive || InView(exit.Point, 12f);
 
-    private Rect2 ExitTag(Exit exit, Vector2 at)
+    private Rect2 ExitTag(Exit exit, Vector2 at, bool seasonClosed)
     {
         string language = Loc.Language;
-        if (exit.Caption is not { } caption || caption.Language != language)
+        string name = _run!.RegionName(exit.Region);
+        if (seasonClosed)
+        {
+            name = Loc.F("{0} (계절길 닫힘)", name);
+        }
+        if (exit.Caption is not { } caption || caption.Language != language || caption.Text != name)
         {
             exit.Caption?.Line.Dispose();
-            exit.Caption = caption = ShapeFieldCaption(_run!.RegionName(exit.Region), language, PixelFont.Title, UiTheme.JourneyWaymarkSize);
+            exit.Caption = caption = ShapeFieldCaption(name, language, PixelFont.Title, UiTheme.JourneyWaymarkSize);
         }
         return FieldTagBounds(caption, at - new Vector2(0f, 22f));
     }

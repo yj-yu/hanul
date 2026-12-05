@@ -275,7 +275,7 @@ public partial class PeoplePanel
         entry.AddChild(pin);
     }
 
-    private static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
+    internal static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
     {
         string date = run.DayOf(departure);
         int days = departure / CampaignWorld.TicksPerDay - run.World.Day;

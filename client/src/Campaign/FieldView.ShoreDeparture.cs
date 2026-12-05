@@ -8,7 +8,7 @@ public partial class FieldView
 {
     private DoorCard? _shoreDepartureCard;
 
-    private bool ShoreDepartureOpen => _shoreDepartureCard is { IsOpen: true };
+    internal bool ShoreDepartureOpen => _shoreDepartureCard is { IsOpen: true };
 
     private void OpenShoreDeparture(Exit exit)
     {
@@ -31,14 +31,12 @@ public partial class FieldView
     {
         CampaignRun run = _run!;
         CampaignWorld world = run.World;
-        Character hero = run.Hero!;
         string destination = run.RegionName(exit.Region);
         string title = Loc.F("{0} 방면, 해안길", destination);
         string body = Loc.T("해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.");
-        RoadDepartureQuote? shore = world.QuoteRoadDeparture(hero, exit.Region);
-        RoadDepartureQuote? cliff = world.QuoteRoadDeparture(hero, exit.Region, cliffPath: true);
-        string? offShore = world.IsHighTide(world.Tick) ? Loc.T("만조에 해안길이 잠겼다") : null;
-        if (shore is not { } straight || cliff is not { } detour || hero.Region != _region)
+        if (run.Hero is not { IsAlive: true } hero || ExitObstacle(run, hero, exit.Region) is not null
+            || world.QuoteRoadDeparture(hero, exit.Region) is not { } straight
+            || world.QuoteRoadDeparture(hero, exit.Region, cliffPath: true) is not { } detour)
         {
             return (title, Loc.T("지금은 길을 떠날 수 없다"), new[]
             {
@@ -46,15 +44,28 @@ public partial class FieldView
             });
         }
 
-        int way = world.WayBetween(_region, exit.Region);
-        bool floods = world.FloodOvertakes(world.Ways[way], world.Tick, world.Tick + straight.TravelTicks);
-        return (title, body, new[]
+        var choices = new List<DoorChoice>();
+        bool high = world.IsHighTide(world.Tick);
+        if (high)
         {
-            new DoorChoice(Loc.T("해안길로 간다"), offShore, () => StartShoreRide(exit, cliffPath: false),
-                QuoteText(straight, floods ? Loc.T("도중 밀물 가능") : null)),
-            new DoorChoice(Loc.T("절벽길로 돌아간다"), null, () => StartShoreRide(exit, cliffPath: true), QuoteText(detour, null)),
-            new DoorChoice(Loc.T("물러난다"), null, () => { }),
-        });
+            body = Loc.F("만조라 해안길이 잠겼다. 다음 썰물은 {0} 무렵이다.",
+                run.Clock(world.NextLowTideChange(world.Tick)));
+        }
+        else
+        {
+            int way = world.WayBetween(_region, exit.Region);
+            bool floods = world.FloodOvertakes(world.Ways[way], world.Tick, world.Tick + straight.TravelTicks);
+            choices.Add(new DoorChoice(Loc.T("해안길로 간다"), null, () => StartShoreRide(exit, cliffPath: false),
+                QuoteText(straight, floods ? Loc.T("도중 밀물 가능") : null)));
+        }
+        choices.Add(new DoorChoice(Loc.T("절벽길로 돌아간다"), null, () => StartShoreRide(exit, cliffPath: true), QuoteText(detour, null)));
+        if (high && OpenFieldRoadPlan is { } openPlan
+            && run.Explorer?.Regions[exit.Region] is { } known && known != RegionKnowledge.Unknown)
+        {
+            choices.Add(new DoorChoice(Loc.T("썰물에 떠나는 길 살피기"), null, () => openPlan(exit.Region)));
+        }
+        choices.Add(new DoorChoice(Loc.T("물러난다"), null, () => { }));
+        return (title, body, choices);
     }
 
     private static string QuoteText(RoadDepartureQuote quote, string? risk)
@@ -91,8 +102,8 @@ public partial class FieldView
         }
 
         run.Travel(exit.Region, cliffPath);
-        Toast(Loc.F("{0}(으)로 길을 잡는다, {1}시간", run.RegionName(exit.Region),
-            (quote.TravelTicks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour));
+        ApplyFieldDeparture(run);
+        Toast(Loc.F("{0} 방면으로 출발했다. 약 {1}시간 걸린다.", run.RegionName(exit.Region), JourneyHours(quote.TravelTicks)));
         GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
     }
 }

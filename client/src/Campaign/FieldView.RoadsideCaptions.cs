@@ -89,5 +89,25 @@ public partial class FieldView
         _roadsideCaptions.Clear();
     }
 
-    public override void _ExitTree() => ClearRoadsideCaptions();
+    private void ClearFieldPlaces()
+    {
+        foreach (Exit exit in _exits)
+        {
+            exit.Caption?.Line.Dispose();
+        }
+        foreach (FieldSite site in _sites)
+        {
+            site.Caption?.Line.Dispose();
+        }
+        _exits.Clear();
+        _drawnExitTags.Clear();
+        _exitTagCandidates.Clear();
+        _sites.Clear();
+    }
+
+    public override void _ExitTree()
+    {
+        ClearRoadsideCaptions();
+        ClearFieldPlaces();
+    }
 }
