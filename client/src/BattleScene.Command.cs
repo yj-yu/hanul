@@ -69,7 +69,11 @@ public partial class BattleScene
     private Button? _planFold;
     private Button? _jointAttack;
     private Button? _coveredWithdrawal;
-    private VBoxContainer? _planList;
+    private PanelContainer? _plansFlyout;
+    private ScrollContainer? _commandScroll;
+    private const float CommandColumnTop = 52f;
+    private const float CommandPanelGap = 5f;
+    private const int CommandPanelInset = 3;
     private string? _shotPlan;
     private int _shotPauseAt = -1;
     private int _shotPausedFrames = -1;
@@ -100,6 +104,8 @@ public partial class BattleScene
         EndBattleCameraDrag();
         _zoomAnchor = null;
         _overview?.Hide();
+        SetPlansOpen(false, playSound: false);
+        SetCameraAnglesOpen(false);
     }
 
     /// <summary>
@@ -108,11 +114,12 @@ public partial class BattleScene
     /// </summary>
     private Control BuildCommandColumn()
     {
-        var plate = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        plate.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 3));
+        var plate = new PanelContainer { Name = "BattleCommandColumn", MouseFilter = Control.MouseFilterEnum.Ignore };
+        plate.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", CommandPanelInset));
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 2);
-        plate.AddChild(column);
+        _commandScroll = BuildCommandScroll(column);
+        plate.AddChild(_commandScroll);
         _battleModeButton = CommandButton("battle.command", Loc.T("장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다"));
         _battleModeButton.Name = "BattleModeToggle";
         column.AddChild(_battleModeButton);
@@ -127,15 +134,15 @@ public partial class BattleScene
         column.AddChild(BuildOfficerRoster());
 
         // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
-        var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         plans.AddThemeConstantOverride("separation", 2);
         Button fold = Widgets.Button(Loc.T("작전") + "  ▸", Vector2.Zero, Vector2.Zero, small: true);
+        fold.Name = "BattlePlansToggle";
         fold.Alignment = HorizontalAlignment.Left;
         fold.CustomMinimumSize = new Vector2(0, 15);
         fold.TooltipText = Loc.T("전군에 내리는 작전을 펼친다") + "  [F1~F4]";
-        fold.Pressed += () => SetPlansOpen(!plans.Visible);
+        fold.Pressed += () => SetPlansOpen(_plansFlyout is { Visible: false });
         column.AddChild(fold);
-        column.AddChild(plans);
         foreach ((string id, string tip) in new[]
         {
             ("battle.plan.charge", "모두 가장 가까운 적에게 달려든다"),
@@ -187,30 +194,82 @@ public partial class BattleScene
         };
         plans.AddChild(_coveredWithdrawal);
         _planFold = fold;
-        _planList = plans;
-        plate.ResetSize();
-        Vector2 size = plate.GetCombinedMinimumSize();
-        plate.Position = new Vector2(640 - 3 - size.X, 52);
+        _plansFlyout = BuildCommandFlyout("BattlePlans", plans);
         _commandPlate = plate;
         return plate;
     }
 
     /// <summary>Opens or folds the stratagem list under the 작전 button.</summary>
-    private void SetPlansOpen(bool open)
+    private void SetPlansOpen(bool open, bool playSound = true)
     {
-        if (_planList is null || _planFold is null)
+        if (_plansFlyout is null || _planFold is null || _plansFlyout.Visible == open)
         {
             return;
         }
 
-        _planList.Visible = open;
+        if (open)
+            SetCameraAnglesOpen(false);
+        _plansFlyout.Visible = open;
         _planFold.Text = Loc.T("작전") + (open ? "  ▾" : "  ▸");
         if (open)
         {
-            UiFx.PopIn(_planList);
+            PositionCommandFlyout(_plansFlyout, _planFold);
+            UiFx.PopIn(_plansFlyout);
         }
 
-        GameAudio.Play("tick_001", -12f, 40);
+        if (playSound)
+            GameAudio.Play("tick_001", -12f, 40);
+    }
+
+    private PanelContainer BuildCommandFlyout(string name, Control contents)
+    {
+        var panel = new PanelContainer { Name = name, MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
+        panel.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", CommandPanelInset));
+        panel.AddChild(BuildCommandScroll(contents));
+        _help!.AddChild(panel);
+        return panel;
+    }
+
+    private void PositionCommandFlyout(PanelContainer panel, Control trigger)
+    {
+        if (_commandPlate is null || _orderPlate is null)
+            return;
+
+        float right = _commandPlate.Position.X - CommandPanelGap;
+        if (_overview is { Visible: true })
+            right -= BattleOverview.Width + CommandPanelGap;
+        float bottom = _orderReviewPlate is { Visible: true } review
+            ? review.Position.Y : _orderPlate.Position.Y;
+        ResizeCommandScroll(panel.GetChild<ScrollContainer>(0), bottom);
+        Vector2 size = panel.GetCombinedMinimumSize();
+        panel.Size = size;
+        float top = Mathf.Clamp(trigger.GlobalPosition.Y - _help!.GlobalPosition.Y,
+            CommandColumnTop, Mathf.Max(CommandColumnTop, bottom - size.Y - CommandPanelGap));
+        panel.Position = new Vector2(Mathf.Max(4f, right - size.X), top);
+    }
+
+    private static ScrollContainer BuildCommandScroll(Control contents)
+    {
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+            FollowFocus = true,
+        };
+        Widgets.StyleVerticalScroll(scroll);
+        contents.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        scroll.AddChild(contents);
+        return scroll;
+    }
+
+    private static void ResizeCommandScroll(ScrollContainer scroll, float bottom)
+    {
+        Vector2 contents = scroll.GetChild<Control>(0).GetCombinedMinimumSize();
+        float room = Mathf.Max(17f, bottom - CommandColumnTop - 2f * CommandPanelInset - CommandPanelGap);
+        float scrollbar = contents.Y > room ? Widgets.VerticalScrollbarWidth : 0f;
+        var size = new Vector2(contents.X + scrollbar, Mathf.Min(contents.Y, room));
+        if (scroll.CustomMinimumSize != size)
+            scroll.CustomMinimumSize = size;
     }
 
     private static Button CommandButton(string id, string tip)
@@ -275,10 +334,15 @@ public partial class BattleScene
             mode.Modulate = _commandMode ? UiPalette.GoldHi : Colors.White;
         }
 
+        ResizeCommandScroll(_commandScroll!, _orderPlate?.Position.Y ?? 357f);
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
         _commandPlate.Size = size;
-        _commandPlate.Position = new Vector2(640 - 3 - size.X, 52);
+        _commandPlate.Position = new Vector2(640 - 3 - size.X, CommandColumnTop);
         PositionOrderReview();
+        if (_plansFlyout is { Visible: true } plans)
+            PositionCommandFlyout(plans, _planFold!);
+        if (_cameraAngles is { Visible: true } angles)
+            PositionCommandFlyout(angles, _cameraAngleButton!);
         _commandPlate.Modulate = new Color(1f, 1f, 1f, _commandMode ? 1f : 0.78f);
     }
 

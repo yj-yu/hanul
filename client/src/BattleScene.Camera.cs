@@ -28,7 +28,7 @@ public partial class BattleScene
     private Button? _selectedSquadCameraButton;
     private Vector2 _inspectionLookAt;
     private double _inspectionLookLeft;
-    private VBoxContainer? _cameraAngles;
+    private PanelContainer? _cameraAngles;
     private HSlider? _pitchSlider;
     private HSlider? _yawSlider;
     private Label? _pitchValue;
@@ -79,20 +79,21 @@ public partial class BattleScene
             string tip = Loc.T("전술 시점, 낮은 시점, 기본 시점을 전환합니다.") + System.Environment.NewLine + keys
                 + System.Environment.NewLine + Loc.T("휠 버튼을 누르고 드래그하면 시점이 돌아갑니다. Shift를 함께 누르면 카메라가 이동합니다.");
             _cameraAngleButton = HotkeyButtons.Make(string.Empty);
+            _cameraAngleButton.Name = "BattleCameraAnglesToggle";
             _cameraAngleButton.Alignment = HorizontalAlignment.Left;
             _cameraAngleButton.TooltipText = Loc.T("카메라 시점") + System.Environment.NewLine + tip;
             _cameraAngleButton.Pressed += () => SetCameraAnglesOpen(_cameraAngles is { Visible: false });
             controls.AddChild(_cameraAngleButton);
-            controls.AddChild(BuildCameraAngles());
+            BuildCameraAngles();
             UpdateAngleButton();
         }
 
         return controls;
     }
 
-    private Control BuildCameraAngles()
+    private void BuildCameraAngles()
     {
-        var panel = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+        var panel = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         panel.AddThemeConstantOverride("separation", 3);
         (_yawSlider, _yawValue) = Row(-BattleRelief.MaxYaw, BattleRelief.MaxYaw,
             value => AdjustView(WrapBattleYaw((float)value - _viewYawTarget), 0f));
@@ -106,8 +107,7 @@ public partial class BattleScene
         panel.AddChild(presets);
         panel.AddChild(CommandButton("battle.camera_reset", Loc.T("전장의 기본 회전과 기울기로 돌아갑니다.")));
         panel.AddChild(Widgets.Text(Loc.T("휠 드래그로 시점 조절"), TextStyle.Small, Vector2.Zero, color: UiPalette.Muted));
-        _cameraAngles = panel;
-        return panel;
+        _cameraAngles = BuildCommandFlyout("BattleCameraAngles", panel);
 
         void AddPreset(string caption, float pitch)
         {
@@ -145,10 +145,14 @@ public partial class BattleScene
     {
         if (_cameraAngles is { } panel)
         {
+            if (open)
+                SetPlansOpen(false, playSound: false);
             panel.Visible = open;
             if (_cameraAngleButton is { } button)
             {
                 button.Text = Loc.F("시점 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
+                if (open)
+                    PositionCommandFlyout(panel, button);
             }
         }
     }
