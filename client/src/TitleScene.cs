@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Godot;
+using Hanul.Client.Story;
 using Hanul.Client.Ui;
 using Hanul.Sim.Content;
 
@@ -13,7 +14,8 @@ namespace Hanul.Client;
 /// </summary>
 public partial class TitleScene : Node2D
 {
-    private const string KeyArtPath = "res://assets/keyart/title_keyart_960.png";
+    private const string ArtRoot = "res://assets/keyart/";
+    private static readonly string[] OpeningArt = [KeyArt.Stars, KeyArt.Eclipse, KeyArt.Road];
     private const int Width = 640;
     private const int Height = 360;
 
@@ -130,7 +132,8 @@ public partial class TitleScene : Node2D
         _layer = layer;
         AddChild(layer);
 
-        ImageTexture? art = LoadPng(KeyArtPath);
+        bool showIntro = (_screenshotPath is null || _forceIntro) && !_introPlayed && !_reopenSettings;
+        ImageTexture? art = KeyArt.Load(KeyArt.Title) ?? KeyArt.Load(ArtRoot + "title_keyart_960.png");
         if (art is not null)
         {
             var picture = new TextureRect
@@ -138,14 +141,18 @@ public partial class TitleScene : Node2D
                 Texture = art,
                 Position = Vector2.Zero,
                 Size = new Vector2(Width, Height),
-                StretchMode = TextureRect.StretchModeEnum.Scale,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
                 PivotOffset = new Vector2(Width / 2f, Height / 2f),
             };
             layer.AddChild(picture);
-            // A slow push-in keeps the painting alive while the menu waits.
-            picture.CreateTween().TweenProperty(picture, "scale", new Vector2(1.06f, 1.06f), 45.0).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+            if (!UiFx.Still && !GameOptions.LowGraphics)
+            {
+                picture.CreateTween().TweenProperty(picture, "scale", Vector2.One * 1.035f, 38.0)
+                    .SetTrans(Tween.TransitionType.Sine);
+            }
         }
         else
         {
@@ -153,9 +160,13 @@ public partial class TitleScene : Node2D
         }
 
         // Soft gradients instead of a hard band: the bottom and the left darken so the logo and the menu read.
-        layer.AddChild(Shade(new Vector2(0, Height - 190), new Vector2(Width, 190), vertical: true, 0.95f));
-        layer.AddChild(Shade(Vector2.Zero, new Vector2(320, Height), vertical: false, 0.7f));
-        layer.AddChild(Embers());
+        layer.AddChild(Shade(new Vector2(0, Height - 102), new Vector2(Width, 102), vertical: true, 0.86f));
+        layer.AddChild(Shade(Vector2.Zero, new Vector2(302, Height), vertical: false, 0.78f));
+        layer.AddChild(Shade(new Vector2(380, 0), new Vector2(260, Height), vertical: false, 0.88f, reverse: true));
+        if (!UiFx.Still && !GameOptions.LowGraphics)
+        {
+            layer.AddChild(Embers());
+        }
 
         Control logo = BuildLogo();
         layer.AddChild(logo);
@@ -185,11 +196,12 @@ public partial class TitleScene : Node2D
         _entries.Add((Loc.T("세계관"), "book", Entry.World));
         _entries.Add((Loc.T("설정"), "star", Entry.Settings));
         _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
-        int top = Height - 34 - _entries.Count * 28;
+        const int entrySpacing = 33;
+        int top = Height - 61 - (_entries.Count - 1) * entrySpacing;
         for (int i = 0; i < _entries.Count; i++)
         {
             int index = i;
-            Button button = Widgets.Button(_entries[i].Label, new Vector2(Width - 176, top + i * 28), new Vector2(150, 22), primary: i == 0, icon: _entries[i].Icon);
+            Button button = Widgets.Button(_entries[i].Label, new Vector2(Width - 176, top + i * entrySpacing), new Vector2(150, 22), primary: i == 0, icon: _entries[i].Icon);
             button.Alignment = HorizontalAlignment.Left;
             button.MouseEntered += () => Select(index);
             button.Pressed += () => Activate(index);
@@ -210,13 +222,13 @@ public partial class TitleScene : Node2D
         _hint = hints;
         _menuItems.Add(hints);
 
-        var credit = Widgets.Text($"v{ProjectSettings.GetSetting("application/config/version")}, " + Loc.T("시안, 그림과 음악은 생성 초안"), TextStyle.Overlay, new Vector2(Width - 338, 6), new Vector2(330, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
+        var credit = Widgets.Text($"v{ProjectSettings.GetSetting("application/config/version")}", TextStyle.Overlay, new Vector2(Width - 338, 6), new Vector2(330, 12), new Color(1f, 1f, 1f, 0.6f), HorizontalAlignment.Right);
         layer.AddChild(credit);
         Select(0);
 
         _fade = new ColorRect { Color = Colors.Black, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(_fade);
-        if (_screenshotPath is null)
+        if (_screenshotPath is null && !showIntro)
         {
             Tween fadeIn = _fade.CreateTween();
             fadeIn.TweenInterval(0.15);
@@ -230,7 +242,7 @@ public partial class TitleScene : Node2D
 
         GameAudio.Attach(this);
         GameAudio.PlayMusic("title_theme", -8f);
-        if ((_screenshotPath is null || _forceIntro) && !_introPlayed && !_reopenSettings)
+        if (showIntro)
         {
             _introPlayed = true;
             PlayIntro(layer);
@@ -671,12 +683,10 @@ public partial class TitleScene : Node2D
         rule.AddChild(new ColorRect { Position = new Vector2(0, 1), Size = new Vector2(200, 1), Color = new Color(UiPalette.GoldLo, 0.7f), MouseFilter = Control.MouseFilterEnum.Ignore });
         rule.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(201, -4), MouseFilter = Control.MouseFilterEnum.Ignore });
         logo.AddChild(rule);
-        logo.AddChild(Widgets.Text(Loc.T("하늘을 꿰는 축, 천추"), TextStyle.Heading, new Vector2(2, ruleY + 9), color: UiPalette.Cream));
-        logo.AddChild(Widgets.Text(Loc.T("하늘 아래 일곱 나라, 여덟 겨레"), TextStyle.Small, new Vector2(2, ruleY + 27), color: UiPalette.CreamLo));
         if (Demo.Active)
         {
             PanelContainer demo = Widgets.Chip("chip_gold");
-            demo.Position = new Vector2(2, ruleY + 44);
+            demo.Position = new Vector2(2, ruleY + 13);
             demo.AddChild(Widgets.Text(Loc.F("체험판, 국경 전쟁 {0}일", Demo.CampaignDays), TextStyle.Small, Vector2.Zero, color: UiPalette.OnGold));
             logo.AddChild(demo);
         }
@@ -684,140 +694,106 @@ public partial class TitleScene : Node2D
         return logo;
     }
 
-    /// <summary>
-    /// The prologue: three lines fade in and out over ink and embers, then the painting and the logo rise.
-    /// Any key or click skips straight to the menu.
-    /// </summary>
-    /// <summary>
-    /// A prologue panel (1-3) at the size closest to the window, cover-fitted to the screen; null when the art is
-    /// missing so the prologue falls back to words on black.
-    /// </summary>
-    private static TextureRect? ProloguePanel(int index)
-    {
-        int window = DisplayServer.GetName() == "headless" ? 1280 : DisplayServer.WindowGetSize().X;
-        int width = window >= 1100 ? 1280 : window >= 800 ? 960 : 640;
-        string path = $"res://assets/story/prologue_{index}_{width}.png";
-        if (!Godot.FileAccess.FileExists(path))
-        {
-            return null;
-        }
-
-        var image = new Image();
-        if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) != Error.Ok)
-        {
-            return null;
-        }
-
-        return new TextureRect
-        {
-            Texture = ImageTexture.CreateFromImage(image),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            Size = new Vector2(Width, Height),
-            PivotOffset = new Vector2(Width / 2f, Height / 2f),
-            ClipContents = true,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-    }
-
     private void PlayIntro(CanvasLayer layer)
     {
         foreach (Control item in _menuItems)
         {
-            item.Modulate = new Color(1f, 1f, 1f, 0f);
+            item.Hide();
         }
-
-        if (_logo is not null)
-        {
-            _logo.Modulate = new Color(1f, 1f, 1f, 0f);
-        }
+        _logo?.Hide();
 
         var curtain = new ColorRect { Color = UiPalette.Void, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var artStack = new Control { Size = curtain.Size, ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(curtain);
-        CpuParticles2D embers = Embers();
-        curtain.AddChild(embers);
-        string[] lines = { Loc.T("하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다."), Loc.T("삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다."), Loc.T("난세 24년. 조각을 쥔 자가 하늘을 묶는다.") };
-        Tween tween = curtain.CreateTween();
-        tween.TweenInterval(0.6);
+        curtain.AddChild(artStack);
+        curtain.AddChild(Shade(new Vector2(0, 220), new Vector2(Width, 140), vertical: true, 0.95f));
+
+        Label skip = Widgets.Text("Esc  " + Loc.T("건너뛰기"), TextStyle.Small,
+            new Vector2(Width - 152, Height - 22), new Vector2(128, 14), UiPalette.CreamLo, HorizontalAlignment.Right);
+        skip.MouseFilter = Control.MouseFilterEnum.Ignore;
+        curtain.AddChild(skip);
+
+        string[] lines =
+        [
+            Loc.T("하늘이 아홉 별을 떨어뜨리자, 땅 밑으로 맥이 흐르기 시작했다."),
+            Loc.T("삼백 년 동안 맥을 묶어 온 천추가 검은 달이 뜬 밤 일곱 조각으로 깨졌다."),
+            Loc.T("난세 24년. 조각을 쥔 자가 하늘을 묶는다."),
+        ];
+        Tween tween = curtain.CreateTween().SetParallel();
+        Control? previous = null;
+        double start = 0.20;
+        const double Cut = 0.68;
         for (int i = 0; i < lines.Length; i++)
         {
-            // Each line has its painted panel behind it: it fades up with a slow push-in, and a dark band under the
-            // words keeps them readable on any picture.
-            TextureRect? panel = ProloguePanel(i + 1);
-            float textY = panel is null ? Height / 2f - 14 : Height - 74;
-            if (panel is not null)
-            {
-                panel.Modulate = new Color(1f, 1f, 1f, 0f);
-                curtain.AddChild(panel);
-                var band = new TextureRect
+            Texture2D? texture = KeyArt.Load(OpeningArt[i])
+                ?? KeyArt.Load($"res://assets/story/prologue_{i + 1}_960.png");
+            Control panel = texture is null
+                ? new ColorRect { Color = UiPalette.Void }
+                : new TextureRect
                 {
-                    Texture = new GradientTexture2D
-                    {
-                        Gradient = new Gradient { Colors = new[] { new Color(UiPalette.Void, 0f), new Color(UiPalette.Void, 0.85f) }, Offsets = new[] { 0f, 1f } },
-                        FillFrom = new Vector2(0, 0),
-                        FillTo = new Vector2(0, 1),
-                        Width = 4,
-                        Height = 64,
-                    },
-                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                    StretchMode = TextureRect.StretchModeEnum.Scale,
-                    Position = new Vector2(0, Height - 120),
-                    Size = new Vector2(Width, 120),
-                    MouseFilter = Control.MouseFilterEnum.Ignore,
+                    Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+                    TextureFilter = CanvasItem.TextureFilterEnum.Linear,
                 };
-                panel.AddChild(band);
-            }
+            panel.Size = curtain.Size;
+            panel.PivotOffset = curtain.Size * 0.5f;
+            panel.MouseFilter = Control.MouseFilterEnum.Ignore;
+            panel.Modulate = Colors.Transparent;
+            artStack.AddChild(panel);
 
-            Label text = Widgets.Text(lines[i], TextStyle.Title, new Vector2(70, textY), new Vector2(Width - 140, 40), UiPalette.Cream, HorizontalAlignment.Center);
-            text.AddThemeFontSizeOverride("font_size", 14);
-            text.AddThemeConstantOverride("outline_size", 3);
-            text.AddThemeColorOverride("font_outline_color", new Color(UiPalette.Void, 0.8f));
-            text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            text.Modulate = new Color(1f, 1f, 1f, 0f);
-            curtain.AddChild(text);
-            if (panel is not null)
-            {
-                tween.TweenProperty(panel, "modulate:a", 1f, 1.1).SetTrans(Tween.TransitionType.Sine);
-                tween.Parallel().TweenProperty(panel, "scale", new Vector2(1.06f, 1.06f), 5.6).From(Vector2.One).SetTrans(Tween.TransitionType.Sine);
-                tween.Parallel().TweenProperty(text, "modulate:a", 1f, 0.9).SetDelay(0.5).SetTrans(Tween.TransitionType.Sine);
-            }
-            else
-            {
-                tween.TweenProperty(text, "modulate:a", 1f, 0.9).SetTrans(Tween.TransitionType.Sine);
-            }
+            Label caption = Widgets.Text(lines[i], TextStyle.Title, new Vector2(78, 267),
+                new Vector2(Width - 156, 46), UiPalette.Cream, HorizontalAlignment.Center);
+            caption.AddThemeFontSizeOverride("font_size", 16);
+            caption.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            caption.VerticalAlignment = VerticalAlignment.Center;
+            caption.MouseFilter = Control.MouseFilterEnum.Ignore;
+            caption.Modulate = Colors.Transparent;
+            curtain.AddChild(caption);
 
-            tween.Parallel().TweenProperty(text, "position:y", textY - 6, 3.0).From(textY + 2);
-            tween.TweenInterval(panel is null ? 1.8 : 2.6);
-            tween.TweenProperty(text, "modulate:a", 0f, 0.6);
-            if (panel is not null)
+            // Keep the preceding shot opaque until the incoming plate covers it.
+            double duration = Math.Clamp(lines[i].Length / (Loc.IsEnglish ? 22.0 : 13.0) + 0.85, 3.2, 5.4);
+            tween.TweenProperty(panel, "modulate", Colors.White, Cut).SetDelay(start).SetTrans(Tween.TransitionType.Sine);
+            if (!GameOptions.LowGraphics)
             {
-                tween.Parallel().TweenProperty(panel, "modulate:a", 0f, 0.8);
+                tween.TweenProperty(panel, "scale", Vector2.One * 1.045f, duration).SetDelay(start)
+                    .SetTrans(Tween.TransitionType.Sine);
             }
+            tween.TweenProperty(caption, "modulate", Colors.White, 0.30).SetDelay(start + 0.34);
+            tween.TweenProperty(caption, "modulate", Colors.Transparent, 0.28).From(Colors.White).SetDelay(start + duration - 0.32);
+            if (previous is { } old)
+            {
+                tween.TweenCallback(Callable.From(old.Hide)).SetDelay(start + Cut);
+            }
+            previous = panel;
+            start += duration;
         }
 
-        curtain.MoveChild(embers, -1);
-        tween.TweenProperty(curtain, "color:a", 0f, 1.6).SetTrans(Tween.TransitionType.Sine);
-        tween.TweenCallback(Callable.From(SkipIntro));
+        tween.TweenCallback(Callable.From(() => Reveal(quick: false))).SetDelay(start);
+        tween.Chain().TweenProperty(curtain, "modulate:a", 0f, 0.65).SetTrans(Tween.TransitionType.Sine);
+        tween.Chain().TweenCallback(Callable.From(EndIntro));
         _intro = curtain;
         _introTween = tween;
         if (_fade is not null)
         {
-            _fade.Color = new Color(0f, 0f, 0f, 0f);
             layer.MoveChild(_fade, -1);
         }
     }
 
     private void SkipIntro()
     {
-        if (_intro is null)
-        {
-            return;
-        }
-
         _introTween?.Kill();
-        _intro.QueueFree();
+        EndIntro();
+        if (_logo is { Visible: false })
+        {
+            Reveal(quick: true);
+        }
+    }
+
+    private void EndIntro()
+    {
+        _intro?.QueueFree();
         _intro = null;
-        Reveal(quick: false);
+        _introTween = null;
     }
 
     /// <summary>Brings the logo and the menu in: the name settles from a little larger, the rule draws out, the buttons slide.</summary>
@@ -825,6 +801,7 @@ public partial class TitleScene : Node2D
     {
         if (_logo is not null)
         {
+            _logo.Show();
             if (UiFx.Still || quick)
             {
                 _logo.Modulate = Colors.White;
@@ -852,8 +829,9 @@ public partial class TitleScene : Node2D
         for (int i = 0; i < _menuItems.Count; i++)
         {
             Control item = _menuItems[i];
+            item.Show();
             item.Modulate = Colors.White;
-            UiFx.SlideIn(item, new Vector2(24, 0), (quick ? 0.4 : 0.9) + i * 0.08, 0.4);
+            UiFx.SlideIn(item, new Vector2(11, 0), (quick ? 0.04 : 0.25) + i * 0.04, 0.28);
         }
     }
 
@@ -950,7 +928,7 @@ void fragment() {
     private int IndexOf(Entry action) => Math.Max(0, _entries.FindIndex(e => e.Action == action));
 
     /// <summary>A gradient from clear to the ink colour, downwards or to the right.</summary>
-    private static TextureRect Shade(Vector2 position, Vector2 size, bool vertical, float strength)
+    private static TextureRect Shade(Vector2 position, Vector2 size, bool vertical, float strength, bool reverse = false)
     {
         var gradient = new Gradient();
         Color ink = UiPalette.Void;
@@ -961,8 +939,8 @@ void fragment() {
         }
         else
         {
-            gradient.SetColor(0, new Color(ink, strength));
-            gradient.SetColor(1, new Color(ink, 0f));
+            gradient.SetColor(0, new Color(ink, reverse ? 0f : strength));
+            gradient.SetColor(1, new Color(ink, reverse ? strength : 0f));
         }
 
         var texture = new GradientTexture2D
@@ -1011,22 +989,4 @@ void fragment() {
         };
     }
 
-    private static ImageTexture? LoadPng(string path)
-    {
-        if (!Godot.FileAccess.FileExists(path))
-        {
-            GD.PushWarning($"Missing key art {path}");
-            return null;
-        }
-
-        var image = new Image();
-        Error error = image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path));
-        if (error != Error.Ok)
-        {
-            GD.PushError($"Could not decode key art {path}: {error}");
-            return null;
-        }
-
-        return ImageTexture.CreateFromImage(image);
-    }
 }
