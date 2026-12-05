@@ -213,7 +213,6 @@ A 대상: {0}  ({1}/{2}),A Target: {0}  ({1}/{2})
 A 대상: 지금 노릴 만한 상대가 없다,A Target: no one worth aiming at right now
 A 만들 사람: {0},A Maker: {0}
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
-"D 선전포고  /  P 화친 제의 (Shift: 은 200 얹어서)  /  R 조공 요구  /  L 할양 요구  /  A 동맹 제의  /  B 동맹 파기  /  G 은 100 선물  /  Y/N 받은 제안에 답하기  /  전쟁은 휴전이 막고, 공격받은 쪽의 동맹이 참전한다  /  Tab 다음 쪽","D declare war  /  P offer peace (Shift: add 200 silver)  /  R demand tribute  /  L demand land  /  A propose alliance  /  B break alliance  /  G gift 100 silver  /  Y/N answer an offer  /  a truce blocks war, and the attacked side's allies join in  /  Tab next page"
 "E {0}, {1}시간","E {0}, {1} h"
 E {0} 쫓는다,E stalk the {0}
 E {0}(으)로 떠난다,E set out for {0}
@@ -270,7 +269,6 @@ P 순례 (은 {0}),P pilgrimage ({0} silver)
 Q로 내 장수의 능력과 소지품을 살핀다,Press Q to look over your hero's skills and belongings
 R 다시 길을 간다,R walk on
 여행 진행 {0}%,Journey progress {0}%
-"R 조공 은 {0}: {1}, L {2} 할양: {3}","R tribute of {0} silver: {1}, L cede {2}: {3}"
 R 큰 제례  /  ↑↓ 성지 고르기  /  P 순례  /  H 성전 선포  /  A 속죄  /  M 창세 이야기  /  B 깨진 밤의 기록  /  Tab 다음 쪽,R great rite  /  ↑↓ choose a holy site  /  P pilgrimage  /  H holy war  /  A atone  /  M creation story  /  B record of the breaking  /  Tab next page
 R 큰 제례를 올릴 수 있다 (은 {0}),R to hold a great rite ({0} silver)
 R 폭로,R expose
@@ -761,7 +759,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 다스림,Governs {0}
 {0} 덮어쓰기? 다시 누르면 저장,Overwrite {0}? Press again to confirm
 {0} 도감에 새 이야기: {1} ({2}),{0} New in the codex: {1} ({2})
-{0} 동맹이 아니다,Not allied with {0}
 "{0} 뒤를 맡겼다, 내가 쓰러지면 이야기는 이 사람에게로 이어진다","Named {0} successor, if you fall, the story passes to them"
 {0} 든 고을,Struck by {0}
 {0} 땅 {1}곳,{1} {0} regions
@@ -793,7 +790,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "{0} 산으로 들어간다, 모든 궁정이 이를 기억한다 (사면금은 은 {1}부터)","{0} goes to the hills, every court will remember it (pardon from {1} silver)"
 {0} 상단을 {1}까지 무사히 데려다주고 은 {2}을 받았다,{0} Saw the caravan safe to {1} and was paid {2} silver
 {0} 상단의 호위를 맡아 함께 길을 간다,{0} Took on guarding a caravan on the road
-"{0} 상대로 앞서 있지 않다, 조건은 이기고 있을 때만 내건다","We are not ahead against {0}, terms can only be pressed when winning"
 {0} 새 땅 {1}에 처음 발을 디뎠다 ({2}),"{0} Set foot on a new land, {1} ({2})"
 {0} 섬기기 시작했다,began serving {0}
 {0} 섬기기로 맹세했다,swore service to {0}
@@ -804,7 +800,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "{0} 시험에 떨어졌다, 열흘 뒤에 다시","Failed the {0} test, try again in ten days"
 "{0} 시험에 붙었다, 이제 {1}","Passed the {0} test, now {1}"
 "{0} 시험을 치른다, {1}시간","Sitting the {0} test, {1} hours"
-{0} 싸우고 있지 않다,Not at war with {0}
 {0} 싸움에서 이겼다,Won the battle at {0}
 {0} 아직 문을 닫고 있다 ({1}일),{0} still keeps the door shut ({1} days)
 {0} 아직 입을 열지 않는다 ({1}일),{0} still will not talk ({1} days)
@@ -837,9 +832,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "{0} 의형제로 맺었다, 급료 없이 함께 가고 어떤 앙금에도 떠나지 않는다","Swore kinship with {0}, they travel without wages and never leave over a grudge"
 {0} 이 땅에 살지 않는다,The {0} do not live in this land
 {0} 이미 다 갖췄다,{0} are already at full strength
-{0} 이미 동맹이다,Already allied with {0}
 {0} 이미 임무를 맡고 있다,{0} is already on an errand
-{0} 이미 전쟁 중이다,Already at war with {0}
 {0} 이미 혼인한 몸이다,{0} is already married
 "{0} 일과, {1}일 남음","{0}, {1} days left"
 {0} 일손을 놓았다,{0} put down their tools
@@ -889,7 +882,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 혼인했다,married {0}
 {0} 회유했다,Won {0} over
 "{0} 후계로 세운다, 계승법 {1}","Names {0} heir, Succession: {1}"
-{0} 휴전 중이다 ({1}일 남음),In a truce with {0} ({1} days left)
 "{0}%, 성공 {1}%","{0}%, success {1}%"
 {0}%: {1} / 아니면: {2},{0}%: {1} / otherwise: {2}
 "{0}({1}, 현상금 은 {2})","{0} ({1}, bounty {2} silver)"
@@ -1147,7 +1139,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "{0}일 동안, 패 {1:+0;-0;0}, 경주 {2:+0;-0;0}, 사연 {3:+0;-0;0} (은 {4})","For {0} days, cards {1:+0;-0;0}, races {2:+0;-0;0}, stories {3:+0;-0;0} ({4} silver)"
 {0}일 뒤,in {0} days
 "{0}일 뒤 {1}의 {2}: {3} 사냥 (어려움 {4}, 은 {5})","In {0} days at {2} ({1}): hunting {3} (difficulty {4}, {5} silver)"
-"{0}일 안에 Y 받아들임 / N 물리침, 조정의 판단: ","{0} days to answer: Y accept / N refuse, The court's view: "
 {0}일 안에 대화 메뉴의 '동료의 사연'으로 답할 수 있다,You can still answer within {0} days with Companion's Story in the Talk menu
 {0}일간 {1},{1} for {0} days
 {0}일마다,every {0} days
@@ -2194,7 +2185,6 @@ E {0}에게 인사한다,E Greet {0}
 목책,palisade
 목표,Target
 목표 {0},Drifting to {0}
-"목표한 땅은 이미 저쪽 손에 없다, 조공을 요구하라","The land we want is no longer theirs, demand tribute instead"
 "몰래 빠져나간다, {0}%","Slip past, {0}%"
 "밤까지 대기, {0}, {1}%","Wait for dark, {0}, {1}%"
 "밤 대기 취소, {0}","Cancel wait for dark, {0}"
@@ -2301,8 +2291,6 @@ E {0} 사냥터,E {0} hunting ground
 받아들였다,accepted
 받아들일 것이다,they would accept
 받은 제안: ,Offer received: 
-받을 만하다,worth accepting
-받을 이유가 없다,no reason to accept
 발각 {0:0.#}%/일,found {0:0.#}%/day
 발견과 명성,Discoveries and fame
 발길 따라,wanderlust
@@ -3336,7 +3324,6 @@ E 싸움터 위령비,E Battlefield memorial
 은이 모자라다,not enough silver
 은이 모자란다,Not enough silver
 은이 모자란다 ({0} 필요),Not enough silver ({0} needed)
-은이 모자란다 (선물은 100),Not enough silver (a gift is 100)
 은이 모자란다 (필요 {0}),Not enough silver (need {0})
 은이 모자란다 (한 사람에 은 {0}),Not enough silver ({0} silver a man)
 은혜 {0}일,Grateful {0}d
@@ -3822,7 +3809,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 전우,Comrade
 전쟁,War
 "전쟁 점수 {0}, 우리 목표 {1}{2}, 저쪽 목표 {3}{4}","War score {0}, our goal {1}{2}, their goal {3}{4}"
-전쟁 중인 상대와는 동맹을 맺지 못한다,You cannot ally with someone you are at war with
 전쟁 중일 때만 쓸 수 있다,Only at war
 전쟁 피로,war weariness
 {0} {1} {2}에서 우선 지정한 병과에 신병 {3}명을 배치했다,{0} {1} assigned {3} recruits to the priority unit type at {2}
@@ -5247,3 +5233,21 @@ Shift+B 최대 수량 보기,Shift+B Quote maximum
 이미 처리됐거나 기한이 지난 제안이다.,This offer has already been answered or has expired.
 아직 처리할 일이 없다.,Nothing to take care of yet.
 ↑↓ 이동 / Enter 열기,↑↓ Move / Enter Open
+"조공 은 {0}, {1}","Tribute of {0} silver, {1}"
+"{0} 할양, {1}","Cede {0}, {1}"
+{0} 석방에 은 {1} 지급,Pay {1} silver to release {0}
+은 {0} 지급,Pay {0} silver
+{0} 넘김,Cede {0}
+은 {0} 받음,Receive {0} silver
+제안 수락,Accept offer
+제안 거절,Refuse offer
+화친 청하기,Offer peace
+동맹 청하기,Propose alliance
+은 {0} 선물,Gift {0} silver
+은 {0}을 얹어 화친 청하기,Peace with {0} silver
+지금은 이 외교 명령을 내릴 수 없다.,This diplomatic action is unavailable.
+수락하려면 은 {0}이 더 필요하다.,You need {0} more silver to accept.
+상황이 바뀌어 이 제안을 받아들일 수 없다.,"Circumstances have changed, and this offer can no longer be accepted."
+외교 명령을 접수했다. 시간이 흐르면 처리된다.,Diplomatic order queued. It will take effect when time resumes.
+받음 {0}건,Received {0}
+보냄 {0}건,Sent {0}
