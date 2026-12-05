@@ -32,6 +32,8 @@ Youngjae (`yj-yu`) directs; Claude builds. 이 폴더 하나와 저장소의 `CL
 
 ## Resuming in a new session
 
+- To start a fresh Codex session after each task and carry progress through files, see [the session loop](codex-session-loop.md).
+
 - Copy `memory/` into the new session's memory store if it has one, so later threads recall it.
 - Check open PRs first (`gh api repos/yj-yu/hanul/pulls?state=open`) and finish them: merge `origin/main`, run the
   failing tests, merge when CI is green.

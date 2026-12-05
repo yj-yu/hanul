@@ -106,9 +106,6 @@ ko,en
 이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
 "현재 장부, {0}","Current ledger, {0}"
 새로 선 건물 {0}채,New buildings {0}
-"{0} 공사, {1} 부족","{0} works, short of {1}"
-"{0} 공사, 일손을 기다리는 중","{0} works, waiting for workers"
-{0} 공사 중,{0} under construction
 ", 선천 ",", inborn "
 ", 선행 ",", requires "
 ", 성공",", success"
@@ -5054,6 +5051,11 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 성문 진입 중 {0}개 부대,Squads entering the gate ({0})
 클릭하면 성문에 접근하거나 진입 중인 부대를 모두 선택합니다.,Click to select all squads approaching or entering the gate.
 성문 돌파 부대 {0}개 선택,Gate assault squads selected ({0})
+클릭하면 이 성벽을 우회 중인 부대를 모두 선택합니다.,Click to select all squads assigned to climb this wall.
+접근 {0}개,Approaching {0}
+대기 {0}개,Waiting {0}
+건너는 중 {0}개,Crossing {0}
+{0} 우회 부대 {1}개 선택,Squads selected for {0} ({1})
 이미 성문 돌파를 지시한 부대입니다.,Those squads already have a gate assault order.
 "{0}개 부대 이동, {1}개는 경로 없음","{0} squads moving, {1} have no route"
 절벽 가장자리에서 멈춤,March stops at the cliff edge
@@ -5503,5 +5505,10 @@ F8:전장 시점,F8:Camera angle
 방향 전환,Turn
 "이 부대의 대기 중인 행군, 정지, 추격 명령을 취소합니다.","Cancel this army's queued march, halt, and pursuit orders."
 대기 중인 부대 명령을 취소했습니다.,Queued army orders canceled.
+{0} 준공 / 기념 등불을 밝혔습니다,{0} complete / The lanterns are lit
+{0} 공사 {1}% / 일손을 기다리는 중,{0} construction {1}% / Waiting for workers
+{0} 공사 {1}% / {2} 부족,{0} construction {1}% / Short of {2}
+{0} 공사 {1}%,{0} construction {1}%
+E 건설 장부 / {0},E Construction Ledger / {0}
 이슬,Iseul
 서,Seo

@@ -20,11 +20,11 @@ public static class CivilianCostumePolicy
             _ => female ? "farmwife" : "porter",
         };
         string gender = female ? "female" : "male";
-        // Keep the existing local role, local common role, local species, shared role priority.
+        // Keep the existing local role, local common role, local species, shared role priority, then shared commoner.
         var candidates = new (string Culture, string Role)[]
         {
             (culture, role), (culture, common), (culture, "commoner"),
-            ("hanmoe", role), ("hanmoe", common),
+            ("hanmoe", role), ("hanmoe", common), ("hanmoe", "commoner"),
         };
         T? firstFront = null;
         T? firstRear = null;

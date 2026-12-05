@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
@@ -12,7 +13,7 @@ public partial class ExplorePanel
 
     private void BuildPostcards()
     {
-        IReadOnlyList<TravelPostcards.Card> cards = TravelPostcards.Recent();
+        IReadOnlyList<PostcardArchive.Card> cards = TravelPostcards.Recent();
         _summary!.Text = Loc.F("최근 엽서 {0}장", cards.Count);
         if (cards.Count == 0)
         {
@@ -20,7 +21,7 @@ public partial class ExplorePanel
             return;
         }
 
-        TravelPostcards.Card selected = cards.FirstOrDefault(card => card.ImagePath == _selectedPostcard) ?? cards[0];
+        PostcardArchive.Card selected = cards.FirstOrDefault(card => card.ImagePath == _selectedPostcard) ?? cards[0];
         var composition = new HBoxContainer();
         composition.AddThemeConstantOverride("separation", 8);
         _rows!.AddChild(composition);
@@ -28,7 +29,7 @@ public partial class ExplorePanel
         var index = new VBoxContainer { CustomMinimumSize = new Vector2(139f, 0f) };
         index.AddThemeConstantOverride("separation", 3);
         composition.AddChild(index);
-        foreach (TravelPostcards.Card card in cards)
+        foreach (PostcardArchive.Card card in cards)
         {
             Button button = Widgets.Button($"{card.Caption.Place}, {card.Caption.Date}", Vector2.Zero, new Vector2(139f, 16f),
                 primary: card == selected, small: true);

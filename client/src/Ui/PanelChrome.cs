@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Ui;
 
@@ -162,6 +163,7 @@ public static class PanelChrome
     {
         ArgumentNullException.ThrowIfNull(rows);
         int shown = 0;
+        var query = new PanelRowFilter(filter);
         var cells = new List<string>();
         foreach (Node child in rows.GetChildren())
         {
@@ -170,9 +172,17 @@ public static class PanelChrome
                 continue;
             }
 
-            cells.Clear();
-            Collect(row, cells);
-            row.Visible = Matches(filter, cells);
+            if (query.IsEmpty)
+            {
+                row.Visible = true;
+            }
+            else
+            {
+                cells.Clear();
+                Collect(row, cells);
+                row.Visible = query.Matches(cells);
+            }
+
             shown += row.Visible ? 1 : 0;
         }
 
@@ -200,34 +210,8 @@ public static class PanelChrome
         }
     }
 
-    /// <summary>True when every space-separated word of <paramref name="filter"/> appears in one of the cells.</summary>
-    public static bool Matches(string? filter, IReadOnlyList<string> cells)
-    {
-        if (string.IsNullOrWhiteSpace(filter))
-        {
-            return true;
-        }
-
-        foreach (string word in filter.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            bool found = false;
-            foreach (string cell in cells)
-            {
-                if (cell.Contains(word, StringComparison.OrdinalIgnoreCase))
-                {
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    /// <summary>True when every whitespace-separated word of <paramref name="filter"/> appears in one of the cells.</summary>
+    public static bool Matches(string? filter, IReadOnlyList<string> cells) => new PanelRowFilter(filter).Matches(cells);
 
     /// <summary>
     /// A right-click menu at <paramref name="at"/> (in <paramref name="host"/>'s space) listing the buttons now on
