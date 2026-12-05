@@ -54,7 +54,7 @@ public partial class CampaignScene
             DiplomaticNextUp(run, f, day);
         }
         Hero(run, day);
-        FamilyLessons(run, f);
+        FamilyLessons(run);
         CourtEvents(run, f, day);
         if (run.RulesCourt && f >= 0)
         {
@@ -269,23 +269,53 @@ public partial class CampaignScene
     private bool CanOpenNeedsReminder(CampaignRun run, Character hero) =>
         _run == run && run.Hero == hero && run.AwaitingBattle is null && !CampaignOverlayOpen;
 
-    private void FamilyLessons(CampaignRun run, int court)
+    private void FamilyLessons(CampaignRun run)
     {
-        Character? parent = run.Hero ?? (court >= 0 ? World.RulerOf(court) : null);
-        if (parent is null)
-        {
+        Character? parent = run.Actor;
+        if (parent is not { IsAlive: true } || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
             return;
-        }
 
-        foreach (ChildhoodEpisode episode in World.ChildhoodLessonsFor(parent.Id))
+        foreach (var (episode, child) in World.ChildhoodLessonsFor(parent.Id)
+            .Select(episode => (Episode: episode, Child: World.CharacterById(episode.Child)!))
+            .OrderBy(item => World.ChildhoodStageEndDay(item.Child)).ThenBy(item => item.Child.Id))
         {
-            string text = Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(run.PersonName(episode.Child)));
-            _nextUp.Add(new NextUpItem(Loc.T("가족"), "scroll", text, () =>
+            string? obstacle = PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem);
+            bool teachNow = obstacle is null;
+            int town = teachNow ? -1 : LessonVisitTown(run, parent, child, episode);
+            if (!teachNow && town < 0)
+                continue;
+
+            int left = World.ChildhoodStageEndDay(child) - World.Day;
+            string activity = teachNow ? Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(child.Shown()))
+                : Loc.F("{0} 만나러 가는 길", PeopleText.Object(child.Shown()));
+            string text = $"{activity}, {PeoplePanel.ChildhoodTimeLeft(run, child)}";
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), teachNow ? "scroll" : "map", text, () =>
             {
-                OpenPeople();
-                _peoplePanel?.ShowFamily();
-            }));
+                if (_run != run || run.Actor != parent || run.AwaitingBattle is not null || CampaignOverlayOpen)
+                    return;
+
+                if (PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem) is null)
+                {
+                    OpenPeople();
+                    _peoplePanel?.ShowFamily(child.Id);
+                    return;
+                }
+
+                int visit = LessonVisitTown(run, parent, child, episode);
+                if (visit >= 0)
+                    _peoplePanel?.OpenRoadDestination(run, visit, visitPerson: child.Id);
+            }, left <= UrgentDays, Identity: $"childhood:{parent.Id}:{child.Id}:{episode.Stage}:{town}"));
         }
+    }
+
+    private static int LessonVisitTown(CampaignRun run, Character parent, Character child, ChildhoodEpisode episode)
+    {
+        if (run.Hero != parent || child.HeldBy >= 0 || run.World.IsJailed(child)
+            || PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem) != "family_apart")
+            return -1;
+
+        int town = run.StationaryTownOf(child);
+        return run.ChildhoodJourneyTicks(town) is int travel && run.BeforeChildhoodDeadline(child, travel) ? town : -1;
     }
 
     private void CourtEvents(CampaignRun run, int f, int day)
