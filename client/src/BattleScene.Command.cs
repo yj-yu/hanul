@@ -641,6 +641,15 @@ public partial class BattleScene
             _lastOrder = Loc.T("부대를 먼저 고른다 (좌클릭 또는 드래그)");
             return;
         }
+        if (queue)
+        {
+            squads.RemoveAll(squad => _queue.HasTerminalAttack(squad.Id));
+            if (squads.Count == 0)
+            {
+                _lastOrder = Loc.T("공격을 마지막으로 예약한 부대에는 명령을 더 붙일 수 없습니다.");
+                return;
+            }
+        }
 
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
         bool line = from.DistanceTo(to) >= DragThreshold / _zoom * 2;
@@ -1312,27 +1321,14 @@ public partial class BattleScene
                     }
                     previous = next;
                 }
-                else if (step.Kind == QueuedStepKind.Attack && step.TargetSquadId >= 0 && step.TargetSquadId < World.Squads.Count)
+                else if (step.Kind == QueuedStepKind.Attack)
                 {
-                    Squad target = World.Squads[step.TargetSquadId];
-                    if (target.IsFighting && !Unseen(target))
-                    {
-                        Vector2 foe = SquadCentre(target);
-                        if (selected)
-                        {
-                            DrawDashedLine(previous, foe, RouteOutline, 3.5f * px, 4);
-                        }
-
-                        Color attackColor = new(EnemyHover, selected ? 1f : 0.7f);
-                        DrawDashedLine(previous, foe, attackColor, thin, 4);
-                        if (overlayView.HasPoint(foe))
-                        {
-                            DrawArrowHead(previous, foe, attackColor, px);
-                        }
-                    }
+                    DrawQueuedAttack(step, previous, overlayView, px, selected);
                 }
 
                 last = step;
+                if (step.Kind == QueuedStepKind.Attack)
+                    break;
             }
 
             if (last is { Kind: QueuedStepKind.Face } face && overlayView.HasPoint(previous))
@@ -1351,6 +1347,11 @@ public partial class BattleScene
                 DrawCircle(previous, 5f * px, RouteOutline, false, 3f * px);
                 DrawCircle(previous, 5f * px, routeColor, false, thin);
             }
+
+            if (selected && last is not { Kind: QueuedStepKind.Attack } && _queue.CoordinatedAttack(squad.Id) is { } coordinated)
+                DrawQueuedAttack(coordinated, previous, overlayView, px, selected: true);
+            if (selected && _selectedSquads.Count == 1)
+                DrawOrderSequence(squad, anchor, overlayView, px, routeColor);
         }
 
         if (!_commandMode)
