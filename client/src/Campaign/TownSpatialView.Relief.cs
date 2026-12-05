@@ -473,13 +473,21 @@ internal sealed partial class TownSpatialView
         var edge = new int[rimWidth];
         int cursor = 0;
         for (int x = columns - 1; x >= 0; x--)
+        {
             edge[cursor++] = x;
+        }
         for (int y = 1; y < rows; y++)
+        {
             edge[cursor++] = y * columns;
+        }
         for (int x = 1; x < columns; x++)
+        {
             edge[cursor++] = (rows - 1) * columns + x;
+        }
         for (int y = rows - 2; y >= 0; y--)
+        {
             edge[cursor++] = y * columns + columns - 1;
+        }
 
         var positions = new Vector3[bands.Length * rimWidth];
         var normals = new Vector3[positions.Length];
@@ -499,7 +507,9 @@ internal sealed partial class TownSpatialView
             normals[col] = innerNormals[source];
             uvs[col] = point;
             if (cover is not null)
+            {
                 cover[col] = innerCover![source];
+            }
 
             for (int row = 1; row < bands.Length; row++)
             {
@@ -512,7 +522,9 @@ internal sealed partial class TownSpatialView
                 float slopeZ = relief.Height(at + Vector2.Down * 7f) - relief.Height(at - Vector2.Down * 7f);
                 normals[index] = new Vector3(-slopeX, 14f, -slopeZ / DepthScale).Normalized();
                 if (cover is not null)
+                {
                     cover[index] = new Color(0f, relief.SeasonExposure(at), 0f);
+                }
             }
         }
         ReliefSurface(material, rimWidth, bands.Length, positions, normals, uvs, cover, mesh);

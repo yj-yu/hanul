@@ -546,7 +546,7 @@ public sealed class GroundArt
                             // The authored ground palette is sRGB. Decode it before linear lighting output.
                             lit *= lit * (lit * 0.305306 + 0.682171) + 0.012523;
                         }
-                        float far_haze = smoothstep(0.35, 1.42, apron / field_px);
+                        float far_haze = smoothstep(0.28, 1.13, apron / field_px);
                         ALBEDO = mix(lit, distance_air.rgb, far_haze);
                         """);
             }
