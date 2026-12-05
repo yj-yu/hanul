@@ -104,6 +104,15 @@ public sealed partial class CampaignRun
         RightCulture = header.Right;
     }
 
+    public void SetGeneralTechnique(bool equipped)
+    {
+        if (HeroMode)
+        {
+            _simulation.Submit(new SetGeneralTechniqueCommand
+                { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Equipped = equipped });
+        }
+    }
+
     /// <summary>The scenario's full id, kept so the war can be saved and rebuilt.</summary>
     public string ScenarioKey { get; init; } = CampaignSetup.BorderWarScenario.ToString();
 

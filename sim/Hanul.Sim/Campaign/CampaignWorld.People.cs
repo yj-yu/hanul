@@ -255,19 +255,27 @@ public sealed partial class CampaignWorld
         SkillPathDef? learnedPath = _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned)
             ? _content.SkillPathList.FirstOrDefault(p => p.Id == learned) : null;
         GeneralSkill? technique = learnedPath?.Technique?.Skill;
-        if (technique is null && (rank == 0 || skills.Count == 0))
+        if (technique is null && skills.Count == 0)
         {
             return skills;
         }
 
         int techniqueSlot = technique is null ? -1 : TechniqueSlot(skills, technique);
+        if (techniqueSlot >= 0 && techniqueSlot < skills.Count && _preferCultureSkill.Contains(person.Id))
+        {
+            techniqueSlot = -1;
+        }
+
+        if (techniqueSlot < 0 && rank == 0)
+        {
+            return skills;
+        }
+
         var grown = new GeneralSkill[Math.Max(skills.Count, techniqueSlot + 1)];
         for (int slot = 0; slot < grown.Length; slot++)
         {
-            bool signature = slot == techniqueSlot;
-            GeneralSkill skill = signature ? technique! : skills[slot];
-            SkillPathDef? path = signature ? learnedPath : rank > 0 ? SkillPathOf(person, skill.Kind, slot) : null;
-            grown[slot] = path is null || rank == 0 ? skill : SkillPaths.Apply(skill, path, rank);
+            grown[slot] = slot == techniqueSlot ? GrowSkill(technique!, learnedPath, rank)
+                : GrowCultureSkill(person, skills[slot], slot, rank);
         }
 
         return grown;

@@ -185,8 +185,33 @@ public sealed class SkillPathTests
         world.WriteHash(worldHash);
         loaded.WriteHash(loadedHash);
         Assert.Equal(worldHash.Finish(), loadedHash.Finish());
-        Assert.Equal(mastered, loaded.GeneralStatsFor(loaded.ArmyById(army.Id)!).Skills[learned.Slot]);
+        Army loadedArmy = loaded.ArmyById(army.Id)!;
+        Character loadedGeneral = loaded.CharacterById(general.Id)!;
+        Assert.True(loaded.GeneralTrainingOf(loadedGeneral)!.Equipped);
+        Assert.Equal(mastered, loaded.GeneralStatsFor(loadedArmy).Skills[learned.Slot]);
+
+        untrained.Advance([new SetGeneralTechniqueCommand { Tick = untrained.Tick, PlayerId = player, Sequence = 1, Equipped = false }]);
         Assert.False(untrained.GeneralTrainingOf(untrained.CharacterById(general.Id)!)!.Learned);
+        loaded.Advance([new SetGeneralTechniqueCommand { Tick = loaded.Tick, PlayerId = 0, Sequence = 1, Equipped = false }]);
+        Assert.True(loaded.GeneralTrainingOf(loadedGeneral)!.Equipped);
+        loaded.Advance([new SetGeneralTechniqueCommand { Tick = loaded.Tick, PlayerId = player, Sequence = 1, Equipped = false }]);
+        GeneralTraining stored = loaded.GeneralTrainingOf(loadedGeneral)!;
+        Assert.True(stored.Learned);
+        Assert.False(stored.Equipped);
+        Assert.Equal(stored.Replaces, loaded.GeneralStatsFor(loadedArmy).Skills[stored.Slot]);
+        Assert.Equal(mastered, stored.Signature);
+
+        var otherLoadout = new SimWriter();
+        loaded.Save(otherLoadout);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(otherLoadout.WrittenMemory));
+        Character restoredGeneral = restored.CharacterById(general.Id)!;
+        Assert.False(restored.GeneralTrainingOf(restoredGeneral)!.Equipped);
+        Assert.Equal(stored.Replaces, restored.GeneralStatsFor(restored.ArmyById(army.Id)!).Skills[stored.Slot]);
+        restored.Advance([new SetGeneralTechniqueCommand { Tick = restored.Tick, PlayerId = player, Sequence = 2, Equipped = true }]);
+        Assert.True(restored.GeneralTrainingOf(restoredGeneral)!.Equipped);
+        Assert.Equal(mastered, restored.GeneralStatsFor(restored.ArmyById(army.Id)!).Skills[stored.Slot]);
+        Assert.DoesNotContain(restored.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
     }
 
     private static SkillPathDef Path(string name) => Content.Value.SkillPathList.Single(p => p.Id.Name == name);

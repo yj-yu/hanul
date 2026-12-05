@@ -807,6 +807,11 @@ public partial class TownPanel : Panel
             Page.Ventures => Loc.T("Enter 열기 / 키우기  /  X 팔기 (값의 절반)  /  사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다  /  Tab 다음 쪽"),
             Page.Skills when Picked(out int skillRow) && skillRow == GeneralTechniqueRow
                 && TrainingToFind(world, hero) is not null => Loc.T("Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기"),
+            Page.Skills when Picked(out int activeTechnique) && activeTechnique == GeneralTechniqueRow
+                && world.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } loadout
+                => loadout.Equipped
+                    ? Loc.T("Enter 기존 기술 쓰기  /  T/Esc 닫기")
+                    : Loc.T("Enter 수련 기술 쓰기  /  T/Esc 닫기"),
             Page.Skills when Picked(out int selectedLesson) && selectedLesson == TeaHouseLessonRow
                 && _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             _ => Loc.T("솜씨는 일을 할수록 오른다  /  단이 오르면 같은 일의 가망이 커지고 새 일이 열린다  /  Tab 다음 쪽  /  T/Esc 닫기"),
@@ -1037,6 +1042,11 @@ public partial class TownPanel : Panel
                 }
                 Refresh();
             }
+            else if (world.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } loadout)
+            {
+                Act(() => _run!.SetGeneralTechnique(!loadout.Equipped));
+                Refresh();
+            }
             return true;
         }
 
@@ -1064,7 +1074,9 @@ public partial class TownPanel : Panel
         {
             int required = training.Technique.RequiredLevel;
             string rank = $"{Math.Min(training.Level, required)}/{required}";
-            string status = training.Learned ? Loc.T("습득") : training.PracticeSkill.Names.Local();
+            string status = training.Learned
+                ? (training.Equipped ? Loc.T("사용 중") : Loc.T("습득"))
+                : training.PracticeSkill.Names.Local();
             Row(GeneralTechniqueRow, training.Learned ? UiPalette.Cream : UiPalette.CreamLo,
                 training.Technique.Skill.Names.Local(), rank, status, string.Empty,
                 training.Technique.Skill.Description?.Local() ?? string.Empty);
@@ -1214,9 +1226,18 @@ public partial class TownPanel : Panel
             return $"{requirement} {training.Technique.TrainingHint.Local()}";
         }
 
-        return training.Replaces is { } replaced
-            ? Loc.F("습득 완료. 전투에서 {0}번 칸의 ‘{1}’ 대신 쓴다.", training.Slot + 1, replaced.Names.Local())
-            : Loc.F("습득 완료. 전투에서 {0}번 칸에 들어간다.", training.Slot + 1);
+        if (training.Replaces is not { } culture)
+        {
+            return Loc.F("습득 완료. 전투에서 {0}번 칸에 들어간다.", training.Slot + 1);
+        }
+
+        GeneralSkill chosen = training.Equipped ? training.Signature : culture;
+        GeneralSkill other = training.Equipped ? culture : training.Signature;
+        string active = Loc.F("전투 {0}번 칸에서 ‘{1}’ 사용 중", training.Slot + 1, chosen.Names.Local());
+        return $"{active}\n{LoadoutLine(chosen)}\n{LoadoutLine(other)}";
+
+        static string LoadoutLine(GeneralSkill skill) =>
+            $"{skill.Names.Local()}  /  {GeneralSkillText.Effect(skill)}  /  {GeneralSkillText.Terms(skill)}";
     }
 
     private static ContentId GamblingId(CampaignWorld world)

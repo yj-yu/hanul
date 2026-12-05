@@ -634,15 +634,6 @@ public partial class BattleTopHud : Control
     {
         string title = skill.Path is null ? Loc.Of(skill.Names)
             : Loc.F("{0}, {1} {2}단계", Loc.Of(skill.Names), Loc.Of(skill.Path), skill.Rank);
-        string effect = skill.Kind switch
-        {
-            GeneralSkillKind.Bind => Loc.F("아군 부대의 사기 +{0}, {1}초 동안 패주 방지", skill.Power, skill.Duration),
-            GeneralSkillKind.Fervour => Loc.F("아군 부대의 사기 +{0}, 다음 공격을 즉시 준비", skill.Power),
-            GeneralSkillKind.Terror => Loc.F("적 부대의 사기 −{0}", skill.Power),
-            GeneralSkillKind.Fog => Loc.F("적 원거리 부대의 사격을 {0}초 동안 방해", skill.Duration),
-            GeneralSkillKind.Sweep => Loc.F("주위의 적 병사와 장수를 공격, 위력 {0}", skill.Power),
-            _ => string.Empty,
-        };
         string flourish = skill.Flourish switch
         {
             SkillFlourish.Rally => Loc.T("숙련 효과로 아군의 사기가 더 오른다."),
@@ -651,9 +642,7 @@ public partial class BattleTopHud : Control
             SkillFlourish.Sting => Loc.T("숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다."),
             _ => string.Empty,
         };
-        string terms = Loc.F("기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸",
-            skill.Stamina, skill.Cooldown, skill.Radius.ToDouble());
-        string details = $"{title}\n{effect}\n{terms}";
+        string details = $"{title}\n{GeneralSkillText.Effect(skill)}\n{GeneralSkillText.Terms(skill)}";
         return flourish.Length == 0 ? details : $"{details}\n{flourish}";
     }
 
