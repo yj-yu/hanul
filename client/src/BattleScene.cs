@@ -527,8 +527,8 @@ public partial class BattleScene : Node2D
                 _sideAccent[army.Side] = new Color(culture.Palette.Accent1);
                 _sideCulture[army.Side] = army.Culture;
                 _sideBanner[army.Side] = CampaignArmy(army.Side) is { } host && CampaignHandoff.Run is { } run
-                    ? Heraldry.Shared.ArmyBanner(run.World, host, new Color(culture.Palette.Accent1), 13, 15)
-                    : Heraldry.Shared.Woven(SideCharge(army.Side, army.Culture), army.Culture, new Color(culture.Palette.Accent1), 13, 15);
+                    ? Heraldry.Shared.ArmyBanner(run.World, host, new Color(culture.Palette.Accent1), 11, 13)
+                    : Heraldry.Shared.Woven(SideCharge(army.Side, army.Culture), army.Culture, new Color(culture.Palette.Accent1), 11, 13);
             }
 
             _sidesKnown = true;
@@ -919,7 +919,7 @@ public partial class BattleScene : Node2D
             float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
             float wind = _sky?.Wind ?? 0.4f;
             const float shown = 1f;
-            Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f, shown) : new Color(1f, 0.38f, 0.3f, shown);
+            Color trim = squad.Side == LocalSide ? new Color(0.53f, 0.68f, 0.83f, shown) : new Color(0.82f, 0.49f, 0.37f, shown);
             var foot = new Vector2(0, 2);
             // The standard stands a head above the men around it, whatever their frame.
             int pole = Math.Max(23, (_sprites?.FrameSize ?? 24) - 4);
@@ -928,7 +928,8 @@ public partial class BattleScene : Node2D
             float tail = MathF.Sin(beat * 6f) > 0 ? 1 : 0;
             DrawRect(new Rect2(foot.X + (toLeft ? -4 : 1), foot.Y - pole - 2 + tail, 4, 1), trim);
             DrawRect(new Rect2(foot.X + (toLeft ? -2 : 1), foot.Y - pole - 1, 2, 1), trim);
-            Heraldry.DrawFlying(this, cloth, new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - pole + 1), beat, 1f + 1.2f * Math.Min(1f, Math.Abs(wind)), toLeft, shown);
+            Heraldry.DrawFlying(this, cloth, new Vector2(foot.X + (toLeft ? -1 : 1), foot.Y - pole + 1), beat,
+                0.65f + 0.85f * Math.Min(1f, Math.Abs(wind)), toLeft, shown, new Color(0.78f, 0.76f, 0.70f));
             DrawSetTransform(standard.Round() + new Vector2(0, -(pole - 10) * grow).Rotated(_viewYawRadians),
                 _viewYawRadians, new Vector2(grow, grow));
         }
@@ -936,7 +937,7 @@ public partial class BattleScene : Node2D
         {
             float beat = (_sky?.FlapClock ?? (float)Time.GetTicksMsec() / 1000f) + squad.Id * 0.37f;
             int frame = banner.FrameAt("banner_cloth", beat, loop: true);
-            Color trim = squad.Side == LocalSide ? new Color(0.45f, 0.72f, 1f) : new Color(1f, 0.38f, 0.3f);
+            Color trim = squad.Side == LocalSide ? new Color(0.53f, 0.68f, 0.83f) : new Color(0.82f, 0.49f, 0.37f);
             Color shown = Colors.White;
             banner.DrawStanding(this, "banner_pole", 0, new Vector2(0, 2), shown);
             banner.DrawStanding(this, "banner_cloth", frame, new Vector2(0, 2), color * shown);
