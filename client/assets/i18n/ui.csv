@@ -4564,7 +4564,6 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 선택한 부대 1개,1 squad selected
 "선택 {0}개 중 명령 가능 {1}개","{1} of {0} selected squads can take orders"
 {0}/{1}개 부대 지휘,Command {0}/{1} squads
-"투입 대기, {0} ({1}명)","Available, {0} ({1} troops)"
 투입 가능한 예비대 없음,No reserve available to reinforce
 부대를 고르지 않으면 알맞은 부대를 보낸다,Select a squad or let the game choose
 예비대 투입,Send reserve
@@ -5659,3 +5658,6 @@ M 건설 장부로,M Back to construction
 성문 배치,To Gate
 {0} ({1}초),{0} ({1}s)
 이미 이 구역에 배치 명령을 내렸다.,This squad is already assigned here.
+"{0} ({1}명), 약 {2}초","{0} ({1} troops), ~{2}s"
+"{0}개 투입, 첫 도착 약 {1}초","{0} can deploy, first arrives in ~{1}s"
+"{0}, {1}개 부대는 경로 없음","{0}, {1} squads have no route"

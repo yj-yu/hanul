@@ -78,11 +78,18 @@ public sealed partial class BattleWorld
     {
         FixVec2 march = to - from;
         Fix64 segment = march.Length / 3;
+        if (segment == Fix64.Zero)
+            return Fix64.Zero;
+
         Fix64 travel = Fix64.Zero;
         for (int i = 0; i < 3; i++)
         {
             Ground ground = GroundAt(from + march * Fix64.FromFraction(2 * i + 1, 6));
-            travel += segment / (speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted));
+            Fix64 pace = speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted);
+            if (pace <= Fix64.Zero)
+                return Fix64.MaxValue;
+
+            travel += segment / pace;
         }
 
         return travel;
