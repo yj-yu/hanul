@@ -95,7 +95,8 @@ public sealed partial class BattleWorld : SimWorld
 
     /// <summary>Thirty seconds between 「집결」 shouts.</summary>
     public const int RallyCooldownTicks = SimClock.BattleTicksPerSecond * 30;
-    private static readonly Fix64 RallyShoutRadiusSquared = Fix64.FromInt(64);
+    public static readonly Fix64 RallyShoutRadius = Fix64.FromInt(8);
+    private static readonly Fix64 RallyShoutRadiusSquared = RallyShoutRadius * RallyShoutRadius;
     private static readonly Fix64 RallyShoutMorale = Fix64.FromInt(15);
     private static readonly Fix64 RallyShoutRalliedMorale = Fix64.FromInt(60);
     private static readonly Fix64 GeneralDeathRadiusSquared = Fix64.FromInt(400);
@@ -2651,10 +2652,20 @@ public sealed partial class BattleWorld : SimWorld
         }
     }
 
-    /// <summary>
-    /// Resolves one culture skill around the general. The kinds are the sim's vocabulary; the name, reach,
-    /// strength and length come from the culture, so a pack can add a general without touching this code.
-    /// </summary>
+    /// <summary>Whether a squad would receive the main effect of a nearby formation, morale, or fog skill.</summary>
+    public bool IsGeneralSkillSquadTarget(General general, GeneralSkill skill, Squad squad) =>
+        IsGeneralSkillSquadTarget(general, skill.Kind, skill.Radius * skill.Radius, squad);
+
+    private bool IsGeneralSkillSquadTarget(General general, GeneralSkillKind kind, Fix64 radiusSquared, Squad squad) =>
+        squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, general.Position) <= radiusSquared && (kind switch
+        {
+            GeneralSkillKind.Bind or GeneralSkillKind.Fervour => squad.Side == general.Side,
+            GeneralSkillKind.Terror => squad.Side != general.Side,
+            GeneralSkillKind.Fog => squad.Side != general.Side && _unitTypes[squad.UnitIndex].Stats.IsRanged,
+            _ => false,
+        });
+
+    /// <summary>Resolves a culture's skill using its authored range, strength, and duration.</summary>
     private void CastSkill(General g, GeneralSkill skill)
     {
         g.SkillCasts++;
@@ -2667,7 +2678,7 @@ public sealed partial class BattleWorld : SimWorld
                 for (int i = 0; i < _squads.Length; i++)
                 {
                     Squad squad = _squads[i];
-                    if (squad.Side != g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    if (!IsGeneralSkillSquadTarget(g, skill.Kind, radiusSquared, squad))
                     {
                         continue;
                     }
@@ -2704,7 +2715,7 @@ public sealed partial class BattleWorld : SimWorld
                 for (int i = 0; i < _squads.Length; i++)
                 {
                     Squad squad = _squads[i];
-                    if (squad.Side == g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    if (!IsGeneralSkillSquadTarget(g, skill.Kind, radiusSquared, squad))
                     {
                         continue;
                     }
@@ -2713,7 +2724,7 @@ public sealed partial class BattleWorld : SimWorld
                     {
                         squad.Morale = Fix64.Max(Fix64.Zero, squad.Morale - Fix64.FromInt(skill.Power));
                     }
-                    else if (_unitTypes[squad.UnitIndex].Stats.IsRanged)
+                    else
                     {
                         squad.BlindTicks = System.Math.Max(squad.BlindTicks, durationTicks);
                     }

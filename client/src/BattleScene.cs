@@ -868,6 +868,7 @@ public partial class BattleScene : Node2D
         Rect2 view = BattleRenderBounds();
         Rect2 groundView = relief is null ? view : ExpandedGroundView(relief);
         DrawFires(groundView);
+        DrawAbilityRangePreview(view);
 
         // Draw the troops first so that their standards and orders are readable over the ranks.
         DrawUnits(_session.TickFraction, relief, groundView.Grow(48f));
@@ -1203,7 +1204,7 @@ public partial class BattleScene : Node2D
         Vector2 depth = Vector2.Down.Rotated(_viewYawRadians);
         Vector2 right = Vector2.Right.Rotated(_viewYawRadians);
 
-        _fx.DrawSkills(this, ground: true);
+        _fx.DrawSkills(this, ground: true, relief, _zoom);
         _fx.DrawSpellMarks(this);
         _fx.DrawMarchDust(this, view, relief, _viewYawRadians);
         _drawOrder.Clear();
@@ -1551,26 +1552,6 @@ public partial class BattleScene : Node2D
                         float t = (BattleWorld.RallyCooldownTicks - general.RallyCooldown) / 12f;
                         DrawArc(p + new Vector2(0, -12), 6 + 8 * 16 * t, 0, Mathf.Tau, 32, new Color(color, 1 - t), 1);
                     }
-
-                    for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
-                    {
-                        // A culture skill: the same ring, out to the skill's own reach, in the skill's colour.
-                        GeneralSkill skill = general.Stats.Skills[k];
-                        int total = skill.Cooldown * SimClock.BattleTicksPerSecond;
-                        int cooldown = general.SkillCooldowns[k];
-                        if (cooldown > total - 12)
-                        {
-                            float t = (total - cooldown) / 12f;
-                            Color ring = skill.Kind switch
-                            {
-                                GeneralSkillKind.Sweep => new Color(1f, 0.35f, 0.25f),
-                                GeneralSkillKind.Terror => new Color(0.6f, 0.2f, 0.7f),
-                                GeneralSkillKind.Fog => new Color(0.75f, 0.8f, 0.9f),
-                                _ => new Color(1f, 0.85f, 0.35f),
-                            };
-                            DrawArc(p + new Vector2(0, -12), 6 + (float)skill.Radius.ToDouble() * 16 * t, 0, Mathf.Tau, 48, new Color(ring, 1 - t), 2);
-                        }
-                    }
                 }
             }
         }
@@ -1624,7 +1605,7 @@ public partial class BattleScene : Node2D
         }
 
         DrawSiegeEquipmentEffects();
-        _fx.Draw(this, PixelFont.Small, _viewYawRadians);
+        _fx.Draw(this, PixelFont.Small, _viewYawRadians, relief, _zoom);
 
         bool UsesTerrainDepth(Vector2 point) =>
             perspective || siege?.NearSiegeWall(point) == true || relief?.NearGroundRelief(point) == true || scenery?.NearTroopCover(point) == true;
@@ -1690,7 +1671,7 @@ public partial class BattleScene : Node2D
         _lights.Begin(view);
         AddFireLights(World.Fires, view, seconds, strength);
 
-        foreach ((Vector2 at, Color colour, float through) in _fx.SkillLights(alpha))
+        foreach ((Vector2 at, Color colour, float through) in _fx.SkillLights())
         {
             float swell = MathF.Sin(Mathf.Clamp(through, 0f, 1f) * MathF.PI);
             _lights.Add(at, colour.Lightened(0.2f), (0.15f + 0.25f * strength) * swell, 1.8f);

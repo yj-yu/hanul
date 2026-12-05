@@ -39,6 +39,10 @@ public class GeneralSkillTests
         Simulation<BattleWorld> loose = Arena("core:culture/cheonwon", "core:unit/cheonwon_infantry", "core:unit/hanmoe_infantry", enemyX: 60);
         bound.World.Squads[0].Morale = Fix64.Zero;
         loose.World.Squads[0].Morale = Fix64.Zero;
+        General caster = bound.World.Generals[0];
+        GeneralSkill bind = caster.Stats.Skills[0];
+        Assert.True(bound.World.IsGeneralSkillSquadTarget(caster, bind, bound.World.Squads[0]));
+        Assert.False(bound.World.IsGeneralSkillSquadTarget(caster, bind, bound.World.Squads[1]));
         Cast(bound, GeneralButtons.Skill1);
         bound.Run(BattleWorld.MoraleCheckInterval * 2);
         loose.Run(BattleWorld.MoraleCheckInterval * 2);
@@ -59,6 +63,10 @@ public class GeneralSkillTests
         int ammoBefore = Ammo(sim.World, archers);
         Assert.True(ammoBefore < 40 * Content.Value.GetUnit(ContentId.Parse("core:unit/hanmoe_archer")).Stats.Ammo, "the archers never started shooting");
 
+        General caster = sim.World.Generals[0];
+        GeneralSkill fog = caster.Stats.Skills[1];
+        Assert.True(sim.World.IsGeneralSkillSquadTarget(caster, fog, archers));
+        Assert.False(sim.World.IsGeneralSkillSquadTarget(caster, fog, sim.World.Squads[0]));
         Cast(sim, GeneralButtons.Skill2);
         sim.Run(SimClock.BattleTicksPerSecond * 4);
 
