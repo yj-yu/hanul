@@ -5116,6 +5116,10 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0}에 먹을 게 떨어져 이리로 피란 왔어요.,I came here for refuge after {0} ran out of food.
 도보 통과 불가,Foot units blocked
 이 지점까지 이동 경로 없음,No route to this point
+직전 이동에서 길을 찾지 못한 부대만 고릅니다.,Select the squads that had no route on the last move order.
+길이 막힌 부대 {0}개만 선택,Select blocked squads ({0})
+직전 이동에서 경로를 찾지 못함,No route on the last move order
+직전 이동에서 길을 찾지 못한 부대 {0}개,{0} squads had no route on the last move order
 전장 안의 지면을 선택하세요.,Choose a point on the battlefield.
 클릭해 성문 돌파 명령,Click to storm the gate
 우클릭으로 성문 돌파,Right-click to storm the gate

@@ -2220,6 +2220,7 @@ public partial class BattleScene : Node2D
         _orderPlate.AddChild(rows);
         rows.AddChild(BuildSquadCondition());
         rows.AddChild(BuildOrderReview());
+        rows.AddChild(BuildMoveReceipt());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         _orderBar.AddThemeConstantOverride("separation", 2);
         rows.AddChild(_orderBar);
@@ -2332,6 +2333,7 @@ public partial class BattleScene : Node2D
 
         UpdateSquadCondition();
         UpdateOrderReview();
+        UpdateMoveReceipt();
         bool hasCondition = _squadCondition is { Visible: true };
         _orderCaption!.Visible = open || !hasCondition;
         _orderCaption.Text = MoveTargeting ? Loc.F("{0}개 부대 이동, 목적지 선택", _moveTargetSquads.Count) : !open ? Loc.T("부대를 고른다 ▸")
@@ -2780,7 +2782,8 @@ public partial class BattleScene : Node2D
         {
             float top = _siegePanel is { Visible: true } siege
                 ? siege.Position.Y + siege.GetCombinedMinimumSize().Y + 6 : 58;
-            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top, BlockedMarchSquads);
+            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top,
+                MoveTargeting ? BlockedMarchSquads : _moveReceiptBlocked, showingMoveReceipt: !MoveTargeting);
         }
 
         if (PreviewCaster() is null)
