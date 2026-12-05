@@ -34,7 +34,7 @@ public partial class CampaignScene
             "map.act" => run.Actor is { IsAlive: true },
             "map.home" or "map.zoom_in" or "map.zoom_out" => !CanFocusExploration,
             "map.save" => !run.Autoplay && _screenshotPath is null,
-            "map.load" => Godot.FileAccess.FileExists(SaveSlots.PathOf(SaveSlots.Quick)),
+            "map.load" => SaveSlots.HasFiles(SaveSlots.Quick),
             "map.halt" => mine && (army!.State == ArmyState.Marching || army.Raiding),
             "map.march_waypoint" => WaypointArmy() is not null,
             "map.raid" => mine && army!.Node >= 0 && (army.Raiding || World.Regions[army.Node].Owner != army.Faction),

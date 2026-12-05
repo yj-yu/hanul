@@ -2116,7 +2116,7 @@ E {0}에게 인사한다,E Greet {0}
 이곳까지 걸어서 갈 길을 찾지 못했다.,There is no walking route to this door.
 마을을 나섰다,Left the town
 마음이 무너졌다({0}),Broke under the strain ({0})
-마지막 기록이 상해 그 앞의 기록을 불러왔다,"The latest save was damaged, so the one before it was loaded"
+이전 저장본을 불러왔다,"The latest save was damaged, so the one before it was loaded"
 마지막 시대: 자리가 가장 많다,The last age: the most slots there are
 만난 사람: {0},Met: {0}
 만드는 것,Makes
@@ -3788,7 +3788,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 저잣거리,Town
 저장,Save
 저장 폴더를 만들 수 없다 ({0}),Could not create the save folder ({0})
-저장 폴더를 열 수 없다,Could not open the save folder
 저장하기,Save
 저장하지 못했다: {0},Could not save: {0}
 저장한 유세가 없어 처음부터 시작합니다.,"There is no saved campaign, so you will start afresh."
@@ -5203,3 +5202,4 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0}까지 걸리는 시간과 통행료를 확인한다.,Check travel time and tolls to {0}.
 가는 길 보기,Plan a route
 지금은 이곳으로 가는 길을 잡을 수 없다.,A route here is unavailable right now.
+{0} (복구 가능),{0} (Backup available)
