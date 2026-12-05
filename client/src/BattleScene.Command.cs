@@ -712,13 +712,9 @@ public partial class BattleScene
     /// <summary>One of the four one-key stratagems, for the chosen squads or the whole army when none is chosen.</summary>
     private void RunPlan(string id, bool defensiveOpening = false)
     {
-        List<Squad>? selected = defensiveOpening ? null : OwnSelected().ToList();
-        List<Squad> own = selected is { Count: > 0 } ? selected : World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
-
+        List<Squad> own = PlanCandidates(defensiveOpening);
         if (own.Count == 0)
-        {
             return;
-        }
 
         FixVec2? enemyAt = EnemyCentre();
         if (enemyAt is null && !defensiveOpening)
@@ -817,11 +813,10 @@ public partial class BattleScene
             return;
         }
 
-        List<Squad> own = OwnSelected().ToList();
+        List<Squad> own = PlanCandidates();
         if (own.Count == 0)
-        {
-            own = World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
-        }
+            return;
+
         List<PlanSquad> squads = own.Select(ToPlan).ToList();
         FixVec2 home = BattlePlanner.Centre(squads);
         if (squads.Count < 2 || !squads.Any(squad => squad.Group == PlanGroup.Horse))
@@ -877,11 +872,9 @@ public partial class BattleScene
             return;
         }
 
-        List<Squad> squads = OwnSelected().ToList();
+        List<Squad> squads = PlanCandidates();
         if (squads.Count == 0)
-        {
-            squads = World.Squads.Where(s => s.Side == LocalSide && s.IsFighting).ToList();
-        }
+            return;
         if (squads.Count < 2)
         {
             _lastOrder = Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다");
@@ -1635,11 +1628,24 @@ public partial class BattleScene
         return count > 0 ? sum / count : PresentedBattleFoot(ToPixels(squad.Anchor));
     }
 
-    private IEnumerable<Squad> OwnSelected() =>
+    private IEnumerable<Squad> SelectedFriendlySquads() =>
         _selectedSquads.OrderBy(id => id)
             .Where(id => id >= 0 && id < World.Squads.Count)
             .Select(id => World.Squads[id])
-            .Where(s => s.Side == LocalSide && s.IsFighting);
+            .Where(squad => squad.Side == LocalSide);
+
+    private IEnumerable<Squad> OwnSelected() => SelectedFriendlySquads().Where(squad => squad.IsFighting);
+
+    private List<Squad> OrderableSelection()
+    {
+        List<Squad> squads = OwnSelected().ToList();
+        if (squads.Count == 0)
+            _lastOrder = _selectedSquads.Count > 0 ? Loc.T("지휘할 수 있는 부대가 없습니다.") : Loc.T("선택한 부대 없음");
+        return squads;
+    }
+
+    private List<Squad> PlanCandidates(bool wholeArmy = false) => wholeArmy || _selectedSquads.Count == 0
+        ? World.Squads.Where(squad => squad.Side == LocalSide && squad.IsFighting).ToList() : OrderableSelection();
 
     private PlanSquad ToPlan(Squad squad) =>
         new(squad.Id, squad.Anchor, BattlePlanner.FrontageOf(squad.Formation, Math.Max(1, squad.Alive)), GroupOf(squad));

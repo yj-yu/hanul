@@ -177,6 +177,7 @@ public partial class BattleScene
                         EndBattleCameraDrag();
                         _zoomAnchor = null;
                         _lookAt = null;
+                        _routedLookLeft = 0;
                         LookAtGeneral();
                     }
                     return true;

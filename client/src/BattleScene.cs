@@ -583,7 +583,9 @@ public partial class BattleScene : Node2D
         UpdateSky(delta);
         float alpha = _session.TickFraction;
         UpdateCommandCamera(delta);
-        Vector2 target = _commandMode ? _commandCam : _panningBattle && !_orbitingBattle ? _freeLook : _lookAt ?? GeneralViewPoint(alpha);
+        _routedLookLeft = Math.Max(0, _routedLookLeft - delta);
+        Vector2 target = _commandMode ? _commandCam : _panningBattle && !_orbitingBattle ? _freeLook
+            : _routedLookLeft > 0 ? _routedLookAt : _lookAt ?? GeneralViewPoint(alpha);
         target = ClampToField(target);
         _camPos = _camPlaced ? ClampToField(_camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta))) : target;
         _camPlaced = true;
@@ -891,6 +893,7 @@ public partial class BattleScene : Node2D
         DrawUnits(_session.TickFraction, relief, groundView.Grow(48f));
         DrawSquadStandards(view);
         DrawAbilityTargetPreview(view);
+        DrawSelectedRoutingSquad(view);
         DrawPlayerCommanderBadge();
         DrawCommandOverlay();
         DrawMarchPreview();
@@ -2198,6 +2201,7 @@ public partial class BattleScene : Node2D
     }
 
     private Button? _fireButton;
+    private Button? _castButton;
     private Button? _followButton;
     private HBoxContainer? _formationRow;
 
@@ -2212,6 +2216,7 @@ public partial class BattleScene : Node2D
         var rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 2);
         _orderPlate.AddChild(rows);
+        rows.AddChild(BuildSquadCondition());
         rows.AddChild(BuildOrderReview());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         _orderBar.AddThemeConstantOverride("separation", 2);
@@ -2235,7 +2240,8 @@ public partial class BattleScene : Node2D
         _orderBar.AddChild(HotkeyButtons.ForId("battle.retreat"));
         _fireButton = HotkeyButtons.ForId("battle.fire");
         _orderBar.AddChild(_fireButton);
-        _orderBar.AddChild(HotkeyButtons.ForId("battle.cast"));
+        _castButton = HotkeyButtons.ForId("battle.cast");
+        _orderBar.AddChild(_castButton);
         _followButton = HotkeyButtons.ForId("battle.follow");
         _followButton.Name = "FollowCommander";
         _orderBar.AddChild(_followButton);
@@ -2285,10 +2291,24 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        bool any = _selectedSquads.Count > 0;
+        int fighting = 0;
+        bool hasArchers = false, hasCasters = false;
+        if (_session is { Ready: true, AcceptsInput: true } && !World.IsOver)
+        {
+            foreach (Squad squad in OwnSelected())
+            {
+                UnitType unit = World.UnitTypeOf(squad);
+                fighting++;
+                hasArchers |= unit.Stats.IsRanged;
+                hasCasters |= unit.Spell is not null;
+            }
+        }
 
-        // ui-principles 4: with nothing chosen only "pick squads" and "all" show; fire arrows only for archers.
-        bool open = any || _pendingMove;
+        bool open = fighting > 0;
+        if (!open)
+            _pendingMove = false;
+
+        // A routed selection can be inspected or rallied, and cannot act as a fighting formation.
         foreach (Node child in _orderBar.GetChildren())
         {
             if (child is Button button && button != _orderBar.GetChild(1))
@@ -2297,10 +2317,10 @@ public partial class BattleScene : Node2D
             }
         }
 
-        if (_fireButton is not null && open)
-        {
-            _fireButton.Visible = OwnSelected().Any(s => s.IsFighting && World.UnitTypeOf(s).Stats.IsRanged);
-        }
+        if (_fireButton is not null)
+            _fireButton.Visible = hasArchers;
+        if (_castButton is not null)
+            _castButton.Visible = hasCasters;
 
         if (_followButton is not null && open)
             _followButton.Visible = _session is { Ready: true } && LivingPlayerCommander() is not null;
@@ -2310,13 +2330,16 @@ public partial class BattleScene : Node2D
             _formationRow.Visible = open;
         }
 
+        UpdateSquadCondition();
         UpdateOrderReview();
-        _orderCaption!.Text = _pendingMove ? Loc.T("이동, 경로 미리보기") : any ? SquadCountLabel(_selectedSquads.Count) : Loc.T("부대를 고른다 ▸");
+        bool hasCondition = _squadCondition is { Visible: true };
+        _orderCaption!.Visible = open || !hasCondition;
+        _orderCaption.Text = _pendingMove ? Loc.T("이동, 경로 미리보기") : open ? SquadCountLabel(fighting) : Loc.T("부대를 고른다 ▸");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
         _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
-        _orderPlate.Modulate = new Color(1f, 1f, 1f, any || _pendingMove ? 1f : 0.7f);
+        _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition ? 1f : 0.7f);
     }
 
     /// <summary>A click casts in live play and pins the range while the battle is paused.</summary>
@@ -2484,9 +2507,13 @@ public partial class BattleScene : Node2D
 
     private void OrderSelected(SquadOrderKind order, FixVec2 target)
     {
+        List<int> ordered = OrderableSelection().Select(squad => squad.Id).ToList();
+        if (ordered.Count == 0)
+            return;
+
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
-        TakeOver(_selectedSquads.ToList());
-        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        TakeOver(ordered);
+        foreach (int squadId in ordered)
         {
             Submit(new SquadOrderCommand
             {
@@ -2499,7 +2526,7 @@ public partial class BattleScene : Node2D
             });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(order), _selectedSquads.Count);
+        _lastOrder = Loc.F("{0} → {1}개 부대", OrderName(order), ordered.Count);
     }
 
     /// <summary>
@@ -2514,17 +2541,16 @@ public partial class BattleScene : Node2D
             return;
         }
 
+        List<int> ordered = OrderableSelection().Select(squad => squad.Id).ToList();
+        if (ordered.Count == 0)
+            return;
+
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
         FixVec2 banner = general.Position;
         Fix64 reach = Fix64.FromInt(FollowReach);
-        TakeOver(_selectedSquads.ToList());
-        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        TakeOver(ordered);
+        foreach (int squadId in ordered)
         {
-            if (squadId >= World.Squads.Count)
-            {
-                continue;
-            }
-
             FixVec2 offset = World.Squads[squadId].Anchor - banner;
             if (offset.Length > reach)
             {
@@ -2534,11 +2560,8 @@ public partial class BattleScene : Node2D
             Submit(new SquadOrderCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Order = SquadOrderKind.Follow, TargetPosition = offset });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.Follow), _selectedSquads.Count);
-        if (_selectedSquads.Count > 0)
-        {
-            _fx.Call(ToPixels(banner) + new Vector2(0, -30), Loc.T("깃발을 따르라!"), new Color("#ffd27a"), 2.2f);
-        }
+        _lastOrder = Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.Follow), ordered.Count);
+        _fx.Call(ToPixels(banner) + new Vector2(0, -30), Loc.T("깃발을 따르라!"), new Color("#ffd27a"), 2.2f);
     }
 
     /// <summary>Farthest, in tiles, a squad keeps from the banner it follows (the sim refuses more than 30).</summary>
@@ -2548,15 +2571,10 @@ public partial class BattleScene : Node2D
     private void CastSelected(FixVec2 target)
     {
         int circles = 0;
-        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        foreach (Squad squad in OwnSelected().Where(squad => World.UnitTypeOf(squad).Spell is not null))
         {
-            if (squadId >= World.Squads.Count || World.UnitTypeOf(World.Squads[squadId]).Spell is null)
-            {
-                continue;
-            }
-
             circles++;
-            Submit(new SquadCastCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Target = target });
+            Submit(new SquadCastCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Target = target });
         }
 
         _lastOrder = circles == 0 ? Loc.T("고른 부대에 술사가 없다") : Loc.F("술법 겨냥 → {0}개 술사단", circles);
@@ -2569,18 +2587,11 @@ public partial class BattleScene : Node2D
     /// <summary>Toggles fire arrows on the selected archers: lit if any of them shoots plain arrows, otherwise put out.</summary>
     private void FireArrowsSelected()
     {
-        bool light = _selectedSquads.Any(id => id < World.Squads.Count && !World.Squads[id].FireArrows);
-        int archers = 0;
-        foreach (int squadId in _selectedSquads.OrderBy(id => id))
-        {
-            if (squadId >= World.Squads.Count || !World.UnitTypeOf(World.Squads[squadId]).Stats.IsRanged)
-            {
-                continue;
-            }
-
-            archers++;
-            Submit(new SquadFireCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squadId, Fire = light });
-        }
+        List<Squad> bows = OwnSelected().Where(squad => World.UnitTypeOf(squad).Stats.IsRanged).ToList();
+        bool light = bows.Any(squad => !squad.FireArrows);
+        int archers = bows.Count;
+        foreach (Squad squad in bows)
+            Submit(new SquadFireCommand { Tick = 0, PlayerId = 0, Sequence = 0, SquadId = squad.Id, Fire = light });
 
         _lastOrder = archers == 0
             ? Loc.T("불화살을 쏠 궁병이 없음")
@@ -2591,19 +2602,23 @@ public partial class BattleScene : Node2D
 
     private void FormationSelected(FormationKind formation)
     {
-        foreach (int squadId in _selectedSquads.OrderBy(id => id))
+        List<Squad> ordered = OrderableSelection();
+        if (ordered.Count == 0)
+            return;
+
+        foreach (Squad squad in ordered)
         {
             Submit(new SquadFormationCommand
             {
                 Tick = 0,
                 PlayerId = 0,
                 Sequence = 0,
-                SquadId = squadId,
+                SquadId = squad.Id,
                 Formation = formation,
             });
         }
 
-        _lastOrder = _selectedSquads.Count == 0 ? Loc.T("선택한 부대 없음") : Loc.F("{0} → {1}개 부대", FormationName(formation), _selectedSquads.Count);
+        _lastOrder = Loc.F("{0} → {1}개 부대", FormationName(formation), ordered.Count);
     }
 
     private static string OrderName(SquadOrderKind order) => order switch
