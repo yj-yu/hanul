@@ -19,6 +19,7 @@ namespace Hanul.Client;
 public partial class BattleScene : Node2D
 {
     public const int PixelsPerTile = 16;
+    private const float FootSoldierDisplayScale = 0.66f;
 
     private static readonly Color FieldColor = new("#4f5d3a");
     private static readonly Color FieldLine = new("#3d4a2d");
@@ -1505,11 +1506,12 @@ public partial class BattleScene : Node2D
                 }
 
                 float markerScale = perspective ? Mathf.Clamp(relief!.PerspectiveScaleAt(p), 0.35f, 1.4f) : 1f;
+                float hud = -(directional is null ? 30f : 40f) * FootSoldierDisplayScale;
                 bool terrainTroop = sheet is not null && UsesTerrainDepth(p);
                 if (terrainTroop)
                 {
                     Rect2 region = directional is null ? _sprites.FrameRect(frame) : _sprites.FrameRect(frame, sheet!, look);
-                    relief!.AddTerrainTroop(sheet!, region, p, faceRight, generalTint, 1f, !general.IsAlive);
+                    relief!.AddTerrainTroop(sheet!, region, p, faceRight, generalTint, FootSoldierDisplayScale, !general.IsAlive);
                     p = relief.ProjectBattleFoot(p);
                 }
                 else if (relief is not null)
@@ -1538,20 +1540,19 @@ public partial class BattleScene : Node2D
                     DrawArc(p, 9f * markerScale, 0, Mathf.Tau, 16, new Color(_sideAccent[general.Side], 0.45f), 1f);
                     if (general.FieldCorps > 0)
                     {
-                        DrawFieldOfficerPennant(p, general, markerScale);
+                        DrawFieldOfficerPennant(p, general, markerScale, hud);
                     }
                 }
 
                 if (!terrainTroop)
                 {
-                    DrawSprite(sheet, p, frame, faceRight, size, generalTint, directional is null ? -1 : look);
+                    DrawSprite(sheet, p, frame, faceRight, size, generalTint, directional is null ? -1 : look, FootSoldierDisplayScale);
                 }
                 if (general.IsAlive)
                 {
                     Color color = _sideAccent[general.Side];
                     float hp = (float)general.Hp / general.Stats.Hp;
                     float stamina = (float)general.Stamina.ToDouble() / general.Stats.MaxStamina;
-                    float hud = -(directional is null ? 30 : 40);
                     DrawSetTransform(p, _viewYawRadians, Vector2.One * markerScale);
                     DrawRect(new Rect2(-8, hud, 16, 2), Outline);
                     DrawRect(new Rect2(-8, hud, 16 * hp, 2), HpColor);
@@ -1633,14 +1634,14 @@ public partial class BattleScene : Node2D
 
     private static readonly string[] CorpsNumbers = ["1", "2", "3", "4", "5"];
 
-    private void DrawFieldOfficerPennant(Vector2 foot, General officer, float perspectiveScale)
+    private void DrawFieldOfficerPennant(Vector2 foot, General officer, float perspectiveScale, float hud)
     {
         float scale = Mathf.Max(1f, 0.8f / _zoom) * perspectiveScale;
         DrawSetTransform(foot.Round(), _viewYawRadians, Vector2.One * scale);
-        var badge = new Rect2(-6f, -34f, 12f, 12f);
+        var badge = new Rect2(11f, hud - 5f, 12f, 12f);
         DrawRect(badge, new Color(0.11f, 0.10f, 0.09f, 0.93f));
         DrawRect(badge, _sideAccent[officer.Side], filled: false);
-        DrawString(PixelFont.Small, new Vector2(-3f, -25f), CorpsNumbers[officer.FieldCorps - 1],
+        DrawString(PixelFont.Small, badge.Position + new Vector2(3f, 9f), CorpsNumbers[officer.FieldCorps - 1],
             fontSize: 9, modulate: UiPalette.GoldHi);
         DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
@@ -1909,7 +1910,7 @@ public partial class BattleScene : Node2D
             return 0.70f;
         }
 
-        return unit.Sprite.Mount is null ? 0.66f : 0.82f;
+        return unit.Sprite.Mount is null ? FootSoldierDisplayScale : 0.82f;
     }
 
     private void DrawSprite(ImageTexture? sheet, Vector2 feet, int frame, bool faceRight, int size, Color modulate, int look = -1, float scale = 1f)
