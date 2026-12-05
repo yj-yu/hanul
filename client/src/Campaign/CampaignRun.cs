@@ -90,7 +90,7 @@ public sealed partial class CampaignRun
         }
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
-        _chronicle.AddSaved(extras.Chronicle, extras.ChronicleLocations);
+        _chronicle.AddSaved(extras.Chronicle, extras.ChronicleLocations, extras.ChroniclePeople);
         RoadPlan = extras.RoadPlan;
         DojoVisit = extras.DojoVisit;
         AnnalsRunId = extras.AnnalsRunId;
@@ -164,13 +164,13 @@ public sealed partial class CampaignRun
                 _battleReviewsAwaited.ContainsKey(result.BattleId))).ToArray();
 
         SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
-        var (chronicle, chronicleLocations) = SavedChronicle();
+        var (chronicle, chronicleLocations, chroniclePeople) = SavedChronicle();
 
         // A battle still running on a worker has no queued command, so it is fought after loading.
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(chronicle, results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
-            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations), World);
+            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -299,10 +299,11 @@ public sealed partial class CampaignRun
     /// <summary>The hour part of a tick's date ("08시").</summary>
     public static string HourOf(int tick) => Loc.F("{0:00}시", tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
 
-    private (List<string> Lines, Dictionary<int, int> Locations) SavedChronicle()
+    private (List<string> Lines, Dictionary<int, int> Locations, Dictionary<int, IReadOnlyList<int>> People) SavedChronicle()
     {
         var lines = new List<string>(_chronicle.Entries.Count);
         var locations = new Dictionary<int, int>();
+        var people = new Dictionary<int, IReadOnlyList<int>>();
         foreach (ChronicleEntry entry in _chronicle.Entries)
         {
             if ((uint)entry.Region < (uint)World.RegionCount)
@@ -310,10 +311,15 @@ public sealed partial class CampaignRun
                 locations.Add(lines.Count, entry.Region);
             }
 
+            if (entry.NamedPeople.Count > 0)
+            {
+                people.Add(lines.Count, entry.NamedPeople);
+            }
+
             lines.Add(entry.Tick < 0 ? entry.Shown : $"{Clock(entry.Tick)} {entry.Shown}");
         }
 
-        return (lines, locations);
+        return (lines, locations, people);
     }
 
     /// <summary>Writes an event into the chronicle, folding repeats and sorting it by topic and weight.</summary>
@@ -346,7 +352,33 @@ public sealed partial class CampaignRun
             summary = Loc.F("도감에 새 이야기가 쌓였다 (마지막: {0})", World.LoreDefs[e.Value].Names.Local());
         }
 
-        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3, region: e.Region);
+        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary,
+            window: CampaignWorld.TicksPerDay * 3, region: e.Region, namedPeople: ChroniclePeople(e));
+    }
+
+    // Some event payloads reuse the character fields for regions or omit one of the people from the text.
+    private IReadOnlyList<int> ChroniclePeople(CampaignEvent e)
+    {
+        int[] named = e.Kind switch
+        {
+            CampaignEventKind.HouseTieEchoed when e.HouseEcho is { ReachedAChild: true } history =>
+                [e.CharacterA, e.CharacterB, history.Connection.WitnessA, history.Connection.WitnessB],
+            CampaignEventKind.TwinsBorn => [e.People, e.CharacterA, e.CharacterB],
+            CampaignEventKind.Marriage or CampaignEventKind.MarriageRefused or CampaignEventKind.HouseTieEchoed
+                or CampaignEventKind.Birth or CampaignEventKind.HeirNamed or CampaignEventKind.RegencyStarted
+                or CampaignEventKind.ItemInherited or CampaignEventKind.FiefInherited or CampaignEventKind.HeirSucceeded
+                or CampaignEventKind.HeroRetired or CampaignEventKind.StoryInherited or CampaignEventKind.SuccessorNamed
+                or CampaignEventKind.SoulsMet or CampaignEventKind.SwornKinship or CampaignEventKind.Duelled
+                or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.DiscipleTaken
+                => [e.CharacterA, e.CharacterB],
+            CampaignEventKind.ComingOfAge or CampaignEventKind.BloodTraitBorn or CampaignEventKind.CharacterDied
+                or CampaignEventKind.CharacterFell or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterLeft
+                or CampaignEventKind.CharacterAppointed or CampaignEventKind.RulerSucceeded or CampaignEventKind.HouseRose
+                => [e.CharacterA],
+            _ => [],
+        };
+
+        return named.Length == 0 ? named : named.Where(id => World.CharacterById(id) is not null).Distinct().ToArray();
     }
 
     /// <summary>True when the event touches the played court, its armies, or the hero and their company.</summary>

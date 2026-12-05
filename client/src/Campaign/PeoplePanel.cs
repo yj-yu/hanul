@@ -17,6 +17,7 @@ public partial class PeoplePanel : Control
     private const int PanelWidth = 580;
     private const int PanelHeight = 312;
     private const int GraphSize = 190;
+    private const int RelationsPage = 3;
 
     private HBoxContainer? _tabs;
     private CampaignRun? _run;
@@ -71,6 +72,25 @@ public partial class PeoplePanel : Control
     public bool BookOpen => _book is { Visible: true };
 
     public void Open(CampaignRun run) => Open(run, prepare: null);
+
+    public bool OpenRelations(CampaignRun run, int person)
+    {
+        if (run.World.CharacterById(person) is null)
+        {
+            return false;
+        }
+
+        StopRoadAdvice();
+        StopRoadEbbWait();
+        Open(run, prepare: () =>
+        {
+            _page = RelationsPage;
+            _focus = person;
+            _filter!.Text = string.Empty;
+        });
+        _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
+        return true;
+    }
 
     private void Open(CampaignRun run, Action? prepare)
     {
@@ -213,7 +233,7 @@ public partial class PeoplePanel : Control
     private void FocusOn(int person)
     {
         _focus = person;
-        Turn(3);
+        Turn(RelationsPage);
     }
 
     private void Rebuild()
@@ -249,12 +269,12 @@ public partial class PeoplePanel : Control
         {
             _tabs.GetChild<Control>(page).Visible = PageAvailable(page);
         }
-        if (!PageAvailable(_page)) _page = 3;
+        if (!PageAvailable(_page)) _page = RelationsPage;
         PanelChrome.PaintTabs(_tabs, _page);
 
         CampaignWorld world = _run.World;
         int here = Here(_run);
-        bool web = _page == 3;
+        bool web = _page == RelationsPage;
         _web!.Visible = web;
         _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
         _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 80);
