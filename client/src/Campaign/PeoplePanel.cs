@@ -83,6 +83,7 @@ public partial class PeoplePanel : Control
             _mapRoadDestination = -1;
             _showContinuationOnly = false;
             _familyLessonTick = -1;
+            _familyHistoryChild = -1;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_focus < 0 || run.World.CharacterById(_focus) is not { IsAlive: true })

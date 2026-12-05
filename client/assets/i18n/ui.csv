@@ -5228,3 +5228,8 @@ Shift+B 최대 수량 보기,Shift+B Quote maximum
 지금은 이 물건을 살 수 없다.,This item is unavailable right now.
 최대 {0}개 담기,Set to maximum ({0})
 최소 수량은 1개다.,The minimum is one.
+지금 가르칠 수 있는 자녀 {0}명,Children you can teach now: {0}
+성장 기록 접기,Hide childhood records
+성장 기록 {0}건 보기,View childhood records ({0})
+최근 기억 ‘{0}’,Latest memory: {0}
+역할을 맡기려면 은 {0}이 필요하다.,Giving responsibility costs {0} silver.
