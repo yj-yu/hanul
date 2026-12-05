@@ -101,24 +101,7 @@ public sealed class GroundArt
             #endif
         }
 
-        void fragment() {
-            vec2 cuv = px / field_px;
-            vec4 m = texture(cells, cuv);
-            vec4 m2 = texture(cells2, cuv);
-            vec2 tuv = floor(px) / tile_px;
-            float d = dither(px);
-            vec2 tile_dx = vec2(0.0);
-            vec2 tile_dy = vec2(0.0);
-            #if RELIEF_GROUND
-            // Keep painted edges stable in both directions as low-angle views squeeze the distant field.
-            vec2 world_dx = dFdx(px);
-            vec2 world_dy = dFdy(px);
-            float span = max(length(world_dx), length(world_dy));
-            tuv = painted_texels(px, world_dx, world_dy) / tile_px;
-            tile_dx = world_dx / tile_px;
-            tile_dy = world_dy / tile_px;
-            d *= 1.0 - smoothstep(0.63, 1.8, span);
-            #endif
+        vec3 shade_land(vec4 m, vec4 m2, vec2 tuv, vec2 tile_dx, vec2 tile_dy, float d, vec2 cell) {
             vec3 col = sample_ground(base_tex, tuv, tile_dx, tile_dy);
             #if LANDSCAPE_DETAIL
             float patch = m2.b + d * 0.055;
@@ -221,7 +204,6 @@ public sealed class GroundArt
             // Weather settles on the land: rain darkens the earth and pools in puddles that ripple and catch the sky,
             // snow lies in drifts that thin under trees and on the trodden road. Both grow as the battle goes on.
             bool land = m.g + d * 0.16 <= 0.2;
-            vec2 cell = floor(px / 2.0) * 2.0;
             if (land && wet > 0.0) {
                 col *= 1.0 - 0.16 * wet;
                 float pool = noise(cell / 46.0) * 0.7 + noise(cell / 13.0) * 0.3;
@@ -246,28 +228,45 @@ public sealed class GroundArt
                     col = drift + d * 0.25 < cover * 1.2 - 0.2 ? white : mix(col, white, 0.5);
                 }
             }
+            return col;
+        }
+
+        void fragment() {
+            vec2 cuv = px / field_px;
+            vec4 m = texture(cells, cuv);
+            vec4 m2 = texture(cells2, cuv);
+            vec2 tuv = floor(px) / tile_px;
+            float d = dither(px);
+            vec2 tile_dx = vec2(0.0);
+            vec2 tile_dy = vec2(0.0);
+            #if RELIEF_GROUND
+            // Keep painted edges stable in both directions as low-angle views squeeze the distant field.
+            vec2 world_dx = dFdx(px);
+            vec2 world_dy = dFdy(px);
+            float span = max(length(world_dx), length(world_dy));
+            tuv = painted_texels(px, world_dx, world_dy) / tile_px;
+            tile_dx = world_dx / tile_px;
+            tile_dy = world_dy / tile_px;
+            d *= 1.0 - smoothstep(0.63, 1.8, span);
+            #endif
             float w = m.g + d * 0.16;
-            if (w > 0.2 && w <= 0.28) {
-                #if RELIEF_GROUND
-                col *= mix(0.87, 0.63, smoothstep(0.20, 0.28, w));
-                #elif LANDSCAPE_DETAIL
-                vec3 bank = mix(dry_tint * 0.77, vec3(0.62, 0.63, 0.51), smoothstep(0.21, 0.28, w));
-                col = mix(col, bank, 0.64);
-                #else
-                col = mix(col, vec3(0.80, 0.74, 0.55), 0.85);
-                #endif
-            } else if (w > 0.28) {
+            vec2 cell = floor(px / 2.0) * 2.0;
+            vec3 col;
+            if (w > 0.28) {
+                // Water covers the landscape completely. Only the transition band needs both water tiles.
                 vec2 drift = vec2(water_frame, 0.0);
                 vec2 waterPx = floor(px);
                 #if LANDSCAPE_DETAIL
                 waterPx = cell;
                 drift = floor(drift * 0.5) * 2.0;
-                #endif
-                col = texture(shallow_tex, (waterPx + drift) / tile_px).rgb;
-                #if LANDSCAPE_DETAIL
-                if (w > 0.56) {
-                    vec3 deepWater = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
-                    col = mix(col, deepWater, smoothstep(0.56, 0.76, w));
+                if (w >= 0.76) {
+                    col = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
+                } else {
+                    col = texture(shallow_tex, (waterPx + drift) / tile_px).rgb;
+                    if (w > 0.56) {
+                        vec3 deepWater = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
+                        col = mix(col, deepWater, smoothstep(0.56, 0.76, w));
+                    }
                 }
                 if (ocean && w < 0.56) {
                     float breakLine = sin(dot(waterPx, vec2(0.068, 0.037)) - drift.x * 0.19);
@@ -277,8 +276,22 @@ public sealed class GroundArt
                 #else
                 if (w > 0.62) {
                     col = texture(water_tex, (waterPx + drift * 2.0) / tile_px).rgb;
+                } else {
+                    col = texture(shallow_tex, (waterPx + drift) / tile_px).rgb;
                 }
                 #endif
+            } else {
+                col = shade_land(m, m2, tuv, tile_dx, tile_dy, d, cell);
+                if (w > 0.2) {
+                    #if RELIEF_GROUND
+                    col *= mix(0.87, 0.63, smoothstep(0.20, 0.28, w));
+                    #elif LANDSCAPE_DETAIL
+                    vec3 bank = mix(dry_tint * 0.77, vec3(0.62, 0.63, 0.51), smoothstep(0.21, 0.28, w));
+                    col = mix(col, bank, 0.64);
+                    #else
+                    col = mix(col, vec3(0.80, 0.74, 0.55), 0.85);
+                    #endif
+                }
             }
             COLOR = vec4(col, 1.0);
         }

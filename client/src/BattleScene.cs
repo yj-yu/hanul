@@ -1243,9 +1243,19 @@ public partial class BattleScene : Node2D
             }
 
             Vector2 where = _fx.SoldierAt(i, alpha);
-            if (!view.HasPoint(where) || (perspective && !relief!.GroundSpriteInView(where, 58f)))
+            if (!view.HasPoint(where))
             {
                 continue;
+            }
+
+            Vector2 projected = where;
+            if (perspective)
+            {
+                projected = relief!.ProjectGroundFoot(where);
+                if (!relief.ProjectedSpriteInView(projected, 58f))
+                {
+                    continue;
+                }
             }
 
             // The crowd switch uses how many soldiers are in view, including those hidden from this side.
@@ -1263,7 +1273,8 @@ public partial class BattleScene : Node2D
             bool terrainDepth = UsesTerrainDepth(feet);
             if (!terrainDepth && relief is not null)
             {
-                feet = relief.ProjectGroundFoot(feet);
+                // The visibility check already projected this interpolated foot in perspective.
+                feet = perspective ? projected : relief.ProjectGroundFoot(feet);
             }
             _soldierDrawPoses[i] = new SoldierDrawPose(feet, terrainDepth);
             if (soldier.IsAlive)
