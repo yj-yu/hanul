@@ -919,14 +919,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>A lone hero rides to a neighbouring region, or turns back when it is the one they stand in.</summary>
-    public void Travel(int region, bool cliffPath = false)
+    public void Travel(int region, bool cliffPath = false, bool abandonTraining = false)
     {
         if (HeroMode)
         {
             _simulation.Submit(new TravelCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
-                Region = region, CliffPath = cliffPath,
+                Region = region, CliffPath = cliffPath, AbandonTraining = abandonTraining,
             });
         }
     }

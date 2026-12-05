@@ -698,13 +698,12 @@ public partial class ExplorePanel : Control
                 {
                     if (run.StoryVisits().Contains(visit) && PromisedDeparture(visit) is not null)
                     {
-                        run.Travel(visit.Region);
-                        if (run.Time.PlayerPaused)
+                        run.RequestTravel(visit.Region, afterSubmit: () =>
                         {
-                            run.StepOnce();
-                        }
-
-                        Close();
+                            if (run.Time.PlayerPaused)
+                                run.StepOnce();
+                            Close();
+                        });
                     }
                 };
                 row.AddChild(depart);

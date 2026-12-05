@@ -61,7 +61,7 @@ public partial class PeoplePanel
     private void StopRoadEbbWait() => _run?.ClearRoadEbb();
 
     public event Action<int>? RoadMapRequested;
-    public event Action<int, bool>? RoadDepartureRequested;
+    public event Action<int, bool, Action>? RoadDepartureRequested;
     public event Action<int, IReadOnlyList<int>>? RoadPreviewRequested;
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
@@ -454,13 +454,14 @@ public partial class PeoplePanel
                     return;
                 }
 
-                Close();
                 if (choice == RoadChoice.Depart)
                 {
-                    RoadDepartureRequested?.Invoke(next, false);
+                    Rebuild();
+                    RoadDepartureRequested?.Invoke(next, false, Close);
                 }
                 else
                 {
+                    Close();
                     RoadPreviewRequested?.Invoke(origin, route.Regions);
                 }
             }
@@ -798,8 +799,7 @@ public partial class PeoplePanel
                     return;
                 }
 
-                Close();
-                RoadDepartureRequested?.Invoke(next, cliffPath);
+                RoadDepartureRequested?.Invoke(next, cliffPath, Close);
             };
             actions.AddChild(depart);
         }

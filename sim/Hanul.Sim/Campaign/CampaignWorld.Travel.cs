@@ -259,6 +259,9 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        if (command.AbandonTraining && _courses.FindIndex(course => course.Hero == hero.Id && course.Region == hero.Region) is >= 0 and var course)
+            AbandonCourse(course, DojoIndexOf(_courses[course].Dojo), hero.Faction);
+
         hero.TravelTo = command.Region;
         if (WayfarerOf(hero.Id) is { } wayfarer)
         {

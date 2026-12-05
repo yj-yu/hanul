@@ -1106,20 +1106,20 @@ public partial class CampaignScene : Node2D
 
         OpenActionMenuForScreenshot();
         // Finish the open prompt before showing another. A pending saga goes first when both are new.
-        bool reviewingSupply = _supplyLineCard is { IsOpen: true };
-        if (!reviewingSupply && _encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
+        bool reviewingDeparture = _trainingDeparture is { IsOpen: true } || _supplyLineCard is { IsOpen: true };
+        if (!reviewingDeparture && _encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
         {
             WatchSaga();
         }
 
         ShowArrival();
 
-        if (!reviewingSupply && !StoryShowing() && _eventWindow is not { Visible: true })
+        if (!reviewingDeparture && !StoryShowing() && _eventWindow is not { Visible: true })
         {
             _encounterCard?.Watch(_run);
         }
 
-        if (!reviewingSupply)
+        if (!reviewingDeparture)
             WatchEventWindow();
         _town?.Refresh();
         QueueRedraw();
@@ -1136,7 +1136,7 @@ public partial class CampaignScene : Node2D
     private bool ExploringLocally => _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
 
     private bool CampaignOverlayOpen => _run?.AutoResolvingBattle is not null || _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
-        || _retirementDialog is { Visible: true }
+        || _retirementDialog is { Visible: true } || _trainingDeparture is { IsOpen: true }
         || _actionMenu is { IsOpen: true } || _hudView is { HelpOpen: true } || _hudView?.ChronicleBook is { IsOpen: true }
         || _hudView?.NextUp is { IsOpen: true }
         || StoryShowing() || _legendPanel is { Visible: true } || _encounterCard is { Visible: true }
@@ -1258,11 +1258,15 @@ public partial class CampaignScene : Node2D
                     switch (World.TravelObstacle(rider, region))
                     {
                         case null:
-                            _run.Travel(region);
-                            _run.Note(region == rider.Region
-                                ? Loc.T("발길을 돌린다")
-                                : Loc.F("{0}으로 길을 잡는다, {1}시간", _run.RegionName(region), Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
-                            GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                            CampaignRun run = _run;
+                            run.RequestTravel(region, afterSubmit: () =>
+                            {
+                                run.Note(region == rider.Region
+                                    ? Loc.T("발길을 돌린다")
+                                    : Loc.F("{0}으로 길을 잡는다, {1}시간", run.RegionName(region),
+                                        Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
+                                GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                            });
                             break;
                         case "seasonal_crossing":
                             if (_peoplePanel?.OpenRoadDestination(_run, region) != true)
@@ -1298,6 +1302,14 @@ public partial class CampaignScene : Node2D
             {
                 CloseRetirementReview();
             }
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_trainingDeparture is { IsOpen: true } review && @event is InputEventKey departureKey)
+        {
+            if (departureKey is { Pressed: true, Echo: false })
+                review.HandleKey(departureKey);
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -2204,19 +2216,20 @@ public partial class CampaignScene : Node2D
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
     }
 
-    private void DepartPlannedRoad(int region, bool cliffPath)
+    private void DepartPlannedRoad(int region, bool cliffPath, Action? onDeparture = null)
     {
         if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.QuoteRoadDeparture(hero, region, cliffPath) is null)
         {
             return;
         }
 
-        OpenRoadMap(region);
-        run.Travel(region, cliffPath);
-        if (!run.Time.Running)
+        run.RequestTravel(region, cliffPath, () =>
         {
-            run.StepOnce(wait: false);
-        }
+            onDeparture?.Invoke();
+            OpenRoadMap(region);
+            if (!run.Time.Running)
+                run.StepOnce(wait: false);
+        });
     }
 
     private void OpenRoadMap(int region)
@@ -2390,7 +2403,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (StoryShowing() || _run.AwaitingBattle is not null
+        if (StoryShowing() || _run.AwaitingBattle is not null || _trainingDeparture is { IsOpen: true }
             || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
             || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
         {
@@ -3717,6 +3730,7 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         _hudLayer = layer;
         _hudView = new CampaignHud();
+        _run!.TrainingDepartureRequested = OpenTrainingDeparture;
         _hudView.SupplyPressed += OpenSupplyLine;
         _hudView.WithdrawArmyOrdersPressed += army =>
         {
