@@ -7,6 +7,112 @@ namespace Hanul.Client.Campaign;
 
 public partial class CampaignScene
 {
+    private readonly record struct SailingJourney(CampaignRun Run, int Hero, int From, int Next, int Goal,
+        int Index, int Count, bool Moving, bool CanDepart);
+
+    private PanelContainer? _sailingJourneyPanel;
+    private Label? _sailingJourneyTitle;
+    private Label? _sailingJourneyStatus;
+    private Button? _sailingJourneyDepart;
+    private (SailingJourney Journey, string Language)? _shownSailingJourney;
+
+    private SailingJourney? CurrentSailingJourney()
+    {
+        if (_run is not { AwaitingBattle: null, Hero: { IsAlive: true, Army: < 0 } hero } run
+            || CampaignOverlayOpen || CampaignHandoff.Active || _townView is { Active: true }
+            || _fieldView is { Active: true, Visible: true, InteractionOpen: true })
+        {
+            return null;
+        }
+
+        int here = run.World.LocationOf(hero);
+        if (_peoplePanel?.PinnedRoad(run, hero, here) is not { Leg: >= 0, Stops.Count: > 1 } plan)
+        {
+            return null;
+        }
+        int next = plan.Stops[plan.Leg];
+        bool moving = hero.TravelTo >= 0;
+        if ((!run.World.IsSea(here) && !run.World.IsSea(next)) || (moving && hero.TravelTo != next))
+        {
+            return null;
+        }
+
+        return new SailingJourney(run, hero.Id, here, next, plan.Stops[^1], plan.Leg, plan.Stops.Count, moving,
+            !moving && run.World.TravelObstacle(hero, next) is null);
+    }
+
+    private void UpdateSailingJourney()
+    {
+        if (CurrentSailingJourney() is not { } journey)
+        {
+            _sailingJourneyPanel?.Hide();
+            _shownSailingJourney = null;
+            return;
+        }
+
+        if (_sailingJourneyPanel is null)
+        {
+            BuildSailingJourney();
+        }
+
+        var shown = (journey, Loc.Language);
+        if (_shownSailingJourney != shown)
+        {
+            _shownSailingJourney = shown;
+            string next = journey.Run.RegionName(journey.Next);
+            string here = journey.Run.RegionName(journey.From);
+            _sailingJourneyTitle!.Text = Loc.F("{0}까지 항해", journey.Run.RegionName(journey.Goal));
+            _sailingJourneyStatus!.Text = journey.Moving
+                ? Loc.F("{0}/{1} 구간, {2} 방면", journey.Index + 1, journey.Count, next)
+                : Loc.F("{0}/{1} 구간, {2}에서 대기", journey.Index + 1, journey.Count, here);
+            if (!journey.Moving && !journey.CanDepart)
+            {
+                _sailingJourneyStatus.Text += "\n" + Loc.T("지금은 출항할 수 없다.");
+            }
+
+            _sailingJourneyDepart!.Visible = journey.CanDepart;
+            _sailingJourneyDepart.Text = Loc.F("{0} 방면으로 출항", next);
+            _sailingJourneyDepart.TooltipText = _sailingJourneyDepart.Text;
+        }
+
+        PanelContainer panel = _sailingJourneyPanel!;
+        panel.Show();
+        panel.Size = new Vector2(154, panel.GetCombinedMinimumSize().Y);
+        panel.Position = new Vector2(ViewWidth - panel.Size.X - 8f, 330f - panel.Size.Y);
+    }
+
+    private void BuildSailingJourney()
+    {
+        var panel = new PanelContainer { Name = "SailingJourney", CustomMinimumSize = new Vector2(154, 0), Visible = false };
+        panel.AddThemeStyleboxOverride("panel", UiTheme.Flat(UiTheme.SurfaceRaised, UiTheme.HairlineStrong,
+            UiTheme.RadiusCard, content: new[] { 7, 5, 7, 5 }));
+        var body = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        body.AddThemeConstantOverride("separation", 3);
+        _sailingJourneyTitle = JourneyLine(UiPalette.GoldHi);
+        _sailingJourneyStatus = JourneyLine(UiPalette.Cream);
+        _sailingJourneyDepart = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(0, 17f), primary: true, small: true);
+        _sailingJourneyDepart.ClipText = true;
+        _sailingJourneyDepart.Pressed += () =>
+        {
+            if (_shownSailingJourney is { Journey: { CanDepart: true } shown } && CurrentSailingJourney() == shown)
+            {
+                DepartPlannedRoad(shown.Next, cliffPath: false);
+            }
+        };
+        body.AddChild(_sailingJourneyDepart);
+        panel.AddChild(body);
+        _hudView!.AddChild(panel);
+        _sailingJourneyPanel = panel;
+
+        Label JourneyLine(Color ink)
+        {
+            Label line = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: ink);
+            line.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            body.AddChild(line);
+            return line;
+        }
+    }
+
     private bool MapKnowsRegion(int region) =>
         _run?.Explorer is not { } explorer
         || ((uint)region < (uint)explorer.Regions.Length && explorer.Regions[region] != RegionKnowledge.Unknown);

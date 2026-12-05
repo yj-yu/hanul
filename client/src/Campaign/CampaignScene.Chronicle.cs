@@ -56,6 +56,7 @@ public partial class CampaignScene
             return;
         }
 
+        _followedArmy = -1;
         _camera = _regionPixels[region];
         if (_zoom < 1.5f)
         {

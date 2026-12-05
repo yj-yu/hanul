@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Campaign;
 
@@ -22,7 +23,7 @@ public partial class CampaignScene
         }
 
         int region = town?.Region ?? field!.Region;
-        var caption = new TravelPostcards.Caption(run.RegionName(region), run.Clock(run.World.Tick), run.World.RegionData(region).Id.Value);
+        var caption = new PostcardArchive.Caption(run.RegionName(region), run.Clock(run.World.Tick), run.World.RegionData(region).Id.Value);
         _capturingPostcard = true;
         _hudView?.CloseMenu();
         bool flat = !(town?.HasPostcardViewport ?? field!.HasPostcardViewport);

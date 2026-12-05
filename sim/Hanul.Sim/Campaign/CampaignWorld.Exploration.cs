@@ -483,15 +483,8 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SiteRumoured, site.Region, -1, -1, -1, explorer.Person, Value: site.Id));
     }
 
-    private void AddJournal(Explorer explorer, JournalKind kind, int region, int site = -1, int value = 0)
-    {
-        if (explorer.Journal.Count >= Explorer.MaxJournal)
-        {
-            explorer.Journal.RemoveAt(0);
-        }
-
-        explorer.Journal.Add(new JournalEntry(Day, kind, region, site, value));
-    }
+    private void AddJournal(Explorer explorer, JournalKind kind, int region, int site = -1, int value = 0) =>
+        explorer.AppendJournal(new JournalEntry(Day, kind, region, site, value));
 
     // ---------------------------------------------------------------- rumours and charts
 
@@ -1713,7 +1706,7 @@ public sealed partial class CampaignWorld
             int journal = reader.ReadInt32();
             for (int j = 0; j < journal; j++)
             {
-                x.Journal.Add(new JournalEntry(reader.ReadInt32(), (JournalKind)reader.ReadByte(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+                x.AppendJournal(new JournalEntry(reader.ReadInt32(), (JournalKind)reader.ReadByte(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
             }
 
             ReadList(reader, x.Feats);

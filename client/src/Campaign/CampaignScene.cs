@@ -72,9 +72,14 @@ public partial class CampaignScene : Node2D
     private (Vector2 Point, int Region)? _lastRegionPick;
     private CampaignRun? _run;
     private (CampaignRun Run, PendingBattle Battle)? _encounterBriefSource;
+    private bool _encounterCardOnLeft;
+    private int? _confirmAutoBattle;
     private WarSpirit? _openingSpirit;
     private CampaignSiegeBrief? _siegeBrief;
     private CampaignFieldSurvey? _fieldSurvey;
+    private IReadOnlyList<GeneralSkill> _encounterSkills = Array.Empty<GeneralSkill>();
+    private BattleTechniqueChoice? _encounterTechniqueChoice;
+    private (int Slot, GeneralSkill Alternative)? _encounterTechniqueOption;
     private ContentDatabase? _content;
     private UnitSprites? _sprites;
     private ArmyTokens? _tokens;
@@ -105,6 +110,7 @@ public partial class CampaignScene : Node2D
     private float _fitScale = 1f;
     private string _scenarioName = Loc.T("국경 전쟁");
     private int _selectedArmy = -1;
+    private int _followedArmy = -1;
     private bool _savedByHand;
     private int _hoverRegion = -1;
     private float _zoom = 1f;
@@ -147,7 +153,8 @@ public partial class CampaignScene : Node2D
     private ExplorePanel? _explorePanel;
     private PeoplePanel? _peoplePanel;
     private int _openPeople = -1;
-    private int _arrivalSeen = -1;
+    private Explorer? _arrivalExplorer;
+    private long _arrivalRevision;
     private bool _enterTown;
     private int _walkRegion = -1;
     private string? _walkCulture;
@@ -753,6 +760,11 @@ public partial class CampaignScene : Node2D
         }
         if (!fresh)
         {
+            if (_run.AwaitingBattle is null && _run.PendingArmyManeuver() is { } pending
+                && World.ArmyById(pending.Army) is { } ordered && _run.Commands(ordered))
+            {
+                _selectedArmy = ordered.Id;
+            }
             OpenStartupWalkViews();
             return;
         }
@@ -900,6 +912,37 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    private void AnnounceTechniqueGrowth(int hero, IReadOnlyList<CampaignEvent> fresh)
+    {
+        CampaignEvent? latest = fresh.LastOrDefault(e => e.CharacterA == hero
+            && e.Kind is CampaignEventKind.GeneralTechniqueLearned or CampaignEventKind.GeneralTechniqueAdvanced);
+        string message;
+        string details = string.Empty;
+        if (latest?.TechniqueAdvance is { } advance)
+        {
+            message = Loc.F("‘{0}’ 숙련 {1}단계", advance.Current.Names.Local(), advance.Current.Rank);
+            details = GeneralSkillText.AdvanceDetails(advance);
+        }
+        else if (latest?.TechniqueName is { } learned)
+        {
+            message = latest.Amount > 0
+                ? Loc.F("새로 배운 무예 ‘{0}’, 숙련 {1}단계", learned.Local(), latest.Amount)
+                : Loc.F("새로 배운 무예 ‘{0}’", learned.Local());
+        }
+        else
+        {
+            return;
+        }
+
+        string notice = details.Length > 0 ? $"{message}, {details}" : message;
+        if (_town is { Visible: true } town && _heroScreen is not { Visible: true })
+            town.ShowTechniqueProgress(notice);
+        else
+            _menu?.Toast(notice);
+
+        GameAudio.Play("confirmation_001", -8f, 300);
+    }
+
     public override void _Process(double delta)
     {
         if (_run is null || _loadingReplacement)
@@ -926,8 +969,11 @@ public partial class CampaignScene : Node2D
         }
 
         IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
+        FollowHandoverOnMap(_run, fresh);
         WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
+        AnnounceTechniqueGrowth(_run.HeroId, fresh);
+        PresentPlayerBattleReview(_run);
         AnnounceLore(fresh);
         NoteAchievements(fresh);
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
@@ -935,7 +981,8 @@ public partial class CampaignScene : Node2D
             _monthPending = true;
         }
 
-        if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null && _encounterCard is not { Visible: true }
+        if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null
+            && _encounterCard is not { Visible: true } && _supplyLineCard is not { IsOpen: true }
             && _townView is not { Active: true, InnOpen: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
         {
             _monthPending = false;
@@ -949,8 +996,9 @@ public partial class CampaignScene : Node2D
             _marks.Update(Math.Clamp(World.Tick - _marksTick, 0, CampaignWorld.TicksPerDay));
             _marksTick = World.Tick;
         }
+        UpdatePrompt();
         UpdateExplorationFocus();
-        bool exploring = _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
+        bool exploring = ExploringLocally;
         if (_clip is not null)
         {
             _clip.Visible = !exploring;
@@ -959,6 +1007,7 @@ public partial class CampaignScene : Node2D
         if (!exploring)
         {
             PanWithKeys((float)delta);
+            UpdateArmyFollow();
             PlaceArmies();
             UpdateMapArt();
             float hour = MapHour;
@@ -969,6 +1018,11 @@ public partial class CampaignScene : Node2D
                 _clip.Modulate = Daylight.MapTint(hour);
             }
             _map?.QueueRedraw();
+        }
+
+        else
+        {
+            _followedArmy = -1;
         }
 
         _hoverRegion = RegionAt(GetLocalMousePosition());
@@ -990,10 +1044,6 @@ public partial class CampaignScene : Node2D
             _reliefWagonCard?.Close();
             _reinforcementCard?.Close();
             _campGamesCard?.Close();
-        }
-        UpdatePrompt();
-        if (_run.AwaitingBattle is not null)
-        {
             _supplyLineCard?.Close();
         }
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
@@ -1056,22 +1106,21 @@ public partial class CampaignScene : Node2D
 
         OpenActionMenuForScreenshot();
         // Finish the open prompt before showing another. A pending saga goes first when both are new.
-        if (_encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
+        bool reviewingDeparture = _trainingDeparture is { IsOpen: true } || _supplyLineCard is { IsOpen: true };
+        if (!reviewingDeparture && _encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
         {
             WatchSaga();
         }
 
-        if (!StoryShowing())
-        {
-            ShowArrival();
-        }
+        ShowArrival();
 
-        if (!StoryShowing() && _eventWindow is not { Visible: true })
+        if (!reviewingDeparture && !StoryShowing() && _eventWindow is not { Visible: true })
         {
             _encounterCard?.Watch(_run);
         }
 
-        WatchEventWindow();
+        if (!reviewingDeparture)
+            WatchEventWindow();
         _town?.Refresh();
         QueueRedraw();
 
@@ -1084,8 +1133,12 @@ public partial class CampaignScene : Node2D
     }
 
     // While an overlay owns the controls, the world can still advance under the existing clock rules.
-    private bool CampaignOverlayOpen => _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
+    private bool ExploringLocally => _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
+
+    private bool CampaignOverlayOpen => _run?.AutoResolvingBattle is not null || _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
+        || _retirementDialog is { Visible: true } || _trainingDeparture is { IsOpen: true }
         || _actionMenu is { IsOpen: true } || _hudView is { HelpOpen: true } || _hudView?.ChronicleBook is { IsOpen: true }
+        || _hudView?.NextUp is { IsOpen: true }
         || StoryShowing() || _legendPanel is { Visible: true } || _encounterCard is { Visible: true }
         || _eventWindow is { Visible: true } || _heroScreen is { Visible: true } || _town is { Visible: true }
         || _court is { Visible: true } || _manorView is { Visible: true } || _council is { Visible: true }
@@ -1100,6 +1153,12 @@ public partial class CampaignScene : Node2D
     {
         if (_run is null)
         {
+            return;
+        }
+
+        if (_run.AutoResolvingBattle is not null)
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1120,6 +1179,7 @@ public partial class CampaignScene : Node2D
 
         if (@event is InputEventMouseMotion motion && _dragging)
         {
+            _followedArmy = -1;
             _camera -= motion.Relative / _zoom;
             ClampCamera();
             return;
@@ -1141,10 +1201,12 @@ public partial class CampaignScene : Node2D
 
             if (mouse.ButtonIndex == MouseButton.WheelUp)
             {
+                _followedArmy = -1;
                 ZoomAround(at, _zoom * ZoomStep);
             }
             else if (mouse.ButtonIndex == MouseButton.WheelDown)
             {
+                _followedArmy = -1;
                 ZoomAround(at, _zoom / ZoomStep);
             }
             else if (mouse.ButtonIndex == MouseButton.Left)
@@ -1175,8 +1237,7 @@ public partial class CampaignScene : Node2D
                 }
                 else if (region >= 0)
                 {
-                    _run.March(_selectedArmy, World.RegionData(region).Id);
-                    GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                    OrderMapMarch(_selectedArmy, region);
                 }
             }
             else if (mouse.ButtonIndex == MouseButton.Right && _selectedArmy < 0 && _run.AwaitingBattle is null && _run.HeroMode && _run.Hero is { } rider && World.MayTravel(rider))
@@ -1197,11 +1258,15 @@ public partial class CampaignScene : Node2D
                     switch (World.TravelObstacle(rider, region))
                     {
                         case null:
-                            _run.Travel(region);
-                            _run.Note(region == rider.Region
-                                ? Loc.T("발길을 돌린다")
-                                : Loc.F("{0}으로 길을 잡는다, {1}시간", _run.RegionName(region), Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
-                            GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                            CampaignRun run = _run;
+                            run.RequestTravel(region, afterSubmit: () =>
+                            {
+                                run.Note(region == rider.Region
+                                    ? Loc.T("발길을 돌린다")
+                                    : Loc.F("{0}으로 길을 잡는다, {1}시간", run.RegionName(region),
+                                        Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
+                                GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                            });
                             break;
                         case "seasonal_crossing":
                             if (_peoplePanel?.OpenRoadDestination(_run, region) != true)
@@ -1228,6 +1293,30 @@ public partial class CampaignScene : Node2D
                 }
             }
 
+            return;
+        }
+
+        if (_retirementDialog is { Visible: true } && @event is InputEventKey retirementKey)
+        {
+            if (retirementKey is { Pressed: true, Echo: false, Keycode: Key.Escape })
+            {
+                CloseRetirementReview();
+            }
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (_trainingDeparture is { IsOpen: true } review && @event is InputEventKey departureKey)
+        {
+            if (departureKey is { Pressed: true, Echo: false })
+                review.HandleKey(departureKey);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        if (@event is InputEventKey { Pressed: true } taskKey && _hudView?.NextUp?.HandleKey(taskKey) == true)
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
@@ -1430,24 +1519,41 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (_run.AwaitingBattle is { } waiting)
+        if (_run.AwaitingBattle is not null)
         {
-            if (CampaignHandoff.Active)
+            GetViewport().SetInputAsHandled();
+            if (CampaignHandoff.Active || overlayOpen)
             {
                 return;
             }
             string? call = Hotkeys.Match(key, HotkeyScope.BattleCall);
-            if (call == "call.fight")
+            if (call == "call.fight" && !_confirmAutoBattle.HasValue)
             {
                 OpenWaitingBattle();
             }
+            else if (call == "call.defend" && !_confirmAutoBattle.HasValue && _openingSpirit is not null)
+            {
+                OpenWaitingBattle(defensiveOpening: true);
+            }
             else if (call == "call.auto")
             {
-                _run.AutoResolve(waiting);
+                ChooseAutoBattle();
+            }
+            else if (call == "call.technique")
+            {
+                SwapWaitingBattleTechnique();
             }
             else if (call == "call.menu")
             {
-                OpenMenu();
+                if (_confirmAutoBattle.HasValue)
+                {
+                    _confirmAutoBattle = null;
+                    UpdatePrompt();
+                }
+                else
+                {
+                    OpenMenu();
+                }
             }
 
             return;
@@ -1546,7 +1652,7 @@ public partial class CampaignScene : Node2D
             case "hero.books":
                 OpenBooks();
                 break;
-            case "hero.market":
+            case "hero.market" when CommandApplies("hero.market"):
                 if (_town is not null)
                 {
                     _court?.Close();
@@ -1684,16 +1790,7 @@ public partial class CampaignScene : Node2D
 
                 break;
             case "map.follow":
-                if (_clip is { Visible: false })
-                {
-                    PlaceArmies();
-                }
-                if (_selectedArmy >= 0 && _armyPixels.TryGetValue(_selectedArmy, out Vector2 at))
-                {
-                    _camera = FitFromScreen(at);
-                    ClampCamera();
-                }
-
+                ToggleArmyFollow();
                 break;
             case "map.chronicle":
                 ToggleChronicle();
@@ -1712,6 +1809,7 @@ public partial class CampaignScene : Node2D
                 }
                 break;
             case "map.home":
+                _followedArmy = -1;
                 _zoom = 1f;
                 _camera = MapArea.GetCenter();
                 ClampCamera();
@@ -1732,15 +1830,46 @@ public partial class CampaignScene : Node2D
                 QuickSave();
                 break;
             case "map.load":
-                if (_menu?.LoadFrom?.Invoke(SaveSlots.Quick) is { } problem)
-                {
-                    _menu.Toast(Loc.F("불러오지 못했다: {0}", problem), bad: true);
-                }
-
+                _menu?.OpenQuickLoad();
                 break;
             default:
                 break;
         }
+    }
+
+    private void FollowHandoverOnMap(CampaignRun run, IReadOnlyList<CampaignEvent> fresh)
+    {
+        if (run.Autoplay || run.Hero is not { IsAlive: true } hero
+            || !fresh.Any(e => e.Kind == CampaignEventKind.StoryInherited && e.CharacterA == hero.Id))
+        {
+            return;
+        }
+
+        if (_townView is { Active: true } town)
+        {
+            town.Leave();
+        }
+        if (_fieldView is { Active: true } field)
+        {
+            field.Leave();
+        }
+
+        CloseRetirementReview();
+        _heroScreen?.Close();
+        _town?.Close();
+        _court?.Close();
+        _actionMenu?.Close();
+        _commandBar?.Close();
+        _peoplePanel?.Close();
+        _peoplePanel?.ResetActorView();
+        _explorePanel?.Close();
+        _monthPending = false;
+        _roadComparison = null;
+        CancelMarchWaypoint();
+        _selectedArmy = run.World.ArmyLedBy(hero.Id)?.Id ?? -1;
+        _followedArmy = -1;
+        LookAtRegion(run.World.LocationOf(hero));
+        _menu?.Toast(Loc.F("이제 {0}의 이야기를 이어간다.", hero.Shown()));
     }
 
     /// <summary>Stops the clock and shows the hero's screen; closing it leaves the map paused, Space lets time run again.</summary>
@@ -1835,10 +1964,16 @@ public partial class CampaignScene : Node2D
         {
             byte[] data = _run.Save(_scenarioName, $"{who}, {_run.Clock(World.Tick)}", string.Empty);
             string? problem = SaveSlots.Write(slot, data);
-            _savedByHand |= problem is null && slot != SaveSlots.Auto;
+            if (problem is null && slot != SaveSlots.Auto)
+            {
+                _savedByHand = true;
+                FirstSteps? guide = _run.HeroMode ? _heroGuide : _realmGuide;
+                if (GodotObject.IsInstanceValid(guide))
+                    guide!.RecordProgress();
+            }
             return problem;
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException)
         {
             return ex.Message;
         }
@@ -1868,12 +2003,7 @@ public partial class CampaignScene : Node2D
     {
         ArgumentNullException.ThrowIfNull(tree);
         byte[]? data = SaveSlots.Read(slot);
-        if (data is null)
-        {
-            return Loc.T("빈 칸이다");
-        }
-
-        string? problem = TryRestore(content, slot, data);
+        string? problem = data is null ? Loc.T("빈 칸이다") : TryRestore(content, slot, data);
         if (problem is not null)
         {
             // A damaged save falls back to the one it replaced, which the slot keeps beside it.
@@ -1882,7 +2012,7 @@ public partial class CampaignScene : Node2D
                 return problem;
             }
 
-            SaveSlots.RecoveredNote = Loc.T("마지막 기록이 상해 그 앞의 기록을 불러왔다");
+            SaveSlots.MarkRecovered(slot);
         }
 
         tree.Paused = false;
@@ -1896,10 +2026,11 @@ public partial class CampaignScene : Node2D
         try
         {
             CampaignRun run = CampaignRun.Load(content, data);
+            CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
+            string title = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
             CampaignHandoff.Abandon();
             CampaignHandoff.Run = run;
-            CampaignSaveHeader header = CampaignSaveFile.ReadHeader(data);
-            CampaignHandoff.ScenarioName = content.TryGetScenario(ContentId.Parse(header.Scenario), out Scenario? scenario) && scenario is not null ? scenario.Names.Local() : header.Title;
+            CampaignHandoff.ScenarioName = title;
             return null;
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or IOException or ArgumentException or IndexOutOfRangeException
@@ -2020,6 +2151,12 @@ public partial class CampaignScene : Node2D
                 return;
             }
 
+            if (venue == "city_works")
+            {
+                OpenCity(_townView.Region, showConstruction: true);
+                return;
+            }
+
             if (OpenDoorCard(venue))
             {
                 return;
@@ -2065,6 +2202,7 @@ public partial class CampaignScene : Node2D
         };
         _fieldView.Left += () => _run?.Note(Loc.T("들판을 떠나 지도로 돌아왔다"));
         _fieldView.JournalWanted += OpenJournal;
+        _fieldView.OpenFieldRoadPlan = region => _run is { } run && _peoplePanel?.OpenRoadDestination(run, region) == true;
         _explorePanel = new ExplorePanel();
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);
@@ -2079,22 +2217,25 @@ public partial class CampaignScene : Node2D
         _peoplePanel.AttachRoadPlan(_run!);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
-        _peoplePanel.RoadDepartureRequested += region =>
-        {
-            if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.TravelObstacle(hero, region) is not null)
-            {
-                return;
-            }
-
-            OpenRoadMap(region);
-            run.Travel(region);
-            if (!run.Time.Running)
-            {
-                run.StepOnce(wait: false);
-            }
-        };
+        _peoplePanel.RoadDepartureRequested += DepartPlannedRoad;
         _peoplePanel.RoadFieldsRequested += EnterFields;
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
+    }
+
+    private void DepartPlannedRoad(int region, bool cliffPath, Action? onDeparture = null)
+    {
+        if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.QuoteRoadDeparture(hero, region, cliffPath) is null)
+        {
+            return;
+        }
+
+        run.RequestTravel(region, cliffPath, () =>
+        {
+            onDeparture?.Invoke();
+            OpenRoadMap(region);
+            if (!run.Time.Running)
+                run.StepOnce(wait: false);
+        });
     }
 
     private void OpenRoadMap(int region)
@@ -2254,40 +2395,52 @@ public partial class CampaignScene : Node2D
     /// <summary>The arrival card: the first time the hero sets foot in a region, its landscape, table and ways.</summary>
     private void ShowArrival()
     {
-        if (_campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
+        _explorePanel?.UpdateArrivalContext(_run);
+        if (_run?.Explorer is not { } explorer || _explorePanel is null)
+        {
+            _arrivalExplorer = null;
+            return;
+        }
+
+        if (!ReferenceEquals(_arrivalExplorer, explorer))
+        {
+            _arrivalExplorer = explorer;
+            _arrivalRevision = explorer.JournalRevision;
+            return;
+        }
+
+        if (StoryShowing() || _run.AwaitingBattle is not null || _trainingDeparture is { IsOpen: true }
+            || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
             || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
         {
             return;
         }
-        if (_run?.Explorer is not { } explorer || _explorePanel is null || explorer.Journal.Count == 0)
+
+        int first = explorer.FirstUnreadJournalIndex(_arrivalRevision);
+        _arrivalRevision = explorer.JournalRevision;
+        if (_fieldView is { Active: true, InteractionOpen: true } || _actionMenu is { IsOpen: true })
         {
+            // Leave the discovered region in the journal without covering an open interaction.
+            _explorePanel.DismissArrival();
             return;
         }
 
-        int last = explorer.Journal.Count - 1;
-        if (_fieldView is { Active: true, InteractionOpen: true } || _actionMenu is { IsOpen: true })
+        if (first >= explorer.Journal.Count || _run.Hero is not { IsAlive: true } hero)
         {
-            // Leave the discovered region in the journal without covering the open site or traveller.
-            _explorePanel.DismissArrival();
-            _arrivalSeen = last;
-            return;
-        }
-        if (_arrivalSeen < 0)
-        {
-            _arrivalSeen = last;
             return;
         }
 
         bool walkingView = _fieldView is { Active: true, Visible: true } || _townView is { Active: true, Visible: true };
-        for (int i = _arrivalSeen + 1; i <= last; i++)
+        int region = _run.World.LocationOf(hero);
+        for (int i = explorer.Journal.Count - 1; i >= first; i--)
         {
-            if (explorer.Journal[i].Kind is JournalKind.Region or JournalKind.Landfall)
+            JournalEntry entry = explorer.Journal[i];
+            if (entry.Region == region && entry.Kind is JournalKind.Region or JournalKind.Landfall)
             {
-                _explorePanel.ShowArrival(_run, explorer.Journal[i], compact: walkingView);
+                _explorePanel.ShowArrival(_run, entry, compact: walkingView);
+                break;
             }
         }
-
-        _arrivalSeen = last;
     }
 
     /// <summary>The hero walks into the town of the region they stand in.</summary>
@@ -2495,9 +2648,52 @@ public partial class CampaignScene : Node2D
 
         if (pan != Vector2.Zero)
         {
+            _followedArmy = -1;
             _camera += pan * (PanPerSecond * delta / _zoom);
             ClampCamera();
         }
+    }
+
+    private void ToggleArmyFollow()
+    {
+        if (_followedArmy >= 0 && _followedArmy == _selectedArmy)
+        {
+            _followedArmy = -1;
+        }
+        else if (CommandApplies("map.follow"))
+        {
+            _followedArmy = _selectedArmy;
+            UpdateArmyFollow();
+        }
+    }
+
+    private void UpdateArmyFollow()
+    {
+        if (_followedArmy < 0)
+        {
+            return;
+        }
+
+        if (_followedArmy != _selectedArmy || World.ArmyById(_followedArmy) is not { IsAlive: true } army || !_run!.Commands(army))
+        {
+            _followedArmy = -1;
+            return;
+        }
+
+        if (CampaignOverlayOpen || _run.AwaitingBattle is not null)
+        {
+            return;
+        }
+
+        if ((uint)army.Node < (uint)_regionPixels.Length)
+        {
+            _camera = _regionPixels[army.Node];
+        }
+        else if ((uint)army.EdgeFrom < (uint)_regionPixels.Length && (uint)army.EdgeTo < (uint)_regionPixels.Length)
+        {
+            _camera = MapTravelPoint(army.EdgeFrom, army.EdgeTo, ArmyLinkProgress(army));
+        }
+        ClampCamera();
     }
 
     private bool ShowArmyBanners => _fitScale * _zoom >= ArmyBannerScale;
@@ -2829,23 +3025,10 @@ public partial class CampaignScene : Node2D
     private void DrawSelectedPath(CanvasItem canvas)
     {
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        if (army is null || !army.IsAlive || army.Path.Count == 0)
-        {
+        if (army is null || !army.IsAlive || DrawPendingArmyRoute(canvas, army))
             return;
-        }
 
-        int previous = army.Node >= 0 ? army.Node : army.EdgeFrom;
-        float progress = army.Node >= 0 ? 0f : ArmyLinkProgress(army);
-        foreach (int next in army.Path)
-        {
-            if (!MapKnowsRegion(previous) || !MapKnowsRegion(next))
-            {
-                break;
-            }
-            DrawMapRouteLeg(canvas, previous, next, new Color(UiPalette.Gold, 0.90f), 2f, progress, preview: false);
-            previous = next;
-            progress = 0f;
-        }
+        DrawMarchPath(canvas, army, army.Path, new Color(UiPalette.Gold, 0.90f), proposed: false);
     }
 
     private void DrawRegions(CanvasItem canvas, bool night)
@@ -2857,8 +3040,16 @@ public partial class CampaignScene : Node2D
         bool capitalLabels = unit >= 0.3f;
         bool banners = unit >= 0.3f;
         Army? selected = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
-        int destination = selected is { Path.Count: > 0 } ? selected.Path[^1] : -1;
-        bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, _hoverRegion, destination);
+        SavedArmyManeuver? pending = selected is null ? null : _run?.PendingArmyManeuver(selected.Id);
+        int destination = pending switch
+        {
+            { Kind: SavedArmyManeuverKind.March } order => order.Target,
+            null when selected is { Path.Count: > 0 } => selected.Path[^1],
+            _ => -1,
+        };
+        int encounterRegion = (_run?.AutoResolvingBattle ?? _run?.AwaitingBattle)?.Region ?? -1;
+        int highlightedRegion = encounterRegion >= 0 ? encounterRegion : _hoverRegion;
+        bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, highlightedRegion, destination);
         foreach (int r in _regionsInView)
         {
             Region data = World.RegionData(r);
@@ -2889,9 +3080,9 @@ public partial class CampaignScene : Node2D
                 canvas.DrawArc(p, radius + 5, -Mathf.Pi / 2, -Mathf.Pi / 2 + Mathf.Tau * t, 32, capturing, 2);
             }
 
-            if (r == _hoverRegion)
+            if (r == highlightedRegion)
             {
-                canvas.DrawArc(p, radius + 5, 0, Mathf.Tau, 32, Selection, 1);
+                canvas.DrawArc(p, radius + 5, 0, Mathf.Tau, 32, Selection, r == encounterRegion ? 2 : 1);
             }
 
             if (_art is null)
@@ -2900,9 +3091,9 @@ public partial class CampaignScene : Node2D
                 canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
             }
 
-            if (placeLabels && (labels || (seat && capitalLabels) || r == _hoverRegion || r == destination))
+            if (placeLabels && (labels || (seat && capitalLabels) || r == highlightedRegion || r == destination))
             {
-                MapRegionLabels.Rank rank = r == _hoverRegion ? MapRegionLabels.Rank.Hover
+                MapRegionLabels.Rank rank = r == highlightedRegion ? MapRegionLabels.Rank.Hover
                     : r == destination ? MapRegionLabels.Rank.Destination
                     : seat ? MapRegionLabels.Rank.Capital : MapRegionLabels.Rank.Town;
                 _regionLabels.Add(p, radius, data.Names.Local(), rank);
@@ -3247,8 +3438,16 @@ public partial class CampaignScene : Node2D
         if (sheet is not null && _sprites is not null)
         {
             int size = _sprites.FrameSize;
-            // Use route progress at the base map scale, not the camera zoom or the chord to the current bend.
-            float walked = walking ? MapWalkDistance.AtProgress(_regionPixels[at].DistanceTo(_regionPixels[hero.TravelTo]), 1f, progress) : 0f;
+            // Follow the drawn road at base-map scale, including its bend, rather than its endpoint chord.
+            float walked = 0f;
+            if (walking)
+            {
+                Vector2 start = _regionPixels[at];
+                Vector2 end = _regionPixels[hero.TravelTo];
+                walked = _wayMarks?.BendOf(at, hero.TravelTo) is { } bend
+                    ? MapWalkDistance.AlongCurve(new(start.X, start.Y), new(bend.X, bend.Y), new(end.X, end.Y), progress)
+                    : MapWalkDistance.AtProgress(start.DistanceTo(end), 1f, progress);
+            }
             int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
             bool left = heading.X < 0;
@@ -3416,13 +3615,13 @@ public partial class CampaignScene : Node2D
         (int Level, bool Paused) startSpeed = (run.Time.Level, run.Time.PlayerPaused);
         bool speedTouched = false;
         int ownedAtStart = Owned(player);
-        var guide = new FirstSteps();
-        guide.Add(Loc.T("내 부대를 좌클릭해 고른다"), () => _selectedArmy >= 0);
-        guide.Add(Loc.T("고른 채로 이웃 지역을 우클릭하면 행군한다"), () => World.Armies.Any(a => a.Faction == player && a.IsAlive && !a.Militia && (a.Path.Count > 0 || a.Node < 0)));
-        guide.Add(Loc.T("Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다"), () => speedTouched |= (run.Time.Level, run.Time.PlayerPaused) != startSpeed);
-        guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
-        guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
-        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        var guide = new FirstSteps { Replay = force };
+        guide.Add("select_army", Loc.T("내 부대를 좌클릭해 고른다"), () => _selectedArmy >= 0);
+        guide.Add("march", Loc.T("고른 채로 이웃 지역을 우클릭하면 행군한다"), () => World.Armies.Any(a => a.Faction == player && a.IsAlive && !a.Militia && (a.Path.Count > 0 || a.Node < 0)));
+        guide.Add("clock", Loc.T("Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다"), () => speedTouched |= (run.Time.Level, run.Time.PlayerPaused) != startSpeed);
+        guide.Add("court", Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
+        guide.Add("capture", Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
+        guide.Add("save", Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
         _realmGuide = guide;
     }
@@ -3440,14 +3639,14 @@ public partial class CampaignScene : Node2D
         int startFaction = start.Faction;
         CharacterPost startPost = start.Post;
         Character? Me() => World.CharacterById(heroId);
-        var guide = new FirstSteps { Key = "hero" };
-        guide.Add(Loc.T("Q로 내 장수의 능력과 소지품을 살핀다"), () => _heroScreen is { Visible: true });
-        guide.Add(Loc.T("이웃 고을을 우클릭해 길을 떠난다"), () => Me() is { } me && (me.TravelTo >= 0 || me.Region != startRegion));
-        guide.Add(Loc.T("고을에 닿으면 Enter로 들어가 거리를 걷는다"), () => _townView is { Active: true });
-        guide.Add(Loc.T("/를 눌러 할 수 있는 일을 찾아본다"), () => _actionMenu is { Visible: true });
-        guide.Add(Loc.T("J로 영주를 섬기거나 K로 의뢰를 맡는다"), () => Me() is { } me && (me.Faction != startFaction || me.Post != startPost
+        var guide = new FirstSteps { Key = "hero", Replay = force };
+        guide.Add("hero_sheet", Loc.T("Q로 내 장수의 능력과 소지품을 살핀다"), () => _heroScreen is { Visible: true });
+        guide.Add("travel", Loc.T("이웃 고을을 우클릭해 길을 떠난다"), () => Me() is { } me && (me.TravelTo >= 0 || me.Region != startRegion));
+        guide.Add("town", Loc.T("고을에 닿으면 Enter로 들어가 거리를 걷는다"), () => _townView is { Active: true });
+        guide.Add("interactions", Loc.T("/를 눌러 할 수 있는 일을 찾아본다"), () => _actionMenu is { Visible: true });
+        guide.Add("service", Loc.T("J로 영주를 섬기거나 K로 의뢰를 맡는다"), () => Me() is { } me && (me.Faction != startFaction || me.Post != startPost
             || World.Armies.Any(a => a.IsAlive && a.Employer >= 0 && a.General == heroId)));
-        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        guide.Add("save", Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
         _heroGuide = guide;
     }
@@ -3545,6 +3744,13 @@ public partial class CampaignScene : Node2D
         AddChild(layer);
         _hudLayer = layer;
         _hudView = new CampaignHud();
+        _run!.TrainingDepartureRequested = OpenTrainingDeparture;
+        _hudView.SupplyPressed += OpenSupplyLine;
+        _hudView.WithdrawArmyOrdersPressed += army =>
+        {
+            if (!CampaignOverlayOpen && !ExploringLocally && _run?.WithdrawArmyOrders(army) == true)
+                _run.Note(Loc.T("대기 중인 부대 명령을 취소했습니다."));
+        };
         layer.AddChild(_hudView);
         _timeBar = new TimeBar { Position = new Vector2(640 - TimeBar.BarWidth - 4, 47) };
         layer.AddChild(_timeBar);
@@ -3670,12 +3876,12 @@ public partial class CampaignScene : Node2D
 
         _hudView.FightPressed += () => OpenWaitingBattle();
         _hudView.DefensiveFightPressed += () => OpenWaitingBattle(defensiveOpening: true);
-        _hudView.AutoPressed += () =>
+        _hudView.AutoPressed += ChooseAutoBattle;
+        _hudView.TechniquePressed += SwapWaitingBattleTechnique;
+        _hudView.CancelAutoPressed += () =>
         {
-            if (!CampaignHandoff.Active && _run.AwaitingBattle is { } waiting)
-            {
-                _run.AutoResolve(waiting);
-            }
+            _confirmAutoBattle = null;
+            UpdatePrompt();
         };
         _court = new CourtPanel();
         layer.AddChild(_court);
@@ -3696,7 +3902,11 @@ public partial class CampaignScene : Node2D
         layer.AddChild(_town);
         if (_run.HeroMode)
         {
-            _heroScreen = new HeroScreen();
+            _heroScreen = new HeroScreen
+            {
+                CanUseMapShortcut = id => _run is { AwaitingBattle: null } && CommandApplies(id),
+            };
+            _heroScreen.MapShortcutChosen += ChooseMapCommand;
             layer.AddChild(_heroScreen);
             _heroScreen.MonthSent += () =>
             {
@@ -3741,6 +3951,7 @@ public partial class CampaignScene : Node2D
         }
 
         UpdateNextUp();
+        UpdateSailingJourney();
         UpdateMarchCard();
         _hudView.Chronicle(run.Chronicle, run.DayOf, DebugHud ? $"hash {(uint)(run.LastHash >> 32):x8}" : string.Empty);
     }
@@ -3768,11 +3979,13 @@ public partial class CampaignScene : Node2D
         Army? army = _selectedArmy >= 0 ? World.ArmyById(_selectedArmy) : null;
         Character? traveller = army is null && run.Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero ? hero : null;
         bool localActions = false;
+        int regionSubject = -1;
         if (traveller is not null)
         {
-            title = Loc.T("길 위");
+            bool afloat = World.IsAfloat(traveller);
+            title = afloat ? Loc.T("항해 중") : Loc.T("길 위");
             subtitle = $"{run.RegionName(World.LocationOf(traveller))} → {run.RegionName(traveller.TravelTo)}";
-            info.Append(Loc.F("{0}시간 남음", World.TravelHoursLeft(traveller)));
+            info.Append(afloat ? TimeText.Sailing(World, traveller) : Loc.F("{0}시간 남음", World.TravelHoursLeft(traveller)));
         }
         else if (army is not null)
         {
@@ -3841,6 +4054,7 @@ public partial class CampaignScene : Node2D
 
             if (region >= 0)
             {
+                regionSubject = region;
                 (title, subtitle) = MapRegionInfo(run, region, region == here, stats, info);
                 localActions = region == here && !World.IsSea(region) && run.AwaitingBattle is null;
             }
@@ -3851,7 +4065,13 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), localActions, armyStats: army is not null);
+        string? follow = army is { IsAlive: true } && run.AwaitingBattle is null && run.Commands(army)
+            ? (army.Id == _followedArmy ? Loc.T("따라가기 해제") : Loc.T("부대 따라가기"))
+            : null;
+        var subject = (Army: army?.Id ?? -1, Traveller: traveller?.Id ?? -1, Region: regionSubject);
+        bool supply = army is not null && run.AwaitingBattle is null && run.AutoResolvingBattle is null && run.CanReadArmySupplyLine(army);
+        bool withdraw = army is not null && !CampaignOverlayOpen && !ExploringLocally && run.CanWithdrawArmyOrders(army);
+        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), subject, localActions, follow, supply, withdraw);
     }
 
     private (string Name, string Subtitle) MapRegionInfo(CampaignRun run, int region, bool resident,
@@ -3959,7 +4179,7 @@ public partial class CampaignScene : Node2D
         switch (hero.Post)
         {
             case CharacterPost.Drifter:
-                text.Append(Loc.F("유랑 중, {0}", where));
+                text.Append(World.IsAfloat(hero) ? Loc.F("항해 중, {0}", where) : Loc.F("유랑 중, {0}", where));
                 if (hero.TravelTo >= 0)
                 {
                     text.Append(" → ").Append(run.RegionName(hero.TravelTo)).Append(" (").Append(World.TravelHoursLeft(hero)).Append(Loc.T("시간)"));
@@ -5647,38 +5867,70 @@ public partial class CampaignScene : Node2D
 
     private void OpenWaitingBattle(bool defensiveOpening = false)
     {
-        if (SceneFade.Busy || CampaignHandoff.Active || _run is not { AwaitingBattle: { } battle } run)
+        if (SceneFade.Busy || CampaignHandoff.Active || _run is not { AutoResolvingBattle: null, AwaitingBattle: { } battle } run)
         {
             return;
         }
         Autosave();
-        CampaignHandoff.Open(run, battle, defensiveOpening);
+        CampaignHandoff.Open(run, battle, defensiveOpening, _encounterTechniqueChoice);
         SceneFade.Go(GetTree(), Main.BattleScenePath);
+    }
+
+    private void ChooseAutoBattle()
+    {
+        if (CampaignHandoff.Active || CampaignOverlayOpen || _run is not { AwaitingBattle: { } battle } run)
+        {
+            return;
+        }
+
+        if (_confirmAutoBattle == battle.Id)
+        {
+            _confirmAutoBattle = null;
+            Autosave();
+            run.AutoResolve(battle, _encounterTechniqueChoice);
+        }
+        else
+        {
+            _confirmAutoBattle = battle.Id;
+        }
+        UpdatePrompt();
     }
 
     private void UpdatePrompt()
     {
         CampaignRun run = _run!;
-        PendingBattle? waiting = run.AwaitingBattle;
+        PendingBattle? waiting = run.AutoResolvingBattle ?? run.AwaitingBattle;
         if (waiting is null)
         {
             _encounterBriefSource = null;
+            _confirmAutoBattle = null;
             _siegeBrief = null;
             _fieldSurvey = null;
             _openingSpirit = null;
+            _encounterSkills = Array.Empty<GeneralSkill>();
+            _encounterTechniqueChoice = null;
+            _encounterTechniqueOption = null;
             _hudView!.Prompt(null);
             return;
         }
 
+        bool ownIsB = CampaignHandoff.PlayerArmyIsB(run, waiting);
+        int ownArmyId = ownIsB ? waiting.ArmyB : waiting.ArmyA;
         if (_encounterBriefSource != (run, waiting))
         {
             _encounterBriefSource = (run, waiting);
+            _confirmAutoBattle = null;
+            _hudView?.CloseMenu();
             _siegeBrief = null;
             _fieldSurvey = null;
             _openingSpirit = null;
+            Army? own = run.World.ArmyById(ownArmyId);
+            FocusWaitingBattle(waiting, own);
+            _encounterTechniqueChoice = null;
+            UpdateWaitingBattleSkills(run, own);
             if (CampaignBattles.AssaultOf(run.World, waiting) is { } assault)
             {
-                bool attacking = run.World.ArmyById(assault.Attacker)?.Faction == run.PlayerFaction;
+                bool attacking = assault.Attacker == ownArmyId;
                 var setup = CampaignBattles.Setup(run.World, waiting, CampaignBattles.SeedFor(run.World.Seed, waiting),
                     armyBOnLeft: assault.Attacker == waiting.ArmyB);
                 if (setup.Field is { } field)
@@ -5686,25 +5938,68 @@ public partial class CampaignScene : Node2D
                     _siegeBrief = new CampaignSiegeBrief(attacking, field, setup.Weather, assault.Works, setup.GateHp ?? 0, setup.Kit, assault.CrewLimit);
                 }
             }
-            else
+            else if (own is not null)
             {
-                Army? armyA = run.World.ArmyById(waiting.ArmyA);
-                bool aIsPlayer = run.HeroMode ? armyA?.General == run.HeroId : armyA?.Faction == run.PlayerFaction;
-                Army? own = aIsPlayer ? armyA : run.World.ArmyById(waiting.ArmyB);
-                if (own is not null)
+                _openingSpirit = CampaignBattles.SpiritIn(run.World, waiting, own);
+                if (run.Hero is { } hero && own.General == hero.Id
+                    && CampaignBattles.LocalSurveyOf(run.World, waiting, hero.Id) is { } field)
                 {
-                    _openingSpirit = CampaignBattles.SpiritIn(run.World, waiting, own);
-                    if (run.Hero is { } hero && own.General == hero.Id
-                        && CampaignBattles.LocalSurveyOf(run.World, waiting, hero.Id) is { } field)
-                    {
-                        _fieldSurvey = new CampaignFieldSurvey(field, run.World.GratitudeOf(hero.Id, waiting.Region));
-                    }
+                    _fieldSurvey = new CampaignFieldSurvey(field, run.World.GratitudeOf(hero.Id, waiting.Region));
                 }
             }
         }
 
-        _hudView!.Prompt(Loc.F("{0}에서 {1} {2} 맞섰다", run.RegionName(waiting.Region),
-            PeopleText.Subject(run.ArmyName(waiting.ArmyA)), PeopleText.With(run.ArmyName(waiting.ArmyB))), _siegeBrief, _openingSpirit, _fieldSurvey);
+        string location = run.RegionName(waiting.Region);
+        string ours = Loc.F("아군  {0}", run.ArmyName(ownArmyId));
+        string enemy = Loc.F("적군  {0}", run.ArmyName(ownIsB ? waiting.ArmyA : waiting.ArmyB));
+        _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey, _encounterSkills,
+            _encounterTechniqueOption, confirmAuto: _confirmAutoBattle == waiting.Id,
+            resolvingAuto: run.AutoResolvingBattle is not null, cardOnLeft: ExploringLocally ? null : _encounterCardOnLeft);
+    }
+
+    private void FocusWaitingBattle(PendingBattle battle, Army? own)
+    {
+        CancelMarchWaypoint();
+        _selectedArmy = own?.Id ?? -1;
+        LookAtRegion(battle.Region);
+        Vector2 battlefield = _regionPixels[battle.Region];
+        _encounterCardOnLeft = battlefield.X >= MapArea.GetCenter().X;
+        float cardEdge = CampaignHud.EncounterMapEdge(_encounterCardOnLeft);
+        float mapEdge = _encounterCardOnLeft ? MapFrame.End.X : MapFrame.Position.X;
+        float mapCentre = (cardEdge + mapEdge) * 0.5f;
+        _camera = battlefield + new Vector2((MapArea.GetCenter().X - mapCentre) / _zoom, 0);
+        ClampCamera();
+    }
+
+    private void SwapWaitingBattleTechnique()
+    {
+        if (SceneFade.Busy || CampaignHandoff.Active || CampaignOverlayOpen || _confirmAutoBattle.HasValue
+            || _run is not { AwaitingBattle: { } battle } run || _encounterBriefSource != (run, battle))
+        {
+            return;
+        }
+
+        int armyId = CampaignHandoff.PlayerArmyIsB(run, battle) ? battle.ArmyB : battle.ArmyA;
+        if (run.World.ArmyById(armyId) is not { } army || WaitingTechniqueOf(run, army) is not { } training)
+            return;
+
+        bool equipped = _encounterTechniqueChoice?.EquipSignature ?? training.Equipped;
+        _encounterTechniqueChoice = new BattleTechniqueChoice(armyId, !equipped);
+        UpdateWaitingBattleSkills(run, army);
+        UpdatePrompt();
+    }
+
+    private static GeneralTraining? WaitingTechniqueOf(CampaignRun run, Army? army) =>
+        run.HeroMode && run.Hero is { IsAlive: true } hero && army is { IsAlive: true } && hero.Id == army.General
+        && run.World.GeneralTrainingOf(hero) is { Learned: true, Replaces: not null } training ? training : null;
+
+    private void UpdateWaitingBattleSkills(CampaignRun run, Army? army)
+    {
+        bool? equipSignature = _encounterTechniqueChoice?.EquipSignature;
+        _encounterSkills = army is null ? Array.Empty<GeneralSkill>() : run.World.GeneralStatsFor(army, equipSignature).Skills;
+        _encounterTechniqueOption = WaitingTechniqueOf(run, army) is { Replaces: { } culture } training
+            ? (training.Slot, (equipSignature ?? training.Equipped) ? culture : training.Signature)
+            : null;
     }
 
     private static Color TerrainColor(Terrain terrain) => terrain switch

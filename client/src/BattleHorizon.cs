@@ -11,6 +11,8 @@ internal sealed partial class BattleHorizon : ColorRect
     private const int SectorWidth = 512;
     private const int SectorHeight = 288;
     private const int SectorCount = 4;
+    private const int PanoramaCacheLimit = 2;
+    private static readonly LinkedList<(Terrain Terrain, Texture2D Texture)> RecentPanoramas = new();
     private const string Meadow = "field-basin.jpg";
     private const string Grassland = "grassland.jpg";
     private const string Foothills = "karst-foothills.jpg";
@@ -55,11 +57,11 @@ internal sealed partial class BattleHorizon : ColorRect
             // The light belongs to the field. Turning the camera reveals the sunlit side of the haze.
             float toward_sun = smoothstep(0.38, 0.98, cos(azimuth - sun_bearing));
             float horizon_light = (1.0 - smoothstep(0.005, 0.24, abs(elevation))) * toward_sun;
-            // Dissolve the painted foreground below the horizon into the same air as the relief.
-            float base_haze = 1.0 - smoothstep(-0.19, -0.017, elevation);
+            // Meet the outer 3D ground at the same air colour around the geometric horizon.
+            float base_haze = 1.0 - smoothstep(0.005, 0.089, elevation);
             float air = mist_tint.a * (1.0 - smoothstep(0.01, 0.27, abs(elevation)));
             vec3 far_color = mix(art * sky_tint.rgb, mist_tint.rgb, base_haze + (1.0 - base_haze) * air);
-            COLOR = vec4(mix(far_color, sun_tint.rgb, horizon_light * sun_strength * 0.24), 1.0);
+            COLOR = vec4(mix(far_color, sun_tint.rgb, horizon_light * sun_strength * 0.24 * (1.0 - base_haze)), 1.0);
         }
         """;
 
@@ -108,7 +110,7 @@ internal sealed partial class BattleHorizon : ColorRect
 
         if (_panorama is null)
         {
-            _panorama = AssemblePanorama(_terrain);
+            _panorama = PanoramaFor(_terrain);
             if (_panorama is null)
             {
                 Visible = false;
@@ -132,6 +134,32 @@ internal sealed partial class BattleHorizon : ColorRect
         }
         Size = GetViewportRect().Size;
         _sky.SetShaderParameter("frustum", new Vector2(_halfFovTangent * Size.X / Mathf.Max(1f, Size.Y), _halfFovTangent));
+    }
+
+    private static Texture2D? PanoramaFor(Terrain terrain)
+    {
+        // Hills and mountains use identical source sectors.
+        Terrain key = terrain == Terrain.Hills ? Terrain.Mountain : terrain;
+        for (var entry = RecentPanoramas.First; entry is not null; entry = entry.Next)
+        {
+            if (entry.Value.Terrain == key)
+            {
+                RecentPanoramas.Remove(entry);
+                RecentPanoramas.AddFirst(entry);
+                return entry.Value.Texture;
+            }
+        }
+
+        Texture2D? texture = AssemblePanorama(key);
+        if (texture is not null)
+        {
+            RecentPanoramas.AddFirst((key, texture));
+            if (RecentPanoramas.Count > PanoramaCacheLimit)
+            {
+                RecentPanoramas.RemoveLast();
+            }
+        }
+        return texture;
     }
 
     private static Texture2D? AssemblePanorama(Terrain terrain)

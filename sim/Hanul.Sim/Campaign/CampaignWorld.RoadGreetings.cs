@@ -25,6 +25,9 @@ public sealed partial class CampaignWorld
             ? null
             : QuoteRoadContact(hero, other);
 
+    /// <summary>Whether the travellers can hear each other on the road, independent of greeting cooldowns or supplies.</summary>
+    public bool CanTalkOnRoad(Character hero, Character other) => QuoteRoadContact(hero, other).HasValue;
+
     /// <summary>While stopped, offer one unit from the largest edible stack in the hero's satchel.</summary>
     public RoadFoodGift? QuoteRoadFoodGift(Character hero, Character other)
     {
