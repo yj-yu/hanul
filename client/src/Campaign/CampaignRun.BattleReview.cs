@@ -2,13 +2,13 @@ using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
-internal sealed record PlayerBattleReview(int Tick, int Region, int Army, int Commander, int Deployed, int Remaining, int WinningArmy, int RetreatTo);
+internal sealed record PlayerBattleReview(int BattleId, int Tick, int Region, int Army, int Commander, int Deployed, int Remaining, int WinningArmy, int RetreatTo);
 
 public sealed partial class CampaignRun
 {
     private readonly Dictionary<int, (int Army, int Commander, int Deployed)> _battleReviewsAwaited = new();
     private readonly List<PlayerBattleReview> _recentBattleReviews = new(6);
-    private bool _battleReviewUnread;
+    private readonly List<PlayerBattleReview> _unreadBattleReviews = new();
 
     internal IEnumerable<PlayerBattleReview> RecentBattleReviews
     {
@@ -25,13 +25,14 @@ public sealed partial class CampaignRun
         }
     }
 
-    internal PlayerBattleReview? TakeBattleReview()
+    internal PlayerBattleReview[] TakeBattleReviews()
     {
-        if (!_battleReviewUnread)
-            return null;
+        if (_unreadBattleReviews.Count == 0)
+            return Array.Empty<PlayerBattleReview>();
 
-        _battleReviewUnread = false;
-        return RecentBattleReviews.FirstOrDefault();
+        PlayerBattleReview[] reports = _unreadBattleReviews.ToArray();
+        _unreadBattleReviews.Clear();
+        return reports;
     }
 
     private void RequestPlayerBattleReview(PendingBattle battle)
@@ -54,9 +55,10 @@ public sealed partial class CampaignRun
         if (_recentBattleReviews.Count == 6)
             _recentBattleReviews.RemoveAt(0);
 
-        _recentBattleReviews.Add(new PlayerBattleReview(e.Tick, e.Region, army.Army, army.Commander, army.Deployed, remaining,
-            result.WinningArmy, retreatTo));
-        _battleReviewUnread = true;
+        var report = new PlayerBattleReview(result.BattleId, e.Tick, e.Region, army.Army, army.Commander,
+            army.Deployed, remaining, result.WinningArmy, retreatTo);
+        _recentBattleReviews.Add(report);
+        _unreadBattleReviews.Add(report);
         Time.Pause();
     }
 }

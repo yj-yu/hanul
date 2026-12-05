@@ -7,64 +7,168 @@ namespace Hanul.Client.Campaign;
 
 public partial class CampaignScene
 {
+    private const float BattleReviewHeight = 23f;
+    private const float BattleReviewControlsWidth = 96f;
+    private const float BattleReviewButtonWidth = 18f;
     private Panel? _battleReviewNotice;
     private Label? _battleReviewLabel;
+    private Button? _battleReviewPrevious;
+    private Button? _battleReviewNext;
+    private Button? _battleReviewClose;
+    private Label? _battleReviewPage;
     private Tween? _battleReviewFade;
+    private PlayerBattleReview[] _shownBattleReviews = [];
+    private int _battleReviewIndex;
 
     private void PresentPlayerBattleReview(CampaignRun run)
     {
-        if (run.AwaitingBattle is not null || run.TakeBattleReview() is not { } review)
+        if (run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
+        {
+            HideBattleReviewNotice();
             return;
+        }
 
-        // Succession already placed the camera on the new protagonist.
-        if (run.HeroMode && review.Commander != run.HeroId)
+        PlayerBattleReview[] reports = run.TakeBattleReviews();
+        if (reports.Length == 0)
+        {
+            if (run.Time.Running && _shownBattleReviews.Length > 1 && _battleReviewNotice is { Visible: true })
+                HideBattleReviewNotice();
             return;
+        }
 
-        FocusPlayerBattleReview(run, review);
-        ShowBattleReviewNotice(BattleReviewText(run, review));
+        _shownBattleReviews = reports;
+        ShowBattleReview(run, 0, automatic: true);
     }
 
-    private void ShowBattleReviewNotice(string text)
+    private void OpenBattleReview(CampaignRun run, PlayerBattleReview review)
+    {
+        if (_run != run || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
+            return;
+
+        int index = Array.IndexOf(_shownBattleReviews, review);
+        if (index < 0)
+        {
+            _shownBattleReviews = [review];
+            index = 0;
+        }
+
+        ShowBattleReview(run, index, automatic: false);
+    }
+
+    private void MoveBattleReview(int offset)
+    {
+        int index = _battleReviewIndex + offset;
+        if (_run is { AwaitingBattle: null, AutoResolvingBattle: null } run && (uint)index < _shownBattleReviews.Length)
+            ShowBattleReview(run, index, automatic: false);
+    }
+
+    private void ShowBattleReview(CampaignRun run, int index, bool automatic)
     {
         if (_hudView is null)
             return;
 
-        if (_battleReviewNotice is null)
-        {
-            _battleReviewNotice = Widgets.Panel("panel_glass", Vector2.Zero, new Vector2(1, 22));
-            _battleReviewNotice.MouseFilter = Control.MouseFilterEnum.Ignore;
-            _hudView.AddChild(_battleReviewNotice);
-            _battleReviewLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(1, 20),
-                UiPalette.GoldHi, HorizontalAlignment.Center);
-            _battleReviewLabel.Name = "CampaignBattleReviewNotice";
-            _battleReviewLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            _battleReviewLabel.VerticalAlignment = VerticalAlignment.Center;
-            _battleReviewLabel.ClipText = true;
-            _battleReviewNotice.AddChild(_battleReviewLabel);
-        }
+        PlayerBattleReview review = _shownBattleReviews[index];
+        // Succession already placed the camera on the new protagonist.
+        if (!automatic || !run.HeroMode || review.Commander == run.HeroId)
+            FocusPlayerBattleReview(run, review);
 
+        if (_battleReviewNotice is null)
+            BuildBattleReviewNotice();
+
+        _battleReviewIndex = index;
+        bool multiple = _shownBattleReviews.Length > 1;
+        string text = BattleReviewText(run, review);
         Label label = _battleReviewLabel!;
         label.Text = text;
+        label.TooltipText = text;
+        label.HorizontalAlignment = multiple ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Font font = label.GetThemeFont("font");
-        float width = Mathf.Clamp(Mathf.Ceil(font.GetStringSize(text, fontSize: label.GetThemeFontSize("font_size")).X) + 18f,
-            120f, MapFrame.Size.X - 24f);
-        _battleReviewNotice.Position = new Vector2(Mathf.Round(MapFrame.GetCenter().X - width / 2f), MapFrame.End.Y + 5f);
-        _battleReviewNotice.Size = new Vector2(width, 22);
-        label.Size = new Vector2(width - 12, 20);
+        int fontSize = label.GetThemeFontSize("font_size");
+        float longest = multiple
+            ? _shownBattleReviews.Max(item => font.GetStringSize(BattleReviewText(run, item), fontSize: fontSize).X)
+            : font.GetStringSize(text, fontSize: fontSize).X;
+        float controls = multiple ? BattleReviewControlsWidth : 0f;
+        float width = Mathf.Clamp(Mathf.Ceil(longest) + 18f + controls, 120f, MapFrame.Size.X - 24f);
+        _battleReviewNotice!.Position = new Vector2(Mathf.Round(MapFrame.GetCenter().X - width / 2f), MapFrame.End.Y + 5f);
+        _battleReviewNotice.Size = new Vector2(width, BattleReviewHeight);
+        label.Size = new Vector2(width - 12f - controls, BattleReviewHeight - 2f);
+
+        float nav = width - BattleReviewControlsWidth;
+        _battleReviewPrevious!.Position = new Vector2(nav, 3f);
+        _battleReviewPage!.Position = new Vector2(nav + 19f, 3f);
+        _battleReviewNext!.Position = new Vector2(nav + 50f, 3f);
+        _battleReviewClose!.Position = new Vector2(nav + 72f, 3f);
+        _battleReviewPrevious.Visible = _battleReviewNext.Visible = _battleReviewPage.Visible = _battleReviewClose.Visible = multiple;
+        _battleReviewPrevious.Disabled = index == 0;
+        _battleReviewNext.Disabled = index == _shownBattleReviews.Length - 1;
+        _battleReviewPage.Text = $"{index + 1} / {_shownBattleReviews.Length}";
+
         _battleReviewFade?.Kill();
         _battleReviewNotice.Modulate = Colors.White;
         _battleReviewNotice.Show();
-        _battleReviewFade = _battleReviewNotice.CreateTween();
-        _battleReviewFade.TweenInterval(6);
-        _battleReviewFade.TweenProperty(_battleReviewNotice, "modulate:a", 0f, 0.2);
-        _battleReviewFade.TweenCallback(Callable.From(_battleReviewNotice.Hide));
+        if (!multiple)
+        {
+            _battleReviewFade = _battleReviewNotice.CreateTween();
+            _battleReviewFade.TweenInterval(6);
+            _battleReviewFade.TweenProperty(_battleReviewNotice, "modulate:a", 0f, 0.2);
+            _battleReviewFade.TweenCallback(Callable.From(_battleReviewNotice.Hide));
+        }
+    }
+
+    private void BuildBattleReviewNotice()
+    {
+        Panel notice = Widgets.Panel("panel_glass", Vector2.Zero, new Vector2(1, BattleReviewHeight));
+        notice.Name = "CampaignBattleReviews";
+        _battleReviewNotice = notice;
+        _hudView!.AddChild(notice);
+        _battleReviewLabel = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(1, 20), UiPalette.GoldHi);
+        _battleReviewLabel.Name = "CampaignBattleReviewNotice";
+        _battleReviewLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _battleReviewLabel.VerticalAlignment = VerticalAlignment.Center;
+        _battleReviewLabel.ClipText = true;
+        _battleReviewLabel.MouseFilter = Control.MouseFilterEnum.Pass;
+        notice.AddChild(_battleReviewLabel);
+        _battleReviewPage = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(31f, 17f),
+            UiPalette.Cream, HorizontalAlignment.Center);
+        _battleReviewPage.Name = "BattleReviewPage";
+        _battleReviewPage.VerticalAlignment = VerticalAlignment.Center;
+        notice.AddChild(_battleReviewPage);
+        _battleReviewPrevious = AddButton("PreviousBattleReview", "‹", Loc.T("이전 전투 보고"), () => MoveBattleReview(-1));
+        _battleReviewNext = AddButton("NextBattleReview", "›", Loc.T("다음 전투 보고"), () => MoveBattleReview(1));
+        _battleReviewClose = AddButton("CloseBattleReviews", "×", Loc.T("닫기"), HideBattleReviewNotice);
+
+        Button AddButton(string name, string symbol, string tooltip, Action action)
+        {
+            Button button = HotkeyButtons.Make(symbol);
+            button.Alignment = HorizontalAlignment.Center;
+            button.Name = name;
+            button.TooltipText = tooltip;
+            button.Pressed += action;
+            notice.AddChild(button);
+            button.Size = new Vector2(BattleReviewButtonWidth, 17f);
+            return button;
+        }
+    }
+
+    private void HideBattleReviewNotice()
+    {
+        if (_battleReviewNotice is not { Visible: true } notice)
+            return;
+
+        _battleReviewFade?.Kill();
+        notice.Hide();
+    }
+
+    private static string BattleReviewSummary(CampaignRun run, PlayerBattleReview review)
+    {
+        string result = review.WinningArmy < 0 ? Loc.T("무승부")
+            : review.WinningArmy == review.Army ? Loc.T("승리") : Loc.T("패배");
+        return Loc.F("{0} 전투 {1}, 병력 {2} → {3}", run.RegionName(review.Region), result, review.Deployed, review.Remaining);
     }
 
     private static string BattleReviewText(CampaignRun run, PlayerBattleReview review)
     {
-        string result = review.WinningArmy < 0 ? Loc.T("무승부")
-            : review.WinningArmy == review.Army ? Loc.T("승리") : Loc.T("패배");
-        string summary = Loc.F("{0} 전투 {1}, 병력 {2} → {3}", run.RegionName(review.Region), result, review.Deployed, review.Remaining);
+        string summary = BattleReviewSummary(run, review);
         if (run.World.CharacterById(review.Commander) is { } commander)
         {
             if (!commander.IsAlive)
