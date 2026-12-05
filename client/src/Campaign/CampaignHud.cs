@@ -32,6 +32,7 @@ public sealed partial class CampaignHud : Control
     private const int SiegePromptHeight = 194;
     private const int PromptTechniqueHeight = 28;
     private const int PromptTechniqueChoiceHeight = 28;
+    private const int PromptAutoReviewHeight = 24;
     private const int LogWidth = 338;
     private const int LogInset = 9;
     private const int LogFirstRow = 17;
@@ -68,6 +69,8 @@ public sealed partial class CampaignHud : Control
     private ColorRect? _promptShade;
     private Button? _promptDefensiveFight;
     private Label? _promptOpeningSpirit;
+    private Label? _promptAutoReview;
+    private bool _promptConfirmingAuto;
     private Label? _promptTechniqueTitle;
     private Button? _promptTechniqueSwap;
     private readonly GeneralSkillIcon[] _promptTechniqueIcons = new GeneralSkillIcon[GeneralArchetype.MaxSkills];
@@ -595,11 +598,12 @@ public sealed partial class CampaignHud : Control
         (int Slot, GeneralSkill Alternative)? techniqueOption = null, bool confirmAuto = false, bool? cardOnLeft = null)
     {
         bool show = text is not null;
+        bool beganConfirming = confirmAuto && !_promptConfirmingAuto;
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
             || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || !ReferenceEquals(_shownTechniques, techniques)
-            || _shownTechniqueOption != techniqueOption || _promptLanguage != Loc.Language)
+            || _shownTechniqueOption != techniqueOption || _promptLanguage != Loc.Language || _promptConfirmingAuto != confirmAuto)
         {
-            UpdateEncounterBrief(siege, openingSpirit, survey, techniques, techniqueOption);
+            UpdateEncounterBrief(siege, openingSpirit, survey, techniques, techniqueOption, confirmAuto);
         }
 
         if (show)
@@ -632,8 +636,10 @@ public sealed partial class CampaignHud : Control
             _promptTechniqueSwap!.Visible = !confirmAuto && techniqueOption.HasValue;
             _promptDefensiveFight!.Visible = !confirmAuto && openingSpirit is not null && siege is null;
             _promptCancel!.Visible = confirmAuto;
-            _promptAuto!.Text = (confirmAuto ? Loc.T("자동 전투 확정") : Loc.T("자동 전투")) + "  A";
-            _promptAuto.TooltipText = confirmAuto ? Loc.T("지금 결과를 계산하고 전투를 끝낸다.") : Loc.T("직접 지휘 없이 전투 결과를 계산한다.");
+            if (beganConfirming)
+            {
+                _promptCancel.GrabFocus();
+            }
         }
     }
 
@@ -754,7 +760,7 @@ public sealed partial class CampaignHud : Control
     }
 
     private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey,
-        IReadOnlyList<GeneralSkill>? techniques, (int Slot, GeneralSkill Alternative)? techniqueOption)
+        IReadOnlyList<GeneralSkill>? techniques, (int Slot, GeneralSkill Alternative)? techniqueOption, bool confirmAuto)
     {
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey))
         {
@@ -769,17 +775,23 @@ public sealed partial class CampaignHud : Control
         _shownOpeningSpirit = openingSpirit;
         _shownTechniques = techniques;
         _shownTechniqueOption = techniqueOption;
+        _promptConfirmingAuto = confirmAuto;
         int width = showSiege || showSurvey ? SiegePromptWidth : PromptWidth;
         int baseHeight = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
+        if (confirmAuto && showOpening)
+        {
+            // Use the space freed by the defensive deployment button to keep the field briefing compact.
+            baseHeight -= PromptAutoReviewHeight;
+        }
         int height = baseHeight + (techniques is { Count: > 0 } ? PromptTechniqueHeight : 0)
-            + (techniqueOption.HasValue ? PromptTechniqueChoiceHeight : 0);
+            + (confirmAuto ? PromptAutoReviewHeight : techniqueOption.HasValue ? PromptTechniqueChoiceHeight : 0);
         PresentEncounterTechniques(techniques, width, baseHeight - 31);
         if (techniqueOption is { } option)
         {
             GeneralSkill alternative = option.Alternative;
             _promptTechniqueSwap!.Position = new Vector2(12, height - 58);
             _promptTechniqueSwap.Size = new Vector2(width - 24, 20);
-            _promptTechniqueSwap.Text = Loc.F("이번 전투에서 ‘{0}’ 사용", alternative.Names.Local()) + "  S";
+            _promptTechniqueSwap.Text = Loc.F("이번 전투에서 ‘{0}’ 사용", alternative.Names.Local()) + "  " + Hotkeys.Caption("call.technique");
             string current = techniques is not null && option.Slot < techniques.Count
                 ? Loc.F("현재 {0}번 칸, {1}", option.Slot + 1, techniques[option.Slot].Names.Local()) : string.Empty;
             _promptTechniqueSwap.TooltipText = $"{current}\n{EncounterTechniqueDetails(alternative)}";
@@ -793,9 +805,23 @@ public sealed partial class CampaignHud : Control
         _promptFight.ClipText = _promptAuto.ClipText = true;
         _promptFight.Size = _promptAuto.Size = _promptCancel.Size = new Vector2(width / 2f - 14, 22);
         string fightLabel = Loc.T("직접 지휘");
-        _promptFight.Text = fightLabel + "  Enter";
-        _promptFight.TooltipText = fightLabel + "  Enter";
-        _promptAuto.Text = Loc.T("자동 전투") + "  A";
+        _promptFight.Text = fightLabel + "  " + Hotkeys.Caption("call.fight");
+        _promptFight.TooltipText = _promptFight.Text;
+        _promptCancel.Text = Loc.T("취소") + "  " + Hotkeys.Caption("call.menu");
+        _promptAuto.Text = (confirmAuto ? Loc.T("자동 전투 확정") : Loc.T("자동 전투")) + "  " + Hotkeys.Caption("call.auto");
+        _promptAuto.TooltipText = confirmAuto ? Loc.T("지금 결과를 계산하고 전투를 끝낸다.") : Loc.T("직접 지휘 없이 전투 결과를 계산한다.");
+        _promptAutoReview!.Visible = confirmAuto;
+        if (confirmAuto)
+        {
+            _promptAutoReview.Position = new Vector2(12, height - 56);
+            _promptAutoReview.Size = new Vector2(width - 24, PromptAutoReviewHeight - 2);
+            _promptAutoReview.Text = siege switch
+            {
+                { Attacking: true } => Loc.T("성벽을 공격합니다. 확정하면 승패와 병력 손실이 기록됩니다."),
+                { Attacking: false } => Loc.T("성벽을 지킵니다. 확정하면 승패와 병력 손실이 기록됩니다."),
+                null => Loc.T("양군이 자동으로 싸웁니다. 확정하면 승패와 병력 손실이 기록됩니다."),
+            };
+        }
         _promptTitle!.Text = siege is null ? Loc.T("조우!") : siege.Attacking ? Loc.T("공성 공격") : Loc.T("공성 방어");
         _promptMap!.Visible = showSiege || showSurvey;
         _promptMap.Size = showSurvey ? Vector2.One * CampaignFieldSurvey.MapSize : new Vector2(CampaignSiegeBrief.MapWidth, CampaignSiegeBrief.MapHeight);
@@ -813,7 +839,7 @@ public sealed partial class CampaignHud : Control
         {
             _promptOpeningSpirit.Text = CampaignScene.SpiritLine(openingSpirit!);
             _promptOpeningSpirit.TooltipText = _promptOpeningSpirit.Text;
-            _promptDefensiveFight.Text = Loc.T("방어선으로 출전") + "  Shift+Enter";
+            _promptDefensiveFight.Text = Loc.T("방어선으로 출전") + "  " + Hotkeys.Caption("call.defend");
             _promptDefensiveFight.TooltipText = Loc.T("보병은 적을 마주 보고 한 줄로, 궁병은 그 뒤, 기병은 양 날개에 선다");
         }
         if (siege is not null)
@@ -934,6 +960,11 @@ public sealed partial class CampaignHud : Control
         _promptOpeningSpirit.MouseFilter = MouseFilterEnum.Pass;
         _promptOpeningSpirit.Hide();
         _prompt.AddChild(_promptOpeningSpirit);
+        _promptAutoReview = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+        _promptAutoReview.Name = "AutoBattleReview";
+        _promptAutoReview.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _promptAutoReview.Hide();
+        _prompt.AddChild(_promptAutoReview);
         _promptTechniqueTitle = Widgets.Text(string.Empty, TextStyle.Muted, Vector2.Zero);
         _promptTechniqueTitle.Hide();
         _prompt.AddChild(_promptTechniqueTitle);
@@ -963,15 +994,17 @@ public sealed partial class CampaignHud : Control
         _promptTechniqueSwap.ClipText = true;
         _promptTechniqueSwap.Hide();
         _prompt.AddChild(_promptTechniqueSwap);
-        _promptFight = Widgets.Button(Loc.T("직접 지휘") + "  Enter", new Vector2(12, PromptHeight - 32),
+        _promptFight = Widgets.Button(string.Empty, new Vector2(12, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), primary: true, icon: "sword");
         _promptFight.Pressed += () => FightPressed?.Invoke();
         _prompt.AddChild(_promptFight);
-        _promptCancel = Widgets.Button(Loc.T("취소") + "  Esc", _promptFight.Position, _promptFight.Size);
+        _promptCancel = Widgets.Button(string.Empty, _promptFight.Position, _promptFight.Size);
+        _promptCancel.FocusMode = FocusModeEnum.All;
+        _promptCancel.AddThemeStyleboxOverride("focus", UiTheme.Flat(Colors.Transparent, UiPalette.GoldHi, UiTheme.RadiusSmall, borderWidth: 1));
         _promptCancel.Pressed += () => CancelAutoPressed?.Invoke();
         _prompt.AddChild(_promptCancel);
         _promptCancel.Hide();
-        _promptAuto = Widgets.Button(Loc.T("자동 전투") + "  A", new Vector2(PromptWidth / 2f + 2, PromptHeight - 32),
+        _promptAuto = Widgets.Button(string.Empty, new Vector2(PromptWidth / 2f + 2, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), icon: "play");
         _promptAuto.Pressed += () => AutoPressed?.Invoke();
         _prompt.AddChild(_promptAuto);
