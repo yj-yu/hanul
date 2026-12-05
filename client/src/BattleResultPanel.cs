@@ -144,7 +144,10 @@ public partial class BattleResultPanel : CanvasLayer
         Widgets.StyleVerticalScroll(scroll);
         rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         rows.AddThemeConstantOverride("separation", 4);
-        scroll.AddChild(rows);
+        var gutter = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        gutter.AddThemeConstantOverride("margin_right", Widgets.VerticalScrollbarWidth + 2);
+        gutter.AddChild(rows);
+        scroll.AddChild(gutter);
         card.AddChild(scroll);
         return card;
     }
@@ -163,7 +166,7 @@ public partial class BattleResultPanel : CanvasLayer
             name.ClipText = true;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             heading.AddChild(name);
-            heading.AddChild(Widgets.Text(StateName(squad.State), TextStyle.Small, Vector2.Zero,
+            heading.AddChild(Widgets.Text(StateName(squad), TextStyle.Small, Vector2.Zero,
                 color: UiPalette.CreamLo));
             row.AddChild(heading);
             string losses = Loc.F("생존 {0}/{1}, 전사 {2}", squad.Survivors, squad.SoldierCount, squad.SoldierCount - squad.Survivors);
@@ -436,11 +439,11 @@ public partial class BattleResultPanel : CanvasLayer
         _ => Loc.T("성문 돌파"),
     };
 
-    private static string StateName(SquadState state) => state switch
+    private static string StateName(Squad squad) => squad.State switch
     {
         SquadState.Steady => Loc.T("굳건"),
         SquadState.Wavering => Loc.T("동요"),
         SquadState.Routing => Loc.T("패주"),
-        _ => Loc.T("전멸"),
+        _ => squad.Survivors > 0 ? Loc.T("전장 이탈") : Loc.T("전멸"),
     };
 }
