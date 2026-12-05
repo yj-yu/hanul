@@ -1460,8 +1460,31 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        DispatchMapCommand(command, key.ShiftPressed);
+    }
+
+    private void ChooseMapCommand(string id)
+    {
+        if (_run is { AwaitingBattle: null } && !CampaignOverlayOpen && CommandApplies(id))
+        {
+            DispatchMapCommand(id, shift: false);
+        }
+    }
+
+    private void DispatchMapCommand(string? command, bool shift)
+    {
+        if (_run is null)
+        {
+            return;
+        }
         switch (command)
         {
+            case "hero.focus_view":
+                ToggleExplorationFocus();
+                break;
+            case "hero.town_guide":
+                _townView?.OpenTownGuide();
+                break;
             case "map.pause":
                 _run.Time.Toggle();
                 break;
@@ -1488,7 +1511,7 @@ public partial class CampaignScene : Node2D
                 OpenHeroScreen(newMonth: false);
                 break;
             case "hero.recruit":
-                RaiseBand(key.ShiftPressed ? 30 : 10);
+                RaiseBand(shift ? 30 : 10);
                 break;
             case "hero.camp_provisions":
                 OpenCampProvisions();
@@ -1679,7 +1702,14 @@ public partial class CampaignScene : Node2D
                 _hudView?.NextUp?.Toggle();
                 break;
             case "map.help":
-                _hudView?.ToggleHelp();
+                if (CanFocusExploration)
+                {
+                    ToggleExplorationControls();
+                }
+                else
+                {
+                    _hudView?.ToggleHelp();
+                }
                 break;
             case "map.home":
                 _zoom = 1f;
@@ -3532,54 +3562,98 @@ public partial class CampaignScene : Node2D
                 + Loc.T("도적떼를 흩어 현상금을, 의뢰로 급료를, 전장에서 몸값을 번다, 조정의 임무로 공적을 쌓으면 격이 오르고 봉토를 받는다, 두목은 노획의 절반을 챙기고 이름이 오를수록 현상금도 오른다, 적과 마주치면 Enter 직접 지휘, A 자동 전투")
             : Loc.T("좌클릭 부대, 우클릭 지역 행군 / 적군 추격, H 정지, R 약탈, M 합류, Tab 다음 부대, F 따라가기, C 궁정, Space 시간 멈춤과 재개, 1~4 속도(4 빨리감기), F5 빠른 저장, F9 불러오기, Esc 메뉴\n\n")
                 + Loc.T("휠 확대, 가운데 드래그/방향키 이동, Home 전체 보기, 적과 마주치면 Enter 직접 지휘, A 자동 전투");
-        _hudView.Build(dock, help);
+        _hudView.Build(dock, help, ChooseMapCommand);
         BuildExplorationFocus();
+        _run.CommandAvailable = CommandApplies;
+        _run.InFields = () => _fieldView is { Active: true };
         _hudView.CommandsApply(CommandApplies);
         HookChronicle(layer);
-        _hudView.AddAction(Loc.T("우선 충원"), "men", Loc.T("다음 정규 충원에서 먼저 채울 병과를 고른다"), OpenReinforcementPriority, MenuGroup.War);
+        bool WithHero(Func<Character, bool> check) => _run.Hero is { IsAlive: true } hero && check(hero);
+        bool InTown(Func<Character, bool> check) => _fieldView is not { Active: true }
+            && WithHero(hero => _run.StationaryTownOf(hero) >= 0 && check(hero));
+        int Pick(IReadOnlyList<int> choices, int index) => choices.Count == 0 ? -1 : choices[Math.Clamp(index, 0, choices.Count - 1)];
+        int ArmyInView() => _selectedArmy >= 0 ? _selectedArmy : _run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1;
+        _hudView.AddAction(Loc.T("우선 충원"), "men", Loc.T("다음 정규 충원에서 먼저 채울 병과를 고른다"), OpenReinforcementPriority, MenuGroup.War,
+                available: () => World.CanPrioritizeReinforcements(ArmyInView(), _run.PlayerId));
         if (_run.HeroMode)
         {
-            _hudView.AddAction(Loc.T("풍경 담기"), "map", Loc.T("지금 보는 풍경을 여행 일지의 엽서에 보관한다"), CapturePostcard, MenuGroup.Travel);
+            _hudView.AddAction(Loc.T("풍경 담기"), "map", Loc.T("지금 보는 풍경을 여행 일지의 엽서에 보관한다"), CapturePostcard, MenuGroup.Travel,
+                available: () => !_capturingPostcard && (_fieldView is { Active: true, Visible: true, InteractionOpen: false }
+                    || _townView is { Active: true, Visible: true, InnOpen: false }));
             // Life verbs without keys of their own: they sit under the dock's 생활 and 교류 menus.
-            _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards);
-            _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게, 차분하게, 꾀 있게"), CycleCardTactic);
-            _hudView.AddAction(Loc.T("조각 걸고 패 놀이"), "map", Loc.T("은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)"), PlayCardsForPiece, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War);
-            _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("패 놀이"), "lantern", Loc.T("그날 주막에 앉은 노름꾼과 판돈을 걸고 논다"), PlayOrShowCards,
+                available: () => InTown(h => World.CardObstacle(h) is null));
+            _hudView.AddAction(Loc.T("패 작전"), "lantern", Loc.T("패 놀이 작전을 바꾼다: 과감하게, 차분하게, 꾀 있게"), CycleCardTactic,
+                available: () => InTown(h => World.CardObstacle(h) is null || World.CardPieceObstacle(h) is null));
+            _hudView.AddAction(Loc.T("조각 걸고 패 놀이"), "map", Loc.T("은 대신 보물 지도 조각을 걸고 패를 논다 (이기면 노름꾼의 조각을 얻고, 지면 가장 덜 모은 지도의 조각 하나를 잃는다)"), PlayCardsForPiece, MenuGroup.Life,
+                available: () => InTown(h => World.CardPieceObstacle(h) is null));
+            _hudView.AddAction(Loc.T("동료의 사연"), "heart", Loc.T("털어놓은 동료의 사연을 돕는다"), () => AnswerOrShowStory(help: true), MenuGroup.Talk,
+                available: () => WithHero(h => World.OpenStoryOf(h.Id) is not null && World.StoryObstacle(h) is null));
+            _hudView.AddAction(Loc.T("사연 외면"), "heart", Loc.T("털어놓은 동료의 사연을 외면한다"), () => AnswerOrShowStory(help: false), MenuGroup.Talk,
+                available: () => WithHero(h => World.OpenStoryOf(h.Id) is not null));
+            _hudView.AddAction(Loc.T("수배 방"), "scroll", Loc.T("궁정들이 성문에 내건 도적 괴수 수배 방을 본다"), ShowWanted, MenuGroup.War,
+                available: () => World.OpenWanted().Count > 0);
+            _hudView.AddAction(Loc.T("점괘"), "star", Loc.T("고을 점쟁이에게 은을 내고 점괘를 듣는다 (며칠 동안 패 놀이, 말 경주, 동료의 사연에 운이 붙거나 꺾임)"), AskOrShowFortune, MenuGroup.Life,
+                available: () => InTown(h => World.FortuneObstacle(h) is null || World.OmenOf(h.Id) is not null));
             _hudView.AddAction(Loc.T("사냥 소식"), "bell", Loc.T("궁정들이 다음에 여는 사냥과 사냥감을 본다 (그날 도읍에 있으면 함께 말을 탄다)"), ShowHunts, MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("사범의 가르침을 비교하고 수련에 들거나 겨루기를 청한다"), OpenDojos, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk);
-            _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.T("쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다"), ShowCampGames, MenuGroup.War);
-            _hudView.AddAction(Loc.T("의병 부르기"), "men", Loc.F("은혜를 입은 고을에서 의병을 부른다 (궁정이 싸우는 중, 은혜 {0} 이상, 자원병과 사기가 오르고 은혜는 절반이 된다)", CampaignWorld.VolunteerGratitude), CallVolunteersNow, MenuGroup.War);
-            _hudView.AddAction(Loc.T("선행"), "heart", Loc.F("이 고을에서 베풀 수 있는 선행과 고을의 은혜를 보고 고를 선행을 바꾼다 (한 고을에 {0}일에 한 번)", CampaignWorld.KindnessEvery), ShowKindnesses, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("베풀기"), "sprout", Loc.T("고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다)"), DoKindnessNow, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("전리품"), "silver", Loc.F("이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다", CampaignWorld.SpoilsDays), ShowSpoils, MenuGroup.War);
-            _hudView.AddAction(Loc.T("승전 잔치"), "fire", Loc.T("고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다)"), ShareSpoilsNow, MenuGroup.War);
-            _hudView.AddAction(Loc.T("싸움터 혼"), "lantern", Loc.F("이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)", CampaignWorld.HauntedAt), ShowHaunt, MenuGroup.War);
-            _hudView.AddAction(Loc.T("위령제"), "pagoda", Loc.T("고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)"), MournFieldNow, MenuGroup.War);
-            _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기, 자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War);
-            _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War);
-            _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("닭 짝짓기"), "sprout", Loc.F("{0}번 넘게 이긴 싸움닭 두 마리를 짝지어 병아리를 깐다 (더 센 혈통을 잇고, 이긴 닭의 대가 쌓일수록 한계 힘이 오른다)", CampaignWorld.BreedWins - 1), BreedRoostersNow, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("씨름판"), "men", Loc.F("이 고을 씨름판의 장사와 다음 장날({0}일마다)을 본다", CampaignWorld.CockpitEvery), ShowWrestlingRing, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("씨름 하기"), "sword", Loc.T("장날 씨름판에서 고을 장사와 세 판 겨룬다 (무력, 이기면 황소와 명성, 이끄는 군의 사기가 오른다)"), WrestleHere, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life);
-            _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life);
+            _hudView.AddAction(Loc.T("도장"), "scroll", Loc.T("사범의 가르침을 비교하고 수련에 들거나 겨루기를 청한다"), OpenDojos, MenuGroup.Life, available: () => InTown(_ => true));
+            _hudView.AddAction(Loc.T("궁정 시회"), "book", Loc.F("이 도읍 궁정의 다음 시회({0}일마다)와 내건 시제를 보고 읊을 시제를 바꾼다", CampaignWorld.PoetryEvery), ShowPoetry, MenuGroup.Talk,
+                available: () => InTown(h => World.CourtSeatedAt(World.LocationOf(h)) >= 0));
+            _hudView.AddAction(Loc.T("시 읊기"), "scroll", Loc.T("시회 날 고른 시제로 시를 읊는다 (지력과 매력, 장원이면 명성과 은; 출정 시는 이끄는 군사의 사기를 돋운다)"), ComposePoemNow, MenuGroup.Talk,
+                available: () => InTown(h => World.PoemObstacle(h, Pick(World.PoemsSetBy(World.CourtSeatedAt(World.LocationOf(h))), _poemPick)) is null));
+            _hudView.AddAction(Loc.T("진중 놀이"), "morale", Loc.T("쉬는 군사의 놀이를 고르고 사기와 피로에 미칠 효과를 본다"), ShowCampGames, MenuGroup.War,
+                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.CampGamesFor(army).Any(g => World.CampGameObstacle(h, g) is null)));
+            _hudView.AddAction(Loc.T("의병 부르기"), "men", Loc.F("은혜를 입은 고을에서 의병을 부른다 (궁정이 싸우는 중, 은혜 {0} 이상, 자원병과 사기가 오르고 은혜는 절반이 된다)", CampaignWorld.VolunteerGratitude), CallVolunteersNow, MenuGroup.War,
+                available: () => InTown(h => World.VolunteerObstacle(h) is null));
+            _hudView.AddAction(Loc.T("선행"), "heart", Loc.F("이 고을에서 베풀 수 있는 선행과 고을의 은혜를 보고 고를 선행을 바꾼다 (한 고을에 {0}일에 한 번)", CampaignWorld.KindnessEvery), ShowKindnesses, MenuGroup.Life,
+                available: () => InTown(h => World.KindnessesAt(World.LocationOf(h)).Count > 0));
+            _hudView.AddAction(Loc.T("베풀기"), "sprout", Loc.T("고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다)"), DoKindnessNow, MenuGroup.Life,
+                available: () => InTown(h => World.KindnessObstacle(h, Pick(World.KindnessesAt(World.LocationOf(h)), _kindnessPick)) is null));
+            _hudView.AddAction(Loc.T("전리품"), "silver", Loc.F("이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다", CampaignWorld.SpoilsDays), ShowSpoils, MenuGroup.War,
+                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.SpoilsOf(army.Id) is not null));
+            _hudView.AddAction(Loc.T("승전 잔치"), "fire", Loc.T("고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다)"), ShareSpoilsNow, MenuGroup.War,
+                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.ShareSpoilsObstacle(h, Pick(World.RevelsFor(army), _revelPick)) is null));
+            _hudView.AddAction(Loc.T("싸움터 혼"), "lantern", Loc.F("이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)", CampaignWorld.HauntedAt), ShowHaunt, MenuGroup.War,
+                available: () => WithHero(h => World.HauntOf(World.LocationOf(h)) is not null));
+            _hudView.AddAction(Loc.T("위령제"), "pagoda", Loc.T("고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)"), MournFieldNow, MenuGroup.War,
+                available: () => WithHero(h => World.RiteObstacle(h, Pick(World.RitesAt(World.LocationOf(h)), _ritePick)) is null));
+            _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기, 자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War,
+                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.ProclamationsFor(army).Count > 0));
+            _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War,
+                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.ProclaimObstacle(h, Pick(World.ProclamationsFor(army), _proclamationPick)) is null));
+            _hudView.AddAction(Loc.T("투계판"), "lantern", Loc.F("내 싸움닭과 이 고을 투계판의 장날({0}일마다), 파는 닭을 본다", CampaignWorld.CockpitEvery), ShowCockpit, MenuGroup.Life,
+                available: () => InTown(h => World.FowlsAt(World.LocationOf(h)).Count > 0));
+            _hudView.AddAction(Loc.T("싸움닭 사기"), "silver", Loc.F("이 고을에서 파는 싸움닭 가운데 살 수 있는 가장 좋은 닭을 산다 (많아야 {0}마리)", CampaignWorld.MaxRoosters), BuyRoosterHere, MenuGroup.Life,
+                available: () => InTown(h => World.BuyRoosterObstacle(h, -1) is null));
+            _hudView.AddAction(Loc.T("닭 먹이기"), "sprout", Loc.F("싸움닭들에게 모이를 먹여 힘을 기른다 (한 마리에 은 {0}, {1}일에 한 번)", CampaignWorld.RoosterFeedCost, CampaignWorld.RoosterFeedEvery), FeedRoostersNow, MenuGroup.Life,
+                available: () => WithHero(h => World.RoostersOf(h.Id).Any(b => World.FeedRoosterObstacle(h, b.Id) is null)));
+            _hudView.AddAction(Loc.T("닭 짝짓기"), "sprout", Loc.F("{0}번 넘게 이긴 싸움닭 두 마리를 짝지어 병아리를 깐다 (더 센 혈통을 잇고, 이긴 닭의 대가 쌓일수록 한계 힘이 오른다)", CampaignWorld.BreedWins - 1), BreedRoostersNow, MenuGroup.Life,
+                available: () => WithHero(h => World.RoostersOf(h.Id).Any(a => World.RoostersOf(h.Id).Any(b => b.Id > a.Id && World.BreedRoostersObstacle(h, a.Id, b.Id) is null))));
+            _hudView.AddAction(Loc.T("투계 내기"), "star", Loc.T("장날에 가장 센 싸움닭을 판의 우두머리 닭과 붙이고 은 20을 건다 (지면 닭이 다치거나 죽는다)"), FightRoosterHere, MenuGroup.Life,
+                available: () => InTown(h => World.RoostersOf(h.Id).Any(b => World.FightRoosterObstacle(h, b.Id, 20) is null)));
+            _hudView.AddAction(Loc.T("씨름판"), "men", Loc.F("이 고을 씨름판의 장사와 다음 장날({0}일마다)을 본다", CampaignWorld.CockpitEvery), ShowWrestlingRing, MenuGroup.Life,
+                available: () => InTown(h => World.ChampionOf(World.LocationOf(h)) >= 0));
+            _hudView.AddAction(Loc.T("씨름 하기"), "sword", Loc.T("장날 씨름판에서 고을 장사와 세 판 겨룬다 (무력, 이기면 황소와 명성, 이끄는 군의 사기가 오른다)"), WrestleHere, MenuGroup.Life,
+                available: () => InTown(h => World.WrestleObstacle(h) is null));
+            _hudView.AddAction(Loc.T("경주 내기"), "lantern", Loc.T("도읍의 다음 말 경주에 나설 말과 배당을 보고, 누를 때마다 걸 말을 바꾼다"), ShowRaceBet, MenuGroup.Life,
+                available: () => InTown(h => World.SeatCourtOf(h) >= 0 || World.RaceBetOf(h.Id) is not null));
+            _hudView.AddAction(Loc.T("내기 걸기"), "silver", Loc.T("고른 말에 은 20을 건다"), PlaceRaceBet, MenuGroup.Life,
+                available: () => InTown(h => World.RaceBetObstacle(h, _raceBetRunner, RaceBetStake) is null));
             _hudView.AddAction(Loc.T("마구간"), "map", Loc.T("내 말들과 타는 말, 다음 경주를 본다"), ShowStable, MenuGroup.Travel);
-            _hudView.AddAction(Loc.T("말 사기"), "silver", Loc.T("이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)"), BuyHorseHere, MenuGroup.Travel);
-            _hudView.AddAction(Loc.T("말 짝짓기"), "sprout", Loc.T("가장 좋은 수말과 암말을 짝지어 망아지를 기다린다"), BreedHorsesNow, MenuGroup.Travel);
-            _hudView.AddAction(Loc.T("보물 지도"), "map", Loc.T("모은 보물 지도 조각과, 다 모은 지도가 가리키는 자리를 본다 (도적 떼를 흩으면 조각을 얻는다)"), ShowTreasureMaps, MenuGroup.Travel);
-            _hudView.AddAction(Loc.T("지도 조각 사기"), "silver", Loc.F("고을 장돌뱅이에게서 이 땅의 보물 지도 조각을 산다 (은 {0}, {1}일에 한 번)", CampaignWorld.MapPieceFee, CampaignWorld.MapPieceEvery), BuyMapPiece, MenuGroup.Travel);
-            _hudView.AddAction(Loc.T("보물 파기"), "sprout", Loc.T("다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다"), DigTreasureHere, MenuGroup.Travel);
+            _hudView.AddAction(Loc.T("말 사기"), "silver", Loc.T("이 고을 말 시장에서 살 수 있는 가장 좋은 말을 산다 (수말이 없으면 수말, 있으면 암말)"), BuyHorseHere, MenuGroup.Travel,
+                available: () => InTown(h => World.BestBreedFor(h) is >= 0 and var breed && World.HorseBuyObstacle(h, breed) is null));
+            _hudView.AddAction(Loc.T("말 짝짓기"), "sprout", Loc.T("가장 좋은 수말과 암말을 짝지어 망아지를 기다린다"), BreedHorsesNow, MenuGroup.Travel,
+                available: () => WithHero(h => World.BreedObstacle(h) is null));
+            _hudView.AddAction(Loc.T("보물 지도"), "map", Loc.T("모은 보물 지도 조각과, 다 모은 지도가 가리키는 자리를 본다 (도적 떼를 흩으면 조각을 얻는다)"), ShowTreasureMaps, MenuGroup.Travel,
+                available: () => WithHero(h => World.MapsOf(h.Id).Count > 0));
+            _hudView.AddAction(Loc.T("지도 조각 사기"), "silver", Loc.F("고을 장돌뱅이에게서 이 땅의 보물 지도 조각을 산다 (은 {0}, {1}일에 한 번)", CampaignWorld.MapPieceFee, CampaignWorld.MapPieceEvery), BuyMapPiece, MenuGroup.Travel,
+                available: () => InTown(h => World.MapPieceObstacle(h) is null));
+            _hudView.AddAction(Loc.T("보물 파기"), "sprout", Loc.T("다 모은 지도가 가리키는 자리에 서 있으면 보물을 캐낸다"), DigTreasureHere, MenuGroup.Travel,
+                available: () => WithHero(h => World.MapsOf(h.Id).Any(m => World.TreasureIndexOf(m.Treasure) is >= 0 and var i && World.DigObstacle(h, i) is null)));
         }
 
-        _hudView.AddAction(Loc.T("보급선 확인"), "food", Loc.T("외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다"), OpenSupplyLine, MenuGroup.War);
+        _hudView.AddAction(Loc.T("보급선 확인"), "food", Loc.T("외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다"), OpenSupplyLine, MenuGroup.War,
+                available: () => World.ArmyById(ArmyInView()) is { } army && _run.CanReadArmySupplyLine(army));
         _hudView.AddAction(Loc.T("퍼지는 전설"), "scroll", Loc.T("내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다"), ToggleLegends, _run.HeroMode ? MenuGroup.Talk : MenuGroup.Realm);
 
         _hudView.FightPressed += () => OpenWaitingBattle();

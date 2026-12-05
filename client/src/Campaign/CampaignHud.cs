@@ -100,7 +100,7 @@ public sealed partial class CampaignHud : Control
     public event Action? AutoPressed;
 
     /// <summary>Builds every piece; <paramref name="hints"/> is the key hint strip, <paramref name="help"/> the F1 sheet.</summary>
-    public void Build(HotkeyScope[] scopes, string help)
+    public void Build(HotkeyScope[] scopes, string help, Action<string> choose)
     {
         MouseFilter = MouseFilterEnum.Ignore;
         Size = new Vector2(ViewWidth, ViewHeight);
@@ -216,7 +216,7 @@ public sealed partial class CampaignHud : Control
 
         _dock = new CommandDock { Position = new Vector2(6, ViewHeight - UiTheme.CommandDockHeight - 4), Size = new Vector2(ViewWidth - 12, UiTheme.CommandDockHeight) };
         AddChild(_dock);
-        _dock.Build(scopes);
+        _dock.Build(choose, scopes);
 
         NextUp = new NextUp { Position = new Vector2(ViewWidth - 44 - 6 - 92, 8) };
         AddChild(NextUp);
@@ -252,10 +252,10 @@ public sealed partial class CampaignHud : Control
     /// Puts a command under one of the dock's big menus. Other features (the codex, the saga) use this to sit beside
     /// the built-in commands without editing the dock.
     /// </summary>
-    public Button AddAction(string label, string icon, string tooltip, Action onPress, MenuGroup group = MenuGroup.Life)
+    public Button AddAction(string label, string icon, string tooltip, Action onPress, MenuGroup group = MenuGroup.Life, Func<bool>? available = null)
     {
         ArgumentNullException.ThrowIfNull(onPress);
-        return _dock!.Add(group, label, null, onPress, tooltip);
+        return _dock!.Add(group, label, null, onPress, tooltip, available);
     }
 
     public void SetExplorationFocus(bool focused, bool exploring)

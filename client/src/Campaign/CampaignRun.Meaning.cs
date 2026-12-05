@@ -29,7 +29,12 @@ public sealed partial class CampaignRun
         }
 
         MeaningIndex fixedIndex = _fixedMeanings is { IsCompletedSuccessfully: true } built ? built.Result : _tableMeanings ??= BuildFixedMeanings(LoadSense());
-        foreach (MeaningHit hit in fixedIndex.Search(words, count, e => e.Kind != MeaningKind.Lore || KnowsLore(int.Parse(e.Handle))))
+        foreach (MeaningHit hit in fixedIndex.Search(words, count, e => e.Kind switch
+        {
+            MeaningKind.Menu => CommandAvailable?.Invoke(e.Handle) != false,
+            MeaningKind.Lore => KnowsLore(int.Parse(e.Handle)),
+            _ => true,
+        }))
         {
             hits.Add(new CommandHit(hit.Entry.Kind, hit.Entry.Name, Detail(hit.Entry), hit.Score, hit.Entry, null));
         }
@@ -61,7 +66,7 @@ public sealed partial class CampaignRun
 
         if (ActionContextFor() is { } context)
         {
-            List<ActionOption> options = Advisor.Options(context).Where(o => o.Open).ToList();
+            List<ActionOption> options = Advisor.Options(context).Where(o => o.Open && CanOffer(o.Entry)).ToList();
             foreach (ActionMatch match in Search.Search(words, options, options.Count))
             {
                 string why = match.Intent >= 0 ? Advisor.Catalog.Intents[match.Intent].Names.Local() : Loc.T("할 일");

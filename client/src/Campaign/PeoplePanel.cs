@@ -161,8 +161,13 @@ public partial class PeoplePanel : Control
         return run.ViewFaction >= 0 ? run.World.CapitalOf(run.ViewFaction) : -1;
     }
 
+    private bool PageAvailable(int page) => page is not (0 or 2)
+        || _run is { } run && (run.Hero is { } hero
+            ? run.InFields?.Invoke() != true && run.StationaryTownOf(hero) >= 0 : Here(run) >= 0);
+
     private void Turn(int page)
     {
+        if (!PageAvailable(page)) return;
         if (_page != page)
         {
             StopRoadAdvice();
@@ -206,7 +211,12 @@ public partial class PeoplePanel : Control
             child.QueueFree();
         }
 
-        PanelChrome.PaintTabs(_tabs!, _page);
+        for (int page = 0; page < _tabs!.GetChildCount(); page++)
+        {
+            _tabs.GetChild<Control>(page).Visible = PageAvailable(page);
+        }
+        if (!PageAvailable(_page)) _page = 3;
+        PanelChrome.PaintTabs(_tabs, _page);
 
         CampaignWorld world = _run.World;
         int here = Here(_run);

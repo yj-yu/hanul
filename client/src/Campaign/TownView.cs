@@ -277,6 +277,10 @@ public partial class TownView : Node2D
             return true;
         }
 
+        if (KeyMap.Hotkeys.IsCampaignShiftCommand(key))
+        {
+            return false;
+        }
         if (Inside)
         {
             switch (key.Keycode)

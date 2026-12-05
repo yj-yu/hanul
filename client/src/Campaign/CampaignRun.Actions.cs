@@ -23,6 +23,23 @@ public sealed partial class CampaignRun
     private static SenseModel? _sense;
     private static bool _senseTried;
 
+    internal Func<string, bool>? CommandAvailable { get; set; }
+    internal Func<bool>? InFields { get; set; }
+
+    internal bool CanOffer(ActionEntry entry)
+    {
+        if (entry.Builtin?.Hotkey is { } key && CommandAvailable?.Invoke(key) == false)
+        {
+            return false;
+        }
+        if (InFields?.Invoke() != true && (!HeroMode || Hero is { } hero && StationaryTownOf(hero) >= 0))
+        {
+            return true;
+        }
+        return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
+            && entry.Builtin?.Verb is not ("dine" or "lodge" or "buy_home" or "pack" or "gamble" or "browse_books");
+    }
+
     private ActionAdvisor? _advisor;
     private ActionSearch? _search;
     private FreeTalk? _freeTalk;
@@ -101,7 +118,7 @@ public sealed partial class CampaignRun
             return new(LifeText.Obstacle("state"), Blocked: true);
         }
 
-        if (!ActionAdvisor.Offered(context, entry))
+        if (!CanOffer(entry) || !ActionAdvisor.Offered(context, entry))
         {
             return new(LifeText.Obstacle(option.Person >= 0 && context.Person is null ? "target" : "state"), Blocked: true);
         }
