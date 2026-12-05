@@ -54,6 +54,7 @@ public partial class ActionMenu : Control
     private string? _lastTopic;
     private int _repeats;
     private int _turns;
+    private int _conversationBeganAt = -1;
     private int _orderRequest;
     private double _refreshDelay;
     private int _optionsTick;
@@ -247,9 +248,7 @@ public partial class ActionMenu : Control
         UpdateHistoryButton();
         Reload();
         _category = null;
-        _lastTopic = null;
-        _repeats = 0;
-        _turns = 0;
+        ResumeConversation();
         _said!.Hide();
         SetReply(Greeting());
         _input!.PlaceholderText = Placeholder();
@@ -411,6 +410,7 @@ public partial class ActionMenu : Control
 
         if (changedContact)
         {
+            ResumeConversation();
             SetReply(Greeting());
             _said!.Hide();
             ShowSuggestions();
@@ -545,7 +545,18 @@ public partial class ActionMenu : Control
                 }
             }
 
-            return other.RelationWith(actor.Id) switch
+            int relation = other.RelationWith(actor.Id);
+            if (_run is { } campaign && HasRecentReunion(campaign, actor, other))
+            {
+                return relation switch
+                {
+                    >= 40 => Loc.T("“다시 뵈니 반갑소. 지난번에 나눈 말이 생각나는군요.”"),
+                    <= -40 => Loc.T("“또 찾아왔소? 이번엔 무슨 일이오?”"),
+                    _ => Loc.T("“지난번에 뵌 분이군요. 오늘은 무슨 일로 오셨소?”"),
+                };
+            }
+
+            return relation switch
             {
                 >= 40 => Loc.T("“마침 잘 오셨소. 요즘은 어떻게 지내시오?”"),
                 <= -40 => Loc.T("“무슨 일로 날 찾으셨소?”"),
@@ -734,6 +745,11 @@ public partial class ActionMenu : Control
             return true;
         }
 
+        if (_conversationBeganAt >= 0 && _run.World.Tick - _conversationBeganAt >= RecentConversationTicks)
+        {
+            ResumeConversation();
+        }
+
         string name = topic?.Name ?? FreeTalk.Unclear;
         _repeats = name == _lastTopic && topic is not null ? _repeats + 1 : 0;
         _lastTopic = name;
@@ -749,7 +765,11 @@ public partial class ActionMenu : Control
         string speaker = other.Shown();
         SetReply($"“{line}”");
         _run.RememberConversation(me.Id, other.Id, speaker, text, line);
-        if (topic?.Interaction is { } interaction && Leads(interaction) is { } option)
+        if (_conversationBeganAt < 0)
+        {
+            _conversationBeganAt = _run.World.Tick;
+        }
+        if (said != FreeTalk.Repeat && topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
             _replyAction!.Text = $"Enter  {option.Entry.Names.Local()}";
             _replyAction.Show();
@@ -808,16 +828,7 @@ public partial class ActionMenu : Control
             return;
         }
 
-        var topics = _run.Talk.Suggest(_run.World, other, _context.Actor, 3);
-        foreach (string name in new[] { "how_are_you", "aim", "drink" })
-        {
-            if (topics.Count < 3 && _run.Talk.Find(name) is { } extra && !topics.Contains(extra) && extra.Name != _lastTopic)
-            {
-                topics.Add(extra);
-            }
-        }
-
-        foreach (var topic in topics.Where(t => t.Name != _lastTopic).Take(3))
+        foreach (TopicDef topic in SuggestedTopics(other))
         {
             IReadOnlyList<string> ways = Loc.IsEnglish ? topic.Examples.En : topic.Examples.Ko;
             if (ways.Count == 0)
@@ -845,6 +856,21 @@ public partial class ActionMenu : Control
         }
     }
 
+    private List<TopicDef> SuggestedTopics(Character other)
+    {
+        var topics = _run!.Talk.Suggest(_run.World, other, _context!.Actor, 4)
+            .Where(topic => topic.Name != _lastTopic).Take(3).ToList();
+        foreach (string name in new[] { "how_are_you", "aim", "drink" })
+        {
+            if (topics.Count < 3 && name != _lastTopic && _run.Talk.Find(name) is { } extra && !topics.Contains(extra))
+            {
+                topics.Add(extra);
+            }
+        }
+
+        return topics;
+    }
+
     /// <summary>The wish box's hint: with a person in view, a few things they have most to say about now.</summary>
     private string Placeholder()
     {
@@ -858,7 +884,7 @@ public partial class ActionMenu : Control
             return Loc.T("지금은 곁에 없다");
         }
 
-        var hints = _run.Talk.Suggest(_run.World, other, _context.Actor, 3)
+        var hints = SuggestedTopics(other)
             .Select(t => Loc.IsEnglish ? t.Examples.En.FirstOrDefault() : t.Examples.Ko.FirstOrDefault())
             .OfType<string>().Where(h => h.Length > 0).ToList();
         if (hints.Count == 0)

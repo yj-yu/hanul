@@ -1,11 +1,16 @@
+using System.Linq;
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Ui;
 
 public partial class ActionMenu
 {
+    private const int RecentConversationTicks = CampaignWorld.TicksPerDay;
+    private const int RecentReunionDays = 7;
+
     private Button? _historyButton;
     private Control? _historyOverlay;
     private ScrollContainer? _historyScroll;
@@ -92,6 +97,53 @@ public partial class ActionMenu
 
     private static string ShortQuestion(string text) =>
         CampaignRun.ShortConversationText(text, SavedConversationTurn.MaxQuestionLength);
+
+    private void ResumeConversation()
+    {
+        _lastTopic = null;
+        _repeats = 0;
+        _turns = 0;
+        _conversationBeganAt = -1;
+        if (_run is null || _context?.Person is not { } other)
+        {
+            return;
+        }
+
+        var recent = _run.ConversationsWith(_context.Actor.Id, other.Id)
+            .TakeWhile(turn => _run.World.Tick - turn.Tick < RecentConversationTicks).ToArray();
+        if (recent.Length == 0)
+        {
+            return;
+        }
+
+        _turns = recent.Length;
+        _conversationBeganAt = recent[^1].Tick;
+        _lastTopic = _run.Talk.Understand(recent[0].Question).Topic?.Name;
+        if (_lastTopic is null)
+        {
+            return;
+        }
+
+        for (int i = 1; i < recent.Length; i++)
+        {
+            string question = recent[i].Question;
+            if (question != recent[0].Question && _run.Talk.Understand(question).Topic?.Name != _lastTopic)
+            {
+                break;
+            }
+            _repeats++;
+        }
+    }
+
+    private static bool HasRecentReunion(CampaignRun run, Character actor, Character other)
+    {
+        foreach (SavedConversationTurn turn in run.ConversationsWith(actor.Id, other.Id))
+        {
+            int elapsed = run.World.Tick - turn.Tick;
+            return elapsed >= RecentConversationTicks && elapsed < RecentReunionDays * CampaignWorld.TicksPerDay;
+        }
+        return false;
+    }
 
     private void OpenHistory()
     {
