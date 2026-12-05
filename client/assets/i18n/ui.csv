@@ -5573,6 +5573,11 @@ F8:전장 시점,F8:Camera angle
 남은 경로를 다시 확인하세요.,Check the remaining route again.
 남은 경로로 행군할 수 없습니다.,The remaining route is blocked.
 대기 명령 취소,Cancel queued orders
+부대별 대기 명령 보기,Show queued orders by squad
+{0}번 부대 {1},Squad {0} ({1})
+외 {0}건,+{0} more
+이 부대에 예약된 명령을 취소합니다. 진행 중인 이동은 계속합니다.,Cancel later orders for this squad. The current move continues.
+{0}번 부대의 대기 명령을 취소했습니다.,Canceled queued orders for squad {0}.
 대기 중인 명령 {0}건,Queued orders ({0})
 대기 명령이 있는 부대 {0}개,Units with queued orders ({0})
 이미 움직이는 부대는 계속 이동합니다. 선택한 부대의 다음 명령을 취소합니다.,The current move continues. Cancels later orders for the selected units.

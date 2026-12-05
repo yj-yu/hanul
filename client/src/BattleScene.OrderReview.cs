@@ -8,29 +8,59 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
-    private HBoxContainer? _orderReview;
-    private Label? _orderReviewCaption;
+    private readonly record struct PendingOrderRow(int Squad, int Count, QueuedStepKind First, QueuedStepKind? Second, QueuedStepKind? Third);
+
+    private readonly List<PendingOrderRow> _pendingOrderRows = new();
+    private readonly List<PendingOrderRow> _drawnPendingOrderRows = new();
+    private VBoxContainer? _orderReview;
+    private Button? _orderReviewToggle;
+    private ScrollContainer? _orderReviewDetails;
+    private VBoxContainer? _orderReviewRows;
+    private bool _orderReviewExpanded;
 
     private Control BuildOrderReview()
     {
-        _orderReview = new HBoxContainer
+        _orderReview = new VBoxContainer
         {
             Name = "BattleOrderReview",
-            Alignment = BoxContainer.AlignmentMode.End,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             Visible = false,
         };
-        _orderReview.AddThemeConstantOverride("separation", 5);
-        _orderReviewCaption = Widgets.Text(string.Empty, TextStyle.Overlay, Vector2.Zero, color: UiPalette.Sky);
-        _orderReviewCaption.Name = "BattleOrderReviewCaption";
-        _orderReviewCaption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        _orderReview.AddChild(_orderReviewCaption);
+        _orderReview.AddThemeConstantOverride("separation", 3);
+        var toolbar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, MouseFilter = Control.MouseFilterEnum.Ignore };
+        toolbar.AddThemeConstantOverride("separation", 5);
+        _orderReview.AddChild(toolbar);
+
+        _orderReviewToggle = HotkeyButtons.Make(string.Empty);
+        _orderReviewToggle.Name = "BattleOrderReviewCaption";
+        _orderReviewToggle.ToggleMode = true;
+        _orderReviewToggle.TooltipText = Loc.T("부대별 대기 명령 보기");
+        _orderReviewToggle.Pressed += () =>
+        {
+            _orderReviewExpanded = !_orderReviewExpanded;
+            UpdateOrderBar();
+        };
+        toolbar.AddChild(_orderReviewToggle);
 
         Button cancel = HotkeyButtons.Make(Loc.T("대기 명령 취소"));
         cancel.Name = "CancelBattlePendingOrders";
         cancel.TooltipText = Loc.T("이미 움직이는 부대는 계속 이동합니다. 선택한 부대의 다음 명령을 취소합니다.");
-        cancel.Pressed += CancelBattlePendingOrders;
-        _orderReview.AddChild(cancel);
+        cancel.Pressed += () => CancelBattlePendingOrders();
+        toolbar.AddChild(cancel);
+
+        _orderReviewDetails = new ScrollContainer
+        {
+            Name = "BattlePendingOrdersBySquad",
+            CustomMinimumSize = new Vector2(316f, 0f),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            Visible = false,
+        };
+        Widgets.StyleVerticalScroll(_orderReviewDetails);
+        _orderReviewRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _orderReviewRows.AddThemeConstantOverride("separation", 3);
+        _orderReviewDetails.AddChild(_orderReviewRows);
+        _orderReview.AddChild(_orderReviewDetails);
         return _orderReview;
     }
 
@@ -38,46 +68,145 @@ public partial class BattleScene
     private bool CanReviewOrders(Squad squad) =>
         (!_siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver order) || order.EnteringGate) && !_siegeReserves.ContainsKey(squad.Id);
 
+    private bool CanReviewSelectedOrders() =>
+        _session is { Ready: true, AcceptsInput: true } && !MoveTargeting && !World.IsOver;
+
     private void UpdateOrderReview()
     {
         if (_orderReview is null)
             return;
 
-        int squadsWithOrders = 0;
+        _pendingOrderRows.Clear();
         int orders = 0;
-        if (_session is { Ready: true, AcceptsInput: true } && !MoveTargeting && !World.IsOver)
+        if (CanReviewSelectedOrders())
         {
             foreach (Squad squad in OwnSelected().Where(CanReviewOrders))
             {
-                int waiting = _queue.PendingOrders(squad.Id).Count();
-                if (waiting == 0)
+                using IEnumerator<QueuedStep> waiting = _queue.PendingOrders(squad.Id).GetEnumerator();
+                if (!waiting.MoveNext())
                     continue;
 
-                squadsWithOrders++;
-                orders += waiting;
+                QueuedStepKind first = waiting.Current.Kind;
+                QueuedStepKind? second = null;
+                QueuedStepKind? third = null;
+                int count = 1;
+                while (waiting.MoveNext())
+                {
+                    count++;
+                    if (count == 2)
+                        second = waiting.Current.Kind;
+                    else if (count == 3)
+                        third = waiting.Current.Kind;
+                }
+
+                orders += count;
+                _pendingOrderRows.Add(new PendingOrderRow(squad.Id, count, first, second, third));
             }
         }
 
+        int squadsWithOrders = _pendingOrderRows.Count;
         _orderReview.Visible = squadsWithOrders > 0;
-        if (_orderReview.Visible)
+        if (!_orderReview.Visible)
         {
-            _orderReviewCaption!.Text = squadsWithOrders > 1
-                ? Loc.F("대기 명령이 있는 부대 {0}개", squadsWithOrders) : Loc.F("대기 중인 명령 {0}건", orders);
+            _orderReviewExpanded = false;
+            _orderReviewDetails!.Hide();
+            _drawnPendingOrderRows.Clear();
+            return;
+        }
+
+        string summary = squadsWithOrders > 1
+            ? Loc.F("대기 명령이 있는 부대 {0}개", squadsWithOrders) : Loc.F("대기 중인 명령 {0}건", orders);
+        _orderReviewToggle!.Text = summary + (_orderReviewExpanded ? " ▴" : " ▾");
+        _orderReviewToggle.SetPressedNoSignal(_orderReviewExpanded);
+        _orderReviewDetails!.Visible = _orderReviewExpanded;
+        if (_orderReviewExpanded && !_pendingOrderRows.SequenceEqual(_drawnPendingOrderRows))
+        {
+            RebuildPendingOrderRows();
         }
     }
 
-    private void CancelBattlePendingOrders()
+    private bool CloseOrderReview()
     {
-        if (_session is not { Ready: true, AcceptsInput: true } || MoveTargeting || World.IsOver)
+        if (!_orderReviewExpanded)
+            return false;
+
+        _orderReviewExpanded = false;
+        UpdateOrderBar();
+        return true;
+    }
+
+    private void RebuildPendingOrderRows()
+    {
+        foreach (Node child in _orderReviewRows!.GetChildren())
+        {
+            _orderReviewRows.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach (PendingOrderRow pending in _pendingOrderRows)
+        {
+            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            row.AddThemeConstantOverride("separation", 7);
+            var description = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
+            description.AddThemeConstantOverride("separation", 0);
+            Squad squad = World.Squads[pending.Squad];
+            string name = Loc.F("{0}번 부대 {1}", ReliefSquadNumber(squad.Id), Loc.Of(World.UnitTypeOf(squad).Names));
+            Label title = Widgets.Text(name, TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
+            title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            description.AddChild(title);
+            var steps = new List<string> { PendingStepName(pending.First) };
+            if (pending.Second is { } second)
+                steps.Add(PendingStepName(second));
+            if (pending.Third is { } third)
+                steps.Add(PendingStepName(third));
+            string preview = string.Join(" → ", steps);
+            if (pending.Count > steps.Count)
+                preview += " " + Loc.F("외 {0}건", pending.Count - steps.Count);
+            Label sequence = Widgets.Text(preview, TextStyle.Small, Vector2.Zero, color: UiPalette.Sky);
+            sequence.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            description.AddChild(sequence);
+            row.AddChild(description);
+
+            Button cancel = HotkeyButtons.Make(Loc.T("취소"));
+            cancel.Name = $"CancelQueuedSquad{squad.Id}";
+            cancel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            cancel.TooltipText = Loc.T("이 부대에 예약된 명령을 취소합니다. 진행 중인 이동은 계속합니다.");
+            cancel.Pressed += () => CancelBattlePendingOrders(squad.Id);
+            row.AddChild(cancel);
+            _orderReviewRows.AddChild(row);
+        }
+
+        _orderReviewDetails!.CustomMinimumSize = new Vector2(316, Math.Min(_pendingOrderRows.Count, 3) * 32f);
+        _drawnPendingOrderRows.Clear();
+        _drawnPendingOrderRows.AddRange(_pendingOrderRows);
+    }
+
+    private static string PendingStepName(QueuedStepKind kind) => kind switch
+    {
+        QueuedStepKind.Attack => Loc.T("공격"),
+        QueuedStepKind.Hold => Loc.T("정지"),
+        QueuedStepKind.Face => Loc.T("방향 전환"),
+        _ => Loc.T("이동"),
+    };
+
+    private void CancelBattlePendingOrders(int? singleSquad = null)
+    {
+        if (!CanReviewSelectedOrders())
             return;
 
         bool canceled = false;
         foreach (Squad squad in OwnSelected().Where(CanReviewOrders))
-            canceled |= _queue.CancelPendingOrders(squad.Id);
+        {
+            if (singleSquad is null || singleSquad == squad.Id)
+            {
+                canceled |= _queue.CancelPendingOrders(squad.Id);
+            }
+        }
 
         if (canceled)
         {
-            _lastOrder = Loc.T("대기 중인 전투 명령을 취소했습니다.");
+            _lastOrder = singleSquad is { } id ? Loc.F("{0}번 부대의 대기 명령을 취소했습니다.", ReliefSquadNumber(id))
+                : Loc.T("대기 중인 전투 명령을 취소했습니다.");
             UpdateOrderBar();
         }
     }
