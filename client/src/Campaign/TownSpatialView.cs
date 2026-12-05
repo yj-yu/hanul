@@ -314,9 +314,7 @@ internal sealed partial class TownSpatialView : Node2D
         ConfigureTownCamera(plan, tile, terrain, region);
         bool openHarbour = HasOpenHarbour(plan);
         Vector2 townSize = new(plan.Width * tile, plan.Height * tile);
-        SetRegionalBackdrop(terrain, mountainPass: false, landProtection: 83f,
-            groundExtent: new Vector2(townSize.X, townSize.Y * DepthScale),
-            harbourWaterExtent: openHarbour ? (townSize.Y + HarbourReefReach) * DepthScale : 0f);
+        SetRegionalBackdrop(terrain, mountainPass: false);
         Material townGround = TownGroundMaterial(texture, terrain);
         Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);

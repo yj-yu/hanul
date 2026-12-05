@@ -159,6 +159,9 @@ public partial class CampaignScene : Node2D
     private bool _townBuild;
     private bool _townTalk;
     private bool _townSpot;
+    private static readonly ContentId Cloudtower = ContentId.Parse("core:region/cloudtower");
+    private static readonly ContentId Lanternterrace = ContentId.Parse("core:region/lanternterrace");
+    private bool _cloudtowerWalk;
     private bool _enterFields;
     private bool _fieldsPeek;
     private bool _fieldsCard;
@@ -230,6 +233,10 @@ public partial class CampaignScene : Node2D
             else if (arg == "--fight")
             {
                 fight = true;
+            }
+            else if (arg == "--cloudtower-walk")
+            {
+                _cloudtowerWalk = true;
             }
             else if (arg == "--hero")
             {
@@ -653,6 +660,22 @@ public partial class CampaignScene : Node2D
             HeroSetup? madeHero = CampaignHandoff.HeroSetup;
             hero |= heroPick >= 0 || madeHero is not null;
             CampaignHandoff.ClearHeroChoice();
+            if (_cloudtowerWalk)
+            {
+                scenario = CampaignSetup.DefaultScenario.ToString();
+                hero = true;
+                heroPick = -1;
+                _enterFields = true;
+                madeHero = new HeroSetup
+                {
+                    GivenName = "이슬",
+                    FamilyName = "서",
+                    Culture = ContentId.Parse("core:culture/misttower"),
+                    Origin = Cloudtower,
+                    Abilities = new[] { 42, 48, 38, 40, 48 },
+                };
+            }
+
             ContentId scenarioId = CampaignSetup.ScenarioId(scenario);
             CampaignSetup setup = scenarioId == CampaignSetup.BorderWarScenario
                 ? CampaignSetup.BorderWar(_content, seed, ContentId.Parse(left), ContentId.Parse(right))
@@ -731,7 +754,7 @@ public partial class CampaignScene : Node2D
             _menu?.Toast(recovered, bad: true);
         }
         _lastAutosaveDay = World.Day;
-        if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown && !_enterTown))
+        if (_prologueFrom >= 0 || (fresh && !_run.Autoplay && _screenshotPath is null && !_run.PrologueShown && !_enterTown && !_cloudtowerWalk))
         {
             StartPrologue(Math.Max(0, _prologueFrom));
         }
@@ -2109,7 +2132,7 @@ public partial class CampaignScene : Node2D
                 run.StepOnce(wait: false);
             }
         };
-        _peoplePanel.RoadFieldsRequested += EnterFields;
+        _peoplePanel.RoadFieldsRequested += () => EnterFields();
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
     }
 
@@ -2214,7 +2237,7 @@ public partial class CampaignScene : Node2D
         if (_enterFields && _fieldView is not null)
         {
             _fieldView.Peek = _fieldsPeek;
-            EnterFields();
+            EnterFields(_cloudtowerWalk ? Lanternterrace : null);
             if (_fieldsWay is not null)
             {
                 _fieldView.SetOutForScreenshot(_fieldsWay, _fieldsCard, _fieldsRoad);
@@ -2227,7 +2250,7 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>The hero walks out into the open country of the region they stand in.</summary>
-    private void EnterFields()
+    private void EnterFields(ContentId? entrance = null)
     {
         if (_fieldView is null || _run?.Hero is not { IsAlive: true } hero)
         {
@@ -2249,7 +2272,7 @@ public partial class CampaignScene : Node2D
             _townView.Leave();
         }
 
-        _fieldView.Enter(_run, _sprites);
+        _fieldView.Enter(_run, _sprites, entrance);
         if (at >= 0)
         {
             _run.Note(Loc.F("{0}의 들판으로 나섰다", _run.RegionName(at)));

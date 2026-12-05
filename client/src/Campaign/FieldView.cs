@@ -106,6 +106,7 @@ public partial class FieldView : Control
     private Label? _header;
     private Label? _headerState;
     private Label? _headerFacts;
+    private Button? _townRouteButton;
     private Control? _fieldHeader;
     private Panel? _headerPlate;
     private string _fieldTitleHint = string.Empty;
@@ -208,6 +209,21 @@ public partial class FieldView : Control
         _headerState.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
         _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiTheme.JourneySecondary);
         _headerFacts.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
+        string townRoute = Loc.T("마을");
+        float townRouteWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(townRoute, fontSize: PixelFont.SmallSize).X) + 16f;
+        _townRouteButton = Widgets.Button(townRoute, Vector2.Zero, new Vector2(townRouteWidth, FieldHeaderHeight - 2f),
+            small: true, padding: 2);
+        _townRouteButton.Name = "WalkToTownGate";
+        _townRouteButton.Pressed += () =>
+        {
+            if (AcceptsWorldInput && Active && Visible && !OnWay && _hasTown && !InteractionOpen
+                && _run?.Hero is { TravelTo: < 0 })
+            {
+                WalkToTownGate();
+            }
+        };
+        _townRouteButton.Hide();
+        _fieldHeader.AddChild(_townRouteButton);
         _wayOriginLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiTheme.JourneySecondary);
         _wayDestinationLabel = MakeFieldHeaderLabel(TextStyle.Heading, UiPalette.GoldHi);
         _wayOriginLabel.AddThemeFontSizeOverride("font_size", UiTheme.JourneyPlaceSize);
@@ -268,8 +284,8 @@ public partial class FieldView : Control
         Visible = false;
     }
 
-    /// <summary>Lays out the country of the hero's region and puts the hero at its town gate.</summary>
-    public void Enter(CampaignRun run, UnitSprites? sprites)
+    /// <summary>Opens the region at the specified road entrance, or at the town gate by default.</summary>
+    public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null)
     {
         ArgumentNullException.ThrowIfNull(run);
         bool sameRun = ReferenceEquals(_run, run);
@@ -304,7 +320,10 @@ public partial class FieldView : Control
         else if (at >= 0)
         {
             LayOut(at);
-            _hero = RegionalArrival(null);
+            Exit? approach = entrance is { } from && world.TryGetRegionIndex(from, out int origin)
+                ? _exits.Find(exit => exit.Region == origin)
+                : null;
+            _hero = RegionalArrival(approach);
         }
         else
         {
@@ -558,13 +577,16 @@ public partial class FieldView : Control
 
             if (_hasTown && _gate.DistanceTo(at) < 30)
             {
-                WalkToFieldPoint(_gate + new Vector2(0, 10), () => TownEntered?.Invoke(), approach: true);
+                WalkToTownGate();
                 return;
             }
 
             WalkToFieldPoint(at);
         }
     }
+
+    private void WalkToTownGate() =>
+        WalkToFieldPoint(_gate + new Vector2(0, 10), () => TownEntered?.Invoke(), approach: true);
 
     public override void _Process(double delta)
     {
@@ -1640,14 +1662,17 @@ public partial class FieldView : Control
     {
         stateHint ??= string.Empty;
         titleHint ??= string.Empty;
-        if (_header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
+        bool showTownRoute = !OnWay && _hasTown;
+        bool routeChanged = _townRouteButton!.Visible != showTownRoute;
+        _townRouteButton.Visible = showTownRoute;
+        if (!routeChanged && _header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
             && _headerPlate!.Size.Y == (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f
             && _headerState.GetThemeColor("font_color") == stateColor && _fieldTitleHint == titleHint && _fieldStateHint == stateHint)
         {
             return;
         }
 
-        _header.Text = title;
+        _header!.Text = title;
         _headerState!.Text = state;
         _headerState.AddThemeColorOverride("font_color", stateColor);
         _headerFacts!.Text = facts;
@@ -1691,9 +1716,17 @@ public partial class FieldView : Control
         }
         else
         {
-            start += Place(title, start, (right - inset) * 0.52f, _fieldTitleHint) + gap;
-            start += Place(state, start, (right - start) * 0.48f, _fieldStateHint) + gap;
-            start += Place(facts, start, right - start, string.Empty) + gap;
+            Button townRoute = _townRouteButton!;
+            float routeWidth = townRoute.Visible ? townRoute.Size.X + gap : 0f;
+            float contentRight = Mathf.Max(inset, right - routeWidth);
+            start += Place(title, start, (contentRight - inset) * 0.52f, _fieldTitleHint) + gap;
+            start += Place(state, start, (contentRight - start) * 0.48f, _fieldStateHint) + gap;
+            start += Place(facts, start, contentRight - start, string.Empty) + gap;
+            if (townRoute.Visible)
+            {
+                townRoute.Position = new Vector2(Mathf.Clamp(start, inset, contentRight), 1f);
+                start = townRoute.Position.X + routeWidth;
+            }
             end = Mathf.Min(plateRight, start);
         }
 

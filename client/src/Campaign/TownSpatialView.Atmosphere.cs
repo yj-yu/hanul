@@ -82,45 +82,16 @@ internal sealed partial class TownSpatialView
         uniform float opacity;
         uniform float art_span;
         uniform bool painted_horizon;
-        uniform float land_protection;
-        uniform vec2 ground_extent;
-        uniform bool protect_river_water;
-        uniform float harbour_water_extent;
         uniform bool coastal_field;
         uniform vec3 mist_tint : source_color;
         void fragment() {
-            float depth = textureLod(world_depth, SCREEN_UV, 0.0).r;
-            #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-            vec3 ndc = vec3(SCREEN_UV, depth) * 2.0 - 1.0;
-            #else
-            vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
-            #endif
-            vec4 scene = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
-            float separation = VERTEX.z - scene.z / scene.w;
-            float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
-            float local_ground = 0.0;
-            if (painted_horizon && land_protection > 0.0 && depth > 0.00001 && separation > 16.0) {
-                vec4 view_point = vec4(scene.xyz / scene.w, 1.0);
-                vec3 world_point = (INV_VIEW_MATRIX * view_point).xyz;
-                float land = smoothstep(-6.7, -2.5, world_point.y);
-                // Keep the panorama behind solid ground and trees when the camera turns along the coast.
-                separation -= land_protection * land;
-                if (ground_extent.x > 0.0) {
-                    vec2 outside = max(-world_point.xz, world_point.xz - ground_extent);
-                    float coverage = 1.0 - smoothstep(0.0, coastal_field ? 90.0 : 48.0, max(outside.x, outside.y));
-                    local_ground = coverage * ((protect_river_water || coastal_field) ? 1.0 : land);
-                    if (harbour_water_extent > 0.0) {
-                        // Keep the water around the actual reef meshes underneath them in the panorama pass.
-                        outside.y = max(-world_point.z, world_point.z - harbour_water_extent);
-                        float harbour = 1.0 - smoothstep(0.0, 72.0, max(outside.x, outside.y));
-                        float below_sky = smoothstep(0.035, 0.22, SCREEN_UV.y);
-                        local_ground = max(local_ground, harbour * (1.0 - land) * below_sky);
-                    }
-                }
+            // Reverse-Z clears to zero. Every opaque scene pixel owns its colour, even at the far edge.
+            if (textureLod(world_depth, SCREEN_UV, 0.0).r > 0.0) {
+                discard;
             }
-            float distance_fade = smoothstep(painted_horizon ? 16.0 : 0.0, painted_horizon ? 61.0 : 76.0, separation);
+            float lower_fade = 1.0 - smoothstep(painted_horizon ? 0.49 : 0.42, 1.0, UV.y);
             float sky_blend = smoothstep(0.0, 0.20, UV.y);
-            float visibility = sky_blend * lower_fade * distance_fade * opacity * (1.0 - local_ground);
+            float visibility = sky_blend * lower_fade * opacity;
             if (visibility <= 0.0) {
                 discard;
             }
@@ -133,8 +104,7 @@ internal sealed partial class TownSpatialView
             }
             pigment *= mix(vec3(1.0), vec3(1.06, 0.90, 0.78), warmth);
             pigment = mix(pigment, pigment * vec3(0.24, 0.33, 0.52), darkness);
-            float distant_pigment = smoothstep(61.0, 182.0, separation);
-            float foot_haze = smoothstep(0.27, 1.0, UV.y) * mix(0.38, 0.68, distant_pigment);
+            float foot_haze = smoothstep(0.27, 1.0, UV.y) * 0.68;
             ALBEDO = mix(pigment, mist_tint, foot_haze);
             ALPHA = visibility;
         }
@@ -348,15 +318,10 @@ internal sealed partial class TownSpatialView
         _camera.AddChild(_ridge);
     }
 
-    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, float landProtection = 0f,
-        Vector2 groundExtent = default, bool ferryApproach = false, bool protectRiverWater = false,
-        float harbourWaterExtent = 0f, bool coastalField = false, Vector2 coastBearing = default)
+    private void SetRegionalBackdrop(Terrain terrain, bool mountainPass, bool mountainField = false,
+        bool ferryApproach = false, bool coastalField = false, Vector2 coastBearing = default)
     {
-        _ridgeArt!.SetShaderParameter("land_protection", landProtection);
-        _ridgeArt.SetShaderParameter("ground_extent", groundExtent);
-        _ridgeArt.SetShaderParameter("protect_river_water", protectRiverWater);
-        _ridgeArt.SetShaderParameter("harbour_water_extent", harbourWaterExtent);
-        _ridgeArt.SetShaderParameter("coastal_field", coastalField);
+        _ridgeArt!.SetShaderParameter("coastal_field", coastalField);
         if (_coastBackdropBearing != coastBearing)
         {
             _coastBackdropBearing = coastBearing;
@@ -381,7 +346,7 @@ internal sealed partial class TownSpatialView
                 environment.FogHeightDensity = mountainPass ? 0.0022f : 0f;
             }
         }
-        bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && groundExtent == Vector2.Zero);
+        bool windpassRidges = mountainPass || mountainField;
         string file = ferryApproach ? "regional/ferry-far-bank.jpg" : windpassRidges ? "regional/windpass-ridges.jpg" : terrain switch
         {
             Terrain.Forest => "regional/woodland.jpg",
@@ -479,7 +444,6 @@ internal sealed partial class TownSpatialView
         _ridgeFrame = frame;
 
         ShaderMaterial art = _ridgeArt!;
-        // The painted horizon can blend into distant terrain while the depth texture protects nearby geometry.
         if (previous?.Distance != distance || previous?.HalfSlope != halfSlope)
         {
             float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
