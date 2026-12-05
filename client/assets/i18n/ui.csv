@@ -5378,3 +5378,12 @@ Esc 닫기,Esc Close
 의형제가 뒤를 잇는다,Sworn kin succeeds
 "{0}, 계승 예정","{0}, expected successor"
 후계로 지명,Name successor
+이야기 인계,Pass on the story
+이 인물로 이어가기,Continue as this character
+지금은 이야기를 넘길 수 없다.,The story cannot be passed on now.
+인계 내용이 바뀌었다. 다시 확인해 주세요.,The handover has changed. Please review it again.
+{0} 구호 임무도 넘긴다. 기한은 {1}까지다.,The relief delivery to {0} also transfers and is due by {1}.
+지금 맡은 임무는 은퇴하는 인물에게 남는다.,The current assignment stays with the retiring character.
+{0}의 이야기를 이어간다.,Continue the story as {0}.
+"넘기는 물자  은 {0}, 길양식 {1}끼","Supplies transferred: {0} silver, {1} road meals"
+"따라가는 길벗 {0}명, 남는 길벗 {1}명","{0} companions follow, {1} stay"

@@ -156,7 +156,8 @@ public sealed partial class CampaignRun
         return new ActionContext { World = World, Actor = actor, HeroMode = HeroMode, Person = other, Venue = venue };
     }
 
-    internal readonly record struct ActionExecution(string Message, string? Hotkey = null, bool Blocked = false, bool AlreadyNoted = false);
+    internal readonly record struct ActionExecution(string Message, string? Hotkey = null, bool Blocked = false,
+        bool AlreadyNoted = false, RetirementQuote? Retirement = null);
 
     /// <summary>Checks the selected offer against the current campaign before submitting a command or opening a screen.</summary>
     internal ActionExecution RunAction(ActionOption option)
@@ -199,6 +200,12 @@ public sealed partial class CampaignRun
         if (obstacle is not null)
         {
             return new(LifeText.Obstacle(obstacle), Blocked: true);
+        }
+
+        if (entry.Builtin?.Verb is "retire" or "retire_with_relief")
+        {
+            return World.QuoteRetirement(context.Actor, entry.Builtin.Verb == "retire_with_relief") is { } quote
+                ? new(name, Retirement: quote) : new(Loc.T("지금은 할 수 없다"), Blocked: true);
         }
 
         if (entry.Builtin is { Hotkey: { } key })
@@ -250,12 +257,6 @@ public sealed partial class CampaignRun
                         break;
                     case "drill":
                         Drill();
-                        break;
-                    case "retire":
-                        Retire();
-                        break;
-                    case "retire_with_relief":
-                        Retire(option.ReliefHandoff);
                         break;
                     case "take_disciple":
                         TakeDisciple(option.Person);

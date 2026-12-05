@@ -192,7 +192,19 @@ public sealed class CampaignHeroLineTests
         int heirFame = heir.Fame;
         int heirSilver = heir.Silver;
 
-        simulation.Submit(new RetireCommand { Tick = world.Tick, PlayerId = player, Sequence = 2 });
+        RetirementQuote quote = Assert.IsType<RetirementQuote>(world.QuoteRetirement(parent));
+        Assert.Equal(heirId, quote.Successor);
+        Assert.Equal(50, quote.Silver);
+        Assert.Equal(2, quote.Rations);
+        parent.Silver += 10;
+        simulation.Submit(new RetireCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Expected = quote });
+        simulation.Step();
+        Assert.True(world.IsHero(parent.Id));
+        Assert.False(world.IsHero(heirId));
+        Assert.Equal(110, parent.Silver);
+        parent.Silver = 100;
+
+        simulation.Submit(new RetireCommand { Tick = world.Tick, PlayerId = player, Sequence = 3, Expected = quote });
         simulation.Step();
         Assert.True(parent.IsAlive);
         Assert.False(world.IsHero(parent.Id));

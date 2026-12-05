@@ -62,6 +62,7 @@ public partial class ActionMenu : Control
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
+    internal event Action<RetirementQuote>? RetirementRequested;
 
     /// <summary>Whether the menu is up.</summary>
     public bool IsOpen => Visible;
@@ -1112,6 +1113,13 @@ public partial class ActionMenu : Control
             SetReply(result.Message);
             GameAudio.Play("error_001", -10f, 100);
             RefreshUnavailableAction();
+            return;
+        }
+
+        if (result.Retirement is { } retirement)
+        {
+            Close();
+            RetirementRequested?.Invoke(retirement);
             return;
         }
 

@@ -44,6 +44,10 @@ public partial class CampaignScene
             {
                 _commandBar?.RestoreAfterFailure(result.Message);
             }
+            else if (result.Retirement is { } retirement)
+            {
+                OpenRetirementReview(retirement);
+            }
             else if (result.Hotkey is { } hotkey)
             {
                 ChooseMapCommand(hotkey);
