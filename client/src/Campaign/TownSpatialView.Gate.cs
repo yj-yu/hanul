@@ -49,7 +49,60 @@ internal sealed partial class TownSpatialView
     }
 
     internal Vector2 ProjectHeight(Vector2 world, float height) => ProjectToView(Spatial(world, height));
-    internal Vector2 ProjectRoof(Vector2 world) => ProjectHeight(world, GateRidge);
+
+    internal void PresentTownCrests(Texture2D heraldry, IReadOnlyList<Building> buildings, IReadOnlyList<Vector2> gates, bool wagonGates)
+    {
+        var frames = new List<Transform3D>();
+        var faces = new List<Transform3D>();
+        var trims = new List<Transform3D>();
+        foreach (Building building in buildings)
+        {
+            Vector2 front = building.Facing switch
+            {
+                Facing.North => Vector2.Up,
+                Facing.East => Vector2.Right,
+                Facing.West => Vector2.Left,
+                _ => Vector2.Down,
+            };
+            Vector2 facade = building.Bounds.GetCenter() + front * building.Bounds.Size * new Vector2(0.375f, 0.354f);
+            Vector3 outward = new(front.X, 0f, front.Y);
+            Vector3 origin = Spatial(facade, Mathf.Min(19f, building.Eave - 5f)) + outward * 0.4f;
+            PlaceCrest(origin, front);
+        }
+        if (!wagonGates)
+        {
+            foreach (Vector2 gate in gates)
+            {
+                Vector3 beam = Spatial(gate, 22f);
+                PlaceCrest(beam + Vector3.Back * 8.4f, Vector2.Down);
+                PlaceCrest(beam + Vector3.Forward * 8.4f, Vector2.Up);
+            }
+        }
+
+        AddFieldInstances(new BoxMesh { Material = WeatheredTimber() ?? FieldMaterial(new Color("#543d30")) }, frames,
+            castShadows: false);
+        AddFieldInstances(new BoxMesh { Material = FieldMaterial(new Color("#a38353")) }, trims, castShadows: false);
+        AddFieldInstances(new QuadMesh { Size = Vector2.One, Material = new StandardMaterial3D
+        {
+            AlbedoTexture = heraldry,
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
+            Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
+            Roughness = 0.92f,
+        } }, faces, castShadows: false);
+
+        void PlaceCrest(Vector3 origin, Vector2 front)
+        {
+            var facing = new Basis(Vector3.Up, Mathf.Atan2(front.X, front.Y));
+            frames.Add(new Transform3D(facing.ScaledLocal(new Vector3(8.7f, 10.2f, 0.9f)), origin));
+            faces.Add(new Transform3D(facing.ScaledLocal(new Vector3(6.5f, 8.45f, 1f)),
+                origin + facing.Z * 0.49f));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                trims.Add(new Transform3D(facing.ScaledLocal(new Vector3(8.9f, 0.55f, 0.98f)),
+                    origin + Vector3.Up * (side * 4.85f)));
+            }
+        }
+    }
 
     private void AddGate(Vector2 centre, float span, Material stone, Material timber, Material ceramic)
     {

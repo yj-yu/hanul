@@ -36,7 +36,7 @@ public partial class TownView : Node2D
     private readonly List<Placed> _placed = new();
 
     // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
-    private readonly record struct GateFlag(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof, int Lot = -1);
+    private readonly record struct GateFlag(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Gate, int Lot = -1);
     private readonly List<GateFlag> _gateFlags = new();
     private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
@@ -1010,22 +1010,31 @@ public partial class TownView : Node2D
     /// <summary>The holder's heraldic banner on a pole over a gate, stirring in the breeze.</summary>
     private void DrawGateFlag(Node2D canvas, Vector2 foot, bool toLeft)
     {
+        if (TownHeraldry() is not { } cloth)
+        {
+            return;
+        }
+
+        const int pole = 20;
+        Heraldry.DrawPole(canvas, foot, pole);
+        Heraldry.DrawFlying(canvas, cloth, foot + new Vector2(toLeft ? -1 : 1, -pole + 1), _time + foot.X * 0.05f, 1.2f, toLeft);
+    }
+
+    private ImageTexture? TownHeraldry()
+    {
         CampaignWorld world = _run!.World;
         int owner = world.Regions[_region].Owner;
         if (owner < 0 || owner >= world.Factions.Count)
         {
-            return;
+            return null;
         }
 
         ContentId culture = world.Factions[owner].Culture;
         var field = new Color(_run.Content.GetCulture(culture).Palette.Base);
         // A governor of a house that rules no realm flies their own arms, the realm's colour at the hoist.
-        ImageTexture cloth = world.GovernorOf(_region) is { } governor && Heraldry.Shared.HouseArms(world, governor.Id) is { } arms
+        return world.GovernorOf(_region) is { } governor && Heraldry.Shared.HouseArms(world, governor.Id) is { } arms
             ? Heraldry.Shared.Woven(arms.Charge, culture, arms.Field, 10, 13, field)
             : Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
-        const int pole = 20;
-        Heraldry.DrawPole(canvas, foot, pole);
-        Heraldry.DrawFlying(canvas, cloth, foot + new Vector2(toLeft ? -1 : 1, -pole + 1), _time + foot.X * 0.05f, 1.2f, toLeft);
     }
 
     /// <summary>The wall: walkway and face on every wall tile, towers at the bends, gatehouses over the gates.</summary>
@@ -1066,10 +1075,9 @@ public partial class TownView : Node2D
                         var at = new Vector2(Mathf.Round(mid - gate.Width / 2f), feet - gate.Feet);
                         _placed.Add(new Placed(gate, at, feet + 0.5f) { Fortification = true });
                         // The holder's banners at both ends of the gatehouse roof, flying outward.
-                        var leftRoof = new Vector2(x * Tile - 5f, feet - Tile / 2f);
-                        var rightRoof = new Vector2((x + run) * Tile + 5f, feet - Tile / 2f);
-                        _gateFlags.Add(new GateFlag(at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
-                        _gateFlags.Add(new GateFlag(at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
+                        var gateCentre = new Vector2(mid, feet - Tile / 2f);
+                        _gateFlags.Add(new GateFlag(at + new Vector2(3, 7), true, feet + 0.6f, gateCentre));
+                        _gateFlags.Add(new GateFlag(at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, null));
                     }
                     else if (tower is not null)
                     {
