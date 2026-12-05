@@ -49,6 +49,10 @@ public partial class CampaignScene
         int f = run.ViewFaction;
         int day = World.Day;
         StoryNextUp(run, day);
+        if (run.RulesCourt && f >= 0)
+        {
+            DiplomaticNextUp(run, f, day);
+        }
         Hero(run, day);
         FamilyLessons(run, f);
         CourtEvents(run, f, day);
@@ -167,6 +171,25 @@ public partial class CampaignScene
         }
     }
 
+    private void DiplomaticNextUp(CampaignRun run, int faction, int day)
+    {
+        string group = Loc.T("받은 외교 제안");
+        foreach (DiplomaticOffer offer in World.Offers
+            .Where(offer => offer.To == faction && offer.ExpiresDay > day)
+            .OrderBy(offer => offer.ExpiresDay).ThenBy(offer => offer.Id))
+        {
+            int left = offer.ExpiresDay - day;
+            string subject = offer.Action == DiplomaticAction.Ransom
+                ? Loc.F("{0}의 몸값", run.PersonName(offer.Character))
+                : PeopleText.ActionName(offer.Action);
+            string deadline = left == 1 ? Loc.T("하루 남음") : Loc.F("{0}일 남음", left);
+            string text = Loc.F("{0}, {1}의 {2}", deadline, run.FactionName(offer.From), subject);
+            int offerId = offer.Id;
+            _nextUp.Add(new NextUpItem(group, "scroll", text,
+                () => OpenDiplomaticOffer(run, offerId), left <= UrgentDays, Identity: $"offer:{offerId}"));
+        }
+    }
+
     private void Affairs(CampaignRun run, int f, int day)
     {
         string group = Loc.T("나랏일");
@@ -251,6 +274,25 @@ public partial class CampaignScene
         {
             OpenCourtOn("missions", owner);
         }
+    }
+
+    private void OpenDiplomaticOffer(CampaignRun run, int offerId)
+    {
+        if (_run != run || !run.RulesCourt)
+        {
+            return;
+        }
+
+        DiplomaticOffer? offer = run.World.Offers.FirstOrDefault(item => item.Id == offerId
+            && item.To == run.ViewFaction && item.ExpiresDay > run.World.Day);
+        if (offer is null)
+        {
+            run.Note(Loc.T("이미 처리됐거나 기한이 지난 제안이다."));
+            return;
+        }
+
+        OpenCourtOn("diplomacy");
+        _court?.FocusDiplomacyOn(offer);
     }
 
     private void OpenCourtOn(string page, int? missionBoard = null, int? missionId = null)

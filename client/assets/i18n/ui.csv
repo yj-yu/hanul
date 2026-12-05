@@ -3240,7 +3240,6 @@ E 물때표 읽기,E Read tide staff
 왕권 견제,curb the crown
 왕실 땅,Crown land
 왕조 연대기,Dynasties
-외 {0}가지,{0} more
 외교,Diplomacy
 외눈,a lost eye
 "왼쪽 스틱, 이동","Left stick, Move"
@@ -3954,7 +3953,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금 할 수 있는 일,Open to you now
 지금은 겨룰 수 없다,Cannot challenge now
 지금은 격문을 읽을 수 없다,You cannot read a proclamation now
-"지금은 급한 일이 없다, 시간을 흘려보내도 된다","Nothing pressing, let time run"
 지금은 기록할 수 없다,Cannot record right now
 지금은 길벗으로 삼을 수 없다,Cannot take a companion now
 지금은 길을 떠날 수 없다,You cannot set out now
@@ -5242,3 +5240,10 @@ Shift+B 최대 수량 보기,Shift+B Quote maximum
 지도에서 보기,Show on map
 멈춘 이유 펼치기,Show why time stopped
 멈춘 이유 접기,Hide why time stopped
+받은 외교 제안,Incoming diplomatic offers
+{0}의 몸값,Ransom for {0}
+하루 남음,1 day left
+"{0}, {1}의 {2}","{0}, {1}: {2}"
+이미 처리됐거나 기한이 지난 제안이다.,This offer has already been answered or has expired.
+아직 처리할 일이 없다.,Nothing to take care of yet.
+↑↓ 이동 / Enter 열기,↑↓ Move / Enter Open

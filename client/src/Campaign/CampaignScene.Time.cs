@@ -81,8 +81,7 @@ public partial class CampaignScene
                     if (_run == run && CanShowStopCard(run) && run.Time.LastStop != AutoPauseKind.None
                         && run.StoppedBy == happening && FindStopOffer(run, happening)?.Id == offer.Id)
                     {
-                        OpenCourtOn("diplomacy");
-                        _court?.FocusDiplomacyOn(offer);
+                        OpenDiplomaticOffer(run, offer.Id);
                     }
                 };
             }
@@ -103,7 +102,7 @@ public partial class CampaignScene
     }
 
     private bool CanShowStopCard(CampaignRun run) =>
-        !CampaignOverlayOpen && _hudView?.NextUp?.IsOpen != true && run.AwaitingBattle is null;
+        !CampaignOverlayOpen && run.AwaitingBattle is null;
 
     private bool StopMapVisible => _townView is not { Active: true } && _fieldView is not { Active: true, Visible: true };
 

@@ -1094,6 +1094,7 @@ public partial class CampaignScene : Node2D
     // While an overlay owns the controls, the world can still advance under the existing clock rules.
     private bool CampaignOverlayOpen => _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
         || _actionMenu is { IsOpen: true } || _hudView is { HelpOpen: true } || _hudView?.ChronicleBook is { IsOpen: true }
+        || _hudView?.NextUp is { IsOpen: true }
         || StoryShowing() || _legendPanel is { Visible: true } || _encounterCard is { Visible: true }
         || _eventWindow is { Visible: true } || _heroScreen is { Visible: true } || _town is { Visible: true }
         || _court is { Visible: true } || _manorView is { Visible: true } || _council is { Visible: true }
@@ -1239,6 +1240,12 @@ public partial class CampaignScene : Node2D
                 }
             }
 
+            return;
+        }
+
+        if (@event is InputEventKey { Pressed: true } taskKey && _hudView?.NextUp?.HandleKey(taskKey) == true)
+        {
+            GetViewport().SetInputAsHandled();
             return;
         }
 
