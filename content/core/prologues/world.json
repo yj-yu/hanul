@@ -65,8 +65,8 @@
     {
       "scene": "strife",
       "text": {
-        "ko": "난세 {year}년. 거친 혈이 울고, 깃발이 일어선다. 그런데 아무도 묻지 않는다. 천추는 왜 깨졌는가.",
-        "en": "Year {year} of Strife. Wild wells howl and banners rise. Yet nobody asks: why did Heavenspire break?"
+        "ko": "난세 {year}년. 거친 혈이 울고, 산등성이마다 봉화가 타오른다. 그런데 아무도 묻지 않는다. 천추는 왜 깨졌는가.",
+        "en": "Year {year} of Strife. Wild wells howl and beacons flare along the ridges. Yet nobody asks: why did Heavenspire break?"
       },
       "caption": {
         "ko": "난세 {year}년",
