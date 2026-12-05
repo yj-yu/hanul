@@ -46,6 +46,12 @@ public partial class ExplorePanel : Control
     private double _noticeLeft;
     private int _page;
     private int _builtTick = -1;
+    private Explorer? _builtExplorer;
+    private long _builtJournalRevision;
+    private int _buildVersion;
+    private readonly Dictionary<Control, JournalRowKey> _journalRows = new();
+
+    private readonly record struct JournalRowKey(long Revision, int Part);
 
     public override void _Ready()
     {
@@ -352,9 +358,15 @@ public partial class ExplorePanel : Control
             _notice!.Text = string.Empty;
         }
 
-        if (BookOpen && _page != PostcardsPage && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+        if (BookOpen && _page != PostcardsPage && _run is { } run)
         {
-            Rebuild();
+            Explorer? explorer = run.Explorer;
+            bool journalChanged = !ReferenceEquals(explorer, _builtExplorer)
+                || (explorer?.JournalRevision ?? 0) != _builtJournalRevision;
+            if (journalChanged || run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+            {
+                RebuildWhileReading();
+            }
         }
     }
 
@@ -369,6 +381,53 @@ public partial class ExplorePanel : Control
     {
         _notice!.Text = text;
         _noticeLeft = 4;
+    }
+
+    private void RebuildWhileReading()
+    {
+        int scroll = _scroll!.ScrollVertical;
+        JournalRowKey? reading = null;
+        float offset = 0f;
+        if (_page == 0 && scroll > 0)
+        {
+            foreach (Control row in _rows!.GetChildren().OfType<Control>())
+            {
+                if (!row.Visible || row.Position.Y + row.Size.Y <= scroll)
+                {
+                    continue;
+                }
+                if (_journalRows.TryGetValue(row, out JournalRowKey key))
+                {
+                    reading = key;
+                    offset = scroll - row.Position.Y;
+                }
+                break;
+            }
+        }
+
+        Rebuild();
+        int version = _buildVersion;
+        Callable.From(() =>
+        {
+            if (version != _buildVersion || !BookOpen)
+            {
+                return;
+            }
+
+            if (reading is { } key)
+            {
+                foreach ((Control row, JournalRowKey rowKey) in _journalRows)
+                {
+                    if (rowKey == key && row.Visible)
+                    {
+                        _scroll.ScrollVertical = Mathf.RoundToInt(row.Position.Y + offset);
+                        return;
+                    }
+                }
+            }
+
+            _scroll.ScrollVertical = scroll;
+        }).CallDeferred();
     }
 
     private void Rebuild()
@@ -387,7 +446,11 @@ public partial class ExplorePanel : Control
             return;
         }
 
+        _buildVersion++;
         _builtTick = _run.World.Tick;
+        _builtExplorer = _run.Explorer;
+        _builtJournalRevision = _builtExplorer?.JournalRevision ?? 0;
+        _journalRows.Clear();
         _journalFirstStops = null;
         _filter!.Visible = _page != PostcardsPage;
         foreach (Node child in _rows.GetChildren())
@@ -402,7 +465,7 @@ public partial class ExplorePanel : Control
         }
 
         CampaignWorld world = _run.World;
-        Explorer? explorer = _run.Explorer;
+        Explorer? explorer = _builtExplorer;
         if (explorer is null || _run.Hero is not { } hero)
         {
             // In hero mode the journal starts with the first step on the road; before that there is nothing to write.
@@ -479,40 +542,52 @@ public partial class ExplorePanel : Control
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
-            if (entry.Kind == JournalKind.BanditCampCleared)
+            int first = _rows!.GetChildCount();
+            BuildJournalEntry(world, explorer, entry, cleared, travellers, markets);
+            long revision = explorer.JournalRevision - (explorer.Journal.Count - 1 - i);
+            for (int child = first; child < _rows.GetChildCount(); child++)
             {
-                cleared.Add(entry.Value);
-                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다, {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
-                    _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
-                continue;
+                _journalRows.Add(_rows.GetChild<Control>(child), new JournalRowKey(revision, child - first));
             }
-            if (entry.Kind == JournalKind.BanditReport)
-            {
-                BuildBanditReport(entry, cleared.Contains(entry.Value));
-                continue;
-            }
-
-            if (entry.Kind == JournalKind.NamedRoadGreeting)
-            {
-                BuildRoadJournalEntry(explorer, entry, travellers.Add(entry.Site));
-                continue;
-            }
-            if (entry.Kind == JournalKind.MarketShortageReport)
-            {
-                BuildRoadJournalEntry(explorer, entry, markets.Add(entry.Region));
-                continue;
-            }
-
-            Color color = entry.Kind switch
-            {
-                JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
-                JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
-                JournalKind.Fled => UiPalette.Vermilion,
-                JournalKind.Rumour => UiPalette.Sky,
-                _ => UiPalette.Cream,
-            };
-            _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
         }
+    }
+
+    private void BuildJournalEntry(CampaignWorld world, Explorer explorer, JournalEntry entry,
+        HashSet<int> cleared, HashSet<int> travellers, HashSet<int> markets)
+    {
+        if (entry.Kind == JournalKind.BanditCampCleared)
+        {
+            cleared.Add(entry.Value);
+            _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다, {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
+                _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
+            return;
+        }
+        if (entry.Kind == JournalKind.BanditReport)
+        {
+            BuildBanditReport(entry, cleared.Contains(entry.Value));
+            return;
+        }
+
+        if (entry.Kind == JournalKind.NamedRoadGreeting)
+        {
+            BuildRoadJournalEntry(explorer, entry, travellers.Add(entry.Site));
+            return;
+        }
+        if (entry.Kind == JournalKind.MarketShortageReport)
+        {
+            BuildRoadJournalEntry(explorer, entry, markets.Add(entry.Region));
+            return;
+        }
+
+        Color color = entry.Kind switch
+        {
+            JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
+            JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
+            JournalKind.Fled => UiPalette.Vermilion,
+            JournalKind.Rumour => UiPalette.Sky,
+            _ => UiPalette.Cream,
+        };
+        _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
     }
 
     private bool BuildPromisedVisits(CampaignWorld world)
