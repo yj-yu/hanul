@@ -1945,7 +1945,13 @@ public partial class CampaignScene : Node2D
         {
             byte[] data = _run.Save(_scenarioName, $"{who}, {_run.Clock(World.Tick)}", string.Empty);
             string? problem = SaveSlots.Write(slot, data);
-            _savedByHand |= problem is null && slot != SaveSlots.Auto;
+            if (problem is null && slot != SaveSlots.Auto)
+            {
+                _savedByHand = true;
+                FirstSteps? guide = _run.HeroMode ? _heroGuide : _realmGuide;
+                if (GodotObject.IsInstanceValid(guide))
+                    guide!.RecordProgress();
+            }
             return problem;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException)
@@ -3582,13 +3588,13 @@ public partial class CampaignScene : Node2D
         (int Level, bool Paused) startSpeed = (run.Time.Level, run.Time.PlayerPaused);
         bool speedTouched = false;
         int ownedAtStart = Owned(player);
-        var guide = new FirstSteps();
-        guide.Add(Loc.T("내 부대를 좌클릭해 고른다"), () => _selectedArmy >= 0);
-        guide.Add(Loc.T("고른 채로 이웃 지역을 우클릭하면 행군한다"), () => World.Armies.Any(a => a.Faction == player && a.IsAlive && !a.Militia && (a.Path.Count > 0 || a.Node < 0)));
-        guide.Add(Loc.T("Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다"), () => speedTouched |= (run.Time.Level, run.Time.PlayerPaused) != startSpeed);
-        guide.Add(Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
-        guide.Add(Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
-        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        var guide = new FirstSteps { Replay = force };
+        guide.Add("select_army", Loc.T("내 부대를 좌클릭해 고른다"), () => _selectedArmy >= 0);
+        guide.Add("march", Loc.T("고른 채로 이웃 지역을 우클릭하면 행군한다"), () => World.Armies.Any(a => a.Faction == player && a.IsAlive && !a.Militia && (a.Path.Count > 0 || a.Node < 0)));
+        guide.Add("clock", Loc.T("Space로 시간을 흘리거나 멈추고, 1~4로 빠르기를 바꾼다"), () => speedTouched |= (run.Time.Level, run.Time.PlayerPaused) != startSpeed);
+        guide.Add("court", Loc.T("C로 궁정을 열어 신하와 내정을 살핀다"), () => _court is { Visible: true });
+        guide.Add("capture", Loc.T("적의 땅에 부대를 머물게 해 성을 빼앗는다"), () => Owned(player) > ownedAtStart);
+        guide.Add("save", Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
         _realmGuide = guide;
     }
@@ -3606,14 +3612,14 @@ public partial class CampaignScene : Node2D
         int startFaction = start.Faction;
         CharacterPost startPost = start.Post;
         Character? Me() => World.CharacterById(heroId);
-        var guide = new FirstSteps { Key = "hero" };
-        guide.Add(Loc.T("Q로 내 장수의 능력과 소지품을 살핀다"), () => _heroScreen is { Visible: true });
-        guide.Add(Loc.T("이웃 고을을 우클릭해 길을 떠난다"), () => Me() is { } me && (me.TravelTo >= 0 || me.Region != startRegion));
-        guide.Add(Loc.T("고을에 닿으면 Enter로 들어가 거리를 걷는다"), () => _townView is { Active: true });
-        guide.Add(Loc.T("/를 눌러 할 수 있는 일을 찾아본다"), () => _actionMenu is { Visible: true });
-        guide.Add(Loc.T("J로 영주를 섬기거나 K로 의뢰를 맡는다"), () => Me() is { } me && (me.Faction != startFaction || me.Post != startPost
+        var guide = new FirstSteps { Key = "hero", Replay = force };
+        guide.Add("hero_sheet", Loc.T("Q로 내 장수의 능력과 소지품을 살핀다"), () => _heroScreen is { Visible: true });
+        guide.Add("travel", Loc.T("이웃 고을을 우클릭해 길을 떠난다"), () => Me() is { } me && (me.TravelTo >= 0 || me.Region != startRegion));
+        guide.Add("town", Loc.T("고을에 닿으면 Enter로 들어가 거리를 걷는다"), () => _townView is { Active: true });
+        guide.Add("interactions", Loc.T("/를 눌러 할 수 있는 일을 찾아본다"), () => _actionMenu is { Visible: true });
+        guide.Add("service", Loc.T("J로 영주를 섬기거나 K로 의뢰를 맡는다"), () => Me() is { } me && (me.Faction != startFaction || me.Post != startPost
             || World.Armies.Any(a => a.IsAlive && a.Employer >= 0 && a.General == heroId)));
-        guide.Add(Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
+        guide.Add("save", Loc.T("F5로 빠르게 저장한다 (Esc 메뉴에서도)"), () => _savedByHand);
         _hudLayer.AddChild(guide);
         _heroGuide = guide;
     }
