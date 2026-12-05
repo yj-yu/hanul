@@ -14,6 +14,7 @@ public sealed partial class CampaignRun
         {
             return;
         }
+        StopPracticeWait();
         _banditDusk = (hero.Id, way, window.OpensAt);
         Time.Resume();
     }

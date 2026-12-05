@@ -5433,6 +5433,9 @@ E {0} 방면으로 출발,E Depart for {0}
 절벽길 우회,Cliff detour
 절벽길에서는 물가에 접근할 수 없다.,The shore is out of reach from the cliff path.
 다른 일이 끝나기까지 {0}시간,Current task ends in {0} hours
+수련 전 대기,Waiting to train
+↑↓ 고르기  /  W 대기 취소  /  Esc 솜씨로 돌아가기,↑↓ choose  /  W cancel wait  /  Esc back to Skills
+↑↓ 고르기  /  W 일이 끝날 때까지 대기  /  Esc 솜씨로 돌아가기,↑↓ choose  /  W wait for current task  /  Esc back to Skills
 은 {0} 부족,Short {0} silver
 수련 진척 {0}/{1},Practice progress {0}/{1}
 수련 진척 {0}/{1} → {2}/{1},Practice {0}/{1} → {2}/{1}

@@ -205,6 +205,10 @@ public partial class TownPanel : Panel
 
     public void Open(CampaignRun run, int page = -1)
     {
+        if (_run != run)
+        {
+            _run?.StopPracticeWait();
+        }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         bool wasOpen = Visible && _tween is null;
         Visible = true;
@@ -233,6 +237,7 @@ public partial class TownPanel : Panel
 
     public void Close()
     {
+        _run?.StopPracticeWait();
         _techniqueNotice = null;
         _marketLedger?.Hide();
         VenueFilter = null;
@@ -258,6 +263,7 @@ public partial class TownPanel : Panel
 
     private void Turn(Page page)
     {
+        _run?.StopPracticeWait();
         _page = page;
         _trainingFilter = null;
         _selected = 0;
@@ -372,8 +378,33 @@ public partial class TownPanel : Panel
         }
     }
 
+    private bool TogglePracticeWait()
+    {
+        if (!Visible || _page != Page.Deeds || _trainingFilter is null || _run is not { } run)
+        {
+            return false;
+        }
+
+        if (run.WaitingForPractice is not null)
+        {
+            run.StopPracticeWait();
+        }
+        else if (!Picked(out int lesson) || !run.WaitForPractice(run.World.ActivityList[lesson]))
+        {
+            return false;
+        }
+
+        Refresh();
+        return true;
+    }
+
     private bool DeedsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
+        if (key is { Keycode: Key.W, CtrlPressed: false, ShiftPressed: false, AltPressed: false } && TogglePracticeWait())
+        {
+            return true;
+        }
+
         if (Enter(key) && Picked(out int a))
         {
             ActivityDef def = world.ActivityList[a];
@@ -800,10 +831,14 @@ public partial class TownPanel : Panel
             : LatestNote(world, hero);
         _result!.Text = _techniqueNotice is { } technique && townResult.Length > 0
             ? $"{technique}\n{townResult}" : _techniqueNotice ?? townResult;
-        bool canDoActivity = _page == Page.Deeds && Picked(out int activityRow)
-            && world.ActivityObstacle(hero, world.ActivityList[activityRow]) is null;
+        ActivityDef? selectedActivity = _page == Page.Deeds && Picked(out int activityRow) ? world.ActivityList[activityRow] : null;
+        bool canDoActivity = selectedActivity is not null && world.ActivityObstacle(hero, selectedActivity) is null;
         _footer!.Text = _page switch
         {
+            Page.Deeds when _trainingFilter is not null && _run.WaitingForPractice is not null
+                => Loc.T("↑↓ 고르기  /  W 대기 취소  /  Esc 솜씨로 돌아가기"),
+            Page.Deeds when _trainingFilter is not null && selectedActivity is not null && _run.CanWaitForPractice(selectedActivity)
+                => Loc.T("↑↓ 고르기  /  W 일이 끝날 때까지 대기  /  Esc 솜씨로 돌아가기"),
             Page.Deeds when _trainingFilter is not null && canDoActivity
                 => Loc.T("↑↓ 고르기  /  Enter 수련하기  /  Esc 솜씨로 돌아가기"),
             Page.Deeds when _trainingFilter is not null => Loc.T("↑↓ 고르기  /  Esc 솜씨로 돌아가기"),
@@ -829,7 +864,13 @@ public partial class TownPanel : Panel
         if (_footer.Text != _actionsFor)
         {
             _actionsFor = _footer.Text;
-            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "T", "T/Esc");
+            PanelChrome.FillActions(_actions!, _footer.Text, (key, shift) =>
+            {
+                if (key == Key.W && !shift)
+                    TogglePracticeWait();
+                else
+                    HotkeyButtons.Send(key, shift);
+            }, "Tab", "T", "T/Esc");
         }
 
         _acceptMarketWork!.Visible = _page == Page.Dealings && _marketShiftOffer.HasValue && Picked(out int offerRow) && offerRow == MarketShiftRow;
