@@ -5304,7 +5304,6 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 조건에 맞는 수련이 없다.,No training matches.
 ↑↓ 고르기  /  Esc 솜씨로 돌아가기,↑↓ choose  /  Esc back to Skills
 {0} {1} ‘{2}’ 기술을 익혔다,{0} {1} learned {2}.
-전투 기술 습득: {0},Battle technique learned: {0}
 전투 {0}번 칸에서 ‘{1}’ 사용 중,{1} equipped in battle slot {0}
 사용 중,Equipped
 기술 범위 미리보기,Preview ability range
@@ -5394,3 +5393,12 @@ R 추가 수련 찾기  /  T/Esc 닫기,R Find further training  /  T/Esc Close
 Enter 기존 기술 쓰기,Enter Use the original skill
 Enter 수련 기술 쓰기,Enter Use the learned technique
 T/Esc 닫기,T/Esc Close
+위력 {0} → {1},Power {0} → {1}
+지속 {0}초 → {1}초,Duration {0}s → {1}s
+반경 {0:0.#}칸 → {1:0.#}칸,Radius {0:0.#} → {1:0.#} tiles
+재사용 {0}초 → {1}초,Cooldown {0}s → {1}s
+기력 소모 {0} → {1},Stamina cost {0} → {1}
+{0} {1} ‘{2}’ 숙련 {3}단계에 올랐다,{0} {1} reached mastery rank {3} in “{2}”
+‘{0}’ 숙련 {1}단계,“{0}” reached mastery rank {1}
+"새로 배운 무예 ‘{0}’, 숙련 {1}단계",Learned “{0}” at mastery rank {1}
+새로 배운 무예 ‘{0}’,Learned “{0}”

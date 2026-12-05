@@ -35,6 +35,27 @@ internal static class GeneralSkillText
         _ => string.Empty,
     };
 
+    public static string AdvanceDetails(TechniqueAdvance advance)
+    {
+        GeneralSkill before = advance.Previous;
+        GeneralSkill after = advance.Current;
+        if (after.Flourish != before.Flourish && Flourish(after) is { Length: > 0 } bonus)
+            return bonus;
+
+        var changes = new List<string>(5);
+        if (before.Power != after.Power)
+            changes.Add(Loc.F("위력 {0} → {1}", before.Power, after.Power));
+        if (before.Duration != after.Duration)
+            changes.Add(Loc.F("지속 {0}초 → {1}초", before.Duration, after.Duration));
+        if (before.Radius != after.Radius)
+            changes.Add(Loc.F("반경 {0:0.#}칸 → {1:0.#}칸", before.Radius.ToDouble(), after.Radius.ToDouble()));
+        if (before.Cooldown != after.Cooldown)
+            changes.Add(Loc.F("재사용 {0}초 → {1}초", before.Cooldown, after.Cooldown));
+        if (before.Stamina != after.Stamina)
+            changes.Add(Loc.F("기력 소모 {0} → {1}", before.Stamina, after.Stamina));
+        return string.Join(", ", changes.Take(2));
+    }
+
     public static string Terms(GeneralSkill skill) => Loc.F("기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸",
         skill.Stamina, skill.Cooldown, skill.Radius.ToDouble());
 }

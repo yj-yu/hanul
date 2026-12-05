@@ -47,10 +47,8 @@ public sealed partial class CampaignWorld
     /// <summary>The signature skill this person can learn, or has already learned, and where it fits.</summary>
     public GeneralTraining? GeneralTrainingOf(Character person)
     {
-        bool learned = _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learnedPath);
-        SkillPathDef? path = learned
-            ? _content.SkillPathList.FirstOrDefault(p => p.Id == learnedPath)
-            : AptitudePath(person);
+        bool learned = _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learnedId);
+        SkillPathDef? path = learned ? FindTechniquePath(learnedId) : AptitudePath(person);
         if (path?.Technique is not { } technique || !_content.TryGetSkill(technique.PracticeSkill, out SkillDef? practice) || practice is null)
         {
             return null;
@@ -63,7 +61,7 @@ public sealed partial class CampaignWorld
         GeneralSkill? replaces = slot < skills.Count ? GrowCultureSkill(person, skills[slot], slot, rank) : null;
         int progress = TechniquePractice(person, technique);
         int level = LifeRecord.LevelOf(progress);
-        GeneralSkill signature = GrowTechnique(path, technique, rank, level);
+        GeneralSkill signature = GrowTechnique(path, technique, rank, progress);
         return new GeneralTraining(technique, practice, level,
             learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress);
     }
@@ -87,6 +85,12 @@ public sealed partial class CampaignWorld
         }
     }
 
+    private SkillPathDef? LearnedTechniquePath(Character person) =>
+        _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned)
+            ? FindTechniquePath(learned) : null;
+
+    private SkillPathDef? FindTechniquePath(ContentId id) => _content.SkillPathList.FirstOrDefault(path => path.Id == id);
+
     private int TechniquePractice(Character person, TrainingTechniqueDef technique)
     {
         int index = SkillIndex(technique.PracticeSkill);
@@ -94,8 +98,11 @@ public sealed partial class CampaignWorld
             ? life.Practice[index] : 0;
     }
 
-    private static GeneralSkill GrowTechnique(SkillPathDef path, TrainingTechniqueDef technique, int victoryRank, int level) =>
-        GrowSkill(technique.Skill, path, Math.Max(victoryRank, GeneralTraining.PracticeRank(technique.RequiredLevel, level)));
+    private static int TechniqueRank(TrainingTechniqueDef technique, int victoryRank, int practice) =>
+        Math.Max(victoryRank, GeneralTraining.PracticeRank(technique.RequiredLevel, LifeRecord.LevelOf(practice)));
+
+    private static GeneralSkill GrowTechnique(SkillPathDef path, TrainingTechniqueDef technique, int victoryRank, int practice) =>
+        GrowSkill(technique.Skill, path, TechniqueRank(technique, victoryRank, practice));
 
     private GeneralSkill GrowCultureSkill(Character person, GeneralSkill skill, int slot, int rank) =>
         GrowSkill(skill, rank > 0 ? SkillPathOf(person, skill.Kind, slot) : null, rank);
@@ -138,24 +145,60 @@ public sealed partial class CampaignWorld
         return best;
     }
 
-    private void TryLearnGeneralTechnique(Character person, int practicedSkill, int practice)
+    private void UpdateGeneralTechniqueAfterPractice(Character person, int practicedSkill, int previous, int practice)
     {
-        if (practice < LifeRecord.LevelPractice[1] || _learnedGeneralTechniques.ContainsKey(person.Id))
+        int previousLevel = LifeRecord.LevelOf(previous);
+        int level = LifeRecord.LevelOf(practice);
+        if (level == 0)
+            return;
+
+        if (_learnedGeneralTechniques.ContainsKey(person.Id))
         {
+            if (level > previousLevel && IsHero(person.Id)
+                && LearnedTechniquePath(person) is { Technique: { } learned } path
+                && SkillList[practicedSkill].Id == learned.PracticeSkill)
+            {
+                int victoryRank = SkillPaths.RankFor(person.Victories);
+                NoteTechniqueAdvance(person, path, learned,
+                    TechniqueRank(learned, victoryRank, previous), TechniqueRank(learned, victoryRank, practice));
+            }
             return;
         }
 
-        if (AptitudePath(person) is { Technique: { } technique } path
-            && SkillList[practicedSkill].Id == technique.PracticeSkill
-            && LifeRecord.LevelOf(practice) >= technique.RequiredLevel)
+        if (AptitudePath(person) is { Technique: { } technique } aptitude
+            && SkillList[practicedSkill].Id == technique.PracticeSkill && level >= technique.RequiredLevel)
         {
-            _learnedGeneralTechniques.Add(person.Id, path.Id);
+            _learnedGeneralTechniques.Add(person.Id, aptitude.Id);
             if (IsHero(person.Id))
             {
+                int rank = TechniqueRank(technique, SkillPaths.RankFor(person.Victories), practice);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GeneralTechniqueLearned, LocationOf(person),
-                    -1, -1, person.Faction, person.Id, TechniqueName: technique.Skill.Names));
+                    -1, -1, person.Faction, person.Id, Amount: rank, TechniqueName: technique.Skill.Names));
             }
         }
+    }
+
+    internal void CreditCharacterVictory(Character person)
+    {
+        int previous = SkillPaths.RankFor(person.Victories);
+        person.Victories++;
+        int rank = SkillPaths.RankFor(person.Victories);
+        if (rank > previous && IsHero(person.Id) && LearnedTechniquePath(person) is { Technique: { } technique } path)
+        {
+            int practice = TechniquePractice(person, technique);
+            NoteTechniqueAdvance(person, path, technique,
+                TechniqueRank(technique, previous, practice), TechniqueRank(technique, rank, practice));
+        }
+    }
+
+    private void NoteTechniqueAdvance(Character person, SkillPathDef path, TrainingTechniqueDef technique, int previous, int rank)
+    {
+        if (rank <= previous)
+            return;
+
+        var advance = new TechniqueAdvance(GrowSkill(technique.Skill, path, previous), GrowSkill(technique.Skill, path, rank));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.GeneralTechniqueAdvanced, LocationOf(person),
+            -1, -1, person.Faction, person.Id, TechniqueAdvance: advance));
     }
 
     private static int TechniqueSlot(IReadOnlyList<GeneralSkill> skills, GeneralSkill technique)

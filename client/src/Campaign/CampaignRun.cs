@@ -2019,6 +2019,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.Collapsed => Loc.F("{0} {1} {2}에서 지쳐 쓰러져 잠들었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where),
             CampaignEventKind.GeneralTechniqueLearned when e.TechniqueName is { } learned =>
                 Loc.F("{0} {1} ‘{2}’ 기술을 익혔다", when, PeopleText.Subject(PersonName(e.CharacterA)), learned.Local()),
+            CampaignEventKind.GeneralTechniqueAdvanced when e.TechniqueAdvance is { } advancement =>
+                Loc.F("{0} {1} ‘{2}’ 숙련 {3}단계에 올랐다", when, PeopleText.Subject(PersonName(e.CharacterA)),
+                    advancement.Current.Names.Local(), advancement.Current.Rank),
             CampaignEventKind.RestedAfloat => Loc.F("{0} {1} 항해하는 배에서 잠을 청했다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),

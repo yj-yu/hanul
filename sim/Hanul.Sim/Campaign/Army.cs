@@ -1327,6 +1327,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA learned the signature technique named in TechniqueName.</summary>
     GeneralTechniqueLearned,
+
+    /// <summary>CharacterA advanced a signature technique through practice or victory.</summary>
+    GeneralTechniqueAdvanced,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -1351,11 +1354,13 @@ public enum ContractEnd
 /// <summary>Where a frontier food shipment started and which commodity it carried.</summary>
 public readonly record struct FrontierReliefCargo(int Origin, int Commodity);
 
+public sealed record TechniqueAdvance(GeneralSkill Previous, GeneralSkill Current);
+
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
 public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction,
     int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
     FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null,
-    LocalizedText? TechniqueName = null);
+    LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached
