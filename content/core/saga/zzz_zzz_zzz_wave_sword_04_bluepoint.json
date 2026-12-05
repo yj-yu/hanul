@@ -1,0 +1,56 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_wave_sword_04_bluepoint",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "칼집은 집에 두고",
+    "en": "Leave the Sheath at Home"
+  },
+  "text": {
+    "ko": "푸른곶에서 당신 이름을 부른 사람은 배를 돌려 세우던 해인 조타수 미오였다. 그 집에서 쓰는 칼은 바람이 바뀔 때 돛줄을 끊는 데 쓰였다고 했다. 검객이 거둔 칼이 정령을 잃는다면, 바다에 나간 뒤에도 같은 칼을 못 쓰는지 묻고 싶었다고 했다. 미오는 자기가 돌아가지 못했던 해에 물에 빠진 사람의 발을 어디서 받쳐 주는지 스승에게 늦게 배웠다.\n\n미오에게 삯을 내면 섬까지 데려가 결투장에서 그 발디딤을 보여 달라고 할 수 있다. 바다를 다시 건너지 않고도 푸른곶 사람들과 먼저 사당에 목검을 걸고, 도장에 돌려줄 말을 같이 정할 수도 있다.",
+    "en": "At Bluepoint it is Mio, a Haein helmswoman turning a boat around, who calls you by name. Her household used its blade to cut a line when the wind turned. If a sword loses its spirit when a duellist takes it, she wanted to ask, would it still work out at sea? In the year she could not go home, her teacher finally showed her where to put a foot to brace someone who had fallen into the water.\n\nYou can pay Mio to cross to the islands and show that footing at the hall. Or you can hang a practice sword at the Bluepoint shrine with the people here and decide together what word should go back to the school, without asking anyone to cross again."
+  },
+  "when": {
+    "reach": [
+      "core:region/bluepoint"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_wave_sword_03_to_sea",
+        "days": 1
+      }
+    ],
+    "arriveFrom": "core:region/asashima",
+    "arriveViaSea": "core:region/sea_blue_dawn_sea"
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "미오의 삯을 내고 아사시마에 함께 간다",
+        "en": "Pay Mio for the trip back to Asashima"
+      },
+      "text": {
+        "ko": "미오는 제 이름을 적고 난 뒤 먼저 배에서 내릴 수 있게 해 달라고 했다. 당신은 푸른곶에서 새벽바다를 거쳐 아사시마로 가기로 했다.",
+        "en": "Mio writes her name and asks to be able to step off the boat first. You agree to return from Bluepoint by way of the Dawn Sea to Asashima."
+      },
+      "personalCost": 20,
+      "piety": 3
+    },
+    {
+      "names": {
+        "ko": "푸른곶 사당에 목검을 걸고 먼저 이야기를 듣는다",
+        "en": "Hang a practice sword at the Bluepoint shrine and listen first"
+      },
+      "text": {
+        "ko": "미오는 어머니가 베갯머리에서 들려주던 항해 이야기를 먼저 해 줬다. 다음번에는 자기가 도장에 갈 생각이 드는지 그 이야기를 다 한 뒤 정하겠다고 했다.",
+        "en": "Mio begins with a sea story her mother used to tell at bedtime. Once she has finished she will decide whether she wants to go to the hall another time."
+      }
+    }
+  ]
+}

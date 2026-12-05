@@ -1,0 +1,50 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzz_sworn_after_defeat_01_the_return",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzz_zzz_zz_zzzzz_sworn_after_defeat",
+  "scene": "inn_lamp",
+  "names": {
+    "ko": "같이 돌아온 사람",
+    "en": "The One Who Came Back with You"
+  },
+  "text": {
+    "ko": "{region} 주막에서 {subjectTopic} 먼저 화로 앞에 장갑을 놓았다. 같이 싸우고 진 날, 누구를 먼저 기다리고 있었느냐고 물었다. 저녁이 다 되도록 당신을 찾던 사람도 있었고, 아침부터 집 앞에서 기다렸다는 사람도 있었다.\n\n“맹세할 때는 형제의 손을 먼저 놓지 않겠다고 했지. 그날 내가 찾은 건 네 손이었어. 나와 같이 떠나자던 사람이 뒤에서 불렀는데도 말이야.”\n\n{subjectTopic} 그때 들은 목소리를 기억하고 있었다. 주막에는 내일 집으로 돌아갈 사람도, 한밤중에 방을 찾을 사람도 있었다. 먼저 사람들 앞에서 당신이 돌아온 길을 말할 수 있다. 당신 돈으로 따뜻한 방을 빌려, 오늘 와서 할 말이 있는 사람이 불 옆에 머물게 할 수도 있다.",
+    "en": "At the inn in {region}, {subject} lays a pair of gloves down by the brazier. On the day you fought and lost together, whose return were you waiting for? Some people looked for you until evening. Others had been waiting at their doors since morning.\n\n“When we swore kinship I said I'd keep hold of my brother's hand. Yours was the hand I looked for. Someone who asked me to leave with them was calling from behind.”\n\n{subject} still remembers the voice. Some of the people at the inn head home tomorrow. Some will still be looking for a room at midnight. You can begin by telling the room how you got back. Or you can pay for a warm room to keep open for whoever has something to say tonight."
+  },
+  "when": {
+    "atRest": true,
+    "sharedDefeatWithSwornKin": true
+  },
+  "keepInAnnals": true,
+  "ai": 0,
+  "wait": 10,
+  "options": [
+    {
+      "names": {
+        "ko": "사람들 앞에서 내가 돌아온 길부터 말한다",
+        "en": "Tell the room how you got back"
+      },
+      "text": {
+        "ko": "당신은 먼저 돌아왔다는 말부터 했다. 아직 집에 못 간 사람이 남아 있었고, 그곳으로 되돌아갈 힘이 없었다고 했다. {subjectTopic} 끝까지 듣고 나서야 자기 이야기를 어느 대목부터 할지 정했다.",
+        "en": "You begin by saying you got back first. People were still out there and you had no strength to turn back for them. {subject} listens to the end before deciding where to begin their own account."
+      },
+      "fame": -2,
+      "stress": 3,
+      "subjectRelation": 4
+    },
+    {
+      "names": {
+        "ko": "삯을 내고 밤새 불을 켜 둘 방을 빌린다",
+        "en": "Pay to keep a warm room open all night"
+      },
+      "text": {
+        "ko": "당신이 방값을 치르자 주모가 바깥에서 망설이던 사람에게 안으로 들어오라고 했다. {subjectTopic} 불 앞에 앉아 기다렸다. 그 밤에는 먼저 돌아온 사람도 늦게 온 사람도 제 차례가 오면 말을 마쳤다.",
+        "en": "Once you pay for the room, the innkeeper calls in someone hesitating outside. {subject} sits by the fire and waits. Those who got back first and those who came late each have time to finish when their turn comes."
+      },
+      "personalCost": 22,
+      "stress": -6,
+      "subjectRelation": 9
+    }
+  ]
+}

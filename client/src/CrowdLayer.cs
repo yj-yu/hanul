@@ -13,6 +13,7 @@ public sealed partial class CrowdLayer : Node2D
 {
     // Each instance: a 2D transform (8 floats), a colour (4) and custom data (4: frame column, row, columns, rows).
     private const int Stride = 16;
+    private const int InitialBatchSize = 16;
 
     private const string ShaderCode = @"
 shader_type canvas_item;
@@ -77,10 +78,8 @@ void fragment() {
         int at = batch.Count * Stride;
         if (at + Stride > batch.Data.Length)
         {
-            // Grow the instance store and its buffer together: the buffer must always match the instance count.
-            int capacity = batch.Mesh.InstanceCount * 2;
-            batch.Mesh.InstanceCount = capacity;
-            Array.Resize(ref batch.Data, capacity * Stride);
+            // Grow the CPU buffer now and allocate the final GPU capacity once at commit.
+            Array.Resize(ref batch.Data, batch.Data.Length * 2);
         }
 
         float[] d = batch.Data;
@@ -184,8 +183,6 @@ void fragment() {
                 UseColors = true,
                 UseCustomData = true,
                 Mesh = quad,
-                InstanceCount = 256,
-                VisibleInstanceCount = 0,
             };
         }
 
@@ -195,7 +192,7 @@ void fragment() {
         public Texture2D Sheet { get; }
         public MultiMesh Mesh { get; }
 
-        public float[] Data = new float[Stride * 256];
+        public float[] Data = new float[Stride * InitialBatchSize];
 
         public int Count;
 
@@ -214,6 +211,11 @@ void fragment() {
             }
 
             // Godot requires the full capacity on upload, but the unused tail can never be drawn.
+            int capacity = Data.Length / Stride;
+            if (Mesh.InstanceCount != capacity)
+            {
+                Mesh.InstanceCount = capacity;
+            }
             Mesh.Buffer = Data;
             if (_uploaded.Length < used)
             {

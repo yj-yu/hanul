@@ -6,21 +6,24 @@ internal sealed partial class TownSpatialView
 {
     private void AddMountainValleyStream(FieldRelief relief, int width)
     {
-        const int start = -264;
-        const int step = 6;
+        const int distantReach = 972;
+        const int walkableStep = 6;
+        const int distantStep = 12;
         const float waterLift = 1.9f;
         var river = FieldSurface();
         var banks = FieldSurface();
         ReadOnlySpan<float> riverEdges = [-1f, -0.46f, 0.46f, 1f];
         ReadOnlySpan<float> bankEdges = [-1.85f, -0.73f, 0.73f, 1.85f];
-        int sections = Mathf.CeilToInt((width + 244 - start) / (float)step);
-        for (int row = 0; row <= sections; row++)
+        int row = 0;
+        for (int x = -distantReach; x <= width + distantReach; x += x < -264 || x >= width + 244 ? distantStep : walkableStep)
         {
-            float x = start + row * step;
             Vector2 centre = relief.ValleyStreamCentre(x);
             float halfWidth = FieldRelief.ValleyStreamHalfWidth(x);
-            AddRibbonRow(river, riverEdges, waterLift, row, centre, halfWidth, bank: false);
-            AddRibbonRow(banks, bankEdges, 0.57f, row, centre, halfWidth, bank: true);
+            // A small extra clearance at the coarse outer rim keeps the thin stream above interpolated rock.
+            float clearance = 3.8f * Mathf.SmoothStep(172f, 570f, Mathf.Max(-x, x - width));
+            AddRibbonRow(river, riverEdges, waterLift + clearance, row, centre, halfWidth, bank: false);
+            AddRibbonRow(banks, bankEdges, 0.57f + clearance, row, centre, halfWidth, bank: true);
+            row++;
         }
 
         AddFieldSurface(banks, RoadMaterial("#6d7869", TerrainMaterial.RiverPebbles, 0.27f, feathered: true));
@@ -28,7 +31,7 @@ internal sealed partial class TownSpatialView
             direction: Vector2.Right, bed: TerrainMaterial.RiverPebbles));
         AddGorgeRiffles(relief, width, relief.ValleyStreamCentre, FieldRelief.ValleyStreamHalfWidth, waterLift);
 
-        void AddRibbonRow(SurfaceTool mesh, ReadOnlySpan<float> edges, float lift, int row, Vector2 centre,
+        void AddRibbonRow(SurfaceTool mesh, ReadOnlySpan<float> edges, float lift, int section, Vector2 centre,
             float halfWidth, bool bank)
         {
             const int columns = 4;
@@ -38,12 +41,12 @@ internal sealed partial class TownSpatialView
                 mesh.SetColor(new Color(cover, 0f, 0f));
                 FieldVertex(mesh, centre + Vector2.Down * (halfWidth * edges[col]), lift, relief);
             }
-            if (row == 0)
+            if (section == 0)
             {
                 return;
             }
 
-            int first = (row - 1) * columns;
+            int first = (section - 1) * columns;
             for (int col = 0; col < columns - 1; col++)
             {
                 // The middle strip is open between the two silt banks.

@@ -1,44 +1,62 @@
 {
   "id": "core:saga/wr1_queen_mother",
-  "names": {
-    "ko": "왕비의 청",
-    "en": "The queen mother's request"
-  },
-  "text": {
-    "ko": "왕비가 {ruler}에게 청한다. 왕자가 아직 어리니, 만일의 날이 오면 바퀴를 자신에게 맡겨 달라는 것이다. 사제들은 바퀴는 성스러운 것이라 여인이 굴린 적이 없다고 한다. 그러나 남쪽 왕국 셋은 이미 왕비가 다스린다.",
-    "en": "The queen mother petitions {ruler}: the prince is young, so should the day come, let the wheel be entrusted to her. The priests say the wheel is sacred and no woman has ever turned it; yet three southern kingdoms are already ruled by queens."
-  },
   "scope": "court",
   "act": 2,
   "chain": "core:chain/wheel_regent",
   "cultures": [
     "core:culture/mahadipa"
   ],
+  "names": {
+    "ko": "어린 왕의 자리에 놓은 방석",
+    "en": "A Cushion at the Child’s Seat"
+  },
+  "text": {
+    "ko": "타라푸라의 왕비 아라니는 왕의 자리를 재는 사람들에게 작은 방석을 가져다 주었다. 자기가 어릴 때 남쪽 왕궁에서 가장 오래 맡은 일이 성년이 될 때까지 왕관을 쓰지 않는 것이었다고 했다. 왕이 죽으면 어린 후계자의 날을 기록하고, 그동안은 아이를 돌봐 온 사람에게 바퀴의 인장을 맡기자고 했다.\n\n사제 이샨은 어린 시절 곡식 없는 해에 사원으로 갔다. 아이가 어른이 될 때까지 배급 받을 날을 계속 적어 준 곳이 사원이었다. “집안 이름을 두고 관청 문에서 울었던 사람은 가족을 누구보다 잘 압니다. 그래서 그 집에서 인장을 쓸 때는 사원에도 수를 적어 둘 사람이 있어야 합니다.” 아라니는 고개를 끄덕였다. 어느 쪽에서 먼저 인장을 들지는 회의가 정하기로 했다.",
+    "en": "Queen Arani brings a small cushion to the people measuring the seat at Tarapura. As a child at the southern court, she says, her longest duty was to wait until she was old enough to wear the crown. If the ruler dies, she proposes recording when a minor heir comes of age and leaving the seal of the Wheel with the people who have cared for that child.\n\nThe priest Ishan came to the temple in a poor harvest year. There they kept his place on the ration roll until he was grown. “Those who have wept at a clerk's door over a family name know what kin can mean. That is also why the temple needs a hand on the tally when a household holds the seal.” Arani nods. The council will decide who takes hold of the seal first."
+  },
   "when": {
+    "holds": [
+      "core:region/tarapura"
+    ],
     "minDay": 40
   },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 12,
   "options": [
     {
       "names": {
-        "ko": "왕비에게 맡긴다고 적는다",
-        "en": "Write it down for the queen"
+        "ko": "후계자의 가족에게 먼저 섭정을 맡긴다",
+        "en": "Give the heir’s family first claim to the regency"
       },
       "text": {
-        "ko": "왕비는 문서를 받아 향을 피웠다. 사제들은 그날 저녁 기도 시간을 두 배로 늘렸다.",
-        "en": "The queen took the document and lit incense. That evening the priests doubled their hours of prayer."
-      }
+        "ko": "왕이 세상을 떠났을 때 어린 후계자가 있으면, 돌볼 수 있는 부모를 먼저 부르기로 했다. 부모가 나설 수 없으면 가문의 가까운 사람을 살피기로 했다. 인장은 후계자가 성년이 되는 날 돌려준다.",
+        "en": "If the ruler dies and leaves a minor heir, the court will first call on a surviving parent who can serve. If no parent can take the seal, it will look among the household’s kin. The seal goes back when the heir comes of age."
+      },
+      "courtRegency": "family",
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 10
+        }
+      ]
     },
     {
       "names": {
-        "ko": "사제 회의에 맡긴다",
-        "en": "Leave it to the priests' council"
+        "ko": "사원의 추천을 받아 섭정을 세운다",
+        "en": "Let the temple recommend the regent"
       },
       "text": {
-        "ko": "왕비는 아무 말 없이 물러났다. 그날부터 왕비의 처소에 남쪽 왕국의 사신들이 드나들었다.",
-        "en": "The queen withdrew without a word. From that day envoys of the southern kingdoms came and went at her quarters."
-      }
+        "ko": "왕이 세상을 떠났을 때 어린 후계자가 있으면, 사원은 같은 신앙을 가진 관원 중 누가 경건하고 살림에 밝은지 살펴 추천한다. 인장을 맡길 뿐, 후계자의 이름을 지울 권리는 주지 않았다.",
+        "en": "If the ruler dies and leaves a minor heir, the temple will recommend an officer of its faith, looking for devotion and a steady hand with the accounts. The court lends the seal without giving its holder the right to erase the heir."
+      },
+      "courtRegency": "temple",
+      "leans": [
+        {
+          "facet": "piety",
+          "value": 10
+        }
+      ]
     }
-  ],
-  "ai": 1,
-  "wait": 12
+  ]
 }

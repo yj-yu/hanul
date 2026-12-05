@@ -1,0 +1,11 @@
+{
+  "source": "Built-in ImageGen",
+  "generated": "2026-12-05",
+  "prompt": "Generate one original material atlas for an HD-2D fantasy tactics game. A perfectly aligned 2 by 2 grid of four full-bleed square texture swatches, equal quadrants and exact center divisions, no borders or gutters. Each swatch is straight-down orthographic flat terrain albedo with diffuse neutral lighting, intended to tile independently as a game ground material. Upper left: cool grey charcoal and blue slate granite with irregular pale mineral veins, several overlapping small fractured plates and occasional muted moss. Upper right: warm umber dark forest humus carpeted with tiny russet oak leaves, moss patches, needle litter and small roots. Lower left: coastal sand, ivory shell grit and muted honey-gold sand with gentle irregular flat-packed tidal ripple marks, small trace bits of slate. Lower right: forest clearing texture of subdued weathered ochre earth with small sage grass tufts and a few reddish leaf flakes. Fine art-directed 32-bit pixel painting, sharp clustered value shapes and hand-placed pixel-like detail, visually sophisticated but low contrast enough for dark 40 px sprites to read. Scatter homogeneous small features all the way to the edges so each square tiles independently with no central focal object. No trees, people, grass blades standing up, no perspective, no faces, no sun shadows, no border, text, logos or watermarks. Full bleed opaque.",
+  "runtimeTiles": [
+    "battle-slate-v2",
+    "battle-litter-v2",
+    "battle-foreshore-v2",
+    "battle-clearing-v2"
+  ]
+}

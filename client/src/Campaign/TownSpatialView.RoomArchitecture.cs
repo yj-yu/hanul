@@ -13,8 +13,10 @@ internal sealed partial class TownSpatialView
         Color trim = new Color("#665044").Lerp(MaterialColor(style?.Colors.Trim ?? "#795a48"), 0.55f);
         Color plaster = new Color("#ab9980").Lerp(MaterialColor(style?.Colors.Wall ?? "#ad967c"), 0.61f);
         var shader = new Shader { Code = WallShader };
-        Material beam = WallMaterial(shader, trim, new Vector2(8f, 15f), stagger: false, 0.39f);
-        Material infill = WallMaterial(shader, plaster, new Vector2(14f, 12f), stagger: false, 0.27f);
+        ShaderMaterial beam = WallMaterial(shader, trim, new Vector2(8f, 15f), stagger: false, 0.39f);
+        ShaderMaterial infill = WallMaterial(shader, plaster, new Vector2(14f, 12f), stagger: false, 0.27f);
+        PaintArchitecture(beam, TerrainMaterial.PaintedPine);
+        PaintArchitecture(infill, TerrainMaterial.PaintedPlaster);
         Material joinery = FieldMaterial(trim.Lightened(0.18f));
         Material iron = FieldMaterial(new Color("#46433a"));
         var parts = new Dictionary<(Node3D Parent, Material Material), List<Transform3D>>();
@@ -34,18 +36,16 @@ internal sealed partial class TownSpatialView
             Timber(back, new Vector3(x, 4.1f, 2.6f), new Vector3(5.1f, 4f, 5f), joinery);
         }
 
-        foreach (float fraction in new[] { 0.125f, 0.425f, 0.725f })
+        foreach (float fraction in RoomWindowFractions)
         {
             float middle = span * (fraction - 0.5f);
-            float aperture = span / 20f * 0.70f;
-            const float sill = 13.8f;
-            const float lintel = 31.5f;
-            Timber(back, new Vector3(middle, sill, 2.5f), new Vector3(aperture + 3.2f, 1.5f, 5f), joinery);
-            Timber(back, new Vector3(middle, lintel, 2.05f), new Vector3(aperture + 1.7f, 1.4f, 3.8f), beam);
+            float aperture = RoomWindowWidth(span);
+            Timber(back, new Vector3(middle, RoomWindowSill, 2.5f), new Vector3(aperture + 3.2f, 1.5f, 5f), joinery);
+            Timber(back, new Vector3(middle, RoomWindowLintel, 2.05f), new Vector3(aperture + 1.7f, 1.4f, 3.8f), beam);
             foreach (float x in new[] { -0.5f, 0f, 0.5f })
             {
-                Timber(back, new Vector3(middle + aperture * x, (sill + lintel) * 0.5f, 1.9f),
-                    new Vector3(x == 0f ? 0.62f : 1.3f, lintel - sill, 2.6f), beam);
+                Timber(back, new Vector3(middle + aperture * x, (RoomWindowSill + RoomWindowLintel) * 0.5f, 1.9f),
+                    new Vector3(x == 0f ? 0.62f : 1.3f, RoomWindowLintel - RoomWindowSill, 2.6f), beam);
             }
         }
 

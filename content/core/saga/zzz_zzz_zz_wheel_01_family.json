@@ -1,0 +1,67 @@
+{
+  "id": "core:saga/zzz_zzz_zz_wheel_01_family",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/wheel_regent",
+  "cultures": [
+    "core:culture/mahadipa"
+  ],
+  "names": {
+    "ko": "가족만 아는 시각",
+    "en": "An Hour Only the Household Knew"
+  },
+  "text": {
+    "ko": "가족이 인장을 맡은 뒤, 아라니는 늦은 밤에 올라온 청원에 답하지 못하고 탁자 옆에서 잠들었다. 어린 후계자가 걱정할까 봐 아픈 날도 같은 시간에 방에 들어갔다고 했다. 방문 앞에서 날이 밝기를 기다리던 사람들은 그 시간이 지나면 잠든 아이에게 말을 전할 방법이 없었다.\n\n이샨은 바깥집에도 청원을 맡길 시간을 써 붙이자고 했다. 궁에서 일하는 사람을 한 명 더 두면 새벽 차례를 맡길 수 있다. 아라니는 비용을 셈하다가, 자기가 아이였을 때 누가 아버지의 방에서 기다리던 사람을 데려왔는지 처음 궁리했다.",
+    "en": "After the family took the seal, Arani fell asleep by the table with a late petition unanswered. She goes to the child's room at the same hour even when she is ill, so the young heir will not worry. The people outside wait for dawn. Once that hour passes, they have no way to get word to the sleeping child.\n\nIshan proposes posting a time for petitions beyond the household rooms. The palace could pay another keeper for the dawn watch. While she reckons the cost, Arani wonders for the first time who used to fetch the people waiting outside her father's door."
+  },
+  "when": {
+    "holds": [
+      "core:region/tarapura"
+    ],
+    "underRegency": true,
+    "after": [
+      "core:saga/wr1_queen_mother"
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/wr1_queen_mother",
+        "option": 0
+      }
+    ]
+  },
+  "ai": 1,
+  "wait": 10,
+  "annalsEcho": {
+    "beat": "core:saga/wr1_queen_mother",
+    "text": {
+      "ko": "어린 후계자의 가족이 타라푸라의 인장을 맡았다. 궁은 바깥에서 온 청원을 어느 때에 받을지 다시 논의했다.",
+      "en": "The minor heir's family took the seal at Tarapura. The palace then heard when they should receive petitions from outside the household."
+    }
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "새벽에 바깥 청원을 받는 사람의 삯을 댄다",
+        "en": "Pay a dawn keeper to receive petitions from outside the house"
+      },
+      "text": {
+        "ko": "아라니는 아이의 방으로 가기 전에 삯을 건넸다. 새벽에 처음 온 사람은 문이 어디로 열리는지 한동안 믿지 못하고 서 있었다.",
+        "en": "Arani hands over the wages before going to the child's room. The first person to come at dawn stands for a while, unable to believe which way the door opens."
+      },
+      "regionalJudgment": {
+        "cost": 25,
+        "order": 4
+      }
+    },
+    {
+      "names": {
+        "ko": "가족이 아침마다 직접 청원서를 확인한다",
+        "en": "Have the household read the petitions each morning"
+      },
+      "text": {
+        "ko": "가족은 청원 꾸러미를 아침상 곁에 두었다. 아픈 사람이 있는 날 누가 그 자리에 대신 앉을지는 다음 날에야 정했다.",
+        "en": "The household sets the bundle of petitions by the morning table. They take another day to decide who will sit there when someone is ill."
+      }
+    }
+  ]
+}

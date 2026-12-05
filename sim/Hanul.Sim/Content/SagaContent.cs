@@ -152,6 +152,9 @@ public sealed record SagaCondition
     /// <summary>A sea region the hero must cross between the departure and arrival ports.</summary>
     public ContentId? ArriveViaSea { get; init; }
 
+    /// <summary>The leg leading to this meeting must have started during campaign night.</summary>
+    public bool DepartAtNight { get; init; }
+
     /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
     public string? TideSurvey { get; init; }
 
@@ -163,6 +166,15 @@ public sealed record SagaCondition
 
     /// <summary>Only hold the founding hearing if a former age left no attested law.</summary>
     public bool UnsettledSuccession { get; init; }
+
+    /// <summary>Require a living regent exercising the court's powers.</summary>
+    public bool UnderRegency { get; init; }
+
+    /// <summary>Days after the current ruler took the throne from a regency.</summary>
+    public int? RulerAfterRegency { get; init; }
+
+    /// <summary>The ruling character must currently keep this public faith.</summary>
+    public ContentId? RulerFaith { get; init; }
 
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
@@ -188,8 +200,20 @@ public sealed record SagaCondition
     /// <summary>Bind a living former prisoner when they meet the hero who released them in a different region.</summary>
     public bool FreedCaptiveReunion { get; init; }
 
+    /// <summary>Meet a sworn ally who remembers the same recent defeat as the hero.</summary>
+    public bool SharedDefeatWithSwornKin { get; init; }
+
     /// <summary>Carry the named person from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
+
+    /// <summary>Wait until the person bound by SubjectFrom is alive and here in person.</summary>
+    public bool SubjectHere { get; init; }
+
+    /// <summary>Meet a local, non-ruling house head who can accept the hero as heir.</summary>
+    public bool LocalHouseHead { get; init; }
+
+    /// <summary>Bind an adult resident present in the town to an authored local witness role.</summary>
+    public bool LocalWitness { get; init; }
 
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
@@ -233,6 +257,9 @@ public sealed record SagaCondition
     /// <summary>The hero must have read an inscription in this region recording this past outcome.</summary>
     public ContentId? ReadInscription { get; init; }
 
+    /// <summary>Require a documented court outcome in this world, regardless of the hero's allegiance.</summary>
+    public SagaCourtOutcome? HeardCourtOutcome { get; init; }
+
     /// <summary>The hero witnessed the current local custom or read the inscription that carried it here.</summary>
     public ContentId? ObservanceNotice { get; init; }
 
@@ -266,6 +293,9 @@ public sealed record SagaCondition
     /// <summary>The court is at war with another living court.</summary>
     public bool AtWar { get; init; }
 
+    /// <summary>The court is at war with the principal court still holding this native capital.</summary>
+    public ContentId? AtWarWithSeat { get; init; }
+
     /// <summary>The market is short of food and this adjoining town's trade road is closed by hostile courts.</summary>
     public ContentId? WartimeFoodFrom { get; init; }
 
@@ -274,6 +304,9 @@ public sealed record SagaCondition
 
     /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
     public ContentId? DeliveredReliefFor { get; init; }
+
+    /// <summary>The hero delivered this story courier quest at the place named by the scene.</summary>
+    public ContentId? DeliveredStoryQuest { get; init; }
 
     /// <summary>Record this scene when a hero successfully performs the named story activity.</summary>
     public ContentId? PerformedActivity { get; init; }
@@ -304,6 +337,12 @@ public sealed record SagaCondition
 
     /// <summary>For a hero: a signboard won from this hall at any point in their life.</summary>
     public ContentId? HallWon { get; init; }
+
+    /// <summary>A hero who fought this hall's master and whose last bout there was a loss.</summary>
+    public ContentId? HallLost { get; init; }
+
+    /// <summary>The hero's first wrestling bout after the invitation must end with this result.</summary>
+    public bool? WrestlingWon { get; init; }
 
     /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
     public bool Nemesis { get; init; }
@@ -377,11 +416,22 @@ public sealed record SagaBeatDef
     /// <summary>A later event whose outcome is added to an earlier choice when both have happened.</summary>
     public SagaAnnalsEcho? AnnalsEcho { get; init; }
 
+    /// <summary>The single place governed by a court record or witnessed by a hero's local record.</summary>
+    internal ContentId? CharterSite => Scope switch
+    {
+        SagaScope.Court when When.Holds.Count == 1 => When.Holds[0],
+        SagaScope.Hero when When.Reach.Count == 1 => When.Reach[0],
+        _ => null,
+    };
+
     /// <summary>Start serving the annals echo's road meal as soon as this outcome is witnessed.</summary>
     public bool OpensRoadKitchen { get; init; }
 
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
+
+    /// <summary>The local witness's change in regard for the hero when the meeting begins.</summary>
+    public int WitnessFirstImpression { get; init; }
 
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }
@@ -389,7 +439,7 @@ public sealed record SagaBeatDef
     /// <summary>Change in public order at the place when the beat happens.</summary>
     public int LocalOrder { get; init; }
 
-    /// <summary>Food added to the local granary, up to its capacity, when the beat happens.</summary>
+    /// <summary>Food added to or lost from the local granary when the beat happens.</summary>
     public int LocalFood { get; init; }
 
     /// <summary>A hardship that starts once per holding, when its court's story first opens there.</summary>
@@ -424,6 +474,9 @@ public sealed record SagaChildhoodReturn
     public required ChildhoodExample Example { get; init; }
     public required ChildhoodResponse Response { get; init; }
 }
+
+/// <summary>The seat where a court recorded the outcome heard by a traveler.</summary>
+public sealed record SagaCourtOutcome(ContentId Seat, ContentId Beat);
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
 public sealed record SagaAnnalsEcho(
@@ -472,8 +525,17 @@ public sealed record SagaOption
     /// <summary>The rule this court adopts for its next succession.</summary>
     public SuccessionLaw? CourtSuccession { get; init; }
 
+    /// <summary>Who holds the court temporarily when a minor's claim is preserved.</summary>
+    public RegencyRule? CourtRegency { get; init; }
+
+    /// <summary>Treasury silver paid to the named opponent to end the war and begin the standard truce.</summary>
+    public int? PeaceTribute { get; init; }
+
     /// <summary>Change in a named subject's personal relation toward the hero.</summary>
     public int SubjectRelation { get; init; }
+
+    /// <summary>Enter the named person's house as its heir.</summary>
+    public bool JoinSubjectHouse { get; init; }
 
     /// <summary>Days the sponsored design adds or saves on future great works of the court that received it.</summary>
     public int? GreatWorkDays { get; init; }
@@ -489,6 +551,9 @@ public sealed record SagaOption
 
     /// <summary>A court's judgment affecting the place named by its beat.</summary>
     public SagaRegionalJudgment? RegionalJudgment { get; init; }
+
+    /// <summary>Set an existing city tax at a held town, using the court's treasury if needed.</summary>
+    public SagaTaxEdict? TaxEdict { get; init; }
 
     /// <summary>How the keeper's existing facets incline them to this answer when no player chooses.</summary>
     public IReadOnlyList<FacetValue> Leans { get; init; } = Array.Empty<FacetValue>();
@@ -521,6 +586,9 @@ public sealed record SagaConstructionHold(ContentId ReleaseBeat, int Days)
 /// <summary>Regional food spent reopening an unfunded observance. Zero uses the answer's personal cost instead.</summary>
 public sealed record SagaObservanceAid(int Grain = 0);
 
+/// <summary>A court changes one existing city tax at its town.</summary>
+public sealed record SagaTaxEdict(ContentId Region, ContentId Tax, int Level, int Cost = 0);
+
 /// <summary>One local decision's costs, public order change and relief for the triggering hardship.</summary>
 public sealed record SagaRegionalJudgment
 {
@@ -529,6 +597,9 @@ public sealed record SagaRegionalJudgment
     public int ReliefDays { get; init; }
     public int Grain { get; init; }
     public int GrainReserve { get; init; }
+
+    /// <summary>When specified, send the grain to this adjoining town instead of spending it locally.</summary>
+    public ContentId? GrainDestination { get; init; }
 }
 
 /// <summary>A story of the saga (a chain of beats) that the world's setting may switch on or off before a game.</summary>

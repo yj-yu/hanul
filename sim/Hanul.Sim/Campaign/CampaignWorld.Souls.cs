@@ -1935,6 +1935,7 @@ public sealed partial class CampaignWorld
         {
             sa.Remember(new Memory(Day, MemoryKind.Befriended, b.Id, region, now));
             sb.Remember(new Memory(Day, MemoryKind.Befriended, a.Id, region, now));
+            RememberHouseDeed(a, b, 6);
         }
 
         if (ab >= 75 && ba >= 75 && !a.IsSwornTo(b.Id) && a.Sworn.Count < 3 && b.Sworn.Count < 3 && !CourtingPair(a, b) && _soulRandom.NextInt(3) == 0)
@@ -1945,8 +1946,15 @@ public sealed partial class CampaignWorld
 
         if (CourtingPair(a, b) && ab >= 45 && ba >= 45 && (AimOf(a)?.Kind == AimKind.Love || AimOf(b)?.Kind == AimKind.Love))
         {
-            Wed(a, b, region);
-            return;
+            if (HouseConnectionOf(a, b) is { } tie && FeudBarsMarriage(a, b, tie.Regard))
+            {
+                RememberMarriageRefusal(a, b, tie, region);
+            }
+            else
+            {
+                Wed(a, b, region);
+                return;
+            }
         }
 
         int fuse = sa.FacetOf(Facet.Temperance) <= -MarkedFacet || sb.FacetOf(Facet.Temperance) <= -MarkedFacet ? -30 : -40;
@@ -1954,6 +1962,7 @@ public sealed partial class CampaignWorld
         {
             sa.Remember(new Memory(Day, MemoryKind.Quarrelled, b.Id, region, now));
             sb.Remember(new Memory(Day, MemoryKind.Quarrelled, a.Id, region, now));
+            RememberHouseDeed(a, b, -10);
             if (_soulRandom.NextInt(2) == 0)
             {
                 StartRumour(RumourKind.Feud, a.Id, b.Id, region, -1, 2);
@@ -1984,6 +1993,11 @@ public sealed partial class CampaignWorld
             }
 
             int regard = person.RelationWith(other.Id);
+            if (HouseConnectionOf(person, other) is { } tie)
+            {
+                regard += tie.Regard;
+            }
+
             if (regard > bestRegard)
             {
                 bestRegard = regard;
@@ -2010,12 +2024,25 @@ public sealed partial class CampaignWorld
         InsertSorted(b.Sworn, a.Id);
         Record(a, DeedKind.SworeKinship, b.Id);
         Record(b, DeedKind.SworeKinship, a.Id);
-        _souls[a.Id].Remember(new Memory(Day, MemoryKind.SwornKin, b.Id, region, 0));
-        _souls[b.Id].Remember(new Memory(Day, MemoryKind.SwornKin, a.Id, region, 0));
+        RememberSwearingKinship(a, b, region);
+        RememberHouseDeed(a, b, 10);
         int talk = PickTalk(TalkTone.Oath, a, b, null);
         LogTalk(a, b, region, talk);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SwornKinship, region, -1, -1, -1, a.Id, b.Id, Value: talk));
         StartRumour(RumourKind.Sworn, a.Id, b.Id, region, -1, 3);
+    }
+
+    private void RememberSwearingKinship(Character a, Character b, int region)
+    {
+        SoulOf(a.Id)?.Remember(new Memory(Day, MemoryKind.SwornKin, b.Id, region, 0));
+        SoulOf(b.Id)?.Remember(new Memory(Day, MemoryKind.SwornKin, a.Id, region, 0));
+    }
+
+    private void RememberFightingBeside(Character a, Character b, int region, bool won)
+    {
+        int result = won ? 1 : 0;
+        SoulOf(a.Id)?.Remember(new Memory(Day, MemoryKind.FoughtBeside, b.Id, region, result));
+        SoulOf(b.Id)?.Remember(new Memory(Day, MemoryKind.FoughtBeside, a.Id, region, result));
     }
 
     private static void InsertSorted(List<int> list, int value)

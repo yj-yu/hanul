@@ -17,6 +17,8 @@ public static class GameAudio
     private static readonly List<AudioStreamPlayer> Pool = new();
     private const string MusicRoot = "res://assets/audio/music/";
     private static AudioStreamPlayer? _music;
+    private static AudioStreamOggVorbis? _musicStream;
+    private static Tween? _musicFade;
     private static string? _musicName;
     private static readonly Dictionary<string, ulong> LastPlayed = new(StringComparer.Ordinal);
     private static Node? _host;
@@ -48,15 +50,20 @@ public static class GameAudio
     public static void Attach(Node host)
     {
         ArgumentNullException.ThrowIfNull(host);
+        // The headless Dummy driver has no output device. Do not start decoders for an inaudible run.
+        if (DisplayServer.GetName() == "headless" && AudioServer.GetDriverName() == "Dummy")
+        {
+            return;
+        }
+
         if (_host is not null && GodotObject.IsInstanceValid(_host) && _host.IsInsideTree())
         {
             return;
         }
 
-        Pool.Clear();
-        _music = null;
-        _musicName = null;
+        DetachPlayers();
         _host = host;
+        host.TreeExiting += DetachPlayers;
         if (!_releaseHooked && host.IsInsideTree())
         {
             // Drop the cached streams when the game closes, so Godot does not report them as leaked.
@@ -78,7 +85,16 @@ public static class GameAudio
     /// sword hits do not sound like one.
     /// </summary>
     public static void Play(string name, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f)
-        => PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true);
+    {
+        // Named builder/manor clicks must obey the same quiet policy as random UI clicks.
+        if (AudioVoicePolicy.IsClickClip(name))
+        {
+            PlayClick(name, volumeDb, minGapMs, pitchSpread);
+            return;
+        }
+
+        PlayCore(name, volumeDb, minGapMs, pitchSpread, mayInterrupt: true);
+    }
 
     private static void PlayCore(string name, float volumeDb, int minGapMs, float pitchSpread, bool mayInterrupt, string? group = null)
     {
@@ -87,6 +103,8 @@ public static class GameAudio
             return;
         }
 
+        // Enforce the quiet policy at the shared playback entry, including named builder clicks.
+        (volumeDb, minGapMs, mayInterrupt, group) = AudioVoicePolicy.ForClip(name, volumeDb, minGapMs, mayInterrupt, group);
         ulong now = Time.GetTicksMsec();
         if (!AudioVoicePolicy.CanPlay(LastPlayed, name, group, now, minGapMs))
         {
@@ -127,9 +145,9 @@ public static class GameAudio
     /// <summary>Quiet interface feedback with a shared cooldown across menus and buttons.</summary>
     public static void UiConfirm() => PlayClick("click_003", -20f, 180);
 
-    private static void PlayClick(string name, float volumeDb, int minGapMs)
+    private static void PlayClick(string name, float volumeDb, int minGapMs, float pitchSpread = 0f)
         => PlayCore(name, AudioVoicePolicy.ClickVolume(volumeDb), AudioVoicePolicy.ClickGap(minGapMs),
-            0f, mayInterrupt: false, group: AudioVoicePolicy.ClickGroup);
+            pitchSpread, mayInterrupt: false, group: AudioVoicePolicy.ClickGroup);
 
     /// <summary>Plays a random variation; the minimum gap is shared across the family of sounds.</summary>
     public static void PlayOneOf(string prefix, int count, float volumeDb = 0f, int minGapMs = 0, float pitchSpread = 0f, int first = 1)
@@ -176,6 +194,7 @@ public static class GameAudio
 
         if (_musicName == name && _music.Playing)
         {
+            CancelMusicFade();
             _musicBaseDb = volumeDb;
             _music.VolumeDb = volumeDb + MusicVolume;
             return;
@@ -195,7 +214,9 @@ public static class GameAudio
             return;
         }
 
+        StopMusic();
         stream.Loop = true;
+        _musicStream = stream;
         _music.Stream = stream;
         _musicBaseDb = volumeDb;
         _music.VolumeDb = volumeDb + MusicVolume;
@@ -211,19 +232,43 @@ public static class GameAudio
             return;
         }
 
-        Tween tween = _music.CreateTween();
-        tween.TweenProperty(_music, "volume_db", -40f, seconds);
-        tween.TweenCallback(Callable.From(StopMusic));
+        CancelMusicFade();
+        _musicFade = _music.CreateTween();
+        _musicFade.TweenProperty(_music, "volume_db", -40f, seconds);
+        _musicFade.TweenCallback(Callable.From(() =>
+        {
+            Tween? finished = _musicFade;
+            _musicFade = null;
+            StopMusic();
+            finished?.Dispose();
+        }));
     }
 
     public static void StopMusic()
     {
+        CancelMusicFade();
         if (_music is not null && GodotObject.IsInstanceValid(_music))
         {
             _music.Stop();
+            _music.Stream = null;
         }
 
+        _musicStream?.Dispose();
+        _musicStream = null;
         _musicName = null;
+    }
+
+    private static void CancelMusicFade()
+    {
+        if (_musicFade is { } fade)
+        {
+            if (GodotObject.IsInstanceValid(fade))
+            {
+                fade.Kill();
+                fade.Dispose();
+            }
+            _musicFade = null;
+        }
     }
 
     private static AudioStream? Stream(string name)
@@ -255,6 +300,22 @@ public static class GameAudio
     /// <summary>Stops everything and forgets the cached streams.</summary>
     public static void Release()
     {
+        DetachPlayers();
+        foreach (AudioStream? stream in Streams.Values)
+        {
+            stream?.Dispose();
+        }
+        Streams.Clear();
+        LastPlayed.Clear();
+    }
+
+    private static void DetachPlayers()
+    {
+        if (_host is not null && GodotObject.IsInstanceValid(_host))
+        {
+            _host.TreeExiting -= DetachPlayers;
+        }
+        _host = null;
         foreach (AudioStreamPlayer player in Pool)
         {
             if (GodotObject.IsInstanceValid(player))
@@ -264,16 +325,10 @@ public static class GameAudio
             }
         }
 
-        if (_music is not null && GodotObject.IsInstanceValid(_music))
-        {
-            _music.Stop();
-            _music.Stream = null;
-        }
-
-        Streams.Clear();
+        StopMusic();
         Pool.Clear();
         _music = null;
-        _musicName = null;
+        _next = 0;
     }
 
     /// <summary>Presentation-only randomness (xorshift); the simulation never sees it.</summary>

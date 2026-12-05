@@ -227,6 +227,50 @@ public sealed class BattleCommandTests
     }
 
     [Fact]
+    public void WithdrawingPendingOrdersKeepsTheCurrentMoveAndItsFacing()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(s => s.Side == 0).Take(2).ToArray();
+        Squad squad = own[0];
+        var queue = new OrderQueue();
+        FixVec2 first = squad.Anchor + FixVec2.FromInts(0, -5);
+        FixVec2 second = first + FixVec2.FromInts(-5, 0);
+        Fix64 facing = Fix64.HalfPi;
+        queue.Set(squad.Id, [QueuedStep.MoveTo(first), QueuedStep.FaceTo(facing), QueuedStep.MoveTo(second)]);
+        queue.CoordinateAttacks(new Dictionary<int, int> { [squad.Id] = -1 }, SimClock.BattleTicks(50));
+        QueuedStep otherMove = QueuedStep.MoveTo(own[1].Anchor + FixVec2.FromInts(0, 7));
+        queue.Set(own[1].Id, [otherMove, QueuedStep.AttackSquad(-1), QueuedStep.MoveTo(second)]);
+
+        Assert.Equal(new[] { QueuedStep.MoveTo(first), QueuedStep.MoveTo(second), QueuedStep.AttackSquad(-1) }, queue.PendingOrders(squad.Id));
+        Assert.Equal(new[] { otherMove, QueuedStep.AttackSquad(-1) }, queue.PendingOrders(own[1].Id));
+        Assert.True(queue.HasTerminalAttack(own[1].Id));
+
+        int sequence = 0;
+        Step();
+        Assert.Equal(QueuedStep.MoveTo(first), queue.Running(squad.Id));
+        Assert.Equal(SquadOrderKind.MoveTo, squad.Order);
+        Assert.True(queue.CancelPendingOrders(squad.Id));
+        Assert.False(queue.CancelPendingOrders(squad.Id));
+        Assert.Equal((0, 0), queue.AssemblyProgress(sim.World));
+        Assert.Single(queue.PendingOrders(own[1].Id));
+        Assert.Equal(QueuedStep.FaceTo(facing), Assert.Single(queue.Waiting(squad.Id)));
+
+        for (int tick = 0; tick < SimClock.BattleTicks(12) && queue.Has(squad.Id); tick++)
+            Step();
+
+        Assert.False(queue.Has(squad.Id));
+        Assert.Equal(first, squad.Anchor);
+        Assert.Equal(facing, squad.Facing);
+
+        void Step()
+        {
+            foreach (SimCommand command in queue.Pump(sim.World))
+                sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+            sim.Step();
+        }
+    }
+
+    [Fact]
     public void CoordinatedAssaultHoldsForTheFlankAndDispatchesTogether()
     {
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));

@@ -1,3 +1,6 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
 namespace Hanul.Sim.Content;
 
 /// <summary>
@@ -45,7 +48,14 @@ public sealed record Scenario
 
     /// <summary>Lesser lords and free cities carved out of each culture's land as courts of their own, or null for none.</summary>
     public MinorLordRules? MinorLords { get; init; }
+
+    /// <summary>A named heir and caretaker who open a historical year.</summary>
+    public OpeningRegencyDef? OpeningRegency { get; init; }
 }
+
+public sealed record OpeningRegencyDef(ContentId Culture, int Year, RegencyRule Rule, OpeningCourtPerson Heir, OpeningCourtPerson Regent);
+
+public sealed record OpeningCourtPerson(string Family, string Given, int Age, Sex Sex);
 
 /// <summary>
 /// How a scenario seats minor lords: each big enough culture gives up to <see cref="PerCulture"/> walled towns far

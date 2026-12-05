@@ -404,6 +404,7 @@ public sealed partial class CampaignWorld
         AddPrestige(HouseOf(heir), 3);
         Record(heir, DeedKind.InheritedFief, region);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.FiefInherited, region, -1, -1, late.Faction, heir.Id, late.Id));
+        HouseInheritance(heir, late.Faction, region);
     }
 
     /// <summary>The named heir of the house, else the eldest child, else the spouse, when they serve the same court and hold no fief.</summary>

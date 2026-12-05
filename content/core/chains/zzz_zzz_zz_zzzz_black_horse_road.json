@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzz_zzz_zz_zzzz_black_horse_road",
+  "scope": "hero",
+  "kind": "tale",
+  "scene": "gathering_fire",
+  "names": {
+    "ko": "불 바위에서 검은 골까지",
+    "en": "From Fire Rock to Black Vale"
+  },
+  "summary": {
+    "ko": "겨울 뒤에 돌아가는 검은말부 사람들을 만나, 다음번에 길이 끊겨도 찾아갈 곳을 정한다.",
+    "en": "Meet the families going back after winter and find somewhere to turn if the road closes again."
+  }
+}

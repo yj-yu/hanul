@@ -515,8 +515,7 @@ internal sealed partial class TownSpatialView
         {
             var feet = new Vector2(room == 0 ? 11f : 4f, room == 0 ? 19f : 13f);
             AddContact(feet);
-            AddSprite(sheet, source, feet, new Vector2(0f, 2f - source.Size.Y * 0.5f), new Color("#e5d5c9"));
-            _billboards[_used - 1].PixelSize = 0.74f;
+            AddSprite(sheet, source, feet, new Vector2(0f, 2f - source.Size.Y * 0.5f), new Color("#e5d5c9"), pixelSize: 0.74f);
         }
         EndFrame();
     }

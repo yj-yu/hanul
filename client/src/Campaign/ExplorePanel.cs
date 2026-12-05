@@ -37,7 +37,7 @@ public partial class ExplorePanel : Control
     private Label? _notice;
     private Panel? _arrival;
     private Button? _arrivalNotice;
-    private (CampaignRun Run, JournalEntry Entry)? _noticedArrival;
+    private (CampaignRun Run, JournalEntry Entry)? _activeArrival;
     private TextureRect? _arrivalVista;
     private readonly Dictionary<Terrain, Texture2D?> _vistas = new();
     private Label? _arrivalTitle;
@@ -46,6 +46,12 @@ public partial class ExplorePanel : Control
     private double _noticeLeft;
     private int _page;
     private int _builtTick = -1;
+    private Explorer? _builtExplorer;
+    private long _builtJournalRevision;
+    private int _buildVersion;
+    private readonly Dictionary<Control, JournalRowKey> _journalRows = new();
+
+    private readonly record struct JournalRowKey(long Revision, int Part);
 
     public override void _Ready()
     {
@@ -117,7 +123,7 @@ public partial class ExplorePanel : Control
         _arrivalNotice.Visible = false;
         _arrivalNotice.Pressed += () =>
         {
-            if (_noticedArrival is { } item)
+            if (_activeArrival is { } item)
             {
                 ShowArrival(item.Run, item.Entry);
             }
@@ -188,8 +194,9 @@ public partial class ExplorePanel : Control
     public void ShowArrival(CampaignRun run, JournalEntry entry, bool compact = false)
     {
         ArgumentNullException.ThrowIfNull(run);
-        if (entry.Region < 0 || run.World.IsSea(entry.Region))
+        if (!CanPresentArrival(run, entry))
         {
+            UpdateArrivalContext(run);
             return;
         }
 
@@ -204,9 +211,9 @@ public partial class ExplorePanel : Control
         string title = entry.Kind == JournalKind.Landfall
             ? Loc.F("새 땅, {0}, {1}", ExploreText.ContinentName(world, entry.Value), place)
             : place;
+        _activeArrival = (run, entry);
         if (compact)
         {
-            _noticedArrival = (run, entry);
             Button notice = _arrivalNotice!;
             notice.Text = Loc.F("도착, {0}", place);
             notice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
@@ -258,10 +265,32 @@ public partial class ExplorePanel : Control
         GameAudio.Play(entry.Kind == JournalKind.Landfall ? "jingles_NES00" : "bookFlip2", -10f, 200);
     }
 
+    internal void UpdateArrivalContext(CampaignRun? run)
+    {
+        if (_activeArrival is { } active && (!ReferenceEquals(run, active.Run) || !CanPresentArrival(active.Run, active.Entry)))
+        {
+            DismissArrival();
+        }
+    }
+
+    private static bool CanPresentArrival(CampaignRun run, JournalEntry entry)
+    {
+        CampaignWorld world = run.World;
+        if (entry.Region < 0 || world.IsSea(entry.Region) || run.AwaitingBattle is not null
+            || run.Hero is not { IsAlive: true } hero
+            || world.LocationOf(hero) != entry.Region)
+        {
+            return false;
+        }
+
+        var leader = world.CharacterById(hero.Follows) ?? hero;
+        return leader.TravelTo < 0 && world.ArmyById(leader.Army) is not { State: ArmyState.Marching };
+    }
+
     internal void DismissArrival()
     {
         _arrivalLeft = 0;
-        _noticedArrival = null;
+        _activeArrival = null;
         if (_arrivalNotice is { } notice)
         {
             notice.Hide();
@@ -329,9 +358,15 @@ public partial class ExplorePanel : Control
             _notice!.Text = string.Empty;
         }
 
-        if (BookOpen && _page != PostcardsPage && _run is not null && _run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+        if (BookOpen && _page != PostcardsPage && _run is { } run)
         {
-            Rebuild();
+            Explorer? explorer = run.Explorer;
+            bool journalChanged = !ReferenceEquals(explorer, _builtExplorer)
+                || (explorer?.JournalRevision ?? 0) != _builtJournalRevision;
+            if (journalChanged || run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour)
+            {
+                RebuildWhileReading();
+            }
         }
     }
 
@@ -346,6 +381,53 @@ public partial class ExplorePanel : Control
     {
         _notice!.Text = text;
         _noticeLeft = 4;
+    }
+
+    private void RebuildWhileReading()
+    {
+        int scroll = _scroll!.ScrollVertical;
+        JournalRowKey? reading = null;
+        float offset = 0f;
+        if (_page == 0 && scroll > 0)
+        {
+            foreach (Control row in _rows!.GetChildren().OfType<Control>())
+            {
+                if (!row.Visible || row.Position.Y + row.Size.Y <= scroll)
+                {
+                    continue;
+                }
+                if (_journalRows.TryGetValue(row, out JournalRowKey key))
+                {
+                    reading = key;
+                    offset = scroll - row.Position.Y;
+                }
+                break;
+            }
+        }
+
+        Rebuild();
+        int version = _buildVersion;
+        Callable.From(() =>
+        {
+            if (version != _buildVersion || !BookOpen)
+            {
+                return;
+            }
+
+            if (reading is { } key)
+            {
+                foreach ((Control row, JournalRowKey rowKey) in _journalRows)
+                {
+                    if (rowKey == key && row.Visible)
+                    {
+                        _scroll.ScrollVertical = Mathf.RoundToInt(row.Position.Y + offset);
+                        return;
+                    }
+                }
+            }
+
+            _scroll.ScrollVertical = scroll;
+        }).CallDeferred();
     }
 
     private void Rebuild()
@@ -364,10 +446,16 @@ public partial class ExplorePanel : Control
             return;
         }
 
+        _buildVersion++;
         _builtTick = _run.World.Tick;
+        _builtExplorer = _run.Explorer;
+        _builtJournalRevision = _builtExplorer?.JournalRevision ?? 0;
+        _journalRows.Clear();
+        _journalFirstStops = null;
         _filter!.Visible = _page != PostcardsPage;
         foreach (Node child in _rows.GetChildren())
         {
+            _rows.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -377,7 +465,7 @@ public partial class ExplorePanel : Control
         }
 
         CampaignWorld world = _run.World;
-        Explorer? explorer = _run.Explorer;
+        Explorer? explorer = _builtExplorer;
         if (explorer is null || _run.Hero is not { } hero)
         {
             // In hero mode the journal starts with the first step on the road; before that there is nothing to write.
@@ -454,40 +542,52 @@ public partial class ExplorePanel : Control
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
-            if (entry.Kind == JournalKind.BanditCampCleared)
+            int first = _rows!.GetChildCount();
+            BuildJournalEntry(world, explorer, entry, cleared, travellers, markets);
+            long revision = explorer.JournalRevision - (explorer.Journal.Count - 1 - i);
+            for (int child = first; child < _rows.GetChildCount(); child++)
             {
-                cleared.Add(entry.Value);
-                _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다, {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
-                    _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
-                continue;
+                _journalRows.Add(_rows.GetChild<Control>(child), new JournalRowKey(revision, child - first));
             }
-            if (entry.Kind == JournalKind.BanditReport)
-            {
-                BuildBanditReport(entry, cleared.Contains(entry.Value));
-                continue;
-            }
-
-            if (entry.Kind == JournalKind.NamedRoadGreeting)
-            {
-                BuildRoadJournalEntry(explorer, entry, travellers.Add(entry.Site));
-                continue;
-            }
-            if (entry.Kind == JournalKind.MarketShortageReport)
-            {
-                BuildRoadJournalEntry(explorer, entry, markets.Add(entry.Region));
-                continue;
-            }
-
-            Color color = entry.Kind switch
-            {
-                JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
-                JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
-                JournalKind.Fled => UiPalette.Vermilion,
-                JournalKind.Rumour => UiPalette.Sky,
-                _ => UiPalette.Cream,
-            };
-            _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
         }
+    }
+
+    private void BuildJournalEntry(CampaignWorld world, Explorer explorer, JournalEntry entry,
+        HashSet<int> cleared, HashSet<int> travellers, HashSet<int> markets)
+    {
+        if (entry.Kind == JournalKind.BanditCampCleared)
+        {
+            cleared.Add(entry.Value);
+            _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다, {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
+                _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
+            return;
+        }
+        if (entry.Kind == JournalKind.BanditReport)
+        {
+            BuildBanditReport(entry, cleared.Contains(entry.Value));
+            return;
+        }
+
+        if (entry.Kind == JournalKind.NamedRoadGreeting)
+        {
+            BuildRoadJournalEntry(explorer, entry, travellers.Add(entry.Site));
+            return;
+        }
+        if (entry.Kind == JournalKind.MarketShortageReport)
+        {
+            BuildRoadJournalEntry(explorer, entry, markets.Add(entry.Region));
+            return;
+        }
+
+        Color color = entry.Kind switch
+        {
+            JournalKind.Feat or JournalKind.Landfall => UiPalette.GoldHi,
+            JournalKind.Found or JournalKind.Cleared => UiPalette.Jade,
+            JournalKind.Fled => UiPalette.Vermilion,
+            JournalKind.Rumour => UiPalette.Sky,
+            _ => UiPalette.Cream,
+        };
+        _rows!.AddChild(Row($"{_run!.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {ExploreText.Journal(world, entry, _run.RegionName)}", color));
     }
 
     private bool BuildPromisedVisits(CampaignWorld world)
@@ -520,6 +620,25 @@ public partial class ExplorePanel : Control
         void AddVisit(VBoxContainer row, SagaVisit visit)
         {
             row.AddChild(Row(run.SagaVisitText(visit), UiPalette.Cream, wrap: true));
+            if (world.CanWrestleSagaVisit(run.HeroId, visit))
+            {
+                Button wrestle = HotkeyButtons.Make(Loc.T("지금 씨름하기"), "map");
+                wrestle.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                wrestle.Pressed += () =>
+                {
+                    if (world.CanWrestleSagaVisit(run.HeroId, visit))
+                    {
+                        run.Wrestle();
+                        if (run.Time.PlayerPaused)
+                        {
+                            run.StepOnce();
+                        }
+                        Close();
+                    }
+                };
+                row.AddChild(wrestle);
+            }
+
             if (world.CanSurveySagaVisit(run.HeroId, visit))
             {
                 Button survey = HotkeyButtons.Make(Loc.T("지금 해안 탐색"), "map");
@@ -579,31 +698,24 @@ public partial class ExplorePanel : Control
                 {
                     if (run.StoryVisits().Contains(visit) && PromisedDeparture(visit) is not null)
                     {
-                        run.Travel(visit.Region);
-                        if (run.Time.PlayerPaused)
+                        run.RequestTravel(visit.Region, afterSubmit: () =>
                         {
-                            run.StepOnce();
-                        }
-
-                        Close();
+                            if (run.Time.PlayerPaused)
+                                run.StepOnce();
+                            Close();
+                        });
                     }
                 };
                 row.AddChild(depart);
             }
 
             int mapRegion = visit.FromRegion >= 0 ? visit.FromRegion : visit.Region;
-            Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(mapRegion)), "map");
-            map.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            map.Pressed += () =>
-            {
-                Close();
-                JournalMapRequested?.Invoke(mapRegion);
-            };
-            row.AddChild(map);
+            row.AddChild(DestinationActions(run, mapRegion));
         }
 
         RoadDepartureQuote? PromisedDeparture(SagaVisit visit) =>
             visit.FromRegion >= 0 && visit.ViaRegion < 0 && visit.EarliestDay <= world.Day
+                && (!visit.DepartAtNight || world.IsNight)
                 && run.Hero is { TravelTo: < 0 } hero && hero.Region == visit.FromRegion
                 ? world.QuoteRoadDeparture(hero, visit.Region)
                 : null;
@@ -640,14 +752,20 @@ public partial class ExplorePanel : Control
 
             string where = _run!.RegionName(site.Region);
             string head = $"{ExploreText.Glyph(world.KindOf(site).Category)} {landmark.Names.Local()}, {where}{(landmark.Shard ? Loc.T(", 별 조각") : string.Empty)}";
-            _rows!.AddChild(Row(head, known == SiteKnowledge.Visited ? UiPalette.GoldHi : known == SiteKnowledge.Found ? UiPalette.Jade : UiPalette.Sky));
+            var entry = new VBoxContainer();
+            _rows!.AddChild(entry);
+            entry.AddChild(Row(head, known == SiteKnowledge.Visited ? UiPalette.GoldHi : known == SiteKnowledge.Found ? UiPalette.Jade : UiPalette.Sky));
             string text = known == SiteKnowledge.Rumoured ? Loc.T("소문만 들었다.") : landmark.Text.Local();
             if (known == SiteKnowledge.Visited && landmark.Lore is { } lore)
             {
                 text += " " + lore.Local();
             }
 
-            _rows.AddChild(Row("    " + text, UiPalette.CreamLo, wrap: true));
+            entry.AddChild(Row("    " + text, UiPalette.CreamLo, wrap: true));
+            if (explorer.Regions[site.Region] != RegionKnowledge.Unknown)
+            {
+                entry.AddChild(DestinationActions(_run, site.Region));
+            }
         }
     }
 

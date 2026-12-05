@@ -1,16 +1,16 @@
 {
   "id": "core:saga/du1_wager",
-  "names": {
-    "ko": "화산 아래 씨름판",
-    "en": "The ring below the volcano"
-  },
-  "text": {
-    "ko": "{region}의 씨름판에서 두억 장사가 술독을 걸고 {hero}에게 내기를 청한다. 두억은 진 내기를 반드시 갚고, 이긴 내기는 반드시 받는다. 판 주위의 두억들이 벌써 발을 구른다.",
-    "en": "In the ring at {region}, a Dueok strongman stakes a jar of liquor and challenges {hero}. A Dueok always pays a lost wager and always collects a won one. The Dueok around the ring are already stamping."
-  },
   "scope": "hero",
   "act": 2,
   "chain": "core:chain/dueok_wager",
+  "names": {
+    "ko": "화산 아래 씨름판",
+    "en": "The Ring Below the Volcano"
+  },
+  "text": {
+    "ko": "{region}에서 두억 장사가 당신이 들고 온 짐의 매듭을 보더니 술독을 하나 가리켰다. 장날이면 쇳물섬에서 세 판을 겨룬다. 이긴 사람이 먼저 독을 열고, 묻고 싶은 것이 있으면 상대에게 먼저 묻는다. 장사는 판에 오를 생각이 있는지, 술자리부터 함께할 생각인지 물었다.",
+    "en": "At {region}, a Dueok wrestler eyes the knot on your pack and points to a jar. On market day at Moltenisle they wrestle for three falls. The winner opens the jar and can ask the first question. He asks whether you will join the ring or sit with him over a drink first."
+  },
   "when": {
     "reach": [
       "core:region/moltenbay",
@@ -22,36 +22,39 @@
       "core:region/redisle",
       "core:region/volcanopeak"
     ],
-    "minDay": 10
+    "atRest": true,
+    "minDay": 10,
+    "mapRegions": [
+      "core:region/moltenisle",
+      "core:region/moltenbay"
+    ]
   },
   "options": [
     {
       "names": {
-        "ko": "판에 들어간다",
-        "en": "Step into the ring"
+        "ko": "장날 씨름에 나가겠다고 한다",
+        "en": "Accept the market-day bout"
       },
       "text": {
-        "ko": "{hero}는 세 판 가운데 한 판을 이겼다. 두억들은 그 한 판을 위해 밤새 술을 마셨다.",
-        "en": "{hero} won one bout of three. The Dueok drank all night in honour of that one."
+        "ko": "장사는 독을 아직 열지 않았다. 쇳물섬 장날 씨름판에서 서로 얼굴을 보겠다고 했다.",
+        "en": "The champion leaves the jar sealed. He says he will see you in the Moltenisle ring on market day."
       },
-      "fame": 6,
-      "stress": -4,
       "lore": [
         "core:lore/people_dueok"
       ]
     },
     {
       "names": {
-        "ko": "술 내기로 바꾸자 한다",
-        "en": "Propose a drinking match instead"
+        "ko": "씨름판 밖에서 먼저 잔을 나눈다",
+        "en": "Share a drink outside the ring"
       },
       "text": {
-        "ko": "두억 장사가 껄껄 웃었다. 그날 밤 누가 이겼는지는 둘 다 기억하지 못한다.",
-        "en": "The strongman roared with laughter. Neither remembers who won that night."
+        "ko": "당신은 술값을 냈다. 장사는 판이 비는 때 쇳물섬에 오면 먼저 한 잔을 따라 주겠다고 했다.",
+        "en": "You pay for the drink. He will pour the first cup at Moltenisle when the ring is empty."
       },
-      "silver": -5,
-      "stress": -10
+      "personalCost": 5,
+      "stress": -5
     }
   ],
-  "wait": 8
+  "wait": 10
 }

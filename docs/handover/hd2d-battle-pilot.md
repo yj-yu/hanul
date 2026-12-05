@@ -10,6 +10,12 @@ User approved the HD-2D direction subject to performance. Keep existing 2D rende
 - UX: preserve command mode, selection, queued orders and tactical pause. Tactical overlay must remain legible at all zoom levels. Do not tie simulation fidelity to camera zoom.
 - QA: compare identical seeds and command logs with 2D and HD-2D, check state hashes and save/load; run existing 48-game pairing balance gates if rules change. Profile 600, 3000 and 6080 soldiers, including magic, shadows, selection and camera movement. Record CPU/GPU frame times p50/p95, memory and hardware; no FPS claims without measurements. Target 60 FPS standard, 30 FPS low; retain fallback if budgets missed.
 
+## Desktop performance and future portability
+
+Treat modest hardware as a core design target while developing and measuring on Windows. Keep the renderer portable by using bounded working sets, instanced sprites, visibility culling and scalable effects. Keep later mobile porting in mind as the renderer grows. Record the hardware, preset, battle size, camera path and p95 frame time for reproducible comparisons.
+
+Keep the highest preset art-led. Prioritize clear character silhouettes, authored animation, layered terrain and readable lighting. Reduce hidden work first, then limit peripheral effects and distant detail on Light. Keep simulated troop counts, combat rules and save state identical across graphics presets.
+
 ## Integration
 Use separate workspaces/branches for environment, crowd, motion and QA. Agree coordinate and atlas contracts before integration; serialize shared scene, registry and localization changes. Inspect active PRs before starting; no unverified forced merges. First milestone: playable small battlefield with existing combat rules and optional 3D view. Second: grand battle performance comparison. Existing GrandBattleTests and historical ~5ms/tick at 6080 are baselines, not new measurements. No changes to default renderer until visual and performance gates pass.
 

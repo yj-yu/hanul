@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_02_court_book",
+  "act": 3,
+  "scope": "court",
+  "chain": "core:chain/garam_river_oath",
+  "scene": "garam_river",
+  "names": {
+    "ko": "왕의 도장이 마르기 전에",
+    "en": "Before the Crown's Seal Dried"
+  },
+  "text": {
+    "ko": "사로둑의 표석 아래까지 물이 찼다. 도장을 가지러 온 사환이 아직 나루 건너 서 있었지만, 유하가 피리를 불자 아진은 곧바로 나루에 말을 보냈다. 건너편 늙은이가 돌아오면서 동전 한 닢을 유하 손에 쥐여 주었다. 유하는 나루 삯이 이미 나왔다고 했다. 늙은이는 그러면 다음 당번이 피리를 잃어버렸을 때 써 달라고 했다.\n\n아진이 시각을 적고 유하에게 공책을 돌렸다. 유하는 아진의 줄 아래에 어머니 이름을 본인 글씨로 썼다. 집에서 읽던 기도문을 다 옮길 필요는 없었다.",
+    "en": "Water reaches the foot of the marker at Sarolevee. The runner sent for the seal is still on the far bank when Yuha sounds the flute. Ajin sends a horse straight to the ferry. An old man coming back across presses a coin into Yuha's hand. The ferry has already been paid, Yuha tells him. Then use it if the next keeper loses the flute, the old man says.\n\nAjin writes the hour and turns the book toward Yuha. Beneath her line he writes his mother's name in his own hand. The rest of the prayer can stay at home."
+  },
+  "when": {
+    "holds": [
+      "core:region/sarolevee"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_01_oath",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_01_oath",
+        "option": 0
+      }
+    ]
+  },
+  "cultures": [
+    "core:culture/garam_thrones"
+  ],
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_garam_oath_01_oath",
+    "text": {
+      "ko": "사로둑은 피리를 먼저 불고 왕의 도장을 나중에 받았다.",
+      "en": "At Sarolevee the flute sounded before the crown's seal came."
+    }
+  }
+}

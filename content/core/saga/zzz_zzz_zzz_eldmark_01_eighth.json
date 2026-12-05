@@ -1,0 +1,42 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_eldmark_01_eighth",
+  "scope": "court",
+  "act": 4,
+  "chain": "core:chain/loengard_dukes",
+  "cultures": [
+    "core:culture/eldmark"
+  ],
+  "names": {
+    "ko": "여덟 번째 칸",
+    "en": "The Eighth Column"
+  },
+  "text": {
+    "ko": "마구간에서 일하던 사람이 말의 다리를 돌본 사람 이름은 어디에 쓰느냐고 물었다. 서기는 마상 성적과 천거 칸밖에 없다고 했다. 오트빈은 표를 받으러 온 손을 잠시 탁자에서 떼고, 자기 어머니도 수레에 오르기까지는 곡식 받은 사람으로 셈하지 않았다고 했다. 그날 공작들은 표를 적는 장부 아래에 말 돌본 사람의 이름도 받아 적었다.",
+    "en": "A stable hand asks where to put the names of the people who tended the horses' legs. The clerk says there are only columns for the joust and the recommendation. Otvin takes his hand off the table where he came to vote. His own mother was not counted among those who received grain until she climbed onto the wagon, he says. That day the dukes record the stable hands under the ballot book."
+  },
+  "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/ld2_relic_price",
+        "days": 8
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/ld2_relic_price",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/ld2_relic_price",
+    "preservesSuccession": true,
+    "text": {
+      "ko": "로엔가르드는 공작의 마상 성적에 대성당의 천거를 더하도록 법을 정했다.",
+      "en": "Loengard ruled that the cathedral's recommendation would be counted alongside the dukes' joust."
+    }
+  }
+}

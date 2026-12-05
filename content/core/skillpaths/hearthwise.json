@@ -1,0 +1,38 @@
+{
+  "id": "core:skillpath/hearthwise",
+  "names": {
+    "ko": "화톳불의 정",
+    "en": "Hearthcraft"
+  },
+  "facet": "compassion",
+  "techniqueOnly": true,
+  "perRank": {
+    "power": 6,
+    "stamina": -5
+  },
+  "flourish": "second_wind",
+  "technique": {
+    "practiceSkill": "core:skill/cooking",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "embers_at_dawn",
+      "kind": "fervour",
+      "names": {
+        "ko": "새벽까지 남은 불",
+        "en": "Embers at Dawn"
+      },
+      "description": {
+        "ko": "함께 밤을 지샌 병사들을 독려해 사기를 올리고 다음 공격을 재촉한다.",
+        "en": "The memory of a shared vigil raises nearby allies’ morale and readies their next attack."
+      },
+      "cooldown": 29,
+      "stamina": 34,
+      "radius": "7",
+      "power": 11
+    },
+    "trainingHint": {
+      "ko": "주막 일을 돕거나 국을 끓이며 지친 사람들을 돌보는 법을 익힌다.",
+      "en": "Help in the tavern or cook at a soup stall to learn how to tend tired people."
+    }
+  }
+}

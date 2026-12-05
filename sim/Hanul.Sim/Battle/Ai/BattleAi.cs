@@ -776,7 +776,8 @@ public sealed partial class BattleAi
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
-            if (general.SkillCooldowns[k] > 0 || general.Stamina < Fix64.FromInt(skill.Stamina + SkillStaminaReserve))
+            GeneralAbilityStatus status = general.SkillStatus(k);
+            if (!status.Ready || general.Stamina < Fix64.FromInt(status.StaminaCost + SkillStaminaReserve))
             {
                 continue;
             }

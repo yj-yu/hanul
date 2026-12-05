@@ -5,8 +5,8 @@
     "en": "The Lantern Spirits"
   },
   "description": {
-    "ko": "여우비 장터마다 걸린 등불에는 장난꾸러기 정령이 산다. 등불을 잘 모시면 흥정이 술술 풀린다.",
-    "en": "A mischievous spirit lives in every lantern of the Yeoubi markets. Treat the lanterns well and every bargain goes your way."
+    "ko": "등불장터 사람들은 흥정이 길어질 때 등잔을 돌려 정령이 양쪽 얼굴을 고루 보게 한다. 물에 빠진 이를 보낼 때 창가에 불을 켜 두는 집도 있다. 수문이 잠겼던 해부터 비단골목에서는 상을 당한 집의 등불 기름값을 이웃들이 한밤씩 돌아가며 댄다. 새벽이 왔는지는 그 집 사람이 먼저 고개를 들어 확인한다.",
+    "en": "When a bargain drags on, the Lantern Market folk turn the lamp so its spirit can see both faces. Some households leave a light in the window for someone who drowned. Since the year the sluice stuck, the neighbours of Silklane have taken turns buying a night's oil for a house in mourning. They let the people of the house be the first to look up and see whether dawn has come."
   },
   "order": 14,
   "family": "core:faithfamily/spiritways",

@@ -1,20 +1,24 @@
 {
   "id": "core:saga/ld2_relic_price",
-  "names": {
-    "ko": "성유물의 값",
-    "en": "The price of the relic"
-  },
-  "text": {
-    "ko": "대주교가 북쪽에서 돌아와 공작 회의의 여덟 번째 의자를 청한다. 성유물로 왕관을 지켰으니 교회도 왕관의 다음 주인을 정하는 데 한 표를 가져야 한다는 것이다.",
-    "en": "Back from the north, the archbishop asks for an eighth chair at the council: having saved the crown with a relic, the church should have a vote in naming its next holder."
-  },
   "scope": "court",
   "act": 3,
   "chain": "core:chain/loengard_dukes",
   "cultures": [
     "core:culture/eldmark"
   ],
+  "names": {
+    "ko": "성유물의 값",
+    "en": "The Price of the Relic"
+  },
+  "text": {
+    "ko": "북쪽에서 돌아온 오트빈은 지붕 아래서 자기 손을 잡던 사람들을 기억한다고 했다. 다음 왕이 그 수레를 다시 빚으로 계산하지 않으려면, 대성당에서도 누가 왕이 될지 말할 자리가 있어야 한다고 했다. 마상 시합에서 이긴 사람을 대신해 다른 이를 즉위시킬 권리는 청하지 않았다. 교단의 천거도 성적에 넣어 달라는 말이었다.\n\n힐드룬은 구호 수레가 다니던 날을 자기도 기억한다고 했다. 왕관을 지켰다는 서류에 곡식 받아 간 이름을 함께 붙이면, 아이가 굶었을 때 교단의 표에 찬성한 셈이 된다고 했다. 오트빈은 자기 어머니가 수도원에서 받은 마지막 자루를 떠올렸다. 그 자루를 받을 때 어머니가 무슨 말에 동의했는지는 자기도 몰랐다.",
+    "en": "Back from the north, Otvin says he remembers the people who took his hand under the roof. If the next ruler is to keep those wagons out of the debt book, he says, the cathedral needs a place to speak about who takes the crown. He is not asking to crown someone else outright. He asks to have the church's recommendation counted with the joust.\n\nHildrun remembers the day the wagons went through as well. Attach the grain roll to the account of who saved the crown, she says, and a parent who took food for a hungry child will have been counted as giving the church a vote. Otvin remembers the last sack his mother took from the abbey. Even he does not know what anyone said she agreed to when she took it."
+  },
   "when": {
+    "holds": [
+      "core:region/loengard"
+    ],
+    "minDay": 90,
     "after": [
       "core:saga/ld1_empty_chair"
     ],
@@ -23,30 +27,39 @@
         "beat": "core:saga/ld1_empty_chair",
         "option": 0
       }
-    ],
-    "minDay": 90
+    ]
   },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 12,
   "options": [
     {
       "names": {
-        "ko": "여덟 번째 의자를 놓는다",
-        "en": "Add the eighth chair"
+        "ko": "여덟 번째 의자를 놓고 교단의 천거를 반영한다",
+        "en": "Add an eighth chair and count the church's recommendation"
       },
       "text": {
-        "ko": "회의장에 의자가 하나 늘었다. 공작들의 눈이 일제히 대주교에게 갔다.",
-        "en": "The council hall gained a chair. Every duke's eyes went to the archbishop."
-      }
+        "ko": "마상 성적 옆에 대성당의 천거를 적을 칸이 생겼다. 신앙이 같은 사람 가운데 교단에서 정죄받지 않은 사람이 이 천거로 앞설 수 있다. 오트빈은 첫 회의에서 곡식 장부를 들고 오지 않겠다고 했다.",
+        "en": "The joust tally gains a column for the cathedral's recommendation. A candidate of the same faith who has not been excommunicated can move ahead through that support. Otvin promises not to bring the grain book to the first council."
+      },
+      "courtSuccession": "church_joust",
+      "leans": [
+        {
+          "facet": "piety",
+          "value": 10
+        }
+      ]
     },
     {
       "names": {
-        "ko": "성유물에 감사만 드린다",
-        "en": "Offer thanks to the relic only"
+        "ko": "구호에 감사하되 공작 마상 시합만으로 왕을 정한다",
+        "en": "Thank the church and keep the dukes' joust as the sole test"
       },
       "text": {
-        "ko": "대주교는 미소를 지으며 물러났다. 그해 교회는 왕실 금고에 빌려준 돈을 모두 돌려 달라고 했다.",
-        "en": "The archbishop withdrew smiling. That year the church called in every loan it had made to the royal treasury."
-      }
+        "ko": "의자는 일곱 개로 남았다. 오트빈은 천거 칸을 지운 다음 구호 장부도 돌려 달라고 했다. 힐드룬은 다음 회의에서 그 장부를 새 왕이 다시 읽을 수 있도록 한 부 남겨 달라고 했다.",
+        "en": "Seven chairs remain. After the recommendation column is crossed out, Otvin asks for the relief book back. Hildrun asks to keep one copy so the next ruler can read it at the next council."
+      },
+      "courtSuccession": "ducal_joust"
     }
-  ],
-  "wait": 12
+  ]
 }

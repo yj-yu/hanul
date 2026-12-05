@@ -255,13 +255,11 @@ internal sealed partial class TownSpatialView
         return tuft.Commit();
     }
 
-    private void AddCascadeCurtain(Vector2 lower, Vector2 flow, float height, float width,
+    private void AddCascadeCurtain(SurfaceTool curtain, Vector2 lower, Vector2 flow, float height, float width,
         Node3D parent, float basin, float run, bool spray)
     {
         Vector2 across = flow.Orthogonal();
         Vector2 crest = lower - flow * run;
-        _cascadeShader ??= new Shader { Code = CascadeShader };
-        var curtain = FieldSurface();
         for (int i = 0; i < 8; i++)
         {
             float start = i / 8f;
@@ -270,9 +268,6 @@ internal sealed partial class TownSpatialView
             Drop(start, end, 0.28f, 0.82f);
             Drop(start, end, 0.82f, 1f);
         }
-        var water = new ShaderMaterial { Shader = _cascadeShader };
-        water.SetShaderParameter("plunge", spray ? 1f : 0.2f);
-        AddFieldSurface(curtain, water, parent);
 
         // Short, moving foam bands disperse on the receiving pool.
         if (spray)
@@ -466,22 +461,27 @@ internal sealed partial class TownSpatialView
         IReadOnlyCollection<Vector2> berths)
     {
         var stacks = new List<Transform3D>();
-        var ledges = new List<Transform3D>();
         for (int i = 0; i < 13; i++)
         {
             float angle = inland.Angle() + (i - 6f) * 0.112f;
             float shape = 0.5f + 0.5f * Mathf.Sin(i * 2.13f);
             float height = 12f + shape * shape * 34f;
-            Vector2 at = centre + Vector2.FromAngle(angle) * radii * (0.77f + 0.12f * shape);
+            Vector2 radial = Vector2.FromAngle(angle);
+            Vector2 at = centre + radial * radii * (0.79f + 0.10f * shape);
             if (NearBerth(at, 45f))
             {
                 continue;
             }
-            stacks.Add(FieldTransform(at, height * 0.28f, new Vector3(25f + height * 0.42f, height, 27f), i * 0.49f));
-            ledges.Add(FieldTransform(at + new Vector2(5f, 2f), height * 0.65f, new Vector3(19f, height * 0.42f, 18f), -i));
+
+            Vector2 seam = (radial.Orthogonal() * radii).Normalized();
+            float yaw = -Mathf.Atan2(seam.Y * DepthScale, seam.X) + 0.36f * Mathf.Sin(i * 2.7f);
+            stacks.Add(FieldTransform(at, height * 0.31f,
+                new Vector3(26f + height * 0.40f, height * 1.12f, 22f + shape * 8f), yaw));
         }
-        AddFieldInstances(CliffRock("#8e8490"), stacks);
-        AddFieldInstances(CliffRock("#b9a998"), ledges);
+        if (stacks.Count > 0)
+        {
+            AddFieldInstances(_coastalStack ??= BuildCoastalStack(), stacks);
+        }
 
         if (onWay && radii.X > 500f)
         {
@@ -519,6 +519,8 @@ internal sealed partial class TownSpatialView
         var wall = new List<Transform3D>();
         var shelves = new List<Transform3D>();
         var moss = new List<Transform3D>();
+        var plunges = FieldSurface();
+        var channels = FieldSurface();
         // Three plunges connected by shallow channels cut into the rock shelves.
         var tiers = new (float X, float Y, float Base, float Fall, float Width, float Run, bool Spray)[]
         {
@@ -567,8 +569,12 @@ internal sealed partial class TownSpatialView
                 AddCascadePool(channel + Vector2.Down * 2.8f, new Vector2(channelWidth * 0.55f, 5.8f),
                     basin + 0.11f, isLower: false);
             }
-            AddCascadeCurtain(channel, Vector2.Down, tier.Fall, channelWidth, landmark, basin, tier.Run, tier.Spray);
+            AddCascadeCurtain(tier.Spray ? plunges : channels, channel, Vector2.Down, tier.Fall, channelWidth,
+                landmark, basin, tier.Run, tier.Spray);
         }
+        // The curtains are opaque cutouts. Each flow type can share a mesh and keep its original shading.
+        AddCurtains(plunges, strength: 1f);
+        AddCurtains(channels, strength: 0.2f);
         // Anchor the stepped watercourse against a continuous, uneven rock face.
         AddShelfRock(wall, feet + new Vector2(22f, -26f), ground + 9f, new Vector3(24f, 28f, 37f), -0.27f);
         AddShelfRock(wall, feet + new Vector2(20f, -45f), ground + 25f, new Vector3(23f, 40f, 35f), 0.21f);
@@ -592,6 +598,15 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(GrassTuft("#768446"), sedges, landmark, castShadows: false);
         AddCascadePool(pool, new Vector2(29f, 17f), ground + 0.30f, isLower: true);
         return landmark;
+
+        void AddCurtains(SurfaceTool surface, float strength)
+        {
+            _cascadeShader ??= new Shader { Code = CascadeShader };
+            var water = new ShaderMaterial { Shader = _cascadeShader };
+            water.SetShaderParameter("plunge", strength);
+            surface.Index();
+            AddFieldSurface(surface, water, landmark);
+        }
 
         void AddCascadePool(Vector2 centre, Vector2 size, float elevation, bool isLower)
         {

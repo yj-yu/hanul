@@ -38,27 +38,37 @@ internal sealed partial class TownSpatialView
         Vector2 forward = (shore - gate).Normalized();
         var landing = new Node3D { Position = GroundSpatial(gate), Rotation = Vector3.Up * TravelYaw(forward) };
         _fortifications.AddChild(landing);
-        Material wood = TravelTimber();
         Material stone = _travelStone ??= FieldMaterial(new Color("#817d66"));
-        Material beam = FieldMaterial(new Color("#604d39"));
-        float distance = Mathf.Clamp(WorldDistance(gate, shore), 5f, 30f) + 5.5f;
+        float distance = Mathf.Clamp(WorldDistance(gate, shore), 5f, 30f) + 7.5f;
         int steps = Mathf.Clamp(Mathf.CeilToInt(distance / 2.8f), 4, 14);
         float plank = distance / steps;
+        var boards = new List<Transform3D>(steps + 4);
+        var ties = new List<Transform3D>(3);
+        var footings = new List<Transform3D>(2);
         for (int i = 0; i < steps; i++)
         {
             float x = -3f + (i + 0.5f) * plank;
-            AddPiece(landing, new Vector3(x, 0.65f, 0f), new Vector3(plank - 0.13f, 0.6f, 9.2f), wood);
+            float edge = (i % 3 - 1) * 0.21f;
+            boards.Add(Box(new Vector3(x, 0.88f, 0f), new Vector3(plank - 0.16f, 0.67f, 10.5f + edge)));
         }
+
+        float end = distance - 3.9f;
         for (int side = -1; side <= 1; side += 2)
         {
-            float end = distance - 3.9f;
-            float z = side * 3.8f;
-            AddPiece(landing, new Vector3(end * 0.5f - 0.8f, -0.05f, z), new Vector3(distance, 0.8f, 1.25f), beam);
-            AddPiece(landing, new Vector3(end, 0.25f, z), new Vector3(1.35f, 3.1f, 1.42f), wood);
-            AddPiece(landing, new Vector3(end * 0.48f, -0.95f, z), new Vector3(1.6f, 2.9f, 1.6f), stone);
+            float z = side * 4.2f;
+            ties.Add(Box(new Vector3(end * 0.5f - 0.8f, 0.17f, z), new Vector3(distance, 0.86f, 1.31f)));
+            boards.Add(Box(new Vector3(end, 0.45f, z), new Vector3(1.45f, 3.4f, 1.50f)));
+            boards.Add(Box(new Vector3(end, 2.07f, z), new Vector3(1.92f, 0.48f, 1.90f)));
+            footings.Add(Box(new Vector3(end * 0.48f, -0.75f, z), new Vector3(1.6f, 2.9f, 1.6f)));
         }
+        ties.Add(Box(new Vector3(end - 0.62f, 0.23f, 0f), new Vector3(1.17f, 0.96f, 10.38f)));
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = TravelTimber() }, boards, landing);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#604d39")) }, ties, landing);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, footings, landing);
         var vessel = NewSmallBoat(Spatial(boat, 0.14f), TravelYaw(forward) + Mathf.Pi / 2f);
         _fortifications.AddChild(vessel);
+
+        static Transform3D Box(Vector3 at, Vector3 size) => new(Basis.Identity.ScaledLocal(size), at);
     }
 
     internal Vector3 MoveTravellerBoat(Vector2 at, float animationTime, float delta, float wakeStrength)

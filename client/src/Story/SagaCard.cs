@@ -237,6 +237,16 @@ public partial class SagaCard : Panel
                 name += Loc.F(" (국고 {0}푼)", trial.Cost);
             }
 
+            if (choice.TaxEdict is { Cost: > 0 } edict)
+            {
+                name += Loc.F(" (국고 {0}푼)", edict.Cost);
+            }
+
+            if (choice.PeaceTribute is { } tribute)
+            {
+                name += Loc.F(" (국고 {0}푼)", tribute);
+            }
+
             if (choice.PersonalCost > 0)
             {
                 name += Loc.F(" (소지금 {0}푼)", choice.PersonalCost);
@@ -284,6 +294,8 @@ public partial class SagaCard : Panel
         {
             "held" => Loc.T("이 고을을 다스리는 조정만 판결을 집행할 수 있다."),
             "silver" => Loc.T("국고가 부족하다."),
+            "peaceOffer" => Loc.T("이 조건으로 휴전할 상대가 없다."),
+            "houseOffer" => Loc.T("가주와 같은 고을에 머물러야 하며, 그 가문에 다른 후계자가 없어야 한다."),
             "personalSilver" => Loc.T("소지금이 부족하다."),
             "rationVisit" => Loc.T("이 고을에 머물러야 길양식을 건넬 수 있다."),
             "packedRations" => Loc.T("챙겨 둔 길양식이 부족하다."),
@@ -293,6 +305,8 @@ public partial class SagaCard : Panel
             "judgmentGrain" when choice.RegionalJudgment is { GrainReserve: > 0 } cost =>
                 Loc.F("곳간에 식량 {0}을 남겨야 한다.", cost.GrainReserve),
             "judgmentGrain" => Loc.T("곳간에 배급할 식량이 부족하다."),
+            "grainRoute" => Loc.T("식량을 보낼 길이 막혀 있다."),
+            "grainCapacity" => Loc.T("받는 고을에 식량을 들일 자리가 부족하다."),
             "spared" => Loc.T("이 고을의 재해가 이미 끝났다."),
             "reliefTaken" => Loc.T("다른 사람이 이미 구호를 맡았다."),
             "reliefClosed" => Loc.T("지금은 이 재해에 새 구호 의뢰를 낼 수 없다."),

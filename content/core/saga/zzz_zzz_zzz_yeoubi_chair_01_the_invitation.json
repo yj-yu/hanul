@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_yeoubi_chair_01_the_invitation",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/yeoubi_illusion",
+  "scene": "yeoubi_market",
+  "names": {
+    "ko": "등불이 기억하는 목소리",
+    "en": "The Voice the Lantern Remembers"
+  },
+  "text": {
+    "ko": "여우장터의 등불 상인 나리는 저녁 장사가 끝나자 은전을 담던 접시를 뒤집었다. 그 밑에서 누런 실밥 하나가 나왔다. 작년에 수문 수레에서 죽은 직공 아야의 것이었다. 아야가 차를 우리며 부르던 노랫가락을, 나리는 그 실밥에 밴 맥의 안개에서 다시 빚을 수 있었다.\n\n아야의 언니 미나는 장례 때 등불을 끄지 않았다. 물에 빠진 이의 넋도 새벽까지 제집 창문을 찾는다는 말을 믿었다. “동생이 노래 부를 때면 두 번째 마디에서 꼭 숨을 삼켰어요. 그 소리를 한 번만 더 듣고 싶어요.”\n\n수문 일지에는 아야가 스스로 위험을 감수했다고 적혔다. 살아 돌아온 견습공 하리는 아야가 먼저 물러나자고 했다고 기억한다. 아야를 빚어 보자는 소문이 돌자, 수문 조합은 그녀의 입으로 죽던 날을 들려 달라고 했다. 나리는 비단골목에서 등불을 시험할 때 같이 와 달라고 한다.",
+    "en": "At closing time in Foxmarket, the lantern seller Nari turns over her coin saucer. Beneath it lies a length of yellow thread. It belonged to Aya, a weaver who died on the sluice cart last year. From the mist of the Maek caught in the thread, Nari can shape the tune Aya used to sing over the tea.\n\nAya's sister Mina left the light on at the funeral. She believes the drowned have until dawn to find their own windows. “She always caught her breath on the second line. I'd like to hear that once more.”\n\nThe sluice log says Aya took the risk of her own accord. Hari, the apprentice who came back alive, remembers Aya asking them to turn around. When the guild hears about the lantern, it asks to hear Aya tell the story of her death. Nari asks you to join her when she tries the lantern at Silklane."
+  },
+  "when": {
+    "reach": [
+      "core:region/foxmarket"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/yb1_two_lamps"
+    ]
+  }
+}

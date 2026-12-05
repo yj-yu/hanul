@@ -30,15 +30,15 @@ public partial class FieldView
 
     private static readonly (float Depth, Color Pigment)[] SeaMist =
     {
-        (-112f, Colors.Transparent),
-        (-89f, new Color("#a6bec3", 0.13f)),
-        (-70f, new Color("#bed2d0", 0.36f)),
-        (-50f, new Color("#afc9c9", 0.15f)),
-        (-27f, Colors.Transparent),
-        (-12f, new Color("#cadad4", 0.24f)),
-        (8f, new Color("#bcd3d5", 0.48f)),
-        (34f, new Color("#a2bfc9", 0.25f)),
-        (82f, Colors.Transparent),
+        (-120f, Colors.Transparent),
+        (-92f, new Color("#aebfbb", 0.06f)),
+        (-63f, new Color("#aebfbb", 0.14f)),
+        (-39f, new Color("#b5c6c1", 0.24f)),
+        (-11f, new Color("#bacbc8", 0.37f)),
+        (16f, new Color("#b9cbca", 0.46f)),
+        (38f, new Color("#acc2c2", 0.37f)),
+        (62f, new Color("#a2babc", 0.18f)),
+        (90f, Colors.Transparent),
     };
 
     private (ArrayMesh Sand, ArrayMesh Beach, ArrayMesh Foam)? _flatShore;
@@ -46,7 +46,7 @@ public partial class FieldView
     private ArrayMesh? _flatSeaMist;
     private ArrayMesh? _flatSeaArch;
     private static readonly Lazy<Texture2D?> SeaArchGrain =
-        new(() => LoadSurfaceGrain(TerrainMaterialAtlas.Load()?.Of(TerrainMaterial.Sandstone)));
+        new(() => LoadSurfaceGrain(TerrainMaterialAtlas.Tile(TerrainMaterial.Sandstone)));
 
     private void DrawFlatShore(Vector2 centre, Vector2 radii, Vector2 offset)
     {
@@ -269,7 +269,7 @@ public partial class FieldView
                 // Long banks break into gaps and drift inland at different points along the shore.
                 float bank = Mathf.Sin(x * 0.017f + 0.4f) * Mathf.Cos(x * 0.008f);
                 drift += bank * 14f + Mathf.Sin(x * 0.031f) * 5f;
-                density = 0.34f + Mathf.SmoothStep(-0.65f, 0.68f, bank * 0.80f + breakup * 0.2f) * 0.66f;
+                density = 0.43f + Mathf.SmoothStep(-0.65f, 0.68f, bank * 0.80f + breakup * 0.2f) * 0.57f;
             }
             for (int row = 0; row < rows; row++)
             {

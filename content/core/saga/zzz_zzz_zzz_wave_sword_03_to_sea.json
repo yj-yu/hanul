@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_wave_sword_03_to_sea",
+  "scope": "hero",
+  "act": 4,
+  "chain": "core:chain/zzz_zzz_zz_wave_sword",
+  "names": {
+    "ko": "돛을 올릴 때 남길 말",
+    "en": "The Words Left as the Sail Goes Up"
+  },
+  "text": {
+    "ko": "하야테는 아사시마 선착장까지 나와 배에 두고 갈 목검을 받았다. 푸른곶에 가면 처음으로 자기 이름을 부른 사람이 한 말을 끝까지 들어 달라고 했다. 이튿날부터 아사시마에서 푸른 새벽바다를 거쳐 푸른곶으로 갈 수 있다.",
+    "en": "Hayate comes down to the Asashima landing and takes the practice sword you are leaving. At Bluepoint, he says, hear out whoever first calls you by name. From the next day on, sail from Asashima through the Blue Dawn Sea to Bluepoint."
+  },
+  "when": {
+    "reach": [
+      "core:region/asashima"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zzz_zzz_zzz_wave_sword_02_after_loss",
+      "core:saga/zzz_zzz_zzz_wave_sword_02_after_win"
+    ]
+  }
+}

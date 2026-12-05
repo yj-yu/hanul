@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_yeoubi_chair_02_the_screen",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/yeoubi_illusion",
+  "scene": "yeoubi_market",
+  "names": {
+    "ko": "빈 의자 앞에서",
+    "en": "Before the Empty Chair"
+  },
+  "text": {
+    "ko": "당신이 등불을 매달자 천 위의 그림자가 찻잔을 두 손으로 들었다. 두 번째 마디에서 숨을 삼키는 소리에 미나가 일어섰다. 수문 조합의 서기는 아직 붓을 꺼내지 않았다. 그는 아야에게서 그날을 직접 듣고 싶어 했다. 수문이 다시 잠기면 그때와 똑같은 명령을 내려야 할지도 모르는 사람이었다.\n\n한때 아버지의 목소리를 빚었던 나리는 나중에 그가 하지도 않은 인사를 제 기억 속에서 똑똑히 들었다. 그 뒤로 환술의 첫 막에 누구 손으로 빚었는지 밝히고 있다. 하리는 아야의 의자에 아무도 앉히지 않으면 자기가 그 옆에서 그날의 일을 말하겠다고 했다. 미나는 천 위에서 아직 찻잔을 들고 있는 동생을 보며 어느 쪽이든 끝까지 있겠다고 했다.",
+    "en": "When you hang the lantern, the shadow on the cloth lifts a teacup in both hands. Mina rises at the catch in the second line. The sluice guild's clerk has yet to take out his brush. He wants to hear Aya tell him about that day. He may be the one who has to give the same order the next time the gate sticks.\n\nNari once shaped her father's voice. Later she could hear, clear in her own memory, a farewell he had never given. Ever since then she has opened each performance by naming the person who shaped it. Hari will tell what happened that day with Aya's chair beside him, if they leave it empty. Looking at her sister's hands still holding the cup on the cloth, Mina says she will stay to the end either way."
+  },
+  "when": {
+    "reach": [
+      "core:region/silklane"
+    ],
+    "atRest": true,
+    "after": [
+      "core:saga/zzz_zzz_zzz_yeoubi_chair_01_the_invitation"
+    ],
+    "performedActivity": "core:activity/zzz_yeoubi_hang_the_screen"
+  },
+  "promisedVisit": true,
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 12,
+  "options": [
+    {
+      "names": {
+        "ko": "곡을 한 번 올리고 미나에게 등불을 맡긴다",
+        "en": "Play the song once and leave the lantern with Mina"
+      },
+      "text": {
+        "ko": "당신은 관객 앞에서 곡을 빚은 사람이 나리라고 밝힌다. 은 열여덟 냥을 들여 사흘치 품삯을 대기로 한다. 노래가 끝나자 미나는 줄을 직접 당겨 막을 내렸다.",
+        "en": "You tell the audience that Nari shaped the song. You put up eighteen silver for three days' wages. When the song ends, Mina pulls the cord herself and lowers the screen."
+      },
+      "personalCost": 18,
+      "stress": -6
+    },
+    {
+      "names": {
+        "ko": "의자를 비워 두고 하리의 말을 듣는다",
+        "en": "Leave the chair empty and hear Hari"
+      },
+      "text": {
+        "ko": "당신은 나리와 함께 천을 걷었다. 하리가 물러나자고 외치던 아야의 말을 전하자 서기는 물러날 수 있었던 위치까지 물었다. 미나는 그가 말을 마칠 때까지 옆자리에 앉아 있었다.",
+        "en": "You and Nari take down the cloth. When Hari recalls Aya calling for them to turn back, the clerk asks exactly where they still had room to do it. Mina sits beside Hari until the account is over."
+      },
+      "fame": 3,
+      "piety": 2
+    }
+  ]
+}

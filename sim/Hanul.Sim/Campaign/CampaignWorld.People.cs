@@ -211,7 +211,7 @@ public sealed partial class CampaignWorld
     /// gear they wear and the companions riding with them, and cut by hunger and weariness when the general is a played
     /// hero who rode out unfed or unrested. An army nobody leads fights with the plain archetype.
     /// </summary>
-    public GeneralStats GeneralStatsFor(Army army)
+    public GeneralStats GeneralStatsFor(Army army, bool? equipSignature = null)
     {
         ArgumentNullException.ThrowIfNull(army);
         GeneralStats stats = BattleSetup.GeneralStatsOf(_content, army.Culture);
@@ -240,30 +240,42 @@ public sealed partial class CampaignWorld
             Attack = Math.Max(5, attack),
             Defense = Math.Max(0, defense),
             Speed = speed,
-            Skills = GrownSkills(general, stats.Skills),
+            Skills = GrownSkills(general, stats.Skills, equipSignature),
         };
     }
 
     /// <summary>
-    /// A general's culture skills as they have grown: each along the path that suits the person's temperament (the
-    /// fitting path whose facet runs strongest in them), one rank for every <see cref="SkillPaths.VictoriesPerRank"/>
-    /// victories up to <see cref="SkillPaths.MaxRank"/>. A general with no victories uses the culture's skills as they are.
+    /// Culture skills grow with victories. A practiced signature technique can fill or replace one slot.
     /// </summary>
-    public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills)
+    public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills, bool? equipSignature = null)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(skills);
         int rank = SkillPaths.RankFor(person.Victories);
-        if (rank == 0 || skills.Count == 0)
+        SkillPathDef? learnedPath = LearnedTechniquePath(person);
+        TrainingTechniqueDef? technique = learnedPath?.Technique;
+        if (technique is null && skills.Count == 0)
         {
             return skills;
         }
 
-        var grown = new GeneralSkill[skills.Count];
-        for (int k = 0; k < skills.Count; k++)
+        int techniqueSlot = technique is null ? -1 : TechniqueSlot(skills, technique.Skill);
+        if (techniqueSlot >= 0 && techniqueSlot < skills.Count && !(equipSignature ?? !_preferCultureSkill.Contains(person.Id)))
         {
-            SkillPathDef? path = SkillPathOf(person, skills[k].Kind, k);
-            grown[k] = path is null ? skills[k] : SkillPaths.Apply(skills[k], path, rank);
+            techniqueSlot = -1;
+        }
+
+        if (techniqueSlot < 0 && rank == 0)
+        {
+            return skills;
+        }
+
+        var grown = new GeneralSkill[Math.Max(skills.Count, techniqueSlot + 1)];
+        for (int slot = 0; slot < grown.Length; slot++)
+        {
+            grown[slot] = slot == techniqueSlot && learnedPath is not null && technique is not null
+                ? GrowTechnique(learnedPath, technique, rank, TechniquePractice(person, technique))
+                : GrowCultureSkill(person, skills[slot], slot, rank);
         }
 
         return grown;
@@ -273,7 +285,7 @@ public sealed partial class CampaignWorld
     public SkillPathDef? SkillPathOf(Character person, GeneralSkillKind kind, int slot)
     {
         ArgumentNullException.ThrowIfNull(person);
-        IReadOnlyList<SkillPathDef> paths = _content.SkillPathList;
+        IReadOnlyList<SkillPathDef> paths = _content.CultureSkillPaths;
         SkillPathDef? best = null;
         int bestScore = int.MinValue;
         int fitting = 0;
@@ -451,12 +463,23 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A grown person of the culture: named by its rules, abilities 15..60 plus 15 for each bias, two traits.</summary>
-    private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null)
+    private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null,
+        OpeningCourtPerson? named = null)
     {
         int birthDay = Day - age * DaysPerYear - Random.NextInt(DaysPerYear);
-        Sex drawn = sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
-        string given = PersonNames.Given(culture, Random);
-        House? house = PickHouse(culture, faction, out string family);
+        Sex drawn = named?.Sex ?? sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
+        string given = named?.Given ?? PersonNames.Given(culture, Random);
+        string family;
+        House? house;
+        if (named is null)
+        {
+            house = PickHouse(culture, faction, out family);
+        }
+        else
+        {
+            family = named.Family;
+            house = null;
+        }
         var person = new Character(_people.Count, culture.Id, drawn, given, family, culture.NameRules.FamilyFirst, culture.NameRules.Separator, birthDay)
         {
             Faction = faction,
@@ -637,6 +660,11 @@ public sealed partial class CampaignWorld
         Record(b, DeedKind.Married, a.Id, day);
         a.ChangeRelation(b.Id, 30);
         b.ChangeRelation(a.Id, 30);
+        if (day == int.MinValue)
+        {
+            HouseMarriage(a, b);
+        }
+
         House? houseA = HouseOf(a);
         House? houseB = HouseOf(b);
         if (houseA is not null && houseB is not null && houseA.Id != houseB.Id)
@@ -663,6 +691,8 @@ public sealed partial class CampaignWorld
         if (day > 0 && day % DaysPerYear == 0)
         {
             HousesYearly();
+            HouseConnectionsYearly();
+            HouseSettlementsYearly();
         }
 
         for (int f = 0; f < _factions.Length; f++)
@@ -722,6 +752,8 @@ public sealed partial class CampaignWorld
                 TryBirth(person, day);
             }
         }
+
+        RegencyDaily();
     }
 
     /// <summary>
@@ -744,12 +776,14 @@ public sealed partial class CampaignWorld
         }
 
         Character? match = null;
+        (Character Person, HouseConnection Tie)? refused = null;
         int best = int.MinValue;
         for (int i = 0; i < _people.Count; i++)
         {
             Character other = _people[i];
             if (!other.IsAlive || other.Id == single.Id || other.Faction != single.Faction || other.Sex == single.Sex || other.Spouse >= 0
-                || !AdultPost(other.Post) || other.Post == CharacterPost.Ruler || AreKin(single, other) || IsHero(other.Id))
+                || !AdultPost(other.Post)
+                || other.Post == CharacterPost.Ruler || AreKin(single, other) || IsHero(other.Id))
             {
                 continue;
             }
@@ -760,7 +794,15 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int score = single.RelationWith(other.Id) * 2 - Math.Abs(age - otherAge);
+            HouseConnection? tie = HouseConnectionOf(single, other);
+            int regard = tie?.Regard ?? 0;
+            if (FeudBarsMarriage(single, other, regard))
+            {
+                refused ??= (other, tie!.Value);
+                continue;
+            }
+
+            int score = single.RelationWith(other.Id) * 2 - Math.Abs(age - otherAge) + regard * 2;
             if (score > best)
             {
                 best = score;
@@ -770,6 +812,11 @@ public sealed partial class CampaignWorld
 
         if (match is null)
         {
+            if (refused is { } pair)
+            {
+                RememberMarriageRefusal(single, pair.Person, pair.Tie, LocationOf(single));
+            }
+
             return;
         }
 
@@ -946,6 +993,11 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void Succeed(int f, Character? old)
     {
+        if (TryRegencyOnSuccession(f, old))
+        {
+            return;
+        }
+
         SuccessionLaw law = SuccessionLawOf(f);
         House? house = old is null ? null : HouseOf(old);
         Character? heir = null;
@@ -989,6 +1041,10 @@ public sealed partial class CampaignWorld
                 case SuccessionLaw.LandedBow:
                     heir = BowTrialSuccessor(f, law);
                     break;
+                case SuccessionLaw.DucalJoust:
+                case SuccessionLaw.ChurchJoust:
+                    heir = JoustSuccessor(f, law == SuccessionLaw.ChurchJoust);
+                    break;
                 case SuccessionLaw.Elective:
                     heir = Best(CourtOf(f), p => p.Command + p.Governance + p.Charm + (house is not null && p.House == house.Id ? 20 : 0) + (p == named ? 20 : 0) + (int)(HouseOf(p)?.Rank ?? HouseRank.Common) * 5);
                     break;
@@ -1009,9 +1065,12 @@ public sealed partial class CampaignWorld
             heir ??= Eldest(kin);
         }
 
-        heir ??= law is SuccessionLaw.OpenBow or SuccessionLaw.LandedBow
-            ? BowTrialSuccessor(f, law)
-            : Best(CourtOf(f), p => p.Command + p.Governance + p.Charm);
+        heir ??= law switch
+        {
+            SuccessionLaw.OpenBow or SuccessionLaw.LandedBow => BowTrialSuccessor(f, law),
+            SuccessionLaw.DucalJoust or SuccessionLaw.ChurchJoust => JoustSuccessor(f, law == SuccessionLaw.ChurchJoust),
+            _ => Best(CourtOf(f), p => p.Command + p.Governance + p.Charm),
+        };
         if (heir is null)
         {
             _factions[f].Ruler = -1;
@@ -1027,6 +1086,7 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void Enthrone(int f, Character heir, Character? old, House? house)
     {
+        _regencies.Remove(f);
         heir.Governs = -1;
         heir.Post = CharacterPost.Ruler;
         heir.Loyalty = Character.MaxLoyalty;
@@ -1076,23 +1136,30 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.RulerSucceeded, LocationOf(heir), -1, -1, f, heir.Id, old?.Id ?? -1));
+        if (old is not null)
+        {
+            HouseInheritance(heir, f, CapitalOf(f));
+        }
+
         IntrigueAfterSuccession(f, heir, old);
     }
 
-    private Character? BowTrialSuccessor(int faction, SuccessionLaw law)
-    {
-        List<Character> entrants = CourtOf(faction);
-        if (law == SuccessionLaw.LandedBow)
-        {
-            List<Character> castellans = entrants.FindAll(person => person.Post == CharacterPost.Governor
-                && person.Governs >= 0 && _regions[person.Governs].Owner == faction);
-            if (castellans.Count > 0)
-            {
-                entrants = castellans;
-            }
-        }
+    private Character? BowTrialSuccessor(int faction, SuccessionLaw law) =>
+        Best(law == SuccessionLaw.LandedBow ? LandedCourtOf(faction) : CourtOf(faction), person => person.Valour);
 
-        return Best(entrants, person => person.Valour);
+    private Character? JoustSuccessor(int faction, bool churchVote)
+    {
+        int faith = FaithOfFaction(faction);
+        return Best(LandedCourtOf(faction), person => person.Valour * 2 + person.Command
+            + (churchVote && FaithOf(person) == faith && !IsExcommunicated(person) ? 12 * PietyLevelOf(PietyOf(person)) : 0));
+    }
+
+    private List<Character> LandedCourtOf(int faction)
+    {
+        List<Character> court = CourtOf(faction);
+        List<Character> landed = court.FindAll(person => person.Post == CharacterPost.Governor
+            && (uint)person.Governs < (uint)_regions.Length && _regions[person.Governs].Owner == faction);
+        return landed.Count > 0 ? landed : court;
     }
 
     private bool Eligible(Character person, int f) =>
@@ -1322,7 +1389,7 @@ public sealed partial class CampaignWorld
         Character? gl = winner == a ? gb : ga;
         if (gw is not null && gw.IsAlive)
         {
-            gw.Victories++;
+            CreditCharacterVictory(gw);
             gw.Fame += 8;
             gw.Silver += VictorySpoils;
             AddPrestige(HouseOf(gw), VictoryPrestige);
@@ -1626,11 +1693,30 @@ public sealed partial class CampaignWorld
         Record(person, DeedKind.Recruited, f);
     }
 
+    public bool CanAppoint(int faction, Character person, CharacterPost post, int target)
+    {
+        if (!ValidFaction(faction) || !person.IsAlive || person.Faction != faction || !AdultPost(person.Post))
+        {
+            return false;
+        }
+
+        return post switch
+        {
+            CharacterPost.General => ArmyById(target) is { IsAlive: true, Militia: false, Node: >= 0 } army
+                && army.Faction == faction && army.State != ArmyState.InBattle && army.General != person.Id
+                && (_regions[army.Node].Owner == faction || LocationOf(person) == army.Node),
+            CharacterPost.Governor => target >= 0 && target < _regions.Length && _regions[target].Owner == faction
+                && person.Post != CharacterPost.Ruler && person.Governs != target,
+            CharacterPost.Courtier => person.Army >= 0 || person.Governs >= 0,
+            _ => false,
+        };
+    }
+
     private void Appoint(AppointCommand command)
     {
         int f = command.PlayerId;
         Character? person = CharacterById(command.CharacterId);
-        if (!ValidFaction(f) || person is null || !person.IsAlive || person.Faction != f || !AdultPost(person.Post))
+        if (person is null || !CanAppoint(f, person, command.Post, command.Target))
         {
             return;
         }
@@ -1639,17 +1725,7 @@ public sealed partial class CampaignWorld
         {
             case CharacterPost.General:
             {
-                Army? army = ArmyById(command.Target);
-                if (army is null || !army.IsAlive || army.Militia || army.Faction != f || army.State == ArmyState.InBattle || army.Node < 0 || army.General == person.Id)
-                {
-                    return;
-                }
-
-                if (_regions[army.Node].Owner != f && LocationOf(person) != army.Node)
-                {
-                    return;
-                }
-
+                Army army = ArmyById(command.Target)!;
                 Character? previous = CharacterById(army.General);
                 if (previous is not null && previous.IsAlive)
                 {
@@ -1678,11 +1754,6 @@ public sealed partial class CampaignWorld
             case CharacterPost.Governor:
             {
                 int r = command.Target;
-                if (r < 0 || r >= _regions.Length || _regions[r].Owner != f || person.Post == CharacterPost.Ruler || person.Governs == r)
-                {
-                    return;
-                }
-
                 Character? previous = GovernorOf(r);
                 if (previous is not null)
                 {
@@ -1701,11 +1772,6 @@ public sealed partial class CampaignWorld
 
             case CharacterPost.Courtier:
             {
-                if (person.Army < 0 && person.Governs < 0)
-                {
-                    return;
-                }
-
                 int where = LocationOf(person);
                 Unseat(person);
                 person.Region = where >= 0 ? where : Math.Max(0, CapitalOf(f));
@@ -1723,43 +1789,37 @@ public sealed partial class CampaignWorld
         }
     }
 
+    public bool CanProposeCourtMarriage(int faction, Character first, Character second) =>
+        CanArrangeMarriage(faction, first, second) && !IsHero(first.Id) && !IsHero(second.Id);
+
+    private bool CanArrangeMarriage(int faction, Character first, Character second)
+    {
+        if (!ValidFaction(faction) || first.Id == second.Id || !first.IsAlive || !second.IsAlive
+            || (first.Faction != faction && second.Faction != faction)
+            || (first.Faction != faction && !Marriageable(first)) || (second.Faction != faction && !Marriageable(second))
+            || first.Post is CharacterPost.Child or CharacterPost.Prisoner
+            || second.Post is CharacterPost.Child or CharacterPost.Prisoner
+            || first.Spouse >= 0 || second.Spouse >= 0 || first.Sex == second.Sex
+            || !first.IsAdultAt(Day, DaysPerYear) || !second.IsAdultAt(Day, DaysPerYear) || AreKin(first, second))
+        {
+            return false;
+        }
+
+        Character other = second.Faction != faction ? second : first.Faction != faction ? first : second;
+        return Day - other.LastApproach >= RefusalDays;
+    }
+
     private void ProposeMarriage(ProposeMarriageCommand command)
     {
         int f = command.PlayerId;
         Character? a = CharacterById(command.CharacterId);
         Character? b = CharacterById(command.SpouseId);
-        if (!ValidFaction(f) || a is null || b is null || a.Id == b.Id || !a.IsAlive || !b.IsAlive)
-        {
-            return;
-        }
-
-        if (a.Faction != f && b.Faction != f)
-        {
-            return;
-        }
-
-        // The other party is a drifter or a grown member of another court: never its ruler, a child or a prisoner.
-        if ((a.Faction != f && !Marriageable(a)) || (b.Faction != f && !Marriageable(b)))
-        {
-            return;
-        }
-
-        if (a.Post is CharacterPost.Child or CharacterPost.Prisoner || b.Post is CharacterPost.Child or CharacterPost.Prisoner)
-        {
-            return;
-        }
-
-        if (a.Spouse >= 0 || b.Spouse >= 0 || a.Sex == b.Sex || !a.IsAdultAt(Day, DaysPerYear) || !b.IsAdultAt(Day, DaysPerYear) || AreKin(a, b))
+        if (a is null || b is null || !CanArrangeMarriage(f, a, b))
         {
             return;
         }
 
         Character other = b.Faction != f ? b : a.Faction != f ? a : b;
-        if (Day - other.LastApproach < RefusalDays)
-        {
-            return;
-        }
-
         if (IsHero(a.Id) || IsHero(b.Id))
         {
             // A played hero, on the road or sworn to this very court, marries by their own choice, not a court's envoys.

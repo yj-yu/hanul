@@ -230,6 +230,23 @@ public sealed class Explorer
     /// <summary>Oldest first.</summary>
     public List<JournalEntry> Journal { get; } = new();
 
+    /// <summary>Counts entries appended to this journal instance, even when old entries roll out.</summary>
+    public long JournalRevision { get; private set; }
+
+    public int FirstUnreadJournalIndex(long seenRevision) =>
+        Journal.Count - (int)Math.Clamp(JournalRevision - seenRevision, 0L, Journal.Count);
+
+    internal void AppendJournal(JournalEntry entry)
+    {
+        if (Journal.Count >= MaxJournal)
+        {
+            Journal.RemoveAt(0);
+        }
+
+        Journal.Add(entry);
+        JournalRevision++;
+    }
+
     /// <summary>Feats earned, by index in the content's feats, ascending.</summary>
     public List<int> Feats { get; } = new();
 

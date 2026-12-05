@@ -21,7 +21,7 @@ public sealed partial class CampaignWorld
     public const int SharedTrailMealLoyalty = 1;
 
     private bool CanCookTrailMeal(Character hero, int way) =>
-        MayTravel(hero) && IsHero(hero.Id) && WayOfTraveller(hero) == way && way >= 0 && !IsBusy(hero)
+        way >= 0 && MayTravel(hero) && IsHero(hero.Id) && WayOfTraveller(hero) == way && !IsBusy(hero) && !IsAsleep(hero)
         && WayfarerOf(hero.Id) is { Halted: true, Held: false }
         && DailyOf(hero.Id) is { } daily && (daily.Hunger > 0 || daily.Fatigue > 0);
 

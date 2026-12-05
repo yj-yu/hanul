@@ -1,27 +1,41 @@
 {
   "id": "core:saga/lh3_house_calls",
-  "names": {
-    "ko": "옛 가신들",
-    "en": "The old retainers"
-  },
-  "text": {
-    "ko": "핏줄을 밝힌 뒤 석 달, 낯선 사람들이 하나둘 {hero}를 찾아왔다. 백발의 무관, 손이 굳은 서기, 문지기였던 사내. 모두 멸문의 밤에 살아남은 옛 가신들이었다. 그들은 {hero} 앞에 오래된 깃발을 펼쳤다.",
-    "en": "In the three months after the blood was proclaimed, strangers came to {hero} one by one: a white-haired officer, a clerk with stiff hands, a man who had been a gatekeeper. All of them were old retainers who had survived the night the house fell. They unfolded an old banner before {hero}."
-  },
   "scope": "hero",
   "act": 4,
   "chain": "core:chain/lost_heir",
+  "names": {
+    "ko": "옛 가신들의 찻집",
+    "en": "Tea with the Old Retainers"
+  },
+  "text": {
+    "ko": "백수관의 옛 가신들은 깃발 대신 찻잔을 내놓았다. 문지기가 안쪽 문을 언제 닫았는지를 기억하는 사람은 둘뿐이었다. 무관은 그날 나갔던 사람의 이름을 부를 차례가 오자, 자기가 들었던 아이 울음을 먼저 적었다. 정란은 두 장을 묶어 이 집에서 차를 끓일 때 읽어도 되느냐고 물었다. 듣고 싶은 사람에게는 해마다 그날 읽어 주기로 했다.",
+    "en": "The old retainers at Baeksu Pass bring out teacups in place of a banner. Only two remember when the inner gate was shut. When it is the old officer's turn to name someone who left that night, he writes down the child's cry he heard first. Jeongran asks to bind the pages and read them when this household brews tea. They agree to read them each year to anyone who wants to listen."
+  },
   "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/lh2_archive",
+        "days": 18
+      }
+    ],
     "chose": [
       {
         "beat": "core:saga/lh2_archive",
         "option": 0
       }
-    ],
-    "minDay": 150
+    ]
   },
-  "lore": [
-    "core:lore/bell_ringer_heir"
-  ],
-  "fame": 12
+  "promisedVisit": true,
+  "fame": 10,
+  "annalsEcho": {
+    "beat": "core:saga/lh2_archive",
+    "text": {
+      "ko": "백수관의 옛 가신들은 긁힌 족보와 피신 시각을 함께 읽었다. 옛 깃발을 거는 데 동의하라고 요구하지 않았다.",
+      "en": "The old retainers at Baeksu Pass read the scraped genealogy alongside the time of the escape. They did not ask anyone to raise the old banner."
+    }
+  }
 }

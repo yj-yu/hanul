@@ -77,6 +77,18 @@
       ],
       "description": "How the campaign opens: at war with everyone, with the factions whose borders touch, or at peace."
     },
+    "openingRegency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["culture", "year", "rule", "heir", "regent"],
+      "properties": {
+        "culture": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:culture/[a-z][a-z0-9_-]*$" },
+        "year": { "type": "integer", "minimum": 0 },
+        "rule": { "enum": ["family", "temple", "council"] },
+        "heir": { "$ref": "#/$defs/openingPerson" },
+        "regent": { "$ref": "#/$defs/openingPerson" }
+      }
+    },
     "minorLords": {
       "type": "object",
       "additionalProperties": false,
@@ -140,6 +152,17 @@
     }
   },
   "$defs": {
+    "openingPerson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "given", "age", "sex"],
+      "properties": {
+        "family": { "type": "string", "minLength": 1 },
+        "given": { "type": "string", "minLength": 1 },
+        "age": { "type": "integer", "minimum": 1, "maximum": 75 },
+        "sex": { "enum": ["male", "female"] }
+      }
+    },
     "localized": {
       "type": "object",
       "required": [

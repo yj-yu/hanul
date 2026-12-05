@@ -7,7 +7,8 @@ internal sealed partial class TownSpatialView
     private Texture2D? _coniferAtlas;
     private bool _coniferAtlasChecked;
 
-    private void AddConifers(IReadOnlyList<(Vector2 Feet, float Height, uint Seed, string Species)> trees, Color foliage)
+    private void AddConifers(IReadOnlyList<(Vector2 Feet, float Height, uint Seed, string Species)> trees,
+        Color foliage, Vector2 towardShore)
     {
         if (trees.Count == 0)
         {
@@ -22,36 +23,88 @@ internal sealed partial class TownSpatialView
         var wood = new List<Transform3D>();
         var crowns = new List<Transform3D>();
         var sprays = new List<(Transform3D Placement, Color Variants)>();
+        var inland = new Vector3(-towardShore.X, 0f, -towardShore.Y * DepthScale).Normalized();
+        float windBearing = Mathf.Atan2(-inland.Z, inland.X);
         foreach ((Vector2 feet, float height, uint seed, string species) in trees)
         {
             Vector3 origin = GroundSpatial(feet);
             bool cypress = species == "cypress";
             bool fir = species == "fir";
-            float phase = seed % 301 * 0.041f;
+            bool coastalPine = species == "pine" && inland != Vector3.Zero;
+            float phase = coastalPine ? windBearing + (seed % 11 - 5f) * 0.063f : seed % 301 * 0.041f;
             float reachRatio = cypress ? 0.22f : fir ? 0.46f : 0.53f;
             float firstTier = cypress ? 0.29f : fir ? 0.37f : 0.46f + seed % 4 * 0.033f;
-            int tierCount = cypress || fir ? 5 : 4;
+            int tierCount = coastalPine ? 3 : cypress || fir ? 5 : 4;
             Vector3 up = Vector3.Up;
-            Vector3 lean = new Vector3(Mathf.Cos(phase), 0f, Mathf.Sin(phase)) * height * (0.042f + seed % 5 * 0.017f);
-            AddBranch(origin - up * 1.6f, origin + lean + up * (height * 0.96f), height * 0.087f);
+            Vector3 lean = coastalPine
+                ? new Basis(up, phase).X * height * (0.30f + seed % 7 * 0.026f)
+                : new Vector3(Mathf.Cos(phase), 0f, Mathf.Sin(phase)) * height * (0.042f + seed % 5 * 0.017f);
+            // Match fork positions to the two trunk segments. The lower half resists most of the wind.
+            const float bendRise = 0.49f;
+            const float topRise = 0.96f;
+            Vector3 bend = origin + lean * 0.14f + up * (height * bendRise);
+            Vector3 top = origin + lean + up * (height * topRise);
+            Vector3 AtHeight(float rise)
+            {
+                if (!coastalPine)
+                {
+                    return origin + lean * rise + up * height * rise;
+                }
+                return rise < bendRise ? origin.Lerp(bend, rise / bendRise)
+                    : bend.Lerp(top, (rise - bendRise) / (topRise - bendRise));
+            }
+
+            Vector3 foot = origin - up * 1.6f;
+            if (coastalPine)
+            {
+                AddBranch(foot, bend, height * 0.122f);
+                AddBranch(bend - (top - bend).Normalized() * (height * 0.025f), top, height * 0.057f);
+            }
+            else
+            {
+                AddBranch(foot, top, height * 0.087f);
+            }
 
             for (int tier = 0; tier < tierCount; tier++)
             {
                 float rise = Mathf.Lerp(firstTier, 0.91f, tier / (float)(tierCount - 1));
                 float spread = height * reachRatio * Mathf.Lerp(1f, cypress ? 0.46f : 0.28f, tier / (float)(tierCount - 1));
-                Vector3 fork = origin + lean * rise + up * height * rise;
+                Vector3 fork = AtHeight(rise);
+                if (coastalPine)
+                {
+                    spread *= 1.09f + tier * 0.08f;
+                }
                 float mass = _coniferAtlas is null ? 1.18f : 0.86f;
                 float thickness = cypress ? 0.23f : fir ? 0.145f : 0.115f + tier * 0.008f;
                 var crownSize = new Vector3(spread * mass, height * thickness, spread * mass * 0.94f);
-                crowns.Add(new Transform3D(new Basis(up, phase + tier * 0.78f).ScaledLocal(crownSize), fork + up * height * 0.022f));
+                float crownHeading = phase + tier * (coastalPine ? 0.22f : 0.78f);
+                Vector3 crownCentre = fork + up * height * 0.022f;
+                if (coastalPine)
+                {
+                    crownSize *= new Vector3(1.24f, 0.72f, 0.89f);
+                    crownCentre += inland * spread * 0.16f;
+                }
+                crowns.Add(new Transform3D(new Basis(up, crownHeading).ScaledLocal(crownSize), crownCentre));
 
                 for (int spoke = 0; spoke < 4; spoke++)
                 {
                     uint variant = seed + (uint)(tier * 19 + spoke * 23);
-                    float direction = phase + tier * 0.69f + spoke * Mathf.Pi * 0.5f + (variant % 9 - 4f) * 0.051f;
+                    float direction = phase + tier * (coastalPine ? 0.22f : 0.69f) + spoke * Mathf.Pi * 0.5f
+                        + (variant % 9 - 4f) * 0.051f;
                     float length = spread * (0.83f + variant % 17 * 0.023f);
                     float incline = fir ? 0.12f + tier * 0.019f : cypress ? 0.45f : 0.24f - spoke * 0.09f;
-                    var sweep = new Basis(up, direction) * new Basis(Vector3.Back, incline);
+                    var heading = new Basis(up, direction);
+                    if (coastalPine)
+                    {
+                        float shelter = heading.X.Dot(inland);
+                        if (shelter < -0.7f)
+                        {
+                            continue;
+                        }
+                        length *= 1.07f + shelter * 0.49f;
+                        incline = 0.05f + shelter * 0.16f + tier * 0.041f;
+                    }
+                    var sweep = heading * new Basis(Vector3.Back, incline);
                     if (tier < tierCount - 1)
                     {
                         AddBranch(fork, fork + sweep.X * length * 0.54f, height * (0.028f - tier * 0.003f));

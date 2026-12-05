@@ -1,0 +1,54 @@
+{
+  "id": "core:saga/zz_two_bells_witness_01_public",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "공개 명부를 접어 온 사람",
+    "en": "The Person Who Folded the Public Roll"
+  },
+  "text": {
+    "ko": "복원 뒤 바람재에서 연해온이 당신에게 인사를 건넸다. 그 옆에 {subjectNominative} 서 있었다. 종 아래에서 이름을 읽던 날, 이 집은 한 사람의 죽음을 관아 장부에 돌려놓았다. 그런데 이웃이 불려 간 날부터, 빌려 간 사다리를 돌려주는 사람도 그 집 문을 두드리지 않았다.\n\n{subjectTopic} 접힌 명부를 내밀었다. “그날 우리 이름이 읽히길 바랐어요. 이제 와 그 소원을 물릴 수는 없지요. 다만 관아에서 사람을 데려간 날도 같이 적어 주세요. 그 줄을 쓴 사람이 누군지는 제 이름을 적으면 돼요. 이웃집 주소까지 옮길 필요는 없잖아요.”",
+    "en": "At Baramjae after the restoration, Yeon Haeon brings {subject} to meet you. When the names were read under the bell, this household got a death entered in the court book. After a neighbor was taken for questioning, even people returning a borrowed ladder stopped knocking at that family's door.\n\n{subject} holds out the folded roll. “We wanted our name read that day. I can't take that wish back. But put down the day they took our neighbor as well. You can put my name to that sentence. Leave their address where it is.”"
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "localWitness": true,
+    "after": [
+      "core:saga/zz_two_bells_02_public_names"
+    ],
+    "sponsoredWorkVictory": "core:saga/zz_two_bells_04_restoration"
+  },
+  "witnessFirstImpression": -3,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 0,
+  "options": [
+    {
+      "names": {
+        "ko": "연행 날짜를 적고 증인이 읽어 본 뒤 공개한다",
+        "en": "Enter the date and let the witness read it before publication"
+      },
+      "text": {
+        "ko": "당신은 연행 날짜 옆에 증인이 고친 문장만 옮기겠다고 했다. 해온은 이웃집 주소가 적힌 쪽지를 돌려줬다. 아흐레 뒤 바람재에서 첫 사본을 본다.",
+        "en": "You will copy only the words the witness has checked beside the date. Haeon returns the slip bearing the neighbor's address. Come to Baramjae in nine days to see the first copy."
+      },
+      "subjectRelation": 10
+    },
+    {
+      "names": {
+        "ko": "이미 입증된 사망자 명부만 공개한다",
+        "en": "Publish only the deaths already established"
+      },
+      "text": {
+        "ko": "당신은 돌아가지 못한 증인의 행방을 따로 확인하자고 했다. {subjectTopic} 사망 기록은 남겨 달라고 하면서도, 연행 날짜가 적힌 종이만은 당신 손에 맡기지 않았다. 열이틀 뒤 바람재에서 게시된 명부를 확인한다.",
+        "en": "You ask for a separate inquiry into the missing witness. {subject} still wants the death recorded, but takes back the paper bearing the date of the arrest. In twelve days, see the posted roll in Baramjae."
+      },
+      "subjectRelation": -6
+    }
+  ]
+}

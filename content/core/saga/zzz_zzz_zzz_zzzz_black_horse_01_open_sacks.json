@@ -1,0 +1,46 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzz_black_horse_01_open_sacks",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/black_horse",
+  "cultures": [
+    "core:culture/jargai"
+  ],
+  "names": {
+    "ko": "빈 자루를 말린 봄",
+    "en": "A Spring for Drying Empty Sacks"
+  },
+  "text": {
+    "ko": "추르간은 자기가 직접 말려 접은 자루를 하늘 호수에 가져왔다. 밑에 덧댄 천은 눈 속에서 아이를 둘러싸고 집까지 데려올 때 썼던 조각이라고 했다. 바르추의 장수 하나가 어디에 깃발을 꽂을지 물었다. 추르간은 자루를 가져간 집 가운데 둘은 겨울에 자기를 따라다니던 집도 아니었다며, 내년에도 그 집들이 먹을 수 있는지부터 물었다.",
+    "en": "Churgan carries to Sky Lake a sack he has dried and folded himself. The patch was cloth used to wrap a child and carry her through the snow. One of Barchu's captains asks where they will plant the banner. Churgan says two of the households that took a sack had not even followed him in winter. He asks first if they will be able to eat next year."
+  },
+  "when": {
+    "holds": [
+      "core:region/sky_lake"
+    ],
+    "mapRegions": [
+      "core:region/fire_rock",
+      "core:region/black_vale"
+    ],
+    "season": "spring",
+    "afterDays": [
+      {
+        "beat": "core:saga/bh1_winter",
+        "days": 7
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/bh1_winter",
+        "option": 0
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/bh1_winter",
+    "text": {
+      "ko": "추르간이 깃발 대신 빈 자루를 돌려주었다. 받은 집이 어느 부족인가를 가리지 않았다.",
+      "en": "Churgan returned empty sacks. They did not separate the households by clan."
+    }
+  }
+}

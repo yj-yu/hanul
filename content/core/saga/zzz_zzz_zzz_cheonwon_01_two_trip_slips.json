@@ -1,0 +1,43 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_cheonwon_01_two_trip_slips",
+  "scope": "court",
+  "act": 3,
+  "chain": "core:chain/regency",
+  "cultures": [
+    "core:culture/cheonwon"
+  ],
+  "names": {
+    "ko": "도장이 두 번 찍힌 종이",
+    "en": "The Slip Stamped Twice"
+  },
+  "text": {
+    "ko": "북관에서 온 서기가 장부 한 장을 두 개로 오렸다. 같은 수레가 돌아오는 길에 앓는 사람을 태운 것이 처음에 올 때의 곡식과 다른 물건이었다고 했다. 어린 황제는 어떤 사람을 장터에 들였다가 다시 보내고 싶지 않아서 세를 걷었느냐고 물었다. 서기는 돈을 내면 안으로 넣어 달라는 부탁까지는 들었지만, 왜 다시 돌아갔는지는 보지 못했다고 했다.\n\n목수는 제때 은을 받아 창고 문을 고쳤다. 새 문에 첫 하루치 세를 언제 냈는지는 적을 수 있었지만, 장터가 닫힌 뒤 돌아가던 사람의 이름은 어느 줄에도 없었다.",
+    "en": "A clerk from Bukgwan cuts a ledger leaf in two. On the way back the cart carried a sick person, he says, which counted as something other than the grain it carried in. The young emperor asks whether they collected the toll because they did not want someone to leave after letting them in. The clerk heard someone ask to go through after paying. He did not see why the cart turned back.\n\nThe carpenter receives the money on time and repairs the storehouse door. They can record which day paid for that door. There is no line with the name of the person riding away after the market shut."
+  },
+  "when": {
+    "holds": [
+      "core:region/taegyeong",
+      "core:region/bukgwan"
+    ],
+    "underRegency": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/rg1_first_command",
+        "days": 18
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/rg1_first_command",
+        "option": 1
+      }
+    ]
+  },
+  "annalsEcho": {
+    "beat": "core:saga/rg1_first_command",
+    "text": {
+      "ko": "북관은 장터세를 유지해 창고 문을 고쳤다. 곡식 수레가 사람을 태우고 나갈 때도 같은 세를 다시 냈다는 기록이 남았다.",
+      "en": "Bukgwan kept its toll and repaired the storehouse door. The record shows a grain cart paying again on the way out when it was carrying a person."
+    }
+  }
+}

@@ -6,7 +6,6 @@
   "resolution": "1k",
   "credits": 21,
   "jobs": {
-    "amanagi": "672910a0-7392-4e20-a9a2-6f1000e9c681",
     "barga_clans": "efd14b37-2749-430e-ae6e-593667d60870",
     "black_sails": "1f32aa94-6542-455d-b579-31e4242d2426",
     "byeotnuri": "7394ac65-5ed8-4cba-a008-d139d08d1238",
@@ -27,5 +26,14 @@
     "solbaram_greatwood": "5850eec9-f8a6-435f-897d-e4814b269444",
     "untamed": "c19a0b59-2797-44ff-b2c8-9649c1c8997d",
     "yeoubi_markets": "360ae70f-05a2-41eb-a634-48a85d62dbee"
+  },
+  "source_overrides": {
+    "amanagi": {
+      "generated": "2026-12-04",
+      "service": "Built-in ImageGen",
+      "purpose": "Dressed granite, courtyard cobbles, packed gravel and coastal turf",
+      "source_png_sha256": "bed591b965153a325c57c3967681ecd433f5d312fba4e6b37f38ff6a7dabf47c",
+      "source_webp_sha256": "a56f94c1b89a30f81cba5a5419054e69ce87c833d5762ae0d0d268f3d414252e"
+    }
   }
 }

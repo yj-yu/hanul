@@ -70,7 +70,11 @@ public sealed record GeneralStats
     }
 }
 
-public sealed record GeneralSetup(int Side, int PlayerId, FixVec2 Position, Fix64 Facing, GeneralStats? Stats = null);
+public sealed record GeneralSetup(int Side, int PlayerId, FixVec2 Position, Fix64 Facing, GeneralStats? Stats = null)
+{
+    public int FieldCorps { get; init; }
+    public int LeadSquadId { get; init; } = -1;
+}
 
 /// <summary>
 /// One tick of player input for a general. The client sends one per tick; the server schedules it for the
@@ -89,6 +93,19 @@ public sealed record GeneralInputCommand : SimCommand
     public GeneralButtons Buttons { get; init; }
 }
 
+public enum GeneralAbilityBlocker
+{
+    Unavailable,
+    None,
+    Cooldown,
+    Stamina,
+}
+
+public readonly record struct GeneralAbilityStatus(GeneralAbilityBlocker Blocker, int CooldownTicks, int StaminaCost)
+{
+    public bool Ready => Blocker == GeneralAbilityBlocker.None;
+}
+
 /// <summary>
 /// The player's avatar on the battlefield: moves freely, swings at everything in a cone, blocks, dashes,
 /// steadies nearby squads by presence and shakes them when it falls.
@@ -102,6 +119,8 @@ public sealed class General
     public int PlayerId { get; init; }
 
     public GeneralStats Stats { get; init; } = GeneralStats.Default;
+    public int FieldCorps { get; internal set; }
+    public int LeadSquadId { get; internal set; } = -1;
 
     public FixVec2 Position { get; set; }
 
@@ -158,6 +177,31 @@ public sealed class General
     public bool InDuel => DuelWith >= 0;
 
     public const int MaxSkills = GeneralArchetype.MaxSkills;
+    private BattleAbilityImpact?[]? _abilityImpacts;
+
+    /// <summary>The last result for rally (slot zero) or a culture technique, if this world observed its execution.</summary>
+    public BattleAbilityImpact? AbilityImpactAt(int slot) =>
+        (uint)slot <= MaxSkills ? _abilityImpacts?[slot] : null;
+
+    internal BattleAbilityImpact RecordAbility(int tick, int slot, GeneralSkill? skill = null)
+    {
+        var impact = new BattleAbilityImpact(tick, skill);
+        (_abilityImpacts ??= new BattleAbilityImpact?[MaxSkills + 1])[slot] = impact;
+        return impact;
+    }
+    public const int RallyStaminaCost = 30;
+
+    public GeneralAbilityStatus RallyStatus => AbilityStatus(RallyCooldown, RallyStaminaCost);
+
+    public GeneralAbilityStatus SkillStatus(int slot) =>
+        (uint)slot < (uint)Math.Min(Stats.Skills.Count, MaxSkills)
+            ? AbilityStatus(SkillCooldowns[slot], Stats.Skills[slot].Stamina) : default;
+
+    private GeneralAbilityStatus AbilityStatus(int cooldown, int cost) =>
+        new(!IsAlive ? GeneralAbilityBlocker.Unavailable
+            : cooldown > 0 ? GeneralAbilityBlocker.Cooldown
+            : Stamina < Fix64.FromInt(cost) ? GeneralAbilityBlocker.Stamina
+            : GeneralAbilityBlocker.None, cooldown, cost);
 
     public FixVec2 PendingMove { get; set; }
 

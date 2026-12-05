@@ -9,13 +9,16 @@ internal sealed partial class TownSpatialView
         render_mode specular_disabled;
         uniform vec4 paper : source_color;
         uniform float lit_share;
+        uniform bool horizontal_lattice;
         varying float schedule;
+        varying float pane_height;
 
         void vertex() {
             vec2 address = floor(MODEL_MATRIX[3].xz * 0.53);
             vec2 hash = fract(address * vec2(0.1031, 0.1137));
             hash += dot(hash, hash.yx + 33.33);
             schedule = fract(hash.x * hash.y);
+            pane_height = VERTEX.y;
         }
 
         void fragment() {
@@ -25,30 +28,45 @@ internal sealed partial class TownSpatialView
             vec3 outside = paper.rgb * (0.51 + grain * 0.14);
             ALBEDO = mix(outside, paper.rgb * grain, lit);
             EMISSION = paper.rgb * (0.14 + grain * 0.26) * lit;
+            if (horizontal_lattice) {
+                // Paint the two narrow rails into the paper. The upright mullions are solid wood.
+                float rail = abs(abs(pane_height) - 0.195);
+                float antialias = clamp(fwidth(pane_height) * 0.52, 0.011, 0.065);
+                float open = smoothstep(0.052 - antialias, 0.052 + antialias, rail);
+                ALBEDO *= mix(vec3(0.36, 0.23, 0.17), vec3(1.0), open);
+                EMISSION *= open;
+            }
             ROUGHNESS = 0.90;
         }
         """;
 
     private static readonly Color TownNightFloorTint = new("#5c6b83");
-    private ShaderMaterial? _windowPaper;
+    private readonly Dictionary<bool, ShaderMaterial> _windowPapers = new();
     private Color _windowTone = new("#d4a171");
     private int _windowShare;
 
-    private ShaderMaterial TownWindowPaper()
+    private static readonly Lazy<Shader> SharedWindowShader = new(() => new Shader { Code = WindowLightShader });
+
+    private ShaderMaterial TownWindowPaper(bool lattice)
     {
-        if (_windowPaper is null)
+        if (!_windowPapers.TryGetValue(lattice, out ShaderMaterial? material))
         {
-            _windowPaper = new ShaderMaterial { Shader = new Shader { Code = WindowLightShader } };
-            _windowPaper.SetShaderParameter("paper", _windowTone);
-            _windowPaper.SetShaderParameter("lit_share", _windowShare * 0.01f);
+            material = new ShaderMaterial { Shader = SharedWindowShader.Value };
+            material.SetShaderParameter("paper", _windowTone);
+            material.SetShaderParameter("lit_share", _windowShare * 0.01f);
+            material.SetShaderParameter("horizontal_lattice", lattice);
+            _windowPapers.Add(lattice, material);
         }
-        return _windowPaper;
+        return material;
     }
 
     private void SetWindowTone(Color lantern)
     {
         _windowTone = lantern.Lerp(new Color("#e5b781"), 0.48f);
-        _windowPaper?.SetShaderParameter("paper", _windowTone);
+        foreach (ShaderMaterial material in _windowPapers.Values)
+        {
+            material.SetShaderParameter("paper", _windowTone);
+        }
     }
 
     private void SetWindowHour(float hour)
@@ -59,6 +77,9 @@ internal sealed partial class TownSpatialView
             return;
         }
         _windowShare = share;
-        _windowPaper?.SetShaderParameter("lit_share", share * 0.01f);
+        foreach (ShaderMaterial material in _windowPapers.Values)
+        {
+            material.SetShaderParameter("lit_share", share * 0.01f);
+        }
     }
 }

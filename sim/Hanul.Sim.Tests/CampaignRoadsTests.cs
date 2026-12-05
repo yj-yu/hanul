@@ -109,6 +109,8 @@ public sealed class CampaignRoadsTests
         ulong starting = Hash(world);
         TidalDeparture forecast = Assert.IsType<TidalDeparture>(world.ForecastTidalDeparture(hero, way.B));
         Assert.Equal(world.RideTicks(hero, way.A, way.B), forecast.NowTicks);
+        Assert.Equal(forecast.NowTicks, world.EstimateRoadLegTicks(hero, way.A, way.B, world.Tick));
+        Assert.Equal(forecast.EbbRideTicks, world.EstimateRoadLegTicks(hero, way.A, way.B, world.Tick + forecast.EbbWaitTicks));
         Assert.False(forecast.FloodNow);
         Assert.Equal(starting, Hash(world));
 
@@ -128,7 +130,32 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
-    public void TheCliffPathTakesLongerAndAvoidsTheFloodWithoutChangingTheSaveFormat()
+    public void AProjectedOrdinaryLegDoesNotKeepAnExpiredGuide()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int _) = Hero(4, ContentId.Parse("core:scenario/five_continents"));
+        CampaignWorld world = simulation.World;
+        Way way = world.Ways.First(w => !world.IsSea(w.A) && !world.IsSea(w.B)
+            && !world.IsRoad(w.A, w.B) && !world.WildOf(w).Tidal
+            && world.RideTicks(hero, w.A, w.B) > 2 * CampaignWorld.TicksPerHour);
+        hero.Region = way.A;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.GuideUntil = world.Day + 1;
+        int expiry = explorer.GuideUntil * CampaignWorld.TicksPerDay;
+        int guided = world.RideTicks(hero, way.A, way.B);
+        ulong before = Hash(world);
+        Assert.Equal(guided, world.EstimateRoadLegTicks(hero, way.A, way.B, world.Tick));
+        int projected = Assert.IsType<int>(world.EstimateRoadLegTicks(hero, way.A, way.B, expiry));
+        Assert.Equal(before, Hash(world));
+
+        // Compare the projection against the same untouched world at the actual departure tick.
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, expiry);
+        Assert.False(explorer.Guided(world.Day));
+        Assert.Equal(world.RideTicks(hero, way.A, way.B), projected);
+        Assert.True(projected > guided);
+    }
+
+    [Fact]
+    public void TheCliffPathTakesLongerAvoidsTheFloodAndRemainsACliffDetourAfterReload()
     {
         ContentId scenario = ContentId.Parse("core:scenario/five_continents");
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(4, scenario);
@@ -168,11 +195,21 @@ public sealed class CampaignRoadsTests
             Tick = depart, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Region = way.B,
         };
         other.Advance(new SimCommand[] { cross });
+        Character shoreRider = other.CharacterById(hero.Id)!;
+        Assert.False(other.IsFollowingCliffDetour(shoreRider));
+        Assert.True(other.IsAfloat(shoreRider));
+        var ongoingShore = new SimWriter();
+        other.Save(ongoingShore);
+        CampaignWorld resumedShore = CampaignWorld.Create(setup);
+        resumedShore.Load(new SimReader(ongoingShore.WrittenMemory));
+        Assert.True(resumedShore.IsAfloat(resumedShore.CharacterById(hero.Id)!));
         Assert.Contains(other.Events, e => e.Kind == CampaignEventKind.WildDanger && e.CharacterA == hero.Id
             && e.Value == index && e.Amount == flood);
 
         Submit(simulation, cross with { CliffPath = true });
         Assert.Equal(way.B, hero.TravelTo);
+        Assert.True(world.IsFollowingCliffDetour(hero));
+        Assert.False(world.IsAfloat(hero));
         Assert.True(hero.ArriveTick >= depart + cliff.TravelTicks, "the quote gives the base ride before other hazards");
         Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.WildDanger && e.CharacterA == hero.Id
             && e.Value == index && e.Amount == flood);
@@ -183,7 +220,25 @@ public sealed class CampaignRoadsTests
         CampaignWorld resumed = CampaignWorld.Create(setup);
         resumed.Load(new SimReader(ongoing.ToArray()));
         Assert.Equal(Hash(world), Hash(resumed));
-        Assert.Equal(hero.ArriveTick, resumed.CharacterById(hero.Id)!.ArriveTick);
+        Character restored = resumed.CharacterById(hero.Id)!;
+        Assert.Equal(hero.ArriveTick, restored.ArriveTick);
+        Assert.True(resumed.IsFollowingCliffDetour(restored));
+        Assert.False(resumed.IsAfloat(restored));
+        resumed.Advance([new HaltOnWayCommand { Tick = resumed.Tick, PlayerId = cross.PlayerId, Sequence = sequence + 1, Halt = true }]);
+        Assert.Equal("cliff_detour", resumed.HuntObstacle(restored, index, 0));
+        Assert.Equal("cliff_detour", resumed.GatherObstacle(restored, index, 0));
+
+        resumed.Advance([new HaltOnWayCommand { Tick = resumed.Tick, PlayerId = cross.PlayerId, Sequence = sequence + 2, Halt = false }]);
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(resumed, restored.ArriveTick);
+        resumed.Advance(Array.Empty<SimCommand>());
+        Assert.False(resumed.IsFollowingCliffDetour(restored));
+        Assert.True(Assert.Single(resumed.RecentRoadLegs(restored.Id)).CliffPath);
+        var arrived = new SimWriter();
+        resumed.Save(arrived);
+        CampaignWorld archive = CampaignWorld.Create(setup);
+        archive.Load(new SimReader(arrived.WrittenMemory));
+        Assert.Equal(Hash(resumed), Hash(archive));
+        Assert.True(Assert.Single(archive.RecentRoadLegs(restored.Id)).CliffPath);
     }
 
     [Fact]

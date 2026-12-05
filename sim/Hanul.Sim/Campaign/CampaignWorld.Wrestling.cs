@@ -175,6 +175,10 @@ public sealed partial class CampaignWorld
 
         _events.Add(new CampaignEvent(Tick, won ? CampaignEventKind.WrestlingWon : CampaignEventKind.WrestlingLost, region, rounds, crowned ? 1 : 0, hero.Faction, hero.Id,
             Value: champion, Amount: won ? def.Prize : 0));
+        if (IsHero(hero.Id))
+        {
+            RecordStoryWrestling(hero, region, won);
+        }
         return won;
     }
 
