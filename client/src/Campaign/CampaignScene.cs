@@ -930,6 +930,7 @@ public partial class CampaignScene : Node2D
         }
 
         IReadOnlyList<CampaignEvent> fresh = _run.TakeFreshEvents();
+        FollowHandoverOnMap(_run, fresh);
         WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
         if (fresh.FirstOrDefault(e => e.Kind == CampaignEventKind.GeneralTechniqueLearned && e.CharacterA == _run.HeroId)
@@ -1784,6 +1785,41 @@ public partial class CampaignScene : Node2D
             default:
                 break;
         }
+    }
+
+    private void FollowHandoverOnMap(CampaignRun run, IReadOnlyList<CampaignEvent> fresh)
+    {
+        if (run.Autoplay || run.Hero is not { IsAlive: true } hero
+            || !fresh.Any(e => e.Kind == CampaignEventKind.StoryInherited && e.CharacterA == hero.Id))
+        {
+            return;
+        }
+
+        if (_townView is { Active: true } town)
+        {
+            town.Leave();
+        }
+        if (_fieldView is { Active: true } field)
+        {
+            field.Leave();
+        }
+
+        CloseRetirementReview();
+        _heroScreen?.Close();
+        _town?.Close();
+        _court?.Close();
+        _actionMenu?.Close();
+        _commandBar?.Close();
+        _peoplePanel?.Close();
+        _peoplePanel?.ResetActorView();
+        _explorePanel?.Close();
+        _monthPending = false;
+        _roadComparison = null;
+        CancelMarchWaypoint();
+        _selectedArmy = run.World.ArmyLedBy(hero.Id)?.Id ?? -1;
+        _followedArmy = -1;
+        LookAtRegion(run.World.LocationOf(hero));
+        _menu?.Toast(Loc.F("이제 {0}의 이야기를 이어간다.", hero.Shown()));
     }
 
     /// <summary>Stops the clock and shows the hero's screen; closing it leaves the map paused, Space lets time run again.</summary>

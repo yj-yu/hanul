@@ -5387,3 +5387,7 @@ Esc 닫기,Esc Close
 {0}의 이야기를 이어간다.,Continue the story as {0}.
 "넘기는 물자  은 {0}, 길양식 {1}끼","Supplies transferred: {0} silver, {1} road meals"
 "따라가는 길벗 {0}명, 남는 길벗 {1}명","{0} companions follow, {1} stay"
+이제 {0}의 이야기를 이어간다.,Now continuing as {0}.
+{0}에게서 이야기를 이어받았다.,Took up the story from {0}.
+"맡은 일은 {0}, 목적지는 {1}이다.","Current assignment: {0}, destination {1}."
+{0}에게서 이어받은 이야기,Story inherited from {0}
