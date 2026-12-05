@@ -803,9 +803,14 @@ public partial class CityPanel : Panel
             return false;
         }
 
-        if (city.GuildOf(def) is null)
+        if (city.GuildOf(def) is not { } guild)
         {
             Notice(Loc.T("이 고을에는 아직 그 조합이 서지 않았다"));
+            return true;
+        }
+
+        if (action == (guild.Chartered ? GuildAction.Charter : GuildAction.Revoke))
+        {
             return true;
         }
 
@@ -822,7 +827,7 @@ public partial class CityPanel : Panel
 
     private bool HousesKey(InputEventKey key, CampaignWorld world)
     {
-        if (key.Keycode is not (Key.K or Key.L) || !Picked(out int id) || world.MerchantHouseById(id) is not MerchantHouse house)
+        if (key.Keycode is not (Key.K or Key.L) || !Picked(out int id) || world.MerchantHouseById(id) is not MerchantHouse house || house.Home != _region)
         {
             return false;
         }
@@ -837,25 +842,56 @@ public partial class CityPanel : Panel
             }
 
             _run!.CityHouse(_region, id, HouseAction.Seize);
-            Notice(Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.Units(house.Hoarded)));
+            Notice(Loc.F("{0}의 곡식 {1}을 거두어 장에 푼다", name, CityText.MaterialQuantity(house.Hoarded)));
             GameAudio.Play("bookFlip1", -8f, 100);
             return true;
         }
 
-        int wait = house.LastLevyDay + CampaignWorld.LevyDays - world.Day;
+        int wait = house.LevyWaitDays(world.Day);
         if (wait > 0)
         {
             Notice(Loc.F("{0}에서는 이번 철에 이미 거두었다 ({1}일 뒤에 다시)", name, wait));
             return true;
         }
 
+        if (house.LevyAmount == 0)
+        {
+            Notice(Loc.T("이 상단에는 부과할 만한 자본이 없습니다."));
+            return true;
+        }
+
         _run!.CityHouse(_region, id, HouseAction.Levy);
-        Notice(Loc.F("{0}에 은 {1}을 부과한다", name, CityText.Silver(house.Capital / 5)));
+        Notice(Loc.F("{0}에 은 {1}을 부과한다", name, HouseLevySilver(house)));
         GameAudio.Play("handleCoins1", -6f, 100);
         return true;
     }
 
     private static string HouseName(MerchantHouse house) => Loc.F("{0}씨 상단", house.Shown());
+
+    private static string HouseLevySilver(MerchantHouse house) => (house.LevyAmount / 100m).ToString("#,0.##");
+
+    private static string HouseActions(CampaignWorld world, int region, int row)
+    {
+        if (world.MerchantHouseById(row) is not { } house || house.Home != region)
+        {
+            return string.Empty;
+        }
+
+        string seize = house.Hoarded > 0 ? Loc.T("K 쌓은 곡식 거두기") : string.Empty;
+        string levy = house.LevyWaitDays(world.Day) == 0 && house.LevyAmount > 0 ? Loc.T("L 부과금 걷기") : string.Empty;
+        return seize.Length > 0 && levy.Length > 0 ? seize + PanelChrome.ActionSeparator + levy : seize + levy;
+    }
+
+    private static string GuildActions(City city, int row)
+    {
+        if (row < 0 || city.GuildOf(row) is not { } guild)
+        {
+            return string.Empty;
+        }
+
+        return (guild.Chartered ? Loc.T("X 특허 거두기") : Loc.T("Enter 특허 내주기"))
+            + PanelChrome.ActionSeparator + Loc.T("K 조합 해산");
+    }
 
     // ---------------------------------------------------------------- rows
 
@@ -973,6 +1009,7 @@ public partial class CityPanel : Panel
         {
             Page.Overview => Ledger(world, city),
             Page.Roads => RoadDetail(world, row),
+            Page.Houses when row < 0 && _filter!.Text.Length == 0 => Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
             _ => row < 0 ? string.Empty : Detail(world, city, row),
         };
         if (workNeed is { } need)
@@ -1020,12 +1057,11 @@ public partial class CityPanel : Panel
                 + BuildAction(world, city, row, governs) + Loc.T("구역은 고을이 커질수록 늘고, 공방은 구역 안 자리에 선다"),
             Page.Offices => office.Actions,
             Page.Policies => governs ? PolicyActions(world, city, row) : string.Empty,
-            Page.Houses => (governs ? Loc.T("K 쌓은 곡식 거두기  /  L 상단에 부과 (철마다 한 번)") + PanelChrome.ActionSeparator : string.Empty)
-                + Loc.T("상단은 상인이 많고 장사가 되는 고을에 스스로 선다"),
+            Page.Houses => governs ? HouseActions(world, _region, row) : string.Empty,
             Page.Roads => row >= 0 && governs && CanSetGate(world, row, world.Ways[row].Toll)
                 ? Loc.T("←→ 세율 고르기  /  Enter 시행") : string.Empty,
-            _ => (governs ? Loc.T("Enter 특허장  /  X 특허 거두기  /  K 해산") + PanelChrome.ActionSeparator : string.Empty)
-                + Loc.T("조합은 계층이 크고 공방이 많으면 스스로 선다"),
+            Page.Guilds => governs ? GuildActions(city, row) : string.Empty,
+            _ => string.Empty,
         }) + common;
         Lay();
         SetCityActions(footer);
@@ -1542,14 +1578,17 @@ public partial class CityPanel : Panel
                 string loan = house.LentTo >= 0
                     ? "\n" + Loc.F("{0}에 전쟁 빚 은 {1}을 빌려주었다 ({2}일째, {3}일이 지나면 떼인 것으로 친다)", _run!.FactionName(house.LentTo), CityText.Silver(house.Lent), world.Day - house.LentDay, CampaignWorld.LoanTermDays)
                     : string.Empty;
-                int levyDays = Math.Max(0, house.LastLevyDay + CampaignWorld.LevyDays - world.Day);
+                int levyDays = house.LevyWaitDays(world.Day);
                 string credit = Loc.F("새 전쟁 대출 한도, 상단 자본의 {0}%", world.LoanShareOf(house));
+                string levy = house.LevyAmount > 0 ? Loc.F("부과하면 은 {0}을 걷습니다.", HouseLevySilver(house))
+                    : Loc.T("이 상단에는 부과할 만한 자본이 없습니다.");
                 if (levyDays > 0)
                 {
                     credit += ", " + Loc.F("최근 부과금의 영향 {0}일 남음", levyDays);
+                    levy = Loc.F("부과금은 {0}일 뒤에 다시 걷을 수 있습니다.", levyDays);
                 }
 
-                return Loc.F("{0}: {1}일에 섰다, 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard) + loan
+                return levy + "\n" + Loc.F("{0}: {1}일에 섰다, 수레 {2}대가 고을 길에서 짐을 나르고 벌이를 나눈다{3}", HouseName(house), house.FoundedDay, house.Carts, hoard) + loan
                     + "\n" + credit
                     + "\n" + Loc.T("흉년에 곡식 값이 아직 덜 올랐으면 사 모으고, 값이 크게 뛰거나 풍년이 들거나 매점을 금하면 내다 판다.");
             }
@@ -1558,7 +1597,9 @@ public partial class CityPanel : Panel
             {
                 GuildDef def = world.GuildList[row];
                 string wants = def.Wants is { } p && world.PolicyIndexOf(p) is int pi && pi >= 0 ? Loc.F(", 바라는 시책: {0}", world.PolicyList[pi].Names.Local()) : string.Empty;
-                return (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("특허를 내리면: {0}{1}", CityText.Effects(world, def.Charter), wants);
+                string detail = (def.Description?.Local() ?? def.Names.Local()) + "\n" + Loc.F("특허를 내리면: {0}{1}", CityText.Effects(world, def.Charter), wants);
+                return detail + "\n" + (city.GuildOf(row) is null ? Loc.T("조합은 계층이 크고 공방이 많으면 스스로 선다")
+                    : Loc.T("해산하면 해당 계층의 민심이 떨어지고, 조합은 한 해 동안 다시 서지 못합니다."));
             }
 
             default:

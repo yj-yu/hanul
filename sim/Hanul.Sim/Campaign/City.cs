@@ -471,6 +471,10 @@ public sealed class MerchantHouse
     /// <summary>The last day the governor levied the house; once a season.</summary>
     public int LastLevyDay { get; set; } = int.MinValue / 2;
 
+    public long LevyAmount => Math.Max(0, Capital / 5);
+
+    public int LevyWaitDays(int day) => (int)Math.Clamp((long)LastLevyDay + CampaignWorld.LevyDays - day, 0, int.MaxValue);
+
     /// <summary>Thousandths of a unit held back in all.</summary>
     public long Hoarded
     {
