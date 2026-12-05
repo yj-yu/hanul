@@ -199,10 +199,12 @@ public partial class BattleRelief
         return 1f / Mathf.Max(0.006f, relativeDepth);
     }
 
-    internal bool GroundSpriteInView(Vector2 feet, float margin)
+    internal bool GroundSpriteInView(Vector2 feet, float margin) =>
+        ProjectedSpriteInView(ProjectGroundFoot(feet), margin);
+
+    internal bool ProjectedSpriteInView(Vector2 projected, float margin)
     {
-        float height = HeightAt(feet);
-        Vector2 at = ProjectGroundFoot(feet, height) - _projectionCentre;
+        Vector2 at = projected - _projectionCentre;
         Vector2 half = _visibleWorld.Size * 0.5f + Vector2.One * margin;
         return Mathf.Abs(_groundRight.Dot(at)) <= half.X && Mathf.Abs(_groundDepth.Dot(at)) <= half.Y;
     }
