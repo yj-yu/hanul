@@ -5649,3 +5649,5 @@ M 건설 장부로,M Back to construction
 입고 뒤에도 {0} 부족 예상,Still about {0} short after delivery
 입고 후 하루치 확보 예상,Delivery should cover a day's work
 "{0} 공사 자재, 하루에 {1} 필요, 재고 {2}, 부족 {3}","{0} for construction, {1} per day, {2} in stock, {3} short"
+앞서 내린 선택,Earlier Choices
+읽던 기록으로 돌아가기,Back to the Story
