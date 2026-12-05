@@ -1819,7 +1819,18 @@ public sealed partial class CampaignRun
             HouseEcho.Inheritance when details.Connection.Regard > 0 => Loc.F("{0} 집안에 입은 은혜를 기억해 {1}의 상속에 힘을 보탰다", PeopleText.Subject(a), b),
             HouseEcho.Inheritance => Loc.F("{0} 옛 원한을 들어 {1}의 상속에 반발했다", PeopleText.Subject(a), b),
             HouseEcho.Faith when details.Connection.Regard > 0 => Loc.F("{0} {1} 다른 신앙을 따르지만 집안 사이의 은혜를 기억해 서로의 예법을 받아들였다", PeopleText.With(a), PeopleText.Topic(b)),
-            _ => Loc.F("{0} {1}의 신앙을 두고 반발했다. 예전 집안의 원한까지 다시 불거졌다", PeopleText.Subject(a), b),
+            HouseEcho.Faith => Loc.F("{0} {1}의 신앙을 두고 반발했다. 예전 집안의 원한까지 다시 불거졌다", PeopleText.Subject(a), b),
+            HouseEcho.Pact => Loc.F("{0} {1} 두 집안이 어려울 때 서로 돕기로 서약했다", PeopleText.With(a), PeopleText.Subject(b)),
+            HouseEcho.PactRefused => Loc.F("{0} {1}의 가문 동맹 제안을 받아들이지 않았다", PeopleText.Subject(b), a),
+            HouseEcho.Repayment => Loc.F("{0} {1}에게 은 {2}푼을 건네 옛 은혜를 갚았다", PeopleText.Subject(a), b, details.Silver),
+            HouseEcho.Aid => Loc.F("{0} 집안끼리 맺은 서약을 지켜 {1}에게 은 {2}푼을 건넸다", PeopleText.Subject(a), b, details.Silver),
+            HouseEcho.AidDeferred => Loc.F("{0} 형편이 어려워 {1}에게 건넬 은을 마련하지 못했다", PeopleText.Subject(a), b),
+            HouseEcho.Reconciliation => Loc.F("{0} {1} 만나 두 집안이 물려받은 원한을 끝냈다", PeopleText.Subject(a), PeopleText.Object(b)),
+            HouseEcho.ReconciliationRefused => Loc.F("{0} 내민 손을 {1} 잡지 않았다. 두 집안의 원한은 남았다", PeopleText.Subject(a), PeopleText.Subject(b)),
+            HouseEcho.RetaliationWon => Loc.F("{0} 가문의 원한을 갚겠다며 맞선 결투에서 {1}에게 이겼다", PeopleText.Subject(a), b),
+            HouseEcho.RetaliationLost => Loc.F("{0} 가문의 원한을 걸고 결투에 나섰으나 {1}에게 졌다", PeopleText.Subject(a), b),
+            HouseEcho.Reproach => Loc.F("{0} 사람들이 보는 앞에서 원한을 꺼냈지만 {1} 결투를 거절했다", PeopleText.Subject(a), PeopleText.Topic(b)),
+            _ => throw new ArgumentOutOfRangeException(nameof(e)),
         };
 
         if (details.ReachedAChild)

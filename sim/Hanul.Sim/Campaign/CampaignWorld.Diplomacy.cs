@@ -218,6 +218,11 @@ public sealed partial class CampaignWorld
                 }
 
                 int score = OpinionOf(to, from) + (SharedEnemy(from, to) ? 25 : 0) + (Neighbours(from, to) ? -5 : 5) + offer.Silver / 50;
+                if (RulerOf(from) is { } proposer && RulerOf(to) is { } recipient && HousePactEndOf(proposer, recipient) > Day)
+                {
+                    score += 15;
+                }
+
                 return score >= AllianceScore;
             }
 
@@ -504,6 +509,10 @@ public sealed partial class CampaignWorld
     {
         ChangeOpinion(a, b, 25);
         ChangeOpinion(b, a, 25);
+        if (RulerOf(a) is { } first && RulerOf(b) is { } second)
+        {
+            RememberHouseDeed(first, second, 8);
+        }
     }
 
     /// <summary>The prisoner goes home a courtier, or to the road if their court holds nothing.</summary>
@@ -625,6 +634,11 @@ public sealed partial class CampaignWorld
                 _factions[f].Silver -= silver;
                 _factions[t].Silver += silver;
                 ChangeOpinion(t, f, Math.Min(30, silver / 10));
+                if (silver >= 100 && !AtWar(f, t) && RulerOf(f) is { } giver && RulerOf(t) is { } recipient)
+                {
+                    RememberHouseDeed(giver, recipient, 8);
+                }
+
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GiftSent, CapitalOf(f), -1, -1, f, -1, -1, -1, t, silver));
                 AgainstNature(RulerOf(f), NatureAct.Gift);
                 break;

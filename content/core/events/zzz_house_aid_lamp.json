@@ -1,0 +1,55 @@
+{
+  "id": "core:event/zzz_house_aid_lamp",
+  "names": {
+    "ko": "늦은 밤의 등불",
+    "en": "A Lamp at a Late Hour"
+  },
+  "text": {
+    "ko": "문 앞의 등불 아래 {other:이} 서 있다. 다른 집에 갔다면 사정을 묻기 전에 용건부터 말하라고 했을 것이다. 이 집안에는 서로 어려울 때 먼저 문을 열기로 한 약속이 있다.",
+    "en": "{other} stands under the light at your door. At another house they might have been asked to state their business before being let in. Your households promised to open the door first."
+  },
+  "subject": "anyone",
+  "other": "house_aid",
+  "art": "hall",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "들어오라고 하고, 살림에 보탤 은을 챙겨 준다",
+        "en": "Invite them inside and put silver toward their household"
+      },
+      "effects": [
+        {
+          "kind": "house_aid",
+          "amount": 14
+        }
+      ],
+      "traits": {
+        "kind": 5,
+        "loyal": 4
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 9
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오늘은 아무 약속도 하지 않는다",
+        "en": "Make no promise today"
+      },
+      "traits": {
+        "greedy": 3,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

@@ -756,6 +756,7 @@ public sealed partial class CampaignWorld : SimWorld
         WriteAspirationHash(hasher);
         HashRegencies(hasher);
         HashHouseConnections(hasher);
+        HashHouseSettlements(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -898,6 +899,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveSagaSubjects(writer);
         SaveRegencies(writer);
         SaveHouseConnections(writer);
+        SaveHouseSettlements(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1051,6 +1053,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadSagaSubjects(reader);
         LoadRegencies(reader);
         LoadHouseConnections(reader);
+        LoadHouseSettlements(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -2070,6 +2073,7 @@ public sealed partial class CampaignWorld : SimWorld
         NemesisDaily();
         OathsDaily();
         IntrigueDaily(Day);
+        HouseMattersDaily();
         StratagemsDaily();
         FaithDaily();
         CultureDaily();

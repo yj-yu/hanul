@@ -5185,3 +5185,21 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 {0} {1} 다른 신앙을 따르지만 집안 사이의 은혜를 기억해 서로의 예법을 받아들였다,"Though {0} and {1} follow different faiths, an old favor made room for both rites."
 {0} {1}의 신앙을 두고 반발했다. 예전 집안의 원한까지 다시 불거졌다,"{0} objected to {1}'s faith, reopening an old feud between their houses."
 이야기의 시작은 {0} {1} 사이에 있었다.,It began with {0} and {1}.
+{0} {1} 두 집안이 어려울 때 서로 돕기로 서약했다,{0} and {1} swore their houses would stand by one another in hardship.
+{0} {1}의 가문 동맹 제안을 받아들이지 않았다,{0} declined the offer of a house pact from {1}.
+{0} {1}에게 은 {2}푼을 건네 옛 은혜를 갚았다,{0} gave {1} {2} silver in repayment of an old favor.
+{0} 집안끼리 맺은 서약을 지켜 {1}에게 은 {2}푼을 건넸다,"Keeping the pact between their houses, {0} gave {1} {2} silver."
+{0} 형편이 어려워 {1}에게 건넬 은을 마련하지 못했다,{0} could not spare any silver for {1}.
+{0} {1} 만나 두 집안이 물려받은 원한을 끝냈다,{0} met with {1} and ended the feud their houses had inherited.
+{0} 내민 손을 {1} 잡지 않았다. 두 집안의 원한은 남았다,{1} did not take the hand {0} offered. The feud remains.
+{0} 가문의 원한을 갚겠다며 맞선 결투에서 {1}에게 이겼다,"{0} won a duel against {1}, seeking to avenge their house."
+{0} 가문의 원한을 걸고 결투에 나섰으나 {1}에게 졌다,{0} fought over their house’s grievance and lost to {1}.
+{0} 사람들이 보는 앞에서 원한을 꺼냈지만 {1} 결투를 거절했다,"{0} raised the feud in public, but {1} declined the duel."
+성사되면 4년 동안 서로 돕는다,"If accepted, the houses pledge aid for four years"
+보낼 은은 최대 {0}푼,Send up to {0} silver
+서로 동의하면 가문의 원한이 끝난다,"If both agree, end the family feud"
+상대가 받아들이면 공개 결투를 치른다,"If accepted, fight a public duel"
+"가문 동맹 {0}, {1}일 남음","Pact with {0}, {1} days left"
+{0} 가문에 입은 은혜,Favor between your house and {0}
+{0} 가문과 맺힌 원한,Feud with {0}
+가문 사건,House event

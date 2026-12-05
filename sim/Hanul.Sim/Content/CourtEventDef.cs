@@ -81,6 +81,12 @@ public enum CourtEffectKind : byte
 
     /// <summary>Receive up to this much silver from the named person's purse.</summary>
     ReceiveOtherSilver,
+
+    HousePact,
+    HouseRepayment,
+    HouseAid,
+    HouseReconciliation,
+    HouseRetaliation,
 }
 
 /// <summary>

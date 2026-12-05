@@ -8,14 +8,17 @@ namespace Hanul.Sim.Campaign;
 /// <summary>A remembered deed between households. A child can carry a tie through either parent.</summary>
 public readonly record struct HouseConnection(int HouseA, int HouseB, int WitnessA, int WitnessB, int Day, int Regard)
 {
-    public bool ReachedAChild(Character a, Character b) =>
-        a.Father == WitnessA || a.Mother == WitnessA || a.Father == WitnessB || a.Mother == WitnessB
-        || b.Father == WitnessA || b.Mother == WitnessA || b.Father == WitnessB || b.Mother == WitnessB;
+    public bool IsParentOf(Character person) =>
+        person.Father == WitnessA || person.Mother == WitnessA || person.Father == WitnessB || person.Mother == WitnessB;
 }
 
-public enum HouseEcho : byte { Marriage, MarriageRefused, Inheritance, Faith }
+public enum HouseEcho : byte
+{
+    Marriage, MarriageRefused, Inheritance, Faith, Pact, PactRefused, Repayment, Aid, AidDeferred,
+    Reconciliation, ReconciliationRefused, RetaliationWon, RetaliationLost, Reproach,
+}
 
-public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild);
+public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild, int Silver = 0);
 
 public sealed partial class CampaignWorld
 {
@@ -103,12 +106,23 @@ public sealed partial class CampaignWorld
         var pair = HousePair(a.House, b.House);
         bool recorded = _houseConnections.TryGetValue(pair, out HouseConnection prior);
         int before = recorded ? HouseRegard(prior) : 0;
+        HouseSettlement settlement = _houseSettlements.GetValueOrDefault(pair);
+        if (!recorded && regard is < 0 and > -14 && settlement.PactUntil == 0
+            && settlement.Pending == -1 && Day < settlement.ReviewDay)
+        {
+            return;
+        }
         if (recorded && Math.Sign(before) == Math.Sign(regard) && Day - prior.Day < Math.Max(1, DaysPerYear / 8))
         {
             return;
         }
 
         int after = Math.Clamp(before + regard, -HouseConnectionLimit, HouseConnectionLimit);
+        if (after <= 0 && settlement.PactUntil > Day)
+        {
+            _houseSettlements[pair] = settlement with { PactUntil = 0 };
+        }
+
         if (after == 0)
         {
             _houseConnections.Remove(pair);
@@ -209,10 +223,12 @@ public sealed partial class CampaignWorld
         return accommodation;
     }
 
-    private void NoteHouseEcho(Character person, Character other, HouseConnection tie, HouseEcho echo, int region)
+    private void NoteHouseEcho(Character person, Character other, HouseConnection tie, HouseEcho echo, int region, int silver = 0)
     {
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.HouseTieEchoed, region, -1, -1,
-            person.Faction, person.Id, other.Id, HouseEcho: new HouseEchoDetails(echo, tie, tie.ReachedAChild(person, other))));
+            person.Faction, person.Id, other.Id,
+            HouseEcho: new HouseEchoDetails(echo, tie,
+                DescendedFromHouseWitness(person, tie) || DescendedFromHouseWitness(other, tie), silver)));
     }
 
     private void HashHouseConnections(StateHasher hasher)
