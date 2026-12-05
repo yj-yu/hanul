@@ -67,6 +67,13 @@ public sealed partial class CampaignRun
     public string SagaVisitText(SagaVisit visit)
     {
         string destination = RegionName(visit.Region);
+        if (visit.Wrestling)
+        {
+            return World.Day == visit.EarliestDay
+                ? Loc.F("오늘 {0} 씨름판에서 겨룬다.", destination)
+                : Loc.F("{0}, {1} 장날 씨름판에서 겨룬다.", SagaVisitDate(visit.EarliestDay), destination);
+        }
+
         if (visit.Activity is { } activity && World.Content.TryGetActivity(activity, out var work) && work is not null)
         {
             string task = World.Day < visit.EarliestDay
@@ -85,6 +92,13 @@ public sealed partial class CampaignRun
             return tide == "low"
                 ? Loc.F("{0}에서 썰물에 해안을 탐색한다.", destination)
                 : Loc.F("{0}에서 밀물에 해안을 탐색한다.", destination);
+        }
+
+        if (visit.DepartAtNight)
+        {
+            string directions = Loc.F("{0}에서 {1}로 곧장 간다. 출발은 {2:00}:00부터 {3:00}:00 전까지.",
+                RegionName(visit.FromRegion), destination, CampaignWorld.NightBegins, CampaignWorld.NightEnds);
+            return World.Day < visit.EarliestDay ? Loc.F("{0}부터, {1}", SagaVisitDate(visit.EarliestDay), directions) : directions;
         }
 
         string? sea = visit.ViaRegion >= 0 ? PeopleText.Object(RegionName(visit.ViaRegion)) : null;

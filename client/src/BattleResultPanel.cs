@@ -1,5 +1,5 @@
-using System.Text;
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
@@ -15,7 +15,8 @@ namespace Hanul.Client;
 public partial class BattleResultPanel : CanvasLayer
 {
     private const int Width = 456;
-    private const int Height = 250;
+    private const int Height = 278;
+    private const int CardTop = 104;
     private const int Portrait = 64;
     private const int SideWidth = 206;
     private const int SiegeSummaryHeight = 28;
@@ -27,23 +28,39 @@ public partial class BattleResultPanel : CanvasLayer
     private ColorRect? _footerDivider;
     private HBoxContainer? _footer;
     private Panel? _panel;
-    private Button? _tacticsButton;
-    private bool _showTactics;
+    private enum Page { Summary, Squads, Tactics }
+    private Page _page;
+    private HBoxContainer? _tabs;
     private bool _isSiege;
-    private HFlowContainer? _squads;
     private readonly List<Panel> _sideCards = new(2);
     private readonly List<Control> _tacticsCards = new(2);
+    private readonly List<Control> _squadCards = new(2);
     private readonly Label?[] _sideTitles = new Label?[2];
     private readonly Label?[] _sideBodies = new Label?[2];
     private readonly List<Control> _portraits = new();
     private ColorRect? _dim;
+
+    private readonly record struct Losses(int Fielded, int InFormation, int Routing, int Fled)
+    {
+        public int Survivors => InFormation + Routing + Fled;
+        public int Fallen => Fielded - Survivors;
+
+        public Losses Add(Losses other) => new(Fielded + other.Fielded, InFormation + other.InFormation,
+            Routing + other.Routing, Fled + other.Fled);
+
+        public static Losses Of(Squad squad)
+        {
+            int routing = squad.State == SquadState.Routing ? squad.Alive : 0;
+            return new Losses(squad.SoldierCount, squad.Alive - routing, routing, squad.Fled);
+        }
+    }
 
     public override void _Ready()
     {
         Layer = 10;
         Visible = false;
 
-        _dim = new ColorRect { Color = new Color(UiPalette.Void, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _dim = new ColorRect { Color = new Color(UiPalette.Void, 0.6f), MouseFilter = Control.MouseFilterEnum.Stop };
         _dim.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_dim);
 
@@ -64,28 +81,32 @@ public partial class BattleResultPanel : CanvasLayer
         _subtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _panel.AddChild(_subtitle);
 
+        _tabs = PanelChrome.TabStrip(new[] { Loc.T("전과 요약"), Loc.T("편대별 피해"), Loc.T("전술 기록") },
+            Width - 12, 81, page => ShowPage((Page)page));
+        _panel.AddChild(_tabs);
+        var tabKey = Widgets.Text("Tab", TextStyle.Muted, new Vector2(Width - 48, 86),
+            new Vector2(36, 12), UiPalette.CreamLo, HorizontalAlignment.Right);
+        _panel.AddChild(tabKey);
+
         for (int side = 0; side < 2; side++)
         {
             float x = side == 0 ? 12 : Width - 12 - SideWidth;
-            Panel card = Widgets.Panel("card", new Vector2(x, 80), new Vector2(SideWidth, 82));
+            Panel card = Widgets.Panel("card", new Vector2(x, CardTop), new Vector2(SideWidth, 92));
             _panel.AddChild(card);
             _sideCards.Add(card);
             _sideTitles[side] = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(8, 4), new Vector2(SideWidth - 16, 14));
             card.AddChild(_sideTitles[side]);
-            _sideBodies[side] = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 20), new Vector2(SideWidth - 16, 60));
+            _sideBodies[side] = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 20), new Vector2(SideWidth - 16, 68));
+            _sideBodies[side]!.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             card.AddChild(_sideBodies[side]);
         }
 
-        _siegeSummary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, 166),
+        _siegeSummary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, 204),
             new Vector2(Width - 32, SiegeSummaryHeight), UiPalette.GoldHi, HorizontalAlignment.Center);
         _siegeSummary.Name = "SiegeSummary";
+        _siegeSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _siegeSummary.Hide();
         _panel.AddChild(_siegeSummary);
-
-        _squads = new HFlowContainer { Position = new Vector2(12, 170), Size = new Vector2(Width - 24, 40), MouseFilter = Control.MouseFilterEnum.Ignore };
-        _squads.AddThemeConstantOverride("h_separation", 4);
-        _squads.AddThemeConstantOverride("v_separation", 3);
-        _panel.AddChild(_squads);
 
         _footerDivider = new ColorRect { Position = new Vector2(10, Height - 28), Size = new Vector2(Width - 20, 1),
             Color = new Color(UiPalette.Line, 0.6f), MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -95,41 +116,113 @@ public partial class BattleResultPanel : CanvasLayer
         _panel.AddChild(_footer);
     }
 
-    private void ShowTactics(bool show)
+    private void ShowPage(Page page)
     {
-        _showTactics = show;
-        foreach (Panel card in _sideCards)
-        {
-            card.Visible = !show;
-        }
-        foreach (Control card in _tacticsCards)
-        {
-            card.Visible = show;
-        }
-        _squads!.Visible = !show;
-        _siegeSummary!.Visible = !show && _isSiege;
-        _tacticsButton!.Text = show ? Loc.T("전과 요약") : Loc.T("전술 기록");
+        _page = page;
+        PanelChrome.PaintTabs(_tabs!, (int)page);
+        foreach (Control card in _sideCards) card.Visible = page == Page.Summary;
+        foreach (Control card in _squadCards) card.Visible = page == Page.Squads;
+        foreach (Control card in _tacticsCards) card.Visible = page == Page.Tactics;
+        _siegeSummary!.Visible = page == Page.Summary && _isSiege;
     }
 
-    private Control CreateTacticsCard(BattleWorld world, int side, Color accent)
+    internal bool HandleKey(InputEventKey key)
+    {
+        switch (key.Keycode)
+        {
+            case Key.Tab:
+                ShowPage((Page)(((int)_page + (key.ShiftPressed ? 2 : 1)) % 3));
+                return true;
+            case Key.Escape when _page != Page.Summary:
+                ShowPage(Page.Summary);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private Panel CreateDetailCard(int side, Color accent, string caption, out VBoxContainer rows)
     {
         float x = side == 0 ? 12 : Width - 12 - SideWidth;
-        int height = Height - 116 + (_isSiege ? SiegeSummaryHeight : 0);
-        Panel card = Widgets.Panel("card", new Vector2(x, 80), new Vector2(SideWidth, height));
+        int height = Height - CardTop - 34 + (_isSiege ? SiegeSummaryHeight : 0);
+        Panel card = Widgets.Panel("card", new Vector2(x, CardTop), new Vector2(SideWidth, height));
         card.AddChild(Widgets.Text(_sideTitles[side]!.Text, TextStyle.Heading, new Vector2(8, 4),
             new Vector2(SideWidth - 16, 14), accent));
-        card.AddChild(Widgets.Text(Loc.T("측후면 피격과 포위"), TextStyle.Small,
-            new Vector2(8, 21), new Vector2(SideWidth - 16, 11), UiPalette.CreamLo));
+        card.AddChild(Widgets.Text(caption, TextStyle.Small, new Vector2(8, 21),
+            new Vector2(SideWidth - 16, 12), UiPalette.CreamLo));
         var scroll = new ScrollContainer
         {
-            Position = new Vector2(8, 35),
-            Size = new Vector2(SideWidth - 16, height - 40),
+            Position = new Vector2(8, 36),
+            Size = new Vector2(SideWidth - 16, height - 42),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
-        var rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        rows.AddThemeConstantOverride("separation", 2);
-        scroll.AddChild(rows);
+        Widgets.StyleVerticalScroll(scroll);
+        rows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        rows.AddThemeConstantOverride("separation", 4);
+        var gutter = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        gutter.AddThemeConstantOverride("margin_right", Widgets.VerticalScrollbarWidth + 2);
+        gutter.AddChild(rows);
+        scroll.AddChild(gutter);
         card.AddChild(scroll);
+        return card;
+    }
+
+    private Control CreateSquadCard(BattleWorld world, int side, Color accent)
+    {
+        Panel card = CreateDetailCard(side, accent, Loc.T("전사자가 많은 편대부터"), out VBoxContainer rows);
+        var squads = world.Squads.Where(squad => squad.Side == side)
+            .Select(squad => (Unit: squad, Losses: Losses.Of(squad)))
+            .OrderByDescending(entry => entry.Losses.Fallen)
+            .ThenByDescending(entry => entry.Losses.Routing + entry.Losses.Fled)
+            .ThenBy(entry => entry.Unit.Id);
+        foreach (var (squad, losses) in squads)
+        {
+            var row = new VBoxContainer();
+            row.AddThemeConstantOverride("separation", 0);
+            var heading = new HBoxContainer();
+            Label name = Widgets.Text($"#{squad.Id + 1}, {Loc.Of(world.UnitTypeOf(squad).Names)}",
+                TextStyle.Small, Vector2.Zero, color: accent);
+            name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            name.ClipText = true;
+            name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            name.MouseFilter = Control.MouseFilterEnum.Pass;
+            name.TooltipText = name.Text;
+            heading.AddChild(name);
+            heading.AddChild(Widgets.Text(StateName(squad), TextStyle.Small, Vector2.Zero,
+                color: UiPalette.CreamLo));
+            row.AddChild(heading);
+            Color lossesColor = losses.Fallen > 0 ? UiPalette.Vermilion.Lightened(0.22f) : UiPalette.Cream;
+            row.AddChild(Widgets.Text(LossLine(losses), TextStyle.Small, Vector2.Zero, color: lossesColor));
+            if (losses.Fled > 0 || losses.Routing > 0)
+            {
+                row.AddChild(Widgets.Text(Loc.F("패주 중 {0}, 전장 이탈 {1}", losses.Routing, losses.Fled),
+                    TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
+            }
+            rows.AddChild(row);
+        }
+        return card;
+    }
+
+    private Control CreateTacticsCard(BattleWorld world, int side, Color accent, BattleReport report)
+    {
+        Panel card = CreateDetailCard(side, accent, Loc.T("계책과 피격 기록"), out VBoxContainer rows);
+        string stratagems = report.Stratagems.Count == 0
+            ? Loc.T("쓴 계책 없음")
+            : string.Join(", ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
+        Label note = Widgets.Text(stratagems, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+        note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(note);
+        General[] generals = world.Generals.Where(general => general.Side == side).ToArray();
+        if (generals.Length > 0)
+        {
+            Label deeds = Widgets.Text(Loc.F("장수와 부관, 직접 격파 {0}, 집결 {1}, 무예 {2}",
+                generals.Sum(g => g.Kills), generals.Sum(g => g.RallyShouts), generals.Sum(g => g.SkillCasts)),
+                TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            deeds.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            rows.AddChild(deeds);
+        }
+        rows.AddChild(new HSeparator());
+        rows.AddChild(Widgets.Text(Loc.T("측후면 피격과 포위"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
 
         Squad[] exposed = world.Squads
             .Where(squad => squad.Side == side && (squad.FlankHits > 0 || squad.RearHits > 0 || squad.TimesEncircled > 0))
@@ -164,7 +257,6 @@ public partial class BattleResultPanel : CanvasLayer
         int extra = world.IsSiege ? SiegeSummaryHeight : 0;
         _panel!.Position = new Vector2((640 - Width) / 2f, (360 - Height - extra) / 2f);
         _panel.Size = new Vector2(Width, Height + extra);
-        _squads!.Position = new Vector2(12, 170 + extra);
         _footerDivider!.Position = new Vector2(10, Height + extra - 28);
         _footer!.Position = new Vector2(12, Height + extra - 25);
         _siegeSummary!.Visible = world.IsSiege;
@@ -209,12 +301,13 @@ public partial class BattleResultPanel : CanvasLayer
         ArgumentNullException.ThrowIfNull(sideCulture);
         _isSiege = world.IsSiege;
         PresentSiegeSummary(world);
-        foreach (Control old in _tacticsCards)
+        foreach (Control old in _tacticsCards.Concat(_squadCards))
         {
-            old.Hide();
+            _panel!.RemoveChild(old);
             old.QueueFree();
         }
         _tacticsCards.Clear();
+        _squadCards.Clear();
 
         string NameOf(int side) => sideCulture.TryGetValue(side, out ContentId id) ? Loc.Of(content.GetCulture(id).Names) : Loc.F("{0}편", side);
 
@@ -232,10 +325,7 @@ public partial class BattleResultPanel : CanvasLayer
         string keeper = draw ? Loc.T("어느 쪽도 전장을 지키지 못했다") : Loc.F("{0} 전장을 지켰다", Campaign.PeopleText.Subject(NameOf(world.Winner)));
         int reportSide = localSide >= 0 ? localSide : System.Math.Max(0, world.Winner == 2 ? 0 : world.Winner);
         BattleReport report = BattleReport.For(world, reportSide);
-        string stratagems = report.Stratagems.Count == 0
-            ? Loc.T("쓴 계책 없음")
-            : Loc.T("계책:") + " " + string.Join(", ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
-        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초, 재집결 {2}회", seconds / 60, seconds % 60, rallies) + "\n" + stratagems;
+        _subtitle!.Text = keeper + "\n" + Loc.F("전투 {0}분 {1}초, 재집결 {2}회", seconds / 60, seconds % 60, rallies);
         _grade!.Text = report.Grade.ToString();
         _grade.AddThemeColorOverride("font_color", report.Grade switch
         {
@@ -273,89 +363,29 @@ public partial class BattleResultPanel : CanvasLayer
 
         for (int side = 0; side < 2; side++)
         {
-            int total = 0;
-            int alive = 0;
-            int routing = 0;
-            int fled = 0;
-            int veterans = 0;
-            int seasoned = 0;
-            foreach (Squad squad in world.Squads)
-            {
-                if (squad.Side != side)
-                {
-                    continue;
-                }
-
-                total += squad.SoldierCount;
-                alive += squad.Alive;
-                fled += squad.Fled;
-                veterans += squad.Veterans;
-                seasoned += Math.Max(0, squad.Survivors - squad.Veterans);
-                if (squad.State == SquadState.Routing)
-                {
-                    routing += squad.Alive;
-                }
-            }
-
-            int kills = 0;
-            int shouts = 0;
-            int casts = 0;
-            var generals = new StringBuilder();
-            foreach (General general in world.Generals)
-            {
-                if (general.Side != side)
-                {
-                    continue;
-                }
-
-                kills += general.Kills;
-                shouts += general.RallyShouts;
-                casts += general.SkillCasts;
-                generals.Append(general.IsAlive ? Loc.T("건재") : Loc.T("전사")).Append(' ');
-            }
-
+            (Losses losses, int veterans) = SideLosses(world, side);
             Color accent = sideCulture.TryGetValue(side, out ContentId cid) ? new Color(content.GetCulture(cid).Palette.Accent1) : UiPalette.Cream;
-            _sideTitles[side]!.Text = NameOf(side) + (side == localSide ? Loc.T(" (나)") : string.Empty);
+            _sideTitles[side]!.Text = localSide < 0 ? NameOf(side)
+                : side == localSide ? Loc.F("{0} (아군)", NameOf(side)) : Loc.F("{0} (적군)", NameOf(side));
             Color heading = accent.Lerp(UiPalette.Cream, 0.35f);
             _sideTitles[side]!.AddThemeColorOverride("font_color", heading);
-            _sideBodies[side]!.Text =
-                Loc.F("생존 {0}/{1}, 전사 {2}", alive + fled, total, total - alive - fled) + "\n"
-                + Loc.F("탈출 {0}, 패주 중 {1}", fled, routing) + "\n"
-                + Loc.F("장군 {0}, 직접 처치 {1}", generals.Length > 0 ? generals.ToString().TrimEnd() : Loc.T("없음"), kills) + "\n"
-                + Loc.F("집결 외침 {0}, 문화 기술 {1}", shouts, casts) + "\n"
-                + Loc.F("노련병 {0}명으로 싸워 {1}명이 새로 노련해졌다", veterans, seasoned);
-            Control tactics = CreateTacticsCard(world, side, heading);
+            Label body = _sideBodies[side]!;
+            body.Text = string.Join("\n", LossLine(losses),
+                Loc.F("대열 유지 {0}, 패주 중 {1}, 전장 이탈 {2}", losses.InFormation, losses.Routing, losses.Fled),
+                CommanderLine(world, side));
+            if (veterans > 0)
+                body.Text += "\n" + Loc.F("출전 노련병 {0}명", veterans);
+            Control squads = CreateSquadCard(world, side, heading);
+            _panel!.AddChild(squads);
+            _squadCards.Add(squads);
+            Control tactics = CreateTacticsCard(world, side, heading, side == reportSide ? report : BattleReport.For(world, side));
             _panel!.AddChild(tactics);
             _tacticsCards.Add(tactics);
         }
 
-        foreach (Node child in _squads!.GetChildren())
-        {
-            child.QueueFree();
-        }
-
-        if (localSide >= 0)
-        {
-            foreach (Squad squad in world.Squads)
-            {
-                if (squad.Side != localSide)
-                {
-                    continue;
-                }
-
-                UnitType unit = world.UnitTypeOf(squad);
-                string piece = squad.State switch { SquadState.Steady => "chip_jade", SquadState.Wavering => "chip_gold", SquadState.Routing => "chip_red", _ => "chip" };
-                PanelContainer chip = Widgets.Chip(piece);
-                var label = new Label { Text = $"{Loc.Of(unit.Names)} {squad.Alive}/{squad.SoldierCount}, {StateName(squad.State)}" };
-                Widgets.Style(label, TextStyle.Small, piece == "chip" ? UiPalette.Cream : UiPalette.OnGold);
-                label.RemoveThemeColorOverride("font_shadow_color");
-                chip.AddChild(label);
-                _squads.AddChild(chip);
-            }
-        }
-
         foreach (Node old in _footer!.GetChildren())
         {
+            _footer.RemoveChild(old);
             old.QueueFree();
         }
 
@@ -374,23 +404,61 @@ public partial class BattleResultPanel : CanvasLayer
                 continue;
             }
 
-            Button button = Widgets.Button(words, Vector2.Zero, Vector2.Zero, primary: first, small: true);
+            Button button = Widgets.Button($"{words}  [{key}]", Vector2.Zero, Vector2.Zero, primary: first, small: true);
             button.CustomMinimumSize = new Vector2(Math.Max(80, button.GetCombinedMinimumSize().X + 12), 19);
             button.TooltipText = $"[{key}]";
             button.Pressed += () => HotkeyButtons.Send(code, shift);
             _footer.AddChild(button);
             first = false;
         }
-        _tacticsButton = Widgets.Button(Loc.T("전술 기록"), Vector2.Zero, Vector2.Zero, small: true);
-        _tacticsButton.Name = "BattleTacticsToggle";
-        _tacticsButton.CustomMinimumSize = new Vector2(88, 19);
-        _tacticsButton.Pressed += () => ShowTactics(!_showTactics);
-        _footer.AddChild(_tacticsButton);
-        ShowTactics(false);
+        _tabs!.Position = new Vector2((Width - _tabs.GetCombinedMinimumSize().X) / 2f, 81);
+        ShowPage(Page.Summary);
 
         Visible = true;
         UiFx.PopIn(_panel!);
         UiFx.Punch(_banner, 0.3f);
+    }
+
+    private static (Losses Losses, int Veterans) SideLosses(BattleWorld world, int side)
+    {
+        Losses losses = default;
+        int veterans = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side == side)
+            {
+                losses = losses.Add(Losses.Of(squad));
+                veterans += squad.Veterans;
+            }
+        }
+        return (losses, veterans);
+    }
+
+    private static string LossLine(Losses losses) => Loc.F("생존 {0}/{1}, 전사 {2}", losses.Survivors, losses.Fielded, losses.Fallen);
+
+    private static string CommanderLine(BattleWorld world, int side)
+    {
+        General? commander = world.Generals.FirstOrDefault(g => g.Side == side && g.FieldCorps == 0);
+        string state = commander is null ? Loc.T("장수 없음")
+            : commander.IsAlive ? Loc.T("장수 건재") : Loc.T("장수 전투 불능");
+        if (commander is not null && CampaignHandoff.Run is { } campaign
+            && CampaignHandoff.ArmyOnSide(side) is { General: >= 0 } army)
+        {
+            state += $" ({campaign.PersonName(army.General)})";
+        }
+
+        int stationed = 0;
+        int standing = 0;
+        foreach (General officer in world.Generals)
+        {
+            if (officer.Side == side && officer.FieldCorps > 0)
+            {
+                stationed++;
+                if (officer.IsAlive) standing++;
+            }
+        }
+
+        return stationed > 0 ? $"{state}\n{Loc.F("부관 건재 {0}/{1}", standing, stationed)}" : state;
     }
 
     /// <summary>Korean name of a stratagem for the report line.</summary>
@@ -405,11 +473,11 @@ public partial class BattleResultPanel : CanvasLayer
         _ => Loc.T("성문 돌파"),
     };
 
-    private static string StateName(SquadState state) => state switch
+    private static string StateName(Squad squad) => squad.State switch
     {
         SquadState.Steady => Loc.T("굳건"),
         SquadState.Wavering => Loc.T("동요"),
         SquadState.Routing => Loc.T("패주"),
-        _ => Loc.T("전멸"),
+        _ => squad.Survivors > 0 ? Loc.T("전장 이탈") : Loc.T("전멸"),
     };
 }

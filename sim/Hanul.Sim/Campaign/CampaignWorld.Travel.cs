@@ -119,6 +119,19 @@ public sealed partial class CampaignWorld
         return person.TravelTo < 0 ? 0 : Math.Max(0, (person.ArriveTick - Tick + TicksPerHour - 1) / TicksPerHour);
     }
 
+    /// <summary>Whether the traveller is aboard, including when between legs in a sea region.</summary>
+    public bool IsAfloat(Character person)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        return ((uint)person.Region < (uint)_sea.Length && _sea[person.Region])
+            || ((uint)person.TravelTo < (uint)_sea.Length && _sea[person.TravelTo])
+            || (!IsFollowingCliffDetour(person) && WayOfTraveller(person) is int way && way >= 0 && WildOf(_ways[way]).Sea);
+    }
+
+    /// <summary>The planned end of sleep aboard. The boat continues to sail meanwhile.</summary>
+    public int? SeaRestUntil(Character person) =>
+        IsAfloat(person) && DailyOf(person.Id) is { } record && record.SleepUntil > Tick ? record.SleepUntil : null;
+
     /// <summary>The wake-up tick of a rider resting on a land road.</summary>
     public int? RoadRestUntil(Character person)
     {
@@ -128,13 +141,28 @@ public sealed partial class CampaignWorld
             return null;
         }
         int way = WayOfTraveller(person);
-        return way >= 0 && !WildOf(_ways[way]).Sea ? record.SleepUntil : null;
+        return way >= 0 && !IsAfloat(person) ? record.SleepUntil : null;
     }
 
     public RoadCampForecast? ForecastRoadCamp(Character hero, int destination) =>
         QuoteRoadDeparture(hero, destination) is { } quote
             ? ForecastRoadCampOnLeg(hero, hero.Region, destination, quote.TravelTicks)
             : null;
+
+    /// <summary>Forecasts the next regular camp while the traveller continues along the current land route.</summary>
+    public RoadCampForecast? ForecastRoadCamp(Character traveller)
+    {
+        int way = WayOfTraveller(traveller);
+        if (way < 0 || IsAfloat(traveller) || IsBusy(traveller)
+            || WayfarerOf(traveller.Id) is { Halted: true } or { Held: true }
+            || DailyOf(traveller.Id) is not { } daily || daily.SleepUntil > Tick
+            || !FeelsNeeds(traveller) || IsWorkingMarketShift(traveller))
+        {
+            return null;
+        }
+
+        return ForecastRoadCampAt(daily, traveller.ArriveTick);
+    }
 
     private RoadCampForecast? ForecastRoadCampOnLeg(Character hero, int from, int to, int travelTicks)
     {
@@ -150,6 +178,11 @@ public sealed partial class CampaignWorld
             return null;
         }
 
+        return ForecastRoadCampAt(daily, (long)Tick + travelTicks);
+    }
+
+    private RoadCampForecast? ForecastRoadCampAt(DailyRecord daily, long arrival)
+    {
         long bedtime = (long)Day * TicksPerDay + BedHour * TicksPerHour;
         if (bedtime <= Tick)
         {
@@ -158,7 +191,7 @@ public sealed partial class CampaignWorld
         long wake = bedtime + NightHours * TicksPerHour;
         int fatigue = daily.Fatigue + (int)(bedtime / TicksPerHour - Tick / TicksPerHour) * FatiguePerHour;
         return wake <= int.MaxValue && fatigue < CollapseFatigue &&
-            NeedsRoadCamp(fatigue, bedtime - 1, (long)Tick + travelTicks)
+            NeedsRoadCamp(fatigue, bedtime - 1, arrival)
             ? new RoadCampForecast((int)bedtime, (int)wake)
             : null;
     }
@@ -179,10 +212,12 @@ public sealed partial class CampaignWorld
         return marking?.Observance?.Route is { } route ? (int)(((long)ticks * route.TimePercent + 99) / 100) : ticks;
     }
 
-    private bool CanTakeCliffPath(Character hero, int destination)
+    private bool CanTakeCliffPath(Character hero, int destination) => hero.TravelTo < 0 && IsCliffRoute(hero.Region, destination);
+
+    private bool IsCliffRoute(int from, int to)
     {
-        int way = WayBetween(hero.Region, destination);
-        return hero.TravelTo < 0 && way >= 0 && WildOf(_ways[way]).Tidal;
+        int way = WayBetween(from, to);
+        return way >= 0 && WildOf(_ways[way]).Tidal;
     }
 
     /// <summary>What the rider would pay now for an adjacent destination, before any events en route.</summary>
@@ -224,6 +259,9 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        if (command.AbandonTraining && _courses.FindIndex(course => course.Hero == hero.Id && course.Region == hero.Region) is >= 0 and var course)
+            AbandonCourse(course, DojoIndexOf(_courses[course].Dojo), hero.Faction);
+
         hero.TravelTo = command.Region;
         if (WayfarerOf(hero.Id) is { } wayfarer)
         {
@@ -233,9 +271,10 @@ public sealed partial class CampaignWorld
         }
 
         hero.ArriveTick = Tick + RideTicksAt(hero, hero.Region, command.Region, Tick, command.CliffPath);
-        if (IsHero(hero.Id))
+        if (IsHero(hero.Id) || command.CliffPath)
         {
-            _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1);
+            _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1,
+                CliffPath: command.CliffPath);
         }
         PackRations(hero, hero.ArriveTick - Tick);
         HeroPaysToll(hero);
@@ -312,6 +351,10 @@ public sealed partial class CampaignWorld
                     RecordRoadArrival(person, to);
                 }
                 WearWay(from, to, person);
+                if (!_sea[to] && SeaRestUntil(person) is int restingUntil)
+                {
+                    WakeAshore(person, to, restingUntil);
+                }
                 person.Region = to;
                 person.TravelTo = -1;
                 person.ArriveTick = -1;

@@ -24,6 +24,7 @@ public partial class BattleScene
     private Vector2I _terrainContourCell;
     private Ground? _terrainContourKind;
     private Vector2[] _terrainContour = [];
+    private Vector2[] _projectedTerrainContour = [];
     private (Squad Squad, int Tick)? _waterRosterKey;
     private string? _waterRosterLanguage;
     private int _waterRosterWet;
@@ -73,7 +74,7 @@ public partial class BattleScene
         }
 
         _terrainPointer = GetGlobalMousePosition();
-        FixVec2 tile = ToTiles(_terrainPointer);
+        FixVec2 tile = ToTiles(GroundUnder(_terrainPointer));
         Fix64 edge = Fix64.FromInt(World.Field.Size);
         if (tile.X < Fix64.Zero || tile.Y < Fix64.Zero || tile.X >= edge || tile.Y >= edge)
         {
@@ -276,9 +277,22 @@ public partial class BattleScene
     {
         if (_terrainInspector is { Visible: true } && _terrainGround is Ground.Ford or Ground.Water or Ground.Cliff && _terrainContour.Length > 0)
         {
-            DrawMultiline(_terrainContour, new Color(UiPalette.Ink, 0.82f), 3f * pixel);
+            Vector2[] points = _terrainContour;
+            if (_groundLayer?.Relief is { } relief)
+            {
+                if (_projectedTerrainContour.Length != _terrainContour.Length)
+                {
+                    _projectedTerrainContour = new Vector2[_terrainContour.Length];
+                }
+                points = _projectedTerrainContour;
+                for (int i = 0; i < points.Length; i++)
+                {
+                    points[i] = relief.ProjectGroundFoot(_terrainContour[i]);
+                }
+            }
+            DrawMultiline(points, new Color(UiPalette.Ink, 0.82f), 3f * pixel);
             Color edge = _terrainGround == Ground.Cliff ? UiPalette.Vermilion.Lerp(UiPalette.GoldHi, 0.35f) : FordContourColor;
-            DrawMultiline(_terrainContour, new Color(edge, 0.94f), 1.25f * pixel);
+            DrawMultiline(points, new Color(edge, 0.94f), 1.25f * pixel);
         }
     }
 

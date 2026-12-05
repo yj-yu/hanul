@@ -20,6 +20,8 @@ public sealed partial class BattleWorld : SimWorld
     public const int RetargetInterval = 10;
     public const int ChargeTicks = 10;
     private const int GridCellSize = 4;
+    private const int ContactCellSize = 2;
+    private const int ContactGridMinSoldiers = 2048;
     private const int DrawWinner = 2;
 
     /// <summary>With both sides still standing but no blow struck for this long, the field is left undecided.</summary>
@@ -52,6 +54,7 @@ public sealed partial class BattleWorld : SimWorld
     private static readonly Fix64 PoisonMoralePenalty = Fix64.Half;
     private static readonly Fix64 ArrivalTolerance = Fix64.FromFraction(1, 4);
     private static readonly Fix64 SlotTolerance = Fix64.FromFraction(1, 10);
+    private static readonly Fix64 SlotToleranceSquared = SlotTolerance * SlotTolerance;
     private static readonly Fix64 RoutMorale = Fix64.FromInt(20);
     private static readonly Fix64 WaverMorale = Fix64.FromInt(40);
     private static readonly Fix64 RoutSpeedMultiplier = Fix64.FromFraction(3, 2);
@@ -92,8 +95,8 @@ public sealed partial class BattleWorld : SimWorld
 
     /// <summary>Thirty seconds between 「집결」 shouts.</summary>
     public const int RallyCooldownTicks = SimClock.BattleTicksPerSecond * 30;
-    private static readonly Fix64 RallyCost = Fix64.FromInt(30);
-    private static readonly Fix64 RallyShoutRadiusSquared = Fix64.FromInt(64);
+    public static readonly Fix64 RallyShoutRadius = Fix64.FromInt(8);
+    private static readonly Fix64 RallyShoutRadiusSquared = RallyShoutRadius * RallyShoutRadius;
     private static readonly Fix64 RallyShoutMorale = Fix64.FromInt(15);
     private static readonly Fix64 RallyShoutRalliedMorale = Fix64.FromInt(60);
     private static readonly Fix64 GeneralDeathRadiusSquared = Fix64.FromInt(400);
@@ -114,7 +117,7 @@ public sealed partial class BattleWorld : SimWorld
     private const int FlourishWardTicks = SimClock.BattleTicksPerSecond * 4;
     private static readonly Fix64 FlourishRallyMorale = Fix64.FromInt(6);
     private static readonly Fix64 FlourishSecondWind = Fix64.FromInt(15);
-    private static readonly Fix64 FlourishStingRadius = Fix64.FromInt(3);
+    public static readonly Fix64 FlourishStingRadius = Fix64.FromInt(3);
     private const int FlourishStingDamage = 10;
 
     public const int SwingCooldownTicks = 12;
@@ -148,6 +151,7 @@ public sealed partial class BattleWorld : SimWorld
 
     private readonly ContentDatabase _content;
     private readonly UnitType[] _unitTypes;
+    private readonly (Fix64 Pace, Fix64 Range)[] _soldierGroundStats;
     private readonly int _fieldSize;
     private readonly Fix64 _fieldMax;
     private readonly Battlefield _field;
@@ -158,6 +162,7 @@ public sealed partial class BattleWorld : SimWorld
     private readonly (int Outer, int Inner)[] _wallSpans;
     private readonly FieldPaths _paths;
     private readonly SpatialGrid _grid;
+    private readonly SpatialGrid? _contactGrid;
     private readonly List<int> _queryBuffer = new(256);
     private readonly List<int> _cleaveBuffer = new(64);
     private readonly List<PendingHit> _pendingHits = new(1024);
@@ -182,6 +187,22 @@ public sealed partial class BattleWorld : SimWorld
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
         _weather = setup.Weather;
+        // Unit stats and weather are fixed for the battle. Select the current ground and climb cost each tick.
+        _soldierGroundStats = new (Fix64 Pace, Fix64 Range)[unitTypes.Length * Battlefield.GroundKinds];
+        Fix64 weatherRange = WeatherRules.RangeFactor(_weather);
+        for (int i = 0; i < unitTypes.Length; i++)
+        {
+            UnitType unit = unitTypes[i];
+            bool mounted = IsMounted(unit);
+            Fix64 weatherSpeed = WeatherRules.SpeedFactor(_weather, mounted);
+            for (int j = 0; j < Battlefield.GroundKinds; j++)
+            {
+                Ground ground = (Ground)j;
+                _soldierGroundStats[i * Battlefield.GroundKinds + j] =
+                    (unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(ground, unit.Traits, mounted) * weatherSpeed,
+                     unit.Stats.Range * Battlefield.RangeFactor(ground) * weatherRange);
+            }
+        }
         GateStartingHp = _field.Count(Ground.Gate) > 0 ? setup.GateHp ?? GateMaxHp : 0;
         _gateHp = GateStartingHp;
         _fire = new BattleFire(_field.Size);
@@ -220,6 +241,12 @@ public sealed partial class BattleWorld : SimWorld
         _squads = squads;
         _generals = generals;
         _grid = new SpatialGrid(setup.FieldSize, GridCellSize, soldiers.Length);
+        int contactCellsPerSide = (setup.FieldSize - 1) / ContactCellSize + 1;
+        // Local repulsion benefits from small buckets. Cap their memory by troop count on large, sparse maps.
+        if (soldiers.Length >= ContactGridMinSoldiers && (long)contactCellsPerSide * contactCellsPerSide <= 8L * soldiers.Length)
+        {
+            _contactGrid = new SpatialGrid(setup.FieldSize, ContactCellSize, soldiers.Length);
+        }
     }
 
     public ContentDatabase Content => _content;
@@ -422,6 +449,8 @@ public sealed partial class BattleWorld : SimWorld
                 Side = (byte)g.Side,
                 PlayerId = g.PlayerId,
                 Stats = stats,
+                FieldCorps = g.FieldCorps,
+                LeadSquadId = g.LeadSquadId,
                 Position = world.ClampToField(g.Position),
                 Facing = g.Facing,
                 Hp = stats.Hp,
@@ -556,6 +585,11 @@ public sealed partial class BattleWorld : SimWorld
             hasher.Add(g.Id);
             hasher.Add(g.Side);
             hasher.Add(g.PlayerId);
+            if (g.FieldCorps != 0)
+            {
+                hasher.Add(g.FieldCorps);
+                hasher.Add(g.LeadSquadId);
+            }
             hasher.Add(g.Stats.Hp);
             hasher.Add(g.Stats.Attack);
             hasher.Add(g.Stats.Defense);
@@ -856,6 +890,7 @@ public sealed partial class BattleWorld : SimWorld
         WriteEngineShots(writer);
         WriteSortiePassages(writer);
         WriteGateBrace(writer);
+        WriteFieldOfficers(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1095,12 +1130,23 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag != GateBraceSnapshotTag)
+        if (tag == GateBraceSnapshotTag)
+        {
+            ReadGateBrace(reader);
+            if (reader.EndOfData)
+            {
+                return;
+            }
+
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag != FieldOfficersSnapshotTag)
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
 
-        ReadGateBrace(reader);
+        ReadFieldOfficers(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -1229,6 +1275,7 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         _grid.Rebuild(_soldiers);
+        _contactGrid?.Rebuild(_soldiers);
         SnapshotPositions();
         UpdateCover();
 
@@ -1772,7 +1819,8 @@ public sealed partial class BattleWorld : SimWorld
         Ground footing = GroundAt(s.Position);
         bool passageMarch = TrySortieFormationStep(squad, s.Position, out FixVec2 passageStep, out bool throughPostern);
         Ground movementGround = throughPostern && footing == Ground.Wall && AtPostern(s.Position) ? Ground.Road : footing;
-        Fix64 pace = unit.Stats.SpeedPerTick * Battlefield.SpeedFactor(movementGround, unit.Traits, IsMounted(unit)) * WeatherRules.SpeedFactor(_weather, IsMounted(unit))
+        int groundStats = s.UnitIndex * Battlefield.GroundKinds;
+        Fix64 pace = _soldierGroundStats[groundStats + (int)movementGround].Pace
             * ClimbFactor(s.Side, s.Position, footing);
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
@@ -1780,7 +1828,7 @@ public sealed partial class BattleWorld : SimWorld
             return;
         }
 
-        Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(footing) * WeatherRules.RangeFactor(_weather);
+        Fix64 range = _soldierGroundStats[groundStats + (int)footing].Range;
         Fix64 searchRadius = Fix64.Max(EngageRadius, range + Fix64.One);
         bool targetInvalid = s.TargetId < 0 || !_soldiers[s.TargetId].IsAlive;
         if (targetInvalid || (Tick + s.Id) % RetargetInterval == 0)
@@ -1908,6 +1956,22 @@ public sealed partial class BattleWorld : SimWorld
         return false;
     }
 
+    /// <summary>Whether a fighting soldier in the squad has reached striking distance of the closed gate.</summary>
+    public bool HasTroopsAtClosedGate(Squad squad)
+    {
+        if (!GateStands || squad.Side != 0 || !squad.IsFighting)
+            return false;
+
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier soldier = ref _soldiers[i];
+            if (soldier.State == SoldierState.Fighting && AtGate(in soldier, squad))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>One blow at the gate on the melee cooldown; riders cannot hack at it, war beasts and giants ram it at four times their attack.</summary>
     private void BatterGate(ref Soldier s, UnitType unit)
     {
@@ -1945,8 +2009,15 @@ public sealed partial class BattleWorld : SimWorld
     private void MoveTowards(ref Soldier s, FixVec2 destination, Fix64 speed, bool precise = false)
     {
         FixVec2 delta = destination - s.Position;
-        Fix64 distance = delta.Length;
-        if (distance <= (precise ? Fix64.Zero : SlotTolerance))
+        Fix64 squared = delta.LengthSquared;
+        // The exact root still handles the tolerance's rounded boundary.
+        if (squared.Raw == 0 || (!precise && squared < SlotToleranceSquared))
+        {
+            return;
+        }
+
+        Fix64 distance = Fix64.Sqrt(squared);
+        if (!precise && distance <= SlotTolerance)
         {
             return;
         }
@@ -1957,35 +2028,42 @@ public sealed partial class BattleWorld : SimWorld
 
     private void Separate(ref Soldier s)
     {
-        _queryBuffer.Clear();
-        _grid.Query(s.Position, SeparationRadius, _queryBuffer);
+        SpatialGrid grid = _contactGrid ?? _grid;
+        var (minX, minY, maxX, maxY) = grid.CellBounds(s.Position, SeparationRadius);
+        int stride = grid.CellsPerSide;
         FixVec2 push = FixVec2.Zero;
-        for (int k = 0; k < _queryBuffer.Count; k++)
+        // Each contribution is less than one tile per axis. Their sum fits in Q32.32 regardless of cell order.
+        for (int y = minY; y <= maxY; y++)
         {
-            int j = _queryBuffer[k];
-            if (j == s.Id)
+            int end = y * stride + maxX;
+            for (int cell = y * stride + minX; cell <= end; cell++)
             {
-                continue;
-            }
+                foreach (int other in grid.CellSoldiers(cell))
+                {
+                    if (other == s.Id || !_soldiers[other].IsAlive)
+                    {
+                        continue;
+                    }
 
-            if (!_soldiers[j].IsAlive)
-            {
-                continue;
-            }
+                    FixVec2 diff = s.Position - _tickStartPositions[other];
+                    if (Fix64.Abs(diff.X) >= SeparationRadius || Fix64.Abs(diff.Y) >= SeparationRadius)
+                    {
+                        continue;
+                    }
 
-            FixVec2 diff = s.Position - _tickStartPositions[j];
-            Fix64 d2 = diff.LengthSquared;
-            if (d2.Raw == 0)
-            {
-                // Perfect overlap: nudge by id so both do not stay glued together.
-                diff = s.Id < j ? FixVec2.UnitY : -FixVec2.UnitY;
-                d2 = Fix64.One;
-            }
+                    Fix64 d2 = diff.LengthSquared;
+                    if (d2.Raw == 0)
+                    {
+                        // Preserve the existing exclusion of distances that round to zero.
+                        continue;
+                    }
 
-            if (d2 < SeparationRadiusSquared)
-            {
-                Fix64 d = Fix64.Sqrt(d2);
-                push += diff * ((SeparationRadius - d) * SeparationStrength / d);
+                    if (d2 < SeparationRadiusSquared)
+                    {
+                        Fix64 d = Fix64.Sqrt(d2);
+                        push += diff * ((SeparationRadius - d) * SeparationStrength / d);
+                    }
+                }
             }
         }
 
@@ -2482,7 +2560,8 @@ public sealed partial class BattleWorld : SimWorld
         }
     }
 
-    private static bool CanRally(Squad squad) =>
+    /// <summary>Whether a routed squad still has enough men and an unused chance to rally.</summary>
+    public static bool CanRally(Squad squad) =>
         squad.State == SquadState.Routing && squad.Rallies < Squad.MaxRallies && squad.Alive * 4 >= squad.SoldierCount;
 
     /// <summary>
@@ -2556,6 +2635,7 @@ public sealed partial class BattleWorld : SimWorld
     private void RallyShout(General g)
     {
         g.RallyShouts++;
+        BattleAbilityImpact impact = g.RecordAbility(Tick, 0);
         for (int i = 0; i < _squads.Length; i++)
         {
             Squad squad = _squads[i];
@@ -2566,37 +2646,65 @@ public sealed partial class BattleWorld : SimWorld
 
             if (squad.State == SquadState.Routing)
             {
-                squad.Anchor = AvoidCliffs(squad.Anchor, Centroid(squad));
-                if (CanRally(squad) && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+                squad.Anchor = RallyShoutAnchor(squad);
+                if (CanRally(squad) && RallyShoutReaches(g, squad.Anchor))
                 {
                     // Well above the wavering line, or the squad would break again at the first loss.
                     squad.Morale = Fix64.Max(squad.Morale, RallyShoutRalliedMorale);
                     Rally(squad);
                     squad.State = SquadState.Steady;
+                    impact.AffectFormation(squad, BattleAbilityEffect.Recover);
                 }
 
                 continue;
             }
 
-            if (squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= RallyShoutRadiusSquared)
+            if (squad.IsFighting && RallyShoutReaches(g, squad.Anchor))
             {
                 Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                var before = (squad.Morale, squad.State);
                 squad.Morale = Fix64.Min(maxMorale, squad.Morale + RallyShoutMorale);
                 if (squad.Morale >= WaverMorale)
                 {
                     squad.State = SquadState.Steady;
                 }
+                if (before != (squad.Morale, squad.State))
+                    impact.AffectFormation(squad, BattleAbilityEffect.Support);
             }
         }
     }
 
-    /// <summary>
-    /// Resolves one culture skill around the general. The kinds are the sim's vocabulary; the name, reach,
-    /// strength and length come from the culture, so a pack can add a general without touching this code.
-    /// </summary>
-    private void CastSkill(General g, GeneralSkill skill)
+    /// <summary>The point tested when the general calls this formation back into line.</summary>
+    public FixVec2 RallyShoutAnchor(Squad squad) => squad.State == SquadState.Routing
+        ? AvoidCliffs(squad.Anchor, Centroid(squad)) : squad.Anchor;
+
+    /// <summary>Whether a formation can hear and benefit from a rally shout right now.</summary>
+    public bool IsRallyShoutSquadTarget(General general, Squad squad) =>
+        squad.Side == general.Side && (squad.IsFighting || CanRally(squad))
+        && RallyShoutReaches(general, RallyShoutAnchor(squad));
+
+    /// <summary>Whether the general's rally reaches this point on the field.</summary>
+    public static bool RallyShoutReaches(General general, FixVec2 anchor) =>
+        FixVec2.DistanceSquared(anchor, general.Position) <= RallyShoutRadiusSquared;
+
+    /// <summary>Whether a squad would receive the main effect of a nearby formation, morale, or fog skill.</summary>
+    public bool IsGeneralSkillSquadTarget(General general, GeneralSkill skill, Squad squad) =>
+        IsGeneralSkillSquadTarget(general, skill.Kind, skill.Radius * skill.Radius, squad);
+
+    private bool IsGeneralSkillSquadTarget(General general, GeneralSkillKind kind, Fix64 radiusSquared, Squad squad) =>
+        squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, general.Position) <= radiusSquared && (kind switch
+        {
+            GeneralSkillKind.Bind or GeneralSkillKind.Fervour => squad.Side == general.Side,
+            GeneralSkillKind.Terror => squad.Side != general.Side,
+            GeneralSkillKind.Fog => squad.Side != general.Side && _unitTypes[squad.UnitIndex].Stats.IsRanged,
+            _ => false,
+        });
+
+    /// <summary>Resolves a culture's skill using its authored range, strength, and duration.</summary>
+    private void CastSkill(General g, int slot, GeneralSkill skill)
     {
         g.SkillCasts++;
+        BattleAbilityImpact impact = g.RecordAbility(Tick, slot + 1, skill);
         Fix64 radiusSquared = skill.Radius * skill.Radius;
         int durationTicks = skill.Duration * SimClock.BattleTicksPerSecond;
         switch (skill.Kind)
@@ -2606,12 +2714,14 @@ public sealed partial class BattleWorld : SimWorld
                 for (int i = 0; i < _squads.Length; i++)
                 {
                     Squad squad = _squads[i];
-                    if (squad.Side != g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    if (!IsGeneralSkillSquadTarget(g, skill.Kind, radiusSquared, squad))
                     {
                         continue;
                     }
 
                     Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
+                    var before = (squad.Morale, squad.State, squad.BoundTicks);
+                    bool refreshedAttack = false;
                     squad.Morale = Fix64.Min(maxMorale, squad.Morale + Fix64.FromInt(skill.Power));
                     if (squad.Morale >= WaverMorale)
                     {
@@ -2630,10 +2740,13 @@ public sealed partial class BattleWorld : SimWorld
                         {
                             if (_soldiers[j].IsAlive)
                             {
+                                refreshedAttack |= _soldiers[j].Cooldown != 0;
                                 _soldiers[j].Cooldown = 0;
                             }
                         }
                     }
+                    if (refreshedAttack || before != (squad.Morale, squad.State, squad.BoundTicks))
+                        impact.AffectFormation(squad, BattleAbilityEffect.Support);
                 }
 
                 break;
@@ -2643,36 +2756,60 @@ public sealed partial class BattleWorld : SimWorld
                 for (int i = 0; i < _squads.Length; i++)
                 {
                     Squad squad = _squads[i];
-                    if (squad.Side == g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    if (!IsGeneralSkillSquadTarget(g, skill.Kind, radiusSquared, squad))
                     {
                         continue;
                     }
 
+                    var before = (squad.Morale, squad.BlindTicks);
                     if (skill.Kind == GeneralSkillKind.Terror)
                     {
                         squad.Morale = Fix64.Max(Fix64.Zero, squad.Morale - Fix64.FromInt(skill.Power));
                     }
-                    else if (_unitTypes[squad.UnitIndex].Stats.IsRanged)
+                    else
                     {
                         squad.BlindTicks = System.Math.Max(squad.BlindTicks, durationTicks);
                     }
+                    if (!squad.Hidden && before != (squad.Morale, squad.BlindTicks))
+                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt);
                 }
 
                 break;
 
             case GeneralSkillKind.Sweep:
-                Sweep(g, skill, radiusSquared);
+                Sweep(g, skill, radiusSquared, impact);
                 break;
 
             default:
                 break;
         }
 
-        Flourish(g, skill, radiusSquared);
+        Flourish(g, skill, radiusSquared, impact);
     }
 
+    /// <summary>Whether a friendly formation would receive the separate mastery effect of this skill.</summary>
+    public bool IsGeneralSkillFlourishSquadTarget(General general, GeneralSkill skill, Squad squad) =>
+        skill.Flourish is SkillFlourish.Rally or SkillFlourish.Ward
+        && FlourishReaches(general, squad, skill.Radius * skill.Radius);
+
+    private static bool FlourishReaches(General general, Squad squad, Fix64 radiusSquared) =>
+        squad.Side == general.Side && squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, general.Position) <= radiusSquared;
+
+    /// <summary>The radius of an effect that hits individual enemies, if this skill has one.</summary>
+    public static Fix64 GeneralSkillStrikeRadius(GeneralSkill skill) => skill.Kind == GeneralSkillKind.Sweep
+        ? (skill.Flourish == SkillFlourish.Sting ? Fix64.Max(skill.Radius, FlourishStingRadius) : skill.Radius)
+        : skill.Flourish == SkillFlourish.Sting ? FlourishStingRadius : Fix64.Zero;
+
+    /// <summary>Whether a soldier would be struck by a sweep or a close-range mastery effect.</summary>
+    public static bool IsGeneralSkillSoldierTarget(General general, in Soldier soldier, Fix64 radiusSquared) =>
+        soldier.Side != general.Side && soldier.IsAlive && FixVec2.DistanceSquared(soldier.Position, general.Position) <= radiusSquared;
+
+    /// <summary>Whether a sweep would strike this opposing general.</summary>
+    public static bool IsSweepGeneralTarget(General general, General other, Fix64 radiusSquared) =>
+        other.Side != general.Side && other.IsAlive && FixVec2.DistanceSquared(other.Position, general.Position) <= radiusSquared;
+
     /// <summary>The extra touch of a mastered skill path, after the skill itself.</summary>
-    private void Flourish(General g, GeneralSkill skill, Fix64 radiusSquared)
+    private void Flourish(General g, GeneralSkill skill, Fix64 radiusSquared, BattleAbilityImpact impact)
     {
         switch (skill.Flourish)
         {
@@ -2681,11 +2818,12 @@ public sealed partial class BattleWorld : SimWorld
                 for (int i = 0; i < _squads.Length; i++)
                 {
                     Squad squad = _squads[i];
-                    if (squad.Side != g.Side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, g.Position) > radiusSquared)
+                    if (!FlourishReaches(g, squad, radiusSquared))
                     {
                         continue;
                     }
 
+                    var before = (squad.Morale, squad.WardTicks);
                     if (skill.Flourish == SkillFlourish.Ward)
                     {
                         squad.WardTicks = System.Math.Max(squad.WardTicks, FlourishWardTicks);
@@ -2695,12 +2833,16 @@ public sealed partial class BattleWorld : SimWorld
                         Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
                         squad.Morale = Fix64.Min(maxMorale, squad.Morale + FlourishRallyMorale);
                     }
+                    if (before != (squad.Morale, squad.WardTicks))
+                        impact.AffectFormation(squad, BattleAbilityEffect.Mastery);
                 }
 
                 break;
 
             case SkillFlourish.SecondWind:
+                Fix64 stamina = g.Stamina;
                 g.Stamina = Fix64.Min(Fix64.FromInt(g.Stats.MaxStamina), g.Stamina + FlourishSecondWind);
+                impact.RecoveredStamina = g.Stamina > stamina;
                 break;
 
             case SkillFlourish.Sting:
@@ -2709,9 +2851,9 @@ public sealed partial class BattleWorld : SimWorld
                 for (int k = 0; k < _queryBuffer.Count; k++)
                 {
                     ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
-                    if (target.Side != g.Side && target.IsAlive && FixVec2.DistanceSquared(target.Position, g.Position) <= FlourishStingRadius * FlourishStingRadius)
+                    if (IsGeneralSkillSoldierTarget(g, target, FlourishStingRadius * FlourishStingRadius))
                     {
-                        _pendingHits.Add(new PendingHit(target.Id, FlourishStingDamage, TargetIsGeneral: false, SourceGeneralId: g.Id));
+                        _pendingHits.Add(new PendingHit(target.Id, FlourishStingDamage, TargetIsGeneral: false, SourceGeneralId: g.Id, Ability: impact));
                     }
                 }
 
@@ -2723,26 +2865,26 @@ public sealed partial class BattleWorld : SimWorld
     }
 
     /// <summary>Strikes every enemy around the general, soldiers and generals alike, with no cone and no target cap.</summary>
-    private void Sweep(General g, GeneralSkill skill, Fix64 radiusSquared)
+    private void Sweep(General g, GeneralSkill skill, Fix64 radiusSquared, BattleAbilityImpact impact)
     {
         _queryBuffer.Clear();
         _grid.Query(g.Position, skill.Radius, _queryBuffer);
         for (int k = 0; k < _queryBuffer.Count; k++)
         {
             ref readonly Soldier target = ref _soldiers[_queryBuffer[k]];
-            if (target.Side == g.Side || !target.IsAlive || FixVec2.DistanceSquared(target.Position, g.Position) > radiusSquared)
+            if (!IsGeneralSkillSoldierTarget(g, target, radiusSquared))
             {
                 continue;
             }
 
             int damage = System.Math.Max(1, skill.Power - _unitTypes[target.UnitIndex].Stats.Defense / 2 + Random.NextInt(0, 6));
-            _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: g.Id));
+            _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: false, SourceGeneralId: g.Id, Ability: impact));
         }
 
         for (int i = 0; i < _generals.Length; i++)
         {
             General other = _generals[i];
-            if (other.Side == g.Side || !other.IsAlive || FixVec2.DistanceSquared(other.Position, g.Position) > radiusSquared)
+            if (!IsSweepGeneralTarget(g, other, radiusSquared))
             {
                 continue;
             }
@@ -2753,7 +2895,7 @@ public sealed partial class BattleWorld : SimWorld
                 damage = System.Math.Max(1, (Fix64.FromInt(damage) * BlockDamageFactor).FloorToInt());
             }
 
-            _pendingHits.Add(new PendingHit(other.Id, damage, TargetIsGeneral: true, SourceGeneralId: g.Id));
+            _pendingHits.Add(new PendingHit(other.Id, damage, TargetIsGeneral: true, SourceGeneralId: g.Id, Ability: impact));
         }
     }
 
@@ -2862,29 +3004,39 @@ public sealed partial class BattleWorld : SimWorld
     /// </summary>
     private int NearestEnemySoldier(FixVec2 position, int side, Fix64 radius, bool current = false, bool visibleOnly = false)
     {
-        _queryBuffer.Clear();
-        _grid.QueryEnemyCandidates(position, current ? radius + MaxMovePerTick : radius, side, _queryBuffer);
+        var (minX, minY, maxX, maxY) = _grid.CellBounds(position, current ? radius + MaxMovePerTick : radius);
         int best = -1;
         Fix64 bestDistance = radius * radius;
-        for (int k = 0; k < _queryBuffer.Count; k++)
+        for (int y = minY; y <= maxY; y++)
         {
-            int j = _queryBuffer[k];
-            ref readonly Soldier other = ref _soldiers[j];
-            if (other.Side == side || !other.IsAlive)
+            Fix64 rowDistance = current ? Fix64.Zero : _grid.CellAxisDistanceSquared(position.Y, y);
+            for (int x = minX; x <= maxX; x++)
             {
-                continue;
-            }
+                ReadOnlySpan<int> candidates = _grid.EnemyCandidatesInCell(y * _grid.CellsPerSide + x, side);
+                // Only snapshot positions are still inside their indexed cell.
+                if (candidates.IsEmpty || (!current && rowDistance + _grid.CellAxisDistanceSquared(position.X, x) > bestDistance))
+                {
+                    continue;
+                }
 
-            Fix64 d = FixVec2.DistanceSquared(position, current ? other.Position : _tickStartPositions[j]);
-            if (visibleOnly && !CanSee(j, d))
-            {
-                continue;
-            }
+                // Visit the same cells and soldier IDs in the same order, keeping the first exact tie.
+                foreach (int j in candidates)
+                {
+                    ref readonly Soldier other = ref _soldiers[j];
+                    if (other.Side == side || !other.IsAlive)
+                    {
+                        continue;
+                    }
 
-            if (d <= bestDistance && (best < 0 || d < bestDistance))
-            {
-                bestDistance = d;
-                best = j;
+                    Fix64 distance = FixVec2.DistanceSquared(position, current ? other.Position : _tickStartPositions[j]);
+                    if (distance > bestDistance || (best >= 0 && distance == bestDistance) || (visibleOnly && !CanSee(j, distance)))
+                    {
+                        continue;
+                    }
+
+                    bestDistance = distance;
+                    best = j;
+                }
             }
         }
 
@@ -2965,6 +3117,11 @@ public sealed partial class BattleWorld : SimWorld
         g.PendingMove = FixVec2.Zero;
         g.PendingAim = FixVec2.Zero;
 
+        if (g.FieldCorps != 0 && !g.InDuel)
+        {
+            DirectFieldOfficer(g, out move, out aim, out buttons);
+        }
+
         if ((buttons & GeneralButtons.Duel) != 0 && !g.InDuel && g.DuelCooldown == 0)
         {
             Challenge(g);
@@ -2997,20 +3154,20 @@ public sealed partial class BattleWorld : SimWorld
             g.Stamina -= DashCost;
         }
 
-        if ((buttons & GeneralButtons.Rally) != 0 && g.RallyCooldown == 0 && g.Stamina >= RallyCost)
+        if ((buttons & GeneralButtons.Rally) != 0 && g.RallyStatus.Ready)
         {
             RallyShout(g);
             g.RallyCooldown = RallyCooldownTicks;
-            g.Stamina -= RallyCost;
+            g.Stamina -= Fix64.FromInt(General.RallyStaminaCost);
         }
 
         for (int k = 0; k < g.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralButtons button = k == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
             GeneralSkill skill = g.Stats.Skills[k];
-            if ((buttons & button) != 0 && g.SkillCooldowns[k] == 0 && g.Stamina >= Fix64.FromInt(skill.Stamina))
+            if ((buttons & button) != 0 && g.SkillStatus(k).Ready)
             {
-                CastSkill(g, skill);
+                CastSkill(g, k, skill);
                 g.SkillCooldowns[k] = skill.Cooldown * SimClock.BattleTicksPerSecond;
                 g.Stamina -= Fix64.FromInt(skill.Stamina);
             }
@@ -3237,6 +3394,7 @@ public sealed partial class BattleWorld : SimWorld
                 }
 
                 g.Hp -= hit.Damage;
+                hit.Ability?.HitGeneral(g);
                 if (g.Hp <= 0)
                 {
                     KillGeneral(g);
@@ -3251,7 +3409,10 @@ public sealed partial class BattleWorld : SimWorld
                     continue;
                 }
 
-                s.Hp -= Warded(hit.TargetId, hit.Damage);
+                int damage = Warded(hit.TargetId, hit.Damage);
+                s.Hp -= damage;
+                if (damage > 0 && hit.Ability is { } impact && !_squads[s.SquadId].Hidden)
+                    impact.HitSoldier(s);
                 if (hit.SourceGeneralId >= 0 && _generals[hit.SourceGeneralId].Side != _squads[s.SquadId].Side)
                 {
                     _generals[hit.SourceGeneralId].FrontTicks = FrontWindowTicks;
@@ -3293,7 +3454,7 @@ public sealed partial class BattleWorld : SimWorld
     }
 
     /// <summary>Damage dealt during a tick, applied once everyone has acted.</summary>
-    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false, bool Rear = false);
+    private readonly record struct PendingHit(int TargetId, int Damage, bool TargetIsGeneral, int SourceGeneralId, bool Terror = false, bool Poison = false, bool Rear = false, BattleAbilityImpact? Ability = null);
 
     private void KillGeneral(General g)
     {
@@ -3316,6 +3477,7 @@ public sealed partial class BattleWorld : SimWorld
     {
         General? best = null;
         Fix64 bestDistance = radius * radius;
+        Fix64 broadReach = radius + Fix64.One;
         for (int i = 0; i < _generals.Length; i++)
         {
             General g = _generals[i];
@@ -3325,7 +3487,13 @@ public sealed partial class BattleWorld : SimWorld
                 continue;
             }
 
-            Fix64 d = FixVec2.DistanceSquared(position, g.Position);
+            FixVec2 delta = g.Position - position;
+            // A whole tile of margin preserves the existing fixed-point inclusion and tie rules.
+            if (Fix64.Abs(delta.X) > broadReach || Fix64.Abs(delta.Y) > broadReach)
+            {
+                continue;
+            }
+            Fix64 d = delta.LengthSquared;
             if (d <= bestDistance && (best is null || d < bestDistance))
             {
                 bestDistance = d;

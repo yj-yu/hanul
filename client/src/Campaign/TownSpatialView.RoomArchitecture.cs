@@ -36,18 +36,16 @@ internal sealed partial class TownSpatialView
             Timber(back, new Vector3(x, 4.1f, 2.6f), new Vector3(5.1f, 4f, 5f), joinery);
         }
 
-        foreach (float fraction in new[] { 0.125f, 0.425f, 0.725f })
+        foreach (float fraction in RoomWindowFractions)
         {
             float middle = span * (fraction - 0.5f);
-            float aperture = span / 20f * 0.70f;
-            const float sill = 13.8f;
-            const float lintel = 31.5f;
-            Timber(back, new Vector3(middle, sill, 2.5f), new Vector3(aperture + 3.2f, 1.5f, 5f), joinery);
-            Timber(back, new Vector3(middle, lintel, 2.05f), new Vector3(aperture + 1.7f, 1.4f, 3.8f), beam);
+            float aperture = RoomWindowWidth(span);
+            Timber(back, new Vector3(middle, RoomWindowSill, 2.5f), new Vector3(aperture + 3.2f, 1.5f, 5f), joinery);
+            Timber(back, new Vector3(middle, RoomWindowLintel, 2.05f), new Vector3(aperture + 1.7f, 1.4f, 3.8f), beam);
             foreach (float x in new[] { -0.5f, 0f, 0.5f })
             {
-                Timber(back, new Vector3(middle + aperture * x, (sill + lintel) * 0.5f, 1.9f),
-                    new Vector3(x == 0f ? 0.62f : 1.3f, lintel - sill, 2.6f), beam);
+                Timber(back, new Vector3(middle + aperture * x, (RoomWindowSill + RoomWindowLintel) * 0.5f, 1.9f),
+                    new Vector3(x == 0f ? 0.62f : 1.3f, RoomWindowLintel - RoomWindowSill, 2.6f), beam);
             }
         }
 

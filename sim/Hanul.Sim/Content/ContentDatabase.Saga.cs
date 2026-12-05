@@ -229,6 +229,12 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a regency scene needs a court and may wait for either the regency or its completed handover.");
             }
 
+            if (beat.When.RulerFaith is { } rulerFaith
+                && (beat.Scope != SagaScope.Court || !_faiths.TryGetValue(rulerFaith, out FaithDef? requiredFaith) || requiredFaith.Secret))
+            {
+                throw new ContentException(beat.Id.Value, "a ruler faith condition needs a court and a public faith.");
+            }
+
             if (beat.Options.Any(option => option.CourtSuccession.HasValue || option.CourtRegency.HasValue)
                 && (!courtHolding || !beat.KeepInAnnals || beat.Cultures.Count != 1
                     || !beat.When.Holds.Any(id => _regions[id].Capital && _regions[id].Culture == beat.Cultures[0])
@@ -321,6 +327,11 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a closed seasonal crossing needs a hero at rest at one of its two banks.");
             }
 
+            if (beat.When.DepartAtNight && (beat.When.ArriveFrom is null || beat.When.ArriveViaSea is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a night departure needs a promised land route.");
+            }
+
             if (beat.When.ArriveViaSea is not null && beat.When.ArriveFrom is null)
             {
                 throw new ContentException(beat.Id.Value, "a promised sea visit needs a departure port.");
@@ -383,6 +394,21 @@ public sealed partial class ContentDatabase
                     || subjectWhen.EscortedReliefFrom is not null || subjectWhen.DeliveredReliefFor is not null))
             {
                 throw new ContentException(beat.Id.Value, "a local house head needs a hero meeting in one town without a second subject or action trigger.");
+            }
+
+            if (subjectWhen.LocalWitness
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Reach.Count != 1
+                    || !_regions.TryGetValue(subjectWhen.Reach[0], out Region? witnessTown) || witnessTown.City is null
+                    || subjectWhen.LocalHouseHead || subjectWhen.SubjectFrom is not null || subjectWhen.MarketHomecomingAfter is not null
+                    || subjectWhen.PilgrimAccount is not null || subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion
+                    || subjectWhen.InheritedChildhoodReturn is not null || subjectWhen.InheritedReliefLesson is not null
+                    || subjectWhen.SharedDefeatWithSwornKin || subjectWhen.CrossTraditionPilgrimage
+                    || subjectWhen.PerformedActivity is not null || subjectWhen.GuestShrinePilgrimage.Count > 0
+                    || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
+                    || subjectWhen.DeliveredReliefFor is not null || subjectWhen.DeliveredStoryQuest is not null
+                    || subjectWhen.WrestlingWon.HasValue))
+            {
+                throw new ContentException(beat.Id.Value, "a local witness needs one town and no competing subject or action trigger.");
             }
 
             if (beat.Options.Any(option => option.JoinSubjectHouse)
@@ -469,12 +495,29 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a pilgrim account needs a hero listening in person and no other trigger.");
             }
 
+            if (subjectWhen.SharedDefeatWithSwornKin
+                && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || beat.PromisedVisit
+                    || subjectWhen.SubjectFrom is not null || subjectWhen.LocalHouseHead || subjectWhen.PilgrimAccount is not null
+                    || subjectWhen.MarketHomecomingAfter is not null || subjectWhen.InheritedReliefLesson is not null
+                    || subjectWhen.InheritedChildhoodReturn is not null || subjectWhen.MournedBattleDead || subjectWhen.FreedCaptiveReunion
+                    || subjectWhen.TideSurvey is not null || subjectWhen.PerformedActivity is not null || subjectWhen.DeliveredReliefFor is not null
+                    || subjectWhen.EscortedReliefFrom is not null || subjectWhen.GuestShrinePilgrimage.Count > 0
+                    || subjectWhen.CrossTraditionPilgrimage || subjectWhen.LocalFestival is not null || subjectWhen.MissedLocalFestival is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a shared defeat needs a hero meeting sworn kin at rest with no competing subject or action trigger.");
+            }
+
+            if (subjectWhen.SubjectHere && subjectWhen.SubjectFrom is null)
+            {
+                throw new ContentException(beat.Id.Value, "requiring the subject's presence needs an earlier scene that names them.");
+            }
+
             if (subjectWhen.SubjectFrom is { } subjectFrom
                 && (beat.Scope != SagaScope.Hero || !subjectWhen.AtRest || subjectWhen.Chose.Count != 1
                     || subjectWhen.Chose[0].Beat != subjectFrom || subjectWhen.Fallen > 0
                     || subjectWhen.TideSurvey is not null || subjectWhen.EscortedReliefFrom is not null
                     || !_saga.TryGetValue(subjectFrom, out SagaBeatDef? former)
-                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion && former.When.InheritedChildhoodReturn is null && !former.When.LocalHouseHead)))
+                    || (former.When.MarketHomecomingAfter is null && former.When.PilgrimAccount is null && !former.When.MournedBattleDead && !former.When.FreedCaptiveReunion && former.When.InheritedChildhoodReturn is null && !former.When.LocalHouseHead && !former.When.LocalWitness && !former.When.SharedDefeatWithSwornKin)))
             {
                 throw new ContentException(beat.Id.Value, "a returning saga subject needs a choice at the scene that first named that person.");
             }
@@ -490,6 +533,11 @@ public sealed partial class ContentDatabase
                     || subjectWhen.ArriveFrom is not null || subjectWhen.Season is not null))
             {
                 throw new ContentException(beat.Id.Value, "a visit without a fixed destination needs a delay from a choice in the same region.");
+            }
+
+            if (beat.WitnessFirstImpression is < -30 or > 30 || (beat.WitnessFirstImpression != 0 && !subjectWhen.LocalWitness))
+            {
+                throw new ContentException(beat.Id.Value, "a first impression needs a local witness.");
             }
 
             if (beat.SubjectGreeting is { } greeting
@@ -528,6 +576,19 @@ public sealed partial class ContentDatabase
                     || reliefWhen.Fallen > 0 || beat.PromisedVisit || beat.StartsHardship is not null))
             {
                 throw new ContentException(beat.Id.Value, "a public relief delivery scene needs a prior hero choice and the town receiving the supplies.");
+            }
+
+            if (beat.When.WrestlingWon.HasValue
+                && (beat.Scope != SagaScope.Hero || !beat.PromisedVisit || !beat.When.AtRest || beat.When.Reach.Count != 1
+                    || beat.When.After.Count != 1 || beat.When.Chose.Count != 1 || beat.When.Chose[0].Beat != beat.When.After[0]
+                    || !_regions.TryGetValue(beat.When.Reach[0], out Region? ring) || ring.IsSea || ring.City is null
+                    || beat.When.GuestShrinePilgrimage.Count > 0 || beat.When.PilgrimAccount is not null
+                    || beat.When.EscortedReliefFrom is not null || beat.When.DeliveredReliefFor is not null
+                    || beat.When.PerformedActivity is not null || beat.When.DeliveredStoryQuest is not null
+                    || beat.When.TideSurvey is not null || beat.When.ArriveFrom is not null
+                    || beat.When.LocalFestival is not null || beat.When.MissedLocalFestival is not null))
+            {
+                throw new ContentException(beat.Id.Value, "a story wrestling result needs an accepted hero invitation and a single town.");
             }
 
             if (beat.When.DeliveredStoryQuest is { } courier
@@ -857,7 +918,7 @@ public sealed partial class ContentDatabase
                 }
 
                 if (option.SubjectRelation is < -30 or > 30 || (option.SubjectRelation != 0 && (beat.Scope != SagaScope.Hero
-                    || (beat.When.PilgrimAccount is null && beat.When.MarketHomecomingAfter is null && beat.When.SubjectFrom is null && !beat.When.FreedCaptiveReunion))))
+                    || (beat.When.PilgrimAccount is null && beat.When.MarketHomecomingAfter is null && beat.When.SubjectFrom is null && !beat.When.FreedCaptiveReunion && !beat.When.SharedDefeatWithSwornKin && !beat.When.LocalWitness))))
                 {
                     throw new ContentException(beat.Id.Value, "a relationship change needs a hero scene with a named subject.");
                 }

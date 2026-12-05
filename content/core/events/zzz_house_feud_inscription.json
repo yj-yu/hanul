@@ -1,0 +1,86 @@
+{
+  "id": "core:event/zzz_house_feud_inscription",
+  "names": {
+    "ko": "돌에 새기지 못한 말",
+    "en": "Words Left Off the Stone"
+  },
+  "text": {
+    "ko": "{other:이} 집안 제문에서 오래된 이름 하나를 지우려다가 붓을 놓았다. 그 이름이 빠지면 아이들은 사건의 절반만 듣게 된다. 이름을 그대로 두면 오늘 밤에도 어느 집이 먼저 잘못했는지부터 따질 것이다.",
+    "en": "{other} sets down the brush before striking an old name from the family’s memorial reading. Leave it out and the children will hear only half the story. Leave it in and tonight the elders will again ask who started it."
+  },
+  "subject": "anyone",
+  "other": "house_feud",
+  "art": "shrine",
+  "tone": "trouble",
+  "options": [
+    {
+      "names": {
+        "ko": "어느 이름도 지우지 말고 함께 추모하자고 한다",
+        "en": "Ask to mourn together and leave every name in the reading"
+      },
+      "effects": [
+        {
+          "kind": "house_reconciliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "kind": 8,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 9
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "제문을 내려놓고 묵은 원한을 결투로 따진다",
+        "en": "Set the memorial aside and demand a duel over the feud"
+      },
+      "effects": [
+        {
+          "kind": "house_retaliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "brave": 8,
+        "cruel": 5,
+        "stubborn": 2
+      },
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 7
+        },
+        {
+          "facet": "temperance",
+          "value": -6
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오늘은 아무 약속도 하지 않는다",
+        "en": "Make no promise today"
+      },
+      "traits": {
+        "greedy": 3,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

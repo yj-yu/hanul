@@ -387,6 +387,7 @@ public sealed partial class CampaignWorld
         }
 
         city.TaxLevels[tax] = command.Level;
+        _cityDirty = true;
     }
 
     private void CityRun(CityRunCommand command)

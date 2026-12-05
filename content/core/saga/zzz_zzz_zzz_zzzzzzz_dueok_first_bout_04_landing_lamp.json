@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_04_landing_lamp",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/dueok_wager",
+  "scene": "dueok_isle",
+  "names": {
+    "ko": "부두에서 기다린 이름",
+    "en": "The Names Waiting at the Landing"
+  },
+  "text": {
+    "ko": "쇳물만 부두에 놓은 등불을 가장 먼저 본 것은 붉은 돛을 단 낯선 배였다. 나로가 장정 둘을 데리고 줄을 잡았다. 나루의 아이가 어느 고을 배인지 물었을 때 유리는 그 배에 있었던 사람부터 세고 있었다. 누구에겐 빈 안부를 전해야 하고 누구에겐 젖은 옷을 내줘야 할지 알고 싶다고 했다.",
+    "en": "The first boat to see the landing lamp at Moltenbay is a stranger under a red sail. Naro brings two people to take its line. When a child asks where the boat is from, Yuri is counting who came in on it. She wants to know whom to tell there is no news and whom to get out of their wet clothes."
+  },
+  "when": {
+    "reach": [
+      "core:region/moltenbay"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_03_two_lamps",
+        "days": 6
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_03_two_lamps",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_03_two_lamps",
+    "text": {
+      "ko": "부두의 등불 아래서 배 이름보다 먼저 내린 사람을 셌다.",
+      "en": "Under the landing lamp they counted who came ashore before asking the boat's name."
+    },
+    "memorial": {
+      "region": "core:region/moltenbay",
+      "names": {
+        "ko": "붉은 돛이 보인 등불",
+        "en": "The Lamp That Saw the Red Sail"
+      },
+      "text": {
+        "ko": "어느 집에 대답을 전할지, 물가에서부터 셈했다.",
+        "en": "At the water's edge they counted who needed word back home."
+      }
+    }
+  }
+}

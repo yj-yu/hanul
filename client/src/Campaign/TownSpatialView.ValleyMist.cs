@@ -130,7 +130,7 @@ internal sealed partial class TownSpatialView
         }
         Color cool = new Color("#a3bcc1").Lerp(new Color("#6d82a0"), darkness);
         material.SetShaderParameter("mist_color", cool.Lerp(sky, 0.45f + warmth * 0.23f));
-        material.SetShaderParameter("density", 0.17f + 0.12f * warmth + 0.035f * darkness);
+        material.SetShaderParameter("density", 0.085f + 0.065f * warmth + 0.025f * darkness);
     }
 
     private void SetValleyMotion()

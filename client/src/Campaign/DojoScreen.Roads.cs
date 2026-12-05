@@ -15,7 +15,7 @@ internal sealed partial class DojoScreen
     private DojoRoadSelection? _firstJourney;
     private Button _roadSchools = null!;
 
-    internal event Func<int, Ability, bool>? RoadRequested;
+    internal event Func<int, DojoDef, bool>? RoadRequested;
 
     private void AddRoadSchoolControls()
     {
@@ -107,16 +107,16 @@ internal sealed partial class DojoScreen
 
     private void OpenSchoolRoad(DojoRoadSelection selection)
     {
-        if (!_findingSchools || _run is not { Hero: { } hero } run
+        if (!_findingSchools || _run is not { Hero: { TravelTo: < 0 } hero } run
             || !selection.MatchesContext(hero.Id, _roadAbility))
         {
             return;
         }
 
-        // The chart, ownership, or travel restrictions may have changed since the row was drawn.
-        // Recheck the same offer, never silently substitute another destination.
-        if (selection.IsOffered(run.World.DojosByRoad(hero, _roadAbility))
-            && RoadRequested?.Invoke(selection.Journey.Region, selection.Ability) == true)
+        CampaignWorld world = run.World;
+        DojoJourney school = selection.Journey;
+        if (selection.IsOffered(world.DojosByRoad(hero, _roadAbility))
+            && RoadRequested?.Invoke(school.Region, world.DojoDefs[school.Dojo]) == true)
         {
             Close();
         }

@@ -418,26 +418,21 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>The ruler names an heir: one of their own blood or house, grown, in their service and not the ruler.</summary>
+    public bool CanNameCourtHeir(int faction, Character heir) =>
+        ValidFaction(faction) && RegencyOf(faction) is null && RulerOf(faction) is { } ruler
+        && heir.IsAlive && heir.Faction == faction && heir.Id != ruler.Id && heir.Post != CharacterPost.Prisoner
+        && HouseOf(ruler) is { } house && (heir.House == house.Id || heir.Father == ruler.Id || heir.Mother == ruler.Id);
+
     private void NameHeir(NameHeirCommand command)
     {
-        int f = command.PlayerId;
-        Character? ruler = RulerOf(f);
         Character? heir = CharacterById(command.CharacterId);
-        if (!ValidFaction(f) || RegencyOf(f) is not null || ruler is null || heir is null
-            || !heir.IsAlive || heir.Faction != f || heir.Id == ruler.Id || heir.Post == CharacterPost.Prisoner)
+        if (heir is null || !CanNameCourtHeir(command.PlayerId, heir))
         {
             return;
         }
 
-        bool blood = heir.Father == ruler.Id || heir.Mother == ruler.Id;
-        House? house = HouseOf(ruler);
-        if (house is null || (!blood && heir.House != house.Id))
-        {
-            return;
-        }
-
-        SetHouseHeir(house, ruler, heir);
+        Character ruler = RulerOf(command.PlayerId)!;
+        SetHouseHeir(HouseOf(ruler)!, ruler, heir);
     }
 
     private void SetHouseHeir(House house, Character head, Character heir)

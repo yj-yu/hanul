@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Campaign;
 
@@ -14,9 +15,11 @@ namespace Hanul.Client.Campaign;
 public sealed partial class ChronicleView : Panel
 {
     private const float Width = 430;
-    private const float Height = 262;
-    private const int TabAll = 0;
-    private const int TabOurs = 1;
+    private const float Height = 250;
+    private const float Inset = 14;
+    private const float FilterWidth = 104;
+    private const float ContentTop = 56;
+    private const float FooterTop = Height - 31;
 
     private static readonly string[] TabNames = { "전체", "우리 일", "전쟁", "조정과 외교", "내정", "인물" };
 
@@ -35,50 +38,57 @@ public sealed partial class ChronicleView : Panel
     public event Action<int>? Goto;
 
     /// <summary>Builds the panel, hidden.</summary>
-    public void Build()
+    public void Build(float centerX)
     {
-        Position = new Vector2((640 - Width) / 2, 40);
+        Position = new Vector2(centerX - Width / 2, 40);
         Size = new Vector2(Width, Height);
-        Widgets.Skin(this, "panel_title");
+        Widgets.Skin(this, "campaign_plate");
         Visible = false;
         MouseFilter = MouseFilterEnum.Stop;
-        AddChild(new TextureRect { Texture = UiKit.Icon("scroll"), Position = new Vector2(10, 7), MouseFilter = MouseFilterEnum.Ignore });
-        AddChild(Widgets.Text(Loc.T("연대기"), TextStyle.Heading, new Vector2(24, 5), color: UiPalette.GoldHi));
+        Label title = Widgets.Text(Loc.T("연대기"), TextStyle.Heading, new Vector2(Inset, 7), color: UiPalette.Cream);
+        title.AddThemeFontSizeOverride("font_size", UiTheme.CampaignHeadingSize);
+        AddChild(title);
         var names = new List<string>(TabNames.Length);
         foreach (string name in TabNames)
         {
             names.Add(Loc.T(name));
         }
 
-        _tabs = PanelChrome.TabStrip(names, Width - 26, 8, pick =>
+        _tabs = PanelChrome.TabStrip(names, 0, 28, pick =>
         {
             _tab = pick;
             Redraw();
         });
+        _tabs.Position = new Vector2(Inset, _tabs.Position.Y);
         AddChild(_tabs);
         PanelChrome.PaintTabs(_tabs, _tab);
         AddChild(PanelChrome.CloseButton(Width, "Z / Esc", () => Close()));
 
+        _filter = PanelChrome.FilterField(new Vector2(Width - Inset - FilterWidth, 29), FilterWidth, Redraw);
+        AddChild(_filter);
+        AddChild(Divider(ContentTop - 4));
+
         _scroll = new ScrollContainer
         {
-            Position = new Vector2(10, 26),
-            Size = new Vector2(Width - 20, Height - 54),
+            Position = new Vector2(Inset, ContentTop),
+            Size = new Vector2(Width - 2 * Inset, FooterTop - ContentTop - 4),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
-        _rows.AddThemeConstantOverride("separation", 1);
-        _rows.CustomMinimumSize = new Vector2(Width - 32, 0);
+        _rows.AddThemeConstantOverride("separation", 2);
+        _rows.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _scroll.AddChild(_rows);
         AddChild(_scroll);
+        Widgets.StyleVerticalScroll(_scroll);
+        AddChild(Divider(FooterTop));
 
-        _routineButton = Widgets.Button(string.Empty, new Vector2(10, Height - 24), new Vector2(150, 15), small: true);
+        _routineButton = Widgets.Button(string.Empty, new Vector2(Inset, FooterTop + 6), new Vector2(150, 16), small: true);
         _routineButton.Pressed += () =>
         {
             _showRoutine = !_showRoutine;
             Redraw();
         };
         AddChild(_routineButton);
-        _filter = PanelChrome.FilterField(Width, Height, Redraw);
-        AddChild(_filter);
+
         PanelChrome.MakeDraggable(this, "chronicle");
     }
 
@@ -123,22 +133,6 @@ public sealed partial class ChronicleView : Panel
     /// <summary>Ctrl+F puts the caret in the search field; true when the key was taken.</summary>
     public bool HandleKey(InputEventKey key) => Visible && PanelChrome.FocusFilter(key, _filter);
 
-    private bool Shows(ChronicleEntry entry, string? filter)
-    {
-        bool topical = _tab switch
-        {
-            TabAll => true,
-            TabOurs => entry.Ours,
-            _ => (int)entry.Topic == _tab - 2,
-        };
-        if (!topical || (!_showRoutine && !entry.Headline && _tab != TabOurs))
-        {
-            return false;
-        }
-
-        return PanelChrome.Matches(filter, new[] { entry.Shown });
-    }
-
     private void Redraw()
     {
         if (_book is null || _dayOf is null || _tabs is null)
@@ -155,51 +149,87 @@ public sealed partial class ChronicleView : Panel
         }
 
         string? filter = _filter?.Text;
+        bool searching = !string.IsNullOrWhiteSpace(filter);
         string day = "\u0001";
-        int folded = 0;
+        int foldable = 0;
         int shown = 0;
         IReadOnlyList<ChronicleEntry> entries = _book.Entries;
         for (int i = entries.Count - 1; i >= 0; i--)
         {
             ChronicleEntry entry = entries[i];
-            if (!Shows(entry, filter))
+            bool matchesSearch = !searching || PanelChrome.Matches(filter, new[] { entry.Shown });
+            ChronicleRowKind kind = ChronicleRowFilter.Classify(_tab, (int)entry.Topic, entry.Ours, entry.Headline, matchesSearch);
+            if (kind == ChronicleRowKind.Excluded)
             {
-                if (!entry.Headline)
-                {
-                    folded += entry.Count;
-                }
-
                 continue;
+            }
+
+            if (kind == ChronicleRowKind.Foldable)
+            {
+                foldable += entry.Count;
+                if (!_showRoutine)
+                {
+                    continue;
+                }
             }
 
             string today = entry.Tick < 0 ? Loc.T("지난 기록") : _dayOf(entry.Tick);
             if (today != day)
             {
                 day = today;
-                Label heading = Widgets.Text(today, TextStyle.Muted, Vector2.Zero, color: UiPalette.Gold);
-                heading.CustomMinimumSize = new Vector2(0, 13);
-                _rows.AddChild(heading);
+                _rows.AddChild(DayHeading(today));
             }
 
             _rows.AddChild(Row(entry));
             shown++;
         }
 
-        if (shown == 0)
+        if (shown == 0 && foldable == 0)
         {
             _rows.AddChild(Widgets.Text(Loc.T("아직 적힌 일이 없다"), TextStyle.Small, Vector2.Zero, color: UiPalette.Muted));
         }
 
-        _routineButton!.Text = _showRoutine ? Loc.T("일상 소식 접기") : Loc.F("일상 소식 {0}건 펼치기", folded);
-        _routineButton.Visible = _showRoutine || folded > 0;
+        _routineButton!.Text = _showRoutine ? Loc.T("일상 소식 접기") : Loc.F("일상 소식 {0}건 펼치기", foldable);
+        _routineButton.Visible = foldable > 0;
+    }
+
+    private static ColorRect Divider(float y) => new()
+    {
+        Position = new Vector2(Inset, y),
+        Size = new Vector2(Width - 2 * Inset, 1),
+        Color = UiTheme.CampaignDivider,
+        MouseFilter = MouseFilterEnum.Ignore,
+    };
+
+    private static Control DayHeading(string day)
+    {
+        var heading = new HBoxContainer
+        {
+            CustomMinimumSize = new Vector2(0, 17),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        heading.AddThemeConstantOverride("separation", 8);
+        Label date = Widgets.Text(day, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+        date.AddThemeFontOverride("font", PixelFont.Bold);
+        heading.AddChild(date);
+        heading.AddChild(new ColorRect
+        {
+            CustomMinimumSize = new Vector2(0, 1),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            Color = UiTheme.CampaignDivider,
+            MouseFilter = MouseFilterEnum.Ignore,
+        });
+        return heading;
     }
 
     private Control Row(ChronicleEntry entry)
     {
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 6);
+        row.AddThemeConstantOverride("separation", 8);
         Label hour = Widgets.Text(entry.Tick < 0 ? string.Empty : CampaignRun.HourOf(entry.Tick), TextStyle.Small, Vector2.Zero, color: UiPalette.Muted);
-        hour.CustomMinimumSize = new Vector2(28, 0);
+        hour.CustomMinimumSize = new Vector2(24, 0);
+        hour.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         row.AddChild(hour);
         Color colour = entry.Weight switch
         {
@@ -209,7 +239,7 @@ public sealed partial class ChronicleView : Panel
         };
         Label text = Widgets.Text(entry.Shown, TextStyle.Small, Vector2.Zero, color: colour);
         text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        text.CustomMinimumSize = new Vector2(Width - 32 - 34, 0);
+        text.AddThemeFontSizeOverride("font_size", UiTheme.CampaignReadingSize);
         text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(text);
         if (entry.Region < 0)

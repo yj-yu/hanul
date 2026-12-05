@@ -5,6 +5,78 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string BridgeWakeShader = """
+        shader_type spatial;
+        render_mode cull_disabled, blend_mix, depth_draw_never, specular_disabled;
+        uniform float water_motion = 1.0;
+
+        void fragment() {
+            float cross = abs(UV.x * 2.0 - 1.0);
+            float wake = 1.0 - smoothstep(0.19, 1.0, cross);
+            float crest = sin(UV.y * 22.0 - TIME * water_motion * 4.8 + cross * 2.1);
+            float foam = mix(0.24, 0.89, smoothstep(-0.16, 0.86, crest));
+            float fade = smoothstep(0.0, 0.16, UV.y) * (1.0 - smoothstep(0.42, 1.0, UV.y));
+            ALBEDO = vec3(0.63, 0.80, 0.76);
+            ALPHA = wake * foam * fade * 0.53;
+        }
+        """;
+
+    private Shader? _bridgeWakeShader;
+
+    internal void AddFieldBridgeWakes(FieldRiverChannel channel)
+    {
+        if (_fieldBridgeSpans.Count == 0)
+        {
+            return;
+        }
+
+        using var foam = FieldSurface();
+        const int segments = 6;
+        foreach (FieldBridgeSpan span in _fieldBridgeSpans)
+        {
+            Rect2 bridge = span.Bounds;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int i = 0; i < segments; i++)
+                {
+                    float from = i / (float)segments;
+                    float to = (i + 1) / (float)segments;
+                    Vertex(bridge, side, from, 0f);
+                    Vertex(bridge, side, from, 1f);
+                    Vertex(bridge, side, to, 0f);
+                    Vertex(bridge, side, to, 0f);
+                    Vertex(bridge, side, from, 1f);
+                    Vertex(bridge, side, to, 1f);
+                }
+            }
+        }
+
+        _bridgeWakeShader ??= new Shader { Code = BridgeWakeShader };
+        var material = new ShaderMaterial { Shader = _bridgeWakeShader };
+        TrackWaterMotion(material);
+        foam.Index();
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Name = "BridgeWakes",
+            Mesh = FinishFieldSurface(foam, material),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+
+        void Vertex(Rect2 bridge, int side, float along, float across)
+        {
+            // Start just inside the bridge face and follow the curving channel downstream.
+            float y = bridge.End.Y - 0.8f + along * 29f;
+            float half = channel.HalfWidthAt(y);
+            float fromBank = Mathf.Lerp(1.2f, half * 0.26f, along);
+            float thickness = Mathf.Min(Mathf.Lerp(0.65f, 2.6f, along), fromBank - 0.3f);
+            float x = channel.CentreAt(y) + side * (half - fromBank) + (across * 2f - 1f) * thickness;
+            foam.SetUV(new Vector2(across, along));
+            foam.SetNormal(Vector3.Up);
+            foam.AddVertex(Spatial(new Vector2(x, y), FieldRiverChannel.WaterLevel + 0.20f));
+        }
+    }
+
+
     private void AddFieldBridgeArch(Rect2 footprint, Material stone, Material plinth)
     {
         Vector2 centre = footprint.GetCenter();

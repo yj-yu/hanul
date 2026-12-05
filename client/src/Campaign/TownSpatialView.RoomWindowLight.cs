@@ -4,6 +4,25 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const float RoomWindowSill = 13.8f;
+    private const float RoomWindowLintel = 31.5f;
+    internal static ReadOnlySpan<float> RoomWindowFractions => [0.125f, 0.425f, 0.725f];
+    private static readonly Vector3 RoomSunAngles = new(-44f, 148f, 0f);
+    private static readonly Vector3 RoomSunBack = Basis.FromEuler(RoomSunAngles * (Mathf.Pi / 180f)).Z;
+
+    private static float RoomWindowWidth(float span) => span / 20f * 0.70f;
+
+    internal static (Vector2 NearLeft, Vector2 NearRight, Vector2 FarLeft, Vector2 FarRight) RoomWindowProjection(
+        Rect2 bounds, float fraction)
+    {
+        Vector2 window = bounds.Position + new Vector2(bounds.Size.X * fraction, 2.5f / DepthScale);
+        Vector2 halfWidth = Vector2.Right * (RoomWindowWidth(bounds.Size.X) * 0.5f + 1.2f);
+        Vector2 travel = new Vector2(-RoomSunBack.X, -RoomSunBack.Z / DepthScale) / RoomSunBack.Y;
+        Vector2 near = window + travel * (RoomWindowSill - 2f);
+        Vector2 far = window + travel * (RoomWindowLintel + 2f);
+        return (near - halfWidth, near + halfWidth, far - halfWidth, far + halfWidth);
+    }
+
     private const string RoomWindowFloorShader = """
         shader_type spatial;
         render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
@@ -12,12 +31,11 @@ internal sealed partial class TownSpatialView
         uniform vec4 window_color : source_color = vec4(1.0, 0.84, 0.59, 1.0);
 
         void fragment() {
-            float side = smoothstep(0.02, 0.23, min(UV.x, 1.0 - UV.x));
-            float ends = smoothstep(0.02, 0.24, UV.y) * (1.0 - smoothstep(0.63, 1.0, UV.y));
-            float mullion = smoothstep(0.02, 0.064, abs(UV.x - 0.5));
-            float rails = mix(0.79, 1.0, smoothstep(0.015, 0.048, abs(UV.y - 0.45)));
+            float edges = smoothstep(0.00, 0.20, min(UV.x, 1.0 - UV.x));
+            float ends = smoothstep(0.00, 0.20, min(UV.y, 1.0 - UV.y));
+            float mullion = smoothstep(0.014, 0.078, abs(UV.x - 0.5));
             ALBEDO = window_color.rgb;
-            ALPHA = daylight * side * ends * mix(0.26, 1.0, mullion) * rails * 0.24;
+            ALPHA = daylight * edges * ends * mix(0.28, 1.0, mullion) * 0.25;
         }
         """;
 
@@ -28,23 +46,17 @@ internal sealed partial class TownSpatialView
     private void AddRoomWindowFloor(Rect2 bounds)
     {
         var pools = FieldSurface();
-        foreach (OmniLight3D window in _roomWindows)
+        // Project the sill and lintel along the same rays as the directional room light.
+        foreach (float fraction in RoomWindowFractions)
         {
-            float x = window.Position.X;
-            float first = bounds.Position.Y + 5f;
-            float last = first + Mathf.Min(bounds.Size.Y * 0.52f, 74f);
-            float slant = (last - first) * 0.34f;
-            Vector2 a = new(x - 8.7f, first);
-            Vector2 b = new(x + 8.7f, first);
-            Vector2 c = new(x - 12.4f + slant, last);
-            Vector2 d = new(x + 12.4f + slant, last);
+            var (nearLeft, nearRight, farLeft, farRight) = RoomWindowProjection(bounds, fraction);
 
-            Vertex(a, 0f, 0f);
-            Vertex(b, 1f, 0f);
-            Vertex(c, 0f, 1f);
-            Vertex(c, 0f, 1f);
-            Vertex(b, 1f, 0f);
-            Vertex(d, 1f, 1f);
+            Vertex(nearLeft, 0f, 0f);
+            Vertex(nearRight, 1f, 0f);
+            Vertex(farLeft, 0f, 1f);
+            Vertex(farLeft, 0f, 1f);
+            Vertex(nearRight, 1f, 0f);
+            Vertex(farRight, 1f, 1f);
         }
 
         _roomWindowFloorShader ??= new Shader { Code = RoomWindowFloorShader };

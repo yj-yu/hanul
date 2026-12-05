@@ -262,25 +262,41 @@ public sealed partial class CampaignWorld
         return NamedSuccessorOf(hero.Id) >= 0 || hero.AgeAt(Day, DaysPerYear) >= RetireAge ? null : "age";
     }
 
+    /// <summary>What would pass to the eligible successor if the hero retired now.</summary>
+    public RetirementQuote? QuoteRetirement(Character elder, bool transferRelief = false)
+    {
+        if (!IsHero(elder.Id) || RetireObstacle(elder) is not null || CharacterById(HeirOf(elder)) is not { } heir)
+        {
+            return null;
+        }
+
+        Mission? mission = MissionOf(elder.Id);
+        if (transferRelief && (mission is null || ReliefHandoffOf(elder) != (mission.Id, heir.Id)))
+        {
+            return null;
+        }
+
+        int follows = CompanionHandoffCount(elder, heir);
+        int rations = Math.Min((DailyOf(elder.Id)?.Rations ?? 0) / 2,
+            Math.Max(0, MaxRations - (DailyOf(heir.Id)?.Rations ?? 0)));
+        return new RetirementQuote(elder.Id, heir.Id, elder.Silver / 2, rations, follows,
+            CompanionsAvailableToPass(elder, heir) - follows, mission?.Id ?? -1, mission?.Region ?? -1,
+            mission?.DueDay ?? -1, transferRelief);
+    }
+
     private void Retire(RetireCommand command)
     {
         Character? elder = CharacterById(HeroOf(command.PlayerId));
-        if (elder is null || !IsHero(elder.Id) || RetireObstacle(elder) is not null)
+        bool transferRelief = command.ReliefMissionId >= 0;
+        if (elder is null || QuoteRetirement(elder, transferRelief) is not { } quote
+            || (command.Expected is { } expected && quote != expected)
+            || (transferRelief && (quote.Mission != command.ReliefMissionId || quote.Successor != command.SuccessorId)))
         {
             return;
         }
 
-        Character heir = CharacterById(HeirOf(elder))!;
-        Mission? delivery = null;
-        if (command.ReliefMissionId >= 0)
-        {
-            if (ReliefHandoffOf(elder) != (command.ReliefMissionId, command.SuccessorId))
-            {
-                return;
-            }
-
-            delivery = MissionById(command.ReliefMissionId);
-        }
+        Character heir = CharacterById(quote.Successor)!;
+        Mission? delivery = transferRelief ? MissionById(quote.Mission) : null;
 
         int at = _heroes.BinarySearch(elder.Id);
         if (at >= 0)
@@ -295,9 +311,8 @@ public sealed partial class CampaignWorld
         }
 
         int followed = PassCompanions(elder, heir.Id);
-        int dowry = elder.Silver / 2;
-        elder.Silver -= dowry;
-        heir.Silver += dowry;
+        elder.Silver -= quote.Silver;
+        heir.Silver += quote.Silver;
         DailyRecord elderDays = Daily(elder);
         DailyRecord days = Daily(heir);
         Agenda(heir);
@@ -306,9 +321,8 @@ public sealed partial class CampaignWorld
             days.Home = elderDays.Home;
         }
 
-        int rations = elderDays.Rations / 2;
-        elderDays.Rations -= rations;
-        days.Rations = Math.Min(MaxRations, days.Rations + rations);
+        elderDays.Rations -= quote.Rations;
+        days.Rations += quote.Rations;
         elderDays.Heir = -1;
         if (delivery is not null)
         {

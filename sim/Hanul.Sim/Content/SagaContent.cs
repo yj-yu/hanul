@@ -152,6 +152,9 @@ public sealed record SagaCondition
     /// <summary>A sea region the hero must cross between the departure and arrival ports.</summary>
     public ContentId? ArriveViaSea { get; init; }
 
+    /// <summary>The leg leading to this meeting must have started during campaign night.</summary>
+    public bool DepartAtNight { get; init; }
+
     /// <summary>Record this observation when the hero searches the coast at this tide.</summary>
     public string? TideSurvey { get; init; }
 
@@ -169,6 +172,9 @@ public sealed record SagaCondition
 
     /// <summary>Days after the current ruler took the throne from a regency.</summary>
     public int? RulerAfterRegency { get; init; }
+
+    /// <summary>The ruling character must currently keep this public faith.</summary>
+    public ContentId? RulerFaith { get; init; }
 
     /// <summary>Bind a local resident who returned from market exile on or after this hero beat.</summary>
     public ContentId? MarketHomecomingAfter { get; init; }
@@ -194,11 +200,20 @@ public sealed record SagaCondition
     /// <summary>Bind a living former prisoner when they meet the hero who released them in a different region.</summary>
     public bool FreedCaptiveReunion { get; init; }
 
+    /// <summary>Meet a sworn ally who remembers the same recent defeat as the hero.</summary>
+    public bool SharedDefeatWithSwornKin { get; init; }
+
     /// <summary>Carry the named person from this earlier hero beat into the current scene.</summary>
     public ContentId? SubjectFrom { get; init; }
 
+    /// <summary>Wait until the person bound by SubjectFrom is alive and here in person.</summary>
+    public bool SubjectHere { get; init; }
+
     /// <summary>Meet a local, non-ruling house head who can accept the hero as heir.</summary>
     public bool LocalHouseHead { get; init; }
+
+    /// <summary>Bind an adult resident present in the town to an authored local witness role.</summary>
+    public bool LocalWitness { get; init; }
 
     /// <summary>The court no longer holds its own seat of old (the capital of its culture).</summary>
     public bool LostSeat { get; init; }
@@ -326,6 +341,9 @@ public sealed record SagaCondition
     /// <summary>A hero who fought this hall's master and whose last bout there was a loss.</summary>
     public ContentId? HallLost { get; init; }
 
+    /// <summary>The hero's first wrestling bout after the invitation must end with this result.</summary>
+    public bool? WrestlingWon { get; init; }
+
     /// <summary>For a hero: a living nemesis (someone who beat them, or whom they swore to beat) is needed.</summary>
     public bool Nemesis { get; init; }
 }
@@ -411,6 +429,9 @@ public sealed record SagaBeatDef
 
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
+
+    /// <summary>The local witness's change in regard for the hero when the meeting begins.</summary>
+    public int WitnessFirstImpression { get; init; }
 
     /// <summary>For a hero beat: renown the hero gains.</summary>
     public int Fame { get; init; }

@@ -32,6 +32,7 @@ public partial class CampaignScene
                 _townView.Card.Open(MarketCounterCard);
                 return true;
             case "harbour" when World.RegionData(_townView.Region).Port:
+                _harbourRoutePage = 0;
                 _townView.Card.Open(HarbourCounterCard);
                 return true;
             case "office":
@@ -220,9 +221,11 @@ public partial class CampaignScene
                 string? why = world.TravelObstacle(hero, to);
                 choices.Add(new DoorChoice(Loc.F("{0}의 {1}에 합류하러 간다", run.RegionName(to), run.ArmyLabel(there[0].Id)), why is null ? null : LifeText.Obstacle(why), () =>
                 {
-                    run.Travel(to);
-                    run.Note(Loc.F("{0}의 군영으로 길을 나선다", run.RegionName(to)));
-                    _townView?.Leave();
+                    run.RequestTravel(to, afterSubmit: () =>
+                    {
+                        run.Note(Loc.F("{0}의 군영으로 길을 나선다", run.RegionName(to)));
+                        _townView?.Leave();
+                    });
                 }, Loc.F("{0}명", there.Sum(a => a.Strength))));
             }
         }

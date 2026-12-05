@@ -1,0 +1,86 @@
+{
+  "id": "core:event/zzz_house_feud_seat",
+  "names": {
+    "ko": "잔치 끝에 남은 자리",
+    "en": "The Seat at the End of the Feast"
+  },
+  "text": {
+    "ko": "사람들이 잔칫상을 거두는데 {other:이} 맞은편에 남아 있었다. 젊은 친척 하나가 두 집안이 왜 서로에게 술을 따르지 않느냐고 물었다. 어른들이 알려 준 대로 답하는 건 쉬웠다. 그 답을 다시 아이에게 물려줄지는 다른 일이었다.",
+    "en": "The feast is being cleared away. {other} still sits across from you. A young relative asks why the two houses never pour for one another. It would be easy to repeat the answer your elders gave you. Passing it on is another matter."
+  },
+  "subject": "anyone",
+  "other": "house_feud",
+  "art": "feast",
+  "tone": "trouble",
+  "options": [
+    {
+      "names": {
+        "ko": "빈 잔을 두 사람 사이에 두고 먼저 화해를 청한다",
+        "en": "Set an empty cup between you and offer peace"
+      },
+      "effects": [
+        {
+          "kind": "house_reconciliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "kind": 8,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 9
+        },
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "가문의 이름을 걸고 공개 결투를 청한다",
+        "en": "Issue a public challenge in your house’s name"
+      },
+      "effects": [
+        {
+          "kind": "house_retaliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "brave": 8,
+        "cruel": 5,
+        "stubborn": 2
+      },
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 7
+        },
+        {
+          "facet": "temperance",
+          "value": -6
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오늘은 아무 약속도 하지 않는다",
+        "en": "Make no promise today"
+      },
+      "traits": {
+        "greedy": 3,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

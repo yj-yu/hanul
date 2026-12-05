@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_05_guest_hymn",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/dueok_wager",
+  "scene": "dueok_isle",
+  "names": {
+    "ko": "돌 안쪽에서 들린 노래",
+    "en": "The Song Inside the Stone"
+  },
+  "text": {
+    "ko": "쇳물만 사당에서 물님께 예를 올리자 나로가 타다 남은 심지 하나를 손에 올려놓았다. 바다 쪽 돌이 마르는지 살펴 달라고 했다. 물이 들면 그 돌부터 미끄러워지니, 다음에 노래할 사람에게 발을 그쪽에 두지 말라고 먼저 일러 줄 생각이었다. 나로는 사당 문을 닫기 전에 당신 고향에서는 파도가 돌아올 때 모두 어떤 말을 하는지 물었다.",
+    "en": "After your rite to the tide in Moltenbay, Naro lays a burnt wick in your palm and asks whether the seaward stone is dry. That stone gets slippery first when the water rises. He wants to warn the next singer where to put a foot. Before closing the shrine, Naro asks what people at home say when the waves turn."
+  },
+  "when": {
+    "reach": [
+      "core:region/moltenbay"
+    ],
+    "atRest": true,
+    "guestShrinePilgrimage": [
+      "core:saga/zzz_zzz_zzz_zzzzzzz_dueok_first_bout_04_open_shrine"
+    ]
+  }
+}

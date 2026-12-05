@@ -1,0 +1,277 @@
+using System.Reflection;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    [Theory]
+    [InlineData(51UL)]
+    [InlineData(79UL)]
+    public void APlayersHouseCanPledgeAndGiveRealAidAfterLoading(ulong seed)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: true);
+        int heroId = hero.Id;
+        PendingCourtEvent offer = WaitFor(world, hero, "house_favor");
+        int otherId = offer.Other;
+        int day = world.Day;
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        other = world.CharacterById(otherId)!;
+        Answer(world, offer, CircuitPlayer(hero), CourtEffectKind.HousePact);
+        Assert.Equal(day + 4 * world.DaysPerYear, world.HousePactEndOf(hero, other));
+        Assert.Contains(world.Events, e => e.CharacterA == heroId && e.HouseEcho is { Kind: HouseEcho.Pact, ReachedAChild: true });
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        other = world.CharacterById(otherId)!;
+        foreach (Character person in world.People.Where(p => p.IsAlive && p.Id != otherId))
+        {
+            person.Silver = 30;
+            person.Stress = 0;
+        }
+
+        hero.Silver = 20;
+        other.Silver = 3;
+        PendingCourtEvent help = WaitFor(world, hero, "house_aid", within: world.DaysPerYear);
+        Assert.Equal(otherId, help.Other);
+        Answer(world, help, CircuitPlayer(hero), CourtEffectKind.HouseAid);
+        Assert.Equal(8, hero.Silver);
+        Assert.Equal(15, other.Silver);
+        Assert.Contains(world.Events, e => e.HouseEcho is { Kind: HouseEcho.Aid, Silver: 12 });
+    }
+
+    [Theory]
+    [InlineData(51UL, false)]
+    [InlineData(79UL, true)]
+    public void AFeudCanEndByConsentOrEscalateThroughAnActualDuel(ulong seed, bool revenge)
+    {
+        var (_, world, hero, other) = LocalStory(seed, favor: false);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_feud");
+        other = world.CharacterById(meeting.Other)!;
+        other.TraitA = CharacterTrait.Brave;
+        Answer(world, meeting, CircuitPlayer(hero), revenge ? CourtEffectKind.HouseRetaliation : CourtEffectKind.HouseReconciliation);
+        if (revenge)
+        {
+            Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.Duelled
+                && Math.Min(e.CharacterA, e.CharacterB) == Math.Min(hero.Id, other.Id)
+                && Math.Max(e.CharacterA, e.CharacterB) == Math.Max(hero.Id, other.Id));
+            Assert.Contains(world.Events, e => e.HouseEcho?.Kind is HouseEcho.RetaliationWon or HouseEcho.RetaliationLost);
+            Assert.True(world.HouseConnectionOf(hero, other)?.Regard <= -10);
+        }
+        else
+        {
+            Assert.Null(world.HouseConnectionOf(hero, other));
+            Assert.Contains(world.Events, e => e.HouseEcho is { Kind: HouseEcho.Reconciliation, ReachedAChild: true });
+            int until = world.Day + 2 * world.DaysPerYear - 1;
+            Call(world, "RememberHouseDeed", world.CharacterById(hero.Mother)!, other, -8);
+            Assert.Null(world.HouseConnectionOf(hero, other));
+            while (world.Day < until)
+            {
+                SetDay(world, world.Day + 1);
+                Call(world, "HouseMattersDaily");
+            }
+
+            Assert.DoesNotContain(world.PendingCourtEvents, e => e.Subject == hero.Id);
+        }
+
+        Assert.True(hero.IsAlive && other.IsAlive);
+    }
+
+    [Fact]
+    public void SomeoneWhoLeavesTownCannotBeDrawnIntoAnOldFeudFromAfar()
+    {
+        var (_, world, hero, other) = LocalStory(51, favor: false);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_feud");
+        other = world.CharacterById(meeting.Other)!;
+        other.TravelTo = world.LinksOf(other.Region).First();
+        other.ArriveTick = world.Tick + 200;
+        Answer(world, meeting, CircuitPlayer(hero), CourtEffectKind.HouseRetaliation);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.Duelled);
+        Assert.Equal(-7, world.HouseConnectionOf(hero, other)!.Value.Regard);
+    }
+
+    [Fact]
+    public void RulingHeirsSendAnOfferAndTheOtherCourtCanAcceptIt()
+    {
+        CampaignWorld world = CampaignWorld.Create(Border(51, reverse: true));
+        Character old = world.RulerOf(0)!;
+        Character other = world.RulerOf(1)!;
+        Character mother = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
+            && p.Sex == Sex.Female && p.House != other.House);
+        world.Factions[0].Silver = 500;
+        world.Advance([new DiplomacyCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0,
+            Target = 1, Action = DiplomaticAction.SendGift, Silver = 100 }]);
+        Assert.Equal(400, world.Factions[0].Silver);
+        Assert.Equal(8, world.HouseConnectionOf(old, other)!.Value.Regard);
+        Character heir = Child(world, old, mother);
+        world.HouseOf(old)!.Heir = heir.Id;
+        world.Die(old, world.Day, CampaignEventKind.CharacterDied, 0);
+        Assert.Equal(heir.Id, world.RulerOf(0)!.Id);
+        Call(world, "ChangeOpinion", 0, 1, 40 - world.OpinionOf(0, 1));
+        Call(world, "ChangeOpinion", 1, 0, 40 - world.OpinionOf(1, 0));
+
+        PendingCourtEvent opportunity = WaitFor(world, heir, "house_crown");
+        Answer(world, opportunity, 0, CourtEffectKind.HousePact);
+        DiplomaticOffer offer = Assert.Single(world.Offers, item => item.From == 0 && item.To == 1
+            && item.Action == DiplomaticAction.ProposeAlliance);
+        Assert.False(world.Allied(0, 1));
+        Assert.True(world.WouldAccept(offer));
+        world.Advance([new AnswerOfferCommand { Tick = world.Tick, PlayerId = 1, Sequence = world.Tick + 1, OfferId = offer.Id, Accept = true }]);
+        Assert.True(world.Allied(0, 1));
+    }
+
+    [Theory]
+    [InlineData(719UL, false)]
+    [InlineData(853UL, true)]
+    public void TwentyFourYearsOfHouseLifeDoNotNeedNamedCharacters(ulong seed, bool continents)
+    {
+        CampaignSetup setup = continents ? CampaignSetup.FromScenario(Content.Value, CampaignSetup.DefaultScenario, seed) : Border(seed);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        var outcomes = new Dictionary<HouseEcho, int>();
+        int years = 24;
+        int royalAlliances = 0;
+        for (int day = 1; day <= years * world.DaysPerYear; day++)
+        {
+            SetDay(world, day);
+            world.PeopleDaily(day);
+            Call(world, "DiplomacyDaily", day);
+            Call(world, "CourtEventsDaily");
+            Call(world, "ChainsDaily");
+            Call(world, "HouseMattersDaily");
+            Call(world, "EnsureSouls");
+            Call(world, "Meetings");
+            Call(world, "FaithDaily");
+            foreach (DiplomaticOffer offer in world.Offers.ToArray())
+            {
+                Call(world, "AnswerOffer", new AnswerOfferCommand
+                {
+                    Tick = world.Tick, PlayerId = offer.To, Sequence = 0, OfferId = offer.Id, Accept = world.WouldAccept(offer),
+                });
+            }
+
+            royalAlliances += world.Events.Count(item => item.Kind == CampaignEventKind.AllianceFormed);
+            foreach (CampaignEvent item in world.Events)
+            {
+                if (item.HouseEcho is { ReachedAChild: true } echo && echo.Kind >= HouseEcho.Pact)
+                {
+                    outcomes[echo.Kind] = outcomes.GetValueOrDefault(echo.Kind) + 1;
+                }
+            }
+
+            world.ClearEvents();
+            if (day % (4 * world.DaysPerYear) == 0)
+            {
+                WorldInvariants.Check(world, day);
+                world = Reload(world, setup);
+            }
+        }
+
+        output.WriteLine($"Seed {seed}, {world.Day} days, {world.People.Count} people, {royalAlliances} royal alliances: {string.Join(", ", outcomes.Select(x => $"{x.Key}: {x.Value}"))}");
+        Assert.True(outcomes.GetValueOrDefault(HouseEcho.Pact) > 0);
+        if (continents)
+        {
+            Assert.True(outcomes.GetValueOrDefault(HouseEcho.Reconciliation) > 0);
+            Assert.True(outcomes.GetValueOrDefault(HouseEcho.RetaliationWon) + outcomes.GetValueOrDefault(HouseEcho.RetaliationLost)
+                + outcomes.GetValueOrDefault(HouseEcho.Reproach) > 0);
+        }
+    }
+
+    private static (CampaignSetup, CampaignWorld, Character, Character) LocalStory(ulong seed, bool favor)
+    {
+        CampaignSetup setup = Border(seed);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character other = world.RulerOf(0)!;
+        Character ancestor = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
+            && p.Sex == Sex.Female && p.House != other.House);
+        Character father = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
+            && p.Sex == Sex.Male && p.House != other.House && p.House != ancestor.House);
+        RememberChoice(world, ancestor, other, favor);
+        Character hero = Child(world, father, ancestor);
+        hero.Post = CharacterPost.Drifter;
+        hero.Faction = -1;
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = 0, CharacterId = hero.Id }]);
+        Assert.True(world.IsHero(hero.Id));
+        Assert.Equal(favor ? 7 : -7, world.HouseConnectionOf(hero, other)!.Value.Regard);
+        return (setup, world, hero, other);
+    }
+
+    private static Character Child(CampaignWorld world, Character father, Character mother) =>
+        (Character)Call(world, "NewChild", father, mother, -18 * world.DaysPerYear, 0, world.CapitalOf(0))!;
+
+    private static void RememberChoice(CampaignWorld world, Character subject, Character other, bool favor)
+    {
+        subject.TraitA = favor ? CharacterTrait.Scholarly : CharacterTrait.Cruel;
+        subject.TraitB = favor ? CharacterTrait.Charming : CharacterTrait.Stubborn;
+        ContentId id = ContentId.Parse(favor ? "core:event/old_friend" : "core:event/slander");
+        world.FireChainStep(Content.Value.GetCourtEvent(id), subject, new ScheduledCourtEvent(id, subject.Id, other.Id, subject.Faction, world.Day));
+    }
+
+    private static CampaignSetup Border(ulong seed, bool reverse = false)
+    {
+        CampaignSetup baseMap = CampaignSetup.BorderWar(Content.Value, seed, reverse ? Cheonwon : Hanmoe, reverse ? Hanmoe : Cheonwon);
+        return new CampaignSetup(Content.Value, seed, baseMap.Factions, [], baseMap.Regions,
+            calendar: baseMap.Calendar) { Wars = "none" };
+    }
+
+    private static PendingCourtEvent WaitFor(CampaignWorld world, Character subject, string kind, int within = 26)
+    {
+        int until = world.Day + within;
+        while (world.Day <= until)
+        {
+            foreach (PendingCourtEvent pending in world.PendingCourtEvents)
+            {
+                if (pending.Subject == subject.Id && world.Content.GetCourtEvent(pending.EventId).Other == kind)
+                {
+                    return pending;
+                }
+            }
+
+            SetDay(world, world.Day + 1);
+            Call(world, "HouseMattersDaily");
+        }
+
+        throw new InvalidOperationException($"No {kind} event for {subject.Id} through day {world.Day}.");
+    }
+
+    private static void Answer(CampaignWorld world, PendingCourtEvent pending, int player, CourtEffectKind effect)
+    {
+        CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
+        int option = Enumerable.Range(0, def.Options.Count).Single(i => def.Options[i].Effects.Any(e => e.Kind == effect));
+        world.Advance([new ChooseCourtEventCommand { Tick = world.Tick, PlayerId = player, Sequence = world.Tick, EventId = pending.Id, Option = option }]);
+    }
+
+    private static int CircuitPlayer(Character hero) => CampaignWorld.HeroPlayerId(hero.Id);
+
+    private static void SetDay(CampaignWorld world, int day) =>
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, day * CampaignWorld.TicksPerDay);
+
+    private static object? Call(CampaignWorld world, string method, params object[] args) =>
+        typeof(CampaignWorld).GetMethod(method, Private)!.Invoke(world, args);
+
+    private static CampaignWorld Reload(CampaignWorld world, CampaignSetup setup)
+    {
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        var a = new StateHasher();
+        var b = new StateHasher();
+        world.WriteHash(a);
+        restored.WriteHash(b);
+        Assert.Equal(a.Finish(), b.Finish());
+        return restored;
+    }
+}
