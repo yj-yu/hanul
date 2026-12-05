@@ -32,6 +32,39 @@ public sealed class TreasurySelectionTests
     }
 
     [Fact]
+    public void WorkshopMakerRemainsTheSameAfterSkillRankingChanges()
+    {
+        int[] before = [-1, 10, 20, 30];
+        int[] after = [-1, 30, 10, 20];
+        Assert.Equal(2, TreasurySelection.FindArtisan(before, 20));
+        Assert.Equal(3, TreasurySelection.FindArtisan(after, 20));
+        Assert.Equal(-1, TreasurySelection.NextArtisan(after, 20));
+        Assert.Equal(20, TreasurySelection.NextArtisan(after, 10));
+    }
+
+    [Theory]
+    [InlineData(-1, 0, 10)]
+    [InlineData(10, 1, 30)]
+    [InlineData(30, 2, -1)]
+    [InlineData(20, -1, -1)]
+    [InlineData(0, -1, -1)]
+    public void WorkshopSelectionNeverFindsASubstitute(int selected, int index, int next)
+    {
+        int[] roster = [-1, 10, 30];
+        Assert.Equal(index, TreasurySelection.FindArtisan(roster, selected));
+        Assert.Equal(next, TreasurySelection.NextArtisan(roster, selected));
+    }
+
+    [Fact]
+    public void WorkshopHandlesEmptyAndMasterOnlyRosters()
+    {
+        Assert.Equal(-1, TreasurySelection.FindArtisan(Array.Empty<int>(), -1));
+        Assert.Equal(-1, TreasurySelection.NextArtisan(Array.Empty<int>(), 10));
+        Assert.Equal(0, TreasurySelection.FindArtisan(new[] { -1 }, -1));
+        Assert.Equal(-1, TreasurySelection.NextArtisan(new[] { -1 }, -1));
+    }
+
+    [Fact]
     public void EmptyInventoryHasNoSelection()
     {
         Item[] empty = [];

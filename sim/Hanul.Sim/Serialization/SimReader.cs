@@ -85,12 +85,19 @@ public sealed class SimReader
         return new FixVec2(Fix64.FromRaw(x), Fix64.FromRaw(y));
     }
 
-    public string ReadString()
+    public string ReadString() => ReadString(int.MaxValue);
+
+    public string ReadString(int maxBytes)
     {
         int byteCount = ReadInt32();
         if (byteCount < 0)
         {
             throw new InvalidDataException("Negative string length in snapshot.");
+        }
+
+        if (byteCount > maxBytes)
+        {
+            throw new InvalidDataException("String length exceeds its snapshot limit.");
         }
 
         EnsureAvailable(byteCount);
@@ -115,7 +122,7 @@ public sealed class SimReader
 
     private void EnsureAvailable(int count)
     {
-        if (_position + count > _data.Length)
+        if (count > Remaining)
         {
             throw new InvalidDataException(
                 $"Snapshot ended early: needed {count} bytes at offset {_position}, only {Remaining} remain.");

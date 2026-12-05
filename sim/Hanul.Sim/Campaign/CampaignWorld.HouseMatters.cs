@@ -13,7 +13,7 @@ public sealed partial class CampaignWorld
     private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
     private ILookup<string?, CourtEventDef>? _houseMatterDefs;
 
-    private static bool IsHouseMatter(CourtEventDef def) =>
+    internal static bool IsHouseMatter(CourtEventDef def) =>
         def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid";
 
     public int HousePactEndOf(Character first, Character second) =>

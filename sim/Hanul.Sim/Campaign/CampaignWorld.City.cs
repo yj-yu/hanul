@@ -774,7 +774,7 @@ public sealed partial class CampaignWorld
         long taken = 0;
         foreach (int c in _cityRules.KindMembers[(int)CommodityKind.Staple])
         {
-            long spare = Math.Max(0, depot.Stock[c] - depot.Desired[c] / 4);
+            long spare = ArmyGrainSurplus(depot, c);
             long take = Math.Min(spare, wanted - taken);
             if (take <= 0)
             {
@@ -797,13 +797,17 @@ public sealed partial class CampaignWorld
     public City? SupplyDepotOf(Army army)
     {
         ArgumentNullException.ThrowIfNull(army);
-        int at = RegionOf(army);
-        if (at < 0 || army.Faction < 0)
+        return SupplyDepotAt(army, RegionOf(army));
+    }
+
+    private City? SupplyDepotAt(Army army, int camp)
+    {
+        if ((uint)camp >= (uint)_regions.Length || army.Faction < 0)
         {
             return null;
         }
 
-        int[] links = _links[at];
+        int[] links = _links[camp];
         City? best = null;
         for (int k = 0; k < links.Length; k++)
         {
@@ -815,6 +819,30 @@ public sealed partial class CampaignWorld
         }
 
         return best;
+    }
+
+    private static long ArmyGrainSurplus(City depot, int commodity) =>
+        Math.Max(0, depot.Stock[commodity] - depot.Desired[commodity] / 4);
+
+    /// <summary>Rations currently available at a land camp, from local stores or the market that supplies it.</summary>
+    public ArmyCampSupply? SupplyAtArmyCamp(Army army, int camp)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        if ((uint)camp >= (uint)_regions.Length || _sea[camp] || army.Faction < 0 || army.Outlaw || army.Strength <= 0)
+            return null;
+
+        if (_regions[camp].Owner == army.Faction)
+            return new ArmyCampSupply(camp, IsLocal: true, Fix64.FromInt(_regions[camp].Food));
+
+        if (_cityRules is null || SupplyDepotAt(army, camp) is not { } depot)
+            return null;
+
+        long surplus = 0;
+        foreach (int commodity in _cityRules.KindMembers[(int)CommodityKind.Staple])
+            surplus += ArmyGrainSurplus(depot, commodity);
+
+        long perDay = (long)army.Strength * SoldierGrain;
+        return new ArmyCampSupply(depot.Region, IsLocal: false, Fix64.FromFraction(surplus, perDay));
     }
 
     /// <summary>Per mille of each good in a town's market a raiding army carries off an hour.</summary>

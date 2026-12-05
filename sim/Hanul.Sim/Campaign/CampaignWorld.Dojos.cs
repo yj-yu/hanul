@@ -227,8 +227,7 @@ public sealed partial class CampaignWorld
             if (hero is null || index < 0 || !hero.IsAlive || hero.Post == CharacterPost.Prisoner ||
                 hero.TravelTo >= 0 || LocationOf(hero) != course.Region)
             {
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.TrainingAbandoned, course.Region, -1, -1, hero?.Faction ?? -1, course.Hero, Value: index));
-                _courses.RemoveAt(i);
+                AbandonCourse(i, index, hero?.Faction ?? -1);
                 i--;
                 continue;
             }
@@ -271,6 +270,13 @@ public sealed partial class CampaignWorld
             hasher.Add(_courses[i].StartDay);
             hasher.Add(_courses[i].DueDay);
         }
+    }
+
+    private void AbandonCourse(int courseIndex, int dojo, int faction)
+    {
+        DojoCourse course = _courses[courseIndex];
+        _courses.RemoveAt(courseIndex);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.TrainingAbandoned, course.Region, -1, -1, faction, course.Hero, Value: dojo));
     }
 
     private void SaveDojos(SimWriter writer)

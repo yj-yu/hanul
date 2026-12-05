@@ -18,6 +18,9 @@ internal static class AudioVoicePolicy
 
     internal const string FootstepGroup = "one:footstep0";
 
+    // Refused actions and invalid menu choices should be audible without drowning out other sounds.
+    internal const string RefusalGroup = "interface:error";
+
     /// <summary>Named and random interface/walking clips share their respective quiet policies.</summary>
     internal static (float VolumeDb, int GapMs, bool MayInterrupt, string? Group) ForClip(
         string name, float volumeDb, int gapMs, bool mayInterrupt, string? group)
@@ -25,6 +28,11 @@ internal static class AudioVoicePolicy
         if (name.StartsWith("click_", StringComparison.Ordinal))
         {
             return (ClickVolume(volumeDb), ClickGap(gapMs), false, ClickGroup);
+        }
+
+        if (name.StartsWith("error_", StringComparison.Ordinal))
+        {
+            return (Math.Min(-18f, volumeDb), Math.Max(300, gapMs), false, RefusalGroup);
         }
 
         return name is "footstep00" or "footstep01" or "footstep02" or "footstep03"

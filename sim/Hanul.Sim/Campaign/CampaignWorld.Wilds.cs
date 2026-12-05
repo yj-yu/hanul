@@ -674,6 +674,11 @@ public sealed partial class CampaignWorld
             return why;
         }
 
+        if (IsFollowingCliffDetour(hero))
+        {
+            return "cliff_detour";
+        }
+
         if (!BeastAbout(wayIndex, beast) || (spare && !WildOf(_ways[wayIndex]).Creatures[beast].Spirit))
         {
             return "beast";
@@ -712,6 +717,11 @@ public sealed partial class CampaignWorld
         if (WayObstacle(hero, wayIndex) is { } why)
         {
             return why;
+        }
+
+        if (IsFollowingCliffDetour(hero))
+        {
+            return "cliff_detour";
         }
 
         Way way = _ways[wayIndex];
