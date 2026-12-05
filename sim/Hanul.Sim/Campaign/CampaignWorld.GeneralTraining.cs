@@ -7,6 +7,17 @@ using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
 
+public enum TechniqueMilestone { FurtherPractice, Possible, Guaranteed }
+
+public readonly record struct TechniquePracticePreview(int Before, int Target, int MinimumGain, int MaximumGain)
+{
+    public int MinimumAfter => Math.Max(0, Before + MinimumGain);
+    public int MaximumAfter => Math.Max(0, Before + MaximumGain);
+    public TechniqueMilestone Milestone => Target <= 0 || MaximumGain <= 0 || MaximumAfter < Target
+        ? TechniqueMilestone.FurtherPractice
+        : MinimumGain > 0 && MinimumAfter >= Target ? TechniqueMilestone.Guaranteed : TechniqueMilestone.Possible;
+}
+
 public sealed record GeneralTraining(
     TrainingTechniqueDef Technique, SkillDef PracticeSkill, int Level, bool Learned, bool Equipped,
     GeneralSkill Signature, GeneralSkill? Replaces, int Slot, Facet Aptitude, int Practice)
@@ -17,6 +28,12 @@ public sealed record GeneralTraining(
         : Technique.RequiredLevel;
     public int NextPractice => LifeRecord.LevelPractice[NextPracticeLevel];
     public GeneralSkill? NextMastery { get; init; }
+
+    public TechniquePracticePreview PreviewPractice(ActivityDef lesson)
+    {
+        var (minimum, maximum) = lesson.PracticeGain(PracticeSkill.Id);
+        return new TechniquePracticePreview(Practice, NextPractice, minimum, maximum);
+    }
 
     internal static int PracticeRank(int requiredLevel, int level)
     {
