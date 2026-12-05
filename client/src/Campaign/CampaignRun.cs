@@ -442,7 +442,11 @@ public sealed partial class CampaignRun
     /// <summary>Advances the map by real time at the current speed, stopping at a battle the player must answer.</summary>
     public void Update(double delta)
     {
-        Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null || AutoResolvingBattle is not null);
+        bool battle = AwaitingBattle is not null || AutoResolvingBattle is not null;
+        Time.HoldWhile(ClockHold.Battle, battle);
+        if (battle && _seasonalRoadWait is not null)
+            StopSeasonalRoadWait();
+
         int fromTick = World.Tick;
         if (AutoResolvingBattle is { } autoBattle)
         {
@@ -453,7 +457,7 @@ public sealed partial class CampaignRun
         }
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        Time.Floor = _tideWait is not null || WaitingForTraining ? WorldClock.Levels
+        Time.Floor = _tideWait is not null || _seasonalRoadWait is not null || WaitingForTraining ? WorldClock.Levels
             : Sleeping || WaitingForPractice is not null ? WorldClock.SleepLevel : 0;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
@@ -1378,6 +1382,7 @@ public sealed partial class CampaignRun
             PlannedAgenda = null;
             RoadPlan = null;
             StopTideWait();
+            StopSeasonalRoadWait();
             StopBanditDusk();
             StopRoadWakeWait();
             StopTrainingWait();

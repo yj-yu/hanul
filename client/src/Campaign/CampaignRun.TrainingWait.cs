@@ -45,6 +45,7 @@ public sealed partial class CampaignRun
         }
 
         StopTideWait();
+        StopSeasonalRoadWait();
         StopBanditDusk();
         StopRoadWakeWait();
         StopTrainingWait();
@@ -155,6 +156,7 @@ public sealed partial class CampaignRun
         }
 
         StopTideWait();
+        StopSeasonalRoadWait();
         StopBanditDusk();
         StopRoadWakeWait();
         StopPracticeWait();

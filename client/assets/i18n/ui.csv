@@ -5669,3 +5669,7 @@ M 건설 장부로,M Back to construction
 개방을 기다릴 때보다 {0} 먼저 도착,Arrive {0} earlier than waiting
 개방을 기다릴 때보다 {0} 늦게 도착,Arrive {0} later than waiting
 개방을 기다릴 때와 도착 시각이 같다,Same arrival time as waiting
+계절길이 열릴 때까지 기다리기,Wait for the crossing to open
+계절길이 열렸다. 이제 출발할 수 있다.,The crossing is open. You can leave now.
+대기가 멈췄다. 계절길이 열리기까지 {0} 남았다.,Waiting paused. The crossing opens in {0}.
+계절길이 열리기까지 {0} 남았다.,The crossing opens in {0}.

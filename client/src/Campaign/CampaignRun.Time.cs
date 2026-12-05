@@ -8,9 +8,12 @@ public sealed partial class CampaignRun
 {
     private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _tideWait;
     private (int Hero, int Region, int Destination, int Until)? _readyRoadEbb;
+    private SeasonalRoadWait? _seasonalRoadWait;
+    private SeasonalRoadWait? _readySeasonalRoad;
     private RoadWakeLeg? _roadWakeWait;
     private RoadWakeLeg? _finishedRoadWake;
 
+    private readonly record struct SeasonalRoadWait(int Hero, int Region, int Destination, int Opening);
     private readonly record struct RoadWakeLeg(int Hero, int From, int To, int Wake);
 
     internal bool WaitingForRoadWake => _roadWakeWait.HasValue;
@@ -28,6 +31,7 @@ public sealed partial class CampaignRun
         }
 
         StopTideWait();
+        StopSeasonalRoadWait();
         StopBanditDusk();
         StopTrainingWait();
         StopPracticeWait();
@@ -72,6 +76,81 @@ public sealed partial class CampaignRun
 
     private bool StillOnWakeLeg(RoadWakeLeg rest) => Hero is { IsAlive: true } hero
         && hero.Id == rest.Hero && hero.Region == rest.From && hero.TravelTo == rest.To;
+
+    internal int? SeasonalRoadDestination => _seasonalRoadWait?.Destination;
+    internal int? SeasonalRoadOpensAt => _seasonalRoadWait?.Opening;
+    internal int? ReadySeasonalRoadDestination => _readySeasonalRoad is { } ready && World.Tick == ready.Opening
+        && SameSeasonalRoadShore(ready) && World.TravelObstacle(Hero!, ready.Destination) is null ? ready.Destination : null;
+
+    internal bool WaitForSeasonalRoad(int destination)
+    {
+        if (_seasonalRoadWait is not null || Hero is not { IsAlive: true, TravelTo: < 0 } hero
+            || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || World.TravelObstacle(hero, destination) != "seasonal_crossing"
+            || World.ForecastSeasonalDeparture(hero, destination) is not int opens || opens <= World.Tick)
+        {
+            return false;
+        }
+
+        StopTideWait();
+        StopBanditDusk();
+        StopRoadWakeWait();
+        StopTrainingWait();
+        StopPracticeWait();
+        _readySeasonalRoad = null;
+        _seasonalRoadWait = new SeasonalRoadWait(hero.Id, hero.Region, destination, opens);
+        Time.Resume();
+        return true;
+    }
+
+    internal bool ResumeSeasonalRoadWait(int destination)
+    {
+        if (_seasonalRoadWait is not { } wait || wait.Destination != destination || !Time.PlayerPaused)
+            return false;
+
+        CheckSeasonalRoadWait();
+        if (_seasonalRoadWait is null)
+            return false;
+
+        Time.Resume();
+        return true;
+    }
+
+    internal void StopSeasonalRoadWait()
+    {
+        _readySeasonalRoad = null;
+        if (_seasonalRoadWait is not null)
+        {
+            _seasonalRoadWait = null;
+            Time.Pause();
+        }
+    }
+
+    private bool SameSeasonalRoadShore(SeasonalRoadWait wait) =>
+        Hero is { IsAlive: true, TravelTo: < 0 } hero && hero.Id == wait.Hero && hero.Region == wait.Region;
+
+    private void CheckSeasonalRoadWait()
+    {
+        if (_seasonalRoadWait is not { } wait)
+            return;
+
+        if (!SameSeasonalRoadShore(wait) || AwaitingBattle is not null || AutoResolvingBattle is not null)
+        {
+            StopSeasonalRoadWait();
+            return;
+        }
+
+        string? obstacle = World.TravelObstacle(Hero!, wait.Destination);
+        if (obstacle is null)
+        {
+            StopSeasonalRoadWait();
+            _readySeasonalRoad = wait with { Opening = World.Tick };
+        }
+        else if (obstacle != "seasonal_crossing" || World.Tick >= wait.Opening)
+        {
+            StopSeasonalRoadWait();
+        }
+    }
 
     internal int? RoadEbbDestination => _tideWait?.RoadTo;
     internal int? RoadEbbOpensAt => RoadEbbDestination is not null ? _tideWait?.OpensAt : null;
@@ -130,6 +209,7 @@ public sealed partial class CampaignRun
     private void BeginTideWait(int hero, int region, int? site, int? roadTo, bool low)
     {
         StopPracticeWait();
+        StopSeasonalRoadWait();
         _readyRoadEbb = null;
         _tideWait = (hero, region, World.NextTideChange(World.Tick, low), site, roadTo);
         Time.Resume();
@@ -149,6 +229,8 @@ public sealed partial class CampaignRun
     {
         if (!StepOnce(wait: false))
         {
+            if (_seasonalRoadWait is not null && (AwaitingBattle is not null || AutoResolvingBattle is not null))
+                StopSeasonalRoadWait();
             return false;
         }
 
@@ -167,6 +249,7 @@ public sealed partial class CampaignRun
                 }
             }
         }
+        CheckSeasonalRoadWait();
         CheckBanditDusk();
         if (_roadWakeWait is { } rest)
         {
