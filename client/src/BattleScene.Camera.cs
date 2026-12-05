@@ -186,7 +186,7 @@ public partial class BattleScene
                         EndBattleCameraDrag();
                         _zoomAnchor = null;
                         _lookAt = null;
-                        ClearSquadInspection();
+                        ClearBattleInspection();
                         LookAtGeneral();
                     }
                     return true;
@@ -252,7 +252,7 @@ public partial class BattleScene
                 _capturedOrbit = true;
             }
             _freeLook = _camPos;
-            ClearSquadInspection();
+            ClearBattleInspection();
             _zoomAnchor = null;
             _leftDragFrom = null;
             _rightDragFrom = null;
@@ -340,7 +340,7 @@ public partial class BattleScene
         _zoomAnchor = null;
         _leftDragFrom = null;
         _rightDragFrom = null;
-        _inspectionLookLeft = 0;
+        ClearBattleInspection();
         if (_commandMode)
         {
             _commandCam = point;
@@ -350,6 +350,14 @@ public partial class BattleScene
             _inspectionLookAt = point;
             _inspectionLookLeft = 2.5;
         }
+    }
+
+    private void ClearBattleInspection()
+    {
+        _inspectionLookLeft = 0;
+        _locatedSquadUntil = 0;
+        _viewedPendingMove = null;
+        _viewPendingMoveUntil = 0;
     }
 
     private static float WrapBattleYaw(float yaw) => Mathf.PosMod(yaw + 180f, 360f) - 180f;
@@ -453,7 +461,7 @@ public partial class BattleScene
         {
             FocusRequested = point =>
             {
-                ClearSquadInspection();
+                ClearBattleInspection();
                 _zoomAnchor = null;
                 EndBattleCameraDrag();
                 _leftDragFrom = null;

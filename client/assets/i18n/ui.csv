@@ -4106,6 +4106,9 @@ D 가능한 만큼 보태기,D Give as much as needed
 선택 부대 보기,Find selected squad
 여러 부대를 골랐다면 누를 때마다 다음 부대를 봅니다.,Cycle through the selected squads.
 두 번 눌러 전장에서 찾기,Double-click to find on the battlefield
+다음 이동 위치,Find next move
+{0}번째 예약 명령의 이동 위치를 전장에서 봅니다.,Show the destination of queued order {0}.
+{0}번 부대의 {1}번째 명령,"Squad {0}, order {1}"
 패주 부대만 선택,Select routed only
 "전투에서 빠진 부대 {0}개, 생존 {1}명","{0} squads out of battle, {1} survivors"
 전멸한 부대 {0}개,Squads wiped out ({0})
