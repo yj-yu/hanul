@@ -964,7 +964,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}승,{0} wins
 {0}시간,{0} h
 {0}시간 더 걸림,{0} h longer
-{0}시간 동안 고을 구석구석을 뒤진다…,Combing the region for {0} hours…
 {0}씨 상단,House of {0}
 {0}에 '{1}' 표시를 남겼다,Marked {0}: '{1}'
 "{0}에 {1} 할양을 요구했다, 사흘 안에 답이 온다","Demanded that {0} cede {1}, an answer comes within three days"
@@ -1688,7 +1687,6 @@ E {0}에게 인사한다,E Greet {0}
 "길양식, 들에서 먹을 수 있는 끼니","Rations, meals you can eat out in the field"
 길을 가는 중이다,on the road
 길을 나선다,Set out
-"길잡이를 샀다 (은 {0}), {1}일 동안 숨은 곳을 짚어 주고 거친 길을 줄여 준다","Hired a guide ({0} silver), for {1} days they point out hidden places and shorten rough roads"
 깃발을 들 장수가 없다,No general left to carry the banner
 깃발을 따르라,Follow the banner
 깃발을 따르라!,Follow my banner!
@@ -2712,7 +2710,6 @@ E {0} 사냥터,E {0} hunting ground
 "소문: 이 근방에서 가장 부유한 고을은 {0}, 하루 {1}냥을 번다","Rumour: the richest town around is {0}, earning {1} silver a day"
 소문: 인물이 났다더라,Rumour: someone remarkable has appeared
 소문만 들었다.,Only rumoured.
-"소문만 들은 곳, F 로 고을을 뒤져 찾는다","Only a rumour, press F to search the region"
 소문만 들은 곳이다. F 로 고을을 뒤져 찾아야 들어갈 수 있다.,Only a rumour so far. Search the region with F to find the way in.
 소문은 {0}일에 한 번만 퍼뜨릴 수 있다,You can spread a rumour only once every {0} days
 "소문은 길을 따라, 나그네와 군대를 따라 퍼진다, 계책력 55면 심은 소문을 알아챈다, Tab 계책, Esc 닫기","Talk travels the roads, with travellers and armies, Cunning 55 spots planted talk, Tab Stratagems, Esc Close"
@@ -5321,3 +5318,8 @@ Ctrl+P로 범위 미리보기,Ctrl+P to preview range
 일시정지 중 클릭하면 범위를 고정한다,Click while paused to pin the range
 출전 기술,Battle skills
 잡은 것 판매 (은 {0}),Sell catch ({0} silver)
+고을을 수색했지만 새 장소를 찾지 못했다.,You searched the area but found no new places.
+"길잡이를 고용했다. 은 {0}, {1}일 동행",You hired a guide for {0} silver. They will accompany you for {1} days.
+소문으로만 들은 곳,Known only by rumor
+F 소문을 따라 주변을 수색한다 ({0}시간),F Search the area for the rumored site ({0} hours)
+길잡이 고용 (은 {0}),Hire a guide ({0} silver)

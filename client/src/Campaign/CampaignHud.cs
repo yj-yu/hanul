@@ -683,7 +683,7 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    internal void ToggleExplorationHelp(bool town, bool onRoad, bool camera, bool canSellCatch)
+    internal void ToggleExplorationHelp(bool town, bool onRoad, bool camera, bool canSellCatch, bool canSearch, int? guidePrice)
     {
         if (CloseHelp())
         {
@@ -692,7 +692,7 @@ public sealed partial class CampaignHud : Control
 
         Bind(0, Loc.T("이동"), Loc.T("WASD, 방향키, 클릭"));
         Bind(1, Loc.T("상호작용"), "E");
-        Bind(2, town ? Loc.T("행동 찾기") : onRoad ? Loc.T("여행 재개") : Loc.T("수색"), town ? "/" : onRoad ? "R" : "F");
+        Bind(2, town ? Loc.T("행동 찾기") : onRoad ? Loc.T("여행 재개") : canSearch ? Loc.T("수색") : string.Empty, town ? "/" : onRoad ? "R" : "F");
         Bind(3, Loc.T("여행 화면 보기"), "F8");
         Bind(4, Loc.T("돌아가기"), "Esc");
         Bind(5, !town ? Loc.T("여행 일지") : string.Empty, "U");
@@ -701,7 +701,7 @@ public sealed partial class CampaignHud : Control
         Bind(8, camera ? Loc.T("시점 초기화") : string.Empty, "Home");
         Bind(9, camera ? town ? Loc.T("풍경 시점") : Loc.T("풍경 시점, 확대와 축소") : string.Empty,
             town ? "F7" : Loc.T("F7, 마우스 휠"));
-        Bind(10, !town && !onRoad ? Loc.T("길잡이") : string.Empty, "G");
+        Bind(10, !town && guidePrice is int price ? Loc.F("길잡이 고용 (은 {0})", price) : string.Empty, "G");
         Bind(11, !town && canSellCatch ? Loc.T("잡은 것 판매") : string.Empty, "M");
         int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();
         float height = 37f + rows * ExplorationHelpRowHeight;

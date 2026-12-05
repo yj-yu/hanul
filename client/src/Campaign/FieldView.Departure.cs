@@ -114,7 +114,7 @@ public partial class FieldView
         if (ExitBand(world, hero) is { } army)
         {
             run.March(army.Id, world.RegionData(destination).Id);
-            ApplyFieldDeparture(run);
+            StepPausedField(run);
             Toast(Loc.F("무리를 이끌고 {0} 방면으로 행군한다", run.RegionName(destination)));
             return;
         }
@@ -126,7 +126,7 @@ public partial class FieldView
 
         int hours = JourneyHours(world.RideTicks(hero, _region, destination));
         run.Travel(destination);
-        ApplyFieldDeparture(run);
+        StepPausedField(run);
         Toast(Loc.F("{0} 방면으로 출발했다. 약 {1}시간 걸린다.", run.RegionName(destination), hours));
         GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
     }
@@ -134,7 +134,7 @@ public partial class FieldView
     private static int JourneyHours(int ticks) => Math.Max(1,
         (int)(((long)ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour));
 
-    private static void ApplyFieldDeparture(CampaignRun run)
+    private static void StepPausedField(CampaignRun run)
     {
         if (!run.Time.Running)
         {
