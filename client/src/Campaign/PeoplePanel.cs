@@ -142,11 +142,26 @@ public partial class PeoplePanel : Control
     {
         UpdatePinnedRoad();
         UpdateRoadAdvice();
-        if (BookOpen && _run is not null && (_run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour ||
-            _page == RoadPage && _builtEbbDestination != _run.RoadEbbDestination ||
-            _page == FamilyPage && _familyLessonTick >= 0 && _familyLessonTick != _run.World.Tick))
+        if (!BookOpen || _run is not { } run)
+        {
+            return;
+        }
+
+        bool roadPage = _page == RoadPage;
+        bool waitingForEbb = roadPage && run.RoadEbbDestination is not null;
+        // Keep the active wait buttons in place while the countdown changes.
+        bool hourChanged = run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
+        bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
+            || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
+            || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);
+        bool lessonChanged = _page == FamilyPage && _familyLessonTick >= 0 && _familyLessonTick != run.World.Tick;
+        if (hourChanged && !waitingForEbb || ebbChanged || lessonChanged)
         {
             Rebuild();
+        }
+        if (roadPage)
+        {
+            UpdateRoadEbbCountdown();
         }
     }
 
@@ -209,6 +224,9 @@ public partial class PeoplePanel : Control
 
         _builtTick = _run.World.Tick;
         _builtEbbDestination = _run.RoadEbbDestination;
+        _builtReadyEbbDestination = _run.ReadyRoadEbbDestination;
+        _builtEbbPaused = _run.Time.PlayerPaused;
+        _roadEbbCountdown = null;
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);

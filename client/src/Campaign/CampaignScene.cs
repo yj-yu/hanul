@@ -2095,15 +2095,15 @@ public partial class CampaignScene : Node2D
         _peoplePanel.AttachRoadPlan(_run!);
         _peoplePanel.RoadMapRequested += OpenRoadMap;
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
-        _peoplePanel.RoadDepartureRequested += region =>
+        _peoplePanel.RoadDepartureRequested += (region, cliffPath) =>
         {
-            if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.TravelObstacle(hero, region) is not null)
+            if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.QuoteRoadDeparture(hero, region, cliffPath) is null)
             {
                 return;
             }
 
             OpenRoadMap(region);
-            run.Travel(region);
+            run.Travel(region, cliffPath);
             if (!run.Time.Running)
             {
                 run.StepOnce(wait: false);

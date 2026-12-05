@@ -7,6 +7,7 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignRun
 {
     private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _tideWait;
+    private (int Hero, int Region, int Destination, int Until)? _readyRoadEbb;
     private (int Hero, int Wake)? _roadWakeWait;
 
     internal bool WaitingForRoadWake => _roadWakeWait.HasValue;
@@ -34,6 +35,34 @@ public sealed partial class CampaignRun
     }
 
     internal int? RoadEbbDestination => _tideWait?.RoadTo;
+    internal int? RoadEbbOpensAt => RoadEbbDestination is not null ? _tideWait?.OpensAt : null;
+    internal int? ReadyRoadEbbDestination => _readyRoadEbb is { } ready && World.Tick < ready.Until
+        && Hero is { IsAlive: true, TravelTo: < 0 } hero && hero.Id == ready.Hero && hero.Region == ready.Region
+        && World.TravelObstacle(hero, ready.Destination) is null ? ready.Destination : null;
+
+    internal bool ResumeRoadEbb(int destination)
+    {
+        if (_tideWait is not { } wait || wait.RoadTo != destination || !Time.PlayerPaused)
+        {
+            return false;
+        }
+        if (!CanKeepWaiting(wait.Hero, wait.Region, destination))
+        {
+            StopTideWait();
+            return false;
+        }
+
+        Time.Resume();
+        return true;
+    }
+
+    internal void ClearRoadEbb()
+    {
+        if (RoadEbbDestination is not null || _readyRoadEbb is not null)
+        {
+            StopTideWait();
+        }
+    }
 
     internal bool IsWaitingForSiteTide(int site) => _tideWait is { } wait && wait.Site == site;
 
@@ -49,7 +78,7 @@ public sealed partial class CampaignRun
 
     internal bool WaitForRoadEbb(int destination)
     {
-        if (Hero is not { } hero || World.IsLowTide(World.Tick) ||
+        if (_tideWait is not null || Hero is not { } hero || World.IsLowTide(World.Tick) ||
             World.ForecastTidalDeparture(hero, destination) is null)
         {
             return false;
@@ -61,12 +90,14 @@ public sealed partial class CampaignRun
 
     private void BeginTideWait(int hero, int region, int? site, int? roadTo, bool low)
     {
+        _readyRoadEbb = null;
         _tideWait = (hero, region, World.NextTideChange(World.Tick, low), site, roadTo);
         Time.Resume();
     }
 
     internal void StopTideWait()
     {
+        _readyRoadEbb = null;
         if (_tideWait is not null)
         {
             _tideWait = null;
@@ -81,11 +112,20 @@ public sealed partial class CampaignRun
             return false;
         }
 
-        if (_tideWait is { } wait && (World.Tick >= wait.OpensAt || Hero is not { IsAlive: true, TravelTo: < 0 } hero ||
-            hero.Id != wait.Hero || World.LocationOf(hero) != wait.Region ||
-            wait.RoadTo is { } roadTo && World.TravelObstacle(hero, roadTo) is not null))
+        if (_tideWait is { } wait)
         {
-            StopTideWait();
+            if (!CanKeepWaiting(wait.Hero, wait.Region, wait.RoadTo))
+            {
+                StopTideWait();
+            }
+            else if (World.Tick >= wait.OpensAt)
+            {
+                StopTideWait();
+                if (wait.RoadTo is int destination && World.IsLowTide(World.Tick))
+                {
+                    _readyRoadEbb = (wait.Hero, wait.Region, destination, World.NextLowTideChange(World.Tick));
+                }
+            }
         }
         CheckBanditDusk();
         if (_roadWakeWait is { } rest && (Hero is not { IsAlive: true } rider || rider.Id != rest.Hero
@@ -96,6 +136,10 @@ public sealed partial class CampaignRun
         CheckTrainingWait();
         return true;
     }
+
+    private bool CanKeepWaiting(int traveller, int region, int? roadTo) =>
+        Hero is { IsAlive: true, TravelTo: < 0 } hero && hero.Id == traveller && World.LocationOf(hero) == region
+        && (roadTo is null || World.TravelObstacle(hero, roadTo.Value) is null);
 
     /// <summary>What the clock stops for by itself (Settings → 시간 흐름); the hero's month sheet is one of them.</summary>
     public AutoPauseKind AutoPause { get; set; } = AutoPauseRules.Defaults;
