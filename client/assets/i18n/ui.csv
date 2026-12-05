@@ -215,7 +215,6 @@ A 만들 사람: {0},A Maker: {0}
 C로 궁정을 열어 신하와 내정을 살핀다,Press C to open the court and look over your people and realm
 "E {0}, {1}시간","E {0}, {1} h"
 E {0} 쫓는다,E stalk the {0}
-E {0}(으)로 떠난다,E set out for {0}
 E {0}에게 말을 건다,E talk to {0}
 "E 고른 물건 착용/해제  /  선물은 궁정 쪽에서 사람을 고르고 I  /  이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다  /  Tab 다음 쪽  /  C/Esc 닫기","E Wear/remove the item  /  To give a gift, pick someone on the Court page and press I  /  Victors take spoils, a ruler who takes a castle opens its vault, heirlooms pass to the head of the house  /  Tab Next page  /  C/Esc Close"
 E 마을로 들어간다,E enter the town
@@ -888,7 +887,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}({1}냥),{0} ({1} silver)
 {0}({1}명),{0} ({1})
 "{0}(으)로 가는 길, {1}시간 남음","On the road to {0}, {1} h left"
-"{0}(으)로 길을 잡는다, {1}시간","Setting out for {0}, {1} h"
+"{0} 방면으로 출발했다. 약 {1}시간 걸린다.","Setting out for {0}, {1} h"
 {0}(으)로 배를 띄웠다,Set sail for {0}
 "{0}에 그대가 이끌었던 {1} 여기 잠들어 있다. 명성 {2}, 승전 {3}회.","Your hero from {0}, {1}, lies here. Renown {2}, {3} victories."
 "{0}, 다음 시대까지 교리 {1}개","{0}, {1} doctrines to the next age"
@@ -2205,7 +2204,7 @@ E {0}에게 인사한다,E Greet {0}
 무략,Martial
 "무리 {0}명, 노련병 {1}명","Band {0} men, {1} veterans"
 무리가 쉬고 있을 때만,Only while the band rests
-무리를 이끌고 {0}(으)로 행군한다,Marching the band to {0}
+무리를 이끌고 {0} 방면으로 행군한다,Marching the band to {0}
 무명,Unknown
 무명의,Unknown
 무슨 일,What happened
@@ -3107,7 +3106,6 @@ E 물때표 읽기,E Read tide staff
 "도착, {0}","Arrived, {0}"
 "{0} 방면, 해안길",Shore route to {0}
 해안길은 물때에 따라 소요 시간이 달라진다. 절벽길은 조수에 잠기지 않는다.,The tide changes how long the shore takes. The cliff path stays above the tide.
-만조에 해안길이 잠겼다,Shore covered at high tide
 해안길로 간다,Take the shore
 절벽길로 돌아간다,Take the cliff path
 도중 밀물 가능,Rising tide risk
@@ -5251,3 +5249,11 @@ Shift+B 최대 수량 보기,Shift+B Quote maximum
 외교 명령을 접수했다. 시간이 흐르면 처리된다.,Diplomatic order queued. It will take effect when time resumes.
 받음 {0}건,Received {0}
 보냄 {0}건,Sent {0}
+{0} (계절길 닫힘),{0} (seasonal road closed)
+E {0} 가는 길 확인,E Check the road to {0}
+E {0} 방면으로 행군,E March to {0}
+E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
+"E {0} 방면으로 출발, 약 {1}시간","E Leave for {0}, about {1} hr"
+하던 일을 마친 뒤 떠날 수 있다.,You can leave after finishing your current work.
+만조라 해안길이 잠겼다. 다음 썰물은 {0} 무렵이다.,High tide covers the shore. The next ebb is around {0}.
+썰물에 떠나는 길 살피기,Plan an ebb-tide departure
