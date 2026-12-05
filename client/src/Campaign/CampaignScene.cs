@@ -150,7 +150,8 @@ public partial class CampaignScene : Node2D
     private ExplorePanel? _explorePanel;
     private PeoplePanel? _peoplePanel;
     private int _openPeople = -1;
-    private int _arrivalSeen = -1;
+    private Explorer? _arrivalExplorer;
+    private long _arrivalRevision;
     private bool _enterTown;
     private int _walkRegion = -1;
     private string? _walkCulture;
@@ -1084,10 +1085,7 @@ public partial class CampaignScene : Node2D
             WatchSaga();
         }
 
-        if (!StoryShowing())
-        {
-            ShowArrival();
-        }
+        ShowArrival();
 
         if (!StoryShowing() && _eventWindow is not { Visible: true })
         {
@@ -2287,40 +2285,52 @@ public partial class CampaignScene : Node2D
     /// <summary>The arrival card: the first time the hero sets foot in a region, its landscape, table and ways.</summary>
     private void ShowArrival()
     {
-        if (_campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
+        _explorePanel?.UpdateArrivalContext(_run);
+        if (_run?.Explorer is not { } explorer || _explorePanel is null)
+        {
+            _arrivalExplorer = null;
+            return;
+        }
+
+        if (!ReferenceEquals(_arrivalExplorer, explorer))
+        {
+            _arrivalExplorer = explorer;
+            _arrivalRevision = explorer.JournalRevision;
+            return;
+        }
+
+        if (StoryShowing() || _run.AwaitingBattle is not null
+            || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
             || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
         {
             return;
         }
-        if (_run?.Explorer is not { } explorer || _explorePanel is null || explorer.Journal.Count == 0)
+
+        int first = explorer.FirstUnreadJournalIndex(_arrivalRevision);
+        _arrivalRevision = explorer.JournalRevision;
+        if (_fieldView is { Active: true, InteractionOpen: true } || _actionMenu is { IsOpen: true })
         {
+            // Leave the discovered region in the journal without covering an open interaction.
+            _explorePanel.DismissArrival();
             return;
         }
 
-        int last = explorer.Journal.Count - 1;
-        if (_fieldView is { Active: true, InteractionOpen: true } || _actionMenu is { IsOpen: true })
+        if (first >= explorer.Journal.Count || _run.Hero is not { IsAlive: true } hero)
         {
-            // Leave the discovered region in the journal without covering the open site or traveller.
-            _explorePanel.DismissArrival();
-            _arrivalSeen = last;
-            return;
-        }
-        if (_arrivalSeen < 0)
-        {
-            _arrivalSeen = last;
             return;
         }
 
         bool walkingView = _fieldView is { Active: true, Visible: true } || _townView is { Active: true, Visible: true };
-        for (int i = _arrivalSeen + 1; i <= last; i++)
+        int region = _run.World.LocationOf(hero);
+        for (int i = explorer.Journal.Count - 1; i >= first; i--)
         {
-            if (explorer.Journal[i].Kind is JournalKind.Region or JournalKind.Landfall)
+            JournalEntry entry = explorer.Journal[i];
+            if (entry.Region == region && entry.Kind is JournalKind.Region or JournalKind.Landfall)
             {
-                _explorePanel.ShowArrival(_run, explorer.Journal[i], compact: walkingView);
+                _explorePanel.ShowArrival(_run, entry, compact: walkingView);
+                break;
             }
         }
-
-        _arrivalSeen = last;
     }
 
     /// <summary>The hero walks into the town of the region they stand in.</summary>

@@ -37,7 +37,7 @@ public partial class ExplorePanel : Control
     private Label? _notice;
     private Panel? _arrival;
     private Button? _arrivalNotice;
-    private (CampaignRun Run, JournalEntry Entry)? _noticedArrival;
+    private (CampaignRun Run, JournalEntry Entry)? _activeArrival;
     private TextureRect? _arrivalVista;
     private readonly Dictionary<Terrain, Texture2D?> _vistas = new();
     private Label? _arrivalTitle;
@@ -117,7 +117,7 @@ public partial class ExplorePanel : Control
         _arrivalNotice.Visible = false;
         _arrivalNotice.Pressed += () =>
         {
-            if (_noticedArrival is { } item)
+            if (_activeArrival is { } item)
             {
                 ShowArrival(item.Run, item.Entry);
             }
@@ -188,8 +188,9 @@ public partial class ExplorePanel : Control
     public void ShowArrival(CampaignRun run, JournalEntry entry, bool compact = false)
     {
         ArgumentNullException.ThrowIfNull(run);
-        if (entry.Region < 0 || run.World.IsSea(entry.Region))
+        if (!CanPresentArrival(run, entry))
         {
+            UpdateArrivalContext(run);
             return;
         }
 
@@ -204,9 +205,9 @@ public partial class ExplorePanel : Control
         string title = entry.Kind == JournalKind.Landfall
             ? Loc.F("새 땅, {0}, {1}", ExploreText.ContinentName(world, entry.Value), place)
             : place;
+        _activeArrival = (run, entry);
         if (compact)
         {
-            _noticedArrival = (run, entry);
             Button notice = _arrivalNotice!;
             notice.Text = Loc.F("도착, {0}", place);
             notice.TooltipText = Loc.F("{0} 도착 엽서 펼치기", title);
@@ -258,10 +259,32 @@ public partial class ExplorePanel : Control
         GameAudio.Play(entry.Kind == JournalKind.Landfall ? "jingles_NES00" : "bookFlip2", -10f, 200);
     }
 
+    internal void UpdateArrivalContext(CampaignRun? run)
+    {
+        if (_activeArrival is { } active && (!ReferenceEquals(run, active.Run) || !CanPresentArrival(active.Run, active.Entry)))
+        {
+            DismissArrival();
+        }
+    }
+
+    private static bool CanPresentArrival(CampaignRun run, JournalEntry entry)
+    {
+        CampaignWorld world = run.World;
+        if (entry.Region < 0 || world.IsSea(entry.Region) || run.AwaitingBattle is not null
+            || run.Hero is not { IsAlive: true } hero
+            || world.LocationOf(hero) != entry.Region)
+        {
+            return false;
+        }
+
+        var leader = world.CharacterById(hero.Follows) ?? hero;
+        return leader.TravelTo < 0 && world.ArmyById(leader.Army) is not { State: ArmyState.Marching };
+    }
+
     internal void DismissArrival()
     {
         _arrivalLeft = 0;
-        _noticedArrival = null;
+        _activeArrival = null;
         if (_arrivalNotice is { } notice)
         {
             notice.Hide();
