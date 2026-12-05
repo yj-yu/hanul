@@ -312,6 +312,14 @@ public sealed class SkillPathTests
         Assert.Equal(expected.Winner, resolved.Winner);
         Assert.Equal(expected.SurvivorsA, resolved.SurvivorsA);
         Assert.Equal(expected.SurvivorsB, resolved.SurvivorsB);
+
+        HeadlessBatch batch = HeadlessBatch.Prepare(world, [battle], 120, technique: choice);
+        batch.Fight();
+        BattleResultCommand background = Assert.Single(batch.Commands(world, 0, 0));
+        Assert.Equal(resolved.Winner, background.Winner);
+        Assert.Equal(resolved.SurvivorsA, background.SurvivorsA);
+        Assert.Equal(resolved.SurvivorsB, background.SurvivorsB);
+        Assert.True(world.GeneralTrainingOf(general)!.Equipped);
     }
 
     private static SkillPathDef Path(string name) => Content.Value.SkillPathList.Single(p => p.Id.Name == name);

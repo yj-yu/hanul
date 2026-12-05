@@ -380,11 +380,18 @@ public sealed partial class CampaignRun
     /// <summary>Advances the map by real time at the current speed, stopping at a battle the player must answer.</summary>
     public void Update(double delta)
     {
-        Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null);
+        Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null || AutoResolvingBattle is not null);
+        int fromTick = World.Tick;
+        if (AutoResolvingBattle is { } autoBattle)
+        {
+            UpdateAutoBattle(autoBattle);
+            if (World.Tick > fromTick)
+                WatchCalendar(fromTick, World.Tick);
+            return;
+        }
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
         Time.Floor = _tideWait is not null || WaitingForTraining ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
-        int fromTick = World.Tick;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
         Time.Advance(delta, AdvanceClockTick, () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
@@ -409,15 +416,12 @@ public sealed partial class CampaignRun
 
         if (_fighting is not null)
         {
-            if (!wait && !_fighting.IsCompleted)
+            if ((!wait || AutoResolvingBattle is not null) && !_fighting.IsCompleted)
             {
                 return false;
             }
 
-            _fighting.GetAwaiter().GetResult();
-            SubmitResults(_fightingBatch!);
-            _fighting = null;
-            _fightingBatch = null;
+            FinishFighting();
         }
         else
         {
@@ -451,8 +455,7 @@ public sealed partial class CampaignRun
                 }
                 else
                 {
-                    _fightingBatch = batch;
-                    _fighting = Task.Run(batch.Fight);
+                    StartFighting(batch);
                     return false;
                 }
             }
@@ -521,22 +524,69 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>Hands the waiting battle to the battle AI and applies the result at once.</summary>
+    private void StartFighting(HeadlessBatch batch)
+    {
+        _fightingBatch = batch;
+        _fighting = Task.Run(batch.Fight);
+    }
+
+    private void FinishFighting()
+    {
+        Task work = _fighting!;
+        HeadlessBatch batch = _fightingBatch!;
+        _fighting = null;
+        _fightingBatch = null;
+        work.GetAwaiter().GetResult();
+        SubmitResults(batch);
+    }
+
+    internal PendingBattle? AutoResolvingBattle { get; private set; }
+
+    /// <summary>Lets the battle AI fight the waiting encounter while the campaign map keeps drawing.</summary>
     public void AutoResolve(PendingBattle battle, BattleTechniqueChoice? technique = null)
     {
         ArgumentNullException.ThrowIfNull(battle);
-        if (_answeredBattles.Add(battle.Id))
+        if (AwaitingBattle?.Id != battle.Id || _fighting is not null || AutoResolvingBattle is not null)
         {
-            RequestPlayerBattleReview(battle);
-            _simulation.Submit(CampaignBattles.FightHeadless(World, battle, BattleTickLimit, HostPlayerId, _hostSequence++, technique));
+            return;
         }
 
-        if (AwaitingBattle?.Id == battle.Id)
+        StartFighting(HeadlessBatch.Prepare(World, [battle], BattleTickLimit, technique: technique));
+        AutoResolvingBattle = battle;
+    }
+
+    private void UpdateAutoBattle(PendingBattle battle)
+    {
+        if (AwaitingBattle is not null)
         {
+            if (!_fighting!.IsCompleted)
+            {
+                return;
+            }
+
+            try
+            {
+                FinishFighting();
+            }
+            catch (Exception error)
+            {
+                Godot.GD.PushError(error.ToString());
+                Note(Loc.T("자동 전투를 끝내지 못했습니다. 출전 방식을 다시 고를 수 있습니다."));
+                AutoResolvingBattle = null;
+                return;
+            }
+
+            _answeredBattles.Add(battle.Id);
+            RequestPlayerBattleReview(battle);
             AwaitingBattle = null;
         }
 
-        StepOnce();
+        // A second playable encounter can open before this tick applies its results.
+        // Otherwise keep polling any distant battles even if the player's clock is paused.
+        if (StepOnce(wait: false) || AwaitingBattle is not null)
+        {
+            AutoResolvingBattle = null;
+        }
     }
 
     /// <summary>Applies the outcome of a battle the player fought on the field.</summary>

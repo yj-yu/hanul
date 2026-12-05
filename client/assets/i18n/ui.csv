@@ -5428,3 +5428,5 @@ F8:전장 시점,F8:Camera angle
 성벽을 공격합니다. 확정하면 승패와 병력 손실이 기록됩니다.,Your army will storm the walls. Confirm to record the outcome and troop losses.
 성벽을 지킵니다. 확정하면 승패와 병력 손실이 기록됩니다.,Your army will defend the walls. Confirm to record the outcome and troop losses.
 양군이 자동으로 싸웁니다. 확정하면 승패와 병력 손실이 기록됩니다.,Both sides will fight automatically. Confirm to record the outcome and troop losses.
+자동 전투 결과를 계산하는 중입니다,Resolving the battle
+자동 전투를 끝내지 못했습니다. 출전 방식을 다시 고를 수 있습니다.,The battle could not be resolved. Choose how to fight again.
