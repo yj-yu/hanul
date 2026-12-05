@@ -41,7 +41,7 @@ public partial class CommandBar : Control
         var dim = new ColorRect { Size = Size, Color = new Color(UiPalette.Void, 0.6f), MouseFilter = MouseFilterEnum.Stop };
         dim.GuiInput += e =>
         {
-            if (e is InputEventMouseButton { Pressed: true })
+            if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
             {
                 Close();
             }
@@ -146,7 +146,7 @@ public partial class CommandBar : Control
                 _input!.AcceptEvent();
                 break;
             case Key.Down or Key.Tab:
-                Select(_selected + 1);
+                Select(_selected + (key.Keycode == Key.Tab && key.ShiftPressed ? -1 : 1));
                 _input!.AcceptEvent();
                 break;
             case Key.Escape:
@@ -168,9 +168,10 @@ public partial class CommandBar : Control
         }
 
         _hits = _run.Find(words, Rows);
-        _hint!.Text = _run.SenseIsDeep ? Loc.T("뜻으로 찾기") : Loc.T("낱말로 찾기");
+        _hint!.Text = Loc.T("↑↓ 선택 / Enter 열기 / Esc 닫기");
         foreach (Node child in _list.GetChildren())
         {
+            _list.RemoveChild(child);
             child.QueueFree();
         }
 
@@ -187,7 +188,7 @@ public partial class CommandBar : Control
             _list.AddChild(none);
         }
 
-        Select(0);
+        Select(string.IsNullOrWhiteSpace(words) ? -1 : 0);
     }
 
     private Control Row(CommandHit hit, int index)
@@ -229,7 +230,7 @@ public partial class CommandBar : Control
 
     private void Select(int index)
     {
-        _selected = Math.Clamp(index, 0, Math.Max(0, _hits.Count - 1));
+        _selected = Math.Clamp(index, -1, _hits.Count - 1);
         int i = 0;
         foreach (Node child in _list!.GetChildren())
         {
@@ -243,6 +244,11 @@ public partial class CommandBar : Control
 
     private void Take(int index)
     {
+        if (index < 0 && _hits.Count > 0)
+        {
+            Select(0);
+            return;
+        }
         if (index < 0 || index >= _hits.Count)
         {
             GameAudio.Play("error_001", -12f, 100);
@@ -250,9 +256,23 @@ public partial class CommandBar : Control
         }
 
         CommandHit hit = _hits[index];
+        if (hit.Entry is { Kind: MeaningKind.Menu } entry && _run!.CommandAvailable?.Invoke(entry.Handle) == false)
+        {
+            RestoreAfterFailure(Loc.T("지금은 할 수 없다"));
+            return;
+        }
+
         Close();
         GameAudio.Play("select_001", -10f, 100);
         Chosen?.Invoke(hit);
+    }
+
+    internal void RestoreAfterFailure(string message)
+    {
+        Visible = true;
+        Refresh(_input!.Text);
+        _input.GrabFocus();
+        _hint!.Text = message;
     }
 
     private static string IconOf(MeaningKind? kind) => kind switch
