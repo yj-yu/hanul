@@ -498,6 +498,9 @@ public static class HeadlessCampaign
                 ? $"{PersonName(world, e.CharacterA)} offers their sword at {where} and {FactionName(world, e.Faction)} takes them in"
                 : $"{PersonName(world, e.CharacterA)} offers their sword at {where}; {FactionName(world, e.Faction)} turns them away",
             CampaignEventKind.SoulsMet => $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} talk at {where}{(e.Value >= 0 ? $" ({world.TalkList[e.Value].Tone}): \"{world.TalkList[e.Value].Lines[0].Text.En}\"" : string.Empty)}",
+            CampaignEventKind.PersonalSupport => e.Amount > 0
+                ? $"{PersonName(world, e.CharacterB)} gives {PersonName(world, e.CharacterA)} {e.Amount} silver at {where}"
+                : $"{PersonName(world, e.CharacterB)} listens to {PersonName(world, e.CharacterA)} at {where}",
             CampaignEventKind.Duelled => $"{PersonName(world, e.CharacterA)} beats {PersonName(world, e.CharacterB)} in a duel at {where}{(e.Value == 1 ? ", leaving a scar" : string.Empty)}",
             CampaignEventKind.WandererAppeared => $"a newcomer, {PersonName(world, e.CharacterA)}, comes down onto the roads at {where}",
             CampaignEventKind.OfficerJoined => $"{PersonName(world, e.CharacterA)} {(e.Value == 1 ? "is called to" : "volunteers to")} ride beside {PersonName(world, e.CharacterB)} as an officer at {where}",
