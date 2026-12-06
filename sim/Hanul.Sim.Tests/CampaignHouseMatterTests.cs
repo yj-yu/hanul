@@ -496,6 +496,8 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         for (int day = 1; day <= years * world.DaysPerYear; day++)
         {
             SetDay(world, day);
+            // This fixture skips the ordinary ticks between days; settle due journeys first.
+            Call(world, "TravellersStep");
             world.PeopleDaily(day);
             Call(world, "DiplomacyDaily", day);
             Call(world, "CourtEventsDaily");
@@ -512,6 +514,8 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
                 });
             }
 
+            // Clear travel for anyone whose daily decisions changed their eligibility to ride.
+            Call(world, "TravellersStep");
             royalAlliances += world.Events.Count(item => item.Kind == CampaignEventKind.AllianceFormed);
             foreach (CampaignEvent item in world.Events)
             {

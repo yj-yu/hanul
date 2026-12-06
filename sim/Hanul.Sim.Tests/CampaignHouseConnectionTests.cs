@@ -176,6 +176,8 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         for (int day = 1; day <= years * world.DaysPerYear; day++)
         {
             typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, day * CampaignWorld.TicksPerDay);
+            // This fixture skips the ordinary ticks between days; settle due journeys first.
+            Call(world, "TravellersStep");
             world.PeopleDaily(day);
             Call(world, "CourtEventsDaily");
             Call(world, "ChainsDaily");
@@ -183,6 +185,8 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
             Call(world, "Meetings");
             Call(world, "FaithDaily");
 
+            // Clear travel for anyone whose daily decisions changed their eligibility to ride.
+            Call(world, "TravellersStep");
             foreach (CampaignEvent item in world.Events)
             {
                 if (item.HouseEcho is { } echo)

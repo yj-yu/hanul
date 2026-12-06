@@ -625,6 +625,16 @@ public sealed partial class CampaignWorld
             }
         }
 
+        // Former commanders can visit their contacts between commitments. The personal route is planned in the
+        // same read-only morning pass as other journeys, before any traveller leaves.
+        if (road && person.Battles > 0 && person.Relations.Count > 0
+            && ChooseUncommittedRide(person) is >= 0 and var visit)
+        {
+            plan.Hop = visit;
+            plan.Act = SoulAct.Ride;
+            return plan;
+        }
+
         ChooseAim(person, soul, road, rng, ref plan);
         return plan;
     }

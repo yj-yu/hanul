@@ -102,6 +102,12 @@ public sealed partial class CampaignAi
 
             bool home = world.Regions[army.Node].Owner == Faction;
             bool hungry = army.Food < Fix64.FromInt(MinFoodDaysToAdvance) || army.Strength < CampaignWorld.MinCaptureStrength;
+            if (threat == 0 && home && ShouldRecover(world, army))
+            {
+                // Idle upkeep restores fatigue and morale at home. Immediate threats still take priority.
+                continue;
+            }
+
             if (!hungry && OnMission(world, army, commands))
             {
                 // The court's errand comes before the general plan of the war.
@@ -155,6 +161,18 @@ public sealed partial class CampaignAi
         }
 
         return commands;
+    }
+
+    /// <summary>Only strained bands consult the individual commander's risk tolerance.</summary>
+    internal static bool ShouldRecover(CampaignWorld world, Army army)
+    {
+        if (army.Fatigue < Fix64.FromInt(48) && army.Morale >= Fix64.FromInt(46))
+            return false;
+
+        AiPersonality nature = world.PersonalityOf(world.CharacterById(army.General));
+        int caution = Math.Clamp((nature.Rationality + nature.Compassion - nature.Boldness) / 20, -10, 10);
+        return army.Fatigue >= Fix64.FromInt(58 - caution)
+            || army.Morale < Fix64.FromInt(36 + caution);
     }
 
     /// <summary>Silver a court keeps in hand before it pays navigators to chart the sea.</summary>
