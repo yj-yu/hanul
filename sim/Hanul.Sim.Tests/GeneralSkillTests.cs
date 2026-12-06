@@ -141,7 +141,7 @@ public class GeneralSkillTests
     public void AStingingSweepCountsEachWoundedSoldierOnlyOnce()
     {
         Simulation<BattleWorld> sim = Arena("core:culture/amanagi", "core:unit/amanagi_infantry", "core:unit/cheonwon_infantry",
-            enemyX: 21, sting: true);
+            enemyX: 21, flourish: SkillFlourish.Sting);
         General caster = sim.World.Generals[0];
         Assert.Null(caster.AbilityImpactAt(1));
         int tick = sim.World.Tick;
@@ -172,20 +172,29 @@ public class GeneralSkillTests
         Assert.Equal(tally, sim.World.Generals[0].TechniqueTallyAt(0));
     }
 
-    [Fact]
-    public void TerrorShakesEnemySquadsInRange()
+    [Theory]
+    [InlineData(42, true, false)]
+    [InlineData(21, false, true)]
+    [InlineData(60, false, false)]
+    public void TerrorShakesEnemySquadsInRange(int initialMorale, bool wavers, bool risksRout)
     {
         // 마하디파 「숨의 폭발」 is terror: the enemy squad in front loses its power in morale at once.
         Simulation<BattleWorld> sim = Arena("core:culture/mahadipa", "core:unit/mahadipa_infantry", "core:unit/hanmoe_spear", enemyX: 24);
         Squad enemy = sim.World.Squads[1];
+        enemy.Morale = Fix64.FromInt(initialMorale);
         Fix64 before = enemy.Morale;
-        GeneralSkill terror = sim.World.Generals[0].Stats.Skills[0];
+        General caster = sim.World.Generals[0];
+        GeneralSkill terror = caster.Stats.Skills[0];
         Assert.Equal(GeneralSkillKind.Terror, terror.Kind);
+        var expected = new FormationMoraleEffect(-terror.Power, false, wavers, risksRout);
+        Assert.Equal(expected, sim.World.PreviewFormationMorale(caster, terror, enemy));
+        Assert.Equal(default, sim.World.PreviewFormationMorale(caster, terror, sim.World.Squads[0]));
 
         Cast(sim, GeneralButtons.Skill1);
         sim.Run(1);
 
         Assert.Equal(before - Fix64.FromInt(terror.Power), enemy.Morale);
+        Assert.Equal(expected, Assert.Single(caster.AbilityImpactAt(1)!.Targets).Morale);
     }
 
     [Fact]
@@ -204,6 +213,38 @@ public class GeneralSkillTests
         sim.Run(1);
 
         Assert.Equal(Fix64.FromInt(30 + fervour.Power), friends.Morale);
+    }
+
+    [Fact]
+    public void SupportReportsActualMoraleIncludingMasteryAndNeverLowersAnOpeningBonus()
+    {
+        var sim = Arena("core:culture/hanmoe", "core:unit/hanmoe_infantry", "core:unit/cheonwon_infantry",
+            enemyX: 60, flourish: SkillFlourish.Rally);
+        Squad friends = sim.World.Squads[0];
+        General general = sim.World.Generals[0];
+        GeneralSkill fervour = general.Stats.Skills[0];
+        friends.Morale = Fix64.FromInt(30);
+        friends.State = SquadState.Wavering;
+
+        var expected = new FormationMoraleEffect(fervour.Power + 6, true, false, false);
+        Assert.Equal(expected, sim.World.PreviewFormationMorale(general, fervour, friends));
+        Cast(sim, GeneralButtons.Skill1);
+        sim.Step();
+        BattleAbilityTarget target = Assert.Single(general.AbilityImpactAt(1)!.Targets);
+        Assert.Equal(expected, target.Morale);
+        Assert.Equal(BattleAbilityEffect.Support | BattleAbilityEffect.Mastery, target.Effect);
+
+        Fix64 openingBonus = Fix64.FromInt(sim.World.UnitTypeOf(friends).Stats.Morale + 5);
+        friends.Morale = openingBonus;
+        general.SkillCooldowns[0] = 0;
+        general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
+        Assert.Equal(default, sim.World.PreviewFormationMorale(general, null, friends));
+        Assert.Equal(default, sim.World.PreviewFormationMorale(general, fervour, friends));
+        Cast(sim, GeneralButtons.Rally | GeneralButtons.Skill1);
+        sim.Step();
+        Assert.Equal(openingBonus, friends.Morale);
+        Assert.Empty(general.AbilityImpactAt(0)!.Targets);
+        Assert.All(general.AbilityImpactAt(1)!.Targets, effect => Assert.Equal(default, effect.Morale));
     }
 
     [Fact]
@@ -310,13 +351,13 @@ public class GeneralSkillTests
         new(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"))));
 
     /// <summary>The general of <paramref name="culture"/> at (20,20) with a friendly squad beside it and an enemy squad at <paramref name="enemyX"/>.</summary>
-    private static Simulation<BattleWorld> Arena(string culture, string friendUnit, string enemyUnit, int enemyX, bool sting = false)
+    private static Simulation<BattleWorld> Arena(string culture, string friendUnit, string enemyUnit, int enemyX, SkillFlourish? flourish = null)
     {
         ContentId cultureId = ContentId.Parse(culture);
         ContentId enemyCulture = Content.Value.GetUnit(ContentId.Parse(enemyUnit)).Culture;
         GeneralStats stats = BattleSetup.GeneralStatsOf(Content.Value, cultureId);
-        if (sting)
-            stats = stats with { Skills = [stats.Skills[0] with { Flourish = SkillFlourish.Sting }, stats.Skills[1]] };
+        if (flourish is { } extra)
+            stats = stats with { Skills = [stats.Skills[0] with { Flourish = extra }, stats.Skills[1]] };
         var setup = new BattleSetup(
             Content.Value,
             Seed,

@@ -6106,3 +6106,9 @@ H 도장 수련 보기,H view the training hall
 사기가 낮은 적의 전열을 흔들 수단 하나를 잃는다.,You lose a way to unsettle the enemy’s shaken line.
 이번 전투에서 위협적인 적의 사격을 막을 수단 하나를 잃는다.,You lose a way to suppress enemy archers in this battle.
 적 기병의 돌격을 끊을 수단 하나를 잃는다.,You lose a way to stop enemy cavalry charges.
+동요를 멈춘 아군 {0}개 부대,Steadied {0} friendly formations
+동요를 멈출 아군 {0}개 부대,Can steady {0} friendly formations
+적 {0}개 부대의 사기가 동요 기준 아래로 떨어짐,{0} enemy formations fell below the wavering threshold
+적 {0}개 부대의 사기가 동요 기준 아래로 떨어질 전망,{0} enemy formations would fall below the wavering threshold
+적 {0}개 부대의 사기가 패주 기준 아래로 떨어짐,{0} enemy formations fell below the rout threshold
+적 {0}개 부대의 사기가 패주 기준 아래로 떨어질 전망,{0} enemy formations would fall below the rout threshold

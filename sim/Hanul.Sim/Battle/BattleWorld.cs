@@ -2682,11 +2682,12 @@ public sealed partial class BattleWorld : SimWorld
                 squad.Anchor = RallyShoutAnchor(squad);
                 if (CanRally(squad) && RallyShoutReaches(g, squad.Anchor))
                 {
+                    Fix64 before = squad.Morale;
                     // Well above the wavering line, or the squad would break again at the first loss.
                     squad.Morale = Fix64.Max(squad.Morale, RallyShoutRalliedMorale);
                     Rally(squad);
                     squad.State = SquadState.Steady;
-                    impact.AffectFormation(squad, BattleAbilityEffect.Recover);
+                    impact.AffectFormation(squad, BattleAbilityEffect.Recover, morale: MoraleEffect(before, squad.Morale));
                 }
 
                 continue;
@@ -2697,7 +2698,8 @@ public sealed partial class BattleWorld : SimWorld
                 var before = (squad.Morale, squad.State);
                 (squad.Morale, squad.State) = SteadiedBy(squad, RallyShoutMorale);
                 if (before != (squad.Morale, squad.State))
-                    impact.AffectFormation(squad, BattleAbilityEffect.Support);
+                    impact.AffectFormation(squad, BattleAbilityEffect.Support,
+                        morale: MoraleEffect(before.Morale, squad.Morale, before.State == SquadState.Wavering && squad.State == SquadState.Steady));
             }
         }
     }
@@ -2733,12 +2735,12 @@ public sealed partial class BattleWorld : SimWorld
             _ => false,
         });
 
-    private Fix64 CappedMorale(Squad squad, Fix64 morale) =>
-        Fix64.Min(Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale), morale);
+    private Fix64 RaiseMorale(Squad squad, Fix64 morale, Fix64 power) =>
+        Fix64.Max(morale, Fix64.Min(Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale), morale + power));
 
     private (Fix64 Morale, SquadState State) SteadiedBy(Squad squad, Fix64 power)
     {
-        Fix64 morale = CappedMorale(squad, squad.Morale + power);
+        Fix64 morale = RaiseMorale(squad, squad.Morale, power);
         return (morale, morale >= WaverMorale ? SquadState.Steady : squad.State);
     }
 
@@ -2757,6 +2759,42 @@ public sealed partial class BattleWorld : SimWorld
 
     private static Fix64 MoraleAfterTerror(Squad squad, GeneralSkill skill) =>
         Fix64.Max(Fix64.Zero, squad.Morale - Fix64.FromInt(skill.Power));
+
+    private static FormationMoraleEffect MoraleEffect(Fix64 before, Fix64 after, bool steadied = false) =>
+        new(after.FloorToInt() - before.FloorToInt(), steadied,
+            before >= WaverMorale && after < WaverMorale && after >= RoutMorale,
+            before >= RoutMorale && after < RoutMorale);
+
+    /// <summary>Shows the morale change at the current positions. Crossing a threshold alone does not order a retreat.</summary>
+    public FormationMoraleEffect PreviewFormationMorale(General general, GeneralSkill? skill, Squad squad)
+    {
+        if (skill is null)
+        {
+            if (!IsRallyShoutSquadTarget(general, squad))
+                return default;
+            if (squad.State == SquadState.Routing)
+                return MoraleEffect(squad.Morale, Fix64.Max(squad.Morale, RallyShoutRalliedMorale));
+
+            var (rallyMorale, rallyState) = SteadiedBy(squad, RallyShoutMorale);
+            return MoraleEffect(squad.Morale, rallyMorale, squad.State == SquadState.Wavering && rallyState == SquadState.Steady);
+        }
+
+        if (skill.Kind is not (GeneralSkillKind.Bind or GeneralSkillKind.Fervour or GeneralSkillKind.Terror)
+            && skill.Flourish != SkillFlourish.Rally)
+            return default;
+
+        var (morale, state) = (squad.Morale, squad.State);
+        if (IsGeneralSkillSquadTarget(general, skill, squad))
+        {
+            if (skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fervour)
+                (morale, state) = SteadiedBy(squad, Fix64.FromInt(skill.Power));
+            else if (skill.Kind == GeneralSkillKind.Terror)
+                morale = MoraleAfterTerror(squad, skill);
+        }
+        if (skill.Flourish == SkillFlourish.Rally && IsGeneralSkillFlourishSquadTarget(general, skill, squad))
+            morale = RaiseMorale(squad, morale, FlourishRallyMorale);
+        return MoraleEffect(squad.Morale, morale, squad.State == SquadState.Wavering && state == SquadState.Steady);
+    }
 
     /// <summary>Reports which formation effects would change something if the skill were resolved now.</summary>
     public (bool Primary, bool Mastery, bool Eligible) PreviewFormationSkill(General general, GeneralSkill skill, Squad squad)
@@ -2784,7 +2822,7 @@ public sealed partial class BattleWorld : SimWorld
         });
         bool mastery = masteryTarget && (skill.Flourish switch
         {
-            SkillFlourish.Rally => CappedMorale(squad, after.Morale + FlourishRallyMorale) != after.Morale,
+            SkillFlourish.Rally => RaiseMorale(squad, after.Morale, FlourishRallyMorale) != after.Morale,
             SkillFlourish.Ward => System.Math.Max(squad.WardTicks,
                 primary && skill.Kind == GeneralSkillKind.Bulwark ? durationTicks + 1 : 0) < FlourishWardTicks,
             _ => false,
@@ -2834,7 +2872,8 @@ public sealed partial class BattleWorld : SimWorld
                         }
                     }
                     if (refreshedAttack || before != (squad.Morale, squad.State, squad.BoundTicks))
-                        impact.AffectFormation(squad, BattleAbilityEffect.Support);
+                        impact.AffectFormation(squad, BattleAbilityEffect.Support,
+                            morale: MoraleEffect(before.Morale, squad.Morale, before.State == SquadState.Wavering && squad.State == SquadState.Steady));
                 }
 
                 break;
@@ -2859,7 +2898,8 @@ public sealed partial class BattleWorld : SimWorld
                         squad.BlindTicks = System.Math.Max(squad.BlindTicks, durationTicks);
                     }
                     if (before != (squad.Morale, squad.BlindTicks))
-                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt, visible: !squad.Hidden);
+                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt, visible: !squad.Hidden,
+                            morale: MoraleEffect(before.Morale, squad.Morale));
                 }
 
                 break;
@@ -2924,10 +2964,10 @@ public sealed partial class BattleWorld : SimWorld
                     }
                     else
                     {
-                        squad.Morale = CappedMorale(squad, squad.Morale + FlourishRallyMorale);
+                        squad.Morale = RaiseMorale(squad, squad.Morale, FlourishRallyMorale);
                     }
                     if (before != (squad.Morale, squad.WardTicks))
-                        impact.AffectFormation(squad, BattleAbilityEffect.Mastery);
+                        impact.AffectFormation(squad, BattleAbilityEffect.Mastery, morale: MoraleEffect(before.Morale, squad.Morale));
                 }
 
                 break;
