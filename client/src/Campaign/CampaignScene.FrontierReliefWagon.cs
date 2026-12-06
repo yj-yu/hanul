@@ -61,30 +61,44 @@ public partial class CampaignScene
 
             _reliefWagonTo = -1;
             string? status = FrontierReliefStatus(run, source);
+            var actions = new List<DoorChoice>();
+            foreach (Passer wagon in world.Passers.Where(passer => passer.From == source && passer.Escort < 0)
+                         .OrderByDescending(passer => passer.Start).ThenByDescending(passer => passer.Id))
+            {
+                if (world.QuoteReliefEscortDeparture(hero, wagon.Id) is not { } departure)
+                    continue;
+
+                string terms = Loc.F("도착 예상 {0}. 길양식 은 {1}, 길세 은 {2}.",
+                    run.Clock(world.Tick + departure.Road.TravelTicks), departure.Road.RationSilver, departure.Road.GateSilver)
+                    + "\n" + Loc.T("이동과 야영을 함께 한다. 도적에게 패하면 호위가 끝난다.");
+                actions.Add(new DoorChoice(Loc.F("{0}행 수레 호위 출발", run.RegionName(wagon.To)), null,
+                    () => DepartWithReliefWagon(run, departure), terms, KeepOpen: true));
+            }
+
             FrontierReliefWagonQuote[] offers = world.LinksOf(source)
                 .Select(to => world.QuoteFrontierReliefWagon(hero, to))
                 .OfType<FrontierReliefWagonQuote>().ToArray();
             if (offers.Length > 0)
             {
                 body = Loc.T("이 장터의 여유 식량을 이웃 고을에 보낸다. 교역이 끊긴 접경에도 구호 수레는 갈 수 있다.");
-                const int pageSize = DoorCard.MaxChoices - 2;
-                int pages = (offers.Length + pageSize - 1) / pageSize;
-                _reliefWagonPage = Math.Min(_reliefWagonPage, pages - 1);
-                foreach (FrontierReliefWagonQuote offer in offers.Skip(_reliefWagonPage * pageSize).Take(pageSize))
+                foreach (FrontierReliefWagonQuote offer in offers)
                 {
                     string food = world.CommodityList[offer.Commodity].Names.Local();
                     int postingDay = CampaignWorld.RoadPostingTick(world.Tick + offer.TravelTicks) / CampaignWorld.TicksPerDay;
                     string terms = Loc.F("{0} {1}짐, 은 {2}, {3} 예정", food, offer.Units, offer.Silver, run.DayText(postingDay));
                     string destination = Loc.F("{0}, 식량 재고 {1}%", run.RegionName(offer.To), world.MarketFoodAt(offer.To).Coverage);
-                    choices.Add(new DoorChoice(destination, null,
+                    actions.Add(new DoorChoice(destination, null,
                         () => _reliefWagonTo = offer.To, terms, KeepOpen: true));
                 }
-                if (pages > 1)
-                {
-                    choices.Add(new DoorChoice(Loc.F("다른 고을, {0}/{1}", _reliefWagonPage + 1, pages), null,
-                        () => _reliefWagonPage = (_reliefWagonPage + 1) % pages, KeepOpen: true));
-                }
             }
+            const int pageSize = DoorCard.MaxChoices - 2;
+            int pages = Math.Max(1, (actions.Count + pageSize - 1) / pageSize);
+            _reliefWagonPage = Math.Min(_reliefWagonPage, pages - 1);
+            choices.AddRange(actions.Skip(_reliefWagonPage * pageSize).Take(pageSize));
+            if (pages > 1)
+                choices.Add(new DoorChoice(Loc.F("더 보기, {0}/{1}", _reliefWagonPage + 1, pages), null,
+                    () => _reliefWagonPage = (_reliefWagonPage + 1) % pages, KeepOpen: true));
+
             body = status ?? body;
         }
 
@@ -132,6 +146,30 @@ public partial class CampaignScene
         }
     }
 
+    private void DepartWithReliefWagon(CampaignRun run, ReliefEscortDeparture departure)
+    {
+        if (_run != run || run.Hero is not { } hero || run.World.QuoteReliefEscortDeparture(hero, departure.Wagon) != departure)
+        {
+            _reliefWagonCard!.Notice(Loc.T("이 수레에 합류할 수 없게 됐다."));
+            return;
+        }
+
+        run.RequestTravel(departure.To, reliefEscort: departure, afterSubmit: () =>
+        {
+            if (!run.Time.Running)
+                run.StepOnce(wait: false);
+
+            if (hero.TravelTo != departure.To || run.World.PasserById(departure.Wagon)?.Escort != hero.Id)
+            {
+                _reliefWagonCard!.Notice(Loc.T("이 수레에 합류할 수 없게 됐다."));
+                return;
+            }
+
+            _reliefWagonCard!.Close();
+            EnterFields();
+        });
+    }
+
     private static string? FrontierReliefStatus(CampaignRun run, int source)
     {
         CampaignWorld world = run.World;
@@ -139,7 +177,7 @@ public partial class CampaignScene
         {
             int posting = CampaignWorld.RoadPostingTick(wagon) / CampaignWorld.TicksPerDay;
             return Loc.F("{0}행 구호 수레가 이동 중이다. {1} 입고 예정",
-                run.RegionName(wagon.To), run.DayText(posting));
+                run.RegionName(wagon.To), run.DayOf(posting * CampaignWorld.TicksPerDay));
         }
         if (run.RecentFrontierReliefFrom(source) is not { ReliefCargo: { } relief } posted)
         {

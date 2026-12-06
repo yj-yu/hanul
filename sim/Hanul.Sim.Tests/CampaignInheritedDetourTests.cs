@@ -215,6 +215,18 @@ public sealed class CampaignInheritedDetourTests
         world = Reload(world, setup);
         hero = world.CharacterById(id)!;
         Assert.Equal(id, world.PasserById(wagon.Id)!.Escort);
+
+        CampaignWorld atGate = Reload(world, setup);
+        Character arriving = atGate.CharacterById(id)!;
+        arriving.ArriveTick = atGate.Tick;
+        LandWagon(atGate, wagon.Id);
+        Assert.Equal(3_000, atGate.CityAt(pass)!.Stock[rice]);
+        Assert.Equal(3, atGate.GratitudeOf(id, pass));
+        Assert.Null(WartimeEcho(atGate, id));
+        atGate.Advance([]);
+        Assert.Equal(pass, arriving.Region);
+        Assert.Equal(Story("23_delivery"), WartimeEcho(atGate, id));
+
         int arrivalDeadline = world.Day + 3;
         while (hero.TravelTo >= 0 && world.Day < arrivalDeadline)
         {

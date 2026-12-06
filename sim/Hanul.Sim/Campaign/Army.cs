@@ -1350,6 +1350,7 @@ public enum CampaignEventKind
     ShortRoadCamp,
     RodePastBedtime,
     RoadFoodRepaid,
+    ReliefEscortLost,
 }
 
 /// <summary>Why a band's contract ended.</summary>

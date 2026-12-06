@@ -128,6 +128,10 @@ public sealed partial class CampaignWorld
             return 0;
         }
 
+        if (passer.Kind == _reliefWagonKind && CharacterById(passer.Escort) is { } guard
+            && TravelsWith(guard, passer) && RecordedRoadProgress(guard) is int progress)
+            return progress;
+
         return passer.Arrive <= passer.Start ? 1000 : (int)Math.Min(1000L, (long)(Tick - passer.Start) * 1000 / (passer.Arrive - passer.Start));
     }
 
@@ -177,6 +181,21 @@ public sealed partial class CampaignWorld
             PasserDef def = _passerDefs[passer.Kind];
             FrontierReliefCargo? reliefCargo = ReliefCargoOf(passer);
             bool relief = reliefCargo.HasValue;
+            bool arrivingWithRelief = false;
+            if (relief && CharacterById(passer.Escort) is { IsAlive: true } travelling
+                && TravelsWith(travelling, passer) && MayTravel(travelling))
+            {
+                if (travelling.ArriveTick > Tick || RoadRestUntil(travelling).HasValue
+                    || WayfarerOf(travelling.Id) is { Held: true } or { Halted: true })
+                {
+                    passer.Arrive = Math.Max(Tick + 1, travelling.ArriveTick);
+                    continue;
+                }
+
+                // Midnight's market runs before TravellersStep. This rider reaches the gate on the same tick as the wagon.
+                arrivingWithRelief = true;
+            }
+
             if (def.Role != "hunter" && passer.Goods >= 0 && passer.Units > 0
                 && CityAt(passer.From) is { } origin
                 && (relief ? origin.Peril >= 2 || CityAt(passer.To) is { Peril: >= 2 } : WartimeTradeBlocked(passer.From, passer.To)))
@@ -219,7 +238,8 @@ public sealed partial class CampaignWorld
                     _cityDirty = true;
                 }
 
-                if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard && WaitingForEscortedPasser(guard, passer))
+                if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard
+                    && (arrivingWithRelief || WaitingForEscortedPasser(guard, passer)))
                 {
                     int pay = relief ? passer.Silver : EscortPay(passer.Silver);
                     guard.Silver += pay;
@@ -230,7 +250,10 @@ public sealed partial class CampaignWorld
                         SetGratitude(new Gratitude(guard.Id, passer.To, points, Day));
                         if (IsHero(guard.Id))
                         {
-                            RecordEscortedRelief(guard, passer.From, passer.To);
+                            if (arrivingWithRelief)
+                                _settledReliefAtGate.Add((guard.Id, passer.From, passer.To));
+                            else
+                                RecordEscortedRelief(guard, passer.From, passer.To);
                         }
                     }
                     _events.Add(new CampaignEvent(Tick, CampaignEventKind.EscortPaid, passer.To, -1, -1, -1, guard.Id,
@@ -704,8 +727,7 @@ public sealed partial class CampaignWorld
                 AddStress(hero, -2);
                 break;
             case PasserAct.Escort:
-                passer.Escort = hero.Id;
-                hero.ArriveTick = Math.Max(hero.ArriveTick, passer.Arrive);
+                AttachRoadEscort(hero, passer);
                 break;
             case PasserAct.Alms:
                 int food = FoodInSatchel(wayfarer);
@@ -973,6 +995,7 @@ public sealed partial class CampaignWorld
             }
 
             int here = LocationOf(hero);
+            DelayReliefEscort(hero);
             AddJournal(ExplorerFor(hero), JournalKind.BanditCampCleared, here, value: wayIndex);
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBroken, here, -1, -1, -1, hero.Id, Value: wayIndex, Amount: prize));
             return;
@@ -990,6 +1013,7 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBeatHero, LocationOf(hero), -1, -1, -1, hero.Id, Value: wayIndex, Amount: taken));
+        ReleaseReliefEscort(hero, defeated: true);
     }
 
     // ---------------------------------------------------------------- hash, save, load

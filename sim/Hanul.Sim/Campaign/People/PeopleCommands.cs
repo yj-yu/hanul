@@ -236,6 +236,7 @@ public sealed record TravelCommand : SimCommand
 {
     public required int Region { get; init; }
     public bool CliffPath { get; init; }
+    public ReliefEscortDeparture? ReliefEscort { get; init; }
 
     /// <summary>The hero has agreed to give up the course before riding out.</summary>
     public bool AbandonTraining { get; init; }

@@ -259,6 +259,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
             CampaignEventKind.NamedRoadGreeting => $"{when} {RoadGreetingLine(e.CharacterB, e.Region)}",
             CampaignEventKind.RoadFoodGiven => $"{when} {RoadFoodLine(e.CharacterB, e.Amount)}",
+            CampaignEventKind.ReliefEscortLost => Loc.F("{0} {1}행 구호 수레와 헤어졌다. 수레는 호위 없이 길을 간다.", when, RegionName(e.Region)),
             CampaignEventKind.RoadFoodRepaid => $"{when} {RoadFoodRepaymentLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.EscortPaid when e.ReliefCargo.HasValue =>
                 Loc.F("{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}", when,
