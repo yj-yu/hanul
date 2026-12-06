@@ -6035,3 +6035,11 @@ H 도장 수련 보기,H view the training hall
 어머니의 가문에서 이어진 인연,Passed down through your mother's house
 이름 모를 가문,Unknown house
 협력 약속 {0}일 남음,Pact expires in {0} days
+{0} {1}에서 {2} {3}에게 은 {4}냥을 건넸다,"{0} At {1}, {2} gave {3} {4} silver."
+{0} {1}에서 {2} {3}의 이야기를 들어 주었다,"{0} At {1}, {2} sat and listened to {3}."
+{0}에서 {1} 내 부탁을 받아들이지 않았다,"At {0}, {1} turned down my request for help."
+{0}에서 {1} 내 이야기를 들어 주었다,"At {0}, {1} sat and listened to me."
+{0}에서 {1}에게 은 {2}냥을 건넸다,"At {0}, I gave {1} {2} silver."
+{0}에서 {1}에게 은 {2}냥을 받았다,"At {0}, {1} gave me {2} silver."
+{0}에서 {1}의 부탁을 받아들이지 않았다,"At {0}, I turned down {1}’s request for help."
+{0}에서 {1}의 이야기를 들어 주었다,"At {0}, I sat and listened to {1}."

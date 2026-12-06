@@ -1,0 +1,133 @@
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Serialization;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CampaignPersonalSupportTests
+{
+    private static readonly CampaignSetup Setup = CampaignSetup.FromScenario(
+        ContentDatabase.LoadDirectory(RepoPaths.ContentRoot), ContentId.Parse("core:scenario/five_continents"), 59);
+
+    [Theory]
+    [InlineData(90, 50, true)]
+    [InlineData(-100, 50, false)]
+    [InlineData(90, 18, false)]
+    public void AResidentsTrustChoosesWhomToAskButTheOtherPersonDecides(int opinion, int funds, bool accepted)
+    {
+        var (world, region, requester, contact, alternative) = Town();
+        requester.Silver = 12;
+        contact.Silver = funds;
+        contact.ChangeRelation(requester.Id, opinion);
+        alternative.Silver = 60;
+        alternative.ChangeRelation(requester.Id, 90);
+
+        world.TryPersonalSupport(region, [requester.Id, contact.Id, alternative.Id]);
+
+        Assert.Equal(accepted ? 18 : 12, requester.Silver);
+        Assert.Equal(accepted ? funds - 6 : funds, contact.Silver);
+        Assert.Equal(60, alternative.Silver);
+        Assert.Equal(accepted ? 85 : 80, requester.RelationWith(contact.Id));
+        Assert.Contains(world.SoulOf(requester.Id)!.Memories, m => m.Other == contact.Id && m.Value == 6
+            && m.Kind == (accepted ? MemoryKind.PersonalSupportReceived : MemoryKind.PersonalSupportTurnedDown));
+        Assert.Contains(world.SoulOf(contact.Id)!.Memories, m => m.Other == requester.Id && m.Value == 6
+            && m.Kind == (accepted ? MemoryKind.PersonalSupportGiven : MemoryKind.PersonalSupportDeclined));
+        Assert.Equal(accepted, world.Events.Any(e => e.Kind == CampaignEventKind.PersonalSupport
+            && e.CharacterA == requester.Id && e.CharacterB == contact.Id && e.Amount == 6));
+    }
+
+    [Fact]
+    public void ListeningRelievesStressAndTheCooldownSurvivesSavingAndForgetting()
+    {
+        var (world, region, requester, contact, alternative) = Town();
+        requester.Silver = 50;
+        requester.Stress = 55;
+        contact.Silver = 5;
+        contact.ChangeRelation(requester.Id, 80);
+        int[] people = [requester.Id, contact.Id, alternative.Id];
+
+        world.TryPersonalSupport(region, people);
+
+        Assert.Equal(47, requester.Stress);
+        Assert.Equal(50, requester.Silver);
+        Assert.Equal(5, contact.Silver);
+        Assert.Contains(world.SoulOf(contact.Id)!.Memories, m => m.Other == requester.Id
+            && m.Kind == MemoryKind.PersonalSupportGiven && m.Value == 0);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(Setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+
+        restored.SoulOf(requester.Id)!.Memories.Clear();
+        restored.SoulOf(contact.Id)!.Memories.Clear();
+        ulong before = Hash(restored);
+        restored.TryPersonalSupport(region, people);
+        Assert.Equal(before, Hash(restored));
+        Assert.Equal(47, restored.CharacterById(requester.Id)!.Stress);
+    }
+
+    [Fact]
+    public void TheDailyPlannerReachesAResidentBeyondTheFirstEightInTown()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup);
+        int region = Enumerable.Range(0, world.RegionCount)
+            .First(r => r % 12 == 8 && world.CityAt(r) is not null && world.Regions[r].Owner >= 0);
+        int elsewhere = world.Regions[region].Owner == world.Regions[0].Owner ? 1 : 0;
+        foreach (Character resident in world.People.Where(p => p.Region == region))
+        {
+            resident.Region = elsewhere;
+        }
+        var people = world.People.Where(p => p.Post == CharacterPost.Drifter && world.MayTravel(p)).Take(12).ToArray();
+        foreach (Character person in people)
+        {
+            person.Region = region;
+            person.Post = CharacterPost.Courtier;
+            person.Faction = world.Regions[region].Owner;
+            person.Loyalty = 100;
+            person.Silver = 80;
+            person.Relations.Clear();
+            world.SoulOf(person.Id)!.RestUntil = 5;
+        }
+
+        Character requester = people[9];
+        Character contact = people[10];
+        requester.Silver = 13;
+        requester.ChangeRelation(contact.Id, 90);
+        contact.ChangeRelation(requester.Id, 90);
+        for (int i = 0; i < CampaignWorld.TicksPerDay; i++)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+
+        Assert.Contains(world.SoulOf(requester.Id)!.Memories, m => m.Other == contact.Id
+            && m.Kind == MemoryKind.PersonalSupportReceived);
+    }
+
+    private static (CampaignWorld World, int Region, Character Requester, Character Contact, Character Alternative) Town()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup);
+        int region = Enumerable.Range(0, world.RegionCount).First(r => r % 4 == 0 && world.CityAt(r) is not null);
+        Character[] people = world.People.Where(p => p.Post == CharacterPost.Drifter && world.MayTravel(p)).Take(3).ToArray();
+        foreach (Character person in people)
+        {
+            person.Region = region;
+            person.Relations.Clear();
+        }
+        people[0].ChangeRelation(people[1].Id, 80);
+        people[0].ChangeRelation(people[2].Id, 45);
+        return (world, region, people[0], people[1], people[2]);
+    }
+
+    private static ulong Hash(CampaignWorld world)
+    {
+        var hasher = new StateHasher();
+        world.WriteHash(hasher);
+        return hasher.Finish();
+    }
+}
