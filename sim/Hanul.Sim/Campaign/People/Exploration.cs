@@ -132,11 +132,16 @@ public enum JournalKind : byte
 
     /// <summary>After unloading relief, the market no longer needed food for returning residents.</summary>
     ReliefMarketRecovered,
+
+    /// <summary>Turned back toward Region at tick Site after encountering bandits on way Value.</summary>
+    BanditRetreat,
 }
 
 /// <summary>One line of the travel journal.</summary>
 public readonly record struct JournalEntry(int Day, JournalKind Kind, int Region, int Site, int Value)
 {
+    public bool IsBanditReport => Kind is JournalKind.BanditReport or JournalKind.BanditRetreat;
+
     public bool IsMarketReport => Kind is JournalKind.MarketShortageReport
         or JournalKind.ReliefNeedsFollowUp or JournalKind.ReliefMarketRecovered;
 }

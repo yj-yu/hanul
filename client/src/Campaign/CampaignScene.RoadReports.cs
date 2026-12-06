@@ -24,7 +24,14 @@ public partial class CampaignScene
         FrameRoadRegions(way.A, new[] { way.B });
         _banditReport = (run, entry, Time.GetTicksMsec());
 
-        if (compare && destination >= 0 && _peoplePanel?.OpenRoadDestination(run, destination) != true)
+        if (!compare || destination < 0)
+            return;
+
+        if (run.Hero is { } hero && World.RecentBanditRetreat(hero) == entry
+            && _peoplePanel?.OpenPinnedRoadAfterRetreat(run, hero, destination) == true)
+            return;
+
+        if (_peoplePanel?.OpenRoadDestination(run, destination) != true)
         {
             run.Note(Loc.T("지도에 알려진 길로 목적지에 닿을 수 없다"));
         }

@@ -443,7 +443,7 @@ public sealed class CampaignRoadsTests
         Assert.Equal(6, world.Ways[way].Camp);
         Assert.Equal(33, world.Ways[way].Loot);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TurnedBackFromBandits && e.Region == from && e.Amount == back);
-        Assert.Contains(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.BanditReport && entry.Value == way);
+        Assert.Contains(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.BanditRetreat && entry.Value == way);
 
         var writer = new SimWriter();
         world.Save(writer);
@@ -453,6 +453,7 @@ public sealed class CampaignRoadsTests
         Character returning = resumed.CharacterById(hero.Id)!;
         Assert.Equal(world.RecordedRoadProgress(hero), resumed.RecordedRoadProgress(returning));
         Assert.Equal("travel", resumed.TravelObstacle(returning, to));
+        Assert.Null(resumed.RecentBanditRetreat(returning));
 
         var twin = new Simulation<CampaignWorld>(resumed);
         while (hero.TravelTo >= 0)
@@ -463,6 +464,7 @@ public sealed class CampaignRoadsTests
         Assert.Equal(from, hero.Region);
         Assert.Equal(from, returning.Region);
         Assert.Empty(world.RecentRoadLegs(hero.Id));
+        Assert.Equal(way, resumed.RecentBanditRetreat(returning)?.Value);
         Assert.Equal(Hash(world), Hash(resumed));
     }
 

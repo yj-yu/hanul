@@ -6088,3 +6088,9 @@ H 도장 수련 보기,H view the training hall
 "되돌아가기, 약 {0}시간","Turn back, about {0} h"
 산적을 피해 {0} 쪽으로 발길을 돌렸다.,You turned back toward {0} to avoid the bandits.
 {0} {1}에서 산적을 만나 {2} 쪽으로 발길을 돌렸다.,{0} You met bandits on {1} and turned back toward {2}.
+"길을 막은 산적을 피해 돌아왔다, {0}",Turned back from the bandits on {0}
+"산적을 피해 돌아온 길, {0}까지 경로 비교",Compare routes to {0} after turning back
+가장 빠른 길도 방금 마주친 소굴은 지나지 않는다.,The fastest route already avoids the camp you encountered.
+지금 아는 길로는 이 소굴을 우회할 수 없다.,None of the roads you know can take you around this camp.
+마주친 소굴을 피하는 길,Route around the camp
+{0} 방면에서 산적이 길을 막았다.,Bandits barred the road toward {0}.
