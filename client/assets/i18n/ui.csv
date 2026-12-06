@@ -5895,3 +5895,7 @@ X 수련 계획 취소,X cancel training plan
 가까운 방어선,Near fallback line
 "금색은 엄호대, 청록색은 먼저 이동할 부대",Gold covers the retreat. Jade moves first.
 전열이나 이동 경로가 바뀌었다. 후퇴선을 다시 고르자.,The line or route changed. Plot the withdrawal again.
+배치를 바꾸면 {0},Redirecting: {0}
+복귀시키면 {0},Recalling: {0}
+{0} 수비가 {1}명 남는다. 적 {2}명.,{0} would have {1} defenders left against {2} attackers.
+{0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.,{0} would be left undefended with a siege engine threatening the wall.
