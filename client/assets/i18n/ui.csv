@@ -5,14 +5,19 @@ ko,en
 "{0} 성향과 어울리는 기술이다.","Suited to a commander with {0}."
 {0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
 {0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
+"계책, 기술, 피격 기록","Stratagems, techniques, and incoming hits"
 "기본 기술","Culture techniques"
 "다음 기술","More techniques"
 밀물에 탐색,Search at high tide
+"병사 명중 {0}회","Hits on soldiers {0}"
+"부대에 적용 {0}회","Formation effects {0}"
 "성 공격","Siege assault"
 썰물에 탐색,Search at low tide
 "아군 병사가 {0}초 동안 받는 피해를 3분의 1 줄인다.","Nearby allied soldiers take one-third less damage for {0}s."
 "아군 전열의 부상병이 체력을 최대 {0}씩 회복한다.","Wounded soldiers in nearby allied formations recover up to {0} health each."
+"유효 {0}/{1}회","Effective casts {0}/{1}"
 "이전 기술","Previous techniques"
+"장수 명중 {0}회","Hits on commanders {0}"
 "적 부대의 돌격 보너스를 {0}초 동안 막는다.","Nearby enemy formations lose their charge bonus for {0}s."
 지금 조사 가능,Ready to search
 지금 해안 탐색,Search the coast now
@@ -121,6 +126,7 @@ F 은 {0} 보내기,F Send {0} silver
 이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
 이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
 "지형 {0}\n확인된 적 병종 {1}","Terrain {0}\nConfirmed enemy troops {1}"
+"체력 회복 {0}","Health restored {0}"
 "출전 기술 고르기","Choose battle technique"
 "출전 전에 고르면 {0}번 칸에 장착된다.","Select before a battle to equip this in slot {0}."
 "현재 장부, {0}","Current ledger, {0}"
@@ -5299,7 +5305,6 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 적군  {0},Enemy  {0}
 지금 결과를 계산하고 전투를 끝낸다.,Resolve the battle now.
 직접 지휘 없이 전투 결과를 계산한다.,Resolve the battle without taking command.
-계책과 피격 기록,Stratagems and hits
 편대별 피해,Squad losses
 굳건,Steady
 동요,Wavering

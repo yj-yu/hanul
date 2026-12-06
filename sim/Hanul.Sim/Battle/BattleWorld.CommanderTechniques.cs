@@ -25,9 +25,9 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    private bool TreatWounds(Squad squad, int power)
+    private int TreatWounds(Squad squad, int power)
     {
-        bool changed = false;
+        int restored = 0;
         int full = _unitTypes[squad.UnitIndex].Stats.Hp;
         int end = squad.FirstSoldier + squad.SoldierCount;
         for (int i = squad.FirstSoldier; i < end; i++)
@@ -35,11 +35,12 @@ public sealed partial class BattleWorld
             ref Soldier soldier = ref _soldiers[i];
             if (soldier.State == SoldierState.Fighting && soldier.Hp < full)
             {
-                soldier.Hp += System.Math.Min(full - soldier.Hp, power);
-                changed = true;
+                int healed = System.Math.Min(full - soldier.Hp, power);
+                soldier.Hp += healed;
+                restored += healed;
             }
         }
-        return changed;
+        return restored;
     }
 
     private void ApplyFormationTechnique(General general, GeneralSkill skill, Fix64 radiusSquared, int durationTicks,
@@ -57,13 +58,13 @@ public sealed partial class BattleWorld
                     squad.WardTicks = durationTicks + 1;
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
                     break;
-                case GeneralSkillKind.FieldAid when TreatWounds(squad, skill.Power):
+                case GeneralSkillKind.FieldAid when TreatWounds(squad, skill.Power) is > 0 and var restored:
+                    impact.RestoredHealth += restored;
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
                     break;
                 case GeneralSkillKind.BreakCharge when squad.ChargeBreakTicks < durationTicks:
                     squad.ChargeBreakTicks = durationTicks;
-                    if (!squad.Hidden)
-                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt);
+                    impact.AffectFormation(squad, BattleAbilityEffect.Disrupt, visible: !squad.Hidden);
                     break;
             }
         }

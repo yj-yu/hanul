@@ -178,6 +178,14 @@ public sealed class General
 
     public const int MaxSkills = GeneralArchetype.MaxSkills;
     private BattleAbilityImpact?[]? _abilityImpacts;
+    private BattleTechniqueTally[]? _techniqueTallies;
+
+    /// <summary>Cumulative results for one technique in the general's equipped skill order.</summary>
+    public BattleTechniqueTally TechniqueTallyAt(int slot) =>
+        (uint)slot < MaxSkills ? _techniqueTallies?[slot] ?? default : default;
+
+    internal void SetTechniqueTally(int slot, BattleTechniqueTally tally) =>
+        (_techniqueTallies ??= new BattleTechniqueTally[MaxSkills])[slot] = tally;
 
     /// <summary>The last result for rally (slot zero) or a culture technique, if this world observed its execution.</summary>
     public BattleAbilityImpact? AbilityImpactAt(int slot) =>

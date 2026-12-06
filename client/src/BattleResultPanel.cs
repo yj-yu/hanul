@@ -205,7 +205,7 @@ public partial class BattleResultPanel : CanvasLayer
 
     private Control CreateTacticsCard(BattleWorld world, int side, Color accent, BattleReport report)
     {
-        Panel card = CreateDetailCard(side, accent, Loc.T("계책과 피격 기록"), out VBoxContainer rows);
+        Panel card = CreateDetailCard(side, accent, Loc.T("계책, 기술, 피격 기록"), out VBoxContainer rows);
         string stratagems = report.Stratagems.Count == 0
             ? Loc.T("쓴 계책 없음")
             : string.Join(", ", report.Stratagems.Select(t => $"{StratagemName(t.Kind)} {t.Count}"));
@@ -220,6 +220,7 @@ public partial class BattleResultPanel : CanvasLayer
                 TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             deeds.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             rows.AddChild(deeds);
+            AddTechniqueResults(rows, generals);
         }
         rows.AddChild(new HSeparator());
         rows.AddChild(Widgets.Text(Loc.T("측후면 피격과 포위"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
@@ -250,6 +251,40 @@ public partial class BattleResultPanel : CanvasLayer
                 TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
         }
         return card;
+    }
+
+    private static void AddTechniqueResults(VBoxContainer rows, IEnumerable<General> generals)
+    {
+        var used = generals
+            .SelectMany(general => general.Stats.Skills.Select((skill, slot) => (Skill: skill, Tally: general.TechniqueTallyAt(slot))))
+            .Where(entry => entry.Tally.Casts > 0)
+            .GroupBy(entry => entry.Skill.Id, StringComparer.Ordinal)
+            .Select(group => (Skill: group.First().Skill, Tally: group.Aggregate(default(BattleTechniqueTally),
+                (total, entry) => total.Add(entry.Tally))))
+            .OrderByDescending(entry => entry.Tally.EffectiveCasts)
+            .ThenByDescending(entry => entry.Tally.Casts)
+            .ThenBy(entry => entry.Skill.Id, StringComparer.Ordinal);
+        foreach (var (skill, tally) in used)
+        {
+            var row = new VBoxContainer();
+            row.AddThemeConstantOverride("separation", 0);
+            rows.AddChild(row);
+            Label heading = Widgets.Text(skill.Names.Local(), TextStyle.Small, Vector2.Zero, color: GeneralSkillIcon.Accent(skill.Kind));
+            heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            row.AddChild(heading);
+            var facts = new List<string>(5) { Loc.F("유효 {0}/{1}회", tally.EffectiveCasts, tally.Casts) };
+            if (tally.FormationsAffected > 0)
+                facts.Add(Loc.F("부대에 적용 {0}회", tally.FormationsAffected));
+            if (tally.SoldiersHit > 0)
+                facts.Add(Loc.F("병사 명중 {0}회", tally.SoldiersHit));
+            if (tally.CommandersHit > 0)
+                facts.Add(Loc.F("장수 명중 {0}회", tally.CommandersHit));
+            if (tally.HealthRestored > 0)
+                facts.Add(Loc.F("체력 회복 {0}", tally.HealthRestored));
+            Label details = Widgets.Text(string.Join(", ", facts), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            row.AddChild(details);
+        }
     }
 
     private void PresentSiegeSummary(BattleWorld world)

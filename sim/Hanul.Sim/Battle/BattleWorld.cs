@@ -893,6 +893,7 @@ public sealed partial class BattleWorld : SimWorld
         WriteGateBrace(writer);
         WriteFieldOfficers(writer);
         WriteChargeBreak(writer);
+        WriteTechniqueTallies(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1151,12 +1152,20 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag != ChargeBreakSnapshotTag)
+        if (tag == ChargeBreakSnapshotTag)
+        {
+            ReadChargeBreak(reader);
+            if (reader.EndOfData)
+                return;
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag != TechniqueTallySnapshotTag)
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
 
-        ReadChargeBreak(reader);
+        ReadTechniqueTallies(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -1316,6 +1325,7 @@ public sealed partial class BattleWorld : SimWorld
         UpdateEngines();
         UpdateSpells();
         ApplyPendingHits();
+        CompleteTechniqueTallies();
         UpdateDuels();
 
         if ((Tick + 1) % MoraleCheckInterval == 0)
@@ -2783,6 +2793,7 @@ public sealed partial class BattleWorld : SimWorld
     {
         g.SkillCasts++;
         BattleAbilityImpact impact = g.RecordAbility(Tick, slot + 1, skill);
+        _techniquesThisTick.Add((g, slot, impact));
         Fix64 radiusSquared = skill.Radius * skill.Radius;
         int durationTicks = skill.Duration * SimClock.BattleTicksPerSecond;
         switch (skill.Kind)
@@ -2843,8 +2854,8 @@ public sealed partial class BattleWorld : SimWorld
                     {
                         squad.BlindTicks = System.Math.Max(squad.BlindTicks, durationTicks);
                     }
-                    if (!squad.Hidden && before != (squad.Morale, squad.BlindTicks))
-                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt);
+                    if (before != (squad.Morale, squad.BlindTicks))
+                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt, visible: !squad.Hidden);
                 }
 
                 break;
@@ -3489,8 +3500,8 @@ public sealed partial class BattleWorld : SimWorld
 
                 int damage = Warded(hit.TargetId, hit.Damage);
                 s.Hp -= damage;
-                if (damage > 0 && hit.Ability is { } impact && !_squads[s.SquadId].Hidden)
-                    impact.HitSoldier(s);
+                if (damage > 0 && hit.Ability is { } impact)
+                    impact.HitSoldier(s, visible: !_squads[s.SquadId].Hidden);
                 if (hit.SourceGeneralId >= 0 && _generals[hit.SourceGeneralId].Side != _squads[s.SquadId].Side)
                 {
                     _generals[hit.SourceGeneralId].FrontTicks = FrontWindowTicks;
