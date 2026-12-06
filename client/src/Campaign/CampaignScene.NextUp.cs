@@ -167,6 +167,7 @@ public partial class CampaignScene
         }
 
         AddFamilyVisitReminder(run, hero);
+        AddHouseTruceReminder(run, hero);
         if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.RumourVisitHere() is { } rumour)
         {
             var lead = CampaignWorld.RumourSourceLead(rumour);
@@ -191,6 +192,25 @@ public partial class CampaignScene
 
     private int TrainingVisitHere(CampaignRun run) =>
         !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.TrainingVisitHere() : -1;
+
+    private void AddHouseTruceReminder(CampaignRun run, Character hero)
+    {
+        if (WalkingField || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null
+            || run.TruceVisits().FirstOrDefault() is not { Ends: > 0 } visit)
+            return;
+
+        int left = visit.Ends - World.Day;
+        _nextUp.Add(new NextUpItem(Loc.T("가족"), "scroll", Loc.F("휴전 논의 ({0}), {1}일 남음",
+            run.PersonName(visit.Person), left), () =>
+        {
+            if (_run == run && run.HeroId == hero.Id && !CampaignOverlayOpen && !WalkingField
+                && run.TruceVisits(refresh: true).Count > 0)
+            {
+                OpenPeople();
+                _peoplePanel?.ShowFamily();
+            }
+        }, left <= UrgentDays, Identity: $"house-truce:{hero.Id}:{visit.Person}:{visit.Ends}"));
+    }
 
     private void AddFamilyVisitReminder(CampaignRun run, Character hero)
     {

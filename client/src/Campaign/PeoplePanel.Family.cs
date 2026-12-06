@@ -24,6 +24,8 @@ public partial class PeoplePanel
 
     public void ShowFamily() => Turn(FamilyPage);
 
+    public event Action<int>? HouseTruceTalkRequested;
+
     internal void ShowFamily(int person)
     {
         _filter!.Text = string.Empty;
@@ -60,6 +62,7 @@ public partial class PeoplePanel
         HeroSuccession? succession = run.HeroMode ? world.SuccessionOf(parent) : null;
         int successor = run.HeroMode ? succession?.Person ?? -1 : house?.Heir ?? -1;
         BuildHousehold(run, parent, house, successor, succession);
+        BuildTruceVisits(run);
 
         var lessons = world.ChildhoodLessonsFor(parent.Id).ToDictionary(episode => episode.Child, episode =>
             run.Actor?.Id == parent.Id
@@ -97,6 +100,67 @@ public partial class PeoplePanel
         }
 
         BuildRememberedChildren(run, parent, family);
+    }
+
+    private void BuildTruceVisits(CampaignRun run)
+    {
+        IReadOnlyList<CampaignRun.TruceVisit> visits = run.TruceVisits();
+        if (visits.Count == 0)
+            return;
+
+        _rows!.AddChild(FamilyLabel(Loc.T("만료가 다가오는 가문 휴전"), TextStyle.Heading, UiPalette.GoldHi));
+        foreach (CampaignRun.TruceVisit visit in visits)
+        {
+            string name = run.PersonName(visit.Person);
+            string deadline = Loc.F("{0}에 휴전 종료", run.DayOf(visit.Ends * CampaignWorld.TicksPerDay));
+            var entry = new VBoxContainer();
+            entry.Name = $"HouseTruceVisit{visit.Person}";
+            _rows.AddChild(entry);
+            entry.AddChild(FamilyLabel(Loc.F("{0}, {1}", name, deadline), TextStyle.Body, UiPalette.Cream));
+
+            string label = Loc.T("휴전 이야기를 꺼내기");
+            if (visit.Trail is { } trail)
+            {
+                string town = run.RegionName(visit.Region);
+                string day = run.DayOf(trail.Day * CampaignWorld.TicksPerDay);
+                string clue = trail.Source switch
+                {
+                    CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0}에 {1}에서 마지막으로 만났다.", day, town),
+                    CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}에 {1}로 간다고 했다.", day, town),
+                    _ => Loc.F("{0}에 {1}에 들렀다는 소식.", day, town),
+                };
+                entry.AddChild(FamilyLabel(clue, TextStyle.Small, UiPalette.CreamLo));
+                entry.AddChild(FamilyLabel(Loc.F("예상 이동 {0}, 그곳에 아직 있는지는 알 수 없다.",
+                    TimeText.Duration(visit.TravelTicks)), TextStyle.Small, UiPalette.CreamLo));
+                label = Loc.F("{0}까지 가는 길 보기", town);
+            }
+
+            Button button = HotkeyButtons.Make(label, visit.Trail is null ? "scroll" : "map");
+            button.Name = $"SeekHouseTruce{visit.Person}";
+            button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            button.Pressed += () =>
+            {
+                if (_run != run || !BookOpen || _page != FamilyPage)
+                    return;
+                if (!run.TruceVisits(refresh: true).Any(current => current.Person == visit.Person && current.Region == visit.Region
+                    && current.Ends == visit.Ends && current.Trail == visit.Trail))
+                {
+                    Rebuild();
+                    return;
+                }
+
+                if (visit.Trail is null)
+                {
+                    Close();
+                    HouseTruceTalkRequested?.Invoke(visit.Person);
+                }
+                else if (!OpenRoadDestination(run, visit.Region, reason: Loc.F("{0}의 행방을 찾아 휴전 논의, {1}", name, deadline)))
+                {
+                    Rebuild();
+                }
+            };
+            entry.AddChild(button);
+        }
     }
 
     private void BuildRememberedChildren(CampaignRun run, Character parent, IReadOnlyList<Character> family)

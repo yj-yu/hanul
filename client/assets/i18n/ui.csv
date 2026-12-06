@@ -6008,3 +6008,13 @@ H 도장 수련 보기,H view the training hall
 대체 통로 상황이 바뀌었다. 다시 확인하세요.,The crossings have changed. Review the new routes.
 {0}개 부대에 대체 통로로 재집결을 명령했다.,{0} formations ordered to regroup at alternate crossings.
 {0} {1}개,"{0}, {1} formations"
+만료가 다가오는 가문 휴전,House truces nearing their end
+{0}에 휴전 종료,Truce ends on {0}
+휴전 이야기를 꺼내기,Discuss the truce
+{0}에 {1}에서 마지막으로 만났다.,You last met in {1} on {0}.
+{0}에 {1}로 간다고 했다.,"On {0}, they said they were headed to {1}."
+{0}에 {1}에 들렀다는 소식.,Reports put them in {1} on {0}.
+"예상 이동 {0}, 그곳에 아직 있는지는 알 수 없다.",About {0} of travel. They may have moved on.
+{0}까지 가는 길 보기,See routes to {0}
+"{0}의 행방을 찾아 휴전 논의, {1}",Look for {0} to discuss the truce. {1}.
+"휴전 논의 ({0}), {1}일 남음","Truce talks with {0}, {1} days left"

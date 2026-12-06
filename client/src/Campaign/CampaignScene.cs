@@ -2277,6 +2277,7 @@ public partial class CampaignScene : Node2D
         _peoplePanel.SeasonalRoadWaitStarted += () => _heroScreen?.Close();
         _peoplePanel.RoadFieldsRequested += () => EnterFields();
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
+        _peoplePanel.HouseTruceTalkRequested += person => OpenActionMenu(person, offeredVerb: "discuss_house_tie");
     }
 
     private void DepartPlannedRoad(int region, bool cliffPath, Action? onDeparture = null)
