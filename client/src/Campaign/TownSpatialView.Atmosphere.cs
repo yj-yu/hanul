@@ -271,7 +271,7 @@ internal sealed partial class TownSpatialView
         if (_outdoorEnvironment is { } outdoor)
         {
             SetCoastalMistLight(_lastDaylight, _lastDawnMist);
-            float baseDensity = _mountainBackdrop ? 0.28f : _wetAir ? 0.29f : 0.23f;
+            float baseDensity = _mountainBackdrop ? 0.23f : _wetAir ? 0.29f : 0.23f;
             float density = baseDensity * (0.82f + 0.18f * _lastDaylight)
                 + _lastDawnMist * (_wetAir ? 0.15f : 0.09f) + _seaMist * 0.32f + _lastRainCover * 0.17f;
             if (_outdoorFogDensity != density)
@@ -347,7 +347,7 @@ internal sealed partial class TownSpatialView
             {
                 // The playable mountain path sits around Y=0. Keep the low layer down in the ravine.
                 environment.FogHeight = -86f;
-                environment.FogHeightDensity = mountainPass ? 0.0012f : 0f;
+                environment.FogHeightDensity = mountainPass ? 0.00045f : 0f;
             }
         }
         bool windpassRidges = mountainPass || (terrain == Terrain.Mountain && field);
@@ -448,12 +448,21 @@ internal sealed partial class TownSpatialView
         _ridgeFrame = frame;
 
         ShaderMaterial art = _ridgeArt!;
-        if (previous?.Distance != distance || previous?.HalfSlope != halfSlope)
+        bool lensChanged = previous?.Distance != distance || previous?.HalfSlope != halfSlope;
+        if (lensChanged || (!_mountainBackdrop && previous?.Pitch != pitch))
         {
             float depth = distance + (_mountainBackdrop ? 235f : _paintedHorizon ? 98f : 142f);
             float height = depth * halfSlope * 2f;
-            ridge.Position = new Vector3(0f, height * (_paintedHorizon ? 0.23f : 0.27f), -depth);
-            ridge.Scale = new Vector3(height * TownView.Width / TownView.Height, height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
+            float standardCentre = _paintedHorizon ? 0.23f : 0.27f;
+            // Camera-space elevation of a level sightline, with room for the painted skyline at the upper edge.
+            float skyline = _mountainBackdrop ? standardCentre
+                : Mathf.Clamp(Mathf.Tan(-pitch) / (2f * halfSlope), standardCentre, 0.49f);
+            ridge.Position = new Vector3(0f, height * skyline, -depth);
+            if (lensChanged)
+            {
+                ridge.Scale = new Vector3(height * TownView.Width / TownView.Height,
+                    height * (_paintedHorizon ? 0.56f : 0.49f), 1f);
+            }
         }
 
         bool coastalPanorama = _coastBackdropBearing != Vector2.Zero;
@@ -510,8 +519,8 @@ internal sealed partial class TownSpatialView
 
         _fogRange = range;
         // Rain softens the far slopes while the start of the fog remains beyond the adventurer.
-        environment.FogDepthBegin = Mathf.Max(0f, _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 168f : 145f, 32f, _seaMist));
-        environment.FogDepthEnd = _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 450f : 520f, 350f, _seaMist) - rainCover * 100f;
+        environment.FogDepthBegin = Mathf.Max(0f, _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 238f : 145f, 32f, _seaMist));
+        environment.FogDepthEnd = _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 580f : 520f, 350f, _seaMist) - rainCover * 100f;
     }
 
     internal void SetSeaMist(float strength)

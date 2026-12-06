@@ -5,9 +5,13 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const string WaterShaderHeader = "shader_type spatial;\n";
     private const string WaterShader = """
-        shader_type spatial;
+        #ifdef HARBOUR_HORIZON
+        render_mode cull_disabled, blend_mix, depth_draw_never;
+        #else
         render_mode cull_disabled;
+        #endif
         uniform vec4 deep_color : source_color;
         uniform bool has_shore;
         uniform bool has_bed;
@@ -28,6 +32,9 @@ internal sealed partial class TownSpatialView
         uniform vec3 local_lamp;
         varying vec3 water_position;
         varying float shore_distance;
+        #ifdef HARBOUR_HORIZON
+        varying float distant_edge;
+        #endif
         """ + "\n" + PaintedPixelSampling + """
 
         float hash2(vec2 p) {
@@ -44,9 +51,15 @@ internal sealed partial class TownSpatialView
         void vertex() {
             water_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             shore_distance = COLOR.r;
+            #ifdef HARBOUR_HORIZON
+            distant_edge = COLOR.g;
+            #endif
         }
 
         void fragment() {
+            #ifdef HARBOUR_HORIZON
+            ALPHA = 1.0 - smoothstep(0.02, 0.98, distant_edge);
+            #endif
             vec2 p = water_position.xz;
             float clock = TIME * water_motion;
             float t = clock * (quiet_pool ? 0.30 : 0.54);
@@ -211,6 +224,7 @@ internal sealed partial class TownSpatialView
         """;
 
     private Shader? _waterShader;
+    private Shader? _harbourWaterShader;
     private readonly List<ShaderMaterial> _fieldCoastalOptics = new();
     private readonly List<ShaderMaterial> _animatedWater = new();
     private float _fieldCoastalDay;
@@ -304,10 +318,19 @@ internal sealed partial class TownSpatialView
 
     private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null,
         TerrainMaterial? bed = null, bool quietPool = false, bool sideChannel = false, bool coastalOptics = false,
-        bool freshwaterChannel = false)
+        bool freshwaterChannel = false, bool harbourHorizon = false)
     {
-        _waterShader ??= new Shader { Code = WaterShader };
-        var material = new ShaderMaterial { Shader = _waterShader };
+        Shader shader = harbourHorizon
+            ? _harbourWaterShader ??= new Shader
+            {
+                Code = WaterShaderHeader + "#define HARBOUR_HORIZON\n" + WaterShader,
+            }
+            : _waterShader ??= new Shader { Code = WaterShaderHeader + WaterShader };
+        var material = new ShaderMaterial { Shader = shader };
+        if (harbourHorizon)
+        {
+            material.RenderPriority = HorizonRenderPriority + 1;
+        }
         TrackWaterMotion(material);
         material.SetShaderParameter("deep_color", quietPool ? deep : new Color("#286a70").Lerp(deep, 0.46f));
         material.SetShaderParameter("has_shore", hasShore);
