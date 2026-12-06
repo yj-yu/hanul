@@ -42,7 +42,7 @@ public partial class BattleScene
         _siegePanel = new PanelContainer
         {
             Name = "SiegeOrders",
-            Position = new Vector2(3, 58),
+            Position = new Vector2(3, BattleTopHud.BelowTechniqueBar),
             Visible = false,
         };
         _siegePanel.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 4));

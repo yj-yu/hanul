@@ -11,14 +11,18 @@ namespace Hanul.Client;
 /// </summary>
 public partial class BattleHud : Control
 {
-    private const int CardWidth = 140;
+    private const int CardWidth = 168;
     private const int CardHeight = 26;
     private const int Gap = 3;
     private const int CardBottom = 322;
 
     private const int BarX = 30;
-    private const int BarWidth = 92;
-    private const int SelectedBarWidth = 66;
+    private const int TroopCountWidth = 44;
+    private const int GroupSelectionWidth = 34;
+    private const int CardRightInset = 6;
+    private const int NameWidth = CardWidth - BarX - 16;
+    private const int BarWidth = CardWidth - BarX - TroopCountWidth - CardRightInset - 4;
+    private const int SelectedBarWidth = BarWidth - GroupSelectionWidth;
 
     private static readonly Color MoraleHigh = UiPalette.Jade;
     private static readonly Color MoraleMid = UiPalette.Gold;
@@ -425,6 +429,7 @@ public partial class BattleHud : Control
         {
             Panel panel = Widgets.Panel("map_card", Vector2.Zero, new Vector2(CardWidth, CardHeight));
             int at = _cards.Count;
+            panel.Name = $"BattleSquadCard{at}";
             panel.MouseFilter = MouseFilterEnum.Stop;
             panel.MouseDefaultCursorShape = CursorShape.PointingHand;
             panel.TooltipText = Terms.Annotate(Loc.T("클릭해 고른다, Ctrl+클릭으로 더한다, 위 막대는 병력, 아래 막대는 사기"), "사기");
@@ -458,12 +463,16 @@ public partial class BattleHud : Control
             };
             panel.AddChild(icon);
 
-            Label name = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX, 2), new Vector2(60, 12));
+            Label name = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX, 2), new Vector2(NameWidth, 12));
+            name.Name = "SquadName";
             name.ClipText = true;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             panel.AddChild(name);
-            name.Size = new Vector2(60, 12);
-            Label count = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX + 50, 2), new Vector2(BarWidth - 50, 12), UiPalette.CreamLo, HorizontalAlignment.Right);
+            name.Size = new Vector2(NameWidth, 12);
+            Label count = Widgets.Text(string.Empty, TextStyle.Overlay,
+                new Vector2(CardWidth - CardRightInset - TroopCountWidth, 13), new Vector2(TroopCountWidth, 11),
+                UiPalette.CreamLo, HorizontalAlignment.Right);
+            count.Name = "SquadTroopCount";
             panel.AddChild(count);
             Label alert = Widgets.Text("!", TextStyle.Small, new Vector2(6, 15), new Vector2(12, 10), UiPalette.GoldHi);
             alert.Visible = false;
@@ -480,8 +489,10 @@ public partial class BattleHud : Control
             key.Position = new Vector2(CardWidth - 14, 3);
             panel.AddChild(key);
 
-            Label selection = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(BarX + SelectedBarWidth + 2, 13),
-                new Vector2(CardWidth - BarX - SelectedBarWidth - 6, 12), UiPalette.GoldHi, HorizontalAlignment.Right);
+            Label selection = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(BarX + SelectedBarWidth + 2, 13),
+                new Vector2(GroupSelectionWidth - 3, 11), UiPalette.GoldHi, HorizontalAlignment.Right);
+            selection.ClipText = true;
+            selection.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             selection.Name = "GroupedSelectionCount";
             selection.Hide();
             panel.AddChild(selection);
@@ -530,6 +541,7 @@ public partial class BattleTopHud : Control
     private const int SlotHeight = 22;
     private const int SlotTextX = 23;
     private const int SlotRightInset = 5;
+    internal const int BelowTechniqueBar = SlotTop + SlotHeight + 5;
     private const int BalanceX = 248;
     private const int BalanceWidth = 144;
 
@@ -702,7 +714,7 @@ public partial class BattleTopHud : Control
         float spacing = _abilityPreviewLabel.GetThemeConstant("line_spacing");
         float height = Mathf.Max(25f, Mathf.Ceil(lines * lineHeight + Math.Max(0, lines - 1) * spacing) + 2f);
         _abilityPreviewLabel.Size = new Vector2(width - 12, height);
-        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), SlotTop + SlotHeight + 5);
+        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), BelowTechniqueBar);
         _abilityPreview.Size = new Vector2(width, height + 2f);
     }
 

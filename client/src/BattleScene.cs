@@ -2814,7 +2814,7 @@ public partial class BattleScene : Node2D
         if (_squadHud is not null && LocalSide >= 0)
         {
             float top = _siegePanel is { Visible: true } siege
-                ? siege.Position.Y + siege.GetCombinedMinimumSize().Y + 6 : 58;
+                ? siege.Position.Y + siege.GetCombinedMinimumSize().Y + 6 : BattleTopHud.BelowTechniqueBar;
             _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top,
                 MoveTargeting ? BlockedMarchSquads : _moveReceiptBlocked, showingMoveReceipt: !MoveTargeting);
         }
