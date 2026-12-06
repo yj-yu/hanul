@@ -25,22 +25,24 @@ public partial class CampaignScene
         ContentId? active = current?.EquipSignature == false ? null
             : current?.SignaturePath ?? assessment.Signatures.Where(option => current?.EquipSignature == true || option.Training.Equipped)
                 .Select(option => (ContentId?)option.Path).FirstOrDefault();
-        string culture = string.Join(", ", assessment.CultureSkills.Select(skill => skill.Names.Local()));
+        string culture = string.Join('\n', assessment.CultureSkills.Select(skill =>
+            $"{skill.Names.Local()} / {GeneralSkillText.Effect(skill)}"));
         string cultureFit = TechniqueFitText(assessment.CultureFit);
         var options = new List<DoorChoice>
         {
             new(Mark(Loc.T("기본 기술"), active is null, !recommended.EquipSignature), null,
                 () => SelectTechnique(new BattleTechniqueChoice(army.Id, false)), JoinHint(culture, cultureFit)),
         };
-        foreach (var (path, training, fit) in assessment.Signatures)
+        foreach (var (path, training, fit, replacedFit) in assessment.Signatures)
         {
             GeneralSkill skill = training.Signature;
             string label = Mark(skill.Names.Local(), active == path, recommended.SignaturePath == path);
             string swap = training.Replaces is { } replaced
-                ? Loc.F("{0} 대신 장착", replaced.Names.Local())
+                ? Loc.F("{0} 대신 장착. 빠지는 효과는 {1}", replaced.Names.Local(), GeneralSkillText.Effect(replaced))
                 : Loc.T("빈 기술 칸에 장착");
-            string hint = JoinHint(swap, TechniqueFitText(fit), GeneralSkillText.Effect(skill), GeneralSkillText.Terms(skill),
-                GeneralSkillText.BattlePracticeGoal(training));
+            string tradeoff = ReplacedTechniqueFitText(replacedFit);
+            string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), swap, tradeoff,
+                GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(training));
             options.Add(new DoorChoice(label, null, () => SelectTechnique(new BattleTechniqueChoice(army.Id, true, path)), hint));
         }
 
@@ -87,6 +89,7 @@ public partial class CampaignScene
     private static string TechniqueFitText(TechniqueFit fit) => fit switch
     {
         TechniqueFit.RallyShakenTroops => Loc.T("아군 사기가 낮아 전열을 붙들어 줄 기술이 필요하다."),
+        TechniqueFit.BreakUnsteadyLine => Loc.T("사기가 낮은 적 부대가 많아, 함성으로 전열을 흔들기 좋다."),
         TechniqueFit.FollowThroughBreach => Loc.T("돌파구가 열렸을 때 아군의 후속 공격을 앞당긴다."),
         TechniqueFit.CrowdedGround => Loc.T("좁은 곳에서 적이 뭉치면 한 번에 여럿을 벨 수 있다."),
         TechniqueFit.ExposedArchers => Loc.T("적 원거리 부대가 사격할 때 효과가 크다."),
@@ -99,6 +102,16 @@ public partial class CampaignScene
         TechniqueFit.WeatherDampenedCharge => Loc.T("진흙이나 눈 때문에 적의 돌격 위력이 줄어든다."),
         TechniqueFit.ProtectArchersFromCharge => Loc.T("탁 트인 곳에서 적의 돌격을 끊어 아군 사격선을 지킨다."),
         TechniqueFit.RestrictedCavalry => Loc.T("이곳에서는 적 기병도 돌격할 공간을 잡기 어렵다."),
+        _ => string.Empty,
+    };
+
+    private static string ReplacedTechniqueFitText(TechniqueFit fit) => fit switch
+    {
+        TechniqueFit.RallyShakenTroops => Loc.T("사기가 낮은 아군을 붙들 수단 하나를 잃는다."),
+        TechniqueFit.BreakUnsteadyLine => Loc.T("사기가 낮은 적의 전열을 흔들 수단 하나를 잃는다."),
+        TechniqueFit.ExposedArchers => Loc.T("이번 전투에서 위협적인 적의 사격을 막을 수단 하나를 잃는다."),
+        TechniqueFit.OpenGroundCavalry or TechniqueFit.ProtectArchersFromCharge
+            => Loc.T("적 기병의 돌격을 끊을 수단 하나를 잃는다."),
         _ => string.Empty,
     };
 
