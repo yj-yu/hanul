@@ -146,8 +146,8 @@ public partial class CityPanel
 
     private string MarketFoodActions() => _foodPurchase switch
     {
-        { Units: > 1 } => Loc.T("B 구입 수량 고르기") + PanelChrome.ActionSeparator + Loc.T("Shift+B 최대 수량 보기") + PanelChrome.ActionSeparator,
-        not null => Loc.T("B 구입 수량 고르기") + PanelChrome.ActionSeparator,
+        { Units: > 1 } => Loc.T("Enter 구입 수량 고르기") + PanelChrome.ActionSeparator + Loc.T("Shift+B 최대 수량 보기") + PanelChrome.ActionSeparator,
+        not null => Loc.T("Enter 구입 수량 고르기") + PanelChrome.ActionSeparator,
         _ => FrontierFoodAidActions(),
     };
 

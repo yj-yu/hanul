@@ -404,6 +404,7 @@ public partial class CityPanel : Panel
                 DonateFrontierFood(single: key.ShiftPressed);
                 return true;
             case Key.B when _page == Page.Market && _run.HeroMode:
+            case Key.Enter or Key.KpEnter when _page == Page.Market && _foodPurchase is not null:
                 OpenMarketPurchase(fill: key.ShiftPressed);
                 return true;
             case Key.Down:
@@ -1802,14 +1803,19 @@ public partial class CityPanel : Panel
             int row = (int)((click.Position.Y - HeaderHeight) / RowHeight) + _scroll;
             if (click.Position.Y >= HeaderHeight && click.Position.Y < HeaderHeight + PageVisibleRows * RowHeight && row >= 0 && row < _rows.Count)
             {
-                if (row == _selected && click.DoubleClick && _page != Page.Roads)
-                {
-                    HotkeyButtons.Send(Key.Enter);
-                }
-
+                bool activate = row == _selected && click.DoubleClick;
                 _selected = row;
                 GameAudio.Play("tick_001", -12f, 60);
                 Refresh();
+
+                if (activate && _page == Page.Market)
+                {
+                    OpenMarketPurchase(fill: click.ShiftPressed);
+                }
+                else if (activate && _page != Page.Roads)
+                {
+                    HotkeyButtons.Send(Key.Enter);
+                }
             }
 
             AcceptEvent();
