@@ -21,7 +21,13 @@ public sealed class SkillPathTests
     public void EveryPathIsSmallAndEndsInAFlourish()
     {
         Assert.True(Content.Value.SkillPathList.Count >= 4);
-        Assert.Equal(Content.Value.SkillPathList.Count, Content.Value.SkillPathList.Select(p => p.Facet).Distinct().Count());
+        SkillPathDef[] primary = Content.Value.SkillPathList.Where(path => !path.PracticeAlternative).ToArray();
+        Assert.Equal(primary.Length, primary.Select(path => path.Facet).Distinct().Count());
+        foreach (var group in Content.Value.SkillPathList.Where(path => path.Technique is not null).GroupBy(path => path.Facet))
+        {
+            Assert.Single(group, path => !path.PracticeAlternative);
+            Assert.Equal(group.Count(), group.Select(path => path.Technique!.PracticeSkill).Distinct().Count());
+        }
         foreach (SkillPathDef path in Content.Value.SkillPathList)
         {
             Assert.NotEqual(SkillFlourish.None, path.Flourish);
@@ -153,6 +159,9 @@ public sealed class SkillPathTests
     [InlineData("bannerwise", "study", GeneralSkillKind.Bind, 83)]
     [InlineData("hearthwise", "tavern_chores", GeneralSkillKind.Fervour, 89)]
     [InlineData("trailwise", "hunt", GeneralSkillKind.Fog, 97)]
+    [InlineData("iron_screen", "bellows", GeneralSkillKind.Bulwark, 101)]
+    [InlineData("line_medic", "herb_lore", GeneralSkillKind.FieldAid, 103)]
+    [InlineData("rein_reader", "hunt", GeneralSkillKind.BreakCharge, 107)]
     public void MatchingPracticeTeachesAndPreservesTheTechnique(
         string pathName, string activityName, GeneralSkillKind kind, int seed)
     {
@@ -165,7 +174,13 @@ public sealed class SkillPathTests
         Array.Fill(soul.Facets, (sbyte)0);
         soul.Facets[(int)path.Facet] = 85;
 
-        GeneralTraining before = Assert.IsType<GeneralTraining>(world.GeneralTrainingOf(general));
+        GeneralTraining before = Assert.Single(world.GeneralTrainingOptionsOf(general),
+            option => option.Technique == path.Technique);
+        if (path.PracticeAlternative)
+        {
+            Assert.Equal(2, world.GeneralTrainingOptionsOf(general).Count());
+            Assert.NotEqual(before.Technique, world.GeneralTrainingOf(general)!.Technique);
+        }
         Assert.Equal(kind, before.Technique.Skill.Kind);
         Assert.False(before.Learned);
         Assert.Null(before.NextMastery);
@@ -183,7 +198,7 @@ public sealed class SkillPathTests
         army = world.ArmyById(army.Id)!;
         general = world.CharacterById(general.Id)!;
         soul = world.SoulOf(general.Id)!;
-        GeneralTraining restoredPractice = world.GeneralTrainingOf(general)!;
+        GeneralTraining restoredPractice = world.GeneralTrainingForPractice(general, before.PracticeSkill.Id)!;
         Assert.False(restoredPractice.Learned);
         Assert.Equal(restoredPractice.RequiredPractice - 1, restoredPractice.Practice);
         int player = CampaignWorld.HeroPlayerId(general.Id);
@@ -198,6 +213,7 @@ public sealed class SkillPathTests
 
         GeneralTraining learned = world.GeneralTrainingOf(general)!;
         Assert.True(learned.Learned);
+        Assert.Equal(learned, Assert.Single(world.GeneralTrainingOptionsOf(general)));
         Assert.True(learned.Practice >= learned.RequiredPractice);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned
             && e.CharacterA == general.Id && e.TechniqueName == learned.Technique.Skill.Names);

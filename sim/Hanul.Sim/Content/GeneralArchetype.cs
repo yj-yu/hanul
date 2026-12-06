@@ -19,6 +19,15 @@ public enum GeneralSkillKind
 
     /// <summary>거리: nearby enemy archers cannot shoot while it lasts.</summary>
     Fog,
+
+    /// <summary>Friendly formations temporarily take less damage.</summary>
+    Bulwark,
+
+    /// <summary>Treats wounds in nearby friendly formations.</summary>
+    FieldAid,
+
+    /// <summary>Opposing formations with charge attacks temporarily lose that bonus.</summary>
+    BreakCharge,
 }
 
 /// <summary>One culture skill of a general: a sim-implemented kind carrying the culture's name and numbers.</summary>

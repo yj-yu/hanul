@@ -28,8 +28,7 @@ public partial class TownPanel
             || run.World.ActivityObstacle(hero, run.World.ActivityList[activity]) is null)
             return null;
 
-        return run.World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training && training.PracticeSkill.Id == practice.Id
-            ? training : null;
+        return run.World.GeneralTrainingForPractice(hero, practice.Id) is { NextPracticeLevel: > 0 } training ? training : null;
     }
 
     private IReadOnlyList<TrainingJourney> TrainingJourneys(CampaignRun run, Character hero, GeneralTraining training)
@@ -99,8 +98,7 @@ public partial class TownPanel
             string title = Loc.T("다른 고을 수련");
             string purpose = Loc.F("{0} 수련", training.PracticeSkill.Names.Local());
             var choices = new List<DoorChoice>();
-            if (run.Hero == hero && run.World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } current
-                && current.PracticeSkill.Id == training.PracticeSkill.Id)
+            if (run.Hero == hero && run.World.GeneralTrainingForPractice(hero, training.PracticeSkill.Id) is { NextPracticeLevel: > 0 } current)
             {
                 foreach (TrainingJourney journey in TrainingJourneys(run, hero, current))
                 {
@@ -126,8 +124,7 @@ public partial class TownPanel
                     choices.Add(new DoorChoice(caption, null, () =>
                     {
                         if (_run == run && run.Hero == hero
-                            && run.World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } ready
-                            && ready.PracticeSkill.Id == current.PracticeSkill.Id
+                            && run.World.GeneralTrainingForPractice(hero, current.PracticeSkill.Id) is { NextPracticeLevel: > 0 }
                             && run.World.ActivityOfferedAt(hero, journey.Activity, journey.Town)
                             && TrainingRoadRequested?.Invoke(journey.Town, journey.Activity.Id, $"{purpose}, {journey.Activity.Names.Local()}") == true)
                             Close();

@@ -1,8 +1,12 @@
 ko,en
 {0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
 {0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
+"먼저 익힌 기술이 이 장수의 고유 기술이 된다.","The first technique learned becomes this commander's signature."
 밀물에 탐색,Search at high tide
 썰물에 탐색,Search at low tide
+"아군 병사가 {0}초 동안 받는 피해를 3분의 1 줄인다.","Nearby allied soldiers take one-third less damage for {0}s."
+"아군 전열의 부상병이 체력을 최대 {0}씩 회복한다.","Wounded soldiers in nearby allied formations recover up to {0} health each."
+"적 부대의 돌격 보너스를 {0}초 동안 막는다.","Nearby enemy formations lose their charge bonus for {0}s."
 지금 조사 가능,Ready to search
 지금 해안 탐색,Search the coast now
 지금 명소 방문,Visit the landmark now
