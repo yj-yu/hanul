@@ -50,6 +50,22 @@ internal static class GeneralSkillText
             training.Signature.Rank, training.PracticeSkill.Names.Local(), training.NextPracticeLevel,
             training.Practice, training.NextPractice);
 
+    public static string BattlePracticeGoal(GeneralTraining training)
+    {
+        if (training.NextPracticeLevel == 0)
+            return Loc.F("숙련 {0}단계", training.Signature.Rank);
+
+        int remaining = training.NextPractice - training.Practice;
+        if (remaining <= BattleTechniquePractice.MaxPoints)
+        {
+            return remaining <= 1 ? Loc.T("다음 숙련까지 1점. 이번 전투에서 한 번 효과를 내면 도달한다.")
+                : Loc.F("다음 숙련까지 {0}점. 이번 전투에서 {1}회 효과를 내면 도달한다.",
+                    remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints);
+        }
+
+        return Loc.F("다음 숙련까지 {0}점. 전투에서 효과를 내면 수련 점수를 얻는다.", remaining);
+    }
+
     public static string PracticeForecast(GeneralTraining training, ActivityDef lesson)
     {
         TechniquePracticePreview preview = training.PreviewPractice(lesson);

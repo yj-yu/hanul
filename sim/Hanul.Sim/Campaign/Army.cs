@@ -245,6 +245,7 @@ public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IR
 public readonly record struct BattleTechniquePractice(int Army, string Skill, int Points)
 {
     public const int MaxPoints = 2;
+    public const int EffectiveCastsForMaxPoints = 3;
 }
 
 public enum CampaignEventKind

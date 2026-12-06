@@ -17,27 +17,30 @@ public partial class CampaignScene
         Army? army = world.ArmyById(ownIsB ? battle.ArmyB : battle.ArmyA);
         if (army is not { IsAlive: true } || world.CharacterById(army.General) is not { IsAlive: true } commander)
             return;
-        var learned = world.LearnedTechniquesOf(commander).ToArray();
-        if (learned.Length == 0)
+        if (CampaignBattles.BriefTechniques(world, battle, army) is not { } assessment)
             return;
 
         BattleTechniqueChoice? current = CampaignBattles.DeploymentChoice(world, battle, army, run.TechniqueFor(battle));
-        BattleTechniqueChoice? recommended = CampaignBattles.RecommendTechnique(world, battle, army);
+        BattleTechniqueChoice recommended = assessment.Recommended;
         ContentId? active = current?.EquipSignature == false ? null
-            : current?.SignaturePath ?? learned.Where(option => current?.EquipSignature == true || option.Training.Equipped)
+            : current?.SignaturePath ?? assessment.Signatures.Where(option => current?.EquipSignature == true || option.Training.Equipped)
                 .Select(option => (ContentId?)option.Path).FirstOrDefault();
-        var culture = world.GeneralStatsFor(army, equipSignature: false).Skills;
+        string culture = string.Join(", ", assessment.CultureSkills.Select(skill => skill.Names.Local()));
+        string cultureFit = TechniqueFitText(assessment.CultureFit);
         var options = new List<DoorChoice>
         {
-            new(Mark(Loc.T("기본 기술"), active is null, recommended is { EquipSignature: false }), null,
-                () => SelectTechnique(new BattleTechniqueChoice(army.Id, false)),
-                string.Join(", ", culture.Select(skill => skill.Names.Local()))),
+            new(Mark(Loc.T("기본 기술"), active is null, !recommended.EquipSignature), null,
+                () => SelectTechnique(new BattleTechniqueChoice(army.Id, false)), JoinHint(culture, cultureFit)),
         };
-        foreach (var (path, training) in learned)
+        foreach (var (path, training, fit) in assessment.Signatures)
         {
             GeneralSkill skill = training.Signature;
-            string label = Mark(skill.Names.Local(), active == path, recommended?.SignaturePath == path);
-            string hint = $"{Loc.F("{0}번 칸", training.Slot + 1)}, {GeneralSkillText.Terms(skill)}\n{GeneralSkillText.Effect(skill)}";
+            string label = Mark(skill.Names.Local(), active == path, recommended.SignaturePath == path);
+            string swap = training.Replaces is { } replaced
+                ? Loc.F("{0} 대신 장착", replaced.Names.Local())
+                : Loc.T("빈 기술 칸에 장착");
+            string hint = JoinHint(swap, TechniqueFitText(fit), GeneralSkillText.Effect(skill), GeneralSkillText.Terms(skill),
+                GeneralSkillText.BattlePracticeGoal(training));
             options.Add(new DoorChoice(label, null, () => SelectTechnique(new BattleTechniqueChoice(army.Id, true, path)), hint));
         }
 
@@ -51,9 +54,9 @@ public partial class CampaignScene
         if (CampaignBattles.AssaultOf(world, battle) is { } assault)
             terrain = Loc.F("{0}, {1}", terrain, assault.Defender == army.Id ? Loc.T("공성 방어") : Loc.T("성 공격"));
         string enemy = troops.Length > 0 ? string.Join(", ", troops) : Loc.T("확인된 병종 없음");
-        string briefing = Loc.F("지형 {0}\n확인된 적 병종 {1}", terrain, enemy);
-        const int pageSize = DoorCard.MaxChoices - 2;
-        int selected = active is { } equipped ? Array.FindIndex(learned, option => option.Path == equipped) + 1 : 0;
+        string briefing = Loc.F("지형 {0}, 날씨 {1}\n확인된 적 병종 {2}", terrain, BattleWeatherFx.NameOf(assessment.Weather), enemy);
+        const int pageSize = 4;
+        int selected = active is { } equipped ? assessment.Signatures.TakeWhile(option => option.Path != equipped).Count() + 1 : 0;
         int page = selected / pageSize;
         _hudView!.ShowDeployment(() =>
         {
@@ -74,6 +77,24 @@ public partial class CampaignScene
             UpdatePrompt();
         }
     }
+
+    private static string JoinHint(params string[] lines) => string.Join('\n', lines.Where(line => line.Length > 0));
+
+    private static string TechniqueFitText(TechniqueFit fit) => fit switch
+    {
+        TechniqueFit.RallyShakenTroops => Loc.T("아군 사기가 낮아 전열을 붙들어 줄 기술이 필요하다."),
+        TechniqueFit.FollowThroughBreach => Loc.T("돌파구가 열렸을 때 아군의 후속 공격을 앞당긴다."),
+        TechniqueFit.CrowdedGround => Loc.T("좁은 곳에서 적이 뭉치면 한 번에 여럿을 벨 수 있다."),
+        TechniqueFit.ExposedArchers => Loc.T("적 원거리 부대가 사격할 때 효과가 크다."),
+        TechniqueFit.NoArchers => Loc.T("확인된 적 원거리 부대가 없어 쓸 기회가 적다."),
+        TechniqueFit.PoorVisibility => Loc.T("날씨 때문에 사격이 이미 어려워 이 기술의 이점이 줄어든다."),
+        TechniqueFit.ProtectSiegeLine => Loc.T("공성 중 적의 공격에 노출되는 아군 전열을 보호한다."),
+        TechniqueFit.TreatDefenders => Loc.T("성에서 버티는 부상병을 치료해 전열을 유지한다."),
+        TechniqueFit.OpenGroundCavalry => Loc.T("탁 트인 곳에서 적 기병의 돌격을 끊기 좋다."),
+        TechniqueFit.NoCavalry => Loc.T("확인된 적 기병이 없어 쓸 기회가 적다."),
+        TechniqueFit.RestrictedCavalry => Loc.T("이곳에서는 적 기병도 돌격할 공간을 잡기 어렵다."),
+        _ => string.Empty,
+    };
 
     private static string Mark(string name, bool active, bool recommended)
     {
