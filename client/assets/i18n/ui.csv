@@ -5682,12 +5682,20 @@ F8:전장 시점,F8:Camera angle
 남은 경로로 행군할 수 없습니다.,The remaining route is blocked.
 대기 명령 취소,Cancel queued orders
 부대별 대기 명령 보기,Show queued orders by squad
+그룹 저장,Save group
+슬롯을 골라 현재 부대를 저장합니다. Ctrl+1~9로 바로 저장할 수 있습니다.,Choose a slot to save the selected squads. Ctrl+1–9 saves directly.
+슬롯 선택,Choose slot
+"그룹 {0}, {1}개 부대. 클릭하거나 숫자 키로 선택. 우클릭하거나 Ctrl과 함께 눌러 덮어씁니다.","Group {0}, {1} squads. Click or press the number to select. Right-click or use Ctrl+number to replace."
+빈 그룹 {0}. 부대를 고른 상태에서 클릭하거나 Ctrl과 함께 숫자 키를 눌러 저장합니다.,"Empty group {0}. With squads selected, click or press Ctrl+number to save."
+"우클릭 이동, Shift+우클릭 예약","Right-click to move, Shift+right-click to queue"
+경로 요약,Summary routes
+전체 경로,All routes
+선택한 부대의 전체 경로와 대표 경로를 전환합니다.,Switch between all selected routes and a representative set.
+"이동 {0}개, 예약 {1}건 ({2}개 부대)","Moving {0}, queued {1} ({2} squads)"
 {0}번 부대 {1},Squad {0} ({1})
 외 {0}건,+{0} more
 이 부대에 예약된 명령을 취소합니다. 진행 중인 이동은 계속합니다.,Cancel later orders for this squad. The current move continues.
 {0}번 부대의 대기 명령을 취소했습니다.,Canceled queued orders for squad {0}.
-대기 중인 명령 {0}건,Queued orders ({0})
-대기 명령이 있는 부대 {0}개,Units with queued orders ({0})
 이미 움직이는 부대는 계속 이동합니다. 선택한 부대의 다음 명령을 취소합니다.,The current move continues. Cancels later orders for the selected units.
 대기 중인 전투 명령을 취소했습니다.,Queued battle orders canceled.
 공격을 마지막으로 예약한 부대에는 명령을 더 붙일 수 없습니다.,An attack must be the last queued order.
