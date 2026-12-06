@@ -5890,3 +5890,8 @@ X 수련 계획 취소,X cancel training plan
 먼 후방까지 갈 길이 없다. 가까운 선을 시도해 보자.,No route to the deep line. Try the near line.
 모든 부대가 물러날 길을 찾지 못했다.,No withdrawal route for the full group.
 "엄호 {0}개 부대, 후퇴 {1}개 부대, 이동 약 {2}초","Covering squads {0}, withdrawing squads {1}, march about {2}s"
+이 경로로 후퇴,Withdraw along this route
+먼 후방,Deep fallback line
+가까운 방어선,Near fallback line
+"금색은 엄호대, 청록색은 먼저 이동할 부대",Gold covers the retreat. Jade moves first.
+전열이나 이동 경로가 바뀌었다. 후퇴선을 다시 고르자.,The line or route changed. Plot the withdrawal again.

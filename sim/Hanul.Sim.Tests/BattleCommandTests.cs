@@ -406,6 +406,14 @@ public sealed class BattleCommandTests
         }
         Assert.All(world.Squads.Take(2), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
         Assert.Equal(squads.Select(squad => squad.Anchor), world.Squads.Take(2).Select(squad => squad.Anchor));
+        Assert.Equal(nearMove.Target, near.Routes[nearMove.Id][^1]);
+        Assert.Equal(near.TravelSeconds, BattlePlanner.RecheckCoveredWithdrawal(world, near, enemy));
+
+        world.Squads[0].State = SquadState.Wavering;
+        Assert.Null(BattlePlanner.RecheckCoveredWithdrawal(world, near, enemy));
+        world.Squads[0].State = SquadState.Steady;
+        world.Squads[1].Anchor = nearMove.Target - FixVec2.UnitX * 2;
+        Assert.Null(BattlePlanner.RecheckCoveredWithdrawal(world, near, enemy));
     }
 
     [Fact]

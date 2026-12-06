@@ -5,7 +5,7 @@ namespace Hanul.Shared.Command;
 
 public enum WithdrawalDepth { Near, Deep }
 
-public sealed record WithdrawalPlan(IReadOnlyList<PlannedMove> Guards, IReadOnlyList<PlannedMove> FirstWave, int TravelSeconds);
+public sealed record WithdrawalPlan(IReadOnlyList<PlannedMove> Guards, IReadOnlyList<PlannedMove> FirstWave, int TravelSeconds, IReadOnlyDictionary<int, IReadOnlyList<FixVec2>> Routes);
 
 public static partial class BattlePlanner
 {
@@ -31,6 +31,7 @@ public static partial class BattlePlanner
         var firstWave = new List<PlannedMove>();
         var reserved = new HashSet<(int X, int Y)>();
         var route = new List<FixVec2>();
+        var routes = new Dictionary<int, IReadOnlyList<FixVec2>>();
         Fix64 longest = Fix64.Zero;
         int preferred = depth == WithdrawalDepth.Deep ? 18 : 9;
         foreach (PlanSquad squad in squads.OrderBy(squad => squad.Id))
@@ -38,6 +39,7 @@ public static partial class BattlePlanner
             if (!TryLanding(squad, out PlannedMove move, out Fix64 seconds))
                 return null;
 
+            routes.Add(move.Id, route.ToArray());
             reserved.Add((move.Target.X.FloorToInt(), move.Target.Y.FloorToInt()));
             if (guardIds.Contains(squad.Id))
                 guards.Add(move);
@@ -48,7 +50,7 @@ public static partial class BattlePlanner
             }
         }
 
-        return new WithdrawalPlan(guards, firstWave, Fix64.Ceiling(longest).FloorToInt());
+        return new WithdrawalPlan(guards, firstWave, Fix64.Ceiling(longest).FloorToInt(), routes);
 
         bool TryLanding(PlanSquad squad, out PlannedMove move, out Fix64 seconds)
         {
@@ -74,5 +76,27 @@ public static partial class BattlePlanner
             seconds = Fix64.Zero;
             return false;
         }
+    }
+
+    /// <summary>Rechecks the same plotted destinations after formations have had time to move.</summary>
+    public static int? RecheckCoveredWithdrawal(BattleWorld world, WithdrawalPlan plan, FixVec2 enemy)
+    {
+        if (world.IsSiege || plan.Guards.Any(move => world.Squads[move.Id].State != SquadState.Steady))
+            return null;
+
+        var route = new List<FixVec2>();
+        Fix64 longest = Fix64.Zero;
+        foreach (var (move, first) in plan.FirstWave.Select(move => (move, true)).Concat(plan.Guards.Select(move => (move, false))))
+        {
+            Squad squad = world.Squads[move.Id];
+            FixVec2 forward = (enemy - squad.Anchor).Normalized();
+            if (!squad.IsFighting || FixVec2.Dot(move.Target - squad.Anchor, forward) > Fix64.Zero
+                || !world.TryPlotFieldMarch(squad, squad.Anchor, move.Target, route, out Fix64 seconds)
+                || route.Any(point => FixVec2.Dot(point - squad.Anchor, forward) > Fix64.One))
+                return null;
+            if (first)
+                longest = Fix64.Max(longest, seconds);
+        }
+        return Fix64.Ceiling(longest).FloorToInt();
     }
 }

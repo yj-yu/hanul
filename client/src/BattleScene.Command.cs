@@ -70,6 +70,9 @@ public partial class BattleScene
     private Button? _jointAttack;
     private Button? _coveredWithdrawal;
     private Button? _deepWithdrawal;
+    private Button? _confirmWithdrawal;
+    private Label? _withdrawalForecast;
+    private WithdrawalPlan? _withdrawalPreview;
     private PanelContainer? _plansFlyout;
     private ScrollContainer? _commandScroll;
     private const float CommandColumnTop = 52f;
@@ -84,6 +87,7 @@ public partial class BattleScene
     private void ResetCommand()
     {
         ResetAbilityFeedback();
+        ClearWithdrawalPreview();
         if (_commandModeAfterFall)
             _commandMode = false;
 
@@ -186,24 +190,30 @@ public partial class BattleScene
             {
                 _queue.CallInGuards();
                 _lastOrder = Loc.T("엄호대에 후퇴 신호를 보냈다");
+                SetPlansOpen(false);
             }
             else
             {
-                PrepareCoveredWithdrawal(WithdrawalDepth.Near);
+                PreviewCoveredWithdrawal(WithdrawalDepth.Near);
             }
-            SetPlansOpen(false);
         };
         plans.AddChild(_coveredWithdrawal);
         _deepWithdrawal = Widgets.Button(Loc.T("후방까지 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _deepWithdrawal.Name = "DeepCoveredWithdrawal";
         _deepWithdrawal.Alignment = HorizontalAlignment.Left;
         _deepWithdrawal.TooltipText = Loc.T("먼 후방까지 물러난다. 이동하는 동안 엄호대가 더 오래 전열을 지킨다.");
-        _deepWithdrawal.Pressed += () =>
-        {
-            PrepareCoveredWithdrawal(WithdrawalDepth.Deep);
-            SetPlansOpen(false);
-        };
+        _deepWithdrawal.Pressed += () => PreviewCoveredWithdrawal(WithdrawalDepth.Deep);
         plans.AddChild(_deepWithdrawal);
+        _withdrawalForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _withdrawalForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _withdrawalForecast.Hide();
+        plans.AddChild(_withdrawalForecast);
+        _confirmWithdrawal = Widgets.Button(Loc.T("이 경로로 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
+        _confirmWithdrawal.Name = "ConfirmCoveredWithdrawal";
+        _confirmWithdrawal.Alignment = HorizontalAlignment.Left;
+        _confirmWithdrawal.Pressed += ConfirmCoveredWithdrawal;
+        _confirmWithdrawal.Hide();
+        plans.AddChild(_confirmWithdrawal);
         _planFold = fold;
         _plansFlyout = BuildCommandFlyout("BattlePlans", plans);
         _commandPlate = plate;
@@ -221,6 +231,8 @@ public partial class BattleScene
         if (open)
             SetCameraAnglesOpen(false);
         _plansFlyout.Visible = open;
+        if (!open)
+            ClearWithdrawalPreview();
         _planFold.Text = Loc.T("작전") + (open ? "  ▾" : "  ▸");
         if (open)
         {
@@ -1004,41 +1016,80 @@ public partial class BattleScene
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }
 
-    private void PrepareCoveredWithdrawal(WithdrawalDepth depth)
+    private void ClearWithdrawalPreview()
     {
-        if (World.IsSiege)
+        _withdrawalPreview = null;
+        _withdrawalForecast?.Hide();
+        _confirmWithdrawal?.Hide();
+    }
+
+    private void PreviewCoveredWithdrawal(WithdrawalDepth depth)
+    {
+        ClearWithdrawalPreview();
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsSiege || World.IsOver)
             return;
         if (EnemyCentre() is not { } enemy)
         {
-            _lastOrder = Loc.T("적이 보이지 않는다");
+            ShowWithdrawalForecast(Loc.T("적이 보이지 않는다"));
             return;
         }
 
         List<Squad> squads = PlanCandidates();
-        if (squads.Count == 0)
-            return;
         if (squads.Count < 2 || !squads.Any(squad => squad.State == SquadState.Steady && GroupOf(squad) == PlanGroup.Foot))
         {
-            _lastOrder = Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다");
+            ShowWithdrawalForecast(Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다"));
             return;
         }
 
-        PlanSquad[] formation = squads.Select(ToPlan).ToArray();
-        if (BattlePlanner.PlanCoveredWithdrawal(World, formation, enemy, depth) is not { } plan)
+        _withdrawalPreview = BattlePlanner.PlanCoveredWithdrawal(World, squads.Select(ToPlan).ToArray(), enemy, depth);
+        if (_withdrawalPreview is not { } plan)
         {
-            _lastOrder = depth == WithdrawalDepth.Deep ? Loc.T("먼 후방까지 갈 길이 없다. 가까운 선을 시도해 보자.")
-                : Loc.T("모든 부대가 물러날 길을 찾지 못했다.");
+            ShowWithdrawalForecast(depth == WithdrawalDepth.Deep ? Loc.T("먼 후방까지 갈 길이 없다. 가까운 선을 시도해 보자.")
+                : Loc.T("모든 부대가 물러날 길을 찾지 못했다."));
             return;
         }
 
-        TakeOver(squads.Select(squad => squad.Id));
-        int hold = Math.Clamp(plan.TravelSeconds + 4, 6, WithdrawalWaitSeconds);
+        string target = Loc.T(depth == WithdrawalDepth.Deep ? "먼 후방" : "가까운 방어선");
+        ShowWithdrawalForecast(target + "\n" + WithdrawalSummary(plan, plan.TravelSeconds) + "\n"
+            + Loc.T("금색은 엄호대, 청록색은 먼저 이동할 부대"));
+        _confirmWithdrawal!.Show();
+    }
+
+    private void ShowWithdrawalForecast(string text)
+    {
+        if (_withdrawalForecast is not { } forecast)
+            return;
+
+        forecast.Text = text;
+        forecast.Show();
+    }
+
+    private void ConfirmCoveredWithdrawal()
+    {
+        if (_withdrawalPreview is not { } plan || _session is not { Ready: true, AcceptsInput: true } || World.IsOver)
+            return;
+
+        int[] ids = plan.Guards.Concat(plan.FirstWave).Select(move => move.Id).ToArray();
+        if (!ids.ToHashSet().SetEquals(PlanCandidates().Select(squad => squad.Id))
+            || EnemyCentre() is not { } enemy || BattlePlanner.RecheckCoveredWithdrawal(World, plan, enemy) is not int seconds)
+        {
+            ClearWithdrawalPreview();
+            ShowWithdrawalForecast(Loc.T("전열이나 이동 경로가 바뀌었다. 후퇴선을 다시 고르자."));
+            return;
+        }
+
+        TakeOver(ids);
+        int hold = Math.Clamp(seconds + 4, 6, WithdrawalWaitSeconds);
         _queue.CoverWithdrawal(plan.Guards, plan.FirstWave, World.Tick + SimClock.BattleTicks(hold));
-        _lastOrder = Loc.F("엄호 {0}개 부대, 후퇴 {1}개 부대, 이동 약 {2}초", plan.Guards.Count, plan.FirstWave.Count, plan.TravelSeconds);
+        _lastOrder = WithdrawalSummary(plan, seconds);
         FixVec2 rally = plan.FirstWave.Select(move => move.Target).Aggregate(FixVec2.Zero, (sum, point) => sum + point) / plan.FirstWave.Count;
         _fx.Call(ToPixels(rally) + new Vector2(0, -30), Loc.T("엄호 후퇴"), PlanColor, 2.2f);
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
+        SetPlansOpen(false);
     }
+
+    private static string WithdrawalSummary(WithdrawalPlan plan, int seconds) =>
+        Loc.F("엄호 {0}개 부대, 후퇴 {1}개 부대, 이동 약 {2}초", plan.Guards.Count, plan.FirstWave.Count, seconds);
 
     /// <summary>Zoom easing and, in command mode, the free camera: WASD pans it, Home brings it back to the general.</summary>
     private void UpdateCommandCamera(double delta)
@@ -1284,6 +1335,7 @@ public partial class BattleScene
         int routeStride = compactOrders ? (_selectedSquads.Count + 7) / 8 : 1;
         int selectedIndex = 0;
         DrawTerrainContour(px);
+        DrawWithdrawalPreview(overlayView, px);
         foreach (Squad squad in World.Squads)
         {
             if (squad.Side != LocalSide || !squad.IsFighting)
@@ -1454,6 +1506,50 @@ public partial class BattleScene
                         DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
                     }
                 }
+            }
+        }
+    }
+
+    private void DrawWithdrawalPreview(Rect2 view, float px)
+    {
+        if (_plansFlyout is not { Visible: true } || _withdrawalPreview is not { } plan)
+            return;
+
+        DrawWave(plan.Guards, UiPalette.GoldHi, guards: true);
+        DrawWave(plan.FirstWave, UiPalette.Jade, guards: false);
+
+        void DrawWave(IReadOnlyList<PlannedMove> moves, Color color, bool guards)
+        {
+            int stride = Math.Max(1, (moves.Count + 9) / 10);
+            for (int i = 0; i < moves.Count; i++)
+            {
+                PlannedMove move = moves[i];
+                Squad squad = World.Squads[move.Id];
+                Vector2 at = PresentedBattleFoot(ToPixels(squad.Anchor));
+                if (guards && view.HasPoint(at))
+                {
+                    Vector2 mark = at + new Vector2(0, -22f * px);
+                    DrawCircle(mark, 5f * px, RouteOutline);
+                    DrawCircle(mark, 4f * px, color, filled: false, width: 1.3f * px);
+                }
+
+                if (i % stride == 0)
+                {
+                    foreach (FixVec2 point in plan.Routes[move.Id])
+                    {
+                        Vector2 next = PresentedBattleFoot(ToPixels(point));
+                        if (OrderLegInView(at, next, view))
+                        {
+                            DrawDashedLine(at, next, RouteOutline, 3.5f * px, 6);
+                            DrawDashedLine(at, next, color, 1.4f * px, 6);
+                        }
+                        at = next;
+                    }
+                }
+
+                Vector2 target = PresentedBattleFoot(ToPixels(move.Target));
+                if (view.HasPoint(target))
+                    DrawGhost(target, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), color, px);
             }
         }
     }
