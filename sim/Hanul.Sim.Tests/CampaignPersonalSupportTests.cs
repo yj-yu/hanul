@@ -73,6 +73,75 @@ public sealed class CampaignPersonalSupportTests
     }
 
     [Fact]
+    public void ARecentLossCanLeadToAConversationEvenWhenTheRequesterAlsoNeedsMoney()
+    {
+        var (world, region, requester, contact, alternative) = Town();
+        requester.Silver = 12;
+        requester.Stress = 10;
+        contact.Silver = 60;
+        contact.ChangeRelation(requester.Id, 90);
+        world.SoulOf(requester.Id)!.Remember(new Memory(0, MemoryKind.Mourned, alternative.Id, region, (int)BondKind.Friend));
+
+        world.TryPersonalSupport(region, [requester.Id, contact.Id, alternative.Id]);
+
+        Assert.Equal(12, requester.Silver);
+        Assert.Equal(60, contact.Silver);
+        Assert.Equal(2, requester.Stress);
+        Assert.Contains(world.SoulOf(requester.Id)!.Memories,
+            m => m is { Kind: MemoryKind.PersonalSupportReceived, Value: 0 } && m.Other == contact.Id);
+    }
+
+    [Fact]
+    public void AfterARefusalTheRequesterCanAskAnotherPerson()
+    {
+        var (world, region, requester, contact, alternative) = Town();
+        requester.Silver = 12;
+        contact.Silver = 60;
+        contact.ChangeRelation(requester.Id, -100);
+        alternative.Silver = 60;
+        alternative.ChangeRelation(requester.Id, 90);
+        int[] people = [requester.Id, contact.Id, alternative.Id];
+
+        world.TryPersonalSupport(region, people);
+        Assert.Contains(world.SoulOf(requester.Id)!.Memories,
+            m => m.Kind == MemoryKind.PersonalSupportTurnedDown && m.Other == contact.Id);
+
+        // Advance the cooldown clock while keeping the town fixture fixed.
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, 8 * CampaignWorld.TicksPerDay);
+        contact.ChangeRelation(requester.Id, 200);
+        world.TryPersonalSupport(region, people);
+
+        Assert.Equal(60, contact.Silver);
+        Assert.Equal(54, alternative.Silver);
+        Assert.Contains(world.SoulOf(requester.Id)!.Memories,
+            m => m.Kind == MemoryKind.PersonalSupportReceived && m.Other == alternative.Id);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RememberedHelpCanMakeTheOtherPersonReturnTheFavor(bool remembers)
+    {
+        var (world, region, requester, contact, alternative) = Town();
+        requester.Silver = 12;
+        contact.Silver = 60;
+        alternative.Silver = 60;
+        Soul soul = world.SoulOf(contact.Id)!;
+        soul.Tempered = false;
+        contact.ChangeRelation(requester.Id, -world.OpinionOf(contact, requester));
+        Assert.Equal(0, world.OpinionOf(contact, requester));
+        if (remembers)
+        {
+            soul.Remember(new Memory(0, MemoryKind.PersonalSupportReceived, requester.Id, region, 4));
+        }
+
+        world.TryPersonalSupport(region, [requester.Id, contact.Id, alternative.Id]);
+
+        Assert.Equal(remembers ? 18 : 12, requester.Silver);
+        Assert.Equal(remembers ? 54 : 60, contact.Silver);
+    }
+
+    [Fact]
     public void TheDailyPlannerReachesAResidentBeyondTheFirstEightInTown()
     {
         CampaignWorld world = CampaignWorld.Create(Setup);

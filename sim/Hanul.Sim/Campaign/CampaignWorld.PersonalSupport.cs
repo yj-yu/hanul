@@ -6,10 +6,13 @@ public sealed partial class CampaignWorld
 {
     private const int PersonalSupportInterval = 4;
     private const int PersonalSupportRestDays = 8;
+    private const int PersonalSupportRefusalDays = 24;
+    private const int PersonalSupportGratitudeDays = 60;
     private const int PersonalSupportPeoplePerTown = 8;
     private const int PersonalSupportContactsPerPerson = 12;
     private const int PersonalSupportSilverTarget = 18;
-    private const int PersonalSupportStress = 35;
+    private const int PersonalSupportStress = 24;
+    private const int PersonalSupportHardshipDays = 12;
 
     // LifeAsked uses nonnegative indices for authored dealings and negative keys for internal cooldowns.
     private const int PersonalSupportLastMeeting = -4;
@@ -25,14 +28,15 @@ public sealed partial class CampaignWorld
 
         // Rotate through the already assembled town group. Older or earlier-created people do not own the first slots.
         int round = Day / PersonalSupportInterval;
-        int start = (round + region) % people.Count;
+        int start = (round * PersonalSupportPeoplePerTown + region) % people.Count;
         int count = Math.Min(people.Count, PersonalSupportPeoplePerTown);
         for (int i = 0; i < count; i++)
         {
             Character requester = _people[people[(start + i) % people.Count]];
-            int silver = requester.Silver < PersonalSupportSilverTarget
+            bool recovering = HasUnsharedHardship(requester);
+            int silver = !recovering && requester.Silver < PersonalSupportSilverTarget
                 ? Math.Min(6, PersonalSupportSilverTarget - Math.Max(0, requester.Silver)) : 0;
-            if ((silver == 0 && requester.Stress < PersonalSupportStress)
+            if ((silver == 0 && requester.Stress < PersonalSupportStress && !recovering)
                 || !CanExchangePersonalSupport(requester, region))
             {
                 continue;
@@ -44,6 +48,31 @@ public sealed partial class CampaignWorld
                 return;
             }
         }
+    }
+
+    private bool HasUnsharedHardship(Character person)
+    {
+        if (SoulOf(person.Id) is not { } soul)
+        {
+            return false;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (Day - memory.Day > PersonalSupportHardshipDays || memory is { Kind: MemoryKind.PersonalSupportReceived, Value: 0 })
+            {
+                break;
+            }
+
+            if (memory.Kind is MemoryKind.Mourned or MemoryKind.MournedBattleDead
+                or MemoryKind.DisplacedByHardship or MemoryKind.DisplacedByMarketHunger)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private Character? ChoosePersonalSupportContact(Character requester, int region, int silver, int round)
@@ -58,12 +87,14 @@ public sealed partial class CampaignWorld
         int bestScore = (silver > 0 ? 20 : 26) - temperament.Sociability / 4;
         Soul? soul = SoulOf(requester.Id);
         Character? best = null;
-        int start = (round + requester.Id) % relations.Count;
+        int start = (round * PersonalSupportContactsPerPerson + requester.Id) % relations.Count;
         int count = Math.Min(relations.Count, PersonalSupportContactsPerPerson);
         for (int i = 0; i < count; i++)
         {
             Relation relation = relations[(start + i) % relations.Count];
-            if (relation.Value <= 0 || CharacterById(relation.Other) is not { } contact
+            if (relation.Value <= 0
+                || soul?.LastWith(relation.Other, MemoryKind.PersonalSupportTurnedDown) >= Day - PersonalSupportRefusalDays
+                || CharacterById(relation.Other) is not { } contact
                 || !CanExchangePersonalSupport(contact, region) || requester.Nemesis == contact.Id
                 || requester.Faction >= 0 && contact.Faction >= 0 && AtWar(requester.Faction, contact.Faction))
             {
@@ -114,6 +145,11 @@ public sealed partial class CampaignWorld
     {
         AiPersonality temperament = PersonalityOf(contact);
         int resolve = OpinionOf(contact, requester) + temperament.Compassion / 3 + temperament.Honor / 5;
+        if (SoulOf(contact.Id)?.LastWith(requester.Id, MemoryKind.PersonalSupportReceived) >= Day - PersonalSupportGratitudeDays)
+        {
+            resolve += 12;
+        }
+
         int reserve = PersonalSupportSilverTarget + Math.Max(0, temperament.Greed) / 10;
         bool accepted = contact.Nemesis != requester.Id && (silver > 0
             ? resolve >= 10 && contact.Silver >= reserve + silver
