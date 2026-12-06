@@ -1,9 +1,9 @@
 namespace Hanul.Shared.Presentation;
 
-/// <summary>One frame's movement allowance for a decorative cart following street waypoints.</summary>
-public struct CartTravelBudget
+/// <summary>One frame's movement allowance for an actor following waypoints.</summary>
+public struct WaypointTravelBudget
 {
-    public CartTravelBudget(float distance)
+    public WaypointTravelBudget(float distance)
     {
         Remaining = float.IsFinite(distance) && distance > 0f ? distance : 0f;
     }

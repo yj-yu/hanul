@@ -385,7 +385,7 @@ public partial class TownView
 
     private (ImageTexture? Sheet, Rect2 Source) SpatialStreetArt(Npc npc, bool rear)
     {
-        bool moving = npc.Wait <= 0f && npc.Path.Count > 0;
+        bool moving = npc.Moving;
         int workPose = StreetMarketWorkPose(npc);
         int paletteSeed = npc.Id >= 0 ? npc.Id : npc.Serial;
         string? trade = npc.CostumeTrade;

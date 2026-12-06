@@ -1635,6 +1635,7 @@ public partial class TownView : Node2D
         foreach (Npc npc in _npcs)
         {
             npc.SaidFor -= delta;
+            npc.Moving = false;
             if (KeepAtWork(npc, delta))
             {
                 continue;
@@ -1722,21 +1723,33 @@ public partial class TownView : Node2D
                 continue;
             }
 
+            WalkNpcRoute(npc, NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta);
+        }
+    }
+
+    private static void WalkNpcRoute(Npc npc, float distance)
+    {
+        var budget = new WaypointTravelBudget(distance);
+        while (npc.Path.Count > 0 && budget.Remaining > 0f)
+        {
             Vector2 target = TileCentre(npc.Path[0]) + npc.Jitter;
             Vector2 toward = target - npc.Position;
             float remaining = toward.Length();
-            if (remaining < 1.5f)
+            float travel = budget.Take(remaining, out bool reached);
+            if (travel > 0f)
             {
-                npc.Path.RemoveAt(0);
-                continue;
+                Vector2 step = reached ? toward : toward * (travel / remaining);
+                npc.FaceAlong(step);
+                npc.Position = reached ? target : npc.Position + step;
+                npc.Walked += travel;
+                npc.Moving = true;
             }
 
-            float travel = NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
-            Vector2 step = toward * (Mathf.Min(travel, remaining) / remaining);
-            npc.FaceAlong(step);
-
-            npc.Position += step;
-            npc.Walked += step.Length();
+            if (!reached)
+            {
+                break;
+            }
+            npc.Path.RemoveAt(0);
         }
     }
 
@@ -2133,7 +2146,7 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0,
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Moving,
                         look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null,
                         trade: n.CostumeTrade, rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
                         paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
@@ -2560,6 +2573,7 @@ public partial class TownView : Node2D
             ProjectedFacing(direction, FaceLeft, ref _screenFacing);
 
         public float Walked { get; set; }
+        public bool Moving { get; set; }
 
         public void FaceAlong(Vector2 direction)
         {
