@@ -10,6 +10,15 @@ internal enum CityOrderResult { Applied, Rejected, BattlePending }
 /// <summary>The town commands of a campaign run (고을 살림): works, offices, policies, taxes, the court's share, funds and guilds.</summary>
 public sealed partial class CampaignRun
 {
+    private readonly Dictionary<int, CampaignEvent> _latestCityOpening = new();
+
+    internal CampaignEvent? RecentCityOpening(int region)
+    {
+        return _latestCityOpening.TryGetValue(region, out CampaignEvent? opening)
+            && opening.Tick <= World.Tick
+            && World.Tick - opening.Tick < CampaignWorld.TicksPerDay ? opening : null;
+    }
+
     internal CityOrderResult CityBuild(int region, CityWorkKind kind, ContentId? def, int target) =>
         ApplyCityOrder(new CityBuildCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Kind = kind, Def = def, Target = target });
 

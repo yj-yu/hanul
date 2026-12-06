@@ -562,6 +562,10 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            if (e.Kind == CampaignEventKind.CityWorkDone)
+            {
+                _latestCityOpening[e.Region] = e;
+            }
             ObserveSeaFog(e);
             ObserveFrontierReliefPosting(e);
             ObservePlayerBattleReview(e);
