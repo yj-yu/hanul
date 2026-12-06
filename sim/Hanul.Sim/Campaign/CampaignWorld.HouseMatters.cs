@@ -13,7 +13,9 @@ public sealed partial class CampaignWorld
     private const uint HouseTrucesTag = 0x45435254; // TRCE
     private const int HouseMeetingInterval = 9;
     private const int KeptTruceTrust = 10;
+    private const int HouseHesitationMargin = 6;
     private int HouseTruceReviewDays => Math.Max(1, DaysPerYear / 4);
+    private int HouseReconciliationRetryDays => Math.Max(1, DaysPerYear / 4);
     private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0,
         HouseRepayment? FromA = null, HouseRepayment? FromB = null);
     private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
@@ -34,6 +36,14 @@ public sealed partial class CampaignWorld
     {
         int ends = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).TruceUntil;
         return ends > Day ? ends : 0;
+    }
+
+    /// <summary>When ordinary house talks can resume after the last meeting, if they are still paused.</summary>
+    public int HouseDiscussionResume(HouseConnection tie)
+    {
+        HouseSettlement state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
+        return state.TruceUntil <= Day && state.PactUntil <= Day && state.ReviewDay > Day
+            && _houseConnections.ContainsKey((tie.HouseA, tie.HouseB)) ? state.ReviewDay : 0;
     }
 
     private void BreakHouseTruce(Character winner, Character loser, int where)
@@ -372,8 +382,8 @@ public sealed partial class CampaignWorld
         var (margin, support) = HouseConsent(subject, other, matter.Tie, matter.Settlement, kind, def.Other == "house_truce_review");
         return (margin + support) switch
         {
-            < -6 => HouseNegotiationMood.Opposed,
-            >= 6 => HouseNegotiationMood.Receptive,
+            < -HouseHesitationMargin => HouseNegotiationMood.Opposed,
+            >= HouseHesitationMargin => HouseNegotiationMood.Receptive,
             _ => HouseNegotiationMood.Hesitant,
         };
     }
@@ -423,6 +433,12 @@ public sealed partial class CampaignWorld
                     CourtEffectKind.HouseTruce => reviewingTruce ? HouseEcho.TruceRenewalRefused : HouseEcho.TruceRefused,
                     _ => reviewingTruce ? HouseEcho.TruceReconciliationRefused : HouseEcho.ReconciliationRefused,
                 };
+                if (refusal == HouseEcho.ReconciliationRefused && margin >= -HouseHesitationMargin)
+                {
+                    // A hesitant refusal leaves room to come back with a smaller proposal.
+                    HouseSettlement closed = _houseSettlements[key];
+                    _houseSettlements[key] = closed with { ReviewDay = Math.Min(state.ReviewDay, Day + HouseReconciliationRetryDays) };
+                }
                 NoteHouseEcho(subject, other, tie, refusal, where, courtEvent: pending.Id);
                 return;
             }

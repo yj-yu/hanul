@@ -68,6 +68,8 @@ public partial class PeoplePanel
                 : record.PactEnd > 0 ? Loc.F("협력 약속 {0}일 남음", record.PactEnd - world.Day)
                 : tie.Regard < 0 ? Loc.T("가문 사이에 아직 화해가 이루어지지 않았다.") : Loc.T("두 가문에 옛 은혜가 남아 있다.");
             card.AddChild(FamilyLabel(status, TextStyle.Small, UiPalette.CreamLo));
+            if (world.HouseDiscussionResume(tie) is > 0 and var reopen)
+                card.AddChild(FamilyLabel(run.HouseDiscussionWait(reopen), TextStyle.Small, UiPalette.CreamLo));
 
             if (!meetings.TryGetValue((tie.HouseA, tie.HouseB), out var local))
                 continue;
