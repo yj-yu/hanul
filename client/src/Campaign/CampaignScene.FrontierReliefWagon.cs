@@ -128,14 +128,14 @@ public partial class CampaignScene
         DoorChoice Send(FrontierReliefWagonQuote quote)
         {
             int posting = CampaignWorld.RoadPostingTick(world.Tick + quote.TravelTicks) / CampaignWorld.TicksPerDay;
-            string outcome = Loc.F("은 {0}, {1} 입고 예정. 무사히 도착하면 재고 {2}%.",
+            string outcome = Loc.F("은 {0}, {1} 입고 예정. 오늘 재고 기준 {2}%.",
                 quote.Silver, run.DayOf(posting * CampaignWorld.TicksPerDay), world.FrontierReliefCoverage(quote));
             if (recovery is int minimum && quote.Units >= minimum)
-                outcome += "\n" + Loc.T("고향으로 돌아오는 주민을 먹일 수 있는 양이다.");
+                outcome += "\n" + Loc.T("지금 재고라면 돌아오는 주민을 먹일 수 있다.");
             string label = quote.Units switch
             {
                 1 => Loc.F("{0} 한 짐 보내기", food),
-                _ when quote.Units == recovery => Loc.F("{0} {1}짐 보내기, 귀향에 필요한 양", food, quote.Units),
+                _ when quote.Units == recovery => Loc.F("{0} {1}짐 보내기, 귀향을 도울 양", food, quote.Units),
                 _ => Loc.F("{0} {1}짐 보내기", food, quote.Units),
             };
             return new DoorChoice(label, null, () =>

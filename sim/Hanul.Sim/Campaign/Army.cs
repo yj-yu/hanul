@@ -1354,6 +1354,9 @@ public enum CampaignEventKind
 
     /// <summary>Food sponsored by CharacterA made the market able to feed returnees.</summary>
     SponsoredReliefRecognized,
+
+    /// <summary>CharacterA sent this wagon. People is the projected coverage at dispatch.</summary>
+    FrontierReliefDispatched,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -1378,6 +1381,9 @@ public enum ContractEnd
 /// <summary>Where a frontier food shipment started and which commodity it carried.</summary>
 public readonly record struct FrontierReliefCargo(int Origin, int Commodity);
 
+/// <summary>Food coverage immediately before and after unloading a relief wagon.</summary>
+public readonly record struct FrontierReliefImpact(int Before, int After, bool Restored, int SponsorGratitude);
+
 public sealed record TechniqueAdvance(GeneralSkill Previous, GeneralSkill Current);
 
 /// <summary>The two armies' remaining strength once a land battle has been applied.</summary>
@@ -1387,7 +1393,8 @@ public readonly record struct LandBattleResolution(int BattleId, int WinningArmy
 public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction,
     int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
     FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null,
-    LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null, LandBattleResolution? LandBattle = null);
+    LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null, LandBattleResolution? LandBattle = null,
+    FrontierReliefImpact? ReliefImpact = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

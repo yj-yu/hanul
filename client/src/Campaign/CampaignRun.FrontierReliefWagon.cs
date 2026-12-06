@@ -81,6 +81,37 @@ public sealed partial class CampaignRun
         }
     }
 
+    private string FrontierReliefChronicle(CampaignEvent item, FrontierReliefCargo cargo)
+    {
+        string town = RegionName(item.Region);
+        string food = World.CommodityList[cargo.Commodity].Names.Local();
+        if (item.Kind == CampaignEventKind.FrontierReliefDispatched)
+        {
+            return Loc.F("{0}에 {1} {2}짐을 보냈다. 오늘 재고로는 도착 뒤 {3}%.", town, food, item.Amount, item.People);
+        }
+        if (item.Amount < 0)
+        {
+            return Loc.F("{0}행 구호 수레가 도적에게 털려 {1} {2}짐을 잃었다.", town, food, -item.Amount);
+        }
+        if (item.Amount == 0)
+        {
+            return Loc.F("{0} 성문이 막혀 구호 식량을 출발지로 돌려보냈다.", town);
+        }
+
+        string line = Loc.F("{0}에 {1} {2}짐이 닿았다.", town, food, item.Amount);
+        if (item.ReliefImpact is { } impact)
+        {
+            line += " " + Loc.F("입고 때 식량 재고가 {0}%에서 {1}%가 됐다.", impact.Before, impact.After);
+            if (impact.Restored)
+            {
+                line += " " + Loc.T("돌아오는 주민을 먹일 만큼 식량이 모였다.");
+                if (impact.SponsorGratitude > 0)
+                    line += " " + Loc.F("마을 은혜 +{0}", impact.SponsorGratitude);
+            }
+        }
+        return line;
+    }
+
     internal string SendFrontierReliefWagon(FrontierReliefWagonQuote quote)
     {
         if (Hero is not { } hero || World.QuoteFrontierReliefWagon(hero, quote.To, quote.Units) != quote)

@@ -184,7 +184,71 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Equal(0, target.Stock[rice]);
         CampaignEvent returned = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id);
         Assert.Equal(0, returned.Amount);
+        Assert.Equal(hero.Id, returned.CharacterA);
+        Assert.Null(returned.ReliefImpact);
         Assert.Equal(new FrontierReliefCargo(route.A, rice), returned.ReliefCargo);
+    }
+
+    [Fact]
+    public void APlunderedWagonReportsTheSponsorsLostFoodWithoutAMarketImpact()
+    {
+        var (_, world, route, hero, rice) = Border();
+        Send(world, hero, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B, 8)));
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        wagon.Arrive = world.Tick;
+        world.Ways[wagon.Way].Camp = CampaignWorld.MaxCamp;
+        // A low deterministic road roll makes the unescorted convoy lose its load.
+        typeof(CampaignWorld).GetField("_roadRandom", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(world, DeterministicRandom.FromState(new RandomState(1, 1, 1, 1)));
+        Arrive(world);
+
+        CampaignEvent receipt = Assert.Single(world.Events,
+            item => item.Kind == CampaignEventKind.MarketCargoPosted && item.Value == wagon.Id);
+        Assert.Equal(-8, receipt.Amount);
+        Assert.Equal(hero.Id, receipt.CharacterA);
+        Assert.Equal(new FrontierReliefCargo(route.A, rice), receipt.ReliefCargo);
+        Assert.Null(receipt.ReliefImpact);
+        Assert.Equal(0, world.CityAt(route.B)!.Stock[rice]);
+        Assert.Equal(22_000, world.CityAt(route.A)!.Stock[rice]);
+        Assert.Equal(0, world.GratitudeOf(hero.Id, route.B));
+    }
+
+    [Theory]
+    [InlineData(20_000, 2_000, 10, 50, false)]
+    [InlineData(10_000, 1_000, 10, 90, true)]
+    [InlineData(10_000, 8_000, 80, 100, false)]
+    public void ReliefReceiptsDistinguishDispatchProjectionsFromConditionsAtUnloading(
+        int demand, int stock, int before, int after, bool restored)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        var quote = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B, 8));
+        Send(world, hero, quote);
+        CampaignEvent dispatch = Assert.Single(world.Events, item => item.Kind == CampaignEventKind.FrontierReliefDispatched);
+        Assert.Equal(hero.Id, dispatch.CharacterA);
+        Assert.Equal(8, dispatch.Amount);
+        Assert.Equal(80, dispatch.People);
+        Assert.Null(dispatch.ReliefImpact);
+
+        var save = new SimWriter();
+        world.Save(save);
+        world = CampaignWorld.Create(setup);
+        world.Load(new SimReader(save.WrittenMemory));
+        City target = world.CityAt(route.B)!;
+        target.Desired[rice] = demand;
+        target.Stock[rice] = stock;
+        Passer wagon = world.PasserById(dispatch.Value)!;
+        wagon.Arrive = world.Tick;
+        Arrive(world);
+
+        CampaignEvent receipt = Assert.Single(world.Events,
+            item => item.Kind == CampaignEventKind.MarketCargoPosted && item.Value == wagon.Id);
+        Assert.Equal(hero.Id, receipt.CharacterA);
+        Assert.Equal(dispatch.ReliefCargo, receipt.ReliefCargo);
+        Assert.Equal(dispatch.Amount, receipt.Amount);
+        Assert.Equal(new FrontierReliefImpact(before, after, restored, restored ? 3 : 0), receipt.ReliefImpact);
+
+        target.Stock[rice] = 0;
+        Assert.Equal(after, receipt.ReliefImpact!.Value.After);
     }
 
     [Theory]
