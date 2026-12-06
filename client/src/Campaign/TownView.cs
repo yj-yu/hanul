@@ -904,6 +904,35 @@ public partial class TownView : Node2D
                 npc.Position = TileCentre(NearestStreet(TileOf(npc.Position)));
             }
         }
+
+        if (!force)
+        {
+            RebindWalkToDoor();
+        }
+    }
+
+    private void RebindWalkToDoor()
+    {
+        if (_pendingDoor is not { Lot: { } lot } previous || _walkPath.Count == 0)
+        {
+            return;
+        }
+
+        // The layout is rebuilt when the town grows. The lot still identifies the selected door.
+        Placed? replacement = _townDoors.Find(placed => placed.Lot is { } candidate
+            && candidate.Id == lot.Id && candidate.Structure == lot.Structure && placed.Venue == previous.Venue);
+        if (replacement is not { Door: { } door })
+        {
+            ClearWalk();
+            return;
+        }
+
+        _pendingDoor = replacement;
+        if (door != previous.Door || _walkPath.Exists(BlockedAt))
+        {
+            _walkPath.Clear();
+            WalkTo(TileCentre(door));
+        }
     }
 
     private static ulong Signature(TownPlan plan)
