@@ -168,9 +168,12 @@
             "fervour",
             "terror",
             "sweep",
-            "fog"
+            "fog",
+            "bulwark",
+            "fieldAid",
+            "breakCharge"
           ],
-          "description": "bind: friends nearby take heart and cannot break for the duration. fervour: friends nearby take heart and strike at once. terror: enemies nearby lose heart. sweep: everything around the general is struck. fog: enemy archers nearby cannot shoot for the duration."
+          "description": "bind: friends nearby take heart and cannot break for the duration. fervour: friends nearby take heart and strike at once. terror: enemies nearby lose heart. sweep: everything around the general is struck. fog: enemy archers nearby cannot shoot for the duration. bulwark: protects nearby allied formations. fieldAid: treats wounded soldiers in a nearby formation. breakCharge: stops a nearby cavalry charge."
         },
         "names": {
           "$ref": "#/$defs/localized"
