@@ -1,0 +1,15 @@
+{
+  "id": "core:action/request_house_aid",
+  "category": "talk",
+  "names": {
+    "ko": "가문 서약을 들어 도움 청하기",
+    "en": "Ask for help under the house pact"
+  },
+  "text": {
+    "ko": "어려울 때 돕기로 한 약속을 {other} 앞에서 꺼낸다.",
+    "en": "Remind {other} that your houses promised to help each other in hard times."
+  },
+  "target": "person",
+  "mode": "any",
+  "verb": "request_house_aid"
+}

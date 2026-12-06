@@ -2113,6 +2113,7 @@ public sealed partial class CampaignRun
             HouseEcho.Repayment => Loc.F("{0} {1}에게 은 {2}푼을 건네 옛 은혜를 갚았다", PeopleText.Subject(a), b, details.Silver),
             HouseEcho.Aid => Loc.F("{0} 집안끼리 맺은 서약을 지켜 {1}에게 은 {2}푼을 건넸다", PeopleText.Subject(a), b, details.Silver),
             HouseEcho.AidDeferred => Loc.F("{0} 형편이 어려워 {1}에게 건넬 은을 마련하지 못했다", PeopleText.Subject(a), b),
+            HouseEcho.AidRefused => Loc.F("{0} 가문 서약을 들어 도움을 청한 {1}의 부탁을 거절했다", PeopleText.Subject(a), b),
             HouseEcho.Reconciliation => Loc.F("{0} {1} 만나 두 집안이 물려받은 원한을 끝냈다", PeopleText.Subject(a), PeopleText.Object(b)),
             HouseEcho.ReconciliationRefused => Loc.F("{0} 내민 손을 {1} 잡지 않았다. 두 집안의 원한은 남았다", PeopleText.Subject(a), PeopleText.Subject(b)),
             HouseEcho.RetaliationWon => Loc.F("{0} 가문의 원한을 갚겠다며 맞선 결투에서 {1}에게 이겼다", PeopleText.Subject(a), b),
