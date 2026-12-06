@@ -441,6 +441,70 @@ public sealed class SiegeOrdersTests
         Assert.False(held.Critical);
     }
 
+    [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 2, BattleWeather.Rain)]
+    [InlineData(6, 4, BattleWeather.Snow)]
+    public void ReliefTimingUsesRealRamImpactsAndTowerDockingOnDifferentWalls(int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 1200, attacker: FixVec2.FromInts(95, 80), ram: true, tower: true,
+            thickness: thickness, bastions: bastions, weather: weather);
+        SiegeEngine ram = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Ram);
+        SiegeEngine tower = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Tower);
+        ram.Position = ram.Dock;
+        ram.State = SiegeEngineState.Docked;
+        int row = world.GateCentre.Y.FloorToInt() + 16;
+        Assert.True(world.TryEngineDock(tower, row, out FixVec2 dock));
+        tower.Dock = dock;
+        tower.Position = dock - FixVec2.FromInts(8, 0);
+        List<FixVec2> route = [];
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        SiegePressure gate = pressure[(int)SiegeSector.Gate];
+        SiegePressure south = pressure[(int)SiegeSector.South];
+        SiegeOpening gateOpening = Assert.IsType<SiegeOpening>(SiegeOrders.EstimateOpening(world, gate, route));
+        SiegeOpening bridge = Assert.IsType<SiegeOpening>(SiegeOrders.EstimateOpening(world, south with { Open = true }, route));
+        Assert.Null(SiegeOrders.EstimateOpening(world, south with { Intruders = 1 }, route));
+        Assert.Equal(SiegeOpeningKind.GateBreach, gateOpening.Kind);
+        Assert.Equal(SiegeOpeningKind.TowerDocking, bridge.Kind);
+        Assert.Equal(SiegeReliefTiming.BeforeOpening, bridge.Compare(1));
+        Assert.Equal(SiegeReliefTiming.NearOpening, bridge.Compare(bridge.Seconds));
+        Assert.Equal(SiegeReliefTiming.AfterOpening, bridge.Compare(bridge.Seconds + 3));
+        Assert.True(SiegeOrders.DefencePriority(south, bridge, bridge.Seconds + 3, posted: false)
+            > SiegeOrders.DefencePriority(south, bridge, 1, posted: false));
+        Assert.Equal(south.Urgency, SiegeOrders.DefencePriority(south, bridge, -1, posted: true));
+
+        int gateAt = -1, bridgeAt = -1;
+        for (int i = 1; i <= Math.Max(gateOpening.Ticks, bridge.Ticks) + 2; i++)
+        {
+            world.Advance([]);
+            if (!world.GateStands && gateAt < 0)
+                gateAt = i;
+            if (tower.State == SiegeEngineState.Docked && bridgeAt < 0)
+                bridgeAt = i;
+        }
+        Assert.Equal(gateOpening.Ticks, gateAt);
+        Assert.InRange(bridgeAt, bridge.Ticks - 1, bridge.Ticks + 1);
+        Assert.Null(SiegeOrders.EstimateOpening(world, SiegeOrders.Inspect(world)[(int)SiegeSector.South], route));
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(4, 4)]
+    public void AReserveCanFollowANewBreachOnTheSameWallWithoutChasingSmallMoves(int thickness, int bastions)
+    {
+        BattleWorld world = Arena(gateHp: 1200, attacker: FixVec2.FromInts(146, 73), thickness: thickness, bastions: bastions);
+        Squad intruders = world.Squads[0];
+        FixVec2 firstPost = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        intruders.Anchor += FixVec2.FromInts(0, 2);
+        FixVec2 nearby = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        Assert.False(SiegeOrders.CanShiftReliefPost(world, SiegeSector.North, firstPost, nearby));
+        intruders.Anchor += FixVec2.FromInts(0, 10);
+        FixVec2 changed = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        Assert.True(SiegeOrders.CanShiftReliefPost(world, SiegeSector.North, firstPost, changed));
+        intruders.Hidden = true;
+        Assert.False(SiegeOrders.CanShiftReliefPost(world, SiegeSector.North, firstPost, changed));
+    }
+
     [Fact]
     public void ACloseTowerNextToTheGateThreatensTheWallAndSetsTheReservePost()
     {
