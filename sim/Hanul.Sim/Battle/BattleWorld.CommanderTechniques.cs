@@ -1,0 +1,102 @@
+using Hanul.Sim.Content;
+using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
+using Hanul.Sim.Serialization;
+
+namespace Hanul.Sim.Battle;
+
+public sealed partial class BattleWorld
+{
+    private const uint ChargeBreakSnapshotTag = 0x4B524243; // CBRK
+
+    private bool HasChargeBonus(in Soldier soldier, UnitType unit) =>
+        unit.Stats.Charge > 0 && soldier.MovingTicks >= ChargeTicks && _squads[soldier.SquadId].ChargeBreakTicks == 0;
+
+    private bool CanTreatWounds(Squad squad)
+    {
+        int full = _unitTypes[squad.UnitIndex].Stats.Hp;
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier soldier = ref _soldiers[i];
+            if (soldier.State == SoldierState.Fighting && soldier.Hp < full)
+                return true;
+        }
+        return false;
+    }
+
+    private bool TreatWounds(Squad squad, int power)
+    {
+        bool changed = false;
+        int full = _unitTypes[squad.UnitIndex].Stats.Hp;
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref Soldier soldier = ref _soldiers[i];
+            if (soldier.State == SoldierState.Fighting && soldier.Hp < full)
+            {
+                soldier.Hp += System.Math.Min(full - soldier.Hp, power);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private void ApplyFormationTechnique(General general, GeneralSkill skill, Fix64 radiusSquared, int durationTicks,
+        BattleAbilityImpact impact)
+    {
+        foreach (Squad squad in _squads)
+        {
+            if (!IsGeneralSkillSquadTarget(general, skill.Kind, radiusSquared, squad))
+                continue;
+
+            switch (skill.Kind)
+            {
+                case GeneralSkillKind.Bulwark when squad.WardTicks < durationTicks + 1:
+                    // The ward clock runs at the end of the casting tick.
+                    squad.WardTicks = durationTicks + 1;
+                    impact.AffectFormation(squad, BattleAbilityEffect.Support);
+                    break;
+                case GeneralSkillKind.FieldAid when TreatWounds(squad, skill.Power):
+                    impact.AffectFormation(squad, BattleAbilityEffect.Support);
+                    break;
+                case GeneralSkillKind.BreakCharge when squad.ChargeBreakTicks < durationTicks:
+                    squad.ChargeBreakTicks = durationTicks;
+                    if (!squad.Hidden)
+                        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt);
+                    break;
+            }
+        }
+    }
+
+    private void HashChargeBreak(StateHasher hasher)
+    {
+        if (!_squads.Any(squad => squad.ChargeBreakTicks > 0))
+            return;
+
+        hasher.Add(ChargeBreakSnapshotTag);
+        foreach (Squad squad in _squads)
+            hasher.Add(squad.ChargeBreakTicks);
+    }
+
+    private void WriteChargeBreak(SimWriter writer)
+    {
+        if (!_squads.Any(squad => squad.ChargeBreakTicks > 0))
+            return;
+
+        writer.WriteUInt32(ChargeBreakSnapshotTag);
+        foreach (Squad squad in _squads)
+            writer.WriteInt32(squad.ChargeBreakTicks);
+    }
+
+    private void ReadChargeBreak(SimReader reader)
+    {
+        foreach (Squad squad in _squads)
+        {
+            int remaining = reader.ReadInt32();
+            if (remaining < 0)
+                throw new InvalidDataException("Invalid charge break duration.");
+            squad.ChargeBreakTicks = remaining;
+        }
+    }
+}

@@ -677,6 +677,7 @@ public sealed partial class BattleWorld : SimWorld
         HashEngineShots(hasher);
         HashSortiePassages(hasher);
         HashGateBrace(hasher);
+        HashChargeBreak(hasher);
 
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
@@ -891,6 +892,7 @@ public sealed partial class BattleWorld : SimWorld
         WriteSortiePassages(writer);
         WriteGateBrace(writer);
         WriteFieldOfficers(writer);
+        WriteChargeBreak(writer);
     }
 
     public override void Load(SimReader reader)
@@ -898,7 +900,7 @@ public sealed partial class BattleWorld : SimWorld
         ArgumentNullException.ThrowIfNull(reader);
         LoadHeader(reader);
         ulong fingerprint = reader.ReadUInt64();
-        if (fingerprint != _content.Fingerprint)
+        if (fingerprint != _content.Fingerprint && fingerprint != _content.FingerprintBeforePracticeAlternatives)
         {
             throw new InvalidDataException("Snapshot was recorded with different content.");
         }
@@ -1141,12 +1143,20 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag != FieldOfficersSnapshotTag)
+        if (tag == FieldOfficersSnapshotTag)
+        {
+            ReadFieldOfficers(reader);
+            if (reader.EndOfData)
+                return;
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag != ChargeBreakSnapshotTag)
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
 
-        ReadFieldOfficers(reader);
+        ReadChargeBreak(reader);
     }
 
     protected override void Apply(SimCommand command)
@@ -1438,6 +1448,8 @@ public sealed partial class BattleWorld : SimWorld
     private void UpdateSquad(Squad squad)
     {
         squad.Skirmishing = false;
+        if (squad.ChargeBreakTicks > 0)
+            squad.ChargeBreakTicks--;
         if (squad.BoundTicks > 0)
         {
             squad.BoundTicks--;
@@ -2081,7 +2093,7 @@ public sealed partial class BattleWorld : SimWorld
     {
         UnitType targetUnit = _unitTypes[target.UnitIndex];
         Ground footing = GroundAt(attacker.Position);
-        bool charging = unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks && Battlefield.AllowsCharge(footing);
+        bool charging = HasChargeBonus(in attacker, unit) && Battlefield.AllowsCharge(footing);
         Ground targetGround = GroundAt(target.Position);
         int footingBonus = Battlefield.MeleeBonus(footing, targetGround) + Battlefield.TraitFooting(unit.Traits, footing)
             + WallReachRelief(unit, attacker.Side, attacker.Position, footing, targetGround);
@@ -2700,9 +2712,10 @@ public sealed partial class BattleWorld : SimWorld
     private bool IsGeneralSkillSquadTarget(General general, GeneralSkillKind kind, Fix64 radiusSquared, Squad squad) =>
         squad.IsFighting && FixVec2.DistanceSquared(squad.Anchor, general.Position) <= radiusSquared && (kind switch
         {
-            GeneralSkillKind.Bind or GeneralSkillKind.Fervour => squad.Side == general.Side,
+            GeneralSkillKind.Bind or GeneralSkillKind.Fervour or GeneralSkillKind.Bulwark or GeneralSkillKind.FieldAid => squad.Side == general.Side,
             GeneralSkillKind.Terror => squad.Side != general.Side,
             GeneralSkillKind.Fog => squad.Side != general.Side && _unitTypes[squad.UnitIndex].Stats.IsRanged,
+            GeneralSkillKind.BreakCharge => squad.Side != general.Side && _unitTypes[squad.UnitIndex].Stats.Charge > 0,
             _ => false,
         });
 
@@ -2750,12 +2763,16 @@ public sealed partial class BattleWorld : SimWorld
             GeneralSkillKind.Fervour => after != before || HasAttackToRefresh(squad),
             GeneralSkillKind.Terror => MoraleAfterTerror(squad, skill) != squad.Morale,
             GeneralSkillKind.Fog => System.Math.Max(0, squad.BlindTicks - 1) < durationTicks,
+            GeneralSkillKind.Bulwark => squad.WardTicks < durationTicks + 1,
+            GeneralSkillKind.FieldAid => CanTreatWounds(squad),
+            GeneralSkillKind.BreakCharge => System.Math.Max(0, squad.ChargeBreakTicks - 1) < durationTicks,
             _ => false,
         });
         bool mastery = masteryTarget && (skill.Flourish switch
         {
             SkillFlourish.Rally => CappedMorale(squad, after.Morale + FlourishRallyMorale) != after.Morale,
-            SkillFlourish.Ward => squad.WardTicks < FlourishWardTicks,
+            SkillFlourish.Ward => System.Math.Max(squad.WardTicks,
+                primary && skill.Kind == GeneralSkillKind.Bulwark ? durationTicks + 1 : 0) < FlourishWardTicks,
             _ => false,
         });
         return (primary, mastery, true);
@@ -2834,6 +2851,12 @@ public sealed partial class BattleWorld : SimWorld
 
             case GeneralSkillKind.Sweep:
                 Sweep(g, skill, radiusSquared, impact);
+                break;
+
+            case GeneralSkillKind.Bulwark:
+            case GeneralSkillKind.FieldAid:
+            case GeneralSkillKind.BreakCharge:
+                ApplyFormationTechnique(g, skill, radiusSquared, durationTicks, impact);
                 break;
 
             default:
@@ -3415,7 +3438,7 @@ public sealed partial class BattleWorld : SimWorld
     private void StrikeGeneral(ref Soldier attacker, General target, UnitType unit)
     {
         int damage = unit.Stats.Attack - target.Stats.Defense / 2 + Random.NextInt(0, 4);
-        if (unit.Stats.Charge > 0 && attacker.MovingTicks >= ChargeTicks)
+        if (HasChargeBonus(in attacker, unit))
         {
             damage += unit.Stats.Charge;
         }

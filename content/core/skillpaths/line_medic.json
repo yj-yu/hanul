@@ -1,0 +1,30 @@
+{
+  "id": "core:skillpath/line_medic",
+  "names": { "ko": "전장 응급 처치", "en": "Field Medicine" },
+  "facet": "compassion",
+  "techniqueOnly": true,
+  "practiceAlternative": true,
+  "perRank": { "power": 11, "radius": 5, "cooldown": -4 },
+  "flourish": "rally",
+  "technique": {
+    "practiceSkill": "core:skill/medicine",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "mercy_in_the_lines",
+      "kind": "fieldAid",
+      "names": { "ko": "전열의 손길", "en": "Mercy in the Lines" },
+      "description": {
+        "ko": "전열을 지키고 있는 부상병에게 응급 처치를 한다.",
+        "en": "Give first aid to wounded soldiers still holding the line."
+      },
+      "cooldown": 32,
+      "stamina": 40,
+      "radius": "8",
+      "power": 14
+    },
+    "trainingHint": {
+      "ko": "본초를 공부하고 약을 달여, 싸움이 한창일 때도 지혈하는 법을 익힌다.",
+      "en": "Study herbs and brew remedies to learn how to stop bleeding in the middle of a fight."
+    }
+  }
+}

@@ -78,6 +78,9 @@ public sealed partial class ContentDatabase
     /// <summary>xxHash64 over every file (sorted path, then bytes).</summary>
     public ulong Fingerprint { get; private set; }
 
+    // Alternative lessons add campaign choices. Existing battle snapshots already carry each general's full skill data.
+    internal ulong FingerprintBeforePracticeAlternatives { get; private set; }
+
     public IEnumerable<UnitType> Units => _units.Values;
 
     public IEnumerable<Culture> Cultures => _cultures.Values;
@@ -313,12 +316,18 @@ public sealed partial class ContentDatabase
 
         var db = new ContentDatabase();
         var hasher = new StateHasher();
+        var beforePracticeAlternatives = new StateHasher();
         var manifests = new Dictionary<string, PackManifest>(StringComparer.Ordinal);
 
         foreach (ContentFile file in sorted)
         {
             hasher.Add(file.RelativePath);
             hasher.Add(file.Bytes.Span);
+            if (PathParts(file.RelativePath) is not [_, "skillpaths", _] || !Parse<SkillPathDef>(file).PracticeAlternative)
+            {
+                beforePracticeAlternatives.Add(file.RelativePath);
+                beforePracticeAlternatives.Add(file.Bytes.Span);
+            }
             if (PathParts(file.RelativePath) is [_, "pack.json"])
             {
                 PackManifest manifest = Parse<PackManifest>(file);
@@ -333,6 +342,7 @@ public sealed partial class ContentDatabase
         }
 
         db.Fingerprint = hasher.Finish();
+        db.FingerprintBeforePracticeAlternatives = beforePracticeAlternatives.Finish();
 
         foreach (PackManifest manifest in manifests.Values.OrderBy(m => m.Id, StringComparer.Ordinal))
         {
@@ -1042,6 +1052,9 @@ public sealed partial class ContentDatabase
         var techniqueIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (SkillPathDef path in _skillPaths.Values)
         {
+            if (path.PracticeAlternative && !path.TechniqueOnly)
+                throw new ContentException(path.Id.Value, "an alternate practice path must be technique-only.");
+
             if (path.Technique is not { } technique)
             {
                 if (path.TechniqueOnly)
@@ -1056,7 +1069,9 @@ public sealed partial class ContentDatabase
                 || string.IsNullOrWhiteSpace(skill.Id) || !techniqueIds.Add(skill.Id)
                 || skill.Cooldown <= 0 || skill.Radius.Sign <= 0 || skill.Stamina is < 0 or > 100
                 || skill.Power < 0 || skill.Duration < 0
-                || (skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fog) && skill.Duration == 0)
+                || (skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fog or GeneralSkillKind.Bulwark
+                    or GeneralSkillKind.BreakCharge) && skill.Duration == 0
+                || skill.Kind == GeneralSkillKind.FieldAid && skill.Power == 0)
             {
                 throw new ContentException(path.Id.Value, "invalid training technique, practice requirement, or duplicate technique id.");
             }

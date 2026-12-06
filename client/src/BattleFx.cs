@@ -86,6 +86,7 @@ public sealed partial class BattleFx
         public float Age;
         public Color Tint;
         public bool Ground;
+        public IReadOnlyList<BattleAbilityTarget>? Targets;
     }
 
     private const float SkillPulseSeconds = 0.48f;
@@ -730,7 +731,7 @@ public sealed partial class BattleFx
                 {
                     Kick(g.Stats.Skills[k].Kind == GeneralSkillKind.Sweep ? 4f : 2f);
                     Burst(_gCurr[i], 10, blood: false);
-                    StartSkill(g.Stats.Skills[k], _gPrev[i], g.Side);
+                    StartSkill(g.Stats.Skills[k], _gPrev[i], g.Side, g.AbilityImpactAt(k + 1));
                 }
             }
 
@@ -973,7 +974,7 @@ public sealed partial class BattleFx
         }
     }
 
-    private void StartSkill(GeneralSkill skill, Vector2 origin, int side)
+    private void StartSkill(GeneralSkill skill, Vector2 origin, int side, BattleAbilityImpact? impact)
     {
         string name = "skill_" + skill.Kind.ToString().ToLowerInvariant();
         _skillBursts.Add(new SkillBurst
@@ -983,10 +984,12 @@ public sealed partial class BattleFx
             Kind = skill.Kind,
             Flourish = skill.Flourish,
             Radius = (float)skill.Radius.ToDouble() * BattleScene.PixelsPerTile,
-            Duration = Math.Max(skill.Flourish == SkillFlourish.None ? SkillPulseSeconds : FlourishSeconds,
+            Duration = Math.Max(UsesFormationArt(skill.Kind) ? FormationArtSeconds
+                    : skill.Flourish == SkillFlourish.None ? SkillPulseSeconds : FlourishSeconds,
                 Skills?.Duration(name) ?? 0f),
-            Tint = SideTint?.Invoke(side) ?? Colors.White,
+            Tint = UsesFormationArt(skill.Kind) ? Ui.GeneralSkillIcon.Accent(skill.Kind) : SideTint?.Invoke(side) ?? Colors.White,
             Ground = skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Terror or GeneralSkillKind.Fog,
+            Targets = UsesFormationArt(skill.Kind) ? impact?.Targets : null,
         });
     }
 
@@ -995,6 +998,9 @@ public sealed partial class BattleFx
     {
         foreach (SkillBurst b in _skillBursts)
         {
+            if (!ground && UsesFormationArt(b.Kind))
+                DrawFormationArt(canvas, b, relief, zoom);
+
             if (ground && b.Age < SkillPulseSeconds && b.Radius > 0)
             {
                 float t = b.Age / SkillPulseSeconds;

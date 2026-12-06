@@ -61,6 +61,8 @@ public sealed record SkillPathDef
 
     public TrainingTechniqueDef? Technique { get; init; }
     public bool TechniqueOnly { get; init; }
+    /// <summary>An alternate lesson for a commander whose strongest aptitude is this facet.</summary>
+    public bool PracticeAlternative { get; init; }
 
     public bool Fits(GeneralSkillKind kind) => !TechniqueOnly && (Kinds.Count == 0 || Kinds.Contains(kind));
 }
