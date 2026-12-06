@@ -126,6 +126,9 @@ public sealed class Passer
     /// <summary>The hero walking with them as an escort, or -1.</summary>
     public int Escort { get; set; } = -1;
 
+    /// <summary>The sponsor who paid for this relief shipment, if recorded.</summary>
+    public int ReliefSponsor { get; internal set; } = -1;
+
     /// <summary>What the hero has already had of them, as a mask of <see cref="People.PasserAct"/> bits: news and alms are given once.</summary>
     public int Done { get; set; }
 

@@ -8,6 +8,16 @@ namespace Hanul.Client.Campaign;
 /// <summary>Words for people's own minds: their aims, memories, bonds and opinions, and the talk and rumours of the roads.</summary>
 public static class SoulText
 {
+    public static string MarketReliefGreeting(Memory memory, int listener) => (memory.Kind, memory.Other == listener) switch
+    {
+        (MemoryKind.WitnessedSponsoredRelief, true) => Loc.T("보내 주신 수레가 들어오고 나서야 장터에 곡식 사러 나온 사람이 다시 보였어요. 잊지 않고 있습니다."),
+        (MemoryKind.WitnessedSponsoredRelief, false) => Loc.T("누군가 먼 고을에서 식량 수레를 보내 줬어요. 그날부터 장터에 다시 사람이 모였지요."),
+        (MemoryKind.WitnessedEscortedRelief, true) => Loc.T("그날 수레 옆에서 성문을 들어오시던 모습이 아직 선해요. 덕분에 그날 저녁은 다들 밥을 지었지요."),
+        (MemoryKind.WitnessedEscortedRelief, false) => Loc.T("그 험한 길을 누가 지켜 준 덕에 식량 수레가 여기까지 왔어요. 성문에서들 한참 기다렸지요."),
+        (_, true) => Loc.T("그때 보태 주신 식량 덕에 장터가 한숨 돌렸어요."),
+        _ => Loc.T("길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요."),
+    };
+
     /// <summary>Fills a rumour or talk line: {a}, {b}, {region}, {faction}, with Korean particles written {a:이} and the like.</summary>
     public static string Fill(string template, string a, string b, string region, string faction) =>
         Fill(template, key => key switch
@@ -242,6 +252,8 @@ public static class SoulText
             MemoryKind.ReturnedAfterMarketRecovery when memory.Other >= 0 =>
                 Loc.F("{0} 덕에 {1}에 무사히 돌아왔다.", other, where),
             MemoryKind.ReturnedAfterMarketRecovery => Loc.F("식량 사정이 나아진 {0}에 돌아왔다.", where),
+            MemoryKind.WitnessedSponsoredRelief => Loc.F("{0}에 {1} 보낸 식량 수레가 도착해 장터 식량 재고가 {2}%에 이르렀다.", where, PeopleText.Subject(other), memory.Value),
+            MemoryKind.WitnessedEscortedRelief => Loc.F("{0}의 장터를 살린 구호 수레를 {1} 성문까지 지켰다.", where, PeopleText.Subject(other)),
             MemoryKind.WitnessedMarketRelief => Loc.F("{0}에서 {1}의 구호로 장터 식량 재고가 {2}%에 이른 것을 보았다.", where, other, memory.Value),
             MemoryKind.ShownMarketHomeRoad => Loc.F("{1}에게 {0}(으)로 돌아가는 길을 들었다", where, other),
             MemoryKind.ReceivedRoadFood when (uint)memory.Value < (uint)run.World.CommodityList.Count =>

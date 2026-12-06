@@ -232,12 +232,14 @@ public sealed partial class CampaignWorld
                 {
                     PayToll(way, passer, def);
                 }
+                bool recoveringMarket = relief && market is not null && !FoodStatus(market, 0).HasRoomToFeedReturnees;
                 if (market is not null)
                 {
                     market.Stock[passer.Goods] += passer.Units * 1000L;
                     _cityDirty = true;
                 }
 
+                int paidEscort = -1;
                 if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard
                     && (arrivingWithRelief || WaitingForEscortedPasser(guard, passer)))
                 {
@@ -246,6 +248,7 @@ public sealed partial class CampaignWorld
                     guard.Fame += 1;
                     if (relief && market is not null)
                     {
+                        paidEscort = guard.Id;
                         int points = Math.Min(MaxGratitude, GratitudeOf(guard.Id, passer.To) + Math.Min(6, passer.Units));
                         SetGratitude(new Gratitude(guard.Id, passer.To, points, Day));
                         if (IsHero(guard.Id))
@@ -258,6 +261,11 @@ public sealed partial class CampaignWorld
                     }
                     _events.Add(new CampaignEvent(Tick, CampaignEventKind.EscortPaid, passer.To, -1, -1, -1, guard.Id,
                         Value: passer.Id, Amount: pay, ReliefCargo: reliefCargo));
+                }
+
+                if (recoveringMarket && market is not null && FoodStatus(market, 0) is { HasRoomToFeedReturnees: true } food)
+                {
+                    RecognizeReliefArrival(market, passer, paidEscort, food.Coverage);
                 }
             }
 
@@ -1018,6 +1026,8 @@ public sealed partial class CampaignWorld
 
     // ---------------------------------------------------------------- hash, save, load
 
+    private const int ReliefSponsorTag = 0x4E505352; // RSPN
+
     private void WriteRoadsHash(StateHasher hasher)
     {
         for (int i = 0; i < _ways.Count; i++)
@@ -1063,6 +1073,11 @@ public sealed partial class CampaignWorld
             hasher.Add(p.Escort);
             hasher.Add(p.Done);
             hasher.Add(p.Line);
+            if (p.ReliefSponsor >= 0)
+            {
+                hasher.Add(ReliefSponsorTag);
+                hasher.Add(p.ReliefSponsor);
+            }
         }
 
         hasher.Add(_nextPasserId);
@@ -1127,6 +1142,17 @@ public sealed partial class CampaignWorld
         writer.WriteUInt64(state.S1);
         writer.WriteUInt64(state.S2);
         writer.WriteUInt64(state.S3);
+        Passer[] shipments = _passers.Where(passer => passer.ReliefSponsor >= 0).ToArray();
+        if (shipments.Length > 0)
+        {
+            writer.WriteInt32(ReliefSponsorTag);
+            writer.WriteInt32(shipments.Length);
+            foreach (Passer shipment in shipments)
+            {
+                writer.WriteInt32(shipment.Id);
+                writer.WriteInt32(shipment.ReliefSponsor);
+            }
+        }
     }
 
     private void LoadRoads(SimReader reader)
@@ -1187,5 +1213,28 @@ public sealed partial class CampaignWorld
 
         _nextPasserId = reader.ReadInt32();
         _roadRandom = DeterministicRandom.FromState(new RandomState(reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64()));
+        if (!reader.TryReadTag(ReliefSponsorTag))
+        {
+            return;
+        }
+
+        int sponsors = reader.ReadInt32();
+        if (sponsors <= 0 || sponsors > _passers.Count)
+        {
+            throw new InvalidDataException("Invalid relief sponsor count.");
+        }
+
+        for (int i = 0; i < sponsors; i++)
+        {
+            int id = reader.ReadInt32();
+            int sponsor = reader.ReadInt32();
+            if (PasserById(id) is not { ReliefSponsor: < 0 } shipment || shipment.Kind != _reliefWagonKind
+                || sponsor < 0 || CharacterById(sponsor) is null)
+            {
+                throw new InvalidDataException("Invalid relief sponsor record.");
+            }
+
+            shipment.ReliefSponsor = sponsor;
+        }
     }
 }

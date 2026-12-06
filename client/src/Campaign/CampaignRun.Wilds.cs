@@ -260,6 +260,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.NamedRoadGreeting => $"{when} {RoadGreetingLine(e.CharacterB, e.Region)}",
             CampaignEventKind.RoadFoodGiven => $"{when} {RoadFoodLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.ReliefEscortLost => Loc.F("{0} {1}행 구호 수레와 헤어졌다. 수레는 호위 없이 길을 간다.", when, RegionName(e.Region)),
+            CampaignEventKind.SponsoredReliefRecognized => e.Amount > 0
+                ? Loc.F("{0} 보낸 식량이 {1}에 닿아 장터에 다시 먹을 것이 돌았다. 마을 은혜 +{2}", when, RegionName(e.Region), e.Amount)
+                : Loc.F("{0} 보낸 식량이 {1}에 닿아 장터에 다시 먹을 것이 돌았다", when, RegionName(e.Region)),
             CampaignEventKind.RoadFoodRepaid => $"{when} {RoadFoodRepaymentLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.EscortPaid when e.ReliefCargo.HasValue =>
                 Loc.F("{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}", when,

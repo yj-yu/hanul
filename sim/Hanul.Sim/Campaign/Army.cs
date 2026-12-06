@@ -1351,6 +1351,9 @@ public enum CampaignEventKind
     RodePastBedtime,
     RoadFoodRepaid,
     ReliefEscortLost,
+
+    /// <summary>Food sponsored by CharacterA made the market able to feed returnees.</summary>
+    SponsoredReliefRecognized,
 }
 
 /// <summary>Why a band's contract ended.</summary>

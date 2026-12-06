@@ -149,6 +149,7 @@ public sealed partial class CampaignWorld
             Goods = offer.Commodity,
             Units = offer.Units,
             Silver = ReliefWagonFare,
+            ReliefSponsor = hero.Id,
         });
     }
 }
