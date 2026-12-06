@@ -149,6 +149,8 @@ public partial class PeoplePanel
             int destination = _mapRoadDestination;
             int visitPerson = _mapRoadVisitPerson;
             bool changingFamilyRoute = _changingFamilyRoute;
+            RoadLead? visitLead = visitPerson >= 0
+                ? run.ChildhoodVisitLead(visitPerson, destination, changingFamilyRoute ? _pinnedRoad?.Lead : null) : null;
             var entry = new VBoxContainer();
             _rows!.AddChild(entry);
             string title = visitPerson >= 0
@@ -156,6 +158,7 @@ public partial class PeoplePanel
                 : _showSailingOnly ? Loc.F("{0}까지 가는 해로", run.RegionName(destination))
                 : Loc.F("{0}까지 가는 길", run.RegionName(destination));
             Add(title, UiPalette.GoldHi, wrap: true, entry: entry);
+            AddChildhoodVisitDeadline(entry, run, visitLead);
             if (changingFamilyRoute && run.FamilyVisit is { } planned)
             {
                 Add(Loc.F("저장한 목적지는 {0}입니다.", run.RegionName(planned.Region)), UiPalette.Muted, wrap: true, entry: entry);
@@ -186,9 +189,9 @@ public partial class PeoplePanel
                 }
                 if (!_showSailingOnly)
                 {
-                    AddSeasonalRoute(entry, run, hero, destination, CurrentDestination);
+                    AddSeasonalRoute(entry, run, hero, destination, CurrentDestination, visitLead);
                 }
-                AddRouteChoices(entry, run, hero, destination, null, CurrentDestination, _showSailingOnly, _mapRoadSchool, visitPerson);
+                AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly, _mapRoadSchool, visitPerson);
             }
             Button close = HotkeyButtons.Make(Loc.T(changingFamilyRoute ? "저장한 경로로 돌아가기"
                 : visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
@@ -303,7 +306,8 @@ public partial class PeoplePanel
         }
     }
 
-    private void AddSeasonalRoute(VBoxContainer entry, CampaignRun run, Character hero, int destination, Func<bool> available)
+    private void AddSeasonalRoute(VBoxContainer entry, CampaignRun run, Character hero, int destination,
+        Func<bool> available, RoadLead? lead)
     {
         CampaignWorld world = run.World;
         if (world.TravelObstacle(hero, destination) != "seasonal_crossing"
@@ -315,7 +319,7 @@ public partial class PeoplePanel
         bool iceRoad = world.IsIceRoad(world.LocationOf(hero), destination);
         Add(SeasonalDepartureText(run, departure, iceRoad), UiPalette.GoldHi, wrap: true, entry: entry);
         if (world.ForecastPinnedRoad(hero, [destination], firstLeg: 0, departure) is { } forecast)
-            AddJourneyForecast(entry, run, null, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
+            AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
 
         Button pin = HotkeyButtons.Make(iceRoad ? Loc.T("얼음길을 지도에 표시") : Loc.T("여울길을 지도에 표시"), "map");
         pin.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -329,7 +333,7 @@ public partial class PeoplePanel
 
             int origin = world.LocationOf(hero);
             int[] stops = { destination };
-            PinRoad(run, hero, origin, stops, null, _mapRoadSchool, _mapRoadVisitPerson);
+            PinRoad(run, hero, origin, stops, lead, _mapRoadSchool, _mapRoadVisitPerson);
             Close();
             RoadPreviewRequested?.Invoke(origin, stops);
         };
@@ -343,7 +347,7 @@ public partial class PeoplePanel
         {
             if (available() && run.WaitForSeasonalRoad(destination))
             {
-                PinRoad(run, hero, world.LocationOf(hero), [destination], null, _mapRoadSchool, _mapRoadVisitPerson);
+                PinRoad(run, hero, world.LocationOf(hero), [destination], lead, _mapRoadSchool, _mapRoadVisitPerson);
                 SeasonalRoadWaitStarted?.Invoke();
             }
             Rebuild();
@@ -404,6 +408,9 @@ public partial class PeoplePanel
         }
         if (run.SeasonalRoadDestination is int crossing && stops[0] != crossing)
             run.StopSeasonalRoadWait();
+
+        if (lead is { Kind: RoadLeadKind.ChildhoodLesson } lesson)
+            lead = run.ChildhoodVisitLead(lesson.Id, stops[^1], lesson);
 
         _pinnedRoad = (run, hero.Id, origin, stops, lead);
         if (school is { } selected)
@@ -736,10 +743,14 @@ public partial class PeoplePanel
 
         var entry = new VBoxContainer();
         _rows!.AddChild(entry);
+        RoadLead? lead = _pinnedRoad!.Value.Lead;
         Add(Loc.F("{0}까지 가는 길", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
         if (run.FamilyVisit is { } family && family.Region == plan.Stops[^1])
         {
             Add(Loc.F("{0} 만나러 가는 길", PeopleText.Object(run.PersonName(family.Person))), UiPalette.Sky, wrap: true, entry: entry);
+            if (lead is null or { Kind: RoadLeadKind.ChildhoodLesson })
+                lead = run.ChildhoodVisitLead(family.Person, family.Region, lead);
+            AddChildhoodVisitDeadline(entry, run, lead);
             if (_builtPinnedFamilyVisit is { } visit)
             {
                 AddFamilyRouteUpdate(entry, run, hero, visit);
@@ -764,7 +775,6 @@ public partial class PeoplePanel
         int? waitedTicks = null;
         bool canWaitForSeasonalRoad = false;
         CampaignWorld world = run.World;
-        RoadLead? lead = _pinnedRoad!.Value.Lead;
         if (seasonalClosure)
         {
             if (world.ForecastSeasonalDeparture(hero, next) is int departure)
@@ -837,7 +847,7 @@ public partial class PeoplePanel
         if (interrupted && !familyAway && !waiting && !ready && hero.TravelTo < 0
             && _mapRoadDestination < 0 && _mapRoadVisitPerson < 0)
         {
-            AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg, waitedTicks);
+            AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg, lead, waitedTicks);
         }
         var actions = new HBoxContainer();
         entry.AddChild(actions);
@@ -991,7 +1001,8 @@ public partial class PeoplePanel
         entry.AddChild(new HSeparator());
     }
 
-    private void AddPinnedRouteAlternatives(VBoxContainer entry, CampaignRun run, Character hero, int here, int leg, int? waitedTicks)
+    private void AddPinnedRouteAlternatives(VBoxContainer entry, CampaignRun run, Character hero, int here, int leg,
+        RoadLead? lead, int? waitedTicks)
     {
         if (_pinnedRoad is not { } pin)
             return;
@@ -1022,8 +1033,18 @@ public partial class PeoplePanel
         };
         entry.AddChild(compare);
         if (expanded)
-            AddRouteChoices(entry, run, hero, destination, pin.Lead, StillHere,
+            AddRouteChoices(entry, run, hero, destination, lead, StillHere,
                 replacementRoutes: alternatives, comparedWaitTicks: waitedTicks);
+    }
+
+    private void AddChildhoodVisitDeadline(VBoxContainer entry, CampaignRun run, RoadLead? lead)
+    {
+        if (lead is not { Kind: RoadLeadKind.ChildhoodLesson, DueDay: int due })
+            return;
+
+        int closes = (int)Math.Min(int.MaxValue, ((long)due + 1) * CampaignWorld.TicksPerDay);
+        string date = run.DayOf(closes);
+        Add(Loc.F("{0} 전까지 이야기할 수 있다.", date), UiPalette.GoldHi, wrap: true, entry: entry);
     }
 
     private void AddJourneyForecast(VBoxContainer entry, CampaignRun run, RoadLead? lead, int ticks, int toll,

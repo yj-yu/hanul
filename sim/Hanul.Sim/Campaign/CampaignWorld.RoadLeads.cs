@@ -2,7 +2,7 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
-public enum RoadLeadKind { Mission, Rumour, Site, Pilgrim }
+public enum RoadLeadKind { Mission, Rumour, Site, Pilgrim, ChildhoodLesson }
 public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
