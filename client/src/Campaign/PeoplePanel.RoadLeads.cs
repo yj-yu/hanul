@@ -560,9 +560,13 @@ public partial class PeoplePanel
                 };
                 RouteLine(timing, difference < 0 ? UiPalette.Jade : UiPalette.Muted);
             }
+            RoadCampSupplies? campSupplies = null;
             if (route.FirstCamp is { } overnight)
             {
                 RouteLine(RoadCampOutlook(run, overnight), UiPalette.GoldHi);
+                campSupplies = run.World.ForecastRoadCampSupplies(hero, next);
+                if (campSupplies is { } supplies)
+                    RouteLine(run.RoadCampSupplyLine(supplies), supplies.RationsAtBedtime > 0 ? UiPalette.CreamLo : UiPalette.GoldHi);
             }
             if (JourneyDeadline(run.World, lead, route.TravelTicks) is { } deadline)
             {
@@ -588,6 +592,26 @@ public partial class PeoplePanel
             }
             var actions = new VBoxContainer();
             lines.AddChild(actions);
+            if (campSupplies is { CanBuyBeforeLeaving: > 0 } stock)
+            {
+                Button pack = HotkeyButtons.Make(Loc.F("야영용 길양식 {0}끼 사기 (은 {1})",
+                    stock.CanBuyBeforeLeaving, stock.CanBuyBeforeLeaving * CampaignWorld.MealPrice));
+                pack.Name = $"PackForRoadCamp{next}";
+                pack.Pressed += () =>
+                {
+                    if (!available() || run.World.ForecastRoadCampSupplies(hero, next) is not { CanBuyBeforeLeaving: > 0 } current
+                        || current.CanBuyBeforeLeaving != stock.CanBuyBeforeLeaving)
+                    {
+                        Rebuild();
+                        return;
+                    }
+
+                    run.Pack(current.CanBuyBeforeLeaving);
+                    run.StepOnce();
+                    Rebuild();
+                };
+                actions.AddChild(pack);
+            }
             Button show = HotkeyButtons.Make(replacingPath ? Loc.T("이 경로로 바꾸기") : Loc.T("이 경로를 지도에 표시"));
             show.Pressed += () => SelectRoute(RoadChoice.Preview);
             actions.AddChild(show);

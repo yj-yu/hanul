@@ -43,7 +43,7 @@ public partial class FieldView
             const float width = 340f;
             _roadCampCard = new DoorCard
             {
-                Name = "RoadCampCard", CardWidth = width, BodyMaxHeight = 54f, SelectedHintHeight = 56f,
+                Name = "RoadCampCard", CardWidth = width, BodyMaxHeight = 80f, SelectedHintHeight = 56f,
                 Position = new Vector2((Width - width) * 0.5f, 48f), ZIndex = 5,
             };
             AddChild(_roadCampCard);
@@ -68,6 +68,8 @@ public partial class FieldView
             : quote.DeferredBedtime.HasValue ? Loc.T("이번 밤에는 야영을 미루기로 했다.") : Loc.T("현재 예정된 야영 없음");
         int arrival = (int)Math.Min(int.MaxValue, (long)hero.ArriveTick + (quote.RegularCamp?.RestTicks ?? 0));
         string body = Loc.F("{0}\n예상 도착 {1}, 현재 피로 {2}", plan, run.Clock(arrival), world.DailyOf(hero.Id)!.Fatigue);
+        if (quote.RegularCamp.HasValue && world.ForecastRoadCampSupplies(hero, hero.TravelTo) is { } supplies)
+            body += "\n" + run.RoadCampSupplyLine(supplies);
         var deadline = run.RoadCampDeadline(hero);
         string DeadlineHint(int legArrival)
         {

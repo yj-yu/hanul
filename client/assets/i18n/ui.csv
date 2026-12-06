@@ -6056,3 +6056,8 @@ H 도장 수련 보기,H view the training hall
 교두보에서 전진 (약 {0}초),Advance inland (about {0}s)
 성벽을 다 건넌 부대를 안쪽으로 보내 후속 부대가 들어올 자리를 비운다.,Advance formations that have fully crossed to make room for the troops following them.
 선봉 {0}개 부대가 성 안으로 전진한다,{0} vanguard formations advance inland
+야영할 때 길양식 {0}끼가 남을 전망이다.,Expect {0} meals left at camp.
+야영 전에 길양식이 떨어져 피로가 더디게 풀릴 전망이다.,"Food will run out before camp, so rest will be less effective."
+혼자 자면 돈을 도둑맞을 수 있다.,Sleeping alone leaves your purse at risk.
+야영할 길에서 산적 제보가 있었다 ({0}).,Bandits were reported on the camping leg ({0}).
+야영용 길양식 {0}끼 사기 (은 {1}),Buy {0} meals for camp ({1} silver)
