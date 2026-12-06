@@ -84,10 +84,17 @@ internal sealed partial class TownSpatialView
         {
             branch.Rings = 0;
         }
-        AddFieldInstances(branch, limbs);
-        AddCanopyBatches(Foliage("#3e5938", "#486042"), shade, onField);
-        AddCanopyBatches(Foliage(atlas is null ? "#6e8348" : "#5d7442", "#70854a"), sun, onField);
-        AddCanopyBatches(Foliage("#a36e39", "#96783f"), warm, onField);
+        if (!onField && limbs.Count >= 256)
+        {
+            AddFieldSections(branch, limbs);
+        }
+        else
+        {
+            AddFieldInstances(branch, limbs);
+        }
+        AddCanopyBatches(Foliage("#3e5938", "#486042"), shade);
+        AddCanopyBatches(Foliage(atlas is null ? "#6e8348" : "#5d7442", "#70854a"), sun);
+        AddCanopyBatches(Foliage("#a36e39", "#96783f"), warm);
         if (atlas is not null && sprays.Count > 0)
         {
             AddFoliageSprays(atlas, sprays, seasonal: !onField, BroadleafSprayMesh, autumn: true);
@@ -110,9 +117,9 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns, bool onField)
+    private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns)
     {
-        if (!onField || crowns.Count < 256)
+        if (crowns.Count < 256)
         {
             AddFieldInstances(mesh, crowns);
             return;
