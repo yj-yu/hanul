@@ -1629,7 +1629,7 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
-            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.SpoilsTaken or CampaignEventKind.ArmyRationsBoughtWithSpoils or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.MarketHomewardDelayed or CampaignEventKind.MarketHomewardArrived or CampaignEventKind.MarketWelcomeAccepted => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.BattleWoundBurden => World.ArmyById(e.ArmyA) is not { } army || !Commands(army),
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,

@@ -116,6 +116,71 @@ public sealed class CampaignSpoilsTests
         WorldInvariants.Check(one.World, one.World.Day);
     }
 
+    [Theory]
+    [InlineData(195UL, false)]
+    [InlineData(196UL, true)]
+    public void RationsUseTheSpoilsAndOnlyTheMarketsSurplus(ulong seed, bool besideMarket)
+    {
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        if (besideMarket)
+        {
+            army.Node = world.LandRegions.First(region => world.LinksOf(region).Any(neighbor =>
+                world.Regions[neighbor].Owner == army.Faction && world.CityAt(neighbor) is { Peril: < 2 }));
+            if (world.CityAt(army.Node) is { } campMarket)
+                campMarket.Peril = 2;
+        }
+        else
+        {
+            army.Node = world.LandRegions.First(region => world.Regions[region].Owner == army.Faction
+                && world.CityAt(region) is { Peril: < 2 });
+        }
+        int camp = army.Node;
+        City market = (besideMarket ? world.SupplyDepotOf(army) : world.CityAt(camp))!;
+        army.State = ArmyState.Idle;
+        army.Food = Fix64.Zero;
+        int staple = Enumerable.Range(0, world.CommodityList.Count)
+            .First(index => world.CommodityList[index].Kind == CommodityKind.Staple);
+        foreach (int index in Enumerable.Range(0, world.CommodityList.Count)
+            .Where(index => world.CommodityList[index].Kind is CommodityKind.Staple or CommodityKind.Food))
+        {
+            market.Stock[index] = market.Desired[index];
+        }
+        world.SpoilsAfterBattle(army, Foe(world, army), camp);
+        int held = world.SpoilsOf(army.Id)!.Silver;
+        Assert.Null(world.SpoilsRationsOf(general, army));
+
+        const int surplus = 2000;
+        market.Stock[staple] += surplus;
+        SpoilsRationOffer offer = Assert.IsType<SpoilsRationOffer>(world.SpoilsRationsOf(general, army));
+        Assert.Equal(market.Region, offer.Market);
+        Assert.True(offer.Grain <= surplus && offer.Rations > Fix64.Zero && offer.Rations <= Fix64.Two);
+        Assert.InRange(offer.Silver, 1, held - 1);
+
+        int purse = general.Silver;
+        long coffer = market.Coffer;
+        long stock = market.Stock[staple];
+        int player = CampaignWorld.HeroPlayerId(general.Id);
+        for (int order = 1; order <= 2; order++)
+            simulation.Submit(new BuySpoilsRationsCommand { Tick = world.Tick, PlayerId = player, Sequence = order, Offer = offer });
+        simulation.Step();
+
+        Assert.Equal(offer.Rations, army.Food);
+        Assert.Equal(held - offer.Silver, world.SpoilsOf(army.Id)!.Silver);
+        Assert.Equal(purse, general.Silver);
+        Assert.Equal(coffer + offer.Silver * 100L, market.Coffer);
+        Assert.Equal(stock - offer.Grain, market.Stock[staple]);
+        Assert.True(market.Stock[staple] >= market.Desired[staple]);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.ArmyRationsBoughtWithSpoils && e.Amount == offer.Silver);
+
+        int custom = Custom(world, army, 90);
+        world.ShareSpoils(general, custom);
+        Assert.Equal(purse + world.SpoilsKept(held - offer.Silver, custom), general.Silver);
+        WorldInvariants.Check(world, world.Day);
+    }
+
     private static Army Foe(CampaignWorld world, Army army) =>
         world.Armies.First(a => a.IsAlive && a.Id != army.Id && a.General >= 0 && a.Squads.Count > 0);
 

@@ -136,7 +136,7 @@ public partial class CampaignScene
 
     private static bool CanReviewPostbattleOrders(CampaignRun run, SavedBattleReview review) =>
         run.World.ArmyById(review.Army) is { } army && run.CanReadArmySupplyLine(army)
-        && (army.Fatigue.Sign > 0 || run.QuoteBattlePursuit(review) is not null);
+        && (army.Fatigue.Sign > 0 || run.QuoteBattlePursuit(review) is not null || run.QuoteSpoilsRations(army) is not null);
 
     private void OpenPostbattleOrders()
     {

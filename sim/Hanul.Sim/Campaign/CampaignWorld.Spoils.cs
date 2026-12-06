@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
 using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
@@ -8,6 +9,15 @@ namespace Hanul.Sim.Campaign;
 
 /// <summary>The spoils an army took in its last won battle, waiting to be shared out, and the day they were taken.</summary>
 public sealed record SpoilsPool(int Army, int Silver, int Day);
+
+/// <summary>An offer to buy market grain from an army's unshared spoils.</summary>
+public readonly record struct SpoilsRationOffer(int Army, int Market, int Commodity, int Silver, int SpoilsBefore,
+    long Grain, Fix64 Rations);
+
+public sealed record BuySpoilsRationsCommand : SimCommand
+{
+    public required SpoilsRationOffer Offer { get; init; }
+}
 
 /// <summary>
 /// 승전 잔치와 전리품: an army led by a general that wins a battle takes spoils (more from a bigger beaten foe, capped);
@@ -130,6 +140,72 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsTaken, region, winner.Id, loser.Id, winner.Faction, winner.General, Amount: pool.Silver - held));
+    }
+
+    /// <summary>Buy up to two days of rations at a safe market, leaving its ordinary grain demand untouched.</summary>
+    public SpoilsRationOffer? SpoilsRationsOf(Character hero, Army army)
+    {
+        const int punPerSilverTimesGrainScale = 100_000;
+        if (!IsHero(hero.Id) || !hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child
+            || army.General != hero.Id || army.Outlaw
+            || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Faction: >= 0, Pursuing: < 0 }
+            || army.Food >= Fix64.Two || IsSea(army.Node) || _cityRules is null
+            || SpoilsOf(army.Id) is not { Silver: > 0 } pool)
+        {
+            return null;
+        }
+
+        int owner = _regions[army.Node].Owner;
+        City? market = owner >= 0 && !Hostile(army.Faction, owner) && CityAt(army.Node) is { Peril: < 2 } local
+            ? local : SupplyDepotAt(army, army.Node);
+        if (market is null || HostileArmyAt(market.Region, army) || MarketFoodAt(market.Region).InCrisis)
+            return null;
+
+        long dailyGrain = (long)army.Strength * SoldierGrain;
+        long needed = (long)(((Int128)(Fix64.Two - army.Food).Raw * dailyGrain) / Fix64.One.Raw);
+        SpoilsRationOffer? best = null;
+        foreach (int commodity in _cityRules.KindMembers[(int)CommodityKind.Staple])
+        {
+            int price = PriceOf(market, commodity);
+            long affordable = (long)pool.Silver * punPerSilverTimesGrainScale / price;
+            long grain = Math.Min(Math.Min(needed, affordable), market.Stock[commodity] - market.Desired[commodity]);
+            if (grain <= 0)
+                continue;
+
+            Fix64 rations = Fix64.FromFraction(grain, dailyGrain);
+            if (rations < Fix64.FromFraction(1, 100))
+                continue;
+
+            int silver = (int)((grain * price + punPerSilverTimesGrainScale - 1) / punPerSilverTimesGrainScale);
+            if (best is not { } previous || grain > previous.Grain || (grain == previous.Grain && silver < previous.Silver))
+                best = new SpoilsRationOffer(army.Id, market.Region, commodity, silver, pool.Silver, grain, rations);
+        }
+
+        return best;
+    }
+
+    private void BuySpoilsRations(BuySpoilsRationsCommand command)
+    {
+        SpoilsRationOffer offer = command.Offer;
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || ArmyById(offer.Army) is not { } army
+            || SpoilsRationsOf(hero, army) != offer)
+        {
+            return;
+        }
+
+        int index = _spoils.FindIndex(pool => pool.Army == army.Id);
+        if (offer.Silver == offer.SpoilsBefore)
+            _spoils.RemoveAt(index);
+        else
+            _spoils[index] = _spoils[index] with { Silver = offer.SpoilsBefore - offer.Silver };
+
+        City market = CityAt(offer.Market)!;
+        market.Stock[offer.Commodity] -= offer.Grain;
+        market.Coffer += offer.Silver * 100L;
+        army.Food += offer.Rations;
+        _cityDirty = true;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyRationsBoughtWithSpoils, offer.Market, army.Id, -1,
+            army.Faction, hero.Id, Amount: offer.Silver));
     }
 
     private void ShareSpoilsCommanded(ShareSpoilsCommand command)

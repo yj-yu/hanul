@@ -153,6 +153,13 @@ public partial class CampaignScene
             }
         }
 
+        if (run.QuoteSpoilsRations(army) is { } order)
+        {
+            string label = Loc.F("군량 {0:0.##}일분 구입 (전리품 은 {1})", order.Rations.ToDouble(), order.Silver);
+            string hint = Loc.F("{0} 장터에서 구입, 남은 전리품 은 {1}", run.RegionName(order.Market), order.SpoilsBefore - order.Silver);
+            choices.Insert(0, new DoorChoice(label, null, () => card.Notice(run.OrderSpoilsRations(order)), Hint: hint, KeepOpen: true));
+        }
+
         if (_supplyLineBattle is { } pursuit && run.QuoteBattlePursuit(pursuit) is { } chase)
         {
             string arrival = Loc.F("{0} 도착 예상 {1}", run.RegionName(pursuit.RetreatTo), run.Clock(chase.March.ArrivalTick));
