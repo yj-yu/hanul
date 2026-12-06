@@ -6040,3 +6040,8 @@ H 도장 수련 보기,H view the training hall
 공개 결투를 청한다. 상대가 거절해도 원한은 깊어진다.,Challenge them publicly. The feud deepens even if they refuse.
 회담을 다시 열려면 {0}일을 기다려야 한다.,Talks can reopen in {0} days.
 상대가 망설이다 거절하면 다시 이야기할 기회가 앞당겨진다.,"If they hesitate and decline, the houses can meet again sooner."
+성 안쪽 도착 약 {0}초,Interior arrival in about {0}s
+성 안쪽 차단 중,Holding the interior line
+{0}번 부대에 성 안쪽 길목을 맡긴다,Squad {0} will block the interior approach
+성 안쪽 차단 (약 {0}초),Block interior (about {0}s)
+{0} ({1}명)이 성벽을 넘어 깊이 들어온 적의 앞길을 막는다.,{0} ({1} soldiers) will block enemies who have pushed past the wall.
