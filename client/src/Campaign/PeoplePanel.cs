@@ -355,10 +355,11 @@ public partial class PeoplePanel : Control
             return;
         }
 
+        CampaignRun run = _run!;
         List<Rumour> heard = world.RumoursHeardAt(here, 40);
-        Character? hero = _run!.Hero;
-        Rumour? focused = _focusedRumour < 0 ? null
-            : world.Rumours.FirstOrDefault(rumour => rumour.Id == _focusedRumour && !rumour.Debunked && world.RumourKnownAt(rumour, here));
+        Character? hero = run.Hero;
+        Rumour? focused = _focusedRumour < 0 || hero is null ? null
+            : world.Rumours.FirstOrDefault(rumour => rumour.Id == _focusedRumour && run.CanReadRumour(rumour, hero, here));
         if (focused is not null)
         {
             heard = [focused];
@@ -367,7 +368,10 @@ public partial class PeoplePanel : Control
             all.Pressed += () => Turn(0);
             _rows!.AddChild(all);
         }
-        if (heard.Count == 0)
+        if (focused is null && hero is not null)
+            AddRumourNotebook(run, here, heard);
+
+        if (heard.Count == 0 && run.RumourNotes.Count == 0)
         {
             Add(Loc.T("요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자."), UiPalette.Muted);
         }
@@ -376,11 +380,12 @@ public partial class PeoplePanel : Control
             Add(Loc.T("소문이 처음 나온 고을에 가면 증언을 대조할 수 있다."), UiPalette.Muted);
         }
 
-        var routes = hero is not null && heard.Any(rumour => world.HasTown(rumour.Region) && world.CanFollowRumour(hero, rumour))
+        var routes = hero is not null && heard.Any(rumour => world.HasTown(rumour.Region) && world.CanFollowRumour(hero, rumour, run.RumourNoteOf(rumour.Id)))
             ? world.KnownRoadTravelTicks(hero) : Array.Empty<int>();
         foreach (Rumour rumour in heard)
         {
-            int hops = world.Hops(rumour.Region, here);
+            int account = run.RumourAccountRegion(rumour, here);
+            int hops = world.Hops(rumour.Region, account);
             string from = hops <= 0 ? Loc.T("이 고을 일") : Loc.F("{0}에서 {1}고을 건너 온 말", _run!.RegionName(rumour.Region), hops);
             Color color = rumour.Kind switch
             {
@@ -390,21 +395,24 @@ public partial class PeoplePanel : Control
                 RumourKind.Stranger or RumourKind.Landfall or RumourKind.Wandered => UiPalette.Sky,
                 _ => UiPalette.Cream,
             };
-            Add($"「{SoulText.RumourAt(_run!, rumour, here)}」", color, wrap: true);
+            if (account != here)
+                from = Loc.F("{0}에서 들은 말", run.RegionName(account));
+            Add($"「{SoulText.RumourAt(run, rumour, account)}」", color, wrap: true);
             Add($"    {_run!.Clock(rumour.Day * CampaignWorld.TicksPerDay)}, {from}", UiPalette.Muted);
             if (hero is not null)
             {
                 AddRumourInquiry(world, hero, rumour, here);
-                if (world.HasTown(rumour.Region) && world.CanFollowRumour(hero, rumour)
+                if (world.HasTown(rumour.Region) && world.CanFollowRumour(hero, rumour, run.RumourNoteOf(rumour.Id))
                     && ((uint)rumour.Region < (uint)routes.Count && routes[rumour.Region] < int.MaxValue
                         || HasSeasonalDeparture(_run!, hero, rumour.Region)))
                     AddFollowRumourButton(world, hero, rumour);
+                AddRumourNoteAction(run, hero, rumour);
             }
         }
 
         if (focused is null && hero is not null && world.SoulOf(hero.Id) is { } soul)
         {
-            var active = heard.Select(r => r.Id).ToHashSet();
+            var active = heard.Select(r => r.Id).Concat(run.RumourNotes.Select(note => note.Rumour)).ToHashSet();
             Memory[] reports = soul.Memories.AsEnumerable().Reverse()
                 .Where(m => CampaignWorld.IsRumourReport(m.Kind) && !active.Contains(m.Value))
                 .DistinctBy(m => m.Value).Take(5).ToArray();
@@ -413,10 +421,60 @@ public partial class PeoplePanel : Control
                 Add(Loc.T("내 조사 기록"), UiPalette.GoldHi);
                 foreach (Memory report in reports)
                 {
-                    Add(Loc.F("{0}, {1}", _run.RegionName(report.Region), RumourFinding(report)), UiPalette.Cream, wrap: true);
+                    Add(Loc.F("{0}, {1}", run.RegionName(report.Region), RumourFinding(report)), UiPalette.Cream, wrap: true);
                 }
             }
         }
+    }
+
+    private void AddRumourNotebook(CampaignRun run, int here, List<Rumour> heard)
+    {
+        if (run.RumourNotes.Count == 0)
+            return;
+
+        Add(Loc.T("수첩에 적은 소문"), UiPalette.GoldHi);
+        foreach (SavedRumourNote note in run.RumourNotes)
+        {
+            if (run.World.Rumours.FirstOrDefault(rumour => rumour.Id == note.Rumour) is not { } rumour)
+                continue;
+
+            int account = run.RumourAccountRegion(rumour, here);
+            Add(SoulText.RumourAt(run, rumour, account), UiPalette.Cream, wrap: true);
+            Button button = HotkeyButtons.Make(Loc.F("{0}에서 들은 기록 보기", run.RegionName(note.HeardAt)), "scroll");
+            button.Name = $"OpenRumourNote{note.Rumour}";
+            button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            button.Pressed += () => OpenRumourDossier(run, note.Rumour);
+            _rows!.AddChild(button);
+            heard.Remove(rumour);
+        }
+    }
+
+    private void AddRumourNoteAction(CampaignRun run, Character hero, Rumour rumour)
+    {
+        bool noted = run.RumourNoteOf(rumour.Id).HasValue;
+        if (!noted && !new SavedRumourNote(rumour.Id, run.StationaryTownOf(hero)).Fits(run.World, hero, rumour))
+            return;
+
+        Button button = HotkeyButtons.Make(noted ? Loc.T("수첩에서 지우기") : Loc.T("수첩에 적기"));
+        button.Name = $"NoteRumour{rumour.Id}";
+        button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        if (!noted && run.RumourNotes.Count >= SavedRumourNote.Limit)
+        {
+            button.Disabled = true;
+            button.TooltipText = Loc.T("수첩이 가득 찼습니다. 적어 둔 소문을 하나 지우세요.");
+        }
+        button.Pressed += () =>
+        {
+            if (noted)
+                run.RemoveRumourNote(rumour.Id);
+            else
+                run.NoteRumour(rumour);
+
+            if (_focusedRumour == rumour.Id && !run.CanReadRumour(rumour, hero, run.StationaryTownOf(hero)))
+                _focusedRumour = -1;
+            Rebuild();
+        };
+        _rows!.AddChild(button);
     }
 
     private void AddFollowRumourButton(CampaignWorld world, Character hero, Rumour rumour)
@@ -425,11 +483,12 @@ public partial class PeoplePanel : Control
         var lead = CampaignWorld.RumourSourceLead(rumour);
         Button follow = HotkeyButtons.Make(Loc.F("{0}로 가는 길 찾기", run.RegionName(rumour.Region)), "map");
         follow.Name = $"FollowRumour{rumour.Id}";
+        follow.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         follow.Pressed += () =>
         {
-            if (_run != run || !BookOpen || _page != 0 || run.Hero != hero || !world.CanFollowRumour(hero, rumour)
+            if (_run != run || !BookOpen || _page != 0 || run.Hero != hero || !world.CanFollowRumour(hero, rumour, run.RumourNoteOf(rumour.Id))
                 || !OpenRoadDestination(run, rumour.Region,
-                    reason: Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, world.LocationOf(hero))), rumour: lead))
+                    reason: Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, run.RumourAccountRegion(rumour, world.LocationOf(hero)))), rumour: lead))
                 Rebuild();
         };
         _rows!.AddChild(follow);
@@ -438,8 +497,11 @@ public partial class PeoplePanel : Control
     internal bool OpenRumourDossier(CampaignRun run, int id)
     {
         if (run.Hero is not { IsAlive: true } hero || run.InFields?.Invoke() == true
-            || run.World.Rumours.FirstOrDefault(rumour => rumour.Id == id) is not { } rumour
-            || rumour.Debunked || !run.World.RumourKnownAt(rumour, run.StationaryTownOf(hero)))
+            || run.World.Rumours.FirstOrDefault(rumour => rumour.Id == id) is not { } rumour)
+            return false;
+
+        int here = run.StationaryTownOf(hero);
+        if (here < 0 || !run.CanReadRumour(rumour, hero, here))
             return false;
 
         Open(run, prepare: () =>

@@ -36,7 +36,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     IReadOnlyDictionary<int, int>? ChronicleLocations = null,
     IReadOnlyDictionary<int, IReadOnlyList<int>>? ChroniclePeople = null,
     SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null, SavedBattleTechnique? BattleTechnique = null,
-    SavedRumourVisit? RumourVisit = null);
+    SavedRumourVisit? RumourVisit = null, IReadOnlyList<SavedRumourNote>? RumourNotes = null);
 
 /// <summary>The rumour a traveller intends to investigate in a particular town.</summary>
 public readonly record struct SavedRumourVisit(int Hero, int Region, int Rumour)
@@ -51,6 +51,17 @@ public readonly record struct SavedRumourVisit(int Hero, int Region, int Rumour)
                     || world.RumourReportOf(hero, id) is { Kind: MemoryKind.RumourFabricated, Region: var town }
                         && town == destination && world.IsRumourWitnessTown(rumour, destination)));
     }
+}
+
+/// <summary>An account the player wrote down in the town where it was heard.</summary>
+public readonly record struct SavedRumourNote(int Rumour, int HeardAt)
+{
+    public const int Limit = 6;
+
+    public bool Fits(CampaignWorld world, Character hero, Rumour rumour) =>
+        Rumour == rumour.Id && world.IsHero(hero.Id) && hero.IsAlive
+        && !rumour.Debunked && world.Day - rumour.Day <= CampaignWorld.RumourDays && rumour.Planter != hero.Id
+        && world.HasTown(HeardAt) && world.RumourKnownAt(rumour, HeardAt);
 }
 
 /// <summary>The technique selected for one pending campaign battle.</summary>
@@ -184,7 +195,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattleWoundsVersion;
+    public const int Version = RumourNotesVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -204,6 +215,7 @@ public static class CampaignSaveFile
     private const int BattlePracticeVersion = 17;
     private const int RumourVisitVersion = 18;
     private const int BattleWoundsVersion = 19;
+    private const int RumourNotesVersion = 20;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -222,8 +234,9 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.BattleResults?.Any(result => result.SevereWoundsA.Count > 0 || result.SevereWoundsB.Count > 0) == true
-            ? BattleWoundsVersion
+        SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
+        int version = notes is { Length: > 0 } ? RumourNotesVersion
+            : extras.BattleResults?.Any(result => result.SevereWoundsA.Count > 0 || result.SevereWoundsB.Count > 0) == true ? BattleWoundsVersion
             : extras.RumourVisit.HasValue ? RumourVisitVersion
             : extras.BattleResults?.Any(result => result.TechniquePractice.Count > 0) == true ? BattlePracticeVersion
             : extras.BattleTechnique?.Choice.SignaturePath is not null ? BattleSignatureVersion
@@ -368,6 +381,15 @@ public static class CampaignSaveFile
             writer.WriteInt32(rumour.Region);
             writer.WriteInt32(rumour.Rumour);
         }
+        if (version >= RumourNotesVersion)
+        {
+            writer.WriteInt32(notes!.Length);
+            foreach (SavedRumourNote note in notes)
+            {
+                writer.WriteInt32(note.Rumour);
+                writer.WriteInt32(note.HeardAt);
+            }
+        }
         world.Save(writer);
         return writer.ToArray();
     }
@@ -423,6 +445,7 @@ public static class CampaignSaveFile
         SavedTrainingVisit? trainingVisit = null;
         SavedBattleTechnique? battleTechnique = null;
         SavedRumourVisit? rumourVisit = null;
+        SavedRumourNote[]? rumourNotes = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -516,6 +539,15 @@ public static class CampaignSaveFile
             if (header.Version >= RumourVisitVersion
                 && (header.Version < BattleWoundsVersion || reader.ReadBool()))
                 rumourVisit = new SavedRumourVisit(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            if (header.Version >= RumourNotesVersion)
+            {
+                int count = reader.ReadInt32();
+                if (count is < 0 or > SavedRumourNote.Limit)
+                    throw new InvalidDataException("The save has an invalid rumour note count.");
+                rumourNotes = new SavedRumourNote[count];
+                for (int i = 0; i < count; i++)
+                    rumourNotes[i] = new SavedRumourNote(reader.ReadInt32(), reader.ReadInt32());
+            }
             world.Load(reader);
             if (battleResults is not null)
             {
@@ -552,7 +584,17 @@ public static class CampaignSaveFile
                 && battleResults?.Any(result => result.BattleId == technique.Battle) != true
                 && world.PendingBattles.Any(battle => technique.FitsBattle(world, header.HeroId, header.PlayerFaction, battle))
                 ? technique : null,
-            rumourVisit is { } rumour && rumour.Fits(world, header.HeroId) ? rumour : null), world, setup);
+            rumourVisit is { } rumour && rumour.Fits(world, header.HeroId) ? rumour : null,
+            ValidRumourNotes(world, header.HeroId, rumourNotes)), world, setup);
+    }
+
+    private static SavedRumourNote[]? ValidRumourNotes(CampaignWorld world, int heroId, IReadOnlyList<SavedRumourNote>? notes)
+    {
+        if (notes is null || world.CharacterById(heroId) is not { IsAlive: true } hero)
+            return null;
+
+        return notes.Where(note => world.Rumours.Any(rumour => note.Fits(world, hero, rumour)))
+            .DistinctBy(note => note.Rumour).Take(SavedRumourNote.Limit).ToArray();
     }
 
     private static void WriteChronicleLocations(SimWriter writer, IReadOnlyDictionary<int, int>? locations, int lines, int regions)

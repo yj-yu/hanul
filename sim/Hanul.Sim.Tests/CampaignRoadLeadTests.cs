@@ -400,6 +400,54 @@ public sealed class CampaignRoadLeadTests
             extras with { RumourVisit = visit with { Region = origin } }, world)).Extras.RumourVisit);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NotebookCarriesOnlyTheRecordedRumourToANewTown(bool withPlannedVisit)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int heardAt = hero.Region;
+        int source = Nearby(world, hero);
+        int elsewhere = world.TravelLinksOf(heardAt).First(region => region != source && world.HasTown(region));
+        var rumour = new Rumour(991, world.Day, RumourKind.Slander, -1, -1, source, -1, -1, 3);
+        rumour.Regions.AddRange(new[] { source, heardAt }.Order());
+        var rumours = Assert.IsType<List<Rumour>>(world.Rumours);
+        rumours.Add(rumour);
+        var hidden = new Rumour(993, world.Day, RumourKind.Slander, -1, -1, source, -1, -1, 3);
+        hidden.Regions.Add(source);
+        rumours.Add(hidden);
+
+        foreach (int known in new[] { heardAt, source, elsewhere })
+            explorer.Regions[known] = RegionKnowledge.Visited;
+        hero.Region = elsewhere;
+        var note = new SavedRumourNote(rumour.Id, heardAt);
+        var fabricatedNote = new SavedRumourNote(hidden.Id, heardAt);
+        Assert.False(world.CanFollowRumour(hero, rumour));
+        Assert.True(world.CanFollowRumourLead(hero, rumour, source, note));
+        Assert.False(world.CanFollowRumourLead(hero, hidden, source, fabricatedNote));
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.HelpPeople), lead => lead.Id == rumour.Id);
+        var leads = world.RoadLeads(hero, RoadIntent.HelpPeople, [note, note, fabricatedNote]);
+        Assert.Single(leads, lead => lead.Kind == RoadLeadKind.Rumour && lead.Id == rumour.Id && lead.Region == source);
+        Assert.DoesNotContain(leads, lead => lead.Kind == RoadLeadKind.Rumour && lead.Id == hidden.Id);
+
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        SavedRumourVisit? visit = withPlannedVisit ? new SavedRumourVisit(hero.Id, source, rumour.Id) : null;
+        var extras = new CampaignSaveExtras([], [], RumourVisit: visit, RumourNotes: [fabricatedNote, note, note]);
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var loaded = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(20, loaded.Header.Version);
+        Assert.Equal(note, Assert.Single(loaded.Extras.RumourNotes!));
+        Assert.Equal(visit, loaded.Extras.RumourVisit);
+        Assert.Equal(file, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
+        byte[] old = CampaignSaveFile.Write(header, extras with { RumourNotes = null }, world);
+        Assert.Null(CampaignSaveFile.Restore(Content.Value, old).Extras.RumourNotes);
+
+        rumour.Debunked = true;
+        Assert.False(world.CanFollowRumour(hero, rumour, note));
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.HelpPeople, [note]), lead => lead.Id == rumour.Id);
+    }
+
     [Fact]
     public void WitnessInquiryNeedsEnoughTimeToFinishOnTheLastDay()
     {
