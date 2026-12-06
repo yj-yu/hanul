@@ -6129,3 +6129,8 @@ H 도장 수련 보기,H view the training hall
 적 사기 패주 기준 아래로 {0}회,{0} enemy morale drops below the rout threshold
 다음 숙련까지 {0}점. {1}회 효과를 내거나 동요하는 아군을 한 번 진정시키면 도달한다.,{0} points to the next rank. Land {1} effective casts or steady a wavering friendly formation once.
 "다음 숙련까지 {0}점. {1}회 효과를 내거나, 보호받지 않는 적의 사기를 패주 기준 아래로 낮추면 도달한다.",{0} points to the next rank. Land {1} effective casts or push an unprotected enemy formation below the rout threshold.
+중상에서 벗어난 병사 {0}명,{0} soldiers recovered from severe wounds
+중상에서 벗어날 병사 {0}명,{0} soldiers would recover from severe wounds
+중상 치료로 추가 수련 +1,Treating severe wounds earned +1 extra practice
+중상 회복 {0}회,Severe wounds cleared {0} times
+"다음 숙련까지 {0}점. {1}회 효과를 내거나, 한 번에 중상자 {2}명을 회복시키면 도달한다.",{0} points to the next rank. Land {1} effective casts or clear severe wounds on {2} soldiers in one cast.

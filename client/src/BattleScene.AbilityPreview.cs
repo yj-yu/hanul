@@ -39,7 +39,7 @@ public partial class BattleScene
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
         int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0,
-        AbilityMoraleCounts Morale = default);
+        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0);
 
     private readonly record struct AbilityMoraleCounts(int Steadied, int Wavering, int Rout)
     {
@@ -145,7 +145,7 @@ public partial class BattleScene
         _abilityTargetsFor = key;
         _abilityTargets.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
-        int unchanged = 0, treated = 0, health = 0;
+        int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0;
         AbilityMoraleCounts morale = default;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
@@ -191,6 +191,7 @@ public partial class BattleScene
                     var recovery = World.PreviewFieldAid(ability.Caster, skill, squad);
                     treated += recovery.Soldiers;
                     health += recovery.Health;
+                    severeWoundsCleared += recovery.SevereWoundsCleared;
                     MarkSquad(squad, AbilityMarkKind.Treatment, squad.Anchor, primary && bonus,
                         "+" + recovery.Soldiers.ToString(CultureInfo.InvariantCulture));
                 }
@@ -246,7 +247,7 @@ public partial class BattleScene
         }
 
         _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            unchanged, treated, health, morale);
+            unchanged, treated, health, morale, severeWoundsCleared);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
@@ -351,7 +352,8 @@ public partial class BattleScene
             _abilityImpactMarks.Add(new AbilityTargetMark(kind, target.Subject, position, position, count, mastered && kind == AbilityMarkKind.Ally));
         }
         _preparedImpactCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            Treated: impact.SoldiersTreated, HealthRestored: impact.RestoredHealth, Morale: morale);
+            Treated: impact.SoldiersTreated, HealthRestored: impact.RestoredHealth, Morale: morale,
+            SevereWoundsCleared: impact.SevereWoundsCleared);
     }
 
     private static string MoraleMark(int points) => points switch
@@ -451,6 +453,9 @@ public partial class BattleScene
                 : Loc.F("치료 예상, 부상병 {0}명, 체력 {1} 회복", count.Treated, count.HealthRestored));
         else if (count.Allies > count.Morale.Steadied)
             targets.Add(resolved ? Loc.F("지원받은 아군 {0}개 부대", count.Allies) : Loc.F("아군 {0}개 부대", count.Allies));
+        if (count.SevereWoundsCleared > 0)
+            targets.Add(resolved ? Loc.F("중상에서 벗어난 병사 {0}명", count.SevereWoundsCleared)
+                : Loc.F("중상에서 벗어날 병사 {0}명", count.SevereWoundsCleared));
         if (count.Recovering > 0)
             targets.Add(resolved ? Loc.F("재집결한 부대 {0}개", count.Recovering) : Loc.F("재집결 {0}개 부대", count.Recovering));
         if (count.EnemySquads > count.Morale.Wavering + count.Morale.Rout)

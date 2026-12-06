@@ -279,7 +279,8 @@ public partial class BattleResultPanel : CanvasLayer
                         BattleTechniqueTally tally = commander.TechniqueTallyAt(slot);
                         if (commander.Stats.Skills[slot].Id == effort.Skill && tally.DecisiveCasts > 0
                             && tally.EffectiveCasts < BattleTechniquePractice.EffectiveCastsForMaxPoints)
-                            line += "\n" + Loc.T("사기 변화로 추가 수련 +1");
+                            line += "\n" + Loc.T(commander.Stats.Skills[slot].Kind == GeneralSkillKind.FieldAid
+                                ? "중상 치료로 추가 수련 +1" : "사기 변화로 추가 수련 +1");
                     }
                 }
                 if (advanced && training.NextMastery is { } mastered
@@ -332,6 +333,8 @@ public partial class BattleResultPanel : CanvasLayer
                 facts.Add(Loc.F("장수 명중 {0}회", tally.CommandersHit));
             if (tally.SoldiersTreated > 0)
                 facts.Add(Loc.F("부상병 치료 {0}회", tally.SoldiersTreated));
+            if (tally.SevereWoundsCleared > 0)
+                facts.Add(Loc.F("중상 회복 {0}회", tally.SevereWoundsCleared));
             if (tally.HealthRestored > 0)
                 facts.Add(Loc.F("체력 회복 {0}", tally.HealthRestored));
             if (tally.EffectiveCasts == 0)

@@ -1165,12 +1165,12 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag is not (TechniqueTallySnapshotTag or TechniqueTreatmentSnapshotTag or TechniqueMoraleSnapshotTag))
+        if (tag is not (TechniqueTallySnapshotTag or TechniqueTreatmentSnapshotTag or TechniqueMoraleSnapshotTag or TechniqueTriageSnapshotTag))
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
 
-        ReadTechniqueTallies(reader, tag != TechniqueTallySnapshotTag, tag == TechniqueMoraleSnapshotTag);
+        ReadTechniqueTallies(reader, tag);
     }
 
     protected override void Apply(SimCommand command)
@@ -2817,7 +2817,7 @@ public sealed partial class BattleWorld : SimWorld
             GeneralSkillKind.Terror => MoraleAfterTerror(squad, skill) != squad.Morale,
             GeneralSkillKind.Fog => System.Math.Max(0, squad.BlindTicks - 1) < durationTicks,
             GeneralSkillKind.Bulwark => squad.WardTicks < durationTicks + 1,
-            GeneralSkillKind.FieldAid => CanTreatWounds(squad),
+            GeneralSkillKind.FieldAid => skill.Power > 0 && CanTreatWounds(squad),
             GeneralSkillKind.BreakCharge => System.Math.Max(0, squad.ChargeBreakTicks - 1) < durationTicks,
             _ => false,
         });
