@@ -3882,10 +3882,8 @@ public partial class CampaignScene : Node2D
                 available: () => InTown(h => World.KindnessesAt(World.LocationOf(h)).Count > 0));
             _hudView.AddAction(Loc.T("베풀기"), "sprout", Loc.T("고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다)"), DoKindnessNow, MenuGroup.Life,
                 available: () => InTown(h => World.KindnessObstacle(h, Pick(World.KindnessesAt(World.LocationOf(h)), _kindnessPick)) is null));
-            _hudView.AddAction(Loc.T("전리품"), "silver", Loc.F("이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다", CampaignWorld.SpoilsDays), ShowSpoils, MenuGroup.War,
-                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.SpoilsOf(army.Id) is not null));
-            _hudView.AddAction(Loc.T("승전 잔치"), "fire", Loc.T("고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다)"), ShareSpoilsNow, MenuGroup.War,
-                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.ShareSpoilsObstacle(h, Pick(World.RevelsFor(army), _revelPick)) is null));
+            _hudView.AddAction(Loc.T("전리품 나누기"), "silver", Loc.T("풍습마다 장수와 병사의 몫, 사기와 피로에 주는 영향을 살펴봅니다."), ShowSpoils, MenuGroup.War,
+                available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && _run.CanShareArmySpoils(army)));
             _hudView.AddAction(Loc.T("싸움터 혼"), "lantern", Loc.F("이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)", CampaignWorld.HauntedAt), ShowHaunt, MenuGroup.War,
                 available: () => WithHero(h => World.HauntOf(World.LocationOf(h)) is not null));
             _hudView.AddAction(Loc.T("위령제"), "pagoda", Loc.T("고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)"), MournFieldNow, MenuGroup.War,
@@ -5204,77 +5202,6 @@ public partial class CampaignScene : Node2D
             "calm" => Loc.F("달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다)", CampaignWorld.HauntedAt),
             "silver" => Loc.T("제물을 마련할 은이 모자란다"),
             _ => Loc.T("지금은 위령제를 지낼 수 없다"),
-        });
-    }
-
-    private int _revelPick = -1;
-
-    /// <summary>The bar's 전리품 shows the army's unshared spoils and the customs, marking the picked one and moving the pick on.</summary>
-    private void ShowSpoils()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        if (World.ArmyLedBy(hero.Id) is not { } army)
-        {
-            run.Note(Loc.T("이끄는 군사가 없다"));
-            return;
-        }
-
-        SpoilsPool? pool = World.SpoilsOf(army.Id);
-        run.Note(pool is null
-            ? Loc.T("나눌 전리품이 없다 (싸움에서 이기면 생긴다)")
-            : Loc.F("전리품 은 {0}, {1}일 안에 나눠야 한다, 군사 사기 {2}", pool.Silver, CampaignWorld.SpoilsDays - (World.Day - pool.Day), army.Morale.FloorToInt()));
-        IReadOnlyList<int> customs = World.RevelsFor(army);
-        if (customs.Count == 0)
-        {
-            return;
-        }
-
-        _revelPick = (_revelPick + 1) % customs.Count;
-        for (int i = 0; i < customs.Count; i++)
-        {
-            RevelDef def = World.RevelDefs[customs[i]];
-            string mark = i == _revelPick ? "▶ " : "  ";
-            run.Note(Loc.F("{0}{1}, 장수 몫 {2}%, 사기 {3}, 피로 -{4}", mark, def.Names.Local(), def.Keep, def.Morale >= 0 ? "+" + def.Morale : def.Morale.ToString(), def.Fatigue));
-        }
-    }
-
-    /// <summary>The bar's 승전 잔치 shares the spoils by the picked custom, or says why not.</summary>
-    private void ShareSpoilsNow()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        int custom = -1;
-        if (World.ArmyLedBy(hero.Id) is { } army)
-        {
-            IReadOnlyList<int> customs = World.RevelsFor(army);
-            if (customs.Count > 0)
-            {
-                custom = customs[Math.Clamp(_revelPick, 0, customs.Count - 1)];
-            }
-        }
-
-        string? why = World.ShareSpoilsObstacle(hero, custom);
-        if (why is null)
-        {
-            run.ShareSpoils(custom);
-            return;
-        }
-
-        run.Note(why switch
-        {
-            "army" => Loc.T("이끄는 군사가 없다"),
-            "battle" => Loc.T("싸우는 중에는 잔치를 열 수 없다"),
-            "spoils" => Loc.T("나눌 전리품이 없다 (싸움에서 이기면 생긴다)"),
-            _ => Loc.T("지금은 전리품을 나눌 수 없다"),
         });
     }
 

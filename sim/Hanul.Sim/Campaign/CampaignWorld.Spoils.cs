@@ -10,6 +10,13 @@ namespace Hanul.Sim.Campaign;
 /// <summary>The spoils an army took in its last won battle, waiting to be shared out, and the day they were taken.</summary>
 public sealed record SpoilsPool(int Army, int Silver, int Day);
 
+/// <summary>The actual shares and capped army effects of a custom, based on the current pool and condition.</summary>
+public readonly record struct SpoilsShareQuote(SpoilsPool Pool, int Revel, int Kept, Fix64 MoraleBefore, Fix64 MoraleAfter,
+    Fix64 FatigueBefore, Fix64 FatigueAfter)
+{
+    public int SoldiersShare => Pool.Silver - Kept;
+}
+
 /// <summary>An offer to buy market grain from an army's unshared spoils.</summary>
 public readonly record struct SpoilsRationOffer(int Army, int Market, int Commodity, int Silver, int SpoilsBefore,
     long Grain, Fix64 Rations);
@@ -107,6 +114,18 @@ public sealed partial class CampaignWorld
         }
 
         return revel < 0 || revel >= RevelDefs.Count || !RevelsFor(army).Contains(revel) ? "custom" : null;
+    }
+
+    public SpoilsShareQuote? QuoteSpoilsShare(Character hero, int revel) =>
+        ShareSpoilsObstacle(hero, revel) is null ? SpoilsShareFor(ArmyLedBy(hero.Id)!, revel) : null;
+
+    private SpoilsShareQuote SpoilsShareFor(Army army, int revel)
+    {
+        RevelDef custom = RevelDefs[revel];
+        SpoilsPool pool = SpoilsOf(army.Id)!;
+        return new SpoilsShareQuote(pool, revel, SpoilsKept(pool.Silver, revel), army.Morale,
+            Fix64.Clamp(army.Morale + Fix64.FromInt(custom.Morale), Fix64.Zero, Fix64.FromInt(MaxMorale)), army.Fatigue,
+            Fix64.Max(Fix64.Zero, army.Fatigue - Fix64.FromInt(custom.Fatigue)));
     }
 
     /// <summary>A won battle fills the winner's pool of spoils (stale and dead pools are dropped first).</summary>
@@ -211,27 +230,26 @@ public sealed partial class CampaignWorld
     private void ShareSpoilsCommanded(ShareSpoilsCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
-        if (hero is not null && ShareSpoilsObstacle(hero, command.Revel) is null)
+        if (hero is not null && QuoteSpoilsShare(hero, command.Revel) is { } current
+            && (command.Expected is null || command.Expected == current))
         {
-            ShareSpoils(hero, command.Revel);
+            ApplySpoilsShare(hero, current);
         }
     }
 
     /// <summary>The hero shares the army's spoils by the custom (call only when <see cref="ShareSpoilsObstacle"/> is null).</summary>
-    internal void ShareSpoils(Character hero, int revel)
+    internal void ShareSpoils(Character hero, int revel) => ApplySpoilsShare(hero, SpoilsShareFor(ArmyLedBy(hero.Id)!, revel));
+
+    private void ApplySpoilsShare(Character hero, SpoilsShareQuote quote)
     {
-        Army army = ArmyLedBy(hero.Id)!;
-        RevelDef def = RevelDefs[revel];
-        SpoilsPool pool = SpoilsOf(army.Id)!;
-        int kept = SpoilsKept(pool.Silver, revel);
-        hero.Silver += kept;
-        Fix64 before = army.Morale;
-        army.Morale = Fix64.Clamp(army.Morale + Fix64.FromInt(def.Morale), Fix64.Zero, Fix64.FromInt(MaxMorale));
-        army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - Fix64.FromInt(def.Fatigue));
-        AddStress(hero, def.Keep >= 50 ? 1 : -2);
-        _spoils.RemoveAll(s => s.Army == army.Id);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsShared, army.Node, army.Id, kept, army.Faction, hero.Id,
-            Value: revel, Amount: (army.Morale - before).FloorToInt()));
+        Army army = ArmyById(quote.Pool.Army)!;
+        hero.Silver += quote.Kept;
+        army.Morale = quote.MoraleAfter;
+        army.Fatigue = quote.FatigueAfter;
+        AddStress(hero, RevelDefs[quote.Revel].Keep >= 50 ? 1 : -2);
+        _spoils.Remove(quote.Pool);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsShared, RegionOf(army), army.Id, quote.Kept, army.Faction, hero.Id,
+            Value: quote.Revel, Amount: (quote.MoraleAfter - quote.MoraleBefore).FloorToInt()));
     }
 
     // ---------------------------------------------------------------- hash, save, load

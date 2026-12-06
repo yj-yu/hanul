@@ -383,6 +383,7 @@ public sealed record CallVolunteersCommand : SimCommand
 public sealed record ShareSpoilsCommand : SimCommand
 {
     public int Revel { get; init; }
+    public SpoilsShareQuote? Expected { get; init; }
 }
 
 /// <summary>The played hero, leading an army while their court is at war, reads war proclamation Proclamation (an index into the proclamations).</summary>
