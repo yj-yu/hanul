@@ -163,7 +163,7 @@ public partial class CampaignRun
                 => Loc.T("합의하면 지금 휴전이 끝나는 날부터 1년 더 이어진다."),
             CourtEffectKind.HouseReconciliation => Loc.T("서로 동의하면 가문의 원한이 끝난다"),
             CourtEffectKind.HouseTruce => Loc.T("서로 동의하면 1년간 보복과 집안의 혼담 반대가 멎는다"),
-            CourtEffectKind.HouseRetaliation => Loc.T("상대가 받아들이면 공개 결투를 치른다"),
+            CourtEffectKind.HouseRetaliation => Loc.T("공개 결투를 청한다. 상대가 거절해도 원한은 깊어진다."),
             CourtEffectKind.Treasury => Loc.F("금고 {0}", n),
             CourtEffectKind.Prestige => Loc.F("가문 위세 {0}", n),
             CourtEffectKind.Fame => Loc.F("명성 {0}", n),
@@ -197,11 +197,18 @@ public partial class CampaignRun
         _ => Loc.T("매력"),
     };
 
+    internal string HouseDiscussionWait(int reopen) => Loc.F("회담을 다시 열려면 {0}일을 기다려야 한다.", reopen - World.Day);
+
     /// <summary>The effects of a list in one line ("금고 −60, 가문 위세 +6").</summary>
     public string EffectsLine(IReadOnlyList<CourtEffect> effects, PendingCourtEvent pending)
     {
-        if (effects.Count == 0 && World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review")
-            return Loc.T("지금 휴전은 예정된 날에 끝난다.");
+        if (effects.Count == 0)
+        {
+            if (World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review")
+                return Loc.T("지금 휴전은 예정된 날에 끝난다.");
+            if (World.HouseConnectionForMeeting(pending.Id) is { } tie && World.HouseDiscussionResume(tie) is > 0 and var reopen)
+                return HouseDiscussionWait(reopen);
+        }
 
         var line = new StringBuilder();
         foreach (CourtEffect effect in effects)
