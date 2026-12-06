@@ -543,6 +543,13 @@ public partial class ActionMenu : Control
                     {
                         return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
                     }
+
+                    if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseMeetingWith(actor, other) is { } meeting)
+                    {
+                        return meeting.Tie.Regard < 0
+                            ? Loc.T("“댁의 어른들은 그날 일을 어떻게 말씀하시던가요?”")
+                            : Loc.T("“어릴 때 댁 이야기를 들었습니다. 두 집안이 어려울 때 서로 의지했다지요.”");
+                    }
                 }
             }
 
@@ -588,9 +595,10 @@ public partial class ActionMenu : Control
         if (_context.Person is not null)
         {
             picks = _options.Where(o => o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
-                "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice")
+                "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice" or "core:action/discuss_house_tie")
                 .OrderByDescending(o => o.HomeRoad.HasValue || o.RoadFood.HasValue)
-                .ThenByDescending(o => o.Entry.Key == "core:interaction/chat").Take(4).ToList();
+                .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
+                .ThenByDescending(o => o.Entry.Key == "core:action/discuss_house_tie").Take(4).ToList();
         }
         else
         {
@@ -1131,6 +1139,12 @@ public partial class ActionMenu : Control
         {
             Close();
             HotkeyChosen?.Invoke(hotkey);
+            return;
+        }
+
+        if (result.CloseMenu)
+        {
+            Close();
             return;
         }
 

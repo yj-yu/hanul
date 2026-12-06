@@ -2439,7 +2439,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (StoryShowing() || _run.AwaitingBattle is not null || _trainingDeparture is { IsOpen: true }
+        if (StoryShowing() || _eventWindow is { Visible: true } || _run.AwaitingBattle is not null || _trainingDeparture is { IsOpen: true }
             || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
             || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
         {

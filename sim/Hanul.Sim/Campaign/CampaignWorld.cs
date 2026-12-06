@@ -1460,6 +1460,9 @@ public sealed partial class CampaignWorld : SimWorld
             case ChooseCourtEventCommand courtEvent:
                 ChooseCourtEvent(courtEvent);
                 break;
+            case DiscussHouseTieCommand discuss:
+                DiscussHouseTie(discuss);
+                break;
             case ChooseSagaCommand saga:
                 ChooseSaga(saga);
                 break;

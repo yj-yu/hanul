@@ -5,8 +5,8 @@
     "en": "A Letter Written for an Old Favor"
   },
   "text": {
-    "ko": "{other:이} 왕실의 이름으로 서신을 보냈다. 당신의 집안에 신세를 졌던 일을 여전히 기억한다고 했다. 옛일을 다시 꺼낸 것이 인사인지, 두 나라가 등을 맡기자는 뜻인지는 당신이 어떤 답을 보내느냐에 달렸다.",
-    "en": "A letter arrives in {other}’s royal name. They still remember what one house did for the other. Whether that memory remains a courtesy or becomes the start of an alliance depends on your reply."
+    "ko": "두 왕실이 주고받은 서신에 오래전 두 집안이 서로 의지한 일이 적혀 있었다. {other:은} 지금도 그 사연을 기억했다. 그 이야기가 인사로 그칠지, 두 나라가 서로 등을 맡길 약속이 될지는 당신의 답에 달렸다.",
+    "en": "Letters between the two royal houses tell of a time when each depended on the other. {other} still remembers. Your answer will decide whether that memory stays a courtesy or starts an alliance."
   },
   "subject": "ruler",
   "other": "house_crown",

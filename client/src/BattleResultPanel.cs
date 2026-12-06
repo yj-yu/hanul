@@ -265,8 +265,10 @@ public partial class BattleResultPanel : CanvasLayer
             if (effort.Army == side && campaign.World.BattleTechniqueGain(army.General, effort) is { } gain)
             {
                 GeneralTraining training = gain.Training;
-                bySkill[effort.Skill] = Loc.F("실전 수련 +{0} ({1}/{2})", gain.Points,
-                    Math.Min(training.Practice + gain.Points, training.NextPractice), training.NextPractice);
+                int progress = training.Practice + gain.Points;
+                bySkill[effort.Skill] = progress >= training.NextPractice && training.NextMastery is { } next
+                    ? Loc.F("실전 수련 +{0}, 숙련 {1}단계 도달", gain.Points, next.Rank)
+                    : Loc.F("실전 수련 +{0} ({1}/{2})", gain.Points, progress, training.NextPractice);
             }
         }
         return bySkill;

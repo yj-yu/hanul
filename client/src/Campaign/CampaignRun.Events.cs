@@ -15,6 +15,7 @@ namespace Hanul.Client.Campaign;
 public partial class CampaignRun
 {
     private readonly Dictionary<int, bool> _outcomes = new();
+    private readonly Dictionary<int, CampaignEvent> _houseOutcomes = new();
 
     /// <summary>The event that waits for the player's answer: the hero's own, or the ruler's when the player holds a court.</summary>
     public PendingCourtEvent? PlayerPendingEvent()
@@ -44,6 +45,8 @@ public partial class CampaignRun
     /// <summary>What came of the test in the pending event's answer: true passed, false failed, null when there was none (yet).</summary>
     public bool? OutcomeOf(int pendingId) => _outcomes.TryGetValue(pendingId, out bool passed) ? passed : null;
 
+    internal CampaignEvent? HouseOutcomeOf(int pendingId) => _houseOutcomes.GetValueOrDefault(pendingId);
+
     private void NoteOutcome(CampaignEvent e)
     {
         if (e.Kind == CampaignEventKind.CourtEventOutcome)
@@ -53,6 +56,12 @@ public partial class CampaignRun
             {
                 _outcomes.Remove(_outcomes.Keys.Min());
             }
+        }
+        if (e.HouseEcho is { CourtEvent: >= 0 } meeting)
+        {
+            _houseOutcomes[meeting.CourtEvent] = e;
+            if (_houseOutcomes.Count > 64)
+                _houseOutcomes.Remove(_houseOutcomes.Keys.Min());
         }
     }
 
