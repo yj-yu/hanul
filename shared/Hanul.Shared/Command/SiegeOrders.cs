@@ -27,6 +27,9 @@ public readonly record struct SiegeOpening(SiegeOpeningKind Kind, int Ticks)
 }
 
 public readonly record struct SiegeReliefRisk(SiegeSector Sector, int DefendersLeft, int Attackers);
+public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? Opening);
+public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
+public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
 
 public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
 {
@@ -317,11 +320,15 @@ public static class SiegeOrders
                 && FixVec2.DistanceSquared(foe.Anchor, s.Anchor) <= Fix64.FromInt(64)));
 
     /// <summary>Ranks available reserves by estimated travel time to the post.</summary>
-    public static IEnumerable<Squad> ReservesFor(BattleWorld world, FixVec2 post, bool counter)
+    public static IEnumerable<Squad> ReservesFor(BattleWorld world, FixVec2 post, bool counter) =>
+        RankedReserves(world, post, counter, AvailableReserves(world)).Select(candidate => candidate.Squad);
+
+    private static IEnumerable<(Squad Squad, Fix64 Travel)> RankedReserves(BattleWorld world, FixVec2 post,
+        bool counter, IEnumerable<Squad> reserves)
     {
         var route = new List<FixVec2>();
         var ranked = new List<(Squad Squad, Fix64 Travel)>();
-        foreach (Squad squad in AvailableReserves(world))
+        foreach (Squad squad in reserves)
         {
             if (!counter && FixVec2.DistanceSquared(squad.Anchor, post) <= Fix64.FromInt(9))
                 continue;
@@ -338,8 +345,70 @@ public static class SiegeOrders
         return ranked.OrderBy(candidate => candidate.Travel)
             .ThenByDescending(candidate => candidate.Squad.Alive)
             .ThenByDescending(candidate => candidate.Squad.Morale)
-            .ThenBy(candidate => candidate.Squad.Id)
-            .Select(candidate => candidate.Squad);
+            .ThenBy(candidate => candidate.Squad.Id);
+    }
+
+    /// <summary>Finds two distinct reserves that can reach the given posts without stripping a threatened wall.</summary>
+    public static SiegeSplitRelief? PlanSplitRelief(BattleWorld world, SiegeReliefNeed first, SiegeReliefNeed second,
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        if (first.Sector == second.Sector)
+            return null;
+
+        Squad[] reserves = AvailableReserves(world).Where(available).ToArray();
+        if (reserves.Length < 2)
+            return null;
+
+        SiegeReliefDispatch[] firstOptions = Options(first).ToArray();
+        SiegeReliefDispatch[] secondOptions = Options(second).ToArray();
+        if (firstOptions.Length == 0 || secondOptions.Length == 0)
+            return null;
+
+        var departures = new (Squad Squad, FixVec2 Post)[leaving.Count + 2];
+        for (int i = 0; i < leaving.Count; i++)
+            departures[i] = leaving[i];
+
+        SiegeSplitRelief? best = null;
+        // The first need is the higher priority. Only trade its time away if it can still meet its deadline.
+        (int FirstDelay, int SecondDelay, int LastArrival, int Total) bestScore = (int.MaxValue, 0, 0, 0);
+        foreach (SiegeReliefDispatch a in firstOptions)
+        {
+            foreach (SiegeReliefDispatch b in secondOptions)
+            {
+                if (a.Squad.Id == b.Squad.Id)
+                    continue;
+                departures[^2] = (a.Squad, a.Post);
+                departures[^1] = (b.Squad, b.Post);
+                if (SectorOf(world, a.Squad.Anchor) == SectorOf(world, b.Squad.Anchor)
+                    && (ReserveDepartureRisk(world, a.Squad, a.Post, pressure, departures).HasValue
+                        || ReserveDepartureRisk(world, b.Squad, b.Post, pressure, departures).HasValue))
+                    continue;
+
+                var score = (Delay(first, a.Seconds), Delay(second, b.Seconds),
+                    Math.Max(a.Seconds, b.Seconds), a.Seconds + b.Seconds);
+                if (score.CompareTo(bestScore) >= 0)
+                    continue;
+                bestScore = score;
+                best = new SiegeSplitRelief(a, b);
+            }
+        }
+        return best;
+
+        IEnumerable<SiegeReliefDispatch> Options(SiegeReliefNeed need)
+        {
+            FixVec2 post = ReinforcementPost(world, need.Sector, 5);
+            foreach (var (squad, travel) in RankedReserves(world, post, counter: false, reserves))
+                if (!ReserveDepartureRisk(world, squad, post, pressure, leaving).HasValue)
+                    yield return new SiegeReliefDispatch(squad, need.Sector, post, Math.Max(1, Fix64.Ceiling(travel).FloorToInt()));
+        }
+
+        int Delay(SiegeReliefNeed need, int seconds)
+        {
+            SiegePressure sector = pressure[(int)need.Sector];
+            if (sector.Intruders > 0 || (sector.Open && sector.Attackers > 0))
+                return seconds;
+            return need.Opening is { } deadline ? Math.Max(0, seconds - deadline.Seconds) : 0;
+        }
     }
 
     public static bool ThreatIn(BattleWorld world, Squad enemy, SiegeSector sector) =>
