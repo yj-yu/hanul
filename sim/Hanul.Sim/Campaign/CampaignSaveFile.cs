@@ -35,7 +35,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null,
     IReadOnlyDictionary<int, int>? ChronicleLocations = null,
     IReadOnlyDictionary<int, IReadOnlyList<int>>? ChroniclePeople = null,
-    SavedFamilyVisit? FamilyVisit = null);
+    SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null);
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -131,6 +131,16 @@ public readonly record struct SavedFamilyVisit(int Hero, int Region, int Person)
         && (world.LocationOf(hero) == Region && hero.TravelTo < 0 || road?.Stops[^1] == Region);
 }
 
+/// <summary>A lesson the player intends to take upon arrival.</summary>
+public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId Activity)
+{
+    public bool FitsJourney(CampaignWorld world, int heroId, CampaignRoadPlan? road) =>
+        Hero == heroId && world.IsHero(Hero) && world.CharacterById(Hero) is { IsAlive: true } hero
+        && world.HasTown(Region)
+        && (world.LocationOf(hero) == Region && hero.TravelTo < 0
+            || road is { Stops.Count: > 0 } plan && plan.Hero == Hero && plan.Stops[^1] == Region);
+}
+
 /// <summary>
 /// The on-disk form of a campaign in progress: a magic number, the format version, the header, the client's extras and
 /// the world's own snapshot. A world is restored by building it from the same setup and loading the snapshot into it,
@@ -138,8 +148,8 @@ public readonly record struct SavedFamilyVisit(int Hero, int Region, int Person)
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain a planned family visit.</summary>
-    public const int Version = FamilyVisitVersion;
+    /// <summary>The latest save envelope, which can retain a lesson planned in another town.</summary>
+    public const int Version = TrainingVisitVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -153,6 +163,7 @@ public static class CampaignSaveFile
     private const int ChronicleLocationsVersion = 11;
     private const int ChroniclePeopleVersion = 12;
     private const int FamilyVisitVersion = 13;
+    private const int TrainingVisitVersion = 14;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -171,7 +182,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.FamilyVisit is not null ? FamilyVisitVersion
+        int version = extras.TrainingVisit is not null ? TrainingVisitVersion
+            : extras.FamilyVisit is not null ? FamilyVisitVersion
             : extras.ChroniclePeople is { Count: > 0 } ? ChroniclePeopleVersion
             : extras.ChronicleLocations is { Count: > 0 } ? ChronicleLocationsVersion
             : extras.DojoVisit is not null ? DojoVisitVersion
@@ -270,11 +282,21 @@ public static class CampaignSaveFile
         {
             WriteChroniclePeople(writer, extras.ChroniclePeople, extras.Chronicle.Count);
         }
+        if (version >= TrainingVisitVersion)
+        {
+            writer.WriteBool(extras.FamilyVisit.HasValue);
+        }
         if (extras.FamilyVisit is { } family)
         {
             writer.WriteInt32(family.Hero);
             writer.WriteInt32(family.Region);
             writer.WriteInt32(family.Person);
+        }
+        if (extras.TrainingVisit is { } training)
+        {
+            writer.WriteInt32(training.Hero);
+            writer.WriteInt32(training.Region);
+            writer.WriteString(training.Activity.ToString());
         }
         world.Save(writer);
         return writer.ToArray();
@@ -328,6 +350,7 @@ public static class CampaignSaveFile
         IReadOnlyDictionary<int, int>? chronicleLocations = null;
         IReadOnlyDictionary<int, IReadOnlyList<int>>? chroniclePeople = null;
         SavedFamilyVisit? familyVisit = null;
+        SavedTrainingVisit? trainingVisit = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -392,9 +415,17 @@ public static class CampaignSaveFile
             {
                 chroniclePeople = ReadChroniclePeople(reader, lines);
             }
-            if (header.Version >= FamilyVisitVersion)
+            if (header.Version == FamilyVisitVersion || header.Version >= TrainingVisitVersion && reader.ReadBool())
             {
                 familyVisit = new SavedFamilyVisit(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+            }
+            if (header.Version >= TrainingVisitVersion)
+            {
+                int hero = reader.ReadInt32();
+                int town = reader.ReadInt32();
+                if (!ContentId.TryParse(reader.ReadString(), out ContentId activity))
+                    throw new InvalidDataException("The save has an invalid activity identifier.");
+                trainingVisit = new SavedTrainingVisit(hero, town, activity);
             }
             world.Load(reader);
             if (battleResults is not null)
@@ -425,7 +456,9 @@ public static class CampaignSaveFile
             supplyMarches?.Where(plan => ValidSupplyMarch(world, plan)).ToArray(),
             dojoVisit is { } visit && ValidDojoVisit(world, header.HeroId, road, visit) ? visit : null,
             chronicleLocations, chroniclePeople,
-            familyVisit is { } family && family.FitsJourney(world, header.HeroId, road) ? family : null), world, setup);
+            familyVisit is { } family && family.FitsJourney(world, header.HeroId, road) ? family : null,
+            trainingVisit is { } training && content.TryGetActivity(training.Activity, out _)
+                && training.FitsJourney(world, header.HeroId, road) ? training : null), world, setup);
     }
 
     private static void WriteChronicleLocations(SimWriter writer, IReadOnlyDictionary<int, int>? locations, int lines, int regions)
