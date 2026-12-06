@@ -6134,3 +6134,7 @@ H 도장 수련 보기,H view the training hall
 중상 치료로 추가 수련 +1,Treating severe wounds earned +1 extra practice
 중상 회복 {0}회,Severe wounds cleared {0} times
 "다음 숙련까지 {0}점. {1}회 효과를 내거나, 한 번에 중상자 {2}명을 회복시키면 도달한다.",{0} points to the next rank. Land {1} effective casts or clear severe wounds on {2} soldiers in one cast.
+"전투 뒤 부대 정비","Postbattle recovery"
+"부대 정비","Recovery"
+"군량과 휴식 계획 보기","Review rations and rest options"
+"{0}에서 쉬기 위해 정지","Halt at {0} to rest"

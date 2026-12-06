@@ -14,6 +14,7 @@ public partial class CampaignScene
     private Button? _battleReviewPrevious;
     private Button? _battleReviewNext;
     private Button? _battleReviewClose;
+    private Button? _battleReviewRecover;
     private Label? _battleReviewPage;
     private Tween? _battleReviewFade;
     private SavedBattleReview[] _shownBattleReviews = [];
@@ -31,7 +32,7 @@ public partial class CampaignScene
         SavedBattleReview[] reports = run.TakeBattleReviews();
         if (reports.Length == 0)
         {
-            if (_battleReviewNotice is { Visible: true } && _shownBattleReviews.Length > 1
+            if (_battleReviewNotice is { Visible: true } && _battleReviewClose is { Visible: true }
                 && ((run.Time.Running && _hideBattleReviewsOnResume)
                     || run.World.Tick - _shownBattleReviews[^1].Tick > SavedBattleReview.Lifetime))
             {
@@ -93,21 +94,30 @@ public partial class CampaignScene
         label.HorizontalAlignment = multiple ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Font font = label.GetThemeFont("font");
         int fontSize = label.GetThemeFontSize("font_size");
+        bool recoverable = CanReviewBattleRecovery(run, review);
+        Button recover = _battleReviewRecover!;
+        float recoveryWidth = recoverable ? Mathf.Ceil(recover.GetMinimumSize().X) + 6f : 0f;
+        const float closeWidth = BattleReviewButtonWidth + 6f;
         float longest = multiple
             ? _shownBattleReviews.Max(item => font.GetStringSize(BattleReviewText(run, item), fontSize: fontSize).X)
             : font.GetStringSize(text, fontSize: fontSize).X;
-        float controls = multiple ? BattleReviewControlsWidth : 0f;
+        float navWidth = multiple ? BattleReviewControlsWidth : recoverable ? closeWidth : 0f;
+        float controls = recoveryWidth + navWidth;
         float width = Mathf.Clamp(Mathf.Ceil(longest) + 18f + controls, 120f, MapFrame.Size.X - 24f);
         _battleReviewNotice!.Position = new Vector2(Mathf.Round(MapFrame.GetCenter().X - width / 2f), MapFrame.End.Y + 5f);
         _battleReviewNotice.Size = new Vector2(width, BattleReviewHeight);
         label.Size = new Vector2(width - 12f - controls, BattleReviewHeight - 2f);
 
-        float nav = width - BattleReviewControlsWidth;
+        recover.Visible = recoverable;
+        recover.Position = new Vector2(width - controls, 3f);
+        recover.Size = new Vector2(recoveryWidth - 4f, 17f);
+        float nav = width - navWidth;
         _battleReviewPrevious!.Position = new Vector2(nav, 3f);
         _battleReviewPage!.Position = new Vector2(nav + 19f, 3f);
         _battleReviewNext!.Position = new Vector2(nav + 50f, 3f);
-        _battleReviewClose!.Position = new Vector2(nav + 72f, 3f);
-        _battleReviewPrevious.Visible = _battleReviewNext.Visible = _battleReviewPage.Visible = _battleReviewClose.Visible = multiple;
+        _battleReviewClose!.Position = new Vector2(multiple ? nav + 72f : nav, 3f);
+        _battleReviewPrevious.Visible = _battleReviewNext.Visible = _battleReviewPage.Visible = multiple;
+        _battleReviewClose.Visible = multiple || recoverable;
         _battleReviewPrevious.Disabled = index == 0;
         _battleReviewNext.Disabled = index == _shownBattleReviews.Length - 1;
         _battleReviewPage.Text = $"{index + 1} / {_shownBattleReviews.Length}";
@@ -115,13 +125,34 @@ public partial class CampaignScene
         _battleReviewFade?.Kill();
         _battleReviewNotice.Modulate = Colors.White;
         _battleReviewNotice.Show();
-        if (!multiple)
+        if (!multiple && !recoverable)
         {
             _battleReviewFade = _battleReviewNotice.CreateTween();
             _battleReviewFade.TweenInterval(6);
             _battleReviewFade.TweenProperty(_battleReviewNotice, "modulate:a", 0f, 0.2);
             _battleReviewFade.TweenCallback(Callable.From(_battleReviewNotice.Hide));
         }
+    }
+
+    private static bool CanReviewBattleRecovery(CampaignRun run, SavedBattleReview review) =>
+        run.World.ArmyById(review.Army) is { } army && run.CanReadArmySupplyLine(army)
+        && army.Fatigue.Sign > 0;
+
+    private void OpenBattleRecovery()
+    {
+        if (CampaignOverlayOpen || _run is not { AwaitingBattle: null } run
+            || (uint)_battleReviewIndex >= (uint)_shownBattleReviews.Length)
+        {
+            return;
+        }
+
+        SavedBattleReview review = _shownBattleReviews[_battleReviewIndex];
+        if (!CanReviewBattleRecovery(run, review))
+            return;
+
+        OpenSupplyLine(review);
+        if (_supplyLineCard is { IsOpen: true })
+            HideBattleReviewNotice();
     }
 
     private void BuildBattleReviewNotice()
@@ -145,6 +176,9 @@ public partial class CampaignScene
         _battleReviewPrevious = AddButton("PreviousBattleReview", "‹", Loc.T("이전 전투 보고"), () => MoveBattleReview(-1));
         _battleReviewNext = AddButton("NextBattleReview", "›", Loc.T("다음 전투 보고"), () => MoveBattleReview(1));
         _battleReviewClose = AddButton("CloseBattleReviews", "×", Loc.T("닫기"), HideBattleReviewNotice);
+
+        _battleReviewRecover = AddButton("BattleRecoveryOrders", Loc.T("부대 정비"),
+            Loc.T("군량과 휴식 계획 보기"), OpenBattleRecovery);
 
         Button AddButton(string name, string symbol, string tooltip, Action action)
         {
