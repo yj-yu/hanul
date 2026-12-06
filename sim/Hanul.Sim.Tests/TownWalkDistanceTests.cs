@@ -110,6 +110,23 @@ public sealed class TownWalkDistanceTests
     }
 
     [Fact]
+    public void TownMovementStopsUnderLocalCardsAndCampaignOverlays()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "TownView.cs"))
+            .Replace("\r\n", "\n");
+        const string start = "public override void _Process(double delta)";
+        const string end = "private float Hour";
+        string process = source.Split(start, StringSplitOptions.None)[1].Split(end, StringSplitOptions.None)[0];
+
+        Assert.Contains("_moving = false;\n        bool canWalk = !InnOpen && AcceptsWorldInput;", process);
+        Assert.Contains("if (Inside)\n        {\n            if (canWalk)\n            {\n                MoveInside((float)delta);", process);
+        Assert.Contains("else if (canWalk)\n        {\n            MoveHero((float)delta);", process);
+        Assert.DoesNotContain("ClearWalk();", process);
+        Assert.Contains("MoveNpcs((float)delta);", process);
+        Assert.Contains("UpdateSpatialTown(at, hour, (float)delta);", process);
+    }
+
+    [Fact]
     public void LongFrameDoesNotProduceALargeHeldKeyCollisionStep()
     {
         Assert.Equal(4f, TownWalkDistance.Step(52f, 1f, 1f, heldDirection: true));
