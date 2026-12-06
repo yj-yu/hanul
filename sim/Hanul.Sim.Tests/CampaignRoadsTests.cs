@@ -958,6 +958,52 @@ public sealed class CampaignRoadsTests
         Assert.Equal(Hash(world), Hash(copy));
     }
 
+    [Fact]
+    public void RidersStillArriveInPersonOrderAfterRetargetingAndReloading()
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 13, Hanmoe, Cheonwon);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character[] riders = world.People.Where(world.MayTravel).Take(4).ToArray();
+        Assert.Equal(4, riders.Length);
+
+        int from = Enumerable.Range(0, world.RegionCount).First(r =>
+            !world.IsSea(r) && world.LinksOf(r).Count(n => !world.IsSea(n)) >= 2);
+        int[] destinations = world.LinksOf(from).Where(n => !world.IsSea(n)).Take(2).ToArray();
+        foreach (Character rider in riders.Reverse())
+        {
+            rider.Region = from;
+            rider.TravelTo = destinations[0];
+            rider.ArriveTick = world.Tick + 5;
+        }
+
+        riders[0].TravelTo = destinations[1];
+        riders[1].TravelTo = -1;
+        riders[1].ArriveTick = -1;
+        riders[2].HeldBy = 0;
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(setup);
+        copy.Load(new SimReader(writer.ToArray()));
+        Assert.Equal(Hash(world), Hash(copy));
+
+        for (int i = 0; i < 6; i++)
+        {
+            world.Advance([]);
+            copy.Advance([]);
+        }
+
+        int[] expected = [riders[0].Id, riders[3].Id];
+        Assert.Equal(expected, world.Events.Where(e => e.Kind == CampaignEventKind.Arrived).Select(e => e.CharacterA));
+        Assert.Equal(expected, copy.Events.Where(e => e.Kind == CampaignEventKind.Arrived).Select(e => e.CharacterA));
+        Assert.All(riders, rider => Assert.Equal(-1, rider.TravelTo));
+        Assert.Equal(destinations[1], riders[0].Region);
+        Assert.Equal(destinations[0], riders[3].Region);
+        Assert.Equal(from, riders[1].Region);
+        Assert.Equal(from, riders[2].Region);
+        Assert.Equal(Hash(world), Hash(copy));
+    }
+
     private static Passer ReachNewsPasser(Simulation<CampaignWorld> simulation, Character hero, int sequence)
     {
         CampaignWorld world = simulation.World;

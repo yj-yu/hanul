@@ -25,6 +25,23 @@ public readonly record struct RoadCampForecast(int Bedtime, int Wake)
 /// </summary>
 public sealed partial class CampaignWorld
 {
+    // Derived from Character.TravelTo. Ascending ids preserve the order of simultaneous events.
+    private readonly List<int> _travellers = new();
+    private Action<int, bool>? _onTravelStatusChanged;
+
+    private void SetTraveller(int id, bool travelling)
+    {
+        int index = _travellers.BinarySearch(id);
+        if (travelling && index < 0)
+        {
+            _travellers.Insert(~index, id);
+        }
+        else if (!travelling && index >= 0)
+        {
+            _travellers.RemoveAt(index);
+        }
+    }
+
     /// <summary>Map units a lone rider covers in a day on plain ground: twice an army's march.</summary>
     private static readonly Fix64 RiderUnitsPerDay = Fix64.FromInt(80);
 
@@ -332,96 +349,24 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void TravellersStep()
     {
-        for (int i = 0; i < _people.Count; i++)
+        int next = 0;
+        while (next < _travellers.Count)
         {
-            Character person = _people[i];
-            if (person.TravelTo < 0)
+            int id = _travellers[next];
+            AdvanceTraveller(_people[id]);
+
+            if (next < _travellers.Count && _travellers[next] == id)
             {
-                continue;
+                next++;
             }
-
-            if (!MayTravel(person) || person.TravelTo >= _regions.Length)
+            else
             {
-                ReleaseReliefEscort(person);
-                person.TravelTo = -1;
-                person.ArriveTick = -1;
-                continue;
-            }
-
-            bool resting = _daily.Count > 0 && RoadRestUntil(person).HasValue;
-            Wayfarer? wayfarer = _wayfarers.Count > 0 ? WayfarerOf(person.Id) : null;
-            if (!resting && wayfarer is not null)
-            {
-                if (wayfarer.CampAt >= 0 && Tick >= wayfarer.CampAt)
-                {
-                    BanditsBar(person, wayfarer);
-                }
-
-                if (wayfarer.Held)
-                {
-                    // An army or bounty hunter may clear the camp while the hero is held.
-                    // Release only the forced halt, not an ordinary stop to explore.
-                    int way = WayOfTraveller(person);
-                    if (way < 0 || _ways[way].Camp <= 0)
-                    {
-                        wayfarer.Held = false;
-                        wayfarer.Halted = false;
-                    }
-                }
-            }
-
-            if (resting || wayfarer is { Halted: true })
-            {
-                // A stopped rider gains no distance; an ambush further along the road waits too.
-                RecordRoadHalt(person.Id);
-                person.ArriveTick++;
-                DelayReliefEscort(person);
-                if (wayfarer is { CampAt: >= 0 })
-                {
-                    wayfarer.CampAt++;
-                }
-                continue;
-            }
-
-            if (Tick >= person.ArriveTick)
-            {
-                int from = person.Region;
-                int to = person.TravelTo;
-                if (HoldMarketReturn(person, from, to))
-                {
-                    continue;
-                }
-                bool retreat = ReturningFromBandits(person);
-                if (_roadDepartures.Count > 0)
-                {
-                    RecordRoadArrival(person, to);
-                }
-                if (!retreat)
-                    WearWay(from, to, person);
-                if (!_sea[to] && SeaRestUntil(person) is int restingUntil)
-                {
-                    WakeAshore(person, to, restingUntil);
-                }
-                person.Region = to;
-                person.TravelTo = -1;
-                person.ArriveTick = -1;
-                // Arrival listeners can present the town approach that the person actually used.
-                _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
-                if (retreat)
-                    continue;
-
-                ObserveAspirationJourney(person, to);
-                ReliefDeliveryArrived(person, to);
-                if (!_sea[to] && (_sea[from] || SeasonalCrossingSeason(from, to) is not null))
-                {
-                    WitnessChildhood(person, to, ChildhoodExample.WaterJourney);
-                }
-                CaptiveGuidanceOnRiderArrival(person, to);
-                NoteInnArrival(person, to);
-                NoteRefugeeReturn(person, to);
-                NoteMarketHomecoming(person, to, from);
+                // Arrival can stop a rider or start another one. Continue with the first id after this one.
+                int index = _travellers.BinarySearch(id);
+                next = index >= 0 ? index + 1 : ~index;
             }
         }
+
         SettleInnArrivals();
         foreach (var (hero, from, to) in _settledReliefAtGate)
         {
@@ -429,5 +374,90 @@ public sealed partial class CampaignWorld
                 RecordEscortedRelief(guard, from, to);
         }
         _settledReliefAtGate.Clear();
+    }
+
+    private void AdvanceTraveller(Character person)
+    {
+        if (!MayTravel(person) || person.TravelTo >= _regions.Length)
+        {
+            ReleaseReliefEscort(person);
+            person.TravelTo = -1;
+            person.ArriveTick = -1;
+            return;
+        }
+
+        bool resting = _daily.Count > 0 && RoadRestUntil(person).HasValue;
+        Wayfarer? wayfarer = _wayfarers.Count > 0 ? WayfarerOf(person.Id) : null;
+        if (!resting && wayfarer is not null)
+        {
+            if (wayfarer.CampAt >= 0 && Tick >= wayfarer.CampAt)
+            {
+                BanditsBar(person, wayfarer);
+            }
+
+            if (wayfarer.Held)
+            {
+                // An army or bounty hunter may clear the camp while the hero is held.
+                // Release only the forced halt, not an ordinary stop to explore.
+                int way = WayOfTraveller(person);
+                if (way < 0 || _ways[way].Camp <= 0)
+                {
+                    wayfarer.Held = false;
+                    wayfarer.Halted = false;
+                }
+            }
+        }
+
+        if (resting || wayfarer is { Halted: true })
+        {
+            // A stopped rider gains no distance; an ambush further along the road waits too.
+            RecordRoadHalt(person.Id);
+            person.ArriveTick++;
+            DelayReliefEscort(person);
+            if (wayfarer is { CampAt: >= 0 })
+            {
+                wayfarer.CampAt++;
+            }
+            return;
+        }
+
+        if (Tick >= person.ArriveTick)
+        {
+            int from = person.Region;
+            int to = person.TravelTo;
+            if (HoldMarketReturn(person, from, to))
+            {
+                return;
+            }
+            bool retreat = ReturningFromBandits(person);
+            if (_roadDepartures.Count > 0)
+            {
+                RecordRoadArrival(person, to);
+            }
+            if (!retreat)
+                WearWay(from, to, person);
+            if (!_sea[to] && SeaRestUntil(person) is int restingUntil)
+            {
+                WakeAshore(person, to, restingUntil);
+            }
+            person.Region = to;
+            person.TravelTo = -1;
+            person.ArriveTick = -1;
+            // Arrival listeners can present the town approach that the person actually used.
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
+            if (retreat)
+                return;
+
+            ObserveAspirationJourney(person, to);
+            ReliefDeliveryArrived(person, to);
+            if (!_sea[to] && (_sea[from] || SeasonalCrossingSeason(from, to) is not null))
+            {
+                WitnessChildhood(person, to, ChildhoodExample.WaterJourney);
+            }
+            CaptiveGuidanceOnRiderArrival(person, to);
+            NoteInnArrival(person, to);
+            NoteRefugeeReturn(person, to);
+            NoteMarketHomecoming(person, to, from);
+        }
     }
 }
