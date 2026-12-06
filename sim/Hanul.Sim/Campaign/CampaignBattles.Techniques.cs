@@ -7,11 +7,19 @@ public enum TechniqueFit
 {
     GeneralUse, RallyShakenTroops, FollowThroughBreach, CrowdedGround, ExposedArchers,
     NoArchers, PoorVisibility, ProtectSiegeLine, TreatDefenders, OpenGroundCavalry, NoCavalry, RestrictedCavalry,
+    WeatherDampenedCharge, ProtectArchersFromCharge,
 }
 
 public readonly record struct SignatureDeployment(ContentId Path, GeneralTraining Training, TechniqueFit Fit);
+public sealed record DeploymentForce(IReadOnlyList<(ContentId Unit, int Count)> Units,
+    int Total, int Ranged, int Charging, int Garrison)
+{
+    internal int RangedPercent => Total > 0 ? Ranged * 100 / Total : 0;
+    internal int ChargingPercent => Total > 0 ? Charging * 100 / Total : 0;
+}
+
 public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, TechniqueFit CultureFit,
-    IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended);
+    IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy);
 
 public static partial class CampaignBattles
 {
@@ -52,11 +60,11 @@ public static partial class CampaignBattles
         var context = new TechniqueContext(world.RegionData(battle.Region).Terrain,
             WeatherRules.Draw(SeedFor(world.Seed, battle), world.CurrentSeason?.Weather),
             assault is not null, assault?.Defender == army.Id, army.Morale.FloorToInt(),
-            FormationMixOf(world, army, assault), FormationMixOf(world, enemy, assault));
+            DeploymentForceOf(world, army, assault), DeploymentForceOf(world, enemy, assault));
         var culture = world.GeneralStatsFor(army, equipSignature: false).Skills;
         var standard = culture.Select(skill => AssessTechnique(skill, context)).ToArray();
         TechniqueFit cultureFit = standard.Where(item => item.Fit is not (TechniqueFit.NoArchers or TechniqueFit.NoCavalry
-            or TechniqueFit.RestrictedCavalry or TechniqueFit.PoorVisibility or TechniqueFit.GeneralUse))
+            or TechniqueFit.RestrictedCavalry or TechniqueFit.WeatherDampenedCharge or TechniqueFit.PoorVisibility or TechniqueFit.GeneralUse))
             .OrderByDescending(item => item.Score).Select(item => item.Fit).FirstOrDefault();
         int cultureScore = standard.Sum(item => item.Score);
         int best = cultureScore;
@@ -74,21 +82,20 @@ public static partial class CampaignBattles
                 choice = new BattleTechniqueChoice(army.Id, true, path);
             }
         }
-        return new TechniqueBriefing(culture, cultureFit, signatures, context.Weather, choice);
+        return new TechniqueBriefing(culture, cultureFit, signatures, context.Weather, choice, context.Enemy);
     }
 
-    private readonly record struct FormationMix(int Ranged, int Mounted);
     private readonly record struct TechniqueContext(Terrain Terrain, BattleWeather Weather, bool Siege, bool Defending,
-        int Morale, FormationMix Ally, FormationMix Enemy);
+        int Morale, DeploymentForce Ally, DeploymentForce Enemy);
 
-    private static FormationMix FormationMixOf(CampaignWorld world, Army army, Assault? assault)
+    internal static DeploymentForce DeploymentForceOf(CampaignWorld world, Army army, Assault? assault)
     {
-        IEnumerable<(ContentId Unit, int Count)> blocks = army.Squads.Select(squad => (squad.Unit, squad.Count));
-        if (assault?.Defender == army.Id && assault.Manor is int manorId && world.ManorById(manorId) is { } manor)
-            blocks = blocks.Concat(world.GarrisonBlocks(manor, army.Culture));
+        List<(ContentId Unit, int Count)> blocks = Blocks(army);
+        IReadOnlyList<(ContentId Unit, int Count)> garrison = AssaultGarrison(world, assault, army);
+        blocks.AddRange(garrison);
         int total = 0;
         int ranged = 0;
-        int mounted = 0;
+        int charging = 0;
         foreach (var (id, count) in blocks)
         {
             if (count <= 0)
@@ -98,35 +105,43 @@ public static partial class CampaignBattles
             if (unit.Stats.IsRanged)
                 ranged += count;
             if (unit.Stats.Charge > 0)
-                mounted += count;
+                charging += count;
         }
-        return total == 0 ? default : new FormationMix(ranged * 100 / total, mounted * 100 / total);
+        return new DeploymentForce(blocks, total, ranged, charging, garrison.Sum(block => block.Count));
     }
 
     private static (int Score, TechniqueFit Fit) AssessTechnique(GeneralSkill skill, TechniqueContext context)
     {
         bool brokenGround = context.Terrain is Terrain.Forest or Terrain.Jungle or Terrain.Mountain or Terrain.River or Terrain.Coast;
-        int archers = context.Enemy.Ranged;
-        int cavalry = context.Enemy.Mounted;
+        int archers = context.Enemy.RangedPercent;
+        int cavalry = context.Enemy.ChargingPercent;
+        int alliedArchers = context.Ally.RangedPercent;
         bool inAssault = context.Siege && !context.Defending;
         bool poorVisibility = context.Weather is BattleWeather.Fog or BattleWeather.Rain;
+        int chargeDivisor = WeatherRules.ChargeDivisor(context.Weather);
+        bool chargeRestricted = context.Siege || brokenGround;
+        bool defendArchers = cavalry >= 20 && alliedArchers >= 30 && !chargeRestricted && chargeDivisor == 1;
         var (weight, fit) = skill.Kind switch
         {
             GeneralSkillKind.Bind => (12 + Math.Max(0, 62 - context.Morale) + (context.Defending ? 8 : 0),
                 context.Morale < 62 ? TechniqueFit.RallyShakenTroops : TechniqueFit.GeneralUse),
-            GeneralSkillKind.Fervour => (18 + (100 - context.Ally.Ranged) / 7 + (inAssault ? 5 : 0),
+            GeneralSkillKind.Fervour => (18 + (100 - alliedArchers) / 7 + (inAssault ? 5 : 0),
                 inAssault ? TechniqueFit.FollowThroughBreach : TechniqueFit.GeneralUse),
             GeneralSkillKind.Terror => (23 + (context.Siege && context.Defending ? 7 : 0), TechniqueFit.GeneralUse),
             GeneralSkillKind.Sweep => (26 + (brokenGround || context.Siege ? 12 : 0) - archers / 6,
                 brokenGround || context.Siege ? TechniqueFit.CrowdedGround : TechniqueFit.GeneralUse),
-            GeneralSkillKind.Fog => (archers == 0 ? -18 : 9 + archers * 2 / 3 + (context.Siege ? 9 : 0) - (poorVisibility ? 5 : 0),
-                archers == 0 ? TechniqueFit.NoArchers : poorVisibility ? TechniqueFit.PoorVisibility : TechniqueFit.ExposedArchers),
+            GeneralSkillKind.Fog => (context.Enemy.Ranged == 0 ? -18 : 9 + archers * 2 / 3 + (context.Siege ? 9 : 0) - (poorVisibility ? 5 : 0),
+                context.Enemy.Ranged == 0 ? TechniqueFit.NoArchers : poorVisibility ? TechniqueFit.PoorVisibility : TechniqueFit.ExposedArchers),
             GeneralSkillKind.Bulwark => (20 + archers / 3 + (context.Siege ? 18 : 0),
                 context.Siege ? TechniqueFit.ProtectSiegeLine : TechniqueFit.GeneralUse),
-            GeneralSkillKind.FieldAid => (23 + (100 - context.Ally.Ranged) / 6 + (context.Defending ? 10 : 0),
+            GeneralSkillKind.FieldAid => (23 + (100 - alliedArchers) / 6 + (context.Defending ? 10 : 0),
                 context.Defending ? TechniqueFit.TreatDefenders : TechniqueFit.GeneralUse),
-            GeneralSkillKind.BreakCharge => (cavalry == 0 ? -20 : 6 + cavalry * 4 / 5 - (context.Siege ? 31 : brokenGround ? 19 : 0),
-                cavalry == 0 ? TechniqueFit.NoCavalry : context.Siege || brokenGround ? TechniqueFit.RestrictedCavalry : TechniqueFit.OpenGroundCavalry),
+            GeneralSkillKind.BreakCharge => (
+                context.Enemy.Charging == 0 ? -20 : 6 + cavalry * 4 / (5 * chargeDivisor)
+                    + (defendArchers ? alliedArchers / 6 : 0) - (context.Siege ? 31 : brokenGround ? 19 : 0),
+                context.Enemy.Charging == 0 ? TechniqueFit.NoCavalry : chargeRestricted ? TechniqueFit.RestrictedCavalry
+                    : chargeDivisor > 1 ? TechniqueFit.WeatherDampenedCharge
+                    : defendArchers ? TechniqueFit.ProtectArchersFromCharge : TechniqueFit.OpenGroundCavalry),
             _ => (0, TechniqueFit.GeneralUse),
         };
         return (weight + skill.Rank * 3 + skill.Radius.FloorToInt() / 2 - skill.Stamina / 9 - skill.Cooldown / 12, fit);

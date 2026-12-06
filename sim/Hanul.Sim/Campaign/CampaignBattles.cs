@@ -335,6 +335,10 @@ public static partial class CampaignBattles
         return (kit with { Towers = Math.Max(0, kit.Towers - limited) }, reason);
     }
 
+    private static IReadOnlyList<(ContentId Unit, int Count)> AssaultGarrison(CampaignWorld world, Assault? assault, Army army) =>
+        assault?.Defender == army.Id && assault.Manor is int manorId && world.ManorById(manorId) is { } manor
+            ? world.GarrisonBlocks(manor, army.Culture) : [];
+
     private static BattleSetup AssaultSetup(
         CampaignWorld world,
         PendingBattle battle,
@@ -347,11 +351,7 @@ public static partial class CampaignBattles
         int divisor = 1,
         BattleTechniqueChoice? technique = null)
     {
-        if (assault.Manor is int manorId && world.ManorById(manorId) is Manor manor)
-        {
-            // The assault on a manor whose ring is closed is fought at its walls, its garrison beside the army.
-            holders.AddRange(world.GarrisonBlocks(manor, right.Culture));
-        }
+        holders.AddRange(AssaultGarrison(world, assault, right));
 
         return BattleSetup.ManorSiege(
             world.Content,
