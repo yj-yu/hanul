@@ -1017,7 +1017,9 @@ public sealed partial class CampaignWorld
         hero.TravelTo = home;
         hero.ArriveTick = Tick + back;
         _roadDepartures[hero.Id] = new RoadLeg(away, home, Tick, back, -1, CliffPath: cliff) { RetreatLeadTicks = lead };
-        AddJournal(ExplorerFor(hero), JournalKind.BanditReport, home, value: way);
+        Explorer explorer = ExplorerFor(hero);
+        See(explorer, away, RegionKnowledge.Known);
+        AddJournal(explorer, JournalKind.BanditRetreat, home, site: Tick, value: way);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.TurnedBackFromBandits, home, -1, -1, -1, hero.Id,
             Value: way, Amount: back));
     }

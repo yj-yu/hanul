@@ -168,6 +168,18 @@ public partial class CampaignScene
 
         AddFamilyVisitReminder(run, hero);
         AddHouseTruceReminder(run, hero);
+        if (World.RecentBanditRetreat(hero) is { } retreat && ExplorePanel.ChartedBanditReport(run, retreat) is { } blockedWay
+            && ExplorePanel.BanditReportDestination(run, blockedWay) is >= 0 and var blockedDestination)
+        {
+            int destination = _peoplePanel?.PinnedRoad(run, hero, hero.Region) is { Leg: >= 0 } plan
+                && plan.Stops[plan.Leg] == blockedDestination ? plan.Stops[^1] : blockedDestination;
+            string text = Loc.F("산적을 피해 돌아온 길, {0}까지 경로 비교", run.RegionName(destination));
+            _nextUp.Add(new NextUpItem(group, "map", text, () =>
+            {
+                if (_run == run && run.Hero == hero && run.AwaitingBattle is null && World.RecentBanditRetreat(hero) == retreat)
+                    ShowBanditReport(retreat, compare: true);
+            }, Identity: $"bandit-retreat:{hero.Id}:{retreat.Site}"));
+        }
         if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.RumourVisitHere() is { } rumour)
         {
             var lead = CampaignWorld.RumourSourceLead(rumour);

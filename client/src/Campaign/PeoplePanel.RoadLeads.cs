@@ -122,6 +122,24 @@ public partial class PeoplePanel
             : !sailingOnly && HasSeasonalDeparture(run, hero, region) || RoadRoutes(run.World, hero, region, sailingOnly).Count > 0;
     }
 
+    internal bool OpenPinnedRoadAfterRetreat(CampaignRun run, Character hero, int blockedStop)
+    {
+        if (_pinnedRoad is not { } pin
+            || PinnedRoad(run, hero, hero.Region) is not { Leg: >= 0 } route || route.Stops[route.Leg] != blockedStop)
+            return false;
+
+        StopRoadAdvice();
+        _page = RoadPage;
+        Open(run, prepare: () =>
+        {
+            ClearMapRoadDestination();
+            _comparingPinnedStops = pin.Stops;
+            _filter!.Text = string.Empty;
+        });
+        _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
+        return true;
+    }
+
     private void BuildRoadLeads(CampaignRun run, int here)
     {
         _summary!.Text = run.RegionName(here);
@@ -511,6 +529,15 @@ public partial class PeoplePanel
             return;
         }
 
+        if (!sailingOnly && !replacingPath && run.World.RecentBanditRetreat(hero) is { } retreat
+            && run.World.Ways[retreat.Value].Other(hero.Region) == destination && routes.Count > 0)
+        {
+            if (routes[0].Regions[0] != destination)
+                Add(Loc.T("가장 빠른 길도 방금 마주친 소굴은 지나지 않는다."), UiPalette.Jade, wrap: true, entry: entry);
+            else if (!routes.Any(route => route.Kind == RoadItineraryKind.BanditDetour))
+                Add(Loc.T("지금 아는 길로는 이 소굴을 우회할 수 없다."), UiPalette.GoldHi, wrap: true, entry: entry);
+        }
+
         ActivityDef? trainingLesson = TrainingRoadLesson(run, trainingActivity);
         var comparison = new HBoxContainer();
         comparison.AddThemeConstantOverride("separation", 5);
@@ -529,6 +556,7 @@ public partial class PeoplePanel
                 RoadItineraryKind.Sailing => Loc.T("나루에서 확인한 해로"),
                 RoadItineraryKind.LowestToll => Loc.T("통행료가 가장 적은 길"),
                 RoadItineraryKind.FewerBanditReports => Loc.T("산적 제보가 적은 길"),
+                RoadItineraryKind.BanditDetour => Loc.T("마주친 소굴을 피하는 길"),
                 _ => Loc.T("다른 길"),
             };
             string stops = string.Join(" → ", route.Regions.Select((stop, index) =>
@@ -939,7 +967,10 @@ public partial class PeoplePanel
 
         var shownFamilyVisit = _builtPinnedFamilyVisit;
         bool familyAway = shownFamilyVisit is { } shown && shown.Town != shown.Visit.Region;
-        if (interrupted && !familyAway && !waiting && !ready && hero.TravelTo < 0
+        bool metBandits = world.RecentBanditRetreat(hero) is { } retreat && world.Ways[retreat.Value].Other(here) == next;
+        if (metBandits)
+            Add(Loc.F("{0} 방면에서 산적이 길을 막았다.", run.RegionName(next)), UiPalette.Vermilion, wrap: true, entry: entry);
+        if ((interrupted || metBandits) && !familyAway && !waiting && !ready && hero.TravelTo < 0
             && _mapRoadDestination < 0 && _mapRoadVisitPerson < 0)
         {
             AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg, lead, waitedTicks);

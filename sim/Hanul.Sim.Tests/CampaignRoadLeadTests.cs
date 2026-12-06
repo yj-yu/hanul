@@ -99,6 +99,37 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void ARecentRetreatComparesAgainstADetourThatAvoidsTheExactCamp()
+    {
+        var (world, hero, explorer) = Start();
+        int home = hero.Region;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int road = world.LinksOf(home).First(next => world.WayBetween(home, next) >= 0
+            && world.RoadItineraries(hero, next) is [var direct, ..] and { Count: > 1 } && direct.Regions.Count == 1);
+        int way = world.WayBetween(home, road);
+        var retreat = new JournalEntry(world.Day, JournalKind.BanditRetreat, home, world.Tick, way);
+        explorer.AppendJournal(retreat);
+
+        Assert.Equal(retreat, world.RecentBanditRetreat(hero));
+        IReadOnlyList<RoadItinerary> options = world.RoadItineraries(hero, road);
+        Assert.Equal(RoadItineraryKind.Fastest, options[0].Kind);
+        Assert.Equal(1, options[0].ReportedLegs);
+        RoadItinerary detour = Assert.Single(options, option => option.Kind == RoadItineraryKind.BanditDetour);
+        Assert.NotEqual(road, detour.Regions[0]);
+        Assert.Equal(road, detour.Regions[^1]);
+        Assert.Equal(0, detour.ReportedLegs);
+        Assert.True(detour.TravelTicks > options[0].TravelTicks);
+
+        Array.Clear(explorer.Regions);
+        explorer.Regions[home] = RegionKnowledge.Visited;
+        explorer.Regions[road] = RegionKnowledge.Known;
+        Assert.Equal(new[] { road }, Assert.Single(world.RoadItineraries(hero, road)).Regions);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditCampCleared, home, -1, way));
+        Assert.Null(world.RecentBanditRetreat(hero));
+        Assert.Equal(0, Assert.Single(world.RoadItineraries(hero, road)).ReportedLegs);
+    }
+
+    [Fact]
     public void JournalReachabilityMatchesTheFastestKnownRoute()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();

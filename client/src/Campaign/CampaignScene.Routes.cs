@@ -316,7 +316,7 @@ public partial class CampaignScene
                 Color color = new(alternate.Kind switch
                 {
                     RoadItineraryKind.LowestToll => UiPalette.Sky,
-                    RoadItineraryKind.FewerBanditReports => UiPalette.Jade,
+                    RoadItineraryKind.FewerBanditReports or RoadItineraryKind.BanditDetour => UiPalette.Jade,
                     _ => UiPalette.Plum,
                 }, 0.55f);
                 foreach (int next in alternate.Regions)

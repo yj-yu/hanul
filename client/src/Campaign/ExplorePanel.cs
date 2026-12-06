@@ -569,7 +569,7 @@ public partial class ExplorePanel : Control
                 _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
             return;
         }
-        if (entry.Kind == JournalKind.BanditReport)
+        if (entry.IsBanditReport)
         {
             BuildBanditReport(entry, cleared.Contains(entry.Value));
             return;

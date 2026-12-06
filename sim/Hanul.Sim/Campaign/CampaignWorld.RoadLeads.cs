@@ -8,7 +8,7 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
-public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing }
+public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour }
 public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter, int Silver, int? TravelTicks,
     RoadCampForecast? NextLegCamp);
 
@@ -24,6 +24,7 @@ public sealed partial class CampaignWorld
 {
     public const int RoadLeadLimit = 6;
     public const int RoadReportRecentDays = 12;
+    private const int BanditRetreatFollowUpDays = 2;
 
     /// <summary>Estimate one known leg at its projected departure; a seasonal link must remain open through the crossing.</summary>
     public int? EstimateRoadLegTicks(Character hero, int from, int to, int departure)
@@ -296,14 +297,21 @@ public sealed partial class CampaignWorld
         }
 
         var routes = new List<RoadItinerary>(3) { fastest };
+        if (RecentBanditRetreat(hero) is { } retreat && _ways[retreat.Value].Other(here) == fastest.Regions[0]
+            && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.BanditDetour, fastest.Regions[0]) is { } detour)
+        {
+            routes.Add(detour);
+        }
+
         RoadItinerary? cheapest = BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.LowestToll);
-        if (cheapest is { } lower && lower.GateToll < fastest.GateToll)
+        if (cheapest is { } lower && lower.GateToll < fastest.GateToll
+            && !routes.Any(route => route.Regions.SequenceEqual(lower.Regions)))
         {
             routes.Add(lower);
         }
 
         bool showAlternate = routes.Count == 1 || routes[1].Regions[0] == fastest.Regions[0];
-        if (fastest.ReportedLegs > 0
+        if (routes.Count < 3 && fastest.ReportedLegs > 0
             && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.FewerBanditReports) is { } cautious
             && cautious.ReportedLegs < fastest.ReportedLegs && !routes.Any(route => route.Regions.SequenceEqual(cautious.Regions)))
         {
@@ -317,6 +325,32 @@ public sealed partial class CampaignWorld
             routes.Add(alternate);
         }
         return routes;
+    }
+
+    /// <summary>A recent return from a blocked road that the traveller can still reconsider from the same stop.</summary>
+    public JournalEntry? RecentBanditRetreat(Character hero)
+    {
+        if (hero.TravelTo >= 0 || !IsHero(hero.Id) || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        for (int i = explorer.Journal.Count - 1; i >= 0; i--)
+        {
+            JournalEntry entry = explorer.Journal[i];
+            if (Day - entry.Day >= BanditRetreatFollowUpDays)
+                break;
+            if (entry.Kind != JournalKind.BanditRetreat || entry.Region != hero.Region
+                || (uint)entry.Value >= (uint)_ways.Count)
+                continue;
+
+            if (RecentRoadLegs(hero.Id).Any(leg => leg.Departure > entry.Site)
+                || explorer.Journal.Skip(i + 1).Any(newer => newer.Kind == JournalKind.BanditCampCleared && newer.Value == entry.Value))
+                return null;
+
+            Way way = _ways[entry.Value];
+            return way.A == hero.Region || way.B == hero.Region ? entry : null;
+        }
+
+        return null;
     }
 
     /// <summary>Seaward departures from this port, using only charted water and charted landfalls.</summary>
@@ -364,7 +398,7 @@ public sealed partial class CampaignWorld
         for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
             JournalEntry entry = explorer.Journal[i];
-            if (entry.Kind is JournalKind.BanditReport or JournalKind.BanditCampCleared
+            if ((entry.IsBanditReport || entry.Kind == JournalKind.BanditCampCleared)
                 && entry.Day >= 0 && Day - entry.Day is >= 0 and <= RoadReportRecentDays
                 && (uint)entry.Value < (uint)_ways.Count
                 && (!latest.TryGetValue(entry.Value, out JournalEntry newer) || entry.Day > newer.Day))
@@ -374,14 +408,14 @@ public sealed partial class CampaignWorld
         }
 
         // Firsthand clearance supersedes older reports along the same road.
-        return latest.Where(item => item.Value.Kind == JournalKind.BanditReport)
+        return latest.Where(item => item.Value.IsBanditReport)
             .ToDictionary(item => item.Key, item => item.Value.Day);
     }
 
     private RoadItinerary? BuildRoadItinerary(Character hero, int from, int destination, Explorer explorer,
         IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind, int excludedFirst = -1)
     {
-        bool compareWarnings = kind == RoadItineraryKind.FewerBanditReports;
+        bool compareWarnings = kind is RoadItineraryKind.FewerBanditReports or RoadItineraryKind.BanditDetour;
         bool compareTolls = kind is RoadItineraryKind.LowestToll or RoadItineraryKind.Alternate;
         (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, from, explorer, excludedFirst, compareTolls,
             compareWarnings ? reports : null);
