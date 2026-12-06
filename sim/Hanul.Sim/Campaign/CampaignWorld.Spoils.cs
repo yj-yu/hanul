@@ -162,12 +162,15 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Buy up to two days of rations at a safe market, leaving its ordinary grain demand untouched.</summary>
-    public SpoilsRationOffer? SpoilsRationsOf(Character hero, Army army)
+    public SpoilsRationOffer? SpoilsRationsOf(Character hero, Army army) =>
+        IsHero(hero.Id) && army.Faction >= 0 ? SpoilsRationsFor(hero, army) : null;
+
+    private SpoilsRationOffer? SpoilsRationsFor(Character commander, Army army)
     {
         const int punPerSilverTimesGrainScale = 100_000;
-        if (!IsHero(hero.Id) || !hero.IsAlive || hero.Post is CharacterPost.Prisoner or CharacterPost.Child
-            || army.General != hero.Id || army.Outlaw
-            || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Faction: >= 0, Pursuing: < 0 }
+        if (!commander.IsAlive || commander.Post is CharacterPost.Prisoner or CharacterPost.Child
+            || army.General != commander.Id || army.Outlaw
+            || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Pursuing: < 0 }
             || army.Food >= Fix64.Two || IsSea(army.Node) || _cityRules is null
             || SpoilsOf(army.Id) is not { Silver: > 0 } pool)
         {
@@ -175,13 +178,14 @@ public sealed partial class CampaignWorld
         }
 
         int owner = _regions[army.Node].Owner;
-        City? market = owner >= 0 && !Hostile(army.Faction, owner) && CityAt(army.Node) is { Peril: < 2 } local
+        City? market = owner >= 0 && !HostileToLand(army, owner) && CityAt(army.Node) is { Peril: < 2 } local
             ? local : SupplyDepotAt(army, army.Node);
         if (market is null || HostileArmyAt(market.Region, army) || MarketFoodAt(market.Region).InCrisis)
             return null;
 
         long dailyGrain = (long)army.Strength * SoldierGrain;
-        long needed = (long)(((Int128)(Fix64.Two - army.Food).Raw * dailyGrain) / Fix64.One.Raw);
+        Fix64 room = Fix64.Two - army.Food;
+        long needed = (long)(((Int128)room.Raw * dailyGrain + Fix64.OneRaw - 1) / Fix64.OneRaw);
         SpoilsRationOffer? best = null;
         foreach (int commodity in _cityRules.KindMembers[(int)CommodityKind.Staple])
         {
@@ -191,7 +195,7 @@ public sealed partial class CampaignWorld
             if (grain <= 0)
                 continue;
 
-            Fix64 rations = Fix64.FromFraction(grain, dailyGrain);
+            Fix64 rations = Fix64.Min(room, Fix64.FromFraction(grain, dailyGrain));
             if (rations < Fix64.FromFraction(1, 100))
                 continue;
 
@@ -212,6 +216,11 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        ApplySpoilsRations(hero, army, offer);
+    }
+
+    private void ApplySpoilsRations(Character commander, Army army, SpoilsRationOffer offer)
+    {
         int index = _spoils.FindIndex(pool => pool.Army == army.Id);
         if (offer.Silver == offer.SpoilsBefore)
             _spoils.RemoveAt(index);
@@ -224,7 +233,7 @@ public sealed partial class CampaignWorld
         army.Food += offer.Rations;
         _cityDirty = true;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyRationsBoughtWithSpoils, offer.Market, army.Id, -1,
-            army.Faction, hero.Id, Amount: offer.Silver));
+            army.Faction, commander.Id, Amount: offer.Silver));
     }
 
     private void ShareSpoilsCommanded(ShareSpoilsCommand command)

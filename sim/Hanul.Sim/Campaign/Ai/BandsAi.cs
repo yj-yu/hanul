@@ -130,6 +130,15 @@ public sealed class BandsAi
             return;
         }
 
+        if (threat == 0 && world.CanSettleNpcSpoils(band))
+        {
+            commands.Add(new SettleNpcSpoilsCommand
+            {
+                Tick = world.Tick, PlayerId = playerId, Sequence = _sequence++, ArmyId = band.Id,
+            });
+            return;
+        }
+
         if (band.Employer >= 0 && band.Food < Fix64.FromInt(2))
         {
             int market = Nearest(world, band, r => r != here && world.Regions[r].Owner == band.Employer && world.Regions[r].Food > 0);

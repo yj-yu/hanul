@@ -6137,7 +6137,7 @@ H 도장 수련 보기,H view the training hall
 "전리품으로 군량을 살 조건이 달라졌습니다.","The terms for buying rations with spoils have changed."
 "전리품으로 군량을 사도록 지시했습니다.","Ordered rations paid for with spoils."
 "군량 {0:0.##}일분 구입, 남은 전리품 은 {1}","Bought {0:0.##} days of rations, {1} silver in spoils left"
-"{0} {1} 장터에서 전리품 은 {2}로 군량을 샀다.","{0} The army spent {2} silver from spoils on rations at the market in {1}."
+"{0} {1} {2} 장터에서 전리품 은 {3}로 군량을 샀다.","{0} {1} spent {3} silver from the spoils on rations at the market in {2}."
 "군량 {0:0.##}일분 구입 (전리품 은 {1})","Buy {0:0.##} days of rations ({1} silver from spoils)"
 "{0} 장터에서 구입, 남은 전리품 은 {1}","Buy from {0}, leaving {1} silver in spoils"
 "전리품을 나눌 조건이 달라졌습니다.","The terms for sharing the spoils have changed."

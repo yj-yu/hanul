@@ -100,6 +100,15 @@ public sealed partial class CampaignAi
                 continue;
             }
 
+            if (threat == 0 && world.CanSettleNpcSpoils(army))
+            {
+                commands.Add(new SettleNpcSpoilsCommand
+                {
+                    Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = army.Id,
+                });
+                continue;
+            }
+
             bool home = world.Regions[army.Node].Owner == Faction;
             bool hungry = army.Food < Fix64.FromInt(MinFoodDaysToAdvance) || army.Strength < CampaignWorld.MinCaptureStrength;
             if (threat == 0 && home && ShouldRecover(world, army))
