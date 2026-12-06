@@ -52,7 +52,7 @@ public sealed class ActionMenuTests
             }
         }
 
-        string[] verbs = { "dine", "lodge", "pack", "buy_home", "sleep", "gamble", "hire_companion", "show_market_home_road", "discuss_house_tie", "request_house_aid", "swear_kinship", "name_successor", "drill", "retire", "retire_with_relief", "take_disciple", "teach", "propose", "search_region", "hire_guide", "browse_books", "sell_local_craft", "share_road_food", "travel" };
+        string[] verbs = { "dine", "lodge", "pack", "buy_home", "sleep", "gamble", "hire_companion", "show_market_home_road", "discuss_house_tie", "request_house_aid", "swear_kinship", "name_successor", "drill", "retire", "retire_with_relief", "take_disciple", "teach", "propose", "search_region", "hire_guide", "browse_books", "sell_local_craft", "share_road_food", "accept_homecoming_good_word", "take_homecoming_provisions", "travel" };
         foreach (BuiltinActionDef def in Actions.Value.Actions)
         {
             Assert.True((def.Verb is null) != (def.Hotkey is null), $"{def.Id} needs exactly one of verb and hotkey");
