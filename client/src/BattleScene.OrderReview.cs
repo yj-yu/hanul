@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Shared.Command;
 using Hanul.Sim.Battle;
@@ -20,6 +21,7 @@ public partial class BattleScene
     private Button? _orderReviewToggle;
     private Button? _orderReviewCancel;
     private Button? _routeDetailToggle;
+    private Button? _nextWaypointButton;
     private const int CompactRouteLimit = 6;
     private int _selectedRouteCount;
     private bool _showDetailedRoutes;
@@ -47,15 +49,11 @@ public partial class BattleScene
         toolbar.AddThemeConstantOverride("separation", 5);
         _orderReview.AddChild(toolbar);
 
-        _orderReviewToggle = HotkeyButtons.Make(string.Empty);
+        _orderReviewToggle = HotkeyButtons.Make(string.Empty, keyCaption: Hotkeys.Caption("battle.orders"));
         _orderReviewToggle.Name = "BattleOrderReviewCaption";
         _orderReviewToggle.ToggleMode = true;
-        _orderReviewToggle.TooltipText = Loc.T("부대별 대기 명령 보기");
-        _orderReviewToggle.Pressed += () =>
-        {
-            _orderReviewExpanded = !_orderReviewExpanded;
-            UpdateOrderBar();
-        };
+        _orderReviewToggle.TooltipText = Loc.T("부대별 대기 명령 보기") + $"  [{Hotkeys.Caption("battle.orders")}]";
+        _orderReviewToggle.Pressed += ToggleOrderReview;
         toolbar.AddChild(_orderReviewToggle);
 
         Button cancel = HotkeyButtons.Make(Loc.T("대기 명령 취소"));
@@ -93,6 +91,13 @@ public partial class BattleScene
         scrollContent.AddChild(_orderReviewRows);
         _orderReviewDetails.AddChild(scrollContent);
         _orderReview.AddChild(_orderReviewDetails);
+
+        _nextWaypointButton = HotkeyButtons.Make(Loc.T("다음 경유지"), keyCaption: Hotkeys.Caption("battle.next_waypoint"));
+        _nextWaypointButton.Name = "BattleNextWaypoint";
+        _nextWaypointButton.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        _nextWaypointButton.TooltipText = Loc.T("선택한 부대의 다음 예약 경유지를 차례로 전장에서 봅니다.");
+        _nextWaypointButton.Pressed += CyclePendingMove;
+        _orderReview.AddChild(_nextWaypointButton);
         return plate;
     }
 
@@ -150,6 +155,7 @@ public partial class BattleScene
         _routeDetailToggle.SetPressedNoSignal(_showDetailedRoutes);
         _routeDetailToggle.Text = _showDetailedRoutes ? Loc.T("전체 경로") : Loc.T("경로 요약");
         _orderReviewDetails!.Visible = _orderReviewExpanded;
+        _nextWaypointButton!.Visible = _orderReviewExpanded && _pendingOrderRows.Any(row => row.NextMove.HasValue);
         if (_orderReviewExpanded && !_pendingOrderRows.SequenceEqual(_drawnPendingOrderRows))
         {
             RebuildPendingOrderRows();
@@ -195,6 +201,39 @@ public partial class BattleScene
         return first is { } kind ? new PendingOrderRow(squad, count, kind, second, third, nextMove) : null;
     }
 
+    private void ToggleOrderReview()
+    {
+        if (!_commandMode || !CanReviewSelectedOrders())
+            return;
+
+        UpdateOrderBar();
+        if (_pendingOrderRows.Count == 0)
+            return;
+
+        _orderReviewExpanded = !_orderReviewExpanded;
+        UpdateOrderBar();
+    }
+
+    private void CyclePendingMove()
+    {
+        if (!_commandMode || !CanReviewSelectedOrders())
+            return;
+
+        UpdateOrderBar();
+        int count = _pendingOrderRows.Count;
+        int current = _viewedPendingMove is { } viewed ? _pendingOrderRows.FindIndex(row => row.NextMove == viewed) : -1;
+        for (int step = 1; step <= count; step++)
+        {
+            if (_pendingOrderRows[(current + step) % count].NextMove is not { } move)
+                continue;
+
+            LocatePendingMove(move, _queue);
+            if (_orderReviewExpanded && _orderReviewRows!.GetNodeOrNull<Control>($"QueuedSquad{move.Squad}") is { } row)
+                _orderReviewDetails!.EnsureControlVisible(row);
+            return;
+        }
+    }
+
     private bool CloseOrderReview()
     {
         if (!_orderReviewExpanded)
@@ -216,7 +255,7 @@ public partial class BattleScene
         OrderQueue shownQueue = _queue;
         foreach (PendingOrderRow pending in _pendingOrderRows)
         {
-            var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+            var row = new HBoxContainer { Name = $"QueuedSquad{pending.Squad}", MouseFilter = Control.MouseFilterEnum.Ignore };
             row.AddThemeConstantOverride("separation", 7);
             var description = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
             description.AddThemeConstantOverride("separation", 0);
@@ -264,7 +303,7 @@ public partial class BattleScene
 
     private void LocatePendingMove(PendingMove move, OrderQueue shownQueue)
     {
-        if (_queue != shownQueue || !_orderReviewExpanded || !CanReviewSelectedOrders()
+        if (_queue != shownQueue || !CanReviewSelectedOrders()
             || !OwnSelected().Any(squad => squad.Id == move.Squad && CanReviewOrders(squad))
             || ReadPendingOrder(move.Squad)?.NextMove != move)
         {

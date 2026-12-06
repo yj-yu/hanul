@@ -801,6 +801,14 @@ public partial class BattleScene : Node2D
                 ToggleBattleControls();
                 GetViewport().SetInputAsHandled();
                 return;
+            case "battle.orders":
+                ToggleOrderReview();
+                GetViewport().SetInputAsHandled();
+                return;
+            case "battle.next_waypoint":
+                CyclePendingMove();
+                GetViewport().SetInputAsHandled();
+                return;
             case "battle.command":
                 ToggleCommandMode();
                 break;
@@ -2773,6 +2781,7 @@ public partial class BattleScene : Node2D
         ResetCommand();
         _selectedSquads.Clear();
         Array.Clear(_battleGroups);
+        _lastRecalledBattleGroup = -1;
         CancelBattleGroupPick();
         _showDetailedRoutes = false;
         _camPlaced = false;
