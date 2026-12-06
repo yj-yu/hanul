@@ -169,6 +169,8 @@ public static class HotkeyTable
         new("battle.overview", HotkeyScope.Battle, "M", "전장 지도", OnBar: false),
         new("battle.camera_near", HotkeyScope.Battle, "Equal/KpAdd", "확대", OnBar: false),
         new("battle.camera_far", HotkeyScope.Battle, "Minus/KpSubtract", "축소", OnBar: false),
+        new("battle.orders", HotkeyScope.Battle, "F7", "예약 명령", OnBar: false),
+        new("battle.next_waypoint", HotkeyScope.Battle, "Shift+F7", "다음 경유지", OnBar: false),
         new("battle.camera_angle", HotkeyScope.Battle, "F8", "전장 시점", OnBar: false),
         new("battle.camera_reset", HotkeyScope.Battle, "Shift+F8", "시점 초기화", OnBar: false),
         new("battle.camera_left", HotkeyScope.Battle, "[", "왼쪽으로 회전", OnBar: false),

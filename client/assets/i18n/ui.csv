@@ -5267,7 +5267,9 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 양군이 각각 다섯 군단을 세 전열로 나누어 넓은 전장에서 맞붙는다.,The two armies deploy five corps each in three lines across a wide field.
 휠 버튼을 누르고 드래그하면 시점이 돌아갑니다. Shift를 함께 누르면 카메라가 이동합니다.,Hold the wheel button and drag to orbit. Hold Shift as well to pan.
 휠:확대와 축소|Shift+휠 드래그:카메라 이동,Wheel:Zoom|Shift+middle drag:Pan the camera
-휠 드래그:회전과 기울기|Ctrl+A:전군 선택|Ctrl+1~9:부대 지정,Middle drag:Orbit and tilt|Ctrl+A:Select army|Ctrl+1–9:Assign group
+Ctrl+A:전군 선택|Ctrl+1~9:부대 지정,Ctrl+A:Select all|Ctrl+1–9:Save group
+F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoint
+휠 드래그:회전과 기울기,Wheel drag:Orbit and tilt
 {0}번 부대 지정,Assigned group {0}
 카메라 시점,Camera view
 지면 시점,Ground
@@ -5682,10 +5684,13 @@ F8:전장 시점,F8:Camera angle
 남은 경로로 행군할 수 없습니다.,The remaining route is blocked.
 대기 명령 취소,Cancel queued orders
 부대별 대기 명령 보기,Show queued orders by squad
+예약 명령,Queued orders
+다음 경유지,Next waypoint
+선택한 부대의 다음 예약 경유지를 차례로 전장에서 봅니다.,Cycle through the selected squads' next queued waypoints.
 그룹 저장,Save group
 슬롯을 골라 현재 부대를 저장합니다. Ctrl+1~9로 바로 저장할 수 있습니다.,Choose a slot to save the selected squads. Ctrl+1–9 saves directly.
 슬롯 선택,Choose slot
-"그룹 {0}, {1}개 부대. 클릭하거나 숫자 키로 선택. 우클릭하거나 Ctrl과 함께 눌러 덮어씁니다.","Group {0}, {1} squads. Click or press the number to select. Right-click or use Ctrl+number to replace."
+"그룹 {0}, {1}개 부대. 클릭하거나 숫자 키로 선택. 두 번 누르면 그룹 위치 보기. 우클릭하거나 Ctrl과 함께 눌러 덮어씁니다.","Group {0}, {1} squads. Click or press the number to select. Double-press to focus. Right-click or use Ctrl+number to replace."
 빈 그룹 {0}. 부대를 고른 상태에서 클릭하거나 Ctrl과 함께 숫자 키를 눌러 저장합니다.,"Empty group {0}. With squads selected, click or press Ctrl+number to save."
 "우클릭 이동, Shift+우클릭 예약","Right-click to move, Shift+right-click to queue"
 경로 요약,Summary routes

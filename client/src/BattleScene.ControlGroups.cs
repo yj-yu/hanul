@@ -11,6 +11,9 @@ public partial class BattleScene
     private HBoxContainer? _battleGroupBar;
     private Button? _saveBattleGroup;
     private bool _pickingBattleGroup;
+    private int _lastRecalledBattleGroup = -1;
+    private ulong _lastBattleGroupRecallAt;
+    private const ulong BattleGroupFocusIntervalMs = 450;
 
     private Control BuildBattleGroupBar()
     {
@@ -102,7 +105,7 @@ public partial class BattleScene
             {
                 button.Text = label;
                 button.TooltipText = count > 0
-                    ? Loc.F("그룹 {0}, {1}개 부대. 클릭하거나 숫자 키로 선택. 우클릭하거나 Ctrl과 함께 눌러 덮어씁니다.", slot + 1, count)
+                    ? Loc.F("그룹 {0}, {1}개 부대. 클릭하거나 숫자 키로 선택. 두 번 누르면 그룹 위치 보기. 우클릭하거나 Ctrl과 함께 눌러 덮어씁니다.", slot + 1, count)
                     : Loc.F("빈 그룹 {0}. 부대를 고른 상태에서 클릭하거나 Ctrl과 함께 숫자 키를 눌러 저장합니다.", slot + 1);
             }
         }
@@ -124,6 +127,7 @@ public partial class BattleScene
         if (selected.Length > 0)
         {
             _battleGroups[slot] = selected;
+            _lastRecalledBattleGroup = -1;
             CancelBattleGroupPick();
             _lastOrder = Loc.F("{0}번 부대 지정", slot + 1);
         }
@@ -134,13 +138,35 @@ public partial class BattleScene
         if (_battleGroups[slot] is not { } group)
             return;
 
+        ulong now = Time.GetTicksMsec();
+        bool focus = !add && _lastRecalledBattleGroup == slot
+            && now - _lastBattleGroupRecallAt <= BattleGroupFocusIntervalMs
+            && _selectedSquads.SetEquals(group.Where(IsRecallableSquad));
+        _lastRecalledBattleGroup = add || focus ? -1 : slot;
+        _lastBattleGroupRecallAt = now;
         if (!add)
             _selectedSquads.Clear();
 
+        Vector2 centre = Vector2.Zero;
+        int count = 0;
         foreach (int id in group)
         {
-            if (IsRecallableSquad(id))
-                _selectedSquads.Add(id);
+            if (!IsRecallableSquad(id))
+                continue;
+
+            _selectedSquads.Add(id);
+            if (focus)
+            {
+                centre += SquadInspectionPoint(World.Squads[id]);
+                count++;
+            }
+        }
+
+        if (count > 0)
+        {
+            CancelChangedMoveTarget();
+            if (!MoveTargeting)
+                InspectBattlePoint(centre / count);
         }
         _lastOrder = SquadCountLabel(_selectedSquads.Count);
     }

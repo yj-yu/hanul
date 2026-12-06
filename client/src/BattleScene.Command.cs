@@ -450,9 +450,14 @@ public partial class BattleScene
         if (!_commanderWasDown || _groundLayer?.Relief is not null)
             rows.AddChild(Widgets.KeyHints(_commanderWasDown ? Loc.T("F8:전장 시점")
                 : _groundLayer?.Relief is null ? Loc.T("Home:장수 보기") : Loc.T("Home:장수 보기|F8:전장 시점")));
+        if (_commandMode)
+        {
+            rows.AddChild(Widgets.KeyHints(Loc.T("Ctrl+A:전군 선택|Ctrl+1~9:부대 지정")));
+            rows.AddChild(Widgets.KeyHints(Loc.T("F7:예약 명령|Shift+F7:다음 경유지")));
+        }
         if (_groundLayer?.Relief is not null)
         {
-            rows.AddChild(Widgets.KeyHints(Loc.T("휠 드래그:회전과 기울기|Ctrl+A:전군 선택|Ctrl+1~9:부대 지정")));
+            rows.AddChild(Widgets.KeyHints(Loc.T("휠 드래그:회전과 기울기")));
             rows.AddChild(Widgets.KeyHints(Loc.T("[ ]:회전|Shift+[ ]:기울기")));
         }
         float height = Mathf.Max(115f, rows.GetCombinedMinimumSize().Y + 35f);
