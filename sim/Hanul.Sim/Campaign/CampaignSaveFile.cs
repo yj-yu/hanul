@@ -35,7 +35,17 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null,
     IReadOnlyDictionary<int, int>? ChronicleLocations = null,
     IReadOnlyDictionary<int, IReadOnlyList<int>>? ChroniclePeople = null,
-    SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null);
+    SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null, SavedBattleTechnique? BattleTechnique = null);
+
+/// <summary>The technique selected for one pending campaign battle.</summary>
+public readonly record struct SavedBattleTechnique(int Battle, BattleTechniqueChoice Choice)
+{
+    internal bool FitsBattle(CampaignWorld world, int hero, PendingBattle battle) =>
+        Battle == battle.Id && (Choice.ArmyId == battle.ArmyA || Choice.ArmyId == battle.ArmyB)
+        && world.ArmyById(Choice.ArmyId) is { IsAlive: true } army && army.General == hero
+        && world.IsHero(hero) && world.CharacterById(hero) is { IsAlive: true } person
+        && world.GeneralTrainingOf(person) is { Learned: true, Replaces: not null };
+}
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
@@ -148,8 +158,8 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 /// </summary>
 public static class CampaignSaveFile
 {
-    /// <summary>The latest save envelope, which can retain a lesson planned in another town.</summary>
-    public const int Version = TrainingVisitVersion;
+    /// <summary>The latest campaign save envelope.</summary>
+    public const int Version = BattleTechniqueVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -164,6 +174,7 @@ public static class CampaignSaveFile
     private const int ChroniclePeopleVersion = 12;
     private const int FamilyVisitVersion = 13;
     private const int TrainingVisitVersion = 14;
+    private const int BattleTechniqueVersion = 15;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -182,7 +193,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.TrainingVisit is not null ? TrainingVisitVersion
+        int version = extras.BattleTechnique is not null ? BattleTechniqueVersion
+            : extras.TrainingVisit is not null ? TrainingVisitVersion
             : extras.FamilyVisit is not null ? FamilyVisitVersion
             : extras.ChroniclePeople is { Count: > 0 } ? ChroniclePeopleVersion
             : extras.ChronicleLocations is { Count: > 0 } ? ChronicleLocationsVersion
@@ -292,11 +304,21 @@ public static class CampaignSaveFile
             writer.WriteInt32(family.Region);
             writer.WriteInt32(family.Person);
         }
+        if (version >= BattleTechniqueVersion)
+        {
+            writer.WriteBool(extras.TrainingVisit.HasValue);
+        }
         if (extras.TrainingVisit is { } training)
         {
             writer.WriteInt32(training.Hero);
             writer.WriteInt32(training.Region);
             writer.WriteString(training.Activity.ToString());
+        }
+        if (extras.BattleTechnique is { } technique)
+        {
+            writer.WriteInt32(technique.Battle);
+            writer.WriteInt32(technique.Choice.ArmyId);
+            writer.WriteBool(technique.Choice.EquipSignature);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -351,6 +373,7 @@ public static class CampaignSaveFile
         IReadOnlyDictionary<int, IReadOnlyList<int>>? chroniclePeople = null;
         SavedFamilyVisit? familyVisit = null;
         SavedTrainingVisit? trainingVisit = null;
+        SavedBattleTechnique? battleTechnique = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -419,13 +442,18 @@ public static class CampaignSaveFile
             {
                 familyVisit = new SavedFamilyVisit(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
             }
-            if (header.Version >= TrainingVisitVersion)
+            if (header.Version == TrainingVisitVersion || header.Version >= BattleTechniqueVersion && reader.ReadBool())
             {
                 int hero = reader.ReadInt32();
                 int town = reader.ReadInt32();
                 if (!ContentId.TryParse(reader.ReadString(), out ContentId activity))
                     throw new InvalidDataException("The save has an invalid activity identifier.");
                 trainingVisit = new SavedTrainingVisit(hero, town, activity);
+            }
+            if (header.Version >= BattleTechniqueVersion)
+            {
+                int battle = reader.ReadInt32();
+                battleTechnique = new SavedBattleTechnique(battle, new BattleTechniqueChoice(reader.ReadInt32(), reader.ReadBool()));
             }
             world.Load(reader);
             if (battleResults is not null)
@@ -458,7 +486,10 @@ public static class CampaignSaveFile
             chronicleLocations, chroniclePeople,
             familyVisit is { } family && family.FitsJourney(world, header.HeroId, road) ? family : null,
             trainingVisit is { } training && content.TryGetActivity(training.Activity, out _)
-                && training.FitsJourney(world, header.HeroId, road) ? training : null), world, setup);
+                && training.FitsJourney(world, header.HeroId, road) ? training : null,
+            battleTechnique is { } technique && !battles.Contains(technique.Battle)
+                && battleResults?.Any(result => result.BattleId == technique.Battle) != true
+                && world.PendingBattles.Any(battle => technique.FitsBattle(world, header.HeroId, battle)) ? technique : null), world, setup);
     }
 
     private static void WriteChronicleLocations(SimWriter writer, IReadOnlyDictionary<int, int>? locations, int lines, int regions)
