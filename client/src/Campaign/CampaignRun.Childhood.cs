@@ -43,6 +43,30 @@ public sealed partial class CampaignRun
     internal bool BeforeChildhoodDeadline(Character child, int travelTicks) =>
         (long)World.Tick + travelTicks < (long)World.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay;
 
+    internal RoadLead? ChildhoodVisitLead(int person, int town, RoadLead? previous = null)
+    {
+        if (town < 0 || Hero is not { IsAlive: true } parent
+            || World.CharacterById(person) is not { IsAlive: true } child
+            || child.Father != parent.Id && child.Mother != parent.Id)
+            return null;
+
+        if (previous is { Kind: RoadLeadKind.ChildhoodLesson, Id: var recorded, DueDay: int due } lead && recorded == person)
+        {
+            // The original lesson keeps its deadline while the family moves. Another parent may have answered it in the meantime.
+            return World.ChildhoodOf(person).Any(episode => episode.Response == ChildhoodResponse.Unresolved
+                && ChildhoodDeadline(child, episode.Stage) == due) ? lead with { Region = town } : null;
+        }
+
+        int stage = World.ChildhoodStageOf(child);
+        return stage >= 0 && World.ChildhoodOf(person).Any(episode => episode.Stage == stage
+            && episode.Response == ChildhoodResponse.Unresolved)
+            ? new RoadLead(RoadLeadKind.ChildhoodLesson, person, town, null, -1, ChildhoodDeadline(child, stage))
+            : null;
+    }
+
+    private int ChildhoodDeadline(Character child, int stage) =>
+        World.ChildhoodStageEndDay(child, stage) - 1;
+
     public void TeachChildhood(int child, int stage, ChildhoodResponse response) =>
         _simulation.Submit(new ChildhoodLessonCommand
         {

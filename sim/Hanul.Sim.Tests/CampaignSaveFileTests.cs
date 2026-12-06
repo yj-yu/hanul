@@ -325,8 +325,10 @@ public sealed class CampaignSaveFileTests
         Assert.Null(arrived.Extras.RoadPlan);
     }
 
-    [Fact]
-    public void AFamilyVisitSurvivesTheJourneyAndArrivalWithoutChangingTheWorld()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFamilyVisitSurvivesTheJourneyAndArrivalWithoutChangingTheWorld(bool teachingVisit)
     {
         CampaignSaveHeader header = Header("core:scenario/border_war", seed: 107) with { PlayerFaction = -1 };
         CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
@@ -342,16 +344,21 @@ public sealed class CampaignSaveFileTests
         int origin = hero.Region;
         int destination = world.TravelLinksOf(origin).First(world.HasTown);
         Character relative = world.People.First(person => person.IsAlive && person.Id != hero.Id);
-        hero.Spouse = relative.Id;
+        if (teachingVisit)
+            relative.Father = hero.Id;
+        else
+            hero.Spouse = relative.Id;
         world.ExplorerOf(hero.Id)!.Regions[destination] = RegionKnowledge.Known;
         var visit = new SavedFamilyVisit(hero.Id, destination, relative.Id);
-        var route = new CampaignRoadPlan(hero.Id, origin, [destination], null);
+        RoadLead? lesson = teachingVisit ? new RoadLead(RoadLeadKind.ChildhoodLesson, relative.Id, destination, null, -1, 7) : null;
+        var route = new CampaignRoadPlan(hero.Id, origin, [destination], lesson);
         var extras = new CampaignSaveExtras([], [], RoadPlan: route, FamilyVisit: visit);
 
         byte[] file = CampaignSaveFile.Write(header, extras, world);
         var restored = CampaignSaveFile.Restore(Content.Value, file);
         Assert.Equal(13, restored.Header.Version);
         Assert.Equal(visit, restored.Extras.FamilyVisit);
+        Assert.Equal(lesson, Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan).Lead);
         Assert.Equal(Hash(world), Hash(restored.World));
         Assert.Equal(file, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
         Assert.Null(Restore(extras with { RoadPlan = null }));

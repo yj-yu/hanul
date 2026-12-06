@@ -47,7 +47,10 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>First day on which the current childhood stage's lessons will no longer be available.</summary>
-    public int ChildhoodStageEndDay(Character child) => ChildhoodStageOf(child) switch
+    public int ChildhoodStageEndDay(Character child) => ChildhoodStageEndDay(child, ChildhoodStageOf(child));
+
+    /// <summary>First day after a particular stage, even if the child has already grown past it.</summary>
+    public int ChildhoodStageEndDay(Character child, int stage) => stage switch
     {
         0 => child.BirthDay + SecondChildhoodAge * DaysPerYear,
         1 => child.BirthDay + Character.AdultAge * DaysPerYear,
