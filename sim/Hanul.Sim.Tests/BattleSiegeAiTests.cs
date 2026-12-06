@@ -1897,6 +1897,47 @@ public sealed class BattleSiegeAiTests
             && order.TargetSquadId == intruder.Id));
     }
 
+    [Theory]
+    [InlineData(false, false, false, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, false, true, false)]
+    public void AnInlandFlankCanDrawTheSecondReserveAfterItsCrossingCloses(
+        bool hidden, bool towerLost, bool alreadyGuarded, bool dispatch)
+    {
+        (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena(southStrength: alreadyGuarded ? 20 : 34);
+        BattleAi ai = Ready(world, 1);
+        north.State = SiegeEngineState.Docked;
+        north.Position = north.Dock;
+        Squad intruder = world.Squads[1];
+        intruder.Hidden = true;
+        List<SimCommand> first = ai.Think(world);
+        SquadOrderCommand primary = Assert.Single(first.OfType<SquadOrderCommand>(), order => order.SquadId == 3);
+        world.Advance(first);
+        world.Squads[3].Anchor = primary.TargetPosition;
+        world.Squads[3].Order = SquadOrderKind.Hold;
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+            world.Advance(Array.Empty<SimCommand>());
+
+        int row = south.Dock.Y.FloorToInt() + 8;
+        int inside = world.WallInsideX(row);
+        intruder.Anchor = FixVec2.FromInts(inside + 20, row);
+        intruder.Hidden = hidden;
+        world.Squads[4].Anchor = FixVec2.FromInts(inside + 15, row - 33);
+        if (towerLost)
+            south.Hp = 0;
+        if (alreadyGuarded)
+            world.Squads[5].Anchor = intruder.Anchor + FixVec2.FromInts(4, 0);
+
+        Assert.True(world.InsideWalls(intruder.Anchor));
+        SquadOrderCommand[] orders = ai.Think(world).OfType<SquadOrderCommand>().ToArray();
+        Assert.DoesNotContain(orders, order => order.SquadId == 3 && order.Order == SquadOrderKind.MoveTo
+            && order.TargetPosition.Y.FloorToInt() == row);
+        Assert.DoesNotContain(orders, order => order.SquadId == 2 && order.Order == SquadOrderKind.MoveTo);
+        Assert.Equal(dispatch, orders.Any(order => order.SquadId == 4
+            && order.Order == SquadOrderKind.MoveTo && order.TargetPosition.Y.FloorToInt() == row));
+    }
+
     private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0, bool withIntruder = false, int southStrength = 34)
     {
         var assault = new List<SquadSetup>

@@ -28,46 +28,18 @@ public sealed partial class BattleAi
         {
             if (_secondReserve is { } moving)
             {
-                if (moving.Post is { } station && Fix64.Abs(station.Y - post.Y) >= Fix64.FromInt(SeparateBreachRows)
-                    && NeededAtBreach(world, world.Squads[moving.SquadId], station.Y.FloorToInt()))
-                {
-                    _secondReserve = moving with { ClearSince = -1 };
-                }
-                else
-                {
-                    _secondReserve = moving with { Post = post, ClearSince = -1 };
-                }
+                if (TryMaintainSecondReserve(world, moving, post))
+                    return;
+            }
+            else if (ChooseSecondReserve(world, post) is { } reserve)
+            {
+                _secondReserve = new Reinforcement(reserve.Id, reserve.Anchor, post);
                 return;
             }
-
-            Squad[] ready = world.Squads.Where(s => s.Side == 1 && s.IsFighting && IsFootMelee(world, s)
-                && s.Morale >= ReadyMorale && s.Alive * 2 >= s.SoldierCount && world.InsideWalls(s.Anchor)).ToArray();
-            if (ready.Length >= MinimumReadyGarrison)
-            {
-                Squad? reserve = ready.Where(s => s.Id != _garrisonReserve && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
-                    && s.Anchor.X >= Fix64.FromInt(world.WallInsideX(s.Anchor.Y.FloorToInt())) + RearDistance
-                    && NearbySiegeEnemy(world, s, inside: true, reach: ImmediateDefenseRange) is null
-                    && !_siegeLanes.Any(lane => NeededAtBreach(world, s, lane.Row))
-                    && world.Squads.Any(guard => guard.Side == 1 && guard.Id != s.Id && guard.Id != _garrisonReserve
-                        && guard.IsFighting && IsFootMelee(world, guard)
-                        && FixVec2.DistanceSquared(guard.Anchor, world.GateCentre) <= Fix64.FromInt(15 * 15)))
-                    .Select(squad => (Squad: squad, Travel: ReserveMarchSeconds(world, squad, post)))
-                    .Where(candidate => candidate.Travel != Fix64.MaxValue)
-                    .OrderBy(candidate => candidate.Travel).ThenByDescending(candidate => candidate.Squad.Alive)
-                    .ThenBy(candidate => candidate.Squad.Id).Select(candidate => candidate.Squad).FirstOrDefault();
-                if (reserve is not null)
-                {
-                    _secondReserve = new Reinforcement(reserve.Id, reserve.Anchor, post);
-                }
-            }
-
-            return;
         }
 
         if (_secondReserve is not { } current)
-        {
             return;
-        }
 
         int clearSince = current.ClearSince < 0 ? world.Tick : current.ClearSince;
         if (world.Tick - clearSince < SimClock.BattleTicks(3))
@@ -82,6 +54,47 @@ public sealed partial class BattleAi
         {
             _secondReserve = current with { Post = null, ClearSince = clearSince };
         }
+    }
+
+    private bool TryMaintainSecondReserve(BattleWorld world, Reinforcement moving, FixVec2 post)
+    {
+        Squad assigned = world.Squads[moving.SquadId];
+        if (moving.Post is { } station
+            && (FixVec2.DistanceSquared(station, post) <= WingDriftSquared
+                || (Fix64.Abs(station.Y - post.Y) >= Fix64.FromInt(SeparateBreachRows)
+                    && (NeededAtBreach(world, assigned, station.Y.FloorToInt())
+                        || (FixVec2.DistanceSquared(station, assigned.Anchor) <= Fix64.FromInt(13 * 13)
+                            && InteriorShortfall(world, station) >= CallsForSupport)))))
+        {
+            _secondReserve = moving with { ClearSince = -1 };
+            return true;
+        }
+
+        if (ReserveMarchSeconds(world, assigned, post) == Fix64.MaxValue)
+            return false;
+
+        _secondReserve = moving with { Post = post, ClearSince = -1 };
+        return true;
+    }
+
+    private Squad? ChooseSecondReserve(BattleWorld world, FixVec2 post)
+    {
+        Squad[] ready = world.Squads.Where(s => s.Side == 1 && s.IsFighting && IsFootMelee(world, s)
+            && s.Morale >= ReadyMorale && s.Alive * 2 >= s.SoldierCount && world.InsideWalls(s.Anchor)).ToArray();
+        if (ready.Length < MinimumReadyGarrison)
+            return null;
+
+        return ready.Where(s => s.Id != _garrisonReserve && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
+                && s.Anchor.X >= Fix64.FromInt(world.WallInsideX(s.Anchor.Y.FloorToInt())) + RearDistance
+                && NearbySiegeEnemy(world, s, inside: true, reach: ImmediateDefenseRange) is null
+                && !_siegeLanes.Any(lane => NeededAtBreach(world, s, lane.Row))
+                && world.Squads.Any(guard => guard.Side == 1 && guard.Id != s.Id && guard.Id != _garrisonReserve
+                    && guard.IsFighting && IsFootMelee(world, guard)
+                    && FixVec2.DistanceSquared(guard.Anchor, world.GateCentre) <= Fix64.FromInt(15 * 15)))
+            .Select(squad => (Squad: squad, Travel: ReserveMarchSeconds(world, squad, post)))
+            .Where(candidate => candidate.Travel != Fix64.MaxValue)
+            .OrderBy(candidate => candidate.Travel).ThenByDescending(candidate => candidate.Squad.Alive)
+            .ThenBy(candidate => candidate.Squad.Id).Select(candidate => candidate.Squad).FirstOrDefault();
     }
 
     private Fix64 ReserveMarchSeconds(BattleWorld world, Squad squad, FixVec2 post)
@@ -146,8 +159,53 @@ public sealed partial class BattleAi
             }
         }
 
+        foreach (Squad intruder in world.Squads)
+        {
+            if (!VisibleIntruder(world, intruder))
+                continue;
+
+            int row = intruder.Anchor.Y.FloorToInt();
+            if (Math.Abs(row - _defenseRow) < SeparateBreachRows)
+                continue;
+
+            int shortage = InteriorShortfall(world, intruder.Anchor);
+            int insideX = world.WallInsideX(row);
+            if (shortage < CallsForSupport || insideX < 0)
+                continue;
+
+            // An enemy already inside is more urgent than the same shortfall outside a crossing.
+            int need = shortage + CallsForSupport;
+            int x = Math.Min(world.FieldSize - 2, Math.Clamp(intruder.Anchor.X.FloorToInt() + 4, insideX + 2, insideX + 19));
+            FixVec2 post = FixVec2.FromInts(x, row);
+            if (need > highest && world.InsideWalls(post) && world.GroundAt(post) != Ground.Cliff)
+            {
+                highest = need;
+                target = post;
+            }
+        }
+
         return target;
     }
+
+    private int InteriorShortfall(BattleWorld world, FixVec2 centre)
+    {
+        int attackers = 0, guards = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (FixVec2.DistanceSquared(squad.Anchor, centre) > Fix64.FromInt(13 * 13))
+                continue;
+
+            if (VisibleIntruder(world, squad))
+                attackers += squad.Alive;
+            else if (squad.Side == 1 && squad.IsFighting && squad.Id != _garrisonReserve
+                && squad.Id != _secondReserve?.SquadId)
+                guards += squad.Alive;
+        }
+        return attackers - guards;
+    }
+
+    private static bool VisibleIntruder(BattleWorld world, Squad squad) =>
+        squad.Side == 0 && squad.IsFighting && !squad.Hidden && world.InsideWalls(squad.Anchor);
 
     private SimCommand? SecondReserveOrder(Squad squad, Reinforcement reinforcement, int tick)
     {
