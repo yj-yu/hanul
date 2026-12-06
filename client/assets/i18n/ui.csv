@@ -5907,3 +5907,6 @@ X 수련 계획 취소,X cancel training plan
 복귀시키면 {0},Recalling: {0}
 {0} 수비가 {1}명 남는다. 적 {2}명.,{0} would have {1} defenders left against {2} attackers.
 {0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.,{0} would be left undefended with a siege engine threatening the wall.
+“우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”,“Your family sent silver when we were in need. We still remember.”
+예전에 받은 도움이 마음을 돌렸다.,Remembering the silver once sent in aid changed their mind.
+성사되면 4년 동안 서로 돕는다. 은혜를 갚은 일이 마음을 여는 데 보탬이 된다.,"If they agree, both houses pledge four years of aid. They remember the favor you repaid."

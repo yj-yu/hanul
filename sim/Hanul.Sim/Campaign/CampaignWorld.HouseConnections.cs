@@ -20,7 +20,7 @@ public enum HouseEcho : byte
 }
 
 public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild, int Silver = 0,
-    int CourtEvent = -1);
+    int CourtEvent = -1, bool RepaymentDecidedPact = false);
 
 public sealed partial class CampaignWorld
 {
@@ -232,12 +232,12 @@ public sealed partial class CampaignWorld
     }
 
     private void NoteHouseEcho(Character person, Character other, HouseConnection tie, HouseEcho echo, int region, int silver = 0,
-        int courtEvent = -1)
+        int courtEvent = -1, bool repaymentDecidedPact = false)
     {
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.HouseTieEchoed, region, -1, -1,
             person.Faction, person.Id, other.Id,
             HouseEcho: new HouseEchoDetails(echo, tie,
-                DescendedFromHouseWitness(person, tie) || DescendedFromHouseWitness(other, tie), silver, courtEvent)));
+                DescendedFromHouseWitness(person, tie) || DescendedFromHouseWitness(other, tie), silver, courtEvent, repaymentDecidedPact)));
     }
 
     private void HashHouseConnections(StateHasher hasher)

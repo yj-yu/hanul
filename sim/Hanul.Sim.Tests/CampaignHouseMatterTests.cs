@@ -68,6 +68,66 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, 30, -9, true)]
+    [InlineData(79UL, 0, -9, false)]
+    [InlineData(173UL, 30, -13, false)]
+    public void ReceivingHouseCanPassDownTheActualRepaymentAndRememberItAtAPact(ulong seed, int purse, int baseScore,
+        bool consent)
+    {
+        var (setup, world, hero, recipient) = LocalStory(seed, favor: true);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        PendingCourtEvent Ask(Character other)
+        {
+            Assert.NotNull(world.HouseMeetingWith(hero, other));
+            world.Advance([new DiscussHouseTieCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = other.Id,
+            }]);
+            return Assert.Single(world.PendingCourtEvents, pending => pending.Subject == hero.Id);
+        }
+
+        hero.Silver = purse;
+        PendingCourtEvent repayment = Ask(recipient);
+        Answer(world, repayment, CircuitPlayer(hero), CourtEffectKind.HouseRepayment);
+        Assert.Contains(world.Events, e => e.HouseEcho?.CourtEvent == repayment.Id
+            && e.HouseEcho?.Kind == (purse > 0 ? HouseEcho.Repayment : HouseEcho.AidDeferred));
+        Assert.Equal(purse > 0, world.RemembersHouseRepayment(recipient, hero));
+        Assert.False(world.RemembersHouseRepayment(hero, recipient));
+
+        Character spouse = world.People.First(person => person.IsAlive && person.Sex == Sex.Female
+            && person.Id != hero.Mother && person.House != hero.House && person.House != recipient.House);
+        Character heir = Child(world, recipient, spouse);
+        Character unrelated = world.People.First(person => person.IsAlive && person.Sex == Sex.Male
+            && person.Id != hero.Father && person.Id != recipient.Id && person.Id != heir.Id && person.Id != hero.Id
+            && person.Father != recipient.Id && person.Mother != recipient.Id);
+        unrelated.House = recipient.House;
+        int heroId = hero.Id, recipientId = recipient.Id, heirId = heir.Id, unrelatedId = unrelated.Id;
+        SetDay(world, world.Day + 2 * world.DaysPerYear);
+        Call(world, "HouseSettlementsYearly");
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        heir = world.CharacterById(heirId)!;
+        Assert.Equal(purse > 0, world.RemembersHouseRepayment(heir, hero));
+        Assert.False(world.RemembersHouseRepayment(world.CharacterById(unrelatedId)!, hero));
+
+        var tie = world.HouseConnectionOf(hero, heir)!.Value;
+        if (world.SoulOf(heir.Id) is { } soul)
+            soul.Facets[(int)Facet.Compassion] = 0;
+        heir.ChangeRelation(hero.Id, baseScore - tie.Regard * 2 - heir.RelationWith(hero.Id));
+        PendingCourtEvent pact = Ask(heir);
+        Answer(world, pact, CircuitPlayer(hero), CourtEffectKind.HousePact);
+        HouseEchoDetails response = Assert.Single(world.Events, e => e.HouseEcho?.CourtEvent == pact.Id).HouseEcho!.Value;
+        Assert.Equal(consent ? HouseEcho.Pact : HouseEcho.PactRefused, response.Kind);
+        Assert.Equal(consent, response.RepaymentDecidedPact);
+        Assert.Equal(consent, world.HousePactEndOf(hero, heir) > world.Day);
+
+        SetDay(world, world.Day + 12 * world.DaysPerYear);
+        Assert.False(world.RemembersHouseRepayment(world.CharacterById(recipientId)!, hero));
+        Call(world, "HouseSettlementsYearly");
+        Reload(world, setup);
+    }
+
+    [Theory]
     [InlineData(51UL, 15, 100, HouseEcho.Aid, 7)]
     [InlineData(79UL, 8, 100, HouseEcho.AidDeferred, 0)]
     [InlineData(173UL, 100, -100, HouseEcho.AidRefused, 0)]
