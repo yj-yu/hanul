@@ -1386,6 +1386,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA and CharacterB vouch to courts Faction and Value after mutual help. Amount 1 marks a report from towns.</summary>
     CourtReferral,
+
+    /// <summary>CharacterA paid Amount silver from ArmyA's spoils for rations at Region.</summary>
+    ArmyRationsBoughtWithSpoils,
 }
 
 /// <summary>Why a band's contract ended.</summary>
