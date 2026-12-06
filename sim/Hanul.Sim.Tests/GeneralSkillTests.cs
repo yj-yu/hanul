@@ -193,11 +193,40 @@ public class GeneralSkillTests
         friends.Morale = Fix64.FromInt(30);
         GeneralSkill fervour = sim.World.Generals[0].Stats.Skills[0];
         Assert.Equal(GeneralSkillKind.Fervour, fervour.Kind);
+        Assert.Equal((true, false, true), sim.World.PreviewFormationSkill(sim.World.Generals[0], fervour, friends));
+        Assert.True(sim.World.RallyShoutChangesFormation(friends));
 
         Cast(sim, GeneralButtons.Skill1);
         sim.Run(1);
 
         Assert.Equal(Fix64.FromInt(30 + fervour.Power), friends.Morale);
+    }
+
+    [Fact]
+    public void FormationsAtFullMoraleAreInRangeWithoutGainingAnEffect()
+    {
+        Simulation<BattleWorld> sim = Arena("core:culture/hanmoe", "core:unit/hanmoe_infantry", "core:unit/cheonwon_infantry", enemyX: 60);
+        Squad friends = sim.World.Squads[0];
+        friends.Morale = Fix64.FromInt(sim.World.UnitTypeOf(friends).Stats.Morale);
+        friends.State = SquadState.Steady;
+        General general = sim.World.Generals[0];
+        GeneralSkill fervour = general.Stats.Skills[0];
+
+        Assert.True(sim.World.IsRallyShoutSquadTarget(general, friends));
+        Assert.False(sim.World.RallyShoutChangesFormation(friends));
+        Assert.Equal((true, false, true), sim.World.PreviewFormationSkill(general, fervour, friends));
+        sim.Run(BattleWorld.MeleeCooldownTicks);
+        friends.Morale = Fix64.FromInt(sim.World.UnitTypeOf(friends).Stats.Morale);
+        friends.State = SquadState.Steady;
+        Assert.Equal((false, false, true), sim.World.PreviewFormationSkill(general, fervour, friends));
+        Assert.Equal((false, true, true), sim.World.PreviewFormationSkill(general, fervour with { Flourish = SkillFlourish.Ward }, friends));
+        Assert.Equal((false, false, true), sim.World.PreviewFormationSkill(general, fervour with { Flourish = SkillFlourish.Rally }, friends));
+
+        Cast(sim, GeneralButtons.Rally | GeneralButtons.Skill1);
+        sim.Step();
+
+        Assert.Empty(Assert.IsType<BattleAbilityImpact>(general.AbilityImpactAt(0)).Targets);
+        Assert.Empty(Assert.IsType<BattleAbilityImpact>(general.AbilityImpactAt(1)).Targets);
     }
 
     [Fact]
