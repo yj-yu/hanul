@@ -292,7 +292,7 @@ public partial class TownView : Node2D
                     LeaveInterior();
                     return true;
                 case Key.E or Key.Enter or Key.KpEnter:
-                    TalkToKeeper();
+                    InteractInside();
                     return true;
                 default:
                     return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right or Key.B;
@@ -369,7 +369,7 @@ public partial class TownView : Node2D
             Vector2 localPoint = pointer;
             _hoverNpc = inView && !Inside ? NpcAtView(localPoint) : null;
             bool live = inView && (Inside
-                ? KeeperAtPointer(localPoint) is not null || AtRoomExit(ToWorld(localPoint))
+                ? RoomExitAtPointer(localPoint, ToWorld(localPoint)) || KeeperAtPointer(localPoint) is not null
                 : _hoverNpc is not null || VenueAtView(localPoint) is not null
                     || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint));
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
