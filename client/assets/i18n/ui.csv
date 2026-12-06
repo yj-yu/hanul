@@ -5681,3 +5681,7 @@ M 건설 장부로,M Back to construction
 이전 방문 경로,Previous visit route
 가족이 방문 예정지에 없어 대기를 멈췄다.,Waiting stopped because your relative is no longer at the destination.
 Esc 일과로 돌아가기,Esc Return to monthly plan
+다른 고을 수련,Training in other towns
+지금 알려진 길로 갈 수 있는 수련처가 없다.,No training can be reached by the known routes.
+G 다른 고을 수련 찾기,G Find training in other towns
+"{0}, 약 {1}","{0}, about {1}"

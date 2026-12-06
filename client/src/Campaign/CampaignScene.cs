@@ -3889,6 +3889,8 @@ public partial class CampaignScene : Node2D
         _manorView.ConsignmentCityRequested += OpenConsignmentCity;
         layer.AddChild(_manorView);
         _town = new TownPanel();
+        _town.TrainingRoadRequested += (region, purpose) => _run is { } run
+            && _peoplePanel?.OpenRoadDestination(run, region, reason: purpose) == true;
         layer.AddChild(_town);
         if (_run.HeroMode)
         {

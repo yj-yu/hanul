@@ -206,6 +206,17 @@ public sealed partial class CampaignWorld
         return KnownRoads(hero, LocationOf(hero), explorer).First;
     }
 
+    /// <summary>Fastest known journey in ticks to each region, with int.MaxValue for unreachable destinations.</summary>
+    public IReadOnlyList<int> KnownRoadTravelTicks(Character hero)
+    {
+        int here = LocationOf(hero);
+        if (!IsHero(hero.Id) || hero.TravelTo >= 0 || !MayTravel(hero)
+            || (uint)here >= (uint)_regions.Length || ExplorerOf(hero.Id) is not { } explorer)
+            return Array.Empty<int>();
+
+        return KnownRoads(hero, here, explorer).Ticks;
+    }
+
     /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>
     public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination)
     {

@@ -216,11 +216,11 @@ public sealed partial class CampaignWorld
     public string? RequireObstacle(Character person, LifeRequire requires, int extraSilver = 0) =>
         RequireObstacle(person, requires, extraSilver, checkSilver: true);
 
-    private string? RequireObstacle(Character person, LifeRequire requires, int extraSilver, bool checkSilver)
+    private string? RequireObstacle(Character person, LifeRequire requires, int extraSilver, bool checkSilver, int? target = null)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(requires);
-        int where = LocationOf(person);
+        int where = target ?? LocationOf(person);
         if (person.Fame < requires.MinFame)
         {
             return "fame";
@@ -388,11 +388,16 @@ public sealed partial class CampaignWorld
     public bool ActivityOffered(Character person, ActivityDef def) =>
         ActivityObstacle(person, def, forListing: true) is null;
 
-    private string? ActivityObstacle(Character person, ActivityDef def, bool forListing)
+    /// <summary>Whether a town can offer this activity to the traveller with their current qualifications.</summary>
+    public bool ActivityOfferedAt(Character person, ActivityDef def, int town) =>
+        HasTown(town) && ActivityObstacle(person, def, forListing: true, town) is null;
+
+    private string? ActivityObstacle(Character person, ActivityDef def, bool forListing, int? target = null)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(def);
-        if (def.Story && ReadyStoryActivity(person, def.Id) < 0)
+        int where = target ?? LocationOf(person);
+        if (def.Story && (target.HasValue && where != LocationOf(person) || ReadyStoryActivity(person, def.Id) < 0))
         {
             return "storyActivity";
         }
@@ -403,12 +408,12 @@ public sealed partial class CampaignWorld
             return state;
         }
 
-        if (def.Crime && person.Post == CharacterPost.Ruler && _regions[LocationOf(person)].Owner == person.Faction)
+        if (def.Crime && person.Post == CharacterPost.Ruler && _regions[where].Owner == person.Faction)
         {
             return "crime";
         }
 
-        return RequireObstacle(person, def.Requires, def.Cost, checkSilver: !forListing);
+        return RequireObstacle(person, def.Requires, def.Cost, checkSilver: !forListing, where);
     }
 
     /// <summary>The activities offered to the person where they stand, in content order.</summary>
