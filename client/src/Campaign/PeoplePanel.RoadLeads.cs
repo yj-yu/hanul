@@ -753,6 +753,8 @@ public partial class PeoplePanel
             AddChildhoodVisitDeadline(entry, run, lead);
             if (_builtPinnedFamilyVisit is { } visit)
             {
+                if (visit.Town != visit.Visit.Region && run.FamilyRoadWaitStop is { Length: > 0 } familyStop)
+                    Add(familyStop, UiPalette.GoldHi, wrap: true, entry: entry);
                 AddFamilyRouteUpdate(entry, run, hero, visit);
             }
         }
@@ -910,7 +912,7 @@ public partial class PeoplePanel
                 AddDeparture(Loc.F("{0} 방면으로 출발", run.RegionName(next)), cliffPath: false);
             }
 
-            if (outlook is not null && !run.World.IsLowTide(run.World.Tick) && run.RoadEbbDestination is null)
+            if (!familyAway && outlook is not null && !run.World.IsLowTide(run.World.Tick) && run.RoadEbbDestination is null)
             {
                 Button wait = HotkeyButtons.Make(Loc.T("다음 썰물까지 기다리기"));
                 wait.Pressed += () =>
