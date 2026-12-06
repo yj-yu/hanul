@@ -137,7 +137,10 @@ public partial class FieldView
     private RoadPose RoadRiderPose(CampaignWorld world, RoadRider rider)
     {
         RoadPose pose = RoadTravellerPose(rider.Returning, rider.Progress(world));
-        return world.IsHalted(rider.Person) ? pose with { Moving = false } : pose;
+        // A nightly camp freezes route progress without setting the manual halt flag.
+        bool moving = MapWalkDistance.ShouldWalkOnLand(pose.Moving, world.IsHalted(rider.Person),
+            world.RoadRestUntil(rider.Person).HasValue);
+        return pose with { Moving = moving };
     }
 
     private void DrawRoadRider(RoadRider rider, CampaignWorld world, Vector2 screen)
