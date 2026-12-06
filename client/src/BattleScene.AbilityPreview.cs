@@ -374,6 +374,32 @@ public partial class BattleScene
             targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina);
     }
 
+    private void PlaceAbilityPreview()
+    {
+        if (_topHud is not { AbilityPreviewVisible: true } hud)
+            return;
+
+        Span<Rect2> blocked = stackalloc Rect2[8];
+        int count = 0;
+        AddVisible(_siegePanel, blocked, ref count);
+        AddVisible(_enginePanel, blocked, ref count);
+        AddVisible(_commandPlate, blocked, ref count);
+        AddVisible(_cameraAngles, blocked, ref count);
+        AddVisible(_plansFlyout, blocked, ref count);
+        AddVisible(_orderPlate, blocked, ref count);
+        AddVisible(_orderReviewPlate, blocked, ref count);
+        if (_squadHud?.VisibleRosterRect is { } roster && roster.HasArea())
+            blocked[count++] = roster.Grow(4f);
+
+        hud.PlaceAbilityPreview(blocked[..count]);
+
+        static void AddVisible(Control? panel, Span<Rect2> blocked, ref int count)
+        {
+            if (panel is not null && panel.IsVisibleInTree())
+                blocked[count++] = panel.GetGlobalRect().Grow(4f);
+        }
+    }
+
     private static string AbilityTargetsText(AbilityTargetCounts count, bool selfRecovery, bool resolved = false)
     {
         var targets = new List<string>(8);

@@ -2830,6 +2830,7 @@ public partial class BattleScene : Node2D
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
             _session?.Paused == true, _session?.Speed ?? 1.0);
         PresentAbilityPreview(elapsed);
+        PlaceAbilityPreview();
         UpdateTerrainInspector();
         PlaceTorches();
         _hud!.Text = string.Join('\n', lines);
