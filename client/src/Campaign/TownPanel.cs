@@ -269,6 +269,8 @@ public partial class TownPanel : Panel
         _returnToHero = null;
         _run?.StopPracticeWait();
         _techniqueNotice = null;
+        _trainingJourneyCard?.Close();
+        _journeySearch = null;
         _marketLedger?.Hide();
         VenueFilter = null;
         _trainingFilter = null;
@@ -302,6 +304,7 @@ public partial class TownPanel : Panel
 
     private void Turn(Page page)
     {
+        _trainingJourneyCard?.Close();
         _run?.StopPracticeWait();
         _page = page;
         _trainingFilter = null;
@@ -326,7 +329,7 @@ public partial class TownPanel : Panel
             return false;
         }
 
-        if (PanelChrome.FocusFilter(key, _filter))
+        if (_trainingJourneyCard?.HandleKey(key) == true || PanelChrome.FocusFilter(key, _filter))
         {
             return true;
         }
@@ -880,9 +883,12 @@ public partial class TownPanel : Panel
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
         bool hasRow = Picked(out int selectedRow);
         bool techniqueSelected = _page == Page.Skills && hasRow && selectedRow == GeneralTechniqueRow;
+        var training = techniqueSelected ? world.GeneralTrainingOf(hero) : null;
+        bool travelTraining = training is { NextPracticeLevel: > 0 }
+            && TrainingJourneys(_run, hero, training).Count > 0;
         bool scrollDetail = techniqueSelected || _page == Page.Deeds && _trainingFilter is not null && hasRow;
         PresentTownDetail(hasRow ? Detail(world, hero, selectedRow) : EmptyText(),
-            techniqueSelected ? world.GeneralTrainingOf(hero)?.Signature.Kind : null,
+            training?.Signature.Kind,
             scrollDetail ? (hero.Id, _page, selectedRow) : null);
         _welcomeInn!.Visible = _innForWelcome is not null;
         string townResult = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
@@ -923,6 +929,8 @@ public partial class TownPanel : Panel
         };
         string actions = _returnToHero is not null && _trainingFilter is null && _page != Page.Dealings
             ? $"{_footer.Text}  /  {Loc.T("Esc 일과로 돌아가기")}" : _footer.Text;
+        if (travelTraining)
+            actions += $"  /  {Loc.T("G 다른 고을 수련 찾기")}";
         if (actions != _actionsFor)
         {
             _actionsFor = actions;
@@ -1163,12 +1171,17 @@ public partial class TownPanel : Panel
 
     private bool SkillsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
-        if ((Enter(key) || key.Keycode == Key.R) && Picked(out int row) && row == GeneralTechniqueRow
+        if ((Enter(key) || key.Keycode is Key.R or Key.G) && Picked(out int row) && row == GeneralTechniqueRow
             && world.GeneralTrainingOf(hero) is { } training)
         {
-            if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && TrainingToFind(world, hero, training) is { } practice)
+            SkillDef? local = TrainingToFind(world, hero, training);
+            if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && local is { } practice)
             {
                 ShowTechniquePractice(practice);
+            }
+            else if (key.Keycode == Key.G)
+            {
+                OpenTrainingJourneyCard(_run!, hero, training);
             }
             else if (Enter(key) && training is { Learned: true, Replaces: not null })
             {

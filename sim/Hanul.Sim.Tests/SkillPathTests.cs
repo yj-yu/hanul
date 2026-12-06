@@ -49,6 +49,28 @@ public sealed class SkillPathTests
     }
 
     [Fact]
+    public void DistantLessonsUseTheDestinationsRequirementsWithoutMovingTheTraveller()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 31, Hanmoe, Cheonwon));
+        Character hero = world.CharacterById(world.Armies.First(army => army.Faction == 0 && army.General >= 0).General)!;
+        int here = world.LocationOf(hero);
+        int other = world.LandRegions.First(town => world.RegionData(town).Culture != world.RegionData(here).Culture);
+        ActivityDef template = world.ActivityList.Single(def => def.Id.Name == "drill_arms");
+        ActivityDef lesson = template with { Requires = new LifeRequire { Cultures = [world.RegionData(other).Culture] } };
+        var before = new StateHasher();
+        world.WriteHash(before);
+
+        Assert.False(world.ActivityOffered(hero, lesson));
+        Assert.Equal(world.ActivityOffered(hero, lesson), world.ActivityOfferedAt(hero, lesson, here));
+        Assert.True(world.ActivityOfferedAt(hero, lesson, other));
+        Assert.False(world.ActivityOfferedAt(hero, lesson with { Requires = lesson.Requires with { MinFame = hero.Fame + 1 } }, other));
+        Assert.False(world.ActivityOfferedAt(hero, lesson with { Story = true }, other));
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+    }
+
+    [Fact]
     public void PracticePreviewDistinguishesGuaranteedAndPossibleUnlocks()
     {
         CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 31, Hanmoe, Cheonwon));
