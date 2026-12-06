@@ -925,7 +925,8 @@ public sealed class BattleSiegeAiTests
 
         int firstEntry = -1;
         int secondCrossing = -1;
-        for (int i = 0; i < SimClock.BattleTicks(35) && secondCrossing < 0; i++)
+        int inlandAdvance = -1;
+        for (int i = 0; i < SimClock.BattleTicks(35) && (secondCrossing < 0 || inlandAdvance < 0); i++)
         {
             if (firstEntry < 0 && world.InsideWalls(world.Squads[crossing.SquadId].Anchor))
             {
@@ -933,16 +934,22 @@ public sealed class BattleSiegeAiTests
             }
 
             orders = ai.Think(world);
-            if (orders.OfType<SquadOrderCommand>().Any(o => o.SquadId == staging.SquadId && world.InsideWalls(o.TargetPosition)))
+            if (secondCrossing < 0 && orders.OfType<SquadOrderCommand>()
+                .Any(o => o.SquadId == staging.SquadId && o.Order == SquadOrderKind.MoveTo && world.InsideWalls(o.TargetPosition)))
             {
                 secondCrossing = world.Tick;
             }
+
+            if (inlandAdvance < 0 && orders.OfType<SquadOrderCommand>().Any(o => o.SquadId == crossing.SquadId
+                && o.Order == SquadOrderKind.MoveTo && o.TargetPosition.X > crossing.TargetPosition.X))
+                inlandAdvance = world.Tick;
 
             world.Advance(orders);
         }
 
         Assert.True(firstEntry >= 0);
         Assert.True(secondCrossing >= firstEntry, $"The second squad was ordered across at {secondCrossing}, the first entered at {firstEntry}.");
+        Assert.True(inlandAdvance >= firstEntry, $"The vanguard reached the interior at {firstEntry}, but no follow-up advance occurred.");
     }
 
     [Theory]

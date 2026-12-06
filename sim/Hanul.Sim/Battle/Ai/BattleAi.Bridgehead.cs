@@ -16,16 +16,31 @@ public sealed partial class BattleAi
             return squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == destination
                 && FixVec2.DistanceSquared(squad.Anchor, destination) > WingDriftSquared;
 
-        if (!EntryStillOpen(world, entry))
+        if (!EntryStillOpen(world, entry) || !HasApproachingFollower(world, squad, entry))
             return false;
-
-        if (!world.SquadFullyInsideWalls(squad))
-            return squad.Order == SquadOrderKind.MoveTo && world.InsideWalls(squad.TargetPosition);
 
         int row = squad.Anchor.Y.FloorToInt();
         int depth = squad.Anchor.X.FloorToInt() - world.WallInsideX(row);
-        if (depth > 9 || !HasApproachingFollower(world, squad, entry))
+        if (depth > 9)
             return false;
+
+        if (!world.SquadFullyInsideWalls(squad))
+        {
+            // Leave enough ground behind the inner face for the whole formation on thick walls.
+            int inner = world.WallInsideX(row);
+            if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition.X >= Fix64.FromInt(inner + 6)
+                && FixVec2.DistanceSquared(squad.Anchor, squad.TargetPosition) > WingDriftSquared)
+                return true;
+
+            int landingX = Math.Clamp(squad.Anchor.X.FloorToInt() + 3, inner + 6, inner + 9);
+            FixVec2 landing = new(Fix64.FromInt(landingX), squad.Anchor.Y);
+            if (landing.X > squad.Anchor.X && TryBridgeheadMarch(world, squad, landing))
+            {
+                order = MoveOrder(squad, landing, tick);
+                return true;
+            }
+            return squad.Order == SquadOrderKind.MoveTo && world.InsideWalls(squad.TargetPosition);
+        }
 
         int friendly = squad.Alive;
         int defenders = 0;
@@ -47,19 +62,24 @@ public sealed partial class BattleAi
             return true;
         }
 
-        int x = Math.Max(squad.Anchor.X.FloorToInt() + 6, world.WallInsideX(row) + 15);
+        // Clear the landing with a short move so the vanguard stays close enough to support the next squad.
+        int x = Math.Max(squad.Anchor.X.FloorToInt() + 4, world.WallInsideX(row) + 12);
         FixVec2 post = new(Fix64.FromInt(x), squad.Anchor.Y);
-        if (x >= world.FieldSize - 1 || world.GroundAt(post) == Ground.Cliff)
-            return false;
-
-        world.PreviewMarchRoute(squad, post, _bridgeheadMarch);
-        if (_bridgeheadMarch.Count == 0 || _bridgeheadMarch[^1] != post
-            || _bridgeheadMarch.Any(point => !world.InsideWalls(point)))
+        if (x >= world.FieldSize - 1 || !TryBridgeheadMarch(world, squad, post))
             return false;
 
         _assaultLanes[squad.Id] = entry with { InlandPost = post };
         order = MoveOrder(squad, post, tick);
         return true;
+    }
+
+    private bool TryBridgeheadMarch(BattleWorld world, Squad squad, FixVec2 post)
+    {
+        if (!world.InsideWalls(post) || world.GroundAt(post) == Ground.Cliff)
+            return false;
+
+        world.PreviewMarchRoute(squad, post, _bridgeheadMarch);
+        return _bridgeheadMarch.Count > 0 && _bridgeheadMarch[^1] == post && _bridgeheadMarch.All(world.InsideWalls);
     }
 
     private static bool EntryStillOpen(BattleWorld world, AssaultAssignment entry) => entry.GateLane
