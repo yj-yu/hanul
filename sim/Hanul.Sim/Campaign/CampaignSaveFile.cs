@@ -38,15 +38,18 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null, SavedBattleTechnique? BattleTechnique = null,
     SavedRumourVisit? RumourVisit = null);
 
-/// <summary>The rumour a traveller intends to investigate at its source.</summary>
+/// <summary>The rumour a traveller intends to investigate in a particular town.</summary>
 public readonly record struct SavedRumourVisit(int Hero, int Region, int Rumour)
 {
     public bool Fits(CampaignWorld world, int hero)
     {
         int id = Rumour;
-        int source = Region;
-        return Hero == hero && world.IsHero(hero) && world.CharacterById(hero) is { IsAlive: true }
-            && world.Rumours.Any(rumour => rumour.Id == id && rumour.Region == source);
+        int destination = Region;
+        return Hero == hero && world.IsHero(hero) && world.CharacterById(hero) is { IsAlive: true } traveller
+            && world.Rumours.Any(rumour => rumour.Id == id
+                && (rumour.Region == destination || world.CanCheckRumourWitness(traveller, rumour, destination)
+                    || world.RumourReportOf(hero, id) is { Kind: MemoryKind.RumourFabricated, Region: var town }
+                        && town == destination && world.IsRumourWitnessTown(rumour, destination)));
     }
 }
 

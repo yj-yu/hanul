@@ -172,7 +172,7 @@ public partial class PeoplePanel
             bool CurrentDestination() => _run == run && BookOpen && _page == RoadPage && _mapRoadDestination == destination
                 && _mapRoadVisitPerson == visitPerson && (visitPerson < 0 || FamilyVisitTown(run) == destination)
                 && _mapRoadRumour == rumour && (rumour is not { } source
-                    || world.Rumours.Any(item => item.Id == source.Id && world.CanFollowRumour(hero, item)))
+                    || world.Rumours.Any(item => item.Id == source.Id && world.CanFollowRumourLead(hero, item, destination)))
                 && _mapRoadTraining == training && (training is not { } lesson
                     || run.Content.TryGetActivity(lesson, out ActivityDef? activity) && activity is not null
                     && world.ActivityOfferedAt(hero, activity, destination));
@@ -1346,7 +1346,7 @@ public partial class PeoplePanel
         else if (lead.Kind == RoadLeadKind.Rumour && here == lead.Region)
         {
             label = Loc.T("현지 소문을 본다");
-            go = () => OpenRumourAtSource(_run!, lead.Id);
+            go = () => OpenRumourDossier(_run!, lead.Id);
         }
         else
         {

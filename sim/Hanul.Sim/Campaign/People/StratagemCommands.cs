@@ -27,11 +27,12 @@ public sealed record AbandonPlotCommand : SimCommand
     public required int PlotId { get; init; }
 }
 
-public enum RumourInquiryAction : byte { Investigate, CorrectQuietly, NamePlanter }
+public enum RumourInquiryAction : byte { Investigate, CorrectQuietly, NamePlanter, CheckWitness }
 
 /// <summary>Investigate a rumour at the source, or act on a private report.</summary>
 public sealed record RumourInquiryCommand : SimCommand
 {
     public required int RumourId { get; init; }
     public required RumourInquiryAction Action { get; init; }
+    public int WitnessRegion { get; init; } = -1;
 }

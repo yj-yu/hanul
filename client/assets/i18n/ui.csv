@@ -5738,3 +5738,11 @@ X 수련 계획 취소,X cancel training plan
 "통행료, 수련비와 첫 구간 식량에 은 {0}","{0} silver for tolls, tuition and first-leg rations"
 통행료와 수련비에 은 {0},{0} silver for tolls and tuition
 기력 {0} 부족,Need {0} more stamina
+"다른 고을에도 말이 돌았다. 한 곳에서 따로 증언을 들을 수 있다.","Word reached other towns. Hear an independent account in one of them."
+주민들이 말을 잘 해 줌,Locals are willing to talk
+주민들이 말을 아낌,Locals are guarded
+평판 보통,Neutral local standing
+이곳에서 따로 증언 듣기,Hear the local account
+"{0}의 증언을 들으러 가기","Seek testimony in {0}"
+"다른 증언 확인, {0}","Follow up on the rumour in {0}"
+소문의 다른 증언 확인,Follow up on the rumour
