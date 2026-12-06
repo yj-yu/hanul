@@ -12,6 +12,11 @@ public readonly record struct HouseConnection(int HouseA, int HouseB, int Witnes
         person.Father == WitnessA || person.Mother == WitnessA || person.Father == WitnessB || person.Mother == WitnessB;
 }
 
+public enum HouseTieBranch : byte { Own, Mother, Father, BothParents }
+
+public readonly record struct HouseTieRecord(HouseConnection Connection, int OtherHouse, HouseTieBranch Branch,
+    int PactEnd, int TruceEnd);
+
 public enum HouseEcho : byte
 {
     Marriage, MarriageRefused, Inheritance, Faith, Pact, PactRefused, Repayment, Aid, AidDeferred,
@@ -91,6 +96,37 @@ public sealed partial class CampaignWorld
         }
 
         return best;
+    }
+
+    /// <summary>Living records of the houses a person belongs to through their own or their parents' line.</summary>
+    public IEnumerable<HouseTieRecord> HouseTiesOf(Character person)
+    {
+        int mother = CharacterById(person.Mother)?.House ?? -1;
+        int father = CharacterById(person.Father)?.House ?? -1;
+        foreach (HouseConnection tie in _houseConnections.Values)
+        {
+            // A mother's and father's houses may themselves have an unresolved history.
+            // For such a pair, describe the link from the closest branch.
+            int home = InTie(person.House) ? person.House : InTie(mother) ? mother : InTie(father) ? father : -1;
+            if (home < 0)
+                continue;
+
+            HouseTieBranch branch = home == person.House ? HouseTieBranch.Own
+                : home == mother && home == father ? HouseTieBranch.BothParents
+                : home == mother ? HouseTieBranch.Mother : HouseTieBranch.Father;
+            int regard = HouseRegard(tie);
+            if (branch != HouseTieBranch.Own)
+                regard = regard * 3 / 4;
+            if (regard == 0)
+                continue;
+
+            int other = home == tie.HouseA ? tie.HouseB : tie.HouseA;
+            int pact = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).PactUntil;
+            yield return new HouseTieRecord(tie with { Regard = regard }, other, branch,
+                regard > 0 && pact > Day ? pact : 0, regard < 0 ? HouseTruceEnd(tie) : 0);
+
+            bool InTie(int house) => house == tie.HouseA || house == tie.HouseB;
+        }
     }
 
     private static (int A, int B) HousePair(int a, int b) => a < b ? (a, b) : (b, a);
