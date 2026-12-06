@@ -1433,6 +1433,9 @@ public sealed partial class CampaignWorld : SimWorld
             case RumourInquiryCommand inquiry:
                 ApplyRumourInquiry(inquiry);
                 break;
+            case DiscussRumourAftermathCommand discussion:
+                DiscussRumourAftermath(discussion);
+                break;
 
             case StratagemCommand stratagem:
                 TryStratagem(stratagem);

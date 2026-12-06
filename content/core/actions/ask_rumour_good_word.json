@@ -1,0 +1,15 @@
+{
+  "id": "core:action/ask_rumour_good_word",
+  "category": "talk",
+  "names": {
+    "ko": "이 고을에서 좋은 말을 부탁하기",
+    "en": "Ask for a good word in town"
+  },
+  "text": {
+    "ko": "앞서 도운 일을 떠올리며 좋은 말을 부탁한다. 상대가 응하면 이 고을에서 평판이 오른다.",
+    "en": "Ask them to speak for you. If they agree, your reputation grows in this town."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "ask_rumour_good_word"
+}

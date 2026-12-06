@@ -587,6 +587,7 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            RecordRumourAftermath(e);
             if (e.Kind == CampaignEventKind.CityWorkDone)
             {
                 _latestCityOpening[e.Region] = e;

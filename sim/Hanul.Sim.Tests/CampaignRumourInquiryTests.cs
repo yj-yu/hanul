@@ -1,3 +1,4 @@
+using Hanul.Shared.Actions;
 using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -159,6 +160,73 @@ public sealed class CampaignRumourInquiryTests
         Assert.True(other.OpinionOf(0, planter.Faction) < opinion);
         Assert.Equal(MemoryKind.RumourNamed, other.RumourReportOf(hero.Id, rumour.Id)?.Kind);
         Assert.Contains(other.Events, e => e.Kind == CampaignEventKind.RumourCorrectedByHero && e.CharacterB == planter.Id);
+    }
+
+    [Theory]
+    [InlineData(701, false, RumourAftermathChoice.KeepPrivate, 7, 0, true)]
+    [InlineData(702, false, RumourAftermathChoice.AskForGoodWord, 2, 7, true)]
+    [InlineData(703, true, RumourAftermathChoice.OfferTruce, 9, 0, true)]
+    [InlineData(704, true, RumourAftermathChoice.OfferTruce, 0, 0, false)]
+    public void ACorrectedRumourChangesAReunionInAnotherTown(ulong seed, bool publiclyNamed, RumourAftermathChoice choice,
+        int regardGain, int reputeGain, bool accepted)
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld((int)seed);
+        Character target = world.RulerOf(0)!;
+        var rumour = world.StartRumour(RumourKind.Slander, target.Id, -1, source, target.Faction, 3, planter.Id)!;
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        PassInquiryTime(world);
+        Apply(world, hero, rumour, publiclyNamed ? RumourInquiryAction.NamePlanter : RumourInquiryAction.CorrectQuietly);
+        Assert.True(rumour.Debunked);
+
+        int town = world.LandRegions.First(region => region != source && world.HasTown(region));
+        Character other = publiclyNamed ? planter : target;
+        hero.Region = town;
+        Assert.Null(world.QuoteRumourAftermath(hero, other, choice));
+        other.Region = town;
+        other.ChangeRelation(hero.Id, accepted ? 100 : -200);
+        if (accepted)
+        {
+            Soul soul = world.SoulOf(other.Id)!;
+            soul.Facets[(int)Facet.Honor] = 100;
+            soul.Facets[(int)Facet.Compassion] = 100;
+            other.ChangeRelation(hero.Id, -40);
+        }
+
+        if (!publiclyNamed)
+        {
+            planter.Region = town;
+            Assert.Null(world.QuoteRumourAftermath(hero, planter, RumourAftermathChoice.OfferTruce));
+        }
+
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot)));
+        var context = new ActionContext { World = world, Actor = hero, Person = other };
+        ActionOption[] options = advisor.Options(context).Where(option => option.RumourAftermath.HasValue).ToArray();
+        Assert.Equal(publiclyNamed ? 1 : 2, options.Length);
+        RumourAftermath offer = Assert.Single(options, option => option.RumourAftermath!.Value.Choice == choice).RumourAftermath!.Value;
+        Assert.Equal((town, rumour.Id, accepted, regardGain, reputeGain), (offer.Region, offer.Rumour, offer.Accepted, offer.Regard, offer.Repute));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld loaded = CampaignWorld.Create(Setup(seed));
+        loaded.Load(new SimReader(writer.WrittenMemory));
+        Character loadedHero = loaded.CharacterById(hero.Id)!;
+        Character loadedOther = loaded.CharacterById(other.Id)!;
+        Assert.Equal(offer, loaded.QuoteRumourAftermath(loadedHero, loadedOther, choice));
+        int regardBefore = other.RelationWith(hero.Id);
+        int reputeBefore = world.ReputeIn(hero.Id, town);
+        var command = new DiscussRumourAftermathCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Offer = offer,
+        };
+        world.Advance([command, command with { Sequence = 2 }]);
+        loaded.Advance([command]);
+
+        Assert.Equal(regardBefore + regardGain, other.RelationWith(hero.Id));
+        Assert.Equal(reputeBefore + reputeGain, world.ReputeIn(hero.Id, town));
+        Assert.Equal(Hash(world), Hash(loaded));
+        Assert.Equal(offer, Assert.Single(world.Events, e => e.Kind == CampaignEventKind.RumourAftermathDiscussed).RumourAftermath);
+        Assert.Null(world.QuoteRumourAftermath(hero, other, choice));
+        Assert.Null(world.QuoteRumourAftermath(hero, other, RumourAftermathChoice.KeepPrivate));
     }
 
     [Theory]

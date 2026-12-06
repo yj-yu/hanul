@@ -1374,6 +1374,8 @@ public enum CampaignEventKind
 
     /// <summary>ArmyA returned with People severely wounded, losing Value morale and gaining Amount fatigue.</summary>
     BattleWoundBurden,
+
+    RumourAftermathDiscussed,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -1411,7 +1413,7 @@ public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region,
     int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
     FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null,
     LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null, LandBattleResolution? LandBattle = null,
-    FrontierReliefImpact? ReliefImpact = null, DojoPractice? DojoPractice = null);
+    FrontierReliefImpact? ReliefImpact = null, DojoPractice? DojoPractice = null, RumourAftermath? RumourAftermath = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

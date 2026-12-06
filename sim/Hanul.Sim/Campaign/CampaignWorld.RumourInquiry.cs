@@ -181,6 +181,7 @@ public sealed partial class CampaignWorld
         if (publicName && CharacterById(named) is { IsAlive: true } planter)
         {
             planter.ChangeRelation(investigator.Id, -14);
+            SoulOf(planter.Id)?.Remember(new Memory(Day, MemoryKind.NamedByRumourInvestigator, investigator.Id, here, rumour.Id));
             ExposeRumourPlanter(rumour, planter, PlantedWile(rumour.Kind));
         }
     }

@@ -225,6 +225,8 @@ public static class SoulText
             MemoryKind.RumourCorrected or MemoryKind.RumourNamed => Loc.F("{0}에서 꾸며진 소문을 정정했다", where),
             MemoryKind.ReputationDefended => Loc.F("{0} {1}에서 내 흉을 보던 거짓말을 바로잡았다", PeopleText.Subject(other), where),
             MemoryKind.DefendedReputation => Loc.F("{0}에서 {1}에 관한 거짓말을 바로잡았다", where, other),
+            MemoryKind.NamedByRumourInvestigator => Loc.F("{0} 내 이름을 공개하며 소문을 바로잡았다", PeopleText.Subject(other)),
+            MemoryKind.RumourAftermathDiscussed => Loc.F("{0}에서 {1} 지난 소문 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.MetOnRoad => Loc.F("이동 중 {1} 인사를 나눴다, {0}", run.WayName(memory.Value, memory.Region), PeopleText.With(other)),
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),

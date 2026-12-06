@@ -45,6 +45,8 @@ public sealed record ActionOption
 
     public MarketWelcome? Welcome { get; init; }
 
+    public RumourAftermath? RumourAftermath { get; init; }
+
     /// <summary>The sim's reason it cannot be done now ("silver", "busy" …), or null when it can.</summary>
     public string? Obstacle { get; init; }
 
@@ -176,7 +178,9 @@ public sealed class ActionAdvisor
 
             MarketWelcome? welcome = entry.Builtin?.Verb is { } verb && WelcomeChoice(verb) is { } gesture
                 && context.Person is { } host ? context.World.QuoteMarketWelcome(context.Actor, host, gesture) : null;
-            string? obstacle = handoff is not null || sale.HasValue || food.HasValue || homeRoad.HasValue || welcome.HasValue
+            RumourAftermath? aftermath = RumourChoice(entry.Builtin?.Verb) is { } choice && context.Person is { } participant
+                ? context.World.QuoteRumourAftermath(context.Actor, participant, choice) : null;
+            string? obstacle = handoff is not null || sale.HasValue || food.HasValue || homeRoad.HasValue || welcome.HasValue || aftermath.HasValue
                 ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
@@ -199,10 +203,13 @@ public sealed class ActionAdvisor
                 score += 10;
             }
 
+            if (aftermath.HasValue)
+                score += 20;
+
             options.Add(new ActionOption
             {
                 Entry = entry, Actor = context.Actor.Id, Venue = context.Venue, Person = context.Person?.Id ?? -1,
-                ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, HomeRoad = homeRoad, Welcome = welcome,
+                ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, HomeRoad = homeRoad, Welcome = welcome, RumourAftermath = aftermath,
                 Obstacle = obstacle, Score = score, Reason = reason,
             });
         }
@@ -336,6 +343,14 @@ public sealed class ActionAdvisor
         _ => null,
     };
 
+    private static RumourAftermathChoice? RumourChoice(string? verb) => verb switch
+    {
+        "keep_rumour_private" => RumourAftermathChoice.KeepPrivate,
+        "ask_rumour_good_word" => RumourAftermathChoice.AskForGoodWord,
+        "offer_rumour_truce" => RumourAftermathChoice.OfferTruce,
+        _ => null,
+    };
+
     /// <summary>Whether the entry belongs in this context at all (the right target, mode and place).</summary>
     public static bool Offered(ActionContext context, ActionEntry entry)
     {
@@ -356,6 +371,8 @@ public sealed class ActionAdvisor
             return false;
         }
 
+        if (RumourChoice(entry.Builtin?.Verb) is { } choice)
+            return context.Person is { } participant && context.World.QuoteRumourAftermath(context.Actor, participant, choice).HasValue;
         if (WelcomeChoice(entry.Builtin?.Verb) is { } gesture)
             return context.Person is { } host && context.World.QuoteMarketWelcome(context.Actor, host, gesture).HasValue;
         if (entry.Builtin?.Verb == "discuss_house_tie")

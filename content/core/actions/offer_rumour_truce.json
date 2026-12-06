@@ -1,0 +1,15 @@
+{
+  "id": "core:action/offer_rumour_truce",
+  "category": "talk",
+  "names": {
+    "ko": "지난 일의 앙금을 풀자고 하기",
+    "en": "Offer to put the quarrel behind you"
+  },
+  "text": {
+    "ko": "이름을 공개했던 사람에게 지난 일을 매듭짓자고 한다. 상대가 받아들일지는 성격과 두 사람의 사이에 달렸다.",
+    "en": "Offer to put the quarrel behind you. Their temperament and regard for you will shape the answer."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "offer_rumour_truce"
+}
