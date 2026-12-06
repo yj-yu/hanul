@@ -1,0 +1,15 @@
+{
+  "id": "core:action/keep_rumour_private",
+  "category": "talk",
+  "names": {
+    "ko": "둘만의 일로 남기기",
+    "en": "Keep it between you"
+  },
+  "text": {
+    "ko": "소문을 바로잡은 이야기를 더 퍼뜨리지 않겠다고 말한다. 상대와 사이가 가까워진다.",
+    "en": "Tell them you will let the story rest. They will think better of you."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "keep_rumour_private"
+}

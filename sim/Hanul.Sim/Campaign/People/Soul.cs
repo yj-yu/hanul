@@ -159,6 +159,12 @@ public enum MemoryKind : byte
 
     /// <summary>While following Other's advice to reach Region, chose a detour around the bandit camp on way Value.</summary>
     MarketHomeDetour,
+
+    /// <summary>Other publicly named this person as the planter of rumour Value.</summary>
+    NamedByRumourInvestigator,
+
+    /// <summary>Other discussed the aftermath of rumour Value with this person.</summary>
+    RumourAftermathDiscussed,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

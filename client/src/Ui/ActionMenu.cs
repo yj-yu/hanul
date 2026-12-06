@@ -617,10 +617,10 @@ public partial class ActionMenu : Control
         List<ActionOption> picks;
         if (_context.Person is not null)
         {
-            picks = _options.Where(o => o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
+            picks = _options.Where(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
                 "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice"
                 or "core:action/discuss_house_tie" or "core:action/request_house_aid")
-                .OrderByDescending(o => o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
+                .OrderByDescending(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
                 .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
                 .ThenByDescending(o => o.Entry.Key is "core:action/discuss_house_tie" or "core:action/request_house_aid").Take(4).ToList();
         }
@@ -1043,6 +1043,10 @@ public partial class ActionMenu : Control
             { Welcome: { Choice: MarketWelcomeChoice.Provisions } provisions } => Loc.F("길양식 {0}끼", provisions.Amount),
             { Welcome: { Choice: MarketWelcomeChoice.RoadWarning } } => Loc.T("여행 일지에 산적 제보를 남긴다"),
             { Welcome: { } welcome } => Loc.F("마을 은혜 +{0}", welcome.Amount),
+            { RumourAftermath: { Choice: RumourAftermathChoice.AskForGoodWord, Repute: > 0 } word } =>
+                Loc.F("이 고을 평판 +{0}", word.Repute),
+            { RumourAftermath: { Choice: RumourAftermathChoice.KeepPrivate, Regard: > 0 } privateTalk } =>
+                Loc.F("호감 +{0}", privateTalk.Regard),
             { HomeRoad: { Via: >= 0 } road } when _run is { } run =>
                 Loc.F("{0} 경유, {1}행", run.RegionName(road.Via), run.RegionName(road.Home)),
             { HomeRoad: { } road } when _run is { } run => Loc.F("돌아갈 고을은 {0}", run.RegionName(road.Home)),
@@ -1066,7 +1070,7 @@ public partial class ActionMenu : Control
         if (option.Entry.Text is { } text)
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
-            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue
+            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
                 || option.Entry.Builtin?.Verb == "request_house_aid")
             {
                 card.TooltipText += "\n" + detail;

@@ -5977,3 +5977,20 @@ H 도장 수련 보기,H view the training hall
 수첩에 적기,Write in notebook
 수첩이 가득 찼습니다. 적어 둔 소문을 하나 지우세요.,Your notebook is full. Remove a rumour to make room.
 {0}에서 들은 말,Heard in {0}
+지금은 그 이야기를 나눌 수 없다.,You cannot talk about that right now.
+지난 소문 이야기를 꺼냈다.,You brought up the old rumour.
+이 고을에서 좋은 말을 부탁했다.,I asked for a good word in town.
+지난 일의 앙금을 풀자고 했다.,I asked to put the quarrel behind us.
+지난 이야기를 더 꺼내지 않기로 했다.,I offered to let the matter rest.
+"{0} {1}의 말, {2}",{0} {1} said {2}
+“당신이 내 이름을 밝힌 뒤에 무슨 일이 있었는지 아십니까? 나는 아직 그 일을 덮을 생각이 없습니다.”,“Do you know what happened after you named me? I am not ready to put it behind me.”
+“내 이름을 밝힌 건 아직도 서운합니다. 그래도 지난 일은 여기까지 합시다.”,“I still resent that you named me. But let us leave it here.”
+“내 이름이 또 사람들 입에 오르는 건 싫습니다. 그 부탁만은 들어드리기 어렵겠군요.”,“I do not want my name on people's lips again. I cannot do that for you.”
+“이 고을 사람들한테는 내가 직접 말하겠습니다. 당신이 나를 도왔다고요.”,“I will tell the people here myself. I will tell them you helped me.”
+“그날 내 편에 서 준 건 잊지 않겠습니다. 이제 그 이야기는 여기 두고 갑시다.”,“I will remember that you stood with me that day. Let us leave the story here.”
+“그때 내 말부터 들어 준 건 당신뿐이었어요. 덕분에 이제 길에서 고개를 들고 다닙니다.”,“You were the only one who listened to me first. I can walk down the road with my head up now.”
+“내 이름이 더 오르내리지 않게 해 줘서 고맙습니다. 나도 그 이야기는 더 하지 않겠습니다.”,“Thank you for keeping my name out of it. I will let the matter rest too.”
+이 고을 평판 +{0},Town reputation +{0}
+호감 +{0},Regard +{0}
+{0} 내 이름을 공개하며 소문을 바로잡았다,{0} publicly named me while correcting the rumour
+{0}에서 {1} 지난 소문 이야기를 나눴다,"In {0}, I talked with {1} about the old rumour"

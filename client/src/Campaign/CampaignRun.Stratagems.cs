@@ -68,6 +68,8 @@ public sealed partial class CampaignRun
                     PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.Value), PersonName(e.CharacterB)),
             CampaignEventKind.RumourCorrectedByWitness =>
                 Loc.F("{0} {1} {2}에 관한 거짓말을 조용히 바로잡았다.", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.Value)),
+            CampaignEventKind.RumourAftermathDiscussed when e.RumourAftermath is { } offer =>
+                Loc.F("{0} {1}의 말, {2}", when, PersonName(offer.Person), RumourAftermathReply(offer)),
             CampaignEventKind.RumourDebunked => Loc.F("{0} {1} 사람들이 {2}에 관한 거짓 소문을 간파했다 ({3})", when, where, PersonName(e.CharacterB), wile),
             CampaignEventKind.AmbushSprung => Loc.F("{0} {1}의 군대가 {2}에서 {3}의 복병에 걸렸다", when, PersonName(e.CharacterB), where, PersonName(e.CharacterA)),
             CampaignEventKind.Defected => Loc.F("{0} {1} {2}을(를) 버리고 {3}에 투항했다 ({4}의 공작)", when, PeopleText.Subject(PersonName(e.CharacterA)), FactionName(e.Amount), FactionName(e.Faction), PersonName(e.CharacterB)),
@@ -87,6 +89,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.RumourPlanted or CampaignEventKind.StratagemStarted or CampaignEventKind.StratagemFailed => e.CharacterA != me,
             CampaignEventKind.StratagemSucceeded => e.CharacterA != me && e.CharacterB != me && !armyOurs(e.ArmyB) && !ours(World.CharacterById(e.CharacterB)?.Faction ?? -1),
             CampaignEventKind.StratagemExposed or CampaignEventKind.RumourDebunked => e.CharacterA != me && e.CharacterB != me && !ours(e.Amount) && !ours(e.Faction),
+            CampaignEventKind.RumourAftermathDiscussed => e.CharacterA != HeroId,
             CampaignEventKind.RumourCorrectedByWitness => !HereOrOurs(e.Region) && !Near(e.Value) && !ours(e.Faction),
             CampaignEventKind.AmbushSprung => !ours(e.Faction) && !armyOurs(e.ArmyA) && !Near(e.CharacterA) && !Near(e.CharacterB),
             CampaignEventKind.Defected => !ours(e.Faction) && !ours(e.Amount) && e.CharacterA != me && e.CharacterB != me,
