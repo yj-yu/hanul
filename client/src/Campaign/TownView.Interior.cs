@@ -376,6 +376,10 @@ public partial class TownView
         {
             ShowTownAction(FixturePrompt(), ToView(_furniture[_fixture].Feet) - new Vector2(0f, 28f));
         }
+        else if (RoomExitInReach)
+        {
+            PlaceTownAction(Loc.T("거리로 나가기"), ToView(RoomExitPoint) + new Vector2(0f, 3f), keyed: true, below: true);
+        }
         else
         {
             _townActionCaption!.Hide();
@@ -411,6 +415,18 @@ public partial class TownView
         }
 
         return false;
+    }
+
+    private void InteractInside()
+    {
+        if (RoomExitInReach)
+        {
+            ClearWalk();
+            WalkInsideTo(RoomExitPoint, null);
+            return;
+        }
+
+        TalkToKeeper();
     }
 
     private void TalkToKeeper()

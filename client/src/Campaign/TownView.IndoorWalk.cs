@@ -40,13 +40,18 @@ public partial class TownView
             && pixel.Y >= 4f * PersonScale && pixel.Y <= SpriteSize;
     }
 
-    private static bool AtRoomExit(Vector2 ground) =>
-        Math.Abs(ground.X - RoomWidth / 2f) < Tile && ground.Y >= RoomHeight - 5f && ground.Y <= RoomHeight + 2f;
+    private static Vector2 RoomExitPoint => new(RoomWidth / 2f, RoomHeight);
+
+    private bool RoomExitInReach => !NearKeeper && _fixture < 0 && _hero.DistanceSquaredTo(RoomExitPoint) <= Tile * Tile;
+
+    private bool RoomExitAtPointer(Vector2 pointer, Vector2 ground) =>
+        (Math.Abs(ground.X - RoomExitPoint.X) < Tile && ground.Y >= RoomHeight - 5f && ground.Y <= RoomHeight + 2f)
+        || (RoomExitInReach && TownActionBounds() is { } caption && caption.HasPoint(pointer));
 
     private void WalkToRoomClick(Vector2 pointer, Vector2 ground)
     {
-        Vector2? keeper = KeeperAtPointer(pointer);
-        bool exit = keeper is null && AtRoomExit(ground);
+        bool exit = RoomExitAtPointer(pointer, ground);
+        Vector2? keeper = exit ? null : KeeperAtPointer(pointer);
         var floor = new Rect2(0f, RoomWall, RoomWidth, RoomHeight - RoomWall);
         if (keeper is null && !exit && !floor.HasPoint(ground))
         {
@@ -54,7 +59,7 @@ public partial class TownView
         }
 
         ClearWalk();
-        WalkInsideTo(exit ? new Vector2(RoomWidth / 2f, RoomHeight) : ground, keeper);
+        WalkInsideTo(exit ? RoomExitPoint : ground, keeper);
     }
 
     private void WalkInsideTo(Vector2 goal, Vector2? keeper)
