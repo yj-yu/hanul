@@ -68,6 +68,7 @@ public partial class CampaignScene
         _explorationControlsButton.Visible = false;
         _explorationControlsButton.TooltipText = Loc.T("조작 안내 열기 (F1)");
         _explorationControlsButton.Pressed += ToggleExplorationControls;
+        _hudView.ExplorationCameraRequested += ToggleExplorationCameraPanel;
         _guideButton = Widgets.Button(string.Empty, new Vector2(370f, 339f), new Vector2(69f, 17f), small: true);
         _guideButton.Visible = false;
         _guideButton.Pressed += ToggleFocusGuide;
@@ -133,7 +134,7 @@ public partial class CampaignScene
     private void ToggleExplorationControls()
     {
         _hudView?.ToggleExplorationHelp(_townView is { Active: true }, _fieldView is { Active: true, OnWay: true },
-            _townView is { CanAdjustCamera: true } || _fieldView is { CanAdjustCamera: true },
+            AdjustableExplorationCamera,
             _fieldView is { CanSellAtGate: true }, _fieldView is { CanSearchField: true },
             _fieldView?.FieldGuidePrice);
     }
