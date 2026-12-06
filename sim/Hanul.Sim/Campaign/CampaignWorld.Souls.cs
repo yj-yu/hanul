@@ -1791,6 +1791,8 @@ public sealed partial class CampaignWorld
                     Meet(a, b, r, forced: false);
                 }
             }
+
+            TryPersonalSupport(r, here);
         }
     }
 

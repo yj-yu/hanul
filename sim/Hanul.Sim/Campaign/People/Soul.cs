@@ -165,6 +165,12 @@ public enum MemoryKind : byte
 
     /// <summary>Other discussed the aftermath of rumour Value with this person.</summary>
     RumourAftermathDiscussed,
+
+    // Value holds the silver requested, or zero for a conversation.
+    PersonalSupportReceived,
+    PersonalSupportGiven,
+    PersonalSupportTurnedDown,
+    PersonalSupportDeclined,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
