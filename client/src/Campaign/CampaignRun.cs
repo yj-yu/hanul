@@ -96,6 +96,7 @@ public sealed partial class CampaignRun
         FamilyVisit = extras.FamilyVisit;
         TrainingVisit = extras.TrainingVisit;
         BattleTechnique = extras.BattleTechnique;
+        RumourVisit = extras.RumourVisit;
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
         if (extras.Conversations is { } conversations)
@@ -192,7 +193,7 @@ public sealed partial class CampaignRun
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
-            FamilyVisit, TrainingVisit, BattleTechnique), World);
+            FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -608,6 +609,7 @@ public sealed partial class CampaignRun
         CheckMarketDeliveryWait();
         CheckPracticeWait();
         CheckTrainingVisit();
+        CheckRumourVisit();
         TrimSupplyMarches();
         CheckArmySupplyWait();
         CheckEscortPayment();

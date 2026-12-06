@@ -32,6 +32,19 @@ public sealed partial class CampaignWorld
         return null;
     }
 
+    /// <summary>A rumour can be pursued only while it is still told where the investigator stands.</summary>
+    public bool CanFollowRumour(Character hero, Rumour rumour)
+    {
+        int here = LocationOf(hero);
+        return IsHero(hero.Id) && hero.TravelTo < 0 && here != rumour.Region && RumourKnownAt(rumour, here)
+            && !rumour.Debunked && Day - rumour.Day <= RumourDays && rumour.Planter != hero.Id
+            && RumourReportOf(hero.Id, rumour.Id) is null && LifeStateObstacle(hero) is null or "busy"
+            && ArmyById(hero.Army) is not { State: ArmyState.Marching or ArmyState.InBattle };
+    }
+
+    public static RoadLead RumourSourceLead(Rumour rumour) =>
+        new(RoadLeadKind.Rumour, rumour.Id, rumour.Region, null, -1, rumour.Day + RumourDays);
+
     public string? RumourInquiryObstacle(Character hero, Rumour rumour, RumourInquiryAction action)
     {
         if (!IsHero(hero.Id) || !Enum.IsDefined(action))
@@ -80,6 +93,8 @@ public sealed partial class CampaignWorld
                 return "rumour_read";
             }
 
+            if (RoadDeadlineMargin(RumourSourceLead(rumour), 0) is <= 0)
+                return "rumour_time";
             return hero.Silver < RumourInquiryFee ? "silver" : null;
         }
 
