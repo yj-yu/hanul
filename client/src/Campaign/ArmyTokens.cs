@@ -70,7 +70,7 @@ public sealed class ArmyTokens
         // Allow for the flag's two-pixel wave on the march and the finial above the pole.
         var flag = new Rect2(flagLeft, hoist.Y - 3f, standard.Width, standard.Height + 4f);
         var pole = new Rect2(standard.Foot.X - 2f, hoist.Y - 4f, 4f, standard.PoleHeight + 3f);
-        const float scale = UnitSprites.OutdoorPersonScale;
+        const float scale = UnitSprites.PersonDisplayScale;
         float feet = at.Y - (afloat ? 3f : 0f);
         var figure = new Rect2(at.X - 9f * scale, feet - (_sprites.FrameSize - 4f) * scale, 18f * scale, _sprites.FrameSize * scale);
         return flag.HasPoint(cursor) || pole.HasPoint(cursor) || (!levy && figure.HasPoint(cursor));
@@ -93,7 +93,7 @@ public sealed class ArmyTokens
 
     internal static void DrawFigure(CanvasItem canvas, Texture2D sheet, Rect2 source, Vector2 feet, int frameSize, bool facingLeft)
     {
-        const float scale = UnitSprites.OutdoorPersonScale;
+        const float scale = UnitSprites.PersonDisplayScale;
         float size = frameSize * scale;
         var rect = new Rect2(feet.X - size / 2f, feet.Y - size + 4f * scale, facingLeft ? -size : size, size);
         if (facingLeft)

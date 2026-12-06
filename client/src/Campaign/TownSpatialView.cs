@@ -586,7 +586,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     internal void AddBoatPassenger(Texture2D sheet, Rect2 source, Vector3 deck, Color tint, bool flip) =>
         AddBillboard(sheet, source, deck, new Vector2(0f, 3f - source.Size.Y * 0.5f), tint, flip,
-            markOcclusion: false, pixelSize: UnitSprites.OutdoorPersonScale);
+            markOcclusion: false, pixelSize: UnitSprites.PersonDisplayScale);
 
     private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip,
         bool markOcclusion, float pixelSize = 1f)
