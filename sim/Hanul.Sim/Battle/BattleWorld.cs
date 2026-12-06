@@ -1165,12 +1165,12 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag is not (TechniqueTallySnapshotTag or TechniqueTreatmentSnapshotTag))
+        if (tag is not (TechniqueTallySnapshotTag or TechniqueTreatmentSnapshotTag or TechniqueMoraleSnapshotTag))
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
 
-        ReadTechniqueTallies(reader, tag == TechniqueTreatmentSnapshotTag);
+        ReadTechniqueTallies(reader, tag != TechniqueTallySnapshotTag, tag == TechniqueMoraleSnapshotTag);
     }
 
     protected override void Apply(SimCommand command)

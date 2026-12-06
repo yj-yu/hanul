@@ -261,15 +261,31 @@ public partial class BattleResultPanel : CanvasLayer
         if (CampaignHandoff.Run is not { } campaign || CampaignHandoff.ArmyOnSide(side) is not { } army)
             return bySkill;
 
+        General? commander = field.Generals.FirstOrDefault(general => general.Side == side && general.FieldCorps == 0);
         foreach (BattleTechniquePractice effort in CampaignBattles.TechniquePracticeOf(field, armyBOnLeft: false))
         {
             if (effort.Army == side && campaign.World.BattleTechniqueGain(army.General, effort) is { } gain)
             {
                 GeneralTraining training = gain.Training;
                 int progress = training.Practice + gain.Points;
-                bySkill[effort.Skill] = progress >= training.NextPractice && training.NextMastery is { } next
+                bool advanced = progress >= training.NextPractice && training.NextMastery is not null;
+                string line = advanced && training.NextMastery is { } next
                     ? Loc.F("실전 수련 +{0}, 숙련 {1}단계 도달", gain.Points, next.Rank)
                     : Loc.F("실전 수련 +{0} ({1}/{2})", gain.Points, progress, training.NextPractice);
+                if (gain.Points == BattleTechniquePractice.MaxPoints && commander is not null)
+                {
+                    for (int slot = 0; slot < commander.Stats.Skills.Count; slot++)
+                    {
+                        BattleTechniqueTally tally = commander.TechniqueTallyAt(slot);
+                        if (commander.Stats.Skills[slot].Id == effort.Skill && tally.DecisiveCasts > 0
+                            && tally.EffectiveCasts < BattleTechniquePractice.EffectiveCastsForMaxPoints)
+                            line += "\n" + Loc.T("사기 변화로 추가 수련 +1");
+                    }
+                }
+                if (advanced && training.NextMastery is { } mastered
+                    && GeneralSkillText.AdvanceDetails(new TechniqueAdvance(training.Signature, mastered)) is { Length: > 0 } details)
+                    line += "\n" + details;
+                bySkill[effort.Skill] = line;
             }
         }
         return bySkill;
@@ -304,6 +320,12 @@ public partial class BattleResultPanel : CanvasLayer
             var facts = new List<string>(6) { Loc.F("유효 {0}/{1}회", tally.EffectiveCasts, tally.Casts) };
             if (tally.FormationsAffected > 0)
                 facts.Add(Loc.F("부대에 적용 {0}회", tally.FormationsAffected));
+            if (tally.SteadiedFormations > 0)
+                facts.Add(Loc.F("아군 동요 진정 {0}회", tally.SteadiedFormations));
+            if (tally.WaveringThresholdCrossings > 0)
+                facts.Add(Loc.F("적 사기 동요 기준 아래로 {0}회", tally.WaveringThresholdCrossings));
+            if (tally.RoutThresholdCrossings > 0)
+                facts.Add(Loc.F("적 사기 패주 기준 아래로 {0}회", tally.RoutThresholdCrossings));
             if (tally.SoldiersHit > 0)
                 facts.Add(Loc.F("병사 명중 {0}회", tally.SoldiersHit));
             if (tally.CommandersHit > 0)

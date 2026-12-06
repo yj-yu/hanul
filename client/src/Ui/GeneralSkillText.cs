@@ -58,9 +58,17 @@ internal static class GeneralSkillText
         int remaining = training.NextPractice - training.Practice;
         if (remaining <= BattleTechniquePractice.MaxPoints)
         {
-            return remaining <= 1 ? Loc.T("다음 숙련까지 1점. 이번 전투에서 한 번 효과를 내면 도달한다.")
-                : Loc.F("다음 숙련까지 {0}점. 이번 전투에서 {1}회 효과를 내면 도달한다.",
-                    remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints);
+            if (remaining <= 1)
+                return Loc.T("다음 숙련까지 1점. 이번 전투에서 한 번 효과를 내면 도달한다.");
+            return training.Signature.Kind switch
+            {
+                GeneralSkillKind.Bind or GeneralSkillKind.Fervour => Loc.F("다음 숙련까지 {0}점. {1}회 효과를 내거나 동요하는 아군을 한 번 진정시키면 도달한다.",
+                    remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints),
+                GeneralSkillKind.Terror => Loc.F("다음 숙련까지 {0}점. {1}회 효과를 내거나, 보호받지 않는 적의 사기를 패주 기준 아래로 낮추면 도달한다.",
+                    remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints),
+                _ => Loc.F("다음 숙련까지 {0}점. 이번 전투에서 {1}회 효과를 내면 도달한다.",
+                    remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints),
+            };
         }
 
         return Loc.F("다음 숙련까지 {0}점. 전투에서 효과를 내면 수련 점수를 얻는다.", remaining);
