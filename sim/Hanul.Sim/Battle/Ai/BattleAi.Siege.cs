@@ -631,6 +631,11 @@ public sealed partial class BattleAi
             }
         }
 
+        // A separate threat can draw fresh reserves without stripping the current breach.
+        if (_garrisonReserve >= 0 && _defenseRow >= 0 && bestRow >= 0 && Math.Abs(bestRow - _defenseRow) >= SeparateBreachRows
+            && NeededAtBreach(world, world.Squads[_garrisonReserve], _defenseRow))
+            return;
+
         _defenseRow = bestRow;
     }
 
@@ -673,7 +678,10 @@ public sealed partial class BattleAi
         bool reserve = squad.Id == _garrisonReserve;
         bool ranged = world.UnitTypeOf(squad).Stats.IsRanged && world.HasAmmunition(squad);
         Reinforcement? aid = _secondReserve is { } task && task.SquadId == squad.Id ? task : null;
-        Squad? inside = NearbySiegeEnemy(world, squad, inside: true, reach: ranged ? 9 : 28, protecting: aid?.Post);
+        FixVec2? guardedPost = aid?.Post;
+        if (reserve && _defenseRow >= 0 && NeededAtBreach(world, squad, _defenseRow))
+            guardedPost = InnerPosition(world, _defenseRow, 5);
+        Squad? inside = NearbySiegeEnemy(world, squad, inside: true, reach: ranged ? 9 : 28, protecting: guardedPost);
         if (world.GateBraceBuilder == squad && inside is null)
         {
             if (!world.GateBraceUnderThreat && !FlankNeedsReserve(world, squad))
@@ -788,7 +796,7 @@ public sealed partial class BattleAi
             }
 
             Fix64 next = FixVec2.DistanceSquared(squad.Anchor, foe.Anchor);
-            // Keep a second reserve covering its own breach unless it must defend itself on the march.
+            // A posted reserve only intercepts near its breach or in immediate self-defense.
             if (protecting is { } post && next > ImmediateDefenseSquared
                 && Fix64.Abs(foe.Anchor.Y - post.Y) > Fix64.FromInt(ImmediateDefenseRange))
             {
