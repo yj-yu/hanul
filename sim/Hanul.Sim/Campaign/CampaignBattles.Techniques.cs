@@ -38,10 +38,11 @@ public static partial class CampaignBattles
             int army = armyBOnLeft ? 1 - commander.Side : commander.Side;
             for (int slot = 0; slot < commander.Stats.Skills.Count; slot++)
             {
-                int effective = commander.TechniqueTallyAt(slot).EffectiveCasts;
-                if (effective > 0)
+                BattleTechniqueTally tally = commander.TechniqueTallyAt(slot);
+                if (tally.EffectiveCasts > 0)
                     practice.Add(new BattleTechniquePractice(army, commander.Stats.Skills[slot].Id,
-                        effective >= BattleTechniquePractice.EffectiveCastsForMaxPoints ? BattleTechniquePractice.MaxPoints : 1));
+                        tally.DecisiveCasts > 0 || tally.EffectiveCasts >= BattleTechniquePractice.EffectiveCastsForMaxPoints
+                            ? BattleTechniquePractice.MaxPoints : 1));
             }
         }
         return practice;

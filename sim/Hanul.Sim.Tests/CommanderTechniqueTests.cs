@@ -284,6 +284,56 @@ public sealed class CommanderTechniqueTests
         Assert.Null(world.Generals[0].AbilityImpactAt(2));
     }
 
+    [Theory]
+    [InlineData(41UL, 24, 0, true)]
+    [InlineData(53UL, 24, 50, false)]
+    [InlineData(79UL, 42, 0, false)]
+    public void MoralePracticeRewardsAnExposedRoutThresholdAndKeepsItsEvidenceAfterReload(
+        ulong seed, int morale, int boundTicks, bool decisive)
+    {
+        GeneralSkill terror = Skill(GeneralSkillKind.Terror);
+        BattleSetup setup = Setup(terror, seed, BattleWeather.Clear);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        Squad target = sim.World.Squads[2];
+        target.Anchor = FixVec2.FromInts(104, 101);
+        sim.World.Squads[3].Anchor = FixVec2.FromInts(140, 100);
+        target.Morale = Fix64.FromInt(morale);
+        target.BoundTicks = boundTicks;
+        Cast(sim);
+
+        var tally = new BattleTechniqueTally(1, 1, 1, 0, 0, 0,
+            WaveringThresholdCrossings: morale >= 40 ? 1 : 0,
+            RoutThresholdCrossings: morale < 40 ? 1 : 0, DecisiveCasts: decisive ? 1 : 0);
+        Assert.Equal(tally, sim.World.Generals[0].TechniqueTallyAt(0));
+        int expectedPoints = decisive ? 2 : 1;
+        Assert.Equal(expectedPoints, Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)).Points);
+
+        var snapshot = new SimWriter();
+        sim.World.Save(snapshot);
+        BattleWorld restored = BattleWorld.Create(setup);
+        var reader = new SimReader(snapshot.WrittenMemory);
+        restored.Load(reader);
+        Assert.True(reader.EndOfData);
+        Assert.Equal(tally, restored.Generals[0].TechniqueTallyAt(0));
+        Assert.Equal(new BattleTechniquePractice(1, terror.Id, expectedPoints),
+            Assert.Single(CampaignBattles.TechniquePracticeOf(restored, true)));
+    }
+
+    [Fact]
+    public void OneCastThatSteadiesAnAllyEarnsFullPractice()
+    {
+        GeneralSkill bind = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills.First(skill => skill.Kind == GeneralSkillKind.Bind);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(bind, 79, BattleWeather.Snow)));
+        Squad ally = sim.World.Squads[0];
+        ally.Morale = Fix64.FromInt(39);
+        ally.State = SquadState.Wavering;
+        Cast(sim);
+
+        Assert.Equal(SquadState.Steady, ally.State);
+        Assert.Equal(1, sim.World.Generals[0].TechniqueTallyAt(0).SteadiedFormations);
+        Assert.Equal(BattleTechniquePractice.MaxPoints, Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)).Points);
+    }
+
     private static GeneralButtons PlannedTechnique(BattleAi ai, BattleWorld world) =>
         ai.Think(world).OfType<GeneralInputCommand>().Single().Buttons & (GeneralButtons.Skill1 | GeneralButtons.Skill2);
 
