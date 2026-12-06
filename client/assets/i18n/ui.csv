@@ -4574,6 +4574,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 해당 위치에 먼저 도착할 대기 부대를 보낸다.,"Move the selected melee squads into position. With no selection, send the reserve that can arrive first."
 돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.,Send assault troops to the gate. They advance inside once it falls.
 성문 진입,Advance through the gate
+성문 공격,Breach the gate
 부대를 성문 앞의 차선별로 정렬한 뒤 안으로 진입시킨다.,Line up squads in separate lanes before advancing through the gate.
 투입한 부대가 이미 성문으로 진입 중,Assigned squads are already advancing through the gate
 "예비대 배치 방향, {0}","Reserve position, {0}"
@@ -4587,6 +4588,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 "{0}, {1}, {2}개 부대","{0}, {1}, {2} squads"
 이 성벽에 쓸 등반 장비가 없다,No climbing gear on this wall
 성문 돌파에 투입할 부대가 없다,No eligible squads for a gate assault
+성문으로 들어갈 부대가 없다,No squads available to enter the gate
 성벽을 오를 도보 부대가 없다,No foot squads available to climb
 투입할 성 안의 근접 부대를 고른다,Select a melee squad inside the walls
 "{0} 등반 장비 파괴, 다른 경로를 고른다","{0} siege gear destroyed, choose another route"
