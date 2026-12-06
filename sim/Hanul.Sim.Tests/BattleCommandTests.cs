@@ -361,6 +361,53 @@ public sealed class BattleCommandTests
         Assert.False(queue.Has(squad.Id));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CoveredWithdrawalOffersADifferentDepthOnlyWhenTheWholeGroupCanReachIt(bool blocked)
+    {
+        const int size = 200;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        if (blocked)
+        {
+            for (int row = 0; row < size; row++)
+                Array.Fill(cells, (byte)Ground.Water, row * size + 55, 14);
+        }
+        var setup = new BattleSetup(Content.Value, Seed,
+            new ArmySetup(0, Hanmoe, [
+                new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(80, 98), Fix64.Zero),
+                new SquadSetup(ContentId.Parse("core:unit/hanmoe_archer"), 16, FixVec2.FromInts(78, 102), Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [
+                new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 16, FixVec2.FromInts(105, 100), Fix64.Pi)]),
+            [], field: Battlefield.FromCells(size, Terrain.Plain, cells));
+        BattleWorld world = BattleWorld.Create(setup);
+        var squads = new[]
+        {
+            new PlanSquad(0, world.Squads[0].Anchor, Fix64.FromInt(4), PlanGroup.Foot),
+            new PlanSquad(1, world.Squads[1].Anchor, Fix64.FromInt(4), PlanGroup.Ranged),
+        };
+        FixVec2 enemy = world.Squads[2].Anchor;
+        WithdrawalPlan near = Assert.IsType<WithdrawalPlan>(BattlePlanner.PlanCoveredWithdrawal(world, squads, enemy, WithdrawalDepth.Near));
+        Assert.Equal(0, Assert.Single(near.Guards).Id);
+        PlannedMove nearMove = Assert.Single(near.FirstWave);
+        Assert.True(nearMove.Target.X < squads[1].Anchor.X);
+        Assert.True(world.TryPlotFieldMarch(world.Squads[1], squads[1].Anchor, nearMove.Target, [], out Fix64 seconds));
+        Assert.Equal(Fix64.Ceiling(seconds).FloorToInt(), near.TravelSeconds);
+        WithdrawalPlan? deep = BattlePlanner.PlanCoveredWithdrawal(world, squads, enemy, WithdrawalDepth.Deep);
+        if (blocked)
+        {
+            Assert.Null(deep);
+        }
+        else
+        {
+            WithdrawalPlan usable = Assert.IsType<WithdrawalPlan>(deep);
+            Assert.True(Assert.Single(usable.FirstWave).Target.X < nearMove.Target.X);
+            Assert.True(usable.TravelSeconds > near.TravelSeconds);
+        }
+        Assert.All(world.Squads.Take(2), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
+        Assert.Equal(squads.Select(squad => squad.Anchor), world.Squads.Take(2).Select(squad => squad.Anchor));
+    }
+
     [Fact]
     public void CoverStaysInPlaceUntilTheFirstSquadReachesItsLine()
     {
