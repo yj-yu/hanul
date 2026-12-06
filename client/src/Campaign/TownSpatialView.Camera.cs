@@ -37,6 +37,9 @@ internal sealed partial class TownSpatialView
 
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
+    internal Vector2 FieldZoomLimits => new(FieldMinZoom, RoomView ? 1f : FieldMaxZoom);
+
+    internal void SetFieldZoom(float zoom) => _fieldZoom = Mathf.Clamp(zoom, FieldZoomLimits.X, FieldZoomLimits.Y);
 
     private int _framedTown = -1;
 
@@ -418,5 +421,5 @@ internal sealed partial class TownSpatialView
     }
 
     private void ChangeFieldZoom(bool closer) =>
-        _fieldZoom = Mathf.Clamp(_fieldZoom * (closer ? 1.16f : 1f / 1.16f), FieldMinZoom, FieldMaxZoom);
+        SetFieldZoom(_fieldZoom * (closer ? 1.16f : 1f / 1.16f));
 }

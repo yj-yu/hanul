@@ -1398,7 +1398,8 @@ public partial class FieldView : Control
 
     // ---------------------------------------------------------------- movement
 
-    private Vector2 ManualDirection() => AcceptsWorldInput ? CampaignMovementInput.ReadDirection() : Vector2.Zero;
+    private Vector2 ManualDirection() => AcceptsWorldInput
+        ? CampaignMovementInput.ReadDirection(arrows: GetViewport().GuiGetFocusOwner() is not HSlider) : Vector2.Zero;
 
     private void MoveHero(float delta, bool travelling)
     {
