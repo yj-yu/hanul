@@ -30,6 +30,7 @@ internal sealed partial class TownSpatialView
     {
         FieldRelief? relief = _fieldRelief is { MountainPass: true } pass ? pass : null;
         bool shoreTrail = way && relief is null && _fieldBiome == Terrain.Coast;
+        bool ferryTrail = way && _fieldRelief?.TravelBank is not null;
         float rutStrength = highway ? 1f : shoreTrail ? 0.48f : 0f;
         bool woodedTrail = !highway && relief is null && _fieldBiome is (Terrain.Forest or Terrain.Jungle);
         Vector2 first = points[0];
@@ -74,6 +75,14 @@ internal sealed partial class TownSpatialView
             float half = width;
             float outside = relief is null ? 0f : Mathf.Max(first.X - at.X, at.X - last.X);
             float cover = 1f - Mathf.SmoothStep(mountainReach * 0.67f, mountainReach, outside);
+            if (ferryTrail && (at.X < first.X || at.X > last.X))
+            {
+                // The painted tail dissolves into the distant bank after leaving the navigable road.
+                bool before = at.X < first.X;
+                Vector2 endpoint = before ? first : last;
+                float reach = endpoint.DistanceTo(before ? route[0] : route[^1]);
+                cover *= 1f - Mathf.SmoothStep(reach * 0.65f, reach, at.DistanceTo(endpoint));
+            }
             float clearance = relief is null ? 0f : 0.8f * Mathf.SmoothStep(170f, 500f, outside);
             if (way)
             {
