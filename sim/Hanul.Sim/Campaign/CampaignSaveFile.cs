@@ -52,6 +52,8 @@ public readonly record struct SavedBattleTechnique(int Battle, BattleTechniqueCh
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
 {
+    public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
+
     public BattleResultCommand Command(int tick, int playerId, int sequence) => new()
     {
         Tick = tick,
@@ -61,6 +63,7 @@ public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<i
         Winner = Winner,
         SurvivorsA = SurvivorsA,
         SurvivorsB = SurvivorsB,
+        TechniquePractice = TechniquePractice,
     };
 }
 
@@ -161,7 +164,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattleSignatureVersion;
+    public const int Version = BattlePracticeVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -178,6 +181,7 @@ public static class CampaignSaveFile
     private const int TrainingVisitVersion = 14;
     private const int BattleTechniqueVersion = 15;
     private const int BattleSignatureVersion = 16;
+    private const int BattlePracticeVersion = 17;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -196,7 +200,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.BattleTechnique?.Choice.SignaturePath is not null ? BattleSignatureVersion
+        int version = extras.BattleResults?.Any(result => result.TechniquePractice.Count > 0) == true ? BattlePracticeVersion
+            : extras.BattleTechnique?.Choice.SignaturePath is not null ? BattleSignatureVersion
             : extras.BattleTechnique is not null ? BattleTechniqueVersion
             : extras.TrainingVisit is not null ? TrainingVisitVersion
             : extras.FamilyVisit is not null ? FamilyVisitVersion
@@ -266,7 +271,7 @@ public static class CampaignSaveFile
         {
             IReadOnlyList<SavedBattleResult> results = extras.BattleResults ?? Array.Empty<SavedBattleResult>();
             ValidateBattleResults(world, results);
-            WriteBattleResults(writer, results);
+            WriteBattleResults(writer, results, version >= BattlePracticeVersion);
         }
         if (version >= BattleReviewsVersion)
         {
@@ -318,11 +323,15 @@ public static class CampaignSaveFile
             writer.WriteInt32(training.Region);
             writer.WriteString(training.Activity.ToString());
         }
+        if (version >= BattlePracticeVersion)
+            writer.WriteBool(extras.BattleTechnique.HasValue);
         if (extras.BattleTechnique is { } technique)
         {
             writer.WriteInt32(technique.Battle);
             writer.WriteInt32(technique.Choice.ArmyId);
             writer.WriteBool(technique.Choice.EquipSignature);
+            if (version >= BattlePracticeVersion)
+                writer.WriteBool(technique.Choice.SignaturePath.HasValue);
             if (technique.Choice.SignaturePath is { } signature)
                 writer.WriteString(signature.Value);
         }
@@ -412,7 +421,7 @@ public static class CampaignSaveFile
             }
             if (header.Version >= BattleResultsVersion)
             {
-                battleResults = ReadBattleResults(reader);
+                battleResults = ReadBattleResults(reader, header.Version >= BattlePracticeVersion);
             }
             if (header.Version >= BattleReviewsVersion)
             {
@@ -456,13 +465,13 @@ public static class CampaignSaveFile
                     throw new InvalidDataException("The save has an invalid activity identifier.");
                 trainingVisit = new SavedTrainingVisit(hero, town, activity);
             }
-            if (header.Version >= BattleTechniqueVersion)
+            if (header.Version >= BattleTechniqueVersion && (header.Version < BattlePracticeVersion || reader.ReadBool()))
             {
                 int battle = reader.ReadInt32();
                 int army = reader.ReadInt32();
                 bool equip = reader.ReadBool();
                 ContentId? signature = null;
-                if (header.Version >= BattleSignatureVersion)
+                if (header.Version >= BattleSignatureVersion && (header.Version < BattlePracticeVersion || reader.ReadBool()))
                 {
                     if (!equip || !ContentId.TryParse(reader.ReadString(), out ContentId path) || path.Category != "skillpath")
                         throw new InvalidDataException("The save has an invalid battle technique identifier.");
@@ -607,7 +616,7 @@ public static class CampaignSaveFile
         return people;
     }
 
-    private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results)
+    private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results, bool withPractice)
     {
         writer.WriteInt32(results.Count);
         foreach (SavedBattleResult result in results)
@@ -617,6 +626,16 @@ public static class CampaignSaveFile
             writer.WriteBool(result.PlayerReview);
             WriteSurvivors(result.SurvivorsA);
             WriteSurvivors(result.SurvivorsB);
+            if (withPractice)
+            {
+                writer.WriteInt32(result.TechniquePractice.Count);
+                foreach (BattleTechniquePractice practice in result.TechniquePractice)
+                {
+                    writer.WriteInt32(practice.Army);
+                    writer.WriteString(practice.Skill);
+                    writer.WriteInt32(practice.Points);
+                }
+            }
         }
 
         void WriteSurvivors(IReadOnlyList<int> survivors)
@@ -627,7 +646,7 @@ public static class CampaignSaveFile
         }
     }
 
-    private static IReadOnlyList<SavedBattleResult> ReadBattleResults(SimReader reader)
+    private static IReadOnlyList<SavedBattleResult> ReadBattleResults(SimReader reader, bool withPractice)
     {
         int count = ReadCount(reader);
         const int minimumResultBytes = sizeof(int) * 4 + sizeof(byte);
@@ -640,7 +659,18 @@ public static class CampaignSaveFile
             int id = reader.ReadInt32();
             int winner = reader.ReadInt32();
             bool playerReview = reader.ReadBool();
-            results.Add(new SavedBattleResult(id, winner, ReadSurvivors(), ReadSurvivors(), playerReview));
+            var result = new SavedBattleResult(id, winner, ReadSurvivors(), ReadSurvivors(), playerReview);
+            if (withPractice)
+            {
+                int length = reader.ReadInt32();
+                if (length is < 0 or > Battle.General.MaxSkills * 2)
+                    throw new InvalidDataException("The save has an invalid set of battle practice results.");
+                var practice = new BattleTechniquePractice[length];
+                for (int j = 0; j < length; j++)
+                    practice[j] = new BattleTechniquePractice(reader.ReadInt32(), reader.ReadString(160), reader.ReadInt32());
+                result = result with { TechniquePractice = practice };
+            }
+            results.Add(result);
         }
         return results;
 
@@ -672,6 +702,12 @@ public static class CampaignSaveFile
             Assault? assault = CampaignBattles.AssaultOf(world, battle);
             ValidateRoster(battle.ArmyA, result.SurvivorsA, assault);
             ValidateRoster(battle.ArmyB, result.SurvivorsB, assault);
+            var practice = new HashSet<(int Army, string Skill)>();
+            if (result.TechniquePractice.Count > Battle.General.MaxSkills * 2
+                || result.TechniquePractice.Any(effort => effort.Army is < 0 or > 1
+                    || string.IsNullOrWhiteSpace(effort.Skill) || System.Text.Encoding.UTF8.GetByteCount(effort.Skill) > 160
+                    || effort.Points is < 1 or > BattleTechniquePractice.MaxPoints || !practice.Add((effort.Army, effort.Skill))))
+                throw new InvalidDataException("The save has invalid battle practice results.");
         }
 
         void ValidateRoster(int armyId, IReadOnlyList<int> survivors, Assault? assault)

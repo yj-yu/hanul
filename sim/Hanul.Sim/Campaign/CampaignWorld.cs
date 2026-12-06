@@ -694,6 +694,7 @@ public sealed partial class CampaignWorld : SimWorld
             LandBattle: resolution));
         BattleOnWays(battle.Region);
         SpendAmbushes(battle.Region, a, b, generalA, generalB);
+        ApplyBattleTechniquePractice(battle.Region, generalA, generalB, outcome.TechniquePractice);
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
         if (winner is not null && loser is not null)
         {
@@ -1217,7 +1218,8 @@ public sealed partial class CampaignWorld : SimWorld
             {
                 if (_battles.Exists(b => b.Id == result.BattleId))
                 {
-                    ResolveBattle(result.BattleId, new BattleOutcome(result.Winner, result.SurvivorsA, result.SurvivorsB));
+                    ResolveBattle(result.BattleId, new BattleOutcome(result.Winner, result.SurvivorsA, result.SurvivorsB)
+                        { TechniquePractice = result.TechniquePractice });
                 }
 
                 break;

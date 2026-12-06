@@ -182,7 +182,7 @@ public sealed partial class CampaignRun
         IReadOnlyList<SimCommand> pending = _simulation.Commands.Snapshot();
         SavedBattleResult[] results = pending.OfType<BattleResultCommand>()
             .Select(result => new SavedBattleResult(result.BattleId, result.Winner, result.SurvivorsA, result.SurvivorsB,
-                _battleReviewsAwaited.ContainsKey(result.BattleId))).ToArray();
+                _battleReviewsAwaited.ContainsKey(result.BattleId)) { TechniquePractice = result.TechniquePractice }).ToArray();
 
         SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
         var (chronicle, chronicleLocations, chroniclePeople) = SavedChronicle();
@@ -716,6 +716,7 @@ public sealed partial class CampaignRun
             Winner = outcome.Winner,
             SurvivorsA = outcome.SurvivorsA,
             SurvivorsB = outcome.SurvivorsB,
+            TechniquePractice = World.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
         });
         if (AwaitingBattle?.Id == battle.Id)
         {
@@ -2254,6 +2255,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.GeneralTechniqueAdvanced when e.TechniqueAdvance is { } advancement =>
                 Loc.F("{0} {1} ‘{2}’ 숙련 {3}단계에 올랐다", when, PeopleText.Subject(PersonName(e.CharacterA)),
                     advancement.Current.Names.Local(), advancement.Current.Rank),
+            CampaignEventKind.GeneralTechniquePractised when e.TechniqueName is { } practised =>
+                Loc.F("{0} {1} ‘{2}’의 실전 숙련을 쌓았다 (+{3})", when, PeopleText.Subject(PersonName(e.CharacterA)),
+                    practised.Local(), e.Amount),
             CampaignEventKind.RestedAfloat => Loc.F("{0} {1} 항해하는 배에서 잠을 청했다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),

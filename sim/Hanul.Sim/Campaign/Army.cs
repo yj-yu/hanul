@@ -238,6 +238,13 @@ public sealed record PendingBattle(int Id, int ArmyA, int ArmyB, int Region, int
 public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB)
 {
     public const int Draw = 2;
+    public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
+}
+
+/// <summary>Eligible practice from the surviving commander of army A (0) or B (1).</summary>
+public readonly record struct BattleTechniquePractice(int Army, string Skill, int Points)
+{
+    public const int MaxPoints = 2;
 }
 
 public enum CampaignEventKind
@@ -1336,6 +1343,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA advanced a signature technique through practice or victory.</summary>
     GeneralTechniqueAdvanced,
+
+    /// <summary>CharacterA earned practice in TechniqueName through effective use in a battle.</summary>
+    GeneralTechniquePractised,
 }
 
 /// <summary>Why a band's contract ended.</summary>
