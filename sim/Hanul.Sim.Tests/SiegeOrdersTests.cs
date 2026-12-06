@@ -687,6 +687,42 @@ public sealed class SiegeOrdersTests
     [InlineData(2, 0, BattleWeather.Clear)]
     [InlineData(4, 4, BattleWeather.Rain)]
     [InlineData(5, 0, BattleWeather.Fog)]
+    public void ABridgeheadCanPushInlandWithoutSendingUnlandedTroopsAfterIt(int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(145, 78),
+            secondAttacker: FixVec2.FromInts(127, 78), defender: FixVec2.FromInts(178, 120),
+            thickness: thickness, bastions: bastions, weather: weather);
+        Squad vanguard = world.Squads[0], follower = world.Squads[1];
+        follower.Anchor = vanguard.Anchor; // A standard can reach the far side before the rear ranks.
+        var advance = Assert.Single(SiegeOrders.PlanBridgeheadAdvance(world, SiegeSector.North, [vanguard, follower], []));
+        Assert.Same(vanguard, advance.Squad);
+        Assert.True(advance.Destination.X > vanguard.Anchor.X);
+        Assert.True(advance.Seconds > Fix64.Zero);
+        Assert.Equal(SquadOrderKind.Hold, vanguard.Order);
+        Assert.Empty(SiegeOrders.PlanBridgeheadAdvance(world, SiegeSector.South, [vanguard], []));
+
+        Fix64 start = vanguard.Anchor.X;
+        March(world, advance.Destination, () => !SiegeOrders.AtBridgehead(world, vanguard, SiegeSector.North));
+        Assert.True(vanguard.Anchor.X > start);
+        Assert.False(SiegeOrders.AtBridgehead(world, vanguard, SiegeSector.North));
+        Assert.Equal(SquadOrderKind.Hold, follower.Order);
+    }
+
+    [Fact]
+    public void TwoLandedFormationsCanClearTheSameApproachWithoutStackingTheirDestinations()
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(145, 78),
+            secondAttacker: FixVec2.FromInts(145, 78));
+        var plans = SiegeOrders.PlanBridgeheadAdvance(world, SiegeSector.North, world.Squads.Take(2), []);
+        Assert.Equal(2, plans.Count);
+        Assert.True(FixVec2.DistanceSquared(plans[0].Destination, plans[1].Destination) >= Fix64.FromInt(16));
+        Assert.All(plans, plan => Assert.True(world.InsideWalls(plan.Destination)));
+    }
+
+    [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 4, BattleWeather.Rain)]
+    [InlineData(5, 0, BattleWeather.Fog)]
     public void InteriorReliefCanInterceptAVisibleSquadWithoutAbandoningTheGate(int thickness, int bastions, BattleWeather weather)
     {
         BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(170, 77),

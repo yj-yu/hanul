@@ -112,6 +112,7 @@ public partial class BattleScene
         _siegeBrace.Hide();
         column.AddChild(_siegeBrace);
         BuildAssaultFallbackControls(column);
+        BuildBridgeheadControls(column);
         BuildSplitReliefControls(column);
         BuildReliefControls(column);
         _help!.AddChild(_siegePanel);
@@ -373,6 +374,7 @@ public partial class BattleScene
         if (!defending)
         {
             UpdateAssaultFallback(canOrder);
+            UpdateBridgehead(canOrder && canOrderSelection, selected);
             _reliefControls.Hide();
             _splitReliefButton.Hide();
             _splitReliefForecast.Hide();
@@ -388,6 +390,7 @@ public partial class BattleScene
         {
             _assaultFallbackButton.Hide();
             _assaultFallbackNotice.Hide();
+            _bridgeheadControls.Hide();
         }
 
         UpdateGateBracePanel(defending && gate, canOrder && canOrderSelection, selected);

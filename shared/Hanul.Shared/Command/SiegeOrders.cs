@@ -38,6 +38,7 @@ public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Secto
 
 /// <summary>A usable entry for an assault formation waiting outside, and its march time to the approach.</summary>
 public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, Fix64 ApproachSeconds);
+public readonly record struct SiegeBridgeheadAdvance(Squad Squad, FixVec2 Destination, Fix64 Seconds);
 
 public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
 {
@@ -371,6 +372,60 @@ public static class SiegeOrders
 
     public static FixVec2 Landing(BattleWorld world, int row) =>
         new(Post(world, SiegeSector.Gate).X, Fix64.FromInt(row) + Fix64.Half);
+
+    public static bool AtBridgehead(BattleWorld world, Squad squad, SiegeSector sector)
+    {
+        int row = squad.Anchor.Y.FloorToInt();
+        int inner = world.WallInsideX(row);
+        int depth = squad.Anchor.X.FloorToInt() - inner;
+        if (!world.IsSiege || squad.Side != 0 || !squad.IsFighting || inner < 0
+            || depth is < 1 or > 9 || SectorOf(world, squad.Anchor) != sector)
+            return false;
+
+        foreach (ref readonly Soldier soldier in world.Soldiers.Slice(squad.FirstSoldier, squad.SoldierCount))
+        {
+            if (soldier.State == SoldierState.Fighting && !world.InsideWalls(soldier.Position))
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>Move fully landed formations clear of the crossing without sending them back out through the gate.</summary>
+    public static List<SiegeBridgeheadAdvance> PlanBridgeheadAdvance(BattleWorld world, SiegeSector sector,
+        IEnumerable<Squad> candidates, List<FixVec2> route)
+    {
+        var plans = new List<SiegeBridgeheadAdvance>();
+        foreach (Squad squad in candidates.Where(squad => AtBridgehead(world, squad, sector)).OrderBy(squad => squad.Id))
+        {
+            int row = squad.Anchor.Y.FloorToInt();
+            ReadOnlySpan<int> offsets = [0, -4, 4, -8, 8];
+            foreach (int offset in offsets)
+            {
+                int targetRow = row + offset;
+                int inner = world.WallInsideX(targetRow);
+                if (inner < 0)
+                    continue;
+
+                int x = Math.Max(squad.Anchor.X.FloorToInt() + 6, inner + 15);
+                FixVec2 destination = new(Fix64.FromInt(x), Fix64.FromInt(targetRow) + Fix64.Half);
+                if (x >= world.FieldSize - 1 || SectorOf(world, destination) != sector || world.GroundAt(destination) == Ground.Cliff
+                    || plans.Any(plan => FixVec2.DistanceSquared(plan.Destination, destination) < Fix64.FromInt(16)))
+                    continue;
+
+                world.PreviewMarchRoute(squad, destination, route);
+                if (route.Count == 0 || route[^1] != destination || route.Any(point => !world.InsideWalls(point)))
+                    continue;
+
+                Fix64 seconds = world.SiegeReinforcementTravelSeconds(squad, destination, plannedRoute: route);
+                if (seconds < Fix64.MaxValue)
+                {
+                    plans.Add(new SiegeBridgeheadAdvance(squad, destination, seconds));
+                    break;
+                }
+            }
+        }
+        return plans;
+    }
 
     /// <summary>Time for the front rank to traverse only the wall section, at its current formation pace.</summary>
     public static Fix64? EstimateTowerCrossingSeconds(BattleWorld world, Squad squad, int row, bool damaged)
