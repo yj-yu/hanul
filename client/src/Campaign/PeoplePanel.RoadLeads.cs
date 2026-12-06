@@ -433,7 +433,12 @@ public partial class PeoplePanel
         else if (run.FamilyVisit is { } family && origin != family.Region && stops[^1] != family.Region)
             run.FamilyVisit = null;
         if (trainingActivity is { } lessonId)
-            run.TrainingVisit = new SavedTrainingVisit(hero.Id, stops[^1], lessonId);
+        {
+            var next = new SavedTrainingVisit(hero.Id, stops[^1], lessonId);
+            if (run.TrainingVisit is { } previous && previous != next && run.TrainingVisitHere() is >= 0 and var lessonHere)
+                run.CancelTrainingVisitHere(lessonHere);
+            run.TrainingVisit = next;
+        }
         else if (run.TrainingVisit is { } training && origin != training.Region && stops[^1] != training.Region)
             run.TrainingVisit = null;
         if (!replacingPath)
