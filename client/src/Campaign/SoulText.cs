@@ -288,6 +288,14 @@ public static class SoulText
             MemoryKind.Mourned => Loc.F("{0} 잃고 슬퍼했다", PeopleText.Object(other)),
             MemoryKind.MournedBattleDead => Loc.F("전투에서 {0} 잃었다", PeopleText.Object(other)),
             MemoryKind.OutlivedFoe => Loc.F("숙적 {0} 먼저 세상을 떴다", PeopleText.Subject(other)),
+            MemoryKind.PersonalSupportReceived => memory.Value > 0
+                ? Loc.F("{0}에서 {1}에게 은 {2}냥을 받았다", where, other, memory.Value)
+                : Loc.F("{0}에서 {1} 내 이야기를 들어 주었다", where, PeopleText.Subject(other)),
+            MemoryKind.PersonalSupportGiven => memory.Value > 0
+                ? Loc.F("{0}에서 {1}에게 은 {2}냥을 건넸다", where, other, memory.Value)
+                : Loc.F("{0}에서 {1}의 이야기를 들어 주었다", where, other),
+            MemoryKind.PersonalSupportTurnedDown => Loc.F("{0}에서 {1} 내 부탁을 받아들이지 않았다", where, PeopleText.Subject(other)),
+            MemoryKind.PersonalSupportDeclined => Loc.F("{0}에서 {1}의 부탁을 받아들이지 않았다", where, other),
             MemoryKind.SharedMarketShift => Loc.F("{0}에서 {1} 함께 짐을 날라 은 {2}냥을 벌었다", where, PeopleText.With(other), memory.Value),
             _ => string.Empty,
         };

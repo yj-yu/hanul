@@ -3804,6 +3804,14 @@ D 가능한 만큼 보태기,D Give as much as needed
 {0} 함께 장터에서 일했다,Worked a market shift with {0}
 "{0}시간, 각 {1}냥","{0} hr, {1} silver each"
 {0}에서 {1} 함께 짐을 날라 은 {2}냥을 벌었다,Earned {2} silver hauling goods with {1} in {0}
+{0} {1}에서 {2} {3}에게 은 {4}냥을 건넸다,"{0} At {1}, {2} gave {3} {4} silver."
+{0} {1}에서 {2} {3}의 이야기를 들어 주었다,"{0} At {1}, {2} sat and listened to {3}."
+{0}에서 {1} 내 부탁을 받아들이지 않았다,"At {0}, {1} turned down my request for help."
+{0}에서 {1} 내 이야기를 들어 주었다,"At {0}, {1} sat and listened to me."
+{0}에서 {1}에게 은 {2}냥을 건넸다,"At {0}, I gave {1} {2} silver."
+{0}에서 {1}에게 은 {2}냥을 받았다,"At {0}, {1} gave me {2} silver."
+{0}에서 {1}의 부탁을 받아들이지 않았다,"At {0}, I turned down {1}’s request for help."
+{0}에서 {1}의 이야기를 들어 주었다,"At {0}, I sat and listened to {1}."
 고을 금고가 두 사람에게 각각 {0}냥을 지급한다.,The town pays each worker {0} silver.
 공동 근무 시작,Start shared shift
 {0} (장터 근무 중),{0} (working at the market)

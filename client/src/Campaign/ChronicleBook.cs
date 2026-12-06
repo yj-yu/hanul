@@ -200,6 +200,8 @@ public static class ChronicleRules
     {
         switch (kind)
         {
+            case CampaignEventKind.PersonalSupport:
+                return ChronicleTopic.People;
             case CampaignEventKind.MarriageRefused or CampaignEventKind.Marriage or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterRefused
                 or CampaignEventKind.CharacterLeft or CampaignEventKind.CharacterAppointed or CampaignEventKind.HeirNamed or CampaignEventKind.RulerSucceeded or CampaignEventKind.RegencyStarted or CampaignEventKind.HouseTieEchoed
                 or CampaignEventKind.TruceSigned or CampaignEventKind.WarDeclared or CampaignEventKind.PeaceOffered or CampaignEventKind.PeaceMade
@@ -248,7 +250,7 @@ public static class ChronicleRules
             or CampaignEventKind.LegendWon or CampaignEventKind.MonsterSlain or CampaignEventKind.HouseRose or CampaignEventKind.LawEnacted
             or CampaignEventKind.MonsterAppeared or CampaignEventKind.TournamentHeld or CampaignEventKind.HolyWarCalled or CampaignEventKind.HeresyOutbreak
             or CampaignEventKind.Excommunicated or CampaignEventKind.AgeReached or CampaignEventKind.CultureAccepted => ChronicleWeight.Major,
-        CampaignEventKind.BattleOpened or CampaignEventKind.SoulsMet or CampaignEventKind.Arrived or CampaignEventKind.OfferRefused
+        CampaignEventKind.BattleOpened or CampaignEventKind.SoulsMet or CampaignEventKind.PersonalSupport or CampaignEventKind.Arrived or CampaignEventKind.OfferRefused
             or CampaignEventKind.OfferLapsed or CampaignEventKind.MarriageRefused or CampaignEventKind.CharacterRefused or CampaignEventKind.MissionPosted
             or CampaignEventKind.MissionWithdrawn or CampaignEventKind.MissionTaken or CampaignEventKind.OutlawsGathered or CampaignEventKind.RaidBegun
             or CampaignEventKind.RegionPlundered or CampaignEventKind.ArmyMerged or CampaignEventKind.ArmyStarving or CampaignEventKind.ArmyDisbanded

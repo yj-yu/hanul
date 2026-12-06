@@ -1376,6 +1376,9 @@ public enum CampaignEventKind
     BattleWoundBurden,
 
     RumourAftermathDiscussed,
+
+    /// <summary>CharacterB helped CharacterA with Amount silver, or listened when Amount is zero.</summary>
+    PersonalSupport,
 }
 
 /// <summary>Why a band's contract ended.</summary>
