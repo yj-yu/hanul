@@ -161,7 +161,9 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        return ForecastRoadCampAt(daily, traveller.ArriveTick);
+        int deferred = _roadDepartures.TryGetValue(traveller.Id, out RoadLeg leg) && OnRecordedLeg(traveller, leg)
+            ? leg.CampDeferredAt : -1;
+        return ForecastRoadCampAt(daily.Fatigue, Tick, traveller.ArriveTick, deferred);
     }
 
     private RoadCampForecast? ForecastRoadCampOnLeg(Character hero, int from, int to, int travelTicks)
@@ -178,18 +180,20 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        return ForecastRoadCampAt(daily, (long)Tick + travelTicks);
+        return ForecastRoadCampAt(daily.Fatigue, Tick, (long)Tick + travelTicks);
     }
 
-    private RoadCampForecast? ForecastRoadCampAt(DailyRecord daily, long arrival)
+    private static RoadCampForecast? ForecastRoadCampAt(int startingFatigue, int fromTick, long arrival, int deferred = -1)
     {
-        long bedtime = (long)Day * TicksPerDay + BedHour * TicksPerHour;
-        if (bedtime <= Tick)
+        long bedtime = (long)(fromTick / TicksPerDay) * TicksPerDay + BedHour * TicksPerHour;
+        if (bedtime <= fromTick)
         {
             bedtime += TicksPerDay;
         }
+        if (bedtime == deferred)
+            bedtime += TicksPerDay;
         long wake = bedtime + NightHours * TicksPerHour;
-        int fatigue = daily.Fatigue + (int)(bedtime / TicksPerHour - Tick / TicksPerHour) * FatiguePerHour;
+        int fatigue = startingFatigue + (int)(bedtime / TicksPerHour - fromTick / TicksPerHour) * FatiguePerHour;
         return wake <= int.MaxValue && fatigue < CollapseFatigue &&
             NeedsRoadCamp(fatigue, bedtime - 1, arrival)
             ? new RoadCampForecast((int)bedtime, (int)wake)

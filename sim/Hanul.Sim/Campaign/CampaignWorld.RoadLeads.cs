@@ -47,7 +47,8 @@ public sealed partial class CampaignWorld
 
         long arrives = departure;
         int toll = 0;
-        RoadCampForecast? firstCamp = hero.TravelTo < 0 && departure == Tick ? ForecastRoadCamp(hero, stops[firstLeg]) : null;
+        RoadCampForecast? firstCamp = departure != Tick ? null
+            : hero.TravelTo < 0 ? ForecastRoadCamp(hero, stops[firstLeg]) : ForecastRoadCamp(hero);
         for (int leg = firstLeg; leg < stops.Count; leg++)
         {
             int to = stops[leg];
@@ -58,7 +59,9 @@ public sealed partial class CampaignWorld
             {
                 arrives = Math.Max(Tick, hero.ArriveTick);
                 if (RoadRestUntil(hero) is int wake)
-                    arrives += wake - Tick;
+                    arrives += Math.Max(0, wake - Tick - 1);
+                else if (firstCamp is { } ahead)
+                    arrives += ahead.RestTicks;
             }
             else
             {

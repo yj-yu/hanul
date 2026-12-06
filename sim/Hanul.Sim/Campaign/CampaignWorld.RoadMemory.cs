@@ -8,12 +8,14 @@ namespace Hanul.Sim.Campaign;
 public readonly record struct RoadLeg(int From, int To, int Departure, int ExpectedTicks, int Arrival, int HaltedTicks = 0, bool CliffPath = false)
 {
     public int ElapsedTicks => Arrival - Departure;
+    internal int CampDeferredAt { get; init; } = -1;
 }
 
 public sealed partial class CampaignWorld
 {
     private const int RoadMemoryTag = 0x524F4144;
     private const int RoadMemoryWithCliffsTag = 0x32444152;
+    private const int RoadMemoryWithCampPlansTag = 0x33444152;
     private const int RoadLegLimit = 16;
     private readonly SortedDictionary<int, RoadLeg> _roadDepartures = new();
     private readonly SortedDictionary<int, List<RoadLeg>> _roadMemory = new();
@@ -63,7 +65,7 @@ public sealed partial class CampaignWorld
             _roadMemory.Add(person.Id, legs);
         }
         legs.RemoveAll(old => old.From == leg.From && old.To == to);
-        legs.Insert(0, leg with { Arrival = Tick });
+        legs.Insert(0, leg with { Arrival = Tick, CampDeferredAt = -1 });
         if (legs.Count > RoadLegLimit)
         {
             legs.RemoveAt(legs.Count - 1);
@@ -103,8 +105,9 @@ public sealed partial class CampaignWorld
         {
             return;
         }
-        bool cliffRoutes = HasRecordedCliffRoute();
-        hash.Add(cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
+        bool campPlans = _roadDepartures.Values.Any(leg => leg.CampDeferredAt >= 0);
+        bool cliffRoutes = campPlans || HasRecordedCliffRoute();
+        hash.Add(campPlans ? RoadMemoryWithCampPlansTag : cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
         hash.Add(_roadDepartures.Count);
         foreach ((int hero, RoadLeg leg) in _roadDepartures)
         {
@@ -134,6 +137,8 @@ public sealed partial class CampaignWorld
             {
                 hash.Add(leg.CliffPath);
             }
+            if (campPlans)
+                hash.Add(leg.CampDeferredAt);
         }
     }
 
@@ -143,8 +148,9 @@ public sealed partial class CampaignWorld
         {
             return;
         }
-        bool cliffRoutes = HasRecordedCliffRoute();
-        writer.WriteInt32(cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
+        bool campPlans = _roadDepartures.Values.Any(leg => leg.CampDeferredAt >= 0);
+        bool cliffRoutes = campPlans || HasRecordedCliffRoute();
+        writer.WriteInt32(campPlans ? RoadMemoryWithCampPlansTag : cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
         writer.WriteInt32(_roadDepartures.Count);
         foreach ((int hero, RoadLeg leg) in _roadDepartures)
         {
@@ -174,6 +180,8 @@ public sealed partial class CampaignWorld
             {
                 writer.WriteBool(leg.CliffPath);
             }
+            if (campPlans)
+                writer.WriteInt32(leg.CampDeferredAt);
         }
     }
 
@@ -181,7 +189,8 @@ public sealed partial class CampaignWorld
     {
         _roadDepartures.Clear();
         _roadMemory.Clear();
-        bool cliffRoutes = reader.TryReadTag(RoadMemoryWithCliffsTag);
+        bool campPlans = reader.TryReadTag(RoadMemoryWithCampPlansTag);
+        bool cliffRoutes = campPlans || reader.TryReadTag(RoadMemoryWithCliffsTag);
         if (!cliffRoutes && !reader.TryReadTag(RoadMemoryTag))
         {
             return;
@@ -211,7 +220,8 @@ public sealed partial class CampaignWorld
             {
                 RoadLeg leg = Read();
                 if (leg.Arrival <= leg.Departure || leg.Arrival > Tick || leg.HaltedTicks > leg.ElapsedTicks
-                    || (j > 0 && legs[^1].Arrival < leg.Arrival) || legs.Exists(old => old.From == leg.From && old.To == leg.To))
+                    || leg.CampDeferredAt != -1 || (j > 0 && legs[^1].Arrival < leg.Arrival)
+                    || legs.Exists(old => old.From == leg.From && old.To == leg.To))
                 {
                     throw new InvalidDataException("Invalid completed road leg.");
                 }
@@ -229,9 +239,14 @@ public sealed partial class CampaignWorld
         {
             var leg = new RoadLeg(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
                 reader.ReadInt32(), reader.ReadInt32(), CliffPath: cliffRoutes && reader.ReadBool());
+            if (campPlans)
+                leg = leg with { CampDeferredAt = reader.ReadInt32() };
             if ((uint)leg.From >= (uint)_regions.Length || (uint)leg.To >= (uint)_regions.Length || !Adjacent(leg.From, leg.To)
                 || leg.Departure < 0 || leg.Departure > Tick || leg.ExpectedTicks <= 0
                 || leg.HaltedTicks < 0 || leg.HaltedTicks > Tick - leg.Departure
+                || leg.CampDeferredAt < -1 || leg.CampDeferredAt >= 0
+                    && (leg.CampDeferredAt <= leg.Departure || leg.CampDeferredAt > (long)Tick + TicksPerDay
+                        || leg.CampDeferredAt % TicksPerDay != BedHour * TicksPerHour || _sea[leg.From] || _sea[leg.To])
                 || (leg.CliffPath && !IsCliffRoute(leg.From, leg.To)))
             {
                 throw new InvalidDataException("Invalid remembered road leg.");

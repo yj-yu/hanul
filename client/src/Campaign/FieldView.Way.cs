@@ -511,6 +511,7 @@ public partial class FieldView
             || world.IsFollowingCliffDetour(hero) != _wayCliffDetour))
         {
             HideTrailMeal();
+            HideRoadCamp();
             HideRoadWake();
             LayOutWay(travelWay, hero.Region, hero.TravelTo);
             if (_wayCliffDetour)
@@ -527,6 +528,7 @@ public partial class FieldView
         {
             CloseRoadCard();
             HideTrailMeal();
+            HideRoadCamp();
             HideRoadWake();
             _roadReturnButton?.Hide();
             int back = _way;
@@ -557,7 +559,7 @@ public partial class FieldView
             halted = true;
         }
 
-        if (restUntil is not null || busy || TrailMealOpen)
+        if (restUntil is not null || busy || TrailMealOpen || RoadCampOpen)
         {
             _moving = false;
         }
@@ -625,6 +627,7 @@ public partial class FieldView
         UpdateRoadWakePanel(hero, restUntil);
         UpdateRoadReturnButton(hero);
         UpdateTrailMealButton(hero);
+        UpdateRoadCampButton(hero);
         LayoutRoadActionRow();
         return true;
     }
@@ -856,6 +859,7 @@ public partial class FieldView
             : atRoadPaused ? Loc.T("시간을 재개하면 출발")
             : _resuming ? Loc.T("본길로 돌아가는 중")
             : halted ? Loc.T("길에서 멈춤")
+            : world.RoadCampDeferred(hero) ? Loc.F("야영 미룸, 이동 {0}시간 남음", ridingHours)
             : nextCamp is { } camp ? RoadCampHeader(world, ridingHours, camp)
             : Loc.F("{0}시간 남음", ridingHours);
         var facts = new List<string>(8);
@@ -1042,7 +1046,7 @@ public partial class FieldView
             return;
         }
 
-        row.Visible = _roadReturnButton is { Visible: true } || _trailMealButton is { Visible: true };
+        row.Visible = _roadReturnButton is { Visible: true } || _trailMealButton is { Visible: true } || _roadCampButton is { Visible: true };
         if (row.Visible)
         {
             float right = _roadWakePanel is { Visible: true } camp ? camp.Position.X : Width;

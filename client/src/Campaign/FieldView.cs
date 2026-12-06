@@ -154,7 +154,7 @@ public partial class FieldView : Control
 
     public bool CardOpen => _card is { Visible: true };
 
-    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen;
+    internal bool InteractionOpen => CardOpen || RoadCardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen || RoadCampOpen;
     internal Func<bool>? WorldInputBlocked { get; init; }
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
@@ -383,6 +383,7 @@ public partial class FieldView : Control
     public void Leave()
     {
         HideTrailMeal();
+        HideRoadCamp();
         HideRoadWake();
         _roadReturnButton?.Hide();
         StopWaterfallAudio();
@@ -403,6 +404,7 @@ public partial class FieldView : Control
     public void Suspend()
     {
         HideTrailMeal();
+        HideRoadCamp();
         HideRoadWake();
         _roadReturnButton?.Hide();
         StopWaterfallAudio();
@@ -435,7 +437,7 @@ public partial class FieldView : Control
         }
 
         if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true ||
-            _trailMealCard?.HandleKey(key) == true || _shoreDepartureCard?.HandleKey(key) == true)
+            _trailMealCard?.HandleKey(key) == true || _shoreDepartureCard?.HandleKey(key) == true || _roadCampCard?.HandleKey(key) == true)
         {
             return true;
         }
@@ -563,7 +565,7 @@ public partial class FieldView : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (!AcceptsWorldInput || !Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen)
+        if (!AcceptsWorldInput || !Active || _run is null || CardOpen || MemorialOpen || HuntOpen || TrailMealOpen || ShoreDepartureOpen || RoadCampOpen)
         {
             return;
         }
