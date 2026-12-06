@@ -101,7 +101,9 @@ public sealed partial class CampaignRun
         string line = Loc.F("{0}에 {1} {2}짐이 닿았다.", town, food, item.Amount);
         if (item.ReliefImpact is { } impact)
         {
-            line += " " + Loc.F("입고 때 식량 재고가 {0}%에서 {1}%가 됐다.", impact.Before, impact.After);
+            line += " " + (impact.Before == impact.After
+                ? Loc.F("입고 때 식량 재고는 {0}%였다.", impact.After)
+                : Loc.F("입고 때 식량 재고가 {0}%에서 {1}%로 올랐다.", impact.Before, impact.After));
             if (impact.Restored)
             {
                 line += " " + Loc.T("돌아오는 주민을 먹일 만큼 식량이 모였다.");

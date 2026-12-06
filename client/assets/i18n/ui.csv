@@ -5849,5 +5849,6 @@ X 수련 계획 취소,X cancel training plan
 돌아오는 주민을 먹일 만큼 식량이 모였다.,The town had enough food for returning residents.
 마을 은혜 +{0},Local gratitude +{0}
 "은 {0}, {1} 입고 예정. 오늘 재고 기준 {2}%.","{0} silver. Delivery due {1}. With today's stocks, reserves would reach {2}%."
-입고 때 식량 재고가 {0}%에서 {1}%가 됐다.,Unloading brought food reserves from {0}% to {1}%.
+입고 때 식량 재고가 {0}%에서 {1}%로 올랐다.,Unloading brought food reserves from {0}% to {1}%.
 지금 재고라면 돌아오는 주민을 먹일 수 있다.,"At today's stocks, this could feed returning residents."
+입고 때 식량 재고는 {0}%였다.,Food reserves stood at {0}% when the wagon unloaded.
