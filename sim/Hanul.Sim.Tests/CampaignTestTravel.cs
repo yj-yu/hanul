@@ -34,6 +34,16 @@ internal static class CampaignTestTravel
 
         foreach (int next in route)
         {
+            // A story may end during the hero's scheduled rest. Leave when the travel command is available.
+            if (world.DailyOf(hero.Id) is { } daily)
+            {
+                int wakeTick = daily.SleepUntil;
+                while (world.Tick < wakeTick)
+                {
+                    world.Advance(Array.Empty<SimCommand>());
+                }
+            }
+
             Assert.Null(world.TravelObstacle(hero, next));
             world.Advance(new SimCommand[] { new TravelCommand
             {
