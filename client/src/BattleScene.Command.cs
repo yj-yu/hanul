@@ -34,7 +34,6 @@ public partial class BattleScene
     private const int WithdrawalWaitSeconds = 24;
     private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
-    private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
     private static readonly Color RouteOutline = new(0.09f, 0.07f, 0.05f, 0.85f);
     private static readonly Color EnemyHover = new("#e2574c");
     private static readonly Color AideColor = new("#62c59c");
@@ -1296,9 +1295,10 @@ public partial class BattleScene
         float px = 1f / _zoom;
         float thin = 1.5f * px;
         Rect2 overlayView = BattleRenderBounds().Grow(96f * px);
-        bool compactOrders = _commandMode && _selectedSquads.Count > 16;
-        int routeStride = compactOrders ? (_selectedSquads.Count + 7) / 8 : 1;
-        int selectedIndex = 0;
+        bool compactOrders = CompactBattleRoutes;
+        int routeStride = compactOrders ? (_selectedRouteCount + CompactRouteLimit - 1) / CompactRouteLimit : 1;
+        int routeIndex = 0;
+        int focusedRoute = VisiblePendingMove?.Squad ?? -1;
         DrawTerrainContour(px);
         foreach (Squad squad in World.Squads)
         {
@@ -1309,8 +1309,10 @@ public partial class BattleScene
 
             Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor));
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
-            // Keep army-wide orders readable while every squad keeps its own route and destination.
-            bool drawLegs = !selected || selectedIndex++ % routeStride == 0;
+            bool executingMove = selected && squad.Order == SquadOrderKind.MoveTo;
+            bool queued = selected && _queue.Has(squad.Id);
+            // Sample only selected squads which have something to draw. Inspection always shows the clicked route.
+            bool drawRoute = (executingMove || queued) && (routeIndex++ % routeStride == 0 || squad.Id == focusedRoute);
             if (_queue.IsWithdrawalGuard(squad.Id))
             {
                 Vector2 marker = anchor + new Vector2(0, -22f * px);
@@ -1321,7 +1323,7 @@ public partial class BattleScene
             if (selected && _visibleSquadForOverlay[squad.Id])
             {
                 Rect2 bounds = SquadBoundsInView(squad);
-                DrawBrackets(bounds, SelectionColor, px);
+                DrawBrackets(bounds, compactOrders && !drawRoute ? new Color(SelectionColor, 0.43f) : SelectionColor, px);
                 if (_selectedSquads.Count == 1 && squad.Formation != FormationKind.Square)
                 {
                     DrawCurrentFront(squad, bounds, px);
@@ -1336,19 +1338,19 @@ public partial class BattleScene
                 DrawColoredPolygon(new[] { top + new Vector2(0, -r), top + new Vector2(r, 0), top + new Vector2(0, r), top + new Vector2(-r, 0) }, AideColor);
             }
 
-            bool executingMove = selected && squad.Order == SquadOrderKind.MoveTo;
-            if (executingMove)
-            {
-                DrawExecutedMove(squad, anchor, px, overlayView, drawLegs);
-            }
+            if (!drawRoute)
+                continue;
 
-            if (!_queue.Has(squad.Id))
+            if (executingMove)
+                DrawExecutedMove(squad, anchor, px, overlayView);
+
+            if (!queued)
             {
                 continue;
             }
 
             Vector2 previous = anchor;
-            Color routeColor = selected ? PlanColor : QueueColor;
+            Color routeColor = PlanColor;
             QueuedStep? last = null;
             IEnumerable<QueuedStep> steps = _queue.Waiting(squad.Id);
             if (_queue.Running(squad.Id) is { } running)
@@ -1367,12 +1369,9 @@ public partial class BattleScene
                 if (step.Kind == QueuedStepKind.Move)
                 {
                     Vector2 next = PresentedBattleFoot(ToPixels(step.Target));
-                    if (drawLegs && OrderLegInView(previous, next, overlayView))
+                    if (OrderLegInView(previous, next, overlayView))
                     {
-                        if (selected)
-                        {
-                            DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
-                        }
+                        DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
                         DrawDashedLine(previous, next, routeColor, thin, 5);
                     }
                     if (overlayView.HasPoint(next))
@@ -1383,7 +1382,7 @@ public partial class BattleScene
                 }
                 else if (step.Kind == QueuedStepKind.Attack)
                 {
-                    DrawQueuedAttack(step, previous, overlayView, px, selected);
+                    DrawQueuedAttack(step, previous, overlayView, px);
                 }
 
                 last = step;
@@ -1393,7 +1392,7 @@ public partial class BattleScene
 
             if (last is { Kind: QueuedStepKind.Face } face && overlayView.HasPoint(previous))
             {
-                if (selected && compactOrders)
+                if (compactOrders && squad.Id != focusedRoute)
                 {
                     DrawCircle(previous, 2.5f * px, routeColor);
                 }
@@ -1402,15 +1401,15 @@ public partial class BattleScene
                     DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), routeColor, px);
                 }
             }
-            else if (selected && last is { Kind: QueuedStepKind.Move } && overlayView.HasPoint(previous))
+            else if (last is { Kind: QueuedStepKind.Move } && overlayView.HasPoint(previous))
             {
                 DrawCircle(previous, 5f * px, RouteOutline, false, 3f * px);
                 DrawCircle(previous, 5f * px, routeColor, false, thin);
             }
 
-            if (selected && last is not { Kind: QueuedStepKind.Attack } && _queue.CoordinatedAttack(squad.Id) is { } coordinated)
-                DrawQueuedAttack(coordinated, previous, overlayView, px, selected: true);
-            if (selected && _selectedSquads.Count == 1)
+            if (last is not { Kind: QueuedStepKind.Attack } && _queue.CoordinatedAttack(squad.Id) is { } coordinated)
+                DrawQueuedAttack(coordinated, previous, overlayView, px);
+            if (_selectedSquads.Count == 1 || squad.Id == focusedRoute)
                 DrawOrderSequence(squad, anchor, overlayView, px, routeColor);
         }
 
@@ -1449,19 +1448,23 @@ public partial class BattleScene
             FixVec2 a = ToTiles(GroundUnder(lineFrom));
             FixVec2 b = ToTiles(GroundUnder(mouse));
             DrawLine(lineFrom, mouse, new Color(PlanColor, 0.6f), thin);
-            int routeIndex = 0;
+            bool compactPreview = !_showDetailedRoutes && squads.Count > CompactRouteLimit;
+            int previewStride = compactPreview ? (squads.Count + CompactRouteLimit - 1) / CompactRouteLimit : 1;
+            int previewIndex = 0;
             foreach (PlannedMove move in BattlePlanner.AlongLine(squads, a, b, EnemyCentre() ?? b + (b - a)))
             {
                 Squad squad = World.Squads[move.Id];
                 Vector2 spot = PresentedBattleFoot(ToPixels(move.Target));
                 Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor));
-                if (routeIndex++ % routeStride == 0 && OrderLegInView(anchor, spot, overlayView))
+                if (previewIndex++ % previewStride != 0)
+                    continue;
+                if (OrderLegInView(anchor, spot, overlayView))
                 {
                     DrawDashedLine(anchor, spot, new Color(PlanColor, 0.35f), thin, 4);
                 }
                 if (overlayView.HasPoint(spot))
                 {
-                    if (compactOrders)
+                    if (compactPreview)
                     {
                         DrawCircle(spot, 2.5f * px, PlanColor);
                     }
@@ -1495,22 +1498,17 @@ public partial class BattleScene
         Mathf.Max(from.X, to.X) >= view.Position.X && Mathf.Min(from.X, to.X) <= view.End.X
         && Mathf.Max(from.Y, to.Y) >= view.Position.Y && Mathf.Min(from.Y, to.Y) <= view.End.Y;
 
-    private void DrawExecutedMove(Squad squad, Vector2 from, float pixel, Rect2 overlayView, bool drawLegs)
+    private void DrawExecutedMove(Squad squad, Vector2 from, float pixel, Rect2 overlayView)
     {
         Color color = new(UiPalette.Jade, 0.83f);
         Vector2 goal = PresentedBattleFoot(ToPixels(squad.TargetPosition));
         Vector2 previous = from;
-        if (drawLegs)
+        if (squad.PathGoal == squad.TargetPosition)
         {
-            if (squad.PathGoal == squad.TargetPosition)
-            {
-                for (int i = squad.PathIndex; i < squad.Path.Count; i++)
-                {
-                    DrawLeg(PresentedBattleFoot(ToPixels(squad.Path[i])));
-                }
-            }
-            DrawLeg(goal);
+            for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+                DrawLeg(PresentedBattleFoot(ToPixels(squad.Path[i])));
         }
+        DrawLeg(goal);
         if (overlayView.HasPoint(goal))
         {
             DrawCircle(goal, 4f * pixel, RouteOutline, filled: false, width: 3f * pixel);

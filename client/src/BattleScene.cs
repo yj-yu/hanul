@@ -725,7 +725,7 @@ public partial class BattleScene : Node2D
                 return;
             }
 
-            if (CloseOrderReview())
+            if (CancelBattleGroupPick() || CloseOrderReview())
             {
                 GetViewport().SetInputAsHandled();
                 return;
@@ -2241,6 +2241,7 @@ public partial class BattleScene : Node2D
         _orderPlate.AddChild(rows);
         rows.AddChild(BuildSquadCondition());
         rows.AddChild(BuildMoveReceipt());
+        rows.AddChild(BuildBattleGroupBar());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         _orderBar.AddThemeConstantOverride("separation", 2);
         rows.AddChild(_orderBar);
@@ -2320,6 +2321,8 @@ public partial class BattleScene : Node2D
         }
 
         int fighting = 0;
+        int moving = 0;
+        _selectedRouteCount = 0;
         bool hasArchers = false, hasCasters = false;
         if (_session is { Ready: true, AcceptsInput: true } && !World.IsOver)
         {
@@ -2327,6 +2330,11 @@ public partial class BattleScene : Node2D
             {
                 UnitType unit = World.UnitTypeOf(squad);
                 fighting++;
+                bool marching = squad.Order == SquadOrderKind.MoveTo;
+                if (marching)
+                    moving++;
+                if (marching || _queue.Has(squad.Id))
+                    _selectedRouteCount++;
                 hasArchers |= unit.Stats.IsRanged;
                 hasCasters |= unit.Spell is not null;
             }
@@ -2360,8 +2368,9 @@ public partial class BattleScene : Node2D
             _formationRow.Visible = open;
         }
 
+        UpdateBattleGroups(fighting);
         UpdateSquadCondition();
-        UpdateOrderReview();
+        UpdateOrderReview(moving);
         UpdateMoveReceipt();
         bool hasCondition = _squadCondition is { Visible: true };
         _orderCaption!.Visible = open || !hasCondition;
@@ -2369,7 +2378,7 @@ public partial class BattleScene : Node2D
             : fighting < _selectedSquads.Count ? Loc.F("{0}/{1}개 부대 지휘", fighting, _selectedSquads.Count) : SquadCountLabel(fighting);
         _orderInputHint!.Text = MoveTargeting ? Loc.T("목적지 클릭, Esc 취소")
             : !_commandMode ? Loc.T("Tab 지휘 모드")
-            : open ? Loc.T("목적지 우클릭") : Loc.T("클릭 또는 드래그로 부대 선택");
+            : open ? Loc.T("우클릭 이동, Shift+우클릭 예약") : Loc.T("클릭 또는 드래그로 부대 선택");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
@@ -2764,6 +2773,8 @@ public partial class BattleScene : Node2D
         ResetCommand();
         _selectedSquads.Clear();
         Array.Clear(_battleGroups);
+        CancelBattleGroupPick();
+        _showDetailedRoutes = false;
         _camPlaced = false;
         _lastOrder = string.Empty;
         PrepareRidgePractice();
