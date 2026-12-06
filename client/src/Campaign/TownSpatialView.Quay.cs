@@ -165,14 +165,17 @@ internal sealed partial class TownSpatialView
         }, lines, castShadows: false);
     }
 
+    private static readonly Vector2[] SampanOutline =
+        { new(-16f, 0.4f), new(-11f, 3.6f), new(-5.5f, 4.7f), new(5.5f, 4.7f), new(11f, 3.4f), new(16f, 0.35f) };
+    private const float SampanWaterlineScale = 0.66f;
+
     private static ArrayMesh SampanHull(Material material, bool trim)
     {
         var hull = FieldSurface();
         hull.SetMaterial(material);
-        Vector2[] knots = { new(-16f, 0.4f), new(-11f, 3.6f), new(-5.5f, 4.7f), new(5.5f, 4.7f), new(11f, 3.4f), new(16f, 0.35f) };
-        for (int i = 1; i < knots.Length; i++)
+        for (int i = 1; i < SampanOutline.Length; i++)
         {
-            Vector2 a = knots[i - 1], b = knots[i];
+            Vector2 a = SampanOutline[i - 1], b = SampanOutline[i];
             for (int side = -1; side <= 1; side += 2)
             {
                 float lipA = a.Y < 1f ? 4.4f : 2.8f;
@@ -188,8 +191,8 @@ internal sealed partial class TownSpatialView
                 }
                 else
                 {
-                    Board(new Vector3(a.X, 0.1f, a.Y * side * 0.66f),
-                        new Vector3(b.X, 0.1f, b.Y * side * 0.66f),
+                    Board(new Vector3(a.X, 0.1f, a.Y * side * SampanWaterlineScale),
+                        new Vector3(b.X, 0.1f, b.Y * side * SampanWaterlineScale),
                         topA, topB, side < 0);
                 }
             }

@@ -39,7 +39,7 @@ internal sealed partial class TownSpatialView
         }
 
         using var surface = FieldSurface();
-        const int segments = 8;
+        int segments = SampanOutline.Length - 1;
         int vertices = 0;
         for (int berth = first; berth < moorings.Count; berth++)
         {
@@ -54,12 +54,14 @@ internal sealed partial class TownSpatialView
         {
             int firstVertex = vertices;
             vertices += (segments + 1) * 2;
-            for (int i = 0; i <= segments; i++)
+            float start = SampanOutline[0].X;
+            float length = SampanOutline[^1].X - start;
+            foreach (Vector2 point in SampanOutline)
             {
-                float along = i / (float)segments;
-                float hull = 4.7f - 2.6f * Mathf.Pow(Mathf.Abs(along * 2f - 1f), 1.65f);
-                Vertex(along, 0f, hull - 0.65f);
-                Vertex(along, 1f, hull + 5.8f);
+                float along = (point.X - start) / length;
+                float waterline = point.Y * SampanWaterlineScale;
+                Vertex(point.X, along, 0f, waterline);
+                Vertex(point.X, along, 1f, waterline + 6.3f);
             }
 
             for (int i = 0; i < segments; i++)
@@ -73,12 +75,12 @@ internal sealed partial class TownSpatialView
                 surface.AddIndex(at + 3);
             }
 
-            void Vertex(float along, float across, float offset)
+            void Vertex(float x, float along, float across, float offset)
             {
                 surface.SetUV(new Vector2(along, across));
                 surface.SetNormal(Vector3.Up);
                 surface.SetColor(new Color(phase, exposure, 0f));
-                surface.AddVertex(boat * new Vector3((along - 0.5f) * 32f, 0.09f, offset * side));
+                surface.AddVertex(boat * new Vector3(x, 0.09f, offset * side));
             }
         }
 
@@ -166,8 +168,18 @@ internal sealed partial class TownSpatialView
     {
         var water = FieldSurface();
         water.SetMaterial(material);
-        var beach = FieldSurface();
-        beach.SetMaterial(FieldMaterial(new Color("#8c7860")));
+        using var beach = FieldSurface();
+        beach.SetMaterial(new StandardMaterial3D
+        {
+            AlbedoTexture = TerrainMaterialAtlas.Tile(TerrainMaterial.PaintedCoastalSand),
+            VertexColorUseAsAlbedo = true,
+            VertexColorIsSrgb = true,
+            Uv1Triplanar = true,
+            Uv1Scale = new Vector3(0.052f, 0.061f, 0.052f),
+            TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+            Roughness = 0.94f,
+            SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
+        });
         float horizon = size.Y + margin;
         SeaBand(0f, size.X, _ => size.Y, naturalShore: false);
         SeaBand(-margin, 0f, x => HarbourShoreAt(x, 0f, west, region), naturalShore: true);
@@ -205,7 +217,20 @@ internal sealed partial class TownSpatialView
             Vector3 topB = Spatial(b, OutskirtsHeight(b, size, biome, region));
             Vector3 baseC = Spatial(c, Canal + 0.06f);
             Vector3 baseD = Spatial(d, Canal + 0.06f);
-            AddQuad(beach, topA, topB, baseC, baseD, flip: false);
+            Color dry = new("#e2d2b5");
+            Color wet = new("#a7a08a");
+            BeachVertex(topA, dry);
+            BeachVertex(topB, dry);
+            BeachVertex(baseC, wet);
+            BeachVertex(baseC, wet);
+            BeachVertex(topB, dry);
+            BeachVertex(baseD, wet);
+
+            void BeachVertex(Vector3 point, Color tint)
+            {
+                beach.SetColor(tint);
+                beach.AddVertex(point);
+            }
         }
 
         void Quad(SurfaceTool surface, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float near, float far)
