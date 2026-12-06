@@ -133,7 +133,6 @@ F 은 {0} 보내기,F Send {0} silver
 이 상단을 기록,Record this house
 이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
 이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
-"지형 {0}, 날씨 {1}\n확인된 적 병종 {2}","Terrain {0}, weather {1}\nConfirmed enemy troops {2}"
 "체력 회복 {0}","Health restored {0}"
 "출전 기술 고르기","Choose battle technique"
 "출전 전에 고르면 {0}번 칸에 장착된다.","Select before a battle to equip this in slot {0}."
@@ -5875,3 +5874,9 @@ X 수련 계획 취소,X cancel training plan
 {0} 귀향을 도와준 일을 마을에 알렸다. 마을 은혜 +{1},{0} told the town how you helped them get home. Local gratitude +{1}
 “알려 주신 길을 따라 무사히 집에 돌아왔어요. 여기서 다시 뵙네요.”,“I followed your directions and got home safely. It's good to see you here.”
 길양식 {0}끼,{0} trail meals
+"적 {0}명, 원거리 {1}명, 돌격 {2}명","Enemy {0}, ranged {1}, charge-capable {2}"
+수비대 {0}명 포함,Includes {0} garrison troops
+"지형 {0}, 날씨 {1}","Terrain {0}, weather {1}"
+주력 병종 {0},Main units {0}
+진흙이나 눈 때문에 적의 돌격 위력이 줄어든다.,Mud or snow weakens enemy charges.
+탁 트인 곳에서 적의 돌격을 끊어 아군 사격선을 지킨다.,Break enemy charges in open ground before they reach your ranged line.

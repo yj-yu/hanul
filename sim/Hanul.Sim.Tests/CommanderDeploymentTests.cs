@@ -122,7 +122,7 @@ public sealed class CommanderDeploymentTests
         int open = world.LandRegions.First(region => world.RegionData(region).Terrain is Terrain.Plain or Terrain.Steppe);
         int forest = world.LandRegions.First(region => world.RegionData(region).Terrain is Terrain.Forest or Terrain.River or Terrain.Mountain);
         army.Node = foe.Node = -1;
-        var charge = new PendingBattle(90, army.Id, foe.Id, open, world.Tick);
+        PendingBattle charge = BattleWithChargeDivisor(world, army, foe, open, divisor: 1);
         var woods = charge with { Region = forest };
         Assert.Equal(ChargeBreak, CampaignBattles.RecommendTechnique(world, charge, army)?.SignaturePath);
         Assert.NotEqual(ChargeBreak, CampaignBattles.RecommendTechnique(world, woods, army)?.SignaturePath);
@@ -158,6 +158,51 @@ public sealed class CommanderDeploymentTests
         Assert.Equal(TechniqueFit.NoCavalry, CampaignBattles.BriefTechniques(world, charge, army)!
             .Signatures.Single(option => option.Path == ChargeBreak).Fit);
     }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void ClearAndWetFieldsChangeChargeAdviceWhileSmallThreatsStayVisible(int seed)
+    {
+        var (world, army, foe, commander) = Fixture(seed);
+        LearnThree(world, commander);
+        army.Node = foe.Node = -1;
+        army.Squads.Clear();
+        army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_infantry"), 48));
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 18));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_infantry"), 22));
+        int open = world.LandRegions.First(region => world.RegionData(region).Terrain == Terrain.Plain);
+        PendingBattle dry = BattleWithChargeDivisor(world, army, foe, open, divisor: 1);
+        PendingBattle wet = BattleWithChargeDivisor(world, army, foe, open, divisor: 2);
+
+        var dryBrief = CampaignBattles.BriefTechniques(world, dry, army)!;
+        var wetBrief = CampaignBattles.BriefTechniques(world, wet, army)!;
+        Assert.Equal(ChargeBreak, dryBrief.Recommended.SignaturePath);
+        Assert.NotEqual(ChargeBreak, wetBrief.Recommended.SignaturePath);
+        Assert.Equal(TechniqueFit.WeatherDampenedCharge, wetBrief.Signatures.Single(option => option.Path == ChargeBreak).Fit);
+        Assert.Equal((40, 0, 18, 0), (wetBrief.Enemy.Total, wetBrief.Enemy.Ranged, wetBrief.Enemy.Charging, wetBrief.Enemy.Garrison));
+
+        army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_archer"), 32));
+        Assert.Equal(TechniqueFit.ProtectArchersFromCharge, CampaignBattles.BriefTechniques(world, dry, army)!
+            .Signatures.Single(option => option.Path == ChargeBreak).Fit);
+
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 1));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 1));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_infantry"), 400));
+        var sparse = CampaignBattles.BriefTechniques(world, dry, army)!;
+        Assert.Equal((402, 1, 1), (sparse.Enemy.Total, sparse.Enemy.Ranged, sparse.Enemy.Charging));
+        Assert.Equal(TechniqueFit.OpenGroundCavalry, sparse.Signatures.Single(option => option.Path == ChargeBreak).Fit);
+        Assert.DoesNotContain(sparse.Signatures, option => option.Training.Signature.Kind == GeneralSkillKind.Fog && option.Fit == TechniqueFit.NoArchers);
+        Assert.NotEqual(ChargeBreak, sparse.Recommended.SignaturePath);
+    }
+
+    private static PendingBattle BattleWithChargeDivisor(CampaignWorld world, Army army, Army foe, int region, int divisor) =>
+        Enumerable.Range(1, 256).Select(id => new PendingBattle(id, army.Id, foe.Id, region, world.Tick))
+            .First(battle => WeatherRules.ChargeDivisor(WeatherRules.Draw(CampaignBattles.SeedFor(world.Seed, battle),
+                world.CurrentSeason?.Weather)) == divisor);
 
     [Theory]
     [InlineData(19)]
