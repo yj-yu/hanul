@@ -1,4 +1,5 @@
 using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -14,6 +15,7 @@ public sealed class CommanderTechniqueTests
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
     private static readonly ContentId Infantry = ContentId.Parse("core:unit/hanmoe_infantry");
+    private static readonly ContentId Archer = ContentId.Parse("core:unit/cheonwon_archer");
     private static readonly ContentId Cavalry = ContentId.Parse("core:unit/cheonwon_cavalry");
 
     [Fact]
@@ -95,6 +97,76 @@ public sealed class CommanderTechniqueTests
         }
     }
 
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
+    public void TheAiWaitsForAnExposedArcherOrAnIncomingCharge(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
+            .First(skill => skill.Kind == GeneralSkillKind.Fog) with { Radius = Fix64.FromInt(36) };
+        GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(fog, seed, weather, secondSkill: counter, archers: true)));
+        BattleWorld world = sim.World;
+        var ai = new BattleAi(0, 0, seed);
+        Squad horse = world.Squads[2];
+        Squad archer = world.Squads[3];
+        General general = world.Generals[0];
+
+        horse.Order = SquadOrderKind.MoveTo;
+        horse.TargetPosition = horse.Anchor + FixVec2.FromInts(10, 0);
+        archer.Anchor = FixVec2.FromInts(129, 100);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+
+        archer.Anchor = FixVec2.FromInts(105, 100);
+        archer.Hidden = true;
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        archer.Hidden = false;
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+
+        archer.BlindTicks = SimClock.BattleTicksPerSecond * 2;
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        archer.BlindTicks = 0;
+        horse.TargetPosition = general.Position;
+        Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
+
+        sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
+        sim.Step();
+        Assert.True(horse.ChargeBreakTicks > 0);
+        Assert.Equal(0, archer.BlindTicks);
+        Assert.Equal(1, general.TechniqueTallyAt(1).EffectiveCasts);
+    }
+
+    [Theory]
+    [InlineData(41UL, BattleWeather.Clear)]
+    [InlineData(53UL, BattleWeather.Rain)]
+    [InlineData(79UL, BattleWeather.Snow)]
+    public void TheAiCountsTreatableWoundsAcrossNearbyFormations(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill aid = Skill(GeneralSkillKind.FieldAid);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(aid, seed, weather)));
+        BattleWorld world = sim.World;
+        var ai = new BattleAi(0, 0, seed);
+        Squad near = world.Squads[0];
+        Squad far = world.Squads[1];
+        int full = world.UnitTypeOf(near).Stats.Hp;
+
+        world.SetHpForTests(near.FirstSoldier, 1);
+        world.SetHpForTests(far.FirstSoldier, full - aid.Power);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+
+        far.Anchor = FixVec2.FromInts(98, 101);
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+        sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
+        sim.Step();
+        Assert.Equal(full, world.Soldiers[far.FirstSoldier].Hp);
+        Assert.Equal(aid.Power + 1, world.Soldiers[near.FirstSoldier].Hp);
+        Assert.Equal(aid.Power * 2, world.Generals[0].TechniqueTallyAt(0).HealthRestored);
+    }
+
+    private static GeneralButtons PlannedTechnique(BattleAi ai, BattleWorld world) =>
+        ai.Think(world).OfType<GeneralInputCommand>().Single().Buttons & (GeneralButtons.Skill1 | GeneralButtons.Skill2);
+
     [Fact]
     public void AnExistingBattleSnapshotLoadsWithTheNewCampaignLessons()
     {
@@ -125,15 +197,19 @@ public sealed class CommanderTechniqueTests
     private static GeneralSkill Skill(GeneralSkillKind kind) =>
         Content.Value.SkillPathList.Single(path => path.Technique?.Skill.Kind == kind).Technique!.Skill;
 
-    private static BattleSetup Setup(GeneralSkill skill, ulong seed, BattleWeather weather, ContentDatabase? content = null)
+    private static BattleSetup Setup(GeneralSkill skill, ulong seed, BattleWeather weather, ContentDatabase? content = null,
+        GeneralSkill? secondSkill = null, bool archers = false)
     {
         content ??= Content.Value;
-        GeneralStats stats = BattleSetup.GeneralStatsOf(content, Hanmoe) with { Skills = [skill] };
+        GeneralStats stats = BattleSetup.GeneralStatsOf(content, Hanmoe) with
+        {
+            Skills = secondSkill is { } second ? [skill, second] : [skill],
+        };
         return new BattleSetup(content, seed,
             new ArmySetup(0, Hanmoe, [new SquadSetup(Infantry, 8, FixVec2.FromInts(100, 101), Fix64.Zero),
                 new SquadSetup(Infantry, 8, FixVec2.FromInts(50, 50), Fix64.Zero)]),
             new ArmySetup(1, Cheonwon, [new SquadSetup(Cavalry, 8, FixVec2.FromInts(108, 101), Fix64.Pi),
-                new SquadSetup(Infantry, 8, FixVec2.FromInts(104, 97), Fix64.Pi)]),
+                new SquadSetup(archers ? Archer : Infantry, 8, FixVec2.FromInts(104, 97), Fix64.Pi)]),
             [new GeneralSetup(0, 0, FixVec2.FromInts(100, 100), Fix64.Zero, stats)], weather: weather);
     }
 

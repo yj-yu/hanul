@@ -25,7 +25,7 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    private int TreatWounds(Squad squad, int power)
+    internal int FieldAidRecovery(Squad squad, int power, bool apply = false)
     {
         int restored = 0;
         int full = _unitTypes[squad.UnitIndex].Stats.Hp;
@@ -33,12 +33,13 @@ public sealed partial class BattleWorld
         for (int i = squad.FirstSoldier; i < end; i++)
         {
             ref Soldier soldier = ref _soldiers[i];
-            if (soldier.State == SoldierState.Fighting && soldier.Hp < full)
-            {
-                int healed = System.Math.Min(full - soldier.Hp, power);
+            if (soldier.State != SoldierState.Fighting || soldier.Hp >= full)
+                continue;
+
+            int healed = System.Math.Min(full - soldier.Hp, power);
+            restored += healed;
+            if (apply)
                 soldier.Hp += healed;
-                restored += healed;
-            }
         }
         return restored;
     }
@@ -58,7 +59,7 @@ public sealed partial class BattleWorld
                     squad.WardTicks = durationTicks + 1;
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
                     break;
-                case GeneralSkillKind.FieldAid when TreatWounds(squad, skill.Power) is > 0 and var restored:
+                case GeneralSkillKind.FieldAid when FieldAidRecovery(squad, skill.Power, apply: true) is > 0 and var restored:
                     impact.RestoredHealth += restored;
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
                     break;
