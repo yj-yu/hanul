@@ -137,12 +137,13 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        int projectedCoverage = FrontierReliefCoverage(offer);
         City source = CityAt(offer.From)!;
         hero.Silver -= offer.Silver;
         source.Coffer += (offer.Silver - ReliefWagonFare) * 100L;
         source.Stock[offer.Commodity] -= offer.Units * 1000L;
         _cityDirty = true;
-        _passers.Add(new Passer(_nextPasserId++, _reliefWagonKind, offer.Way, offer.From, offer.To)
+        var wagon = new Passer(_nextPasserId++, _reliefWagonKind, offer.Way, offer.From, offer.To)
         {
             Start = Tick,
             Arrive = Tick + offer.TravelTicks,
@@ -150,6 +151,10 @@ public sealed partial class CampaignWorld
             Units = offer.Units,
             Silver = ReliefWagonFare,
             ReliefSponsor = hero.Id,
-        });
+        };
+        _passers.Add(wagon);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FrontierReliefDispatched, offer.To, -1, -1, -1,
+            hero.Id, People: projectedCoverage, Value: wagon.Id, Amount: offer.Units,
+            ReliefCargo: new FrontierReliefCargo(offer.From, offer.Commodity)));
     }
 }

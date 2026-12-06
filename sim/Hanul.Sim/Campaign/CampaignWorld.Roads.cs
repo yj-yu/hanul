@@ -220,6 +220,7 @@ public sealed partial class CampaignWorld
             }
 
             City? market = passer.Goods >= 0 && passer.Units > 0 ? CityAt(passer.To) : null;
+            FrontierReliefImpact? impact = null;
             if (robbed)
             {
                 way.Loot += passer.Silver + (passer.Units * 2);
@@ -232,7 +233,7 @@ public sealed partial class CampaignWorld
                 {
                     PayToll(way, passer, def);
                 }
-                bool recoveringMarket = relief && market is not null && !FoodStatus(market, 0).HasRoomToFeedReturnees;
+                MarketFoodStatus before = relief && market is not null ? FoodStatus(market, 0) : default;
                 if (market is not null)
                 {
                     market.Stock[passer.Goods] += passer.Units * 1000L;
@@ -263,15 +264,21 @@ public sealed partial class CampaignWorld
                         Value: passer.Id, Amount: pay, ReliefCargo: reliefCargo));
                 }
 
-                if (recoveringMarket && market is not null && FoodStatus(market, 0) is { HasRoomToFeedReturnees: true } food)
+                if (relief && market is not null)
                 {
-                    RecognizeReliefArrival(market, passer, paidEscort, food.Coverage);
+                    MarketFoodStatus after = FoodStatus(market, 0);
+                    bool restored = !before.HasRoomToFeedReturnees && after.HasRoomToFeedReturnees;
+                    int favor = restored ? RecognizeReliefArrival(market, passer, paidEscort, after.Coverage) : 0;
+                    if (after.Demand > 0)
+                    {
+                        impact = new FrontierReliefImpact(before.Coverage, after.Coverage, restored, favor);
+                    }
                 }
             }
 
             if (market is not null)
             {
-                PostMarketCargo(passer, robbed ? -passer.Units : passer.Units, reliefCargo);
+                PostMarketCargo(passer, robbed ? -passer.Units : passer.Units, reliefCargo, impact);
             }
             _passers.RemoveAt(i);
             i--;
@@ -281,9 +288,9 @@ public sealed partial class CampaignWorld
     private FrontierReliefCargo? ReliefCargoOf(Passer passer) => passer.Kind == _reliefWagonKind
         ? new FrontierReliefCargo(passer.From, passer.Goods) : null;
 
-    private void PostMarketCargo(Passer passer, int units, FrontierReliefCargo? relief) =>
+    private void PostMarketCargo(Passer passer, int units, FrontierReliefCargo? relief, FrontierReliefImpact? impact = null) =>
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
-            Value: passer.Id, Amount: units, ReliefCargo: relief));
+            passer.ReliefSponsor, Value: passer.Id, Amount: units, ReliefCargo: relief, ReliefImpact: impact));
 
     private void SetOutPassers()
     {

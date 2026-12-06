@@ -80,22 +80,22 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    private void RecognizeReliefArrival(City city, Passer passer, int escort, int coverage)
+    private int RecognizeReliefArrival(City city, Passer passer, int escort, int coverage)
     {
         int sponsor = passer.ReliefSponsor;
         if (sponsor < 0 && escort < 0)
         {
-            return;
+            return 0;
         }
 
         int witness = FindMarketReliefWitness(city, sponsor, escort)?.Id ?? -1;
-        Soul? soul = witness >= 0 ? SoulOf(witness) : null;
+        Soul? soul = SoulOf(witness);
+        int favor = 0;
         if (sponsor >= 0)
         {
             soul?.Remember(new Memory(Day, MemoryKind.WitnessedSponsoredRelief, sponsor, city.Region, coverage));
             if (CharacterById(sponsor) is { IsAlive: true })
             {
-                int favor = 0;
                 if (sponsor != escort)
                 {
                     int before = GratitudeOf(sponsor, city.Region);
@@ -115,6 +115,8 @@ public sealed partial class CampaignWorld
         {
             soul?.Remember(new Memory(Day, MemoryKind.WitnessedEscortedRelief, escort, city.Region, coverage));
         }
+
+        return favor;
     }
 
     public Memory? RecentMarketReliefWitness(int person, int region, int? benefactor = null)
