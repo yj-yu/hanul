@@ -17,6 +17,8 @@ public sealed partial class CampaignWorld
 {
     private const ulong TownStream = 0x544F574E504C414EUL;
     private const int TownGrowthDays = 4;
+    private const int TownWardWidth = 16;
+    private const int MaxTownWards = 4;
     private const int HarmonyShortlist = 12;
     private const int HarmonyWeight = 8;
 
@@ -65,7 +67,7 @@ public sealed partial class CampaignWorld
     private ulong TownKey(int region)
     {
         RegionRealm realm = _regionRealm[region];
-        ulong key = (ulong)TownTier(region) * 1_000_003UL + (ulong)realm.Development * 7919UL + (IsSeat(region) ? 1UL : 0UL);
+        ulong key = (ulong)TownWidthTarget(region) * 1_000_003UL + (ulong)realm.Development * 7919UL + (IsSeat(region) ? 1UL : 0UL);
         foreach (int b in realm.Buildings)
         {
             key = key * 31UL + (ulong)(b + 1);
@@ -81,6 +83,10 @@ public sealed partial class CampaignWorld
         int tier = dev <= 2 ? 0 : dev <= 4 ? 1 : dev <= 7 ? 2 : 3;
         return Math.Min(3, tier + (IsSeat(region) ? 1 : 0));
     }
+
+    // Keep each town's ground texture and path grid bounded. Beyond that, more wards need separate maps.
+    private int TownWidthTarget(int region) =>
+        TownSizes[TownTier(region)].W + TownWardWidth * Math.Clamp((CityAt(region)?.Tier ?? 0) - 1, 0, MaxTownWards);
 
     private void InitTowns()
     {
@@ -476,8 +482,74 @@ public sealed partial class CampaignWorld
             }
 
             var rng = new DeterministicRandom(Seed ^ TownStream ^ ((ulong)(region + 1) * 0xD1B54A32D192ED03UL) ^ (ulong)Day);
+            _townPlans[region] = plan = AddTownWard(region, plan, rng);
             GrowTown(region, plan, rng, all: false);
         }
+    }
+
+    private TownPlan AddTownWard(int region, TownPlan plan, DeterministicRandom rng)
+    {
+        int oldWidth = plan.Width;
+        int width = Math.Min(TownWidthTarget(region), oldWidth + TownWardWidth);
+        if (width <= oldWidth)
+        {
+            return plan;
+        }
+
+        // Use the eastern exit so every existing road, lot and doorway keeps its coordinates.
+        int roadY = -1;
+        for (int y = 1; y < plan.Height - 1; y++)
+        {
+            if (plan[oldWidth - 1, y] is TownTile.Road or TownTile.Lane
+                && (roadY < 0 || Math.Abs(y - plan.CenterY) < Math.Abs(roadY - plan.CenterY)))
+            {
+                roadY = y;
+            }
+        }
+        if (roadY < 0)
+        {
+            return plan;
+        }
+
+        TownPlan grown = plan.CopyWithWidth(width);
+        int laneX = oldWidth + (width - oldWidth) / 2;
+        for (int y = 0; y < plan.Height; y++)
+        {
+            // The waterline at the old edge continues through the new ground.
+            if (plan[oldWidth - 1, y] is TownTile.Water or TownTile.Bridge)
+            {
+                Array.Fill(grown.Tiles, TownTile.Water, y * width + oldWidth, width - oldWidth);
+            }
+        }
+        for (int x = oldWidth; x < width; x++)
+        {
+            grown[x, roadY] = TownTile.Road;
+        }
+        for (int direction = -1; direction <= 1; direction += 2)
+        {
+            for (int y = roadY + direction; y > 1 && y < grown.Height - 2 && Math.Abs(y - roadY) <= 11; y += direction)
+            {
+                if (grown[laneX, y] != TownTile.Open)
+                {
+                    break;
+                }
+                grown[laneX, y] = TownTile.Lane;
+            }
+        }
+
+        int[] occupied = grown.Occupancy(_structureDefs);
+        bool[] inside = grown.Inside();
+        int dev = _regionRealm[region].Development;
+        int target = Math.Min(8, width - oldWidth);
+        for (int i = 0; i < target; i++)
+        {
+            int structure = PickFiller(dev, rng);
+            if (structure >= 0)
+            {
+                PlaceBest(grown, occupied, inside, structure, region, rng, oldWidth);
+            }
+        }
+        return grown;
     }
 
     /// <summary>Puts up what the realm has raised and is missing, then (unless only that) one more home if the town is short.</summary>
@@ -672,7 +744,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Puts the structure on the best free lot for its district; false when none is left.</summary>
-    private bool PlaceBest(TownPlan plan, int[] occupied, bool[] inside, int structure, int region, DeterministicRandom rng)
+    private bool PlaceBest(TownPlan plan, int[] occupied, bool[] inside, int structure, int region, DeterministicRandom rng, int minimumX = 0)
     {
         StructureDef def = _structureDefs[structure];
         (int ax, int ay) = DistrictAnchor(plan, def, region);
@@ -682,7 +754,7 @@ public sealed partial class CampaignWorld
             int tries = 160 + plan.Width * 4;
             for (int t = 0; t < tries; t++)
             {
-                int x = rng.NextInt(plan.Width);
+                int x = minimumX + rng.NextInt(plan.Width - minimumX);
                 int y = rng.NextInt(plan.Height);
                 Facing f = def.Width == def.Depth ? Facing.South : (Facing)(rng.NextInt(2) * 1);
                 if (FitObstacle(plan, occupied, inside, def, x, y, f, -1) is not null)
@@ -715,7 +787,7 @@ public sealed partial class CampaignWorld
                         Facing.East => (dx - w, dy - h / 2),
                         _ => (dx + 1, dy - h / 2),
                     };
-                    if (FitObstacle(plan, occupied, inside, def, x, y, facing, -1) is not null)
+                    if (x < minimumX || FitObstacle(plan, occupied, inside, def, x, y, facing, -1) is not null)
                     {
                         continue;
                     }
@@ -1014,6 +1086,15 @@ public sealed partial class CampaignWorld
 
         Scatter(plan, occupied, inside, StructureShape.Field, plan.Walled ? 6 + tier * 2 : 3 + tier, region, rng);
         Scatter(plan, occupied, inside, StructureShape.Tree, 14 + tier * 6, region, rng);
+        while (plan.Width < TownWidthTarget(region))
+        {
+            TownPlan grown = AddTownWard(region, plan, rng);
+            if (ReferenceEquals(grown, plan))
+            {
+                break;
+            }
+            plan = grown;
+        }
         return plan;
     }
 

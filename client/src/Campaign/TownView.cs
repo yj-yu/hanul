@@ -459,7 +459,7 @@ public partial class TownView : Node2D
         }
 
         Vector2I tile = TileOf(at);
-        _pendingGate = _plan.InBounds(tile.X, tile.Y) && _plan[tile.X, tile.Y] == TownTile.Gate;
+        _pendingGate = IsTownExit(tile);
         WalkTo(at);
     }
 
@@ -1722,11 +1722,7 @@ public partial class TownView : Node2D
         _atDoor = FindNearbyDoor(_hero);
 
         _atBoard = _atDoor is null && _board is { } board && board.DistanceTo(_hero) < 14f;
-        if (_atDoor is null && !_atBoard && _plan!.InBounds(here.X, here.Y))
-        {
-            TownTile tile = _plan[here.X, here.Y];
-            _atGate = tile == TownTile.Gate || (!_plan.Walled && TownPlan.IsStreet(tile) && (here.X <= 1 || here.Y <= 1 || here.X >= _plan.Width - 2 || here.Y >= _plan.Height - 2));
-        }
+        _atGate = _atDoor is null && !_atBoard && IsTownExit(here);
 
         if (_atDoor is null && !_atBoard)
         {
@@ -1789,6 +1785,17 @@ public partial class TownView : Node2D
         {
             UpdateNpcActionCaption();
         }
+    }
+
+    private bool IsTownExit(Vector2I at)
+    {
+        if (_plan is not { } plan || !plan.InBounds(at.X, at.Y))
+        {
+            return false;
+        }
+        TownTile tile = plan[at.X, at.Y];
+        return tile == TownTile.Gate || (TownPlan.IsStreet(tile) && (at.X >= plan.Width - 2
+            || (!plan.Walled && (at.X <= 1 || at.Y <= 1 || at.Y >= plan.Height - 2))));
     }
 
     private void Interact()
