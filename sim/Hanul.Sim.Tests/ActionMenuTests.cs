@@ -97,6 +97,37 @@ public sealed class ActionMenuTests
     }
 
     [Fact]
+    public void AdviceRanksCurrentlyOfferedOptionsBeforeApplyingTheLimit()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true });
+        simulation.Step();
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Hunger = 90;
+        daily.Fatigue = 90;
+        daily.Rations = 0;
+        daily.Home = -1;
+        hero.Silver = world.HomePrice(world.LocationOf(hero)) + CampaignWorld.DinnerPrice + world.InnPrice(world.LocationOf(hero));
+        hero.Stress = 0;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero };
+
+        List<ActionOption> options = advisor.Options(context);
+        List<ActionOption> full = advisor.Recommended(context, 2);
+        Assert.Equal(2, full.Count);
+        Assert.Contains(full, o => o.Entry.Key == "core:action/dine");
+        Assert.Contains(full, o => o.Entry.Key == "core:action/sleep");
+        Assert.Equal(full.ToArray(), advisor.Recommended(context, options, 2).ToArray());
+
+        List<ActionOption> offered = options.Where(o => o.Open && o.Entry.Key != full[0].Entry.Key).ToList();
+        Assert.Equal(full[1], Assert.Single(advisor.Recommended(context, offered, 1)));
+        Assert.Empty(advisor.Recommended(context, Array.Empty<ActionOption>(), 4));
+        Assert.Empty(advisor.Recommended(context, offered, 0));
+    }
+
+    [Fact]
     public void TemperamentSuggestsOneOptionalPastimeWithoutInventingANeed()
     {
         CampaignWorld world = World(5);
