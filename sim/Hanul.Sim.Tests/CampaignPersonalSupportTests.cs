@@ -1,3 +1,4 @@
+using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -12,6 +13,51 @@ public sealed class CampaignPersonalSupportTests
 {
     private static readonly CampaignSetup Setup = CampaignSetup.FromScenario(
         ContentDatabase.LoadDirectory(RepoPaths.ContentRoot), ContentId.Parse("core:scenario/five_continents"), 59);
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void AResidentRemembersHowThePlayerAnsweredWhenTheyMeetAgain(bool help, bool needsSilver)
+    {
+        var (world, region, resident, hero, _) = Town();
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id }]);
+        resident.Silver = needsSilver ? 12 : 50;
+        resident.Stress = 50;
+        hero.Silver = 20;
+        Assert.Equal(needsSilver ? 6 : 0, world.PersonalSupportAskedOf(hero, resident)?.Silver);
+
+        ContentId id = ContentId.Parse(help ? "core:interaction/zzz_personal_support"
+            : "core:interaction/zzz_personal_support_decline");
+        var interaction = world.InteractionList.Single(entry => entry.Id == id);
+        Assert.Null(world.InteractionObstacle(hero, resident, interaction));
+        if (needsSilver && help)
+        {
+            hero.Silver = 0;
+            Assert.Equal("silver", world.InteractionObstacle(hero, resident, interaction));
+            hero.Silver = 20;
+        }
+
+        world.Advance([new InteractCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Target = resident.Id, Interaction = id }]);
+        Assert.Equal(help && needsSilver ? 14 : 20, hero.Silver);
+        Assert.Equal(needsSilver ? help ? 18 : 12 : 50, resident.Silver);
+        Assert.Equal(help ? needsSilver ? 47 : 42 : 50, resident.Stress);
+        Assert.Null(world.PersonalSupportAskedOf(hero, resident));
+
+        var save = new SimWriter();
+        world.Save(save);
+        var reloaded = CampaignWorld.Create(Setup);
+        reloaded.Load(new SimReader(save.WrittenMemory));
+        hero = reloaded.CharacterById(hero.Id)!;
+        resident = reloaded.CharacterById(resident.Id)!;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(reloaded, 10 * CampaignWorld.TicksPerDay);
+        var memory = Assert.IsType<Memory>(Replies.PickWithMemory(reloaded, "past", true, resident, hero, 0, strict: true)?.Memory);
+        Assert.Equal(help ? MemoryKind.PersonalSupportReceived : MemoryKind.PersonalSupportTurnedDown, memory.Kind);
+        Assert.Equal(region, memory.Region);
+        Assert.Null(Replies.PickWithMemory(reloaded, "past", true, resident, reloaded.People.First(person =>
+            person.Id != resident.Id && person.Id != hero.Id), 0, strict: true)?.Memory);
+    }
 
     [Theory]
     [InlineData(90, 50, true)]

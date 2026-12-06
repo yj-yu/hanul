@@ -1,0 +1,17 @@
+{
+  "id": "core:reply/t_past_zz_personal_support",
+  "on": ["past"],
+  "recalls": [{ "kind": "personal_support_received", "with": true, "days": 60 }],
+  "preferRecentMemory": true,
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "{where}에서 내가 부탁했을 때 곁에 있어 줬지요. 그 뒤로 그날 일을 몇 번이나 떠올렸소.",
+      "en": "When I asked for help in {where}, you were there. I've thought about that day more than once."
+    },
+    {
+      "ko": "그날 {where}에서 받은 도움은 잊지 않았소. 그대도 어려운 일이 생기거든 말해 주시오.",
+      "en": "I remember how you helped me in {where}. If things get hard for you, tell me."
+    }
+  ]
+}

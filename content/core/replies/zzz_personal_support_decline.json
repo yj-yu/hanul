@@ -1,0 +1,10 @@
+{
+  "id": "core:reply/zzz_personal_support_decline",
+  "on": ["zzz_personal_support_decline"],
+  "lines": [
+    {
+      "ko": "알겠소. 다른 데 알아보리다.",
+      "en": "I understand. I'll ask elsewhere."
+    }
+  ]
+}

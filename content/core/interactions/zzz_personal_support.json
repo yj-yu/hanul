@@ -1,0 +1,9 @@
+{
+  "id": "core:interaction/zzz_personal_support",
+  "names": { "ko": "부탁 들어주기", "en": "Help with the request" },
+  "text": {
+    "ko": "{other}의 형편을 듣고 필요한 도움을 준다.",
+    "en": "Hear what {other} needs and give what you can."
+  },
+  "special": "personal_support"
+}
