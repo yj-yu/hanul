@@ -189,6 +189,12 @@ public enum MemoryKind : byte
 
     /// <summary>Other returned a favor with Value provisions for the road.</summary>
     PersonalFavorProvisionsReceived,
+
+    /// <summary>Other split their victory spoils. Value is the witness's change in opinion.</summary>
+    SpoilsCaredForTroops,
+    SpoilsKeptAuthority,
+    SpoilsSpentTooFreely,
+    SpoilsKeptTooMuch,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
@@ -461,6 +467,9 @@ public enum OpinionReason : byte
 
     /// <summary>Fought side by side.</summary>
     Comrades,
+
+    /// <summary>Judged the general by what they did with shared loot.</summary>
+    Spoils,
 }
 
 /// <summary>A reason and what it weighs.</summary>

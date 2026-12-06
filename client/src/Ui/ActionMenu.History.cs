@@ -10,6 +10,7 @@ public partial class ActionMenu
 {
     private const int RecentConversationTicks = CampaignWorld.TicksPerDay;
     private const int RecentReunionDays = 7;
+    private const int SpoilsConversationDays = 30;
 
     private Button? _historyButton;
     private Control? _historyOverlay;

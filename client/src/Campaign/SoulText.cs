@@ -283,6 +283,10 @@ public static class SoulText
             MemoryKind.GaveUp => Loc.T("뜻을 접었다"),
             MemoryKind.MetHero => Loc.F("{0}에게 뜻을 털어놓았다", other),
             MemoryKind.LeftCourt => Loc.F("{0}의 조정을 떠났다", run.FactionName(memory.Value)),
+            MemoryKind.SpoilsCaredForTroops => Loc.F("{0}에서 {1} 병사들을 먼저 챙겼다", where, PeopleText.Subject(other)),
+            MemoryKind.SpoilsKeptAuthority => Loc.F("{0}에서 {1} 몫으로 남긴 전리품에 쓸 데가 있다고 보았다", where, other),
+            MemoryKind.SpoilsSpentTooFreely => Loc.F("{0}에서 {1}의 전리품 분배가 너무 후했다고 여겼다", where, other),
+            MemoryKind.SpoilsKeptTooMuch => Loc.F("{0}에서 {1}의 전리품 몫이 지나쳤다고 여겼다", where, other),
             MemoryKind.FoughtBeside => memory.Value == 1 ? Loc.F("{0}에서 {1} 나란히 싸워 이겼다", where, PeopleText.With(other)) : Loc.F("{0}에서 {1} 함께 싸웠으나 졌다", where, PeopleText.With(other)),
             MemoryKind.RodeWith => Loc.F("{0} 함께 전장으로 나섰다", PeopleText.With(other)),
             MemoryKind.Mourned => Loc.F("{0} 잃고 슬퍼했다", PeopleText.Object(other)),
@@ -533,6 +537,7 @@ public static class SoulText
         OpinionReason.TurnedAway => Loc.T("문전박대"),
         OpinionReason.Taught => Loc.T("가르침"),
         OpinionReason.Comrades => Loc.T("함께 싸운 정"),
+        OpinionReason.Spoils => Loc.T("전리품을 나눈 일"),
         _ => Loc.T("주군"),
     };
 }

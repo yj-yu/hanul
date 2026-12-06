@@ -247,8 +247,12 @@ public sealed partial class CampaignWorld
         army.Morale = quote.MoraleAfter;
         army.Fatigue = quote.FatigueAfter;
         AddStress(hero, RevelDefs[quote.Revel].Keep >= 50 ? 1 : -2);
+        int place = RegionOf(army);
+        foreach (SpoilsReaction reaction in SpoilsReactions(quote))
+            SoulOf(reaction.Witness)!.Remember(new Memory(Day, reaction.Kind, hero.Id, place, reaction.Regard));
+
         _spoils.Remove(quote.Pool);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsShared, RegionOf(army), army.Id, quote.Kept, army.Faction, hero.Id,
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsShared, place, army.Id, quote.Kept, army.Faction, hero.Id,
             Value: quote.Revel, Amount: (quote.MoraleAfter - quote.MoraleBefore).FloorToInt()));
     }
 
