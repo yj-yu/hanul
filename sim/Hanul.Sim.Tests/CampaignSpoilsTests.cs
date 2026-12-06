@@ -160,6 +160,75 @@ public sealed class CampaignSpoilsTests
     }
 
     [Theory]
+    [InlineData(198UL, 0, MemoryKind.SpoilsCaredForTroops, MemoryKind.SpoilsSpentTooFreely)]
+    [InlineData(199UL, 90, MemoryKind.SpoilsKeptTooMuch, MemoryKind.SpoilsKeptAuthority)]
+    public void OnlyComradesWhoFoughtJudgeTheShareAndRememberItAfterLoading(
+        ulong seed, int keep, MemoryKind compassionateReaction, MemoryKind ambitiousReaction)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        Character[] others = world.People.Where(person => person.IsAlive && person.Id != general.Id
+            && person.Faction == general.Faction && person.Post == CharacterPost.Courtier && person.Army < 0).Take(4).ToArray();
+        Assert.Equal(4, others.Length);
+        Character compassionate = others[0];
+        Character ambitious = others[1];
+        SetNature(compassionate, 100, fought: true);
+        SetNature(ambitious, -100, fought: true);
+        world.SoulOf(ambitious.Id)!.Officer = -1;
+        ambitious.Post = CharacterPost.Companion;
+        ambitious.Follows = general.Id;
+        SetNature(others[2], 100, fought: false);
+        SetNature(others[3], 100, fought: true);
+        world.SoulOf(others[3].Id)!.Officer = -1;
+
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+        int custom = Custom(world, army, keep);
+        SpoilsShareQuote quote = Assert.IsType<SpoilsShareQuote>(world.QuoteSpoilsShare(general, custom));
+        Dictionary<int, SpoilsReaction> previews = world.SpoilsReactions(quote).ToDictionary(reaction => reaction.Witness);
+        Assert.Equal(2, previews.Count);
+        Assert.Equal(compassionateReaction, previews[compassionate.Id].Kind);
+        Assert.Equal(ambitiousReaction, previews[ambitious.Id].Kind);
+        Assert.DoesNotContain(world.OpinionParts(compassionate, general), part => part.Reason == OpinionReason.Spoils);
+
+        world.ShareSpoils(general, custom);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        foreach (Character witness in others)
+        {
+            Memory? memory = restored.RememberedSpoils(witness.Id, general.Id);
+            if (!previews.TryGetValue(witness.Id, out SpoilsReaction expected))
+            {
+                Assert.Null(memory);
+                continue;
+            }
+
+            Assert.Equal(new Memory(world.Day, expected.Kind, general.Id, army.Node, expected.Regard), memory);
+            Character savedWitness = restored.CharacterById(witness.Id)!;
+            Character savedGeneral = restored.CharacterById(general.Id)!;
+            Assert.Contains(new OpinionPart(OpinionReason.Spoils, expected.Regard), restored.OpinionParts(savedWitness, savedGeneral));
+            Assert.DoesNotContain(restored.OpinionParts(savedGeneral, savedWitness), part => part.Reason == OpinionReason.Spoils);
+        }
+
+        void SetNature(Character person, sbyte care, bool fought)
+        {
+            Soul soul = world.SoulOf(person.Id)!;
+            soul.Officer = army.Id;
+            soul.Tempered = true;
+            soul.Facets[(int)Facet.Compassion] = care;
+            soul.Facets[(int)Facet.Honor] = care;
+            soul.Facets[(int)Facet.Ambition] = (sbyte)-care;
+            if (fought)
+                soul.Remember(new Memory(world.Day, MemoryKind.FoughtBeside, general.Id, army.Node, 1));
+        }
+    }
+
+    [Theory]
     [InlineData(195UL, false)]
     [InlineData(196UL, true)]
     public void RationsUseTheSpoilsAndOnlyTheMarketsSurplus(ulong seed, bool besideMarket)

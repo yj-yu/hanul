@@ -38,6 +38,17 @@ public partial class CampaignScene
                 + Loc.F("장수 몫 은 {0}, 병사 몫 은 {1}", chosen.Kept, chosen.SoldiersShare) + "\n"
                 + Loc.F("사기 {0} → {1}, 피로 {2} → {3}", chosen.MoraleBefore.FloorToInt(), chosen.MoraleAfter.FloorToInt(),
                     chosen.FatigueBefore.FloorToInt(), chosen.FatigueAfter.FloorToInt());
+            int favorable = 0;
+            int critical = 0;
+            foreach (SpoilsReaction reaction in World.SpoilsReactions(chosen))
+            {
+                if (reaction.Regard > 0)
+                    favorable++;
+                else
+                    critical++;
+            }
+            if (favorable + critical > 0)
+                body += "\n" + Loc.F("함께 싸운 이들의 예상 반응, 호의 {0}명, 반감 {1}명", favorable, critical);
             return (definition.Names.Local(), body, new[]
             {
                 new DoorChoice(Loc.T("이 풍습으로 나누기"), null, () =>

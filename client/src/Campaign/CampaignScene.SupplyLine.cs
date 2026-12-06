@@ -33,7 +33,7 @@ public partial class CampaignScene
                 Name = "SupplyLine",
                 Position = new Vector2((ViewWidth - 320f) / 2, 50),
                 ZIndex = 9,
-                BodyMaxHeight = 60,
+                BodyMaxHeight = 72,
                 SelectedHintHeight = 25,
             };
             _supplyLineCard.Closed += () => _run?.CancelArmyCampWait();
