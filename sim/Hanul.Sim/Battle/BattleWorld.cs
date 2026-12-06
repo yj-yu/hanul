@@ -2668,13 +2668,8 @@ public sealed partial class BattleWorld : SimWorld
 
             if (squad.IsFighting && RallyShoutReaches(g, squad.Anchor))
             {
-                Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
                 var before = (squad.Morale, squad.State);
-                squad.Morale = Fix64.Min(maxMorale, squad.Morale + RallyShoutMorale);
-                if (squad.Morale >= WaverMorale)
-                {
-                    squad.State = SquadState.Steady;
-                }
+                (squad.Morale, squad.State) = SteadiedBy(squad, RallyShoutMorale);
                 if (before != (squad.Morale, squad.State))
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
             }
@@ -2685,10 +2680,14 @@ public sealed partial class BattleWorld : SimWorld
     public FixVec2 RallyShoutAnchor(Squad squad) => squad.State == SquadState.Routing
         ? AvoidCliffs(squad.Anchor, Centroid(squad)) : squad.Anchor;
 
-    /// <summary>Whether a formation can hear and benefit from a rally shout right now.</summary>
+    /// <summary>Whether a formation in the area is eligible for a rally shout.</summary>
     public bool IsRallyShoutSquadTarget(General general, Squad squad) =>
         squad.Side == general.Side && (squad.IsFighting || CanRally(squad))
         && RallyShoutReaches(general, RallyShoutAnchor(squad));
+
+    /// <summary>Whether an eligible formation would gain from a rally shout.</summary>
+    public bool RallyShoutChangesFormation(Squad squad) =>
+        squad.State == SquadState.Routing || SteadiedBy(squad, RallyShoutMorale) != (squad.Morale, squad.State);
 
     /// <summary>Whether the general's rally reaches this point on the field.</summary>
     public static bool RallyShoutReaches(General general, FixVec2 anchor) =>
@@ -2706,6 +2705,61 @@ public sealed partial class BattleWorld : SimWorld
             GeneralSkillKind.Fog => squad.Side != general.Side && _unitTypes[squad.UnitIndex].Stats.IsRanged,
             _ => false,
         });
+
+    private Fix64 CappedMorale(Squad squad, Fix64 morale) =>
+        Fix64.Min(Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale), morale);
+
+    private (Fix64 Morale, SquadState State) SteadiedBy(Squad squad, Fix64 power)
+    {
+        Fix64 morale = CappedMorale(squad, squad.Morale + power);
+        return (morale, morale >= WaverMorale ? SquadState.Steady : squad.State);
+    }
+
+    private static bool CanRefreshAttack(in Soldier soldier) => soldier.IsAlive && soldier.Cooldown != 0;
+
+    private bool HasAttackToRefresh(Squad squad)
+    {
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            if (CanRefreshAttack(in _soldiers[i]))
+                return true;
+        }
+        return false;
+    }
+
+    private static Fix64 MoraleAfterTerror(Squad squad, GeneralSkill skill) =>
+        Fix64.Max(Fix64.Zero, squad.Morale - Fix64.FromInt(skill.Power));
+
+    /// <summary>Reports which formation effects would change something if the skill were resolved now.</summary>
+    public (bool Primary, bool Mastery, bool Eligible) PreviewFormationSkill(General general, GeneralSkill skill, Squad squad)
+    {
+        bool primaryTarget = IsGeneralSkillSquadTarget(general, skill, squad);
+        bool masteryTarget = IsGeneralSkillFlourishSquadTarget(general, skill, squad);
+        if (!primaryTarget && !masteryTarget)
+            return default;
+
+        var before = (Morale: squad.Morale, State: squad.State);
+        var after = primaryTarget && (skill.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fervour)
+            ? SteadiedBy(squad, Fix64.FromInt(skill.Power)) : before;
+        int durationTicks = skill.Duration * SimClock.BattleTicksPerSecond;
+        // Binding and blindness lose a tick before generals act.
+        bool primary = primaryTarget && (skill.Kind switch
+        {
+            GeneralSkillKind.Bind => after != before || System.Math.Max(0, squad.BoundTicks - 1) < durationTicks,
+            GeneralSkillKind.Fervour => after != before || HasAttackToRefresh(squad),
+            GeneralSkillKind.Terror => MoraleAfterTerror(squad, skill) != squad.Morale,
+            GeneralSkillKind.Fog => System.Math.Max(0, squad.BlindTicks - 1) < durationTicks,
+            _ => false,
+        });
+        bool mastery = masteryTarget && (skill.Flourish switch
+        {
+            SkillFlourish.Rally => CappedMorale(squad, after.Morale + FlourishRallyMorale) != after.Morale,
+            SkillFlourish.Ward => squad.WardTicks < FlourishWardTicks,
+            _ => false,
+        });
+        return (primary, mastery, true);
+    }
 
     /// <summary>Resolves a culture's skill using its authored range, strength, and duration.</summary>
     private void CastSkill(General g, int slot, GeneralSkill skill)
@@ -2726,14 +2780,9 @@ public sealed partial class BattleWorld : SimWorld
                         continue;
                     }
 
-                    Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
                     var before = (squad.Morale, squad.State, squad.BoundTicks);
                     bool refreshedAttack = false;
-                    squad.Morale = Fix64.Min(maxMorale, squad.Morale + Fix64.FromInt(skill.Power));
-                    if (squad.Morale >= WaverMorale)
-                    {
-                        squad.State = SquadState.Steady;
-                    }
+                    (squad.Morale, squad.State) = SteadiedBy(squad, Fix64.FromInt(skill.Power));
 
                     if (skill.Kind == GeneralSkillKind.Bind)
                     {
@@ -2745,9 +2794,9 @@ public sealed partial class BattleWorld : SimWorld
                         int end = squad.FirstSoldier + squad.SoldierCount;
                         for (int j = squad.FirstSoldier; j < end; j++)
                         {
-                            if (_soldiers[j].IsAlive)
+                            if (CanRefreshAttack(in _soldiers[j]))
                             {
-                                refreshedAttack |= _soldiers[j].Cooldown != 0;
+                                refreshedAttack = true;
                                 _soldiers[j].Cooldown = 0;
                             }
                         }
@@ -2771,7 +2820,7 @@ public sealed partial class BattleWorld : SimWorld
                     var before = (squad.Morale, squad.BlindTicks);
                     if (skill.Kind == GeneralSkillKind.Terror)
                     {
-                        squad.Morale = Fix64.Max(Fix64.Zero, squad.Morale - Fix64.FromInt(skill.Power));
+                        squad.Morale = MoraleAfterTerror(squad, skill);
                     }
                     else
                     {
@@ -2837,8 +2886,7 @@ public sealed partial class BattleWorld : SimWorld
                     }
                     else
                     {
-                        Fix64 maxMorale = Fix64.FromInt(_unitTypes[squad.UnitIndex].Stats.Morale);
-                        squad.Morale = Fix64.Min(maxMorale, squad.Morale + FlourishRallyMorale);
+                        squad.Morale = CappedMorale(squad, squad.Morale + FlourishRallyMorale);
                     }
                     if (before != (squad.Morale, squad.WardTicks))
                         impact.AffectFormation(squad, BattleAbilityEffect.Mastery);

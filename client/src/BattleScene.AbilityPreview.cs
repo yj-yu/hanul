@@ -32,13 +32,13 @@ public partial class BattleScene
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog;
     }
 
-    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General }
+    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged }
 
     private readonly record struct AbilityTargetMark(AbilityMarkKind Kind, int Subject,
         Vector2 Previous, Vector2 Current, string Count = "", bool Mastered = false);
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
-        int StruckSquads, int Generals, int Supported);
+        int StruckSquads, int Generals, int Supported, int Unchanged = 0);
 
     private General? PreviewCaster() =>
         !_resultShown && _battleControls is not { Visible: true } && _overview is not { Visible: true }
@@ -137,6 +137,7 @@ public partial class BattleScene
         _abilityTargetsFor = key;
         _abilityTargets.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
+        int unchanged = 0;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
         foreach (Squad squad in World.Squads)
@@ -150,15 +151,26 @@ public partial class BattleScene
                 if (World.IsRallyShoutSquadTarget(ability.Caster, squad))
                 {
                     bool routed = squad.State == SquadState.Routing;
-                    if (routed) recovering++;
-                    else allies++;
-                    MarkSquad(squad, routed ? AbilityMarkKind.Recovering : AbilityMarkKind.Ally, World.RallyShoutAnchor(squad));
+                    if (routed)
+                    {
+                        recovering++;
+                        MarkSquad(squad, AbilityMarkKind.Recovering, World.RallyShoutAnchor(squad));
+                    }
+                    else if (World.RallyShoutChangesFormation(squad))
+                    {
+                        allies++;
+                        MarkSquad(squad, AbilityMarkKind.Ally, squad.Anchor);
+                    }
+                    else
+                    {
+                        unchanged++;
+                        MarkSquad(squad, AbilityMarkKind.Unchanged, squad.Anchor);
+                    }
                 }
                 continue;
             }
 
-            bool primary = World.IsGeneralSkillSquadTarget(ability.Caster, skill, squad);
-            bool bonus = World.IsGeneralSkillFlourishSquadTarget(ability.Caster, skill, squad);
+            var (primary, bonus, eligible) = World.PreviewFormationSkill(ability.Caster, skill, squad);
             if (primary && enemy) enemySquads++;
             if (primary && !enemy) allies++;
             if (bonus) supported++;
@@ -166,6 +178,12 @@ public partial class BattleScene
             {
                 AbilityMarkKind kind = !primary ? AbilityMarkKind.Mastery : enemy ? AbilityMarkKind.Enemy : AbilityMarkKind.Ally;
                 MarkSquad(squad, kind, squad.Anchor, mastered: primary && bonus);
+            }
+
+            else if (eligible)
+            {
+                unchanged++;
+                MarkSquad(squad, AbilityMarkKind.Unchanged, squad.Anchor);
             }
 
             if (!enemy || strike <= Fix64.Zero || squad.Alive == 0)
@@ -207,7 +225,7 @@ public partial class BattleScene
             }
         }
 
-        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported);
+        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported, unchanged);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false)
         {
@@ -358,7 +376,7 @@ public partial class BattleScene
 
     private static string AbilityTargetsText(AbilityTargetCounts count, bool selfRecovery, bool resolved = false)
     {
-        var targets = new List<string>(6);
+        var targets = new List<string>(8);
         if (count.Allies > 0)
             targets.Add(resolved ? Loc.F("지원받은 아군 {0}개 부대", count.Allies) : Loc.F("아군 {0}개 부대", count.Allies));
         if (count.Recovering > 0)
@@ -371,6 +389,8 @@ public partial class BattleScene
         if (count.Generals > 0) targets.Add(Loc.F("적 장수 {0}명", count.Generals));
         if (count.Supported > 0)
             targets.Add(resolved ? Loc.F("숙련 효과를 받은 부대 {0}개", count.Supported) : Loc.F("숙련 효과 {0}개 부대", count.Supported));
+        if (count.Unchanged > 0)
+            targets.Add(Loc.F("추가 효과 없는 부대 {0}개", count.Unchanged));
         if (selfRecovery)
             targets.Add(resolved ? Loc.T("장수의 기력이 회복됨") : Loc.T("자신의 기력 회복"));
         return string.Join(", ", targets);
@@ -463,6 +483,7 @@ public partial class BattleScene
         {
             AbilityMarkKind.General or AbilityMarkKind.Enemy or AbilityMarkKind.Strike => AbilityTargetColor(hostile: true),
             AbilityMarkKind.Mastery => UiPalette.GoldHi,
+            AbilityMarkKind.Unchanged => UiPalette.CreamLo,
             _ => AbilityTargetColor(hostile: false),
         };
         Color ink = new(UiPalette.Ink, 0.93f);
@@ -495,6 +516,9 @@ public partial class BattleScene
             case AbilityMarkKind.Mastery:
                 Stroke(-4, 0, 4, 0);
                 Stroke(0, -4, 0, 4);
+                break;
+            case AbilityMarkKind.Unchanged:
+                Stroke(-4, 0, 4, 0);
                 break;
             case AbilityMarkKind.Strike:
                 DrawString(PixelFont.Small, plate.Position + new Vector2(0, 9f), mark.Count,
