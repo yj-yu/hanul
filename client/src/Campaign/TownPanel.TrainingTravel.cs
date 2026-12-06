@@ -70,14 +70,6 @@ public partial class TownPanel
         .ThenBy(offer => offer.Town)
         .ThenBy(offer => offer.Activity.Id.Value, StringComparer.Ordinal);
 
-    private static string TrainingJourneyDuration(long ticks)
-    {
-        long hours = (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
-        if (ticks >= CampaignWorld.TicksPerDay)
-            return hours % 24 == 0 ? Loc.F("{0}일", hours / 24) : Loc.F("{0}일 {1}시간", hours / 24, hours % 24);
-        return ticks % CampaignWorld.TicksPerHour == 0 ? Loc.F("{0}시간", hours) : TimeText.Duration(ticks);
-    }
-
     private void OpenTrainingJourneyCard(CampaignRun run, Character hero, GeneralTraining training)
     {
         if (TrainingJourneys(run, hero, training).Count == 0)
@@ -102,10 +94,10 @@ public partial class TownPanel
             {
                 foreach (TrainingJourney journey in TrainingJourneys(run, hero, current))
                 {
-                    string caption = Loc.F("{0}, 마치기까지 약 {1}", run.RegionName(journey.Town), TrainingJourneyDuration(journey.CompletionTicks));
+                    string caption = Loc.F("{0}, 마치기까지 약 {1}", run.RegionName(journey.Town), TimeText.JourneyDuration(journey.CompletionTicks));
                     string outcome = GeneralSkillText.PracticeResult(current, journey.Preview);
                     string lesson = Loc.F("{0}, 이동 {1}, 수련 {2}", journey.Activity.Names.Local(),
-                        TrainingJourneyDuration(journey.TravelTicks), TrainingJourneyDuration((long)journey.Activity.Hours * CampaignWorld.TicksPerHour));
+                        TimeText.JourneyDuration(journey.TravelTicks), TimeText.JourneyDuration((long)journey.Activity.Hours * CampaignWorld.TicksPerHour));
                     var details = new List<string>(5);
                     int shortfall = journey.SilverShortfall(hero.Silver);
                     if (shortfall > 0)
