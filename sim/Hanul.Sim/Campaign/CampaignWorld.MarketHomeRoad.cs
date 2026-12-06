@@ -4,7 +4,10 @@ using Hanul.Sim.Core;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>The refugee, meeting place and home of a verified return route.</summary>
-public readonly record struct MarketHomeRoad(int Person, int Refuge, int Home);
+public readonly record struct MarketHomeRoad(int Person, int Refuge, int Home, int Via = -1)
+{
+    public int FirstStop => Via >= 0 ? Via : Home;
+}
 
 public sealed record ShowMarketHomeRoadCommand : SimCommand
 {
@@ -25,15 +28,13 @@ public sealed partial class CampaignWorld
         }
 
         int refuge = hero.Region;
-        int way = WayBetween(refuge, home);
-        if (way < 0 || !RefugePassageOpen(refuge, home)
-            || TravelObstacle(resident, home) is not null || CityAt(home) is not { Peril: 0 } homeMarket
-            || !FoodStatus(homeMarket, 0).HasRoomToFeedReturnees)
+        if (CityAt(home) is not { } homeMarket || !CanWelcome(home, FoodStatus(homeMarket, 0))
+            || MarketHomeHop(refuge, home) is not (>= 0 and var next) || TravelObstacle(resident, next) is not null)
         {
             return null;
         }
 
-        return new MarketHomeRoad(resident.Id, refuge, home);
+        return new MarketHomeRoad(resident.Id, refuge, home, next == home ? -1 : next);
     }
 
     private void ShowMarketHomeRoad(ShowMarketHomeRoadCommand command)
@@ -45,7 +46,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        StartMarketJourney(resident, offered.Home);
+        StartMarketJourney(resident, offered.FirstStop);
         _souls[resident.Id].Remember(new Memory(Day, MemoryKind.ShownMarketHomeRoad, hero.Id, offered.Home, offered.Refuge));
     }
 }

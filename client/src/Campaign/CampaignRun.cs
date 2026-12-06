@@ -1617,6 +1617,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.MarketHomewardDelayed or CampaignEventKind.MarketHomewardArrived => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.MarketCargoPosted => !HeroMode || e.ReliefCargo is null || e.CharacterA != HeroId,
             CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.SponsoredReliefRecognized => true,

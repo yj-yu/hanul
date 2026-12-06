@@ -1357,6 +1357,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA sent this wagon. People is the projected coverage at dispatch.</summary>
     FrontierReliefDispatched,
+
+    /// <summary>CharacterB paused a return at Region after CharacterA showed them the route to Value.</summary>
+    MarketHomewardDelayed,
+
+    /// <summary>CharacterB got home after CharacterA showed them the route.</summary>
+    MarketHomewardArrived,
 }
 
 /// <summary>Why a band's contract ended.</summary>
