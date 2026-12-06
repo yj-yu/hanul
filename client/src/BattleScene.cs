@@ -2221,6 +2221,8 @@ public partial class BattleScene : Node2D
         };
     }
 
+    private Button? _selectAllSquads;
+    private Label? _orderInputHint;
     private Button? _fireButton;
     private Button? _castButton;
     private Button? _followButton;
@@ -2245,7 +2247,9 @@ public partial class BattleScene : Node2D
         _orderCaption = Widgets.Text(Loc.T("부대 명령"), TextStyle.Overlay, Vector2.Zero, color: UiPalette.GoldHi);
         _orderCaption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _orderBar.AddChild(_orderCaption);
-        _orderBar.AddChild(HotkeyButtons.ForId("battle.all"));
+        _selectAllSquads = HotkeyButtons.ForId("battle.all");
+        _selectAllSquads.Name = "SelectAllBattleSquads";
+        _orderBar.AddChild(_selectAllSquads);
         _moveButton = HotkeyButtons.Make(Loc.T("이동"), keyCaption: Hotkeys.Caption("battle.move"));
         _moveButton.Name = "PickBattleMoveTarget";
         _moveButton.ToggleMode = true;
@@ -2264,6 +2268,11 @@ public partial class BattleScene : Node2D
         _followButton = HotkeyButtons.ForId("battle.follow");
         _followButton.Name = "FollowCommander";
         _orderBar.AddChild(_followButton);
+
+        _orderInputHint = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiTheme.JourneySecondary,
+            align: HorizontalAlignment.Right);
+        _orderInputHint.Name = "BattleOrderInputHint";
+        rows.AddChild(_orderInputHint);
 
         var formations = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         formations.AddThemeConstantOverride("separation", 2);
@@ -2332,7 +2341,7 @@ public partial class BattleScene : Node2D
         // A routed selection can be inspected or rallied, and cannot act as a fighting formation.
         foreach (Node child in _orderBar.GetChildren())
         {
-            if (child is Button button && button != _orderBar.GetChild(1))
+            if (child is Button button && button != _selectAllSquads)
             {
                 button.Visible = open;
             }
@@ -2356,8 +2365,11 @@ public partial class BattleScene : Node2D
         UpdateMoveReceipt();
         bool hasCondition = _squadCondition is { Visible: true };
         _orderCaption!.Visible = open || !hasCondition;
-        _orderCaption.Text = MoveTargeting ? Loc.F("{0}개 부대 이동, 목적지 선택", _moveTargetSquads.Count) : !open ? Loc.T("부대를 고른다 ▸")
+        _orderCaption.Text = MoveTargeting ? Loc.F("{0}개 부대 이동, 목적지 선택", _moveTargetSquads.Count) : !open ? Loc.T("부대 선택")
             : fighting < _selectedSquads.Count ? Loc.F("{0}/{1}개 부대 지휘", fighting, _selectedSquads.Count) : SquadCountLabel(fighting);
+        _orderInputHint!.Text = MoveTargeting ? Loc.T("목적지 클릭, Esc 취소")
+            : !_commandMode ? Loc.T("Tab 지휘 모드")
+            : open ? Loc.T("목적지 우클릭") : Loc.T("클릭 또는 드래그로 부대 선택");
         _orderPlate.ResetSize();
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
