@@ -453,6 +453,13 @@ public partial class TownPanel : Panel
             return true;
         }
 
+        if (key is { Keycode: Key.G, CtrlPressed: false, ShiftPressed: false, AltPressed: false }
+            && Picked(out int blocked) && BlockedPlannedTraining(_run!, hero, blocked) is { } training)
+        {
+            OpenTrainingJourneyCard(_run!, hero, training);
+            return true;
+        }
+
         if (key is { Keycode: Key.W, CtrlPressed: false, ShiftPressed: false, AltPressed: false } && TogglePracticeWait())
         {
             return true;
@@ -892,8 +899,10 @@ public partial class TownPanel : Panel
         bool hasRow = Picked(out int selectedRow);
         bool techniqueSelected = _page == Page.Skills && hasRow && selectedRow == GeneralTechniqueRow;
         var training = techniqueSelected ? world.GeneralTrainingOf(hero) : null;
-        bool travelTraining = training is { NextPracticeLevel: > 0 }
-            && TrainingJourneys(_run, hero, training).Count > 0;
+        var travelTechnique = training ?? (_page == Page.Deeds && hasRow
+            ? BlockedPlannedTraining(_run, hero, selectedRow) : null);
+        bool travelTraining = travelTechnique is { NextPracticeLevel: > 0 }
+            && TrainingJourneys(_run, hero, travelTechnique).Count > 0;
         bool scrollDetail = techniqueSelected || _page == Page.Deeds && _trainingFilter is not null && hasRow;
         PresentTownDetail(hasRow ? Detail(world, hero, selectedRow) : EmptyText(),
             training?.Signature.Kind,

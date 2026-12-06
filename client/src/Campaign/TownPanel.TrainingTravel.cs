@@ -22,6 +22,16 @@ public partial class TownPanel
 
     internal event Func<int, ContentId, string, bool>? TrainingRoadRequested;
 
+    private GeneralTraining? BlockedPlannedTraining(CampaignRun run, Character hero, int activity)
+    {
+        if (_trainingFilter is not { } practice || run.TrainingVisitHere() != activity
+            || run.World.ActivityObstacle(hero, run.World.ActivityList[activity]) is null)
+            return null;
+
+        return run.World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training && training.PracticeSkill.Id == practice.Id
+            ? training : null;
+    }
+
     private IReadOnlyList<TrainingJourney> TrainingJourneys(CampaignRun run, Character hero, GeneralTraining training)
     {
         int origin = run.StationaryTownOf(hero);
