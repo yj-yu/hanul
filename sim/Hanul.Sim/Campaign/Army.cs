@@ -1380,6 +1380,12 @@ public enum CampaignEventKind
     /// <summary>CharacterB helped CharacterA with Amount silver, or listened when Amount is zero.</summary>
     PersonalSupport,
     TurnedBackFromBandits,
+
+    /// <summary>CharacterA returned an earlier favor to CharacterB, with Amount silver or time when Amount is zero.</summary>
+    PersonalFavorRepaid,
+
+    /// <summary>CharacterA and CharacterB vouch to courts Faction and Value after mutual help. Amount 1 marks a report from towns.</summary>
+    CourtReferral,
 }
 
 /// <summary>Why a band's contract ended.</summary>

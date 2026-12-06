@@ -34,6 +34,14 @@ public sealed partial class CampaignWorld
         int count = Math.Min(people.Count, PersonalSupportPeoplePerTown);
         for (int i = 0; i < count; i++)
         {
+            if (TryReturnPersonalFavor(_people[people[(start + i) % people.Count]], region))
+            {
+                return;
+            }
+        }
+
+        for (int i = 0; i < count; i++)
+        {
             Character requester = _people[people[(start + i) % people.Count]];
             if (SupportNeeded(requester) is not { } need || !CanExchangePersonalSupport(requester, region))
             {
@@ -116,7 +124,7 @@ public sealed partial class CampaignWorld
 
         int favor = soul.LastWith(hero.Id, MemoryKind.PersonalSupportReceived);
         if (favor < Day - PersonalSupportGratitudeDays
-            || soul.LastWith(hero.Id, MemoryKind.ReturnedPersonalSupport) >= favor
+            || LastFavorSettled(soul, hero.Id) >= favor
             || !FoodStatus(city, 0).HasRoomToFeedReturnees)
         {
             return 0;
@@ -131,6 +139,7 @@ public sealed partial class CampaignWorld
         Daily(hero).Rations += rations;
         hero.ChangeRelation(donor.Id, 3);
         SoulOf(donor.Id)!.Remember(new Memory(Day, MemoryKind.ReturnedPersonalSupport, hero.Id, region, rations));
+        SoulOf(hero.Id)?.Remember(new Memory(Day, MemoryKind.PersonalFavorProvisionsReceived, donor.Id, region, rations));
     }
 
     private Character? ChoosePersonalSupportContact(Character requester, int region, int silver, int round)

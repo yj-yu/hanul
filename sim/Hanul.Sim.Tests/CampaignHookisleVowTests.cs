@@ -121,7 +121,9 @@ public sealed class CampaignHookisleVowTests
 
         Assert.Empty(successor.LocalObservancesAt(ash));
         SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(successor.AgeRoadMealAt(ash));
-        successor.CharacterById(visitorId)!.Silver = 0;
+        visitor = successor.CharacterById(visitorId)!;
+        WaitForWake(successor, visitor);
+        visitor.Silver = 0;
         successor.DailyOf(visitorId)!.Rations = 0;
         successor.Regions[ash].Food = meal.Grain + meal.Reserve;
         successor.ClearEvents();

@@ -217,7 +217,8 @@ public sealed partial class CampaignWorld
                     return false;
                 }
 
-                int score = OpinionOf(to, from) + (SharedEnemy(from, to) ? 25 : 0) + (Neighbours(from, to) ? -5 : 5) + offer.Silver / 50;
+                int score = OpinionOf(to, from) + (SharedEnemy(from, to) ? 25 : 0) + (Neighbours(from, to) ? -5 : 5)
+                    + offer.Silver / 50 + CourtReferralBonus(from, to);
                 if (RulerOf(from) is { } proposer && RulerOf(to) is { } recipient && HousePactEndOf(proposer, recipient) > Day)
                 {
                     score += 15;

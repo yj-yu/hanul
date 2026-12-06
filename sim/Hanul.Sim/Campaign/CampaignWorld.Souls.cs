@@ -625,6 +625,13 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (road && ChooseFavorReunionHop(person, soul) is >= 0 and var reunion)
+        {
+            plan.Hop = reunion;
+            plan.Act = SoulAct.Ride;
+            return plan;
+        }
+
         // Former commanders can visit their contacts between commitments. The personal route is planned in the
         // same read-only morning pass as other journeys, before any traveller leaves.
         if (road && person.Battles > 0 && person.Relations.Count > 0
@@ -1789,6 +1796,11 @@ public sealed partial class CampaignWorld
                     }
 
                     Meet(a, b, r, forced: false);
+                    if (a.Faction >= 0 && b.Faction >= 0 && a.Faction != b.Faction
+                        && GoodTermsForReunion(a, b) && RecentReturnedFavor(a, b) is var favor && favor != int.MinValue)
+                    {
+                        ReportReunionToCourts(a, b, r, favor);
+                    }
                 }
             }
 
