@@ -25,12 +25,10 @@ public partial class TownView : Node2D
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
-    private const float TownStreetActorScale = UnitSprites.OutdoorPersonScale;
-    private const float TownRoomActorScale = 0.70f;
+    private const float PersonScale = UnitSprites.PersonDisplayScale;
     private const float TownActorAtlasSize = 40f;
+    private const float SpriteSize = TownActorAtlasSize * PersonScale;
     private static readonly Vector2 PersonSpriteOffset = new(0f, 3f - TownActorAtlasSize / 2f);
-    private float PersonScale => Inside ? TownRoomActorScale : TownStreetActorScale;
-    private float SpriteSize => TownActorAtlasSize * PersonScale;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
 
     private readonly List<Placed> _placed = new();

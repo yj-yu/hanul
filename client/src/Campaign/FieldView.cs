@@ -22,7 +22,7 @@ public partial class FieldView : Control
     private const float FieldHeaderHeight = 20f;
     private const float WayHeaderHeight = 35f;
     private const float HeroSpeed = 52f;
-    private const float PersonScale = UnitSprites.OutdoorPersonScale;
+    private const float PersonScale = UnitSprites.PersonDisplayScale;
     private const float PersonAtlasSize = 40f;
     private const float PersonSize = PersonAtlasSize * PersonScale;
     private static readonly Vector2 PersonSpriteOffset = new(0f, 3f - PersonAtlasSize / 2f);
