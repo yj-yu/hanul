@@ -728,7 +728,7 @@ public sealed partial class CampaignHud : Control
         AddChild(_explorationHelp);
         _explorationHelp.AddChild(Widgets.Text(Loc.T("탐험 조작"), TextStyle.Heading,
             new Vector2(ExplorationHelpLeft, 9f), color: UiPalette.GoldHi));
-        _explorationHelpClose = Widgets.Button("×", Vector2.Zero, new Vector2(20f, 18f), small: true);
+        _explorationHelpClose = Widgets.Button("×", Vector2.Zero, new Vector2(20f, 18f), small: true, padding: UiTheme.Space1);
         _explorationHelpClose.TooltipText = Loc.T("닫기") + "  [Esc]";
         _explorationHelpClose.AccessibilityName = Loc.T("닫기");
         _explorationHelpClose.Pressed += () => CloseHelp();
@@ -763,7 +763,7 @@ public sealed partial class CampaignHud : Control
         }
 
         _explorationHelpCameraButton = Widgets.Button(Loc.T("카메라 설정 열기"), Vector2.Zero,
-            new Vector2(ExplorationHelpColumnWidth, 20f), small: true);
+            new Vector2(ExplorationHelpColumnWidth, 20f), small: true, padding: UiTheme.Space1);
         _explorationHelpCameraButton.FocusMode = FocusModeEnum.All;
         _explorationHelpCameraButton.AddThemeStyleboxOverride("focus", UiTheme.Flat(Colors.Transparent, UiPalette.GoldHi, UiTheme.RadiusSmall));
         _explorationHelpCameraButton.Pressed += () =>
