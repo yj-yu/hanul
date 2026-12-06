@@ -23,6 +23,7 @@ public partial class TreasuryScreen : Panel
     private const int ListW = 196;
     private const int Row = 20;
     private const int ListTop = 30;
+    private const int FirstItemTop = ListTop + 24;
     private const int Rows = 11;
 
     private static string[] PageNames => new[] { Loc.T("보물"), Loc.T("공방") };
@@ -268,7 +269,7 @@ public partial class TreasuryScreen : Panel
             string empty = string.IsNullOrWhiteSpace(_search?.Text)
                 ? Loc.T("아직 지닌 보물이 없다. 공방에서 하나 맡겨 보자.")
                 : Loc.T("검색과 일치하는 보물이 없다.");
-            _body.AddChild(Widgets.Text(empty, TextStyle.Small, new Vector2(14, ListTop + Row), new Vector2(ListW - 12, 40), UiPalette.Muted));
+            _body.AddChild(Widgets.Text(empty, TextStyle.Small, new Vector2(14, FirstItemTop), new Vector2(ListW - 12, 40), UiPalette.Muted));
             _hint!.Text = Loc.T("Tab 공방, Esc 닫기");
             return;
         }
@@ -278,7 +279,7 @@ public partial class TreasuryScreen : Panel
         {
             int index = first + r;
             Item item = pieces[index];
-            float y = ListTop + ((r + 1) * Row);
+            float y = FirstItemTop + (r * Row);
             if (index == _selected)
             {
                 _body.AddChild(new ColorRect { Position = new Vector2(10, y - 2), Size = new Vector2(ListW - 4, Row - 2), Color = new Color(UiPalette.CardHi, 0.9f), MouseFilter = MouseFilterEnum.Ignore });
