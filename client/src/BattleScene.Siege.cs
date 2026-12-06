@@ -106,6 +106,7 @@ public partial class BattleScene
         _siegeBrace.Pressed += IssueGateBrace;
         _siegeBrace.Hide();
         column.AddChild(_siegeBrace);
+        BuildAssaultFallbackControls(column);
         BuildSplitReliefControls(column);
         BuildReliefControls(column);
         _help!.AddChild(_siegePanel);
@@ -358,6 +359,7 @@ public partial class BattleScene
 
         if (!defending)
         {
+            UpdateAssaultFallback(canOrder);
             _reliefControls.Hide();
             _splitReliefButton.Hide();
             _splitReliefForecast.Hide();
@@ -367,6 +369,12 @@ public partial class BattleScene
             }
             foreach (SiegeSector sector in Sectors)
                 UpdateAssaultProgress(sector);
+        }
+
+        else
+        {
+            _assaultFallbackButton.Hide();
+            _assaultFallbackNotice.Hide();
         }
 
         UpdateGateBracePanel(defending && gate, canOrder && canOrderSelection, selected);
@@ -1110,6 +1118,8 @@ public partial class BattleScene
                         int row = order.ReturnTo.Y.FloorToInt();
                         laneSetbacks[row] = laneSetbacks.GetValueOrDefault(row) + SiegeRules.AssaultQueueSpacing(squad);
                     }
+                    _interruptedAssaults.Add(id);
+                    _assaultFallbackTick = int.MinValue / 2;
 
                     _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴, 다른 경로를 고른다", SiegeSectorName(order.Sector))
                         : engine.HasReleasedApproach ? Loc.T("장비 후퇴, 진입 명령 취소")

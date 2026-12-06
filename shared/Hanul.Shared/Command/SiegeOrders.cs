@@ -31,6 +31,9 @@ public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? 
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
 
+/// <summary>A usable entry for an assault formation waiting outside, and its march time to the approach.</summary>
+public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, Fix64 ApproachSeconds);
+
 public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
 {
     public bool Critical => Intruders > 0 || ThreateningEngine?.State == SiegeEngineState.Docked
@@ -408,6 +411,52 @@ public static class SiegeOrders
             if (sector.Intruders > 0 || (sector.Open && sector.Attackers > 0))
                 return seconds;
             return need.Opening is { } deadline ? Math.Max(0, seconds - deadline.Seconds) : 0;
+        }
+    }
+
+    /// <summary>Compare approaches the formation can reach without promising a crossing that is still closed.</summary>
+    public static SiegeAssaultFallback? FindAssaultFallback(BattleWorld world, Squad squad, List<FixVec2> route)
+    {
+        if (!world.IsSiege || squad.Side != 0 || !squad.IsFighting || !world.OutsideSiegeWall(squad.Anchor)
+            || world.SquadHasTroopsOnSiegeWall(squad))
+            return null;
+
+        SiegeAssaultFallback? best = null;
+        if (!world.GateStands)
+        {
+            int row = world.GateAssaultRow(squad.Anchor, Array.Empty<int>());
+            Consider(Staging(world, row), SiegeSector.Gate, null);
+        }
+
+        if (CanClimb(world.UnitTypeOf(squad)))
+        {
+            foreach (SiegeEngine engine in world.Engines)
+            {
+                if (!engine.Stands || engine.Kind == SiegeEngineKind.Ram || engine.State != SiegeEngineState.Docked
+                    || engine.HasReleasedApproach || engine.Hp <= 0)
+                    continue;
+
+                Consider(Staging(world, engine), SectorOf(world, engine.Dock), engine);
+            }
+        }
+
+        return best;
+
+        void Consider(FixVec2 approach, SiegeSector sector, SiegeEngine? engine)
+        {
+            if (!world.OutsideSiegeWall(approach) || world.GroundAt(approach) == Ground.Cliff)
+                return;
+
+            Fix64 travel = Fix64.Zero;
+            if (squad.Anchor != approach)
+            {
+                world.PreviewMarchRoute(squad, approach, route);
+                if (route.Count == 0 || route[^1] != approach)
+                    return;
+                travel = world.SiegeReinforcementTravelSeconds(squad, approach, plannedRoute: route);
+            }
+            if (travel < Fix64.MaxValue && (best is null || travel < best.Value.ApproachSeconds))
+                best = new SiegeAssaultFallback(sector, engine, travel);
         }
     }
 
