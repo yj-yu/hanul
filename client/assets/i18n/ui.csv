@@ -5699,6 +5699,9 @@ G 다른 고을 수련 찾기,G Find training in other towns
 수련비 은 {0},Lesson fee {0} silver
 수련 뒤 남겨야 할 은 {0},Keep {0} silver after the lesson
 빠른 길 통행료 은 {0},Fastest route toll {0} silver
+지금부터 수련 완료까지 약 {0} (도착 즉시 시작),About {0} to finish if you train on arrival
+"통행료, 수련비와 첫 구간 식량에 은 {0}","{0} silver for tolls, tuition and first-leg rations"
+통행료와 수련비에 은 {0},{0} silver for tolls and tuition
 "현재 기술, {0}","Current, {0}"
 "교체 후보, {0}","Alternative, {0}"
 "기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
