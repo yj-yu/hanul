@@ -12,6 +12,7 @@ public sealed partial class CampaignRun
     private SeasonalRoadWait? _readySeasonalRoad;
     private RoadWakeLeg? _roadWakeWait;
     private RoadWakeLeg? _finishedRoadWake;
+    private int _familyRoadWaitStoppedAt = -1;
 
     private readonly record struct SeasonalRoadWait(int Hero, int Region, int Destination, int Opening);
     private readonly record struct RoadWakeLeg(int Hero, int From, int To, int Wake);
@@ -98,6 +99,7 @@ public sealed partial class CampaignRun
         StopTrainingWait();
         StopPracticeWait();
         _readySeasonalRoad = null;
+        _familyRoadWaitStoppedAt = -1;
         _seasonalRoadWait = new SeasonalRoadWait(hero.Id, hero.Region, destination, opens);
         Time.Resume();
         return true;
@@ -106,6 +108,9 @@ public sealed partial class CampaignRun
     internal bool ResumeSeasonalRoadWait(int destination)
     {
         if (_seasonalRoadWait is not { } wait || wait.Destination != destination || !Time.PlayerPaused)
+            return false;
+
+        if (StopObsoleteFamilyRoadWait(FamilyVisitForRoadWait()))
             return false;
 
         CheckSeasonalRoadWait();
@@ -164,6 +169,9 @@ public sealed partial class CampaignRun
         {
             return false;
         }
+        if (StopObsoleteFamilyRoadWait(FamilyVisitForRoadWait()))
+            return false;
+
         if (!CanKeepWaiting(wait.Hero, wait.Region, destination))
         {
             StopTideWait();
@@ -211,6 +219,7 @@ public sealed partial class CampaignRun
         StopPracticeWait();
         StopSeasonalRoadWait();
         _readyRoadEbb = null;
+        _familyRoadWaitStoppedAt = -1;
         _tideWait = (hero, region, World.NextTideChange(World.Tick, low), site, roadTo);
         Time.Resume();
     }
@@ -227,6 +236,10 @@ public sealed partial class CampaignRun
 
     private bool AdvanceClockTick()
     {
+        SavedFamilyVisit? family = FamilyVisitForRoadWait();
+        if (StopObsoleteFamilyRoadWait(family))
+            return false;
+
         if (!StepOnce(wait: false))
         {
             if (_seasonalRoadWait is not null && (AwaitingBattle is not null || AutoResolvingBattle is not null))
@@ -234,6 +247,7 @@ public sealed partial class CampaignRun
             return false;
         }
 
+        StopObsoleteFamilyRoadWait(family);
         if (_tideWait is { } wait)
         {
             if (!CanKeepWaiting(wait.Hero, wait.Region, wait.RoadTo))
@@ -264,6 +278,38 @@ public sealed partial class CampaignRun
             }
         }
         CheckTrainingWait();
+        return true;
+    }
+
+    private SavedFamilyVisit? FamilyVisitForRoadWait()
+    {
+        if ((SeasonalRoadDestination ?? RoadEbbDestination) is not int next || FamilyVisit is not { } visit
+            || Hero is not { } hero || visit.Hero != hero.Id || RoadPlan is not { } plan
+            || plan.Hero != hero.Id || plan.Stops[^1] != visit.Region)
+            return null;
+
+        int here = World.LocationOf(hero);
+        if (here == plan.Origin)
+            return plan.Stops[0] == next ? visit : null;
+
+        for (int i = 1; i < plan.Stops.Count; i++)
+        {
+            if (plan.Stops[i - 1] == here)
+                return plan.Stops[i] == next ? visit : null;
+        }
+        return null;
+    }
+
+    private bool StopObsoleteFamilyRoadWait(SavedFamilyVisit? visit)
+    {
+        if (visit is not { } family || (SeasonalRoadDestination ?? RoadEbbDestination) is null
+            || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || World.CharacterById(family.Person) is { } person && StationaryTownOf(person) == family.Region)
+            return false;
+
+        StopSeasonalRoadWait();
+        ClearRoadEbb();
+        _familyRoadWaitStoppedAt = World.Tick;
         return true;
     }
 
@@ -316,8 +362,14 @@ public sealed partial class CampaignRun
     /// <summary>The happening that last stopped the clock by itself (null for a turn of the calendar).</summary>
     public CampaignEvent? StoppedBy { get; private set; }
 
+    internal string FamilyRoadWaitStop => Time.PlayerPaused && _familyRoadWaitStoppedAt == World.Tick
+        ? Loc.T("가족이 방문 예정지에 없어 대기를 멈췄다.") : string.Empty;
+
     public string StopLine(WorldDate date)
     {
+        if (FamilyRoadWaitStop is { Length: > 0 } familyStop)
+            return familyStop;
+
         if (Time.LastStop == AutoPauseKind.None)
         {
             return string.Empty;
