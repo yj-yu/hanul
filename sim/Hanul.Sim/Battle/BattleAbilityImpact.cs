@@ -14,7 +14,15 @@ public enum BattleAbilityEffect
     Commander = 32,
 }
 
-public readonly record struct BattleAbilityTarget(int Subject, BattleAbilityEffect Effect, FixVec2 Position, int Soldiers = 0);
+public readonly record struct FormationMoraleEffect(int Points, bool Steadied, bool CrossedWaveringLine, bool CrossedRoutLine)
+{
+    internal static FormationMoraleEffect Combine(FormationMoraleEffect first, FormationMoraleEffect second) =>
+        new(first.Points + second.Points, first.Steadied || second.Steadied,
+            first.CrossedWaveringLine || second.CrossedWaveringLine, first.CrossedRoutLine || second.CrossedRoutLine);
+}
+
+public readonly record struct BattleAbilityTarget(int Subject, BattleAbilityEffect Effect, FixVec2 Position, int Soldiers = 0,
+    FormationMoraleEffect Morale = default);
 
 /// <summary>Recent visible effects of a resolved ability. Used by the presentation and rebuilt from play after a snapshot.</summary>
 public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
@@ -32,7 +40,7 @@ public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
     internal int FormationsAffected => _formationsAffected?.Count ?? 0;
     internal int UnseenSoldiers { get; private set; }
 
-    internal void AffectFormation(Squad squad, BattleAbilityEffect effect, bool visible = true)
+    internal void AffectFormation(Squad squad, BattleAbilityEffect effect, bool visible = true, FormationMoraleEffect morale = default)
     {
         (_formationsAffected ??= new HashSet<int>()).Add(squad.Id);
         if (!visible)
@@ -42,11 +50,11 @@ public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
             BattleAbilityTarget target = _targets[i];
             if (target.Subject == squad.Id && target.Effect is not (BattleAbilityEffect.Strike or BattleAbilityEffect.Commander))
             {
-                _targets[i] = target with { Effect = target.Effect | effect };
+                _targets[i] = target with { Effect = target.Effect | effect, Morale = FormationMoraleEffect.Combine(target.Morale, morale) };
                 return;
             }
         }
-        _targets.Add(new BattleAbilityTarget(squad.Id, effect, squad.Anchor));
+        _targets.Add(new BattleAbilityTarget(squad.Id, effect, squad.Anchor, Morale: morale));
     }
 
     internal void HitSoldier(in Soldier soldier, bool visible)

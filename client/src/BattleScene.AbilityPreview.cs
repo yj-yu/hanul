@@ -38,7 +38,15 @@ public partial class BattleScene
         Vector2 Previous, Vector2 Current, string Count = "", bool Mastered = false);
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
-        int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0);
+        int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0,
+        AbilityMoraleCounts Morale = default);
+
+    private readonly record struct AbilityMoraleCounts(int Steadied, int Wavering, int Rout)
+    {
+        public AbilityMoraleCounts Include(FormationMoraleEffect change) =>
+            new(Steadied + (change.Steadied ? 1 : 0), Wavering + (change.CrossedWaveringLine ? 1 : 0),
+                Rout + (change.CrossedRoutLine ? 1 : 0));
+    }
 
     private General? PreviewCaster() =>
         !_resultShown && _battleControls is not { Visible: true } && _overview is not { Visible: true }
@@ -138,6 +146,7 @@ public partial class BattleScene
         _abilityTargets.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
         int unchanged = 0, treated = 0, health = 0;
+        AbilityMoraleCounts morale = default;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
         foreach (Squad squad in World.Squads)
@@ -236,10 +245,18 @@ public partial class BattleScene
             }
         }
 
-        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported, unchanged, treated, health);
+        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
+            unchanged, treated, health, morale);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
+            if (kind != AbilityMarkKind.Unchanged)
+            {
+                FormationMoraleEffect change = World.PreviewFormationMorale(ability.Caster, ability.Skill, squad);
+                morale = morale.Include(change);
+                if (count.Length == 0)
+                    count = MoraleMark(change.Points);
+            }
             Vector2 position = ToPixels(fallback);
             _abilityTargets.Add(new AbilityTargetMark(kind, squad.Id, position, position, count, mastered));
         }
@@ -293,6 +310,7 @@ public partial class BattleScene
         _preparedAbilityImpact = impact;
         _abilityImpactMarks.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
+        AbilityMoraleCounts morale = default;
         foreach (BattleAbilityTarget target in impact.Targets)
         {
             BattleAbilityEffect effect = target.Effect;
@@ -328,12 +346,20 @@ public partial class BattleScene
             }
 
             Vector2 position = ToPixels(target.Position);
-            string count = kind == AbilityMarkKind.Strike ? target.Soldiers.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            morale = morale.Include(target.Morale);
+            string count = kind == AbilityMarkKind.Strike ? target.Soldiers.ToString(CultureInfo.InvariantCulture) : MoraleMark(target.Morale.Points);
             _abilityImpactMarks.Add(new AbilityTargetMark(kind, target.Subject, position, position, count, mastered && kind == AbilityMarkKind.Ally));
         }
         _preparedImpactCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            Treated: impact.SoldiersTreated, HealthRestored: impact.RestoredHealth);
+            Treated: impact.SoldiersTreated, HealthRestored: impact.RestoredHealth, Morale: morale);
     }
+
+    private static string MoraleMark(int points) => points switch
+    {
+        > 0 => "+" + points.ToString(CultureInfo.InvariantCulture),
+        < 0 => "−" + (-points).ToString(CultureInfo.InvariantCulture),
+        _ => string.Empty,
+    };
 
     private void PresentAbilityPreview(double elapsed)
     {
@@ -423,12 +449,21 @@ public partial class BattleScene
         if (count.Treated > 0)
             targets.Add(resolved ? Loc.F("부상병 {0}명 치료, 체력 {1} 회복", count.Treated, count.HealthRestored)
                 : Loc.F("치료 예상, 부상병 {0}명, 체력 {1} 회복", count.Treated, count.HealthRestored));
-        else if (count.Allies > 0)
+        else if (count.Allies > count.Morale.Steadied)
             targets.Add(resolved ? Loc.F("지원받은 아군 {0}개 부대", count.Allies) : Loc.F("아군 {0}개 부대", count.Allies));
         if (count.Recovering > 0)
             targets.Add(resolved ? Loc.F("재집결한 부대 {0}개", count.Recovering) : Loc.F("재집결 {0}개 부대", count.Recovering));
-        if (count.EnemySquads > 0)
+        if (count.EnemySquads > count.Morale.Wavering + count.Morale.Rout)
             targets.Add(resolved ? Loc.F("약화된 적 {0}개 부대", count.EnemySquads) : Loc.F("적 {0}개 부대", count.EnemySquads));
+        if (count.Morale.Steadied > 0)
+            targets.Add(resolved ? Loc.F("동요를 멈춘 아군 {0}개 부대", count.Morale.Steadied)
+                : Loc.F("동요를 멈출 아군 {0}개 부대", count.Morale.Steadied));
+        if (count.Morale.Wavering > 0)
+            targets.Add(resolved ? Loc.F("적 {0}개 부대의 사기가 동요 기준 아래로 떨어짐", count.Morale.Wavering)
+                : Loc.F("적 {0}개 부대의 사기가 동요 기준 아래로 떨어질 전망", count.Morale.Wavering));
+        if (count.Morale.Rout > 0)
+            targets.Add(resolved ? Loc.F("적 {0}개 부대의 사기가 패주 기준 아래로 떨어짐", count.Morale.Rout)
+                : Loc.F("적 {0}개 부대의 사기가 패주 기준 아래로 떨어질 전망", count.Morale.Rout));
         if (count.Soldiers > 0)
             targets.Add(count.StruckSquads > 1 ? Loc.F("적 {0}개 부대의 병사 {1}명", count.StruckSquads, count.Soldiers)
                 : Loc.F("적 병사 {0}명", count.Soldiers));
@@ -488,7 +523,7 @@ public partial class BattleScene
 
             if (view.HasPoint(anchor))
             {
-                float width = mark.Kind is AbilityMarkKind.Strike or AbilityMarkKind.Treatment ? Math.Max(16, mark.Count.Length * 6 + 7) : 14f;
+                float width = mark.Count.Length > 0 ? Math.Max(16, mark.Count.Length * 6 + 7) : 14f;
                 offset = PlaceAbilityMark(anchor, offset, width);
                 DrawSetTransform(anchor, _viewYawRadians, Vector2.One / _zoom);
                 DrawAbilityMark(mark, offset, width, opacity);
@@ -540,7 +575,12 @@ public partial class BattleScene
         DrawRect(plate, ink);
         DrawRect(plate, color, filled: false);
 
-        switch (mark.Kind)
+        if (mark.Count.Length > 0)
+        {
+            DrawString(PixelFont.Small, plate.Position + new Vector2(0, 9f), mark.Count,
+                HorizontalAlignment.Center, width, 9, new Color(UiPalette.Cream, opacity));
+        }
+        else switch (mark.Kind)
         {
             case AbilityMarkKind.Ally:
                 Stroke(-4, -3, 4, -3);
@@ -565,11 +605,6 @@ public partial class BattleScene
                 break;
             case AbilityMarkKind.Unchanged:
                 Stroke(-4, 0, 4, 0);
-                break;
-            case AbilityMarkKind.Strike:
-            case AbilityMarkKind.Treatment:
-                DrawString(PixelFont.Small, plate.Position + new Vector2(0, 9f), mark.Count,
-                    HorizontalAlignment.Center, width, 9, new Color(UiPalette.Cream, opacity));
                 break;
             case AbilityMarkKind.General:
                 Stroke(-4, 0, 0, -4);
