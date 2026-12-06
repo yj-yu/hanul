@@ -6,6 +6,7 @@ public partial class TownView
 {
     private const int RoomPathStep = 4;
     private const float RoomPathClearance = 1f;
+    private const float RoomShortcutClearance = 3f;
     private const float KeeperReach = 26f;
 
     private bool KeeperInReach(Vector2 at) => _hero.DistanceSquaredTo(at) < KeeperReach * KeeperReach;
@@ -150,9 +151,30 @@ public partial class TownView
         {
             _walkPath.Add(goal);
         }
+        SmoothRoomPath();
         _pendingKeeper = keeper;
 
         static Vector2 At(int x, int y) => new(x * RoomPathStep, RoomWall + y * RoomPathStep);
+    }
+
+    private void SmoothRoomPath()
+    {
+        // Leave extra room for the axis-separated movement steps around the furniture.
+        Vector2 from = _hero;
+        int kept = 0;
+        for (int next = 1; next < _walkPath.Count; next++)
+        {
+            if (RoomSegmentOpen(from, _walkPath[next], RoomShortcutClearance))
+            {
+                continue;
+            }
+
+            from = _walkPath[next - 1];
+            _walkPath[kept++] = from;
+        }
+
+        _walkPath[kept++] = _walkPath[^1];
+        _walkPath.RemoveRange(kept, _walkPath.Count - kept);
     }
 
     private bool RoomSegmentOpen(Vector2 from, Vector2 to, float clearance = 0f)
