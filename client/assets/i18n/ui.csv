@@ -5684,5 +5684,10 @@ Esc 일과로 돌아가기,Esc Return to monthly plan
 다른 고을 수련,Training in other towns
 지금 알려진 길로 갈 수 있는 수련처가 없다.,No training can be reached by the known routes.
 G 다른 고을 수련 찾기,G Find training in other towns
-"{0}, 약 {1}","{0}, about {1}"
 "예정한 수련 보기, {0}","View planned training, {0}"
+"{0}, 마치기까지 약 {1}","{0}, about {1} to finish"
+"{0}, 이동 {1}, 수련 {2}","{0}, travel {1}, train {2}"
+수련이 끝나는 시간이 빠른 순서입니다.,Sorted by earliest completion.
+"현재 기술, {0}","Current, {0}"
+"교체 후보, {0}","Alternative, {0}"
+"기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
