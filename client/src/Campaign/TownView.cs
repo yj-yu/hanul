@@ -117,6 +117,8 @@ public partial class TownView : Node2D
 
     internal bool CanAdjustCamera => AcceptsWorldInput && CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
     internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? CameraView : null;
+    internal static Vector2 CameraZoomLimits => new(0.5f, 2f);
+    internal float CameraZoom => _zoom;
 
     internal void ResetViewCamera()
     {
@@ -1269,7 +1271,7 @@ public partial class TownView : Node2D
     /// <summary>Centers the street on the hero or fits the room within the playable viewport.</summary>
     public void ZoomTo(float zoom)
     {
-        _zoom = Mathf.Clamp(zoom, 0.5f, 2f);
+        _zoom = Mathf.Clamp(zoom, CameraZoomLimits.X, CameraZoomLimits.Y);
         if (Inside)
         {
             // Include the cutaway edges and keep the entire room between the title and footer.
@@ -1307,7 +1309,8 @@ public partial class TownView : Node2D
 
     // ---------------------------------------------------------------- movement
 
-    private Vector2 HeldDirection() => AcceptsWorldInput ? CampaignMovementInput.ReadDirection() : Vector2.Zero;
+    private Vector2 HeldDirection() => AcceptsWorldInput
+        ? CampaignMovementInput.ReadDirection(arrows: GetViewport().GuiGetFocusOwner() is not HSlider) : Vector2.Zero;
 
     private Vector2 WalkDirection()
     {

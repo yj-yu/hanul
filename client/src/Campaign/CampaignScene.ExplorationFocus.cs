@@ -57,6 +57,8 @@ public partial class CampaignScene
         _explorationFocusButton.Pressed += ToggleExplorationFocus;
         _explorationCameraButton = ExplorationDockButton(CameraControlWidth);
         _explorationCameraButton.Text = Loc.T("카메라");
+        _explorationCameraButton.ToggleMode = true;
+        EnableCameraControlFocus(_explorationCameraButton);
         _explorationCameraButton.Visible = false;
         _explorationCameraButton.TooltipText = $"{Loc.T(KeyboardCameraHint)}\n{Loc.T(MouseCameraHint)}";
         _explorationCameraButton.Pressed += ToggleExplorationCameraPanel;

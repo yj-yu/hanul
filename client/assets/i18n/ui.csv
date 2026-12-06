@@ -5213,6 +5213,9 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 "{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.","Things have eased in {0}. I will leave when the road home opens."
 깊은 물,Deep water
 카메라,Camera
+회전,Rotation
+기울기,Tilt
+카메라 배율,Zoom
 그래픽,Graphics
 수직 동기화,VSync
 음악,Music
