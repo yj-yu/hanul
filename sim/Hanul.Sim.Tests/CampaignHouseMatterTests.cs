@@ -206,6 +206,69 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.True(hero.IsAlive && other.IsAlive);
     }
 
+    [Theory]
+    [InlineData(51UL, false)]
+    [InlineData(79UL, true)]
+    public void ATrucePreservesTheFeudButSheltersCourtshipUntilItExpiresOrIsBroken(ulong seed, bool breach)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: false);
+        SetDay(world, world.DaysPerYear / 8 + 1);
+        Call(world, "RememberHouseDeed", world.CharacterById(hero.Mother)!, other, -9);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_feud");
+        HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(hero, other));
+        Assert.True(feud.Regard <= -9);
+        other.ChangeRelation(hero.Id, -24 - other.RelationWith(hero.Id));
+        Call(world, "EnsureSouls");
+        world.SoulOf(other.Id)!.Facets[(int)Facet.Compassion] = 0;
+        world.SoulOf(other.Id)!.Facets[(int)Facet.Temperance] = 0;
+        Assert.True(world.FeudBarsMarriage(hero, other, feud));
+        Assert.True(other.RelationWith(hero.Id) + 27 + feud.Regard < 0);
+        int ends = world.Day + world.DaysPerYear;
+        Answer(world, meeting, CircuitPlayer(hero), CourtEffectKind.HouseTruce);
+        Assert.Equal(ends, world.HouseTruceEndOf(hero, other));
+        Assert.Equal(feud, world.HouseConnectionOf(hero, other));
+        Assert.Null(world.HouseMeetingWith(hero, other));
+        Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.Truce, ReachedAChild: true });
+        var visible = Assert.Single(world.HouseRelationsOf(feud.HouseA), item => item.OtherHouse == feud.HouseB);
+        Assert.Equal(world.DaysPerYear, visible.TruceDays);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        other = world.CharacterById(other.Id)!;
+        SetDay(world, ends - 1);
+        Assert.Equal(ends, world.HouseTruceEndOf(hero, other));
+        Assert.False(world.FeudBarsMarriage(hero, other, feud));
+        Assert.Null(world.HouseMeetingWith(hero, other));
+
+        if (breach)
+        {
+            var duel = typeof(CampaignWorld).GetMethod("Duel", Private, null,
+                [typeof(Character), typeof(Character), typeof(int), typeof(bool)], null)!;
+            duel.Invoke(world, [hero, other, hero.Region, true]);
+            Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.TruceBroken });
+        }
+        else
+        {
+            SetDay(world, ends);
+            Assert.True(world.FeudBarsMarriage(hero, other, feud));
+            Assert.Equal("house_feud", world.HouseMeetingWith(hero, other)?.Kind);
+            Assert.Equal(0, Assert.Single(world.HouseRelationsOf(feud.HouseA), item => item.OtherHouse == feud.HouseB).TruceDays);
+        }
+
+        Assert.Equal(0, world.HouseTruceEndOf(hero, other));
+    }
+
+    [Fact]
+    public void ATruceStillNeedsConsent()
+    {
+        var (_, world, hero, other) = LocalStory(173, favor: false);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_feud");
+        other.ChangeRelation(hero.Id, -200);
+        Answer(world, meeting, CircuitPlayer(hero), CourtEffectKind.HouseTruce);
+        Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.TruceRefused });
+        Assert.Equal(0, world.HouseTruceEndOf(hero, other));
+    }
+
     [Fact]
     public void SomeoneWhoLeavesTownCannotBeDrawnIntoAnOldFeudFromAfar()
     {
@@ -300,6 +363,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         if (continents)
         {
             Assert.True(outcomes.GetValueOrDefault(HouseEcho.Reconciliation) > 0);
+            Assert.True(outcomes.GetValueOrDefault(HouseEcho.Truce) > 0);
             Assert.True(outcomes.GetValueOrDefault(HouseEcho.RetaliationWon) + outcomes.GetValueOrDefault(HouseEcho.RetaliationLost)
                 + outcomes.GetValueOrDefault(HouseEcho.Reproach) > 0);
         }

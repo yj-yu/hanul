@@ -81,6 +81,26 @@
           "value": 2
         }
       ]
+    },
+    {
+      "names": {
+        "ko": "한 해 동안 서로 보복하지 않기로 약속한다",
+        "en": "Ask both houses to set aside reprisals for one year"
+      },
+      "effects": [
+        {
+          "kind": "house_truce"
+        }
+      ],
+      "traits": {
+        "cautious": 8
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
     }
   ]
 }

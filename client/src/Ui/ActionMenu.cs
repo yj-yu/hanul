@@ -545,6 +545,11 @@ public partial class ActionMenu : Control
                         return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
                     }
 
+                    if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseTruceEndOf(actor, other) > 0)
+                    {
+                        return Loc.T("“우리 집안이 한 약속은 기억하고 있습니다. 지난 일은 오늘 꺼내지 맙시다.”");
+                    }
+
                     if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseMeetingWith(actor, other) is { } meeting)
                     {
                         return meeting.Tie.Regard < 0

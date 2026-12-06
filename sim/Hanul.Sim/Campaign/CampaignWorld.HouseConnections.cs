@@ -16,6 +16,7 @@ public enum HouseEcho : byte
 {
     Marriage, MarriageRefused, Inheritance, Faith, Pact, PactRefused, Repayment, Aid, AidDeferred,
     Reconciliation, ReconciliationRefused, RetaliationWon, RetaliationLost, Reproach, AidRefused,
+    Truce, TruceRefused, TruceBroken,
 }
 
 public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild, int Silver = 0,
@@ -124,6 +125,11 @@ public sealed partial class CampaignWorld
             _houseSettlements[pair] = settlement with { PactUntil = 0 };
         }
 
+        if (after >= 0 && settlement.TruceUntil > Day)
+        {
+            _houseSettlements[pair] = settlement with { TruceUntil = 0, ReviewDay = Day };
+        }
+
         if (after == 0)
         {
             _houseConnections.Remove(pair);
@@ -137,8 +143,8 @@ public sealed partial class CampaignWorld
                 a.House == pair.A ? b.Id : a.Id, Day, after);
     }
 
-    private static bool FeudBarsMarriage(Character a, Character b, int regard) =>
-        regard <= -9 && Math.Min(a.RelationWith(b.Id), b.RelationWith(a.Id)) < 25;
+    internal bool FeudBarsMarriage(Character a, Character b, HouseConnection tie) =>
+        tie.Regard <= -9 && Math.Min(a.RelationWith(b.Id), b.RelationWith(a.Id)) < 25 && HouseTruceEnd(tie) == 0;
 
     private void RememberMarriageRefusal(Character a, Character b, HouseConnection tie, int region)
     {
@@ -201,7 +207,8 @@ public sealed partial class CampaignWorld
     {
         if (faith < 0 || lordFaith < 0 || _faithDefs[faith].Secret || _faithDefs[lordFaith].Secret
             || HostilityOf(faith, lordFaith) < 2 || HouseConnectionOf(person, lord) is not { } tie
-            || Math.Abs(tie.Regard) < HouseConnectionThreshold || SoulOf(person.Id) is not { } soul)
+            || Math.Abs(tie.Regard) < HouseConnectionThreshold || tie.Regard < 0 && HouseTruceEnd(tie) > 0
+            || SoulOf(person.Id) is not { } soul)
         {
             return false;
         }

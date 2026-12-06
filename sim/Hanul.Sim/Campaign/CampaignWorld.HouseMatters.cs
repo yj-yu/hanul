@@ -8,8 +8,9 @@ namespace Hanul.Sim.Campaign;
 public sealed partial class CampaignWorld
 {
     private const uint HouseSettlementsTag = 0x53544350; // PCTS
+    private const uint HouseTrucesTag = 0x45435254; // TRCE
     private const int HouseMeetingInterval = 9;
-    private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0);
+    private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0);
     private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
     private ILookup<string?, CourtEventDef>? _houseMatterDefs;
 
@@ -21,7 +22,26 @@ public sealed partial class CampaignWorld
             && _houseSettlements.TryGetValue((tie.HouseA, tie.HouseB), out var state)
             && state.PactUntil > Day ? state.PactUntil : 0;
 
-    public IEnumerable<(int OtherHouse, int Regard, int PactDays)> HouseRelationsOf(int house)
+    public int HouseTruceEndOf(Character first, Character second) =>
+        HouseConnectionOf(first, second) is { Regard: < 0 } tie ? HouseTruceEnd(tie) : 0;
+
+    private int HouseTruceEnd(HouseConnection tie)
+    {
+        int ends = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).TruceUntil;
+        return ends > Day ? ends : 0;
+    }
+
+    private void BreakHouseTruce(Character winner, Character loser, int where)
+    {
+        if (HouseConnectionOf(winner, loser) is not { Regard: < 0 } tie || HouseTruceEnd(tie) == 0)
+            return;
+
+        var key = (tie.HouseA, tie.HouseB);
+        _houseSettlements[key] = _houseSettlements[key] with { TruceUntil = 0, ReviewDay = Day };
+        NoteHouseEcho(winner, loser, tie, HouseEcho.TruceBroken, where);
+    }
+
+    public IEnumerable<(int OtherHouse, int Regard, int PactDays, int TruceDays)> HouseRelationsOf(int house)
     {
         foreach (HouseConnection tie in _houseConnections.Values)
         {
@@ -34,7 +54,8 @@ public sealed partial class CampaignWorld
             if (regard != 0)
             {
                 int pact = regard > 0 ? _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).PactUntil - Day : 0;
-                yield return (tie.HouseA == house ? tie.HouseB : tie.HouseA, regard, Math.Max(0, pact));
+                int truce = regard < 0 ? Math.Max(0, HouseTruceEnd(tie) - Day) : 0;
+                yield return (tie.HouseA == house ? tie.HouseB : tie.HouseA, regard, Math.Max(0, pact), truce);
             }
         }
     }
@@ -73,7 +94,7 @@ public sealed partial class CampaignWorld
 
         if (tie.Regard <= -HouseConnectionThreshold)
         {
-            return "house_feud";
+            return settlement.TruceUntil > Day ? null : "house_feud";
         }
 
         if (tie.Regard < HouseConnectionThreshold)
@@ -337,6 +358,23 @@ public sealed partial class CampaignWorld
                 echo = honoringPact ? HouseEcho.Aid : HouseEcho.Repayment;
                 break;
 
+            case CourtEffectKind.HouseTruce:
+                // A pause asks less of the other house than agreeing on the past.
+                if (regard + (mercy + patience) / 4 + 45 + tie.Regard < 0)
+                {
+                    NoteHouseEcho(subject, other, tie, HouseEcho.TruceRefused, where, courtEvent: pending.Id);
+                    return;
+                }
+
+                int ends = Day + DaysPerYear;
+                _houseSettlements[key] = state with { Pending = -1, TruceUntil = ends, ReviewDay = ends };
+                subject.ChangeRelation(other.Id, 5);
+                other.ChangeRelation(subject.Id, 5);
+                AddStress(subject, -3);
+                AddStress(other, -3);
+                echo = HouseEcho.Truce;
+                break;
+
             case CourtEffectKind.HouseReconciliation:
                 if (regard + (mercy + patience) / 4 + 27 + tie.Regard < 0)
                 {
@@ -428,14 +466,28 @@ public sealed partial class CampaignWorld
         }
 
         var aid = _houseSettlements.Where(entry => entry.Value.NextAidDay > 0).ToArray();
-        if (aid.Length == 0)
-            return;
-        hasher.Add(aid.Length);
-        foreach (var (key, state) in aid)
+        var truces = _houseSettlements.Where(entry => entry.Value.TruceUntil > 0).ToArray();
+        if (aid.Length > 0 || truces.Length > 0)
         {
-            hasher.Add(key.A);
-            hasher.Add(key.B);
-            hasher.Add(state.NextAidDay);
+            hasher.Add(aid.Length);
+            foreach (var (key, state) in aid)
+            {
+                hasher.Add(key.A);
+                hasher.Add(key.B);
+                hasher.Add(state.NextAidDay);
+            }
+        }
+
+        if (truces.Length > 0)
+        {
+            hasher.Add(HouseTrucesTag);
+            hasher.Add(truces.Length);
+            foreach (var (key, state) in truces)
+            {
+                hasher.Add(key.A);
+                hasher.Add(key.B);
+                hasher.Add(state.TruceUntil);
+            }
         }
     }
 
@@ -459,7 +511,8 @@ public sealed partial class CampaignWorld
 
         // Older snapshots end after the settlements. Store aid dates only for houses that have used the pact.
         var aid = _houseSettlements.Where(entry => entry.Value.NextAidDay > 0).ToArray();
-        if (aid.Length > 0)
+        var truces = _houseSettlements.Where(entry => entry.Value.TruceUntil > 0).ToArray();
+        if (aid.Length > 0 || truces.Length > 0)
         {
             block.WriteInt32(aid.Length);
             foreach (var (key, state) in aid)
@@ -467,6 +520,18 @@ public sealed partial class CampaignWorld
                 block.WriteInt32(key.A);
                 block.WriteInt32(key.B);
                 block.WriteInt32(state.NextAidDay);
+            }
+        }
+
+        if (truces.Length > 0)
+        {
+            block.WriteUInt32(HouseTrucesTag);
+            block.WriteInt32(truces.Length);
+            foreach (var (key, state) in truces)
+            {
+                block.WriteInt32(key.A);
+                block.WriteInt32(key.B);
+                block.WriteInt32(state.TruceUntil);
             }
         }
 
@@ -504,7 +569,7 @@ public sealed partial class CampaignWorld
         if (!block.EndOfData)
         {
             int aidCount = block.ReadInt32();
-            if (aidCount is < 1 || aidCount > count)
+            if (aidCount < 0 || aidCount > count)
                 throw new InvalidDataException("Invalid house aid count.");
 
             for (int i = 0; i < aidCount; i++)
@@ -516,6 +581,24 @@ public sealed partial class CampaignWorld
                     throw new InvalidDataException("Invalid house aid date.");
 
                 _houseSettlements[key] = state with { NextAidDay = nextAidDay };
+            }
+        }
+
+        if (block.TryReadTag(HouseTrucesTag))
+        {
+            int truceCount = block.ReadInt32();
+            if (truceCount < 1 || truceCount > count)
+                throw new InvalidDataException("Invalid house truce count.");
+
+            for (int i = 0; i < truceCount; i++)
+            {
+                var key = (block.ReadInt32(), block.ReadInt32());
+                int ends = block.ReadInt32();
+                if (ends <= 0 || ends > Day + DaysPerYear
+                    || !_houseSettlements.TryGetValue(key, out var state) || state.TruceUntil != 0)
+                    throw new InvalidDataException("Invalid house truce date.");
+
+                _houseSettlements[key] = state with { TruceUntil = ends };
             }
         }
 
