@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
         uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform sampler2D town_paving : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec2 town_size;
+        uniform vec2 harbour_land;
         uniform bool has_detail;
         uniform vec4 outskirts_tint : source_color = vec4(1.0);
         uniform vec4 town_tint : source_color = vec4(1.0);
@@ -41,6 +42,11 @@ internal sealed partial class TownSpatialView
                 // Match the exact edge pixel, then continue the nearby grass and lanes a short distance.
                 vec2 source = clamp(edge - clamp(outside, vec2(-17.0), vec2(17.0)),
                     vec2(0.5), town_size - 0.5);
+                // Open water already has geometry. Keep its baked town paint off the dry land.
+                float dry_edge = outside.x < 0.0 ? harbour_land.x : harbour_land.y;
+                if (outside.x != 0.0 && dry_edge > 0.0) {
+                    source.y = min(source.y, dry_edge);
+                }
                 vec2 paint = painted_texels(source, dx * 64.0, dy * 64.0);
                 vec3 border = town_ground_tone(textureGrad(town_paving, paint / town_size,
                     dx * 64.0 / town_size, dy * 64.0 / town_size).rgb);
@@ -60,7 +66,7 @@ internal sealed partial class TownSpatialView
     private ShaderMaterial? _outskirtsDetail;
     private Color _outskirtsTint;
 
-    private Material OutskirtsMaterial(Texture2D? original, Texture2D paving, Terrain terrain)
+    private Material OutskirtsMaterial(Texture2D? original, Texture2D paving, Terrain terrain, Vector2 harbourLand)
     {
         _outskirtsMaterial.AlbedoTexture = original;
         if (original is null)
@@ -74,6 +80,7 @@ internal sealed partial class TownSpatialView
         _outskirtsDetail.SetShaderParameter("ground_tile", original);
         _outskirtsDetail.SetShaderParameter("town_paving", paving);
         _outskirtsDetail.SetShaderParameter("town_size", paving.GetSize());
+        _outskirtsDetail.SetShaderParameter("harbour_land", harbourLand);
         if (TerrainMaterialAtlas.GroundDetail(terrain) is { } detail && MaterialTile(detail) is { } texture)
         {
             _outskirtsDetail.SetShaderParameter("detail_tile", texture);

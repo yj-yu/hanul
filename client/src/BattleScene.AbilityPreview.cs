@@ -11,11 +11,12 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private const int AbilityOutlineSegments = 64;
-    private const int AbilityImpactTicks = 2 * SimClock.BattleTicksPerSecond;
+    private const double AbilityImpactSeconds = 2.5;
     private readonly Vector2[] _abilityOutline = new Vector2[AbilityOutlineSegments + 1];
     private int _pinnedAbilitySlot = -1;
     private int _abilityFocusSlot = -1;
-    private int _abilityFocusTick = -1;
+    private BattleAbilityImpact? _latestAbilityImpact;
+    private double _abilityImpactAge;
     private readonly List<AbilityTargetMark> _abilityTargets = new();
     private readonly List<Rect2> _abilityMarkBounds = new();
     private (BattleWorld World, int Tick, int Slot, int Caster)? _abilityTargetsFor;
@@ -24,20 +25,20 @@ public partial class BattleScene
     private BattleAbilityImpact? _preparedAbilityImpact;
     private AbilityTargetCounts _preparedImpactCounts;
     private (BattleAbilityImpact Impact, string Language)? _shownAbilityImpact;
-    private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, bool SelfRecovery, string Language)? _shownAbilityPreview;
+    private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, int Shortfall, bool SelfRecovery, string Language)? _shownAbilityPreview;
 
     private readonly record struct AbilityPreview(General Caster, int Slot, GeneralSkill? Skill, Fix64 Radius, GeneralAbilityStatus Status)
     {
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog;
     }
 
-    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General }
+    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged }
 
     private readonly record struct AbilityTargetMark(AbilityMarkKind Kind, int Subject,
         Vector2 Previous, Vector2 Current, string Count = "", bool Mastered = false);
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
-        int StruckSquads, int Generals, int Supported);
+        int StruckSquads, int Generals, int Supported, int Unchanged = 0);
 
     private General? PreviewCaster() =>
         !_resultShown && _battleControls is not { Visible: true } && _overview is not { Visible: true }
@@ -64,6 +65,7 @@ public partial class BattleScene
         }
 
         _pinnedAbilitySlot = slot;
+        _abilityImpactAge = AbilityImpactSeconds;
     }
 
     private AbilityPreview? PreviewedAbility()
@@ -94,7 +96,7 @@ public partial class BattleScene
 
     private void DrawAbilityRangePreview()
     {
-        if (PreviewedAbility() is not { } ability || RecentAbilityImpact(ability) is not null)
+        if (PreviewedAbility() is not { } ability || VisibleAbilityImpact() is not null)
             return;
 
         float opacity = ability.Status.Ready ? 0.90f : 0.52f;
@@ -135,6 +137,7 @@ public partial class BattleScene
         _abilityTargetsFor = key;
         _abilityTargets.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
+        int unchanged = 0;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
         foreach (Squad squad in World.Squads)
@@ -148,15 +151,26 @@ public partial class BattleScene
                 if (World.IsRallyShoutSquadTarget(ability.Caster, squad))
                 {
                     bool routed = squad.State == SquadState.Routing;
-                    if (routed) recovering++;
-                    else allies++;
-                    MarkSquad(squad, routed ? AbilityMarkKind.Recovering : AbilityMarkKind.Ally, World.RallyShoutAnchor(squad));
+                    if (routed)
+                    {
+                        recovering++;
+                        MarkSquad(squad, AbilityMarkKind.Recovering, World.RallyShoutAnchor(squad));
+                    }
+                    else if (World.RallyShoutChangesFormation(squad))
+                    {
+                        allies++;
+                        MarkSquad(squad, AbilityMarkKind.Ally, squad.Anchor);
+                    }
+                    else
+                    {
+                        unchanged++;
+                        MarkSquad(squad, AbilityMarkKind.Unchanged, squad.Anchor);
+                    }
                 }
                 continue;
             }
 
-            bool primary = World.IsGeneralSkillSquadTarget(ability.Caster, skill, squad);
-            bool bonus = World.IsGeneralSkillFlourishSquadTarget(ability.Caster, skill, squad);
+            var (primary, bonus, eligible) = World.PreviewFormationSkill(ability.Caster, skill, squad);
             if (primary && enemy) enemySquads++;
             if (primary && !enemy) allies++;
             if (bonus) supported++;
@@ -164,6 +178,12 @@ public partial class BattleScene
             {
                 AbilityMarkKind kind = !primary ? AbilityMarkKind.Mastery : enemy ? AbilityMarkKind.Enemy : AbilityMarkKind.Ally;
                 MarkSquad(squad, kind, squad.Anchor, mastered: primary && bonus);
+            }
+
+            else if (eligible)
+            {
+                unchanged++;
+                MarkSquad(squad, AbilityMarkKind.Unchanged, squad.Anchor);
             }
 
             if (!enemy || strike <= Fix64.Zero || squad.Alive == 0)
@@ -205,7 +225,7 @@ public partial class BattleScene
             }
         }
 
-        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported);
+        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported, unchanged);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false)
         {
@@ -214,29 +234,45 @@ public partial class BattleScene
         }
     }
 
-    private BattleAbilityImpact? RecentAbilityImpact(AbilityPreview? preview)
+    private void ResetAbilityFeedback()
     {
-        if (PreviewCaster() is not { } caster)
-            return null;
-
-        BattleAbilityImpact? latest = null;
-        for (int slot = 0; slot <= General.MaxSkills; slot++)
-        {
-            BattleAbilityImpact? impact = caster.AbilityImpactAt(slot);
-            if (impact is not null && IsRecent(impact) && (latest is null || impact.Tick >= latest.Tick))
-                latest = impact;
-        }
-        if (preview is { } selected && latest is not null && latest.Tick < _abilityFocusTick)
-        {
-            // A preview opened after the cast takes priority over the previous result.
-            BattleAbilityImpact? selectedImpact = caster.AbilityImpactAt(selected.Slot);
-            return IsRecent(selectedImpact) ? selectedImpact : null;
-        }
-        return latest;
-
-        bool IsRecent(BattleAbilityImpact? impact) =>
-            impact is not null && World.Tick - impact.Tick is > 0 and <= AbilityImpactTicks;
+        _pinnedAbilitySlot = -1;
+        _abilityFocusSlot = -1;
+        _latestAbilityImpact = null;
+        _abilityImpactAge = 0;
     }
+
+    private void UpdateAbilityFeedback(AbilityPreview? preview, double elapsed)
+    {
+        int focus = preview?.Slot ?? -1;
+        if (focus != _abilityFocusSlot && focus >= 0)
+            _abilityImpactAge = AbilityImpactSeconds;
+        _abilityFocusSlot = focus;
+
+        BattleAbilityImpact? latest = _latestAbilityImpact;
+        if (_session is { AcceptsInput: true } && LivingPlayerCommander() is { } caster)
+        {
+            for (int slot = 0; slot <= General.MaxSkills; slot++)
+            {
+                BattleAbilityImpact? impact = caster.AbilityImpactAt(slot);
+                if (impact is not null && impact.Tick < World.Tick && (latest is null || impact.Tick >= latest.Tick))
+                    latest = impact;
+            }
+        }
+
+        if (_latestAbilityImpact != latest)
+        {
+            _latestAbilityImpact = latest;
+            _abilityImpactAge = 0;
+        }
+        else if (_session is { Paused: false })
+        {
+            _abilityImpactAge = Math.Min(AbilityImpactSeconds, _abilityImpactAge + elapsed);
+        }
+    }
+
+    private BattleAbilityImpact? VisibleAbilityImpact() =>
+        _abilityImpactAge < AbilityImpactSeconds && PreviewCaster() is not null ? _latestAbilityImpact : null;
 
     private void PrepareAbilityImpact(BattleAbilityImpact impact)
     {
@@ -287,19 +323,14 @@ public partial class BattleScene
         _preparedImpactCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported);
     }
 
-    private void PresentAbilityPreview()
+    private void PresentAbilityPreview(double elapsed)
     {
         if (_topHud is null)
             return;
 
         AbilityPreview? preview = PreviewedAbility();
-        int slot = preview?.Slot ?? -1;
-        if (slot != _abilityFocusSlot)
-        {
-            _abilityFocusSlot = slot;
-            _abilityFocusTick = World.Tick;
-        }
-        if (RecentAbilityImpact(preview) is { } impact)
+        UpdateAbilityFeedback(preview, elapsed);
+        if (VisibleAbilityImpact() is { } impact)
         {
             var displayImpact = (impact, Loc.Language);
             if (_shownAbilityImpact != displayImpact)
@@ -327,28 +358,51 @@ public partial class BattleScene
         UpdateAbilityTargets(ability);
         AbilityTargetCounts count = _abilityTargetCounts;
         int seconds = (ability.Status.CooldownTicks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
+        int stamina = ability.Caster.Stamina.FloorToInt();
+        int shortfall = GeneralSkillText.StaminaShortfall(ability.Status, stamina);
         bool selfRecovery = ability.Skill?.Flourish == SkillFlourish.SecondWind;
-        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, selfRecovery, Loc.Language);
+        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, Loc.Language);
         if (_shownAbilityPreview == display)
             return;
 
         _shownAbilityPreview = display;
-        string status = ability.Status.Blocker switch
-        {
-            GeneralAbilityBlocker.Cooldown => Loc.F("재사용까지 {0}초", seconds),
-            GeneralAbilityBlocker.Stamina => Loc.T("기력 부족"),
-            _ => string.Empty,
-        };
+        string status = ability.Status.Ready ? string.Empty : GeneralSkillText.Readiness(ability.Status, stamina);
 
         string name = ability.Skill is { } skill ? Loc.Of(skill.Names) : Loc.T("집결");
         string targets = AbilityTargetsText(count, selfRecovery);
         _topHud.PresentAbilityPreview(status.Length > 0 ? $"{name}  |  {status}" : name,
-            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"));
+            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina);
+    }
+
+    private void PlaceAbilityPreview()
+    {
+        if (_topHud is not { AbilityPreviewVisible: true } hud)
+            return;
+
+        Span<Rect2> blocked = stackalloc Rect2[8];
+        int count = 0;
+        AddVisible(_siegePanel, blocked, ref count);
+        AddVisible(_enginePanel, blocked, ref count);
+        AddVisible(_commandPlate, blocked, ref count);
+        AddVisible(_cameraAngles, blocked, ref count);
+        AddVisible(_plansFlyout, blocked, ref count);
+        AddVisible(_orderPlate, blocked, ref count);
+        AddVisible(_orderReviewPlate, blocked, ref count);
+        if (_squadHud?.VisibleRosterRect is { } roster && roster.HasArea())
+            blocked[count++] = roster.Grow(4f);
+
+        hud.PlaceAbilityPreview(blocked[..count]);
+
+        static void AddVisible(Control? panel, Span<Rect2> blocked, ref int count)
+        {
+            if (panel is not null && panel.IsVisibleInTree())
+                blocked[count++] = panel.GetGlobalRect().Grow(4f);
+        }
     }
 
     private static string AbilityTargetsText(AbilityTargetCounts count, bool selfRecovery, bool resolved = false)
     {
-        var targets = new List<string>(6);
+        var targets = new List<string>(8);
         if (count.Allies > 0)
             targets.Add(resolved ? Loc.F("지원받은 아군 {0}개 부대", count.Allies) : Loc.F("아군 {0}개 부대", count.Allies));
         if (count.Recovering > 0)
@@ -361,6 +415,8 @@ public partial class BattleScene
         if (count.Generals > 0) targets.Add(Loc.F("적 장수 {0}명", count.Generals));
         if (count.Supported > 0)
             targets.Add(resolved ? Loc.F("숙련 효과를 받은 부대 {0}개", count.Supported) : Loc.F("숙련 효과 {0}개 부대", count.Supported));
+        if (count.Unchanged > 0)
+            targets.Add(Loc.F("추가 효과 없는 부대 {0}개", count.Unchanged));
         if (selfRecovery)
             targets.Add(resolved ? Loc.T("장수의 기력이 회복됨") : Loc.T("자신의 기력 회복"));
         return string.Join(", ", targets);
@@ -371,11 +427,11 @@ public partial class BattleScene
         AbilityPreview? preview = PreviewedAbility();
         IReadOnlyList<AbilityTargetMark> marks;
         float opacity;
-        if (RecentAbilityImpact(preview) is { } impact)
+        if (VisibleAbilityImpact() is { } impact)
         {
             PrepareAbilityImpact(impact);
             marks = _abilityImpactMarks;
-            opacity = Mathf.Clamp((AbilityImpactTicks - (World.Tick - impact.Tick)) / 12f, 0.4f, 1f);
+            opacity = Mathf.Clamp((float)((AbilityImpactSeconds - _abilityImpactAge) / 0.5), 0.4f, 1f);
         }
         else if (preview is { } ability)
         {
@@ -453,6 +509,7 @@ public partial class BattleScene
         {
             AbilityMarkKind.General or AbilityMarkKind.Enemy or AbilityMarkKind.Strike => AbilityTargetColor(hostile: true),
             AbilityMarkKind.Mastery => UiPalette.GoldHi,
+            AbilityMarkKind.Unchanged => UiPalette.CreamLo,
             _ => AbilityTargetColor(hostile: false),
         };
         Color ink = new(UiPalette.Ink, 0.93f);
@@ -485,6 +542,9 @@ public partial class BattleScene
             case AbilityMarkKind.Mastery:
                 Stroke(-4, 0, 4, 0);
                 Stroke(0, -4, 0, 4);
+                break;
+            case AbilityMarkKind.Unchanged:
+                Stroke(-4, 0, 4, 0);
                 break;
             case AbilityMarkKind.Strike:
                 DrawString(PixelFont.Small, plate.Position + new Vector2(0, 9f), mark.Count,

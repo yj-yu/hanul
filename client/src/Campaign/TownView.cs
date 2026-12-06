@@ -62,6 +62,7 @@ public partial class TownView : Node2D
     private bool _faceLeft;
     private bool _faceRear;
     private Vector2 _heroHeading = Vector2.Down;
+    private (bool Left, bool Rear)? _heroScreenFacing;
     private float _walked;
     private bool _moving;
     private Placed? _atDoor;
@@ -185,6 +186,7 @@ public partial class TownView : Node2D
         _faceLeft = false;
         _faceRear = false;
         _heroHeading = Vector2.Down;
+        _heroScreenFacing = null;
         _walked = 0;
         _moving = false;
         Active = true;
@@ -904,6 +906,35 @@ public partial class TownView : Node2D
                 npc.Position = TileCentre(NearestStreet(TileOf(npc.Position)));
             }
         }
+
+        if (!force)
+        {
+            RebindWalkToDoor();
+        }
+    }
+
+    private void RebindWalkToDoor()
+    {
+        if (_pendingDoor is not { Lot: { } lot } previous || _walkPath.Count == 0)
+        {
+            return;
+        }
+
+        // The layout is rebuilt when the town grows. The lot still identifies the selected door.
+        Placed? replacement = _townDoors.Find(placed => placed.Lot is { } candidate
+            && candidate.Id == lot.Id && candidate.Structure == lot.Structure && placed.Venue == previous.Venue);
+        if (replacement is not { Door: { } door })
+        {
+            ClearWalk();
+            return;
+        }
+
+        _pendingDoor = replacement;
+        if (door != previous.Door || _walkPath.Exists(BlockedAt))
+        {
+            _walkPath.Clear();
+            WalkTo(TileCentre(door));
+        }
     }
 
     private static ulong Signature(TownPlan plan)
@@ -1288,10 +1319,17 @@ public partial class TownView : Node2D
 
     private static (bool Left, bool Rear) FacingAlong(Vector2 direction, bool left, bool rear)
     {
-        float x = Mathf.Abs(direction.X);
-        float y = Mathf.Abs(direction.Y);
-        return (x > Mathf.Max(0.001f, y * 0.22f) ? direction.X < 0f : left,
-            y > Mathf.Max(0.001f, x * 0.20f) ? direction.Y < 0f : rear);
+        return ProjectedSpriteFacing.Resolve(direction.X, direction.Y, left, rear);
+    }
+
+    private static (bool Left, bool Rear) ProjectedFacing(Vector2 direction, bool initialLeft,
+        ref (bool Left, bool Rear)? facing)
+    {
+        // Hold the last sprite row and mirror around the projected axes.
+        (bool left, bool rear) = facing ?? (initialLeft, false);
+        var next = FacingAlong(direction, left, rear);
+        facing = next;
+        return next;
     }
 
     private void FaceHero(Vector2 direction)
@@ -1313,23 +1351,8 @@ public partial class TownView : Node2D
             return;
         }
 
-        Vector2 before = _hero;
         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
-        move = move.Normalized() * TownWalkDistance.Step(speed, delta, move.Length(), keys != Vector2.Zero);
-        Vector2 next = _hero + new Vector2(move.X, 0);
-        if (!HeroBlocked(next))
-        {
-            _hero = next;
-        }
-
-        next = _hero + new Vector2(0, move.Y);
-        if (!HeroBlocked(next))
-        {
-            _hero = next;
-        }
-
-        CheckStuck(before, delta);
-        Vector2 travelled = _hero - before;
+        Vector2 travelled = WalkOnTownFloor(move, speed, delta, heldDirection: keys != Vector2.Zero, inside: false);
         float distance = travelled.Length();
         _moving = distance > 0.001f;
         if (_moving)
@@ -1353,18 +1376,49 @@ public partial class TownView : Node2D
 
     private int Index(Vector2I t) => _plan!.InBounds(t.X, t.Y) ? t.Y * _plan.Width + t.X : 0;
 
-    private bool HeroBlocked(Vector2 feet)
+    private Vector2 WalkOnTownFloor(Vector2 move, float speed, float delta, bool heldDirection, bool inside)
     {
-        foreach (Vector2 corner in new[] { new Vector2(-3, -2), new Vector2(3, -2), new Vector2(-3, 0), new Vector2(3, 0) })
+        Vector2 before = _hero;
+        speed *= _run!.Time.LocalWalkMultiplier;
+        float timeLeft = Math.Min(delta, 0.1f);
+        float targetLeft = move.Length();
+        Vector2 direction = move / targetLeft;
+
+        // At high speeds consume the frame in short collision steps before checking arrival.
+        while (timeLeft > 0f && (heldDirection || targetLeft > 0f))
         {
-            if (BlockedAt(feet + corner))
+            float stepTime = Math.Min(timeLeft, 4f / speed);
+            float distance = TownWalkDistance.Step(speed, stepTime, targetLeft, heldDirection);
+            Vector2 step = direction * distance;
+            Vector2 previous = _hero;
+            Vector2 next = _hero + new Vector2(step.X, 0f);
+            if (inside ? !RoomBlocked(next) : !HeroBlocked(next))
             {
-                return true;
+                _hero = next;
             }
+
+            next = _hero + new Vector2(0f, step.Y);
+            if (inside ? !RoomBlocked(next) : !HeroBlocked(next))
+            {
+                _hero = next;
+            }
+
+            if (_hero == previous)
+            {
+                break;
+            }
+
+            targetLeft -= distance;
+            timeLeft -= stepTime;
         }
 
-        return false;
+        CheckStuck(before, delta);
+        return _hero - before;
     }
+
+    private bool HeroBlocked(Vector2 feet) =>
+        BlockedAt(feet + new Vector2(-3, -2)) || BlockedAt(feet + new Vector2(3, -2))
+        || BlockedAt(feet + new Vector2(-3, 0)) || BlockedAt(feet + new Vector2(3, 0));
 
     /// <summary>Puts the people who stand in the region and a crowd of townsfolk into the streets.</summary>
     private void PeopleIntoStreets()
@@ -1581,6 +1635,7 @@ public partial class TownView : Node2D
         foreach (Npc npc in _npcs)
         {
             npc.SaidFor -= delta;
+            npc.Moving = false;
             if (KeepAtWork(npc, delta))
             {
                 continue;
@@ -1668,21 +1723,33 @@ public partial class TownView : Node2D
                 continue;
             }
 
+            WalkNpcRoute(npc, NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta);
+        }
+    }
+
+    private static void WalkNpcRoute(Npc npc, float distance)
+    {
+        var budget = new WaypointTravelBudget(distance);
+        while (npc.Path.Count > 0 && budget.Remaining > 0f)
+        {
             Vector2 target = TileCentre(npc.Path[0]) + npc.Jitter;
             Vector2 toward = target - npc.Position;
             float remaining = toward.Length();
-            if (remaining < 1.5f)
+            float travel = budget.Take(remaining, out bool reached);
+            if (travel > 0f)
             {
-                npc.Path.RemoveAt(0);
-                continue;
+                Vector2 step = reached ? toward : toward * (travel / remaining);
+                npc.FaceAlong(step);
+                npc.Position = reached ? target : npc.Position + step;
+                npc.Walked += travel;
+                npc.Moving = true;
             }
 
-            float travel = NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
-            Vector2 step = toward * (Mathf.Min(travel, remaining) / remaining);
-            npc.FaceAlong(step);
-
-            npc.Position += step;
-            npc.Walked += step.Length();
+            if (!reached)
+            {
+                break;
+            }
+            npc.Path.RemoveAt(0);
         }
     }
 
@@ -2079,7 +2146,7 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0,
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Moving,
                         look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null,
                         trade: n.CostumeTrade, rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
                         paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
@@ -2500,7 +2567,13 @@ public partial class TownView : Node2D
 
         public bool FaceRear { get; private set; }
 
+        private (bool Left, bool Rear)? _screenFacing;
+
+        public (bool Left, bool Rear) ProjectFacing(Vector2 direction) =>
+            ProjectedFacing(direction, FaceLeft, ref _screenFacing);
+
         public float Walked { get; set; }
+        public bool Moving { get; set; }
 
         public void FaceAlong(Vector2 direction)
         {

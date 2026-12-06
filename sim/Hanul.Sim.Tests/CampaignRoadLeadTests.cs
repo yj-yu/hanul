@@ -191,6 +191,14 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(6, routes[0].GateToll);
         Assert.Equal(0, routes[1].GateToll);
         Assert.True(routes[1].TravelHours >= routes[0].TravelHours);
+
+        IReadOnlyList<(int Ticks, int GateToll)> estimates = world.KnownRoadTravelEstimates(hero);
+        Assert.Equal((routes[0].TravelTicks, routes[0].GateToll), estimates[destination]);
+        foreach (int region in world.LandRegions.Where(region => region != here && estimates[region].Ticks != int.MaxValue).Take(12))
+        {
+            RoadItinerary fastest = world.RoadItineraries(hero, region)[0];
+            Assert.Equal((fastest.TravelTicks, fastest.GateToll), estimates[region]);
+        }
     }
 
     [Fact]

@@ -1776,6 +1776,8 @@ E {0}에게 인사한다,E Greet {0}
 나이,Age
 나이는 열여섯에서 예순 사이,Age must be between sixteen and sixty
 난세 24년. 조각을 쥔 자가 하늘을 묶는다.,The twenty-fourth year of Strife. Whoever holds the shards binds the sky.
+이슬,Iseul
+서,Seo
 난세 {0}년,Year {0} of Strife
 날물,Ebbing
 날조 명분,fabricated
@@ -2119,6 +2121,9 @@ E {0}에게 인사한다,E Greet {0}
 마을 어울림,Town harmony
 마을로,Enter town
 마을 길잡이,Town guide
+마을 광장,Town square
+동쪽 마을길,Eastern town road
+공사 현장,Construction site
 안내할 마을 시설이 없다.,No public places to show in this town.
 이전 쪽,Previous page
 다음 쪽,Next page
@@ -4540,12 +4545,14 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 배치 전환,Redirect
 복귀,Recall
 지금 고른 부대를 처음 출발한 자리로 돌려보낸다,Send the selected squad back to its original post
-"{0}개 배치, 도착 약 {1}초","{0} posted, next in ~{1}s"
 도착 약 {0}초,Arrives in ~{0}s
 예비대 {0}개 배치,{0} reserve squads posted
 대기 예비대 없음,No reserves available
 투입 시 약 {0}초,~{0}s if deployed
-"우선 방어, {0}","Priority, {0}"
+{0} (우선),{0} (priority)
+지금 방어가 가장 시급한 구역,Most urgent sector to defend
+첫 도착 약 {0}초 ({1}개 부대),First arrives in ~{0}s ({1} squads)
+그 외 {0}개 부대,{0} more squads
 복귀 중,Returning
 복귀까지 약 {0}초,Back in ~{0}s
 "{0}번 부대, {1}","Squad {0}, {1}"
@@ -4572,6 +4579,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 해당 위치에 먼저 도착할 대기 부대를 보낸다.,"Move the selected melee squads into position. With no selection, send the reserve that can arrive first."
 돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.,Send assault troops to the gate. They advance inside once it falls.
 성문 진입,Advance through the gate
+성문 공격,Breach the gate
 부대를 성문 앞의 차선별로 정렬한 뒤 안으로 진입시킨다.,Line up squads in separate lanes before advancing through the gate.
 투입한 부대가 이미 성문으로 진입 중,Assigned squads are already advancing through the gate
 "예비대 배치 방향, {0}","Reserve position, {0}"
@@ -4585,6 +4593,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 "{0}, {1}, {2}개 부대","{0}, {1}, {2} squads"
 이 성벽에 쓸 등반 장비가 없다,No climbing gear on this wall
 성문 돌파에 투입할 부대가 없다,No eligible squads for a gate assault
+성문으로 들어갈 부대가 없다,No squads available to enter the gate
 성벽을 오를 도보 부대가 없다,No foot squads available to climb
 투입할 성 안의 근접 부대를 고른다,Select a melee squad inside the walls
 "{0} 등반 장비 파괴, 다른 경로를 고른다","{0} siege gear destroyed, choose another route"
@@ -5402,7 +5411,6 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다.,Mastery deals extra damage to enemies very close by.
 "기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸","Stamina {0}, cooldown {1}s, radius {2:0.#} tiles"
 재사용까지 {0}초,Ready in {0}s
-기력 부족 ({0}/{1}),Low stamina ({0}/{1})
 기력 부족,Low stamina
 사용 가능,Ready
 사용할 수 없음,Unavailable
@@ -5431,8 +5439,8 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 사용 중,Equipped
 기술 범위 미리보기,Preview ability range
 Ctrl+P:기술 범위 미리보기,Ctrl+P:preview ability range
-Ctrl+P로 범위 미리보기,Ctrl+P to preview range
-일시정지 중 클릭하면 범위를 고정한다,Click while paused to pin the range
+왼쪽이나 오른쪽 클릭으로 범위 고정 또는 해제,Left or right click to pin or unpin the range
+"왼쪽 클릭으로 발동, 오른쪽 클릭으로 범위 고정 또는 해제","Left click to cast, right click to pin or unpin the range"
 출전 기술,Battle skills
 잡은 것 판매 (은 {0}),Sell catch ({0} silver)
 고을을 수색했지만 새 장소를 찾지 못했다.,You searched the area but found no new places.
@@ -5554,6 +5562,7 @@ T/Esc 닫기,T/Esc Close
 적 병사 {0}명,{0} enemy soldiers
 {0} 발동 결과,{0} results
 확인된 효과 없음,No confirmed effects
+추가 효과 없는 부대 {0}개,Formations with no added effect ({0})
 지원받은 아군 {0}개 부대,Allied formations supported ({0})
 재집결한 부대 {0}개,Formations regrouped ({0})
 약화된 적 {0}개 부대,Enemy formations disrupted ({0})
@@ -5685,9 +5694,21 @@ Esc 일과로 돌아가기,Esc Return to monthly plan
 지금 알려진 길로 갈 수 있는 수련처가 없다.,No training can be reached by the known routes.
 G 다른 고을 수련 찾기,G Find training in other towns
 "예정한 수련 보기, {0}","View planned training, {0}"
+"예정한 수련 ({0}), {1}","Planned training ({0}), {1}"
+X 수련 계획 취소,X cancel training plan
+예정한 수련을 취소했다.,Training plan canceled.
 "{0}, 마치기까지 약 {1}","{0}, about {1} to finish"
 "{0}, 이동 {1}, 수련 {2}","{0}, travel {1}, train {2}"
-수련이 끝나는 시간이 빠른 순서입니다.,Sorted by earliest completion.
+지금 소지금으로 가능한 수련을 먼저 보여 줍니다.,Lessons you can afford are shown first.
+수련에 은 {0} 부족,Short {0} silver for the lesson
+빠른 길로 가면 은 {0} 부족,Short {0} silver on the fastest route
+수련비 은 {0},Lesson fee {0} silver
+수련 뒤 남겨야 할 은 {0},Keep {0} silver after the lesson
+빠른 길 통행료 은 {0},Fastest route toll {0} silver
+지금부터 수련 완료까지 약 {0} (도착 즉시 시작),About {0} to finish if you train on arrival
+"통행료, 수련비와 첫 구간 식량에 은 {0}","{0} silver for tolls, tuition and first-leg rations"
+통행료와 수련비에 은 {0},{0} silver for tolls and tuition
 "현재 기술, {0}","Current, {0}"
 "교체 후보, {0}","Alternative, {0}"
 "기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
+기력 {0} 부족,Need {0} more stamina

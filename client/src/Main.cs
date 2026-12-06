@@ -26,7 +26,7 @@ public partial class Main : Node
         bool heroSetup = false;
         foreach (string arg in OS.GetCmdlineUserArgs())
         {
-            if (arg == "--campaign")
+            if (arg is "--campaign" or "--cloudtower-walk")
             {
                 campaign = true;
             }

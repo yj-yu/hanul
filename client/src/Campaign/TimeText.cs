@@ -29,6 +29,14 @@ public static class TimeText
         return minutes >= 60 ? Loc.F("{0}시간 {1}분", minutes / 60, minutes % 60) : Loc.F("{0}분", minutes);
     }
 
+    internal static string JourneyDuration(long ticks)
+    {
+        long hours = (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+        if (ticks >= CampaignWorld.TicksPerDay)
+            return hours % 24 == 0 ? Loc.F("{0}일", hours / 24) : Loc.F("{0}일 {1}시간", hours / 24, hours % 24);
+        return ticks % CampaignWorld.TicksPerHour == 0 ? Loc.F("{0}시간", hours) : Duration(ticks);
+    }
+
     /// <summary>The settings' name of what the clock stops for.</summary>
     public static string KindName(AutoPauseKind kind) => kind switch
     {

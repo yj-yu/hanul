@@ -1,4 +1,6 @@
+using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Core;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client.Ui;
@@ -16,6 +18,25 @@ internal static class GeneralSkillText
             GeneralSkillKind.Sweep => Loc.F("주위의 적 병사와 장수를 공격, 위력 {0}", skill.Power),
             _ => string.Empty,
         };
+
+    internal static int StaminaShortfall(GeneralAbilityStatus status, int stamina) =>
+        Math.Max(0, status.StaminaCost - stamina);
+
+    internal static string Readiness(GeneralAbilityStatus status, int stamina)
+    {
+        if (status.Blocker == GeneralAbilityBlocker.Unavailable)
+            return Loc.T("사용할 수 없음");
+
+        int shortfall = StaminaShortfall(status, stamina);
+        string shortage = shortfall > 0 ? Loc.F("기력 {0} 부족", shortfall) : string.Empty;
+        if (status.Blocker == GeneralAbilityBlocker.Cooldown)
+        {
+            int seconds = (status.CooldownTicks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
+            string cooldown = Loc.F("재사용까지 {0}초", seconds);
+            return shortage.Length == 0 ? cooldown : $"{cooldown}, {shortage}";
+        }
+        return shortage.Length == 0 ? Loc.T("사용 가능") : shortage;
+    }
 
     public static string PracticeProgress(GeneralTraining training) =>
         Loc.F("수련 진척 {0}/{1}", Math.Min(training.Practice, training.RequiredPractice), training.RequiredPractice);

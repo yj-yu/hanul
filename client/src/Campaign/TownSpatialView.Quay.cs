@@ -8,7 +8,7 @@ internal sealed partial class TownSpatialView
     private void AddQuays(TownPlan plan, int tile, IReadOnlyList<Building> buildings, Material stone, Material timber)
     {
         Material boards = WeatheredTimber() ?? timber;
-        Material sailcloth = FieldMaterial(new Color("#a38153"));
+        Material sailcloth = AwningCloth(new Color("#a48153"), new Color("#594b39"), archedCover: true);
         Material binding = FieldMaterial(new Color("#614b32"));
         Material gunwale = FieldMaterial(new Color("#99724b"));
         var caps = new List<Transform3D>();
@@ -165,14 +165,17 @@ internal sealed partial class TownSpatialView
         }, lines, castShadows: false);
     }
 
+    private static readonly Vector2[] SampanOutline =
+        { new(-16f, 0.4f), new(-11f, 3.6f), new(-5.5f, 4.7f), new(5.5f, 4.7f), new(11f, 3.4f), new(16f, 0.35f) };
+    private const float SampanWaterlineScale = 0.66f;
+
     private static ArrayMesh SampanHull(Material material, bool trim)
     {
         var hull = FieldSurface();
         hull.SetMaterial(material);
-        Vector2[] knots = { new(-16f, 0.4f), new(-11f, 3.6f), new(-5.5f, 4.7f), new(5.5f, 4.7f), new(11f, 3.4f), new(16f, 0.35f) };
-        for (int i = 1; i < knots.Length; i++)
+        for (int i = 1; i < SampanOutline.Length; i++)
         {
-            Vector2 a = knots[i - 1], b = knots[i];
+            Vector2 a = SampanOutline[i - 1], b = SampanOutline[i];
             for (int side = -1; side <= 1; side += 2)
             {
                 float lipA = a.Y < 1f ? 4.4f : 2.8f;
@@ -188,8 +191,8 @@ internal sealed partial class TownSpatialView
                 }
                 else
                 {
-                    Board(new Vector3(a.X, 0.1f, a.Y * side * 0.66f),
-                        new Vector3(b.X, 0.1f, b.Y * side * 0.66f),
+                    Board(new Vector3(a.X, 0.1f, a.Y * side * SampanWaterlineScale),
+                        new Vector3(b.X, 0.1f, b.Y * side * SampanWaterlineScale),
                         topA, topB, side < 0);
                 }
             }
@@ -242,11 +245,28 @@ internal sealed partial class TownSpatialView
                 Strip(-5.2f, 5.2f);
             }
 
-            void Strip(float left, float right) => AddQuad(roof, end + Vector3.Right * left, end + Vector3.Right * right,
-                at + Vector3.Right * left, at + Vector3.Right * right, flip: false);
+            void Strip(float left, float right)
+            {
+                float u0 = (left + 5.2f) / 10.4f;
+                float u1 = (right + 5.2f) / 10.4f;
+                float v0 = (i + 1) / 8f;
+                float v1 = i / 8f;
+                Vertex(end + Vector3.Right * left, u0, v0);
+                Vertex(end + Vector3.Right * right, u1, v0);
+                Vertex(at + Vector3.Right * left, u0, v1);
+                Vertex(at + Vector3.Right * left, u0, v1);
+                Vertex(end + Vector3.Right * right, u1, v0);
+                Vertex(at + Vector3.Right * right, u1, v1);
+            }
         }
         roof.GenerateNormals();
         return roof.Commit();
+
+        void Vertex(Vector3 point, float u, float v)
+        {
+            roof.SetUV(new Vector2(u, v));
+            roof.AddVertex(point);
+        }
     }
 
     private static void AddQuad(SurfaceTool surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool flip)

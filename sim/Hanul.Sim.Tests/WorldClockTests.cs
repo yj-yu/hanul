@@ -20,6 +20,28 @@ public sealed class WorldClockTests
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
     private const double Frame = 1.0 / 60;
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void LocalWalkPaceFollowsPlayerLevelAndRemainsUsableWhileTimeIsStopped(int level)
+    {
+        var clock = new WorldClock();
+        clock.SetLevel(level);
+        clock.Floor = WorldClock.Levels;
+        Assert.Equal(level, clock.LocalWalkMultiplier);
+
+        clock.Hold(ClockHold.Menu);
+        Assert.Equal(1, clock.LocalWalkMultiplier);
+        clock.Release(ClockHold.Menu);
+        clock.Pause();
+        Assert.Equal(1, clock.LocalWalkMultiplier);
+
+        clock.Resume();
+        Assert.Equal(level, clock.LocalWalkMultiplier);
+    }
+
     [Fact]
     public void EachSpeedIsFasterThanTheOneBeforeAndTheFirstKeepsTheOldPace()
     {

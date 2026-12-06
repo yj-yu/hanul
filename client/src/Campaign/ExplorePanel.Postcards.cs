@@ -29,6 +29,7 @@ public partial class ExplorePanel
         var index = new VBoxContainer { CustomMinimumSize = new Vector2(139f, 0f) };
         index.AddThemeConstantOverride("separation", 3);
         composition.AddChild(index);
+        int version = _buildVersion;
         foreach (PostcardArchive.Card card in cards)
         {
             Button button = Widgets.Button($"{card.Caption.Place}, {card.Caption.Date}", Vector2.Zero, new Vector2(139f, 16f),
@@ -37,8 +38,17 @@ public partial class ExplorePanel
             button.TooltipText = $"{card.Caption.Place}, {card.Caption.Date}";
             button.Pressed += () =>
             {
+                if (version != _buildVersion || !BookOpen)
+                {
+                    return;
+                }
+
+                // Pin an explicitly chosen postcard, but do not decode the same PNG again.
                 _selectedPostcard = card.ImagePath;
-                Rebuild();
+                if (PostcardArchive.SelectionChanged(selected.ImagePath, card.ImagePath))
+                {
+                    Rebuild();
+                }
             };
             index.AddChild(button);
         }

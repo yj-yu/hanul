@@ -57,6 +57,18 @@ public sealed class PostcardArchiveTests
         }
     }
 
+    [Theory]
+    [InlineData("001.png", "001.png", false)]
+    [InlineData("001.png", "002.png", true)]
+    [InlineData("001.png", "001.PNG", true)]
+    [InlineData(null, "002.png", true)]
+    [InlineData("001.png", null, false)]
+    [InlineData("001.png", "", false)]
+    public void OnlyADifferentPostcardNeedsReload(string? displayed, string? requested, bool changed)
+    {
+        Assert.Equal(changed, PostcardArchive.SelectionChanged(displayed, requested));
+    }
+
     private static void WriteCard(string directory, string name)
     {
         File.WriteAllText(Path.Combine(directory, name + ".json"),
