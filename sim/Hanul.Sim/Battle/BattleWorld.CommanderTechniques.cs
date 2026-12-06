@@ -12,6 +12,21 @@ public sealed partial class BattleWorld
     private bool HasChargeBonus(in Soldier soldier, UnitType unit) =>
         unit.Stats.Charge > 0 && soldier.MovingTicks >= ChargeTicks && _squads[soldier.SquadId].ChargeBreakTicks == 0;
 
+    /// <summary>Survivors at half health or less, including troops who fled with their wounds.</summary>
+    public int SeverelyWounded(Squad squad)
+    {
+        int count = 0;
+        int threshold = _unitTypes[squad.UnitIndex].Stats.Hp / 2;
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier soldier = ref _soldiers[i];
+            if (soldier.State != SoldierState.Dead && soldier.Hp > 0 && soldier.Hp <= threshold)
+                count++;
+        }
+        return count;
+    }
+
     private bool CanTreatWounds(Squad squad)
     {
         int full = _unitTypes[squad.UnitIndex].Stats.Hp;

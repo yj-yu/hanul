@@ -239,6 +239,8 @@ public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IR
 {
     public const int Draw = 2;
     public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
+    public IReadOnlyList<int> SevereWoundsA { get; init; } = [];
+    public IReadOnlyList<int> SevereWoundsB { get; init; } = [];
 }
 
 /// <summary>Eligible practice from the surviving commander of army A (0) or B (1).</summary>
@@ -1366,6 +1368,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA accepted CharacterB's welcome. Value is the selected choice; Amount is the reward or the reported way.</summary>
     MarketWelcomeAccepted,
+
+    /// <summary>ArmyA returned with People severely wounded, losing Value morale and gaining Amount fatigue.</summary>
+    BattleWoundBurden,
 }
 
 /// <summary>Why a band's contract ended.</summary>

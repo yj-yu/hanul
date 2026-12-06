@@ -183,7 +183,12 @@ public sealed partial class CampaignRun
         IReadOnlyList<SimCommand> pending = _simulation.Commands.Snapshot();
         SavedBattleResult[] results = pending.OfType<BattleResultCommand>()
             .Select(result => new SavedBattleResult(result.BattleId, result.Winner, result.SurvivorsA, result.SurvivorsB,
-                _battleReviewsAwaited.ContainsKey(result.BattleId)) { TechniquePractice = result.TechniquePractice }).ToArray();
+                _battleReviewsAwaited.ContainsKey(result.BattleId))
+            {
+                TechniquePractice = result.TechniquePractice,
+                SevereWoundsA = result.SevereWoundsA,
+                SevereWoundsB = result.SevereWoundsB,
+            }).ToArray();
 
         SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
         var (chronicle, chronicleLocations, chroniclePeople) = SavedChronicle();
@@ -719,6 +724,8 @@ public sealed partial class CampaignRun
             SurvivorsA = outcome.SurvivorsA,
             SurvivorsB = outcome.SurvivorsB,
             TechniquePractice = World.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
+            SevereWoundsA = outcome.SevereWoundsA,
+            SevereWoundsB = outcome.SevereWoundsB,
         });
         if (AwaitingBattle?.Id == battle.Id)
         {
@@ -1618,6 +1625,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.MarketHomewardDelayed or CampaignEventKind.MarketHomewardArrived or CampaignEventKind.MarketWelcomeAccepted => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.BattleWoundBurden => World.ArmyById(e.ArmyA) is not { } army || !Commands(army),
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.MarketCargoPosted => !HeroMode || e.ReliefCargo is null || e.CharacterA != HeroId,
             CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.SponsoredReliefRecognized => true,
@@ -2172,6 +2180,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.ReinforcementPriorityApplied => Loc.F("{0} {1} {2}에서 우선 지정한 병과에 신병 {3}명을 배치했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where, e.Amount),
             CampaignEventKind.ReinforcementPriorityCancelled => Loc.F("{0} {1} {2}의 우선 충원 지정을 취소했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
             CampaignEventKind.BattleOpened => Loc.F("{0} {1}에서 조우: {2} 대 {3}", when, where, ArmyName(e.ArmyA), ArmyName(e.ArmyB)),
+            CampaignEventKind.BattleWoundBurden => Loc.F("{0} {1}의 중상병이 {2}명 돌아왔다.", when, ArmyName(e.ArmyA), e.People)
+                + (e.Value > 0 ? " " + Loc.F("사기 −{0}", e.Value) : string.Empty)
+                + (e.Amount > 0 ? " " + Loc.F("피로 +{0}", e.Amount) : string.Empty),
             CampaignEventKind.BattleResolved => e.Faction >= 0
                 ? Loc.F("{0} {1} 전투, {2} 승리: {3} / {4}", when, where, FactionName(e.Faction), ArmyName(e.ArmyA), ArmyName(e.ArmyB))
                 : Loc.F("{0} {1} 전투 무승부: {2} / {3}", when, where, ArmyName(e.ArmyA), ArmyName(e.ArmyB)),

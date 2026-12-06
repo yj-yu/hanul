@@ -629,6 +629,8 @@ public sealed partial class CampaignWorld : SimWorld
         int fullB = b.FullStrength;
         IReadOnlyList<int> survivorsA = TakeGarrisonSurvivors(battle, a, outcome.SurvivorsA);
         IReadOnlyList<int> survivorsB = TakeGarrisonSurvivors(battle, b, outcome.SurvivorsB);
+        int woundsA = ReturningArmyWounds(a, outcome.SurvivorsA, outcome.SevereWoundsA);
+        int woundsB = ReturningArmyWounds(b, outcome.SurvivorsB, outcome.SevereWoundsB);
         int seasonedA = NewlySeasoned(a, survivorsA);
         int seasonedB = NewlySeasoned(b, survivorsB);
         ApplySurvivors(a, survivorsA);
@@ -692,6 +694,8 @@ public sealed partial class CampaignWorld : SimWorld
         var resolution = new LandBattleResolution(battle.Id, winner?.Id ?? -1, a.Strength, b.Strength, retreatTo);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner),
             LandBattle: resolution));
+        ApplyBattleWoundBurden(a, generalA, battle.Region, woundsA);
+        ApplyBattleWoundBurden(b, generalB, battle.Region, woundsB);
         BattleOnWays(battle.Region);
         SpendAmbushes(battle.Region, a, b, generalA, generalB);
         ApplyBattleTechniquePractice(battle.Region, generalA, generalB, outcome.TechniquePractice);
@@ -1219,7 +1223,11 @@ public sealed partial class CampaignWorld : SimWorld
                 if (_battles.Exists(b => b.Id == result.BattleId))
                 {
                     ResolveBattle(result.BattleId, new BattleOutcome(result.Winner, result.SurvivorsA, result.SurvivorsB)
-                        { TechniquePractice = result.TechniquePractice });
+                        {
+                            TechniquePractice = result.TechniquePractice,
+                            SevereWoundsA = result.SevereWoundsA,
+                            SevereWoundsB = result.SevereWoundsB,
+                        });
                 }
 
                 break;

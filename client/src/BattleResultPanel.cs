@@ -20,6 +20,7 @@ public partial class BattleResultPanel : CanvasLayer
     private const int CardTop = 104;
     private const int Portrait = 64;
     private const int SideWidth = 206;
+    private const int SideCardHeight = 116;
     private const int SiegeSummaryHeight = 28;
 
     private Label? _banner;
@@ -92,17 +93,17 @@ public partial class BattleResultPanel : CanvasLayer
         for (int side = 0; side < 2; side++)
         {
             float x = side == 0 ? 12 : Width - 12 - SideWidth;
-            Panel card = Widgets.Panel("card", new Vector2(x, CardTop), new Vector2(SideWidth, 92));
+            Panel card = Widgets.Panel("card", new Vector2(x, CardTop), new Vector2(SideWidth, SideCardHeight));
             _panel.AddChild(card);
             _sideCards.Add(card);
             _sideTitles[side] = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(8, 4), new Vector2(SideWidth - 16, 14));
             card.AddChild(_sideTitles[side]);
-            _sideBodies[side] = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 20), new Vector2(SideWidth - 16, 68));
+            _sideBodies[side] = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(8, 20), new Vector2(SideWidth - 16, SideCardHeight - 24));
             _sideBodies[side]!.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             card.AddChild(_sideBodies[side]);
         }
 
-        _siegeSummary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, 204),
+        _siegeSummary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(16, CardTop + SideCardHeight + 8),
             new Vector2(Width - 32, SiegeSummaryHeight), UiPalette.GoldHi, HorizontalAlignment.Center);
         _siegeSummary.Name = "SiegeSummary";
         _siegeSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -363,6 +364,25 @@ public partial class BattleResultPanel : CanvasLayer
             ? gate + "\n" + Loc.F("파괴된 공성 장비, {0}", string.Join(", ", losses)) : gate;
     }
 
+    private static string WoundsLine(BattleWorld world, int side)
+    {
+        Army? army = CampaignHandoff.ArmyOnSide(side);
+        IEnumerable<Squad> blocks = world.Squads.Where(squad => squad.Side == side);
+        var roster = (army is null ? blocks : blocks.Take(army.Squads.Count)).ToArray();
+        int wounded = roster.Sum(world.SeverelyWounded);
+        if (wounded <= 0)
+            return string.Empty;
+
+        string line = Loc.F("중상을 입은 생존병 {0}명", wounded);
+        if (army is not null)
+        {
+            var (morale, fatigue) = CampaignWorld.BattleWoundBurden(wounded, roster.Sum(squad => squad.Survivors));
+            if (morale > 0 || fatigue > 0)
+                line += "\n" + Loc.F("복귀 시 사기 −{0}, 피로 +{1}까지", morale, fatigue);
+        }
+        return line;
+    }
+
     /// <summary>
     /// Fills the card from a finished world and shows it. <paramref name="footer"/> lists the ways on as
     /// "Enter:words|Esc:words"; each becomes a button that presses its key (the first is the primary one).
@@ -448,6 +468,9 @@ public partial class BattleResultPanel : CanvasLayer
                 CommanderLine(world, side));
             if (veterans > 0)
                 body.Text += "\n" + Loc.F("출전 노련병 {0}명", veterans);
+            string wounds = WoundsLine(world, side);
+            if (wounds.Length > 0)
+                body.Text += "\n" + wounds;
             Control squads = CreateSquadCard(world, side, heading);
             _panel!.AddChild(squads);
             _squadCards.Add(squads);
