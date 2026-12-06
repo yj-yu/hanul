@@ -81,7 +81,7 @@ public sealed partial class BattleAi
                 case GeneralSkillKind.Bulwark when squad.WardTicks <= ProtectionRefreshTicks && FormationUnderFire(world, squad):
                     return 50;
                 case GeneralSkillKind.FieldAid:
-                    healing += world.FieldAidRecovery(squad, skill.Power);
+                    healing += world.FieldAidRecovery(squad, skill.Power).Health;
                     if (healing >= skill.Power * 2)
                         return 55;
                     break;

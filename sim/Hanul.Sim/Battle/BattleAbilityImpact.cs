@@ -21,22 +21,22 @@ public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
 {
     private readonly List<BattleAbilityTarget> _targets = new();
     private HashSet<int>? _soldiersHit;
+    private HashSet<int>? _formationsAffected;
 
     public int Tick { get; } = tick;
     public GeneralSkill? Skill { get; } = skill;
     public IReadOnlyList<BattleAbilityTarget> Targets => _targets;
     public bool RecoveredStamina { get; internal set; }
     internal int RestoredHealth { get; set; }
-    internal int UnseenFormations { get; private set; }
+    internal int SoldiersTreated { get; set; }
+    internal int FormationsAffected => _formationsAffected?.Count ?? 0;
     internal int UnseenSoldiers { get; private set; }
 
     internal void AffectFormation(Squad squad, BattleAbilityEffect effect, bool visible = true)
     {
+        (_formationsAffected ??= new HashSet<int>()).Add(squad.Id);
         if (!visible)
-        {
-            UnseenFormations++;
             return;
-        }
         for (int i = 0; i < _targets.Count; i++)
         {
             BattleAbilityTarget target = _targets[i];

@@ -5880,3 +5880,6 @@ X 수련 계획 취소,X cancel training plan
 주력 병종 {0},Main units {0}
 진흙이나 눈 때문에 적의 돌격 위력이 줄어든다.,Mud or snow weakens enemy charges.
 탁 트인 곳에서 적의 돌격을 끊어 아군 사격선을 지킨다.,Break enemy charges in open ground before they reach your ranged line.
+이번 전투에서 쓰지 않음,Unused this battle
+부상병 치료 {0}회,Treatments {0}
+효과를 받은 대상 없음,No targets affected
