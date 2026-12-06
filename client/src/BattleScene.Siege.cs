@@ -306,7 +306,7 @@ public partial class BattleScene
             _ => Loc.F("선택한 부대 {0}개", selected.Count),
         };
         _siegeLead.Text = defending ? Loc.T("예비대 투입") : gate
-            ? World.GateStands ? Loc.T("성문 돌파") : Loc.T("성문 진입")
+            ? World.GateStands ? Loc.T("성문 공격") : Loc.T("성문 진입")
             : Loc.T("성벽 우회");
         _siegeLead.TooltipText = defending ? Loc.T("선택한 근접 부대를 성 안쪽에 배치한다. 선택이 없으면 해당 위치에 먼저 도착할 대기 부대를 보낸다.")
             : gate ? World.GateStands ? Loc.T("돌파 부대를 성문으로 보낸다. 문이 무너지면 안으로 진격한다.")
@@ -320,15 +320,13 @@ public partial class BattleScene
             _siegeLead.TooltipText += "\n" + Loc.F("예비대 배치 방향, {0}", direction);
         }
 
-        bool cannotStormGate = !defending && gate && selected.Count > 0 && !selected.Any(CanStormSelectedGate);
-        bool cannotClimb = !defending && !gate && selected.Count > 0
-            && !selected.Any(squad => !World.InsideWalls(squad.Anchor) && SiegeOrders.CanClimb(World.UnitTypeOf(squad)));
-        _siegeLead.Disabled = !canOrder || !canOrderSelection || (defending ? _reliefDeployments.Count == 0
-            : gate ? cannotStormGate : cannotClimb || !SiegeOrders.WallEngines(World, _siegeSector).Any());
-        if (cannotStormGate)
-            _siegeLead.TooltipText = Loc.T("성문 돌파에 투입할 부대가 없다");
-        else if (cannotClimb)
-            _siegeLead.TooltipText = Loc.T("성벽을 오를 도보 부대가 없다");
+        string? blockedAssault = !defending && canOrderSelection ? AssaultBlockedReason(selected, _siegeSector) : null;
+        _siegeLead.Disabled = !canOrder || !canOrderSelection
+            || (defending ? _reliefDeployments.Count == 0 : blockedAssault is not null);
+        if (!canOrderSelection)
+            _siegeLead.TooltipText = Loc.T("지휘할 수 있는 부대가 없습니다.");
+        else if (blockedAssault is not null)
+            _siegeLead.TooltipText = blockedAssault;
         bool canCancel = !defending && selected.Any(CanCancelBridgeAssault);
         _siegeCounter.Visible = defending || canCancel;
         _siegeCounter.Text = defending ? Loc.T("역습") : Loc.T("우회 명령 취소");
@@ -735,7 +733,6 @@ public partial class BattleScene
             return;
         }
 
-        _moveTargetSquads.Clear();
         _swallowLeft = true;
         if (LocalSide == 0 && counter)
         {
@@ -747,6 +744,7 @@ public partial class BattleScene
 
             if (cancelled.Length > 0)
             {
+                _moveTargetSquads.Clear();
                 _lastOrder = Loc.F("우회 명령 취소, {0}개 부대", cancelled.Length);
             }
 
@@ -759,6 +757,7 @@ public partial class BattleScene
             return;
         }
 
+        _moveTargetSquads.Clear();
         string action = counter ? Loc.T("역습") : _siegeLead.Text;
         string sector = SiegeSectorName(_siegeSector);
         string receipt = issued == 1 ? Loc.F("{0}, {1}, 부대 1개", action, sector)
@@ -779,6 +778,52 @@ public partial class BattleScene
     private bool CanStormSelectedGate(Squad squad) =>
         !World.InsideWalls(squad.Anchor) && SiegeOrders.CanStormGate(World, World.UnitTypeOf(squad));
 
+    private IEnumerable<Squad> AssaultCandidates(IReadOnlyList<Squad> selected) => selected.Count > 0
+        ? selected : World.Squads.Where(squad => squad.Side == 0 && squad.IsFighting && !World.UnitTypeOf(squad).Stats.IsRanged);
+
+    private bool CanClimbSelectedWall(Squad squad) =>
+        !World.InsideWalls(squad.Anchor) && SiegeOrders.CanClimb(World.UnitTypeOf(squad));
+
+    private string GateOrderBlockedReason(bool alreadyAssigned) => (alreadyAssigned, World.GateStands) switch
+    {
+        (true, true) => Loc.T("이미 성문 돌파를 지시한 부대입니다."),
+        (true, false) => Loc.T("투입한 부대가 이미 성문으로 진입 중"),
+        (false, true) => Loc.T("성문 돌파에 투입할 부대가 없다"),
+        _ => Loc.T("성문으로 들어갈 부대가 없다"),
+    };
+
+    private bool GateAssaultAlreadyAssigned(Squad squad, bool automatic)
+    {
+        bool ordered = _siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver order);
+        return World.GateStands ? ordered && order.AwaitingBreach
+            : (automatic || (ordered && order.EnteringGate)) && PendingGateRow(squad).HasValue;
+    }
+
+    private string? AssaultBlockedReason(IReadOnlyList<Squad> selected, SiegeSector sector)
+    {
+        IEnumerable<Squad> candidates = AssaultCandidates(selected);
+        if (sector != SiegeSector.Gate)
+        {
+            if (!SiegeOrders.WallEngines(World, sector).Any())
+                return Loc.T("이 성벽에 쓸 등반 장비가 없다");
+            return candidates.Any(CanClimbSelectedWall) ? null : Loc.T("성벽을 오를 도보 부대가 없다");
+        }
+
+        bool hasEligible = false;
+        bool automatic = selected.Count == 0;
+        foreach (Squad squad in candidates)
+        {
+            if (!CanStormSelectedGate(squad))
+                continue;
+
+            hasEligible = true;
+            if (!GateAssaultAlreadyAssigned(squad, automatic))
+                return null;
+        }
+
+        return GateOrderBlockedReason(hasEligible);
+    }
+
     private int IssueSiegeAssault(Squad[] selected, SiegeSector sector, bool breachOpened = false)
     {
         bool gate = sector == SiegeSector.Gate;
@@ -789,9 +834,7 @@ public partial class BattleScene
             return 0;
         }
 
-        IEnumerable<Squad> candidates = selected.Length == 0
-            ? World.Squads.Where(s => s.Side == 0 && s.IsFighting && !World.UnitTypeOf(s).Stats.IsRanged)
-            : selected;
+        IEnumerable<Squad> candidates = AssaultCandidates(selected);
         int issued = 0;
         int alreadyAssigned = 0;
         var usedGateRows = new List<int>();
@@ -828,10 +871,9 @@ public partial class BattleScene
                 continue;
             }
 
-            var unit = World.UnitTypeOf(squad);
             if (gate && CanStormSelectedGate(squad))
             {
-                if (World.GateStands && _siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver previous) && previous.AwaitingBreach)
+                if (World.GateStands && GateAssaultAlreadyAssigned(squad, automatic: false))
                 {
                     alreadyAssigned++;
                     continue;
@@ -866,7 +908,7 @@ public partial class BattleScene
                     AwaitingBreach: World.GateStands, EnteringGate: !World.GateStands);
                 issued++;
             }
-            else if (!gate && SiegeOrders.CanClimb(unit))
+            else if (!gate && CanClimbSelectedWall(squad))
             {
                 SiegeEngine engine = engines.OrderBy(e => e.State != SiegeEngineState.Docked)
                     .ThenBy(e => FixVec2.DistanceSquared(squad.Anchor, e.Dock)).First();
@@ -877,9 +919,7 @@ public partial class BattleScene
 
         if (issued == 0)
         {
-            _lastOrder = gate ? alreadyAssigned > 0 && World.GateStands ? Loc.T("이미 성문 돌파를 지시한 부대입니다.")
-                : alreadyAssigned > 0 ? Loc.T("투입한 부대가 이미 성문으로 진입 중") : Loc.T("성문 돌파에 투입할 부대가 없다")
-                : Loc.T("성벽을 오를 도보 부대가 없다");
+            _lastOrder = gate ? GateOrderBlockedReason(alreadyAssigned > 0) : Loc.T("성벽을 오를 도보 부대가 없다");
         }
 
         return issued;
