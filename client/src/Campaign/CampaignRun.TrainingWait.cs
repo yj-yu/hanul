@@ -170,7 +170,8 @@ public sealed partial class CampaignRun
     internal Action<DojoCourse, int, Func<bool>, Action?>? TrainingDepartureRequested { get; set; }
 
     /// <summary>Requests a player-directed departure, with the view's follow-up deferred until departure is accepted.</summary>
-    internal void RequestTravel(int region, bool cliffPath = false, Action? afterSubmit = null)
+    internal void RequestTravel(int region, bool cliffPath = false, Action? afterSubmit = null,
+        ReliefEscortDeparture? reliefEscort = null)
     {
         if (Hero is not { } hero || !CanDepart())
             return;
@@ -186,7 +187,8 @@ public sealed partial class CampaignRun
 
         bool CanDepart() => AwaitingBattle is null && AutoResolvingBattle is null
             && World.TravelObstacle(hero, region) is null
-            && (!cliffPath || World.QuoteRoadDeparture(hero, region, cliffPath: true) is not null);
+            && (!cliffPath || World.QuoteRoadDeparture(hero, region, cliffPath: true) is not null)
+            && (reliefEscort is not { } escort || World.QuoteReliefEscortDeparture(hero, escort.Wagon) == escort);
 
         bool SubmitDeparture()
         {
@@ -196,7 +198,7 @@ public sealed partial class CampaignRun
                 return false;
             }
 
-            Travel(region, cliffPath, abandonTraining: course is not null);
+            Travel(region, cliffPath, abandonTraining: course is not null, reliefEscort: reliefEscort);
             return true;
         }
     }

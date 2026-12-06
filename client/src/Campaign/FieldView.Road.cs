@@ -529,6 +529,9 @@ public partial class FieldView
                     _ => string.Empty,
                 });
                 break;
+            case CampaignEventKind.ReliefEscortLost:
+                _fieldReceipt = Loc.F("{0}행 구호 수레가 호위 없이 길을 간다.", _run.RegionName(e.Region));
+                break;
             case CampaignEventKind.PasserNews:
                 string news = RoadText.News(_run, e.Amount, e.Value);
                 _fieldReceipt = _fieldReceipt is { } earlier ? $"{earlier}\n{news}" : news;

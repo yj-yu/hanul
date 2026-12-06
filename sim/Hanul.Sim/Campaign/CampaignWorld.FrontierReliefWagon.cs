@@ -20,10 +20,26 @@ public sealed partial class CampaignWorld
     public const int FoodReportFreshDays = 4;
     private int _reliefWagonKind = -1;
 
-    /// <summary>Outside war, a local provider can act on recently heard news of a shortage.</summary>
-    public bool HasFreshFoodReport(Character hero, int town) => ExplorerOf(hero.Id) is { } explorer
-        && explorer.Journal.Any(entry => entry.Kind == JournalKind.MarketShortageReport && entry.Region == town
-            && Day - entry.Day is >= 0 and <= FoodReportFreshDays);
+    /// <summary>Outside war, a provider can act on a recent report that still calls for food.</summary>
+    public bool HasFreshFoodReport(Character hero, int town) =>
+        FreshMarketReport(hero, town) is JournalKind.MarketShortageReport or JournalKind.ReliefNeedsFollowUp;
+
+    private JournalKind? FreshMarketReport(Character hero, int town) =>
+        ExplorerOf(hero.Id)?.LatestMarketReport(town) is { } entry && Day - entry.Day is >= 0 and <= FoodReportFreshDays
+            ? entry.Kind : null;
+
+    private void ReportReliefMarket(Passer wagon, int escort, MarketFoodStatus food)
+    {
+        JournalKind kind = food.HasRoomToFeedReturnees ? JournalKind.ReliefMarketRecovered : JournalKind.ReliefNeedsFollowUp;
+        if (ExplorerOf(wagon.ReliefSponsor) is { } sponsor)
+        {
+            AddJournal(sponsor, kind, wagon.To, value: food.Coverage);
+        }
+        if (escort != wagon.ReliefSponsor && ExplorerOf(escort) is { } guard)
+        {
+            AddJournal(guard, kind, wagon.To, value: food.Coverage);
+        }
+    }
 
     /// <summary>Quotes the maximum or requested quantity of the most needed food the source can spare.</summary>
     public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to, int? quantity = null)
@@ -43,10 +59,18 @@ public sealed partial class CampaignWorld
         int service = ServiceOf(hero);
         int way = WayBetween(from, to);
         if (way < 0 || WildOf(_ways[way]).Sea || sourceOwner < 0 || targetOwner < 0
-            || (!AtWar(sourceOwner, targetOwner) && !HasFreshFoodReport(hero, to))
             || !CanSponsorFrontierRelief(service, sourceOwner, targetOwner)
             || _passers.Any(passer => passer.Way == way && passer.Kind == _reliefWagonKind)
-            || !MarketFoodAt(to).InCrisis || MarketFoodAt(from).InCrisis)
+            || MarketFoodAt(from).InCrisis)
+        {
+            return null;
+        }
+
+        MarketFoodStatus food = MarketFoodAt(to);
+        JournalKind? report = FreshMarketReport(hero, to);
+        bool ongoingRelief = report == JournalKind.ReliefNeedsFollowUp && food.Demand > 0 && !food.HasRoomToFeedReturnees;
+        bool newRelief = food.InCrisis && (AtWar(sourceOwner, targetOwner) || report == JournalKind.MarketShortageReport);
+        if (!ongoingRelief && !newRelief)
         {
             return null;
         }
@@ -137,18 +161,24 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        int projectedCoverage = FrontierReliefCoverage(offer);
         City source = CityAt(offer.From)!;
         hero.Silver -= offer.Silver;
         source.Coffer += (offer.Silver - ReliefWagonFare) * 100L;
         source.Stock[offer.Commodity] -= offer.Units * 1000L;
         _cityDirty = true;
-        _passers.Add(new Passer(_nextPasserId++, _reliefWagonKind, offer.Way, offer.From, offer.To)
+        var wagon = new Passer(_nextPasserId++, _reliefWagonKind, offer.Way, offer.From, offer.To)
         {
             Start = Tick,
             Arrive = Tick + offer.TravelTicks,
             Goods = offer.Commodity,
             Units = offer.Units,
             Silver = ReliefWagonFare,
-        });
+            ReliefSponsor = hero.Id,
+        };
+        _passers.Add(wagon);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.FrontierReliefDispatched, offer.To, -1, -1, -1,
+            hero.Id, People: projectedCoverage, Value: wagon.Id, Amount: offer.Units,
+            ReliefCargo: new FrontierReliefCargo(offer.From, offer.Commodity)));
     }
 }

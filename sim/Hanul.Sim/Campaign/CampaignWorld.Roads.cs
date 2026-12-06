@@ -128,6 +128,10 @@ public sealed partial class CampaignWorld
             return 0;
         }
 
+        if (passer.Kind == _reliefWagonKind && CharacterById(passer.Escort) is { } guard
+            && TravelsWith(guard, passer) && RecordedRoadProgress(guard) is int progress)
+            return progress;
+
         return passer.Arrive <= passer.Start ? 1000 : (int)Math.Min(1000L, (long)(Tick - passer.Start) * 1000 / (passer.Arrive - passer.Start));
     }
 
@@ -177,6 +181,21 @@ public sealed partial class CampaignWorld
             PasserDef def = _passerDefs[passer.Kind];
             FrontierReliefCargo? reliefCargo = ReliefCargoOf(passer);
             bool relief = reliefCargo.HasValue;
+            bool arrivingWithRelief = false;
+            if (relief && CharacterById(passer.Escort) is { IsAlive: true } travelling
+                && TravelsWith(travelling, passer) && MayTravel(travelling))
+            {
+                if (travelling.ArriveTick > Tick || RoadRestUntil(travelling).HasValue
+                    || WayfarerOf(travelling.Id) is { Held: true } or { Halted: true })
+                {
+                    passer.Arrive = Math.Max(Tick + 1, travelling.ArriveTick);
+                    continue;
+                }
+
+                // Midnight's market runs before TravellersStep. This rider reaches the gate on the same tick as the wagon.
+                arrivingWithRelief = true;
+            }
+
             if (def.Role != "hunter" && passer.Goods >= 0 && passer.Units > 0
                 && CityAt(passer.From) is { } origin
                 && (relief ? origin.Peril >= 2 || CityAt(passer.To) is { Peril: >= 2 } : WartimeTradeBlocked(passer.From, passer.To)))
@@ -201,6 +220,7 @@ public sealed partial class CampaignWorld
             }
 
             City? market = passer.Goods >= 0 && passer.Units > 0 ? CityAt(passer.To) : null;
+            FrontierReliefImpact? impact = null;
             if (robbed)
             {
                 way.Loot += passer.Silver + (passer.Units * 2);
@@ -213,34 +233,53 @@ public sealed partial class CampaignWorld
                 {
                     PayToll(way, passer, def);
                 }
+                MarketFoodStatus before = relief && market is not null ? FoodStatus(market, 0) : default;
                 if (market is not null)
                 {
                     market.Stock[passer.Goods] += passer.Units * 1000L;
                     _cityDirty = true;
                 }
 
-                if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard && WaitingForEscortedPasser(guard, passer))
+                int paidEscort = -1;
+                if (passer.Escort >= 0 && CharacterById(passer.Escort) is { IsAlive: true } guard
+                    && (arrivingWithRelief || WaitingForEscortedPasser(guard, passer)))
                 {
                     int pay = relief ? passer.Silver : EscortPay(passer.Silver);
                     guard.Silver += pay;
                     guard.Fame += 1;
                     if (relief && market is not null)
                     {
+                        paidEscort = guard.Id;
                         int points = Math.Min(MaxGratitude, GratitudeOf(guard.Id, passer.To) + Math.Min(6, passer.Units));
                         SetGratitude(new Gratitude(guard.Id, passer.To, points, Day));
                         if (IsHero(guard.Id))
                         {
-                            RecordEscortedRelief(guard, passer.From, passer.To);
+                            if (arrivingWithRelief)
+                                _settledReliefAtGate.Add((guard.Id, passer.From, passer.To));
+                            else
+                                RecordEscortedRelief(guard, passer.From, passer.To);
                         }
                     }
                     _events.Add(new CampaignEvent(Tick, CampaignEventKind.EscortPaid, passer.To, -1, -1, -1, guard.Id,
                         Value: passer.Id, Amount: pay, ReliefCargo: reliefCargo));
                 }
+
+                if (relief && market is not null)
+                {
+                    MarketFoodStatus after = FoodStatus(market, 0);
+                    bool restored = !before.HasRoomToFeedReturnees && after.HasRoomToFeedReturnees;
+                    int favor = restored ? RecognizeReliefArrival(market, passer, paidEscort, after.Coverage) : 0;
+                    if (after.Demand > 0)
+                    {
+                        impact = new FrontierReliefImpact(before.Coverage, after.Coverage, restored, favor);
+                        ReportReliefMarket(passer, paidEscort, after);
+                    }
+                }
             }
 
             if (market is not null)
             {
-                PostMarketCargo(passer, robbed ? -passer.Units : passer.Units, reliefCargo);
+                PostMarketCargo(passer, robbed ? -passer.Units : passer.Units, reliefCargo, impact);
             }
             _passers.RemoveAt(i);
             i--;
@@ -250,9 +289,9 @@ public sealed partial class CampaignWorld
     private FrontierReliefCargo? ReliefCargoOf(Passer passer) => passer.Kind == _reliefWagonKind
         ? new FrontierReliefCargo(passer.From, passer.Goods) : null;
 
-    private void PostMarketCargo(Passer passer, int units, FrontierReliefCargo? relief) =>
+    private void PostMarketCargo(Passer passer, int units, FrontierReliefCargo? relief, FrontierReliefImpact? impact = null) =>
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketCargoPosted, passer.To, -1, -1, -1,
-            Value: passer.Id, Amount: units, ReliefCargo: relief));
+            passer.ReliefSponsor, Value: passer.Id, Amount: units, ReliefCargo: relief, ReliefImpact: impact));
 
     private void SetOutPassers()
     {
@@ -704,8 +743,7 @@ public sealed partial class CampaignWorld
                 AddStress(hero, -2);
                 break;
             case PasserAct.Escort:
-                passer.Escort = hero.Id;
-                hero.ArriveTick = Math.Max(hero.ArriveTick, passer.Arrive);
+                AttachRoadEscort(hero, passer);
                 break;
             case PasserAct.Alms:
                 int food = FoodInSatchel(wayfarer);
@@ -973,6 +1011,7 @@ public sealed partial class CampaignWorld
             }
 
             int here = LocationOf(hero);
+            DelayReliefEscort(hero);
             AddJournal(ExplorerFor(hero), JournalKind.BanditCampCleared, here, value: wayIndex);
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBroken, here, -1, -1, -1, hero.Id, Value: wayIndex, Amount: prize));
             return;
@@ -990,9 +1029,12 @@ public sealed partial class CampaignWorld
         }
 
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBeatHero, LocationOf(hero), -1, -1, -1, hero.Id, Value: wayIndex, Amount: taken));
+        ReleaseReliefEscort(hero, defeated: true);
     }
 
     // ---------------------------------------------------------------- hash, save, load
+
+    private const int ReliefSponsorTag = 0x4E505352; // RSPN
 
     private void WriteRoadsHash(StateHasher hasher)
     {
@@ -1039,6 +1081,11 @@ public sealed partial class CampaignWorld
             hasher.Add(p.Escort);
             hasher.Add(p.Done);
             hasher.Add(p.Line);
+            if (p.ReliefSponsor >= 0)
+            {
+                hasher.Add(ReliefSponsorTag);
+                hasher.Add(p.ReliefSponsor);
+            }
         }
 
         hasher.Add(_nextPasserId);
@@ -1103,6 +1150,17 @@ public sealed partial class CampaignWorld
         writer.WriteUInt64(state.S1);
         writer.WriteUInt64(state.S2);
         writer.WriteUInt64(state.S3);
+        Passer[] shipments = _passers.Where(passer => passer.ReliefSponsor >= 0).ToArray();
+        if (shipments.Length > 0)
+        {
+            writer.WriteInt32(ReliefSponsorTag);
+            writer.WriteInt32(shipments.Length);
+            foreach (Passer shipment in shipments)
+            {
+                writer.WriteInt32(shipment.Id);
+                writer.WriteInt32(shipment.ReliefSponsor);
+            }
+        }
     }
 
     private void LoadRoads(SimReader reader)
@@ -1163,5 +1221,28 @@ public sealed partial class CampaignWorld
 
         _nextPasserId = reader.ReadInt32();
         _roadRandom = DeterministicRandom.FromState(new RandomState(reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64(), reader.ReadUInt64()));
+        if (!reader.TryReadTag(ReliefSponsorTag))
+        {
+            return;
+        }
+
+        int sponsors = reader.ReadInt32();
+        if (sponsors <= 0 || sponsors > _passers.Count)
+        {
+            throw new InvalidDataException("Invalid relief sponsor count.");
+        }
+
+        for (int i = 0; i < sponsors; i++)
+        {
+            int id = reader.ReadInt32();
+            int sponsor = reader.ReadInt32();
+            if (PasserById(id) is not { ReliefSponsor: < 0 } shipment || shipment.Kind != _reliefWagonKind
+                || sponsor < 0 || CharacterById(sponsor) is null)
+            {
+                throw new InvalidDataException("Invalid relief sponsor record.");
+            }
+
+            shipment.ReliefSponsor = sponsor;
+        }
     }
 }

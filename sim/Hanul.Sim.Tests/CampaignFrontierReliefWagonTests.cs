@@ -184,7 +184,214 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Equal(0, target.Stock[rice]);
         CampaignEvent returned = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id);
         Assert.Equal(0, returned.Amount);
+        Assert.Equal(hero.Id, returned.CharacterA);
+        Assert.Null(returned.ReliefImpact);
+        Assert.Null(world.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
         Assert.Equal(new FrontierReliefCargo(route.A, rice), returned.ReliefCargo);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnUnloadedWagonRefreshesPeacefulReliefUntilTheMarketCanFeedReturnees(bool letReportExpire)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        world.SetStance(0, 1, Stance.Peace);
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        JournalEntry first = new(world.Day, JournalKind.MarketShortageReport, route.B, -1, 0);
+        explorer.AppendJournal(first);
+        Send(world, hero, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B, 4)));
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        int postingDay = world.Day + CampaignWorld.FoodReportFreshDays + 1;
+        tick.SetValue(world, postingDay * CampaignWorld.TicksPerDay);
+        Assert.False(world.HasFreshFoodReport(hero, route.B));
+
+        wagon.Arrive = world.Tick;
+        Arrive(world);
+        MarketFoodStatus food = world.MarketFoodAt(route.B);
+        Assert.Equal(40, food.Coverage);
+        Assert.False(food.InCrisis);
+        Assert.False(food.HasRoomToFeedReturnees);
+        var followUp = new JournalEntry(postingDay, JournalKind.ReliefNeedsFollowUp, route.B, -1, 40);
+        Assert.Equal(followUp, explorer.LatestMarketReport(route.B));
+
+        var save = new SimWriter();
+        world.Save(save);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(save.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        hero = restored.CharacterById(hero.Id)!;
+        Assert.Equal(followUp, restored.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
+
+        if (letReportExpire)
+        {
+            tick.SetValue(restored, (postingDay + CampaignWorld.FoodReportFreshDays + 1) * CampaignWorld.TicksPerDay);
+            Assert.False(restored.HasFreshFoodReport(hero, route.B));
+            Assert.Null(restored.QuoteFrontierReliefWagon(hero, route.B));
+            return;
+        }
+
+        var maximum = Assert.IsType<FrontierReliefWagonQuote>(restored.QuoteFrontierReliefWagon(hero, route.B));
+        int units = Assert.IsType<int>(restored.FrontierReliefRecoveryLoad(maximum));
+        Assert.Equal(4, units);
+        Send(restored, hero, Assert.IsType<FrontierReliefWagonQuote>(restored.QuoteFrontierReliefWagon(hero, route.B, units)));
+        wagon = Assert.Single(restored.Passers, passer => restored.PasserKindOf(passer).Role == "relief");
+        wagon.Arrive = restored.Tick;
+        Arrive(restored);
+        Assert.Equal(new JournalEntry(restored.Day, JournalKind.ReliefMarketRecovered, route.B, -1, 80),
+            restored.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
+        Assert.True(restored.MarketFoodAt(route.B).HasRoomToFeedReturnees);
+        Assert.False(restored.HasFreshFoodReport(hero, route.B));
+        restored.CityAt(route.B)!.Stock[rice] = 0;
+        Assert.Null(restored.QuoteFrontierReliefWagon(hero, route.B));
+    }
+
+    [Fact]
+    public void APlunderedWagonReportsTheSponsorsLostFoodWithoutAMarketImpact()
+    {
+        var (_, world, route, hero, rice) = Border();
+        Send(world, hero, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B, 8)));
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        wagon.Arrive = world.Tick;
+        world.Ways[wagon.Way].Camp = CampaignWorld.MaxCamp;
+        // A low deterministic road roll makes the unescorted convoy lose its load.
+        typeof(CampaignWorld).GetField("_roadRandom", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(world, DeterministicRandom.FromState(new RandomState(1, 1, 1, 1)));
+        Arrive(world);
+
+        CampaignEvent receipt = Assert.Single(world.Events,
+            item => item.Kind == CampaignEventKind.MarketCargoPosted && item.Value == wagon.Id);
+        Assert.Equal(-8, receipt.Amount);
+        Assert.Equal(hero.Id, receipt.CharacterA);
+        Assert.Equal(new FrontierReliefCargo(route.A, rice), receipt.ReliefCargo);
+        Assert.Null(receipt.ReliefImpact);
+        Assert.Equal(0, world.CityAt(route.B)!.Stock[rice]);
+        Assert.Null(world.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
+        Assert.Equal(22_000, world.CityAt(route.A)!.Stock[rice]);
+        Assert.Equal(0, world.GratitudeOf(hero.Id, route.B));
+    }
+
+    [Theory]
+    [InlineData(20_000, 2_000, 10, 50, false)]
+    [InlineData(10_000, 1_000, 10, 90, true)]
+    [InlineData(10_000, 8_000, 80, 100, false)]
+    public void ReliefReceiptsDistinguishDispatchProjectionsFromConditionsAtUnloading(
+        int demand, int stock, int before, int after, bool restored)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        var quote = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B, 8));
+        Send(world, hero, quote);
+        CampaignEvent dispatch = Assert.Single(world.Events, item => item.Kind == CampaignEventKind.FrontierReliefDispatched);
+        Assert.Equal(hero.Id, dispatch.CharacterA);
+        Assert.Equal(8, dispatch.Amount);
+        Assert.Equal(80, dispatch.People);
+        Assert.Null(dispatch.ReliefImpact);
+
+        var save = new SimWriter();
+        world.Save(save);
+        world = CampaignWorld.Create(setup);
+        world.Load(new SimReader(save.WrittenMemory));
+        City target = world.CityAt(route.B)!;
+        target.Desired[rice] = demand;
+        target.Stock[rice] = stock;
+        Passer wagon = world.PasserById(dispatch.Value)!;
+        wagon.Arrive = world.Tick;
+        Arrive(world);
+
+        CampaignEvent receipt = Assert.Single(world.Events,
+            item => item.Kind == CampaignEventKind.MarketCargoPosted && item.Value == wagon.Id);
+        Assert.Equal(hero.Id, receipt.CharacterA);
+        Assert.Equal(dispatch.ReliefCargo, receipt.ReliefCargo);
+        Assert.Equal(dispatch.Amount, receipt.Amount);
+        Assert.Equal(new FrontierReliefImpact(before, after, restored, restored ? 3 : 0), receipt.ReliefImpact);
+
+        target.Stock[rice] = 0;
+        Assert.Equal(after, receipt.ReliefImpact!.Value.After);
+    }
+
+    [Theory]
+    [InlineData(8, false, false, true)]
+    [InlineData(8, false, true, true)]
+    [InlineData(8, false, false, false)]
+    [InlineData(8, true, false, true)]
+    [InlineData(7, false, false, true)]
+    public void ReliefRecognitionFollowsTheActualDeliveryAndSurvivesASave(
+        int units, bool turnedBack, bool sponsorEscorts, bool hasEscort)
+    {
+        var (setup, world, route, sponsor, _) = Border();
+        Character escort = sponsorEscorts ? sponsor : world.People.First(person =>
+            person.Post == CharacterPost.Drifter && person.Id != sponsor.Id && world.MayTravel(person));
+        int sponsorId = sponsor.Id;
+        int escortId = escort.Id;
+        int destination = route.B;
+        Character witness = world.People.First(person => person.Id != sponsorId && person.Id != escortId
+            && world.MayTravel(person) && !world.IsAsleep(person) && world.SoulOf(person.Id) is not null);
+        witness.Region = destination;
+        witness.TravelTo = -1;
+        Send(world, sponsor, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(sponsor, destination, units)));
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        Assert.Equal(sponsorId, wagon.ReliefSponsor);
+        Assert.Equal(0, world.GratitudeOf(sponsorId, destination));
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.SponsoredReliefRecognized);
+        if (hasEscort)
+        {
+            // The shipping tests separately exercise joining, travelling, and arriving with the wagon.
+            wagon.Escort = escortId;
+            escort.TravelTo = -1;
+            escort.Region = destination;
+        }
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Passer shipment = restored.PasserById(wagon.Id)!;
+        Assert.Equal(sponsorId, shipment.ReliefSponsor);
+        if (turnedBack)
+        {
+            restored.CityAt(destination)!.Peril = 2;
+        }
+
+        shipment.Arrive = restored.Tick;
+        Arrive(restored);
+        bool recovered = units >= 8 && !turnedBack;
+        Assert.Equal(recovered, restored.MarketFoodAt(destination).HasRoomToFeedReturnees);
+        Assert.Equal(turnedBack ? 0 : sponsorEscorts ? 6 : recovered ? 3 : 0, restored.GratitudeOf(sponsorId, destination));
+        if (hasEscort && !sponsorEscorts)
+        {
+            Assert.Equal(turnedBack ? 0 : 6, restored.GratitudeOf(escortId, destination));
+        }
+
+        CampaignEvent[] receipts = restored.Events.Where(item => item.Kind == CampaignEventKind.SponsoredReliefRecognized).ToArray();
+        if (!recovered)
+        {
+            Assert.Empty(receipts);
+            Assert.DoesNotContain(restored.People, person => restored.RecentMarketReliefWitness(person.Id, destination).HasValue);
+            return;
+        }
+
+        CampaignEvent receipt = Assert.Single(receipts);
+        Assert.Equal(sponsorId, receipt.CharacterA);
+        Assert.Equal(sponsorEscorts ? 0 : 3, receipt.Amount);
+        Assert.Equal(MemoryKind.WitnessedSponsoredRelief,
+            restored.RecentMarketReliefWitness(receipt.CharacterB, destination, sponsorId)?.Kind);
+        if (hasEscort && !sponsorEscorts)
+        {
+            Assert.Equal(MemoryKind.WitnessedEscortedRelief,
+                restored.RecentMarketReliefWitness(receipt.CharacterB, destination, escortId)?.Kind);
+        }
+
+        saved = new SimWriter();
+        restored.Save(saved);
+        world = CampaignWorld.Create(setup);
+        world.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(restored), Hash(world));
+        Assert.Equal(MemoryKind.WitnessedSponsoredRelief,
+            world.RecentMarketReliefWitness(receipt.CharacterB, destination, sponsorId)?.Kind);
+        Assert.Equal(restored.RecentMarketReliefWitness(receipt.CharacterB, destination, escortId),
+            world.RecentMarketReliefWitness(receipt.CharacterB, destination, escortId));
     }
 
     [Fact]
@@ -214,6 +421,71 @@ public sealed class CampaignFrontierReliefWagonTests
         Arrive(world);
         Assert.Equal(5_000, world.CityAt(route.B)!.Stock[rice]);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MarketCargoPosted && e.Value == wagon.Id && e.Amount == 5);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnEscortCanLeaveTownWithTheWagonAndTheWagonWaitsThroughACamp(bool turnBack)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        Send(world, hero, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B)));
+        Passer wagon = Assert.Single(world.Passers, item => world.PasserKindOf(item).Role == "relief");
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int purse = hero.Silver;
+        ReliefEscortDeparture offer = Assert.IsType<ReliefEscortDeparture>(world.QuoteReliefEscortDeparture(hero, wagon.Id));
+        var join = new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Region = route.B, ReliefEscort = offer };
+        world.Advance([join with { ReliefEscort = offer with { WagonArrival = offer.WagonArrival + 1 } }]);
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(-1, wagon.Escort);
+        Assert.Equal(purse, hero.Silver);
+
+        offer = Assert.IsType<ReliefEscortDeparture>(world.QuoteReliefEscortDeparture(hero, wagon.Id));
+        world.Advance([join with { Tick = world.Tick, ReliefEscort = offer }]);
+        Assert.Equal((route.B, hero.Id, hero.ArriveTick), (hero.TravelTo, wagon.Escort, wagon.Arrive));
+        Assert.Equal(purse - offer.Road.RationSilver - offer.Road.GateSilver, hero.Silver);
+        Assert.True(Assert.Single(world.ActiveRoadEscorts(hero)).Relief);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.PasserMet && item.Value == wagon.Id);
+
+        // Cover enough distance to see a halt rather than integer rounding at the origin.
+        for (int i = 0; i < 20; i++)
+            world.Advance([]);
+        int arrival = wagon.Arrive;
+        int progress = world.PasserProgress(wagon);
+        world.Advance([new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = 0 }]);
+        for (int i = 0; i < 16; i++)
+            world.Advance([]);
+        Assert.Equal(arrival + 17, wagon.Arrive);
+        Assert.Equal(hero.ArriveTick, wagon.Arrive);
+        Assert.Equal(progress, world.PasserProgress(wagon));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        hero = restored.CharacterById(hero.Id)!;
+        wagon = restored.PasserById(wagon.Id)!;
+        Assert.Equal(hero.ArriveTick, wagon.Arrive);
+        Assert.Equal(progress, restored.PasserProgress(wagon));
+
+        if (turnBack)
+        {
+            int continuesAt = wagon.Arrive;
+            restored.Advance([new TravelCommand { Tick = restored.Tick, PlayerId = player, Sequence = 0, Region = route.A }]);
+            Assert.Equal(-1, wagon.Escort);
+            Assert.Equal(continuesAt, wagon.Arrive);
+            Assert.Contains(restored.Events, item => item.Kind == CampaignEventKind.ReliefEscortLost && item.Value == wagon.Id);
+            Assert.Empty(restored.ActiveRoadEscorts(hero));
+            return;
+        }
+
+        restored.Advance([new HaltOnWayCommand { Tick = restored.Tick, PlayerId = player, Sequence = 0, Halt = false }]);
+        hero.ArriveTick = wagon.Arrive = restored.Tick;
+        Arrive(restored);
+        Assert.Equal(10_000, restored.CityAt(route.B)!.Stock[rice]);
+        Assert.Contains(restored.Events, item => item.Kind == CampaignEventKind.EscortPaid && item.CharacterA == hero.Id);
+        Assert.Equal(6, restored.GratitudeOf(hero.Id, route.B));
     }
 
     [Theory]

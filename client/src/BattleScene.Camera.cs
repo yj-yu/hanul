@@ -76,7 +76,7 @@ public partial class BattleScene
                 Hotkeys.Caption("battle.camera_left"), Hotkeys.Caption("battle.camera_right"),
                 Hotkeys.Caption("battle.camera_lower"), Hotkeys.Caption("battle.camera_raise"),
                 Hotkeys.Caption("battle.camera_reset"));
-            string tip = Loc.T("전술 시점, 낮은 시점, 기본 시점을 전환합니다.") + System.Environment.NewLine + keys
+            string tip = Loc.F("{0} 전술, 지면, 기본 시점 전환", Hotkeys.Caption("battle.camera_angle")) + System.Environment.NewLine + keys
                 + System.Environment.NewLine + Loc.T("휠 버튼을 누르고 드래그하면 시점이 돌아갑니다. Shift를 함께 누르면 카메라가 이동합니다.");
             _cameraAngleButton = HotkeyButtons.Make(string.Empty);
             _cameraAngleButton.Name = "BattleCameraAnglesToggle";
@@ -150,7 +150,7 @@ public partial class BattleScene
             panel.Visible = open;
             if (_cameraAngleButton is { } button)
             {
-                button.Text = Loc.F("시점 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
+                button.Text = Loc.F("카메라 {0}°", _shownPitch) + (open ? "  ▾" : "  ▸");
                 if (open)
                     PositionCommandFlyout(panel, button);
             }
@@ -163,7 +163,7 @@ public partial class BattleScene
         if (_cameraAngleButton is { } button && _shownPitch != degrees)
         {
             _shownPitch = degrees;
-            button.Text = Loc.F("시점 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
+            button.Text = Loc.F("카메라 {0}°", degrees) + (_cameraAngles is { Visible: true } ? "  ▾" : "  ▸");
             _pitchValue!.Text = Loc.F("기울기 {0}°", degrees);
             _pitchSlider!.TooltipText = _pitchValue.Text;
         }

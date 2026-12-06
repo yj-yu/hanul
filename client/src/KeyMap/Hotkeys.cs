@@ -77,7 +77,7 @@ public static class Hotkeys
     /// <summary>A key name from the table to an engine key; unknown names give <see cref="Key.None"/>.</summary>
     public static Key Parse(string name, out bool shift) => ParseChord(name, out shift, out _);
 
-    private static Key ParseChord(string name, out bool shift, out bool ctrl)
+    internal static Key ParseChord(string name, out bool shift, out bool ctrl)
     {
         ctrl = name.StartsWith("Ctrl+", StringComparison.Ordinal);
         if (ctrl)

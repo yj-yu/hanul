@@ -109,6 +109,7 @@ public partial class CampaignScene : Node2D
     private float _fitScale = 1f;
     private string _scenarioName = Loc.T("국경 전쟁");
     private int _selectedArmy = -1;
+    private int _pickingMarchArmy = -1;
     private int _followedArmy = -1;
     private bool _savedByHand;
     private int _hoverRegion = -1;
@@ -1062,6 +1063,12 @@ public partial class CampaignScene : Node2D
             CancelMarchWaypoint();
         }
 
+        if (_pickingMarchArmy >= 0 && (_pickingMarchArmy != _selectedArmy || exploring
+            || CampaignOverlayOpen || _run.AwaitingBattle is not null || !CommandApplies("map.march_target")))
+        {
+            CancelMarchTarget();
+        }
+
         UpdateHud(exploring);
         if (_run.AwaitingBattle is not null)
         {
@@ -1240,6 +1247,17 @@ public partial class CampaignScene : Node2D
             {
                 _followedArmy = -1;
                 ZoomAround(at, _zoom / ZoomStep);
+            }
+            else if (_pickingMarchArmy >= 0 && mouse.ButtonIndex is MouseButton.Left or MouseButton.Right)
+            {
+                if (mouse.ButtonIndex == MouseButton.Right)
+                {
+                    CancelMarchTarget();
+                }
+                else if (MapFrame.HasPoint(at) && OrderMapMarch(_pickingMarchArmy, RegionAt(at)))
+                {
+                    CancelMarchTarget();
+                }
             }
             else if (mouse.ButtonIndex == MouseButton.Left)
             {
@@ -1598,7 +1616,7 @@ public partial class CampaignScene : Node2D
         }
 
         string? command = Hotkeys.Match(key, HotkeyScope.Map, _run.HeroMode ? HotkeyScope.HeroMap : HotkeyScope.ArmyMap);
-        if (overlayOpen && command is ("map.help" or "map.home" or "map.zoom_in" or "map.zoom_out" or "map.follow" or "map.next_army"))
+        if (overlayOpen && command is ("map.help" or "map.home" or "map.zoom_in" or "map.zoom_out" or "map.follow" or "map.next_army" or "map.march_target"))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -1775,7 +1793,15 @@ public partial class CampaignScene : Node2D
                 }
 
                 break;
+            case "map.march_target":
+                if (!CancelMarchTarget() && !CampaignOverlayOpen && _run.AwaitingBattle is null && CommandApplies("map.march_target"))
+                {
+                    CancelMarchWaypoint();
+                    _pickingMarchArmy = _selectedArmy;
+                }
+                break;
             case "map.march_waypoint":
+                CancelMarchTarget();
                 BeginMarchWaypoint();
                 break;
             case "map.halt":
@@ -1850,7 +1876,7 @@ public partial class CampaignScene : Node2D
                 ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
                 break;
             case "map.menu":
-                if (!CancelMarchWaypoint())
+                if (!CancelMarchTarget() && !CancelMarchWaypoint())
                 {
                     OpenMenu();
                 }
@@ -2969,8 +2995,16 @@ public partial class CampaignScene : Node2D
         return best;
     }
 
+    private bool CancelMarchTarget()
+    {
+        bool wasPicking = _pickingMarchArmy >= 0;
+        _pickingMarchArmy = -1;
+        return wasPicking;
+    }
+
     private void SelectNextArmy()
     {
+        CancelMarchTarget();
         IReadOnlyList<Army> armies = World.Armies;
         int start = 0;
         for (int i = 0; i < armies.Count; i++)
@@ -2985,7 +3019,7 @@ public partial class CampaignScene : Node2D
         for (int step = 0; step < armies.Count; step++)
         {
             Army army = armies[(start + step) % armies.Count];
-            if (_run!.Commands(army))
+            if (army.IsAlive && _run!.Commands(army))
             {
                 _selectedArmy = army.Id;
                 if (_armyPixels.TryGetValue(army.Id, out Vector2 at) && !MapArea.HasPoint(at))
@@ -4000,6 +4034,9 @@ public partial class CampaignScene : Node2D
         _hudView.Chip("zoom", "map", _zoom > 1.01f ? Loc.F("확대 {0:0.0}×", _zoom) : string.Empty);
         _hudView.Chip("winner", "crown", run.LineEnded ? Loc.T("이야기가 끝났다 — 뒤를 이을 사람이 없다") : run.Winner >= 0 ? Loc.F("{0} 천하통일", run.FactionName(run.Winner)) : World.Victor >= 0 ? $"{run.FactionName(World.Victor)} {CampaignRun.VictoryName(World.VictoryKind)}" : string.Empty, "chip_gold");
 
+        bool showMapCommands = !exploring && !CampaignOverlayOpen && run.AwaitingBattle is null;
+        _hudView.PresentMapCommands(showMapCommands, showMapCommands && CommandApplies("map.next_army"),
+            showMapCommands && CommandApplies("map.march_target"), _pickingMarchArmy >= 0);
         if (!exploring)
         {
             UpdateMapInfo(run);

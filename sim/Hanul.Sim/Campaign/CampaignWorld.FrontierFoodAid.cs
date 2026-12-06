@@ -61,18 +61,89 @@ public sealed partial class CampaignWorld
 
     private int RememberMarketRelief(City city, Character donor, int coverage)
     {
+        Character? witness = FindMarketReliefWitness(city, donor.Id);
+        SoulOf(witness?.Id ?? -1)?.Remember(new Memory(Day, MemoryKind.WitnessedMarketRelief, donor.Id, city.Region, coverage));
+        return witness?.Id ?? -1;
+    }
+
+    private Character? FindMarketReliefWitness(City city, int benefactor, int escort = -1)
+    {
         foreach (Character person in _people)
         {
-            if (person.Region != city.Region || person.TravelTo >= 0 || IsHero(person.Id) || !MayTravel(person)
-                || IsAsleep(person) || SoulOf(person.Id) is not { } soul)
+            if (person.Region == city.Region && person.TravelTo < 0 && person.Id != benefactor && person.Id != escort
+                && !IsHero(person.Id) && MayTravel(person) && !IsAsleep(person) && SoulOf(person.Id) is not null)
             {
-                continue;
+                return person;
             }
-
-            soul.Remember(new Memory(Day, MemoryKind.WitnessedMarketRelief, donor.Id, city.Region, coverage));
-            return person.Id;
         }
 
-        return -1;
+        return null;
+    }
+
+    private int RecognizeReliefArrival(City city, Passer passer, int escort, int coverage)
+    {
+        int sponsor = passer.ReliefSponsor;
+        if (sponsor < 0 && escort < 0)
+        {
+            return 0;
+        }
+
+        int witness = FindMarketReliefWitness(city, sponsor, escort)?.Id ?? -1;
+        Soul? soul = SoulOf(witness);
+        int favor = 0;
+        if (sponsor >= 0)
+        {
+            soul?.Remember(new Memory(Day, MemoryKind.WitnessedSponsoredRelief, sponsor, city.Region, coverage));
+            if (CharacterById(sponsor) is { IsAlive: true })
+            {
+                if (sponsor != escort)
+                {
+                    int before = GratitudeOf(sponsor, city.Region);
+                    favor = Math.Min(MaxGratitude - before, Math.Min(3, passer.Units));
+                    if (favor > 0)
+                    {
+                        SetGratitude(new Gratitude(sponsor, city.Region, before + favor, Day));
+                    }
+                }
+
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.SponsoredReliefRecognized, city.Region,
+                    -1, -1, -1, sponsor, witness, Amount: favor));
+            }
+        }
+
+        if (escort >= 0 && escort != sponsor)
+        {
+            soul?.Remember(new Memory(Day, MemoryKind.WitnessedEscortedRelief, escort, city.Region, coverage));
+        }
+
+        return favor;
+    }
+
+    public Memory? RecentMarketReliefWitness(int person, int region, int? benefactor = null)
+    {
+        const int WagonRecognitionDays = 30;
+        if (SoulOf(person) is not { } soul)
+        {
+            return null;
+        }
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            int age = Day - memory.Day;
+            if (age > WagonRecognitionDays)
+            {
+                break;
+            }
+
+            if (memory.Region == region && (!benefactor.HasValue || benefactor.Value == memory.Other)
+                && (memory.Kind is MemoryKind.WitnessedSponsoredRelief or MemoryKind.WitnessedEscortedRelief
+                    || (memory.Kind == MemoryKind.WitnessedMarketRelief && age <= RoadReportRecentDays)))
+            {
+                return memory;
+            }
+        }
+
+        return null;
     }
 }

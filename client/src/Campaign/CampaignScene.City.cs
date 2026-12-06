@@ -42,17 +42,10 @@ public partial class CampaignScene
                 : string.Empty;
         }
 
-        if (run.Explorer is { } explorer)
+        if (run.Explorer?.LatestMarketReport(region) is { } entry)
         {
-            for (int i = explorer.Journal.Count - 1; i >= 0; i--)
-            {
-                JournalEntry entry = explorer.Journal[i];
-                if (entry.Region == region && entry.Kind == JournalKind.MarketShortageReport)
-                {
-                    return _mapMarketBrief = Loc.F("들은 소식, {0} 장터 식량 재고 {1}%",
-                        run.DayOf(entry.Day * CampaignWorld.TicksPerDay), entry.Value);
-                }
-            }
+            return _mapMarketBrief = Loc.F("들은 소식, {0} 장터 식량 재고 {1}%",
+                run.DayOf(entry.Day * CampaignWorld.TicksPerDay), entry.Value);
         }
 
         return _mapMarketBrief = string.Empty;

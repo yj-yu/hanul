@@ -1,0 +1,15 @@
+{
+  "id": "core:action/take_homecoming_provisions",
+  "category": "talk",
+  "names": {
+    "ko": "길양식 받기",
+    "en": "Accept provisions"
+  },
+  "text": {
+    "ko": "{other}가 귀향을 도와준 보답으로 다음 길에 먹을 것을 챙겨 준다.",
+    "en": "Take provisions from {other} for helping them get home."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "take_homecoming_provisions"
+}

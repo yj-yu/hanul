@@ -148,26 +148,9 @@ public sealed partial class TownView
 
     private Memory? RecentMarketAidWitness(int person)
     {
-        CampaignWorld world = _run!.World;
-        if (world.SoulOf(person) is not { } soul)
-        {
-            return null;
-        }
-
-        for (int i = soul.Memories.Count - 1; i >= 0; i--)
-        {
-            Memory memory = soul.Memories[i];
-            if (world.Day - memory.Day > CampaignWorld.RoadReportRecentDays)
-            {
-                break;
-            }
-
-            if (memory.Kind == MemoryKind.WitnessedMarketRelief && memory.Region == _region)
-            {
-                return memory;
-            }
-        }
-        return null;
+        CampaignRun run = _run!;
+        return run.World.RecentMarketReliefWitness(person, _region, run.HeroId)
+            ?? run.World.RecentMarketReliefWitness(person, _region);
     }
 
     private bool AddMarketReliefWitness(Npc npc)
@@ -177,9 +160,7 @@ public sealed partial class TownView
             return false;
         }
 
-        _chatLines.Add(memory.Other == _run!.HeroId
-            ? Loc.T("그때 보태 주신 식량 덕에 장터가 한숨 돌렸어요.")
-            : Loc.T("길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요."));
+        _chatLines.Add(SoulText.MarketReliefGreeting(memory, _run!.HeroId));
         return true;
     }
 

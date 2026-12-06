@@ -1000,14 +1000,14 @@ public sealed partial class CampaignRun
     }
 
     /// <summary>A lone hero rides to a neighbouring region, or turns back when it is the one they stand in.</summary>
-    public void Travel(int region, bool cliffPath = false, bool abandonTraining = false)
+    public void Travel(int region, bool cliffPath = false, bool abandonTraining = false, ReliefEscortDeparture? reliefEscort = null)
     {
         if (HeroMode)
         {
             _simulation.Submit(new TravelCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
-                Region = region, CliffPath = cliffPath, AbandonTraining = abandonTraining,
+                Region = region, CliffPath = cliffPath, AbandonTraining = abandonTraining, ReliefEscort = reliefEscort,
             });
         }
     }
@@ -1616,9 +1616,11 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
-            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.MarketHomewardDelayed or CampaignEventKind.MarketHomewardArrived or CampaignEventKind.MarketWelcomeAccepted => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
-            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.MarketCargoPosted => true,
+            CampaignEventKind.MarketCargoPosted => !HeroMode || e.ReliefCargo is null || e.CharacterA != HeroId,
+            CampaignEventKind.InnGuestWelcomed or CampaignEventKind.InnPartyLodged or CampaignEventKind.SponsoredReliefRecognized => true,
             CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,

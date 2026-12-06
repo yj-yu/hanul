@@ -60,6 +60,8 @@
         "gamble",
         "hire_companion",
         "show_market_home_road",
+        "take_homecoming_provisions",
+        "accept_homecoming_good_word",
         "swear_kinship",
         "name_successor",
         "drill",
