@@ -180,6 +180,9 @@ public enum MemoryKind : byte
 
     /// <summary>A court heard from its official Value about the court of the other ruler.</summary>
     CourtReferral,
+
+    /// <summary>Other's court heard of the traveler's aid between towns. Value is the local witness.</summary>
+    TownReferral,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

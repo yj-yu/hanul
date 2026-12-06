@@ -7,6 +7,8 @@ public sealed partial class CampaignWorld
     private const int PersonalFavorDays = 90;
     private const int CourtReferralDays = 60;
     private const int CourtReferralTrust = 20;
+    private const int TownReferralTrust = 12;
+    private const int TownReferralRestDays = 12;
 
     private bool TryReturnPersonalFavor(Character person, int region)
     {
@@ -51,7 +53,10 @@ public sealed partial class CampaignWorld
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.PersonalFavorRepaid, region, -1, -1, -1,
                 person.Id, helper.Id, Amount: silver));
-            ReportReunionToCourts(person, helper, region, Day);
+            if (!ReportReunionToCourts(person, helper, region, Day))
+            {
+                ReportCrossBorderFavor(person, helper, memory.Region, region);
+            }
             return true;
         }
 
@@ -105,34 +110,62 @@ public sealed partial class CampaignWorld
         return day >= Day - PersonalFavorDays ? day : int.MinValue;
     }
 
-    private void ReportReunionToCourts(Character a, Character b, int region, int favorDay)
+    private bool ReportReunionToCourts(Character a, Character b, int region, int favorDay) =>
+        a.Rank >= 1 && b.Rank >= 1
+        && RecordReferral(a, b, a.Faction, b.Faction, region, favorDay, MemoryKind.CourtReferral);
+
+    private void ReportCrossBorderFavor(Character payer, Character helper, int origin, int destination)
     {
-        int from = a.Faction;
-        int to = b.Faction;
-        if (from < 0 || to < 0 || from == to || StanceOf(from, to) != Stance.Peace
-            || a.Rank < 1 || b.Rank < 1 || OpinionOf(from, to) < 0 || OpinionOf(to, from) < 0
-            || !Neighbours(from, to) && !SharedEnemy(from, to)
-            || RulerOf(from) is not { IsAlive: true } first || RulerOf(to) is not { IsAlive: true } second
-            || SoulOf(first.Id) is not { } firstSoul || SoulOf(second.Id) is not { } secondSoul
-            || firstSoul.LastWith(second.Id, MemoryKind.CourtReferral) >= favorDay
-            || secondSoul.LastWith(first.Id, MemoryKind.CourtReferral) >= favorDay)
+        if (origin == destination || CityAt(origin) is null || CityAt(destination) is null)
         {
             return;
         }
 
-        firstSoul.Remember(new Memory(Day, MemoryKind.CourtReferral, second.Id, region, a.Id));
-        secondSoul.Remember(new Memory(Day, MemoryKind.CourtReferral, first.Id, region, b.Id));
+        int from = _regions[origin].Owner;
+        int to = _regions[destination].Owner;
+        if (RecordReferral(helper, payer, from, to, destination, Day - TownReferralRestDays, MemoryKind.TownReferral))
+        {
+            ChangeOpinion(from, to, 2);
+            ChangeOpinion(to, from, 2);
+        }
+    }
+
+    private bool RecordReferral(Character a, Character b, int from, int to, int region, int after, MemoryKind kind)
+    {
+        if (from < 0 || to < 0 || from == to || StanceOf(from, to) != Stance.Peace
+            || OpinionOf(from, to) < 0 || OpinionOf(to, from) < 0
+            || !Neighbours(from, to) && !SharedEnemy(from, to)
+            || RulerOf(from) is not { IsAlive: true } first || RulerOf(to) is not { IsAlive: true } second
+            || SoulOf(first.Id) is not { } firstSoul || SoulOf(second.Id) is not { } secondSoul
+            || firstSoul.LastWith(second.Id, kind) >= after || secondSoul.LastWith(first.Id, kind) >= after)
+        {
+            return false;
+        }
+
+        firstSoul.Remember(new Memory(Day, kind, second.Id, region, a.Id));
+        secondSoul.Remember(new Memory(Day, kind, first.Id, region, b.Id));
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtReferral, region, -1, -1, from,
-            a.Id, b.Id, Value: to));
+            a.Id, b.Id, Value: to, Amount: kind == MemoryKind.TownReferral ? 1 : 0));
+        return true;
     }
 
     internal int CourtReferralBonus(int from, int to)
     {
-        return RulerOf(from) is { } first && RulerOf(to) is { } second
-            && HasServingWitness(first, second) && HasServingWitness(second, first) ? CourtReferralTrust : 0;
+        if (RulerOf(from) is not { } first || RulerOf(to) is not { } second)
+        {
+            return 0;
+        }
+
+        if (HasWitness(first, second, MemoryKind.CourtReferral) && HasWitness(second, first, MemoryKind.CourtReferral))
+        {
+            return CourtReferralTrust;
+        }
+
+        return HasWitness(first, second, MemoryKind.TownReferral) && HasWitness(second, first, MemoryKind.TownReferral)
+            ? TownReferralTrust : 0;
     }
 
-    private bool HasServingWitness(Character lord, Character other)
+    private bool HasWitness(Character lord, Character other, MemoryKind kind)
     {
         if (SoulOf(lord.Id) is not { } soul)
         {
@@ -147,10 +180,10 @@ public sealed partial class CampaignWorld
                 break;
             }
 
-            if (memory.Kind == MemoryKind.CourtReferral && memory.Other == other.Id)
+            if (memory.Kind == kind && memory.Other == other.Id && CharacterById(memory.Value) is { IsAlive: true, HeldBy: < 0 } witness)
             {
-                return CharacterById(memory.Value) is { IsAlive: true, HeldBy: < 0 } witness
-                    && witness.Faction == lord.Faction;
+                return kind == MemoryKind.CourtReferral ? witness.Faction == lord.Faction
+                    : witness.Faction < 0 || !AtWar(witness.Faction, lord.Faction);
             }
         }
 

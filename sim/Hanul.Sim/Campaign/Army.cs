@@ -1383,7 +1383,7 @@ public enum CampaignEventKind
     /// <summary>CharacterA returned an earlier favor to CharacterB, with Amount silver or time when Amount is zero.</summary>
     PersonalFavorRepaid,
 
-    /// <summary>CharacterA and CharacterB vouch to their courts Faction and Value after an act of mutual help.</summary>
+    /// <summary>CharacterA and CharacterB vouch to courts Faction and Value after mutual help. Amount 1 marks a report from towns.</summary>
     CourtReferral,
 }
 

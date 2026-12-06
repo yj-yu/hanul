@@ -302,6 +302,7 @@ public static class SoulText
             MemoryKind.PersonalFavorReturned => memory.Value > 0
                 ? Loc.F("{0}에서 {1} 내 은혜를 은 {2}냥으로 갚았다", where, PeopleText.Subject(other), memory.Value)
                 : Loc.F("{0}에서 {1} 나를 위해 시간을 내 주었다", where, PeopleText.Subject(other)),
+            MemoryKind.TownReferral => Loc.F("{0}에서 {1} 고을 사이에 오간 도움을 보고했다", where, PeopleText.Subject(run.PersonName(memory.Value))),
             MemoryKind.CourtReferral => Loc.F("{0}에서 {1} 상대 조정과 쌓은 신뢰를 보고했다", where, PeopleText.Subject(run.PersonName(memory.Value))),
             MemoryKind.SharedMarketShift => Loc.F("{0}에서 {1} 함께 짐을 날라 은 {2}냥을 벌었다", where, PeopleText.With(other), memory.Value),
             _ => string.Empty,

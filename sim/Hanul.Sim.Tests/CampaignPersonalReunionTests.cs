@@ -175,6 +175,55 @@ public sealed class CampaignPersonalReunionTests
         static DiplomaticOffer TestOffer() => new(-1, 0, 1, DiplomaticAction.ProposeAlliance, 0, -1, 0, 19);
     }
 
+    [Fact]
+    public void MutualHelpAcrossABorderRaisesGoodwillBetweenBothTownsCourts()
+    {
+        CampaignWorld world = CampaignWorld.Create(PeacefulBorder());
+        var (origin, destination) = Enumerable.Range(0, world.RegionCount)
+            .Where(r => world.Regions[r].Owner == 0 && world.CityAt(r) is not null)
+            .SelectMany(r => world.LinksOf(r).Where(n => world.Regions[n].Owner == 1 && world.CityAt(n) is not null)
+                .Select(n => (r, n))).First();
+        SetCourtOpinion(world, 0, 1, 40);
+        SetCourtOpinion(world, 1, 0, 40);
+        Character[] travelers = world.People.Where(world.MayTravel).Take(2).ToArray();
+        var (payer, helper) = (travelers[0], travelers[1]);
+        foreach (Character traveler in travelers)
+        {
+            traveler.Region = origin;
+            traveler.Relations.Clear();
+        }
+        payer.Silver = 12;
+        helper.Silver = 60;
+        payer.ChangeRelation(helper.Id, 90);
+        helper.ChangeRelation(payer.Id, 90);
+
+        int day = (4 - origin % 4) % 4;
+        Clock(world, day, 0);
+        world.TryPersonalSupport(origin, [payer.Id, helper.Id]);
+        Assert.Contains(world.SoulOf(payer.Id)!.Memories, m => m.Kind == MemoryKind.PersonalSupportReceived && m.Region == origin);
+        Assert.Equal(0, world.CourtReferralBonus(0, 1));
+        Assert.Equal(40, world.OpinionOf(0, 1));
+
+        foreach (Character traveler in travelers)
+        {
+            traveler.TravelTo = destination;
+            traveler.ArriveTick = world.Tick + world.TravelTicks(origin, destination);
+        }
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, payer.ArriveTick);
+        world.Advance([]);
+        Assert.All(travelers, p => Assert.Equal(destination, p.Region));
+        int reunion = world.Day + 8;
+        reunion += (4 - (reunion + destination) % 4) % 4;
+        Clock(world, reunion, 0);
+        world.TryPersonalSupport(destination, [payer.Id, helper.Id]);
+
+        Assert.Equal(42, world.OpinionOf(0, 1));
+        Assert.Equal(42, world.OpinionOf(1, 0));
+        Assert.True(world.CourtReferralBonus(0, 1) > 0);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.CourtReferral && e.Amount == 1 && e.Region == destination);
+        Assert.False(world.Allied(0, 1));
+    }
+
     private static Character Official(CampaignWorld world, int faction, int region)
     {
         Character official = world.People.First(p => p.Faction == faction && p.Post == CharacterPost.Courtier && p.Army < 0);

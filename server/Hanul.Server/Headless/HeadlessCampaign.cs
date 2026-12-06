@@ -504,7 +504,9 @@ public static class HeadlessCampaign
             CampaignEventKind.PersonalFavorRepaid => e.Amount > 0
                 ? $"{PersonName(world, e.CharacterA)} returns a favor to {PersonName(world, e.CharacterB)} with {e.Amount} silver at {where}"
                 : $"{PersonName(world, e.CharacterA)} returns a favor to {PersonName(world, e.CharacterB)} by spending time together at {where}",
-            CampaignEventKind.CourtReferral => $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} vouch for each other at {where}",
+            CampaignEventKind.CourtReferral => e.Amount == 1
+                ? $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} tell both courts of their cross-border help at {where}"
+                : $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} vouch for each other at {where}",
             CampaignEventKind.Duelled => $"{PersonName(world, e.CharacterA)} beats {PersonName(world, e.CharacterB)} in a duel at {where}{(e.Value == 1 ? ", leaving a scar" : string.Empty)}",
             CampaignEventKind.WandererAppeared => $"a newcomer, {PersonName(world, e.CharacterA)}, comes down onto the roads at {where}",
             CampaignEventKind.OfficerJoined => $"{PersonName(world, e.CharacterA)} {(e.Value == 1 ? "is called to" : "volunteers to")} ride beside {PersonName(world, e.CharacterB)} as an officer at {where}",

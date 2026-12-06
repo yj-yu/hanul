@@ -3819,6 +3819,8 @@ D 가능한 만큼 보태기,D Give as much as needed
 {0}에서 {1} 내 은혜를 은 {2}냥으로 갚았다,"At {0}, {1} returned my favor with {2} silver."
 {0}에서 {1} 나를 위해 시간을 내 주었다,"At {0}, {1} made time for me in return for an earlier kindness."
 {0}에서 {1} 상대 조정과 쌓은 신뢰를 보고했다,"At {0}, {1} reported the trust they had built with the other court."
+{0} {1}에서 {2} {3}의 도움을 두 고을 조정에 전했다,"{0} At {1}, {2} told both courts how {3} had helped."
+{0}에서 {1} 고을 사이에 오간 도움을 보고했다,"At {0}, {1} reported the help that passed between the two towns."
 {0}에서 {1}의 이야기를 들어 주었다,"At {0}, I sat and listened to {1}."
 고을 금고가 두 사람에게 각각 {0}냥을 지급한다.,The town pays each worker {0} silver.
 공동 근무 시작,Start shared shift
