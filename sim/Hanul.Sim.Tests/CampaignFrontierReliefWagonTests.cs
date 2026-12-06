@@ -72,6 +72,88 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Equal(Hash(world), Hash(restored));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HeardShortageEnablesPeacetimeReliefAndTheRecoveryLoadUsesCurrentStocks(bool stale)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        world.SetStance(0, 1, Stance.Peace);
+        Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B));
+        Assert.True(world.RouteOpen(route));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Region = route.B }]);
+        Assert.Equal(route.B, hero.TravelTo);
+        int way = world.WayBetween(route.A, route.B);
+        int warning = world.LinksOf(route.B).Select(region => world.WayBetween(route.B, region)).First(link => link >= 0 && link != way);
+        world.Ways[warning].Camp = 1;
+        int peddler = Enumerable.Range(0, world.PasserList.Count).Single(index => world.PasserList[index].Role == "peddler");
+        var witness = new Passer(80_002, peddler, way, route.B, route.A)
+        {
+            Start = world.Tick,
+            Arrive = world.Tick + CampaignWorld.TicksPerHour * 12,
+        };
+        Assert.IsAssignableFrom<IList<Passer>>(world.Passers).Add(witness);
+        Assert.Null(world.PasserObstacle(hero, witness.Id, PasserAct.News));
+        world.Advance([new MeetPasserCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Passer = witness.Id, Act = PasserAct.News }]);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.PasserNews && item.Value == warning
+            && item.Amount == (int)PasserNewsKind.Bandits);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.PasserNews && item.Value == route.B
+            && item.Amount == (int)PasserNewsKind.MarketShortage);
+        JournalEntry report = Assert.Single(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.MarketShortageReport);
+        Assert.Equal(0, report.Value);
+
+        // Put the rider back in town after hearing the roadside witness.
+        hero.TravelTo = hero.ArriveTick = -1;
+        typeof(CampaignWorld).GetMethod("ForgetAbandonedRoadLegs", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(world, null);
+        int day = report.Day + CampaignWorld.FoodReportFreshDays;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, day * CampaignWorld.TicksPerDay);
+        Assert.True(world.HasFreshFoodReport(hero, route.B));
+        var save = new SimWriter();
+        world.Save(save);
+        world = CampaignWorld.Create(setup);
+        world.Load(new SimReader(save.WrittenMemory));
+        hero = world.CharacterById(hero.Id)!;
+
+        var maximum = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B));
+        Assert.Equal(8, world.FrontierReliefRecoveryLoad(maximum));
+        var quote = Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B, 8));
+        Assert.Equal(80, world.FrontierReliefCoverage(quote));
+        if (stale)
+        {
+            typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, (day + 1) * CampaignWorld.TicksPerDay);
+            Assert.False(world.HasFreshFoodReport(hero, route.B));
+            Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B));
+        }
+
+        int purse = hero.Silver;
+        Send(world, hero, quote);
+        if (stale)
+        {
+            Assert.Equal(purse, hero.Silver);
+            Assert.DoesNotContain(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+            return;
+        }
+
+        Assert.Equal(purse - quote.Silver, hero.Silver);
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        Character resident = world.People.First(person => person.Id != hero.Id && person.Post == CharacterPost.Drifter
+            && world.MayTravel(person) && world.SoulOf(person.Id) is not null);
+        resident.Region = route.A;
+        resident.TravelTo = -1;
+        world.SoulOf(resident.Id)!.Remember(new Memory(world.Day, MemoryKind.DisplacedByMarketHunger, -1, route.B, route.A));
+        var migration = typeof(CampaignWorld).GetMethod("MarketMigrationDaily", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        migration.Invoke(world, null);
+        Assert.Equal(-1, resident.TravelTo);
+        wagon.Arrive = world.Tick;
+        Arrive(world);
+        Assert.Equal(8_000, world.CityAt(route.B)!.Stock[rice]);
+        Assert.True(world.MarketFoodAt(route.B).HasRoomToFeedReturnees);
+        migration.Invoke(world, null);
+        Assert.Equal(route.B, resident.TravelTo);
+        Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B));
+    }
+
     [Fact]
     public void AStaleQuoteCannotSendTheWagonAndANewSiegeSendsItsActualCargoBack()
     {

@@ -2239,6 +2239,7 @@ public partial class CampaignScene : Node2D
         _explorePanel.JournalMapRequested += OpenRoadMap;
         _explorePanel.PlanJournalRoute = region => _run is { } run && _peoplePanel?.OpenRoadDestination(run, region) == true;
         _explorePanel.JournalMarketRequested += OpenReportedMarket;
+        _explorePanel.JournalReliefRequested += OpenReportedReliefWagon;
         _explorePanel.JournalStoryRequested += OpenChronicleBeat;
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();

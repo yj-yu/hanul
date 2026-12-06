@@ -28,7 +28,7 @@ public partial class CampaignScene
     {
         WorldClock clock = _run!.Time;
         clock.HoldWhile(ClockHold.Event, _eventWindow is { Visible: true });
-        clock.HoldWhile(ClockHold.Encounter, _encounterCard is { Visible: true }
+        clock.HoldWhile(ClockHold.Encounter, _encounterCard is { Visible: true } || _reliefWagonCard is { IsOpen: true }
             || _fieldView is { ShoreDepartureOpen: true } or { RoadCampOpen: true });
         clock.HoldWhile(ClockHold.Story, StoryShowing());
         clock.HoldWhile(ClockHold.HeroScreen, _heroScreen is { Visible: true });

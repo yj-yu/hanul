@@ -4,7 +4,7 @@ using Hanul.Sim.Core;
 
 namespace Hanul.Sim.Campaign;
 
-/// <summary>One private food shipment for a neighbouring market across a wartime border.</summary>
+/// <summary>One private food shipment for a neighbouring market in shortage.</summary>
 public readonly record struct FrontierReliefWagonQuote(int Way, int From, int To, int SourceOwner, int TargetOwner,
     int Commodity, int Units, int Silver, int TravelTicks);
 
@@ -17,7 +17,13 @@ public sealed partial class CampaignWorld
 {
     private static readonly ContentId ReliefWagonKind = ContentId.Parse("core:passer/zz_relief_wagon");
     private const int ReliefWagonFare = 4;
+    public const int FoodReportFreshDays = 4;
     private int _reliefWagonKind = -1;
+
+    /// <summary>Outside war, a local provider can act on recently heard news of a shortage.</summary>
+    public bool HasFreshFoodReport(Character hero, int town) => ExplorerOf(hero.Id) is { } explorer
+        && explorer.Journal.Any(entry => entry.Kind == JournalKind.MarketShortageReport && entry.Region == town
+            && Day - entry.Day is >= 0 and <= FoodReportFreshDays);
 
     /// <summary>Quotes the maximum or requested quantity of the most needed food the source can spare.</summary>
     public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to, int? quantity = null)
@@ -36,7 +42,8 @@ public sealed partial class CampaignWorld
         int targetOwner = _regions[to].Owner;
         int service = ServiceOf(hero);
         int way = WayBetween(from, to);
-        if (way < 0 || WildOf(_ways[way]).Sea || sourceOwner < 0 || targetOwner < 0 || !AtWar(sourceOwner, targetOwner)
+        if (way < 0 || WildOf(_ways[way]).Sea || sourceOwner < 0 || targetOwner < 0
+            || (!AtWar(sourceOwner, targetOwner) && !HasFreshFoodReport(hero, to))
             || !CanSponsorFrontierRelief(service, sourceOwner, targetOwner)
             || _passers.Any(passer => passer.Way == way && passer.Kind == _reliefWagonKind)
             || !MarketFoodAt(to).InCrisis || MarketFoodAt(from).InCrisis)
@@ -83,11 +90,27 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Food coverage if this shipment were added to the destination's current stock.</summary>
-    public int FrontierReliefCoverage(FrontierReliefWagonQuote offer)
+    public int FrontierReliefCoverage(FrontierReliefWagonQuote offer) => FoodAfterRelief(offer).Coverage;
+
+    /// <summary>Smallest load that would put the market above its returnee threshold at today's stock.</summary>
+    public int? FrontierReliefRecoveryLoad(FrontierReliefWagonQuote maximum)
+    {
+        int capacity = _reliefWagonKind < 0 ? 0 : _passerDefs[_reliefWagonKind].Units;
+        int available = Math.Min(maximum.Units, capacity);
+        for (int units = 1; units <= available; units++)
+        {
+            if (FoodAfterRelief(maximum with { Units = units }).HasRoomToFeedReturnees)
+                return units;
+        }
+
+        return null;
+    }
+
+    private MarketFoodStatus FoodAfterRelief(FrontierReliefWagonQuote offer)
     {
         if (CityAt(offer.To) is not { } market)
         {
-            return 100;
+            return default;
         }
 
         MarketFoodStatus current = FoodStatus(market, blocked: 0);
@@ -95,12 +118,12 @@ public sealed partial class CampaignWorld
         if ((uint)commodity >= (uint)_commodityDefs.Length || offer.Units <= 0
             || _commodityDefs[commodity].Kind is not (CommodityKind.Staple or CommodityKind.Food))
         {
-            return current.Coverage;
+            return current;
         }
 
         long needed = Math.Max(0, market.Desired[commodity] - market.Stock[commodity]);
         long delivered = Math.Min(needed, offer.Units * 1000L);
-        return (current with { Stock = current.Stock + delivered }).Coverage;
+        return current with { Stock = current.Stock + delivered };
     }
 
     private bool CanSponsorFrontierRelief(int service, int sourceOwner, int targetOwner) =>
