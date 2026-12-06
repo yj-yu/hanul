@@ -104,7 +104,7 @@ public sealed partial class CampaignWorld
                     NoteMarketHomecoming(person, home);
                 }
                 else if (!returning[home] && CanWelcome(home, food[home])
-                    && MarketHomeHop(here, home, food, 2) is >= 0 and var next)
+                    && MarketHomeHop(here, home, food) is >= 0 and var next)
                 {
                     StartMarketJourney(person, next);
                     returning[home] = true;
@@ -165,27 +165,26 @@ public sealed partial class CampaignWorld
     private bool CanWelcome(int region, MarketFoodStatus food) =>
         _cities[region] is { Peril: 0 } && food.HasRoomToFeedReturnees;
 
-    // A refugee may return along an alternate land route even while some other roads are still closed.
-    private int MarketHomeHop(int here, int home, MarketFoodStatus[] food, int legs)
+    private int MarketHomeHop(int here, int home, MarketFoodStatus[]? food = null)
     {
-        if (legs == 0)
+        if (here == home)
         {
             return -1;
         }
-
-        if (Adjacent(here, home) && RefugePassageOpen(here, home))
+        if (MarketHomeEdgeOpen(here, home, Tick))
         {
             return home;
         }
 
         foreach (int next in LinksOf(here))
         {
-            if (_cities[next] is null || !RefugePassageOpen(here, next))
+            if (next == home || _cities[next] is not { Peril: < 2 } stop || !MarketHomeEdgeOpen(here, next, Tick))
             {
                 continue;
             }
 
-            if (!food[next].InCrisis && MarketHomeHop(next, home, food, legs - 1) >= 0)
+            int arrival = Tick + TravelTicks(here, next);
+            if (!(food?[next] ?? MarketFoodAt(stop.Region)).InCrisis && MarketHomeEdgeOpen(next, home, arrival))
             {
                 return next;
             }
@@ -193,6 +192,11 @@ public sealed partial class CampaignWorld
 
         return -1;
     }
+
+    private bool MarketHomeEdgeOpen(int from, int to, int departure) =>
+        Adjacent(from, to) && RefugePassageOpen(from, to)
+        && (SeasonalCrossingSeason(from, to) is null
+            || CanCompleteSeasonalCrossing(from, to, departure, TravelTicksAt(from, to, departure)));
 
     private bool RefugePassageOpen(int from, int to)
     {
@@ -206,6 +210,32 @@ public sealed partial class CampaignWorld
         person.ArriveTick = Tick + TravelTicks(person.Region, next);
     }
 
+    private bool HoldMarketReturn(Character person, int from, int home)
+    {
+        if (person.Post != CharacterPost.Drifter || IsHero(person.Id) || SoulOf(person.Id) is not { } soul
+            || MarketExileOf(soul) is not { } exile || exile.Region != home || InnStaysOrReturns(soul)
+            || CityAt(home) is not { } market)
+        {
+            return false;
+        }
+
+        bool roadOpen = RefugePassageOpen(from, home);
+        if (roadOpen && CanWelcome(home, FoodStatus(market, 0)))
+        {
+            return false;
+        }
+
+        person.TravelTo = -1;
+        person.ArriveTick = -1;
+        int guide = MarketHomeGuide(soul, exile);
+        if (guide >= 0)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketHomewardDelayed, from, -1, -1, -1,
+                guide, person.Id, Value: home, Amount: roadOpen ? 0 : 1));
+        }
+        return true;
+    }
+
     private void NoteMarketHomecoming(Character person, int region)
     {
         if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { } exile && region == exile.Region
@@ -215,6 +245,8 @@ public sealed partial class CampaignWorld
             if (guide >= 0)
             {
                 person.ChangeRelation(guide, 3);
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketHomewardArrived, region, -1, -1, -1,
+                    guide, person.Id));
             }
             var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, guide, region, 0);
             soul.Remember(memory);

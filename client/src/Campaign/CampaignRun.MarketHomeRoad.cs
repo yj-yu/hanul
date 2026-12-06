@@ -24,8 +24,14 @@ public sealed partial class CampaignRun
         }
 
         bool started = World.SoulOf(road.Person)?.LastWith(hero.Id, MemoryKind.ShownMarketHomeRoad) == toldOn;
-        return started
-            ? new(Loc.F("{0}, {1}(으)로 돌아가는 길에 올랐다.", PersonName(road.Person), RegionName(road.Home)))
-            : new(Loc.T("더는 그 길로 돌아갈 수 없다."), Blocked: true);
+        if (!started)
+        {
+            return new(Loc.T("더는 그 길로 돌아갈 수 없다."), Blocked: true);
+        }
+
+        return road.Via >= 0
+            ? new(Loc.F("{0} 먼저 {1}에 들른 뒤 {2}에 돌아가기로 했다.",
+                PeopleText.Subject(PersonName(road.Person)), RegionName(road.Via), RegionName(road.Home)))
+            : new(Loc.F("{0}, {1}(으)로 돌아가는 길에 올랐다.", PersonName(road.Person), RegionName(road.Home)));
     }
 }

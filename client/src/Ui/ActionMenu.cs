@@ -1026,6 +1026,8 @@ public partial class ActionMenu : Control
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
             { RoadFood: { } gift } when _run is { } run =>
                 Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
+            { HomeRoad: { Via: >= 0 } road } when _run is { } run =>
+                Loc.F("{0} 경유, {1}행", run.RegionName(road.Via), run.RegionName(road.Home)),
             { HomeRoad: { } road } when _run is { } run => Loc.F("돌아갈 고을은 {0}", run.RegionName(road.Home)),
             _ => ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")),
         };

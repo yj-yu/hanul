@@ -5864,3 +5864,8 @@ X 수련 계획 취소,X cancel training plan
 추가 구호 살펴보기,Review follow-up relief
 {0}에 구호가 도착했다. 식량은 필요량의 {1}%. 돌아오는 주민을 먹이기엔 아직 부족하다.,"Relief reached {0}. Food reserves stood at {1}%, still too low to feed returning residents."
 {0}에 구호가 도착했다. 식량은 필요량의 {1}%. 돌아오는 주민을 먹일 만큼 모였다.,"Relief reached {0}. Food reserves stood at {1}%, enough to feed returning residents."
+{0} 먼저 {1}에 들른 뒤 {2}에 돌아가기로 했다.,{0} decided to go through {1} on the way home to {2}.
+"{0} 경유, {1}행",To {1} via {0}
+{0} {1} {2}행 길이 막혀 {3}에서 기다린다.,{0} {1} is waiting in {3} because the road to {2} is blocked.
+{0} {1} 고향 {2}의 사정이 다시 나빠져 {3}에 머문다.,{0} {1} is staying in {3} after conditions worsened back home in {2}.
+{0} 알려 준 길을 따라 {1} 무사히 {2}에 돌아갔다.,{0} {1} followed your directions and made it safely home to {2}.

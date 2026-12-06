@@ -377,6 +377,10 @@ public sealed partial class CampaignWorld
             {
                 int from = person.Region;
                 int to = person.TravelTo;
+                if (HoldMarketReturn(person, from, to))
+                {
+                    continue;
+                }
                 if (_roadDepartures.Count > 0)
                 {
                     RecordRoadArrival(person, to);
