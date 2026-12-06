@@ -125,6 +125,47 @@ public sealed partial class CampaignRun
         && CanReadArmySupplyLine(army) && IsWaitingAtArmyCamp(army)
             ? World.ForecastArmyRest(army, hours) : null;
 
+    internal SpoilsRationOffer? QuoteSpoilsRations(Army army) =>
+        AwaitingBattle is null && AutoResolvingBattle is null && _campWait is null
+        && Hero is { } hero && CanReadArmySupplyLine(army) && PendingArmyManeuver(army.Id) is null
+            ? World.SpoilsRationsOf(hero, army) : null;
+
+    internal string OrderSpoilsRations(SpoilsRationOffer offer)
+    {
+        string changed = Loc.T("전리품으로 군량을 살 조건이 달라졌습니다.");
+        if (World.ArmyById(offer.Army) is not { } army || QuoteSpoilsRations(army) != offer)
+            return changed;
+
+        _simulation.Submit(new BuySpoilsRationsCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer,
+        });
+
+        if (!Time.PlayerPaused)
+            return Loc.T("전리품으로 군량을 사도록 지시했습니다.");
+
+        bool bought = false;
+        void Observe(CampaignEvent e)
+        {
+            if (e.Kind == CampaignEventKind.ArmyRationsBoughtWithSpoils && e.ArmyA == offer.Army)
+                bought = true;
+        }
+
+        EventSeen += Observe;
+        try
+        {
+            if (!StepOnce())
+                return Loc.T("전리품으로 군량을 사도록 지시했습니다.");
+
+            return bought ? Loc.F("군량 {0:0.##}일분 구입, 남은 전리품 은 {1}",
+                offer.Rations.ToDouble(), offer.SpoilsBefore - offer.Silver) : changed;
+        }
+        finally
+        {
+            EventSeen -= Observe;
+        }
+    }
+
     internal bool WaitForArmyRest(int armyId, int hours)
     {
         if (World.ArmyById(armyId) is not { } army || QuoteArmyRest(army, hours) is not { } rest)

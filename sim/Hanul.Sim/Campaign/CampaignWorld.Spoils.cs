@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
 using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
@@ -8,6 +9,22 @@ namespace Hanul.Sim.Campaign;
 
 /// <summary>The spoils an army took in its last won battle, waiting to be shared out, and the day they were taken.</summary>
 public sealed record SpoilsPool(int Army, int Silver, int Day);
+
+/// <summary>The actual shares and capped army effects of a custom, based on the current pool and condition.</summary>
+public readonly record struct SpoilsShareQuote(SpoilsPool Pool, int Revel, int Kept, Fix64 MoraleBefore, Fix64 MoraleAfter,
+    Fix64 FatigueBefore, Fix64 FatigueAfter)
+{
+    public int SoldiersShare => Pool.Silver - Kept;
+}
+
+/// <summary>An offer to buy market grain from an army's unshared spoils.</summary>
+public readonly record struct SpoilsRationOffer(int Army, int Market, int Commodity, int Silver, int SpoilsBefore,
+    long Grain, Fix64 Rations);
+
+public sealed record BuySpoilsRationsCommand : SimCommand
+{
+    public required SpoilsRationOffer Offer { get; init; }
+}
 
 /// <summary>
 /// 승전 잔치와 전리품: an army led by a general that wins a battle takes spoils (more from a bigger beaten foe, capped);
@@ -99,6 +116,18 @@ public sealed partial class CampaignWorld
         return revel < 0 || revel >= RevelDefs.Count || !RevelsFor(army).Contains(revel) ? "custom" : null;
     }
 
+    public SpoilsShareQuote? QuoteSpoilsShare(Character hero, int revel) =>
+        ShareSpoilsObstacle(hero, revel) is null ? SpoilsShareFor(ArmyLedBy(hero.Id)!, revel) : null;
+
+    private SpoilsShareQuote SpoilsShareFor(Army army, int revel)
+    {
+        RevelDef custom = RevelDefs[revel];
+        SpoilsPool pool = SpoilsOf(army.Id)!;
+        return new SpoilsShareQuote(pool, revel, SpoilsKept(pool.Silver, revel), army.Morale,
+            Fix64.Clamp(army.Morale + Fix64.FromInt(custom.Morale), Fix64.Zero, Fix64.FromInt(MaxMorale)), army.Fatigue,
+            Fix64.Max(Fix64.Zero, army.Fatigue - Fix64.FromInt(custom.Fatigue)));
+    }
+
     /// <summary>A won battle fills the winner's pool of spoils (stale and dead pools are dropped first).</summary>
     internal void SpoilsAfterBattle(Army winner, Army loser, int region)
     {
@@ -132,30 +161,108 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsTaken, region, winner.Id, loser.Id, winner.Faction, winner.General, Amount: pool.Silver - held));
     }
 
+    /// <summary>Buy up to two days of rations at a safe market, leaving its ordinary grain demand untouched.</summary>
+    public SpoilsRationOffer? SpoilsRationsOf(Character hero, Army army) =>
+        IsHero(hero.Id) && army.Faction >= 0 ? SpoilsRationsFor(hero, army) : null;
+
+    private SpoilsRationOffer? SpoilsRationsFor(Character commander, Army army)
+    {
+        const int punPerSilverTimesGrainScale = 100_000;
+        if (!commander.IsAlive || commander.Post is CharacterPost.Prisoner or CharacterPost.Child
+            || army.General != commander.Id || army.Outlaw
+            || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Pursuing: < 0 }
+            || army.Food >= Fix64.Two || IsSea(army.Node) || _cityRules is null
+            || SpoilsOf(army.Id) is not { Silver: > 0 } pool)
+        {
+            return null;
+        }
+
+        int owner = _regions[army.Node].Owner;
+        City? market = owner >= 0 && !HostileToLand(army, owner) && CityAt(army.Node) is { Peril: < 2 } local
+            ? local : SupplyDepotAt(army, army.Node);
+        if (market is null || HostileArmyAt(market.Region, army) || MarketFoodAt(market.Region).InCrisis)
+            return null;
+
+        long dailyGrain = (long)army.Strength * SoldierGrain;
+        Fix64 room = Fix64.Two - army.Food;
+        long needed = (long)(((Int128)room.Raw * dailyGrain + Fix64.OneRaw - 1) / Fix64.OneRaw);
+        SpoilsRationOffer? best = null;
+        foreach (int commodity in _cityRules.KindMembers[(int)CommodityKind.Staple])
+        {
+            int price = PriceOf(market, commodity);
+            long affordable = (long)pool.Silver * punPerSilverTimesGrainScale / price;
+            long grain = Math.Min(Math.Min(needed, affordable), market.Stock[commodity] - market.Desired[commodity]);
+            if (grain <= 0)
+                continue;
+
+            Fix64 rations = Fix64.Min(room, Fix64.FromFraction(grain, dailyGrain));
+            if (rations < Fix64.FromFraction(1, 100))
+                continue;
+
+            int silver = (int)((grain * price + punPerSilverTimesGrainScale - 1) / punPerSilverTimesGrainScale);
+            if (best is not { } previous || grain > previous.Grain || (grain == previous.Grain && silver < previous.Silver))
+                best = new SpoilsRationOffer(army.Id, market.Region, commodity, silver, pool.Silver, grain, rations);
+        }
+
+        return best;
+    }
+
+    private void BuySpoilsRations(BuySpoilsRationsCommand command)
+    {
+        SpoilsRationOffer offer = command.Offer;
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || ArmyById(offer.Army) is not { } army
+            || SpoilsRationsOf(hero, army) != offer)
+        {
+            return;
+        }
+
+        ApplySpoilsRations(hero, army, offer);
+    }
+
+    private void ApplySpoilsRations(Character commander, Army army, SpoilsRationOffer offer)
+    {
+        int index = _spoils.FindIndex(pool => pool.Army == army.Id);
+        if (offer.Silver == offer.SpoilsBefore)
+            _spoils.RemoveAt(index);
+        else
+            _spoils[index] = _spoils[index] with { Silver = offer.SpoilsBefore - offer.Silver };
+
+        City market = CityAt(offer.Market)!;
+        market.Stock[offer.Commodity] -= offer.Grain;
+        market.Coffer += offer.Silver * 100L;
+        army.Food += offer.Rations;
+        _cityDirty = true;
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyRationsBoughtWithSpoils, offer.Market, army.Id, -1,
+            army.Faction, commander.Id, Amount: offer.Silver));
+    }
+
     private void ShareSpoilsCommanded(ShareSpoilsCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
-        if (hero is not null && ShareSpoilsObstacle(hero, command.Revel) is null)
+        if (hero is not null && QuoteSpoilsShare(hero, command.Revel) is { } current
+            && (command.Expected is null || command.Expected == current))
         {
-            ShareSpoils(hero, command.Revel);
+            ApplySpoilsShare(hero, current);
         }
     }
 
     /// <summary>The hero shares the army's spoils by the custom (call only when <see cref="ShareSpoilsObstacle"/> is null).</summary>
-    internal void ShareSpoils(Character hero, int revel)
+    internal void ShareSpoils(Character hero, int revel) => ApplySpoilsShare(hero, SpoilsShareFor(ArmyLedBy(hero.Id)!, revel));
+
+    private void ApplySpoilsShare(Character hero, SpoilsShareQuote quote)
     {
-        Army army = ArmyLedBy(hero.Id)!;
-        RevelDef def = RevelDefs[revel];
-        SpoilsPool pool = SpoilsOf(army.Id)!;
-        int kept = SpoilsKept(pool.Silver, revel);
-        hero.Silver += kept;
-        Fix64 before = army.Morale;
-        army.Morale = Fix64.Clamp(army.Morale + Fix64.FromInt(def.Morale), Fix64.Zero, Fix64.FromInt(MaxMorale));
-        army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - Fix64.FromInt(def.Fatigue));
-        AddStress(hero, def.Keep >= 50 ? 1 : -2);
-        _spoils.RemoveAll(s => s.Army == army.Id);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsShared, army.Node, army.Id, kept, army.Faction, hero.Id,
-            Value: revel, Amount: (army.Morale - before).FloorToInt()));
+        Army army = ArmyById(quote.Pool.Army)!;
+        hero.Silver += quote.Kept;
+        army.Morale = quote.MoraleAfter;
+        army.Fatigue = quote.FatigueAfter;
+        AddStress(hero, RevelDefs[quote.Revel].Keep >= 50 ? 1 : -2);
+        int place = RegionOf(army);
+        foreach (SpoilsReaction reaction in SpoilsReactions(quote))
+            SoulOf(reaction.Witness)!.Remember(new Memory(Day, reaction.Kind, hero.Id, place, reaction.Regard));
+
+        _spoils.Remove(quote.Pool);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsShared, place, army.Id, quote.Kept, army.Faction, hero.Id,
+            Value: quote.Revel, Amount: (quote.MoraleAfter - quote.MoraleBefore).FloorToInt()));
     }
 
     // ---------------------------------------------------------------- hash, save, load

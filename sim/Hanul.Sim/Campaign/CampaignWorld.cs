@@ -1891,6 +1891,14 @@ public sealed partial class CampaignWorld : SimWorld
             case CallVolunteersCommand volunteers:
                 CallVolunteersCommanded(volunteers);
                 break;
+            case SettleNpcSpoilsCommand settleSpoils:
+                SettleNpcSpoils(settleSpoils);
+                break;
+
+            case BuySpoilsRationsCommand buyRations:
+                BuySpoilsRations(buyRations);
+                break;
+
             case ShareSpoilsCommand share:
                 ShareSpoilsCommanded(share);
                 break;

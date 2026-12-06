@@ -139,7 +139,7 @@ public sealed partial class CampaignWorld
 
         FounderBlood(person);
         ChosenLooks(person, setup.Looks);
-        _people.Add(person);
+        AddPerson(person);
         House? house = FindHouse(culture.Id, person.FamilyName);
         if (house is null)
         {

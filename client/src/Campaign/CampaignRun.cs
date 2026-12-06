@@ -1176,11 +1176,46 @@ public sealed partial class CampaignRun
         }
     }
 
-    public void ShareSpoils(int revel)
+    internal bool CanShareArmySpoils(Army army) =>
+        AwaitingBattle is null && AutoResolvingBattle is null && _campWait is null
+        && Hero is { } hero && army.General == hero.Id && PendingArmyManeuver(army.Id) is null
+        && World.RevelsFor(army).Any(custom => World.ShareSpoilsObstacle(hero, custom) is null);
+
+    internal string OrderSpoilsShare(SpoilsShareQuote quote)
     {
-        if (HeroMode)
+        string changed = Loc.T("전리품을 나눌 조건이 달라졌습니다.");
+        if (Hero is not { } hero || World.ArmyById(quote.Pool.Army) is not { } army || !CanShareArmySpoils(army)
+            || World.QuoteSpoilsShare(hero, quote.Revel) != quote)
         {
-            _simulation.Submit(new ShareSpoilsCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Revel = revel });
+            return changed;
+        }
+
+        _simulation.Submit(new ShareSpoilsCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Revel = quote.Revel, Expected = quote,
+        });
+        string ordered = Loc.T("전리품을 나누라고 지시했습니다.");
+        if (!Time.PlayerPaused)
+            return ordered;
+
+        bool shared = false;
+        void Observe(CampaignEvent e)
+        {
+            if (e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id && e.Value == quote.Revel)
+                shared = true;
+        }
+
+        EventSeen += Observe;
+        try
+        {
+            if (!StepOnce())
+                return ordered;
+
+            return shared ? Loc.F("전리품 분배 완료. 장수 몫 은 {0}, 병사 몫 은 {1}", quote.Kept, quote.SoldiersShare) : changed;
+        }
+        finally
+        {
+            EventSeen -= Observe;
         }
     }
 
@@ -1629,6 +1664,8 @@ public sealed partial class CampaignRun
         {
             CampaignEventKind.SchemeStarted or CampaignEventKind.SchemeSucceeded or CampaignEventKind.SchemeFailed => e.CharacterA != me,
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
+            CampaignEventKind.ArmyRationsBoughtWithSpoils => !Near(e.CharacterA) && !HereOrOurs(e.Region)
+                && (HeroMode || e.Faction != ViewFaction),
             CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.MarketHomewardDelayed or CampaignEventKind.MarketHomewardArrived or CampaignEventKind.MarketWelcomeAccepted => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.BattleWoundBurden => World.ArmyById(e.ArmyA) is not { } army || !Commands(army),

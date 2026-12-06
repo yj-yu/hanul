@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -114,6 +115,315 @@ public sealed class CampaignSpoilsTests
         Assert.Equal(Hash(one.World), Hash(restored));
         Assert.Equal(one.World.Spoils, restored.Spoils);
         WorldInvariants.Check(one.World, one.World.Day);
+    }
+
+    [Fact]
+    public void ConfirmedShareMatchesThePreviewAndRejectsAChangedPool()
+    {
+        Simulation<CampaignWorld> simulation = Border(197);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        Army foe = Foe(world, army);
+        army.Morale = Fix64.FromInt(CampaignWorld.MaxMorale - 1);
+        army.Fatigue = Fix64.One;
+        world.SpoilsAfterBattle(army, foe, army.Node);
+        int custom = Custom(world, army, 0);
+        int before = general.Silver;
+
+        SpoilsShareQuote prior = Assert.IsType<SpoilsShareQuote>(world.QuoteSpoilsShare(general, custom));
+        world.SpoilsAfterBattle(army, foe, army.Node);
+        Share(prior, 1);
+        Assert.Equal(before, general.Silver);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+
+        SpoilsShareQuote current = Assert.IsType<SpoilsShareQuote>(world.QuoteSpoilsShare(general, custom));
+        Assert.True(current.Pool.Silver > prior.Pool.Silver);
+        Assert.Equal(current.Pool.Silver, current.Kept + current.SoldiersShare);
+        Assert.Equal(Fix64.FromInt(CampaignWorld.MaxMorale), current.MoraleAfter);
+        Assert.Equal(Fix64.Zero, current.FatigueAfter);
+        Share(current, 2);
+        Assert.Equal(before + current.Kept, general.Silver);
+        Assert.Equal(current.MoraleAfter, army.Morale);
+        Assert.Equal(current.FatigueAfter, army.Fatigue);
+        Assert.Null(world.SpoilsOf(army.Id));
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+
+        void Share(SpoilsShareQuote quote, int sequence)
+        {
+            simulation.Submit(new ShareSpoilsCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(general.Id), Sequence = sequence,
+                Revel = quote.Revel, Expected = quote,
+            });
+            simulation.Step();
+        }
+    }
+
+    [Theory]
+    [InlineData(198UL, 0, MemoryKind.SpoilsCaredForTroops, MemoryKind.SpoilsSpentTooFreely)]
+    [InlineData(199UL, 90, MemoryKind.SpoilsKeptTooMuch, MemoryKind.SpoilsKeptAuthority)]
+    public void OnlyComradesWhoFoughtJudgeTheShareAndRememberItAfterLoading(
+        ulong seed, int keep, MemoryKind compassionateReaction, MemoryKind ambitiousReaction)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        Character[] others = world.People.Where(person => person.IsAlive && person.Id != general.Id
+            && person.Faction == general.Faction && person.Post == CharacterPost.Courtier && person.Army < 0).Take(4).ToArray();
+        Assert.Equal(4, others.Length);
+        Character compassionate = others[0];
+        Character ambitious = others[1];
+        SetNature(compassionate, 100, fought: true);
+        SetNature(ambitious, -100, fought: true);
+        world.SoulOf(ambitious.Id)!.Officer = -1;
+        ambitious.Post = CharacterPost.Companion;
+        ambitious.Follows = general.Id;
+        SetNature(others[2], 100, fought: false);
+        SetNature(others[3], 100, fought: true);
+        world.SoulOf(others[3].Id)!.Officer = -1;
+
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+        int custom = Custom(world, army, keep);
+        SpoilsShareQuote quote = Assert.IsType<SpoilsShareQuote>(world.QuoteSpoilsShare(general, custom));
+        Dictionary<int, SpoilsReaction> previews = world.SpoilsReactions(quote).ToDictionary(reaction => reaction.Witness);
+        Assert.Equal(2, previews.Count);
+        Assert.Equal(compassionateReaction, previews[compassionate.Id].Kind);
+        Assert.Equal(ambitiousReaction, previews[ambitious.Id].Kind);
+        Assert.DoesNotContain(world.OpinionParts(compassionate, general), part => part.Reason == OpinionReason.Spoils);
+
+        world.ShareSpoils(general, custom);
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        foreach (Character witness in others)
+        {
+            Memory? memory = restored.RememberedSpoils(witness.Id, general.Id);
+            if (!previews.TryGetValue(witness.Id, out SpoilsReaction expected))
+            {
+                Assert.Null(memory);
+                continue;
+            }
+
+            Assert.Equal(new Memory(world.Day, expected.Kind, general.Id, army.Node, expected.Regard), memory);
+            Character savedWitness = restored.CharacterById(witness.Id)!;
+            Character savedGeneral = restored.CharacterById(general.Id)!;
+            Assert.Contains(new OpinionPart(OpinionReason.Spoils, expected.Regard), restored.OpinionParts(savedWitness, savedGeneral));
+            Assert.DoesNotContain(restored.OpinionParts(savedGeneral, savedWitness), part => part.Reason == OpinionReason.Spoils);
+        }
+
+        void SetNature(Character person, sbyte care, bool fought)
+        {
+            Soul soul = world.SoulOf(person.Id)!;
+            soul.Officer = army.Id;
+            soul.Tempered = true;
+            soul.Facets[(int)Facet.Compassion] = care;
+            soul.Facets[(int)Facet.Honor] = care;
+            soul.Facets[(int)Facet.Ambition] = (sbyte)-care;
+            if (fought)
+                soul.Remember(new Memory(world.Day, MemoryKind.FoughtBeside, general.Id, army.Node, 1));
+        }
+    }
+
+    [Theory]
+    [InlineData(195UL, false)]
+    [InlineData(196UL, true)]
+    public void RationsUseTheSpoilsAndOnlyTheMarketsSurplus(ulong seed, bool besideMarket)
+    {
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        if (besideMarket)
+        {
+            army.Node = world.LandRegions.First(region => world.LinksOf(region).Any(neighbor =>
+                world.Regions[neighbor].Owner == army.Faction && world.CityAt(neighbor) is { Peril: < 2 }));
+            if (world.CityAt(army.Node) is { } campMarket)
+                campMarket.Peril = 2;
+        }
+        else
+        {
+            army.Node = world.LandRegions.First(region => world.Regions[region].Owner == army.Faction
+                && world.CityAt(region) is { Peril: < 2 });
+        }
+        int camp = army.Node;
+        City market = (besideMarket ? world.SupplyDepotOf(army) : world.CityAt(camp))!;
+        army.State = ArmyState.Idle;
+        army.Food = Fix64.Zero;
+        int staple = Enumerable.Range(0, world.CommodityList.Count)
+            .First(index => world.CommodityList[index].Kind == CommodityKind.Staple);
+        foreach (int index in Enumerable.Range(0, world.CommodityList.Count)
+            .Where(index => world.CommodityList[index].Kind is CommodityKind.Staple or CommodityKind.Food))
+        {
+            market.Stock[index] = market.Desired[index];
+        }
+        world.SpoilsAfterBattle(army, Foe(world, army), camp);
+        int held = world.SpoilsOf(army.Id)!.Silver;
+        Assert.Null(world.SpoilsRationsOf(general, army));
+
+        const int surplus = 2000;
+        market.Stock[staple] += surplus;
+        SpoilsRationOffer offer = Assert.IsType<SpoilsRationOffer>(world.SpoilsRationsOf(general, army));
+        Assert.Equal(market.Region, offer.Market);
+        Assert.True(offer.Grain <= surplus && offer.Rations > Fix64.Zero && offer.Rations <= Fix64.Two);
+        Assert.InRange(offer.Silver, 1, held - 1);
+
+        int purse = general.Silver;
+        long coffer = market.Coffer;
+        long stock = market.Stock[staple];
+        int player = CampaignWorld.HeroPlayerId(general.Id);
+        for (int order = 1; order <= 2; order++)
+            simulation.Submit(new BuySpoilsRationsCommand { Tick = world.Tick, PlayerId = player, Sequence = order, Offer = offer });
+        simulation.Step();
+
+        Assert.Equal(offer.Rations, army.Food);
+        Assert.Equal(held - offer.Silver, world.SpoilsOf(army.Id)!.Silver);
+        Assert.Equal(purse, general.Silver);
+        Assert.Equal(coffer + offer.Silver * 100L, market.Coffer);
+        Assert.Equal(stock - offer.Grain, market.Stock[staple]);
+        Assert.True(market.Stock[staple] >= market.Desired[staple]);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.ArmyRationsBoughtWithSpoils && e.Amount == offer.Silver);
+
+        int custom = Custom(world, army, 90);
+        world.ShareSpoils(general, custom);
+        Assert.Equal(purse + world.SpoilsKept(held - offer.Silver, custom), general.Silver);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Theory]
+    [InlineData(200UL, 100, 99, 0, 90)]
+    [InlineData(201UL, -100, 99, 0, 0)]
+    [InlineData(202UL, 100, 24, 70, 0)]
+    public void NpcCourtChoosesByTemperamentAndTheArmiesCondition(
+        ulong seed, int ambition, int morale, int fatigue, int expectedKeep)
+    {
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        Army army = NpcCamp(world);
+        Character general = world.CharacterById(army.General)!;
+        Soul soul = world.SoulOf(general.Id)!;
+        soul.Tempered = true;
+        soul.Facets[(int)Facet.Ambition] = (sbyte)ambition;
+        soul.Facets[(int)Facet.Compassion] = (sbyte)-ambition;
+        soul.Facets[(int)Facet.Honor] = (sbyte)-ambition;
+        soul.Facets[(int)Facet.Temperance] = (sbyte)-ambition;
+        army.Food = Fix64.FromInt(3);
+        army.Morale = Fix64.FromInt(morale);
+        army.Fatigue = Fix64.FromInt(fatigue);
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+
+        var court = new CampaignAi(army.Faction, army.Faction);
+        Assert.DoesNotContain(CampaignAi.ForDelegated(army.Faction, army.Faction).Think(world),
+            e => e is SettleNpcSpoilsCommand order && order.ArmyId == army.Id);
+        RunNpcOrder(simulation, court, army);
+        CampaignEvent sharing = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+        Assert.Equal(expectedKeep, world.RevelDefs[sharing.Value].Keep);
+        Assert.Null(world.SpoilsOf(army.Id));
+    }
+
+    [Fact]
+    public void HungryNpcKeepsItsLootUntilItCanBuyRationsThenSharesTheRemainder()
+    {
+        Simulation<CampaignWorld> simulation = Border(203);
+        CampaignWorld world = simulation.World;
+        Army army = NpcCamp(world);
+        City market = world.CityAt(army.Node)!;
+        var court = new CampaignAi(army.Faction, army.Faction);
+        army.Food = Fix64.FromFraction(1, 10);
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+        int spoils = world.SpoilsOf(army.Id)!.Silver;
+        int staple = Enumerable.Range(0, world.CommodityList.Count)
+            .First(index => world.CommodityList[index].Kind == CommodityKind.Staple);
+        for (int i = 0; i < world.CommodityList.Count; i++)
+        {
+            if (world.CommodityList[i].Kind is CommodityKind.Staple or CommodityKind.Food)
+                market.Stock[i] = market.Desired[i];
+        }
+
+        Assert.DoesNotContain(court.Think(world), e => e is SettleNpcSpoilsCommand order && order.ArmyId == army.Id);
+        market.Stock[staple] += (long)army.Strength * CampaignWorld.SoldierGrain * 3;
+        RunNpcOrder(simulation, court, army);
+
+        CampaignEvent purchase = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.ArmyRationsBoughtWithSpoils);
+        Assert.Equal(market.Region, purchase.Region);
+        Assert.Equal(Fix64.Two, army.Food);
+        Assert.Equal(spoils - purchase.Amount, world.SpoilsOf(army.Id)!.Silver);
+        Assert.True(market.Stock[staple] >= market.Desired[staple]);
+
+        RunNpcOrder(simulation, CampaignAi.ForDelegated(army.Faction, army.Faction), army, delegated: true);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+        Assert.Null(world.SpoilsOf(army.Id));
+    }
+
+    [Fact]
+    public void ClaimedGeneralsKeepControlOfTheirOwnSpoils()
+    {
+        Simulation<CampaignWorld> simulation = Border(204);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        army.Food = Fix64.FromInt(3);
+        army.State = ArmyState.Idle;
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+        var court = new CampaignAi(army.Faction, army.Faction);
+        Assert.DoesNotContain(court.Think(world), e => e is SettleNpcSpoilsCommand order && order.ArmyId == army.Id);
+
+        simulation.Submit(new SettleNpcSpoilsCommand
+        {
+            Tick = world.Tick, PlayerId = army.Faction, Sequence = 1, ArmyId = army.Id,
+        });
+        simulation.Step();
+        Assert.NotNull(world.SpoilsOf(army.Id));
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+    }
+
+    [Fact]
+    public void IndependentNpcCaptainsAlsoSettleTheirSpoils()
+    {
+        Simulation<CampaignWorld> simulation = Border(205);
+        CampaignWorld world = simulation.World;
+        Army band = NpcCamp(world);
+        Character captain = world.CharacterById(band.General)!;
+        band.Faction = -1;
+        band.Food = Fix64.FromInt(3);
+        captain.Post = CharacterPost.Captain;
+        captain.Faction = -1;
+        captain.Army = band.Id;
+        world.SpoilsAfterBattle(band, Foe(world, band), band.Node);
+
+        int dawn = BandsAi.Hour * CampaignWorld.TicksPerHour;
+        while (world.Tick < dawn)
+            simulation.Step();
+
+        Assert.DoesNotContain(new BandsAi(captain.Id).Think(world),
+            e => e is SettleNpcSpoilsCommand order && order.ArmyId == band.Id);
+        SettleNpcSpoilsCommand settle = Assert.Single(new BandsAi().Think(world).OfType<SettleNpcSpoilsCommand>(),
+            order => order.ArmyId == band.Id);
+        simulation.Submit(settle);
+        simulation.Step();
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == band.Id);
+        Assert.Null(world.SpoilsOf(band.Id));
+    }
+
+    private static Army NpcCamp(CampaignWorld world)
+    {
+        Army army = world.Armies.First(item => item.IsAlive && item.Faction >= 0 && item.General >= 0 && !item.Militia
+            && world.CityAt(item.Node) is { Peril: < 2 } && world.Regions[item.Node].Owner == item.Faction);
+        army.State = ArmyState.Idle;
+        return army;
+    }
+
+    private static void RunNpcOrder(Simulation<CampaignWorld> simulation, CampaignAi court, Army army, bool delegated = false)
+    {
+        army.Delegated = delegated;
+        SettleNpcSpoilsCommand order = Assert.Single(court.Think(simulation.World).OfType<SettleNpcSpoilsCommand>(),
+            command => command.ArmyId == army.Id);
+        simulation.Submit(order);
+        simulation.Step();
     }
 
     private static Army Foe(CampaignWorld world, Army army) =>

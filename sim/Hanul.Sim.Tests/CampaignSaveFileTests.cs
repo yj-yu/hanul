@@ -215,6 +215,31 @@ public sealed class CampaignSaveFileTests
     }
 
     [Fact]
+    public void BattleReviewRemembersTheRetreatingOpponentWithoutChangingTheSnapshot()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 17);
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Army ours = world.Armies.First(army => army.Faction == header.PlayerFaction);
+        Army enemy = world.Armies.First(army => world.Hostile(ours, army));
+        int refuge = world.LinksOf(ours.Node).First();
+        var oldReport = new SavedBattleReview(1, world.Tick, ours.Node, ours.Id, ours.General,
+            ours.Strength, ours.Strength, ours.Id, -1, BattleReviewCommanderStatus.None, -1);
+        var newReport = oldReport with { BattleId = 2, RetreatTo = refuge, PursuitArmy = enemy.Id };
+
+        var legacy = CampaignSaveFile.Restore(Content.Value,
+            CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], BattleReviews: [oldReport]), world));
+        Assert.Equal(7, legacy.Header.Version);
+        Assert.Equal(-1, Assert.Single(legacy.Extras.BattleReviews!).PursuitArmy);
+
+        var extras = new CampaignSaveExtras([], [], BattleReviews:
+            [oldReport, newReport, newReport with { BattleId = 3, PursuitArmy = ours.Id }]);
+        var loaded = CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, extras, world));
+        Assert.Equal(21, loaded.Header.Version);
+        Assert.Equal(new[] { oldReport, newReport }, loaded.Extras.BattleReviews);
+        Assert.Equal(Hash(world), Hash(loaded.World));
+    }
+
+    [Fact]
     public void QueuedArmyManeuversKeepTheirOrderAfterSavingAtAPause()
     {
         CampaignSaveHeader header = Header("core:scenario/border_war", seed: 17);

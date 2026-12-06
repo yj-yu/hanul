@@ -591,6 +591,19 @@ public partial class ActionMenu : Control
                 }
             }
 
+            if (_run is { } meetingRun && meetingRun.World.RememberedSpoils(other.Id, actor.Id) is { } spoils
+                && meetingRun.World.Day - spoils.Day <= SpoilsConversationDays
+                && !meetingRun.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay > spoils.Day))
+            {
+                return spoils.Kind switch
+                {
+                    MemoryKind.SpoilsCaredForTroops => Loc.T("“지난 싸움 뒤에 병사들부터 챙기셨지요. 저도 그 자리에 있었습니다.”"),
+                    MemoryKind.SpoilsKeptAuthority => Loc.T("“지난번에 몫을 남겨 두셨지요. 다음 출전에 쓸 은도 있어야 하니까요.”"),
+                    MemoryKind.SpoilsSpentTooFreely => Loc.T("“그날은 다들 좋아했지요. 그래도 다음 싸움에 쓸 몫은 남겨 두셨으면 합니다.”"),
+                    _ => Loc.T("“지난번 전리품 말입니다. 목숨을 건 병사들 몫이 너무 적지 않았습니까?”"),
+                };
+            }
+
             int relation = other.RelationWith(actor.Id);
             if (_run is { } campaign && HasRecentReunion(campaign, actor, other))
             {

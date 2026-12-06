@@ -2217,6 +2217,7 @@ public sealed partial class CampaignWorld
             int turnedAway = 0;
             int taught = 0;
             int comrades = 0;
+            int spoils = 0;
             for (int i = 0; i < soul.Memories.Count; i++)
             {
                 Memory memory = soul.Memories[i];
@@ -2254,6 +2255,9 @@ public sealed partial class CampaignWorld
                     case MemoryKind.RodeWith:
                         comrades += 3;
                         break;
+                    case var kind when IsSpoilsImpression(kind) && Day - memory.Day <= SpoilsRegardDays:
+                        spoils = memory.Value;
+                        break;
                     default:
                         break;
                 }
@@ -2267,6 +2271,7 @@ public sealed partial class CampaignWorld
             Add(OpinionReason.TurnedAway, turnedAway);
             Add(OpinionReason.Taught, taught);
             Add(OpinionReason.Comrades, Math.Min(24, comrades));
+            Add(OpinionReason.Spoils, spoils);
         }
 
         if (of.Faction >= 0 && of.Post != CharacterPost.Ruler && RulerOf(of.Faction)?.Id == about.Id)

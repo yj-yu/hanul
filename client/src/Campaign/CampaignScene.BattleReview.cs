@@ -14,7 +14,7 @@ public partial class CampaignScene
     private Button? _battleReviewPrevious;
     private Button? _battleReviewNext;
     private Button? _battleReviewClose;
-    private Button? _battleReviewRecover;
+    private Button? _battleReviewOrders;
     private Label? _battleReviewPage;
     private Tween? _battleReviewFade;
     private SavedBattleReview[] _shownBattleReviews = [];
@@ -94,30 +94,30 @@ public partial class CampaignScene
         label.HorizontalAlignment = multiple ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Font font = label.GetThemeFont("font");
         int fontSize = label.GetThemeFontSize("font_size");
-        bool recoverable = CanReviewBattleRecovery(run, review);
-        Button recover = _battleReviewRecover!;
-        float recoveryWidth = recoverable ? Mathf.Ceil(recover.GetMinimumSize().X) + 6f : 0f;
+        bool canGiveOrders = CanReviewPostbattleOrders(run, review);
+        Button orders = _battleReviewOrders!;
+        float ordersWidth = canGiveOrders ? Mathf.Ceil(orders.GetMinimumSize().X) + 6f : 0f;
         const float closeWidth = BattleReviewButtonWidth + 6f;
         float longest = multiple
             ? _shownBattleReviews.Max(item => font.GetStringSize(BattleReviewText(run, item), fontSize: fontSize).X)
             : font.GetStringSize(text, fontSize: fontSize).X;
-        float navWidth = multiple ? BattleReviewControlsWidth : recoverable ? closeWidth : 0f;
-        float controls = recoveryWidth + navWidth;
+        float navWidth = multiple ? BattleReviewControlsWidth : canGiveOrders ? closeWidth : 0f;
+        float controls = ordersWidth + navWidth;
         float width = Mathf.Clamp(Mathf.Ceil(longest) + 18f + controls, 120f, MapFrame.Size.X - 24f);
         _battleReviewNotice!.Position = new Vector2(Mathf.Round(MapFrame.GetCenter().X - width / 2f), MapFrame.End.Y + 5f);
         _battleReviewNotice.Size = new Vector2(width, BattleReviewHeight);
         label.Size = new Vector2(width - 12f - controls, BattleReviewHeight - 2f);
 
-        recover.Visible = recoverable;
-        recover.Position = new Vector2(width - controls, 3f);
-        recover.Size = new Vector2(recoveryWidth - 4f, 17f);
+        orders.Visible = canGiveOrders;
+        orders.Position = new Vector2(width - controls, 3f);
+        orders.Size = new Vector2(ordersWidth - 4f, 17f);
         float nav = width - navWidth;
         _battleReviewPrevious!.Position = new Vector2(nav, 3f);
         _battleReviewPage!.Position = new Vector2(nav + 19f, 3f);
         _battleReviewNext!.Position = new Vector2(nav + 50f, 3f);
         _battleReviewClose!.Position = new Vector2(multiple ? nav + 72f : nav, 3f);
         _battleReviewPrevious.Visible = _battleReviewNext.Visible = _battleReviewPage.Visible = multiple;
-        _battleReviewClose.Visible = multiple || recoverable;
+        _battleReviewClose.Visible = multiple || canGiveOrders;
         _battleReviewPrevious.Disabled = index == 0;
         _battleReviewNext.Disabled = index == _shownBattleReviews.Length - 1;
         _battleReviewPage.Text = $"{index + 1} / {_shownBattleReviews.Length}";
@@ -125,7 +125,7 @@ public partial class CampaignScene
         _battleReviewFade?.Kill();
         _battleReviewNotice.Modulate = Colors.White;
         _battleReviewNotice.Show();
-        if (!multiple && !recoverable)
+        if (!multiple && !canGiveOrders)
         {
             _battleReviewFade = _battleReviewNotice.CreateTween();
             _battleReviewFade.TweenInterval(6);
@@ -134,11 +134,12 @@ public partial class CampaignScene
         }
     }
 
-    private static bool CanReviewBattleRecovery(CampaignRun run, SavedBattleReview review) =>
+    private static bool CanReviewPostbattleOrders(CampaignRun run, SavedBattleReview review) =>
         run.World.ArmyById(review.Army) is { } army && run.CanReadArmySupplyLine(army)
-        && army.Fatigue.Sign > 0;
+        && (army.Fatigue.Sign > 0 || run.QuoteBattlePursuit(review) is not null || run.QuoteSpoilsRations(army) is not null
+            || run.CanShareArmySpoils(army));
 
-    private void OpenBattleRecovery()
+    private void OpenPostbattleOrders()
     {
         if (CampaignOverlayOpen || _run is not { AwaitingBattle: null } run
             || (uint)_battleReviewIndex >= (uint)_shownBattleReviews.Length)
@@ -147,7 +148,7 @@ public partial class CampaignScene
         }
 
         SavedBattleReview review = _shownBattleReviews[_battleReviewIndex];
-        if (!CanReviewBattleRecovery(run, review))
+        if (!CanReviewPostbattleOrders(run, review))
             return;
 
         OpenSupplyLine(review);
@@ -177,8 +178,8 @@ public partial class CampaignScene
         _battleReviewNext = AddButton("NextBattleReview", "›", Loc.T("다음 전투 보고"), () => MoveBattleReview(1));
         _battleReviewClose = AddButton("CloseBattleReviews", "×", Loc.T("닫기"), HideBattleReviewNotice);
 
-        _battleReviewRecover = AddButton("BattleRecoveryOrders", Loc.T("부대 정비"),
-            Loc.T("군량과 휴식 계획 보기"), OpenBattleRecovery);
+        _battleReviewOrders = AddButton("BattleFollowUpOrders", Loc.T("전투 뒤 명령"),
+            Loc.T("전투 뒤 가능한 명령 보기"), OpenPostbattleOrders);
 
         Button AddButton(string name, string symbol, string tooltip, Action action)
         {
@@ -222,7 +223,8 @@ public partial class CampaignScene
                 run.RegionName(review.EscapeRegion))}";
         }
 
-        if (review.RetreatTo >= 0 && run.World.ArmyById(review.Army) is { IsAlive: true } army)
+        if (review.WinningArmy != review.Army && review.RetreatTo >= 0
+            && run.World.ArmyById(review.Army) is { IsAlive: true } army)
         {
             string refuge = run.RegionName(review.RetreatTo);
             string retreat = army.Node == review.RetreatTo ? Loc.F("{0}에 도착", refuge) : Loc.F("{0} 쪽으로 후퇴", refuge);

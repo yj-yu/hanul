@@ -993,7 +993,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "{0}{1}, 사기 +{2}, 자원병 {3}, 은 {4}","{0}{1}, morale +{2}, volunteers {3}, {4} silver"
 "{0}{1}, 은 {2}, 꽃 {3}일","{0}{1}, {2} silver, flowers {3} days"
 "{0}{1}, 은 {2}, 은혜 +{3}","{0}{1}, {2} silver, gratitude +{3}"
-"{0}{1}, 장수 몫 {2}%, 사기 {3}, 피로 -{4}","{0}{1}, general's share {2}%, morale {3}, fatigue -{4}"
 "{0}{1}번 {2}, 빠르기 {3}, 지구력 {4}, 배당 {5}.{6:00}배","{0}No. {1} {2}, speed {3}, stamina {4}, pays {5}.{6:00}x"
 "{0}×{1}칸, {2}{3}","{0}×{1} tiles, {2}{3}"
 "{0}×{1}칸, 은 {2}","{0}×{1} tiles, {2} silver"
@@ -1427,7 +1426,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다),Do the chosen good turn and build the town's gratitude (grateful towns send volunteers in war)
 "고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)",Hold the chosen rite to lay the spirits to rest (more spirits cost more silver; flowers then bloom and lift the morale of armies resting there)
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
-고른 풍습대로 전리품을 나눈다 (많이 챙길수록 은이 늘고 군사의 사기는 덜 오르거나 떨어진다),"Share the spoils by the chosen custom (the more you keep, the more silver, and the less your soldiers' morale rises, or it falls)"
 고를 용병단이 없다,No band to choose
 "고리가 닫혔다 ({0}), 고을 성벽 +{1}","The ring is closed ({0}), region walls +{1}"
 "고리가 열려 있다, 목책과 성문으로 대청을 둘러싼다","The ring is open, surround the hall with palisades and a gate"
@@ -1791,7 +1789,6 @@ E {0}에게 인사한다,E Greet {0}
 나가기,Quit
 나그네,the traveller
 나눌 먹을 것도 은도 없다,No food or silver to share
-나눌 전리품이 없다 (싸움에서 이기면 생긴다),There are no spoils to share (win a battle first)
 나는 이 사람 앞에서 움츠러든다,I shrink before them
 나는 이 사람이 몹시 두렵다,I am terrified of them
 나라,Realm
@@ -2999,7 +2996,6 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 "십자키, 메뉴 고르기","D-pad, Move through menus"
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
 싸우는 중에는 의병을 부를 수 없다,You cannot call volunteers in the middle of battle
-싸우는 중에는 잔치를 열 수 없다,You cannot hold a feast in the middle of battle
 "싸운다, {0}%","Fight, {0}%"
 "싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기, 자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)","See the proclamations a general of a court at war may read, with their morale and volunteers, and change the chosen one (once every {0} days)"
 싸움닭 {0}마리에게 모이를 먹였다,Fed {0} fighting cocks
@@ -3515,7 +3511,6 @@ E 싸움터 위령비,E Battlefield memorial
 이곳에서는 베풀 선행이 없다,There is no good turn to do here
 이곳에서는 지낼 수 있는 위령제가 없다,No memorial rite can be held here
 이교,Heathen
-이긴 싸움에서 거둔 전리품({0}일 안에 나눠야 한다)과 나누는 풍습을 보고 고를 풍습을 바꾼다,"See the spoils of your won battles (share them within {0} days) and the customs for sharing them, and change the chosen custom"
 이끄는 군사가 없다,Leading no army
 이단 위험 {0}%/달,heresy risk {0}%/month
 이대로는 길을 나설 수 없다,Cannot set out like this
@@ -3890,8 +3885,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 엄호대에 후퇴 신호를 보냈다,Withdrawal signal sent to the guard
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
-전리품,Spoils
-"전리품 은 {0}, {1}일 안에 나눠야 한다, 군사 사기 {2}","Spoils {0} silver, share within {1} days, army morale {2}"
 전멸,Wiped out
 전사 소식,News of a death in battle
 전설,Legends
@@ -4066,7 +4059,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금은 의형제를 맺을 수 없다,Cannot swear kinship now
 지금은 입조할 수 없다,Cannot enter service now
 지금은 저장할 수 없다,Cannot save right now
-지금은 전리품을 나눌 수 없다,You cannot share the spoils now
 지금은 점괘를 들을 수 없다,You cannot hear a fortune now
 "지금은 조정에 올라온 나랏일이 없다. 고을의 질서와 계절, 전쟁과 곳간에 따라 일이 생긴다.","No affairs await the court. They arise from the towns' order, the seasons, war and the treasury."
 지금은 지도 조각을 살 수 없다,Cannot buy a map piece now
@@ -6134,7 +6126,41 @@ H 도장 수련 보기,H view the training hall
 중상 치료로 추가 수련 +1,Treating severe wounds earned +1 extra practice
 중상 회복 {0}회,Severe wounds cleared {0} times
 "다음 숙련까지 {0}점. {1}회 효과를 내거나, 한 번에 중상자 {2}명을 회복시키면 도달한다.",{0} points to the next rank. Land {1} effective casts or clear severe wounds on {2} soldiers in one cast.
-"전투 뒤 부대 정비","Postbattle recovery"
-"부대 정비","Recovery"
-"군량과 휴식 계획 보기","Review rations and rest options"
 "{0}에서 쉬기 위해 정지","Halt at {0} to rest"
+"전투 뒤 명령","After battle"
+"전투 뒤 가능한 명령 보기","Review postbattle orders"
+"전투 뒤 부대 명령","Postbattle orders"
+"{0} 도착 예상 {1}","Expected at {0} by {1}"
+"{0}부터 재교전 가능","Can reengage from {0}"
+"가는 길에 군량이 떨어질 수 있습니다.","Rations may run out en route"
+"지금은 이 부대를 추격할 수 없습니다.","This army can no longer be pursued from this report."
+"전리품으로 군량을 살 조건이 달라졌습니다.","The terms for buying rations with spoils have changed."
+"전리품으로 군량을 사도록 지시했습니다.","Ordered rations paid for with spoils."
+"군량 {0:0.##}일분 구입, 남은 전리품 은 {1}","Bought {0:0.##} days of rations, {1} silver in spoils left"
+"{0} {1} {2} 장터에서 전리품 은 {3}로 군량을 샀다.","{0} {1} spent {3} silver from the spoils on rations at the market in {2}."
+"군량 {0:0.##}일분 구입 (전리품 은 {1})","Buy {0:0.##} days of rations ({1} silver from spoils)"
+"{0} 장터에서 구입, 남은 전리품 은 {1}","Buy from {0}, leaving {1} silver in spoils"
+"전리품을 나눌 조건이 달라졌습니다.","The terms for sharing the spoils have changed."
+"전리품을 나누라고 지시했습니다.","Ordered the spoils to be shared."
+"전리품 분배 완료. 장수 몫 은 {0}, 병사 몫 은 {1}","Spoils shared. Commander gets {0} silver, soldiers get {1}."
+"전리품 나누기","Share spoils"
+"풍습마다 장수와 병사의 몫, 사기와 피로에 주는 영향을 살펴봅니다.","Compare each custom’s shares and its effect on morale and fatigue."
+"전투 뒤 명령으로","Back to postbattle orders"
+"지금 나눌 수 있는 전리품이 없습니다.","There are no spoils to share right now."
+"장수 몫 은 {0}, 병사 몫 은 {1}","Commander gets {0} silver, soldiers get {1}"
+"사기 {0} → {1}, 피로 {2} → {3}","Morale {0} → {1}, fatigue {2} → {3}"
+"이 풍습으로 나누기","Share by this custom"
+"다른 풍습 고르기","Choose another custom"
+"전리품 은 {0}, {1}에 분배 기한이 끝납니다.","Spoils hold {0} silver. Share them by {1}."
+"장수 몫 은 {0}, 사기 {1} → {2}, 피로 {3} → {4}","Commander gets {0} silver, morale {1} → {2}, fatigue {3} → {4}"
+"다른 풍습 보기 ({0}/{1})","More customs ({0}/{1})"
+"함께 싸운 이들의 예상 반응, 호의 {0}명, 반감 {1}명","Among comrades, {0} likely to approve and {1} to object"
+"{0}에서 {1} 병사들을 먼저 챙겼다","At {0}, {1} put the soldiers first"
+"{0}에서 {1} 몫으로 남긴 전리품에 쓸 데가 있다고 보았다","At {0}, thought {1} had good reason to hold on to the spoils"
+"{0}에서 {1}의 전리품 분배가 너무 후했다고 여겼다","At {0}, thought {1} gave away too much of the spoils"
+"{0}에서 {1}의 전리품 몫이 지나쳤다고 여겼다","At {0}, thought {1} kept too much of the spoils"
+"전리품을 나눈 일","Division of the spoils"
+"“지난 싸움 뒤에 병사들부터 챙기셨지요. 저도 그 자리에 있었습니다.”","“After that battle, you put the soldiers first. I was there.”"
+"“지난번에 몫을 남겨 두셨지요. 다음 출전에 쓸 은도 있어야 하니까요.”","“You held some back last time. We need silver for the next campaign, too.”"
+"“그날은 다들 좋아했지요. 그래도 다음 싸움에 쓸 몫은 남겨 두셨으면 합니다.”","“Everyone cheered that day. I only wish you’d kept something for the next fight.”"
+"“지난번 전리품 말입니다. 목숨을 건 병사들 몫이 너무 적지 않았습니까?”","“About the spoils last time. Didn’t the soldiers who risked their lives deserve more?”"

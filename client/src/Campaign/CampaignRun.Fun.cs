@@ -86,6 +86,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.KindnessDone => Loc.F("{0} {1} {2}에서 '{3}' 선행을 베풀었다 (고을의 은혜 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, KindnessName(e.Value), e.ArmyB),
             CampaignEventKind.VolunteersCame => Loc.F("{0} 은혜를 입은 {1} 사람들이 {2}의 군에 의병 {3}명으로 달려왔다 (사기 +{4})", when, where, PersonName(e.CharacterA), e.Amount, e.ArmyB),
             CampaignEventKind.SpoilsTaken => Loc.F("{0} {1} {2}에서 이기고 전리품 은 {3}을 거두었다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.ArmyRationsBoughtWithSpoils => Loc.F("{0} {1} {2} 장터에서 전리품 은 {3}로 군량을 샀다.", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
             CampaignEventKind.SpoilsShared => Loc.F("{0} {1} '{2}' 풍습으로 전리품을 나누었다 (장수 몫 은 {3}, 사기 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), RevelName(e.Value), e.ArmyB, e.Amount >= 0 ? "+" + e.Amount : e.Amount.ToString()),
             CampaignEventKind.FieldHaunted => Loc.F("{0} {1} 싸움터에 원혼이 맴돈다 (원혼 {2}, 그곳에서 쉬는 군사의 사기가 날마다 꺾인다)", when, where, e.Amount),
             CampaignEventKind.RiteHeld => Loc.F("{0} {1} {2}에서 '{3}' 위령제를 지내 원혼을 달랬다 (원혼 {4}, 은 {5}, 싸움터에 꽃이 핀다)", when, PeopleText.Subject(PersonName(e.CharacterA)), where, RiteName(e.Value), e.ArmyB, e.Amount),

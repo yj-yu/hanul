@@ -41,6 +41,16 @@ public sealed partial class CampaignWorld
 
     private readonly List<Character> _people = new();
 
+    private void AddPerson(Character person)
+    {
+        _people.Add(person);
+        person.TravelStatusChanged = _onTravelStatusChanged ??= SetTraveller;
+        if (person.TravelTo >= 0)
+        {
+            SetTraveller(person.Id, true);
+        }
+    }
+
     /// <summary>Everyone who ever lived in this world, by id; the dead stay so chronicles can name them.</summary>
     public IReadOnlyList<Character> People => _people;
 
@@ -504,7 +514,7 @@ public sealed partial class CampaignWorld
         DrawTraits(person);
         FounderBlood(person);
         FounderLooks(person);
-        _people.Add(person);
+        AddPerson(person);
         if (house is null)
         {
             FoundHouse(family, culture.Id, person);
@@ -609,7 +619,7 @@ public sealed partial class CampaignWorld
 
         father.Children++;
         mother.Children++;
-        _people.Add(child);
+        AddPerson(child);
         InheritFaith(child, father, mother);
         House? house = HouseOf(father);
         if (house is null)
@@ -2429,7 +2439,12 @@ public sealed partial class CampaignWorld
             _factions[f].Silver = reader.ReadInt32();
         }
 
+        foreach (Character person in _people)
+        {
+            person.TravelStatusChanged = null;
+        }
         _people.Clear();
+        _travellers.Clear();
         int count = reader.ReadInt32();
         for (int i = 0; i < count; i++)
         {
@@ -2501,7 +2516,7 @@ public sealed partial class CampaignWorld
                 person.Deeds.Add(new Deed(day, kind, reader.ReadInt32()));
             }
 
-            _people.Add(person);
+            AddPerson(person);
         }
     }
 }

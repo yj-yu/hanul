@@ -12,16 +12,18 @@ public partial class CampaignScene
 
     private void OpenSupplyLine() => OpenSupplyLine(null);
 
-    private void OpenSupplyLine(SavedBattleReview? battle)
+    private void OpenSupplyLine(SavedBattleReview? battle) => OpenArmyLogistics(battle, spoils: false);
+
+    private void OpenArmyLogistics(SavedBattleReview? battle, bool spoils)
     {
         if (CampaignOverlayOpen || _run is not { AwaitingBattle: null, AutoResolvingBattle: null } run || _hudLayer is null)
         {
             return;
         }
 
-        int armyId = battle?.Army ?? (_selectedArmy >= 0 ? _selectedArmy
-            : run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1);
-        if (World.ArmyById(armyId) is not { } army || !run.CanReadArmySupplyLine(army))
+        int heroArmy = run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1;
+        int armyId = spoils ? heroArmy : battle?.Army ?? (_selectedArmy >= 0 ? _selectedArmy : heroArmy);
+        if (World.ArmyById(armyId) is not { } army || !(spoils ? run.CanShareArmySpoils(army) : run.CanReadArmySupplyLine(army)))
             return;
 
         if (_supplyLineCard is null)
@@ -31,7 +33,7 @@ public partial class CampaignScene
                 Name = "SupplyLine",
                 Position = new Vector2((ViewWidth - 320f) / 2, 50),
                 ZIndex = 9,
-                BodyMaxHeight = 60,
+                BodyMaxHeight = 72,
                 SelectedHintHeight = 25,
             };
             _supplyLineCard.Closed += () => _run?.CancelArmyCampWait();
@@ -42,14 +44,17 @@ public partial class CampaignScene
         _supplyLineArmy = armyId;
         _supplyLineBattle = battle;
         _explorePanel?.DismissArrival();
-        _supplyLineCard.Open(SupplyLineChoices);
+        if (spoils)
+            OpenSpoilsPage(fromOrders: false);
+        else
+            _supplyLineCard.Open(SupplyLineChoices);
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) SupplyLineChoices()
     {
         CampaignRun run = _run!;
         DoorCard card = _supplyLineCard!;
-        string title = _supplyLineBattle is null ? Loc.T("군량과 휴식") : Loc.T("전투 뒤 부대 정비");
+        string title = _supplyLineBattle is null ? Loc.T("군량과 휴식") : Loc.T("전투 뒤 부대 명령");
         var close = new DoorChoice(Loc.T("닫기"), null, card.Close);
         string? receiptStatus = run.ArmyCampReceipt(_supplyLineArmy) is { } receipt
             ? receipt.Rested
@@ -130,7 +135,6 @@ public partial class CampaignScene
         if (depot >= 0)
         {
             notice ??= ObservedSupplyPresence(run, depot, army.Faction, ledgerOpen: source is not null);
-            choices.Add(new DoorChoice(Loc.F("지도에서 {0} 보기", run.RegionName(depot)), null, () => LookAtRegion(depot)));
         }
 
         if (waiting is null && run.SupplyMarchOf(army) is { } plan && army.Node == camp)
@@ -152,6 +156,37 @@ public partial class CampaignScene
                 notice ??= Loc.T("남은 경로로 행군할 수 없습니다.");
             }
         }
+
+        if (run.QuoteSpoilsRations(army) is { } order)
+        {
+            string label = Loc.F("군량 {0:0.##}일분 구입 (전리품 은 {1})", order.Rations.ToDouble(), order.Silver);
+            string hint = Loc.F("{0} 장터에서 구입, 남은 전리품 은 {1}", run.RegionName(order.Market), order.SpoilsBefore - order.Silver);
+            choices.Insert(0, new DoorChoice(label, null, () => card.Notice(run.OrderSpoilsRations(order)), Hint: hint, KeepOpen: true));
+        }
+
+        if (_supplyLineBattle is { } pursuit && run.QuoteBattlePursuit(pursuit) is { } chase)
+        {
+            string arrival = Loc.F("{0} 도착 예상 {1}", run.RegionName(pursuit.RetreatTo), run.Clock(chase.March.ArrivalTick));
+            string timing = Loc.F("{0}부터 재교전 가능", run.Clock(chase.EngageFrom));
+            string hint = $"{arrival}\n{timing}";
+            if (chase.March.FirstShortfallTick is not null)
+                hint += " / " + Loc.T("가는 길에 군량이 떨어질 수 있습니다.");
+
+            choices.Insert(0, new DoorChoice(Loc.F("{0} 추격", run.ArmyLabel(pursuit.PursuitArmy)), null, () =>
+            {
+                if (run.PursueBattleRetreat(pursuit))
+                    card.Close();
+                else
+                    card.Notice(Loc.T("지금은 이 부대를 추격할 수 없습니다."));
+            }, Hint: hint, KeepOpen: true));
+        }
+
+        if (_supplyLineBattle is not null && run.CanShareArmySpoils(army))
+        {
+            choices.Add(new DoorChoice(Loc.T("전리품 나누기"), null, () => OpenSpoilsPage(fromOrders: true), KeepOpen: true));
+        }
+        if (depot >= 0 && choices.Count < DoorCard.MaxChoices - 1)
+            choices.Add(new DoorChoice(Loc.F("지도에서 {0} 보기", run.RegionName(depot)), null, () => LookAtRegion(depot)));
 
         choices.Add(close);
         string fatigue = Loc.F("피로 {0}", army.Fatigue.FloorToInt());
