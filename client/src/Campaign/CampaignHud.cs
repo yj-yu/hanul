@@ -93,6 +93,10 @@ public sealed partial class CampaignHud : Control
     private CommandDock? _dock;
     private Panel? _log;
     private Panel? _infoPanel;
+    private HBoxContainer? _mapCommands;
+    private Button? _mapNextArmy;
+    private Button? _mapMarch;
+    private Label? _mapMarchHint;
     private Control? _portraitFrame;
 
     /// <summary>The always-visible "다음 할 일" button beside the portrait.</summary>
@@ -279,6 +283,54 @@ public sealed partial class CampaignHud : Control
         BuildPrompt();
         ChronicleBook = new ChronicleView();
         BuildExplorationHelp();
+        BuildMapCommands(choose);
+    }
+
+    private void BuildMapCommands(Action<string> choose)
+    {
+        _mapCommands = new HBoxContainer
+        {
+            Name = "MapCommands",
+            Position = new Vector2(12, 269),
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+        _mapCommands.AddThemeConstantOverride("separation", 4);
+        AddChild(_mapCommands);
+        _mapNextArmy = Add("map.next_army", Loc.T("부대 선택"), Loc.T("지휘할 수 있는 부대를 차례로 고릅니다."));
+        _mapMarch = Add("map.march_target", Loc.T("행군"), Loc.T("행군을 누르고 지도에서 목적지를 클릭합니다. 목적지를 바로 우클릭해도 됩니다."));
+        _mapMarch.ToggleMode = true;
+        Add("map.zoom_out", "−", Loc.T("축소"));
+        Add("map.zoom_in", "+", Loc.T("확대"));
+        Add("map.home", Loc.T("지도 전체"), Loc.T("지도를 처음 구도로 되돌립니다."));
+        _mapMarchHint = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiTheme.JourneySecondary);
+        _mapMarchHint.VerticalAlignment = VerticalAlignment.Center;
+        _mapCommands.AddChild(_mapMarchHint);
+
+        Button Add(string id, string caption, string tooltip)
+        {
+            string keys = Hotkeys.Caption(id);
+            Button button = HotkeyButtons.Make(caption, keyCaption: keys);
+            button.Name = id.Replace('.', '_');
+            button.TooltipText = $"{tooltip}  [{keys}]";
+            button.Pressed += () => choose(id);
+            _mapCommands.AddChild(button);
+            return button;
+        }
+    }
+
+    internal void PresentMapCommands(bool show, bool canSelect, bool canMarch, bool picking)
+    {
+        _mapCommands!.Visible = show;
+        if (!show)
+        {
+            return;
+        }
+
+        _mapNextArmy!.Visible = canSelect;
+        _mapMarch!.Visible = canMarch;
+        _mapMarch.SetPressedNoSignal(picking);
+        _mapMarchHint!.Visible = canMarch;
+        _mapMarchHint.Text = picking ? Loc.T("목적지 클릭, Esc 취소") : Loc.T("목적지 우클릭");
     }
 
     private static Label AddClippedLine(Control parent, string text, TextStyle style, Rect2 bounds, Color color, int? size = null)

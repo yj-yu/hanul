@@ -74,26 +74,26 @@ public static class HotkeyButtons
     /// <summary>A bar button that presses <paramref name="key"/> ("H", "Shift+O", "Tab" …) when clicked.</summary>
     public static Button ForKey(string key, string words, string? icon = null)
     {
-        Key code = Parse(key, out bool shift);
+        Key code = KeyMap.Hotkeys.ParseChord(key, out bool shift, out bool ctrl);
         Button button = Make(words, icon, code == Key.None ? null : key);
         button.TooltipText = $"{words}  [{key}]";
-        button.Pressed += () => Send(code, shift);
+        button.Pressed += () => Send(code, shift, ctrl);
         return button;
     }
 
     /// <summary>Feeds one press and release of a key to the game, as if typed.</summary>
-    public static void Send(Key code, bool shift = false)
+    public static void Send(Key code, bool shift = false, bool ctrl = false)
     {
-        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift });
-        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift });
+        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = true, ShiftPressed = shift, CtrlPressed = ctrl });
+        Input.ParseInputEvent(new InputEventKey { Keycode = code, PhysicalKeycode = code, Pressed = false, ShiftPressed = shift, CtrlPressed = ctrl });
     }
 
     /// <summary>Presses the first key of a command in <see cref="KeyMap.HotkeyTable"/>, as if typed.</summary>
     public static void Press(string id)
     {
         KeyMap.HotkeyDef def = KeyMap.HotkeyTable.Find(id) ?? throw new ArgumentException($"no hotkey '{id}'", nameof(id));
-        Key code = Parse(KeyMap.HotkeyTable.KeysOf(def)[0], out bool shift);
-        Send(code, shift);
+        Key code = KeyMap.Hotkeys.ParseChord(KeyMap.HotkeyTable.KeysOf(def)[0], out bool shift, out bool ctrl);
+        Send(code, shift, ctrl);
     }
 
     /// <summary>Reads a key name from a hint spec; mouse words and unknown names give <see cref="Key.None"/>.</summary>
