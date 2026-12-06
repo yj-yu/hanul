@@ -946,6 +946,82 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
+    [InlineData(2, BattleWeather.Clear, 12, false, false)]
+    [InlineData(4, BattleWeather.Rain, 40, false, true)]
+    [InlineData(5, BattleWeather.Fog, 40, true, false)]
+    public void ABridgeheadVanguardMakesRoomOrHoldsForSupport(int thickness, BattleWeather weather, int defenders,
+        bool hidden, bool waits)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 4, thickness, 0);
+        FixVec2 approach = FixVec2.FromInts(131, 76) + new FixVec2(Fix64.Zero, Fix64.Half);
+        var attackers = new ArmySetup(0, Hanmoe, [
+            new SquadSetup(Infantry, 24, approach, Fix64.Zero),
+            new SquadSetup(Infantry, 24, approach, Fix64.Zero),
+        ]);
+        var garrison = new ArmySetup(1, Cheonwon, [new SquadSetup(Guard, defenders, FixVec2.FromInts(191, 115), Fix64.Pi)]);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 10, attackers, garrison, field: field, weather: weather)
+        {
+            Kit = new SiegeKit(0, 1, 0),
+            GateHp = 60000,
+        });
+        SiegeEngine tower = world.Engines[0];
+        tower.Position = tower.Dock;
+        tower.State = SiegeEngineState.Docked;
+        BattleAi ai = Ready(world, 0);
+        List<SimCommand> initial = ai.Think(world);
+        var crossing = Assert.Single(initial.OfType<SquadOrderCommand>(), order => world.InsideWalls(order.TargetPosition));
+        Squad lead = world.Squads[crossing.SquadId];
+        Squad follower = world.Squads[1 - lead.Id];
+        Squad guard = world.Squads[2];
+        world.Advance(initial);
+        AdvanceToDecision();
+
+        int row = tower.Dock.Y.FloorToInt();
+        int inner = world.WallInsideX(row);
+        Place(lead, FixVec2.FromInts(inner + 7, row));
+        Place(guard, FixVec2.FromInts(inner + 16, row));
+        guard.Hidden = hidden;
+        Assert.True(world.SquadFullyInsideWalls(lead));
+        var orders = ai.Think(world);
+        var action = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.SquadId == lead.Id);
+        if (waits)
+        {
+            Assert.Equal(SquadOrderKind.Hold, action.Order);
+            world.Advance(orders);
+            AdvanceToDecision();
+            Place(lead, FixVec2.FromInts(inner + 7, row));
+            Place(follower, FixVec2.FromInts(inner + 6, row + 3));
+            Assert.True(world.SquadFullyInsideWalls(follower));
+            Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), order =>
+                order.SquadId == lead.Id && order.Order is SquadOrderKind.Attack or SquadOrderKind.MoveTo);
+        }
+        else
+        {
+            Assert.Equal(SquadOrderKind.MoveTo, action.Order);
+            Assert.True(action.TargetPosition.X > lead.Anchor.X);
+            world.Advance(orders);
+            AdvanceToDecision();
+            Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(),
+                order => order.SquadId == lead.Id && order.Order == SquadOrderKind.Attack);
+        }
+
+        void AdvanceToDecision()
+        {
+            do world.Advance([]);
+            while (world.Tick % SimClock.BattleTicksPerSecond != 0);
+        }
+
+        void Place(Squad squad, FixVec2 anchor)
+        {
+            var soldiers = (Soldier[])typeof(BattleWorld).GetField("_soldiers",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+            for (int i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
+                soldiers[i].Position += anchor - squad.Anchor;
+            squad.Anchor = anchor;
+        }
+    }
+
+    [Theory]
     [InlineData(1, false)]
     [InlineData(4, true)]
     public void FollowersWeighTheDelayOfADamagedBridgeWithoutRecallingTheVanguard(int thickness, bool divert)

@@ -35,7 +35,7 @@ public sealed partial class BattleAi
     private readonly record struct TowerVolley(int SquadId, int EngineId, Fix64 Cost);
 
     private readonly record struct AssaultAssignment(int EngineId, int Row, bool Crossing, FixVec2? Withdrawal = null,
-        bool GateLane = false);
+        bool GateLane = false, FixVec2? InlandPost = null);
 
     private readonly record struct SiegeLane(int Row, int Face, SiegeEngine? Engine, Fix64 DockSeconds = default)
     {
@@ -142,6 +142,10 @@ public sealed partial class BattleAi
         order = null;
         if (world.InsideWalls(squad.Anchor))
         {
+            if (_assaultLanes.TryGetValue(squad.Id, out AssaultAssignment entry)
+                && TryBridgeheadOrder(world, squad, entry, tick, out order))
+                return true;
+
             _assaultLanes.Remove(squad.Id);
             return false;
         }

@@ -607,6 +607,20 @@ public sealed partial class BattleWorld
         return false;
     }
 
+    /// <summary>True once the fighting ranks have all reached the far side of the wall.</summary>
+    public bool SquadFullyInsideWalls(Squad squad)
+    {
+        if (!squad.IsFighting || !InsideWalls(squad.Anchor))
+            return false;
+
+        foreach (ref readonly Soldier soldier in _soldiers.AsSpan(squad.FirstSoldier, squad.SoldierCount))
+        {
+            if (soldier.State == SoldierState.Fighting && !InsideWalls(soldier.Position))
+                return false;
+        }
+        return true;
+    }
+
     /// <summary>Pick a fixed rally point far enough back to turn the entire formation away from the wall.</summary>
     public FixVec2 SquadWallWithdrawalPoint(Squad squad)
     {
