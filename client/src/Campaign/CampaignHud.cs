@@ -31,8 +31,7 @@ public sealed partial class CampaignHud : Control
     private const int SiegePromptWidth = 338;
     private const int SiegePromptHeight = 194;
     private const int PromptTechniqueHeight = 28;
-    private const int PromptTechniqueChoiceHeight = 68;
-    private const int PromptTechniqueComparisonHeight = 43;
+    private const int PromptTechniqueChoiceHeight = 24;
     private const int PromptAutoReviewHeight = 24;
     private const int LogWidth = 338;
     private const int LogInset = 9;
@@ -78,12 +77,10 @@ public sealed partial class CampaignHud : Control
     private ProgressBar? _promptAutoProgress;
     private Label? _promptTechniqueTitle;
     private Button? _promptTechniqueSwap;
-    private Control? _promptTechniqueCompare;
-    private readonly (Panel Face, Label Title, Label Effect, Label Terms)[] _promptTechniqueCards = new (Panel, Label, Label, Label)[2];
     private readonly GeneralSkillIcon[] _promptTechniqueIcons = new GeneralSkillIcon[GeneralArchetype.MaxSkills];
     private readonly Label[] _promptTechniques = new Label[GeneralArchetype.MaxSkills];
     private IReadOnlyList<GeneralSkill>? _shownTechniques;
-    private (int Slot, GeneralSkill Alternative)? _shownTechniqueOption;
+    private bool _shownTechniqueOption;
     private TextureRect? _promptMap;
     private Label? _promptSurvey;
     private Label? _promptMapLegend;
@@ -628,7 +625,7 @@ public sealed partial class CampaignHud : Control
     /// <summary>Shows or hides the encounter card.</summary>
     internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null,
         CampaignFieldSurvey? survey = null, IReadOnlyList<GeneralSkill>? techniques = null,
-        (int Slot, GeneralSkill Alternative)? techniqueOption = null, bool confirmAuto = false, bool resolvingAuto = false, bool? cardOnLeft = null)
+        bool techniqueOption = false, bool confirmAuto = false, bool resolvingAuto = false, bool? cardOnLeft = null)
     {
         bool show = text is not null;
         bool beganConfirming = confirmAuto && !_promptConfirmingAuto;
@@ -652,6 +649,8 @@ public sealed partial class CampaignHud : Control
             prompt.Position = new Vector2(x, prompt.Position.Y);
         }
 
+        if (!show || beganConfirming || resolvingAuto)
+            _deploymentCard?.Close();
         _promptShade!.Visible = show;
         if (show && !_prompt!.Visible)
         {
@@ -668,7 +667,7 @@ public sealed partial class CampaignHud : Control
             _promptText!.Text = text;
             bool choosing = !confirmAuto && !resolvingAuto;
             _promptFight!.Visible = choosing;
-            _promptTechniqueSwap!.Visible = choosing && techniqueOption.HasValue;
+            _promptTechniqueSwap!.Visible = choosing && techniqueOption;
             _promptDefensiveFight!.Visible = choosing && openingSpirit is not null && siege is null;
             _promptCancel!.Visible = confirmAuto && !resolvingAuto;
             _promptAuto!.Visible = !resolvingAuto;
@@ -796,7 +795,7 @@ public sealed partial class CampaignHud : Control
     }
 
     private void UpdateEncounterBrief(CampaignSiegeBrief? siege, WarSpirit? openingSpirit, CampaignFieldSurvey? survey,
-        IReadOnlyList<GeneralSkill>? techniques, (int Slot, GeneralSkill Alternative)? techniqueOption, bool confirmAuto, bool resolvingAuto)
+        IReadOnlyList<GeneralSkill>? techniques, bool techniqueOption, bool confirmAuto, bool resolvingAuto)
     {
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey))
         {
@@ -814,7 +813,7 @@ public sealed partial class CampaignHud : Control
         _promptConfirmingAuto = confirmAuto;
         _promptResolvingAuto = resolvingAuto;
         bool showAutoReview = confirmAuto || resolvingAuto;
-        int width = showSiege || showSurvey || techniqueOption.HasValue ? SiegePromptWidth : PromptWidth;
+        int width = showSiege || showSurvey || techniqueOption ? SiegePromptWidth : PromptWidth;
         int baseHeight = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
         if (showAutoReview && showOpening)
         {
@@ -822,24 +821,13 @@ public sealed partial class CampaignHud : Control
             baseHeight -= PromptAutoReviewHeight;
         }
         int height = baseHeight + (techniques is { Count: > 0 } ? PromptTechniqueHeight : 0)
-            + (showAutoReview ? PromptAutoReviewHeight : techniqueOption.HasValue ? PromptTechniqueChoiceHeight : 0);
+            + (showAutoReview ? PromptAutoReviewHeight : techniqueOption ? PromptTechniqueChoiceHeight : 0);
         PresentEncounterTechniques(techniques, width, baseHeight - 31);
-        bool showComparison = !showAutoReview && techniqueOption is { } optionForCard
-            && techniques is not null && (uint)optionForCard.Slot < (uint)techniques.Count;
-        _promptTechniqueCompare!.Visible = showComparison;
-        if (showComparison && techniqueOption is { } comparison)
+        if (techniqueOption)
         {
-            PresentTechniqueComparison(techniques![comparison.Slot], comparison.Alternative, width, height - 102);
-        }
-        if (techniqueOption is { } option)
-        {
-            GeneralSkill alternative = option.Alternative;
             _promptTechniqueSwap!.Position = new Vector2(12, height - 58);
             _promptTechniqueSwap.Size = new Vector2(width - 24, 20);
-            _promptTechniqueSwap.Text = Loc.F("이번 전투에서 ‘{0}’ 사용", alternative.Names.Local()) + "  " + Hotkeys.Caption("call.technique");
-            string current = techniques is not null && option.Slot < techniques.Count
-                ? Loc.F("현재 {0}번 칸, {1}", option.Slot + 1, techniques[option.Slot].Names.Local()) : string.Empty;
-            _promptTechniqueSwap.TooltipText = $"{current}\n{EncounterTechniqueDetails(alternative)}";
+            _promptTechniqueSwap.Text = Loc.T("출전 기술 고르기") + "  " + Hotkeys.Caption("call.technique");
         }
         _prompt!.Position = new Vector2(_prompt.Position.X, Math.Max(4f, (ViewHeight - height) / 2f - 20));
         _prompt.Size = new Vector2(width, height);
@@ -958,28 +946,6 @@ public sealed partial class CampaignHud : Control
         }
     }
 
-    private void PresentTechniqueComparison(GeneralSkill current, GeneralSkill alternative, int width, int top)
-    {
-        _promptTechniqueCompare!.Position = new Vector2(12, top);
-        int columnWidth = (width - 28) / 2;
-        Present(0, Loc.F("현재 기술, {0}", current.Names.Local()), current, columnWidth);
-        Present(1, Loc.F("교체 후보, {0}", alternative.Names.Local()), alternative, columnWidth);
-
-        void Present(int index, string heading, GeneralSkill skill, int column)
-        {
-            var (face, title, effect, terms) = _promptTechniqueCards[index];
-            face.Position = new Vector2(index * (column + 4), 0);
-            face.Size = new Vector2(column, PromptTechniqueComparisonHeight);
-            face.TooltipText = EncounterTechniqueDetails(skill);
-            Vector2 labelSize = new(column - 10, 11);
-            title.Size = terms.Size = labelSize;
-            title.Text = heading;
-            effect.Size = new Vector2(labelSize.X, 22);
-            effect.Text = GeneralSkillText.Effect(skill);
-            terms.Text = Loc.F("기력 {0}, 대기 {1}초, 반경 {2:0.#}칸", skill.Stamina, skill.Cooldown, skill.Radius.ToDouble());
-        }
-    }
-
     private static string EncounterTechniqueDetails(GeneralSkill skill)
     {
         string label = skill.Rank > 0 ? Loc.F("‘{0}’ 숙련 {1}단계", skill.Names.Local(), skill.Rank) : skill.Names.Local();
@@ -1068,32 +1034,13 @@ public sealed partial class CampaignHud : Control
             _prompt.AddChild(line);
         }
 
-        _promptTechniqueCompare = new Control { Name = "EncounterTechniqueComparison", MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-        _prompt.AddChild(_promptTechniqueCompare);
-        for (int i = 0; i < _promptTechniqueCards.Length; i++)
-        {
-            Panel face = Widgets.Panel("well", Vector2.Zero, Vector2.Zero);
-            face.MouseFilter = MouseFilterEnum.Pass;
-            var title = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(5, 1), color: i == 0 ? UiPalette.GoldHi : UiPalette.Sky);
-            var effect = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(5, 11));
-            var terms = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(5, 31), color: UiPalette.CreamLo);
-            title.TextOverrunBehavior = terms.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            effect.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            effect.ClipText = true;
-            face.AddChild(title);
-            face.AddChild(effect);
-            face.AddChild(terms);
-            _promptTechniqueCompare.AddChild(face);
-            _promptTechniqueCards[i] = (face, title, effect, terms);
-        }
-
         _promptDefensiveFight = Widgets.Button(string.Empty, new Vector2(12, 88), new Vector2(PromptWidth - 24, 22), icon: "sword");
         _promptDefensiveFight.Name = "DefensiveOpening";
         _promptDefensiveFight.Pressed += () => DefensiveFightPressed?.Invoke();
         _promptDefensiveFight.Hide();
         _prompt.AddChild(_promptDefensiveFight);
         _promptTechniqueSwap = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(PromptWidth - 24, 20));
-        _promptTechniqueSwap.Name = "EncounterTechniqueSwap";
+        _promptTechniqueSwap.Name = "EncounterTechniquePicker";
         _promptTechniqueSwap.Pressed += () => TechniquePressed?.Invoke();
         _promptTechniqueSwap.ClipText = true;
         _promptTechniqueSwap.Hide();

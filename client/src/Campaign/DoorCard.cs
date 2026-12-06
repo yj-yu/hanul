@@ -25,6 +25,7 @@ public sealed partial class DoorCard : Panel
     private Label? _body;
     private Panel? _well;
     private Label? _notice;
+    private Label? _selectedHint;
     private Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)>? _provider;
     private IReadOnlyList<DoorChoice> _choices = Array.Empty<DoorChoice>();
     private int _selected;
@@ -37,6 +38,7 @@ public sealed partial class DoorCard : Panel
     public bool IsOpen => Visible;
 
     public bool SelectOnHover { get; init; } = true;
+    internal bool ShowSelectedHint { get; init; }
 
     public override void _Ready()
     {
@@ -67,6 +69,15 @@ public sealed partial class DoorCard : Panel
             _rows.Add(row);
         }
 
+        if (ShowSelectedHint)
+        {
+            _selectedHint = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero,
+                new Vector2(CardWidth - 28, 28), UiPalette.CreamLo);
+            _selectedHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            _selectedHint.ClipText = true;
+            _selectedHint.MouseFilter = MouseFilterEnum.Pass;
+            AddChild(_selectedHint);
+        }
         _notice = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(CardWidth - 24, 12), UiPalette.Jade);
         _notice.ClipText = true;
         _notice.MouseFilter = MouseFilterEnum.Pass;
@@ -79,10 +90,10 @@ public sealed partial class DoorCard : Panel
     }
 
     /// <summary>Opens the card on a door; the provider is asked for the title, the lines and the choices on every refresh.</summary>
-    public void Open(Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)> provider)
+    public void Open(Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)> provider, int selected = 0)
     {
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
-        _selected = 0;
+        _selected = selected;
         _notice!.Text = string.Empty;
         _notice.TooltipText = string.Empty;
         _noticeLeft = 0;
@@ -183,6 +194,7 @@ public sealed partial class DoorCard : Panel
             UpdateRowText(change.Previous);
         }
         UpdateRowText(change.Current);
+        UpdateSelectedHint();
     }
 
     private void Pick(int index)
@@ -222,8 +234,17 @@ public sealed partial class DoorCard : Panel
         Button row = _rows[index];
         string mark = index == _selected ? "▶" : " ";
         string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
-        row.Text = $"{mark}{index + 1}  {choice.Label}{reason}";
+        row.Text = $"{mark}{index + 1}  {choice.Label}{(ShowSelectedHint ? string.Empty : reason)}";
         row.TooltipText = choice.Label + reason;
+    }
+
+    private void UpdateSelectedHint()
+    {
+        if (_selectedHint is null)
+            return;
+        DoorChoice? choice = _choices.Count == 0 ? null : _choices[_selected];
+        _selectedHint.Text = choice?.Blocked ?? choice?.Hint ?? string.Empty;
+        _selectedHint.TooltipText = _selectedHint.Text;
     }
 
     private void Refresh()
@@ -269,6 +290,12 @@ public sealed partial class DoorCard : Panel
         }
 
         float bottom = rowTop + _choices.Count * RowHeight;
+        if (_selectedHint is { } hint)
+        {
+            hint.Position = new Vector2(14, bottom + 4f);
+            bottom += hint.Size.Y;
+            UpdateSelectedHint();
+        }
         _notice!.Visible = _notice.Text.Length > 0;
         float height = bottom + 8f;
         _notice.Position = new Vector2(12, bottom + 2f);

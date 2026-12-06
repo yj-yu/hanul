@@ -2212,6 +2212,7 @@ public sealed partial class CampaignWorld : SimWorld
         RoadEventsDaily();
         LifeDaily();
         SoulsDaily();
+        CommanderPracticeDaily();
         DailyNeeds();
         AgendaDaily();
         SagaDaily();

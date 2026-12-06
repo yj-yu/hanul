@@ -40,11 +40,13 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
 /// <summary>The technique selected for one pending campaign battle.</summary>
 public readonly record struct SavedBattleTechnique(int Battle, BattleTechniqueChoice Choice)
 {
-    internal bool FitsBattle(CampaignWorld world, int hero, PendingBattle battle) =>
+    internal bool FitsBattle(CampaignWorld world, int hero, int faction, PendingBattle battle) =>
         Battle == battle.Id && (Choice.ArmyId == battle.ArmyA || Choice.ArmyId == battle.ArmyB)
-        && world.ArmyById(Choice.ArmyId) is { IsAlive: true } army && army.General == hero
-        && world.IsHero(hero) && world.CharacterById(hero) is { IsAlive: true } person
-        && world.GeneralTrainingOf(person) is { Learned: true, Replaces: not null };
+        && world.ArmyById(Choice.ArmyId) is { IsAlive: true } army
+        && (hero >= 0 ? army.General == hero && world.IsHero(hero) : faction >= 0 && army.Faction == faction)
+        && world.CharacterById(army.General) is { IsAlive: true } person
+        && (Choice.SignaturePath is { } path ? Choice.EquipSignature && world.KnowsTechnique(person, path)
+            : world.GeneralTrainingOf(person) is { Learned: true });
 }
 
 /// <summary>The outcome of a fight already played while the campaign waits for another battle at the same tick.</summary>
@@ -159,7 +161,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattleTechniqueVersion;
+    public const int Version = BattleSignatureVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -175,6 +177,7 @@ public static class CampaignSaveFile
     private const int FamilyVisitVersion = 13;
     private const int TrainingVisitVersion = 14;
     private const int BattleTechniqueVersion = 15;
+    private const int BattleSignatureVersion = 16;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -193,7 +196,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.BattleTechnique is not null ? BattleTechniqueVersion
+        int version = extras.BattleTechnique?.Choice.SignaturePath is not null ? BattleSignatureVersion
+            : extras.BattleTechnique is not null ? BattleTechniqueVersion
             : extras.TrainingVisit is not null ? TrainingVisitVersion
             : extras.FamilyVisit is not null ? FamilyVisitVersion
             : extras.ChroniclePeople is { Count: > 0 } ? ChroniclePeopleVersion
@@ -319,6 +323,8 @@ public static class CampaignSaveFile
             writer.WriteInt32(technique.Battle);
             writer.WriteInt32(technique.Choice.ArmyId);
             writer.WriteBool(technique.Choice.EquipSignature);
+            if (technique.Choice.SignaturePath is { } signature)
+                writer.WriteString(signature.Value);
         }
         world.Save(writer);
         return writer.ToArray();
@@ -453,7 +459,16 @@ public static class CampaignSaveFile
             if (header.Version >= BattleTechniqueVersion)
             {
                 int battle = reader.ReadInt32();
-                battleTechnique = new SavedBattleTechnique(battle, new BattleTechniqueChoice(reader.ReadInt32(), reader.ReadBool()));
+                int army = reader.ReadInt32();
+                bool equip = reader.ReadBool();
+                ContentId? signature = null;
+                if (header.Version >= BattleSignatureVersion)
+                {
+                    if (!equip || !ContentId.TryParse(reader.ReadString(), out ContentId path) || path.Category != "skillpath")
+                        throw new InvalidDataException("The save has an invalid battle technique identifier.");
+                    signature = path;
+                }
+                battleTechnique = new SavedBattleTechnique(battle, new BattleTechniqueChoice(army, equip, signature));
             }
             world.Load(reader);
             if (battleResults is not null)
@@ -489,7 +504,8 @@ public static class CampaignSaveFile
                 && training.FitsJourney(world, header.HeroId, road) ? training : null,
             battleTechnique is { } technique && !battles.Contains(technique.Battle)
                 && battleResults?.Any(result => result.BattleId == technique.Battle) != true
-                && world.PendingBattles.Any(battle => technique.FitsBattle(world, header.HeroId, battle)) ? technique : null), world, setup);
+                && world.PendingBattles.Any(battle => technique.FitsBattle(world, header.HeroId, header.PlayerFaction, battle))
+                ? technique : null), world, setup);
     }
 
     private static void WriteChronicleLocations(SimWriter writer, IReadOnlyDictionary<int, int>? locations, int lines, int regions)

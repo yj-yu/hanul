@@ -213,7 +213,7 @@ public sealed class SkillPathTests
 
         GeneralTraining learned = world.GeneralTrainingOf(general)!;
         Assert.True(learned.Learned);
-        Assert.Equal(learned, Assert.Single(world.GeneralTrainingOptionsOf(general)));
+        Assert.Equal(learned, Assert.Single(world.GeneralTrainingOptionsOf(general), option => option.Learned));
         Assert.True(learned.Practice >= learned.RequiredPractice);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned
             && e.CharacterA == general.Id && e.TechniqueName == learned.Technique.Skill.Names);

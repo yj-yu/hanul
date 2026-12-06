@@ -211,7 +211,7 @@ public sealed partial class CampaignWorld
     /// gear they wear and the companions riding with them, and cut by hunger and weariness when the general is a played
     /// hero who rode out unfed or unrested. An army nobody leads fights with the plain archetype.
     /// </summary>
-    public GeneralStats GeneralStatsFor(Army army, bool? equipSignature = null)
+    public GeneralStats GeneralStatsFor(Army army, bool? equipSignature = null, ContentId? signaturePath = null)
     {
         ArgumentNullException.ThrowIfNull(army);
         GeneralStats stats = BattleSetup.GeneralStatsOf(_content, army.Culture);
@@ -240,19 +240,21 @@ public sealed partial class CampaignWorld
             Attack = Math.Max(5, attack),
             Defense = Math.Max(0, defense),
             Speed = speed,
-            Skills = GrownSkills(general, stats.Skills, equipSignature),
+            Skills = GrownSkills(general, stats.Skills, equipSignature, signaturePath),
         };
     }
 
     /// <summary>
     /// Culture skills grow with victories. A practiced signature technique can fill or replace one slot.
     /// </summary>
-    public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills, bool? equipSignature = null)
+    public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills, bool? equipSignature = null,
+        ContentId? signaturePath = null)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(skills);
         int rank = SkillPaths.RankFor(person.Victories);
-        SkillPathDef? learnedPath = LearnedTechniquePath(person);
+        SkillPathDef? learnedPath = equipSignature == false ? null : signaturePath is { } chosen
+            ? KnowsTechnique(person, chosen) ? FindTechniquePath(chosen) : null : LearnedTechniquePath(person);
         TrainingTechniqueDef? technique = learnedPath?.Technique;
         if (technique is null && skills.Count == 0)
         {
