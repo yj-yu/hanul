@@ -152,6 +152,9 @@ public partial class CampaignRun
             CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
             CourtEffectKind.Silver => Loc.F("은 {0}", n),
             CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
+            CourtEffectKind.HousePact when World.CharacterById(pending.Subject) is { } subject
+                && World.CharacterById(pending.Other) is { } recipient && World.RemembersHouseRepayment(recipient, subject)
+                => Loc.T("성사되면 4년 동안 서로 돕는다. 은혜를 갚은 일이 마음을 여는 데 보탬이 된다."),
             CourtEffectKind.HousePact => Loc.T("성사되면 4년 동안 서로 돕는다"),
             CourtEffectKind.HouseAid or CourtEffectKind.HouseRepayment => Loc.F("보낼 은은 최대 {0}푼", effect.Amount),
             CourtEffectKind.HouseReconciliation => Loc.T("서로 동의하면 가문의 원한이 끝난다"),
