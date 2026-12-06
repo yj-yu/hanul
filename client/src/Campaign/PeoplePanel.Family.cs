@@ -403,7 +403,7 @@ public partial class PeoplePanel
             };
             memory.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.CreamLo));
             if (lesson.HearBlock == "family_apart" && child.HeldBy < 0 && !run.World.IsJailed(child)
-                && run.ChildhoodJourneyTicks(run.StationaryTownOf(child)) is int travel)
+                && run.FamilyJourneyTicks(run.StationaryTownOf(child)) is int travel)
             {
                 bool inTime = run.BeforeChildhoodDeadline(child, travel);
                 string arrival = Loc.F("지금 여정을 시작하면 약 {0} 뒤 도착", TimeText.Duration(travel));

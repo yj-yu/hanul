@@ -5,10 +5,10 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
-    private (int Hero, int From, int Tick) _childhoodJourneySnapshot = (-1, -1, -1);
-    private readonly Dictionary<int, int?> _childhoodJourneyTimes = new();
+    private (int Hero, int From, int Tick) _familyJourneySnapshot = (-1, -1, -1);
+    private readonly Dictionary<int, int?> _familyJourneyTimes = new();
 
-    internal int? ChildhoodJourneyTicks(int town)
+    internal int? FamilyJourneyTicks(int town)
     {
         if (Hero is not { IsAlive: true, TravelTo: < 0 } hero || AwaitingBattle is not null || AutoResolvingBattle is not null
             || town < 0)
@@ -19,13 +19,13 @@ public sealed partial class CampaignRun
             return null;
 
         var snapshot = (hero.Id, here, World.Tick);
-        if (snapshot != _childhoodJourneySnapshot)
+        if (snapshot != _familyJourneySnapshot)
         {
-            _childhoodJourneySnapshot = snapshot;
-            _childhoodJourneyTimes.Clear();
+            _familyJourneySnapshot = snapshot;
+            _familyJourneyTimes.Clear();
         }
 
-        if (_childhoodJourneyTimes.TryGetValue(town, out int? known))
+        if (_familyJourneyTimes.TryGetValue(town, out int? known))
             return known;
 
         int? travel = World.RoadContinuation(hero, here, town)?.TravelTicks;
@@ -36,7 +36,7 @@ public sealed partial class CampaignRun
             if (viaSeasonalRoad <= int.MaxValue && (travel is null || viaSeasonalRoad < travel))
                 travel = (int)viaSeasonalRoad;
         }
-        _childhoodJourneyTimes.Add(town, travel);
+        _familyJourneyTimes.Add(town, travel);
         return travel;
     }
 
