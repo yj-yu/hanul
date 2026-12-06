@@ -1,11 +1,18 @@
 ko,en
+"{0} (장착 중)","{0} (equipped)"
+"{0} (추천)","{0} (recommended)"
+"{0} {1}명","{1} {0}"
+"{0} 성향과 어울리는 기술이다.","Suited to a commander with {0}."
 {0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
 {0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
-"먼저 익힌 기술이 이 장수의 고유 기술이 된다.","The first technique learned becomes this commander's signature."
+"기본 기술","Culture techniques"
+"다음 기술","More techniques"
 밀물에 탐색,Search at high tide
+"성 공격","Siege assault"
 썰물에 탐색,Search at low tide
 "아군 병사가 {0}초 동안 받는 피해를 3분의 1 줄인다.","Nearby allied soldiers take one-third less damage for {0}s."
 "아군 전열의 부상병이 체력을 최대 {0}씩 회복한다.","Wounded soldiers in nearby allied formations recover up to {0} health each."
+"이전 기술","Previous techniques"
 "적 부대의 돌격 보너스를 {0}초 동안 막는다.","Nearby enemy formations lose their charge bonus for {0}s."
 지금 조사 가능,Ready to search
 지금 해안 탐색,Search the coast now
@@ -113,6 +120,9 @@ F 은 {0} 보내기,F Send {0} silver
 이 상단을 기록,Record this house
 이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
 이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
+"지형 {0}\n확인된 적 병종 {1}","Terrain {0}\nConfirmed enemy troops {1}"
+"출전 기술 고르기","Choose battle technique"
+"출전 전에 고르면 {0}번 칸에 장착된다.","Select before a battle to equip this in slot {0}."
 "현재 장부, {0}","Current ledger, {0}"
 새로 선 건물 {0}채,New buildings {0}
 ", 선천 ",", inborn "
@@ -2739,6 +2749,7 @@ E {0} 사냥터,E {0} hunting ground
 공격군의 배급 부족으로 공성탑 운용 제한,Low rations limit the attackers' siege towers
 공격군의 피로로 공성탑 운용 제한,Exhausted crews limit the attackers' siege towers
 공격군의 배급 부족과 피로로 공성탑 운용 제한,Low rations and exhaustion limit siege towers
+"확인된 병종 없음","No confirmed troop types"
 "회색 성벽, 황색 성문, 파란 수로, 청록 여울","Grey wall, Gold gate, Blue water, Teal ford"
 야전,Field battle
 지형,Terrain
@@ -5422,7 +5433,6 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 습득,Learned
 {0} 수련을 한 번 더 하면 배운다.,One more session of {0} will teach you this technique.
 {0} {1}단에 익힌다.,Learn it at {0} rank {1}.
-타고난 {0} 기질을 살리는 기술이다.,A technique for your natural {0}
 {0} 수련,{0} practice
 ↑↓ 고르기  /  Enter 수련하기  /  Esc 솜씨로 돌아가기,↑↓ choose  /  Enter practice  /  Esc back to Skills
 Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  Tab next page  /  T/Esc close
@@ -5557,8 +5567,6 @@ T/Esc 닫기,T/Esc Close
 ‘{0}’ 숙련 {1}단계,“{0}” reached mastery rank {1}
 "새로 배운 무예 ‘{0}’, 숙련 {1}단계",Learned “{0}” at mastery rank {1}
 새로 배운 무예 ‘{0}’,Learned “{0}”
-이번 전투에서 ‘{0}’ 사용,Use “{0}” for this battle
-"현재 {0}번 칸, {1}","Currently in slot {0}, {1}"
 출전 무예 바꾸기,Switch battle technique
 아군 {0}개 부대,{0} allied squads
 재집결 {0}개 부대,{0} squads can regroup
@@ -5712,7 +5720,4 @@ X 수련 계획 취소,X cancel training plan
 지금부터 수련 완료까지 약 {0} (도착 즉시 시작),About {0} to finish if you train on arrival
 "통행료, 수련비와 첫 구간 식량에 은 {0}","{0} silver for tolls, tuition and first-leg rations"
 통행료와 수련비에 은 {0},{0} silver for tolls and tuition
-"현재 기술, {0}","Current, {0}"
-"교체 후보, {0}","Alternative, {0}"
-"기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
 기력 {0} 부족,Need {0} more stamina

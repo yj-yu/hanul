@@ -7,14 +7,14 @@ using Hanul.Sim.Numerics;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>One army's choice of technique for a single pending battle.</summary>
-public readonly record struct BattleTechniqueChoice(int ArmyId, bool EquipSignature);
+public readonly record struct BattleTechniqueChoice(int ArmyId, bool EquipSignature, ContentId? SignaturePath = null);
 
 /// <summary>
 /// The hand-off between the map and the field: a <see cref="PendingBattle"/> becomes a <see cref="BattleSetup"/> with the
 /// two armies' squads laid out, and a finished <see cref="BattleWorld"/> becomes the <see cref="BattleOutcome"/> the map
 /// applies. Live and headless battles both pass through here, so the map sees the same rules either way.
 /// </summary>
-public static class CampaignBattles
+public static partial class CampaignBattles
 {
     /// <summary>Seed of one battle: the world seed folded with the battle's id and tick, so replays reopen the same field.</summary>
     public static ulong SeedFor(ulong worldSeed, PendingBattle battle)
@@ -76,8 +76,19 @@ public static class CampaignBattles
         return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region, right).Total, world.SpiritOf(right, left.Faction, battle.Region, left).Total);
     }
 
-    private static GeneralStats BattleStats(CampaignWorld world, Army army, BattleTechniqueChoice? technique) =>
-        world.GeneralStatsFor(army, technique is { } choice && choice.ArmyId == army.Id ? choice.EquipSignature : null);
+    public static GeneralStats DeploymentStats(CampaignWorld world, PendingBattle battle, Army army, BattleTechniqueChoice? technique = null)
+    {
+        BattleTechniqueChoice? chosen = DeploymentChoice(world, battle, army, technique);
+        return world.GeneralStatsFor(army, chosen?.EquipSignature, chosen?.SignaturePath);
+    }
+
+    public static BattleTechniqueChoice? DeploymentChoice(CampaignWorld world, PendingBattle battle, Army army,
+        BattleTechniqueChoice? selected = null)
+    {
+        if (selected is { } choice && choice.ArmyId == army.Id)
+            return choice;
+        return world.IsHero(army.General) ? null : RecommendTechnique(world, battle, army);
+    }
 
     private static BattleSetup LaidOut(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft, BattleTechniqueChoice? technique)
     {
@@ -100,8 +111,8 @@ public static class CampaignBattles
             right.Culture,
             Blocks(right),
             terrain,
-            BattleStats(world, left, technique),
-            BattleStats(world, right, technique),
+            DeploymentStats(world, battle, left, technique),
+            DeploymentStats(world, battle, right, technique),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
             Veterans(left, 1),
             Veterans(right, 1),
@@ -351,8 +362,8 @@ public static class CampaignBattles
             holders,
             assault.Works,
             world.RegionData(battle.Region).Terrain,
-            BattleStats(world, left, technique),
-            BattleStats(world, right, technique),
+            DeploymentStats(world, battle, left, technique),
+            DeploymentStats(world, battle, right, technique),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
             assault.Kit,
             Veterans(left, divisor),
@@ -416,8 +427,8 @@ public static class CampaignBattles
             b.Culture,
             Scaled(b, divisor),
             world.RegionData(battle.Region).Terrain,
-            world.GeneralStatsFor(a),
-            world.GeneralStatsFor(b),
+            DeploymentStats(world, battle, a),
+            DeploymentStats(world, battle, b),
             WeatherRules.Draw(seed, world.CurrentSeason?.Weather),
             Veterans(a, divisor),
             Veterans(b, divisor),
