@@ -1364,7 +1364,7 @@ public enum CampaignEventKind
     /// <summary>CharacterB got home after CharacterA showed them the route.</summary>
     MarketHomewardArrived,
 
-    /// <summary>CharacterA accepted CharacterB's welcome. Value is the selected MarketWelcomeChoice.</summary>
+    /// <summary>CharacterA accepted CharacterB's welcome. Value is the selected choice; Amount is the reward or the reported way.</summary>
     MarketWelcomeAccepted,
 }
 

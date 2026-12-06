@@ -1037,6 +1037,7 @@ public partial class ActionMenu : Control
             { RoadFood: { } gift } when _run is { } run =>
                 Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
             { Welcome: { Choice: MarketWelcomeChoice.Provisions } provisions } => Loc.F("길양식 {0}끼", provisions.Amount),
+            { Welcome: { Choice: MarketWelcomeChoice.RoadWarning } } => Loc.T("여행 일지에 산적 제보를 남긴다"),
             { Welcome: { } welcome } => Loc.F("마을 은혜 +{0}", welcome.Amount),
             { HomeRoad: { Via: >= 0 } road } when _run is { } run =>
                 Loc.F("{0} 경유, {1}행", run.RegionName(road.Via), run.RegionName(road.Home)),

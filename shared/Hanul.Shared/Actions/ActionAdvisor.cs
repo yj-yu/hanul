@@ -332,6 +332,7 @@ public sealed class ActionAdvisor
     {
         "take_homecoming_provisions" => MarketWelcomeChoice.Provisions,
         "accept_homecoming_good_word" => MarketWelcomeChoice.GoodWord,
+        "hear_homecoming_road_warning" => MarketWelcomeChoice.RoadWarning,
         _ => null,
     };
 
@@ -407,7 +408,7 @@ public sealed class ActionAdvisor
             "gamble" => world.GambleObstacle(actor, Math.Max(1, Math.Min(MenuStake, actor.Silver))),
             "hire_companion" => other is null ? "target" : world.CompanionObstacle(actor, other),
             "show_market_home_road" => other is not null && world.QuoteMarketHomeRoad(actor, other).HasValue ? null : "target",
-            "take_homecoming_provisions" or "accept_homecoming_good_word" => Offered(context, entry) ? null : "target",
+            "take_homecoming_provisions" or "accept_homecoming_good_word" or "hear_homecoming_road_warning" => Offered(context, entry) ? null : "target",
             "sell_local_craft" => other is not null && world.OfferLocalCraft(actor, other).HasValue ? null : "target",
             "share_road_food" => other is not null && world.QuoteRoadFoodGift(actor, other).HasValue ? null : "target",
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),

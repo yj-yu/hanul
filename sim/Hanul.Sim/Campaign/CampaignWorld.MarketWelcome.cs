@@ -7,9 +7,10 @@ public enum MarketWelcomeChoice
 {
     Provisions,
     GoodWord,
+    RoadWarning,
 }
 
-public readonly record struct MarketWelcome(int Host, int Region, int ReturnDay, MarketWelcomeChoice Choice, int Amount);
+public readonly record struct MarketWelcome(int Host, int Region, int ReturnDay, MarketWelcomeChoice Choice, int Amount, int Way = -1);
 
 public sealed record AcceptMarketWelcomeCommand : SimCommand
 {
@@ -51,6 +52,15 @@ public sealed partial class CampaignWorld
             return null;
         }
 
+        if (choice == MarketWelcomeChoice.RoadWarning)
+        {
+            int way = homecoming.Value - 1;
+            return (uint)way < (uint)_ways.Count && _ways[way].Camp > 0
+                && Day - homecoming.Day <= RoadReportRecentDays && ExplorerOf(hero.Id) is { } explorer
+                && !KnownBanditReports(explorer).ContainsKey(way)
+                ? new MarketWelcome(host.Id, region, homecoming.Day, choice, 0, way) : null;
+        }
+
         int amount = choice switch
         {
             MarketWelcomeChoice.Provisions when FoodStatus(town, 0).HasRoomToFeedReturnees =>
@@ -75,14 +85,23 @@ public sealed partial class CampaignWorld
             host.Silver -= offer.Amount * MealPrice;
             Daily(hero).Rations += offer.Amount;
         }
-        else
+        else if (offer.Choice == MarketWelcomeChoice.GoodWord)
         {
             int gratitude = GratitudeOf(hero.Id, offer.Region) + offer.Amount;
             SetGratitude(new Gratitude(hero.Id, offer.Region, gratitude, Day));
         }
 
+        else
+        {
+            Explorer explorer = ExplorerOf(hero.Id)!;
+            Way way = _ways[offer.Way];
+            See(explorer, way.A, RegionKnowledge.Known);
+            See(explorer, way.B, RegionKnowledge.Known);
+            AddJournal(explorer, JournalKind.BanditReport, offer.Region, value: offer.Way);
+        }
+
         SoulOf(host.Id)!.Remember(new Memory(Day, MemoryKind.MarketWelcomeSettled, hero.Id, offer.Region, offer.ReturnDay));
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketWelcomeAccepted, offer.Region, -1, -1, -1,
-            hero.Id, host.Id, Value: (int)offer.Choice, Amount: offer.Amount));
+            hero.Id, host.Id, Value: (int)offer.Choice, Amount: offer.Choice == MarketWelcomeChoice.RoadWarning ? offer.Way : offer.Amount));
     }
 }

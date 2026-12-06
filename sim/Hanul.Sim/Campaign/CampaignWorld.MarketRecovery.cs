@@ -227,7 +227,7 @@ public sealed partial class CampaignWorld
 
         person.TravelTo = -1;
         person.ArriveTick = -1;
-        int guide = MarketHomeGuide(soul, exile);
+        int guide = MarketHomeAdvice(soul, exile)?.Other ?? -1;
         if (guide >= 0)
         {
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketHomewardDelayed, from, -1, -1, -1,
@@ -236,25 +236,35 @@ public sealed partial class CampaignWorld
         return true;
     }
 
-    private void NoteMarketHomecoming(Character person, int region)
+    private void NoteMarketHomecoming(Character person, int region, int from = -1)
     {
         if (SoulOf(person.Id) is { } soul && MarketExileOf(soul) is { } exile && region == exile.Region
             && CanWelcome(region, FoodStatus(_cities[region]!, 0)))
         {
-            int guide = MarketHomeGuide(soul, exile);
+            Memory? advice = MarketHomeAdvice(soul, exile);
+            int guide = advice?.Other ?? -1;
             if (guide >= 0)
             {
                 person.ChangeRelation(guide, 3);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketHomewardArrived, region, -1, -1, -1,
                     guide, person.Id));
             }
-            var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, guide, region, 0);
+            int warning = 0;
+            if (advice is { Value: var refuge } shown && from >= 0 && from != refuge
+                && WayBetween(refuge, region) is >= 0 and var direct && _ways[direct].Camp > 0
+                && soul.Memories.Any(memory => memory.Kind == MemoryKind.MarketHomeDetour
+                    && memory.Day == shown.Day && memory.Other == guide && memory.Region == region && memory.Value == direct))
+            {
+                // Zero also represents homecomings from saves made before detour warnings existed.
+                warning = direct + 1;
+            }
+            var memory = new Memory(Day, MemoryKind.ReturnedAfterMarketRecovery, guide, region, warning);
             soul.Remember(memory);
             TellTown(MarketMovementNews(person.Id, memory));
         }
     }
 
-    private int MarketHomeGuide(Soul soul, Memory exile)
+    private Memory? MarketHomeAdvice(Soul soul, Memory exile)
     {
         for (int index = soul.Memories.Count - 1; index >= 0; index--)
         {
@@ -266,15 +276,16 @@ public sealed partial class CampaignWorld
             if (memory.Kind == MemoryKind.ShownMarketHomeRoad && memory.Region == exile.Region
                 && CharacterById(memory.Other) is { IsAlive: true })
             {
-                return memory.Other;
+                return memory;
             }
         }
-        return -1;
+        return null;
     }
 
     private static LifeNote MarketMovementNews(int person, Memory memory) =>
         new(memory.Day * TicksPerDay, person, LifeNoteKind.MarketMovement, -1,
-            memory.Kind == MemoryKind.ReturnedAfterMarketRecovery, Region: memory.Region, Detail: memory.Value);
+            memory.Kind == MemoryKind.ReturnedAfterMarketRecovery, Region: memory.Region,
+            Detail: memory.Kind == MemoryKind.DisplacedByMarketHunger ? memory.Value : 0);
 
     // The rest of the town notices are momentary. Rebuild market movements from the resident's saved memories.
     private void RestoreMarketMovementNews()

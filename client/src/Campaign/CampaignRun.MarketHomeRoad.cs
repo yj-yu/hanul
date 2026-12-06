@@ -29,6 +29,8 @@ public sealed partial class CampaignRun
     private string MarketWelcomeLine(CampaignEvent receipt) => (MarketWelcomeChoice)receipt.Value switch
     {
         MarketWelcomeChoice.Provisions => Loc.F("귀향을 도왔던 {0}에게서 길양식 {1}끼를 받았다.", PersonName(receipt.CharacterB), receipt.Amount),
+        MarketWelcomeChoice.RoadWarning => Loc.F("{0} 귀향길에 피했던 산적 소굴을 알려 주었다. 길 기록에 {1} 구간을 적었다.",
+            PeopleText.Subject(PersonName(receipt.CharacterB)), WayName(receipt.Amount)),
         _ => Loc.F("{0} 귀향을 도와준 일을 마을에 알렸다. 마을 은혜 +{1}", PeopleText.Subject(PersonName(receipt.CharacterB)), receipt.Amount),
     };
 

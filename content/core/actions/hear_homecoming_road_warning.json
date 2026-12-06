@@ -1,0 +1,15 @@
+{
+  "id": "core:action/hear_homecoming_road_warning",
+  "category": "talk",
+  "names": {
+    "ko": "피해서 온 길 묻기",
+    "en": "Ask about the road they avoided"
+  },
+  "text": {
+    "ko": "{other}에게 귀향길에 피했던 산적 소굴이 어디인지 묻는다.",
+    "en": "Ask {other} where the bandit camp forced them to take a detour."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "hear_homecoming_road_warning"
+}
