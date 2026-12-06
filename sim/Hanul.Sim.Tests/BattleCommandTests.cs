@@ -416,6 +416,50 @@ public sealed class BattleCommandTests
         Assert.Null(BattlePlanner.RecheckCoveredWithdrawal(world, near, enemy));
     }
 
+    [Theory]
+    [InlineData(97UL, Ground.Forest, Ground.Open, true)]
+    [InlineData(219UL, Ground.Hill, Ground.Open, true)]
+    [InlineData(521UL, Ground.Hill, Ground.Hill, false)]
+    public void NearWithdrawalUsesNearbyUsableCoverWhereDeepWithdrawalKeepsItsDistance(
+        ulong seed, Ground shelter, Ground enemyGround, bool expectedShelter)
+    {
+        const int size = 200;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        cells[97 * size + 71] = (byte)shelter;
+        cells[100 * size + 105] = (byte)enemyGround;
+        var setup = new BattleSetup(Content.Value, seed,
+            new ArmySetup(0, Hanmoe, [
+                new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(80, 106), Fix64.Zero),
+                new SquadSetup(ContentId.Parse("core:unit/hanmoe_archer"), 16, FixVec2.FromInts(80, 94), Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [
+                new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 16, FixVec2.FromInts(105, 100), Fix64.Pi)]),
+            [], field: Battlefield.FromCells(size, Terrain.Plain, cells));
+        BattleWorld world = BattleWorld.Create(setup);
+        PlanSquad[] squads = [
+            new(0, world.Squads[0].Anchor, Fix64.FromInt(4), PlanGroup.Foot),
+            new(1, world.Squads[1].Anchor, Fix64.FromInt(4), PlanGroup.Ranged),
+        ];
+        FixVec2 enemy = world.Squads[2].Anchor;
+        var near = Assert.IsType<WithdrawalPlan>(BattlePlanner.PlanCoveredWithdrawal(world, squads, enemy, WithdrawalDepth.Near));
+        var deep = Assert.IsType<WithdrawalPlan>(BattlePlanner.PlanCoveredWithdrawal(world, squads, enemy, WithdrawalDepth.Deep));
+        Assert.Equal(FixVec2.FromInts(71, expectedShelter ? 97 : 94), Assert.Single(near.FirstWave).Target);
+        Assert.Equal(expectedShelter ? 1 : 0, BattlePlanner.ShelteredWithdrawalPosts(world, near, enemy));
+        Assert.Equal(FixVec2.FromInts(62, 94), Assert.Single(deep.FirstWave).Target);
+        Assert.True(deep.TravelSeconds > near.TravelSeconds);
+
+        if (shelter == Ground.Forest)
+        {
+            FixVec2 trees = near.FirstWave[0].Target;
+            for (int i = 0; i < 100 && !world.Fires.IsBurning(trees); i++)
+                world.Fires.TryIgnite(world.Field, trees, world.Random);
+            Assert.True(world.Fires.IsBurning(trees));
+            Assert.Null(BattlePlanner.RecheckCoveredWithdrawal(world, near, enemy));
+            var rerouted = Assert.IsType<WithdrawalPlan>(BattlePlanner.PlanCoveredWithdrawal(world, squads, enemy, WithdrawalDepth.Near));
+            Assert.Equal(FixVec2.FromInts(71, 94), Assert.Single(rerouted.FirstWave).Target);
+            Assert.Equal(0, BattlePlanner.ShelteredWithdrawalPosts(world, rerouted, enemy));
+        }
+    }
+
     [Fact]
     public void CoverStaysInPlaceUntilTheFirstSquadReachesItsLine()
     {
@@ -476,6 +520,8 @@ public sealed class BattleCommandTests
         sim.Step();
         if (signal)
         {
+            own[0].State = SquadState.Wavering;
+            Assert.Equal(1, queue.WaveringWithdrawalGuards(sim.World));
             queue.CallInGuards();
         }
         else

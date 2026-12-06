@@ -88,6 +88,9 @@ public sealed class OrderQueue
         }
     }
 
+    public int WaveringWithdrawalGuards(BattleWorld world) =>
+        _withdrawal?.Guards.Count(id => world.Squads[id].State == SquadState.Wavering) ?? 0;
+
     public void CallInGuards()
     {
         if (_withdrawal is { } plan)
