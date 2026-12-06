@@ -82,6 +82,7 @@ public partial class BattleScene
     /// <summary>A fresh lieutenant and an empty queue for a new battle.</summary>
     private void ResetCommand()
     {
+        ResetAbilityFeedback();
         if (_commandModeAfterFall)
             _commandMode = false;
 
