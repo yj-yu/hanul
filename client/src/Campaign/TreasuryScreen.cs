@@ -23,7 +23,8 @@ public partial class TreasuryScreen : Panel
     private const int ListW = 196;
     private const int Row = 20;
     private const int ListTop = 30;
-    private const int Rows = 12;
+    private const int FirstItemTop = ListTop + 24;
+    private const int Rows = 11;
 
     private static string[] PageNames => new[] { Loc.T("보물"), Loc.T("공방") };
 
@@ -39,6 +40,7 @@ public partial class TreasuryScreen : Panel
     private Label? _title;
     private HBoxContainer? _tabs;
     private Control? _body;
+    private LineEdit? _search;
     private ScrollContainer? _detailScroll;
     private int _detailItem = -1;
     private Label? _hint;
@@ -65,6 +67,13 @@ public partial class TreasuryScreen : Panel
         AddChild(_tabs);
         _body = new Control { Position = Vector2.Zero, Size = Size, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_body);
+        _search = PanelChrome.FilterField(new Vector2(12, ListTop), ListW - 8, () =>
+        {
+            _built = string.Empty;
+            Refresh();
+        });
+        _search.Name = "InventorySearch";
+        AddChild(_search);
         _hint = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, H - 16), new Vector2(W - 20, 12), UiPalette.Muted);
         _hint.ClipText = true;
         AddChild(_hint);
@@ -94,6 +103,7 @@ public partial class TreasuryScreen : Panel
             _detailItem = -1;
             _selectedItem = -1;
             _selectionPatron = -1;
+            _search!.Text = string.Empty;
             _selected = 0;
             _artisanId = -1;
         }
@@ -119,6 +129,7 @@ public partial class TreasuryScreen : Panel
 
     public void Close()
     {
+        _search?.ReleaseFocus();
         Visible = false;
         GameAudio.Play("bookClose", -8f, 100);
     }
@@ -144,7 +155,10 @@ public partial class TreasuryScreen : Panel
 
         CampaignWorld world = _run.World;
         world.ItemsOf(patron, list);
-        list.RemoveAll(i => world.ItemDefOf(i).Chart is not null);
+        string? search = _search?.Text;
+        list.RemoveAll(item => world.ItemDefOf(item).Chart is not null
+            || (!string.IsNullOrWhiteSpace(search) && !PanelChrome.Matches(search,
+                [_run.ArtifactName(item), world.ItemDefOf(item).Names.Local()])));
         list.Sort((a, b) => world.RenownOf(b).CompareTo(world.RenownOf(a)) is var c && c != 0 ? c : a.Id.CompareTo(b.Id));
         return list;
     }
@@ -207,6 +221,7 @@ public partial class TreasuryScreen : Panel
         }
 
         _built = key;
+        _search!.Visible = _page == 0 && patron is not null;
         int previousItem = _detailItem;
         int previousScroll = _detailScroll?.ScrollVertical ?? 0;
         _detailScroll = null;
@@ -251,7 +266,10 @@ public partial class TreasuryScreen : Panel
         _body!.AddChild(Widgets.Panel("well", new Vector2(8, ListTop - 4), new Vector2(ListW, H - ListTop - 18)));
         if (pieces.Count == 0)
         {
-            _body.AddChild(Widgets.Text(Loc.T("아직 지닌 보물이 없다. 공방에서 하나 맡겨 보자."), TextStyle.Small, new Vector2(14, ListTop), new Vector2(ListW - 12, 40), UiPalette.Muted));
+            string empty = string.IsNullOrWhiteSpace(_search?.Text)
+                ? Loc.T("아직 지닌 보물이 없다. 공방에서 하나 맡겨 보자.")
+                : Loc.T("검색과 일치하는 보물이 없다.");
+            _body.AddChild(Widgets.Text(empty, TextStyle.Small, new Vector2(14, FirstItemTop), new Vector2(ListW - 12, 40), UiPalette.Muted));
             _hint!.Text = Loc.T("Tab 공방, Esc 닫기");
             return;
         }
@@ -261,7 +279,7 @@ public partial class TreasuryScreen : Panel
         {
             int index = first + r;
             Item item = pieces[index];
-            float y = ListTop + (r * Row);
+            float y = FirstItemTop + (r * Row);
             if (index == _selected)
             {
                 _body.AddChild(new ColorRect { Position = new Vector2(10, y - 2), Size = new Vector2(ListW - 4, Row - 2), Color = new Color(UiPalette.CardHi, 0.9f), MouseFilter = MouseFilterEnum.Ignore });
@@ -278,6 +296,7 @@ public partial class TreasuryScreen : Panel
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 {
+                    _search?.ReleaseFocus();
                     _selected = index;
                     _selectedItem = item.Id;
                     _built = string.Empty;
@@ -407,7 +426,7 @@ public partial class TreasuryScreen : Panel
 
         if (canEquip)
         {
-            string action = item.Equipped ? Loc.T("장착 해제") : Loc.T("장착");
+            string action = (item.Equipped ? Loc.T("장착 해제") : Loc.T("장착")) + "  [E]";
             var buttonSize = new Vector2(102, 20);
             Button equip = Widgets.Button(action, new Vector2(x, H - 49), buttonSize, small: true);
             equip.SetDeferred(Control.PropertyName.Size, buttonSize);
@@ -454,6 +473,7 @@ public partial class TreasuryScreen : Panel
             return;
         }
 
+        _search?.ReleaseFocus();
         run.EquipItem(item.Id, !item.Equipped);
         run.StepOnce();
         _built = string.Empty;
@@ -709,6 +729,11 @@ public partial class TreasuryScreen : Panel
         if (_run is null || !Visible)
         {
             return false;
+        }
+
+        if (_page == 0 && PanelChrome.FocusFilter(key, _search))
+        {
+            return true;
         }
 
         switch (key.Keycode)

@@ -266,13 +266,10 @@ E {0}에게 말을 건다,E talk to {0}
 "E 고른 물건 착용/해제  /  선물은 궁정 쪽에서 사람을 고르고 I  /  이긴 장수가 전리품을 얻고, 금고는 성을 빼앗은 군주가 열며, 가보는 가주에게 이어진다  /  Tab 다음 쪽  /  C/Esc 닫기","E Wear/remove the item  /  To give a gift, pick someone on the Court page and press I  /  Victors take spoils, a ruler who takes a castle opens its vault, heirlooms pass to the head of the house  /  Tab Next page  /  C/Esc Close"
 E 마을로 들어간다,E enter the town
 E 막다른 골목 끝을 살펴본다,E Search the end of the lane
-"E 맡기  /  X 포기  /  부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다  /  도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수  /  공적이 쌓이면 격이 오르고 봉토를 받는다  /  Tab 다음 쪽","E Take  /  X Give up  /  You must lead a band and serve this court or hold its contract  /  A hunt is done when the outlaws scatter, an expulsion when you stand in the land with no invaders left, a conquest when you stand there as it falls  /  Merit raises your rank and earns fiefs  /  Tab Next page"
-"E 맡기  /  X 포기  /  심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수  /  홀몸이면 지도 우클릭으로 이웃 고을로 간다  /  Tab 곁의 사람  /  C/Esc 닫기","E take  /  X abandon  /  a courier task is done by setting out from elsewhere and reaching the land, an escort by reaching it with enough men, an introduction by taking the person as a companion to the court's seat  /  alone, right-click the map to travel to a neighbouring town  /  Tab people  /  C/Esc close"
 E 물가 계단 밑을 살펴본다,E Search under the water steps
 "E 방(榜) 보기 (소문, 수배, 알림)","E read the notice board (news, wanted, notices)"
 E 산적과 마주한다,E face the bandits
 E 성벽 모퉁이를 살펴본다,E Search the corner of the wall
-"E 지도에서 고른 부대의 장수에게 맡기기  /  X 거두기  /  조정은 매일 도적 토벌, 침입자 축출, 공략을 내걸고, 해낸 이에게 은, 명망, 공적을 준다  /  공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다  /  Tab 다음 쪽","E Give it to the general of the army chosen on the map  /  X Withdraw  /  Every day the court posts outlaw hunts, expulsions and conquests and pays silver, fame and merit to whoever does them  /  Merit raises rank, and ranked courtiers can be granted fiefs (F on the Court page)  /  Tab Next page"
 답하는 동안 시간이 멈춘다,Time is paused while you answer
 미뤄 둔 이야기는 저잣거리에서 다시 열 수 있다,Deferred encounters can be reopened from town
 "Enter, 클릭으로 닫는다","Enter, click to close"
@@ -3253,6 +3250,7 @@ E 물때표 읽기,E Read tide staff
 검색어와 일치하는 기록이 없습니다.,No records match your search.
 이 탭에는 일치하는 기록이 없습니다.,No matching records in this tab.
 전체에서 찾기,Search all topics
+검색과 일치하는 보물이 없다.,No treasures match your search.
 검색 결과 {0}건,{0} results
 연대기로 돌아가기,Back to the chronicle
 연인,Lover
@@ -4132,6 +4130,10 @@ D 가능한 만큼 보태기,D Give as much as needed
 진행 중,Under way
 진행 중인 유세가 없다,No campaign in progress
 진행 중인 임무만 내려놓을 수 있다,Only an errand under way can be given up
+E 부대에 임무 맡기기,E Assign to army
+E 임무 받기,E Accept quest
+X 임무 거두기,X Withdraw quest
+X 임무 포기,X Abandon quest
 진형,Formation
 진형 선 → {0}개 부대,Form on the line → {0} squads
 질서,Order
@@ -5346,8 +5348,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 따라가기 해제,Stop following
 1개 늘리기,Add one
 1개 줄이기,Remove one
-B 구입 수량 고르기,B Choose quantity
 Shift+B 최대 수량 보기,Shift+B Quote maximum
+Enter 구입 수량 고르기,Enter Choose quantity
 {0}개 구입,Buy {0}
 살 수 있는 최대 수량이다.,This is the purchase limit.
 "수량 {0}/{1}, 합계 은 {2}\n소지금 은 {3}, 망태 {4}/{5}","Quantity {0}/{1}, total {2} silver\nPurse {3} silver, satchel {4}/{5}"

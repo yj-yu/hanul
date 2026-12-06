@@ -33,10 +33,10 @@ public partial class CampaignScene
 
         List<DoorChoice> choices = new()
         {
-            new DoorChoice(Loc.T("장터 소식 보기"), null, () => _town?.OpenMarketNews(run)),
+            new DoorChoice(Loc.T("장터 식량"), null, OpenLocalFoodMarket),
             new DoorChoice(Loc.F("여행 식량 한 끼 구입, 은 {0}", CampaignWorld.MealPrice),
                 blocked is null ? null : LifeText.Obstacle(blocked), BuyMarketRation, KeepOpen: true),
-            new DoorChoice(Loc.T("장터 식량"), null, OpenLocalFoodMarket),
+            new DoorChoice(Loc.T("장터 소식 보기"), null, () => _town?.OpenMarketNews(run)),
             new DoorChoice(Loc.T("장터 일거리 보기"), null, () => OpenVenueScreen("market")),
             new DoorChoice(Loc.T("다른 행동 찾기"), null, () => OpenActionMenu(venue: "market")),
         };

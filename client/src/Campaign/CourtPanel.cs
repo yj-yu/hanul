@@ -242,6 +242,7 @@ public partial class CourtPanel : Panel
         _focusedOffer = -1;
         _missionBoard = missionBoard;
         _missionId = missionId;
+        _missions.Clear();
         _accent = accent;
         bool wasOpen = Visible && _tween is null;
         Visible = true;
@@ -323,6 +324,7 @@ public partial class CourtPanel : Panel
 
     private void ShowPage(string page)
     {
+        _missions.Clear();
         _page = page switch { "drifters" => Page.Drifters, "prisoners" => Page.Prisoners, "mercenaries" => Page.Mercenaries, "house" => Page.House, "treasury" => Page.Treasury, "diplomacy" => Page.Diplomacy, "missions" => Page.Missions, "intrigue" => Page.Intrigue, _ => Page.Court };
         _selected = 0;
         _scroll = 0;
@@ -346,6 +348,9 @@ public partial class CourtPanel : Panel
         }
 
         Character? keep = Selected;
+        Mission? keepMission = _page == Page.Missions && _selected >= 0 && _selected < _missions.Count
+            ? _missions[_selected] : null;
+        _missions.Clear();
         _rows.Clear();
         switch (_page)
         {
@@ -407,7 +412,12 @@ public partial class CourtPanel : Panel
 
         DropUnmatched(world, f);
         int count = RowCount;
-        if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions or Page.Intrigue)
+        int missionRow = keepMission is null ? -1 : _missions.FindIndex(mission => mission.Id == keepMission.Id);
+        if (missionRow >= 0)
+        {
+            _selected = missionRow;
+        }
+        else if (_page is Page.Mercenaries or Page.House or Page.Treasury or Page.Diplomacy or Page.Missions or Page.Intrigue)
         {
             _selected = Math.Min(_selected, Math.Max(0, count - 1));
         }
@@ -472,10 +482,7 @@ public partial class CourtPanel : Panel
             Page.Prisoners => Loc.T("↑↓ 고르기  /  L 풀어주기  /  K 회유해 등용  /  R 몸값 요구  /  X 처형  /  Tab 다음 쪽  /  C/Esc 닫기"),
             Page.Diplomacy => DiplomaticActions(world, diplomacy),
             Page.Intrigue => Loc.T("표적(궁정 쪽에서 고른 이)에게 M 암살  /  U 유혹  /  H 회유  /  마우스 아래 땅에 F 명분 날조  /  K 첩보망  /  Z 표적을 첩보 담당으로  /  1~4 사건 답  /  Y/N 파벌  /  R 폭로  /  L/S/J 약점  /  P 명분 전쟁  /  Shift+1~5 유산  /  Tab"),
-            Page.Missions when f < 0 => Loc.T("E 맡기  /  X 포기  /  심부름은 다른 곳에서 떠나 그 땅에 닿으면, 호위는 사람을 거느리고 닿으면, 천거는 그 사람을 길벗으로 삼아 궁정의 세자리까지 데려가면 완수  /  홀몸이면 지도 우클릭으로 이웃 고을로 간다  /  Tab 곁의 사람  /  C/Esc 닫기"),
-            Page.Missions => _run.RulesCourt
-                ? Loc.T("E 지도에서 고른 부대의 장수에게 맡기기  /  X 거두기  /  조정은 매일 도적 토벌, 침입자 축출, 공략을 내걸고, 해낸 이에게 은, 명망, 공적을 준다  /  공적이 쌓이면 격이 오르고(궁정 쪽 F) 봉토를 내릴 수 있다  /  Tab 다음 쪽")
-                : Loc.T("E 맡기  /  X 포기  /  부대를 이끌고 이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다  /  도적 토벌은 그 도적떼를 흩으면, 축출은 침입자가 없는 그 땅에 서 있으면, 공략은 그 땅이 떨어질 때 서 있으면 완수  /  공적이 쌓이면 격이 오르고 봉토를 받는다  /  Tab 다음 쪽"),
+            Page.Missions => MissionActions(world, Board(world, f)),
             _ => Loc.T("지도에서 내 부대를 고르면 그 땅에 사는 겨레의 용병단이 보인다  /  ↑↓ 고르기  /  E 고용  /  D 해산  /  Tab 다음 쪽  /  C/Esc 닫기"),
         };
 
@@ -484,7 +491,15 @@ public partial class CourtPanel : Panel
             _actionsFor = _footer.Text;
             _diplomacyActionTarget = diplomacy;
             PanelChrome.FillActions(_actions!, _footer.Text, diplomacy is { } target
-                ? (key, shift) => RunDiplomacyButton(target, key, shift) : null, "Tab", "C/Esc");
+                ? (key, shift) => RunDiplomacyButton(target, key, shift)
+                : _page == Page.Missions ? (key, _) =>
+                {
+                    _filter?.ReleaseFocus();
+                    if (_page == Page.Missions && _run is { } run)
+                    {
+                        HandleMissionAction(key, run.World, Board(run.World, run.ViewFaction), ArmyId);
+                    }
+                } : null, "Tab", "C/Esc");
         }
 
         if (_noticeFrames > 0 && --_noticeFrames == 0)
@@ -556,7 +571,7 @@ public partial class CourtPanel : Panel
 
         if (_page == Page.Missions)
         {
-            return HandleMissionKey(key, world, Board(world, f), selectedArmy);
+            return HandleMissionAction(key.Keycode, world, Board(world, f), selectedArmy);
         }
 
         if (_page == Page.Intrigue)
@@ -2022,7 +2037,6 @@ public partial class CourtPanel : Panel
     /// <summary>The other courts, enemies first, then by index.</summary>
     private void CollectMissions(CampaignWorld world, int f)
     {
-        _missions.Clear();
         foreach (Mission mission in world.Missions)
         {
             if (mission.OfferedTo >= 0 && mission.OfferedTo != _run!.HeroId && !(_run.RulesCourt && f == _run.ViewFaction))
@@ -2183,9 +2197,45 @@ public partial class CourtPanel : Panel
         _detail!.Text = text.ToString();
     }
 
-    private bool HandleMissionKey(InputEventKey key, CampaignWorld world, int f, int selectedArmy)
+    private Character? MissionActor(CampaignWorld world, int f, int selectedArmy) => _run!.RulesCourt
+        ? (selectedArmy >= 0 && world.ArmyById(selectedArmy) is { IsAlive: true } army && army.Faction == f
+            ? world.CharacterById(army.General) : null)
+        : _run.Hero;
+
+    private Character? MissionHolder(CampaignWorld world, int f, Mission mission) =>
+        mission.State == MissionState.Taken && world.CharacterById(mission.Assignee) is { } holder
+            && (_run!.RulesCourt ? holder.Faction == f : holder.Id == _run.HeroId) ? holder : null;
+
+    private string MissionActions(CampaignWorld world, int f)
     {
-        if (key.Keycode is not (Key.E or Key.X))
+        if (_selected < 0 || _selected >= _missions.Count)
+        {
+            return string.Empty;
+        }
+
+        Mission mission = _missions[_selected];
+        if (mission.State == MissionState.Open)
+        {
+            Character? actor = MissionActor(world, f, ArmyId);
+            if (actor is null && _run!.RulesCourt)
+            {
+                return Loc.T("먼저 지도에서 장수가 이끄는 내 부대를 고른다");
+            }
+
+            if (actor is not null && world.TakeObstacle(actor, mission) is null)
+            {
+                return _run!.RulesCourt ? Loc.T("E 부대에 임무 맡기기") : Loc.T("E 임무 받기");
+            }
+        }
+
+        return MissionHolder(world, f, mission) is not null
+            ? (_run!.RulesCourt ? Loc.T("X 임무 거두기") : Loc.T("X 임무 포기"))
+            : string.Empty;
+    }
+
+    private bool HandleMissionAction(Key key, CampaignWorld world, int f, int selectedArmy)
+    {
+        if (key is not (Key.E or Key.X))
         {
             return false;
         }
@@ -2196,14 +2246,13 @@ public partial class CourtPanel : Panel
         }
 
         Mission mission = _missions[_selected];
-        Character? actor = _run!.RulesCourt
-            ? (selectedArmy >= 0 && world.ArmyById(selectedArmy) is { IsAlive: true } army && army.Faction == f ? world.CharacterById(army.General) : null)
-            : _run.Hero;
-        if (key.Keycode == Key.E)
+        CampaignRun run = _run!;
+        Character? actor = MissionActor(world, f, selectedArmy);
+        if (key == Key.E)
         {
             if (actor is null)
             {
-                Notice(_run.RulesCourt ? Loc.T("먼저 지도에서 장수가 이끄는 내 부대를 고른다") : Loc.T("영웅이 없다"));
+                Notice(run.RulesCourt ? Loc.T("먼저 지도에서 장수가 이끄는 내 부대를 고른다") : Loc.T("영웅이 없다"));
                 return true;
             }
 
@@ -2216,10 +2265,10 @@ public partial class CourtPanel : Panel
                     Notice(Loc.T("다른 사람에게 이어진 임무다"));
                     break;
                 case "side":
-                    Notice(_run.RulesCourt ? Loc.T("내 궁정의 장수만 보낼 수 있다") : Loc.T("이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다"));
+                    Notice(run.RulesCourt ? Loc.T("내 궁정의 장수만 보낼 수 있다") : Loc.T("이 궁정을 섬기거나 의뢰를 받은 몸이어야 한다"));
                     break;
                 case "army":
-                    Notice(_run.RulesCourt ? Loc.T("부대를 이끄는 장수여야 한다") : Loc.T("부대를 이끌어야 맡을 수 있다 (B로 사람을 모은다)"));
+                    Notice(run.RulesCourt ? Loc.T("부대를 이끄는 장수여야 한다") : Loc.T("부대를 이끌어야 맡을 수 있다 (B로 사람을 모은다)"));
                     break;
                 case "busy":
                     Notice(Loc.F("{0} 이미 임무를 맡고 있다", PeopleText.Topic(actor.Shown())));
@@ -2234,8 +2283,12 @@ public partial class CourtPanel : Panel
                     Notice(Loc.T("내가 바로 그 사람이다, 천거는 다른 이가 한다"));
                     break;
                 default:
-                    _run.TakeMission(actor.Id, mission.Id);
-                    Notice(Loc.F("{0} {1} 맡는다: {2}", PeopleText.Subject(actor.Shown()), PeopleText.Object(PeopleText.MissionName(mission.Kind)), _run.MissionTarget(mission)));
+                    run.TakeMission(actor.Id, mission.Id);
+                    if (!run.Time.Running)
+                    {
+                        run.StepOnce();
+                    }
+                    Notice(Loc.F("{0} {1} 맡는다: {2}", PeopleText.Subject(actor.Shown()), PeopleText.Object(PeopleText.MissionName(mission.Kind)), run.MissionTarget(mission)));
                     GameAudio.Play("bookOpen", -8f, 100);
                     break;
             }
@@ -2249,15 +2302,18 @@ public partial class CourtPanel : Panel
             return true;
         }
 
-        Character? holder = world.CharacterById(mission.Assignee);
-        bool mine = holder is not null && (_run.RulesCourt ? holder.Faction == f : holder.Id == _run.HeroId);
-        if (!mine)
+        Character? holder = MissionHolder(world, f, mission);
+        if (holder is null)
         {
             Notice(Loc.T("내가 맡은 임무가 아니다"));
             return true;
         }
 
-        _run.AbandonMission(holder!.Id, mission.Id);
+        run.AbandonMission(holder.Id, mission.Id);
+        if (!run.Time.Running)
+        {
+            run.StepOnce();
+        }
         Notice(Loc.F("{0} 내려놓는다, 조정이 조금 서운해한다", PeopleText.Object(PeopleText.MissionName(mission.Kind))));
         GameAudio.Play("bookClose", -8f, 100);
         return true;
