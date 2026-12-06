@@ -373,6 +373,50 @@ public sealed class CampaignSaveFileTests
             CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, candidate, world)).Extras.FamilyVisit;
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APlannedLessonSurvivesTheJourneyAndArrival(bool withFamily)
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 107) with { PlayerFaction = -1 };
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Character hero = world.People.First(world.MayTravel);
+        var simulation = new Simulation<CampaignWorld>(world);
+        simulation.Submit(new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        });
+        simulation.Step();
+
+        header = header with { HeroId = hero.Id };
+        int origin = hero.Region;
+        int town = world.TravelLinksOf(origin).First(world.HasTown);
+        world.ExplorerOf(hero.Id)!.Regions[town] = RegionKnowledge.Known;
+        var lesson = new SavedTrainingVisit(hero.Id, town, ContentId.Parse("core:activity/drill_arms"));
+        var road = new CampaignRoadPlan(hero.Id, origin, [town], null);
+        Character relative = world.People.First(person => person.IsAlive && person.Id != hero.Id);
+        SavedFamilyVisit? family = withFamily ? new SavedFamilyVisit(hero.Id, town, relative.Id) : null;
+        var extras = new CampaignSaveExtras([], [], RoadPlan: road, FamilyVisit: family, TrainingVisit: lesson);
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var restored = CampaignSaveFile.Restore(Content.Value, file);
+
+        Assert.Equal(14, restored.Header.Version);
+        Assert.Equal(family, restored.Extras.FamilyVisit);
+        Assert.Equal(lesson, restored.Extras.TrainingVisit);
+        Assert.Equal(Hash(world), Hash(restored.World));
+        Assert.Equal(file, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        Assert.Null(Restore(extras with { RoadPlan = null }));
+        Assert.Null(Restore(extras with { TrainingVisit = lesson with { Activity = ContentId.Parse("core:activity/removed") } }));
+
+        hero.Region = town;
+        Assert.Equal(lesson, Restore(extras with { RoadPlan = null }));
+        hero.TravelTo = origin;
+        Assert.Null(Restore(extras with { RoadPlan = null }));
+
+        SavedTrainingVisit? Restore(CampaignSaveExtras candidate) =>
+            CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, candidate, world)).Extras.TrainingVisit;
+    }
+
     [Fact]
     public void APlannedSecondStopLivesInTheSlotWithoutChangingTheWorld()
     {

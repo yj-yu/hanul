@@ -150,12 +150,29 @@ public partial class CampaignScene
             }, Identity: $"ready-practice:{ready.Hero}:{ready.Region}:{ready.Lesson}:{ready.Until}"));
         }
 
+        if (TrainingVisitHere(run) is >= 0 and var lessonIndex && run.ReadyPractice?.Lesson != lessonIndex)
+        {
+            ActivityDef lesson = run.World.ActivityList[lessonIndex];
+            string text = Loc.F("예정한 수련 보기, {0}", lesson.Names.Local());
+            _nextUp.Add(new NextUpItem(group, "sprout", text, () =>
+            {
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && TrainingVisitHere(run) == lessonIndex
+                    && _town?.OpenTrainingVisit(run, lessonIndex) == true)
+                {
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+            }, Identity: $"training-visit:{hero.Id}:{run.TrainingVisit?.Region}:{lesson.Id}"));
+        }
+
         AddFamilyVisitReminder(run, hero);
         DailyNeedsNextUp(run, hero, group);
     }
 
     private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
         !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.ReadyPractice : null;
+
+    private int TrainingVisitHere(CampaignRun run) =>
+        !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.TrainingVisitHere() : -1;
 
     private void AddFamilyVisitReminder(CampaignRun run, Character hero)
     {

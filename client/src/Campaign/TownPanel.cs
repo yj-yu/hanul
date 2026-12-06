@@ -1222,6 +1222,22 @@ public partial class TownPanel : Panel
         return true;
     }
 
+    internal bool OpenTrainingVisit(CampaignRun run, int lesson)
+    {
+        if (lesson < 0 || run.TrainingVisitHere() != lesson || run.Hero is not { } hero || run.PracticeSkillOf(hero, lesson) is not { } practice)
+            return false;
+
+        Open(run);
+        _presentedReadyPractice = run.ReadyPractice;
+        ShowTechniquePractice(practice);
+        int row = _rows.IndexOf(lesson);
+        if (row < 0)
+            return false;
+        _selected = row;
+        Refresh();
+        return true;
+    }
+
     private void ShowTechniquePractice(SkillDef practice)
     {
         Turn(Page.Deeds);

@@ -13,7 +13,7 @@ public partial class TownPanel
     private (CampaignRun Run, int Hero, int Origin, int Tick, ContentId Skill)? _journeySearch;
     private TrainingJourney[] _trainingJourneys = [];
 
-    internal event Func<int, string, bool>? TrainingRoadRequested;
+    internal event Func<int, ContentId, string, bool>? TrainingRoadRequested;
 
     private IReadOnlyList<TrainingJourney> TrainingJourneys(CampaignRun run, Character hero, GeneralTraining training)
     {
@@ -73,7 +73,7 @@ public partial class TownPanel
                         _journeySearch = null;
                         if (_run == run && run.Hero == hero && TrainingJourneys(run, hero, current).Any(candidate =>
                             candidate.Town == journey.Town && candidate.Activity.Id == journey.Activity.Id)
-                            && TrainingRoadRequested?.Invoke(journey.Town, $"{purpose}, {journey.Activity.Names.Local()}") == true)
+                            && TrainingRoadRequested?.Invoke(journey.Town, journey.Activity.Id, $"{purpose}, {journey.Activity.Names.Local()}") == true)
                             Close();
                     }, hint));
                 }

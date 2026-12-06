@@ -27,6 +27,46 @@ public sealed partial class CampaignRun
         World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } technique
         && lesson.PracticeGain(technique.PracticeSkill.Id).Max > 0 ? technique.PracticeSkill : null;
 
+    internal int TrainingVisitLesson(SavedTrainingVisit visit)
+    {
+        for (int index = 0; index < World.ActivityList.Count; index++)
+        {
+            if (World.ActivityList[index].Id == visit.Activity)
+                return index;
+        }
+        return -1;
+    }
+
+    internal int TrainingVisitHere() =>
+        TrainingVisit is { } visit && Hero is { IsAlive: true } hero && hero.Id == visit.Hero
+        && AwaitingBattle is null && AutoResolvingBattle is null && StationaryTownOf(hero) == visit.Region
+        && TrainingVisitLesson(visit) is >= 0 and var lesson && PracticeSkillOf(hero, lesson) is not null
+        && World.ActivityOffered(hero, World.ActivityList[lesson]) ? lesson : -1;
+
+    private void CheckTrainingVisit()
+    {
+        if (TrainingVisit is not { } plan)
+            return;
+        int lesson = TrainingVisitLesson(plan);
+        if (lesson < 0 || !plan.FitsJourney(World, HeroId, RoadPlan)
+            || PracticeSkillOf(Hero!, lesson) is null)
+        {
+            TrainingVisit = null;
+            return;
+        }
+
+        IReadOnlyList<LifeNote> notes = World.LifeNotes;
+        for (int i = notes.Count - 1; i >= 0 && notes[i].Tick >= World.Tick - 1; i--)
+        {
+            LifeNote note = notes[i];
+            if (note.Person == plan.Hero && note.Region == plan.Region && note.Kind == LifeNoteKind.Activity && note.Def == lesson)
+            {
+                TrainingVisit = null;
+                return;
+            }
+        }
+    }
+
     internal bool CanWaitForPractice(ActivityDef lesson) =>
         Hero is { IsAlive: true, TravelTo: < 0 } hero && AwaitingBattle is null && AutoResolvingBattle is null
         && StationaryTownOf(hero) >= 0

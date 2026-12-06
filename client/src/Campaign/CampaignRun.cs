@@ -94,6 +94,7 @@ public sealed partial class CampaignRun
         RoadPlan = extras.RoadPlan;
         DojoVisit = extras.DojoVisit;
         FamilyVisit = extras.FamilyVisit;
+        TrainingVisit = extras.TrainingVisit;
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
         if (extras.Conversations is { } conversations)
@@ -152,6 +153,7 @@ public sealed partial class CampaignRun
     internal CampaignRoadPlan? RoadPlan { get; set; }
     internal SavedDojoVisit? DojoVisit { get; set; }
     internal SavedFamilyVisit? FamilyVisit { get; set; }
+    internal SavedTrainingVisit? TrainingVisit { get; set; }
 
     internal Guid? AnnalsRunId { get; }
 
@@ -172,7 +174,8 @@ public sealed partial class CampaignRun
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(chronicle, results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
-            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople, FamilyVisit), World);
+            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
+            FamilyVisit, TrainingVisit), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -583,6 +586,7 @@ public sealed partial class CampaignRun
         }
         CheckMarketDeliveryWait();
         CheckPracticeWait();
+        CheckTrainingVisit();
         TrimSupplyMarches();
         CheckArmySupplyWait();
         CheckEscortPayment();

@@ -24,6 +24,7 @@ public partial class PeoplePanel
     private int _builtFamilyVisitOrigin = -1;
     private string? _mapRoadReason;
     private ContentId? _mapRoadSchool;
+    private ContentId? _mapRoadTraining;
     private bool _showContinuationOnly;
     private bool _showSailingOnly;
     private (int Junction, RoadItinerary Route)? _queuedRoad;
@@ -82,7 +83,7 @@ public partial class PeoplePanel
         run.World.TravelObstacle(hero, destination) == "seasonal_crossing"
         && run.World.ForecastSeasonalDeparture(hero, destination) is not null;
 
-    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false)
+    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false, ContentId? trainingActivity = null)
     {
         if (!CanOpenRoadDestination(run, region, continuationOnly, sailingOnly))
         {
@@ -100,6 +101,7 @@ public partial class PeoplePanel
             _showSailingOnly = sailingOnly;
             _mapRoadReason = reason;
             _mapRoadSchool = school;
+            _mapRoadTraining = trainingActivity;
             _filter!.Text = string.Empty;
         });
         _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
@@ -149,6 +151,7 @@ public partial class PeoplePanel
             int destination = _mapRoadDestination;
             int visitPerson = _mapRoadVisitPerson;
             bool changingFamilyRoute = _changingFamilyRoute;
+            ContentId? training = _mapRoadTraining;
             RoadLead? visitLead = visitPerson >= 0
                 ? run.ChildhoodVisitLead(visitPerson, destination, changingFamilyRoute ? _pinnedRoad?.Lead : null) : null;
             var entry = new VBoxContainer();
@@ -164,7 +167,10 @@ public partial class PeoplePanel
                 Add(Loc.F("저장한 목적지는 {0}입니다.", run.RegionName(planned.Region)), UiPalette.Muted, wrap: true, entry: entry);
             }
             bool CurrentDestination() => _run == run && BookOpen && _page == RoadPage && _mapRoadDestination == destination
-                && _mapRoadVisitPerson == visitPerson && (visitPerson < 0 || FamilyVisitTown(run) == destination);
+                && _mapRoadVisitPerson == visitPerson && (visitPerson < 0 || FamilyVisitTown(run) == destination)
+                && _mapRoadTraining == training && (training is not { } lesson
+                    || run.Content.TryGetActivity(lesson, out ActivityDef? activity) && activity is not null
+                    && world.ActivityOfferedAt(hero, activity, destination));
             if (_mapRoadReason is { } reason)
             {
                 Add(reason, UiPalette.Sky, wrap: true, entry: entry);
@@ -191,7 +197,7 @@ public partial class PeoplePanel
                 {
                     AddSeasonalRoute(entry, run, hero, destination, CurrentDestination, visitLead);
                 }
-                AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly, _mapRoadSchool, visitPerson);
+                AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly, _mapRoadSchool, visitPerson, trainingActivity: training);
             }
             Button close = HotkeyButtons.Make(Loc.T(changingFamilyRoute ? "저장한 경로로 돌아가기"
                 : visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
@@ -333,7 +339,7 @@ public partial class PeoplePanel
 
             int origin = world.LocationOf(hero);
             int[] stops = { destination };
-            PinRoad(run, hero, origin, stops, lead, _mapRoadSchool, _mapRoadVisitPerson);
+            PinRoad(run, hero, origin, stops, lead, _mapRoadSchool, _mapRoadVisitPerson, trainingActivity: _mapRoadTraining);
             Close();
             RoadPreviewRequested?.Invoke(origin, stops);
         };
@@ -347,7 +353,7 @@ public partial class PeoplePanel
         {
             if (available() && run.WaitForSeasonalRoad(destination))
             {
-                PinRoad(run, hero, world.LocationOf(hero), [destination], lead, _mapRoadSchool, _mapRoadVisitPerson);
+                PinRoad(run, hero, world.LocationOf(hero), [destination], lead, _mapRoadSchool, _mapRoadVisitPerson, trainingActivity: _mapRoadTraining);
                 SeasonalRoadWaitStarted?.Invoke();
             }
             Rebuild();
@@ -395,11 +401,12 @@ public partial class PeoplePanel
         _mapRoadReason = null;
         _comparingPinnedStops = null;
         _mapRoadSchool = null;
+        _mapRoadTraining = null;
         _showContinuationOnly = _showSailingOnly = false;
     }
 
     private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead,
-        ContentId? school = null, int visitPerson = -1, bool replacingPath = false)
+        ContentId? school = null, int visitPerson = -1, bool replacingPath = false, ContentId? trainingActivity = null)
     {
         if ((_changingFamilyRoute || replacingPath) && (run.RoadEbbDestination ?? run.ReadyRoadEbbDestination) is int awaited
             && stops[0] != awaited)
@@ -421,6 +428,10 @@ public partial class PeoplePanel
             run.FamilyVisit = new SavedFamilyVisit(hero.Id, stops[^1], visitPerson);
         else if (run.FamilyVisit is { } family && origin != family.Region && stops[^1] != family.Region)
             run.FamilyVisit = null;
+        if (trainingActivity is { } lessonId)
+            run.TrainingVisit = new SavedTrainingVisit(hero.Id, stops[^1], lessonId);
+        else if (run.TrainingVisit is { } training && origin != training.Region && stops[^1] != training.Region)
+            run.TrainingVisit = null;
         if (!replacingPath)
         {
             _queuedRoad = null;
@@ -466,7 +477,7 @@ public partial class PeoplePanel
 
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
         RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
-        IReadOnlyList<RoadItinerary>? replacementRoutes = null, int? comparedWaitTicks = null)
+        IReadOnlyList<RoadItinerary>? replacementRoutes = null, int? comparedWaitTicks = null, ContentId? trainingActivity = null)
     {
         bool replacingPath = replacementRoutes is not null;
         IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly);
@@ -584,7 +595,7 @@ public partial class PeoplePanel
                 }
 
                 int origin = run.World.LocationOf(hero);
-                PinRoad(run, hero, origin, route.Regions.ToArray(), lead, school, visitPerson, replacingPath);
+                PinRoad(run, hero, origin, route.Regions.ToArray(), lead, school, visitPerson, replacingPath, trainingActivity);
                 if (wait)
                 {
                     Rebuild();
@@ -745,6 +756,8 @@ public partial class PeoplePanel
         _rows!.AddChild(entry);
         RoadLead? lead = _pinnedRoad!.Value.Lead;
         Add(Loc.F("{0}까지 가는 길", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
+        if (run.TrainingVisit is { } studyTrip && studyTrip.Region == plan.Stops[^1] && run.TrainingVisitLesson(studyTrip) is >= 0 and var lesson)
+            Add(Loc.F("{0} 수련", run.World.ActivityList[lesson].Names.Local()), UiPalette.Sky, wrap: true, entry: entry);
         if (run.FamilyVisit is { } family && family.Region == plan.Stops[^1])
         {
             Add(Loc.F("{0} 만나러 가는 길", PeopleText.Object(run.PersonName(family.Person))), UiPalette.Sky, wrap: true, entry: entry);
@@ -991,6 +1004,8 @@ public partial class PeoplePanel
                 run.DojoVisit = null;
             if (run.FamilyVisit is { } familyVisit && plan.Stops[^1] == familyVisit.Region)
                 run.FamilyVisit = null;
+            if (run.TrainingVisit is { } trainingVisit && plan.Stops[^1] == trainingVisit.Region)
+                run.TrainingVisit = null;
             _pinnedRoad = null;
             _queuedRoad = null;
             _queuedDestination = -1;
