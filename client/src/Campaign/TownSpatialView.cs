@@ -327,7 +327,10 @@ internal sealed partial class TownSpatialView : Node2D
         Vector2 townSize = new(plan.Width * tile, plan.Height * tile);
         SetRegionalBackdrop(terrain, mountainPass: false);
         Material townGround = TownGroundMaterial(texture, terrain);
-        Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain);
+        Vector2 harbourLand = openHarbour
+            ? new Vector2(HarbourShore(plan, 0, tile), HarbourShore(plan, plan.Width - 1, tile)) - Vector2.One * (tile * 0.5f)
+            : Vector2.Zero;
+        Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain, harbourLand);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
