@@ -5695,6 +5695,8 @@ Esc 일과로 돌아가기,Esc Return to monthly plan
 G 다른 고을 수련 찾기,G Find training in other towns
 "예정한 수련 보기, {0}","View planned training, {0}"
 "예정한 수련 ({0}), {1}","Planned training ({0}), {1}"
+X 수련 계획 취소,X cancel training plan
+예정한 수련을 취소했다.,Training plan canceled.
 "{0}, 마치기까지 약 {1}","{0}, about {1} to finish"
 "{0}, 이동 {1}, 수련 {2}","{0}, travel {1}, train {2}"
 지금 소지금으로 가능한 수련을 먼저 보여 줍니다.,Lessons you can afford are shown first.
