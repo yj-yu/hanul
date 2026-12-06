@@ -5432,8 +5432,8 @@ Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter find training  /  
 사용 중,Equipped
 기술 범위 미리보기,Preview ability range
 Ctrl+P:기술 범위 미리보기,Ctrl+P:preview ability range
-Ctrl+P로 범위 미리보기,Ctrl+P to preview range
-일시정지 중 클릭하면 범위를 고정한다,Click while paused to pin the range
+왼쪽이나 오른쪽 클릭으로 범위 고정 또는 해제,Left or right click to pin or unpin the range
+"왼쪽 클릭으로 발동, 오른쪽 클릭으로 범위 고정 또는 해제","Left click to cast, right click to pin or unpin the range"
 출전 기술,Battle skills
 잡은 것 판매 (은 {0}),Sell catch ({0} silver)
 고을을 수색했지만 새 장소를 찾지 못했다.,You searched the area but found no new places.

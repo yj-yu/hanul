@@ -539,7 +539,7 @@ public partial class BattleTopHud : Control
     private readonly List<Slot> _slots = new();
 
     /// <summary>Raised with a slot's place (0 rally, 1 first skill, 2 second) when the player clicks it.</summary>
-    public event Action<int>? SlotClicked;
+    public event Action<int, MouseButton>? SlotClicked;
 
     internal int PinnedAbilitySlot { get; set; } = -1;
 
@@ -851,7 +851,9 @@ public partial class BattleTopHud : Control
         int seconds = SecondsRemaining(status.CooldownTicks);
         int shortfall = GeneralSkillText.StaminaShortfall(status, stamina);
         string state = GeneralSkillText.Readiness(status, stamina);
-        string previewHelp = _clockPaused ? Loc.T("일시정지 중 클릭하면 범위를 고정한다") : Loc.T("Ctrl+P로 범위 미리보기");
+        string previewHelp = _clockPaused
+            ? Loc.T("왼쪽이나 오른쪽 클릭으로 범위 고정 또는 해제")
+            : Loc.T("왼쪽 클릭으로 발동, 오른쪽 클릭으로 범위 고정 또는 해제");
         slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
         slot.Icon.SetKind(kind);
         if (!string.Equals(slot.Name.Text, name, StringComparison.Ordinal))
@@ -928,9 +930,9 @@ public partial class BattleTopHud : Control
             panel.AddChild(status);
             panel.GuiInput += input =>
             {
-                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } click)
                 {
-                    SlotClicked?.Invoke(at);
+                    SlotClicked?.Invoke(at, click.ButtonIndex);
                     panel.AcceptEvent();
                 }
             };

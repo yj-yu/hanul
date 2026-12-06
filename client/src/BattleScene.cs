@@ -97,6 +97,7 @@ public partial class BattleScene : Node2D
 
     /// <summary>A left click that landed on the HUD keeps the general from swinging until the button is let go.</summary>
     private bool _swallowLeft;
+    private bool _swallowRight;
 
     /// <summary>General buttons pressed from a skill slot, held for a moment so the sim sees them.</summary>
     private GeneralButtons _tapButtons;
@@ -448,7 +449,7 @@ public partial class BattleScene : Node2D
                 LocateSelectedSquad(ids);
             _swallowLeft = true;
         };
-        _topHud.SlotClicked += TapSkill;
+        _topHud.SlotClicked += OnSkillSlotClicked;
         hudLayer.AddChild(_hud);
         hudLayer.AddChild(_help);
         BuildTerrainInspector(hudLayer);
@@ -509,6 +510,11 @@ public partial class BattleScene : Node2D
         if (!Input.IsMouseButtonPressed(MouseButton.Left))
         {
             _swallowLeft = false;
+        }
+
+        if (!Input.IsMouseButtonPressed(MouseButton.Right))
+        {
+            _swallowRight = false;
         }
 
         if (_panningBattle && !Input.IsMouseButtonPressed(MouseButton.Middle))
@@ -2173,7 +2179,7 @@ public partial class BattleScene : Node2D
             buttons |= GeneralButtons.Attack;
         }
 
-        if (mouseFree && Input.IsMouseButtonPressed(MouseButton.Right))
+        if (mouseFree && !_swallowRight && Input.IsMouseButtonPressed(MouseButton.Right))
         {
             buttons |= GeneralButtons.Block;
         }
@@ -2400,7 +2406,19 @@ public partial class BattleScene : Node2D
         return true;
     }
 
-    /// <summary>A click casts in live play and pins the range while the battle is paused.</summary>
+    private void OnSkillSlotClicked(int slot, MouseButton button)
+    {
+        if (button == MouseButton.Right)
+        {
+            _swallowRight = true;
+            PinAbilityPreview(_pinnedAbilitySlot == slot ? -1 : slot);
+            return;
+        }
+
+        TapSkill(slot);
+    }
+
+    /// <summary>A left click casts in live play and pins the range while paused.</summary>
     private void TapSkill(int slot)
     {
         _swallowLeft = true;
