@@ -79,3 +79,9 @@ public sealed record ChooseCourtEventCommand : SimCommand
 
     public required int Option { get; init; }
 }
+
+/// <summary>A hero or ruler brings up an inherited connection in person.</summary>
+public sealed record DiscussHouseTieCommand : SimCommand
+{
+    public required int Other { get; init; }
+}

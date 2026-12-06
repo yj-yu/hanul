@@ -1,0 +1,15 @@
+{
+  "id": "core:action/discuss_house_tie",
+  "category": "talk",
+  "names": {
+    "ko": "두 집안의 옛일을 꺼내기",
+    "en": "Bring up your families’ past"
+  },
+  "text": {
+    "ko": "{other} 앞에서 두 집안에 전해 내려온 이야기를 꺼낸다.",
+    "en": "Talk with {other} about the story both families inherited."
+  },
+  "target": "person",
+  "mode": "any",
+  "verb": "discuss_house_tie"
+}

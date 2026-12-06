@@ -5767,3 +5767,10 @@ X 수련 계획 취소,X cancel training plan
 "{0}의 증언을 들으러 가기","Seek testimony in {0}"
 "다른 증언 확인, {0}","Follow up on the rumour in {0}"
 소문의 다른 증언 확인,Follow up on the rumour
+"“댁의 어른들은 그날 일을 어떻게 말씀하시던가요?”","“How did your elders tell the story of that day?”"
+"“어릴 때 댁 이야기를 들었습니다. 두 집안이 어려울 때 서로 의지했다지요.”","“I heard about your family as a child. They say our families leaned on each other in hard times.”"
+"가문 사건, {0} {1} 사이에서 시작된 일","Family affair, begun between {0} and {1}"
+두 집안의 회담,A meeting between houses
+화해가 이루어졌다,The houses reconciled
+화해를 거절했다,Reconciliation refused
+이야기가 끊겨 아무 약속도 맺지 못했다.,The conversation broke off before any promises were made.
