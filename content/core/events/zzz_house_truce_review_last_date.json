@@ -1,0 +1,78 @@
+{
+  "id": "core:event/zzz_house_truce_review_last_date",
+  "names": {
+    "ko": "달력에 남은 날",
+    "en": "The Last Date on the Calendar"
+  },
+  "text": {
+    "ko": "{other:이} 두 집안이 서명한 종이를 펼쳤다. 기한을 적어 둔 줄이 손때로 얼룩져 있었다. 그 사람은 그 줄을 짚으며 물었다. 날이 지나면 아이들에게 다시 서로를 경계하라고 가르쳐야 하느냐고.",
+    "en": "{other} unfolds the paper both houses signed. The date is smudged from handling. They put a finger on it and ask whether, after that day, you will have to teach your children to fear one another again."
+  },
+  "subject": "anyone",
+  "other": "house_truce_review",
+  "art": "study",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "아이들에게 이 원한을 물려주지 않겠다고 제안한다",
+        "en": "Ask them to end the feud in this generation"
+      },
+      "effects": [
+        {
+          "kind": "house_reconciliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "kind": 8,
+        "loyal": 4
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 9
+        },
+        {
+          "facet": "temperance",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "휴전을 한 해 더 잇자고 제안한다",
+        "en": "Propose one more year of truce"
+      },
+      "effects": [
+        {
+          "kind": "house_truce",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "cautious": 8
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "남은 기한 동안은 약속대로 지낸다",
+        "en": "Let the truce run its course"
+      },
+      "successText": {
+        "ko": "더 긴 약속은 하지 않았다. 헤어지기 전 두 사람은 휴전이 끝나는 날을 다시 확인했다.",
+        "en": "You make no new promise. Before parting, you agree on the day the truce is due to end."
+      },
+      "traits": {
+        "stubborn": 7,
+        "cautious": 2
+      }
+    }
+  ]
+}

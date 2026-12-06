@@ -233,7 +233,7 @@ public partial class EventWindow : Panel
         _kind!.Text = def switch
         {
             { Artifact: true } => Loc.T("보물 이야기"),
-            { Other: "house_crown" or "house_favor" or "house_feud" or "house_aid" } => Loc.T("가문 사건"),
+            { Other: "house_crown" or "house_favor" or "house_feud" or "house_aid" or "house_truce_review" } => Loc.T("가문 사건"),
             { Subject: CourtEventSubject.Road } => Loc.T("길 위의 사건"),
             _ => Loc.T("궁정 사건"),
         };
@@ -381,9 +381,11 @@ public partial class EventWindow : Panel
             (_verdict.Text, verdictColor) = house.Kind switch
             {
                 HouseEcho.Reconciliation => (Loc.T("화해가 이루어졌다"), UiPalette.Jade),
-                HouseEcho.ReconciliationRefused => (Loc.T("화해를 거절했다"), UiPalette.Vermilion),
+                HouseEcho.ReconciliationRefused or HouseEcho.TruceReconciliationRefused => (Loc.T("화해를 거절했다"), UiPalette.Vermilion),
                 HouseEcho.Truce => (Loc.T("두 집안이 휴전했다"), UiPalette.Jade),
                 HouseEcho.TruceRefused => (Loc.T("휴전을 거절했다"), UiPalette.Vermilion),
+                HouseEcho.TruceRenewed => (Loc.T("휴전을 연장했다"), UiPalette.Jade),
+                HouseEcho.TruceRenewalRefused => (Loc.T("휴전 연장을 거절했다"), UiPalette.Vermilion),
                 HouseEcho.Pact or HouseEcho.Repayment or HouseEcho.Aid => (Loc.T("두 집안의 회담"), UiPalette.Jade),
                 _ => (Loc.T("두 집안의 회담"), UiPalette.GoldHi),
             };

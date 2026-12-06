@@ -1,0 +1,78 @@
+{
+  "id": "core:event/zzz_house_truce_review_empty_chair",
+  "names": {
+    "ko": "빈 의자 하나",
+    "en": "One Empty Chair"
+  },
+  "text": {
+    "ko": "{other:이} 앉을 자리를 마련해 두었지만 그 옆 의자는 비어 있었다. 그 집안 어른 한 분은 아직 당신을 만날 생각이 없다고 했다. 그래도 이 사람은 왔다. 앞으로의 일이라도 함께 정해 두고 싶다고 했다.",
+    "en": "{other} has set a place for you, but the chair beside theirs is empty. One of their elders still refuses to meet you. They came anyway. Whatever happened before, they want a say in what happens next."
+  },
+  "subject": "anyone",
+  "other": "house_truce_review",
+  "art": "hall",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "아이들에게 이 원한을 물려주지 않겠다고 제안한다",
+        "en": "Ask them to end the feud in this generation"
+      },
+      "effects": [
+        {
+          "kind": "house_reconciliation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "kind": 8,
+        "loyal": 4
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 9
+        },
+        {
+          "facet": "temperance",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "휴전을 한 해 더 잇자고 제안한다",
+        "en": "Propose one more year of truce"
+      },
+      "effects": [
+        {
+          "kind": "house_truce",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "cautious": 8
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "남은 기한 동안은 약속대로 지낸다",
+        "en": "Let the truce run its course"
+      },
+      "successText": {
+        "ko": "더 긴 약속은 하지 않았다. 헤어지기 전 두 사람은 휴전이 끝나는 날을 다시 확인했다.",
+        "en": "You make no new promise. Before parting, you agree on the day the truce is due to end."
+      },
+      "traits": {
+        "stubborn": 7,
+        "cautious": 2
+      }
+    }
+  ]
+}

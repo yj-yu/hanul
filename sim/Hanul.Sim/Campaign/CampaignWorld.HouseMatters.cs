@@ -10,13 +10,15 @@ public sealed partial class CampaignWorld
     private const uint HouseSettlementsTag = 0x53544350; // PCTS
     private const uint HouseTrucesTag = 0x45435254; // TRCE
     private const int HouseMeetingInterval = 9;
+    private const int KeptTruceTrust = 10;
+    private int HouseTruceReviewDays => Math.Max(1, DaysPerYear / 4);
     private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0,
         HouseRepayment? FromA = null, HouseRepayment? FromB = null);
     private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
     private ILookup<string?, CourtEventDef>? _houseMatterDefs;
 
     internal static bool IsHouseMatter(CourtEventDef def) =>
-        def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid";
+        def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review";
 
     public int HousePactEndOf(Character first, Character second) =>
         HouseConnectionOf(first, second) is { Regard: > 0 } tie
@@ -95,7 +97,8 @@ public sealed partial class CampaignWorld
 
         if (tie.Regard <= -HouseConnectionThreshold)
         {
-            return settlement.TruceUntil > Day ? null : "house_feud";
+            return settlement.TruceUntil <= Day ? "house_feud"
+                : TruceReviewWindow(settlement) ? "house_truce_review" : null;
         }
 
         if (tie.Regard < HouseConnectionThreshold)
@@ -106,6 +109,12 @@ public sealed partial class CampaignWorld
         return settlement.PactUntil <= Day ? "house_favor"
             : settlement.NextAidDay <= Day && NeedsHouseAid(b) && a.Silver >= 12 && a.Silver - b.Silver > 8 ? "house_aid" : null;
     }
+
+    private bool TruceReviewWindow(HouseSettlement state) =>
+        state.TruceUntil > Day && state.TruceUntil - Day <= HouseTruceReviewDays;
+
+    private bool HouseMeetingDue(HouseSettlement state) => state.TruceUntil <= Day ? state.ReviewDay <= Day
+        : state.ReviewDay == state.TruceUntil && TruceReviewWindow(state);
 
     private static bool NeedsHouseAid(Character person) => person.Silver <= 12 || person.Stress >= 50;
 
@@ -119,7 +128,7 @@ public sealed partial class CampaignWorld
             return null;
 
         var state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
-        if (state.ReviewDay > Day || HouseMatterKind(subject, other, tie, state) is not { } kind
+        if (!HouseMeetingDue(state) || HouseMatterKind(subject, other, tie, state) is not { } kind
             || !HouseMatterDefinitions(kind).Any())
             return null;
 
@@ -161,9 +170,13 @@ public sealed partial class CampaignWorld
 
         CourtEventDef def = defs[(Day + subject.Id + other.Id) % defs.Length];
         int id = _nextCourtEventId++;
-        var pending = new PendingCourtEvent(id, def.Id, subject.Id, other.Id, subject.Faction, Day, Day + CourtEventDays);
         var key = (tie.HouseA, tie.HouseB);
-        _houseSettlements[key] = _houseSettlements.GetValueOrDefault(key) with { ReviewDay = Day + DaysPerYear, Pending = id };
+        HouseSettlement state = _houseSettlements.GetValueOrDefault(key);
+        bool reviewing = kind == "house_truce_review";
+        int expires = reviewing ? Math.Min(Day + CourtEventDays, state.TruceUntil) : Day + CourtEventDays;
+        var pending = new PendingCourtEvent(id, def.Id, subject.Id, other.Id, subject.Faction, Day, expires);
+        // A review uses this truce's one meeting. Ordinary feud negotiations reopen when it ends.
+        _houseSettlements[key] = state with { ReviewDay = reviewing ? Day : Day + DaysPerYear, Pending = id };
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventFired, LocationOf(subject), -1, -1,
             pending.Court, subject.Id, other.Id, Value: IndexOfEvent(def.Id), Amount: id));
         if (waitForPlayer)
@@ -182,7 +195,7 @@ public sealed partial class CampaignWorld
 
         var eligible = _houseConnections.Values.Where(tie => Math.Abs(HouseRegard(tie)) >= HouseConnectionThreshold
             && Day - tie.Day >= DaysPerYear / 12 && (Day + tie.HouseA + tie.HouseB) % HouseMeetingInterval == 0
-            && _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).ReviewDay <= Day).ToArray();
+            && HouseMeetingDue(_houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)))).ToArray();
         if (eligible.Length == 0)
         {
             return;
@@ -321,6 +334,8 @@ public sealed partial class CampaignWorld
         int patience = SoulOf(other.Id)?.FacetOf(Facet.Temperance) ?? 0;
         HouseEcho echo;
         bool repaymentDecidedPact = false;
+        bool reviewingTruce = def.Other == "house_truce_review";
+        bool truceDecidedReconciliation = false;
         switch (effect.Kind)
         {
             case CourtEffectKind.HousePact:
@@ -376,26 +391,30 @@ public sealed partial class CampaignWorld
                 // A pause asks less of the other house than agreeing on the past.
                 if (regard + (mercy + patience) / 4 + 45 + tie.Regard < 0)
                 {
-                    NoteHouseEcho(subject, other, tie, HouseEcho.TruceRefused, where, courtEvent: pending.Id);
+                    NoteHouseEcho(subject, other, tie, reviewingTruce ? HouseEcho.TruceRenewalRefused : HouseEcho.TruceRefused,
+                        where, courtEvent: pending.Id);
                     return;
                 }
 
-                int ends = Day + DaysPerYear;
+                int ends = (reviewingTruce ? state.TruceUntil : Day) + DaysPerYear;
                 _houseSettlements[key] = state with { Pending = -1, TruceUntil = ends, ReviewDay = ends };
                 subject.ChangeRelation(other.Id, 5);
                 other.ChangeRelation(subject.Id, 5);
                 AddStress(subject, -3);
                 AddStress(other, -3);
-                echo = HouseEcho.Truce;
+                echo = reviewingTruce ? HouseEcho.TruceRenewed : HouseEcho.Truce;
                 break;
 
             case CourtEffectKind.HouseReconciliation:
-                if (regard + (mercy + patience) / 4 + 27 + tie.Regard < 0)
+                int reconciliationScore = regard + (mercy + patience) / 4 + 27 + tie.Regard;
+                if (reconciliationScore + (reviewingTruce ? KeptTruceTrust : 0) < 0)
                 {
-                    NoteHouseEcho(subject, other, tie, HouseEcho.ReconciliationRefused, where, courtEvent: pending.Id);
+                    NoteHouseEcho(subject, other, tie,
+                        reviewingTruce ? HouseEcho.TruceReconciliationRefused : HouseEcho.ReconciliationRefused, where, courtEvent: pending.Id);
                     return;
                 }
 
+                truceDecidedReconciliation = reviewingTruce && reconciliationScore < 0;
                 _houseConnections.Remove(key);
                 _houseSettlements[key] = new HouseSettlement(Day + 2 * DaysPerYear, 0, -1);
                 subject.ChangeRelation(other.Id, 18);
@@ -424,7 +443,7 @@ public sealed partial class CampaignWorld
                 return;
         }
 
-        NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id, repaymentDecidedPact);
+        NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id, repaymentDecidedPact, truceDecidedReconciliation);
     }
 
     private void StrengthenHouseTie(Character subject, Character other, HouseConnection tie, int personal, int house)
@@ -458,7 +477,7 @@ public sealed partial class CampaignWorld
         {
             bool keepA = RepaymentIsCurrent(state.FromA);
             bool keepB = RepaymentIsCurrent(state.FromB);
-            if (state.ReviewDay <= Day && state.PactUntil <= Day && !keepA && !keepB)
+            if (state.ReviewDay <= Day && state.PactUntil <= Day && state.TruceUntil <= Day && !keepA && !keepB)
             {
                 _houseSettlements.Remove(key);
             }
@@ -626,7 +645,7 @@ public sealed partial class CampaignWorld
             {
                 var key = (block.ReadInt32(), block.ReadInt32());
                 int ends = block.ReadInt32();
-                if (ends <= 0 || ends > Day + DaysPerYear
+                if (ends <= 0 || ends > Day + DaysPerYear + HouseTruceReviewDays
                     || !_houseSettlements.TryGetValue(key, out var state) || state.TruceUntil != 0)
                     throw new InvalidDataException("Invalid house truce date.");
 

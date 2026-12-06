@@ -557,7 +557,9 @@ public partial class ActionMenu : Control
 
                     if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseTruceEndOf(actor, other) > 0)
                     {
-                        return Loc.T("“우리 집안이 한 약속은 기억하고 있습니다. 지난 일은 오늘 꺼내지 맙시다.”");
+                        return run.World.HouseMeetingWith(actor, other) is { Kind: "house_truce_review" }
+                            ? Loc.T("“곧 약속한 날이 끝납니다. 그 뒤에는 서로 어떻게 지내면 좋겠습니까?”")
+                            : Loc.T("“우리 집안이 한 약속은 기억하고 있습니다. 지난 일은 오늘 꺼내지 맙시다.”");
                     }
 
                     if (_personContact == CampaignRun.PersonContact.Town && run.World.RemembersHouseRepayment(other, actor))
@@ -1028,6 +1030,8 @@ public partial class ActionMenu : Control
         bool recommended = _picks.Contains(option);
         string detail = option switch
         {
+            { Entry.Builtin.Verb: "discuss_house_tie" } when _run is { } run && _context?.Person is { } person
+                && run.World.HouseTruceEndOf(_context.Actor, person) is > 0 and var ends => Loc.F("휴전 {0}일 남음", ends - run.World.Day),
             { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
                 CampaignWorld.HouseAidRequestLimit),
             { Entry.Builtin.Verb: "propose" } when _context?.Person is { } partner =>

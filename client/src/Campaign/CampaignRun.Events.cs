@@ -157,6 +157,10 @@ public partial class CampaignRun
                 => Loc.T("성사되면 4년 동안 서로 돕는다. 은혜를 갚은 일이 마음을 여는 데 보탬이 된다."),
             CourtEffectKind.HousePact => Loc.T("성사되면 4년 동안 서로 돕는다"),
             CourtEffectKind.HouseAid or CourtEffectKind.HouseRepayment => Loc.F("보낼 은은 최대 {0}푼", effect.Amount),
+            CourtEffectKind.HouseReconciliation when World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review"
+                => Loc.T("합의하면 원한이 끝난다. 지켜 온 휴전이 화해에 도움이 된다."),
+            CourtEffectKind.HouseTruce when World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review"
+                => Loc.T("합의하면 지금 휴전이 끝나는 날부터 1년 더 이어진다."),
             CourtEffectKind.HouseReconciliation => Loc.T("서로 동의하면 가문의 원한이 끝난다"),
             CourtEffectKind.HouseTruce => Loc.T("서로 동의하면 1년간 보복과 집안의 혼담 반대가 멎는다"),
             CourtEffectKind.HouseRetaliation => Loc.T("상대가 받아들이면 공개 결투를 치른다"),
@@ -196,6 +200,9 @@ public partial class CampaignRun
     /// <summary>The effects of a list in one line ("금고 −60, 가문 위세 +6").</summary>
     public string EffectsLine(IReadOnlyList<CourtEffect> effects, PendingCourtEvent pending)
     {
+        if (effects.Count == 0 && World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review")
+            return Loc.T("지금 휴전은 예정된 날에 끝난다.");
+
         var line = new StringBuilder();
         foreach (CourtEffect effect in effects)
         {
