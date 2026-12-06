@@ -24,6 +24,7 @@ public partial class BattleScene
     private readonly Label[] _reliefNotes = new Label[3];
     private readonly int[] _reliefPriority = new int[3];
     private readonly SiegeOpening?[] _reliefOpenings = new SiegeOpening?[3];
+    private readonly bool[] _reliefCovered = new bool[3];
     private VBoxContainer _reliefControls = null!;
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
@@ -168,6 +169,7 @@ public partial class BattleScene
             SiegeOpening? opening = SiegeOrders.EstimateOpening(World, pressure, _reliefRoute);
             _reliefOpenings[index] = opening;
             int scheduled = arriving < int.MaxValue ? arriving : -1;
+            _reliefCovered[index] = posted > 0 || scheduled > 0;
             _reliefPriority[index] = SiegeOrders.DefencePriority(pressure, opening, scheduled, posted > 0);
             progress.Visible = statuses.Count > 0;
             if (progress.Visible)
@@ -203,7 +205,7 @@ public partial class BattleScene
                 }
                 else
                 {
-                    outlook.Add(firstEta < 0 ? Loc.T("대기 예비대 없음") : Loc.F("투입 시 약 {0}초", firstEta));
+                    outlook.Add(firstEta < 0 ? Loc.T("대기 예비대 없음") : Loc.F("단독 투입 약 {0}초", firstEta));
                 }
             }
 
@@ -224,6 +226,7 @@ public partial class BattleScene
             });
         }
 
+        UpdateSplitRelief();
         UpdateReliefPicker();
         _siegePanel!.CallDeferred(Control.MethodName.ResetSize);
     }
@@ -582,7 +585,10 @@ public partial class BattleScene
 
     private SiegeReliefRisk? ReliefDepartureRisk(Squad guard, FixVec2 destination, IReadOnlyList<SiegePressure> pressure) =>
         SiegeOrders.ReserveDepartureRisk(World, guard, destination, pressure,
-            _siegeReserves.Where(pair => _queue.Has(pair.Key)).Select(pair => (World.Squads[pair.Key], pair.Value.Post)));
+            DepartingSiegeReserves());
+
+    private IEnumerable<(Squad Squad, FixVec2 Post)> DepartingSiegeReserves() =>
+        _siegeReserves.Where(pair => _queue.Has(pair.Key)).Select(pair => (World.Squads[pair.Key], pair.Value.Post));
 
     private (int Id, int Eta)? FindReliefReplacement(Squad guard, ReliefOrder order, SiegeReliefRisk risk)
     {

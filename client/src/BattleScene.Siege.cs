@@ -106,6 +106,7 @@ public partial class BattleScene
         _siegeBrace.Pressed += IssueGateBrace;
         _siegeBrace.Hide();
         column.AddChild(_siegeBrace);
+        BuildSplitReliefControls(column);
         BuildReliefControls(column);
         _help!.AddChild(_siegePanel);
         BuildEnginePanel();
@@ -358,6 +359,8 @@ public partial class BattleScene
         if (!defending)
         {
             _reliefControls.Hide();
+            _splitReliefButton.Hide();
+            _splitReliefForecast.Hide();
             foreach (Label note in _reliefNotes)
             {
                 note.Hide();

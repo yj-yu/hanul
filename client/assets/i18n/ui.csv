@@ -4593,7 +4593,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 도착 약 {0}초,Arrives in ~{0}s
 예비대 {0}개 배치,{0} reserve squads posted
 대기 예비대 없음,No reserves available
-투입 시 약 {0}초,~{0}s if deployed
+단독 투입 약 {0}초,~{0}s if deployed
 {0} (우선),{0} (priority)
 지금 방어가 가장 시급한 구역,Most urgent sector to defend
 첫 도착 약 {0}초 ({1}개 부대),First arrives in ~{0}s ({1} squads)
@@ -5994,3 +5994,9 @@ H 도장 수련 보기,H view the training hall
 호감 +{0},Regard +{0}
 {0} 내 이름을 공개하며 소문을 바로잡았다,{0} publicly named me while correcting the rumour
 {0}에서 {1} 지난 소문 이야기를 나눴다,"In {0}, I talked with {1} about the old rumour"
+두 구역에 예비대 투입,Send reserves to both sectors
+대기 중인 두 부대에 각각 배치 명령을 내린다.,Send two idle formations to separate defensive posts.
+두 구역에 동시에 보낼 예비대가 없다.,No reserve pair can cover both sectors.
+"{0}에 {1}번 부대, 약 {2}초","{0}, formation {1} in about {2}s"
+예비대 배치 예상이 바뀌었다. 다시 확인하세요.,Reserve assignments changed. Review the new estimate.
+"{0}, {1}에 예비대를 보냈다.",Reserves dispatched to {0} and {1}.

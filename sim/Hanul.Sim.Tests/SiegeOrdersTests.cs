@@ -593,6 +593,54 @@ public sealed class SiegeOrdersTests
         Assert.False(South().Open);
     }
 
+    [Theory]
+    [InlineData(1, 0, BattleWeather.Clear)]
+    [InlineData(3, 1, BattleWeather.Rain)]
+    [InlineData(4, 2, BattleWeather.Snow)]
+    public void TwoThreatenedWallsGetDifferentReservesAndTheTighterDeadlineGetsTheFastestOne(
+        int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(146, 80), secondAttacker: FixVec2.FromInts(146, 121),
+            defender: FixVec2.FromInts(173, 103), secondReserve: FixVec2.FromInts(183, 103), thickness: thickness,
+            bastions: bastions, weather: weather);
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        Assert.True(pressure[(int)SiegeSector.North].Critical);
+        Assert.True(pressure[(int)SiegeSector.South].Critical);
+        var first = new SiegeReliefNeed(SiegeSector.North, new SiegeOpening(SiegeOpeningKind.TowerDocking, 1));
+        var second = new SiegeReliefNeed(SiegeSector.South, null);
+        Squad fastest = SiegeOrders.ReservesFor(world, SiegeOrders.ReinforcementPost(world, first.Sector, 5), counter: false).First();
+        SiegeSplitRelief plan = Assert.IsType<SiegeSplitRelief>(SiegeOrders.PlanSplitRelief(world, first, second, pressure, _ => true, []));
+        Assert.Equal(fastest.Id, plan.First.Squad.Id);
+        Assert.NotEqual(plan.First.Squad.Id, plan.Second.Squad.Id);
+        Assert.Equal(first.Sector, plan.First.Sector);
+        Assert.Equal(second.Sector, plan.Second.Sector);
+        Assert.True(plan.First.Seconds > 0 && plan.Second.Seconds > 0);
+        // An existing breach takes priority even without an engine deadline.
+        Assert.Equal(fastest.Id, SiegeOrders.PlanSplitRelief(world, first with { Opening = null }, second,
+            pressure, _ => true, [])!.Value.First.Squad.Id);
+        Assert.Null(SiegeOrders.PlanSplitRelief(world, first, second, pressure, squad => squad.Id != fastest.Id, []));
+        Assert.All(world.Squads.Where(squad => squad.Side == 1), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
+    }
+
+    [Fact]
+    public void TwoIndividuallySafeDeparturesCannotTogetherStripAThirdSector()
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(133, 100),
+            defender: FixVec2.FromInts(156, 99), secondReserve: FixVec2.FromInts(157, 101));
+        Squad[] reserves = SiegeOrders.Reserves(world).ToArray();
+        Assert.Equal(2, reserves.Length);
+        var first = new SiegeReliefNeed(SiegeSector.North, null);
+        var second = new SiegeReliefNeed(SiegeSector.South, null);
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        FixVec2 firstPost = SiegeOrders.ReinforcementPost(world, first.Sector, 5);
+        FixVec2 secondPost = SiegeOrders.ReinforcementPost(world, second.Sector, 5);
+        Assert.Equal(18, pressure[(int)SiegeSector.Gate].Attackers);
+        Assert.Null(SiegeOrders.ReserveDepartureRisk(world, reserves[0], firstPost, pressure));
+        Assert.Null(SiegeOrders.ReserveDepartureRisk(world, reserves[1], secondPost, pressure));
+        Assert.NotNull(SiegeOrders.ReserveDepartureRisk(world, reserves[1], secondPost, pressure, [(reserves[0], firstPost)]));
+        Assert.Null(SiegeOrders.PlanSplitRelief(world, first, second, pressure, _ => true, []));
+    }
+
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
         Battlefield? field = null, FixVec2? secondAttacker = null)
