@@ -224,6 +224,28 @@ public sealed class CampaignPersonalReunionTests
         Assert.False(world.Allied(0, 1));
     }
 
+    [Fact]
+    public void ARepaymentWithProvisionsClosesTheSameFavorForAutonomousReunions()
+    {
+        CampaignWorld world = CampaignWorld.Create(WorldSetup);
+        int region = world.Cities.First(c => c.Region % 4 == 0).Region;
+        Character[] friends = world.People.Where(world.MayTravel).Take(2).ToArray();
+        var (payer, helper) = (friends[0], friends[1]);
+        payer.Region = helper.Region = region;
+        payer.Silver = helper.Silver = 60;
+        payer.ChangeRelation(helper.Id, 90);
+        helper.ChangeRelation(payer.Id, 90);
+        Soul soul = world.SoulOf(payer.Id)!;
+        soul.Remember(new Memory(0, MemoryKind.PersonalSupportReceived, helper.Id, region, 6));
+        soul.Remember(new Memory(7, MemoryKind.ReturnedPersonalSupport, helper.Id, region, 2));
+        Clock(world, 12, 0);
+        world.TryPersonalSupport(region, [payer.Id, helper.Id]);
+
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.PersonalFavorRepaid);
+        Assert.Equal(60, payer.Silver);
+        Assert.Equal(60, helper.Silver);
+    }
+
     private static Character Official(CampaignWorld world, int faction, int region)
     {
         Character official = world.People.First(p => p.Faction == faction && p.Post == CharacterPost.Courtier && p.Army < 0);

@@ -100,6 +100,7 @@ public partial class FieldView
     {
         "seasonal_crossing" => CampaignScene.SeasonalCrossingNotice(world, _region, destination),
         "busy" => Loc.T("하던 일을 마친 뒤 떠날 수 있다."),
+        "asleep" => Loc.T("잠에서 깨야 떠날 수 있다."),
         _ => Loc.T("지금은 길을 떠날 수 없다"),
     };
 

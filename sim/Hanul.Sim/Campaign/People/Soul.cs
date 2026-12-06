@@ -172,6 +172,9 @@ public enum MemoryKind : byte
     PersonalSupportTurnedDown,
     PersonalSupportDeclined,
 
+    /// <summary>Gave Other provisions in return for earlier personal support. Value is the number of meals.</summary>
+    ReturnedPersonalSupport,
+
     /// <summary>Returned a favor at a later meeting, with Value silver or time given when Value is zero.</summary>
     PersonalFavorRepaid,
 
@@ -183,6 +186,9 @@ public enum MemoryKind : byte
 
     /// <summary>Other's court heard of the traveler's aid between towns. Value is the local witness.</summary>
     TownReferral,
+
+    /// <summary>Other returned a favor with Value provisions for the road.</summary>
+    PersonalFavorProvisionsReceived,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

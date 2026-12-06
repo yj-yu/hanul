@@ -80,6 +80,17 @@ public sealed partial class CampaignWorld
             return "teach";
         }
 
+        if (def.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
+        {
+            if (PersonalSupportAskedOf(person, other) is not { } request)
+                return "target";
+            if (def.Special == InteractionSpecial.PersonalSupport && person.Silver < request.Silver)
+                return "silver";
+        }
+
+        if (def.Special == InteractionSpecial.AcceptFavorProvisions && FavorProvisionsFrom(person, other) == 0)
+            return "target";
+
         return RequireObstacle(person, def.Requires, def.Cost);
     }
 
@@ -146,6 +157,34 @@ public sealed partial class CampaignWorld
         int where = LocationOf(person);
         int index = IndexOf(InteractionList, def);
         LifeRecord record = Life(person);
+        if (def.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
+        {
+            if (PersonalSupportAskedOf(person, other) is not { } request)
+                return;
+            bool help = def.Special == InteractionSpecial.PersonalSupport;
+            if (help && person.Silver < request.Silver)
+                return;
+
+            var support = new LifeTally(person, record.Heat) { Other = other.Id, Detail = request.Silver };
+            ApplyPersonalSupport(other, person, where, request.Silver, help);
+            if (help)
+                record.BusyUntil = Tick + InteractionHours * TicksPerHour;
+            Note(support.Close(Tick, LifeNoteKind.Interaction, index, true, where, -1, record.Heat));
+            return;
+        }
+
+        if (def.Special == InteractionSpecial.AcceptFavorProvisions)
+        {
+            int rations = FavorProvisionsFrom(person, other);
+            if (rations == 0)
+                return;
+
+            var provisions = new LifeTally(person, record.Heat) { Other = other.Id, Detail = rations };
+            AcceptFavorProvisions(person, other, rations, where);
+            Note(provisions.Close(Tick, LifeNoteKind.Interaction, index, true, where, -1, record.Heat));
+            return;
+        }
+
         record.Asked.Add(new LifeAsked(other.Id, index, Day));
         record.BusyUntil = Tick + InteractionHours * TicksPerHour;
         person.Silver -= def.Cost;

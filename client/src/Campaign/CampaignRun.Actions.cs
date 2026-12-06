@@ -89,6 +89,8 @@ public sealed partial class CampaignRun
             return true;
         }
         return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
+            && !(entry.Kind == ActionKind.Interaction && World.InteractionList[entry.Index].Special
+                is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions)
             && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books"
                 or "discuss_house_tie" or "request_house_aid"
                 or "take_homecoming_provisions" or "accept_homecoming_good_word" or "hear_homecoming_road_warning"
@@ -235,6 +237,10 @@ public sealed partial class CampaignRun
         if (entry.Builtin?.Verb == "request_house_aid")
             return RunHouseAidRequest(context.Actor, option.Person);
 
+        if (entry.Kind == ActionKind.Interaction && World.InteractionList[entry.Index] is { } personalSupport
+            && personalSupport.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions)
+            return RunPersonalSupport(context.Actor.Id, option.Person, entry.Index, personalSupport);
+
         int silver = context.Actor.Silver;
         switch (entry.Kind)
         {
@@ -316,6 +322,30 @@ public sealed partial class CampaignRun
 
         Note(Loc.F("행동: {0}", name));
         return new(Loc.F("{0} 한다.", name), AlreadyNoted: true);
+    }
+
+    private ActionExecution RunPersonalSupport(int actor, int requester, int index, InteractionDef def)
+    {
+        int tick = World.Tick;
+        Interact(requester, def.Id);
+        if (Time.Running || !StepOnce(wait: false))
+            return new(def.Text is { } text
+                ? text.Local().Replace("{other}", World.CharacterById(requester)?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal)
+                : def.Names.Local());
+
+        IReadOnlyList<LifeNote> notes = World.LifeNotes;
+        for (int i = notes.Count - 1; i >= 0 && notes[i].Tick >= tick; i--)
+        {
+            LifeNote note = notes[i];
+            if (note is { Kind: LifeNoteKind.Interaction, Success: true } && note.Person == actor
+                && note.Other == requester && note.Def == index)
+            {
+                string reply = LifeText.Reply(this, def, note);
+                return new(reply.Length > 0 ? $"“{reply}”" : def.Names.Local(), AlreadyNoted: true);
+            }
+        }
+
+        return new(Loc.T("지금은 할 수 없다"), Blocked: true);
     }
 
     private ActionExecution RunHouseAidRequest(Character asker, int donor)

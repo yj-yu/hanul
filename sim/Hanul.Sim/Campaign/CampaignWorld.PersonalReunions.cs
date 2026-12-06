@@ -26,7 +26,7 @@ public sealed partial class CampaignWorld
             }
 
             if (memory.Kind != MemoryKind.PersonalSupportReceived || Day - memory.Day < PersonalSupportRestDays
-                || soul.LastWith(memory.Other, MemoryKind.PersonalFavorRepaid) >= memory.Day
+                || LastFavorSettled(soul, memory.Other) >= memory.Day
                 || CharacterById(memory.Other) is not { } helper || !CanExchangePersonalSupport(helper, region)
                 || !GoodTermsForReunion(person, helper))
             {
@@ -82,7 +82,7 @@ public sealed partial class CampaignWorld
             }
 
             if (memory.Kind == MemoryKind.PersonalSupportReceived && age >= PersonalSupportRestDays
-                && soul.LastWith(memory.Other, MemoryKind.PersonalFavorRepaid) < memory.Day
+                && LastFavorSettled(soul, memory.Other) < memory.Day
                 && CharacterById(memory.Other) is { } helper && Mingles(helper) && GoodTermsForReunion(person, helper)
                 && Adjacent(person.Region, helper.Region) && CityAt(helper.Region) is { Peril: 0 }
                 && _regions[helper.Region].CapturingFaction < 0 && RefugePassageOpen(person.Region, helper.Region)
@@ -99,6 +99,9 @@ public sealed partial class CampaignWorld
         a.RelationWith(b.Id) >= 10 && b.RelationWith(a.Id) >= 0 && a.Nemesis != b.Id && b.Nemesis != a.Id
         && (a.Faction < 0 || b.Faction < 0 || !AtWar(a.Faction, b.Faction));
 
+    private static int LastFavorSettled(Soul soul, int other) =>
+        Math.Max(soul.LastWith(other, MemoryKind.PersonalFavorRepaid), soul.LastWith(other, MemoryKind.ReturnedPersonalSupport));
+
     private int RecentReturnedFavor(Character a, Character b)
     {
         if (SoulOf(a.Id) is not { } soul)
@@ -106,7 +109,9 @@ public sealed partial class CampaignWorld
             return int.MinValue;
         }
 
-        int day = Math.Max(soul.LastWith(b.Id, MemoryKind.PersonalFavorRepaid), soul.LastWith(b.Id, MemoryKind.PersonalFavorReturned));
+        int day = Math.Max(LastFavorSettled(soul, b.Id),
+            Math.Max(soul.LastWith(b.Id, MemoryKind.PersonalFavorReturned),
+                soul.LastWith(b.Id, MemoryKind.PersonalFavorProvisionsReceived)));
         return day >= Day - PersonalFavorDays ? day : int.MinValue;
     }
 

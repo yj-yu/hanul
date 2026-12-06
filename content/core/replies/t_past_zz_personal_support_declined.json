@@ -1,0 +1,13 @@
+{
+  "id": "core:reply/t_past_zz_personal_support_declined",
+  "on": ["past"],
+  "recalls": [{ "kind": "personal_support_turned_down", "with": true, "days": 24 }],
+  "preferRecentMemory": true,
+  "weight": 10,
+  "lines": [
+    {
+      "ko": "{where}에서 내 부탁을 거절했을 때, 한동안 다시 말을 꺼낼 엄두가 안 났소.",
+      "en": "After you turned me down in {where}, I couldn't bring myself to ask you again for a while."
+    }
+  ]
+}

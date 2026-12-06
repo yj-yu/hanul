@@ -7,6 +7,7 @@ using Hanul.Shared.Actions;
 using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Ui;
 
@@ -540,6 +541,20 @@ public partial class ActionMenu : Control
                         return $"“{greeting.Local()}”";
                     }
 
+                    if (_personContact == CampaignRun.PersonContact.Town
+                        && run.World.FavorProvisionsFrom(actor, other) > 0)
+                    {
+                        return Loc.T("“먼 길을 가시나 봅니다. 지난번에 도와주신 일이 마음에 걸려서요. 길에서 드실 걸 좀 챙겨 두었어요.”");
+                    }
+
+                    if (_personContact == CampaignRun.PersonContact.Town
+                        && run.World.PersonalSupportAskedOf(actor, other) is { } request)
+                    {
+                        return request.Silver > 0
+                            ? Loc.F("“생활비가 은 {0}푼쯤 모자라오. 조금 보태 줄 수 있겠소?”", request.Silver)
+                            : Loc.T("“잠깐 내 이야기 좀 들어주시겠소? 혼자 생각하다 보니 마음이 영 답답해서.”");
+                    }
+
                     if (run.World.RecentGuidedHomecoming(other.Id, actor.Id, town) is not null)
                     {
                         return Loc.T("“알려 주신 길을 따라 무사히 집에 돌아왔어요. 여기서 다시 뵙네요.”");
@@ -617,10 +632,11 @@ public partial class ActionMenu : Control
         List<ActionOption> picks;
         if (_context.Person is not null)
         {
-            picks = _options.Where(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
+            picks = _options.Where(o => IsPersonalSupport(o.Entry) || o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
                 "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice"
                 or "core:action/discuss_house_tie" or "core:action/request_house_aid")
-                .OrderByDescending(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
+                .OrderByDescending(o => IsPersonalSupport(o.Entry))
+                .ThenByDescending(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
                 .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
                 .ThenByDescending(o => o.Entry.Key is "core:action/discuss_house_tie" or "core:action/request_house_aid").Take(4).ToList();
         }
@@ -636,6 +652,10 @@ public partial class ActionMenu : Control
             : _recommendedButton!.Text;
         Fill(heading, picks, selectFirst, recommended: true);
     }
+
+    private bool IsPersonalSupport(ActionEntry entry) =>
+        entry.Kind == ActionKind.Interaction && _run!.World.InteractionList[entry.Index].Special
+            is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions;
 
     private void Show(ActionCategory category, bool selectFirst = true, int requestedPage = 0)
     {
@@ -1030,6 +1050,14 @@ public partial class ActionMenu : Control
         bool recommended = _picks.Contains(option);
         string detail = option switch
         {
+            _ when IsPersonalSupport(option.Entry) && _context?.Person is { } benefactor
+                && _run!.World.InteractionList[option.Entry.Index].Special == InteractionSpecial.AcceptFavorProvisions
+                => Loc.F("길양식 {0}끼", _run.World.FavorProvisionsFrom(_context.Actor, benefactor)),
+            _ when IsPersonalSupport(option.Entry) && _context?.Person is { } resident
+                && _run!.World.PersonalSupportAskedOf(_context.Actor, resident) is { } request
+                => _run.World.InteractionList[option.Entry.Index].Special == InteractionSpecial.DeclinePersonalSupport
+                    ? Loc.T("이번에는 돕기 어렵다고 말한다.")
+                    : request.Silver > 0 ? Loc.F("생활비로 은 {0}푼을 건넨다.", request.Silver) : Loc.T("잠시 곁에 앉아 이야기를 듣는다."),
             { Entry.Builtin.Verb: "discuss_house_tie" } when _run is { } run && _context?.Person is { } person
                 && run.World.HouseTruceEndOf(_context.Actor, person) is > 0 and var ends => Loc.F("휴전 {0}일 남음", ends - run.World.Day),
             { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
@@ -1071,7 +1099,7 @@ public partial class ActionMenu : Control
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
-                || option.Entry.Builtin?.Verb == "request_house_aid")
+                || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }

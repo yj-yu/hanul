@@ -384,6 +384,15 @@ public static class LifeText
     {
         LocalizedText? said = note.Success ? def.SuccessText : def.FailureText;
         string who = run.World.CharacterById(note.Other)?.Shown() ?? Loc.T("누군가");
+        if (def.Special == InteractionSpecial.AcceptFavorProvisions)
+            return Loc.F("{0}에게 길양식 {1}끼를 받았다.", who, note.Detail);
+
+        if (def.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
+        {
+            string answer = Reply(run, def, note);
+            return answer.Length > 0 ? answer : Loc.F("{0}의 말을 들었다.", who);
+        }
+
         string head = Loc.F("{0}에게 {1}", who, def.Names.Local()) + (def.Ability is null && def.Special == InteractionSpecial.None ? string.Empty : note.Success ? Loc.T(", 성공") : Loc.T(", 실패"));
         if (def.Special == InteractionSpecial.Teach && note.Success && note.Detail >= 0)
         {
@@ -404,7 +413,9 @@ public static class LifeText
             return string.Empty;
         }
 
-        if (Replies.PickWithMemory(world, def.Id.Name, note.Success, speaker, hero, note.Tick) is not { } pick)
+        bool support = def.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport
+            or InteractionSpecial.AcceptFavorProvisions;
+        if (Replies.PickWithMemory(world, def.Id.Name, note.Success, speaker, hero, note.Tick, strict: support) is not { } pick)
         {
             return string.Empty;
         }

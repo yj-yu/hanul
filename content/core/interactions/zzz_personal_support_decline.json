@@ -1,0 +1,9 @@
+{
+  "id": "core:interaction/zzz_personal_support_decline",
+  "names": { "ko": "부탁을 거절하기", "en": "Decline the request" },
+  "text": {
+    "ko": "이번에는 도와주기 어렵다고 {other}에게 말한다.",
+    "en": "Tell {other} you cannot help this time."
+  },
+  "special": "decline_personal_support"
+}
