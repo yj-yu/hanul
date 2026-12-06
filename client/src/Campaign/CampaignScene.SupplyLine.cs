@@ -27,8 +27,10 @@ public partial class CampaignScene
                 Name = "SupplyLine",
                 Position = new Vector2((ViewWidth - 320f) / 2, 50),
                 ZIndex = 9,
+                BodyMaxHeight = 60,
+                SelectedHintHeight = 25,
             };
-            _supplyLineCard.Closed += () => _run?.CancelArmySupplyWait();
+            _supplyLineCard.Closed += () => _run?.CancelArmyCampWait();
             _hudLayer.AddChild(_supplyLineCard);
         }
 
@@ -42,10 +44,12 @@ public partial class CampaignScene
     {
         CampaignRun run = _run!;
         DoorCard card = _supplyLineCard!;
-        string title = Loc.T("보급선 확인");
+        string title = Loc.T("군량과 휴식");
         var close = new DoorChoice(Loc.T("닫기"), null, card.Close);
-        string? receiptStatus = run.ArmySupplyReceipt(_supplyLineArmy) is { } receipt
-            ? Loc.F("자정 장부, 군량 {0:0.##} → {1:0.##}일분", receipt.Before.ToDouble(), receipt.After.ToDouble())
+        string? receiptStatus = run.ArmyCampReceipt(_supplyLineArmy) is { } receipt
+            ? receipt.Rested
+                ? Loc.F("휴식 끝, 피로 {0} → {1}", receipt.Before.FloorToInt(), receipt.After.FloorToInt())
+                : Loc.F("자정 장부, 군량 {0:0.##} → {1:0.##}일분", receipt.Before.ToDouble(), receipt.After.ToDouble())
             : null;
         if (World.ArmyById(_supplyLineArmy) is not { } army || !run.CanReadArmySupplyLine(army))
         {
@@ -75,16 +79,18 @@ public partial class CampaignScene
             null when depot >= 0 => Loc.F("직전 장부, {0}에서 보급 중단", run.RegionName(depot)),
             null => Loc.T("인접한 아군 장터가 없다."),
         };
-        string? notice = receiptStatus ?? (run.ArmySupplyWaitDue(army.Id) is int due
-            ? Loc.F("{0} 장부를 기다리는 중", run.Clock(due)) : null);
-
-        if (run.IsWaitingAtArmyCamp(army))
+        var waiting = run.ArmyCampWait(army.Id);
+        string? notice = receiptStatus;
+        if (waiting is { } wait)
         {
-            if (run.ArmySupplyWaitDue(army.Id) is not null)
-            {
-                choices.Add(new DoorChoice(Loc.T("대기 취소"), null, run.CancelArmySupplyWait, KeepOpen: true));
-            }
-            else if (run.ArmySupplyWaitBlock(army) is { } blocked)
+            notice = wait.Resting ? Loc.F("{0}까지 쉬는 중", run.Clock(wait.Due))
+                : Loc.F("{0} 장부를 기다리는 중", run.Clock(wait.Due));
+            choices.Add(new DoorChoice(Loc.T("대기 취소"), null, run.CancelArmyCampWait, KeepOpen: true));
+        }
+        else if (run.IsWaitingAtArmyCamp(army))
+        {
+            AddArmyRestChoices(run, card, army, choices);
+            if (run.ArmySupplyWaitBlock(army) is { } blocked)
             {
                 notice ??= blocked;
             }
@@ -117,7 +123,7 @@ public partial class CampaignScene
             choices.Add(new DoorChoice(Loc.F("지도에서 {0} 보기", run.RegionName(depot)), null, () => LookAtRegion(depot)));
         }
 
-        if (run.SupplyMarchOf(army) is { } plan && army.Node == camp)
+        if (waiting is null && run.SupplyMarchOf(army) is { } plan && army.Node == camp)
         {
             if (run.CanResumeSupplyMarch(army, plan))
             {
@@ -138,8 +144,35 @@ public partial class CampaignScene
         }
 
         choices.Add(close);
-        string body = $"{position}\n{sourceStatus}";
+        string fatigue = Loc.F("피로 {0}", army.Fatigue.FloorToInt());
+        string body = $"{position}, {fatigue}\n{sourceStatus}";
         return (title, notice is null ? body : $"{body}\n{notice}", choices);
+    }
+
+    private static void AddArmyRestChoices(CampaignRun run, DoorCard card, Army army, List<DoorChoice> choices)
+    {
+        const int shortHours = 2;
+        const int longHours = 6;
+        if (run.QuoteArmyRest(army, shortHours) is not { } shortRest)
+            return;
+
+        Add(Loc.T("짧게 쉬기"), shortHours, shortRest);
+        if (run.QuoteArmyRest(army, longHours) is { } longRest && longRest.UntilTick > shortRest.UntilTick)
+            Add(Loc.T("더 오래 쉬기"), longHours, longRest);
+
+        void Add(string label, int hours, ArmyCampRest rest)
+        {
+            string action = Loc.F("{0} (예상 피로 {1})", label, rest.FatigueAfter.FloorToInt());
+            string hint = Loc.F("{0}에 휴식 끝", run.Clock(rest.UntilTick));
+            if (rest.FirstShortfallTick is not null)
+                hint += "\n" + Loc.T("새 보급이 없으면 쉬는 동안 군량이 떨어집니다.");
+
+            choices.Add(new DoorChoice(action, null, () =>
+            {
+                if (!run.WaitForArmyRest(army.Id, hours))
+                    card.Notice(Loc.T("지금은 이곳에서 쉴 수 없습니다."));
+            }, Hint: hint, KeepOpen: true));
+        }
     }
 
     private void HaltAtSupplyCamp(CampaignRun run, int armyId, int camp)

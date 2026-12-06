@@ -512,8 +512,34 @@ public sealed partial class CampaignWorld : SimWorld
         }
 
         (Fix64 rations, int? shortfall) = ForecastMarchRations(arrival - Tick, army.Food);
-        return new ArmyMarchForecast(arrival, rations, shortfall);
+        int hours = arrival / TicksPerHour - Tick / TicksPerHour;
+        bool arrivesOnTheHour = arrival > Tick && arrival % TicksPerHour == 0;
+        // The final march step changes the army to Idle before hourly upkeep.
+        int marchingHours = hours - (arrivesOnTheHour ? 1 : 0);
+        Fix64 fatigue = Fix64.Min(Fix64.FromInt(MaxFatigue), army.Fatigue + MarchFatiguePerHour * marchingHours);
+        if (arrivesOnTheHour)
+            fatigue = RecoverArmyFatigue(fatigue, 1);
+        return new ArmyMarchForecast(arrival, rations, shortfall, fatigue);
     }
+
+    /// <summary>Forecasts a rest through up to the next six hourly recovery steps at the army's current camp.</summary>
+    public ArmyCampRest? ForecastArmyRest(Army army, int hours)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        if (hours is < 1 or > 6 || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Pursuing: < 0 }
+            || IsSea(army.Node) || army.Fatigue <= Fix64.Zero)
+        {
+            return null;
+        }
+
+        int sustainableHours = Math.Min(hours, Fix64.Ceiling(army.Fatigue / RestFatiguePerHour).FloorToInt());
+        int until = (Tick / TicksPerHour + sustainableHours) * TicksPerHour;
+        var (_, shortfall) = ForecastMarchRations(until - Tick, army.Food);
+        return new ArmyCampRest(until, RecoverArmyFatigue(army.Fatigue, sustainableHours), shortfall);
+    }
+
+    private static Fix64 RecoverArmyFatigue(Fix64 fatigue, int hours) =>
+        Fix64.Max(Fix64.Zero, fatigue - RestFatiguePerHour * hours);
 
     private int? ForecastLinkArrival(Army army, Fix64 perDay, int from, int to, Fix64 distance, int start)
     {
@@ -2072,7 +2098,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
             else if (army.State == ArmyState.Idle)
             {
-                army.Fatigue = Fix64.Max(Fix64.Zero, army.Fatigue - RestFatiguePerHour);
+                army.Fatigue = RecoverArmyFatigue(army.Fatigue, 1);
                 if (Resting(army))
                 {
                     int bonus = bannerBonuses?.GetValueOrDefault(army.General) ?? 0;

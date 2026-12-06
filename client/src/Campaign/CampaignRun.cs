@@ -616,7 +616,7 @@ public sealed partial class CampaignRun
         CheckTrainingVisit();
         CheckRumourVisit();
         TrimSupplyMarches();
-        CheckArmySupplyWait();
+        CheckArmyCampWait();
         CheckEscortPayment();
 
         world.ClearEvents();

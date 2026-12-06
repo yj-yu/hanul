@@ -792,6 +792,42 @@ public sealed class CampaignWorldTests
         Assert.NotEqual(destination, army.Node);
         simulation.Advance();
         Assert.Equal(destination, army.Node);
+        Assert.Equal(forecast.ArrivalFatigue, army.Fatigue);
+    }
+
+    [Theory]
+    [InlineData(90, 2, 86, 2, true)]
+    [InlineData(90, 6, 78, 6, true)]
+    [InlineData(5, 2, 1, 2, false)]
+    [InlineData(5, 6, 0, 3, false)]
+    public void ArmyRestForecastUsesHourlyRecoveryAndStopsAtZero(
+        int initialFatigue, int hours, int expectedFatigue, int remainingHours, bool crossesMidnight)
+    {
+        CampaignWorld world = OneArmyWorld(Hanmoe, Huinmoe, foodDays: 3);
+        var simulation = new Simulation<CampaignWorld>(world);
+        int hour = CampaignWorld.TicksPerHour;
+        simulation.Run(crossesMidnight ? CampaignWorld.TicksPerDay - hour / 2 : hour / 2);
+        Army army = world.Armies[0];
+        army.Fatigue = Fix64.FromInt(initialFatigue);
+        army.Food = Fix64.Zero;
+
+        int expectedEnd = (world.Tick / hour + remainingHours) * hour;
+        ArmyCampRest forecast = Assert.IsType<ArmyCampRest>(world.ForecastArmyRest(army, hours));
+        Assert.Equal(expectedEnd, forecast.UntilTick);
+        Assert.Equal(crossesMidnight ? CampaignWorld.TicksPerDay : (int?)null, forecast.FirstShortfallTick);
+
+        int camp = army.Node;
+        simulation.Run(forecast.UntilTick - world.Tick);
+        Assert.Equal(camp, army.Node);
+        Assert.Equal(Fix64.FromInt(expectedFatigue), army.Fatigue);
+        Assert.Equal(forecast.FatigueAfter, army.Fatigue);
+        if (expectedFatigue == 0)
+            Assert.Null(world.ForecastArmyRest(army, hours));
+
+        simulation.Submit(Move(army.Id, 0, Baramjae, world.Tick));
+        simulation.Step();
+        Assert.Equal(ArmyState.Marching, army.State);
+        Assert.Null(world.ForecastArmyRest(army, hours));
     }
 
     [Fact]
@@ -815,6 +851,7 @@ public sealed class CampaignWorldTests
         Assert.NotEqual(home, army.Node);
         simulation.Advance();
         Assert.Equal(home, army.Node);
+        Assert.Equal(back.ArrivalFatigue, army.Fatigue);
     }
 
     [Fact]

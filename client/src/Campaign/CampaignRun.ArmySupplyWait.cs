@@ -6,8 +6,10 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
-    private (int Army, int Camp, int Due, Fix64 Food)? _armySupplyWait;
-    private (int Army, Fix64 Before, Fix64 After)? _armySupplyReceipt;
+    private enum CampWaitKind { Supply, Rest }
+
+    private (int Army, int Camp, int Due, CampWaitKind Kind, Fix64 Before)? _campWait;
+    private (int Army, CampWaitKind Kind, Fix64 Before, Fix64 After)? _campReceipt;
 
     internal static int ArmySupplyCamp(Army army) => army.Node >= 0 ? army.Node : army.EdgeTo;
 
@@ -112,57 +114,77 @@ public sealed partial class CampaignRun
         }
     }
 
-    internal int? ArmySupplyWaitDue(int army) =>
-        _armySupplyWait is { } wait && wait.Army == army ? wait.Due : null;
+    internal (int Due, bool Resting)? ArmyCampWait(int army) =>
+        _campWait is { } wait && wait.Army == army ? (wait.Due, wait.Kind == CampWaitKind.Rest) : null;
 
-    internal (Fix64 Before, Fix64 After)? ArmySupplyReceipt(int army) =>
-        _armySupplyReceipt is { } receipt && receipt.Army == army ? (receipt.Before, receipt.After) : null;
+    internal (Fix64 Before, Fix64 After, bool Rested)? ArmyCampReceipt(int army) =>
+        _campReceipt is { } receipt && receipt.Army == army ? (receipt.Before, receipt.After, receipt.Kind == CampWaitKind.Rest) : null;
+
+    internal ArmyCampRest? QuoteArmyRest(Army army, int hours) =>
+        AwaitingBattle is null && AutoResolvingBattle is null && _campWait is null
+        && CanReadArmySupplyLine(army) && IsWaitingAtArmyCamp(army)
+            ? World.ForecastArmyRest(army, hours) : null;
+
+    internal bool WaitForArmyRest(int armyId, int hours)
+    {
+        if (World.ArmyById(armyId) is not { } army || QuoteArmyRest(army, hours) is not { } rest)
+            return false;
+
+        StartArmyCampWait(army, rest.UntilTick, CampWaitKind.Rest, army.Fatigue);
+        return true;
+    }
+
+    private void StartArmyCampWait(Army army, int due, CampWaitKind kind, Fix64 before)
+    {
+        _campReceipt = null;
+        _campWait = (army.Id, army.Node, due, kind, before);
+        Time.Resume();
+    }
 
     internal bool WaitForArmySupply(int armyId)
     {
-        if (World.ArmyById(armyId) is not { } army || ArmySupplyWaitBlock(army) is not null)
+        if (_campWait is not null || World.ArmyById(armyId) is not { } army || ArmySupplyWaitBlock(army) is not null)
         {
             return false;
         }
 
-        _armySupplyReceipt = null;
         int midnight = (World.Day + 1) * CampaignWorld.TicksPerDay;
-        _armySupplyWait = (army.Id, army.Node, midnight, army.Food);
-        Time.Resume();
+        StartArmyCampWait(army, midnight, CampWaitKind.Supply, army.Food);
         return true;
     }
 
-    internal void CancelArmySupplyWait()
+    internal void CancelArmyCampWait()
     {
-        if (_armySupplyWait is not null)
+        if (_campWait is not null)
         {
-            _armySupplyWait = null;
+            _campWait = null;
             Time.Pause();
         }
-        _armySupplyReceipt = null;
+        _campReceipt = null;
     }
 
-    private void CheckArmySupplyWait()
+    private void CheckArmyCampWait()
     {
-        if (_armySupplyWait is not { } wait)
+        if (_campWait is not { } wait)
         {
             return;
         }
         if (World.ArmyById(wait.Army) is not { } army || army.Node != wait.Camp || !Commands(army))
         {
-            CancelArmySupplyWait();
+            CancelArmyCampWait();
             return;
         }
-        // The daily debit and delivery precede any encounter found on the same tick.
+        // Upkeep precedes encounters, so an army can finish its rest before a battle on the same tick.
         if (World.Tick >= wait.Due)
         {
-            _armySupplyWait = null;
-            _armySupplyReceipt = (army.Id, wait.Food, army.Food);
+            _campWait = null;
+            Fix64 after = wait.Kind == CampWaitKind.Rest ? army.Fatigue : army.Food;
+            _campReceipt = (army.Id, wait.Kind, wait.Before, after);
             Time.Pause();
         }
         else if (!CanReadArmySupplyLine(army) || !IsWaitingAtArmyCamp(army))
         {
-            CancelArmySupplyWait();
+            CancelArmyCampWait();
         }
     }
 }

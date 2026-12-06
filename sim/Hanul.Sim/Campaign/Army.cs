@@ -208,7 +208,10 @@ public sealed class Army
 public readonly record struct ArmyCampSupply(int Region, bool IsLocal, Fix64 RationsAvailable);
 
 /// <summary>Expected arrival and food charges along a fixed march, before any resupply.</summary>
-public readonly record struct ArmyMarchForecast(int ArrivalTick, Fix64 RationsNeeded, int? FirstShortfallTick);
+public readonly record struct ArmyMarchForecast(int ArrivalTick, Fix64 RationsNeeded, int? FirstShortfallTick, Fix64 ArrivalFatigue);
+
+/// <summary>How long an army will rest, how much fatigue will remain, and when it might run out of food.</summary>
+public readonly record struct ArmyCampRest(int UntilTick, Fix64 FatigueAfter, int? FirstShortfallTick);
 
 /// <summary>Who holds a region now and how far an intruder has come toward taking it.</summary>
 public sealed class RegionState

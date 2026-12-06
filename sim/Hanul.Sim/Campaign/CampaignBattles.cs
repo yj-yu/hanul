@@ -317,6 +317,8 @@ public static partial class CampaignBattles
     /// </summary>
     public static SiegeKit KitFor(CampaignWorld world, int region, int attackerArmy) => SiegePreparation(world, region, attackerArmy).Kit;
 
+    public const int SiegeCrewFatigueLimit = 80;
+
     private static (SiegeKit Kit, SiegeCrewLimit Limit) SiegePreparation(CampaignWorld world, int region, int attackerArmy)
     {
         ArgumentNullException.ThrowIfNull(world);
@@ -333,7 +335,7 @@ public static partial class CampaignBattles
 
         // Keeping the heavier towers moving takes fresh crews. The ram and ladders still give a tired army ways in.
         bool hungry = attacker.Food < Fix64.Half;
-        bool tired = attacker.Fatigue >= Fix64.FromInt(80);
+        bool tired = attacker.Fatigue >= Fix64.FromInt(SiegeCrewFatigueLimit);
         int limited = (hungry ? 1 : 0) + (tired ? 1 : 0);
         var reason = (hungry, tired) switch
         {
