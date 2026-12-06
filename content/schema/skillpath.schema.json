@@ -25,6 +25,10 @@
       "type": "boolean",
       "description": "This path offers a signature technique without modifying a culture's skills."
     },
+    "practiceAlternative": {
+      "type": "boolean",
+      "description": "Allows the signature technique to be learned through practical experience."
+    },
     "kinds": {
       "type": "array",
       "items": {
@@ -89,6 +93,7 @@
         "rally",
         "ward",
         "second_wind",
+        "secondWind",
         "sting"
       ],
       "description": "The extra touch at the top rank."
