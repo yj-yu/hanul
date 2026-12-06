@@ -445,6 +445,14 @@ public partial class TownPanel : Panel
 
     private bool DeedsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
+        if (key is { Keycode: Key.X, CtrlPressed: false, ShiftPressed: false, AltPressed: false }
+            && _trainingFilter is not null && Picked(out int planned) && _run!.CancelTrainingVisitHere(planned))
+        {
+            Notice(Loc.T("예정한 수련을 취소했다."));
+            Refresh();
+            return true;
+        }
+
         if (key is { Keycode: Key.W, CtrlPressed: false, ShiftPressed: false, AltPressed: false } && TogglePracticeWait())
         {
             return true;
@@ -931,6 +939,8 @@ public partial class TownPanel : Panel
             ? $"{_footer.Text}  /  {Loc.T("Esc 일과로 돌아가기")}" : _footer.Text;
         if (travelTraining)
             actions += $"  /  {Loc.T("G 다른 고을 수련 찾기")}";
+        if (_page == Page.Deeds && _trainingFilter is not null && hasRow && selectedRow == _run.TrainingVisitHere())
+            actions += $"  /  {Loc.T("X 수련 계획 취소")}";
         if (actions != _actionsFor)
         {
             _actionsFor = actions;

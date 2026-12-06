@@ -42,6 +42,22 @@ public sealed partial class CampaignRun
         && AwaitingBattle is null && AutoResolvingBattle is null && StationaryTownOf(hero) == visit.Region
         && TrainingVisitLesson(visit) is >= 0 and var lesson && PracticeSkillOf(hero, lesson) is not null ? lesson : -1;
 
+    internal bool CancelTrainingVisitHere(int lesson)
+    {
+        if (lesson < 0 || TrainingVisitHere() != lesson || TrainingVisit is not { } visit)
+            return false;
+
+        TrainingVisit = null;
+        if (_practiceWait is { } waiting && Matches(waiting))
+            StopPracticeWait();
+        if (_readyPractice is { } ready && Matches(ready))
+            _readyPractice = null;
+        return true;
+
+        bool Matches(PracticeAppointment appointment) =>
+            appointment.Hero == visit.Hero && appointment.Region == visit.Region && appointment.Lesson == lesson;
+    }
+
     private void CheckTrainingVisit()
     {
         if (TrainingVisit is not { } plan)
