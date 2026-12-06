@@ -15,7 +15,7 @@ public sealed record DoorChoice(string Label, string? Blocked, Action Act, strin
 public sealed partial class DoorCard : Panel
 {
     public const int MaxChoices = 8;
-    private const float CardWidth = 320f;
+    internal float CardWidth { get; init; } = 320f;
     private const float RowHeight = 17f;
     private const float BodyTop = 25f;
     private const float BodyMaxHeight = 42f;
