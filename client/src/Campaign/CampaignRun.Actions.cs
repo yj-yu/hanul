@@ -90,7 +90,7 @@ public sealed partial class CampaignRun
         }
         return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
             && !(entry.Kind == ActionKind.Interaction && World.InteractionList[entry.Index].Special
-                is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
+                is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions)
             && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books"
                 or "discuss_house_tie" or "request_house_aid"
                 or "take_homecoming_provisions" or "accept_homecoming_good_word" or "hear_homecoming_road_warning"
@@ -238,7 +238,7 @@ public sealed partial class CampaignRun
             return RunHouseAidRequest(context.Actor, option.Person);
 
         if (entry.Kind == ActionKind.Interaction && World.InteractionList[entry.Index] is { } personalSupport
-            && personalSupport.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
+            && personalSupport.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions)
             return RunPersonalSupport(context.Actor.Id, option.Person, entry.Index, personalSupport);
 
         int silver = context.Actor.Silver;

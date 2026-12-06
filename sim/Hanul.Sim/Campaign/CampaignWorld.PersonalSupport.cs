@@ -99,6 +99,40 @@ public sealed partial class CampaignWorld
         return false;
     }
 
+    /// <summary>A resident can return a remembered favor once, when the traveler is short of food and money.</summary>
+    public int FavorProvisionsFrom(Character hero, Character donor)
+    {
+        int region = LocationOf(hero);
+        if (hero.Id == donor.Id || !IsHero(hero.Id) || !FeelsNeeds(hero) || DailyObstacle(hero) is not null
+            || hero.Silver > 2 * MealPrice || DailyOf(hero.Id) is not { Rations: 0 }
+            || CityAt(region) is not { Peril: 0 } city || _regions[region].CapturingFaction >= 0
+            || !CanExchangePersonalSupport(donor, region) || donor.Nemesis == hero.Id
+            || donor.RelationWith(hero.Id) <= 0
+            || donor.Faction >= 0 && hero.Faction >= 0 && AtWar(donor.Faction, hero.Faction)
+            || SoulOf(donor.Id) is not { } soul)
+        {
+            return 0;
+        }
+
+        int favor = soul.LastWith(hero.Id, MemoryKind.PersonalSupportReceived);
+        if (favor < Day - PersonalSupportGratitudeDays
+            || soul.LastWith(hero.Id, MemoryKind.ReturnedPersonalSupport) >= favor
+            || !FoodStatus(city, 0).HasRoomToFeedReturnees)
+        {
+            return 0;
+        }
+
+        return Math.Clamp((donor.Silver - PersonalSupportSilverTarget) / MealPrice, 0, 2);
+    }
+
+    private void AcceptFavorProvisions(Character hero, Character donor, int rations, int region)
+    {
+        donor.Silver -= rations * MealPrice;
+        Daily(hero).Rations += rations;
+        hero.ChangeRelation(donor.Id, 3);
+        SoulOf(donor.Id)!.Remember(new Memory(Day, MemoryKind.ReturnedPersonalSupport, hero.Id, region, rations));
+    }
+
     private Character? ChoosePersonalSupportContact(Character requester, int region, int silver, int round)
     {
         List<Relation> relations = requester.Relations;

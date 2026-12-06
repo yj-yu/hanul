@@ -88,6 +88,9 @@ public sealed partial class CampaignWorld
                 return "silver";
         }
 
+        if (def.Special == InteractionSpecial.AcceptFavorProvisions && FavorProvisionsFrom(person, other) == 0)
+            return "target";
+
         return RequireObstacle(person, def.Requires, def.Cost);
     }
 
@@ -167,6 +170,18 @@ public sealed partial class CampaignWorld
             if (help)
                 record.BusyUntil = Tick + InteractionHours * TicksPerHour;
             Note(support.Close(Tick, LifeNoteKind.Interaction, index, true, where, -1, record.Heat));
+            return;
+        }
+
+        if (def.Special == InteractionSpecial.AcceptFavorProvisions)
+        {
+            int rations = FavorProvisionsFrom(person, other);
+            if (rations == 0)
+                return;
+
+            var provisions = new LifeTally(person, record.Heat) { Other = other.Id, Detail = rations };
+            AcceptFavorProvisions(person, other, rations, where);
+            Note(provisions.Close(Tick, LifeNoteKind.Interaction, index, true, where, -1, record.Heat));
             return;
         }
 

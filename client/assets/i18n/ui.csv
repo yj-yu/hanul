@@ -6082,3 +6082,6 @@ H 도장 수련 보기,H view the training hall
 이번에는 돕기 어렵다고 말한다.,Say you can’t help this time.
 생활비로 은 {0}푼을 건넨다.,Put in {0} silver for living costs.
 잠시 곁에 앉아 이야기를 듣는다.,Sit with them and listen for a while.
+“먼 길을 가시나 봅니다. 지난번에 도와주신 일이 마음에 걸려서요. 길에서 드실 걸 좀 챙겨 두었어요.”,“Looks like you have a long road ahead. I’ve been thinking about what you did for me. I packed you something to eat along the way.”
+{0}에게 길양식 {1}끼를 받았다.,You accepted {1} meals for the road from {0}.
+{0}에서 {1}에게 길양식을 건네 예전 도움에 보답했다,Repaid {1}’s kindness with food for the road in {0}
