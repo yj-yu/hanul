@@ -1,0 +1,15 @@
+{
+  "id": "core:action/accept_homecoming_good_word",
+  "category": "talk",
+  "names": {
+    "ko": "마을에 소개받기",
+    "en": "Accept a local introduction"
+  },
+  "text": {
+    "ko": "{other}가 주민들에게 귀향을 도와준 일을 전한다.",
+    "en": "Let {other} tell the townspeople how you helped them get home."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "accept_homecoming_good_word"
+}

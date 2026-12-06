@@ -5,6 +5,33 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
+    private ActionExecution RunMarketWelcome(MarketWelcome offer)
+    {
+        if (Hero is not { } hero || World.CharacterById(offer.Host) is not { } host
+            || World.QuoteMarketWelcome(hero, host, offer.Choice) != offer)
+        {
+            return new(Loc.T("지금은 귀향 인사를 나눌 수 없다."), Blocked: true);
+        }
+
+        _simulation.Submit(new AcceptMarketWelcomeCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer });
+        if (Time.Running || !StepOnce(wait: false))
+        {
+            return new(Loc.T("귀향 인사를 받기로 했다."), CloseMenu: true);
+        }
+
+        CampaignEvent? receipt = World.Events.FirstOrDefault(e => e.Kind == CampaignEventKind.MarketWelcomeAccepted
+            && e.CharacterA == hero.Id && e.CharacterB == host.Id && e.Value == (int)offer.Choice);
+        return receipt is not null
+            ? new(MarketWelcomeLine(receipt), AlreadyNoted: true, CloseMenu: true)
+            : new(Loc.T("지금은 귀향 인사를 나눌 수 없다."), Blocked: true);
+    }
+
+    private string MarketWelcomeLine(CampaignEvent receipt) => (MarketWelcomeChoice)receipt.Value switch
+    {
+        MarketWelcomeChoice.Provisions => Loc.F("귀향을 도왔던 {0}에게서 길양식 {1}끼를 받았다.", PersonName(receipt.CharacterB), receipt.Amount),
+        _ => Loc.F("{0} 귀향을 도와준 일을 마을에 알렸다. 마을 은혜 +{1}", PeopleText.Subject(PersonName(receipt.CharacterB)), receipt.Amount),
+    };
+
     private ActionExecution RunMarketHomeRoad(MarketHomeRoad? chosen)
     {
         if (chosen is not { } road || Hero is not { } hero || World.CharacterById(road.Person) is not { } resident

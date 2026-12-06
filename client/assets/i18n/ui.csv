@@ -5869,3 +5869,9 @@ X 수련 계획 취소,X cancel training plan
 {0} {1} {2}행 길이 막혀 {3}에서 기다린다.,{0} {1} is waiting in {3} because the road to {2} is blocked.
 {0} {1} 고향 {2}의 사정이 다시 나빠져 {3}에 머문다.,{0} {1} is staying in {3} after conditions worsened back home in {2}.
 {0} 알려 준 길을 따라 {1} 무사히 {2}에 돌아갔다.,{0} {1} followed your directions and made it safely home to {2}.
+지금은 귀향 인사를 나눌 수 없다.,You can't accept their thanks right now.
+귀향 인사를 받기로 했다.,You agreed to accept their thanks.
+귀향을 도왔던 {0}에게서 길양식 {1}끼를 받았다.,{0} gave you {1} trail meals for helping them get home.
+{0} 귀향을 도와준 일을 마을에 알렸다. 마을 은혜 +{1},{0} told the town how you helped them get home. Local gratitude +{1}
+“알려 주신 길을 따라 무사히 집에 돌아왔어요. 여기서 다시 뵙네요.”,“I followed your directions and got home safely. It's good to see you here.”
+길양식 {0}끼,{0} trail meals

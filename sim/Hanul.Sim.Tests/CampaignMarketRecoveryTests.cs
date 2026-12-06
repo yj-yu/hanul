@@ -350,6 +350,56 @@ public sealed class CampaignMarketRecoveryTests
         Assert.Equal(bond + 3, resident.RelationWith(hero.Id));
     }
 
+    [Theory]
+    [InlineData(MarketWelcomeChoice.Provisions)]
+    [InlineData(MarketWelcomeChoice.GoodWord)]
+    public void ARealHomecomingOffersOneThankYouThatSurvivesASave(MarketWelcomeChoice choice)
+    {
+        var (setup, world, hero, resident, home, refuge, fish) = RefugeForHomeRoad();
+        SetFood(home, fish, 10_000);
+        var road = Assert.IsType<MarketHomeRoad>(world.QuoteMarketHomeRoad(hero, resident));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Assert.Null(world.QuoteMarketWelcome(hero, resident, choice));
+        Step(world, new ShowMarketHomeRoadCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = road });
+        Assert.Null(world.QuoteMarketWelcome(hero, resident, choice));
+        resident.ArriveTick = world.Tick;
+        Step(world);
+        Assert.Null(world.QuoteMarketWelcome(hero, resident, choice));
+
+        hero.Region = home.Region;
+        resident.Silver = 10;
+        Assert.Equal(2, world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.Provisions)?.Amount);
+        Assert.Equal(4, world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.GoodWord)?.Amount);
+        var offer = Assert.IsType<MarketWelcome>(world.QuoteMarketWelcome(hero, resident, choice));
+        var accept = new AcceptMarketWelcomeCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Offer = offer };
+        Step(world, accept with { Offer = offer with { Amount = offer.Amount + 1 } });
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.MarketWelcomeAccepted);
+        Assert.Equal(10, resident.Silver);
+        Assert.Equal(0, world.DailyOf(hero.Id)?.Rations ?? 0);
+        Assert.Equal(0, world.GratitudeOf(hero.Id, home.Region));
+
+        MarketWelcomeChoice alternative = choice == MarketWelcomeChoice.Provisions ? MarketWelcomeChoice.GoodWord : MarketWelcomeChoice.Provisions;
+        var other = Assert.IsType<MarketWelcome>(world.QuoteMarketWelcome(hero, resident, alternative));
+        Step(world, accept with { Tick = world.Tick }, accept with { Tick = world.Tick, Sequence = 3, Offer = other });
+        CampaignEvent receipt = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.MarketWelcomeAccepted);
+        Assert.Equal((hero.Id, resident.Id, (int)choice, offer.Amount), (receipt.CharacterA, receipt.CharacterB, receipt.Value, receipt.Amount));
+        Assert.Equal(choice == MarketWelcomeChoice.Provisions ? 8 : 10, resident.Silver);
+        Assert.Equal(choice == MarketWelcomeChoice.Provisions ? 2 : 0, world.DailyOf(hero.Id)?.Rations ?? 0);
+        Assert.Equal(choice == MarketWelcomeChoice.GoodWord ? 4 : 0, world.GratitudeOf(hero.Id, home.Region));
+
+        var save = new SimWriter();
+        world.Save(save);
+        var restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(save.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        hero = restored.CharacterById(hero.Id)!;
+        resident = restored.CharacterById(resident.Id)!;
+        Assert.NotNull(restored.RecentGuidedHomecoming(resident.Id, hero.Id, home.Region));
+        Assert.Null(restored.QuoteMarketWelcome(hero, resident, choice));
+        Assert.Null(restored.QuoteMarketWelcome(hero, resident, alternative));
+        Assert.Null(restored.RecentGuidedHomecoming(resident.Id, hero.Id, refuge.Region));
+    }
+
     [Fact]
     public void HomeRoadAdviceIsRejectedWhenTheResidentOrRouteNoLongerMatches()
     {
