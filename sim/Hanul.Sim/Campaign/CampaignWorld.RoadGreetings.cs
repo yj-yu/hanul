@@ -8,11 +8,15 @@ public readonly record struct RoadGreeting(int Person, int Way, int Destination,
 /// <summary>One unit of food offered to a traveller on their present leg.</summary>
 public readonly record struct RoadFoodGift(RoadGreeting Contact, int Commodity);
 
+/// <summary>An offer of provisions for a remembered gift, tied to the traveler's current leg.</summary>
+public readonly record struct RoadFoodRepayment(RoadGreeting Contact, int GiftDay);
+
 public sealed partial class CampaignWorld
 {
     private const int RoadGreetingRange = 55;
     private const int RoadGreetingRestDays = 3;
     private const int RoadRecognitionDays = 24;
+    public const int RoadFoodRepaymentRations = 2;
 
     /// <summary>The traveler still remembers meeting this hero on the road.</summary>
     public bool RemembersRoadGreeting(int person, int hero) =>
@@ -50,6 +54,26 @@ public sealed partial class CampaignWorld
         }
 
         return commodity >= 0 ? new RoadFoodGift(contact, commodity) : null;
+    }
+
+    /// <summary>A traveler can repay a remembered meal after setting out from a different place.</summary>
+    public RoadFoodRepayment? QuoteRoadFoodRepayment(Character hero, Character other) =>
+        RoadFoodRepaymentFor(hero, other)?.Offer;
+
+    private (RoadFoodRepayment Offer, Memory Gift)? RoadFoodRepaymentFor(Character hero, Character other)
+    {
+        // Keep enough silver for the giver's own next meal.
+        if (DailyOf(hero.Id) is not { Rations: <= 1 } || !FeelsNeeds(hero) || IsAsleep(hero) || IsHero(other.Id)
+            || other.Silver < (RoadFoodRepaymentRations + 1) * MealPrice || SoulOf(other.Id) is not { } soul
+            || QuoteRoadContact(hero, other) is not { } contact)
+            return null;
+
+        foreach (Memory gift in RecentRoadAccounts(soul, MemoryKind.ReceivedRoadFood, MemoryKind.RoadFoodDiscussed))
+        {
+            if (gift.Other == hero.Id && gift.Region != other.Region)
+                return (new RoadFoodRepayment(contact, gift.Day), gift);
+        }
+        return null;
     }
 
     private RoadGreeting? QuoteRoadContact(Character hero, Character other)
@@ -114,6 +138,22 @@ public sealed partial class CampaignWorld
         AddJournal(ExplorerFor(hero), JournalKind.NamedRoadGreeting, greeting.Destination, traveller.Id, greeting.Way);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.NamedRoadGreeting, greeting.Destination, -1, -1, -1,
             hero.Id, traveller.Id, Value: greeting.Way));
+    }
+
+    private void AcceptRoadFoodRepayment(AcceptRoadFoodRepaymentCommand command)
+    {
+        RoadFoodRepayment offer = command.Offer;
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+            || CharacterById(offer.Contact.Person) is not { } traveller
+            || RoadFoodRepaymentFor(hero, traveller) is not { } repayment || repayment.Offer != offer)
+            return;
+
+        Memory gift = repayment.Gift;
+        traveller.Silver -= RoadFoodRepaymentRations * MealPrice;
+        DailyOf(hero.Id)!.Rations += RoadFoodRepaymentRations;
+        RememberRoadAccount(traveller.Id, hero.Id, gift, MemoryKind.RoadFoodDiscussed);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RoadFoodRepaid, hero.Region, -1, -1, -1,
+            hero.Id, traveller.Id, Value: offer.Contact.Way, Amount: RoadFoodRepaymentRations));
     }
 
     private void GiveRoadFood(GiveRoadFoodCommand command)

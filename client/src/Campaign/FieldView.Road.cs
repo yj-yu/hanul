@@ -130,7 +130,7 @@ public partial class FieldView
         namedRider = null;
         if (NearbyRoadRider(world) is { } rider)
         {
-            if (world.QuoteRoadFoodGift(hero, rider.Person) is not null)
+            if (HasRoadRiderConversation(world, hero, rider.Person))
             {
                 namedRider = rider.Person.Id;
                 return Loc.F("E {0}에게 말을 건다", rider.Person.Shown());
@@ -196,7 +196,8 @@ public partial class FieldView
         _cardPasser = passer;
         _cardRider = rider;
         _cardBandits = bandits;
-        _roadCard!.Size = new Vector2(300, rider >= 0 ? 126 : 170);
+        _roadCard!.Position = new Vector2(Width - 310, rider >= 0 ? 48 : 30);
+        _roadCard.Size = new Vector2(300, rider >= 0 ? 126 : 170);
         _roadClose!.Position = new Vector2(230, rider >= 0 ? 94 : 134);
         _roadCard.Visible = true;
         UiFx.PopIn(_roadCard);
@@ -278,7 +279,8 @@ public partial class FieldView
         {
             RoadGreeting? greeting = world.QuoteRoadGreeting(hero, rider);
             RoadFoodGift? gift = world.QuoteRoadFoodGift(hero, rider);
-            if (greeting is null && gift is null)
+            RoadFoodRepayment? repayment = world.QuoteRoadFoodRepayment(hero, rider);
+            if (greeting is null && gift is null && repayment is null)
             {
                 CloseRoadCard();
                 return;
@@ -287,16 +289,26 @@ public partial class FieldView
             _roadTitle!.Text = rider.Shown();
             _roadSub!.Text = Loc.F("{0}로 가는 길", _run.RegionName(rider.TravelTo));
             int home = world.RefugeeReturnDestination(rider);
-            _roadBody!.Text = home >= 0 ? Loc.F("{0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.", _run.RegionName(home))
-                : gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
-            if (greeting is { } hello)
+            if (repayment is { } provision)
             {
-                Add(Loc.T("인사를 나눈다"), null, () => CommitRiderChoice(() => _run.GreetRoadRider(hello)));
+                _roadBody!.Text = Loc.T("“그날 얻어먹은 한 끼를 잊지 않았어요. 이번엔 제 몫에서 가져가세요.”");
+                Add(Loc.F("길양식 {0}끼 받기", CampaignWorld.RoadFoodRepaymentRations), null,
+                    () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(provision)));
+                Add(Loc.T("다음에 이야기한다"), null, CloseRoadCard);
             }
-            if (gift is { } offer)
+            else
             {
-                Add(Loc.F("{0} 한 몫 나누기", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
-                    CommitRiderChoice(() => _run.GiveRoadFood(offer)));
+                _roadBody!.Text = home >= 0 ? Loc.F("{0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.", _run.RegionName(home))
+                    : gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
+                if (greeting is { } hello)
+                {
+                    Add(Loc.T("인사를 나눈다"), null, () => CommitRiderChoice(() => _run.GreetRoadRider(hello)));
+                }
+                if (gift is { } offer)
+                {
+                    Add(Loc.F("{0} 한 몫 나누기", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
+                        CommitRiderChoice(() => _run.GiveRoadFood(offer)));
+                }
             }
         }
         else if (world.PasserById(_cardPasser) is { } passer)
@@ -502,6 +514,9 @@ public partial class FieldView
                 break;
             case CampaignEventKind.RoadFoodGiven when e.Value == _way:
                 Toast(_run.RoadFoodLine(e.CharacterB, e.Amount));
+                break;
+            case CampaignEventKind.RoadFoodRepaid when e.Value == _way:
+                _fieldReceipt = _run.RoadFoodRepaymentLine(e.CharacterB, e.Amount);
                 break;
             case CampaignEventKind.PasserMet when e.Amount != (int)PasserAct.News:
                 Toast(e.Amount switch

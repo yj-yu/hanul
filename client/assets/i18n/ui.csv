@@ -5813,3 +5813,7 @@ X 수련 계획 취소,X cancel training plan
 {0}에선 기한을 넘길 전망이다.,You will likely miss the deadline at {0}.
 {0}에서 기한까지 한 시간도 남지 않을 전망이다.,You will likely have less than an hour to spare at {0}.
 {0}에서 기한까지 약 {1} 남을 전망이다.,You will likely have about {1} to spare at {0}.
+전에 끼니를 나눴던 {0}에게서 길양식 {1}끼를 받았다.,{0} remembered the meal you shared and gave you {1} rations.
+"“그날 얻어먹은 한 끼를 잊지 않았어요. 이번엔 제 몫에서 가져가세요.”","“I remember the meal you shared. Here, take some of mine this time.”"
+길양식 {0}끼 받기,Take {0} rations
+다음에 이야기한다,Talk another time
