@@ -365,9 +365,11 @@ public partial class TownView : Node2D
         {
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
             Vector2 localPoint = pointer;
-            _hoverNpc = Inside ? null : NpcAtView(localPoint);
-            bool live = Inside ? KeeperAtPointer(localPoint) is not null
-                : _hoverNpc is not null || VenueAtView(localPoint) is not null || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint);
+            _hoverNpc = inView && !Inside ? NpcAtView(localPoint) : null;
+            bool live = inView && (Inside
+                ? KeeperAtPointer(localPoint) is not null || AtRoomExit(ToWorld(localPoint))
+                : _hoverNpc is not null || VenueAtView(localPoint) is not null
+                    || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint));
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
@@ -412,13 +414,14 @@ public partial class TownView : Node2D
         }
 
         GetViewport().SetInputAsHandled();
-        ClearWalk();
         Vector2 at = ToWorld(local);
         if (Inside)
         {
-            WalkInsideTo(at, KeeperAtPointer(local));
+            WalkToRoomClick(local, at);
             return;
         }
+
+        ClearWalk();
 
         if (VenueAtView(local) is { Door: { } door } placed)
         {

@@ -39,6 +39,23 @@ public partial class TownView
             && pixel.Y >= 4f * PersonScale && pixel.Y <= SpriteSize;
     }
 
+    private static bool AtRoomExit(Vector2 ground) =>
+        Math.Abs(ground.X - RoomWidth / 2f) < Tile && ground.Y >= RoomHeight - 5f && ground.Y <= RoomHeight + 2f;
+
+    private void WalkToRoomClick(Vector2 pointer, Vector2 ground)
+    {
+        Vector2? keeper = KeeperAtPointer(pointer);
+        bool exit = keeper is null && AtRoomExit(ground);
+        var floor = new Rect2(0f, RoomWall, RoomWidth, RoomHeight - RoomWall);
+        if (keeper is null && !exit && !floor.HasPoint(ground))
+        {
+            return;
+        }
+
+        ClearWalk();
+        WalkInsideTo(exit ? new Vector2(RoomWidth / 2f, RoomHeight) : ground, keeper);
+    }
+
     private void WalkInsideTo(Vector2 goal, Vector2? keeper)
     {
         if (keeper is { } counter && KeeperInReach(counter))
