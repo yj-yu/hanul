@@ -1379,6 +1379,7 @@ public enum CampaignEventKind
 
     /// <summary>CharacterB helped CharacterA with Amount silver, or listened when Amount is zero.</summary>
     PersonalSupport,
+    TurnedBackFromBandits,
 }
 
 /// <summary>Why a band's contract ended.</summary>

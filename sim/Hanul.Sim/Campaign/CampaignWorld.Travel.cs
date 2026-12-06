@@ -97,6 +97,11 @@ public sealed partial class CampaignWorld
             return "busy";
         }
 
+        if (person.TravelTo >= 0 && (WayfarerOf(person.Id) is { Held: true } || ReturningFromBandits(person)))
+        {
+            return "travel";
+        }
+
         if (region < 0 || region >= _regions.Length)
         {
             return "region";
@@ -386,11 +391,13 @@ public sealed partial class CampaignWorld
                 {
                     continue;
                 }
+                bool retreat = ReturningFromBandits(person);
                 if (_roadDepartures.Count > 0)
                 {
                     RecordRoadArrival(person, to);
                 }
-                WearWay(from, to, person);
+                if (!retreat)
+                    WearWay(from, to, person);
                 if (!_sea[to] && SeaRestUntil(person) is int restingUntil)
                 {
                     WakeAshore(person, to, restingUntil);
@@ -400,6 +407,9 @@ public sealed partial class CampaignWorld
                 person.ArriveTick = -1;
                 // Arrival listeners can present the town approach that the person actually used.
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
+                if (retreat)
+                    continue;
+
                 ObserveAspirationJourney(person, to);
                 ReliefDeliveryArrived(person, to);
                 if (!_sea[to] && (_sea[from] || SeasonalCrossingSeason(from, to) is not null))

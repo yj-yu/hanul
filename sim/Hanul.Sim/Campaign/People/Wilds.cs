@@ -165,6 +165,7 @@ public enum BanditAnswer
     Pay,
     Fight,
     Sneak,
+    TurnBack,
 }
 
 /// <summary>What a hero carries off the wild ways and how they fare there: the catch in the satchel, whether they have stopped on the road, the spirits' blessing, and the count of their days in the wilds.</summary>
@@ -187,7 +188,7 @@ public sealed class Wayfarer
     /// <summary>Stopped on the road: the journey waits while the hero hunts, gathers or looks about.</summary>
     public bool Halted { get; set; }
 
-    /// <summary>Bandits bar the road: the journey waits until the hero pays, fights or slips by.</summary>
+    /// <summary>Bandits bar the road until the hero deals with them or turns back.</summary>
     public bool Held { get; set; }
 
     /// <summary>The tick the hero reaches the bandits' camp on this crossing, or -1.</summary>

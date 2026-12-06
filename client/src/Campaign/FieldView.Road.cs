@@ -255,6 +255,11 @@ public partial class FieldView
             AddBanditAnswer(Loc.F("길세를 낸다, 은 {0}", world.BanditToll(w)), BanditAnswer.Pay);
             AddBanditAnswer(Loc.F("싸운다, {0}%", world.BanditOdds(hero, w)), BanditAnswer.Fight);
             AddBanditAnswer(Loc.F("몰래 빠져나간다, {0}%", world.BanditOdds(hero, w, sneak: true)), BanditAnswer.Sneak);
+            if (world.BanditRetreatTicks(hero, w) is int back)
+            {
+                int hours = (back + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
+                AddBanditAnswer(Loc.F("되돌아가기, 약 {0}시간", hours), BanditAnswer.TurnBack);
+            }
             if (_run.BanditDuskDue(w) is { } due)
             {
                 Add(Loc.F("밤 대기 취소, {0}", CampaignRun.HourOf(due)), null, () => _run.StopBanditDusk());
@@ -272,6 +277,8 @@ public partial class FieldView
                     _run.FaceBandits(w, answer);
                     _run.StopBanditDusk(pause: false);
                     CloseRoadCard();
+                    if (answer == BanditAnswer.TurnBack && !_run.Time.Running)
+                        _run.StepOnce(wait: false);
                 });
             }
         }
@@ -552,6 +559,9 @@ public partial class FieldView
                 break;
             case CampaignEventKind.BanditsSlipped when e.Value == _way:
                 Toast(Loc.T("풀숲에 숨어 소굴을 지나쳤다"));
+                break;
+            case CampaignEventKind.TurnedBackFromBandits when e.Value == _way:
+                _fieldReceipt = Loc.F("산적을 피해 {0} 쪽으로 발길을 돌렸다.", _run.RegionName(e.Region));
                 break;
             default:
                 _ = world;
