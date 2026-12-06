@@ -56,6 +56,7 @@ public partial class BattleScene
         foreach (SiegeSector sector in Sectors)
         {
             Button row = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(156, 16), small: true);
+            row.Name = $"{sector}SiegeSector";
             row.CustomMinimumSize = new Vector2(156, 16);
             row.Alignment = HorizontalAlignment.Left;
             row.Pressed += () => SelectSiegeSector(sector);
@@ -63,6 +64,7 @@ public partial class BattleScene
             _siegeRows[(int)sector] = row;
             column.AddChild(row);
             var note = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+            note.Name = $"{sector}ReliefNote";
             note.ClipText = true;
             note.Visible = false;
             _reliefNotes[(int)sector] = note;
@@ -188,6 +190,7 @@ public partial class BattleScene
         }
 
         _siegeTitle.Text = defending ? Loc.T("성곽 수비") : Loc.T("성곽 공격");
+        int peakUrgency = defending ? _siegePressure.Max(pressure => pressure.Urgency) : 0;
         foreach (SiegeSector sector in Sectors)
         {
             Button row = _siegeRows[(int)sector];
@@ -274,6 +277,13 @@ public partial class BattleScene
             }
 
             bool current = _siegeSector == sector;
+            if (peakUrgency > 0 && pressure.Urgency == peakUrgency)
+            {
+                name = Loc.F("{0} (우선)", name);
+                if (tint != UiPalette.Vermilion)
+                    tint = UiPalette.GoldHi;
+                row.TooltipText = Loc.T("지금 방어가 가장 시급한 구역") + "\n" + row.TooltipText;
+            }
             row.Text = (current ? "▸ " : "   ") + name + "    " + status;
             StyleBox skin = (current ? _siegeSelectedRowSkin : _siegeRowSkin)!;
             if (row.GetThemeStylebox("normal") != skin)

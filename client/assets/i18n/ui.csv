@@ -4542,12 +4542,14 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 배치 전환,Redirect
 복귀,Recall
 지금 고른 부대를 처음 출발한 자리로 돌려보낸다,Send the selected squad back to its original post
-"{0}개 배치, 도착 약 {1}초","{0} posted, next in ~{1}s"
 도착 약 {0}초,Arrives in ~{0}s
 예비대 {0}개 배치,{0} reserve squads posted
 대기 예비대 없음,No reserves available
 투입 시 약 {0}초,~{0}s if deployed
-"우선 방어, {0}","Priority, {0}"
+{0} (우선),{0} (priority)
+지금 방어가 가장 시급한 구역,Most urgent sector to defend
+첫 도착 약 {0}초 ({1}개 부대),First arrives in ~{0}s ({1} squads)
+그 외 {0}개 부대,{0} more squads
 복귀 중,Returning
 복귀까지 약 {0}초,Back in ~{0}s
 "{0}번 부대, {1}","Squad {0}, {1}"
