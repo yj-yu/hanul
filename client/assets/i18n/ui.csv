@@ -1575,14 +1575,12 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "군대를 일으킨다, 은 {0}","Raise an army, silver {0}"
 군량,Food
 "{0}, 군량 {1:0.#}일분","{0}, {1:0.#} days of rations"
-보급선 확인,Check supply line
 "자정 장부, 군량 {0:0.##} → {1:0.##}일분","Midnight ledger, rations {0:0.##}d → {1:0.##}d"
 {0} 장부를 기다리는 중,Waiting for the ledger at {0}
 자정 보급 기다리기,Wait for midnight supplies
 지금은 필요한 군량이 가득하다.,The army already carries its field allowance.
 보급 상황이 달라졌다.,The supply situation has changed.
 "보이는 적대군 없음, 장부는 아직 차단","No hostiles visible, ledger still blocked"
-외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다,Check a camped army’s supply record and what is visible on the map
 인접한 아군 장터가 없다.,No neighboring market belongs to your faction.
 "적대군이 보인다, 다음 보급에 위험","Hostiles visible, next supply at risk"
 지도에서 {0} 보기,Find {0} on the map
@@ -5666,7 +5664,6 @@ F8:전장 시점,F8:Camera angle
 예상 도착 {0},Expected arrival {0}
 보급이 없으면 {0}부터 군량 부족,Rations run short at {0} without resupply
 "군량 {0:0.##}일분 필요, {1:0.##}일분 보유","Rations: {0:0.##}d needed, {1:0.##}d carried"
-보급 확인,Check supply
 부대가 고을에서 정지한 뒤 보급을 기다릴 수 있습니다.,The army must halt in a town before it can wait for supplies.
 지금 이 고을에서 받을 수 있는 군량이 없습니다.,No rations are available here right now.
 보급을 확인할 부대를 고르세요.,Select an army to check its supply.
@@ -5963,3 +5960,14 @@ H 도장 수련 보기,H view the training hall
 피로 +{0},Fatigue +{0}
 중상을 입은 생존병 {0}명,{0} survivors badly wounded
 "복귀 시 사기 −{0}, 피로 +{1}까지","On return, up to −{0} morale, +{1} fatigue"
+군량과 휴식,Rations and rest
+군량과 피로를 확인하고 부대를 쉬게 한다,"Check rations and fatigue, or rest the army"
+"휴식 끝, 피로 {0} → {1}","Rest complete, fatigue {0} → {1}"
+{0}까지 쉬는 중,Resting until {0}
+짧게 쉬기,Take a short rest
+더 오래 쉬기,Take a longer rest
+{0} (예상 피로 {1}),{0} (forecast fatigue {1})
+{0}에 휴식 끝,Rest ends at {0}
+새 보급이 없으면 쉬는 동안 군량이 떨어집니다.,Rations will run out during the rest without resupply.
+지금은 이곳에서 쉴 수 없습니다.,The army cannot rest here right now.
+피로 {0} → 도착 시 {1},Fatigue {0} → {1} on arrival

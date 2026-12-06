@@ -203,7 +203,7 @@ public sealed partial class CampaignHud : Control
         info.AddChild(_followAction);
         _followAction.SetDeferred(Control.PropertyName.Size, new Vector2(InfoWidth - 16, 17));
         _followAction.Hide();
-        _supplyAction = HotkeyButtons.Make(Loc.T("보급 확인"), "food");
+        _supplyAction = HotkeyButtons.Make(Loc.T("군량과 휴식"), "food");
         _supplyAction.Name = "ArmySupplyAction";
         _supplyAction.Pressed += () => SupplyPressed?.Invoke();
         info.AddChild(_supplyAction);

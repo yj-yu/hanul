@@ -3924,7 +3924,7 @@ public partial class CampaignScene : Node2D
                 available: () => WithHero(h => World.MapsOf(h.Id).Any(m => World.TreasureIndexOf(m.Treasure) is >= 0 and var i && World.DigObstacle(h, i) is null)));
         }
 
-        _hudView.AddAction(Loc.T("보급선 확인"), "food", Loc.T("외지 주둔군의 보급 장부와 지도에서 보이는 상황을 확인한다"), OpenSupplyLine, MenuGroup.War,
+        _hudView.AddAction(Loc.T("군량과 휴식"), "food", Loc.T("군량과 피로를 확인하고 부대를 쉬게 한다"), OpenSupplyLine, MenuGroup.War,
                 available: () => World.ArmyById(ArmyInView()) is { } army && _run.CanReadArmySupplyLine(army));
         _hudView.AddAction(Loc.T("퍼지는 전설"), "scroll", Loc.T("내 전설이 얼마나 퍼졌는지, 땅에 널리 도는 전설을 보고, 은을 내 새 전설을 짓게 한다"), ToggleLegends, _run.HeroMode ? MenuGroup.Talk : MenuGroup.Realm);
 

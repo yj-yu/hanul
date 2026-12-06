@@ -4,6 +4,7 @@ using Hanul.Client.Ui;
 using Hanul.Shared.Presentation;
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Numerics;
 
 namespace Hanul.Client.Campaign;
 
@@ -231,6 +232,12 @@ public partial class CampaignScene
         }
         lines.Add((Loc.F("군량 {0:0.##}일분 필요, {1:0.##}일분 보유",
             forecast.RationsNeeded.ToDouble(), army.Food.ToDouble()), UiPalette.CreamLo));
+        if (forecast.ArrivalFatigue > Fix64.Zero)
+        {
+            bool exhausted = forecast.ArrivalFatigue >= Fix64.FromInt(CampaignBattles.SiegeCrewFatigueLimit);
+            lines.Add((Loc.F("피로 {0} → 도착 시 {1}", army.Fatigue.FloorToInt(), forecast.ArrivalFatigue.FloorToInt()),
+                exhausted ? UiPalette.Gold : UiPalette.CreamLo));
+        }
         return duration;
     }
 
