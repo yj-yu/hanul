@@ -1,0 +1,10 @@
+{
+  "id": "core:reply/zzz_personal_support",
+  "on": ["zzz_personal_support"],
+  "lines": [
+    {
+      "ko": "한숨 돌리겠소. 부탁하기가 쉽지 않았는데 들어줘서 고맙소.",
+      "en": "I can breathe again. It wasn't easy to ask. Thank you for hearing me out."
+    }
+  ]
+}

@@ -407,6 +407,8 @@ public enum InteractionSpecial : byte
 
     /// <summary>The other teaches the person the ability they are most ahead in.</summary>
     Teach,
+    PersonalSupport,
+    DeclinePersonalSupport,
 }
 
 /// <summary>

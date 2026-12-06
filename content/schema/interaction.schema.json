@@ -97,7 +97,9 @@
         "spar",
         "duel",
         "death_duel",
-        "teach"
+        "teach",
+        "personal_support",
+        "decline_personal_support"
       ]
     },
     "success": {

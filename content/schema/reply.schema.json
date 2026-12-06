@@ -169,6 +169,8 @@
               "returned_after_market_recovery",
               "received_road_food",
               "shared_market_shift",
+              "personal_support_received",
+              "personal_support_turned_down",
               "shown_market_home_road",
               "independent_lesson_given",
               "learned_at_independent_school"

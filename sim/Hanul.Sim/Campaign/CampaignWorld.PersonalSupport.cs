@@ -2,6 +2,8 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
+public readonly record struct PersonalSupportRequest(int Silver);
+
 public sealed partial class CampaignWorld
 {
     private const int PersonalSupportInterval = 4;
@@ -33,21 +35,43 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < count; i++)
         {
             Character requester = _people[people[(start + i) % people.Count]];
-            bool recovering = HasUnsharedHardship(requester);
-            int silver = !recovering && requester.Silver < PersonalSupportSilverTarget
-                ? Math.Min(6, PersonalSupportSilverTarget - Math.Max(0, requester.Silver)) : 0;
-            if ((silver == 0 && requester.Stress < PersonalSupportStress && !recovering)
-                || !CanExchangePersonalSupport(requester, region))
+            if (SupportNeeded(requester) is not { } need || !CanExchangePersonalSupport(requester, region))
             {
                 continue;
             }
 
-            if (ChoosePersonalSupportContact(requester, region, silver, round) is { } contact)
+            if (ChoosePersonalSupportContact(requester, region, need.Silver, round) is { } contact)
             {
-                ResolvePersonalSupport(requester, contact, region, silver);
+                ResolvePersonalSupport(requester, contact, region, need.Silver);
                 return;
             }
         }
+    }
+
+    private PersonalSupportRequest? SupportNeeded(Character requester)
+    {
+        bool recovering = HasUnsharedHardship(requester);
+        int silver = !recovering && requester.Silver < PersonalSupportSilverTarget
+            ? Math.Min(6, PersonalSupportSilverTarget - Math.Max(0, requester.Silver)) : 0;
+        return silver > 0 || requester.Stress >= PersonalSupportStress || recovering ? new(silver) : null;
+    }
+
+    public PersonalSupportRequest? PersonalSupportAskedOf(Character hero, Character requester)
+    {
+        int region = LocationOf(hero);
+        if (hero.Id == requester.Id || !IsHero(hero.Id) || LifeStateObstacle(hero) is not null
+            || CityAt(region) is null || _regions[region].CapturingFaction >= 0
+            || !CanExchangePersonalSupport(requester, region) || !SupportMeetingDue(hero)
+            || requester.Nemesis == hero.Id
+            || requester.Faction >= 0 && hero.Faction >= 0 && AtWar(requester.Faction, hero.Faction)
+            || SoulOf(requester.Id)?.LastWith(hero.Id, MemoryKind.PersonalSupportTurnedDown) >= Day - PersonalSupportRefusalDays
+            || SupportNeeded(requester) is not { } need)
+            return null;
+
+        AiPersonality temperament = PersonalityOf(requester);
+        int threshold = (need.Silver > 0 ? 20 : 26) - temperament.Sociability / 4;
+        int regard = requester.RelationWith(hero.Id);
+        return regard > 0 && SupportTrust(requester, hero, regard) > threshold ? need : null;
     }
 
     private bool HasUnsharedHardship(Character person)
@@ -102,12 +126,7 @@ public sealed partial class CampaignWorld
             }
 
             // The request is based on the initiator's own trust and experience.
-            int score = relation.Value + (requester.Spouse == contact.Id || requester.IsSwornTo(contact.Id) ? 18 : 0);
-            if (soul is not null && (soul.LastWith(contact.Id, MemoryKind.SharedMarketShift) >= Day - CoworkerMemoryDays
-                || soul.LastWith(contact.Id, MemoryKind.FoughtBeside) >= Day - 90))
-            {
-                score += 12;
-            }
+            int score = SupportTrust(requester, contact, relation.Value);
 
             if (score > bestScore || (score == bestScore && best is not null && contact.Id < best.Id))
             {
@@ -119,6 +138,15 @@ public sealed partial class CampaignWorld
         return best;
     }
 
+    private int SupportTrust(Character requester, Character contact, int regard)
+    {
+        int score = regard + (requester.Spouse == contact.Id || requester.IsSwornTo(contact.Id) ? 18 : 0);
+        if (SoulOf(requester.Id) is { } soul && (soul.LastWith(contact.Id, MemoryKind.SharedMarketShift) >= Day - CoworkerMemoryDays
+            || soul.LastWith(contact.Id, MemoryKind.FoughtBeside) >= Day - 90))
+            score += 12;
+        return score;
+    }
+
     private bool CanExchangePersonalSupport(Character person, int region)
     {
         if (person.Region != region || !Mingles(person) || !HasOwnWill(person) || IsAsleep(person) || IsBusy(person))
@@ -126,6 +154,11 @@ public sealed partial class CampaignWorld
             return false;
         }
 
+        return SupportMeetingDue(person);
+    }
+
+    private bool SupportMeetingDue(Character person)
+    {
         if (LifeOf(person.Id) is { } life)
         {
             for (int i = life.Asked.Count - 1; i >= 0; i--)
@@ -155,6 +188,11 @@ public sealed partial class CampaignWorld
             ? resolve >= 10 && contact.Silver >= reserve + silver
             : resolve + temperament.Sociability / 5 >= 6 && contact.Stress < 70);
 
+        ApplyPersonalSupport(requester, contact, region, silver, accepted);
+    }
+
+    private void ApplyPersonalSupport(Character requester, Character contact, int region, int silver, bool accepted)
+    {
         RememberPersonalSupport(requester, contact,
             accepted ? MemoryKind.PersonalSupportReceived : MemoryKind.PersonalSupportTurnedDown, region, silver);
         RememberPersonalSupport(contact, requester,

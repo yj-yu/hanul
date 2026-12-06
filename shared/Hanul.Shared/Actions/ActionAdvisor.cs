@@ -380,6 +380,10 @@ public sealed class ActionAdvisor
         if (entry.Builtin?.Verb == "request_house_aid")
             return context.Person is { } donor && context.World.CanRequestHouseAid(context.Actor, donor);
 
+        if (entry.Kind == ActionKind.Interaction && context.World.InteractionList[entry.Index].Special
+            is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
+            return context.Person is { } requester && context.World.PersonalSupportAskedOf(context.Actor, requester).HasValue;
+
         return context.Venue is null || entry.Venue is null || entry.Venue == context.Venue;
     }
 
