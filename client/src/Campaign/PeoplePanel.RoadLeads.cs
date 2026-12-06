@@ -38,6 +38,7 @@ public partial class PeoplePanel
     private int? _builtSeasonalDestination;
     private int? _builtReadySeasonalDestination;
     private bool _builtRoadWaitPaused;
+    private bool _builtRoadSleeping;
     private Label? _roadWaitCountdown;
     private enum RoadChoice { Preview, Depart, WaitForEbb }
 
@@ -854,7 +855,12 @@ public partial class PeoplePanel
         int? waitedTicks = null;
         bool canWaitForSeasonalRoad = false;
         CampaignWorld world = run.World;
-        if (seasonalClosure)
+        bool sleepingHere = hero.TravelTo < 0 && world.IsAsleep(hero);
+        if (sleepingHere && world.DailyOf(hero.Id) is { } needs)
+        {
+            Add(Loc.F("{0}에 일어나면 여정을 이어갈 수 있다.", run.Clock(needs.SleepUntil)), UiPalette.GoldHi, wrap: true, entry: entry);
+        }
+        else if (seasonalClosure)
         {
             if (world.ForecastSeasonalDeparture(hero, next) is int departure)
             {
@@ -882,6 +888,9 @@ public partial class PeoplePanel
             if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, world.Tick) is { } forecast)
             {
                 AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp);
+                if (forecast.FirstCamp.HasValue && world.ForecastRoadCampSupplies(hero, next) is { } supplies)
+                    Add(run.RoadCampSupplyLine(supplies), supplies.RationsAtBedtime > 0 ? UiPalette.CreamLo : UiPalette.GoldHi,
+                        wrap: true, entry: entry);
                 if (trainingLesson is not null)
                 {
                     int rationSilver = hero.TravelTo < 0 ? world.QuoteRoadDeparture(hero, next)?.RationSilver ?? 0 : 0;
@@ -1009,6 +1018,17 @@ public partial class PeoplePanel
                 };
                 actions.AddChild(wait);
             }
+        }
+
+        if (!sleepingHere && !waiting && !ready && !familyAway && plan.Leg >= 0 && run.InFields?.Invoke() != true
+            && run.AwaitingBattle is null && run.AutoResolvingBattle is null
+            && world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg) is { } stop)
+        {
+            AddInnStop(entry, run, stop, lead, () => SamePlannedLeg() && run.InFields?.Invoke() != true
+                && run.AwaitingBattle is null && run.AutoResolvingBattle is null
+                && world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg) is { } fresh
+                && fresh.Hours == stop.Hours && fresh.Silver == stop.Silver
+                && fresh.TravelTicks.HasValue == stop.TravelTicks.HasValue);
         }
 
         bool StillWaiting() => waitingSeasonal ? run.SeasonalRoadDestination == next : run.RoadEbbDestination == next;
@@ -1150,6 +1170,51 @@ public partial class PeoplePanel
             Add(RoadCampOutlook(run, overnight), UiPalette.GoldHi, wrap: true, entry: entry);
         if (JourneyDeadline(run.World, lead, ticks) is { } deadline)
             Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
+    }
+
+    private void AddInnStop(VBoxContainer entry, CampaignRun run, RoadInnStop stop, RoadLead? lead, Func<bool> available)
+    {
+        var lines = new List<string>
+        {
+            Loc.F("{0}에 기상, 피로 {1} 예상", run.Clock(stop.Wake), stop.FatigueAfter),
+        };
+        Color tint = UiPalette.CreamLo;
+        if (stop.TravelTicks is int ticks)
+        {
+            lines.Add(RoadArrival(run, ticks).Text);
+            if (stop.NextLegCamp.HasValue)
+                lines.Add(Loc.T("쉬고 떠나도 다음 구간에서 야영할 전망이다."));
+            if (JourneyDeadline(run.World, lead, ticks) is { } deadline)
+            {
+                lines.Add(deadline.Text);
+                tint = deadline.Tint;
+            }
+        }
+        else
+        {
+            lines.Add(Loc.T("쉬고 떠나면 가는 길이 도중에 닫힐 전망이다."));
+            tint = UiPalette.Vermilion;
+        }
+
+        Button rest = HotkeyButtons.Make(stop.Silver > 0
+            ? Loc.F("여관에서 {0}시간 쉬기 (은 {1})", stop.Hours, stop.Silver)
+            : Loc.F("숙소에서 {0}시간 쉬기", stop.Hours));
+        rest.Name = "RestBeforeRoad";
+        rest.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        rest.TooltipText = string.Join("\n", lines);
+        rest.Pressed += () =>
+        {
+            if (available())
+            {
+                run.Sleep(stop.Hours);
+                run.StepOnce();
+                if (run.Sleeping)
+                    run.Time.Resume();
+            }
+            Rebuild();
+        };
+        entry.AddChild(rest);
+        Add(string.Join("\n", lines), tint, wrap: true, entry: entry);
     }
 
     private static ActivityDef? TrainingRoadLesson(CampaignRun run, ContentId? activity) =>

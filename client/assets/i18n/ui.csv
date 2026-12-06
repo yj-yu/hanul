@@ -6061,3 +6061,10 @@ H 도장 수련 보기,H view the training hall
 혼자 자면 돈을 도둑맞을 수 있다.,Sleeping alone leaves your purse at risk.
 야영할 길에서 산적 제보가 있었다 ({0}).,Bandits were reported on the camping leg ({0}).
 야영용 길양식 {0}끼 사기 (은 {1}),Buy {0} meals for camp ({1} silver)
+잠에서 깨야 떠날 수 있다.,You can leave once you wake.
+{0}에 일어나면 여정을 이어갈 수 있다.,You can continue your journey when you wake at {0}.
+"{0}에 기상, 피로 {1} 예상","Wake at {0}, expected fatigue {1}"
+쉬고 떠나도 다음 구간에서 야영할 전망이다.,Expect to camp on the next leg even after resting here.
+쉬고 떠나면 가는 길이 도중에 닫힐 전망이다.,The route is expected to close before you can finish it if you rest here.
+여관에서 {0}시간 쉬기 (은 {1}),Rest at the inn for {0} hours ({1} silver)
+숙소에서 {0}시간 쉬기,Rest in your room for {0} hours
