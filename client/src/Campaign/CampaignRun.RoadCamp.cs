@@ -5,6 +5,18 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
+    internal string RoadCampSupplyLine(RoadCampSupplies supplies)
+    {
+        string line = supplies.RationsAtBedtime > 0
+            ? Loc.F("야영할 때 길양식 {0}끼가 남을 전망이다.", supplies.RationsAtBedtime)
+            : Loc.T("야영 전에 길양식이 떨어져 피로가 더디게 풀릴 전망이다.");
+        if (supplies.TheftRisk)
+            line += " " + Loc.T("혼자 자면 돈을 도둑맞을 수 있다.");
+        if (supplies.BanditReportDay is int day)
+            line += " " + Loc.F("야영할 길에서 산적 제보가 있었다 ({0}).", DayOf(day * CampaignWorld.TicksPerDay));
+        return line;
+    }
+
     internal (IReadOnlyList<int> Stops, int Leg, RoadLead Lead)? RoadCampDeadline(Character hero)
     {
         if (RoadPlan is not { Stops.Count: > 0 } plan || plan.Hero != hero.Id || hero.TravelTo < 0)

@@ -3,6 +3,7 @@ using Hanul.Sim.Campaign.People;
 namespace Hanul.Sim.Campaign;
 
 public readonly record struct ShortRoadCamp(int Wake, int Arrive, int FatigueAfter, bool Rough);
+public readonly record struct RoadCampSupplies(int RationsAtBedtime, int CanBuyBeforeLeaving, bool TheftRisk, int? BanditReportDay);
 public readonly record struct RoadCampChoices(int Way, int Departure, RoadCampForecast? RegularCamp, ShortRoadCamp? ShortCamp,
     int? FatigueIfPressingOn, int? DeferredBedtime)
 {
@@ -13,6 +14,60 @@ public sealed partial class CampaignWorld
 {
     private const int ShortRoadCampHours = 4;
     public const int RoadPressOnStress = 3;
+
+    /// <summary>Food and known risks at the next regular camp, assuming the ride continues uninterrupted.</summary>
+    public RoadCampSupplies? ForecastRoadCampSupplies(Character hero, int destination)
+    {
+        if (DailyOf(hero.Id) is not { } needs)
+            return null;
+
+        int packed = 0, silver = hero.Silver, gate = 0;
+        RoadCampForecast? camp;
+        if (hero.TravelTo == destination)
+        {
+            camp = ForecastRoadCamp(hero);
+        }
+        else if (hero.TravelTo < 0 && QuoteRoadDeparture(hero, destination) is { } quote)
+        {
+            camp = ForecastRoadCampOnLeg(hero, hero.Region, destination, quote.TravelTicks);
+            packed = quote.Rations + quote.GivenRations;
+            gate = quote.GateSilver;
+            silver -= quote.RationSilver + quote.GateSilver;
+        }
+        else
+        {
+            return null;
+        }
+
+        if (camp is not { } overnight)
+            return null;
+
+        int hunger = needs.Hunger;
+        int meals = 0;
+        int hours = overnight.Bedtime / TicksPerHour - Tick / TicksPerHour;
+        for (int hour = 0; hour < hours; hour++)
+        {
+            hunger = Math.Min(MaxNeed, hunger + HungerPerHour);
+            if (hunger >= AutoMealHunger)
+            {
+                hunger = Math.Max(0, hunger - MealFill);
+                meals++;
+            }
+        }
+
+        int remaining = Math.Max(0, needs.Rations + packed - meals);
+        int buy = remaining == 0 ? Math.Max(0, meals + 1 - needs.Rations) : 0;
+        if (buy > MaxRations - needs.Rations || buy * MealPrice > hero.Silver - gate
+            || hero.TravelTo >= 0 || PackObstacle(hero) is not null)
+            buy = 0;
+
+        int way = WayBetween(hero.Region, destination);
+        int? report = ExplorerOf(hero.Id) is { } explorer && KnownBanditReports(explorer).TryGetValue(way, out int day) ? day : null;
+        return new RoadCampSupplies(remaining, buy, remaining == 0 && silver > 0 && !HasCampWatch(hero), report);
+    }
+
+    private bool HasCampWatch(Character hero) =>
+        _people.Any(person => person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id);
 
     /// <summary>Options available on this exact leg, while a played traveler is free to decide where to rest.</summary>
     public RoadCampChoices? QuoteRoadCampChoices(Character hero)
