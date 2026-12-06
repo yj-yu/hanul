@@ -904,6 +904,19 @@ public sealed partial class CampaignWorld
         return (dusk, BanditSneakOdds(hero, _ways[wayIndex].Camp, atNight: true));
     }
 
+    /// <summary>Walking time back to the original stop, with time spent waiting at the camp excluded.</summary>
+    public int? BanditRetreatTicks(Character hero, int wayIndex) =>
+        BanditObstacle(hero, wayIndex, BanditAnswer.TurnBack) is null ? RetreatTicks(hero) : null;
+
+    private int RetreatTicks(Character hero)
+    {
+        if (_roadDepartures.TryGetValue(hero.Id, out RoadLeg leg) && OnRecordedLeg(hero, leg))
+            return Math.Max(1, Tick - leg.Departure - leg.HaltedTicks);
+
+        // A save from before road progress was recorded still knows the remaining time from the midpoint.
+        return Math.Max(1, hero.ArriveTick - Tick);
+    }
+
     /// <summary>Why the hero cannot face the bandits of the way: a <see cref="WayObstacle"/> (other than "busy" while held), "camp" (none there), "silver" (cannot pay the toll), "held" (sneaking or paying needs them to bar the road first); null when they can.</summary>
     public string? BanditObstacle(Character hero, int wayIndex, BanditAnswer answer)
     {
@@ -914,6 +927,12 @@ public sealed partial class CampaignWorld
         {
             return why;
         }
+
+        if (ReturningFromBandits(hero))
+            return "travel";
+
+        if (answer is < BanditAnswer.Pay or > BanditAnswer.TurnBack)
+            return "way";
 
         if (_ways[wayIndex].Camp <= 0)
         {
@@ -977,10 +996,30 @@ public sealed partial class CampaignWorld
 
                 Fight(hero, wayfarer, command.Way, -10);
                 return;
-            default:
+            case BanditAnswer.TurnBack:
+                TurnBackFromBandits(hero, command.Way);
+                return;
+            case BanditAnswer.Fight:
                 Fight(hero, wayfarer, command.Way, 0);
                 return;
         }
+    }
+
+    private void TurnBackFromBandits(Character hero, int way)
+    {
+        int home = hero.Region;
+        int away = hero.TravelTo;
+        int back = RetreatTicks(hero);
+        int lead = Math.Max(1, hero.ArriveTick - Tick);
+        bool cliff = IsFollowingCliffDetour(hero);
+        ReleaseReliefEscort(hero);
+        hero.Region = away;
+        hero.TravelTo = home;
+        hero.ArriveTick = Tick + back;
+        _roadDepartures[hero.Id] = new RoadLeg(away, home, Tick, back, -1, CliffPath: cliff) { RetreatLeadTicks = lead };
+        AddJournal(ExplorerFor(hero), JournalKind.BanditReport, home, value: way);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.TurnedBackFromBandits, home, -1, -1, -1, hero.Id,
+            Value: way, Amount: back));
     }
 
     private void Fight(Character hero, Wayfarer wayfarer, int wayIndex, int edge)

@@ -405,6 +405,68 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
+    public void TurningBackFromBanditsTakesTravelTimeAndDoesNotCountAsCrossingTheRoad()
+    {
+        const ulong seed = 7;
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int from = hero.Region;
+        int to = world.LinksOf(from).First(n => world.WayBetween(from, n) >= 0 && !world.IsSea(n));
+        int way = world.WayBetween(from, to);
+        world.Ways[way].Camp = 6;
+        world.Ways[way].Loot = 33;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Assert.Null(world.BanditRetreatTicks(hero, way));
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = to });
+        while (world.WayfarerOf(hero.Id) is { Held: false } && hero.TravelTo >= 0)
+            simulation.Step();
+
+        Assert.True(world.WayfarerOf(hero.Id)!.Held);
+        int back = Assert.IsType<int>(world.BanditRetreatTicks(hero, way));
+        int silver = hero.Silver;
+        for (int i = 0; i < CampaignWorld.TicksPerHour; i++)
+            simulation.Step();
+        Assert.Equal(back, world.BanditRetreatTicks(hero, way));
+
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = from });
+        Assert.Equal(to, hero.TravelTo);
+        Assert.True(world.WayfarerOf(hero.Id)!.Held);
+
+        int start = world.Tick;
+        int progress = Assert.IsType<int>(world.RecordedRoadProgress(hero));
+        Submit(simulation, new FaceBanditsCommand { Tick = start, PlayerId = player, Sequence = sequence++, Way = way, Answer = BanditAnswer.TurnBack });
+        Assert.False(world.WayfarerOf(hero.Id)!.Held);
+        Assert.Equal(from, hero.TravelTo);
+        Assert.Equal(start + back, hero.ArriveTick);
+        Assert.InRange(Assert.IsType<int>(world.RecordedRoadProgress(hero)), 1000 - progress - 2, 1000 - progress + 12);
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(6, world.Ways[way].Camp);
+        Assert.Equal(33, world.Ways[way].Loot);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TurnedBackFromBandits && e.Region == from && e.Amount == back);
+        Assert.Contains(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.BanditReport && entry.Value == way);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld resumed = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        resumed.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(resumed));
+        Character returning = resumed.CharacterById(hero.Id)!;
+        Assert.Equal(world.RecordedRoadProgress(hero), resumed.RecordedRoadProgress(returning));
+        Assert.Equal("travel", resumed.TravelObstacle(returning, to));
+
+        var twin = new Simulation<CampaignWorld>(resumed);
+        while (hero.TravelTo >= 0)
+        {
+            simulation.Step();
+            twin.Step();
+        }
+        Assert.Equal(from, hero.Region);
+        Assert.Equal(from, returning.Region);
+        Assert.Empty(world.RecentRoadLegs(hero.Id));
+        Assert.Equal(Hash(world), Hash(resumed));
+    }
+
+    [Fact]
     public void AHeroWhoBreaksACampTakesItsLootAndOneWhoLosesIsRobbed()
     {
         bool broke = false;

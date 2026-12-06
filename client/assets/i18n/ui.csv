@@ -6096,3 +6096,6 @@ H 도장 수련 보기,H view the training hall
 “먼 길을 가시나 봅니다. 지난번에 도와주신 일이 마음에 걸려서요. 길에서 드실 걸 좀 챙겨 두었어요.”,“Looks like you have a long road ahead. I’ve been thinking about what you did for me. I packed you something to eat along the way.”
 {0}에게 길양식 {1}끼를 받았다.,You accepted {1} meals for the road from {0}.
 {0}에서 {1}에게 길양식을 건네 예전 도움에 보답했다,Repaid {1}’s kindness with food for the road in {0}
+"되돌아가기, 약 {0}시간","Turn back, about {0} h"
+산적을 피해 {0} 쪽으로 발길을 돌렸다.,You turned back toward {0} to avoid the bandits.
+{0} {1}에서 산적을 만나 {2} 쪽으로 발길을 돌렸다.,{0} You met bandits on {1} and turned back toward {2}.
