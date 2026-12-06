@@ -724,8 +724,15 @@ public sealed partial class CampaignAi
         {
             for (int g = 0; g < n; g++)
             {
-                if (g != Faction && world.StanceOf(Faction, g) == Stance.Peace && world.OpinionOf(Faction, g) >= 30 - nature.Sociability / 5 && world.SharedEnemy(Faction, g)
-                    && !Pending(world, Faction, g, DiplomaticAction.ProposeAlliance))
+                if (g == Faction || world.StanceOf(Faction, g) != Stance.Peace
+                    || Pending(world, Faction, g, DiplomaticAction.ProposeAlliance))
+                {
+                    continue;
+                }
+
+                int referral = world.CourtReferralBonus(Faction, g);
+                if (world.OpinionOf(Faction, g) + referral >= 30 - nature.Sociability / 5
+                    && (world.SharedEnemy(Faction, g) || (referral > 0 && world.Neighbours(Faction, g))))
                 {
                     commands.Add(new DiplomacyCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Target = g, Action = DiplomaticAction.ProposeAlliance });
                     break;

@@ -141,6 +141,7 @@ public sealed partial class CampaignWorld
     private (Character A, Character B, bool Returning)? ChooseMarketCrew(List<Character> crew)
     {
         (Character A, Character B, bool Returning)? firstPair = null;
+        (Character A, Character B, bool Returning)? gratefulPair = null;
         for (int i = 0; i < crew.Count - 1; i++)
         {
             Character a = crew[i];
@@ -157,10 +158,15 @@ public sealed partial class CampaignWorld
                     return (a, b, true);
                 }
 
+                if (gratefulPair is null && RecentReturnedFavor(a, b) != int.MinValue)
+                {
+                    gratefulPair = (a, b, false);
+                }
+
                 firstPair ??= (a, b, false);
             }
         }
-        return firstPair;
+        return gratefulPair ?? firstPair;
     }
 
     private int? RecentSharedMarketDay(Character a, Character b)

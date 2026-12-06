@@ -399,6 +399,7 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.ItemInherited or CampaignEventKind.FiefInherited or CampaignEventKind.HeirSucceeded
                 or CampaignEventKind.HeroRetired or CampaignEventKind.StoryInherited or CampaignEventKind.SuccessorNamed
                 or CampaignEventKind.SoulsMet or CampaignEventKind.SwornKinship or CampaignEventKind.Duelled or CampaignEventKind.PersonalSupport
+                or CampaignEventKind.PersonalFavorRepaid or CampaignEventKind.CourtReferral
                 or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.DiscipleTaken
                 => [e.CharacterA, e.CharacterB],
             CampaignEventKind.ComingOfAge or CampaignEventKind.BloodTraitBorn or CampaignEventKind.CharacterDied
@@ -2224,6 +2225,10 @@ public sealed partial class CampaignRun
             CampaignEventKind.PersonalSupport => e.Amount > 0
                 ? Loc.F("{0} {1}에서 {2} {3}에게 은 {4}냥을 건넸다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), e.Amount)
                 : Loc.F("{0} {1}에서 {2} {3}의 이야기를 들어 주었다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
+            CampaignEventKind.PersonalFavorRepaid => e.Amount > 0
+                ? Loc.F("{0} {1}에서 {2} {3}에게 은 {4}냥으로 은혜를 갚았다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
+                : Loc.F("{0} {1}에서 {2} 시간을 내어 {3}의 은혜에 보답했다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.CourtReferral => Loc.F("{0} {1}에서 {2} {3} 서로의 조정에 우호를 권했다", when, where, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB))),
             CampaignEventKind.Birth => Loc.F("{0} {1}에서 {2} {3} 낳았다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
             CampaignEventKind.ComingOfAge => Loc.F("{0} {1} 성년이 되어 궁정에 들었다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.TwinsBorn => Loc.F("{0} {1} 쌍둥이 {2}, {3} 낳았다", when, PeopleText.Subject(PersonName(e.People)), PersonName(e.CharacterA), PeopleText.Object(PersonName(e.CharacterB))),

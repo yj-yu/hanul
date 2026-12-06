@@ -32,6 +32,14 @@ public sealed partial class CampaignWorld
         int count = Math.Min(people.Count, PersonalSupportPeoplePerTown);
         for (int i = 0; i < count; i++)
         {
+            if (TryReturnPersonalFavor(_people[people[(start + i) % people.Count]], region))
+            {
+                return;
+            }
+        }
+
+        for (int i = 0; i < count; i++)
+        {
             Character requester = _people[people[(start + i) % people.Count]];
             bool recovering = HasUnsharedHardship(requester);
             int silver = !recovering && requester.Silver < PersonalSupportSilverTarget

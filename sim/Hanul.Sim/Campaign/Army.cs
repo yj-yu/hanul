@@ -1379,6 +1379,12 @@ public enum CampaignEventKind
 
     /// <summary>CharacterB helped CharacterA with Amount silver, or listened when Amount is zero.</summary>
     PersonalSupport,
+
+    /// <summary>CharacterA returned an earlier favor to CharacterB, with Amount silver or time when Amount is zero.</summary>
+    PersonalFavorRepaid,
+
+    /// <summary>CharacterA and CharacterB vouch to their courts Faction and Value after an act of mutual help.</summary>
+    CourtReferral,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -171,6 +171,15 @@ public enum MemoryKind : byte
     PersonalSupportGiven,
     PersonalSupportTurnedDown,
     PersonalSupportDeclined,
+
+    /// <summary>Returned a favor at a later meeting, with Value silver or time given when Value is zero.</summary>
+    PersonalFavorRepaid,
+
+    /// <summary>Other returned an earlier favor.</summary>
+    PersonalFavorReturned,
+
+    /// <summary>A court heard from its official Value about the court of the other ruler.</summary>
+    CourtReferral,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
