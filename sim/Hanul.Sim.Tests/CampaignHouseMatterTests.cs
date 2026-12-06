@@ -298,7 +298,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         SetDay(world, ends - 1);
         Assert.Equal(ends, world.HouseTruceEndOf(hero, other));
         Assert.False(world.FeudBarsMarriage(hero, other, feud));
-        Assert.Null(world.HouseMeetingWith(hero, other));
+        Assert.Equal("house_truce_review", world.HouseMeetingWith(hero, other)?.Kind);
 
         if (breach)
         {
@@ -316,6 +316,117 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         }
 
         Assert.Equal(0, world.HouseTruceEndOf(hero, other));
+    }
+
+    [Theory]
+    [InlineData(51UL, CourtEffectKind.HouseReconciliation, -6, HouseEcho.Reconciliation)]
+    [InlineData(79UL, CourtEffectKind.HouseReconciliation, -26, HouseEcho.TruceReconciliationRefused)]
+    [InlineData(173UL, CourtEffectKind.HouseTruce, 12, HouseEcho.TruceRenewed)]
+    [InlineData(239UL, CourtEffectKind.HouseTruce, -50, HouseEcho.TruceRenewalRefused)]
+    [InlineData(271UL, null, 0, null)]
+    public void AsTheTruceNearsItsEndHeirsCanChooseWhetherToReconcileOrRenew(
+        ulong seed, CourtEffectKind? choice, int baseScore, HouseEcho? expected)
+    {
+        var (setup, world, hero, signer) = LocalStory(seed, favor: false);
+        PendingCourtEvent original = WaitFor(world, hero, "house_feud");
+        var originalOther = world.CharacterById(original.Other)!;
+        originalOther.ChangeRelation(hero.Id, 100);
+        Answer(world, original, CircuitPlayer(hero), CourtEffectKind.HouseTruce);
+        int ends = world.HouseTruceEndOf(hero, signer);
+        Assert.True(ends > world.Day);
+
+        Character spouse = world.People.First(person => person.IsAlive && person.Sex == Sex.Female
+            && person.Id != hero.Mother && person.House != hero.House && person.House != signer.House);
+        Character heir = Child(world, signer, spouse);
+        int heroId = hero.Id, heirId = heir.Id;
+        SetDay(world, ends - world.DaysPerYear / 4 - 1);
+        Assert.Null(world.HouseMeetingWith(hero, heir));
+        SetDay(world, ends - world.DaysPerYear / 4);
+        Assert.Equal("house_truce_review", world.HouseMeetingWith(hero, heir)?.Kind);
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = heir.Id,
+        }]);
+        PendingCourtEvent meeting = Assert.Single(world.PendingCourtEvents, pending => pending.Subject == heroId);
+        Assert.Equal(heirId, meeting.Other);
+        Assert.Equal("house_truce_review", world.Content.GetCourtEvent(meeting.EventId).Other);
+
+        // The appointment and the original truce date survive the annual sweep and a save.
+        Call(world, "HouseSettlementsYearly");
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        heir = world.CharacterById(heirId)!;
+        Assert.Equal(ends, world.HouseTruceEndOf(hero, heir));
+        Assert.Null(world.HouseMeetingWith(hero, heir));
+        Call(world, "EnsureSouls");
+        if (world.SoulOf(heir.Id) is { } soul)
+            soul.Facets[(int)Facet.Compassion] = soul.Facets[(int)Facet.Temperance] = 0;
+        var tie = world.HouseConnectionOf(hero, heir)!.Value;
+        int baseModifier = choice == CourtEffectKind.HouseTruce ? 45 : 27;
+        heir.ChangeRelation(heroId, baseScore - baseModifier - tie.Regard - heir.RelationWith(heroId));
+        if (choice is { } effect)
+        {
+            Answer(world, meeting, CircuitPlayer(hero), effect);
+            var result = Assert.Single(world.Events, item => item.HouseEcho?.CourtEvent == meeting.Id).HouseEcho!.Value;
+            Assert.Equal(expected, result.Kind);
+            Assert.Equal(expected == HouseEcho.Reconciliation, result.TruceDecidedReconciliation);
+        }
+        else
+        {
+            CourtEventDef def = world.Content.GetCourtEvent(meeting.EventId);
+            int option = Enumerable.Range(0, def.Options.Count).Single(i => def.Options[i].Effects.Count == 0);
+            world.Advance([new ChooseCourtEventCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, EventId = meeting.Id, Option = option,
+            }]);
+            Assert.DoesNotContain(world.Events, item => item.HouseEcho?.CourtEvent == meeting.Id);
+        }
+
+        int after = expected switch
+        {
+            HouseEcho.TruceRenewed => ends + world.DaysPerYear,
+            HouseEcho.Reconciliation => 0,
+            _ => ends,
+        };
+        Assert.Equal(after, world.HouseTruceEndOf(hero, heir));
+        Assert.Equal(expected != HouseEcho.Reconciliation, world.HouseConnectionOf(hero, heir).HasValue);
+        Assert.Null(world.HouseMeetingWith(hero, heir));
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        heir = world.CharacterById(heirId)!;
+        Assert.Equal(after, world.HouseTruceEndOf(hero, heir));
+        SetDay(world, ends);
+        Assert.Equal(after == ends ? "house_feud" : null, world.HouseMeetingWith(hero, heir)?.Kind);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AStaleReviewCannotReconcileHousesAfterATruceEnds(bool broken)
+    {
+        var (_, world, hero, other) = LocalStory(51, favor: false);
+        PendingCourtEvent original = WaitFor(world, hero, "house_feud");
+        var signer = world.CharacterById(original.Other)!;
+        signer.ChangeRelation(hero.Id, 100);
+        Answer(world, original, CircuitPlayer(hero), CourtEffectKind.HouseTruce);
+        int ends = world.HouseTruceEndOf(hero, other);
+        SetDay(world, ends - 1);
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = other.Id,
+        }]);
+        PendingCourtEvent review = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id);
+        Assert.Equal("house_truce_review", world.Content.GetCourtEvent(review.EventId).Other);
+        Assert.Equal(ends, review.ExpiresDay);
+        if (broken)
+            Call(world, "BreakHouseTruce", hero, other, hero.Region);
+        else
+            SetDay(world, ends);
+        Answer(world, review, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+
+        Assert.Equal(0, world.HouseTruceEndOf(hero, other));
+        Assert.True(world.HouseConnectionOf(hero, other) is { Regard: < 0 });
+        Assert.DoesNotContain(world.Events, item => item.HouseEcho?.CourtEvent == review.Id);
     }
 
     [Fact]

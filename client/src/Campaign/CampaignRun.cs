@@ -2120,6 +2120,9 @@ public sealed partial class CampaignRun
             HouseEcho.ReconciliationRefused => Loc.F("{0} 내민 손을 {1} 잡지 않았다. 두 집안의 원한은 남았다", PeopleText.Subject(a), PeopleText.Subject(b)),
             HouseEcho.Truce => Loc.F("{0} {1} 한 해 동안 집안의 원한을 이유로 보복하거나 혼담을 막지 않기로 했다", PeopleText.Subject(a), PeopleText.With(b)),
             HouseEcho.TruceRefused => Loc.F("{0} 내민 휴전 제안을 {1} 받아들이지 않았다", PeopleText.Subject(a), PeopleText.Subject(b)),
+            HouseEcho.TruceReconciliationRefused => Loc.F("{0} 화해를 청한 {1}의 손을 잡지 않았다. 지금 휴전은 기한까지 이어진다", PeopleText.Subject(b), a),
+            HouseEcho.TruceRenewed => Loc.F("{0} {1} 지금 맺은 휴전이 끝나는 날부터 한 해 더 보복을 삼가기로 했다", PeopleText.Subject(a), PeopleText.With(b)),
+            HouseEcho.TruceRenewalRefused => Loc.F("{0} 휴전을 더 잇자는 {1}의 제안을 거절했다. 지금 휴전은 기한까지 이어진다", PeopleText.Subject(b), a),
             HouseEcho.TruceBroken => Loc.F("{0}의 결투에서 {1} 목숨을 잃었다. 두 집안의 휴전이 깨졌다", a, PeopleText.Subject(b)),
             HouseEcho.RetaliationWon => Loc.F("{0} 가문의 원한을 갚겠다며 맞선 결투에서 {1}에게 이겼다", PeopleText.Subject(a), b),
             HouseEcho.RetaliationLost => Loc.F("{0} 가문의 원한을 걸고 결투에 나섰으나 {1}에게 졌다", PeopleText.Subject(a), b),
@@ -2129,6 +2132,9 @@ public sealed partial class CampaignRun
 
         if (details.RepaymentDecidedPact)
             line += ". " + Loc.T("예전에 받은 도움이 마음을 돌렸다.");
+
+        if (details.TruceDecidedReconciliation)
+            line += ". " + Loc.T("서로 보복을 삼가며 지낸 시간이 마음을 돌렸다.");
 
         if (includeOrigins && details.ReachedAChild)
         {
