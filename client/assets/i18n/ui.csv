@@ -5693,7 +5693,12 @@ G 다른 고을 수련 찾기,G Find training in other towns
 "예정한 수련 보기, {0}","View planned training, {0}"
 "{0}, 마치기까지 약 {1}","{0}, about {1} to finish"
 "{0}, 이동 {1}, 수련 {2}","{0}, travel {1}, train {2}"
-수련이 끝나는 시간이 빠른 순서입니다.,Sorted by earliest completion.
+지금 소지금으로 가능한 수련을 먼저 보여 줍니다.,Lessons you can afford are shown first.
+수련에 은 {0} 부족,Short {0} silver for the lesson
+빠른 길로 가면 은 {0} 부족,Short {0} silver on the fastest route
+수련비 은 {0},Lesson fee {0} silver
+수련 뒤 남겨야 할 은 {0},Keep {0} silver after the lesson
+빠른 길 통행료 은 {0},Fastest route toll {0} silver
 "현재 기술, {0}","Current, {0}"
 "교체 후보, {0}","Alternative, {0}"
 "기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
