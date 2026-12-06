@@ -118,6 +118,35 @@ public sealed class BandsAi
 
         int here = band.Node;
         int playerId = CampaignWorld.HeroPlayerId(captain.Id);
+        int threat = HostileStrength(world, band, here);
+        if (CampaignAi.Outmatched(band.Strength, threat))
+        {
+            int refuge = Nearest(world, band, r => r != here && HostileStrength(world, band, r) == 0 && !world.HostileToLand(band, world.Regions[r].Owner));
+            if (refuge >= 0)
+            {
+                commands.Add(Move(world, band, refuge, playerId));
+            }
+
+            return;
+        }
+
+        if (band.Employer >= 0 && band.Food < Fix64.FromInt(2))
+        {
+            int market = Nearest(world, band, r => r != here && world.Regions[r].Owner == band.Employer && world.Regions[r].Food > 0);
+            if (market >= 0)
+            {
+                commands.Add(Move(world, band, market, playerId));
+            }
+
+            return;
+        }
+
+        int land = world.Regions[here].Owner;
+        if (threat == 0 && land >= 0 && !world.HostileToLand(band, land) && CampaignAi.ShouldRecover(world, band))
+        {
+            return;
+        }
+
         if (band.Strength < BandSize && captain.Silver > Reserve + 20)
         {
             UnitType? unit = CheapestFoot(world.RecruitsOf(here));
@@ -130,18 +159,6 @@ public sealed class BandsAi
                     commands.Add(new RaiseBandCommand { Tick = world.Tick, PlayerId = playerId, Sequence = _sequence++, CharacterId = captain.Id, Unit = unit.Id, Count = count });
                 }
             }
-        }
-
-        int threat = HostileStrength(world, band, here);
-        if (CampaignAi.Outmatched(band.Strength, threat))
-        {
-            int refuge = Nearest(world, band, r => r != here && HostileStrength(world, band, r) == 0 && !world.HostileToLand(band, world.Regions[r].Owner));
-            if (refuge >= 0)
-            {
-                commands.Add(Move(world, band, refuge, playerId));
-            }
-
-            return;
         }
 
         Army? prey = Prey(world, band);
@@ -173,17 +190,6 @@ public sealed class BandsAi
         }
 
         int employer = band.Employer;
-        if (band.Food < Fix64.FromInt(2))
-        {
-            int market = Nearest(world, band, r => r != here && world.Regions[r].Owner == employer && world.Regions[r].Food > 0);
-            if (market >= 0)
-            {
-                commands.Add(Move(world, band, market, playerId));
-            }
-
-            return;
-        }
-
         Mission? mission = world.MissionOf(captain.Id);
         if (mission is null)
         {

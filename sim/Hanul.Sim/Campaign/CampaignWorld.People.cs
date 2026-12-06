@@ -1306,23 +1306,65 @@ public sealed partial class CampaignWorld
         SoulsOnLeave(person, old);
     }
 
-    /// <summary>A drifter moves on to a neighbouring region about once in ten days.</summary>
+    /// <summary>On the usual wandering roll, consider one local ride for a traveller without a commitment.</summary>
     private void Wander(Character person)
     {
         if (person.Region < 0 || Random.NextInt(10) != 0)
-        {
             return;
-        }
 
         int[] links = _links[person.Region];
-        if (links.Length > 0)
+        if (links.Length == 0)
+            return;
+
+        // Keep the old draw count. Rotate the equal-score tie break without consuming more world randomness.
+        int start = Random.NextInt(links.Length);
+        int destination = ChooseUncommittedRide(person, start);
+        if (destination >= 0)
         {
-            int to = links[Random.NextInt(links.Length)];
-            if (!SoulSteers(person))
+            person.ArriveTick = Tick + RideTicks(person, person.Region, destination);
+            person.TravelTo = destination;
+        }
+    }
+
+    internal int ChooseUncommittedRide(Character person, int start)
+    {
+        if (!HasOwnWill(person) || !MayTravel(person) || SoulSteers(person) || IsBusy(person) || IsAsleep(person)
+            || MissionOf(person.Id) is not null || SoulOf(person.Id) is { } soul
+            && (InnStaysOrReturns(soul) || InnKeepingRoom(soul) || MarketExileOf(soul) is not null
+                || ReliefReturnIntentOf(soul) is not null))
+            return -1;
+
+        int here = person.Region;
+        int[] links = _links[here];
+        AiPersonality nature = PersonalityOf(person);
+        int familySeat = HouseById(person.House)?.Seat ?? -1;
+        int best = -1;
+        int threshold = 5 + (nature.Rationality - nature.Energy) / 12;
+        int residentValue = RoadOpportunity(here);
+        for (int i = 0; i < links.Length; i++)
+        {
+            int to = links[(start + i) % links.Length];
+            if (_sea[to] || !RefugePassageOpen(here, to) || TravelObstacle(person, to) is not null)
+                continue;
+
+            int familiarity = Math.Clamp(ReputeIn(person.Id, to) / 8, -10, 10);
+            int kin = to == familySeat ? 14 : here == familySeat ? -10 : 0;
+            int days = RideTicks(person, here, to) / TicksPerDay;
+            int value = RoadOpportunity(to) - residentValue + familiarity + kin + nature.Sociability / 18
+                - days * Math.Clamp(9 + nature.Rationality / 20, 5, 14);
+            if (value > threshold)
             {
-                // Someone with a road of their own keeps to it; the idle drift only takes the aimless.
-                person.Region = to;
+                best = to;
+                threshold = value;
             }
+        }
+        return best;
+
+        int RoadOpportunity(int region)
+        {
+            RegionState state = _regions[region];
+            return Math.Min(8, state.Food / 5) + (_cities[region] is { } town ? 5 - 8 * town.Peril : 0)
+                - (state.CapturingFaction >= 0 ? 24 : 0);
         }
     }
 
