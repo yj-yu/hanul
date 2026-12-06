@@ -6094,3 +6094,10 @@ H 도장 수련 보기,H view the training hall
 지금 아는 길로는 이 소굴을 우회할 수 없다.,None of the roads you know can take you around this camp.
 마주친 소굴을 피하는 길,Route around the camp
 {0} 방면에서 산적이 길을 막았다.,Bandits barred the road toward {0}.
+예정 경로에 있다. {0}에 닿으면 우회로를 비교할 수 있다.,That road is on your route. You can compare detours when you reach {0}.
+"예정 경로에 산적 제보, {0} 방면",Bandits reported on your route toward {0}
+제보된 소굴을 피하는 길,Route around the reported camp
+지금 경로보다 {0} 빠름,{0} faster than your current route
+지금 경로보다 {0} 더 걸림,{0} longer than your current route
+지금 경로와 소요 시간이 같다.,Takes the same time as your current route.
+"산적 제보, {0}에서 {1}로 가는 길 ({2})",Bandits reported between {0} and {1} ({2})

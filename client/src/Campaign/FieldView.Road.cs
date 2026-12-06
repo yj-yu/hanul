@@ -541,6 +541,9 @@ public partial class FieldView
                 break;
             case CampaignEventKind.PasserNews:
                 string news = RoadText.News(_run, e.Amount, e.Value);
+                if (e.Amount == (int)PasserNewsKind.Bandits && _run.Hero is { TravelTo: >= 0 } rider
+                    && _run.PinnedRoadBandits(rider) is { } report && report.Way == e.Value && report.From != rider.Region)
+                    news += "\n" + Loc.F("예정 경로에 있다. {0}에 닿으면 우회로를 비교할 수 있다.", _run.RegionName(rider.TravelTo));
                 _fieldReceipt = _fieldReceipt is { } earlier ? $"{earlier}\n{news}" : news;
                 break;
             case CampaignEventKind.BanditsPaid when e.Value == _way:

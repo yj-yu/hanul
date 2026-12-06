@@ -180,6 +180,19 @@ public partial class CampaignScene
                     ShowBanditReport(retreat, compare: true);
             }, Identity: $"bandit-retreat:{hero.Id}:{retreat.Site}"));
         }
+        else if (hero.TravelTo < 0 && run.PinnedRoadBandits(hero) is { } report)
+        {
+            string text = Loc.F("예정 경로에 산적 제보, {0} 방면", run.RegionName(report.To));
+            _nextUp.Add(new NextUpItem(group, "map", text, () =>
+            {
+                if (_run == run && run.Hero == hero && hero.TravelTo < 0 && run.AwaitingBattle is null
+                    && run.PinnedRoadBandits(hero) == report)
+                {
+                    OpenRoadMap(hero.Region);
+                    _peoplePanel?.OpenPinnedRoadComparison(run);
+                }
+            }, Identity: $"bandit-report:{hero.Id}:{report.Way}"));
+        }
         if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.RumourVisitHere() is { } rumour)
         {
             var lead = CampaignWorld.RumourSourceLead(rumour);
