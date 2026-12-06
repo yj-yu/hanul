@@ -33,16 +33,19 @@ public sealed class CampaignCommanderLifeTests
         world.Regions[to].Food = 60;
         world.Regions[from].Food = 0;
         world.AddRepute(person, to, 80);
+        Character friend = world.People.First(p => p.Id != person.Id && p.Post == CharacterPost.Drifter && world.MayTravel(p));
+        friend.Region = to;
+        person.ChangeRelation(friend.Id, 80);
         world.CityAt(to)!.Peril = 0;
 
-        Assert.Equal(to, world.ChooseUncommittedRide(person, 0));
+        Assert.Equal(to, world.ChooseUncommittedRide(person));
         world.CityAt(to)!.Peril = 2;
-        Assert.Equal(-1, world.ChooseUncommittedRide(person, 0));
+        Assert.Equal(-1, world.ChooseUncommittedRide(person));
         world.CityAt(to)!.Peril = 0;
 
         int player = CampaignWorld.HeroPlayerId(person.Id);
         world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = person.Id } });
-        Assert.Equal(-1, world.ChooseUncommittedRide(person, 0));
+        Assert.Equal(-1, world.ChooseUncommittedRide(person));
     }
 
     [Fact]
@@ -73,7 +76,7 @@ public sealed class CampaignCommanderLifeTests
             person.Relations.Clear();
             person.ChangeRelation(people[2 + i].Id, 100);
             person.ChangeRelation(people[3 - i].Id, -100);
-            Assert.Equal(towns[i], world.ChooseUncommittedRide(person, 0));
+            Assert.Equal(towns[i], world.ChooseUncommittedRide(person));
         }
 
         IEnumerable<int> NearbyTowns(int region) => world.LinksOf(region).Where(to => world.CityAt(to) is not null
