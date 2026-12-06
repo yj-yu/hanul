@@ -26,6 +26,8 @@ public readonly record struct SiegeOpening(SiegeOpeningKind Kind, int Ticks)
     }
 }
 
+public readonly record struct SiegeReliefRisk(SiegeSector Sector, int DefendersLeft, int Attackers);
+
 public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
 {
     public bool Critical => Intruders > 0 || ThreateningEngine?.State == SiegeEngineState.Docked
@@ -186,9 +188,7 @@ public static class SiegeOrders
                     intruders[sector] += squad.Alive;
                 }
             }
-            else if (squad.Side == 1 && OnOrInsideWall(world, squad.Anchor)
-                && squad.Anchor.X <= world.GateCentre.X + Fix64.FromInt(20)
-                && Fix64.Abs(squad.Anchor.Y - defendedRows[sector]) <= Fix64.FromInt(13))
+            else if (squad.Side == 1 && CoversWall(world, squad.Anchor, defendedRows[sector]))
             {
                 defenders[sector] += squad.Alive;
             }
@@ -206,6 +206,31 @@ public static class SiegeOrders
 
         return sectors;
     }
+
+    /// <summary>Reports the exposed sector if withdrawing this squad takes needed defenders off the wall.</summary>
+    public static SiegeReliefRisk? ReserveDepartureRisk(BattleWorld world, Squad squad, FixVec2 destination,
+        IReadOnlyList<SiegePressure> pressure)
+    {
+        if (!world.IsSiege || squad.Side != 1 || !squad.IsFighting)
+            return null;
+
+        SiegeSector sector = SectorOf(world, squad.Anchor);
+        SiegePressure current = pressure[(int)sector];
+        if (current.Attackers == 0 && current.ThreateningEngine is null)
+            return null;
+
+        Fix64 row = ReinforcementPost(world, sector, depth: 0).Y;
+        if (!CoversWall(world, squad.Anchor, row)
+            || (SectorOf(world, destination) == sector && CoversWall(world, destination, row)))
+            return null;
+
+        int left = Math.Max(0, current.Defenders - squad.Alive);
+        return left < current.Attackers || left == 0 ? new SiegeReliefRisk(sector, left, current.Attackers) : null;
+    }
+
+    private static bool CoversWall(BattleWorld world, FixVec2 position, Fix64 row) =>
+        OnOrInsideWall(world, position) && position.X <= world.GateCentre.X + Fix64.FromInt(20)
+        && Fix64.Abs(position.Y - row) <= Fix64.FromInt(13);
 
     public static IEnumerable<SiegeEngine> WallEngines(BattleWorld world, SiegeSector sector) =>
         world.Engines.Where(e => e.Stands && e.Kind != SiegeEngineKind.Ram
