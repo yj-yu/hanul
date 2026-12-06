@@ -10,6 +10,7 @@ public partial class CampaignScene
     private DoorCard? _reliefWagonCard;
     private int _reliefWagonPage;
     private int _reliefWagonTo = -1;
+    private int? _reliefWagonCommodity;
 
     private void OpenFrontierReliefWagons() => OpenFrontierReliefWagons(-1);
 
@@ -40,6 +41,7 @@ public partial class CampaignScene
 
         _reliefWagonPage = 0;
         _reliefWagonTo = destination;
+        _reliefWagonCommodity = null;
         _explorePanel?.DismissArrival();
         _run.Time.Hold(ClockHold.Encounter);
         _reliefWagonCard.Open(FrontierReliefWagonChoices);
@@ -54,11 +56,21 @@ public partial class CampaignScene
         string body = Loc.T("이 장터에서는 지금 보낼 수 있는 구호 수레가 없다.");
         if (run.Hero is { } hero && world.LocationOf(hero) is >= 0 and var source)
         {
-            if (_reliefWagonTo >= 0 && world.QuoteFrontierReliefWagon(hero, _reliefWagonTo) is { } selected)
+            if (_reliefWagonTo >= 0)
             {
-                return FrontierReliefAmounts(run, hero, selected, title);
+                IReadOnlyList<FrontierReliefWagonQuote> cargo = world.FrontierReliefCargoOptions(hero, _reliefWagonTo);
+                if (cargo.Count == 1)
+                    return FrontierReliefAmounts(run, hero, cargo[0], title, multiple: false);
+                if (cargo.Count > 1)
+                {
+                    if (_reliefWagonCommodity.HasValue
+                        && cargo.FirstOrDefault(quote => quote.Commodity == _reliefWagonCommodity.Value) is { Units: > 0 } selected)
+                        return FrontierReliefAmounts(run, hero, selected, title, multiple: true);
+                    return FrontierReliefCargoChoices(run, cargo, title);
+                }
             }
 
+            _reliefWagonCommodity = null;
             _reliefWagonTo = -1;
             string? status = FrontierReliefStatus(run, source);
             var actions = new List<DoorChoice>();
@@ -106,8 +118,45 @@ public partial class CampaignScene
         return (title, body, choices);
     }
 
+    private (string, string, IReadOnlyList<DoorChoice>) FrontierReliefCargoChoices(
+        CampaignRun run, IReadOnlyList<FrontierReliefWagonQuote> cargo, string title)
+    {
+        CampaignWorld world = run.World;
+        var comparison = cargo.Select(offer => (Full: offer, Recovery: world.FrontierReliefRecoveryQuote(offer)))
+            .OrderBy(option => option.Recovery?.Silver ?? int.MaxValue)
+            .ThenByDescending(option => option.Recovery.HasValue ? world.FrontierReliefSourceSpare(option.Recovery.Value) : option.Full.Units)
+            .ThenBy(option => option.Full.Silver);
+        var choices = new List<DoorChoice>();
+        foreach (var (full, recovery) in comparison)
+        {
+            string food = world.CommodityList[full.Commodity].Names.Local();
+            string label = recovery is { } minimum
+                ? Loc.F("{0} {1}짐, 은 {2}", food, minimum.Units, minimum.Silver)
+                : Loc.F("{0}, 최대 {1}짐에 은 {2}", food, full.Units, full.Silver);
+            string hint = recovery.HasValue
+                ? Loc.F("지금 재고라면 위 물량으로 돌아오는 주민을 먹일 수 있다. 최대 {0}짐까지 마련할 수 있다.", full.Units)
+                : Loc.F("현재 재고로는 이 물량을 실어도 입고 뒤 {0}%.", world.FrontierReliefCoverage(full));
+            hint += "\n" + SourceReserveText(world, recovery ?? full);
+            choices.Add(new DoorChoice(label, null, () => _reliefWagonCommodity = full.Commodity, hint, KeepOpen: true));
+        }
+
+        choices.Add(new DoorChoice(Loc.T("이전"), null, BackFromReliefCargo, KeepOpen: true));
+        choices.Add(new DoorChoice(Loc.T("닫기"), null, _reliefWagonCard!.Close));
+        return (title, Loc.F("{0}에 보낼 식량을 고른다. 현재 재고 {1}%",
+            run.RegionName(cargo[0].To), world.MarketFoodAt(cargo[0].To).Coverage), choices);
+    }
+
+    private void BackFromReliefCargo()
+    {
+        _reliefWagonCommodity = null;
+        _reliefWagonTo = -1;
+    }
+
+    private static string SourceReserveText(CampaignWorld world, FrontierReliefWagonQuote offer) =>
+        Loc.F("출발지에 남는 여유분 {0}짐", world.FrontierReliefSourceSpare(offer));
+
     private (string, string, IReadOnlyList<DoorChoice>) FrontierReliefAmounts(
-        CampaignRun run, Character hero, FrontierReliefWagonQuote full, string title)
+        CampaignRun run, Character hero, FrontierReliefWagonQuote full, string title, bool multiple)
     {
         CampaignWorld world = run.World;
         string food = world.CommodityList[full.Commodity].Names.Local();
@@ -116,11 +165,17 @@ public partial class CampaignScene
         foreach (int units in new[] { 1, full.Units / 2, recovery ?? 0, full.Units }
                      .Where(units => units > 0).Distinct().OrderBy(units => units))
         {
-            if (world.QuoteFrontierReliefWagon(hero, full.To, units) is { } quote)
+            if (world.QuoteFrontierReliefWagon(hero, full.To, units, full.Commodity) is { } quote)
                 choices.Add(Send(quote));
         }
 
-        choices.Add(new DoorChoice(Loc.T("이전"), null, () => _reliefWagonTo = -1, KeepOpen: true));
+        choices.Add(new DoorChoice(Loc.T("이전"), null, () =>
+        {
+            if (multiple)
+                _reliefWagonCommodity = null;
+            else
+                BackFromReliefCargo();
+        }, KeepOpen: true));
         choices.Add(new DoorChoice(Loc.T("닫기"), null, _reliefWagonCard!.Close));
         string destination = Loc.F("{0}, 식량 재고 {1}%", run.RegionName(full.To), world.MarketFoodAt(full.To).Coverage);
         return (title, destination, choices);
@@ -132,6 +187,7 @@ public partial class CampaignScene
                 quote.Silver, run.DayOf(posting * CampaignWorld.TicksPerDay), world.FrontierReliefCoverage(quote));
             if (recovery is int minimum && quote.Units >= minimum)
                 outcome += "\n" + Loc.T("지금 재고라면 돌아오는 주민을 먹일 수 있다.");
+            outcome += "\n" + SourceReserveText(world, quote);
             string label = quote.Units switch
             {
                 1 => Loc.F("{0} 한 짐 보내기", food),
@@ -140,7 +196,7 @@ public partial class CampaignScene
             };
             return new DoorChoice(label, null, () =>
             {
-                _reliefWagonTo = -1;
+                BackFromReliefCargo();
                 _reliefWagonCard!.Notice(run.SendFrontierReliefWagon(quote));
             }, outcome, KeepOpen: true);
         }

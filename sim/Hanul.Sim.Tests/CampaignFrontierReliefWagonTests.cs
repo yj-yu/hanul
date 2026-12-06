@@ -73,6 +73,71 @@ public sealed class CampaignFrontierReliefWagonTests
     }
 
     [Theory]
+    [InlineData(211UL, true)]
+    [InlineData(419UL, false)]
+    public void DifferentFoodCargoesTradeOffSilverAndTheSourceReserve(ulong seed, bool cheapCargo)
+    {
+        var (setup, world, route, hero, rice) = Border(seed);
+        City source = world.CityAt(route.A)!;
+        City target = world.CityAt(route.B)!;
+        int barley = world.CommodityIndexOf(ContentId.Parse("core:commodity/barley"));
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        source.Desired[barley] = 8_000;
+        source.Stock[barley] = 18_000;
+        source.Price[rice] = 500;
+        source.Price[barley] = 100;
+        target.Desired[rice] = 12_000;
+        target.Desired[barley] = 10_000;
+        target.Desired[fish] = target.Stock[fish] = 26_000;
+
+        IReadOnlyList<FrontierReliefWagonQuote> cargoes = world.FrontierReliefCargoOptions(hero, route.B);
+        Assert.Equal(new[] { rice, barley }, cargoes.Select(quote => quote.Commodity));
+        Assert.Equal(new[] { 12, 10 }, cargoes.Select(quote => quote.Units));
+        Assert.Equal(cargoes[0], world.QuoteFrontierReliefWagon(hero, route.B));
+        var riceRecovery = Assert.IsType<FrontierReliefWagonQuote>(world.FrontierReliefRecoveryQuote(cargoes[0]));
+        var barleyRecovery = Assert.IsType<FrontierReliefWagonQuote>(world.FrontierReliefRecoveryQuote(cargoes[1]));
+        Assert.Equal(10, riceRecovery.Units);
+        Assert.Equal(10, barleyRecovery.Units);
+        Assert.Equal(world.FrontierReliefCoverage(riceRecovery), world.FrontierReliefCoverage(barleyRecovery));
+        Assert.True(riceRecovery.Silver > barleyRecovery.Silver);
+        Assert.Equal(10, world.FrontierReliefSourceSpare(riceRecovery));
+        Assert.Equal(0, world.FrontierReliefSourceSpare(barleyRecovery));
+        int originalSilver = hero.Silver;
+        hero.Silver = barleyRecovery.Silver;
+        Assert.Null(world.QuoteFrontierReliefWagon(hero, route.B, riceRecovery.Units, rice));
+        Assert.Equal(barleyRecovery, world.QuoteFrontierReliefWagon(hero, route.B, barleyRecovery.Units, barley));
+        hero.Silver = originalSilver;
+
+        FrontierReliefWagonQuote chosen = cheapCargo ? barleyRecovery : riceRecovery;
+        Assert.Equal(chosen, world.QuoteFrontierReliefWagon(hero, route.B, chosen.Units, chosen.Commodity));
+        long oldSourceStock = source.Stock[chosen.Commodity];
+        source.Stock[chosen.Commodity] = source.Desired[chosen.Commodity] + (chosen.Units - 1) * 1000L;
+        Send(world, hero, chosen);
+        Assert.Equal(originalSilver, hero.Silver);
+        Assert.DoesNotContain(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        source.Stock[chosen.Commodity] = oldSourceStock;
+
+        Send(world, hero, chosen);
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        Assert.Equal(chosen.Commodity, wagon.Goods);
+        Assert.Equal(originalSilver - chosen.Silver, hero.Silver);
+        Assert.Equal(oldSourceStock - chosen.Units * 1000L, source.Stock[chosen.Commodity]);
+        int unselected = cheapCargo ? rice : barley;
+        Assert.Equal(cheapCargo ? 30_000 : 18_000, source.Stock[unselected]);
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        restored.PasserById(wagon.Id)!.Arrive = restored.Tick;
+        Arrive(restored);
+        Assert.Equal(chosen.Units * 1000L, restored.CityAt(route.B)!.Stock[chosen.Commodity]);
+        Assert.Equal(0, restored.CityAt(route.B)!.Stock[unselected]);
+        Assert.True(restored.MarketFoodAt(route.B).HasRoomToFeedReturnees);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void HeardShortageEnablesPeacetimeReliefAndTheRecoveryLoadUsesCurrentStocks(bool stale)
@@ -547,9 +612,9 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Equal(Hash(world), Hash(restored));
     }
 
-    private static (CampaignSetup Setup, CampaignWorld World, TradeRoute Route, Character Hero, int Rice) Border()
+    private static (CampaignSetup Setup, CampaignWorld World, TradeRoute Route, Character Hero, int Rice) Border(ulong seed = 211)
     {
-        var setup = CampaignSetup.BorderWar(Content.Value, 211, ContentId.Parse("core:culture/hanmoe"),
+        var setup = CampaignSetup.BorderWar(Content.Value, seed, ContentId.Parse("core:culture/hanmoe"),
             ContentId.Parse("core:culture/cheonwon"));
         CampaignWorld world = CampaignWorld.Create(setup);
         TradeRoute route = world.TradeRoutes.First(route => !route.BySea && world.WayBetween(route.A, route.B) >= 0);

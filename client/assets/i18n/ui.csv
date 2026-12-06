@@ -5952,3 +5952,9 @@ H 도장 수련 보기,H view the training hall
 {0} 화해를 청한 {1}의 손을 잡지 않았다. 지금 휴전은 기한까지 이어진다,{0} turned down {1}'s offer to reconcile. The current truce still holds until its deadline
 휴전 {0}일 남음,{0} days left in the truce
 지금 휴전은 예정된 날에 끝난다.,The current truce ends on the agreed date.
+{0}에 보낼 식량을 고른다. 현재 재고 {1}%,Choose food to send to {0}. Current coverage {1}%
+출발지에 남는 여유분 {0}짐,{0} surplus loads left at the source
+"{0} {1}짐, 은 {2}","{1} loads of {0}, {2} silver"
+"{0}, 최대 {1}짐에 은 {2}","{0}, up to {1} loads for {2} silver"
+지금 재고라면 위 물량으로 돌아오는 주민을 먹일 수 있다. 최대 {0}짐까지 마련할 수 있다.,"With current stocks, this load can feed returning residents. Up to {0} loads are available."
+현재 재고로는 이 물량을 실어도 입고 뒤 {0}%.,"With current stocks, this load would bring coverage to {0}%."
