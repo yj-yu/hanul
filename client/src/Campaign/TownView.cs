@@ -134,9 +134,10 @@ public partial class TownView : Node2D
     {
         ZIndex = 2;
         ClipChildren = ClipChildrenMode.AndDraw;
-        _world = new TownLayer(PaintWorld);
+        bool renderSpatially = TownSpatialView.HasDisplay;
+        _world = new TownLayer(PaintWorld) { Visible = !renderSpatially };
         AddChild(_world);
-        if (TownSpatialView.ExplorationEnabled)
+        if (renderSpatially)
         {
             _spatialDetails = new TownLayer(PaintSpatialDetails) { Visible = false };
             AddChild(_spatialDetails);
@@ -715,7 +716,10 @@ public partial class TownView : Node2D
         }
         UpdateMood(delta);
         UpdateTownHeader();
-        _world.QueueRedraw();
+        if (_world.Visible)
+        {
+            _world.QueueRedraw();
+        }
         _glow.QueueRedraw();
     }
 
@@ -874,18 +878,14 @@ public partial class TownView : Node2D
         PlaceBoard();
         PlaceSpots();
         _townSpatialDirty = true;
-        _ground = null;
-        if (_sheets is not null)
-        {
-            _groundArt ??= GroundArt.Load();
-            Region data = world.RegionData(_region);
-            PlaceTideStaff(plan, data);
-            string terrain = data.Terrain.ToString().ToLowerInvariant();
-            TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
-            ulong groundSeed = world.Seed * 31 + (ulong)_region;
-            _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
-                TownGround.HasSoftStreets(style?.Street)), groundSeed);
-        }
+        _groundArt ??= GroundArt.Load();
+        Region data = world.RegionData(_region);
+        PlaceTideStaff(plan, data);
+        string terrain = data.Terrain.ToString().ToLowerInvariant();
+        TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
+        ulong groundSeed = world.Seed * 31 + (ulong)_region;
+        _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
+            TownGround.HasSoftStreets(style?.Street)), groundSeed);
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
         UpdateFloodPools(plan, layoutChanged: true);
