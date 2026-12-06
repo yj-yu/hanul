@@ -1290,10 +1290,7 @@ public partial class TownView : Node2D
 
     private static (bool Left, bool Rear) FacingAlong(Vector2 direction, bool left, bool rear)
     {
-        float x = Mathf.Abs(direction.X);
-        float y = Mathf.Abs(direction.Y);
-        return (x > Mathf.Max(0.001f, y * 0.22f) ? direction.X < 0f : left,
-            y > Mathf.Max(0.001f, x * 0.20f) ? direction.Y < 0f : rear);
+        return ProjectedSpriteFacing.Resolve(direction.X, direction.Y, left, rear);
     }
 
     private static (bool Left, bool Rear) ProjectedFacing(Vector2 direction, bool initialLeft,

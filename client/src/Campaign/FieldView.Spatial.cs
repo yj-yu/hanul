@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -11,6 +12,8 @@ public partial class FieldView
     private static readonly ContentId ZaiganSaltMirror = ContentId.Parse("core:landmark/salt_mirror");
     private TownSpatialView? _spatial;
     private readonly HashSet<int> _stagedFieldActors = new(MaxVisualFollowers + 1);
+    private readonly (int Person, (bool Left, bool Rear)? Facing)[] _fieldSpriteFacings = new
+        (int, (bool, bool)?)[MaxVisualFollowers + 1];
     private FieldRelief? _mountainRelief;
     private readonly List<(FieldSite Site, Node3D Model, bool Visible)> _spatialLandmarks = new();
     private readonly Dictionary<int, Aabb?> _spatialLandmarkBounds = new();
@@ -772,7 +775,7 @@ public partial class FieldView
             var (sheet, source) = FieldPersonArt(world, hero.Culture, hero, walked: 0f, moving: false);
             if (sheet is not null)
             {
-                view.AddBoatPassenger(sheet, source, deck, tint, ProjectFacing(_fieldHeading).Left);
+                view.AddBoatPassenger(sheet, source, deck, tint, ProjectFacing(hero.Id, 0, _fieldHeading).Left);
             }
             return;
         }
@@ -794,13 +797,13 @@ public partial class FieldView
             Vector2 feet = _trail[index];
             Vector2 heading = _way >= 0 || index + 1 >= _trail.Count ? _fieldHeading
                 : _trail[Math.Max(0, index - 1)] - feet;
-            AddActor(person, feet, heading, _walked + follower * 3);
+            AddActor(person, follower, feet, heading, _walked + follower * 3);
         }
-        AddActor(hero, _hero, _fieldHeading, _walked);
+        AddActor(hero, 0, _hero, _fieldHeading, _walked);
 
-        void AddActor(Character person, Vector2 feet, Vector2 heading, float walked)
+        void AddActor(Character person, int slot, Vector2 feet, Vector2 heading, float walked)
         {
-            (bool left, bool rear) = ProjectFacing(heading);
+            (bool left, bool rear) = ProjectFacing(person.Id, slot, heading);
             var (sheet, source) = FieldPersonArt(world, person.Culture, person, walked, _moving, rear);
             if (sheet is null)
             {
@@ -812,12 +815,14 @@ public partial class FieldView
             _stagedFieldActors.Add(person.Id);
         }
 
-        (bool Left, bool Rear) ProjectFacing(Vector2 heading)
+        (bool Left, bool Rear) ProjectFacing(int person, int slot, Vector2 heading)
         {
             Vector2 direction = view.FieldDirection(heading.Normalized());
-            float horizontal = Mathf.Abs(direction.X);
-            bool left = horizontal > Mathf.Abs(direction.Y) * 0.22f ? direction.X < 0f : _faceLeft;
-            return (left, direction.Y < -horizontal * 0.20f);
+            var remembered = _fieldSpriteFacings[slot];
+            (bool left, bool rear) = (remembered.Person == person ? remembered.Facing : null) ?? (_faceLeft, false);
+            var facing = ProjectedSpriteFacing.Resolve(direction.X, direction.Y, left, rear);
+            _fieldSpriteFacings[slot] = (person, facing);
+            return facing;
         }
     }
 
