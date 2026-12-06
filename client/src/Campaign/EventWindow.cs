@@ -298,16 +298,32 @@ public partial class EventWindow : Panel
             name.AddThemeColorOverride("font_color", nature.Contains('★') ? UiPalette.GoldHi : nature.Contains('✕') ? new Color("#f08a80") : UiPalette.Cream);
             string what = run.EffectsLine(option.Effects, pending);
             effects.Text = what.Length > 0 ? what : Loc.T("별일 없다");
-            odds.Text = run.CheckWords(option, subject);
+            HouseNegotiationMood? mood = option.Check is null
+                ? option.Effects.Select(effect => world.HouseProposalMood(pending, effect.Kind)).FirstOrDefault(hint => hint.HasValue)
+                : null;
+            string response = mood switch
+            {
+                HouseNegotiationMood.Receptive => Loc.T("동의할 듯함"),
+                HouseNegotiationMood.Hesitant => Loc.T("망설이는 기색"),
+                HouseNegotiationMood.Opposed => Loc.T("거절할 듯함"),
+                _ => string.Empty,
+            };
+            odds.Text = mood.HasValue ? response : run.CheckWords(option, subject);
             int chance = world.CheckOdds(option, subject);
-            odds.AddThemeColorOverride("font_color", chance >= 70 ? UiPalette.Jade : chance >= 40 ? UiPalette.Gold : new Color("#f08a80"));
-            button.TooltipText = Tooltip(option, pending, subject);
+            odds.AddThemeColorOverride("font_color", mood switch
+            {
+                HouseNegotiationMood.Receptive => UiPalette.Jade,
+                HouseNegotiationMood.Hesitant => UiPalette.Gold,
+                HouseNegotiationMood.Opposed => new Color("#f08a80"),
+                _ => chance >= 70 ? UiPalette.Jade : chance >= 40 ? UiPalette.Gold : new Color("#f08a80"),
+            });
+            button.TooltipText = Tooltip(option, pending, subject, response);
         }
 
         RefreshFooter();
     }
 
-    private string Tooltip(CourtEventOption option, PendingCourtEvent pending, Character subject)
+    private string Tooltip(CourtEventOption option, PendingCourtEvent pending, Character subject, string response)
     {
         CampaignRun run = _run!;
         var lines = new List<string> { option.Names.Local() };
@@ -323,6 +339,9 @@ public partial class EventWindow : Panel
         {
             lines.Add(effects);
         }
+
+        if (response.Length > 0)
+            lines.Add(response);
 
         if (option.Against.Count > 0 && run.NatureWords(option, subject).Contains('✕'))
         {

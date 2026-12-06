@@ -5297,7 +5297,6 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 성사되면 4년 동안 서로 돕는다,"If accepted, the houses pledge aid for four years"
 보낼 은은 최대 {0}푼,Send up to {0} silver
 서로 동의하면 가문의 원한이 끝난다,"If both agree, end the family feud"
-상대가 받아들이면 공개 결투를 치른다,"If accepted, fight a public duel"
 "가문 동맹 {0}, {1}일 남음","Pact with {0}, {1} days left"
 {0} 가문에 입은 은혜,Favor between your house and {0}
 {0} 가문과 맺힌 원한,Feud with {0}
@@ -6035,3 +6034,7 @@ H 도장 수련 보기,H view the training hall
 어머니의 가문에서 이어진 인연,Passed down through your mother's house
 이름 모를 가문,Unknown house
 협력 약속 {0}일 남음,Pact expires in {0} days
+동의할 듯함,Seems receptive
+망설이는 기색,Seems hesitant
+거절할 듯함,Seems opposed
+공개 결투를 청한다. 상대가 거절해도 원한은 깊어진다.,Challenge them publicly. The feud deepens even if they refuse.

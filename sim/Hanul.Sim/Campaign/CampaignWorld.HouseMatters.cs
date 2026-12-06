@@ -5,6 +5,8 @@ using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
 
+public enum HouseNegotiationMood : byte { Opposed, Hesitant, Receptive }
+
 public sealed partial class CampaignWorld
 {
     private const uint HouseSettlementsTag = 0x53544350; // PCTS
@@ -344,49 +346,96 @@ public sealed partial class CampaignWorld
         return best;
     }
 
-    private void ResolveHouseMatter(PendingCourtEvent pending, CourtEventDef def, Character subject,
-        Character? other, CourtEffect effect)
+    private (HouseConnection Tie, HouseSettlement Settlement)? ActiveHouseMatter(
+        PendingCourtEvent pending, CourtEventDef def, Character subject, Character other)
     {
-        if (other is null || !AtRestForSaga(other) || !AtRestForSaga(subject)
+        if (!AtRestForSaga(other) || !AtRestForSaga(subject)
             || subject.Faction != pending.Court || subject.Army >= 0 || other.Army >= 0
             || HouseConnectionOf(subject, other) is not { } tie)
         {
-            return;
+            return null;
         }
 
         var key = (tie.HouseA, tie.HouseB);
-        if (!_houseSettlements.TryGetValue(key, out var state) || state.Pending != pending.Id
-            || def.Other != HouseMatterKind(subject, other, tie, state))
+        return _houseSettlements.TryGetValue(key, out var state) && state.Pending == pending.Id
+            && def.Other == HouseMatterKind(subject, other, tie, state) ? (tie, state) : null;
+    }
+
+    /// <summary>How the other house seems to receive this proposal. Near the threshold, either answer is possible.</summary>
+    public HouseNegotiationMood? HouseProposalMood(PendingCourtEvent pending, CourtEffectKind kind)
+    {
+        if (!RequiresHouseConsent(kind) || CharacterById(pending.Subject) is not { } subject
+            || CharacterById(pending.Other) is not { } other || !Content.TryGetCourtEvent(pending.EventId, out var def) || def is null
+            || ActiveHouseMatter(pending, def, subject, other) is not { } matter)
+            return null;
+
+        var (margin, support) = HouseConsent(subject, other, matter.Tie, matter.Settlement, kind, def.Other == "house_truce_review");
+        return (margin + support) switch
+        {
+            < -6 => HouseNegotiationMood.Opposed,
+            >= 6 => HouseNegotiationMood.Receptive,
+            _ => HouseNegotiationMood.Hesitant,
+        };
+    }
+
+    private static bool RequiresHouseConsent(CourtEffectKind kind) =>
+        kind is CourtEffectKind.HousePact or CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation;
+
+    private (int Margin, int Support) HouseConsent(Character subject, Character other, HouseConnection tie,
+        HouseSettlement state, CourtEffectKind kind, bool reviewingTruce)
+    {
+        int regard = other.RelationWith(subject.Id);
+        Soul? soul = SoulOf(other.Id);
+        int mercy = soul?.FacetOf(Facet.Compassion) ?? 0;
+        if (kind == CourtEffectKind.HousePact)
+            return (regard + tie.Regard * 2 + mercy / 4 + 5, HouseRepaymentCredit(subject, other, state));
+
+        int patience = soul?.FacetOf(Facet.Temperance) ?? 0;
+        int baseMargin = regard + (mercy + patience) / 4 + tie.Regard;
+        return kind == CourtEffectKind.HouseTruce ? (baseMargin + 45, 0)
+            : (baseMargin + 27, reviewingTruce ? KeptTruceTrust : 0);
+    }
+
+    private void ResolveHouseMatter(PendingCourtEvent pending, CourtEventDef def, Character subject,
+        Character? other, CourtEffect effect)
+    {
+        if (other is null || ActiveHouseMatter(pending, def, subject, other) is not { } matter)
         {
             return;
         }
 
+        var (tie, state) = matter;
+        var key = (tie.HouseA, tie.HouseB);
         _houseSettlements[key] = state with { Pending = -1 };
         int paid = 0;
         int where = LocationOf(subject);
-        int regard = other.RelationWith(subject.Id);
-        int mercy = SoulOf(other.Id)?.FacetOf(Facet.Compassion) ?? 0;
-        int patience = SoulOf(other.Id)?.FacetOf(Facet.Temperance) ?? 0;
         HouseEcho echo;
-        bool repaymentDecidedPact = false;
         bool reviewingTruce = def.Other == "house_truce_review";
-        bool truceDecidedReconciliation = false;
+        int consentMargin = 0;
+        if (RequiresHouseConsent(effect.Kind))
+        {
+            var (margin, support) = HouseConsent(subject, other, tie, state, effect.Kind, reviewingTruce);
+            if (margin + support < 0)
+            {
+                HouseEcho refusal = effect.Kind switch
+                {
+                    CourtEffectKind.HousePact => HouseEcho.PactRefused,
+                    CourtEffectKind.HouseTruce => reviewingTruce ? HouseEcho.TruceRenewalRefused : HouseEcho.TruceRefused,
+                    _ => reviewingTruce ? HouseEcho.TruceReconciliationRefused : HouseEcho.ReconciliationRefused,
+                };
+                NoteHouseEcho(subject, other, tie, refusal, where, courtEvent: pending.Id);
+                return;
+            }
+            consentMargin = margin;
+        }
+
         switch (effect.Kind)
         {
             case CourtEffectKind.HousePact:
-                int pactScore = regard + tie.Regard * 2 + mercy / 4;
-                int repaymentCredit = HouseRepaymentCredit(subject, other, state);
-                if (pactScore + repaymentCredit < -5)
-                {
-                    NoteHouseEcho(subject, other, tie, HouseEcho.PactRefused, where, courtEvent: pending.Id);
-                    return;
-                }
-
                 _houseSettlements[key] = state with
                 {
                     Pending = -1, PactUntil = Day + 4 * DaysPerYear, ReviewDay = Day + DaysPerYear / 2,
                 };
-                repaymentDecidedPact = pactScore < -5;
                 StrengthenHouseTie(subject, other, tie, 8, 4);
                 if (def.Other == "house_crown")
                 {
@@ -423,14 +472,6 @@ public sealed partial class CampaignWorld
                 break;
 
             case CourtEffectKind.HouseTruce:
-                // A pause asks less of the other house than agreeing on the past.
-                if (regard + (mercy + patience) / 4 + 45 + tie.Regard < 0)
-                {
-                    NoteHouseEcho(subject, other, tie, reviewingTruce ? HouseEcho.TruceRenewalRefused : HouseEcho.TruceRefused,
-                        where, courtEvent: pending.Id);
-                    return;
-                }
-
                 int ends = (reviewingTruce ? state.TruceUntil : Day) + DaysPerYear;
                 _houseSettlements[key] = state with { Pending = -1, TruceUntil = ends, ReviewDay = ends };
                 subject.ChangeRelation(other.Id, 5);
@@ -441,15 +482,6 @@ public sealed partial class CampaignWorld
                 break;
 
             case CourtEffectKind.HouseReconciliation:
-                int reconciliationScore = regard + (mercy + patience) / 4 + 27 + tie.Regard;
-                if (reconciliationScore + (reviewingTruce ? KeptTruceTrust : 0) < 0)
-                {
-                    NoteHouseEcho(subject, other, tie,
-                        reviewingTruce ? HouseEcho.TruceReconciliationRefused : HouseEcho.ReconciliationRefused, where, courtEvent: pending.Id);
-                    return;
-                }
-
-                truceDecidedReconciliation = reviewingTruce && reconciliationScore < 0;
                 _houseConnections.Remove(key);
                 _houseSettlements[key] = new HouseSettlement(Day + 2 * DaysPerYear, 0, -1);
                 subject.ChangeRelation(other.Id, 18);
@@ -460,6 +492,7 @@ public sealed partial class CampaignWorld
                 break;
 
             case CourtEffectKind.HouseRetaliation:
+                int regard = other.RelationWith(subject.Id);
                 if (other.HasTrait(CharacterTrait.Brave) || other.Valour + regard / 2 >= subject.Valour - 12)
                 {
                     echo = Duel(subject, other, where) ? HouseEcho.RetaliationWon : HouseEcho.RetaliationLost;
@@ -478,7 +511,8 @@ public sealed partial class CampaignWorld
                 return;
         }
 
-        NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id, repaymentDecidedPact, truceDecidedReconciliation);
+        NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id,
+            echo == HouseEcho.Pact && consentMargin < 0, echo == HouseEcho.Reconciliation && consentMargin < 0);
     }
 
     private void StrengthenHouseTie(Character subject, Character other, HouseConnection tie, int personal, int house)

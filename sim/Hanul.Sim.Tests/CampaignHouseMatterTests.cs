@@ -325,6 +325,39 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, -10, HouseNegotiationMood.Opposed, HouseNegotiationMood.Receptive)]
+    [InlineData(79UL, -1, HouseNegotiationMood.Hesitant, HouseNegotiationMood.Receptive)]
+    [InlineData(173UL, 0, HouseNegotiationMood.Hesitant, HouseNegotiationMood.Receptive)]
+    [InlineData(239UL, -20, HouseNegotiationMood.Opposed, HouseNegotiationMood.Hesitant)]
+    public void FeudTalkSignalsTheDifferenceBetweenAnAgreementAndATruce(ulong seed, int reconciliationMargin,
+        HouseNegotiationMood reconciliationMood, HouseNegotiationMood truceMood)
+    {
+        var (setup, world, hero, _) = LocalStory(seed, favor: false);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_feud");
+        Character other = world.CharacterById(meeting.Other)!;
+        Call(world, "EnsureSouls");
+        if (world.SoulOf(other.Id) is { } soul)
+            soul.Facets[(int)Facet.Compassion] = soul.Facets[(int)Facet.Temperance] = 0;
+        HouseConnection tie = world.HouseConnectionOf(hero, other)!.Value;
+        other.ChangeRelation(hero.Id, reconciliationMargin - 27 - tie.Regard - other.RelationWith(hero.Id));
+
+        var reloaded = Reload(world, setup);
+        Assert.Equal(reconciliationMood, world.HouseProposalMood(meeting, CourtEffectKind.HouseReconciliation));
+        Assert.Equal(reconciliationMood, reloaded.HouseProposalMood(meeting, CourtEffectKind.HouseReconciliation));
+        Assert.Equal(truceMood, world.HouseProposalMood(meeting, CourtEffectKind.HouseTruce));
+        Assert.Null(world.HouseProposalMood(meeting, CourtEffectKind.HouseRetaliation));
+
+        Answer(world, meeting, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        HouseEcho reconciliation = reconciliationMargin < 0 ? HouseEcho.ReconciliationRefused : HouseEcho.Reconciliation;
+        Assert.Contains(world.Events, item => item.HouseEcho is { } echo && echo.CourtEvent == meeting.Id && echo.Kind == reconciliation);
+        Assert.Null(world.HouseProposalMood(meeting, CourtEffectKind.HouseReconciliation));
+
+        Answer(reloaded, meeting, CircuitPlayer(hero), CourtEffectKind.HouseTruce);
+        HouseEcho truce = reconciliationMargin + 18 < 0 ? HouseEcho.TruceRefused : HouseEcho.Truce;
+        Assert.Contains(reloaded.Events, item => item.HouseEcho is { } echo && echo.CourtEvent == meeting.Id && echo.Kind == truce);
+    }
+
+    [Theory]
     [InlineData(51UL, CourtEffectKind.HouseReconciliation, -6, HouseEcho.Reconciliation)]
     [InlineData(79UL, CourtEffectKind.HouseReconciliation, -26, HouseEcho.TruceReconciliationRefused)]
     [InlineData(173UL, CourtEffectKind.HouseTruce, 12, HouseEcho.TruceRenewed)]
@@ -382,6 +415,13 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         heir.ChangeRelation(heroId, baseScore - baseModifier - tie.Regard - heir.RelationWith(heroId));
         if (choice is { } effect)
         {
+            HouseNegotiationMood mood = expected switch
+            {
+                HouseEcho.Reconciliation => HouseNegotiationMood.Hesitant,
+                HouseEcho.TruceRenewed => HouseNegotiationMood.Receptive,
+                _ => HouseNegotiationMood.Opposed,
+            };
+            Assert.Equal(mood, world.HouseProposalMood(meeting, effect));
             Answer(world, meeting, CircuitPlayer(hero), effect);
             var result = Assert.Single(world.Events, item => item.HouseEcho?.CourtEvent == meeting.Id).HouseEcho!.Value;
             Assert.Equal(expected, result.Kind);
