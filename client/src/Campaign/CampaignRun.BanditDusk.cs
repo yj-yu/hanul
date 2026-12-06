@@ -14,6 +14,8 @@ public sealed partial class CampaignRun
         {
             return;
         }
+        StopPracticeWait();
+        StopSeasonalRoadWait();
         _banditDusk = (hero.Id, way, window.OpensAt);
         Time.Resume();
     }

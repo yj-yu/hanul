@@ -292,11 +292,25 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private bool ReadAgeInscription(Character hero, int region, ContentId outcome, IReadOnlyList<ContentId> choices)
+    /// <summary>The inscription's archived decision behind a recorded scene.</summary>
+    public (AgeRecord Age, AgeDecision Decision)? SagaInscriptionSource(int entryIndex)
     {
-        if (_ageSites.Count == 0 || ExplorerOf(hero.Id) is not { } explorer)
+        SagaEntry entry = _sagaLog[entryIndex];
+        SagaCondition when = _beatDefs[entry.Beat].When;
+        return when.ReadInscription is { } outcome
+            ? ReadAgeInscriptionSource(entry.Hero, entry.Region, outcome, when.InscriptionChoiceGroup)
+            : null;
+    }
+
+    private bool ReadAgeInscription(Character hero, int region, ContentId outcome, IReadOnlyList<ContentId> choices) =>
+        ReadAgeInscriptionSource(hero.Id, region, outcome, choices).HasValue;
+
+    private (AgeRecord Age, AgeDecision Decision)? ReadAgeInscriptionSource(
+        int hero, int region, ContentId outcome, IReadOnlyList<ContentId> choices)
+    {
+        if (_ageSites.Count == 0 || ExplorerOf(hero) is not { } explorer)
         {
-            return false;
+            return null;
         }
 
         foreach (AgeSite mark in _ageSites)
@@ -305,33 +319,37 @@ public sealed partial class CampaignWorld
             if (mark.Kind == AgeSiteKind.Inscription && site.Region == region && KindOf(site).Id == AgeInscriptionKind
                 && explorer.Sites[mark.Site] == SiteKnowledge.Visited)
             {
-                return HasRegionalLegacyOutcome(_regionData[region].Id, outcome, choices);
+                return RegionalLegacySource(_regionData[region].Id, outcome, choices);
             }
         }
 
-        return false;
+        return null;
     }
 
-    private bool HasRegionalLegacyOutcome(ContentId region, ContentId outcome, IReadOnlyList<ContentId>? choices = null)
+    private bool HasRegionalLegacyOutcome(ContentId region, ContentId outcome) =>
+        RegionalLegacySource(region, outcome).HasValue;
+
+    private (AgeRecord Age, AgeDecision Decision)? RegionalLegacySource(
+        ContentId region, ContentId outcome, IReadOnlyList<ContentId>? choices = null)
     {
         if (_legacy is null)
         {
-            return false;
+            return null;
         }
 
         int beat = BeatIndex(outcome);
         if (beat < 0 || SagaBeats[beat].AnnalsEcho is not { } echo)
         {
-            return false;
+            return null;
         }
 
         int oldest = Math.Max(0, _legacy.Ages.Count - AgesThatMarkTheLand);
         for (int i = _legacy.Ages.Count - 1; i >= oldest; i--)
         {
-            IReadOnlyList<AgeDecision> decisions = _legacy.Ages[i].Decisions;
-            for (int entry = decisions.Count - 1; entry >= 0; entry--)
+            AgeRecord age = _legacy.Ages[i];
+            for (int entry = age.Decisions.Count - 1; entry >= 0; entry--)
             {
-                AgeDecision decision = decisions[entry];
+                AgeDecision decision = age.Decisions[entry];
                 if (decision.Region != region || decision.Echo is null
                     || (choices is { Count: > 0 } ? !choices.Contains(decision.Beat) : decision.Beat != echo.Beat))
                 {
@@ -339,12 +357,13 @@ public sealed partial class CampaignWorld
                 }
 
                 // Old annals can match by the witnessed words they stored before outcome IDs.
-                return decision.Beat == echo.Beat
+                bool matches = decision.Beat == echo.Beat
                     && (decision.EchoBeat is { } recorded ? recorded == outcome : decision.Echo == echo.Text);
+                return matches ? (age, decision) : null;
             }
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>The past age and relic this item came out of, or null for a piece of this world's own making.</summary>

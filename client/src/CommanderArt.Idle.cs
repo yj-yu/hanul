@@ -17,12 +17,7 @@ public sealed partial class CommanderArt
             return (sheet, source);
         }
 
-        // Separate the quiet cloth movement from the brief eyelid pose, with staggered timing for each person.
-        float phase = seconds + (personId % 31) * 0.29f;
-        float blink = phase % 10.6f;
-        bool closed = !UiFx.Still && blink is (>= 3.12f and < 3.23f) or (>= 8.35f and < 8.46f);
-        bool breath = !UiFx.Still && phase % 3.3f is >= 1.25f and < 2.1f;
-        int at = (breath ? 2 : 0) + (closed ? 1 : 0);
+        int at = TravellerIdleTiming.Frame(seconds, personId, UiFx.Still);
         return (poses, new Rect2(at * _frameSize, source.Position.Y, _frameSize, _frameSize));
     }
 

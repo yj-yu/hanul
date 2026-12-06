@@ -24,6 +24,8 @@ public partial class TownPanel : Panel
     private const int MarketShiftRow = int.MaxValue;
     private const int GeneralTechniqueRow = int.MaxValue - 2;
     private SkillDef? _trainingFilter;
+    private GeneralTraining? _trainingComparison;
+    private CampaignRun.PracticeAppointment? _presentedReadyPractice;
 
     private static string[] PageNames => new[] { Loc.T("할 일"), Loc.T("사람"), Loc.T("노름"), Loc.T("사업"), Loc.T("직업"), Loc.T("솜씨"), Loc.T("소식") };
 
@@ -63,6 +65,8 @@ public partial class TownPanel : Panel
     private int _lastTick = -1;
     private Label? _title;
     private Label? _detail;
+    private ScrollContainer? _detailScroll;
+    private (int Hero, Page Page, int Row)? _detailScrollContext;
     private GeneralSkillIcon? _techniqueIcon;
     private Label? _result;
     private string? _techniqueNotice;
@@ -83,6 +87,7 @@ public partial class TownPanel : Panel
     private LineEdit? _filter;
     private readonly List<Color> _tint = new();
     private double _noticeLeft;
+    private Action? _returnToHero;
 
     public override void _Ready()
     {
@@ -128,10 +133,22 @@ public partial class TownPanel : Panel
         }
 
         float below = HeaderHeight + VisibleRows * RowHeight + 6;
-        _detail = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, below), new Vector2(PanelWidth - 24, 62));
+        _detailScroll = new ScrollContainer
+        {
+            Name = "TownDetailScroll",
+            Position = new Vector2(12, below),
+            Size = new Vector2(PanelWidth - 24, 62),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            MouseFilter = MouseFilterEnum.Ignore,
+            MouseForcePassScrollEvents = false,
+        };
+        Widgets.StyleVerticalScroll(_detailScroll);
+        _detail = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero);
         _detail.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _detail.ClipText = true;
-        AddChild(_detail);
+        _detail.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _detailScroll.AddChild(_detail);
+        AddChild(_detailScroll);
         _techniqueIcon = new GeneralSkillIcon { Position = new Vector2(12, below + 2), Size = new Vector2(15, 15), Visible = false };
         AddChild(_techniqueIcon);
         _result = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, PanelHeight - 54), new Vector2(PanelWidth - 24, 24), UiPalette.Gold);
@@ -166,7 +183,7 @@ public partial class TownPanel : Panel
         PanelChrome.MakeDraggable(this, "town");
         AddChild(PanelChrome.CloseButton(PanelWidth, "T / Esc", () =>
         {
-            Close();
+            CloseFromPlayer();
             GameAudio.Play("bookClose", -8f, 100);
         }));
         _acceptMarketWork = HotkeyButtons.Make(Loc.T("공동 근무 시작"), keyCaption: "Enter");
@@ -205,6 +222,13 @@ public partial class TownPanel : Panel
 
     public void Open(CampaignRun run, int page = -1)
     {
+        _returnToHero = null;
+        if (_run != run)
+        {
+            _run?.StopPracticeWait();
+            _detailScrollContext = null;
+            _presentedReadyPractice = null;
+        }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         bool wasOpen = Visible && _tween is null;
         Visible = true;
@@ -231,33 +255,57 @@ public partial class TownPanel : Panel
     /// <summary>Keeps a technique milestone beside the activity result until the player closes the town panel.</summary>
     public void ShowTechniqueProgress(string message) => _techniqueNotice = message;
 
-    public void Close()
+    public void Close() => Close(animate: true);
+
+    private void CloseFromPlayer()
     {
+        Action? returnToHero = _returnToHero;
+        Close(animate: returnToHero is null);
+        returnToHero?.Invoke();
+    }
+
+    private void Close(bool animate)
+    {
+        _returnToHero = null;
+        _run?.StopPracticeWait();
         _techniqueNotice = null;
+        _trainingJourneyCard?.Close();
+        _journeySearch = null;
         _marketLedger?.Hide();
         VenueFilter = null;
         _trainingFilter = null;
+        _detailScrollContext = null;
         if (!Visible)
         {
             return;
         }
 
         _tween?.Kill();
+        if (!animate)
+        {
+            HideTown();
+            return;
+        }
+
         PivotOffset = Size / 2;
         _tween = CreateTween().SetParallel();
         _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
         _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
-        _tween.Chain().TweenCallback(Callable.From(() =>
-        {
-            Visible = false;
-            Modulate = Colors.White;
-            Scale = Vector2.One;
-            _tween = null;
-        }));
+        _tween.Chain().TweenCallback(Callable.From(HideTown));
+    }
+
+    private void HideTown()
+    {
+        Visible = false;
+        Modulate = Colors.White;
+        Scale = Vector2.One;
+        _tween = null;
     }
 
     private void Turn(Page page)
     {
+        _trainingJourneyCard?.Close();
+        _run?.StopPracticeWait();
         _page = page;
         _trainingFilter = null;
         _selected = 0;
@@ -281,7 +329,7 @@ public partial class TownPanel : Panel
             return false;
         }
 
-        if (PanelChrome.FocusFilter(key, _filter))
+        if (_trainingJourneyCard?.HandleKey(key) == true || PanelChrome.FocusFilter(key, _filter))
         {
             return true;
         }
@@ -300,6 +348,9 @@ public partial class TownPanel : Panel
         CampaignWorld world = _run.World;
         switch (key.Keycode)
         {
+            case Key.Pageup or Key.Pagedown when _detailScrollContext is not null && _detailScroll is { } detail:
+                detail.ScrollVertical += (key.Keycode == Key.Pageup ? -1 : 1) * (int)detail.Size.Y;
+                return true;
             case Key.Escape or Key.Backspace when _trainingFilter is not null:
                 Turn(Page.Skills);
                 Refresh();
@@ -316,7 +367,7 @@ public partial class TownPanel : Panel
                 Refresh();
                 return true;
             case Key.T or Key.Escape:
-                Close();
+                CloseFromPlayer();
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
             case Key.Tab:
@@ -372,8 +423,33 @@ public partial class TownPanel : Panel
         }
     }
 
+    private bool TogglePracticeWait()
+    {
+        if (!Visible || _page != Page.Deeds || _trainingFilter is null || _run is not { } run)
+        {
+            return false;
+        }
+
+        if (run.WaitingForPractice is not null)
+        {
+            run.StopPracticeWait();
+        }
+        else if (!Picked(out int lesson) || !run.WaitForPractice(lesson))
+        {
+            return false;
+        }
+
+        Refresh();
+        return true;
+    }
+
     private bool DeedsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
+        if (key is { Keycode: Key.W, CtrlPressed: false, ShiftPressed: false, AltPressed: false } && TogglePracticeWait())
+        {
+            return true;
+        }
+
         if (Enter(key) && Picked(out int a))
         {
             ActivityDef def = world.ActivityList[a];
@@ -719,12 +795,12 @@ public partial class TownPanel : Panel
         _tint.Clear();
         _innForWelcome = null;
         _marketShiftOffer = null;
+        _trainingComparison = null;
         if (_run.Hero is not { IsAlive: true } hero)
         {
             _welcomeInn!.Visible = false;
             _title!.Text = Loc.T("저잣거리");
-            PresentTechniqueIcon(null);
-            _detail!.Text = Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다.");
+            PresentTownDetail(Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다."), null, null);
             Lay();
             return;
         }
@@ -779,6 +855,21 @@ public partial class TownPanel : Panel
 
         _title!.Text = _page == Page.Dealings && world.CharacterById(_target) is { } other ? Loc.F("{0}, 사이 {1}, {2}", other.Shown(), other.RelationWith(hero.Id), head) : head;
         int retained = previousActivity >= 0 ? _rows.IndexOf(previousActivity) : -1;
+        if (_page == Page.Deeds && _run.ReadyPractice is { } ready && _trainingFilter?.Id == ready.Skill
+            && _presentedReadyPractice != ready)
+        {
+            int lessonRow = _rows.IndexOf(ready.Lesson);
+            if (lessonRow >= 0)
+            {
+                retained = lessonRow;
+                _presentedReadyPractice = ready;
+                Notice(Loc.F("{0} 수련을 시작할 수 있습니다.", world.ActivityList[ready.Lesson].Names.Local()));
+            }
+            else if (_filter is { Text.Length: > 0 } search)
+            {
+                search.SetDeferred(LineEdit.PropertyName.Text, string.Empty);
+            }
+        }
         _selected = retained >= 0 ? retained : Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
         if (_selected < _scroll)
         {
@@ -790,9 +881,15 @@ public partial class TownPanel : Panel
         }
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
-        bool techniqueSelected = _page == Page.Skills && Picked(out int selectedRow) && selectedRow == GeneralTechniqueRow;
-        PresentTechniqueIcon(techniqueSelected ? world.GeneralTrainingOf(hero)?.Signature.Kind : null);
-        _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, hero, _rows[_selected]);
+        bool hasRow = Picked(out int selectedRow);
+        bool techniqueSelected = _page == Page.Skills && hasRow && selectedRow == GeneralTechniqueRow;
+        var training = techniqueSelected ? world.GeneralTrainingOf(hero) : null;
+        bool travelTraining = training is { NextPracticeLevel: > 0 }
+            && TrainingJourneys(_run, hero, training).Count > 0;
+        bool scrollDetail = techniqueSelected || _page == Page.Deeds && _trainingFilter is not null && hasRow;
+        PresentTownDetail(hasRow ? Detail(world, hero, selectedRow) : EmptyText(),
+            training?.Signature.Kind,
+            scrollDetail ? (hero.Id, _page, selectedRow) : null);
         _welcomeInn!.Visible = _innForWelcome is not null;
         string townResult = VenueFilter == "school" && world.SchoolLessonAt(where) is { } schoolLesson
             ? Loc.F("학당에서 {0} 지도, {1}: {2} +1", _run.PersonName(schoolLesson.Teacher),
@@ -800,10 +897,14 @@ public partial class TownPanel : Panel
             : LatestNote(world, hero);
         _result!.Text = _techniqueNotice is { } technique && townResult.Length > 0
             ? $"{technique}\n{townResult}" : _techniqueNotice ?? townResult;
-        bool canDoActivity = _page == Page.Deeds && Picked(out int activityRow)
-            && world.ActivityObstacle(hero, world.ActivityList[activityRow]) is null;
+        ActivityDef? selectedActivity = _page == Page.Deeds && Picked(out int activityRow) ? world.ActivityList[activityRow] : null;
+        bool canDoActivity = selectedActivity is not null && world.ActivityObstacle(hero, selectedActivity) is null;
         _footer!.Text = _page switch
         {
+            Page.Deeds when _trainingFilter is not null && _run.WaitingForPractice is not null
+                => Loc.T("↑↓ 고르기  /  W 대기 취소  /  Esc 솜씨로 돌아가기"),
+            Page.Deeds when _trainingFilter is not null && selectedActivity is not null && _run.CanWaitForPractice(selectedActivity)
+                => Loc.T("↑↓ 고르기  /  W 일이 끝날 때까지 대기  /  Esc 솜씨로 돌아가기"),
             Page.Deeds when _trainingFilter is not null && canDoActivity
                 => Loc.T("↑↓ 고르기  /  Enter 수련하기  /  Esc 솜씨로 돌아가기"),
             Page.Deeds when _trainingFilter is not null => Loc.T("↑↓ 고르기  /  Esc 솜씨로 돌아가기"),
@@ -826,10 +927,20 @@ public partial class TownPanel : Panel
                 && _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             _ => Loc.T("솜씨는 일을 할수록 오른다  /  단이 오르면 같은 일의 가망이 커지고 새 일이 열린다  /  Tab 다음 쪽  /  T/Esc 닫기"),
         };
-        if (_footer.Text != _actionsFor)
+        string actions = _returnToHero is not null && _trainingFilter is null && _page != Page.Dealings
+            ? $"{_footer.Text}  /  {Loc.T("Esc 일과로 돌아가기")}" : _footer.Text;
+        if (travelTraining)
+            actions += $"  /  {Loc.T("G 다른 고을 수련 찾기")}";
+        if (actions != _actionsFor)
         {
-            _actionsFor = _footer.Text;
-            PanelChrome.FillActions(_actions!, _footer.Text, "Tab", "T", "T/Esc");
+            _actionsFor = actions;
+            PanelChrome.FillActions(_actions!, actions, (key, shift) =>
+            {
+                if (key == Key.W && !shift)
+                    TogglePracticeWait();
+                else
+                    HotkeyButtons.Send(key, shift);
+            }, "Tab", "T", "T/Esc");
         }
 
         _acceptMarketWork!.Visible = _page == Page.Dealings && _marketShiftOffer.HasValue && Picked(out int offerRow) && offerRow == MarketShiftRow;
@@ -878,18 +989,32 @@ public partial class TownPanel : Panel
     private void CollectDeeds(CampaignWorld world, Character hero)
     {
         IReadOnlyList<ActivityDef> all = world.ActivityList;
+        SkillDef? practice = _trainingFilter;
+        GeneralTraining? training = practice is not null && world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } technique
+            && technique.PracticeSkill.Id == practice.Id ? technique : null;
+        _trainingComparison = training;
         var choices = world.ActivitiesFor(hero)
-            .Where(def => _trainingFilter is { } practice ? def.PracticeGain(practice.Id).Max > 0 : VenueFilter is null || def.Venue == VenueFilter)
-            .Select(def => (Def: def, Obstacle: world.ActivityObstacle(hero, def)))
-            .OrderBy(choice => _trainingFilter is not null && choice.Obstacle is not null)
+            .Where(def => practice is not null ? def.PracticeGain(practice.Id).Max > 0 : VenueFilter is null || def.Venue == VenueFilter)
+            .Select(def => (Def: def, Obstacle: world.ActivityObstacle(hero, def), Practice: training?.PreviewPractice(def)));
+        var ranked = choices.OrderBy(choice => practice is not null && choice.Obstacle is not null)
+            .ThenByDescending(choice => choice.Practice?.Milestone)
+            .ThenByDescending(choice => choice.Practice is { Milestone: TechniqueMilestone.FurtherPractice } progress ? progress.MinimumGain : 0)
+            .ThenBy(choice => choice.Practice.HasValue ? choice.Def.Hours : 0)
+            .ThenBy(choice => choice.Practice.HasValue ? choice.Def.Cost : 0)
             .ThenBy(choice => VenueOrder(choice.Def.Venue))
             .ThenBy(choice => choice.Def.Id.Value, StringComparer.Ordinal);
-        foreach (var (def, why) in choices)
+        foreach (var (def, why, preview) in ranked)
         {
             int index = IndexOf(all, def);
             string chance = def.Check is { } check ? $"{world.CheckChance(hero, check)}%" : "-";
-            string gains = _trainingFilter is { } skill ? LifeText.TrainingGains(world, def, skill) : LifeText.Effects(world, def.Success);
-            Row(index, def.Crime && why is null ? UiPalette.Plum : StateTint(why), LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours), def.Cost > 0 ? def.Cost.ToString() : "-", chance, gains, ActivityStatus(world, hero, def, why));
+            string gains = practice is not null ? LifeText.TrainingGains(world, def, practice) : LifeText.Effects(world, def.Success);
+            string result = why is null && training is not null && preview is { } resultPreview
+                ? GeneralSkillText.PracticeResult(training, resultPreview) : ActivityStatus(world, hero, def, why);
+            Color tint = why is not null ? StateTint(why)
+                : def.Crime ? UiPalette.Plum
+                : preview is { Milestone: TechniqueMilestone.Guaranteed } ? UiPalette.Jade : UiPalette.Cream;
+            Row(index, tint, LifeText.Venue(def.Venue), def.Names.Local(), Loc.F("{0}시간", def.Hours),
+                def.Cost > 0 ? def.Cost.ToString() : "-", chance, gains, result);
         }
     }
 
@@ -1046,19 +1171,17 @@ public partial class TownPanel : Panel
 
     private bool SkillsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
-        if ((Enter(key) || key.Keycode == Key.R) && Picked(out int row) && row == GeneralTechniqueRow
+        if ((Enter(key) || key.Keycode is Key.R or Key.G) && Picked(out int row) && row == GeneralTechniqueRow
             && world.GeneralTrainingOf(hero) is { } training)
         {
-            if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && TrainingToFind(world, hero, training) is { } practice)
+            SkillDef? local = TrainingToFind(world, hero, training);
+            if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && local is { } practice)
             {
-                Turn(Page.Deeds);
-                _trainingFilter = practice;
-                if (_filter is { } search)
-                {
-                    search.Text = string.Empty;
-                    search.ReleaseFocus();
-                }
-                Refresh();
+                ShowTechniquePractice(practice);
+            }
+            else if (key.Keycode == Key.G)
+            {
+                OpenTrainingJourneyCard(_run!, hero, training);
             }
             else if (Enter(key) && training is { Learned: true, Replaces: not null })
             {
@@ -1071,6 +1194,62 @@ public partial class TownPanel : Panel
         return TeaHouseLessonKey(key, world, hero);
     }
 
+    internal void OpenGeneralTechnique(CampaignRun run, Action returnToHero)
+    {
+        if (_filter is { } search)
+        {
+            search.Text = string.Empty;
+            search.ReleaseFocus();
+        }
+        Open(run, (int)Page.Skills);
+        _returnToHero = returnToHero;
+        int row = _rows.IndexOf(GeneralTechniqueRow);
+        if (row >= 0)
+            _selected = row;
+        Refresh();
+    }
+
+    internal bool OpenReadyPractice(CampaignRun run, CampaignRun.PracticeAppointment ready)
+    {
+        if (run.ReadyPractice != ready || run.Hero is not { } hero || run.PracticeSkillOf(hero, ready.Lesson) is not { } practice)
+        {
+            return false;
+        }
+
+        Open(run);
+        _presentedReadyPractice = null;
+        ShowTechniquePractice(practice);
+        return true;
+    }
+
+    internal bool OpenTrainingVisit(CampaignRun run, int lesson)
+    {
+        if (lesson < 0 || run.TrainingVisitHere() != lesson || run.Hero is not { } hero || run.PracticeSkillOf(hero, lesson) is not { } practice)
+            return false;
+
+        Open(run);
+        _presentedReadyPractice = run.ReadyPractice;
+        ShowTechniquePractice(practice);
+        int row = _rows.IndexOf(lesson);
+        if (row < 0)
+            return false;
+        _selected = row;
+        Refresh();
+        return true;
+    }
+
+    private void ShowTechniquePractice(SkillDef practice)
+    {
+        Turn(Page.Deeds);
+        _trainingFilter = practice;
+        if (_filter is { } search)
+        {
+            search.Text = string.Empty;
+            search.ReleaseFocus();
+        }
+        Refresh();
+    }
+
     private static string TechniqueActions(GeneralTraining training, bool canPractise)
     {
         string use = training.Equipped ? Loc.T("Enter 기존 기술 쓰기") : Loc.T("Enter 수련 기술 쓰기");
@@ -1081,7 +1260,7 @@ public partial class TownPanel : Panel
     private static SkillDef? TrainingToFind(CampaignWorld world, Character hero, GeneralTraining? training = null) =>
         (training ?? world.GeneralTrainingOf(hero)) is { NextPracticeLevel: > 0 } candidate
         && world.ActivityList.Any(a => a.PracticeGain(candidate.PracticeSkill.Id).Max > 0
-            && world.ActivityOffered(hero, a) && world.ActivityObstacle(hero, a) is null)
+            && world.ActivityOffered(hero, a))
             ? candidate.PracticeSkill : null;
 
     private void CollectSkills(CampaignWorld world, Character hero)
@@ -1160,7 +1339,16 @@ public partial class TownPanel : Panel
                 string text = def.Text is { } t ? LifeText.Fill(_run!, t.Local(), -1, world.LocationOf(hero)) : string.Empty;
                 string needs = LifeText.Requirement(world, def.Requires);
                 string check = def.Check is { } c ? Loc.F("\n판정: {0}{1} (어려움 {2}), 실패하면 {3}", LifeText.AbilityName(c.Ability), (c.Skill is not null ? "+" + LifeText.SkillName(world, c.Skill) : string.Empty), c.Difficulty, (def.Failure.Count > 0 ? LifeText.Effects(world, def.Failure) : Loc.T("헛걸음"))) : string.Empty;
-                return $"{text}{check}{(needs.Length > 0 ? Loc.T("\n조건: ") + needs : string.Empty)}{(def.Crime ? Loc.T("\n죄가 되는 일이다: 남의 땅에서 하면 악명이 붙는다") : string.Empty)}";
+                string details = $"{text}{check}{(needs.Length > 0 ? Loc.T("\n조건: ") + needs : string.Empty)}{(def.Crime ? Loc.T("\n죄가 되는 일이다: 남의 땅에서 하면 악명이 붙는다") : string.Empty)}";
+                if (_trainingComparison is { } training)
+                {
+                    string forecast = GeneralSkillText.PracticeForecast(training, def);
+                    string? obstacle = world.ActivityObstacle(hero, def);
+                    string status = obstacle is null ? string.Empty : ActivityStatus(world, hero, def, obstacle) + "\n";
+                    return $"{status}{forecast}\n{details}";
+                }
+
+                return details;
             }
 
             case Page.People when world.CharacterById(row) is { } p:
@@ -1234,13 +1422,23 @@ public partial class TownPanel : Panel
         }
     }
 
-    private void PresentTechniqueIcon(GeneralSkillKind? kind)
+    private void PresentTownDetail(string text, GeneralSkillKind? kind, (int Hero, Page Page, int Row)? context)
     {
         _techniqueIcon!.Visible = kind.HasValue;
         _techniqueIcon.SetKind(kind);
         int inset = kind.HasValue ? 20 : 0;
-        _detail!.Position = new Vector2(12 + inset, _detail.Position.Y);
-        _detail.Size = new Vector2(PanelWidth - 24 - inset, _detail.Size.Y);
+        var scroll = _detailScroll!;
+        scroll.Position = new Vector2(12 + inset, scroll.Position.Y);
+        scroll.Size = new Vector2(PanelWidth - 24 - inset, scroll.Size.Y);
+        scroll.VerticalScrollMode = context.HasValue ? ScrollContainer.ScrollMode.Auto : ScrollContainer.ScrollMode.Disabled;
+        scroll.MouseFilter = context.HasValue ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
+        if (_detail!.Text != text)
+            _detail.Text = text;
+        if (_detailScrollContext != context)
+        {
+            _detailScrollContext = context;
+            scroll.ScrollVertical = 0;
+        }
     }
 
     private static string GeneralTechniqueDetail(CampaignWorld world, Character hero, GeneralTraining training)
@@ -1255,7 +1453,10 @@ public partial class TownPanel : Panel
                 : string.Empty;
             string progress = GeneralSkillText.PracticeProgress(training);
             string availability = TrainingToFind(world, hero) is null ? Loc.T("이 고을에는 지금 맞는 수련이 없다.") + " " : string.Empty;
-            return $"{aptitude} {requirement} {progress}\n{availability}{training.Technique.TrainingHint.Local()}\n{LoadoutLine(training.Signature)}";
+            string incumbent = training.Replaces is { } existing
+                ? "\n" + Loc.F("현재 전투 {0}번 칸", training.Slot + 1) + "  /  " + LoadoutLine(existing)
+                : string.Empty;
+            return $"{aptitude} {requirement} {progress}\n{LoadoutLine(training.Signature)}{incumbent}\n{availability}{training.Technique.TrainingHint.Local()}";
         }
 
         string mastery = GeneralSkillText.MasteryProgress(training);
@@ -1266,7 +1467,9 @@ public partial class TownPanel : Panel
         GeneralSkill chosen = training.Equipped ? training.Signature : training.Replaces ?? training.Signature;
         string active = Loc.F("전투 {0}번 칸에서 ‘{1}’ 사용 중", training.Slot + 1, chosen.Names.Local());
         string comparison = training.Replaces is { } culture ? $"\n{LoadoutLine(culture)}" : string.Empty;
-        return $"{active}\n{mastery}\n{LoadoutLine(training.Signature)}{comparison}";
+        string next = GeneralSkillText.NextMasteryEffects(training);
+        string forecast = next.Length == 0 ? string.Empty : $"\n{next}";
+        return $"{active}\n{mastery}{forecast}\n{LoadoutLine(training.Signature)}{comparison}";
 
         static string LoadoutLine(GeneralSkill skill) =>
             $"{skill.Names.Local()}  /  {GeneralSkillText.Effect(skill)}  /  {GeneralSkillText.Terms(skill)}";
@@ -1324,7 +1527,12 @@ public partial class TownPanel : Panel
             header.Visible = used;
             header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
             header.Size = new Vector2(width, RowHeight);
-            header.Text = used ? columns[c].Title : string.Empty;
+            header.Text = !used ? string.Empty : (_trainingComparison is not null, c) switch
+            {
+                (true, 4) => Loc.T("성공률"),
+                (true, 6) => Loc.T("수련 결과"),
+                _ => columns[c].Title,
+            };
             for (int r = 0; r < VisibleRows; r++)
             {
                 Label cell = _cells[c * stride + 1 + r];

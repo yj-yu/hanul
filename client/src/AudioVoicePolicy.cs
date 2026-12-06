@@ -21,7 +21,10 @@ internal static class AudioVoicePolicy
     // Refused actions and invalid menu choices should be audible without drowning out other sounds.
     internal const string RefusalGroup = "interface:error";
 
-    /// <summary>Named and random interface/walking clips share their respective quiet policies.</summary>
+    // Named page turns and random campaign notices use the same three book clips.
+    internal const string PageTurnGroup = "one:bookFlip";
+
+    /// <summary>Named and random interface, walking and page-turn clips share their respective quiet policies.</summary>
     internal static (float VolumeDb, int GapMs, bool MayInterrupt, string? Group) ForClip(
         string name, float volumeDb, int gapMs, bool mayInterrupt, string? group)
     {
@@ -33,6 +36,11 @@ internal static class AudioVoicePolicy
         if (name.StartsWith("error_", StringComparison.Ordinal))
         {
             return (Math.Min(-18f, volumeDb), Math.Max(300, gapMs), false, RefusalGroup);
+        }
+
+        if (name is "bookFlip1" or "bookFlip2" or "bookFlip3")
+        {
+            return (Math.Min(-20f, volumeDb), Math.Max(240, gapMs), false, PageTurnGroup);
         }
 
         return name is "footstep00" or "footstep01" or "footstep02" or "footstep03"

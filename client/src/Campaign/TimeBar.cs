@@ -106,7 +106,7 @@ public sealed partial class TimeBar : Control
     }
 
     /// <summary>Shows a changed clock or date, or advances an active notification pulse.</summary>
-    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, bool sleeping,
+    public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, string localWait, bool sleeping,
         bool fightingElsewhere, bool storyShowing, float delta)
     {
         ArgumentNullException.ThrowIfNull(clock);
@@ -136,6 +136,7 @@ public sealed partial class TimeBar : Control
             status = sleeping && level > clock.Level ? Loc.T("잠든 사이 밤이 간다")
                 : fightingElsewhere ? Loc.T("먼 곳의 전투를 치르는 중")
                 : clock.Lag > 0.34 ? Loc.T("기기가 시간을 따라가는 중")
+                : localWait.Length > 0 ? localWait
                 : TimeText.LevelName(level);
             tone = UiPalette.CreamLo;
         }

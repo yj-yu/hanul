@@ -6,7 +6,8 @@ namespace Hanul.Sim.Battle;
 public sealed partial class BattleWorld
 {
     /// <summary>The time estimate for an unengaged garrison squad to reach an interior post over the intervening ground.</summary>
-    public Fix64 SiegeReinforcementTravelSeconds(Squad squad, FixVec2 post, bool followCurrentPath = false)
+    public Fix64 SiegeReinforcementTravelSeconds(Squad squad, FixVec2 post, bool followCurrentPath = false,
+        IReadOnlyList<FixVec2>? plannedRoute = null)
     {
         ArgumentNullException.ThrowIfNull(squad);
         UnitType unit = UnitTypeOf(squad);
@@ -19,11 +20,13 @@ public sealed partial class BattleWorld
 
         FixVec2 from = squad.Anchor;
         Fix64 travel = Fix64.Zero;
-        if (followCurrentPath && squad.Order == SquadOrderKind.MoveTo && squad.PathGoal == post)
+        bool following = followCurrentPath && squad.Order == SquadOrderKind.MoveTo && squad.PathGoal == post && squad.Path.Count > 0;
+        IReadOnlyList<FixVec2>? route = following ? squad.Path : plannedRoute;
+        if (route is not null)
         {
-            for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+            for (int i = following ? squad.PathIndex : 0; i < route.Count; i++)
             {
-                FixVec2 waypoint = squad.Path[i];
+                FixVec2 waypoint = route[i];
                 travel += MarchLegSeconds(from, waypoint, unit, mounted, speed);
                 from = waypoint;
             }
@@ -75,11 +78,18 @@ public sealed partial class BattleWorld
     {
         FixVec2 march = to - from;
         Fix64 segment = march.Length / 3;
+        if (segment == Fix64.Zero)
+            return Fix64.Zero;
+
         Fix64 travel = Fix64.Zero;
         for (int i = 0; i < 3; i++)
         {
             Ground ground = GroundAt(from + march * Fix64.FromFraction(2 * i + 1, 6));
-            travel += segment / (speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted));
+            Fix64 pace = speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted);
+            if (pace <= Fix64.Zero)
+                return Fix64.MaxValue;
+
+            travel += segment / pace;
         }
 
         return travel;

@@ -806,9 +806,9 @@ public partial class FieldView
             {
                 return;
             }
-            view.AddContact(feet, field: true);
-            view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, left,
-                markOcclusion: person.Id == hero.Id);
+            view.AddContact(feet, field: true, scale: PersonScale);
+            view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left,
+                markOcclusion: person.Id == hero.Id, pixelSize: PersonScale);
             _stagedFieldActors.Add(person.Id);
         }
 

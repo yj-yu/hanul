@@ -9,8 +9,8 @@ internal sealed partial class TownSpatialView : Node2D
 {
     private const float Tilt = 45f;
     private const float Azimuth = 28f;
-    internal static bool ExplorationEnabled => DisplayServer.GetName() != "headless"
-        && !OS.GetCmdlineUserArgs().Contains("--flat-exploration");
+    internal static bool HasDisplay => DisplayServer.GetName() != "headless";
+    internal static bool ExplorationEnabled => HasDisplay && !OS.GetCmdlineUserArgs().Contains("--flat-exploration");
 
     private const string WallShader = """
         shader_type spatial;
@@ -320,6 +320,7 @@ internal sealed partial class TownSpatialView : Node2D
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
+        _townCrests = null;
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -585,7 +586,8 @@ internal sealed partial class TownSpatialView : Node2D
     }
 
     internal void AddBoatPassenger(Texture2D sheet, Rect2 source, Vector3 deck, Color tint, bool flip) =>
-        AddBillboard(sheet, source, deck, new Vector2(0f, 3f - source.Size.Y * 0.5f), tint, flip, markOcclusion: false);
+        AddBillboard(sheet, source, deck, new Vector2(0f, 3f - source.Size.Y * 0.5f), tint, flip,
+            markOcclusion: false, pixelSize: UnitSprites.PersonDisplayScale);
 
     private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip,
         bool markOcclusion, float pixelSize = 1f)

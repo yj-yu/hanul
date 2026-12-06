@@ -124,7 +124,7 @@ public static class AgeText
         return line;
     }
 
-    private static string DecisionLine(AgeDecision decision)
+    internal static string DecisionLine(AgeDecision decision)
     {
         string line = Loc.F("‘{0}’에 남은 결정은 ‘{1}’였다.", decision.Scene.Local(), decision.Choice.Local());
         return decision.Echo is { } echo ? line + "\n" + echo.Local() : line;

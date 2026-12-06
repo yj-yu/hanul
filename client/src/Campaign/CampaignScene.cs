@@ -976,12 +976,15 @@ public partial class CampaignScene : Node2D
         PresentPlayerBattleReview(_run);
         AnnounceLore(fresh);
         NoteAchievements(fresh);
+        if (_run.TakeMarketDeliveryNotice() is { } receipt && _city?.ShowsDeliveryAt(receipt.Region) != true)
+            _menu?.Toast(_run.MarketDeliveryReceiptLine(receipt.Commodity, receipt.Units), bad: receipt.Units <= 0);
         if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
         {
             _monthPending = true;
         }
 
         if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null
+            && _run.ReadySeasonalRoadDestination is null
             && _encounterCard is not { Visible: true } && _supplyLineCard is not { IsOpen: true }
             && _townView is not { Active: true, InnOpen: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
         {
@@ -1325,6 +1328,12 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (key.Keycode == Key.Escape && _hudView?.ChronicleBook?.ClearFocusedSearch() == true)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (key.Keycode == Key.Escape && _hudView is not null && (CloseExplorationCameraPanel()
             || _hudView.CloseHelp() || _hudView.CloseMenu() || (_hudView.ChronicleBook?.Close() ?? false) || (_hudView.NextUp?.Close() ?? false)))
         {
@@ -1653,16 +1662,7 @@ public partial class CampaignScene : Node2D
                 OpenBooks();
                 break;
             case "hero.market" when CommandApplies("hero.market"):
-                if (_town is not null)
-                {
-                    _court?.Close();
-                    _realm?.Close();
-                    _city?.Close();
-                    _town.Open(_run);
-                    _encounterCard?.Recall(_run);
-                    GameAudio.Play("bookOpen", -8f, 100);
-                }
-
+                OpenTownRecords();
                 break;
             case "map.codex":
                 ToggleCodex();
@@ -2218,6 +2218,7 @@ public partial class CampaignScene : Node2D
         _peoplePanel.RoadMapRequested += OpenRoadMap;
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
         _peoplePanel.RoadDepartureRequested += DepartPlannedRoad;
+        _peoplePanel.SeasonalRoadWaitStarted += () => _heroScreen?.Close();
         _peoplePanel.RoadFieldsRequested += EnterFields;
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
     }
@@ -3437,7 +3438,6 @@ public partial class CampaignScene : Node2D
         ImageTexture? sheet = directional ?? _sprites?.Commanders.Of(World, hero) ?? _sprites?.ForGeneral(hero.Culture);
         if (sheet is not null && _sprites is not null)
         {
-            int size = _sprites.FrameSize;
             // Follow the drawn road at base-map scale, including its bend, rather than its endpoint chord.
             float walked = 0f;
             if (walking)
@@ -3450,9 +3450,7 @@ public partial class CampaignScene : Node2D
             }
             int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
-            bool left = heading.X < 0;
-            var destination = new Rect2(p.X + (left ? size / 2f : -size / 2f), p.Y - size + 4, left ? -size : size, size);
-            canvas.DrawTextureRectRegion(sheet, destination, source);
+            ArmyTokens.DrawFigure(canvas, sheet, source, p, _sprites.FrameSize, heading.X < 0);
         }
         else
         {
@@ -3554,18 +3552,10 @@ public partial class CampaignScene : Node2D
             }
             else if (!army.Militia && _sprites is { } sprites && sprites.ForDirectionalGeneral(army.Culture, rear) is { } sheet)
             {
-                int size = sprites.FrameSize;
                 // on the road the general walks; at sea they stand on deck
                 int frame = marching && !afloat ? UnitSprites.WalkFrame(walked, directional: true, phaseOffset: army.Id & 3) : 0;
                 float lift = afloat ? 3 : 0;
-                bool facingLeft = facing;
-                var rect = new Rect2(at.X - size / 2f, at.Y - size + 4 - lift, facingLeft ? -size : size, size);
-                if (facingLeft)
-                {
-                    rect.Position += new Vector2(size, 0);
-                }
-
-                canvas.DrawTextureRectRegion(sheet, rect, sprites.FrameRect(frame));
+                ArmyTokens.DrawFigure(canvas, sheet, sprites.FrameRect(frame), at - new Vector2(0f, lift), sprites.FrameSize, facing);
             }
             else if (army.Militia)
             {
@@ -3899,6 +3889,8 @@ public partial class CampaignScene : Node2D
         _manorView.ConsignmentCityRequested += OpenConsignmentCity;
         layer.AddChild(_manorView);
         _town = new TownPanel();
+        _town.TrainingRoadRequested += (region, activity, purpose) => _run is { } run
+            && _peoplePanel?.OpenRoadDestination(run, region, reason: purpose, trainingActivity: activity) == true;
         layer.AddChild(_town);
         if (_run.HeroMode)
         {
@@ -3907,6 +3899,7 @@ public partial class CampaignScene : Node2D
                 CanUseMapShortcut = id => _run is { AwaitingBattle: null } && CommandApplies(id),
             };
             _heroScreen.MapShortcutChosen += ChooseMapCommand;
+            _heroScreen.TechniqueChosen += () => OpenTownRecords(technique: true);
             layer.AddChild(_heroScreen);
             _heroScreen.MonthSent += () =>
             {
@@ -3922,6 +3915,38 @@ public partial class CampaignScene : Node2D
         BuildCommandBar(layer);
         BuildStory(layer);
         BuildEventWindow(layer);
+    }
+
+    private void OpenTownRecords(bool technique = false)
+    {
+        if (_town is null || _run is not { } run || !CommandApplies("hero.market"))
+            return;
+        Action? resumePlan = null;
+        if (technique)
+        {
+            if (_heroScreen is not { Visible: true } sheet || run.AwaitingBattle is not null
+                || run.Hero is not { } hero || run.World.GeneralTrainingOf(hero) is null)
+                return;
+
+            bool newMonth = sheet.NewMonth;
+            run.Time.Pause();
+            sheet.Close();
+            resumePlan = () =>
+            {
+                if (_run == run && run.Hero == hero && run.AwaitingBattle is null && !CampaignOverlayOpen)
+                    OpenHeroScreen(newMonth);
+            };
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        _city?.Close();
+        if (resumePlan is not null)
+            _town.OpenGeneralTechnique(run, resumePlan);
+        else
+            _town.Open(run);
+        _encounterCard?.Recall(run);
+        GameAudio.Play("bookOpen", -8f, 100);
     }
 
     private void UpdateHud(bool exploring)

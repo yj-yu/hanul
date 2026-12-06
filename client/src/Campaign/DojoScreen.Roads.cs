@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -11,7 +12,7 @@ internal sealed partial class DojoScreen
     private static readonly Ability[] TrainableAbilities = Enum.GetValues<Ability>();
     private bool _findingSchools;
     private Ability _roadAbility;
-    private DojoJourney? _firstJourney;
+    private DojoRoadSelection? _firstJourney;
     private Button _roadSchools = null!;
 
     internal event Func<int, DojoDef, bool>? RoadRequested;
@@ -71,7 +72,7 @@ internal sealed partial class DojoScreen
                 TextStyle.Body, UiPalette.Muted);
             return;
         }
-        _firstJourney = schools[0];
+        _firstJourney = new DojoRoadSelection(hero.Id, _roadAbility, schools[0]);
         foreach (DojoJourney school in schools)
         {
             DojoDef hall = world.DojoDefs[school.Dojo];
@@ -88,7 +89,8 @@ internal sealed partial class DojoScreen
             Button route = HotkeyButtons.Make(Loc.T("수련하러 가는 길"), "map");
             route.FocusMode = FocusModeEnum.All;
             route.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            route.Pressed += () => OpenSchoolRoad(school);
+            var selection = new DojoRoadSelection(hero.Id, _roadAbility, school);
+            route.Pressed += () => OpenSchoolRoad(selection);
             rows.AddChild(route);
         }
     }
@@ -103,16 +105,18 @@ internal sealed partial class DojoScreen
         DrawRoadSchools();
     }
 
-    private void OpenSchoolRoad(DojoJourney school)
+    private void OpenSchoolRoad(DojoRoadSelection selection)
     {
-        if (_run is not { Hero: { TravelTo: < 0 } hero } run)
+        if (!_findingSchools || _run is not { Hero: { TravelTo: < 0 } hero } run
+            || !selection.MatchesContext(hero.Id, _roadAbility))
         {
             return;
         }
+
         CampaignWorld world = run.World;
-        DojoDef hall = world.DojoDefs[school.Dojo];
-        if (world.DojosAt(school.Region).Contains(school.Dojo) && CampaignWorld.DojoGain(hero, hall) > 0
-            && RoadRequested?.Invoke(school.Region, hall) == true)
+        DojoJourney school = selection.Journey;
+        if (selection.IsOffered(world.DojosByRoad(hero, _roadAbility))
+            && RoadRequested?.Invoke(school.Region, world.DojoDefs[school.Dojo]) == true)
         {
             Close();
         }

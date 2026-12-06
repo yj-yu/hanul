@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 
@@ -30,17 +31,28 @@ public partial class ExplorePanel
             {
                 var actions = new HBoxContainer();
                 _rows.AddChild(actions);
-                bool waiting = run.WaitingForEscort == escort.Passer;
+                int offeredHero = hero.Id;
+                int? offeredWait = run.WaitingForEscort;
+                bool waiting = offeredWait == escort.Passer;
                 Button wait = HotkeyButtons.Make(waiting ? Loc.T("대기 취소") : Loc.T("정산까지 대기"), "clock");
                 wait.Pressed += () =>
                 {
-                    if (waiting)
+                    if (!BookOpen || !ReferenceEquals(_run, run))
                     {
-                        run.CloseEscortPayment();
+                        return;
                     }
-                    else
+
+                    // A settlement tick or another wait may have changed this row before the click.
+                    if (EscortWaitSelection.CanApply(offeredHero, run.HeroId, offeredWait, run.WaitingForEscort))
                     {
-                        run.WaitForEscortPayment(escort.Passer);
+                        if (waiting)
+                        {
+                            run.CloseEscortPayment();
+                        }
+                        else if (run.CanWaitAtSettlement(escort.Destination))
+                        {
+                            run.WaitForEscortPayment(escort.Passer);
+                        }
                     }
                     Rebuild();
                 };

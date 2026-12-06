@@ -1,4 +1,5 @@
 using System.Linq;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -359,6 +360,7 @@ public sealed class CampaignDailyTests
         Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = next });
         Assert.Equal(next, hero.TravelTo);
         Assert.Equal(forecast, world.ForecastRoadCamp(hero));
+        Assert.True(MapWalkDistance.ShouldWalkOnLand(true, world.IsHalted(hero), world.RoadRestUntil(hero).HasValue));
         int originalArrival = hero.ArriveTick;
         while (world.HourOfDay < CampaignWorld.BedHour)
         {
@@ -371,6 +373,7 @@ public sealed class CampaignDailyTests
         int progress = Assert.IsType<int>(world.RecordedRoadProgress(hero));
         Assert.True(wake > world.Tick);
         Assert.False(world.IsHalted(hero));
+        Assert.False(MapWalkDistance.ShouldWalkOnLand(true, world.IsHalted(hero), world.RoadRestUntil(hero).HasValue));
         Assert.Null(world.ForecastRoadCamp(hero));
 
         var save = new SimWriter();
@@ -379,6 +382,7 @@ public sealed class CampaignDailyTests
         replay.World.Load(new SimReader(save.WrittenMemory));
         Character restored = replay.World.CharacterById(hero.Id)!;
         Assert.Equal(wake, replay.World.RoadRestUntil(restored));
+        Assert.False(MapWalkDistance.ShouldWalkOnLand(true, replay.World.IsHalted(restored), replay.World.RoadRestUntil(restored).HasValue));
         while (world.Tick < wake)
         {
             simulation.Step();
@@ -393,6 +397,7 @@ public sealed class CampaignDailyTests
         Assert.Equal(hero.ArriveTick, restored.ArriveTick);
         Assert.Equal(from, hero.Region);
         Assert.Null(world.RoadRestUntil(hero));
+        Assert.True(MapWalkDistance.ShouldWalkOnLand(true, world.IsHalted(hero), world.RoadRestUntil(hero).HasValue));
         Assert.Equal(Hash(world), Hash(replay.World));
 
         for (int i = 0; i < CampaignWorld.TicksPerHour; i++)

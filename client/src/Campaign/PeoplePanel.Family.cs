@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
@@ -12,6 +13,9 @@ public partial class PeoplePanel
     private int _familyLessonChild = -1;
     private int _familyHistoryChild = -1;
     private int _familySuccessorTick = -1;
+    private bool _rememberedChildrenOpen;
+    private Control? _firstRememberedHeading;
+    private Control? _firstExpandedMemory;
 
     private readonly record struct FamilyLesson(ChildhoodEpisode Episode, string? HearBlock, string? ResponsibilityBlock)
     {
@@ -20,9 +24,22 @@ public partial class PeoplePanel
 
     public void ShowFamily() => Turn(FamilyPage);
 
+    internal void ShowFamily(int person)
+    {
+        _filter!.Text = string.Empty;
+        Turn(FamilyPage);
+        if (_rows!.GetNodeOrNull<Control>($"FamilyChild{person}") is { } card)
+        {
+            Control entry = card.GetChild<Control>(0);
+            _ = RevealFamilyRow(entry.GetNodeOrNull<Control>("CurrentChildhoodLesson") ?? entry.GetChild<Control>(0));
+        }
+    }
+
     private void BuildFamily(CampaignRun run)
     {
         CampaignWorld world = run.World;
+        _firstRememberedHeading = null;
+        _firstExpandedMemory = null;
         if (_familyLessonTick != world.Tick)
         {
             _familyLessonTick = -1;
@@ -50,30 +67,92 @@ public partial class PeoplePanel
                     FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem),
                     FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.GiveResponsibility))
                 : new FamilyLesson(episode, "state", "state"));
-        var children = world.People.Where(child => child.IsAlive && (child.Mother == parent.Id || child.Father == parent.Id))
+        Character[] family = world.People.Where(child => child.Mother == parent.Id || child.Father == parent.Id).ToArray();
+        var children = family.Where(child => child.IsAlive)
             .Select(child => (Child: child, Lesson: lessons.TryGetValue(child.Id, out FamilyLesson lesson) ? (FamilyLesson?)lesson : null))
             .OrderByDescending(entry => entry.Lesson?.Available == true)
             .ThenByDescending(entry => entry.Lesson.HasValue)
+            .ThenBy(entry => entry.Lesson.HasValue ? world.ChildhoodStageEndDay(entry.Child) : int.MaxValue)
             .ThenBy(entry => entry.Child.BirthDay).ThenBy(entry => entry.Child.Id).ToArray();
-        if (children.Length == 0)
+        if (family.Length == 0)
         {
             _rows!.AddChild(FamilyLabel(Loc.T("함께 지낼 자녀가 생기면 이곳에서 성장 기록을 볼 수 있다."), TextStyle.Small, UiPalette.Muted));
             return;
         }
 
-        _rows!.AddChild(FamilyLabel(Loc.F("자녀 {0}명", children.Length), TextStyle.Body, UiPalette.CreamLo));
-        int available = lessons.Values.Count(lesson => lesson.Available);
-        if (available > 0 && _familyLessonTick < 0)
+        if (children.Length > 0)
         {
-            _rows.AddChild(FamilyLabel(Loc.F("지금 가르칠 수 있는 자녀 {0}명", available), TextStyle.Small, UiPalette.Jade));
+            string childCount = children.Length == 1 ? Loc.T("자녀 1명") : Loc.F("자녀 {0}명", children.Length);
+            _rows!.AddChild(FamilyLabel(childCount, TextStyle.Body, UiPalette.CreamLo));
+            int available = lessons.Values.Count(lesson => lesson.Available);
+            if (available > 0 && _familyLessonTick < 0)
+            {
+                _rows.AddChild(FamilyLabel(Loc.F("지금 가르칠 수 있는 자녀 {0}명", available), TextStyle.Small, UiPalette.Jade));
+            }
+
+            foreach (var (child, lesson) in children)
+            {
+                BuildChildhoodCard(run, parent, child, lesson, child.Id == successor, succession?.Source);
+            }
         }
-        foreach (var (child, lesson) in children)
+
+        BuildRememberedChildren(run, parent, family);
+    }
+
+    private void BuildRememberedChildren(CampaignRun run, Character parent, IReadOnlyList<Character> family)
+    {
+        Character[] children = family.Where(child => !child.IsAlive)
+            .OrderByDescending(child => child.DeathDay).ThenBy(child => child.Id).ToArray();
+        if (children.Length == 0)
         {
-            BuildChildhoodCard(run, parent, child, lesson, child.Id == successor, succession?.Source);
+            return;
+        }
+
+        Button toggle = Widgets.Button(_rememberedChildrenOpen ? Loc.T("먼저 떠난 자녀 접기")
+            : Loc.F("먼저 떠난 자녀 {0}명", children.Length), Vector2.Zero, Vector2.Zero, small: true, padding: 4);
+        toggle.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        toggle.Pressed += () =>
+        {
+            _rememberedChildrenOpen = !_rememberedChildrenOpen;
+            Rebuild();
+            _ = RevealFamilyRow(_firstRememberedHeading);
+        };
+        _rows!.AddChild(toggle);
+        if (_rememberedChildrenOpen)
+        {
+            foreach (Character child in children)
+            {
+                BuildChildhoodCard(run, parent, child, lesson: null, successor: false, successionSource: null);
+            }
         }
     }
 
-    private static string? FamilyLessonObstacle(CampaignRun run, Character parent, ChildhoodEpisode episode, ChildhoodResponse response) =>
+    private async Task RevealFamilyRow(Control? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        // Wait for the rebuilt cards and scrollbar to settle before bringing the revealed record into view.
+        SceneTree tree = GetTree();
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (IsInstanceValid(this) && IsInstanceValid(row) && row.IsInsideTree() && BookOpen && _page == FamilyPage)
+        {
+            _scroll?.EnsureControlVisible(row);
+        }
+    }
+
+    internal static string ChildhoodTimeLeft(CampaignRun run, Character child)
+    {
+        int end = run.World.ChildhoodStageEndDay(child);
+        int days = end - run.World.Day;
+        return days > 1 ? Loc.F("{0}일 남음", days)
+            : Loc.F("{0} 남음", TimeText.Duration(Math.Max(0L, (long)end * CampaignWorld.TicksPerDay - run.World.Tick)));
+    }
+
+    internal static string? FamilyLessonObstacle(CampaignRun run, Character parent, ChildhoodEpisode episode, ChildhoodResponse response) =>
         run.World.ChildhoodLessonObstacle(parent, episode, response)
         ?? (run.InFields?.Invoke() == true ? "family_field" : null);
 
@@ -109,7 +188,7 @@ public partial class PeoplePanel
             string place = FamilyWhere(run, person);
             link.TooltipText = place;
             cell.AddChild(link);
-            cell.AddChild(FamilyLabel(place, TextStyle.Muted, UiPalette.CreamLo));
+            cell.AddChild(FamilyPlace(run, person, place, TextStyle.Muted));
             if (reason is not null)
             {
                 cell.AddChild(FamilyLabel(reason, TextStyle.Muted, UiPalette.CreamLo));
@@ -165,9 +244,14 @@ public partial class PeoplePanel
     {
         CampaignWorld world = run.World;
         var entry = FamilyCard(_rows!, "card", 8);
+        entry.GetParent().Name = $"FamilyChild{child.Id}";
         var heading = new HBoxContainer();
         heading.AddThemeConstantOverride("separation", 7);
         entry.AddChild(heading);
+        if (!child.IsAlive)
+        {
+            _firstRememberedHeading ??= heading;
+        }
 
         const int face = 30;
         Control portrait = Widgets.Portrait(FaceArt.ForHud(PortraitArt.ForCharacter(world, child, run.HeroId, 48)),
@@ -182,13 +266,15 @@ public partial class PeoplePanel
                 ? Loc.F("{0}, 후계", child.Shown())
                 : Loc.F("{0}, 계승 예정", child.Shown());
         identity.AddChild(FamilyLabel(name, TextStyle.Heading, UiPalette.GoldHi));
-        int age = child.AgeAt(world.Day, world.DaysPerYear);
-        identity.AddChild(FamilyLabel(Loc.F("{0}세, {1}", age, FamilyWhere(run, child)), TextStyle.Small, UiPalette.CreamLo));
-        if (child.Post == CharacterPost.Child && child.Education >= 0 && child.Education < Character.AbilityCount)
+        int age = child.AgeAt(child.IsAlive ? world.Day : child.DeathDay, world.DaysPerYear);
+        string life = child.IsAlive ? Loc.F("{0}세, {1}", age, FamilyWhere(run, child))
+            : Loc.F("{0}, {1}세에 세상을 떠났다.", run.DayText(child.DeathDay), age);
+        identity.AddChild(FamilyPlace(run, child, life, TextStyle.Small));
+        if (child.IsAlive && child.Post == CharacterPost.Child && child.Education >= 0 && child.Education < Character.AbilityCount)
         {
             identity.AddChild(FamilyLabel(Loc.F("교육 분야 {0}", PeopleText.Ability((Ability)child.Education)), TextStyle.Small, UiPalette.Sky));
         }
-        else if (child.Post != CharacterPost.Child)
+        else if (child.IsAlive && child.Post != CharacterPost.Child)
         {
             identity.AddChild(FamilyLabel(PeopleText.Post(child.Post), TextStyle.Small, UiPalette.CreamLo));
         }
@@ -196,7 +282,7 @@ public partial class PeoplePanel
         relation.CustomMinimumSize = new Vector2(58, 19);
         relation.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         relation.Pressed += () => FocusOn(child.Id);
-        if (run.HeroMode && _familySuccessorTick < 0 && world.SuccessorObstacle(parent, child) is null)
+        if (child.IsAlive && run.HeroMode && _familySuccessorTick < 0 && world.SuccessorObstacle(parent, child) is null)
         {
             Button designate = Widgets.Button(Loc.T("후계로 지명"), Vector2.Zero, new Vector2(0, 19), small: true);
             designate.SizeFlagsVertical = SizeFlags.ShrinkBegin;
@@ -226,10 +312,13 @@ public partial class PeoplePanel
         if (lesson is { } current)
         {
             var memory = BuildChildhoodMemory(run, parent, entry, current.Episode);
+            memory.GetParent().Name = "CurrentChildhoodLesson";
             int days = world.ChildhoodStageEndDay(child) - world.Day;
             if (days > 0)
             {
-                memory.AddChild(FamilyLabel(Loc.F("이 이야기를 나눌 수 있는 기간이 {0}일 남았다.", days),
+                string until = run.DayOf(world.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay);
+                string timing = Loc.F("{0} 전까지 이야기할 수 있다.", until) + " " + ChildhoodTimeLeft(run, child);
+                memory.AddChild(FamilyLabel(timing,
                     TextStyle.Small, days <= 7 ? UiPalette.GoldHi : UiPalette.CreamLo));
             }
             ReadChildhoodChoices(run, parent, child, current, memory);
@@ -237,8 +326,8 @@ public partial class PeoplePanel
 
         if (history.Length == 0 && lesson is null)
         {
-            string noMemory = age < CampaignWorld.FirstChildhoodAge
-                ? Loc.F("{0}살부터 함께 겪은 일을 기억한다.", CampaignWorld.FirstChildhoodAge)
+            string noMemory = !child.IsAlive ? Loc.T("남은 성장 기록이 없다.")
+                : age < CampaignWorld.FirstChildhoodAge ? Loc.F("{0}살부터 함께 겪은 일을 기억한다.", CampaignWorld.FirstChildhoodAge)
                 : Loc.T("아직 함께 기억할 일이 없다.");
             entry.AddChild(FamilyLabel(noMemory, TextStyle.Muted, UiPalette.Muted));
             return;
@@ -258,6 +347,7 @@ public partial class PeoplePanel
         {
             _familyHistoryChild = expanded ? -1 : child.Id;
             Rebuild();
+            _ = RevealFamilyRow(_firstExpandedMemory);
         };
         entry.AddChild(historyButton);
 
@@ -266,14 +356,19 @@ public partial class PeoplePanel
             foreach (ChildhoodEpisode episode in history)
             {
                 var memory = BuildChildhoodMemory(run, parent, entry, episode);
+                _firstExpandedMemory ??= memory;
                 if (episode.Response != ChildhoodResponse.Unresolved)
                 {
                     memory.AddChild(FamilyLabel(Loc.F("고른 가르침은 ‘{0}’이다.", ChildhoodChoice(episode.Response)), TextStyle.Small, UiPalette.Jade));
-                    memory.AddChild(FamilyLabel(ChildhoodOutcome(episode.Example, episode.Response), TextStyle.Small, UiPalette.CreamLo));
+                    if (child.IsAlive)
+                    {
+                        memory.AddChild(FamilyLabel(ChildhoodOutcome(episode.Example, episode.Response), TextStyle.Small, UiPalette.CreamLo));
+                    }
                 }
                 else
                 {
-                    memory.AddChild(FamilyLabel(Loc.T("이 일을 이야기할 시기가 지났다."), TextStyle.Muted, UiPalette.Muted));
+                    string missed = child.IsAlive ? Loc.T("이 일을 이야기할 시기가 지났다.") : Loc.T("이 이야기는 나누지 못했다.");
+                    memory.AddChild(FamilyLabel(missed, TextStyle.Muted, UiPalette.Muted));
                 }
             }
         }
@@ -307,23 +402,20 @@ public partial class PeoplePanel
                 _ => ChildhoodReason(lesson.HearBlock),
             };
             memory.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.CreamLo));
-            if (lesson.HearBlock == "family_apart" && TryFamilyVisit(run, child, out int destination))
+            if (lesson.HearBlock == "family_apart" && child.HeldBy < 0 && !run.World.IsJailed(child)
+                && run.FamilyJourneyTicks(run.StationaryTownOf(child)) is int travel)
             {
-                Button visit = Widgets.Button(Loc.T("자녀가 있는 곳까지 길 찾기"), Vector2.Zero, new Vector2(0, 20), small: true);
-                visit.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-                visit.Pressed += () =>
-                {
-                    if (TryFamilyVisit(run, child, out int current))
-                    {
-                        OpenRoadDestination(run, current, reason: Loc.F("{0} 만나러 가는 길", PeopleText.Object(child.Shown())));
-                    }
-                    else
-                    {
-                        Rebuild();
-                    }
-                };
-                visit.TooltipText = run.RegionName(destination);
-                memory.AddChild(visit);
+                bool inTime = run.BeforeChildhoodDeadline(child, travel);
+                string arrival = Loc.F("지금 여정을 시작하면 약 {0} 뒤 도착", TimeText.Duration(travel));
+                memory.AddChild(FamilyLabel(arrival, TextStyle.Small, UiPalette.CreamLo));
+                if (!inTime)
+                    memory.AddChild(FamilyLabel(Loc.T("이야기를 나눌 수 있는 시기가 지난 뒤 도착할 것으로 보인다."),
+                        TextStyle.Small, UiPalette.Vermilion));
+            }
+            else if (lesson.HearBlock == "busy" && run.World.LifeOf(parent.Id)?.BusyUntil is int until && until > run.World.Tick)
+            {
+                memory.AddChild(FamilyLabel(Loc.F("하던 일이 끝나기까지 약 {0} 남았다.", TimeText.Duration(until - run.World.Tick)),
+                    TextStyle.Small, UiPalette.CreamLo));
             }
             return;
         }
@@ -354,9 +446,35 @@ public partial class PeoplePanel
         }
     }
 
-    private bool TryFamilyVisit(CampaignRun run, Character child, out int destination)
+    private Control FamilyPlace(CampaignRun run, Character person, string caption, TextStyle style)
     {
-        destination = run.StationaryTownOf(child);
+        if (!TryFamilyVisit(run, person, out _))
+        {
+            return FamilyLabel(caption, style, UiPalette.CreamLo);
+        }
+
+        Button visit = Widgets.Button(caption, Vector2.Zero, Vector2.Zero, icon: "map", small: true, padding: 4);
+        visit.Name = $"VisitFamilyPerson{person.Id}";
+        visit.ClipText = true;
+        visit.Alignment = HorizontalAlignment.Left;
+        visit.TooltipText = Loc.F("{0} 만나러 가는 길", PeopleText.Object(person.Shown()));
+        visit.Pressed += () =>
+        {
+            if (_run == run && _page == FamilyPage && TryFamilyVisit(run, person, out int current))
+            {
+                OpenRoadDestination(run, current, visitPerson: person.Id);
+            }
+            else
+            {
+                Rebuild();
+            }
+        };
+        return visit;
+    }
+
+    private bool TryFamilyVisit(CampaignRun run, Character person, out int destination)
+    {
+        destination = run.StationaryTownOf(person);
         return destination >= 0 && run.Hero is { IsAlive: true, TravelTo: < 0 } hero
             && run.World.LocationOf(hero) != destination && CanOpenRoadDestination(run, destination);
     }

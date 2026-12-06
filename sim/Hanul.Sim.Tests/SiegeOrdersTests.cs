@@ -287,15 +287,39 @@ public sealed class SiegeOrdersTests
 
         for (int y = 83; y <= 96; y++)
         {
-            cells[y * size + 141] = (byte)Ground.Road;
+            cells[y * size + 142] = (byte)Ground.Road;
         }
 
         Battlefield terrain = Battlefield.FromCells(size, Terrain.Plain, cells);
         BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(110, 100), defender: FixVec2.FromInts(151, 83),
-            secondReserve: FixVec2.FromInts(141, 96), field: terrain);
+            secondReserve: FixVec2.FromInts(142, 96), field: terrain);
         FixVec2 north = SiegeOrders.ReinforcementPost(world, SiegeSector.North, depth: 5);
         Assert.True(FixVec2.DistanceSquared(world.Squads[1].Anchor, north) < FixVec2.DistanceSquared(world.Squads[3].Anchor, north));
         Assert.Same(world.Squads[3], SiegeOrders.ReservesFor(world, north, counter: false).First());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReserveRankingFollowsARouteAroundCliffsAndSkipsIsolatedSquads(bool sealedRoute)
+    {
+        const int size = 200;
+        byte[] cells = Battlefield.WithWall(Battlefield.Flat(size), BattleSetup.SiegeWallX).Cells.ToArray();
+        for (int y = sealedRoute ? 0 : 78; y < (sealedRoute ? size : 89); y++)
+        {
+            for (int x = 149; x <= 154; x++)
+                cells[y * size + x] = (byte)Ground.Cliff;
+        }
+
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(110, 100),
+            defender: FixVec2.FromInts(158, 83), secondReserve: FixVec2.FromInts(143, 94),
+            field: Battlefield.FromCells(size, Terrain.Plain, cells));
+        FixVec2 post = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        Squad otherSide = world.Squads[1];
+        Assert.Equal(Fix64.MaxValue, world.SiegeReinforcementTravelSeconds(otherSide, post));
+        Squad[] ranked = SiegeOrders.ReservesFor(world, post, counter: false).ToArray();
+        Assert.Same(world.Squads[3], ranked[0]);
+        Assert.Equal(!sealedRoute, ranked.Contains(otherSide));
     }
 
     [Theory]

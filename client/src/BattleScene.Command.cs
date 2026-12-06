@@ -69,7 +69,11 @@ public partial class BattleScene
     private Button? _planFold;
     private Button? _jointAttack;
     private Button? _coveredWithdrawal;
-    private VBoxContainer? _planList;
+    private PanelContainer? _plansFlyout;
+    private ScrollContainer? _commandScroll;
+    private const float CommandColumnTop = 52f;
+    private const float CommandPanelGap = 5f;
+    private const int CommandPanelInset = 3;
     private string? _shotPlan;
     private int _shotPauseAt = -1;
     private int _shotPausedFrames = -1;
@@ -84,7 +88,11 @@ public partial class BattleScene
         _commanderWasDown = false;
         _commandModeAfterFall = false;
         _commandCam = Vector2.Zero;
+        ClearBattleInspection();
+        _locatedCandidates = [];
+        _locatedSquad = -1;
         _moveTargetSquads.Clear();
+        ClearMoveReceipt();
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
         _siegeReserves.Clear();
@@ -96,6 +104,8 @@ public partial class BattleScene
         EndBattleCameraDrag();
         _zoomAnchor = null;
         _overview?.Hide();
+        SetPlansOpen(false, playSound: false);
+        SetCameraAnglesOpen(false);
     }
 
     /// <summary>
@@ -104,11 +114,12 @@ public partial class BattleScene
     /// </summary>
     private Control BuildCommandColumn()
     {
-        var plate = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        plate.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 3));
+        var plate = new PanelContainer { Name = "BattleCommandColumn", MouseFilter = Control.MouseFilterEnum.Ignore };
+        plate.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", CommandPanelInset));
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 2);
-        plate.AddChild(column);
+        _commandScroll = BuildCommandScroll(column);
+        plate.AddChild(_commandScroll);
         _battleModeButton = CommandButton("battle.command", Loc.T("장수 조작과 지휘를 오간다. 지휘 모드에서 Alt를 누른 채 가리키면 지형 효과를 본다"));
         _battleModeButton.Name = "BattleModeToggle";
         column.AddChild(_battleModeButton);
@@ -123,15 +134,15 @@ public partial class BattleScene
         column.AddChild(BuildOfficerRoster());
 
         // The stratagems fold under one 작전 button, so the column stays short until the player wants a plan.
-        var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        var plans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         plans.AddThemeConstantOverride("separation", 2);
         Button fold = Widgets.Button(Loc.T("작전") + "  ▸", Vector2.Zero, Vector2.Zero, small: true);
+        fold.Name = "BattlePlansToggle";
         fold.Alignment = HorizontalAlignment.Left;
         fold.CustomMinimumSize = new Vector2(0, 15);
         fold.TooltipText = Loc.T("전군에 내리는 작전을 펼친다") + "  [F1~F4]";
-        fold.Pressed += () => SetPlansOpen(!plans.Visible);
+        fold.Pressed += () => SetPlansOpen(_plansFlyout is { Visible: false });
         column.AddChild(fold);
-        column.AddChild(plans);
         foreach ((string id, string tip) in new[]
         {
             ("battle.plan.charge", "모두 가장 가까운 적에게 달려든다"),
@@ -183,30 +194,82 @@ public partial class BattleScene
         };
         plans.AddChild(_coveredWithdrawal);
         _planFold = fold;
-        _planList = plans;
-        plate.ResetSize();
-        Vector2 size = plate.GetCombinedMinimumSize();
-        plate.Position = new Vector2(640 - 3 - size.X, 52);
+        _plansFlyout = BuildCommandFlyout("BattlePlans", plans);
         _commandPlate = plate;
         return plate;
     }
 
     /// <summary>Opens or folds the stratagem list under the 작전 button.</summary>
-    private void SetPlansOpen(bool open)
+    private void SetPlansOpen(bool open, bool playSound = true)
     {
-        if (_planList is null || _planFold is null)
+        if (_plansFlyout is null || _planFold is null || _plansFlyout.Visible == open)
         {
             return;
         }
 
-        _planList.Visible = open;
+        if (open)
+            SetCameraAnglesOpen(false);
+        _plansFlyout.Visible = open;
         _planFold.Text = Loc.T("작전") + (open ? "  ▾" : "  ▸");
         if (open)
         {
-            UiFx.PopIn(_planList);
+            PositionCommandFlyout(_plansFlyout, _planFold);
+            UiFx.PopIn(_plansFlyout);
         }
 
-        GameAudio.Play("tick_001", -12f, 40);
+        if (playSound)
+            GameAudio.Play("tick_001", -12f, 40);
+    }
+
+    private PanelContainer BuildCommandFlyout(string name, Control contents)
+    {
+        var panel = new PanelContainer { Name = name, MouseFilter = Control.MouseFilterEnum.Stop, Visible = false };
+        panel.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", CommandPanelInset));
+        panel.AddChild(BuildCommandScroll(contents));
+        _help!.AddChild(panel);
+        return panel;
+    }
+
+    private void PositionCommandFlyout(PanelContainer panel, Control trigger)
+    {
+        if (_commandPlate is null || _orderPlate is null)
+            return;
+
+        float right = _commandPlate.Position.X - CommandPanelGap;
+        if (_overview is { Visible: true })
+            right -= BattleOverview.Width + CommandPanelGap;
+        float bottom = _orderReviewPlate is { Visible: true } review
+            ? review.Position.Y : _orderPlate.Position.Y;
+        ResizeCommandScroll(panel.GetChild<ScrollContainer>(0), bottom);
+        Vector2 size = panel.GetCombinedMinimumSize();
+        panel.Size = size;
+        float top = Mathf.Clamp(trigger.GlobalPosition.Y - _help!.GlobalPosition.Y,
+            CommandColumnTop, Mathf.Max(CommandColumnTop, bottom - size.Y - CommandPanelGap));
+        panel.Position = new Vector2(Mathf.Max(4f, right - size.X), top);
+    }
+
+    private static ScrollContainer BuildCommandScroll(Control contents)
+    {
+        var scroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+            FollowFocus = true,
+        };
+        Widgets.StyleVerticalScroll(scroll);
+        contents.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        scroll.AddChild(contents);
+        return scroll;
+    }
+
+    private static void ResizeCommandScroll(ScrollContainer scroll, float bottom)
+    {
+        Vector2 contents = scroll.GetChild<Control>(0).GetCombinedMinimumSize();
+        float room = Mathf.Max(17f, bottom - CommandColumnTop - 2f * CommandPanelInset - CommandPanelGap);
+        float scrollbar = contents.Y > room ? Widgets.VerticalScrollbarWidth : 0f;
+        var size = new Vector2(contents.X + scrollbar, Mathf.Min(contents.Y, room));
+        if (scroll.CustomMinimumSize != size)
+            scroll.CustomMinimumSize = size;
     }
 
     private static Button CommandButton(string id, string tip)
@@ -271,9 +334,15 @@ public partial class BattleScene
             mode.Modulate = _commandMode ? UiPalette.GoldHi : Colors.White;
         }
 
+        ResizeCommandScroll(_commandScroll!, _orderPlate?.Position.Y ?? 357f);
         Vector2 size = _commandPlate.GetCombinedMinimumSize();
         _commandPlate.Size = size;
-        _commandPlate.Position = new Vector2(640 - 3 - size.X, 52);
+        _commandPlate.Position = new Vector2(640 - 3 - size.X, CommandColumnTop);
+        PositionOrderReview();
+        if (_plansFlyout is { Visible: true } plans)
+            PositionCommandFlyout(plans, _planFold!);
+        if (_cameraAngles is { Visible: true } angles)
+            PositionCommandFlyout(angles, _cameraAngleButton!);
         _commandPlate.Modulate = new Color(1f, 1f, 1f, _commandMode ? 1f : 0.78f);
     }
 
@@ -361,6 +430,7 @@ public partial class BattleScene
     private void SetCommandMode(bool enabled)
     {
         _commandMode = enabled;
+        ClearBattleInspection();
         EndBattleCameraDrag();
         _zoomAnchor = null;
         _leftDragFrom = null;
@@ -638,12 +708,13 @@ public partial class BattleScene
     /// <summary>Right click or drag released: attack the enemy under it, move the group there, or form on the drawn line.</summary>
     private void FinishOrder(Vector2 from, Vector2 to, bool queue)
     {
-        List<PlanSquad> squads = OwnSelected().Select(ToPlan).ToList();
-        if (squads.Count == 0)
+        List<Squad> selected = OrderableSelection();
+        if (selected.Count == 0)
         {
-            _lastOrder = Loc.T("부대를 먼저 고른다 (좌클릭 또는 드래그)");
             return;
         }
+
+        List<PlanSquad> squads = selected.Select(ToPlan).ToList();
         if (queue)
         {
             squads.RemoveAll(squad => _queue.HasTerminalAttack(squad.Id));
@@ -654,7 +725,7 @@ public partial class BattleScene
             }
         }
 
-        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+        int afterAttack = selected.Count - squads.Count;
         bool line = from.DistanceTo(to) >= DragThreshold / _zoom * 2;
         if (!line && SquadUnder(to, own: false) is { } enemy)
         {
@@ -663,13 +734,20 @@ public partial class BattleScene
                 Give(squad.Id, new[] { QueuedStep.AttackSquad(enemy.Id) }, queue);
             }
 
-            _lastOrder = Loc.F("공격 → {0}개 부대", squads.Count);
+            _lastOrder = QueuedOrderReceipt(Loc.F("공격 → {0}개 부대", squads.Count), 0, afterAttack);
+            GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
             _fx.Call(SquadCentre(enemy) + new Vector2(0, -26), Loc.T("공격!"), EnemyHover);
             return;
         }
 
         FixVec2 a = ToTiles(GroundUnder(from));
         FixVec2 b = ToTiles(GroundUnder(to));
+        if (!IsMarchTargetOnField(b) || (line && !IsMarchTargetOnField(a)))
+        {
+            _lastOrder = Loc.T("전장 안의 지면을 선택하세요.");
+            return;
+        }
+
         IReadOnlyList<PlannedMove> moves;
         if (line)
         {
@@ -682,15 +760,63 @@ public partial class BattleScene
             moves = BattlePlanner.KeepShape(squads, b, b + (b - centre));
         }
 
+        var route = new List<FixVec2>();
+        var blocked = new List<int>();
+        int issued = 0;
         foreach (PlannedMove move in moves)
         {
-            FixVec2 target = World.MarchDestination(move.Target, World.Squads[move.Id].Anchor);
-            Give(move.Id, new[] { QueuedStep.MoveTo(target), QueuedStep.FaceTo(move.Facing) }, queue);
+            Squad squad = World.Squads[move.Id];
+            FixVec2 origin = queue ? QueuedMarchOrigin(squad) : squad.Anchor;
+            if (FindMoveRoute(squad, move.Target, World.GroundAt(move.Target), route, origin))
+            {
+                Give(move.Id, new[] { QueuedStep.MoveTo(route[^1]), QueuedStep.FaceTo(move.Facing) }, queue);
+                issued++;
+            }
+            else
+            {
+                blocked.Add(move.Id);
+            }
         }
 
-        _lastOrder = line
-            ? Loc.F("진형 선 → {0}개 부대", squads.Count)
-            : queue ? Loc.F("경로 예약 → {0}개 부대", squads.Count) : Loc.F("이동 → {0}개 부대", squads.Count);
+        if (issued == 0)
+        {
+            ShowMoveReceipt(QueuedOrderReceipt(BlockedMarchReason(World.GroundAt(b)), 0, afterAttack), blocked);
+            return;
+        }
+
+        string receipt = line
+            ? Loc.F("진형 선 → {0}개 부대", issued)
+            : queue ? Loc.F("경로 예약 → {0}개 부대", issued) : Loc.F("이동 → {0}개 부대", issued);
+        ShowMoveReceipt(QueuedOrderReceipt(receipt, blocked.Count, afterAttack), blocked);
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+    }
+
+    private FixVec2 QueuedMarchOrigin(Squad squad)
+    {
+        FixVec2 origin = _queue.Running(squad.Id) is { Kind: QueuedStepKind.Move } running ? running.Target : squad.Anchor;
+        foreach (QueuedStep step in _queue.Waiting(squad.Id))
+        {
+            if (step.Kind == QueuedStepKind.Move)
+            {
+                origin = step.Target;
+            }
+        }
+
+        return origin;
+    }
+
+    private static string QueuedOrderReceipt(string receipt, int noRoute, int afterAttack)
+    {
+        if (noRoute > 0)
+        {
+            receipt = Loc.F("{0}, 경로 없음 {1}개", receipt, noRoute);
+        }
+        if (afterAttack > 0)
+        {
+            receipt = Loc.F("{0}, 공격 예약으로 {1}개 제외", receipt, afterAttack);
+        }
+
+        return receipt;
     }
 
     /// <summary>Sets (or with Shift appends) a squad's steps, taking it back from the lieutenant.</summary>
@@ -983,6 +1109,7 @@ public partial class BattleScene
 
         if (pan != Vector2.Zero)
         {
+            ClearBattleInspection();
             float speed = Input.IsKeyPressed(Key.Shift) ? 700f : 420f;
             Vector2 motion = pan.Normalized().Rotated(_viewYawRadians) * (float)(speed * delta) / _zoom;
             _commandCam = ClampToField(_commandCam + (_groundLayer?.Relief?.ExpandBattleDepth(motion) ?? motion));
@@ -1028,21 +1155,7 @@ public partial class BattleScene
         _commandCam = GeneralViewPoint(_session!.TickFraction);
     }
 
-    /// <summary>What command mode draws over the field: hover rings, queued routes, the line being drawn, the box, the lieutenant's marks.</summary>
-    private readonly record struct MarchSource(int Squad, int X, int Y)
-    {
-        internal static MarchSource From(Squad? squad) => squad is null
-            ? new MarchSource(-1, 0, 0)
-            : new MarchSource(squad.Id, squad.Anchor.X.FloorToInt(), squad.Anchor.Y.FloorToInt());
-    }
-
-    private readonly List<FixVec2> _marchPreview = new();
-    private readonly List<FixVec2> _mountedMarchPreview = new();
-    private (BattleWorld World, MarchSource Foot, MarchSource Mounted, int X, int Y, int TickSlot, bool Gate)? _marchPreviewKey;
-    private FixVec2 _marchPreviewGoal;
-    private ulong _nextMarchPreview;
-    private bool _showMarchPreview;
-    private Vector2 _marchPreviewCursor;
+    /// <summary>The last viewport mouse position, including motion handled by the HUD.</summary>
     private Vector2? _marchPointerInViewport;
 
     public override void _Input(InputEvent input)
@@ -1077,34 +1190,43 @@ public partial class BattleScene
         if (TryIssueClosedGateOrder(goal))
             return;
 
-        Ground ground = World.GroundAt(goal);
-        var route = new List<FixVec2>();
-        var reachable = new List<int>();
-        foreach (Squad squad in OwnSelected())
+        List<Squad> selected = OrderableSelection();
+        if (selected.Count == 0)
         {
-            if (FindMoveRoute(squad, goal, ground, route))
-                reachable.Add(squad.Id);
-        }
-        if (reachable.Count == 0)
-        {
-            _lastOrder = BlockedMarchReason(ground);
             return;
         }
 
-        int blocked = _moveTargetSquads.Count - reachable.Count;
+        Ground ground = World.GroundAt(goal);
+        var route = new List<FixVec2>();
+        var reachable = new List<int>();
+        var blocked = new List<int>();
+        foreach (Squad squad in selected)
+        {
+            if (FindMoveRoute(squad, goal, ground, route))
+                reachable.Add(squad.Id);
+            else
+                blocked.Add(squad.Id);
+        }
+        if (reachable.Count == 0)
+        {
+            ShowMoveReceipt(BlockedMarchReason(ground), blocked);
+            return;
+        }
+
         _moveTargetSquads.Clear();
         IssueSquadOrders(SquadOrderKind.MoveTo, goal, reachable);
-        _lastOrder = blocked == 0 ? Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.MoveTo), reachable.Count)
-            : Loc.F("{0}개 부대 이동, {1}개는 경로 없음", reachable.Count, blocked);
+        ShowMoveReceipt(blocked.Count == 0 ? Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.MoveTo), reachable.Count)
+            : Loc.F("{0}개 부대 이동, {1}개는 경로 없음", reachable.Count, blocked.Count), blocked);
     }
 
     private bool IsMarchTargetOnField(FixVec2 goal) =>
         (uint)goal.X.FloorToInt() < World.FieldSize && (uint)goal.Y.FloorToInt() < World.FieldSize;
 
-    private bool FindMoveRoute(Squad squad, FixVec2 goal, Ground ground, List<FixVec2> route)
+    private bool FindMoveRoute(Squad squad, FixVec2 goal, Ground ground, List<FixVec2> route, FixVec2? from = null)
     {
-        World.PreviewMarchRoute(squad, goal, route);
-        if (ground == Ground.Cliff && route.Count > 0 && route[^1] == squad.Anchor)
+        FixVec2 origin = from ?? squad.Anchor;
+        World.PreviewMarchRoute(squad, origin, goal, route);
+        if (ground == Ground.Cliff && route.Count > 0 && route[^1] == origin)
             route.Clear();
         return route.Count > 0;
     }
@@ -1142,161 +1264,6 @@ public partial class BattleScene
         }
         return true;
     }
-
-    private void UpdateMarchPreview()
-    {
-        _showMarchPreview = false;
-        if (!MoveTargeting || World.IsOver || _battleControls is { Visible: true }
-            || PointerIsSky(_marchPointerInViewport ?? GetViewport().GetMousePosition())
-            || GetViewport().GuiGetHoveredControl() is not null)
-        {
-            return;
-        }
-
-        Squad? foot = null, mounted = null;
-        foreach (int id in _moveTargetSquads)
-        {
-            if ((uint)id >= World.Squads.Count || World.Squads[id] is not { IsFighting: true } candidate
-                || candidate.Side != LocalSide)
-            {
-                continue;
-            }
-
-            bool rides = (World.UnitTypeOf(candidate).Traits & UnitTraits.Mounted) != 0;
-            ref Squad? lead = ref (rides ? ref mounted : ref foot);
-            if (lead is null || id < lead.Id)
-            {
-                lead = candidate;
-            }
-        }
-
-        Vector2 cursor = PointerToGround(_marchPointerInViewport ?? GetViewport().GetMousePosition());
-        FixVec2 goal = ToTiles(cursor);
-        int x = goal.X.FloorToInt();
-        int y = goal.Y.FloorToInt();
-        if ((foot is null && mounted is null) || !IsMarchTargetOnField(goal))
-        {
-            return;
-        }
-
-        var stamp = (World, MarchSource.From(foot), MarchSource.From(mounted), x, y, World.Tick / 15, World.GateStands);
-        if (_marchPreviewKey != stamp || _marchPreviewGoal != goal)
-        {
-            ulong now = Time.GetTicksMsec();
-            if (now < _nextMarchPreview)
-            {
-                // Retain the last drawn route during fine movement within the same tile.
-                _showMarchPreview = _marchPreviewKey == stamp;
-                return;
-            }
-
-            Ground ground = World.GroundAt(goal);
-            FillMarchPreview(foot, goal, ground, _marchPreview, _marchCrossings);
-            FillMarchPreview(mounted, goal, ground, _mountedMarchPreview, _mountedMarchCrossings);
-            _marchPreviewKey = stamp;
-            _marchPreviewGoal = goal;
-            _marchPreviewCursor = PresentedBattleFoot(cursor);
-            _nextMarchPreview = now + 80;
-        }
-
-        _showMarchPreview = true;
-    }
-
-    private void FillMarchPreview(Squad? squad, FixVec2 target, Ground ground, List<FixVec2> route, List<MarchCrossing> crossings)
-    {
-        crossings.Clear();
-        if (squad is null)
-        {
-            route.Clear();
-            return;
-        }
-
-        if (FindMoveRoute(squad, target, ground, route))
-            CaptureMarchCrossings(squad.Anchor, route, crossings);
-    }
-
-    private void DrawMarchPreview()
-    {
-        if (!MoveTargeting || !_showMarchPreview || _marchPreviewKey is not { } preview)
-        {
-            return;
-        }
-
-        float unit = 1f / _camera!.Zoom.X;
-        Ground targetGround = World.GroundAt(_marchPreviewGoal);
-        if (targetGround == Ground.Gate)
-        {
-            DrawClosedGateTarget(_marchPreviewCursor, unit, direct: false);
-            return;
-        }
-        if (_marchPreview.Count == 0 && _mountedMarchPreview.Count == 0)
-        {
-            DrawBlockedMarchTarget(_marchPreviewCursor, BlockedMarchReason(targetGround), unit);
-            return;
-        }
-
-        bool mixed = preview.Foot.Squad >= 0 && preview.Mounted.Squad >= 0;
-        Color footInk = new(PlanColor, 0.92f);
-        Color horseInk = mixed ? new Color(UiPalette.Sky, 0.92f) : footInk;
-        Vector2? foot = DrawMarchTrail(_marchPreview, preview.Foot.Squad, footInk, unit);
-        Vector2? horse = DrawMarchTrail(_mountedMarchPreview, preview.Mounted.Squad, horseInk, unit);
-        DrawMarchCrossings(mixed, unit);
-
-        if (mixed)
-        {
-            DrawMarchMobility(preview.Foot.Squad, foot is null ? Loc.T("도보 통과 불가") : Loc.T("도보 경로"), footInk, unit);
-            DrawMarchMobility(preview.Mounted.Squad, horse is null ? Loc.T("기병 통과 불가") : Loc.T("기병 경로"), horseInk, unit);
-        }
-        if (foot is { } footAt)
-        {
-            DrawMarchEndpoint(footAt, footInk, unit);
-        }
-        if (horse is { } horseAt && (foot is null || horseAt.DistanceSquaredTo(foot.Value) > 16f * unit * unit))
-        {
-            DrawMarchEndpoint(horseAt, horseInk, unit);
-        }
-
-        if (targetGround == Ground.Cliff && (foot ?? horse) is Vector2 reachable)
-        {
-            Vector2 requested = _marchPreviewCursor;
-            Vector2 separation = requested - reachable;
-            float length = separation.Length();
-            if (length > 17f * unit)
-            {
-                Vector2 direction = separation / length;
-                DrawDashedLine(reachable + direction * (7f * unit), requested - direction * (7f * unit),
-                    new Color(EnemyHover, 0.62f), unit, 4f * unit);
-            }
-            DrawBlockedMarchTarget(_marchPreviewCursor, Loc.T("절벽 가장자리에서 멈춤"), unit);
-        }
-    }
-
-    private Vector2? DrawMarchTrail(List<FixVec2> route, int squad, Color ink, float unit)
-    {
-        if (route.Count == 0)
-        {
-            return null;
-        }
-
-        Vector2 from = PresentedBattleFoot(ToPixels(World.Squads[squad].Anchor));
-        foreach (FixVec2 waypoint in route)
-        {
-            Vector2 to = PresentedBattleFoot(ToPixels(waypoint));
-            DrawDashedLine(from, to, RouteOutline, 4f * unit, 9f * unit);
-            DrawDashedLine(from, to, ink, 1.8f * unit, 9f * unit);
-            from = to;
-        }
-        return from;
-    }
-
-    private void DrawMarchEndpoint(Vector2 at, Color ink, float unit)
-    {
-        DrawCircle(at, 6f * unit, RouteOutline, filled: false, width: 3f * unit);
-        DrawCircle(at, 6f * unit, ink, filled: false, width: 1.2f * unit);
-    }
-
-    private void DrawMarchMobility(int squad, string label, Color ink, float unit)
-        => DrawMarchTag(PresentedBattleFoot(ToPixels(World.Squads[squad].Anchor)), label, ink, unit, -21f);
 
     private void DrawClosedGateTarget(Vector2 point, float unit, bool direct)
     {

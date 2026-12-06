@@ -24,6 +24,16 @@ public sealed class ChronicleRowFilterTests
         Assert.Equal(expected, ChronicleRowFilter.Classify(tab, topic, ours, headline, matchesSearch));
     }
 
+    [Theory]
+    [InlineData(0, false, true, ChronicleRowKind.AlwaysVisible)]
+    [InlineData(5, false, true, ChronicleRowKind.AlwaysVisible)]
+    [InlineData(5, false, false, ChronicleRowKind.Excluded)]
+    [InlineData(2, false, true, ChronicleRowKind.Excluded)]
+    public void ASearchUnfoldsMatchingRoutineNewsWithinTheSelectedTopic(int tab, bool ours, bool match, ChronicleRowKind expected)
+    {
+        Assert.Equal(expected, ChronicleRowFilter.Classify(tab, 3, ours, headline: false, match, searching: true));
+    }
+
     [Fact]
     public void FoldCountOnlyIncludesSearchMatchesInTheSelectedTopic()
     {

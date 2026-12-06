@@ -17,6 +17,7 @@ public partial class PeoplePanel : Control
     private const int PanelWidth = 580;
     private const int PanelHeight = 312;
     private const int GraphSize = 190;
+    private const int RelationsPage = 3;
 
     private HBoxContainer? _tabs;
     private CampaignRun? _run;
@@ -25,6 +26,8 @@ public partial class PeoplePanel : Control
     private ScrollContainer? _scroll;
     private VBoxContainer? _rows;
     private LineEdit? _filter;
+    private Button? _chronicleBack;
+    private Action? _returnToChronicle;
     private RelationWeb? _web;
     private int _page;
     private int _focus = -1;
@@ -63,6 +66,14 @@ public partial class PeoplePanel : Control
         _book.AddChild(_web);
         _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () => PanelChrome.FilterRows(_rows!, _filter?.Text));
         _book.AddChild(_filter);
+        _chronicleBack = Widgets.Button(Loc.T("연대기로 돌아가기"), new Vector2(10, PanelHeight - 24), new Vector2(138, 18), small: true);
+        _chronicleBack.Pressed += () =>
+        {
+            Action? returnToRecord = _returnToChronicle;
+            Close();
+            returnToRecord?.Invoke();
+        };
+        _book.AddChild(_chronicleBack);
         _book.AddChild(PanelChrome.CloseButton(PanelWidth, "I / Esc", Close));
         PanelChrome.MakeDraggable(_book, "people");
         _book.Visible = false;
@@ -71,6 +82,26 @@ public partial class PeoplePanel : Control
     public bool BookOpen => _book is { Visible: true };
 
     public void Open(CampaignRun run) => Open(run, prepare: null);
+
+    public bool OpenRelations(CampaignRun run, int person, Action returnToRecord)
+    {
+        if (run.World.CharacterById(person) is null)
+        {
+            return false;
+        }
+
+        StopRoadAdvice();
+        StopRoadWait();
+        Open(run, prepare: () =>
+        {
+            _page = RelationsPage;
+            _focus = person;
+            _returnToChronicle = returnToRecord;
+            _filter!.Text = string.Empty;
+        });
+        _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
+        return true;
+    }
 
     private void Open(CampaignRun run, Action? prepare)
     {
@@ -84,7 +115,9 @@ public partial class PeoplePanel : Control
             _focus = Self(run)?.Id ?? -1;
         }
 
+        _returnToChronicle = null;
         prepare?.Invoke();
+        _chronicleBack!.Visible = _returnToChronicle is not null;
         _book!.Visible = true;
         UiFx.PopIn(_book);
         GameAudio.Play("bookFlip2", -12f, 150);
@@ -94,7 +127,8 @@ public partial class PeoplePanel : Control
     public void Close()
     {
         StopRoadAdvice();
-        StopRoadEbbWait();
+        StopRoadWait();
+        _returnToChronicle = null;
         _book!.Visible = false;
     }
 
@@ -106,13 +140,12 @@ public partial class PeoplePanel : Control
         _queuedDestination = -1;
         _roadArrival = -1;
         _unreachableRoadStop = -1;
-        _mapRoadDestination = -1;
-        _mapRoadReason = null;
+        ClearMapRoadDestination();
+        _builtPinnedFamilyVisit = null;
         _expandedRoad = null;
-        _showContinuationOnly = false;
-        _showSailingOnly = false;
         _familyLessonTick = -1;
         _familyHistoryChild = -1;
+        _rememberedChildrenOpen = false;
         _familySuccessorTick = -1;
     }
 
@@ -159,21 +192,25 @@ public partial class PeoplePanel : Control
         }
 
         bool roadPage = _page == RoadPage;
-        bool waitingForEbb = roadPage && run.RoadEbbDestination is not null;
+        bool waitingForRoad = roadPage && (run.RoadEbbDestination is not null || run.SeasonalRoadDestination is not null);
         // Keep the active wait buttons in place while the countdown changes.
         bool hourChanged = run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
-        bool ebbChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
+        bool familyVisitChanged = roadPage && (PinnedFamilyVisitChanged(run)
+            || _mapRoadVisitPerson >= 0 && (FamilyVisitTown(run) != _builtFamilyVisitTown || Here(run) != _builtFamilyVisitOrigin));
+        bool roadWaitChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
-            || waitingForEbb && _builtEbbPaused != run.Time.PlayerPaused);
+            || _builtSeasonalDestination != run.SeasonalRoadDestination
+            || _builtReadySeasonalDestination != run.ReadySeasonalRoadDestination
+            || waitingForRoad && _builtRoadWaitPaused != run.Time.PlayerPaused);
         bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
             || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
-        if (hourChanged && !waitingForEbb || ebbChanged || familyActionSettled)
+        if (hourChanged && !waitingForRoad || roadWaitChanged || familyActionSettled || familyVisitChanged)
         {
             Rebuild();
         }
         if (roadPage)
         {
-            UpdateRoadEbbCountdown();
+            UpdateRoadWaitCountdown();
         }
     }
 
@@ -202,7 +239,7 @@ public partial class PeoplePanel : Control
         if (_page != page)
         {
             StopRoadAdvice();
-            StopRoadEbbWait();
+            StopRoadWait();
         }
 
         _page = Math.Clamp(page, 0, FamilyPage);
@@ -213,7 +250,7 @@ public partial class PeoplePanel : Control
     private void FocusOn(int person)
     {
         _focus = person;
-        Turn(3);
+        Turn(RelationsPage);
     }
 
     private void Rebuild()
@@ -237,8 +274,10 @@ public partial class PeoplePanel : Control
         _builtTick = _run.World.Tick;
         _builtEbbDestination = _run.RoadEbbDestination;
         _builtReadyEbbDestination = _run.ReadyRoadEbbDestination;
-        _builtEbbPaused = _run.Time.PlayerPaused;
-        _roadEbbCountdown = null;
+        _builtSeasonalDestination = _run.SeasonalRoadDestination;
+        _builtReadySeasonalDestination = _run.ReadySeasonalRoadDestination;
+        _builtRoadWaitPaused = _run.Time.PlayerPaused;
+        _roadWaitCountdown = null;
         foreach (Node child in _rows.GetChildren())
         {
             _rows.RemoveChild(child);
@@ -249,12 +288,12 @@ public partial class PeoplePanel : Control
         {
             _tabs.GetChild<Control>(page).Visible = PageAvailable(page);
         }
-        if (!PageAvailable(_page)) _page = 3;
+        if (!PageAvailable(_page)) _page = RelationsPage;
         PanelChrome.PaintTabs(_tabs, _page);
 
         CampaignWorld world = _run.World;
         int here = Here(_run);
-        bool web = _page == 3;
+        bool web = _page == RelationsPage;
         _web!.Visible = web;
         _scroll!.Position = new Vector2(web ? 14 + GraphSize : 10, 54);
         _scroll.Size = new Vector2(web ? PanelWidth - GraphSize - 24 : PanelWidth - 20, PanelHeight - 80);

@@ -13,7 +13,7 @@ public sealed partial class TimeBar
     private bool _stopCollapsed;
     private WorldClockStop? _shownStop;
 
-    private readonly record struct WorldClockStop(CampaignRun Run, int Number);
+    private readonly record struct WorldClockStop(CampaignRun Run, int Number, string Reason);
 
     private void BuildStopCard()
     {
@@ -55,7 +55,7 @@ public sealed partial class TimeBar
 
     internal void ShowAutomaticStop(CampaignRun run, string reason, bool available, string actionLabel, Action? follow)
     {
-        var stop = new WorldClockStop(run, run.Time.Stops);
+        var stop = new WorldClockStop(run, run.Time.Stops, reason);
         if (_shownStop != stop)
         {
             _shownStop = stop;

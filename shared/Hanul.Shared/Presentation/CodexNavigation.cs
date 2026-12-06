@@ -5,6 +5,18 @@ public static class CodexNavigation
 {
     public static bool IsNewEntry(int selected, int requested) => requested >= 0 && requested != selected;
 
+    /// <summary>Clamp a requested book page; return -1 when no page change is needed.</summary>
+    public static int SelectPage(int current, int requested, int count)
+    {
+        if (count <= 0)
+        {
+            return -1;
+        }
+
+        int next = Math.Clamp(requested, 0, count - 1);
+        return IsNewEntry(current, next) ? next : -1;
+    }
+
     /// <summary>Returns a new list index, or -1 if the selection would not change.</summary>
     public static int Step(int current, int count, bool back, bool wrap)
     {

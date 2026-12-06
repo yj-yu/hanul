@@ -376,6 +376,14 @@ public sealed class CampaignRoadsTests
         Assert.True(world.IsHalted(hero));
         Submit(simulation, new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Halt = false });
         Assert.True(wayfarer.Held, "they will not let the hero walk on unanswered");
+
+        // Clicking the same destination again must not reset the encounter or resume the ride.
+        int barredDue = hero.ArriveTick;
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = to });
+        Assert.True(wayfarer.Held);
+        Assert.True(world.IsHalted(hero));
+        Assert.Equal(barredDue + 1, hero.ArriveTick);
+
         int due = hero.ArriveTick;
         StepDays(simulation, 1);
         Assert.Equal(to, hero.TravelTo);
@@ -674,6 +682,14 @@ public sealed class CampaignRoadsTests
         Assert.Equal(silver - 6, hero.Silver);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TollPaid && e.CharacterA == hero.Id && e.Amount == 6);
         Assert.True(world.Factions[court].Silver >= treasury + 6);
+
+        // A repeated click must neither charge the gate again nor restart the journey.
+        int arrival = hero.ArriveTick;
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = way.B });
+        Assert.Equal(way.B, hero.TravelTo);
+        Assert.Equal(arrival, hero.ArriveTick);
+        Assert.Equal(silver - 6, hero.Silver);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.TollPaid && e.CharacterA == hero.Id);
 
         StepDays(simulation, 20);
         int taken = world.Ways.Where(x => x.TollBy == court).Sum(x => x.TollTaken);

@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 
 namespace Hanul.Sim.Campaign;
 
@@ -10,6 +11,14 @@ public readonly record struct CityWorkMaterialNeed(CityWorkKind Kind, int Defini
     public long Shortage => Math.Max(0L, RequiredPerDay - OnHand);
 }
 
+/// <summary>A full day's material needs and the stock available for the work, in thousandths.</summary>
+public readonly record struct CityWorkStockNeed(int Commodity, long RequiredPerDay, long OnHand, long EarlierWork)
+{
+    public long Shortage => ShortageAfter(0);
+
+    public long ShortageAfter(long incoming) => Math.Max(0L, RequiredPerDay - Math.Max(0L, OnHand - EarlierWork + incoming));
+}
+
 /// <summary>
 /// The governor's orders for a town: works, offices, policies, taxes, the court's share, funding and guilds. A hero may
 /// give them for the town they govern or any town of the court they rule; a court for its own towns unless a hero
@@ -17,6 +26,30 @@ public readonly record struct CityWorkMaterialNeed(CityWorkKind Kind, int Defini
 /// </summary>
 public sealed partial class CampaignWorld
 {
+    public const int MaxCityProjects = 8;
+
+    private readonly List<SimCommand> _appliedCityOrders = [];
+    private int _cityOrderTick = -1;
+
+    /// <summary>Whether a ledger command was accepted on the last completed tick.</summary>
+    public bool CityOrderApplied(SimCommand command) =>
+        command.Tick == Tick - 1 && command.Tick == _cityOrderTick && _appliedCityOrders.Contains(command);
+
+    private void RecordCityOrder(SimCommand command, bool applied)
+    {
+        if (!applied)
+        {
+            return;
+        }
+
+        if (_cityOrderTick != Tick)
+        {
+            _cityOrderTick = Tick;
+            _appliedCityOrders.Clear();
+        }
+        _appliedCityOrders.Add(command);
+    }
+
     /// <summary>The first queued work's usual material need for one day at full pace, when it uses this commodity.</summary>
     public CityWorkMaterialNeed? CurrentCityWorkNeed(int region, int commodity)
     {
@@ -28,14 +61,7 @@ public sealed partial class CampaignWorld
 
         CityProject work = city.Projects[0];
         (var materials, _, int scale) = rules.WorkNeeds(city, work);
-        long perDay = 0;
-        foreach ((int material, int amount) in materials)
-        {
-            if (material == commodity && amount > 0)
-            {
-                perDay += (long)amount * 1000 * scale / 2 / Math.Max(1, work.Days);
-            }
-        }
+        long perDay = DailyWorkMaterial(materials, commodity, scale, work.Days);
         if (perDay <= 0)
         {
             return null;
@@ -44,6 +70,65 @@ public sealed partial class CampaignWorld
         int level = work.Kind == CityWorkKind.Level ? scale - 1 : work.Kind == CityWorkKind.Workshop ? 1 : 0;
         long remaining = Math.Max(0L, (long)work.DaysLeft * 1000 - work.Done);
         return new CityWorkMaterialNeed(work.Kind, work.Def, level, remaining, perDay, city.Stock[commodity]);
+    }
+
+    /// <summary>Plans from today's stock, estimating the remaining use of works ahead in the queue.</summary>
+    public IReadOnlyList<CityWorkStockNeed> CityWorkStockNeeds(City city, CityProject project)
+    {
+        int index = city.Projects.IndexOf(project);
+        if (_cityRules is not { } rules || index < 0)
+            return [];
+
+        var (materials, _, scale) = rules.WorkNeeds(city, project);
+        scale += EarlierWorkshopUpgrades(city, index, project);
+        var needs = new List<CityWorkStockNeed>();
+        foreach (int commodity in materials.Select(material => material.Commodity).Distinct())
+        {
+            if ((uint)commodity >= (uint)city.Stock.Length)
+                continue;
+
+            long perDay = DailyWorkMaterial(materials, commodity, scale, project.Days);
+            if (perDay <= 0)
+                continue;
+
+            long earlier = 0;
+            for (int i = 0; i < index; i++)
+            {
+                CityProject ahead = city.Projects[i];
+                var (aheadMaterials, _, aheadScale) = rules.WorkNeeds(city, ahead);
+                aheadScale += EarlierWorkshopUpgrades(city, i, ahead);
+                long days = Math.Max(0L, (long)ahead.DaysLeft * 1000 - ahead.Done);
+                earlier += DailyWorkMaterial(aheadMaterials, commodity, aheadScale, ahead.Days) * days / 1000;
+            }
+            needs.Add(new CityWorkStockNeed(commodity, perDay, city.Stock[commodity], earlier));
+        }
+        return needs;
+    }
+
+    private static long DailyWorkMaterial((int Commodity, int Amount)[] materials, int commodity, int scale, int days)
+    {
+        long perDay = 0;
+        foreach ((int material, int amount) in materials)
+        {
+            if (material == commodity && amount > 0)
+                perDay += (long)amount * 1000 * scale / 2 / Math.Max(1, days);
+        }
+        return perDay;
+    }
+
+    private static int EarlierWorkshopUpgrades(City city, int index, CityProject project)
+    {
+        if (project.Kind != CityWorkKind.Level)
+            return 0;
+
+        int levels = 0;
+        for (int i = 0; i < index; i++)
+        {
+            CityProject ahead = city.Projects[i];
+            if (ahead.Kind == CityWorkKind.Level && ahead.Target == project.Target)
+                levels++;
+        }
+        return levels;
     }
 
     /// <summary>Whether the player may run the region's town.</summary>
@@ -114,7 +199,7 @@ public sealed partial class CampaignWorld
     public string? WorkObstacle(City city, CityWorkKind kind, int def, int target)
     {
         ArgumentNullException.ThrowIfNull(city);
-        if (city.Projects.Count >= 8)
+        if (city.Projects.Count >= MaxCityProjects)
         {
             return CityObstacle.Queue;
         }
@@ -194,11 +279,11 @@ public sealed partial class CampaignWorld
         city.Projects.Add(new CityProject { Kind = kind, Def = workDef, Target = target, DaysLeft = days, Days = days, Paid = cost });
     }
 
-    private void CityBuild(CityBuildCommand command)
+    private bool CityBuild(CityBuildCommand command)
     {
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city)
         {
-            return;
+            return false;
         }
 
         int def = command.Kind switch
@@ -207,23 +292,27 @@ public sealed partial class CampaignWorld
             CityWorkKind.Workshop => command.Def is { } w ? WorkshopIndexOf(w) : -1,
             _ => -1,
         };
-        if (WorkObstacle(city, command.Kind, def, command.Target) is null)
+        if (WorkObstacle(city, command.Kind, def, command.Target) is not null)
         {
-            QueueWork(city, command.Kind, def, command.Target);
+            return false;
         }
+
+        QueueWork(city, command.Kind, def, command.Target);
+        return true;
     }
 
-    private void CityCancel(CityCancelCommand command)
+    private bool CityCancel(CityCancelCommand command)
     {
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city || command.Index < 0 || command.Index >= city.Projects.Count)
         {
-            return;
+            return false;
         }
 
         // Only works on standing districts and workshops can be queued, so nothing later depends on this one.
         CityProject work = city.Projects[command.Index];
-        city.Coffer += work.Paid * 50L;
+        city.Coffer += work.CancellationRefund;
         city.Projects.RemoveAt(command.Index);
+        return true;
     }
 
     /// <summary>Why a person cannot take a town office now; null when they can.</summary>
@@ -282,17 +371,17 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    private void CityAppoint(CityAppointCommand command)
+    private bool CityAppoint(CityAppointCommand command)
     {
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city)
         {
-            return;
+            return false;
         }
 
         int office = OfficeIndexOf(command.Office);
         if (AppointObstacle(city, office, command.Person) is not null)
         {
-            return;
+            return false;
         }
 
         if (command.Person >= 0)
@@ -308,6 +397,7 @@ public sealed partial class CampaignWorld
         {
             city.Offices[office].Clear();
         }
+        return true;
     }
 
     /// <summary>Why a policy cannot be put in force in the town; null when it can.</summary>
@@ -328,17 +418,17 @@ public sealed partial class CampaignWorld
         return def.Tier > city.Tier ? CityObstacle.Tier : null;
     }
 
-    private void CityPolicy(CityPolicyCommand command)
+    private bool CityPolicy(CityPolicyCommand command)
     {
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city)
         {
-            return;
+            return false;
         }
 
         int policy = PolicyIndexOf(command.Policy);
         if (policy < 0)
         {
-            return;
+            return false;
         }
 
         if (!command.On)
@@ -349,15 +439,16 @@ public sealed partial class CampaignWorld
                 city.EmergencyFoodPolicy = -1;
             }
 
-            return;
+            return true;
         }
 
         if (PolicyObstacle(city, policy) is not null)
         {
-            return;
+            return false;
         }
 
         Enact(city, policy);
+        return true;
     }
 
     /// <summary>Puts a policy in force, lifting the others of its group.</summary>
@@ -378,23 +469,24 @@ public sealed partial class CampaignWorld
         city.Policies[policy] = true;
     }
 
-    private void CityTax(CityTaxCommand command)
+    private bool CityTax(CityTaxCommand command)
     {
         int tax = TaxIndexOf(command.Tax);
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city || tax < 0 || command.Level < 0 || command.Level >= _taxDefs[tax].Levels.Count)
         {
-            return;
+            return false;
         }
 
         city.TaxLevels[tax] = command.Level;
         _cityDirty = true;
+        return true;
     }
 
-    private void CityRun(CityRunCommand command)
+    private bool CityRun(CityRunCommand command)
     {
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city)
         {
-            return;
+            return false;
         }
 
         if (command.Remit is int remit)
@@ -406,13 +498,14 @@ public sealed partial class CampaignWorld
         {
             city.Steward = steward;
         }
+        return true;
     }
 
-    private void CityFund(CityFundCommand command)
+    private bool CityFund(CityFundCommand command)
     {
         if (command.Silver <= 0 || !MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city)
         {
-            return;
+            return false;
         }
 
         int hero = HeroOf(command.PlayerId);
@@ -422,23 +515,23 @@ public sealed partial class CampaignWorld
             int paid = Math.Min(person.Silver, command.Silver);
             person.Silver -= paid;
             city.Coffer += paid * 100L;
-            return;
+            return paid > 0;
         }
 
         int owner = command.PlayerId;
         int given = Math.Min(Math.Max(0, _factions[owner].Silver), command.Silver);
         _factions[owner].Silver -= given;
         city.Coffer += given * 100L;
+        return given > 0;
     }
 
-    private void CityGuildOrder(CityGuildCommand command)
+    private bool CityGuildOrder(CityGuildCommand command)
     {
         int def = GuildIndexOf(command.Guild);
         if (!MayGovern(command.PlayerId, command.Region) || CityAt(command.Region) is not City city || def < 0 || city.GuildOf(def) is not CityGuild guild)
         {
-            return;
+            return false;
         }
-
         int cls = _cityRules!.GuildClass[def];
         switch (command.Action)
         {
@@ -459,6 +552,7 @@ public sealed partial class CampaignWorld
                 city.Approval[cls] = Math.Max(0, city.Approval[cls] - 20);
                 break;
         }
+        return true;
     }
 
     /// <summary>The town's modifiers as they stand, for the screens: everyone's, plus the class and kind when given.</summary>

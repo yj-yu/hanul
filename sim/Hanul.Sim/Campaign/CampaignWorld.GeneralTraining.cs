@@ -7,6 +7,17 @@ using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
 
+public enum TechniqueMilestone { FurtherPractice, Possible, Guaranteed }
+
+public readonly record struct TechniquePracticePreview(int Before, int Target, int MinimumGain, int MaximumGain)
+{
+    public int MinimumAfter => Math.Max(0, Before + MinimumGain);
+    public int MaximumAfter => Math.Max(0, Before + MaximumGain);
+    public TechniqueMilestone Milestone => Target <= 0 || MaximumGain <= 0 || MaximumAfter < Target
+        ? TechniqueMilestone.FurtherPractice
+        : MinimumGain > 0 && MinimumAfter >= Target ? TechniqueMilestone.Guaranteed : TechniqueMilestone.Possible;
+}
+
 public sealed record GeneralTraining(
     TrainingTechniqueDef Technique, SkillDef PracticeSkill, int Level, bool Learned, bool Equipped,
     GeneralSkill Signature, GeneralSkill? Replaces, int Slot, Facet Aptitude, int Practice)
@@ -16,6 +27,13 @@ public sealed record GeneralTraining(
         ? Signature.Rank < SkillPaths.MaxRank ? PracticeLevel(Technique.RequiredLevel, Signature.Rank + 1) : 0
         : Technique.RequiredLevel;
     public int NextPractice => LifeRecord.LevelPractice[NextPracticeLevel];
+    public GeneralSkill? NextMastery { get; init; }
+
+    public TechniquePracticePreview PreviewPractice(ActivityDef lesson)
+    {
+        var (minimum, maximum) = lesson.PracticeGain(PracticeSkill.Id);
+        return new TechniquePracticePreview(Practice, NextPractice, minimum, maximum);
+    }
 
     internal static int PracticeRank(int requiredLevel, int level)
     {
@@ -63,7 +81,12 @@ public sealed partial class CampaignWorld
         int level = LifeRecord.LevelOf(progress);
         GeneralSkill signature = GrowTechnique(path, technique, rank, progress);
         return new GeneralTraining(technique, practice, level,
-            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress);
+            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress)
+        {
+            NextMastery = learned && signature.Rank < SkillPaths.MaxRank
+                ? GrowSkill(technique.Skill, path, signature.Rank + 1)
+                : null,
+        };
     }
 
     private void SetGeneralTechnique(SetGeneralTechniqueCommand command)
