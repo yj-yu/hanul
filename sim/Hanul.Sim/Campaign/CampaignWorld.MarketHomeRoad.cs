@@ -47,6 +47,9 @@ public sealed partial class CampaignWorld
         }
 
         StartMarketJourney(resident, offered.FirstStop);
-        _souls[resident.Id].Remember(new Memory(Day, MemoryKind.ShownMarketHomeRoad, hero.Id, offered.Home, offered.Refuge));
+        Soul soul = _souls[resident.Id];
+        soul.Remember(new Memory(Day, MemoryKind.ShownMarketHomeRoad, hero.Id, offered.Home, offered.Refuge));
+        if (offered.Via >= 0 && WayBetween(offered.Refuge, offered.Home) is >= 0 and var direct && _ways[direct].Camp > 0)
+            soul.Remember(new Memory(Day, MemoryKind.MarketHomeDetour, hero.Id, offered.Home, direct));
     }
 }

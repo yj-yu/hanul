@@ -404,7 +404,7 @@ public sealed partial class CampaignWorld
                 CaptiveGuidanceOnRiderArrival(person, to);
                 NoteInnArrival(person, to);
                 NoteRefugeeReturn(person, to);
-                NoteMarketHomecoming(person, to);
+                NoteMarketHomecoming(person, to, from);
             }
         }
         SettleInnArrivals();

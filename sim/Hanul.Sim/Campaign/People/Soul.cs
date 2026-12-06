@@ -156,6 +156,9 @@ public enum MemoryKind : byte
 
     /// <summary>Other chose a thank-you for the homecoming on the day in Value.</summary>
     MarketWelcomeSettled,
+
+    /// <summary>While following Other's advice to reach Region, chose a detour around the bandit camp on way Value.</summary>
+    MarketHomeDetour,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

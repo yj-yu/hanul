@@ -41,8 +41,8 @@ public partial class ExplorePanel
         _rows!.AddChild(row);
         Way? way = ChartedBanditReport(run, entry);
         string line = way is null
-            ? Loc.T("길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.")
-            : Loc.F("길에서 들은 산적 소굴 소식, {0}", run.WayName(entry.Value));
+            ? Loc.T("산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.")
+            : Loc.F("산적 소굴 소식, {0}", run.WayName(entry.Value));
         if (superseded)
         {
             line = Loc.F("{0}, 이후 직접 토벌했다", line);

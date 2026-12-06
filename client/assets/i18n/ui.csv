@@ -3227,8 +3227,8 @@ E 물때표 읽기,E Read tide staff
 "{0}, 정산 {1}","{0}, payment {1}"
 {0}: 길에서 뵌 분이군요. 여기서 또 만나네요.,{0}: We met on the road. Good to see you again.
 {0}까지 경로 비교,Compare routes to {0}
-"길에서 들은 산적 소굴 소식, {0}","Traveller's bandit camp report, {0}"
-길에서 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
+"산적 소굴 소식, {0}","Traveller's bandit camp report, {0}"
+산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
 지도에 표시,Show on map
 풍경 담기,Capture scenery
 지금 보는 풍경을 여행 일지의 엽서에 보관한다,Save this view as a postcard in your travel journal
@@ -5916,3 +5916,6 @@ X 수련 계획 취소,X cancel training plan
 엄호대는 선발대가 도착할 때까지 최대 {0}초 대기,Rearguard holds up to {0}s while the first wave moves
 "엄호대 복귀, {0}개 부대 흔들림",Recall rearguard ({0} wavering)
 작전 목록으로,Back to battle plans
+{0} 귀향길에 피했던 산적 소굴을 알려 주었다. 길 기록에 {1} 구간을 적었다.,{0} told you about the bandits they avoided on their way home. You marked the {1} road in your journal.
+귀향길에 산적이 있는 {0} 구간을 피해 돌아갔다.,"On the way home, you took a detour around the bandits on the {0} road."
+여행 일지에 산적 제보를 남긴다,Record a bandit warning in your journal

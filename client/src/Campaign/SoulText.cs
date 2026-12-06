@@ -255,6 +255,7 @@ public static class SoulText
             MemoryKind.WitnessedSponsoredRelief => Loc.F("{0}에 {1} 보낸 식량 수레가 도착해 장터 식량 재고가 {2}%에 이르렀다.", where, PeopleText.Subject(other), memory.Value),
             MemoryKind.WitnessedEscortedRelief => Loc.F("{0}의 장터를 살린 구호 수레를 {1} 성문까지 지켰다.", where, PeopleText.Subject(other)),
             MemoryKind.WitnessedMarketRelief => Loc.F("{0}에서 {1}의 구호로 장터 식량 재고가 {2}%에 이른 것을 보았다.", where, other, memory.Value),
+            MemoryKind.MarketHomeDetour => Loc.F("귀향길에 산적이 있는 {0} 구간을 피해 돌아갔다.", run.WayName(memory.Value)),
             MemoryKind.ShownMarketHomeRoad => Loc.F("{1}에게 {0}(으)로 돌아가는 길을 들었다", where, other),
             MemoryKind.ReceivedRoadFood when (uint)memory.Value < (uint)run.World.CommodityList.Count =>
                 Loc.F("길에서 {0}에게 {1} 한 몫을 받았다.", other, run.World.CommodityList[memory.Value].Names.Local()),
