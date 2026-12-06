@@ -138,7 +138,7 @@ public enum MemoryKind : byte
     /// <summary>Spoke with Other about the paid shift started on the day in Value.</summary>
     SharedShiftDiscussed,
 
-    /// <summary>Spoke with the traveler who gave road food on the day in Value.</summary>
+    /// <summary>Revisited the meal given by Other on the day in Value, either in town or by offering provisions.</summary>
     RoadFoodDiscussed,
 
     /// <summary>Reunited with someone first greeted on the road; Value is the day of that greeting.</summary>

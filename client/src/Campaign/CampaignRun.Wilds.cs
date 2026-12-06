@@ -101,6 +101,14 @@ public sealed partial class CampaignRun
         }
     }
 
+    internal void AcceptRoadFoodRepayment(RoadFoodRepayment offer)
+    {
+        _simulation.Submit(new AcceptRoadFoodRepaymentCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Offer = offer,
+        });
+    }
+
     public void MeetPasser(int passer, PasserAct act)
     {
         if (HeroMode)
@@ -183,6 +191,9 @@ public sealed partial class CampaignRun
     internal string RoadFoodLine(int person, int commodity) =>
         Loc.F("{0}에게 {1} 한 몫을 건넸다.", PersonName(person), World.CommodityList[commodity].Names.Local());
 
+    internal string RoadFoodRepaymentLine(int person, int rations) =>
+        Loc.F("전에 끼니를 나눴던 {0}에게서 길양식 {1}끼를 받았다.", PersonName(person), rations);
+
     private ActionExecution RunRoadFoodGift(RoadFoodGift? chosen)
     {
         if (chosen is not { } gift || Hero is not { } hero || World.CharacterById(gift.Contact.Person) is not { } traveller ||
@@ -248,6 +259,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
             CampaignEventKind.NamedRoadGreeting => $"{when} {RoadGreetingLine(e.CharacterB, e.Region)}",
             CampaignEventKind.RoadFoodGiven => $"{when} {RoadFoodLine(e.CharacterB, e.Amount)}",
+            CampaignEventKind.RoadFoodRepaid => $"{when} {RoadFoodRepaymentLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.EscortPaid when e.ReliefCargo.HasValue =>
                 Loc.F("{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}", when,
                     RegionName(e.Region), e.Amount, World.GratitudeOf(e.CharacterA, e.Region)),

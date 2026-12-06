@@ -230,7 +230,7 @@ public partial class FieldView
 
     private bool UseRoadRider(CampaignRun run, Character hero, Character rider)
     {
-        if (run.World.QuoteRoadFoodGift(hero, rider) is not null)
+        if (HasRoadRiderConversation(run.World, hero, rider))
         {
             OpenRoadCard(rider: rider.Id);
             return true;
@@ -244,6 +244,9 @@ public partial class FieldView
         run.GreetRoadRider(greeting);
         return true;
     }
+
+    private static bool HasRoadRiderConversation(CampaignWorld world, Character hero, Character rider) =>
+        world.QuoteRoadFoodRepayment(hero, rider).HasValue || world.QuoteRoadFoodGift(hero, rider).HasValue;
 
     private void StageNearbyRiderCaption(Vector2 offset, CampaignWorld world)
     {

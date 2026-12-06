@@ -213,6 +213,79 @@ public sealed class CampaignRoadGreetingTests
         Assert.Equal(traveller.Id, follow.Other);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASecondJourneyCanReturnAFoodGiftOnceAndSurvivesReload(bool opposite)
+    {
+        var (setup, world, hero, traveller) = Prepare(opposite, needs: true);
+        Halt(world, hero);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        world.WayfarerOf(hero.Id)!.Satchel[fish] = 1;
+        Give(world, hero, Assert.IsType<RoadFoodGift>(world.QuoteRoadFoodGift(hero, traveller)));
+        world.DailyOf(hero.Id)!.Rations = 0;
+        traveller.Silver = 5;
+        int origin = traveller.Region;
+        int end = traveller.TravelTo;
+        Assert.Null(world.QuoteRoadFoodRepayment(hero, traveller));
+
+        // Stage a reunion on the way back. Passing midnight alone cannot turn the original departure into a reunion.
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, CampaignWorld.TicksPerDay);
+        PlaceRiders(origin, end);
+        Assert.Null(world.QuoteRoadFoodRepayment(hero, traveller));
+        PlaceRiders(end, origin);
+
+        ulong before = Hash(world);
+        RoadFoodRepayment offer = Assert.IsType<RoadFoodRepayment>(world.QuoteRoadFoodRepayment(hero, traveller));
+        Assert.Equal(before, Hash(world));
+        Assert.Equal(0, offer.GiftDay);
+        CampaignWorld resumed = Reload(setup, Save(world));
+        Character resumedHero = resumed.CharacterById(hero.Id)!;
+        Character resumedTraveller = resumed.CharacterById(traveller.Id)!;
+        Assert.Equal(offer, resumed.QuoteRoadFoodRepayment(resumedHero, resumedTraveller));
+
+        traveller.Silver = CampaignWorld.RoadFoodRepaymentRations * CampaignWorld.MealPrice;
+        AcceptRepayment(world, hero, offer);
+        Assert.Equal(0, world.DailyOf(hero.Id)!.Rations);
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.RoadFoodRepaid);
+        traveller.Silver = 5;
+        world.DailyOf(hero.Id)!.Rations = 2;
+        Assert.Null(world.QuoteRoadFoodRepayment(hero, traveller));
+        world.DailyOf(hero.Id)!.Rations = 0;
+
+        traveller.ArriveTick++;
+        AcceptRepayment(world, hero, offer);
+        Assert.Equal(5, traveller.Silver);
+        Assert.Equal(0, world.DailyOf(hero.Id)!.Rations);
+
+        RoadFoodRepayment current = Assert.IsType<RoadFoodRepayment>(world.QuoteRoadFoodRepayment(hero, traveller));
+        AcceptRepayment(world, hero, current);
+        AcceptRepayment(resumed, resumedHero, offer);
+        Assert.Equal(CampaignWorld.RoadFoodRepaymentRations, world.DailyOf(hero.Id)!.Rations);
+        Assert.Equal(resumed.DailyOf(hero.Id)!.Rations, world.DailyOf(hero.Id)!.Rations);
+        Assert.Equal(5 - CampaignWorld.RoadFoodRepaymentRations * CampaignWorld.MealPrice, traveller.Silver);
+        Assert.Equal(resumedTraveller.Silver, traveller.Silver);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.RoadFoodRepaid
+            && item.CharacterA == hero.Id && item.CharacterB == traveller.Id && item.Amount == CampaignWorld.RoadFoodRepaymentRations);
+        Assert.Contains(world.SoulOf(traveller.Id)!.Memories, memory => memory.Kind == MemoryKind.RoadFoodDiscussed
+            && memory.Other == hero.Id && memory.Value == offer.GiftDay && memory.Region == origin);
+
+        world.DailyOf(hero.Id)!.Rations = 0;
+        Assert.Null(world.QuoteRoadFoodRepayment(hero, traveller));
+        AcceptRepayment(world, hero, current);
+        Assert.Equal(0, world.DailyOf(hero.Id)!.Rations);
+        CampaignWorld after = Reload(setup, Save(world));
+        Assert.Null(after.QuoteRoadFoodRepayment(after.CharacterById(hero.Id)!, after.CharacterById(traveller.Id)!));
+
+        void PlaceRiders(int from, int to)
+        {
+            hero.Region = traveller.Region = from;
+            hero.TravelTo = traveller.TravelTo = to;
+            hero.ArriveTick = world.Tick + world.RideTicks(hero, from, to) / 2;
+            traveller.ArriveTick = world.Tick + world.TravelTicks(from, to) / 2;
+        }
+    }
+
     [Fact]
     public void AChangedLegOrMissingFoodDoesNotConsumeAnythingOrEarnRegard()
     {
@@ -257,7 +330,7 @@ public sealed class CampaignRoadGreetingTests
         Assert.DoesNotContain(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
     }
 
-    private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Traveller) Prepare(bool opposite)
+    private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Traveller) Prepare(bool opposite, bool needs = false)
     {
         var setup = CampaignSetup.BorderWar(Content.Value, 630, ContentId.Parse("core:culture/hanmoe"),
             ContentId.Parse("core:culture/cheonwon"));
@@ -267,7 +340,7 @@ public sealed class CampaignRoadGreetingTests
         Character traveller = riders[1];
         world.Advance(new SimCommand[]
         {
-            new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id },
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = needs },
         });
         Way way = world.Ways.First(way => !world.WildOf(way).Sea && world.HasTown(way.A) && world.HasTown(way.B));
         hero.Region = way.A;
@@ -296,6 +369,12 @@ public sealed class CampaignRoadGreetingTests
         {
             new GiveRoadFoodCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Gift = quote },
         });
+
+    private static void AcceptRepayment(CampaignWorld world, Character hero, RoadFoodRepayment offer) =>
+        world.Advance([new AcceptRoadFoodRepaymentCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Offer = offer,
+        }]);
 
     private static byte[] Save(CampaignWorld world)
     {

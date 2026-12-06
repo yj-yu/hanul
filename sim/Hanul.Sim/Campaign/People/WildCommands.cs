@@ -65,6 +65,12 @@ public sealed record GiveRoadFoodCommand : SimCommand
     public required RoadFoodGift Gift { get; init; }
 }
 
+/// <summary>The hero accepts provisions from the named traveler on the quoted leg.</summary>
+public sealed record AcceptRoadFoodRepaymentCommand : SimCommand
+{
+    public required RoadFoodRepayment Offer { get; init; }
+}
+
 /// <summary>The hero answers the bandits of a way: pays their toll, fights them (also from either end of the way, to break the camp), or tries to slip by.</summary>
 public sealed record FaceBanditsCommand : SimCommand
 {
