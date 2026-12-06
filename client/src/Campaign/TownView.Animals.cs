@@ -173,7 +173,7 @@ public partial class TownView
             return;
         }
 
-        var budget = new CartTravelBudget(c.WalkSpeed * delta);
+        var budget = new WaypointTravelBudget(c.WalkSpeed * delta);
         // A tile centre is a waypoint, not an unloading stop. Carry unused movement
         // into the next tile in this same frame, without cutting across corners.
         while (c.Path.Count > 0 && budget.Remaining > 0f)
