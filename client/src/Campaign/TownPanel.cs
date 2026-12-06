@@ -1159,6 +1159,22 @@ public partial class TownPanel : Panel
         return TeaHouseLessonKey(key, world, hero);
     }
 
+    internal void OpenGeneralTechnique(CampaignRun run)
+    {
+        if (_filter is { } search)
+        {
+            search.Text = string.Empty;
+            search.ReleaseFocus();
+        }
+        Open(run, (int)Page.Skills);
+        int row = _rows.IndexOf(GeneralTechniqueRow);
+        if (row >= 0 && _selected != row)
+        {
+            _selected = row;
+            Refresh();
+        }
+    }
+
     internal bool OpenReadyPractice(CampaignRun run, CampaignRun.PracticeAppointment ready)
     {
         if (run.ReadyPractice != ready || run.Hero is not { } hero || run.PracticeSkillOf(hero, ready.Lesson) is not { } practice)

@@ -1662,16 +1662,7 @@ public partial class CampaignScene : Node2D
                 OpenBooks();
                 break;
             case "hero.market" when CommandApplies("hero.market"):
-                if (_town is not null)
-                {
-                    _court?.Close();
-                    _realm?.Close();
-                    _city?.Close();
-                    _town.Open(_run);
-                    _encounterCard?.Recall(_run);
-                    GameAudio.Play("bookOpen", -8f, 100);
-                }
-
+                OpenTownRecords();
                 break;
             case "map.codex":
                 ToggleCodex();
@@ -3906,6 +3897,7 @@ public partial class CampaignScene : Node2D
                 CanUseMapShortcut = id => _run is { AwaitingBattle: null } && CommandApplies(id),
             };
             _heroScreen.MapShortcutChosen += ChooseMapCommand;
+            _heroScreen.TechniqueChosen += () => OpenTownRecords(technique: true);
             layer.AddChild(_heroScreen);
             _heroScreen.MonthSent += () =>
             {
@@ -3921,6 +3913,28 @@ public partial class CampaignScene : Node2D
         BuildCommandBar(layer);
         BuildStory(layer);
         BuildEventWindow(layer);
+    }
+
+    private void OpenTownRecords(bool technique = false)
+    {
+        if (_town is null || _run is not { } run || !CommandApplies("hero.market"))
+            return;
+        if (technique)
+        {
+            if (run.AwaitingBattle is not null || run.Hero is not { } hero || run.World.GeneralTrainingOf(hero) is null)
+                return;
+            _heroScreen?.Close();
+        }
+
+        _court?.Close();
+        _realm?.Close();
+        _city?.Close();
+        if (technique)
+            _town.OpenGeneralTechnique(run);
+        else
+            _town.Open(run);
+        _encounterCard?.Recall(run);
+        GameAudio.Play("bookOpen", -8f, 100);
     }
 
     private void UpdateHud(bool exploring)
