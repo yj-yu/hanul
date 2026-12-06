@@ -1,4 +1,5 @@
 using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
@@ -46,6 +47,19 @@ public sealed class CommanderTechniqueTests
         general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
         Cast(sim);
         Assert.Equal(new BattleTechniqueTally(2, 1, 1, 0, 0, skill.Power + 1), general.TechniqueTallyAt(0));
+        Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
+        Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
+        for (int treatment = 0; treatment < 3; treatment++)
+        {
+            sim.World.SetHpForTests(near.FirstSoldier, full - 1);
+            general.SkillCooldowns[0] = 0;
+            general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
+            Cast(sim);
+        }
+        Assert.Equal(4, general.TechniqueTallyAt(0).EffectiveCasts);
+        Assert.Equal(new BattleTechniquePractice(0, skill.Id, 2), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
+        general.State = GeneralState.Down;
+        Assert.Empty(CampaignBattles.TechniquePracticeOf(sim.World, false));
     }
 
     [Theory]

@@ -54,6 +54,59 @@ public sealed class CommanderDeploymentTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void EffectivePracticeSurvivesAQueuedSaveAndCountsOnceInADraw(int pendingChoice)
+    {
+        var (world, mine, enemy, commander) = Fixture(19);
+        int player = CampaignWorld.HeroPlayerId(commander.Id);
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = commander.Id,
+        }]);
+        LearnThree(world, commander);
+        var medicine = ContentId.Parse("core:skill/medicine");
+        var hunting = ContentId.Parse("core:skill/hunting");
+        GeneralTraining before = world.GeneralTrainingForPractice(commander, medicine)!;
+        world.LifeOrNew(commander).Practice[world.SkillIndex(medicine)] = before.NextPractice - 1;
+        int originalHunting = world.GeneralTrainingForPractice(commander, hunting)!.Practice;
+        int region = world.LocationOf(commander);
+        var battle = new PendingBattle(90, mine.Id, enemy.Id, region, world.Tick);
+        var waiting = battle with { Id = 91 };
+        ((List<PendingBattle>)world.PendingBattles).AddRange([battle, waiting]);
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), Hanmoe.Value, Cheonwon.Value,
+            world.Seed, -1, commander.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var result = new SavedBattleResult(battle.Id, BattleOutcome.Draw, mine.Squads.Select(s => s.Count).ToArray(),
+            enemy.Squads.Select(s => s.Count).ToArray(), true)
+        {
+            TechniquePractice = [new BattleTechniquePractice(0, before.Signature.Id, 1)],
+        };
+        SavedBattleTechnique? choice = pendingChoice == 0 ? null
+            : new SavedBattleTechnique(waiting.Id, new BattleTechniqueChoice(mine.Id, pendingChoice == 2,
+                pendingChoice == 2 ? Medic : null));
+        byte[] saved = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [battle.Id],
+            BattleResults: [result], BattleTechnique: choice), world);
+        var restored = CampaignSaveFile.Restore(Content.Value, saved);
+        Assert.Equal(17, restored.Header.Version);
+        Assert.Equal(choice, restored.Extras.BattleTechnique);
+        var queued = Assert.Single(restored.Extras.BattleResults!);
+        Assert.Equal(result.TechniquePractice, queued.TechniquePractice);
+        Assert.Equal(saved, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+
+        var loaded = restored.World;
+        var loadedCommander = loaded.CharacterById(commander.Id)!;
+        loaded.Advance([queued.Command(loaded.Tick, -1, 0)]);
+        GeneralTraining trained = loaded.GeneralTrainingForPractice(loadedCommander, medicine)!;
+        Assert.Equal(1, trained.Signature.Rank);
+        Assert.Equal(before.NextPractice, trained.Practice);
+        Assert.Equal(originalHunting, loaded.GeneralTrainingForPractice(loadedCommander, hunting)!.Practice);
+        Assert.Contains(loaded.Events, e => e.Kind == CampaignEventKind.GeneralTechniquePractised && e.Amount == 1);
+        loaded.Advance([queued.Command(loaded.Tick, -1, 1)]);
+        Assert.Equal(trained.Practice, loaded.GeneralTrainingForPractice(loadedCommander, medicine)!.Practice);
+    }
+
+    [Theory]
     [InlineData(19)]
     [InlineData(31)]
     [InlineData(73)]

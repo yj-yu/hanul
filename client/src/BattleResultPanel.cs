@@ -2,6 +2,7 @@ using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 
@@ -220,7 +221,7 @@ public partial class BattleResultPanel : CanvasLayer
                 TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             deeds.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             rows.AddChild(deeds);
-            AddTechniqueResults(rows, generals);
+            AddTechniqueResults(rows, generals, CampaignPractice(world, side));
         }
         rows.AddChild(new HSeparator());
         rows.AddChild(Widgets.Text(Loc.T("측후면 피격과 포위"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
@@ -253,7 +254,25 @@ public partial class BattleResultPanel : CanvasLayer
         return card;
     }
 
-    private static void AddTechniqueResults(VBoxContainer rows, IEnumerable<General> generals)
+    private static IReadOnlyDictionary<string, string> CampaignPractice(BattleWorld field, int side)
+    {
+        var bySkill = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (CampaignHandoff.Run is not { } campaign || CampaignHandoff.ArmyOnSide(side) is not { } army)
+            return bySkill;
+
+        foreach (BattleTechniquePractice effort in CampaignBattles.TechniquePracticeOf(field, armyBOnLeft: false))
+        {
+            if (effort.Army == side && campaign.World.BattleTechniqueGain(army.General, effort) is { } gain)
+            {
+                GeneralTraining training = gain.Training;
+                bySkill[effort.Skill] = Loc.F("실전 수련 +{0} ({1}/{2})", gain.Points,
+                    Math.Min(training.Practice + gain.Points, training.NextPractice), training.NextPractice);
+            }
+        }
+        return bySkill;
+    }
+
+    private static void AddTechniqueResults(VBoxContainer rows, IEnumerable<General> generals, IReadOnlyDictionary<string, string> practice)
     {
         var used = generals
             .SelectMany(general => general.Stats.Skills.Select((skill, slot) => (Skill: skill, Tally: general.TechniqueTallyAt(slot))))
@@ -284,6 +303,12 @@ public partial class BattleResultPanel : CanvasLayer
             Label details = Widgets.Text(string.Join(", ", facts), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             row.AddChild(details);
+            if (practice.TryGetValue(skill.Id, out string? gain))
+            {
+                Label training = Widgets.Text(gain, TextStyle.Small, Vector2.Zero, color: UiPalette.Jade);
+                training.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                row.AddChild(training);
+            }
         }
     }
 

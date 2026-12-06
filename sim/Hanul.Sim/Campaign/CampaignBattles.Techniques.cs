@@ -5,6 +5,25 @@ namespace Hanul.Sim.Campaign;
 
 public static partial class CampaignBattles
 {
+    public static IReadOnlyList<BattleTechniquePractice> TechniquePracticeOf(BattleWorld field, bool armyBOnLeft)
+    {
+        var practice = new List<BattleTechniquePractice>();
+        foreach (General commander in field.Generals)
+        {
+            if (!commander.IsAlive || commander.FieldCorps != 0)
+                continue;
+            int army = armyBOnLeft ? 1 - commander.Side : commander.Side;
+            for (int slot = 0; slot < commander.Stats.Skills.Count; slot++)
+            {
+                int effective = commander.TechniqueTallyAt(slot).EffectiveCasts;
+                if (effective > 0)
+                    practice.Add(new BattleTechniquePractice(army, commander.Stats.Skills[slot].Id,
+                        effective >= 3 ? BattleTechniquePractice.MaxPoints : 1));
+            }
+        }
+        return practice;
+    }
+
     /// <summary>Ranks the commander's learned signatures against their culture loadout for this encounter.</summary>
     public static BattleTechniqueChoice? RecommendTechnique(CampaignWorld world, PendingBattle battle, Army army)
     {

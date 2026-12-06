@@ -153,11 +153,11 @@ public static partial class CampaignBattles
         int winner = battle.Winner is 0 or 1 ? battle.Winner : BattleOutcome.Draw;
         if (!armyBOnLeft)
         {
-            return new BattleOutcome(winner, left, right);
+            return new BattleOutcome(winner, left, right) { TechniquePractice = TechniquePracticeOf(battle, false) };
         }
 
         int byArmy = winner == BattleOutcome.Draw ? BattleOutcome.Draw : 1 - winner;
-        return new BattleOutcome(byArmy, right, left);
+        return new BattleOutcome(byArmy, right, left) { TechniquePractice = TechniquePracticeOf(battle, true) };
     }
 
     /// <summary>
@@ -437,10 +437,11 @@ public static partial class CampaignBattles
 
     internal static BattleOutcome Unscaled(CampaignWorld world, PendingBattle battle, BattleOutcome small, int divisor) => divisor <= 1
         ? small
-        : new(
-            small.Winner,
-            Unscaled(world.ArmyById(battle.ArmyA)!, small.SurvivorsA, divisor),
-            Unscaled(world.ArmyById(battle.ArmyB)!, small.SurvivorsB, divisor));
+        : small with
+        {
+            SurvivorsA = Unscaled(world.ArmyById(battle.ArmyA)!, small.SurvivorsA, divisor),
+            SurvivorsB = Unscaled(world.ArmyById(battle.ArmyB)!, small.SurvivorsB, divisor),
+        };
 
     private static List<(ContentId Unit, int Count)> Scaled(Army army, int divisor)
     {
@@ -512,6 +513,7 @@ public static partial class CampaignBattles
         Winner = outcome.Winner,
         SurvivorsA = outcome.SurvivorsA,
         SurvivorsB = outcome.SurvivorsB,
+        TechniquePractice = world.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
     };
 
     internal static List<(ContentId Unit, int Count)> Blocks(Army army)

@@ -1,6 +1,7 @@
 ko,en
 "{0} (장착 중)","{0} (equipped)"
 "{0} (추천)","{0} (recommended)"
+"{0} {1} ‘{2}’의 실전 숙련을 쌓았다 (+{3})","{0} {1} practiced ‘{2}’ in battle (+{3})."
 "{0} {1}명","{1} {0}"
 "{0} 성향과 어울리는 기술이다.","Suited to a commander with {0}."
 {0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
@@ -12,6 +13,7 @@ ko,en
 "병사 명중 {0}회","Hits on soldiers {0}"
 "부대에 적용 {0}회","Formation effects {0}"
 "성 공격","Siege assault"
+"실전 수련 +{0} ({1}/{2})","Field practice +{0} ({1}/{2})"
 썰물에 탐색,Search at low tide
 "아군 병사가 {0}초 동안 받는 피해를 3분의 1 줄인다.","Nearby allied soldiers take one-third less damage for {0}s."
 "아군 전열의 부상병이 체력을 최대 {0}씩 회복한다.","Wounded soldiers in nearby allied formations recover up to {0} health each."
