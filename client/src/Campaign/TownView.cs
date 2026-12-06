@@ -1414,7 +1414,7 @@ public partial class TownView : Node2D
                 break;
             }
 
-            targetLeft -= distance;
+            targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);
             timeLeft -= stepTime;
         }
 
