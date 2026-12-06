@@ -773,6 +773,7 @@ public sealed partial class BattleAi
     private GeneralButtons SkillButtons(BattleWorld world, General general)
     {
         var buttons = GeneralButtons.None;
+        int priority = 0;
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
@@ -783,29 +784,43 @@ public sealed partial class BattleAi
             }
 
             Fix64 radiusSquared = skill.Radius * skill.Radius;
-            bool worthIt = skill.Kind switch
+            int urgency = skill.Kind switch
             {
-                GeneralSkillKind.Bind => FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: true) >= 1,
-                GeneralSkillKind.Fervour => FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: false) >= 2 && EnemyWithin(world, general.Position, radiusSquared),
-                GeneralSkillKind.Terror => EnemySquadsWithin(world, general, radiusSquared, rangedOnly: false) >= 2,
-                GeneralSkillKind.Fog => EnemySquadsWithin(world, general, radiusSquared, rangedOnly: true) >= 1,
-                GeneralSkillKind.Sweep => EnemySoldiersWithin(world, general.Position, radiusSquared) >= SweepWorthwhileTargets,
-                GeneralSkillKind.Bulwark => EnemyWithin(world, general.Position, radiusSquared * 2)
-                    && world.Squads.Any(squad => world.PreviewFormationSkill(general, skill, squad).Primary),
-                GeneralSkillKind.FieldAid => world.Squads.Any(squad => world.IsGeneralSkillSquadTarget(general, skill, squad)
-                    && world.WoundsOf(squad) >= skill.Power * 3),
-                GeneralSkillKind.BreakCharge => world.Squads.Any(squad => !squad.Hidden
-                    && world.PreviewFormationSkill(general, skill, squad).Primary),
-                _ => false,
+                GeneralSkillKind.Bind when FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: true) >= 1 => 70,
+                GeneralSkillKind.Fervour when FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: false) >= 2
+                    && EnemyWithin(world, general.Position, radiusSquared) => 30,
+                GeneralSkillKind.Terror when EnemySquadsWithin(world, general, radiusSquared, rangedOnly: false) >= 2 => 40,
+                GeneralSkillKind.Fog when EnemySquadsWithin(world, general, radiusSquared, rangedOnly: true) >= 1 => 65,
+                GeneralSkillKind.Sweep when EnemySoldiersWithin(world, general.Position, radiusSquared) >= SweepWorthwhileTargets => 60,
+                GeneralSkillKind.Bulwark when EnemyWithin(world, general.Position, radiusSquared * 2)
+                    && world.Squads.Any(squad => world.PreviewFormationSkill(general, skill, squad).Primary) => 50,
+                GeneralSkillKind.FieldAid when world.Squads.Any(squad => world.IsGeneralSkillSquadTarget(general, skill, squad)
+                    && world.WoundsOf(squad) >= skill.Power * 3) => 55,
+                GeneralSkillKind.BreakCharge when world.Squads.Any(squad => !squad.Hidden
+                    && world.PreviewFormationSkill(general, skill, squad).Primary
+                    && ChargeThreatensFriend(world, general, squad)) => 80,
+                _ => 0,
             };
 
-            if (worthIt)
+            if (urgency > priority)
             {
-                buttons |= k == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
+                priority = urgency;
+                buttons = k == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
             }
         }
 
         return buttons;
+    }
+
+    private static bool ChargeThreatensFriend(BattleWorld world, General general, Squad cavalry)
+    {
+        if (cavalry.Order is SquadOrderKind.Hold or SquadOrderKind.Retreat)
+            return false;
+
+        Fix64 approach = Fix64.FromInt(64);
+        return FixVec2.DistanceSquared(cavalry.Anchor, general.Position) <= Fix64.FromInt(16)
+            || world.Squads.Any(squad => squad.Side == general.Side && squad.IsFighting
+                && FixVec2.DistanceSquared(cavalry.Anchor, squad.Anchor) <= approach);
     }
 
     private int FriendlySquadsWithin(BattleWorld world, General general, Fix64 radiusSquared, bool shakenOnly)

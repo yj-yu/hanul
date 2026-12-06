@@ -939,6 +939,7 @@ public partial class TownPanel : Panel
             Page.Skills when training is { Learned: false } potential
                 && TrainingToFind(world, hero, potential) is not null => Loc.T("Enter 수련 찾기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             Page.Skills when training is { Learned: true, Replaces: not null } loadout
+                && CanToggleDefault(world, hero, loadout)
                 => TechniqueActions(loadout, TrainingToFind(world, hero, loadout) is not null),
             Page.Skills when training is { Learned: true } signature
                 && TrainingToFind(world, hero, signature) is not null => Loc.T("R 추가 수련 찾기  /  T/Esc 닫기"),
@@ -1218,7 +1219,7 @@ public partial class TownPanel : Panel
             {
                 OpenTrainingJourneyCard(_run!, hero, training);
             }
-            else if (Enter(key) && training is { Learned: true, Replaces: not null })
+            else if (Enter(key) && training is { Learned: true, Replaces: not null } && CanToggleDefault(world, hero, training))
             {
                 Act(() => _run!.SetGeneralTechnique(!training.Equipped));
                 Refresh();
@@ -1291,6 +1292,9 @@ public partial class TownPanel : Panel
         string practise = canPractise ? $"  /  {Loc.T("R 추가 수련 찾기")}" : string.Empty;
         return $"{use}{practise}  /  {Loc.T("T/Esc 닫기")}";
     }
+
+    private static bool CanToggleDefault(CampaignWorld world, Character hero, GeneralTraining training) =>
+        world.GeneralTrainingOf(hero)?.Technique == training.Technique;
 
     private static SkillDef? TrainingToFind(CampaignWorld world, Character hero, GeneralTraining? training = null) =>
         (training ?? world.GeneralTrainingOf(hero)) is { NextPracticeLevel: > 0 } candidate
@@ -1460,10 +1464,7 @@ public partial class TownPanel : Panel
             case Page.Skills when row == TeaHouseLessonRow && _teaHouseOffer is { } lesson:
                 return TeaHouseLessonDetail(world, lesson);
             case Page.Skills when TrainingAtRow(row) is { } training:
-                string detail = GeneralTechniqueDetail(world, hero, training);
-                return _techniqueRows.Count > 1
-                    ? $"{detail}\n{Loc.T("먼저 익힌 기술이 이 장수의 고유 기술이 된다.")}"
-                    : detail;
+                return GeneralTechniqueDetail(world, hero, training);
             case Page.Skills:
                 return Loc.T("지난 일: ") + string.Join(" / ", world.LifeNotes.Where(n => n.Person == hero.Id).Reverse().Take(3).Select(n => LifeText.Note(_run!, n)));
             default:
@@ -1498,7 +1499,7 @@ public partial class TownPanel : Panel
                 ? Loc.F("{0} 수련을 한 번 더 하면 배운다.", training.PracticeSkill.Names.Local())
                 : Loc.F("{0} {1}단에 익힌다.", training.PracticeSkill.Names.Local(), training.Technique.RequiredLevel);
             string aptitude = world.FacetName(training.Aptitude) is { } facet
-                ? Loc.F("타고난 {0} 기질을 살리는 기술이다.", facet.Names.Local())
+                ? Loc.F("{0} 성향과 어울리는 기술이다.", facet.Names.Local())
                 : string.Empty;
             string progress = GeneralSkillText.PracticeProgress(training);
             string availability = TrainingToFind(world, hero, training) is null ? Loc.T("이 고을에는 지금 맞는 수련이 없다.") + " " : string.Empty;
@@ -1514,7 +1515,9 @@ public partial class TownPanel : Panel
             mastery = $"{mastery}. {flourish}";
 
         GeneralSkill chosen = training.Equipped ? training.Signature : training.Replaces ?? training.Signature;
-        string active = Loc.F("전투 {0}번 칸에서 ‘{1}’ 사용 중", training.Slot + 1, chosen.Names.Local());
+        string active = CanToggleDefault(world, hero, training)
+            ? Loc.F("전투 {0}번 칸에서 ‘{1}’ 사용 중", training.Slot + 1, chosen.Names.Local())
+            : Loc.F("출전 전에 고르면 {0}번 칸에 장착된다.", training.Slot + 1);
         string comparison = training.Replaces is { } culture ? $"\n{LoadoutLine(culture)}" : string.Empty;
         string next = GeneralSkillText.NextMasteryEffects(training);
         string forecast = next.Length == 0 ? string.Empty : $"\n{next}";

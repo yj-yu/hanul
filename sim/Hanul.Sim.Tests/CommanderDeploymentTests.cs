@@ -1,0 +1,154 @@
+using Hanul.Sim.Battle;
+using Hanul.Sim.Battle.Ai;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
+using Hanul.Sim.Numerics;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class CommanderDeploymentTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+    private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
+    private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
+    private static readonly ContentId ChargeBreak = ContentId.Parse("core:skillpath/rein_reader");
+    private static readonly ContentId Medic = ContentId.Parse("core:skillpath/line_medic");
+
+    [Fact]
+    public void MultipleSignaturesAndTheSelectedDeploymentSurviveAResume()
+    {
+        var (world, mine, enemy, commander) = Fixture(19);
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(commander.Id), Sequence = 0, CharacterId = commander.Id,
+        }]);
+        LearnThree(world, commander);
+        Assert.Equal(3, world.LearnedTechniquesOf(commander).Count());
+        Assert.True(world.GeneralTrainingOf(commander)!.Equipped);
+        int region = world.LocationOf(commander);
+        var battle = new PendingBattle(90, mine.Id, enemy.Id, region, world.Tick);
+        ((List<PendingBattle>)world.PendingBattles).Add(battle);
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), Hanmoe.Value, Cheonwon.Value,
+            world.Seed, -1, commander.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var choice = new BattleTechniqueChoice(mine.Id, true, Medic);
+        var extras = new CampaignSaveExtras([], [], BattleTechnique: new SavedBattleTechnique(battle.Id, choice));
+        byte[] saved = CampaignSaveFile.Write(header, extras, world);
+        var restored = CampaignSaveFile.Restore(Content.Value, saved);
+        var restoredCommander = restored.World.CharacterById(commander.Id)!;
+        Assert.Equal(16, restored.Header.Version);
+        Assert.Equal(extras.BattleTechnique, restored.Extras.BattleTechnique);
+        Assert.Equal(saved, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        Assert.Equal(3, restored.World.LearnedTechniquesOf(restoredCommander).Count());
+        Assert.Contains(restored.World.GeneralStatsFor(restored.World.ArmyById(mine.Id)!).Skills,
+            skill => skill.Kind == GeneralSkillKind.Sweep);
+        foreach (bool reverse in new[] { false, true })
+        {
+            BattleSetup field = CampaignBattles.Setup(restored.World, battle, 19, reverse, choice);
+            var skills = field.Generals.Single(general => general.Side == (reverse ? 1 : 0) && general.FieldCorps == 0).Stats!.Skills;
+            Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.FieldAid);
+            Assert.DoesNotContain(skills, skill => skill.Kind == GeneralSkillKind.Sweep);
+        }
+    }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void EnemyLoadoutAdaptsToCompositionAndGroundInDirectAndScaledBattles(int seed)
+    {
+        var (world, army, foe, commander) = Fixture(seed);
+        LearnThree(world, commander);
+        army.Squads.Clear();
+        army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_infantry"), 48));
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 18));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_infantry"), 22));
+        int open = world.LandRegions.First(region => world.RegionData(region).Terrain is Terrain.Plain or Terrain.Steppe);
+        int forest = world.LandRegions.First(region => world.RegionData(region).Terrain is Terrain.Forest or Terrain.River or Terrain.Mountain);
+        army.Node = foe.Node = -1;
+        var charge = new PendingBattle(90, army.Id, foe.Id, open, world.Tick);
+        var woods = charge with { Region = forest };
+        Assert.Equal(ChargeBreak, CampaignBattles.RecommendTechnique(world, charge, army)?.SignaturePath);
+        Assert.NotEqual(ChargeBreak, CampaignBattles.RecommendTechnique(world, woods, army)?.SignaturePath);
+        foreach (PendingBattle battle in new[] { charge, woods })
+        {
+            var direct = CampaignBattles.Setup(world, battle, (ulong)seed);
+            var scaled = CampaignBattles.ScaledSetup(world, battle, (ulong)seed, 2);
+            Assert.Equal(direct.Generals[0].Stats!.Skills, scaled.Generals[0].Stats!.Skills);
+            Assert.Equal(battle.Region == open, direct.Generals[0].Stats!.Skills.Any(skill => skill.Kind == GeneralSkillKind.BreakCharge));
+        }
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 40));
+        Assert.DoesNotContain(CampaignBattles.DeploymentStats(world, charge, army).Skills, skill => skill.Kind == GeneralSkillKind.BreakCharge);
+        Assert.Contains(CampaignBattles.DeploymentStats(world, charge, army).Skills, skill => skill.Kind == GeneralSkillKind.Fog);
+    }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void EnemyCommanderWaitsForAnApproachingMountedFormationBeforeDisruptingIt(int seed)
+    {
+        GeneralSkill skill = Content.Value.SkillPathList.Single(path => path.Id == ChargeBreak).Technique!.Skill;
+        var stats = BattleSetup.GeneralStatsOf(Content.Value, Hanmoe) with { Skills = [skill] };
+        var setup = new BattleSetup(Content.Value, (ulong)seed,
+            new ArmySetup(0, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_cavalry"), 16, FixVec2.FromInts(106, 101), Fix64.Pi)]),
+            new ArmySetup(1, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(100, 101), Fix64.Zero)]),
+            [new GeneralSetup(1, 1, FixVec2.FromInts(100, 100), Fix64.Zero, stats)]);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        var ai = new BattleAi(1, 1, (ulong)seed);
+        sim.World.Squads[0].Order = SquadOrderKind.Hold;
+        Assert.False(ai.Think(sim.World).OfType<GeneralInputCommand>().Single().Buttons.HasFlag(GeneralButtons.Skill1));
+        sim.World.Squads[0].Order = SquadOrderKind.Attack;
+        var cast = ai.Think(sim.World).OfType<GeneralInputCommand>().Single();
+        Assert.True(cast.Buttons.HasFlag(GeneralButtons.Skill1));
+        sim.Submit(cast);
+        sim.Step();
+        Assert.True(sim.World.Squads[0].ChargeBreakTicks > 0);
+        Assert.Equal(0, sim.World.Squads[1].ChargeBreakTicks);
+    }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void StationedNpcCommandersBuildTheirRepertoireThroughPractice(int seed)
+    {
+        var (world, army, _, commander) = Fixture(seed);
+        army.Node = world.LandRegions.First(world.HasTown);
+        commander.Region = army.Node;
+        commander.Silver = 100;
+        for (int visit = 0; visit < 20; visit++)
+            world.PractiseNpcCommander(commander);
+        Assert.True(world.LearnedTechniquesOf(commander).Count() >= 2);
+    }
+
+    private static (CampaignWorld World, Army Mine, Army Enemy, Character Commander) Fixture(int seed)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, (ulong)seed, Hanmoe, Cheonwon));
+        Army army = world.Armies.First(army => army.Faction == 0 && army.General >= 0);
+        Army foe = world.Armies.First(army => army.Faction == 1 && army.General >= 0);
+        Character commander = world.CharacterById(army.General)!;
+        Soul soul = world.SoulOf(commander.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Tempered = true;
+        soul.Facets[(int)Facet.Courage] = 95;
+        soul.Facets[(int)Facet.Compassion] = 75;
+        return (world, army, foe, commander);
+    }
+
+    private static void LearnThree(CampaignWorld world, Character commander)
+    {
+        foreach ((string skill, string lesson, int level) in new[]
+        {
+            ("arms", "drill_arms", 3), ("hunting", "hunt", 2), ("medicine", "herb_lore", 2),
+        })
+        {
+            world.LifeOrNew(commander).Practice[world.SkillIndex(ContentId.Parse($"core:skill/{skill}"))] = LifeRecord.LevelPractice[level] - 1;
+            world.PerformActivity(commander, world.ActivityList.Single(activity => activity.Id.Name == lesson));
+        }
+    }
+}

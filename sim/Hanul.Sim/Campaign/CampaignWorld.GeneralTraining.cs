@@ -59,7 +59,9 @@ public sealed partial class CampaignWorld
 {
     private const uint GeneralTrainingTag = 0x4E525447; // GTRN
     private const uint CultureSkillLoadoutTag = 0x4F4C4353; // SCLO
+    private const uint TechniqueRepertoireTag = 0x52504552; // REPR
     private readonly SortedDictionary<int, ContentId> _learnedGeneralTechniques = new();
+    private readonly SortedDictionary<int, SortedSet<ContentId>> _additionalTechniques = new();
     private readonly SortedSet<int> _preferCultureSkill = new();
 
     /// <summary>The signature skill this person can learn, or has already learned, and where it fits.</summary>
@@ -69,31 +71,62 @@ public sealed partial class CampaignWorld
         return TrainingFor(person, learned ? FindTechniquePath(learnedId) : AptitudePath(person), learned);
     }
 
-    /// <summary>Training choices for the strongest aptitude, or just the signature once a commander learns one.</summary>
+    /// <summary>Known signatures and the lessons suited to this commander's aptitudes.</summary>
     public IEnumerable<GeneralTraining> GeneralTrainingOptionsOf(Character person)
     {
-        if (_learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned))
+        foreach (SkillPathDef path in LearnedTechniquePaths(person))
         {
-            if (TrainingFor(person, FindTechniquePath(learned), learned: true) is { } signature)
+            if (TrainingFor(person, path, learned: true) is { } signature)
                 yield return signature;
-            yield break;
         }
 
-        if (AptitudePath(person) is not { } aptitude)
-            yield break;
-        foreach (SkillPathDef path in PracticePaths(aptitude))
+        foreach (SkillPathDef path in UnlearnedTechniquePaths(person))
         {
             if (TrainingFor(person, path, learned: false) is { } option)
                 yield return option;
         }
     }
 
+    public IEnumerable<(ContentId Path, GeneralTraining Training)> LearnedTechniquesOf(Character person)
+    {
+        foreach (SkillPathDef path in LearnedTechniquePaths(person))
+        {
+            if (TrainingFor(person, path, learned: true) is { } training)
+                yield return (path.Id, training);
+        }
+    }
+
+    public bool KnowsTechnique(Character person, ContentId path) =>
+        (_learnedGeneralTechniques.TryGetValue(person.Id, out ContentId first) && first == path
+            || _additionalTechniques.TryGetValue(person.Id, out var others) && others.Contains(path))
+        && FindTechniquePath(path)?.Technique is not null;
+
     public GeneralTraining? GeneralTrainingForPractice(Character person, ContentId practice) =>
         GeneralTrainingOptionsOf(person).FirstOrDefault(training => training.PracticeSkill.Id == practice);
 
     public GeneralTraining? GeneralTrainingForLesson(Character person, ActivityDef lesson) =>
-        GeneralTrainingOptionsOf(person).FirstOrDefault(training => training.NextPracticeLevel > 0
-            && lesson.PracticeGain(training.PracticeSkill.Id).Max > 0);
+        GeneralTrainingOptionsOf(person).Where(training => training.NextPracticeLevel > 0
+            && lesson.PracticeGain(training.PracticeSkill.Id).Max > 0)
+            .OrderByDescending(training => training.PreviewPractice(lesson).Milestone)
+            .ThenBy(training => training.Learned).FirstOrDefault();
+
+    private IEnumerable<SkillPathDef> UnlearnedTechniquePaths(Character person)
+    {
+        if (AptitudePath(person) is not { } aptitude)
+            yield break;
+
+        bool experienced = _learnedGeneralTechniques.ContainsKey(person.Id);
+        var practiceSkills = new HashSet<ContentId>(LearnedTechniquePaths(person)
+            .Where(path => path.Technique is not null).Select(path => path.Technique!.PracticeSkill));
+        var paths = PracticePaths(aptitude);
+        if (experienced && AptitudePath(person, aptitude.Facet) is { } supporting)
+            paths = paths.Concat(PracticePaths(supporting));
+        foreach (SkillPathDef path in paths)
+        {
+            if (path.Technique is { } technique && practiceSkills.Add(technique.PracticeSkill))
+                yield return path;
+        }
+    }
 
     private IEnumerable<SkillPathDef> PracticePaths(SkillPathDef aptitude)
     {
@@ -121,7 +154,8 @@ public sealed partial class CampaignWorld
         int level = LifeRecord.LevelOf(progress);
         GeneralSkill signature = GrowTechnique(path, technique, rank, progress);
         return new GeneralTraining(technique, practice, level,
-            learned, learned && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress)
+            learned, learned && _learnedGeneralTechniques.GetValueOrDefault(person.Id) == path.Id
+                && (replaces is null || !_preferCultureSkill.Contains(person.Id)), signature, replaces, slot, path.Facet, progress)
         {
             NextMastery = learned && signature.Rank < SkillPaths.MaxRank
                 ? GrowSkill(technique.Skill, path, signature.Rank + 1)
@@ -152,6 +186,20 @@ public sealed partial class CampaignWorld
         _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned)
             ? FindTechniquePath(learned) : null;
 
+    private IEnumerable<SkillPathDef> LearnedTechniquePaths(Character person)
+    {
+        if (LearnedTechniquePath(person) is { } first)
+            yield return first;
+        if (_additionalTechniques.TryGetValue(person.Id, out var others))
+        {
+            foreach (ContentId id in others)
+            {
+                if (FindTechniquePath(id) is { } other)
+                    yield return other;
+            }
+        }
+    }
+
     private SkillPathDef? FindTechniquePath(ContentId id) => _content.SkillPathList.FirstOrDefault(path => path.Id == id);
 
     private int TechniquePractice(Character person, TrainingTechniqueDef technique)
@@ -173,7 +221,7 @@ public sealed partial class CampaignWorld
     private static GeneralSkill GrowSkill(GeneralSkill skill, SkillPathDef? path, int rank) =>
         path is not null && rank > 0 ? SkillPaths.Apply(skill, path, rank) : skill;
 
-    private SkillPathDef? AptitudePath(Character person)
+    private SkillPathDef? AptitudePath(Character person, Facet? exclude = null)
     {
         if (SoulOf(person.Id) is not { Tempered: true } soul)
         {
@@ -188,7 +236,7 @@ public sealed partial class CampaignWorld
         {
             SkillPathDef path = paths[(person.Id + offset) % paths.Count];
             int score = soul.FacetOf(path.Facet);
-            if (path.Technique is not null && score > bestScore)
+            if (path.Facet != exclude && path.Technique is not null && score > bestScore)
             {
                 best = path;
                 bestScore = score;
@@ -198,7 +246,7 @@ public sealed partial class CampaignWorld
         foreach (SkillPathDef path in _content.SkillPathList)
         {
             int score = soul.FacetOf(path.Facet);
-            if (path.TechniqueOnly && !path.PracticeAlternative && score > bestScore)
+            if (path.Facet != exclude && path.TechniqueOnly && !path.PracticeAlternative && score > bestScore)
             {
                 best = path;
                 bestScore = score;
@@ -208,6 +256,32 @@ public sealed partial class CampaignWorld
         return best;
     }
 
+    private void CommanderPracticeDaily()
+    {
+        foreach (Army army in _armies)
+        {
+            if (army.State == ArmyState.Idle && army.Node >= 0 && HasTown(army.Node)
+                && (army.Faction < 0 || _regions[army.Node].Owner == army.Faction)
+                && CharacterById(army.General) is { IsAlive: true } general && (Day + general.Id) % 5 == 0)
+                PractiseNpcCommander(general);
+        }
+    }
+
+    internal void PractiseNpcCommander(Character general)
+    {
+        if (IsHero(general.Id) || LifeStateObstacle(general) is not null)
+            return;
+
+        GeneralTraining? option = GeneralTrainingOptionsOf(general)
+            .Where(training => training.NextPracticeLevel > 0
+                && ActivityList.Any(lesson => !lesson.Story && !lesson.Crime
+                    && lesson.PracticeGain(training.PracticeSkill.Id).Max > 0 && ActivityObstacle(general, lesson) is null))
+            .OrderBy(training => training.Learned)
+            .ThenBy(training => Math.Max(0, training.NextPractice - training.Practice)).FirstOrDefault();
+        if (option is not null)
+            Practise(general, SkillIndex(option.PracticeSkill.Id), 2);
+    }
+
     private void UpdateGeneralTechniqueAfterPractice(Character person, int practicedSkill, int previous, int practice)
     {
         int previousLevel = LifeRecord.LevelOf(previous);
@@ -215,29 +289,29 @@ public sealed partial class CampaignWorld
         if (level == 0)
             return;
 
-        if (_learnedGeneralTechniques.ContainsKey(person.Id))
+        ContentId practiceSkill = SkillList[practicedSkill].Id;
+        if (LearnedTechniquePaths(person).FirstOrDefault(path => path.Technique?.PracticeSkill == practiceSkill) is { Technique: { } learned } known)
         {
-            if (level > previousLevel && IsHero(person.Id)
-                && LearnedTechniquePath(person) is { Technique: { } learned } path
-                && SkillList[practicedSkill].Id == learned.PracticeSkill)
+            if (level > previousLevel && IsHero(person.Id))
             {
                 int victoryRank = SkillPaths.RankFor(person.Victories);
-                NoteTechniqueAdvance(person, path, learned,
+                NoteTechniqueAdvance(person, known, learned,
                     TechniqueRank(learned, victoryRank, previous), TechniqueRank(learned, victoryRank, practice));
             }
             return;
         }
 
-        if (AptitudePath(person) is not { } aptitude)
-            return;
-
-        ContentId practiceSkill = SkillList[practicedSkill].Id;
-        foreach (SkillPathDef path in PracticePaths(aptitude))
+        foreach (SkillPathDef path in UnlearnedTechniquePaths(person))
         {
             if (path.Technique is not { } technique || technique.PracticeSkill != practiceSkill || level < technique.RequiredLevel)
                 continue;
 
-            _learnedGeneralTechniques.Add(person.Id, path.Id);
+            if (!_learnedGeneralTechniques.TryAdd(person.Id, path.Id))
+            {
+                if (!_additionalTechniques.TryGetValue(person.Id, out var others))
+                    _additionalTechniques[person.Id] = others = new SortedSet<ContentId>();
+                others.Add(path.Id);
+            }
             if (IsHero(person.Id))
             {
                 int rank = TechniqueRank(technique, SkillPaths.RankFor(person.Victories), practice);
@@ -253,8 +327,12 @@ public sealed partial class CampaignWorld
         int previous = SkillPaths.RankFor(person.Victories);
         person.Victories++;
         int rank = SkillPaths.RankFor(person.Victories);
-        if (rank > previous && IsHero(person.Id) && LearnedTechniquePath(person) is { Technique: { } technique } path)
+        if (rank <= previous || !IsHero(person.Id))
+            return;
+        foreach (SkillPathDef path in LearnedTechniquePaths(person))
         {
+            if (path.Technique is not { } technique)
+                continue;
             int practice = TechniquePractice(person, technique);
             NoteTechniqueAdvance(person, path, technique,
                 TechniqueRank(technique, previous, practice), TechniqueRank(technique, rank, practice));
@@ -309,6 +387,18 @@ public sealed partial class CampaignWorld
                 hasher.Add(person);
             }
         }
+        if (_additionalTechniques.Count > 0)
+        {
+            hasher.Add(TechniqueRepertoireTag);
+            hasher.Add(_additionalTechniques.Count);
+            foreach (var (person, paths) in _additionalTechniques)
+            {
+                hasher.Add(person);
+                hasher.Add(paths.Count);
+                foreach (ContentId path in paths)
+                    hasher.Add(path.Value);
+            }
+        }
     }
 
     private void SaveGeneralTraining(SimWriter writer)
@@ -335,12 +425,25 @@ public sealed partial class CampaignWorld
                 writer.WriteInt32(person);
             }
         }
+        if (_additionalTechniques.Count > 0)
+        {
+            writer.WriteUInt32(TechniqueRepertoireTag);
+            writer.WriteInt32(_additionalTechniques.Count);
+            foreach (var (person, paths) in _additionalTechniques)
+            {
+                writer.WriteInt32(person);
+                writer.WriteInt32(paths.Count);
+                foreach (ContentId path in paths)
+                    writer.WriteString(path.Value);
+            }
+        }
     }
 
     private void LoadGeneralTraining(SimReader reader)
     {
         _learnedGeneralTechniques.Clear();
         _preferCultureSkill.Clear();
+        _additionalTechniques.Clear();
         if (!reader.TryReadTag(GeneralTrainingTag))
         {
             return;
@@ -363,23 +466,39 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (!reader.TryReadTag(CultureSkillLoadoutTag))
+        if (reader.TryReadTag(CultureSkillLoadoutTag))
         {
+            int preferences = reader.ReadInt32();
+            if (preferences < 0 || preferences > _learnedGeneralTechniques.Count)
+            {
+                throw new InvalidDataException("Invalid general loadout count.");
+            }
+            for (int i = 0; i < preferences; i++)
+            {
+                int person = reader.ReadInt32();
+                if (!_learnedGeneralTechniques.ContainsKey(person) || !_preferCultureSkill.Add(person))
+                    throw new InvalidDataException("Invalid general loadout preference.");
+            }
+        }
+
+        if (!reader.TryReadTag(TechniqueRepertoireTag))
             return;
-        }
-
-        int preferences = reader.ReadInt32();
-        if (preferences < 0 || preferences > _learnedGeneralTechniques.Count)
-        {
-            throw new InvalidDataException("Invalid general loadout count.");
-        }
-
-        for (int i = 0; i < preferences; i++)
+        int commanders = reader.ReadInt32();
+        if (commanders < 0 || commanders > count)
+            throw new InvalidDataException("Invalid technique repertoire count.");
+        for (int i = 0; i < commanders; i++)
         {
             int person = reader.ReadInt32();
-            if (!_learnedGeneralTechniques.ContainsKey(person) || !_preferCultureSkill.Add(person))
+            int size = reader.ReadInt32();
+            var paths = new SortedSet<ContentId>();
+            if (size is < 1 or > 1024 || !_learnedGeneralTechniques.TryGetValue(person, out ContentId first)
+                || !_additionalTechniques.TryAdd(person, paths))
+                throw new InvalidDataException("Invalid technique repertoire.");
+            for (int j = 0; j < size; j++)
             {
-                throw new InvalidDataException("Invalid general loadout preference.");
+                if (!ContentId.TryParse(reader.ReadString(), out ContentId path) || path.Category != "skillpath"
+                    || path == first || !paths.Add(path))
+                    throw new InvalidDataException("Invalid additional technique.");
             }
         }
     }
