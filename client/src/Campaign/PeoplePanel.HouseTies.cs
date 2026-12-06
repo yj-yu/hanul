@@ -1,0 +1,113 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+public partial class PeoplePanel
+{
+    private void BuildHouseTies(CampaignRun run, Character person)
+    {
+        CampaignWorld world = run.World;
+        HouseTieRecord[] records = world.HouseTiesOf(person).ToArray();
+        if (records.Length == 0)
+            return;
+
+        Button toggle = Widgets.Button(_houseTiesOpen ? Loc.T("가문의 은혜와 원한 접기")
+            : Loc.F("가문의 은혜와 원한 {0}건", records.Length), Vector2.Zero, Vector2.Zero, small: true, padding: 4);
+        toggle.Name = "HouseTies";
+        toggle.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        toggle.Pressed += () =>
+        {
+            _houseTiesOpen = !_houseTiesOpen;
+            Rebuild();
+            _ = RevealFamilyRow(_rows?.GetNodeOrNull<Control>("HouseTies"));
+        };
+        _rows!.AddChild(toggle);
+        if (!_houseTiesOpen)
+            return;
+
+        var meetings = new Dictionary<(int, int), (Character Person, string Kind)>();
+        if (run.Actor?.Id == person.Id && run.InFields?.Invoke() != true && run.StationaryTownOf(person) >= 0)
+        {
+            foreach (Character other in world.People)
+            {
+                // Expiring truces already have a dedicated section with deadlines and travel leads.
+                if (LocalHouseMeeting(run, person, other) is { Kind: not "house_truce_review" } meeting)
+                    meetings.TryAdd((meeting.Tie.HouseA, meeting.Tie.HouseB), (other, meeting.Kind));
+            }
+        }
+
+        foreach (HouseTieRecord record in records
+            .OrderByDescending(entry => meetings.ContainsKey((entry.Connection.HouseA, entry.Connection.HouseB)))
+            .ThenByDescending(entry => entry.TruceEnd > 0 || entry.PactEnd > 0)
+            .ThenByDescending(entry => Math.Abs(entry.Connection.Regard))
+            .ThenBy(entry => entry.OtherHouse))
+        {
+            HouseConnection tie = record.Connection;
+            string house = world.HouseById(record.OtherHouse)?.Shown() ?? Loc.T("이름 모를 가문");
+            VBoxContainer card = FamilyCard(_rows, "well", 6);
+            card.AddChild(FamilyLabel(tie.Regard < 0 ? Loc.F("{0} 가문과의 원한", house) : Loc.F("{0} 가문과의 은혜", house),
+                TextStyle.Body, tie.Regard < 0 ? UiPalette.Cream : UiPalette.Jade));
+
+            string link = record.Branch switch
+            {
+                HouseTieBranch.Mother => Loc.T("어머니의 가문에서 이어진 인연"),
+                HouseTieBranch.Father => Loc.T("아버지의 가문에서 이어진 인연"),
+                HouseTieBranch.BothParents => Loc.T("부모의 가문에서 이어진 인연"),
+                _ => Loc.T("내 가문에 남은 인연"),
+            };
+            card.AddChild(FamilyLabel(link, TextStyle.Small, UiPalette.CreamLo));
+            card.AddChild(FamilyLabel(Loc.F("{0} {1} 사이에서 시작된 인연이다.",
+                PeopleText.With(run.PersonName(tie.WitnessA)), run.PersonName(tie.WitnessB)),
+                TextStyle.Small, UiPalette.CreamLo));
+
+            string status = record.TruceEnd > 0
+                ? Loc.F("휴전 {0}일 남음", record.TruceEnd - world.Day)
+                : record.PactEnd > 0 ? Loc.F("협력 약속 {0}일 남음", record.PactEnd - world.Day)
+                : tie.Regard < 0 ? Loc.T("가문 사이에 아직 화해가 이루어지지 않았다.") : Loc.T("두 가문에 옛 은혜가 남아 있다.");
+            card.AddChild(FamilyLabel(status, TextStyle.Small, UiPalette.CreamLo));
+
+            if (!meetings.TryGetValue((tie.HouseA, tie.HouseB), out var local))
+                continue;
+            string name = local.Person.Shown();
+            string label = local.Kind switch
+            {
+                "house_crown" => Loc.F("{0}에게 동맹을 제안하기", name),
+                "house_feud" => Loc.F("{0}에게 옛 원한을 꺼내기", name),
+                "house_aid" => Loc.F("{0}에게 도움을 건네기", name),
+                _ => Loc.F("{0}에게 옛 은혜를 꺼내기", name),
+            };
+            Button button = HotkeyButtons.Make(label, "scroll");
+            button.Name = $"DiscussHouseTie{local.Person.Id}";
+            button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            button.Pressed += () =>
+            {
+                if (_run != run || !BookOpen || _page != FamilyPage)
+                    return;
+                if (LocalHouseMeeting(run, person, local.Person) is not { } current
+                    || current.Kind != local.Kind || current.Tie.HouseA != tie.HouseA || current.Tie.HouseB != tie.HouseB)
+                {
+                    Rebuild();
+                    return;
+                }
+
+                Close();
+                HouseTieTalkRequested?.Invoke(local.Person.Id);
+            };
+            card.AddChild(button);
+        }
+    }
+
+    private static (HouseConnection Tie, string Kind)? LocalHouseMeeting(CampaignRun run, Character person, Character other)
+    {
+        int here = run.StationaryTownOf(person);
+        if (person.Id == other.Id || !person.IsAlive || !other.IsAlive || run.Actor?.Id != person.Id
+            || run.InFields?.Invoke() == true || here < 0
+            || run.StationaryTownOf(other) != here)
+            return null;
+
+        return run.World.HouseMeetingWith(person, other);
+    }
+}

@@ -6018,3 +6018,20 @@ H 도장 수련 보기,H view the training hall
 {0}까지 가는 길 보기,See routes to {0}
 "{0}의 행방을 찾아 휴전 논의, {1}",Look for {0} to discuss the truce. {1}.
 "휴전 논의 ({0}), {1}일 남음","Truce talks with {0}, {1} days left"
+{0} {1} 사이에서 시작된 인연이다.,It began with {0} and {1}.
+{0} 가문과의 원한,Feud with House {0}
+{0} 가문과의 은혜,Old favor with House {0}
+{0}에게 도움을 건네기,Offer aid to {0}
+{0}에게 동맹을 제안하기,Propose an alliance to {0}
+{0}에게 옛 원한을 꺼내기,Raise the old feud with {0}
+{0}에게 옛 은혜를 꺼내기,Raise the old favor with {0}
+가문 사이에 아직 화해가 이루어지지 않았다.,The houses have yet to reconcile.
+가문의 은혜와 원한 {0}건,Family favors and feuds ({0})
+가문의 은혜와 원한 접기,Hide family favors and feuds
+내 가문에 남은 인연,Remembered by your house
+두 가문에 옛 은혜가 남아 있다.,Both houses still remember the old favor.
+부모의 가문에서 이어진 인연,Passed down through your parents' house
+아버지의 가문에서 이어진 인연,Passed down through your father's house
+어머니의 가문에서 이어진 인연,Passed down through your mother's house
+이름 모를 가문,Unknown house
+협력 약속 {0}일 남음,Pact expires in {0} days

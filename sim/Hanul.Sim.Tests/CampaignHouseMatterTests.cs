@@ -143,6 +143,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         int heroId = hero.Id, donorId = donor.Id;
         int pactEnd = world.HousePactEndOf(hero, donor);
         Assert.True(pactEnd > world.Day);
+        Assert.Contains(world.HouseTiesOf(hero), entry => entry.PactEnd == pactEnd && entry.Connection.Regard > 0);
         hero.Silver = 40;
         hero.Stress = 0;
         Assert.False(world.CanRequestHouseAid(hero, donor));
@@ -291,6 +292,9 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.Truce, ReachedAChild: true });
         var visible = Assert.Single(world.HouseRelationsOf(feud.HouseA), item => item.OtherHouse == feud.HouseB);
         Assert.Equal(world.DaysPerYear, visible.TruceDays);
+        var record = Assert.Single(world.HouseTiesOf(hero), entry => entry.Connection == feud);
+        Assert.Equal(HouseTieBranch.Mother, record.Branch);
+        Assert.Equal(ends, record.TruceEnd);
 
         world = Reload(world, setup);
         hero = world.CharacterById(hero.Id)!;
@@ -316,6 +320,8 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         }
 
         Assert.Equal(0, world.HouseTruceEndOf(hero, other));
+        Assert.Equal(0, Assert.Single(world.HouseTiesOf(hero), entry =>
+            entry.Connection.HouseA == feud.HouseA && entry.Connection.HouseB == feud.HouseB).TruceEnd);
     }
 
     [Theory]

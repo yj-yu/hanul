@@ -14,6 +14,7 @@ public partial class PeoplePanel
     private int _familyHistoryChild = -1;
     private int _familySuccessorTick = -1;
     private bool _rememberedChildrenOpen;
+    private bool _houseTiesOpen;
     private Control? _firstRememberedHeading;
     private Control? _firstExpandedMemory;
 
@@ -24,7 +25,7 @@ public partial class PeoplePanel
 
     public void ShowFamily() => Turn(FamilyPage);
 
-    public event Action<int>? HouseTruceTalkRequested;
+    public event Action<int>? HouseTieTalkRequested;
 
     internal void ShowFamily(int person)
     {
@@ -63,6 +64,7 @@ public partial class PeoplePanel
         int successor = run.HeroMode ? succession?.Person ?? -1 : house?.Heir ?? -1;
         BuildHousehold(run, parent, house, successor, succession);
         BuildTruceVisits(run);
+        BuildHouseTies(run, parent);
 
         var lessons = world.ChildhoodLessonsFor(parent.Id).ToDictionary(episode => episode.Child, episode =>
             run.Actor?.Id == parent.Id
@@ -152,7 +154,7 @@ public partial class PeoplePanel
                 if (visit.Trail is null)
                 {
                     Close();
-                    HouseTruceTalkRequested?.Invoke(visit.Person);
+                    HouseTieTalkRequested?.Invoke(visit.Person);
                 }
                 else if (!OpenRoadDestination(run, visit.Region, reason: Loc.F("{0}의 행방을 찾아 휴전 논의, {1}", name, deadline)))
                 {

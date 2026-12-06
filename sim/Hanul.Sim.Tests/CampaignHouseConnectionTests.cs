@@ -38,6 +38,11 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         Assert.NotEqual(ancestor.House, child.House);
         Assert.Equal(favor ? 7 : -7, world.HouseConnectionOf(child, lord)!.Value.Regard);
         Assert.Null(world.HouseConnectionOf(father, lord));
+        HouseTieRecord inheritedTie = Assert.Single(world.HouseTiesOf(child));
+        Assert.Equal(HouseTieBranch.Mother, inheritedTie.Branch);
+        Assert.Equal(lord.House, inheritedTie.OtherHouse);
+        Assert.Equal(direct with { Regard = favor ? 7 : -7 }, inheritedTie.Connection);
+        Assert.Empty(world.HouseTiesOf(father));
 
         int land = Enumerable.Range(0, world.RegionCount).First(i => i != seat && world.Regions[i].Owner == 0);
         ancestor.Fief = land;
@@ -57,6 +62,7 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         lord = restored.CharacterById(lord.Id)!;
         child = restored.CharacterById(child.Id)!;
         Assert.Equal(favor ? 7 : -7, restored.HouseConnectionOf(child, lord)!.Value.Regard);
+        Assert.Equal(inheritedTie, Assert.Single(restored.HouseTiesOf(child)));
 
         restored.ForceFaith(lord, restored.FaithIndexOf(ContentId.Parse("core:faith/first_light")));
         restored.ForceFaith(child, restored.FaithIndexOf(ContentId.Parse("core:faith/mandate")));
