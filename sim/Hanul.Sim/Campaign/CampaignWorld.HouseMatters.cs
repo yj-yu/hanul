@@ -10,7 +10,8 @@ public sealed partial class CampaignWorld
     private const uint HouseSettlementsTag = 0x53544350; // PCTS
     private const uint HouseTrucesTag = 0x45435254; // TRCE
     private const int HouseMeetingInterval = 9;
-    private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0);
+    private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0,
+        HouseRepayment? FromA = null, HouseRepayment? FromB = null);
     private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
     private ILookup<string?, CourtEventDef>? _houseMatterDefs;
 
@@ -319,10 +320,13 @@ public sealed partial class CampaignWorld
         int mercy = SoulOf(other.Id)?.FacetOf(Facet.Compassion) ?? 0;
         int patience = SoulOf(other.Id)?.FacetOf(Facet.Temperance) ?? 0;
         HouseEcho echo;
+        bool repaymentDecidedPact = false;
         switch (effect.Kind)
         {
             case CourtEffectKind.HousePact:
-                if (regard + tie.Regard * 2 + mercy / 4 < -5)
+                int pactScore = regard + tie.Regard * 2 + mercy / 4;
+                int repaymentCredit = HouseRepaymentCredit(subject, other, state);
+                if (pactScore + repaymentCredit < -5)
                 {
                     NoteHouseEcho(subject, other, tie, HouseEcho.PactRefused, where, courtEvent: pending.Id);
                     return;
@@ -332,6 +336,7 @@ public sealed partial class CampaignWorld
                 {
                     Pending = -1, PactUntil = Day + 4 * DaysPerYear, ReviewDay = Day + DaysPerYear / 2,
                 };
+                repaymentDecidedPact = pactScore < -5;
                 StrengthenHouseTie(subject, other, tie, 8, 4);
                 if (def.Other == "house_crown")
                 {
@@ -354,7 +359,16 @@ public sealed partial class CampaignWorld
 
                 GiveHouseSupport(subject, other, tie, paid);
                 if (honoringPact)
+                {
                     _houseSettlements[key] = state with { Pending = -1, NextAidDay = Day + Math.Max(1, DaysPerYear / 2) };
+                }
+                else
+                {
+                    var repayment = new HouseRepayment(subject.Id, other.Id, Day, paid);
+                    HouseSettlement closed = _houseSettlements[key];
+                    _houseSettlements[key] = InHouseLine(subject, tie.HouseA) && InHouseLine(other, tie.HouseB)
+                        ? closed with { FromA = repayment } : closed with { FromB = repayment };
+                }
                 echo = honoringPact ? HouseEcho.Aid : HouseEcho.Repayment;
                 break;
 
@@ -410,7 +424,7 @@ public sealed partial class CampaignWorld
                 return;
         }
 
-        NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id);
+        NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id, repaymentDecidedPact);
     }
 
     private void StrengthenHouseTie(Character subject, Character other, HouseConnection tie, int personal, int house)
@@ -440,10 +454,21 @@ public sealed partial class CampaignWorld
 
     private void HouseSettlementsYearly()
     {
-        foreach (var entry in _houseSettlements.Where(entry => entry.Value.ReviewDay <= Day
-                     && entry.Value.PactUntil <= Day).ToArray())
+        foreach (var (key, state) in _houseSettlements.ToArray())
         {
-            _houseSettlements.Remove(entry.Key);
+            bool keepA = RepaymentIsCurrent(state.FromA);
+            bool keepB = RepaymentIsCurrent(state.FromB);
+            if (state.ReviewDay <= Day && state.PactUntil <= Day && !keepA && !keepB)
+            {
+                _houseSettlements.Remove(key);
+            }
+            else if ((!keepA && state.FromA.HasValue) || (!keepB && state.FromB.HasValue))
+            {
+                _houseSettlements[key] = state with
+                {
+                    FromA = keepA ? state.FromA : null, FromB = keepB ? state.FromB : null,
+                };
+            }
         }
     }
 
@@ -467,7 +492,8 @@ public sealed partial class CampaignWorld
 
         var aid = _houseSettlements.Where(entry => entry.Value.NextAidDay > 0).ToArray();
         var truces = _houseSettlements.Where(entry => entry.Value.TruceUntil > 0).ToArray();
-        if (aid.Length > 0 || truces.Length > 0)
+        var repayments = HouseRepaymentBlock();
+        if (aid.Length > 0 || truces.Length > 0 || repayments is not null)
         {
             hasher.Add(aid.Length);
             foreach (var (key, state) in aid)
@@ -489,6 +515,8 @@ public sealed partial class CampaignWorld
                 hasher.Add(state.TruceUntil);
             }
         }
+        if (repayments is not null)
+            hasher.Add(repayments.WrittenMemory.Span);
     }
 
     private void SaveHouseSettlements(SimWriter writer)
@@ -512,7 +540,8 @@ public sealed partial class CampaignWorld
         // Older snapshots end after the settlements. Store aid dates only for houses that have used the pact.
         var aid = _houseSettlements.Where(entry => entry.Value.NextAidDay > 0).ToArray();
         var truces = _houseSettlements.Where(entry => entry.Value.TruceUntil > 0).ToArray();
-        if (aid.Length > 0 || truces.Length > 0)
+        var repayments = HouseRepaymentBlock();
+        if (aid.Length > 0 || truces.Length > 0 || repayments is not null)
         {
             block.WriteInt32(aid.Length);
             foreach (var (key, state) in aid)
@@ -534,6 +563,9 @@ public sealed partial class CampaignWorld
                 block.WriteInt32(state.TruceUntil);
             }
         }
+
+        if (repayments is not null)
+            block.WriteBytes(repayments.WrittenMemory.Span);
 
         writer.WriteUInt32(HouseSettlementsTag);
         writer.WriteBytes(block.WrittenMemory.Span);
@@ -601,6 +633,9 @@ public sealed partial class CampaignWorld
                 _houseSettlements[key] = state with { TruceUntil = ends };
             }
         }
+
+        if (!block.EndOfData)
+            LoadHouseRepayments(new SimReader(block.ReadBytes()), count);
 
         if (!block.EndOfData)
         {

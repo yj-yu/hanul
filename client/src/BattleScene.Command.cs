@@ -34,7 +34,6 @@ public partial class BattleScene
     private const int WithdrawalWaitSeconds = 24;
     private static readonly Color CurrentFrontColor = new("#a9f0e6");
     private static readonly Color PlanColor = new("#ffe59a");
-    private static readonly Color QueueColor = new(0.96f, 0.93f, 0.85f, 0.65f);
     private static readonly Color RouteOutline = new(0.09f, 0.07f, 0.05f, 0.85f);
     private static readonly Color EnemyHover = new("#e2574c");
     private static readonly Color AideColor = new("#62c59c");
@@ -69,6 +68,10 @@ public partial class BattleScene
     private Button? _planFold;
     private Button? _jointAttack;
     private Button? _coveredWithdrawal;
+    private Button? _deepWithdrawal;
+    private Button? _confirmWithdrawal;
+    private Label? _withdrawalForecast;
+    private WithdrawalPlan? _withdrawalPreview;
     private PanelContainer? _plansFlyout;
     private ScrollContainer? _commandScroll;
     private const float CommandColumnTop = 52f;
@@ -83,6 +86,7 @@ public partial class BattleScene
     private void ResetCommand()
     {
         ResetAbilityFeedback();
+        ClearWithdrawalPreview();
         if (_commandModeAfterFall)
             _commandMode = false;
 
@@ -176,24 +180,39 @@ public partial class BattleScene
             SetPlansOpen(false);
         };
         plans.AddChild(_jointAttack);
-        _coveredWithdrawal = Widgets.Button(Loc.T("엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
+        _coveredWithdrawal = Widgets.Button(Loc.T("가까운 선으로 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
+        _coveredWithdrawal.Name = "NearCoveredWithdrawal";
         _coveredWithdrawal.Alignment = HorizontalAlignment.Left;
-        _coveredWithdrawal.TooltipText = Loc.F("앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.",
-            WithdrawalWaitSeconds);
         _coveredWithdrawal.Pressed += () =>
         {
             if (_queue.WithdrawalProgress.Guards > 0)
             {
                 _queue.CallInGuards();
                 _lastOrder = Loc.T("엄호대에 후퇴 신호를 보냈다");
+                SetPlansOpen(false);
             }
             else
             {
-                PrepareCoveredWithdrawal();
+                PreviewCoveredWithdrawal(WithdrawalDepth.Near);
             }
-            SetPlansOpen(false);
         };
         plans.AddChild(_coveredWithdrawal);
+        _deepWithdrawal = Widgets.Button(Loc.T("후방까지 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
+        _deepWithdrawal.Name = "DeepCoveredWithdrawal";
+        _deepWithdrawal.Alignment = HorizontalAlignment.Left;
+        _deepWithdrawal.TooltipText = Loc.T("먼 후방까지 물러난다. 이동하는 동안 엄호대가 더 오래 전열을 지킨다.");
+        _deepWithdrawal.Pressed += () => PreviewCoveredWithdrawal(WithdrawalDepth.Deep);
+        plans.AddChild(_deepWithdrawal);
+        _withdrawalForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _withdrawalForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _withdrawalForecast.Hide();
+        plans.AddChild(_withdrawalForecast);
+        _confirmWithdrawal = Widgets.Button(Loc.T("이 경로로 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
+        _confirmWithdrawal.Name = "ConfirmCoveredWithdrawal";
+        _confirmWithdrawal.Alignment = HorizontalAlignment.Left;
+        _confirmWithdrawal.Pressed += ConfirmCoveredWithdrawal;
+        _confirmWithdrawal.Hide();
+        plans.AddChild(_confirmWithdrawal);
         _planFold = fold;
         _plansFlyout = BuildCommandFlyout("BattlePlans", plans);
         _commandPlate = plate;
@@ -211,6 +230,8 @@ public partial class BattleScene
         if (open)
             SetCameraAnglesOpen(false);
         _plansFlyout.Visible = open;
+        if (!open)
+            ClearWithdrawalPreview();
         _planFold.Text = Loc.T("작전") + (open ? "  ▾" : "  ▸");
         if (open)
         {
@@ -316,13 +337,18 @@ public partial class BattleScene
                 joint.Text = status;
             }
         }
-        if (_coveredWithdrawal is { } cover && cover.IsVisibleInTree())
+        if (_coveredWithdrawal is { } cover && _deepWithdrawal is { } deep)
         {
             (int moving, int guards) = _queue.WithdrawalProgress;
-            string status = guards > 0 ? Loc.F("엄호대 복귀, 이동 중 {0}", moving) : Loc.T("엄호 후퇴");
-            if (cover.Text != status)
+            cover.Visible = !World.IsSiege;
+            deep.Visible = cover.Visible && guards == 0;
+            if (cover.IsVisibleInTree())
             {
-                cover.Text = status;
+                string status = guards > 0 ? Loc.F("엄호대 복귀, 이동 중 {0}", moving) : Loc.T("가까운 선으로 엄호 후퇴");
+                if (cover.Text != status)
+                    cover.Text = status;
+                cover.TooltipText = guards > 0 ? Loc.T("이동 중인 부대를 기다리지 않고 엄호대에 복귀 신호를 보낸다.")
+                    : Loc.T("정면의 근접 부대가 엄호하는 동안 가까운 후방에 새 전열을 잡는다.");
             }
         }
 
@@ -989,72 +1015,80 @@ public partial class BattleScene
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
     }
 
-    private void PrepareCoveredWithdrawal()
+    private void ClearWithdrawalPreview()
     {
-        if (World.IsSiege)
-        {
-            _lastOrder = Loc.T("엄호 후퇴는 야전에서만 가능하다");
+        _withdrawalPreview = null;
+        _withdrawalForecast?.Hide();
+        _confirmWithdrawal?.Hide();
+    }
+
+    private void PreviewCoveredWithdrawal(WithdrawalDepth depth)
+    {
+        ClearWithdrawalPreview();
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsSiege || World.IsOver)
             return;
-        }
         if (EnemyCentre() is not { } enemy)
         {
-            _lastOrder = Loc.T("적이 보이지 않는다");
+            ShowWithdrawalForecast(Loc.T("적이 보이지 않는다"));
             return;
         }
 
         List<Squad> squads = PlanCandidates();
-        if (squads.Count == 0)
-            return;
-        if (squads.Count < 2)
+        if (squads.Count < 2 || !squads.Any(squad => squad.State == SquadState.Steady && GroupOf(squad) == PlanGroup.Foot))
         {
-            _lastOrder = Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다");
-            return;
-        }
-        FixVec2 home = BattlePlanner.Centre(squads.Select(ToPlan).ToArray());
-        FixVec2 axis = enemy - home;
-        if (axis.IsZero)
-        {
-            axis = LocalSide == 0 ? FixVec2.UnitX : -FixVec2.UnitX;
-        }
-        FixVec2 forward = axis.Normalized();
-        var moves = new List<PlannedMove>(squads.Count);
-        Fix64 max = Fix64.FromInt(World.FieldSize);
-        foreach (Squad squad in squads)
-        {
-            for (int distance = 12; distance >= 4; distance -= 4)
-            {
-                FixVec2 point = squad.Anchor - forward * distance;
-                point = new FixVec2(Fix64.Clamp(point.X, Fix64.Zero, max), Fix64.Clamp(point.Y, Fix64.Zero, max));
-                if (FixVec2.DistanceSquared(point, squad.Anchor) >= Fix64.FromInt(4) && World.GroundAt(point) != Ground.Water)
-                {
-                    moves.Add(new PlannedMove(squad.Id, point, (enemy - point).Angle()));
-                    break;
-                }
-            }
-        }
-        if (moves.Count < squads.Count)
-        {
-            _lastOrder = Loc.T("물러날 공간이 부족하다");
+            ShowWithdrawalForecast(Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다"));
             return;
         }
 
-        var guardIds = squads.Where(s => s.State == SquadState.Steady && GroupOf(s) == PlanGroup.Foot)
-            .OrderByDescending(s => FixVec2.Dot(s.Anchor - home, forward).Raw)
-            .ThenBy(s => s.Id).Take(Math.Min(3, (squads.Count + 1) / 3)).Select(s => s.Id).ToHashSet();
-        if (guardIds.Count == 0)
+        _withdrawalPreview = BattlePlanner.PlanCoveredWithdrawal(World, squads.Select(ToPlan).ToArray(), enemy, depth);
+        if (_withdrawalPreview is not { } plan)
         {
-            _lastOrder = Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다");
+            ShowWithdrawalForecast(depth == WithdrawalDepth.Deep ? Loc.T("먼 후방까지 갈 길이 없다. 가까운 선을 시도해 보자.")
+                : Loc.T("모든 부대가 물러날 길을 찾지 못했다."));
             return;
         }
 
-        TakeOver(squads.Select(s => s.Id));
-        PlannedMove[] guards = moves.Where(m => guardIds.Contains(m.Id)).ToArray();
-        PlannedMove[] withdrawing = moves.Where(m => !guardIds.Contains(m.Id)).ToArray();
-        _queue.CoverWithdrawal(guards, withdrawing, World.Tick + SimClock.BattleTicks(WithdrawalWaitSeconds));
-        _lastOrder = Loc.F("엄호 후퇴, 엄호 {0}, 이동 {1}", guards.Length, withdrawing.Length);
-        _fx.Call(ToPixels(home) + new Vector2(0, -30), Loc.T("엄호 후퇴"), PlanColor, 2.2f);
-        GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
+        string target = Loc.T(depth == WithdrawalDepth.Deep ? "먼 후방" : "가까운 방어선");
+        ShowWithdrawalForecast(target + "\n" + WithdrawalSummary(plan, plan.TravelSeconds) + "\n"
+            + Loc.T("금색은 엄호대, 청록색은 먼저 이동할 부대"));
+        _confirmWithdrawal!.Show();
     }
+
+    private void ShowWithdrawalForecast(string text)
+    {
+        if (_withdrawalForecast is not { } forecast)
+            return;
+
+        forecast.Text = text;
+        forecast.Show();
+    }
+
+    private void ConfirmCoveredWithdrawal()
+    {
+        if (_withdrawalPreview is not { } plan || _session is not { Ready: true, AcceptsInput: true } || World.IsOver)
+            return;
+
+        int[] ids = plan.Guards.Concat(plan.FirstWave).Select(move => move.Id).ToArray();
+        if (!ids.ToHashSet().SetEquals(PlanCandidates().Select(squad => squad.Id))
+            || EnemyCentre() is not { } enemy || BattlePlanner.RecheckCoveredWithdrawal(World, plan, enemy) is not int seconds)
+        {
+            ClearWithdrawalPreview();
+            ShowWithdrawalForecast(Loc.T("전열이나 이동 경로가 바뀌었다. 후퇴선을 다시 고르자."));
+            return;
+        }
+
+        TakeOver(ids);
+        int hold = Math.Clamp(seconds + 4, 6, WithdrawalWaitSeconds);
+        _queue.CoverWithdrawal(plan.Guards, plan.FirstWave, World.Tick + SimClock.BattleTicks(hold));
+        _lastOrder = WithdrawalSummary(plan, seconds);
+        FixVec2 rally = plan.FirstWave.Select(move => move.Target).Aggregate(FixVec2.Zero, (sum, point) => sum + point) / plan.FirstWave.Count;
+        _fx.Call(ToPixels(rally) + new Vector2(0, -30), Loc.T("엄호 후퇴"), PlanColor, 2.2f);
+        GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
+        SetPlansOpen(false);
+    }
+
+    private static string WithdrawalSummary(WithdrawalPlan plan, int seconds) =>
+        Loc.F("엄호 {0}개 부대, 후퇴 {1}개 부대, 이동 약 {2}초", plan.Guards.Count, plan.FirstWave.Count, seconds);
 
     /// <summary>Zoom easing and, in command mode, the free camera: WASD pans it, Home brings it back to the general.</summary>
     private void UpdateCommandCamera(double delta)
@@ -1296,10 +1330,12 @@ public partial class BattleScene
         float px = 1f / _zoom;
         float thin = 1.5f * px;
         Rect2 overlayView = BattleRenderBounds().Grow(96f * px);
-        bool compactOrders = _commandMode && _selectedSquads.Count > 16;
-        int routeStride = compactOrders ? (_selectedSquads.Count + 7) / 8 : 1;
-        int selectedIndex = 0;
+        bool compactOrders = CompactBattleRoutes;
+        int routeStride = compactOrders ? (_selectedRouteCount + CompactRouteLimit - 1) / CompactRouteLimit : 1;
+        int routeIndex = 0;
+        int focusedRoute = VisiblePendingMove?.Squad ?? -1;
         DrawTerrainContour(px);
+        DrawWithdrawalPreview(overlayView, px);
         foreach (Squad squad in World.Squads)
         {
             if (squad.Side != LocalSide || !squad.IsFighting)
@@ -1309,8 +1345,10 @@ public partial class BattleScene
 
             Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor));
             bool selected = _commandMode && _selectedSquads.Contains(squad.Id);
-            // Keep army-wide orders readable while every squad keeps its own route and destination.
-            bool drawLegs = !selected || selectedIndex++ % routeStride == 0;
+            bool executingMove = selected && squad.Order == SquadOrderKind.MoveTo;
+            bool queued = selected && _queue.Has(squad.Id);
+            // Sample only selected squads which have something to draw. Inspection always shows the clicked route.
+            bool drawRoute = (executingMove || queued) && (routeIndex++ % routeStride == 0 || squad.Id == focusedRoute);
             if (_queue.IsWithdrawalGuard(squad.Id))
             {
                 Vector2 marker = anchor + new Vector2(0, -22f * px);
@@ -1321,7 +1359,7 @@ public partial class BattleScene
             if (selected && _visibleSquadForOverlay[squad.Id])
             {
                 Rect2 bounds = SquadBoundsInView(squad);
-                DrawBrackets(bounds, SelectionColor, px);
+                DrawBrackets(bounds, compactOrders && !drawRoute ? new Color(SelectionColor, 0.43f) : SelectionColor, px);
                 if (_selectedSquads.Count == 1 && squad.Formation != FormationKind.Square)
                 {
                     DrawCurrentFront(squad, bounds, px);
@@ -1336,19 +1374,19 @@ public partial class BattleScene
                 DrawColoredPolygon(new[] { top + new Vector2(0, -r), top + new Vector2(r, 0), top + new Vector2(0, r), top + new Vector2(-r, 0) }, AideColor);
             }
 
-            bool executingMove = selected && squad.Order == SquadOrderKind.MoveTo;
-            if (executingMove)
-            {
-                DrawExecutedMove(squad, anchor, px, overlayView, drawLegs);
-            }
+            if (!drawRoute)
+                continue;
 
-            if (!_queue.Has(squad.Id))
+            if (executingMove)
+                DrawExecutedMove(squad, anchor, px, overlayView);
+
+            if (!queued)
             {
                 continue;
             }
 
             Vector2 previous = anchor;
-            Color routeColor = selected ? PlanColor : QueueColor;
+            Color routeColor = PlanColor;
             QueuedStep? last = null;
             IEnumerable<QueuedStep> steps = _queue.Waiting(squad.Id);
             if (_queue.Running(squad.Id) is { } running)
@@ -1367,12 +1405,9 @@ public partial class BattleScene
                 if (step.Kind == QueuedStepKind.Move)
                 {
                     Vector2 next = PresentedBattleFoot(ToPixels(step.Target));
-                    if (drawLegs && OrderLegInView(previous, next, overlayView))
+                    if (OrderLegInView(previous, next, overlayView))
                     {
-                        if (selected)
-                        {
-                            DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
-                        }
+                        DrawDashedLine(previous, next, RouteOutline, 3.5f * px, 5);
                         DrawDashedLine(previous, next, routeColor, thin, 5);
                     }
                     if (overlayView.HasPoint(next))
@@ -1383,7 +1418,7 @@ public partial class BattleScene
                 }
                 else if (step.Kind == QueuedStepKind.Attack)
                 {
-                    DrawQueuedAttack(step, previous, overlayView, px, selected);
+                    DrawQueuedAttack(step, previous, overlayView, px);
                 }
 
                 last = step;
@@ -1393,7 +1428,7 @@ public partial class BattleScene
 
             if (last is { Kind: QueuedStepKind.Face } face && overlayView.HasPoint(previous))
             {
-                if (selected && compactOrders)
+                if (compactOrders && squad.Id != focusedRoute)
                 {
                     DrawCircle(previous, 2.5f * px, routeColor);
                 }
@@ -1402,15 +1437,15 @@ public partial class BattleScene
                     DrawGhost(previous, face.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), routeColor, px);
                 }
             }
-            else if (selected && last is { Kind: QueuedStepKind.Move } && overlayView.HasPoint(previous))
+            else if (last is { Kind: QueuedStepKind.Move } && overlayView.HasPoint(previous))
             {
                 DrawCircle(previous, 5f * px, RouteOutline, false, 3f * px);
                 DrawCircle(previous, 5f * px, routeColor, false, thin);
             }
 
-            if (selected && last is not { Kind: QueuedStepKind.Attack } && _queue.CoordinatedAttack(squad.Id) is { } coordinated)
-                DrawQueuedAttack(coordinated, previous, overlayView, px, selected: true);
-            if (selected && _selectedSquads.Count == 1)
+            if (last is not { Kind: QueuedStepKind.Attack } && _queue.CoordinatedAttack(squad.Id) is { } coordinated)
+                DrawQueuedAttack(coordinated, previous, overlayView, px);
+            if (_selectedSquads.Count == 1 || squad.Id == focusedRoute)
                 DrawOrderSequence(squad, anchor, overlayView, px, routeColor);
         }
 
@@ -1449,19 +1484,23 @@ public partial class BattleScene
             FixVec2 a = ToTiles(GroundUnder(lineFrom));
             FixVec2 b = ToTiles(GroundUnder(mouse));
             DrawLine(lineFrom, mouse, new Color(PlanColor, 0.6f), thin);
-            int routeIndex = 0;
+            bool compactPreview = !_showDetailedRoutes && squads.Count > CompactRouteLimit;
+            int previewStride = compactPreview ? (squads.Count + CompactRouteLimit - 1) / CompactRouteLimit : 1;
+            int previewIndex = 0;
             foreach (PlannedMove move in BattlePlanner.AlongLine(squads, a, b, EnemyCentre() ?? b + (b - a)))
             {
                 Squad squad = World.Squads[move.Id];
                 Vector2 spot = PresentedBattleFoot(ToPixels(move.Target));
                 Vector2 anchor = PresentedBattleFoot(ToPixels(squad.Anchor));
-                if (routeIndex++ % routeStride == 0 && OrderLegInView(anchor, spot, overlayView))
+                if (previewIndex++ % previewStride != 0)
+                    continue;
+                if (OrderLegInView(anchor, spot, overlayView))
                 {
                     DrawDashedLine(anchor, spot, new Color(PlanColor, 0.35f), thin, 4);
                 }
                 if (overlayView.HasPoint(spot))
                 {
-                    if (compactOrders)
+                    if (compactPreview)
                     {
                         DrawCircle(spot, 2.5f * px, PlanColor);
                     }
@@ -1470,6 +1509,50 @@ public partial class BattleScene
                         DrawGhost(spot, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), PlanColor, px);
                     }
                 }
+            }
+        }
+    }
+
+    private void DrawWithdrawalPreview(Rect2 view, float px)
+    {
+        if (_plansFlyout is not { Visible: true } || _withdrawalPreview is not { } plan)
+            return;
+
+        DrawWave(plan.Guards, UiPalette.GoldHi, guards: true);
+        DrawWave(plan.FirstWave, UiPalette.Jade, guards: false);
+
+        void DrawWave(IReadOnlyList<PlannedMove> moves, Color color, bool guards)
+        {
+            int stride = Math.Max(1, (moves.Count + 9) / 10);
+            for (int i = 0; i < moves.Count; i++)
+            {
+                PlannedMove move = moves[i];
+                Squad squad = World.Squads[move.Id];
+                Vector2 at = PresentedBattleFoot(ToPixels(squad.Anchor));
+                if (guards && view.HasPoint(at))
+                {
+                    Vector2 mark = at + new Vector2(0, -22f * px);
+                    DrawCircle(mark, 5f * px, RouteOutline);
+                    DrawCircle(mark, 4f * px, color, filled: false, width: 1.3f * px);
+                }
+
+                if (i % stride == 0)
+                {
+                    foreach (FixVec2 point in plan.Routes[move.Id])
+                    {
+                        Vector2 next = PresentedBattleFoot(ToPixels(point));
+                        if (OrderLegInView(at, next, view))
+                        {
+                            DrawDashedLine(at, next, RouteOutline, 3.5f * px, 6);
+                            DrawDashedLine(at, next, color, 1.4f * px, 6);
+                        }
+                        at = next;
+                    }
+                }
+
+                Vector2 target = PresentedBattleFoot(ToPixels(move.Target));
+                if (view.HasPoint(target))
+                    DrawGhost(target, move.Facing, BattlePlanner.FrontageOf(squad.Formation, squad.Alive), color, px);
             }
         }
     }
@@ -1495,22 +1578,17 @@ public partial class BattleScene
         Mathf.Max(from.X, to.X) >= view.Position.X && Mathf.Min(from.X, to.X) <= view.End.X
         && Mathf.Max(from.Y, to.Y) >= view.Position.Y && Mathf.Min(from.Y, to.Y) <= view.End.Y;
 
-    private void DrawExecutedMove(Squad squad, Vector2 from, float pixel, Rect2 overlayView, bool drawLegs)
+    private void DrawExecutedMove(Squad squad, Vector2 from, float pixel, Rect2 overlayView)
     {
         Color color = new(UiPalette.Jade, 0.83f);
         Vector2 goal = PresentedBattleFoot(ToPixels(squad.TargetPosition));
         Vector2 previous = from;
-        if (drawLegs)
+        if (squad.PathGoal == squad.TargetPosition)
         {
-            if (squad.PathGoal == squad.TargetPosition)
-            {
-                for (int i = squad.PathIndex; i < squad.Path.Count; i++)
-                {
-                    DrawLeg(PresentedBattleFoot(ToPixels(squad.Path[i])));
-                }
-            }
-            DrawLeg(goal);
+            for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+                DrawLeg(PresentedBattleFoot(ToPixels(squad.Path[i])));
         }
+        DrawLeg(goal);
         if (overlayView.HasPoint(goal))
         {
             DrawCircle(goal, 4f * pixel, RouteOutline, filled: false, width: 3f * pixel);

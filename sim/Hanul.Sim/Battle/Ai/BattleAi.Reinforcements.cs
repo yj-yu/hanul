@@ -13,6 +13,7 @@ public sealed partial class BattleAi
     private static readonly Fix64 RearDistance = Fix64.FromInt(5);
 
     private Reinforcement? _secondReserve;
+    private readonly List<FixVec2> _reserveMarch = new();
 
     private readonly record struct Reinforcement(int SquadId, FixVec2 Home, FixVec2? Post, int ClearSince = -1);
 
@@ -27,7 +28,15 @@ public sealed partial class BattleAi
         {
             if (_secondReserve is { } moving)
             {
-                _secondReserve = moving with { Post = post, ClearSince = -1 };
+                if (moving.Post is { } station && Fix64.Abs(station.Y - post.Y) >= Fix64.FromInt(SeparateBreachRows)
+                    && NeededAtBreach(world, world.Squads[moving.SquadId], station.Y.FloorToInt()))
+                {
+                    _secondReserve = moving with { ClearSince = -1 };
+                }
+                else
+                {
+                    _secondReserve = moving with { Post = post, ClearSince = -1 };
+                }
                 return;
             }
 
@@ -38,11 +47,14 @@ public sealed partial class BattleAi
                 Squad? reserve = ready.Where(s => s.Id != _garrisonReserve && s.Order == SquadOrderKind.Hold && s != world.GateBraceBuilder
                     && s.Anchor.X >= Fix64.FromInt(world.WallInsideX(s.Anchor.Y.FloorToInt())) + RearDistance
                     && NearbySiegeEnemy(world, s, inside: true, reach: ImmediateDefenseRange) is null
+                    && !_siegeLanes.Any(lane => NeededAtBreach(world, s, lane.Row))
                     && world.Squads.Any(guard => guard.Side == 1 && guard.Id != s.Id && guard.Id != _garrisonReserve
                         && guard.IsFighting && IsFootMelee(world, guard)
                         && FixVec2.DistanceSquared(guard.Anchor, world.GateCentre) <= Fix64.FromInt(15 * 15)))
-                    .OrderBy(s => world.SiegeReinforcementTravelSeconds(s, post)).ThenByDescending(s => s.Alive)
-                    .ThenBy(s => s.Id).FirstOrDefault();
+                    .Select(squad => (Squad: squad, Travel: ReserveMarchSeconds(world, squad, post)))
+                    .Where(candidate => candidate.Travel != Fix64.MaxValue)
+                    .OrderBy(candidate => candidate.Travel).ThenByDescending(candidate => candidate.Squad.Alive)
+                    .ThenBy(candidate => candidate.Squad.Id).Select(candidate => candidate.Squad).FirstOrDefault();
                 if (reserve is not null)
                 {
                     _secondReserve = new Reinforcement(reserve.Id, reserve.Anchor, post);
@@ -72,11 +84,25 @@ public sealed partial class BattleAi
         }
     }
 
-    private bool PrimaryBreachIsActive(BattleWorld world) =>
-        _siegeLanes.Any(lane => Math.Abs(lane.Row - _defenseRow) <= 7 && OpenBreach(world, lane)
+    private Fix64 ReserveMarchSeconds(BattleWorld world, Squad squad, FixVec2 post)
+    {
+        world.PreviewMarchRoute(squad, post, _reserveMarch);
+        return _reserveMarch.Count > 0 && _reserveMarch[^1] == post
+            ? world.SiegeReinforcementTravelSeconds(squad, post, plannedRoute: _reserveMarch) : Fix64.MaxValue;
+    }
+
+    private bool PrimaryBreachIsActive(BattleWorld world) => BreachIsActive(world, _defenseRow);
+
+    private bool BreachIsActive(BattleWorld world, int row) =>
+        _siegeLanes.Any(lane => Math.Abs(lane.Row - row) <= 7 && OpenBreach(world, lane)
             && SectorStrength(world, 0, lane.Row, 13) >= CallsForSupport)
         || world.Squads.Any(enemy => enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden
-            && Math.Abs(enemy.Anchor.Y.FloorToInt() - _defenseRow) <= 8 && world.InsideWalls(enemy.Anchor));
+            && Math.Abs(enemy.Anchor.Y.FloorToInt() - row) <= 8 && world.InsideWalls(enemy.Anchor));
+
+    private bool NeededAtBreach(BattleWorld world, Squad guard, int row) =>
+        FixVec2.DistanceSquared(guard.Anchor, InnerPosition(world, row, 0)) <= Fix64.FromInt(13 * 13)
+        && BreachIsActive(world, row)
+        && SectorStrength(world, 1, row, 13, exclude: guard.Id) < SectorStrength(world, 0, row, 13);
 
     // Damage slows a crossing. A bridge still in place remains open to an attacking squad.
     private static bool OpenBreach(BattleWorld world, SiegeLane lane) =>

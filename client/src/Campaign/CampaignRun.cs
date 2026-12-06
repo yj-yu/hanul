@@ -2127,6 +2127,9 @@ public sealed partial class CampaignRun
             _ => throw new ArgumentOutOfRangeException(nameof(e)),
         };
 
+        if (details.RepaymentDecidedPact)
+            line += ". " + Loc.T("예전에 받은 도움이 마음을 돌렸다.");
+
         if (includeOrigins && details.ReachedAChild)
         {
             line += " " + Loc.F("이야기의 시작은 {0} {1} 사이에 있었다.",

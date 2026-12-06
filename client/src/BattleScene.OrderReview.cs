@@ -18,6 +18,12 @@ public partial class BattleScene
     private PanelContainer? _orderReviewPlate;
     private VBoxContainer? _orderReview;
     private Button? _orderReviewToggle;
+    private Button? _orderReviewCancel;
+    private Button? _routeDetailToggle;
+    private const int CompactRouteLimit = 6;
+    private int _selectedRouteCount;
+    private bool _showDetailedRoutes;
+    private bool CompactBattleRoutes => !_showDetailedRoutes && _selectedRouteCount > CompactRouteLimit;
     private ScrollContainer? _orderReviewDetails;
     private VBoxContainer? _orderReviewRows;
     private bool _orderReviewExpanded;
@@ -57,6 +63,18 @@ public partial class BattleScene
         cancel.TooltipText = Loc.T("이미 움직이는 부대는 계속 이동합니다. 선택한 부대의 다음 명령을 취소합니다.");
         cancel.Pressed += () => CancelBattlePendingOrders();
         toolbar.AddChild(cancel);
+        _orderReviewCancel = cancel;
+
+        _routeDetailToggle = HotkeyButtons.Make(Loc.T("경로 요약"));
+        _routeDetailToggle.Name = "BattleRouteDetail";
+        _routeDetailToggle.ToggleMode = true;
+        _routeDetailToggle.TooltipText = Loc.T("선택한 부대의 전체 경로와 대표 경로를 전환합니다.");
+        _routeDetailToggle.Pressed += () =>
+        {
+            _showDetailedRoutes = !_showDetailedRoutes;
+            UpdateOrderBar();
+        };
+        toolbar.AddChild(_routeDetailToggle);
 
         _orderReviewDetails = new ScrollContainer
         {
@@ -69,7 +87,11 @@ public partial class BattleScene
         Widgets.StyleVerticalScroll(_orderReviewDetails);
         _orderReviewRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
         _orderReviewRows.AddThemeConstantOverride("separation", 3);
-        _orderReviewDetails.AddChild(_orderReviewRows);
+        var scrollContent = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore };
+        scrollContent.AddThemeConstantOverride("margin_right", 9);
+        scrollContent.AddChild(_orderReviewRows);
+        _orderReviewDetails.AddChild(scrollContent);
         _orderReview.AddChild(_orderReviewDetails);
         return plate;
     }
@@ -81,7 +103,7 @@ public partial class BattleScene
     private bool CanReviewSelectedOrders() =>
         _session is { Ready: true, AcceptsInput: true } && !MoveTargeting && !World.IsOver;
 
-    private void UpdateOrderReview()
+    private void UpdateOrderReview(int moving)
     {
         if (_orderReview is null || _orderReviewPlate is null)
             return;
@@ -106,8 +128,9 @@ public partial class BattleScene
         }
 
         int squadsWithOrders = _pendingOrderRows.Count;
-        _orderReview.Visible = squadsWithOrders > 0;
-        _orderReviewPlate.Visible = squadsWithOrders > 0;
+        bool show = _commandMode && CanReviewSelectedOrders() && (moving > 0 || squadsWithOrders > 0);
+        _orderReview.Visible = show;
+        _orderReviewPlate.Visible = show;
         if (!_orderReview.Visible)
         {
             _orderReviewExpanded = false;
@@ -116,10 +139,16 @@ public partial class BattleScene
             return;
         }
 
-        string summary = squadsWithOrders > 1
-            ? Loc.F("대기 명령이 있는 부대 {0}개", squadsWithOrders) : Loc.F("대기 중인 명령 {0}건", orders);
-        _orderReviewToggle!.Text = summary + (_orderReviewExpanded ? " ▴" : " ▾");
+        if (squadsWithOrders == 0)
+            _orderReviewExpanded = false;
+        string summary = Loc.F("이동 {0}개, 예약 {1}건 ({2}개 부대)", moving, orders, squadsWithOrders);
+        _orderReviewToggle!.Text = summary + (squadsWithOrders == 0 ? string.Empty : _orderReviewExpanded ? " ▴" : " ▾");
+        _orderReviewToggle.Disabled = squadsWithOrders == 0;
         _orderReviewToggle.SetPressedNoSignal(_orderReviewExpanded);
+        _orderReviewCancel!.Visible = squadsWithOrders > 0;
+        _routeDetailToggle!.Visible = _selectedRouteCount > CompactRouteLimit;
+        _routeDetailToggle.SetPressedNoSignal(_showDetailedRoutes);
+        _routeDetailToggle.Text = _showDetailedRoutes ? Loc.T("전체 경로") : Loc.T("경로 요약");
         _orderReviewDetails!.Visible = _orderReviewExpanded;
         if (_orderReviewExpanded && !_pendingOrderRows.SequenceEqual(_drawnPendingOrderRows))
         {
@@ -300,7 +329,7 @@ public partial class BattleScene
         }
     }
 
-    private void DrawQueuedAttack(QueuedStep step, Vector2 from, Rect2 view, float px, bool selected)
+    private void DrawQueuedAttack(QueuedStep step, Vector2 from, Rect2 view, float px)
     {
         if ((uint)step.TargetSquadId >= (uint)World.Squads.Count)
             return;
@@ -309,9 +338,10 @@ public partial class BattleScene
             return;
 
         Vector2 foe = SquadCentre(target);
-        if (selected)
-            DrawDashedLine(from, foe, RouteOutline, 3.5f * px, 4);
-        Color color = new(EnemyHover, selected ? 1f : 0.7f);
+        if (!OrderLegInView(from, foe, view))
+            return;
+        DrawDashedLine(from, foe, RouteOutline, 3.5f * px, 4);
+        Color color = EnemyHover;
         DrawDashedLine(from, foe, color, 1.5f * px, 4);
         if (view.HasPoint(foe))
             DrawArrowHead(from, foe, color, px);

@@ -133,7 +133,6 @@ F 은 {0} 보내기,F Send {0} silver
 이 상단을 기록,Record this house
 이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
 이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
-"지형 {0}, 날씨 {1}\n확인된 적 병종 {2}","Terrain {0}, weather {1}\nConfirmed enemy troops {2}"
 "체력 회복 {0}","Health restored {0}"
 "출전 기술 고르기","Choose battle technique"
 "출전 전에 고르면 {0}번 칸에 장착된다.","Select before a battle to equip this in slot {0}."
@@ -3872,11 +3871,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 기병이 돌아갈 길을 찾지 못했다,The cavalry found no route around the enemy
 제때 우회할 기병이 부족해 협공할 수 없다,Too few riders can reach the flank in time for a coordinated attack
 엄호 후퇴,Covered withdrawal
-앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.,Frontline infantry cover the withdrawal. They fall back when the others arrive or after {0} seconds.
-엄호 후퇴는 야전에서만 가능하다,Covered withdrawal is available in field battles
 엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다,Choose steady infantry and at least one other squad
-물러날 공간이 부족하다,There is too little room to fall back
-"엄호 후퇴, 엄호 {0}, 이동 {1}","Withdrawing, {0} covering, {1} moving"
 "엄호대 복귀, 이동 중 {0}","Recall guard, {0} still moving"
 엄호대에 후퇴 신호를 보냈다,Withdrawal signal sent to the guard
 전력,Power
@@ -5687,12 +5682,20 @@ F8:전장 시점,F8:Camera angle
 남은 경로로 행군할 수 없습니다.,The remaining route is blocked.
 대기 명령 취소,Cancel queued orders
 부대별 대기 명령 보기,Show queued orders by squad
+그룹 저장,Save group
+슬롯을 골라 현재 부대를 저장합니다. Ctrl+1~9로 바로 저장할 수 있습니다.,Choose a slot to save the selected squads. Ctrl+1–9 saves directly.
+슬롯 선택,Choose slot
+"그룹 {0}, {1}개 부대. 클릭하거나 숫자 키로 선택. 우클릭하거나 Ctrl과 함께 눌러 덮어씁니다.","Group {0}, {1} squads. Click or press the number to select. Right-click or use Ctrl+number to replace."
+빈 그룹 {0}. 부대를 고른 상태에서 클릭하거나 Ctrl과 함께 숫자 키를 눌러 저장합니다.,"Empty group {0}. With squads selected, click or press Ctrl+number to save."
+"우클릭 이동, Shift+우클릭 예약","Right-click to move, Shift+right-click to queue"
+경로 요약,Summary routes
+전체 경로,All routes
+선택한 부대의 전체 경로와 대표 경로를 전환합니다.,Switch between all selected routes and a representative set.
+"이동 {0}개, 예약 {1}건 ({2}개 부대)","Moving {0}, queued {1} ({2} squads)"
 {0}번 부대 {1},Squad {0} ({1})
 외 {0}건,+{0} more
 이 부대에 예약된 명령을 취소합니다. 진행 중인 이동은 계속합니다.,Cancel later orders for this squad. The current move continues.
 {0}번 부대의 대기 명령을 취소했습니다.,Canceled queued orders for squad {0}.
-대기 중인 명령 {0}건,Queued orders ({0})
-대기 명령이 있는 부대 {0}개,Units with queued orders ({0})
 이미 움직이는 부대는 계속 이동합니다. 선택한 부대의 다음 명령을 취소합니다.,The current move continues. Cancels later orders for the selected units.
 대기 중인 전투 명령을 취소했습니다.,Queued battle orders canceled.
 공격을 마지막으로 예약한 부대에는 명령을 더 붙일 수 없습니다.,An attack must be the last queued order.
@@ -5875,3 +5878,35 @@ X 수련 계획 취소,X cancel training plan
 {0} 귀향을 도와준 일을 마을에 알렸다. 마을 은혜 +{1},{0} told the town how you helped them get home. Local gratitude +{1}
 “알려 주신 길을 따라 무사히 집에 돌아왔어요. 여기서 다시 뵙네요.”,“I followed your directions and got home safely. It's good to see you here.”
 길양식 {0}끼,{0} trail meals
+"적 {0}명, 원거리 {1}명, 돌격 {2}명","Enemy {0}, ranged {1}, charge-capable {2}"
+수비대 {0}명 포함,Includes {0} garrison troops
+"지형 {0}, 날씨 {1}","Terrain {0}, weather {1}"
+주력 병종 {0},Main units {0}
+진흙이나 눈 때문에 적의 돌격 위력이 줄어든다.,Mud or snow weakens enemy charges.
+탁 트인 곳에서 적의 돌격을 끊어 아군 사격선을 지킨다.,Break enemy charges in open ground before they reach your ranged line.
+이번 전투에서 쓰지 않음,Unused this battle
+부상병 치료 {0}회,Treatments {0}
+효과를 받은 대상 없음,No targets affected
+범위 안에 치료할 부상병 없음,No wounded allies in range
+"부상병 {0}명 치료, 체력 {1} 회복",Wounded treated {0}. HP restored {1}
+"치료 예상, 부상병 {0}명, 체력 {1} 회복",Wounded in range {0}. Recoverable HP {1}
+가까운 선으로 엄호 후퇴,"Covered withdrawal, near line"
+후방까지 엄호 후퇴,"Covered withdrawal, deep line"
+먼 후방까지 물러난다. 이동하는 동안 엄호대가 더 오래 전열을 지킨다.,Fall back farther while the covering force holds the line longer.
+이동 중인 부대를 기다리지 않고 엄호대에 복귀 신호를 보낸다.,Recall the covering force before the first wave arrives.
+정면의 근접 부대가 엄호하는 동안 가까운 후방에 새 전열을 잡는다.,Re-form nearby while the front-line melee squads cover the move.
+먼 후방까지 갈 길이 없다. 가까운 선을 시도해 보자.,No route to the deep line. Try the near line.
+모든 부대가 물러날 길을 찾지 못했다.,No withdrawal route for the full group.
+"엄호 {0}개 부대, 후퇴 {1}개 부대, 이동 약 {2}초","Covering squads {0}, withdrawing squads {1}, march about {2}s"
+이 경로로 후퇴,Withdraw along this route
+먼 후방,Deep fallback line
+가까운 방어선,Near fallback line
+"금색은 엄호대, 청록색은 먼저 이동할 부대",Gold covers the retreat. Jade moves first.
+전열이나 이동 경로가 바뀌었다. 후퇴선을 다시 고르자.,The line or route changed. Plot the withdrawal again.
+배치를 바꾸면 {0},Redirecting: {0}
+복귀시키면 {0},Recalling: {0}
+{0} 수비가 {1}명 남는다. 적 {2}명.,{0} would have {1} defenders left against {2} attackers.
+{0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.,{0} would be left undefended with a siege engine threatening the wall.
+“우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”,“Your family sent silver when we were in need. We still remember.”
+예전에 받은 도움이 마음을 돌렸다.,Remembering the silver once sent in aid changed their mind.
+성사되면 4년 동안 서로 돕는다. 은혜를 갚은 일이 마음을 여는 데 보탬이 된다.,"If they agree, both houses pledge four years of aid. They remember the favor you repaid."

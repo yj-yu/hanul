@@ -1827,12 +1827,82 @@ public sealed class BattleSiegeAiTests
             && command.Order == SquadOrderKind.Attack && command.TargetSquadId == intruder.Id);
     }
 
-    private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0, bool withIntruder = false)
+    [Theory]
+    [InlineData(90, false)]
+    [InlineData(120, false)]
+    [InlineData(90, true)]
+    public void AStrongerSecondBreachDoesNotPullTheOnlyGuardOffTheFirst(int southStrength, bool reliefAtNorth)
+    {
+        (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena(southStrength: southStrength);
+        BattleAi ai = Ready(world, 1);
+        world.Squads[1].Hidden = true;
+        north.State = SiegeEngineState.Docked;
+        north.Position = north.Dock;
+        List<SimCommand> opening = ai.Think(world);
+        SquadOrderCommand primaryOrder = Assert.Single(opening.OfType<SquadOrderCommand>(), command => command.SquadId == 3);
+        Assert.Equal(north.Dock.Y.FloorToInt(), primaryOrder.TargetPosition.Y.FloorToInt());
+        world.Advance(opening);
+        world.Squads[3].Anchor = primaryOrder.TargetPosition;
+        world.Squads[3].Order = SquadOrderKind.Hold;
+        if (reliefAtNorth)
+        {
+            world.Squads[2].Anchor = primaryOrder.TargetPosition;
+            world.Squads[5].Anchor = primaryOrder.TargetPosition;
+        }
+
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+            world.Advance(Array.Empty<SimCommand>());
+        south.State = SiegeEngineState.Docked;
+        south.Position = south.Dock;
+        world.Squads[1].Hidden = false;
+        SquadOrderCommand[] changes = ai.Think(world).OfType<SquadOrderCommand>().ToArray();
+        int southRow = south.Dock.Y.FloorToInt();
+        if (reliefAtNorth)
+        {
+            Assert.Contains(changes, command => command.SquadId == 3 && command.Order == SquadOrderKind.MoveTo
+                && command.TargetPosition.Y.FloorToInt() == southRow);
+        }
+        else
+        {
+            Assert.DoesNotContain(changes, command => command.SquadId == 3 && command.Order == SquadOrderKind.MoveTo
+                && command.TargetPosition.Y.FloorToInt() == southRow);
+            Assert.Contains(changes, command => command.SquadId == 4 && command.Order == SquadOrderKind.MoveTo
+                && command.TargetPosition.Y.FloorToInt() == southRow);
+        }
+    }
+
+    [Theory]
+    [InlineData(24, false)]
+    [InlineData(6, true)]
+    public void AGuardHoldingTheFirstBreachOnlyInterceptsAnIntruderCloseEnoughToThreatenIt(int distance, bool intercept)
+    {
+        (BattleWorld world, SiegeEngine north, _) = TwoFrontArena(withIntruder: true);
+        BattleAi ai = Ready(world, 1);
+        north.State = SiegeEngineState.Docked;
+        north.Position = north.Dock;
+        Squad primary = world.Squads[4];
+        List<SimCommand> first = ai.Think(world);
+        SquadOrderCommand dispatch = Assert.Single(first.OfType<SquadOrderCommand>(), order => order.SquadId == primary.Id);
+        world.Advance(first);
+        primary.Anchor = dispatch.TargetPosition;
+        primary.Order = SquadOrderKind.Hold;
+        while (world.Tick % SimClock.BattleTicksPerSecond != 0)
+            world.Advance(Array.Empty<SimCommand>());
+
+        Squad intruder = world.Squads[2];
+        intruder.Anchor = primary.Anchor + FixVec2.FromInts(0, distance);
+        Assert.True(world.InsideWalls(intruder.Anchor));
+        SquadOrderCommand[] orders = ai.Think(world).OfType<SquadOrderCommand>().ToArray();
+        Assert.Equal(intercept, orders.Any(order => order.SquadId == primary.Id && order.Order == SquadOrderKind.Attack
+            && order.TargetSquadId == intruder.Id));
+    }
+
+    private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0, bool withIntruder = false, int southStrength = 34)
     {
         var assault = new List<SquadSetup>
         {
             new(Infantry, 50, FixVec2.FromInts(80, 65), Fix64.Zero),
-            new(Infantry, 34, FixVec2.FromInts(80, 135), Fix64.Zero),
+            new(Infantry, southStrength, FixVec2.FromInts(80, 135), Fix64.Zero),
         };
         if (withIntruder)
         {

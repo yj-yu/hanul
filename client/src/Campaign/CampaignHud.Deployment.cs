@@ -25,6 +25,7 @@ public sealed partial class CampaignHud
             {
                 Name = "BattleDeployment", CardWidth = width,
                 Position = new Vector2((ViewWidth - width) / 2f, 104f),
+                BodyMaxHeight = 70f,
                 SelectedHintHeight = 72f,
             };
             shade.AddChild(_deploymentCard);

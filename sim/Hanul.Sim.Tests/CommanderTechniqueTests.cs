@@ -29,12 +29,17 @@ public sealed class CommanderTechniqueTests
         int full = sim.World.UnitTypeOf(near).Stats.Hp;
         GeneralSkill skill = general.Stats.Skills[0];
         Assert.Equal((false, false, true), sim.World.PreviewFormationSkill(general, skill, near));
+        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, near));
         sim.World.SetHpForTests(near.FirstSoldier, full - skill.Power - 2);
         sim.World.SetHpForTests(near.FirstSoldier + 1, full - 1);
         sim.World.SetHpForTests(far.FirstSoldier, full - skill.Power);
         int enemyHp = sim.World.UnitTypeOf(enemy).Stats.Hp - skill.Power;
         sim.World.SetHpForTests(enemy.FirstSoldier, enemyHp);
         Assert.Equal((true, false, true), sim.World.PreviewFormationSkill(general, skill, near));
+        Assert.Equal((skill.Power + 1, 2), sim.World.PreviewFieldAid(general, skill, near));
+        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, far));
+        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, enemy));
+        Assert.Equal(full - skill.Power - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
         Cast(sim);
         Assert.Equal(full - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
         Assert.Equal(full, sim.World.Soldiers[near.FirstSoldier + 1].Hp);
@@ -48,7 +53,13 @@ public sealed class CommanderTechniqueTests
         general.SkillCooldowns[0] = 0;
         general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
         Cast(sim);
-        Assert.Equal(new BattleTechniqueTally(2, 1, 1, 0, 0, skill.Power + 1), general.TechniqueTallyAt(0));
+        var tally = new BattleTechniqueTally(2, 1, 1, 0, 0, skill.Power + 1, SoldiersTreated: 2);
+        Assert.Equal(tally, general.TechniqueTallyAt(0));
+        var snapshot = new SimWriter();
+        sim.World.Save(snapshot);
+        BattleWorld restored = BattleWorld.Create(Setup(skill, 31, BattleWeather.Clear));
+        restored.Load(new SimReader(snapshot.WrittenMemory));
+        Assert.Equal(tally, restored.Generals[0].TechniqueTallyAt(0));
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
         for (int treatment = 0; treatment < 3; treatment++)
@@ -62,6 +73,21 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 2), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         general.State = GeneralState.Down;
         Assert.Empty(CampaignBattles.TechniquePracticeOf(sim.World, false));
+    }
+
+    [Fact]
+    public void FormationMetricsDeduplicateTargetsWithoutShowingHiddenUnits()
+    {
+        BattleWorld world = BattleWorld.Create(Setup(Skill(GeneralSkillKind.BreakCharge), 19, BattleWeather.Clear));
+        Squad squad = world.Squads[2];
+        var impact = new BattleAbilityImpact(world.Tick, null);
+        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt, visible: false);
+        impact.AffectFormation(squad, BattleAbilityEffect.Mastery, visible: false);
+        Assert.Empty(impact.Targets);
+        Assert.Equal(1, impact.FormationsAffected);
+        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt);
+        Assert.Single(impact.Targets);
+        Assert.Equal(1, impact.FormationsAffected);
     }
 
     [Theory]

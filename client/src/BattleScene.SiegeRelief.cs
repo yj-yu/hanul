@@ -26,6 +26,7 @@ public partial class BattleScene
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
     private Button _reliefRecall = null!;
+    private Label _reliefChangeForecast = null!;
     private int _reliefDisplayTick = int.MinValue / 2;
 
     private void BuildReliefControls(VBoxContainer panel)
@@ -52,6 +53,11 @@ public partial class BattleScene
         _reliefRecall.Pressed += () => ChangeReliefOrder(recall: true);
         actions.AddChild(_reliefRecall);
         _reliefControls.AddChild(actions);
+        _reliefChangeForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _reliefChangeForecast.Name = "ReserveTransferForecast";
+        _reliefChangeForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _reliefChangeForecast.Hide();
+        _reliefControls.AddChild(_reliefChangeForecast);
         panel.AddChild(_reliefControls);
     }
 
@@ -329,6 +335,7 @@ public partial class BattleScene
         if (!_siegeReserves.TryGetValue(id, out ReliefOrder order))
         {
             _reliefRedirect.Disabled = _reliefRecall.Disabled = true;
+            _reliefChangeForecast.Hide();
             return;
         }
 
@@ -356,14 +363,49 @@ public partial class BattleScene
             : samePost ? Loc.T("이미 이 구역에 배치 명령을 내렸다.")
             : eta < 0 ? Loc.T("이동 경로 없음")
             : Loc.F("{0}으로 이동, 약 {1}초", SiegeSectorName(_siegeSector), eta);
-        if (eta > 0 && _reliefOpenings[(int)_siegeSector] is { } opening)
-            _reliefRedirect.TooltipText += "\n" + ReliefTimingText(opening.Compare(eta));
+        string timing = eta > 0 && _reliefOpenings[(int)_siegeSector] is { } opening
+            ? ReliefTimingText(opening.Compare(eta)) : string.Empty;
+        if (timing.Length > 0)
+            _reliefRedirect.TooltipText += "\n" + timing;
         _reliefRecall.TooltipText = !ready ? Loc.T("지휘할 수 있는 부대가 없습니다.")
             : order.Returning ? ReliefStatus(id, order)
             : homeEta < 0 ? Loc.T("이동 경로 없음")
             : Loc.T("지금 고른 부대를 처음 출발한 자리로 돌려보낸다");
+        SiegeReliefRisk? redirectRisk = eta > 0 ? SiegeOrders.ReserveDepartureRisk(World, squad, post, _siegePressure) : null;
+        SiegeReliefRisk? recallRisk = homeEta > 0 ? SiegeOrders.ReserveDepartureRisk(World, squad, order.Home, _siegePressure) : null;
+        if (redirectRisk is { } exposed)
+            _reliefRedirect.TooltipText += "\n" + ReliefDepartureText(exposed);
+        if (recallRisk is { } abandoned)
+            _reliefRecall.TooltipText += "\n" + ReliefDepartureText(abandoned);
+        UpdateReliefChangeForecast(timing, redirectRisk, recallRisk);
         _reliefPicker.TooltipText = Loc.Of(World.UnitTypeOf(squad).Names) + "\n" + ReliefStatus(id, order);
     }
+
+    private void UpdateReliefChangeForecast(string timing, SiegeReliefRisk? redirect, SiegeReliefRisk? recall)
+    {
+        var lines = new List<string>(3);
+        if (timing.Length > 0)
+            lines.Add(timing);
+        if (redirect.HasValue && redirect == recall)
+        {
+            lines.Add(ReliefDepartureText(redirect.Value));
+        }
+        else
+        {
+            if (redirect is { } transfer)
+                lines.Add(Loc.F("배치를 바꾸면 {0}", ReliefDepartureText(transfer)));
+            if (recall is { } home)
+                lines.Add(Loc.F("복귀시키면 {0}", ReliefDepartureText(home)));
+        }
+
+        _reliefChangeForecast.Text = string.Join('\n', lines);
+        _reliefChangeForecast.Visible = lines.Count > 0;
+        _reliefChangeForecast.AddThemeColorOverride("font_color", redirect.HasValue || recall.HasValue ? UiPalette.GoldHi : UiPalette.CreamLo);
+    }
+
+    private string ReliefDepartureText(SiegeReliefRisk risk) =>
+        risk.Attackers == 0 ? Loc.F("{0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.", SiegeSectorName(risk.Sector))
+            : Loc.F("{0} 수비가 {1}명 남는다. 적 {2}명.", SiegeSectorName(risk.Sector), risk.DefendersLeft, risk.Attackers);
 
     private bool HasSiegeAssignment(Squad squad) => _queue.Has(squad.Id)
         || _siegeManeuvers.ContainsKey(squad.Id) || _siegeReserves.ContainsKey(squad.Id);

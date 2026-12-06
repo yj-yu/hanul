@@ -44,17 +44,21 @@ public partial class CampaignScene
             options.Add(new DoorChoice(label, null, () => SelectTechnique(new BattleTechniqueChoice(army.Id, true, path)), hint));
         }
 
-        Army? opponent = world.ArmyById(ownIsB ? battle.ArmyA : battle.ArmyB);
-        string[] troops = opponent?.Squads.Where(squad => squad.Count > 0).GroupBy(squad => squad.Unit)
+        DeploymentForce force = assessment.Enemy;
+        string[] troops = force.Units.Where(unit => unit.Count > 0).GroupBy(unit => unit.Unit)
             .Select(group => (Unit: group.Key, Count: group.Sum(squad => squad.Count)))
             .OrderByDescending(group => group.Count).ThenBy(group => group.Unit.Value, StringComparer.Ordinal)
             .Take(3).Select(group => Loc.F("{0} {1}명", world.Content.GetUnit(group.Unit).Names.Local(), group.Count))
-            .ToArray() ?? [];
+            .ToArray();
         string terrain = TerrainName(world.RegionData(battle.Region).Terrain);
         if (CampaignBattles.AssaultOf(world, battle) is { } assault)
             terrain = Loc.F("{0}, {1}", terrain, assault.Defender == army.Id ? Loc.T("공성 방어") : Loc.T("성 공격"));
         string enemy = troops.Length > 0 ? string.Join(", ", troops) : Loc.T("확인된 병종 없음");
-        string briefing = Loc.F("지형 {0}, 날씨 {1}\n확인된 적 병종 {2}", terrain, BattleWeatherFx.NameOf(assessment.Weather), enemy);
+        string threat = Loc.F("적 {0}명, 원거리 {1}명, 돌격 {2}명", force.Total, force.Ranged, force.Charging);
+        if (force.Garrison > 0)
+            threat += "  " + Loc.F("수비대 {0}명 포함", force.Garrison);
+        string briefing = string.Join('\n', Loc.F("지형 {0}, 날씨 {1}", terrain, BattleWeatherFx.NameOf(assessment.Weather)),
+            threat, Loc.F("주력 병종 {0}", enemy));
         const int pageSize = 4;
         int selected = active is { } equipped ? assessment.Signatures.TakeWhile(option => option.Path != equipped).Count() + 1 : 0;
         int page = selected / pageSize;
@@ -92,6 +96,8 @@ public partial class CampaignScene
         TechniqueFit.TreatDefenders => Loc.T("성에서 버티는 부상병을 치료해 전열을 유지한다."),
         TechniqueFit.OpenGroundCavalry => Loc.T("탁 트인 곳에서 적 기병의 돌격을 끊기 좋다."),
         TechniqueFit.NoCavalry => Loc.T("확인된 적 기병이 없어 쓸 기회가 적다."),
+        TechniqueFit.WeatherDampenedCharge => Loc.T("진흙이나 눈 때문에 적의 돌격 위력이 줄어든다."),
+        TechniqueFit.ProtectArchersFromCharge => Loc.T("탁 트인 곳에서 적의 돌격을 끊어 아군 사격선을 지킨다."),
         TechniqueFit.RestrictedCavalry => Loc.T("이곳에서는 적 기병도 돌격할 공간을 잡기 어렵다."),
         _ => string.Empty,
     };

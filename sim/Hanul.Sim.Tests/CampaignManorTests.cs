@@ -343,6 +343,12 @@ public sealed class CampaignManorTests
         Assert.True(field.Field.HasWalls);
         Assert.Equal(holder.Squads.Count + 1, field.Armies[1].Squads.Count);
         Assert.Equal(2 * CampaignWorld.MenPerSoldier, field.Armies[1].Squads[^1].Soldiers);
+        DeploymentForce defending = CampaignBattles.DeploymentForceOf(world, holder, CampaignBattles.AssaultOf(world, battle));
+        Assert.Equal(field.Armies[1].Squads.Sum(squad => squad.Soldiers), defending.Total);
+        Assert.Equal(2 * CampaignWorld.MenPerSoldier, defending.Garrison);
+        Assert.Equal(field.Armies[1].Squads.Where(squad => world.Content.GetUnit(squad.UnitType).Stats.IsRanged)
+            .Sum(squad => squad.Soldiers), defending.Ranged);
+
 
         // Swapped, the same assault still comes from the left.
         var swapped = new PendingBattle(9998, holder.Id, raider.Id, manor.Region, world.Tick);
