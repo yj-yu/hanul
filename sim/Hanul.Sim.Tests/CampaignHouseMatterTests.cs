@@ -341,7 +341,15 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         int heroId = hero.Id, heirId = heir.Id;
         SetDay(world, ends - world.DaysPerYear / 4 - 1);
         Assert.Null(world.HouseMeetingWith(hero, heir));
+        Assert.False(world.HasHouseTruceReviewWindow(hero));
+        Assert.Null(world.HouseTruceReviewWith(hero, heir));
         SetDay(world, ends - world.DaysPerYear / 4);
+        Assert.True(world.HasHouseTruceReviewWindow(hero));
+        int home = heir.Region;
+        heir.Region = world.LandRegions.First(region => region != home);
+        Assert.Equal(ends, world.HouseTruceReviewWith(hero, heir)?.Ends);
+        Assert.Null(world.HouseMeetingWith(hero, heir));
+        heir.Region = home;
         Assert.Equal("house_truce_review", world.HouseMeetingWith(hero, heir)?.Kind);
         world.Advance([new DiscussHouseTieCommand
         {
@@ -358,6 +366,8 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         heir = world.CharacterById(heirId)!;
         Assert.Equal(ends, world.HouseTruceEndOf(hero, heir));
         Assert.Null(world.HouseMeetingWith(hero, heir));
+        Assert.False(world.HasHouseTruceReviewWindow(hero));
+        Assert.Null(world.HouseTruceReviewWith(hero, heir));
         Call(world, "EnsureSouls");
         if (world.SoulOf(heir.Id) is { } soul)
             soul.Facets[(int)Facet.Compassion] = soul.Facets[(int)Facet.Temperance] = 0;
@@ -396,6 +406,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         heir = world.CharacterById(heirId)!;
         Assert.Equal(after, world.HouseTruceEndOf(hero, heir));
         SetDay(world, ends);
+        Assert.Null(world.HouseTruceReviewWith(hero, heir));
         Assert.Equal(after == ends ? "house_feud" : null, world.HouseMeetingWith(hero, heir)?.Kind);
     }
 

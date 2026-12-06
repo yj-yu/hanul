@@ -118,13 +118,48 @@ public sealed partial class CampaignWorld
 
     private static bool NeedsHouseAid(Character person) => person.Silver <= 12 || person.Stress >= 50;
 
-    public (HouseConnection Tie, string Kind)? HouseMeetingWith(Character subject, Character other)
+    private HouseConnection? HouseMeetingTie(Character subject, Character other)
     {
         if ((!IsHero(subject.Id) && (subject.Faction < 0 || RulerOf(subject.Faction)?.Id != subject.Id))
-            || !CanDiscussHouseMatter(subject) || !CanDiscussHouseMatter(other)
-            || LocationOf(subject) != LocationOf(other) || !HasTown(LocationOf(subject)) || AreKin(subject, other)
+            || AreKin(subject, other)
             || HouseConnectionOf(subject, other) is not { } tie || Day - tie.Day < DaysPerYear / 12
             || !DescendedFromHouseWitness(subject, tie) && !DescendedFromHouseWitness(other, tie))
+            return null;
+        return tie;
+    }
+
+    public bool HasHouseTruceReviewWindow(Character subject)
+    {
+        int father = CharacterById(subject.Father)?.House ?? -1;
+        int mother = CharacterById(subject.Mother)?.House ?? -1;
+        foreach ((var pair, HouseSettlement state) in _houseSettlements)
+        {
+            if (TruceReviewWindow(state) && HouseMeetingDue(state)
+                && (pair.A == subject.House || pair.B == subject.House || pair.A == father || pair.B == father
+                    || pair.A == mother || pair.B == mother))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>What the families can still discuss, before checking whether the representatives are in the same town.</summary>
+    public (HouseConnection Tie, int Ends)? HouseTruceReviewWith(Character subject, Character other)
+    {
+        if (!subject.IsAlive || !other.IsAlive || !subject.IsAdultAt(Day, DaysPerYear) || !other.IsAdultAt(Day, DaysPerYear)
+            || (subject.Faction >= 0 && other.Faction >= 0 && AtWar(subject.Faction, other.Faction))
+            || HouseMeetingTie(subject, other) is not { Regard: <= -HouseConnectionThreshold } tie)
+            return null;
+
+        var state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
+        return TruceReviewWindow(state) && HouseMeetingDue(state) && HouseMatterDefinitions("house_truce_review").Any()
+            ? (tie, state.TruceUntil) : null;
+    }
+
+    public (HouseConnection Tie, string Kind)? HouseMeetingWith(Character subject, Character other)
+    {
+        if (!CanDiscussHouseMatter(subject) || !CanDiscussHouseMatter(other)
+            || LocationOf(subject) != LocationOf(other) || !HasTown(LocationOf(subject))
+            || HouseMeetingTie(subject, other) is not { } tie)
             return null;
 
         var state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
