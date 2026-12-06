@@ -4,6 +4,7 @@ ko,en
 "{0} {1} ‘{2}’의 실전 숙련을 쌓았다 (+{3})","{0} {1} practiced ‘{2}’ in battle (+{3})."
 "{0} {1}명","{1} {0}"
 "{0} 성향과 어울리는 기술이다.","Suited to a commander with {0}."
+"{0}로 가는 길 찾기","Find a route to {0}"
 {0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
 {0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
 "계책, 기술, 피격 기록","Stratagems, techniques, and incoming hits"
@@ -13,14 +14,19 @@ ko,en
 "병사 명중 {0}회","Hits on soldiers {0}"
 "부대에 적용 {0}회","Formation effects {0}"
 "성 공격","Siege assault"
+"소문 목록으로","Back to local rumours"
+"소문을 어떻게 정정할지 결정","Decide how to correct the rumour"
 "실전 수련 +{0} ({1}/{2})","Field practice +{0} ({1}/{2})"
 썰물에 탐색,Search at low tide
 "아군 병사가 {0}초 동안 받는 피해를 3분의 1 줄인다.","Nearby allied soldiers take one-third less damage for {0}s."
 "아군 전열의 부상병이 체력을 최대 {0}씩 회복한다.","Wounded soldiers in nearby allied formations recover up to {0} health each."
+"예정한 소문 조사","Investigate the rumour you followed"
 "유효 {0}/{1}회","Effective casts {0}/{1}"
+"이 소문은 더 이상 조사할 수 없다.","The trail has gone cold. This rumour can no longer be investigated."
 "이전 기술","Previous techniques"
 "장수 명중 {0}회","Hits on commanders {0}"
 "적 부대의 돌격 보너스를 {0}초 동안 막는다.","Nearby enemy formations lose their charge bonus for {0}s."
+"증언을 대조할 시간이 부족하다","There is too little time to compare accounts"
 지금 조사 가능,Ready to search
 지금 해안 탐색,Search the coast now
 지금 명소 방문,Visit the landmark now
@@ -138,6 +144,7 @@ F 은 {0} 보내기,F Send {0} silver
 ", 성공",", success"
 ", 성지를 순례하면 다른 계통의 이야기를 듣고 온다",", pilgrims bring home other families' accounts from the holy sites"
 성지에서는 다른 계통의 창세 이야기도 들을 수 있다.,You can also hear a different creation story at the holy site.
+"현지 조사에 은 {0}, {1}시간","Inquiry at the source takes {1} hours and costs {0} silver"
 현지에서 예식,Rite at the shrine
 ", 속임수 (들킬 가망 {0}%)",", cheating ({0}% to be caught)"
 ", 순례지 {0}",", pilgrimage to {0}"
@@ -4772,7 +4779,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 마감이 지났다.,The deadline has passed.
 "예상, 기한 초과",Estimated to miss deadline
 "예상, 기한 여유 1시간 미만",Estimated margin under 1h
-"예상, 기한 여유 {0}시간",Estimated margin {0}h
+"예상, 기한 여유 {0}",Estimated margin {0}
 이 경로로 출발,Start this route
 {0}까지 가는 길,Road to {0}
 {0} (얼음길),{0} (ice road)

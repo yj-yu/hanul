@@ -25,6 +25,7 @@ public partial class PeoplePanel
     private string? _mapRoadReason;
     private ContentId? _mapRoadSchool;
     private ContentId? _mapRoadTraining;
+    private RoadLead? _mapRoadRumour;
     private bool _showContinuationOnly;
     private bool _showSailingOnly;
     private (int Junction, RoadItinerary Route)? _queuedRoad;
@@ -83,7 +84,7 @@ public partial class PeoplePanel
         run.World.TravelObstacle(hero, destination) == "seasonal_crossing"
         && run.World.ForecastSeasonalDeparture(hero, destination) is not null;
 
-    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false, ContentId? trainingActivity = null)
+    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false, ContentId? trainingActivity = null, RoadLead? rumour = null)
     {
         if (!CanOpenRoadDestination(run, region, continuationOnly, sailingOnly))
         {
@@ -102,6 +103,7 @@ public partial class PeoplePanel
             _mapRoadReason = reason;
             _mapRoadSchool = school;
             _mapRoadTraining = trainingActivity;
+            _mapRoadRumour = rumour;
             _filter!.Text = string.Empty;
         });
         _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
@@ -152,8 +154,9 @@ public partial class PeoplePanel
             int visitPerson = _mapRoadVisitPerson;
             bool changingFamilyRoute = _changingFamilyRoute;
             ContentId? training = _mapRoadTraining;
+            RoadLead? rumour = _mapRoadRumour;
             RoadLead? visitLead = visitPerson >= 0
-                ? run.ChildhoodVisitLead(visitPerson, destination, changingFamilyRoute ? _pinnedRoad?.Lead : null) : null;
+                ? run.ChildhoodVisitLead(visitPerson, destination, changingFamilyRoute ? _pinnedRoad?.Lead : null) : rumour;
             var entry = new VBoxContainer();
             _rows!.AddChild(entry);
             string title = visitPerson >= 0
@@ -168,6 +171,8 @@ public partial class PeoplePanel
             }
             bool CurrentDestination() => _run == run && BookOpen && _page == RoadPage && _mapRoadDestination == destination
                 && _mapRoadVisitPerson == visitPerson && (visitPerson < 0 || FamilyVisitTown(run) == destination)
+                && _mapRoadRumour == rumour && (rumour is not { } source
+                    || world.Rumours.Any(item => item.Id == source.Id && world.CanFollowRumour(hero, item)))
                 && _mapRoadTraining == training && (training is not { } lesson
                     || run.Content.TryGetActivity(lesson, out ActivityDef? activity) && activity is not null
                     && world.ActivityOfferedAt(hero, activity, destination));
@@ -175,6 +180,9 @@ public partial class PeoplePanel
             {
                 Add(reason, UiPalette.Sky, wrap: true, entry: entry);
             }
+            if (rumour.HasValue)
+                Add(Loc.F("현지 조사에 은 {0}, {1}시간", CampaignWorld.RumourInquiryFee, CampaignWorld.RumourInquiryHours),
+                    UiPalette.CreamLo, wrap: true, entry: entry);
             if (changingFamilyRoute && run.FamilyVisit is { } saved && destination == saved.Region)
             {
                 Add(Loc.T("저장한 목적지에 다시 머물고 있습니다."), UiPalette.Sky, wrap: true, entry: entry);
@@ -406,6 +414,7 @@ public partial class PeoplePanel
         _comparingPinnedStops = null;
         _mapRoadSchool = null;
         _mapRoadTraining = null;
+        _mapRoadRumour = null;
         _showContinuationOnly = _showSailingOnly = false;
     }
 
@@ -422,6 +431,11 @@ public partial class PeoplePanel
 
         if (lead is { Kind: RoadLeadKind.ChildhoodLesson } lesson)
             lead = run.ChildhoodVisitLead(lesson.Id, stops[^1], lesson);
+
+        if (lead is { Kind: RoadLeadKind.Rumour } rumour && stops[^1] == rumour.Region)
+            run.RumourVisit = new SavedRumourVisit(hero.Id, rumour.Region, rumour.Id);
+        else if (run.RumourVisit is { } former && former.Region != origin && former.Region != stops[^1])
+            run.RumourVisit = null;
 
         _pinnedRoad = (run, hero.Id, origin, stops, lead);
         if (school is { } selected)
@@ -773,6 +787,13 @@ public partial class PeoplePanel
         _rows!.AddChild(entry);
         RoadLead? lead = _pinnedRoad!.Value.Lead;
         Add(Loc.F("{0}까지 가는 길", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
+        if (lead is { Kind: RoadLeadKind.Rumour } source)
+        {
+            if (run.World.Rumours.FirstOrDefault(rumour => rumour.Id == source.Id) is { } watched && !watched.Debunked)
+                Add(Loc.F("소문 확인, {0}", SoulText.RumourAt(run, watched, here)), UiPalette.Sky, wrap: true, entry: entry);
+            else
+                Add(Loc.T("이 소문은 더 이상 조사할 수 없다."), UiPalette.CreamLo, wrap: true, entry: entry);
+        }
         ActivityDef? trainingLesson = run.TrainingVisit is { } studyTrip && studyTrip.Region == plan.Stops[^1]
             ? TrainingRoadLesson(run, studyTrip.Activity) : null;
         if (trainingLesson is { } lesson)
@@ -1032,6 +1053,8 @@ public partial class PeoplePanel
                 run.FamilyVisit = null;
             if (run.TrainingVisit is { } trainingVisit && plan.Stops[^1] == trainingVisit.Region)
                 run.TrainingVisit = null;
+            if (run.RumourVisit is { } rumourVisit && plan.Stops[^1] == rumourVisit.Region)
+                run.RumourVisit = null;
             _pinnedRoad = null;
             _queuedRoad = null;
             _queuedDestination = -1;
@@ -1258,7 +1281,7 @@ public partial class PeoplePanel
             _ when world.Day > due => Loc.T("마감이 지났다."),
             <= 0 => Loc.T("예상, 기한 초과"),
             < CampaignWorld.TicksPerHour => Loc.T("예상, 기한 여유 1시간 미만"),
-            _ => Loc.F("예상, 기한 여유 {0}시간", margin / CampaignWorld.TicksPerHour),
+            _ => Loc.F("예상, 기한 여유 {0}", TimeText.JourneyDuration(margin / CampaignWorld.TicksPerHour * CampaignWorld.TicksPerHour)),
         };
         return (text, margin <= 0 ? UiPalette.Vermilion : UiPalette.Jade);
     }
@@ -1323,7 +1346,7 @@ public partial class PeoplePanel
         else if (lead.Kind == RoadLeadKind.Rumour && here == lead.Region)
         {
             label = Loc.T("현지 소문을 본다");
-            go = () => Turn(0);
+            go = () => OpenRumourAtSource(_run!, lead.Id);
         }
         else
         {

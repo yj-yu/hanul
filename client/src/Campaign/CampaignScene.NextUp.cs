@@ -167,6 +167,18 @@ public partial class CampaignScene
         }
 
         AddFamilyVisitReminder(run, hero);
+        if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.RumourVisitHere() is { } rumour)
+        {
+            var lead = CampaignWorld.RumourSourceLead(rumour);
+            bool urgent = World.RoadDeadlineMargin(lead, 0) is long margin && margin < CampaignWorld.TicksPerDay;
+            bool proof = World.RumourReportOf(hero.Id, rumour.Id) is { Kind: MemoryKind.RumourFabricated };
+            string text = proof ? Loc.T("소문을 어떻게 정정할지 결정") : Loc.T("예정한 소문 조사");
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
+            {
+                if (_run == run && !CampaignOverlayOpen && !WalkingField && run.RumourVisitHere()?.Id == rumour.Id)
+                    _peoplePanel?.OpenRumourAtSource(run, rumour.Id);
+            }, urgent, Identity: $"rumour-visit:{hero.Id}:{rumour.Id}"));
+        }
         DailyNeedsNextUp(run, hero, group);
     }
 

@@ -365,6 +365,56 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void FollowingRumoursRequiresHearingThemAndSavesTheExactSourceAfterArrival()
+    {
+        (CampaignWorld world, Character hero, _) = Start();
+        int origin = hero.Region;
+        int source = Nearby(world, hero);
+        var rumour = new Rumour(992, world.Day, RumourKind.Slander, -1, -1, source, -1, -1, 3);
+        rumour.Regions.Add(source);
+        var rumours = Assert.IsType<List<Rumour>>(world.Rumours);
+        rumours.Add(rumour);
+        Assert.False(world.CanFollowRumour(hero, rumour));
+        rumour.Regions.Add(origin);
+        rumour.Regions.Sort();
+        Assert.True(world.CanFollowRumour(hero, rumour));
+        Assert.Equal(new RoadLead(RoadLeadKind.Rumour, rumour.Id, source, null, -1, world.Day + CampaignWorld.RumourDays),
+            CampaignWorld.RumourSourceLead(rumour));
+        hero.TravelTo = source;
+        Assert.False(world.CanFollowRumour(hero, rumour));
+        hero.TravelTo = -1;
+        hero.Region = source;
+        Assert.False(world.CanFollowRumour(hero, rumour));
+
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var visit = new SavedRumourVisit(hero.Id, source, rumour.Id);
+        var extras = new CampaignSaveExtras([], [], RumourVisit: visit);
+        byte[] saved = CampaignSaveFile.Write(header, extras, world);
+        var restored = CampaignSaveFile.Restore(Content.Value, saved);
+        Assert.Equal(18, restored.Header.Version);
+        Assert.Null(restored.Extras.RoadPlan);
+        Assert.Equal(visit, restored.Extras.RumourVisit);
+        Assert.Equal(saved, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        Assert.Null(CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header,
+            extras with { RumourVisit = visit with { Region = origin } }, world)).Extras.RumourVisit);
+    }
+
+    [Fact]
+    public void WitnessInquiryNeedsEnoughTimeToFinishOnTheLastDay()
+    {
+        (CampaignWorld world, Character hero, _) = Start();
+        int latest = (world.Day + 1) * CampaignWorld.TicksPerDay - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour;
+        while (world.Tick < latest - 1)
+            world.Advance([]);
+        var rumour = new Rumour(994, world.Day - CampaignWorld.RumourDays, RumourKind.Slander, -1, -1, hero.Region, -1, -1, 3);
+        rumour.Regions.Add(hero.Region);
+        Assert.Null(world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.Investigate));
+        world.Advance([]);
+        Assert.Equal("rumour_time", world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.Investigate));
+    }
+
+    [Fact]
     public void ASecondStopUsesItsOwnOriginAndNeverDiscoversRoadsOrMovesTheHero()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();

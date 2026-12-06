@@ -35,7 +35,20 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     IReadOnlyList<SavedSupplyMarch>? SupplyMarches = null, SavedDojoVisit? DojoVisit = null,
     IReadOnlyDictionary<int, int>? ChronicleLocations = null,
     IReadOnlyDictionary<int, IReadOnlyList<int>>? ChroniclePeople = null,
-    SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null, SavedBattleTechnique? BattleTechnique = null);
+    SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null, SavedBattleTechnique? BattleTechnique = null,
+    SavedRumourVisit? RumourVisit = null);
+
+/// <summary>The rumour a traveller intends to investigate at its source.</summary>
+public readonly record struct SavedRumourVisit(int Hero, int Region, int Rumour)
+{
+    public bool Fits(CampaignWorld world, int hero)
+    {
+        int id = Rumour;
+        int source = Region;
+        return Hero == hero && world.IsHero(hero) && world.CharacterById(hero) is { IsAlive: true }
+            && world.Rumours.Any(rumour => rumour.Id == id && rumour.Region == source);
+    }
+}
 
 /// <summary>The technique selected for one pending campaign battle.</summary>
 public readonly record struct SavedBattleTechnique(int Battle, BattleTechniqueChoice Choice)
@@ -164,7 +177,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattlePracticeVersion;
+    public const int Version = RumourVisitVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -182,6 +195,7 @@ public static class CampaignSaveFile
     private const int BattleTechniqueVersion = 15;
     private const int BattleSignatureVersion = 16;
     private const int BattlePracticeVersion = 17;
+    private const int RumourVisitVersion = 18;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -200,7 +214,8 @@ public static class CampaignSaveFile
         writer.WriteUInt32(Magic);
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
-        int version = extras.BattleResults?.Any(result => result.TechniquePractice.Count > 0) == true ? BattlePracticeVersion
+        int version = extras.RumourVisit.HasValue ? RumourVisitVersion
+            : extras.BattleResults?.Any(result => result.TechniquePractice.Count > 0) == true ? BattlePracticeVersion
             : extras.BattleTechnique?.Choice.SignaturePath is not null ? BattleSignatureVersion
             : extras.BattleTechnique is not null ? BattleTechniqueVersion
             : extras.TrainingVisit is not null ? TrainingVisitVersion
@@ -335,6 +350,12 @@ public static class CampaignSaveFile
             if (technique.Choice.SignaturePath is { } signature)
                 writer.WriteString(signature.Value);
         }
+        if (extras.RumourVisit is { } rumour)
+        {
+            writer.WriteInt32(rumour.Hero);
+            writer.WriteInt32(rumour.Region);
+            writer.WriteInt32(rumour.Rumour);
+        }
         world.Save(writer);
         return writer.ToArray();
     }
@@ -389,6 +410,7 @@ public static class CampaignSaveFile
         SavedFamilyVisit? familyVisit = null;
         SavedTrainingVisit? trainingVisit = null;
         SavedBattleTechnique? battleTechnique = null;
+        SavedRumourVisit? rumourVisit = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -479,6 +501,8 @@ public static class CampaignSaveFile
                 }
                 battleTechnique = new SavedBattleTechnique(battle, new BattleTechniqueChoice(army, equip, signature));
             }
+            if (header.Version >= RumourVisitVersion)
+                rumourVisit = new SavedRumourVisit(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
             world.Load(reader);
             if (battleResults is not null)
             {
@@ -514,7 +538,8 @@ public static class CampaignSaveFile
             battleTechnique is { } technique && !battles.Contains(technique.Battle)
                 && battleResults?.Any(result => result.BattleId == technique.Battle) != true
                 && world.PendingBattles.Any(battle => technique.FitsBattle(world, header.HeroId, header.PlayerFaction, battle))
-                ? technique : null), world, setup);
+                ? technique : null,
+            rumourVisit is { } rumour && rumour.Fits(world, header.HeroId) ? rumour : null), world, setup);
     }
 
     private static void WriteChronicleLocations(SimWriter writer, IReadOnlyDictionary<int, int>? locations, int lines, int regions)
