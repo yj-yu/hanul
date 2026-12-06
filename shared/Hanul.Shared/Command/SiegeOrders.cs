@@ -161,6 +161,66 @@ public static class SiegeOrders
         return new FixVec2(post.X, threat?.Dock.Y ?? leadingThreat?.Anchor.Y ?? post.Y);
     }
 
+    /// <summary>A line ahead of visible enemies already well past the wall, separate from the crossing guard.</summary>
+    public static FixVec2? InteriorReliefPost(BattleWorld world, SiegeSector sector)
+    {
+        foreach (Squad enemy in world.Squads.Where(enemy => enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden
+            && world.InsideWalls(enemy.Anchor) && SectorOf(world, enemy.Anchor) == sector
+            && enemy.Anchor.X >= Fix64.FromInt(world.WallInsideX(enemy.Anchor.Y.FloorToInt()) + 12))
+            .OrderByDescending(enemy => enemy.Alive).ThenByDescending(enemy => enemy.Anchor.X).ThenBy(enemy => enemy.Id))
+        {
+            int x = Math.Min(world.FieldSize - 2, Math.Max(enemy.Anchor.X.FloorToInt() + 4, world.GateCentre.X.FloorToInt() + 21));
+            FixVec2 post = new(Fix64.FromInt(x), enemy.Anchor.Y);
+            if (post.X > enemy.Anchor.X && world.InsideWalls(post) && world.GroundAt(post) != Ground.Cliff)
+                return post;
+        }
+        return null;
+    }
+
+    /// <summary>Finds the first squad that can cover the interior without opening a crossing behind it.</summary>
+    public static SiegeReliefDispatch? PlanInteriorRelief(BattleWorld world, SiegeSector sector, FixVec2 post,
+        IReadOnlyList<SiegePressure> pressure, IEnumerable<Squad> candidates, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        foreach (var (squad, travel) in RankedReserves(world, post, counter: false, candidates.Where(squad => InGarrison(world, squad))))
+        {
+            if (!ReserveDepartureRisk(world, squad, post, pressure, leaving).HasValue
+                && !NeededAtOpenCrossing(world, squad, post, leaving))
+                return new SiegeReliefDispatch(squad, sector, post, Math.Max(1, Fix64.Ceiling(travel).FloorToInt()));
+        }
+        return null;
+    }
+
+    private static bool NeededAtOpenCrossing(BattleWorld world, Squad guard, FixVec2 post,
+        IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        // The interior threat may be on a different row from the crossing that it came through.
+        IEnumerable<int> rows = world.Engines
+            .Where(engine => engine.Kind != SiegeEngineKind.Ram && engine.State == SiegeEngineState.Docked
+                && engine.Stands && !engine.HasReleasedApproach)
+            .Select(engine => engine.Dock.Y.FloorToInt());
+        if (!world.GateStands)
+            rows = rows.Prepend(world.GateAssaultRow(guard.Anchor, Array.Empty<int>()));
+
+        foreach (int row in rows)
+        {
+            FixVec2 opening = FixVec2.FromInts(world.WallInsideX(row), row);
+            if (!Near(guard.Anchor) || Near(post))
+                continue;
+            int attackers = world.Squads.Where(squad => squad.Side == 0 && squad.IsFighting && !squad.Hidden && Near(squad.Anchor))
+                .Sum(squad => squad.Alive);
+            if (attackers == 0)
+                continue;
+            int remaining = world.Squads.Where(squad => squad.Id != guard.Id && squad.IsFighting && squad.Side == 1
+                && OnOrInsideWall(world, squad.Anchor) && Near(squad.Anchor)
+                && !leaving.Any(move => move.Squad.Id == squad.Id && !Near(move.Post))).Sum(squad => squad.Alive);
+            if (remaining < attackers)
+                return true;
+
+            bool Near(FixVec2 point) => FixVec2.DistanceSquared(point, opening) <= Fix64.FromInt(13 * 13);
+        }
+        return false;
+    }
+
     public static SiegeEngine? ThreateningEngine(BattleWorld world, SiegeSector sector) => sector == SiegeSector.Gate
         ? world.GateRamThreat()
         : WallEngines(world, sector).Where(world.TowerThreatensWall)

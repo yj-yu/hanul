@@ -683,6 +683,48 @@ public sealed class SiegeOrdersTests
         Assert.True(choice.ApproachSeconds > Fix64.Zero);
     }
 
+    [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 4, BattleWeather.Rain)]
+    [InlineData(5, 0, BattleWeather.Fog)]
+    public void InteriorReliefCanInterceptAVisibleSquadWithoutAbandoningTheGate(int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(170, 77),
+            secondAttacker: FixVec2.FromInts(134, 100), defender: FixVec2.FromInts(145, 100),
+            secondReserve: FixVec2.FromInts(183, 84), thickness: thickness, bastions: bastions, weather: weather);
+        Squad intruder = world.Squads[0];
+        Squad guard = world.Squads.First(squad => squad.Side == 1);
+        Squad reserve = world.Squads.Last(squad => squad.Side == 1);
+        world.Squads.Single(squad => squad.Side == 1 && world.UnitTypeOf(squad).Stats.IsRanged).Anchor = FixVec2.FromInts(165, 119);
+
+        var post = Assert.IsType<FixVec2>(SiegeOrders.InteriorReliefPost(world, SiegeSector.North));
+        Assert.True(post.X > intruder.Anchor.X);
+        Assert.True(world.InsideWalls(post));
+        Assert.Null(SiegeOrders.InteriorReliefPost(world, SiegeSector.Gate));
+        var pressure = SiegeOrders.Inspect(world);
+        Assert.Null(SiegeOrders.PlanInteriorRelief(world, SiegeSector.North, post, pressure, [guard], []));
+        var plan = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanInteriorRelief(world, SiegeSector.North, post, pressure, [guard, reserve], []));
+        Assert.Same(reserve, plan.Squad);
+        Assert.Equal(post, plan.Post);
+        Assert.True(plan.Seconds > 0);
+        Assert.Equal(SquadOrderKind.Hold, guard.Order);
+
+        intruder.Hidden = true;
+        Assert.Null(SiegeOrders.InteriorReliefPost(world, SiegeSector.North));
+        intruder.Hidden = false;
+        intruder.Anchor = FixVec2.FromInts(world.WallInsideX(77) + 4, 77);
+        Assert.Null(SiegeOrders.InteriorReliefPost(world, SiegeSector.North));
+
+        intruder.Anchor = FixVec2.FromInts(170, 77);
+        Fix64 startDistance = FixVec2.DistanceSquared(reserve.Anchor, post);
+        SimCommand order = OrderQueue.ToCommand(reserve.Id, QueuedStep.MoveTo(post));
+        world.Advance([order with { Tick = world.Tick, PlayerId = 1 }]);
+        for (int tick = 0; tick < SimClock.BattleTicksPerSecond * 2 && !world.IsOver; tick++)
+            world.Advance([]);
+        Assert.True(FixVec2.DistanceSquared(reserve.Anchor, post) < startDistance);
+        Assert.NotEqual(SquadOrderKind.MoveTo, guard.Order);
+    }
+
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
         Battlefield? field = null, FixVec2? secondAttacker = null)

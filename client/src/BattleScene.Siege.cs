@@ -101,6 +101,11 @@ public partial class BattleScene
         _siegeCounter.Pressed += () => IssueSiegeOrder(counter: true);
         actions.AddChild(_siegeCounter);
         column.AddChild(actions);
+        _interiorReliefButton = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+        _interiorReliefButton.Name = "IssueInteriorRelief";
+        _interiorReliefButton.Pressed += IssueInteriorRelief;
+        _interiorReliefButton.Hide();
+        column.AddChild(_interiorReliefButton);
         _siegeBrace = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
         _siegeBrace.Name = "BraceGate";
         _siegeBrace.Pressed += IssueGateBrace;
@@ -308,6 +313,14 @@ public partial class BattleScene
         bool gate = _siegeSector == SiegeSector.Gate;
         if (defending && canOrderSelection)
             PrepareReliefDeployments(selected);
+
+        _interiorReliefButton.Visible = defending && canOrder && canOrderSelection && _interiorRelief.HasValue;
+        if (_interiorReliefButton.Visible && _interiorRelief is { } interior)
+        {
+            _interiorReliefButton.Text = Loc.F("성 안쪽 차단 (약 {0}초)", interior.Seconds);
+            _interiorReliefButton.TooltipText = Loc.F("{0} ({1}명)이 성벽을 넘어 깊이 들어온 적의 앞길을 막는다.",
+                Loc.Of(World.UnitTypeOf(interior.Squad).Names), interior.Squad.Alive);
+        }
 
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
         var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
