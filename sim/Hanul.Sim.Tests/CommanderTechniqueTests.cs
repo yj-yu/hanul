@@ -213,6 +213,77 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(aid.Power * 2, world.Generals[0].TechniqueTallyAt(0).HealthRestored);
     }
 
+    [Theory]
+    [InlineData(41UL, BattleWeather.Clear)]
+    [InlineData(53UL, BattleWeather.Rain)]
+    [InlineData(79UL, BattleWeather.Snow)]
+    public void TheAiUsesTerrorWhenItCanBreakAnExposedLineOrSupportNearbyTroops(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill terror = Skill(GeneralSkillKind.Terror);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(terror, seed, weather)));
+        BattleWorld world = sim.World;
+        var ai = new BattleAi(0, 0, seed);
+        Squad friend = world.Squads[0];
+        Squad exposed = world.Squads[2];
+        Squad otherEnemy = world.Squads[3];
+        exposed.Anchor = FixVec2.FromInts(104, 101);
+        otherEnemy.Anchor = FixVec2.FromInts(104, 97);
+        friend.Anchor = FixVec2.FromInts(90, 101);
+        exposed.Morale = otherEnemy.Morale = Fix64.FromInt(65);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+
+        otherEnemy.Anchor = FixVec2.FromInts(140, 100);
+        exposed.Morale = Fix64.FromInt(42);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        friend.Anchor = FixVec2.FromInts(99, 101);
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+
+        exposed.Morale = Fix64.FromInt(24);
+        exposed.BoundTicks = 2 * SimClock.BattleTicksPerSecond;
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        exposed.BoundTicks = 0;
+        exposed.Hidden = true;
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        exposed.Hidden = false;
+        exposed.Encirclement = Encirclement.Trapped;
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        exposed.Encirclement = Encirclement.None;
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+
+        sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
+        sim.Step();
+        Assert.True(Assert.Single(world.Generals[0].AbilityImpactAt(1)!.Targets).Morale.CrossedRoutLine);
+    }
+
+    [Theory]
+    [InlineData(41UL)]
+    [InlineData(53UL)]
+    [InlineData(79UL)]
+    public void PreventingAnImminentFriendlyRoutTakesPriorityOverAnEnemyOpening(ulong seed)
+    {
+        GeneralSkill bind = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills.First(skill => skill.Kind == GeneralSkillKind.Bind);
+        GeneralSkill terror = Skill(GeneralSkillKind.Terror);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(bind, seed, BattleWeather.Clear, secondSkill: terror)));
+        BattleWorld world = sim.World;
+        var ai = new BattleAi(0, 0, seed);
+        Squad friend = world.Squads[0];
+        Squad enemy = world.Squads[2];
+        enemy.Anchor = FixVec2.FromInts(104, 101);
+        world.Squads[3].Anchor = FixVec2.FromInts(140, 100);
+        friend.Morale = Fix64.FromInt(16);
+        enemy.Morale = Fix64.FromInt(24);
+
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+        friend.BoundTicks = 2 * SimClock.BattleTicksPerSecond;
+        Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
+
+        friend.BoundTicks = 0;
+        sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
+        sim.Step();
+        Assert.True(friend.BoundTicks > 0);
+        Assert.Null(world.Generals[0].AbilityImpactAt(2));
+    }
+
     private static GeneralButtons PlannedTechnique(BattleAi ai, BattleWorld world) =>
         ai.Think(world).OfType<GeneralInputCommand>().Single().Buttons & (GeneralButtons.Skill1 | GeneralButtons.Skill2);
 
