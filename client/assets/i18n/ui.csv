@@ -2966,7 +2966,6 @@ E {0} 사냥터,E {0} hunting ground
 {0}행 구호 수레를 보냈다.,Sent a relief wagon to {0}.
 이 장터에서는 지금 보낼 수 있는 구호 수레가 없다.,No relief deliveries are available from this market.
 "{0} {1}짐, 은 {2}, {3} 예정","{1} loads of {0}, {2} silver, due {3}"
-"다른 고을, {0}/{1}","Other towns, {0}/{1}"
 "구호 수레, {0}, {1}","Relief cart, {0}, {1}"
 {0} → {1} 구호,{0} → relief for {1}
 구호 약속,relief promise
@@ -5830,3 +5829,12 @@ X 수련 계획 취소,X cancel training plan
 고향으로 돌아오는 주민을 먹일 수 있는 양이다.,Enough for the town to feed residents returning home.
 {0} 한 짐 보내기,Send one load of {0}
 "{0} {1}짐 보내기, 귀향에 필요한 양","Send {1} loads of {0} for returning residents"
+"도착 예상 {0}. 길양식 은 {1}, 길세 은 {2}.","Expected arrival {0}. Rations {1} silver, gate toll {2} silver."
+이동과 야영을 함께 한다. 도적에게 패하면 호위가 끝난다.,Travel and camp together. Losing to bandits ends the escort.
+{0}행 수레 호위 출발,Depart with the wagon to {0}
+"더 보기, {0}/{1}","More, {0}/{1}"
+이 수레에 합류할 수 없게 됐다.,You can no longer join this wagon.
+"구호 수레 호위, {0}, 예상 품삯 은 {1}","Relief escort to {0}, expected pay {1} silver"
+"수레와 함께 도착 예정, {0}","Expected arrival with the wagon, {0}"
+{0} {1}행 구호 수레와 헤어졌다. 수레는 호위 없이 길을 간다.,{0} You parted with the relief wagon bound for {1}. It continued without your escort.
+{0}행 구호 수레가 호위 없이 길을 간다.,The relief wagon to {0} is continuing without your escort.

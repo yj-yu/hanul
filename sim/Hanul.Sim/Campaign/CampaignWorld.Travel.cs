@@ -237,6 +237,11 @@ public sealed partial class CampaignWorld
         }
 
         int ticks = RideTicksAt(hero, hero.Region, destination, Tick, cliffPath, out FestivalDef? marking);
+        return RoadDepartureCosts(hero, destination, ticks, marking);
+    }
+
+    private RoadDepartureQuote RoadDepartureCosts(Character hero, int destination, int ticks, FestivalDef? marking)
+    {
         (int bought, int given, SagaRoadMeal? meal) = RationsToPack(hero, DailyOf(hero.Id), ticks);
         int rationSilver = bought * MealPrice;
         int way = WayBetween(hero.Region, destination);
@@ -258,12 +263,12 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        // Re-selecting the current destination is not a new departure. Keep the arrival time,
-        // packed rations and road encounter state; resuming a halted ride uses HaltOnWayCommand.
-        if (command.Region == hero.TravelTo)
-        {
+        if (command.ReliefEscort is { } escort && (command.CliffPath || escort.To != command.Region
+            || QuoteReliefEscortDeparture(hero, escort.Wagon) != escort))
             return;
-        }
+
+        if (hero.TravelTo >= 0)
+            ReleaseReliefEscort(hero);
 
         if (command.Region == hero.Region)
         {
@@ -284,7 +289,9 @@ public sealed partial class CampaignWorld
             wayfarer.CampAt = -1;
         }
 
-        hero.ArriveTick = Tick + RideTicksAt(hero, hero.Region, command.Region, Tick, command.CliffPath);
+        int travel = command.ReliefEscort?.Road.TravelTicks
+            ?? RideTicksAt(hero, hero.Region, command.Region, Tick, command.CliffPath);
+        hero.ArriveTick = Tick + travel;
         if (IsHero(hero.Id) || command.CliffPath)
         {
             _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1,
@@ -293,6 +300,14 @@ public sealed partial class CampaignWorld
         PackRations(hero, hero.ArriveTick - Tick);
         HeroPaysToll(hero);
         WayDangers(hero, command.CliffPath);
+        if (command.ReliefEscort is { } departure && PasserById(departure.Wagon) is { } wagon)
+        {
+            AttachRoadEscort(hero, wagon);
+            wagon.Done |= 1 << (int)PasserAct.Escort;
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserMet, hero.Region, -1, -1, -1, hero.Id,
+                Value: wagon.Id, Amount: (int)PasserAct.Escort, ReliefCargo: ReliefCargoOf(wagon)));
+        }
+
         if (WayOfTraveller(hero) is int way and >= 0 && _ways[way].Camp > 0)
         {
             Wayfarer barred = WayfarerFor(hero);
@@ -317,6 +332,7 @@ public sealed partial class CampaignWorld
 
             if (!MayTravel(person) || person.TravelTo >= _regions.Length)
             {
+                ReleaseReliefEscort(person);
                 person.TravelTo = -1;
                 person.ArriveTick = -1;
                 continue;
@@ -349,6 +365,7 @@ public sealed partial class CampaignWorld
                 // A stopped rider gains no distance; an ambush further along the road waits too.
                 RecordRoadHalt(person.Id);
                 person.ArriveTick++;
+                DelayReliefEscort(person);
                 if (wayfarer is { CampAt: >= 0 })
                 {
                     wayfarer.CampAt++;
@@ -387,5 +404,11 @@ public sealed partial class CampaignWorld
             }
         }
         SettleInnArrivals();
+        foreach (var (hero, from, to) in _settledReliefAtGate)
+        {
+            if (CharacterById(hero) is { IsAlive: true } guard && guard.Region == to && guard.TravelTo < 0)
+                RecordEscortedRelief(guard, from, to);
+        }
+        _settledReliefAtGate.Clear();
     }
 }

@@ -219,6 +219,71 @@ public sealed class CampaignFrontierReliefWagonTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void AnEscortCanLeaveTownWithTheWagonAndTheWagonWaitsThroughACamp(bool turnBack)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        Send(world, hero, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B)));
+        Passer wagon = Assert.Single(world.Passers, item => world.PasserKindOf(item).Role == "relief");
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        int purse = hero.Silver;
+        ReliefEscortDeparture offer = Assert.IsType<ReliefEscortDeparture>(world.QuoteReliefEscortDeparture(hero, wagon.Id));
+        var join = new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Region = route.B, ReliefEscort = offer };
+        world.Advance([join with { ReliefEscort = offer with { WagonArrival = offer.WagonArrival + 1 } }]);
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(-1, wagon.Escort);
+        Assert.Equal(purse, hero.Silver);
+
+        offer = Assert.IsType<ReliefEscortDeparture>(world.QuoteReliefEscortDeparture(hero, wagon.Id));
+        world.Advance([join with { Tick = world.Tick, ReliefEscort = offer }]);
+        Assert.Equal((route.B, hero.Id, hero.ArriveTick), (hero.TravelTo, wagon.Escort, wagon.Arrive));
+        Assert.Equal(purse - offer.Road.RationSilver - offer.Road.GateSilver, hero.Silver);
+        Assert.True(Assert.Single(world.ActiveRoadEscorts(hero)).Relief);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.PasserMet && item.Value == wagon.Id);
+
+        // Cover enough distance to see a halt rather than integer rounding at the origin.
+        for (int i = 0; i < 20; i++)
+            world.Advance([]);
+        int arrival = wagon.Arrive;
+        int progress = world.PasserProgress(wagon);
+        world.Advance([new HaltOnWayCommand { Tick = world.Tick, PlayerId = player, Sequence = 0 }]);
+        for (int i = 0; i < 16; i++)
+            world.Advance([]);
+        Assert.Equal(arrival + 17, wagon.Arrive);
+        Assert.Equal(hero.ArriveTick, wagon.Arrive);
+        Assert.Equal(progress, world.PasserProgress(wagon));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        hero = restored.CharacterById(hero.Id)!;
+        wagon = restored.PasserById(wagon.Id)!;
+        Assert.Equal(hero.ArriveTick, wagon.Arrive);
+        Assert.Equal(progress, restored.PasserProgress(wagon));
+
+        if (turnBack)
+        {
+            int continuesAt = wagon.Arrive;
+            restored.Advance([new TravelCommand { Tick = restored.Tick, PlayerId = player, Sequence = 0, Region = route.A }]);
+            Assert.Equal(-1, wagon.Escort);
+            Assert.Equal(continuesAt, wagon.Arrive);
+            Assert.Contains(restored.Events, item => item.Kind == CampaignEventKind.ReliefEscortLost && item.Value == wagon.Id);
+            Assert.Empty(restored.ActiveRoadEscorts(hero));
+            return;
+        }
+
+        restored.Advance([new HaltOnWayCommand { Tick = restored.Tick, PlayerId = player, Sequence = 0, Halt = false }]);
+        hero.ArriveTick = wagon.Arrive = restored.Tick;
+        Arrive(restored);
+        Assert.Equal(10_000, restored.CityAt(route.B)!.Stock[rice]);
+        Assert.Contains(restored.Events, item => item.Kind == CampaignEventKind.EscortPaid && item.CharacterA == hero.Id);
+        Assert.Equal(6, restored.GratitudeOf(hero.Id, route.B));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void TheEscortEarnsLocalThanksOnlyWhenTheFoodIsDelivered(bool sieged)
     {
         var (setup, world, route, hero, rice) = Border();
