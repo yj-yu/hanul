@@ -18,7 +18,7 @@ public partial class BattleScene
             MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         bar.AddThemeConstantOverride("separation", 3);
         _battleGroupBar = bar;
-        _saveBattleGroup = HotkeyButtons.Make(Loc.T("그룹 저장"));
+        _saveBattleGroup = HotkeyButtons.Make(Loc.T("그룹 저장"), keyCaption: "Ctrl+1–9");
         _saveBattleGroup.Name = "SaveBattleGroup";
         _saveBattleGroup.ToggleMode = true;
         _saveBattleGroup.TooltipText = Loc.T("슬롯을 골라 현재 부대를 저장합니다. Ctrl+1~9로 바로 저장할 수 있습니다.");

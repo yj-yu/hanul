@@ -87,7 +87,11 @@ public partial class BattleScene
         Widgets.StyleVerticalScroll(_orderReviewDetails);
         _orderReviewRows = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore };
         _orderReviewRows.AddThemeConstantOverride("separation", 3);
-        _orderReviewDetails.AddChild(_orderReviewRows);
+        var scrollContent = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            MouseFilter = Control.MouseFilterEnum.Ignore };
+        scrollContent.AddThemeConstantOverride("margin_right", 9);
+        scrollContent.AddChild(_orderReviewRows);
+        _orderReviewDetails.AddChild(scrollContent);
         _orderReview.AddChild(_orderReviewDetails);
         return plate;
     }
