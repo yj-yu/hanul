@@ -65,7 +65,8 @@ public partial class BattleScene
             column.AddChild(row);
             var note = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             note.Name = $"{sector}ReliefNote";
-            note.ClipText = true;
+            note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            note.MouseFilter = Control.MouseFilterEnum.Stop;
             note.Visible = false;
             _reliefNotes[(int)sector] = note;
             column.AddChild(note);
@@ -189,8 +190,10 @@ public partial class BattleScene
             _siegeObservedTick = World.Tick;
         }
 
+        if (defending)
+            UpdateReliefOverview(newBattle);
         _siegeTitle.Text = defending ? Loc.T("성곽 수비") : Loc.T("성곽 공격");
-        int peakUrgency = defending ? _siegePressure.Max(pressure => pressure.Urgency) : 0;
+        int peakUrgency = defending ? _reliefPriority.Max() : 0;
         foreach (SiegeSector sector in Sectors)
         {
             Button row = _siegeRows[(int)sector];
@@ -277,7 +280,7 @@ public partial class BattleScene
             }
 
             bool current = _siegeSector == sector;
-            if (peakUrgency > 0 && pressure.Urgency == peakUrgency)
+            if (defending && peakUrgency > 0 && _reliefPriority[(int)sector] == peakUrgency)
             {
                 name = Loc.F("{0} (우선)", name);
                 if (tint != UiPalette.Vermilion)
@@ -352,11 +355,7 @@ public partial class BattleScene
                 Loc.Of(World.UnitTypeOf(plan.Reserve).Names), plan.Reserve.Alive, seconds);
         }
 
-        if (defending)
-        {
-            UpdateReliefOverview(newBattle);
-        }
-        else
+        if (!defending)
         {
             _reliefControls.Hide();
             foreach (Label note in _reliefNotes)

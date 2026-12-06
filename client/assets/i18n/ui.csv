@@ -5782,3 +5782,12 @@ X 수련 계획 취소,X cancel training plan
 가문 서약을 들어 도움을 청했다.,You called on the house pact for help.
 "{0} 가문 서약을 들어 도움을 청한 {1}의 부탁을 거절했다","{0} turned down {1}’s request for help under the house pact."
 "최대 은 {0}푼. 도움 여부는 상대가 결정한다.","Up to {0} silver, if they agree to help."
+"{0}개 부대 위치 조정 필요","{0} squads need a new position"
+"성문 돌파 약 {0}초","Gate breach in about {0}s"
+"공성탑 연결 약 {0}초","Tower connects in about {0}s"
+공성 장비가 방해받지 않을 때의 예상이다. 예비대 도착은 이동 경로를 기준으로 한다.,The opening assumes the engine is unopposed. Reserve arrival follows the march route.
+예비대가 먼저 도착,Reserves arrive first
+도착 시점이 비슷함,Arrival times are close
+예비대 도착이 늦음,Reserves arrive too late
+새 방어 위치로,Shift to new position
+"재배치 시 약 {0}초","~{0}s if redirected"
