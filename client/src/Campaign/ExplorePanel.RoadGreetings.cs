@@ -75,7 +75,7 @@ public partial class ExplorePanel
         row.AddChild(line);
         var actions = DestinationActions(run, entry.Region);
         row.AddChild(actions);
-        if (entry.Kind != JournalKind.MarketShortageReport || run.World.CityAt(entry.Region) is null)
+        if (!entry.IsMarketReport || run.World.CityAt(entry.Region) is null)
         {
             return;
         }
@@ -88,12 +88,15 @@ public partial class ExplorePanel
         };
         actions.AddChild(market);
 
-        if (run.Hero is not { } hero || run.World.QuoteFrontierReliefWagon(hero, entry.Region) is not { } quote)
+        if (entry.Kind == JournalKind.ReliefMarketRecovered
+            || run.Hero is not { } hero || run.World.QuoteFrontierReliefWagon(hero, entry.Region) is not { } quote)
             return;
 
         var relief = new HBoxContainer();
         row.AddChild(relief);
-        Button send = HotkeyButtons.Make(Loc.T("이 고을에 보낼 구호 살펴보기"), "coin");
+        Button send = HotkeyButtons.Make(entry.Kind == JournalKind.ReliefNeedsFollowUp
+            ? Loc.T("추가 구호 살펴보기")
+            : Loc.T("이 고을에 보낼 구호 살펴보기"), "coin");
         send.TooltipText = Loc.F("{0} 장터에서 여유 식량을 실어 보낼 수 있다.", run.RegionName(quote.From));
         send.Pressed += () =>
         {

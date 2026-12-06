@@ -5853,3 +5853,6 @@ X 수련 계획 취소,X cancel training plan
 입고 때 식량 재고가 {0}%에서 {1}%로 올랐다.,Unloading brought food reserves from {0}% to {1}%.
 지금 재고라면 돌아오는 주민을 먹일 수 있다.,"At today's stocks, this could feed returning residents."
 입고 때 식량 재고는 {0}%였다.,Food reserves stood at {0}% when the wagon unloaded.
+추가 구호 살펴보기,Review follow-up relief
+{0}에 구호가 도착했다. 식량은 필요량의 {1}%. 돌아오는 주민을 먹이기엔 아직 부족하다.,"Relief reached {0}. Food reserves stood at {1}%, still too low to feed returning residents."
+{0}에 구호가 도착했다. 식량은 필요량의 {1}%. 돌아오는 주민을 먹일 만큼 모였다.,"Relief reached {0}. Food reserves stood at {1}%, enough to feed returning residents."

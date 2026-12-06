@@ -580,7 +580,7 @@ public partial class ExplorePanel : Control
             BuildRoadJournalEntry(explorer, entry, travellers.Add(entry.Site));
             return;
         }
-        if (entry.Kind == JournalKind.MarketShortageReport)
+        if (entry.IsMarketReport)
         {
             BuildRoadJournalEntry(explorer, entry, markets.Add(entry.Region));
             return;
