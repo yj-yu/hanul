@@ -1,9 +1,11 @@
 namespace Hanul.Sim.Content;
 
+public sealed record DojoCurriculum(ContentId Skill, int Points);
+
 /// <summary>
 /// A famous training hall a hero may study at: the master who teaches there, the one ability the hall trains, the fee
-/// and days of a course, how far a course raises the ability and the mark beyond which the master has nothing more to
-/// teach. The higher the student already stands, the dearer and longer the course.
+/// and days of a course, the ability gain and its cap, and any optional skill curriculum. The higher the student
+/// already stands, the dearer and longer the course.
 /// </summary>
 public sealed record DojoDef
 {
@@ -32,9 +34,12 @@ public sealed record DojoDef
     /// <summary>Points a course adds while the student stands below the hall's middle mark.</summary>
     public int Gain { get; init; } = 2;
 
-    /// <summary>The ability beyond which the master has nothing more to teach.</summary>
+    /// <summary>The ability at which the course stops granting further ability gains.</summary>
     public int Cap { get; init; } = 80;
 
     /// <summary>Stress a course costs (or, negative, eases).</summary>
     public int Stress { get; init; }
+
+    /// <summary>Optional practical instruction earned by completing the course.</summary>
+    public DojoCurriculum? Curriculum { get; init; }
 }

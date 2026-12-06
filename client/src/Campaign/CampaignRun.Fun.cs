@@ -10,6 +10,16 @@ namespace Hanul.Client.Campaign;
 /// </summary>
 public sealed partial class CampaignRun
 {
+    internal string DojoCourseGains(CampaignEvent e)
+    {
+        string ability = e.Amount > 0 ? Loc.F("{0} +{1}", DojoAbilityName(e.Value), e.Amount) : string.Empty;
+        if (e.DojoPractice is not { } practice)
+            return ability;
+
+        string study = Loc.F("{0} 수련 +{1}", World.SkillList[practice.Skill].Names.Local(), practice.Points);
+        return ability.Length > 0 ? $"{ability}, {study}" : study;
+    }
+
     private string? DescribeFun(CampaignEvent e, string when)
     {
         string where = RegionName(e.Region);
@@ -52,7 +62,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.HuntQuarryTaken => Loc.F("{0} {1} {2}의 사냥에서 {3} 잡았다 (은 {4})", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), PeopleText.Object(QuarryName(e.Value)), e.Amount),
             CampaignEventKind.HuntAccident => Loc.F("{0} {1} {2}의 {3} 사냥에서 크게 혼이 났다", when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), QuarryName(e.Value)),
             CampaignEventKind.TrainingBegun => Loc.F("{0} {1} {2}의 {3}에 들어 {4}일 수련을 시작했다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), e.Amount),
-            CampaignEventKind.TrainingCompleted => Loc.F("{0} {1} {2}의 {3}에서 수련을 마쳤다 ({4} +{5})", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value), DojoAbilityName(e.Value), e.Amount),
+            CampaignEventKind.TrainingCompleted => Loc.F("{0} {1} {2}의 {3}에서 수련을 마쳤다.", when,
+                PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value))
+                + (DojoCourseGains(e) is { Length: > 0 } gains ? $" ({gains})" : string.Empty),
             CampaignEventKind.TrainingAbandoned => Loc.F("{0} {1} {2}의 {3}에서 수련을 다 마치지 못하고 떠났다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, DojoName(e.Value)),
             CampaignEventKind.MapPieceFound => e.ArmyA == 1
                 ? Loc.F("{0} {1} '{2}' 지도 조각을 샀다 ({3}장째)", when, PeopleText.Subject(PersonName(e.CharacterA)), TreasureName(e.Value), e.Amount)

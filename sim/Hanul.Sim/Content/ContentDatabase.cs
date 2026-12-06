@@ -1239,6 +1239,9 @@ public sealed partial class ContentDatabase
 
         foreach (DojoDef dojo in _dojos.Values)
         {
+            if (dojo.Curriculum is { } course && (!_skills.ContainsKey(course.Skill) || course.Points is < 1 or > 30))
+                throw new ContentException(dojo.Id.Value, "curriculum must teach an existing skill and award 1 to 30 practice points.");
+
             foreach (ContentId culture in dojo.Cultures)
             {
                 if (!_cultures.ContainsKey(culture))

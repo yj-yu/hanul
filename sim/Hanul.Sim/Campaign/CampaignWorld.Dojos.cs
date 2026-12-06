@@ -8,6 +8,9 @@ namespace Hanul.Sim.Campaign;
 /// <summary>A hero's course at a training hall: where it is taught, when it began and the day it ends.</summary>
 public sealed record DojoCourse(int Hero, ContentId Dojo, int Region, int StartDay, int DueDay);
 
+/// <summary>Practice in a hall's curriculum skill, capped to what the student can still learn.</summary>
+public readonly record struct DojoPractice(int Skill, int Points);
+
 /// <summary>The nearest known town offering a particular course away from home.</summary>
 public readonly record struct DojoJourney(int Region, int Dojo, int TravelTicks)
 {
@@ -18,7 +21,8 @@ public readonly record struct DojoJourney(int Region, int Dojo, int TravelTicks)
 /// 수련 도장: the towns of held land keep famous training halls, each with a master who teaches one ability. A hero pays
 /// the course fee and stays in the town for the course's days; when they end the ability rises by the hall's gain, or by
 /// one once the student stands within <see cref="DojoMiddleSpan"/> of the hall's cap, which no course passes. The higher
-/// the student already stands, the dearer and longer the course. Leaving the town before the end forfeits the course.
+/// the student already stands, the dearer and longer the course. A curriculum can still raise its skill after the
+/// ability stops improving. Leaving the town before the end forfeits the course.
 /// Now and then a course ends in insight and gives one point more, decided by the hero and the day; nothing here draws
 /// from the world's random stream.
 /// </summary>
@@ -103,7 +107,7 @@ public sealed partial class CampaignWorld
             foreach (int dojo in DojosAt(region))
             {
                 DojoDef hall = DojoDefs[dojo];
-                if (!local.Contains(dojo) && DojoAbility(hall) == ability && DojoGain(hero, hall) > 0 &&
+                if (!local.Contains(dojo) && DojoAbility(hall) == ability && CanImproveAtDojo(hero, hall) &&
                     (!closest.TryGetValue(dojo, out DojoJourney earlier) || ticks[region] < earlier.TravelTicks))
                 {
                     closest[dojo] = new DojoJourney(region, dojo, ticks[region]);
@@ -146,6 +150,19 @@ public sealed partial class CampaignWorld
         return Math.Min(gain, dojo.Cap - now);
     }
 
+    public DojoPractice? DojoPracticeOf(Character person, DojoDef dojo)
+    {
+        if (dojo.Curriculum is not { } curriculum || SkillIndex(curriculum.Skill) is not (>= 0 and var skill))
+            return null;
+
+        int before = LifeOf(person.Id) is { } life && skill < life.Practice.Length ? life.Practice[skill] : 0;
+        int points = Math.Min(curriculum.Points, LifeRecord.LevelPractice[LifeRecord.MaxLevel] - before);
+        return points > 0 ? new DojoPractice(skill, points) : null;
+    }
+
+    private bool CanImproveAtDojo(Character person, DojoDef dojo) =>
+        DojoGain(person, dojo) > 0 || DojoPracticeOf(person, dojo).HasValue;
+
     /// <summary>The person's course under way, or null.</summary>
     public DojoCourse? CourseOf(int person)
     {
@@ -185,7 +202,7 @@ public sealed partial class CampaignWorld
         }
 
         DojoDef def = DojoDefs[dojo];
-        if (DojoGain(hero, def) <= 0)
+        if (!CanImproveAtDojo(hero, def))
         {
             return "taught";
         }
@@ -240,7 +257,7 @@ public sealed partial class CampaignWorld
             DojoDef def = DojoDefs[index];
             int gain = DojoGain(hero, def);
             bool insight = ((hero.Id * 7) + (nextDay * 3)) % DojoInsightEvery == 0;
-            if (insight)
+            if (gain > 0 && insight)
             {
                 gain++;
             }
@@ -251,7 +268,12 @@ public sealed partial class CampaignWorld
                 AddStress(hero, def.Stress);
             }
 
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.TrainingCompleted, course.Region, -1, -1, hero.Faction, hero.Id, Value: index, Amount: gain));
+            DojoPractice? study = DojoPracticeOf(hero, def);
+            if (study is { } practice)
+                Practise(hero, practice.Skill, practice.Points);
+
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.TrainingCompleted, course.Region, -1, -1,
+                hero.Faction, hero.Id, Value: index, Amount: gain, DojoPractice: study));
             _courses.RemoveAt(i);
             i--;
         }

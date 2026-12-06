@@ -316,10 +316,11 @@ public sealed partial class CampaignWorld
         if (IsHero(general.Id) || LifeStateObstacle(general) is not null)
             return;
 
+        IReadOnlyList<int> halls = DojosAt(LocationOf(general));
         GeneralTraining? option = GeneralTrainingOptionsOf(general)
-            .Where(training => training.NextPracticeLevel > 0
-                && ActivityList.Any(lesson => !lesson.Story && !lesson.Crime
-                    && lesson.PracticeGain(training.PracticeSkill.Id).Max > 0 && ActivityObstacle(general, lesson) is null))
+            .Where(training => training.NextPracticeLevel > 0 && (ActivityList.Any(lesson => !lesson.Story && !lesson.Crime
+                    && lesson.PracticeGain(training.PracticeSkill.Id).Max > 0 && ActivityObstacle(general, lesson) is null)
+                || halls.Any(index => DojoDefs[index].Curriculum?.Skill == training.PracticeSkill.Id)))
             .OrderBy(training => training.Learned)
             .ThenBy(training => Math.Max(0, training.NextPractice - training.Practice)).FirstOrDefault();
         if (option is not null)

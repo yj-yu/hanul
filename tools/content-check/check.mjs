@@ -1255,6 +1255,9 @@ for (const [id, { file, fowl }] of fowls) {
 }
 
 for (const [id, { file, dojo }] of dojos) {
+  if (dojo.curriculum && !life.skill.has(dojo.curriculum.skill)) {
+    errors.push(`${file}: training hall ${id} teaches unknown skill ${dojo.curriculum.skill}`);
+  }
   for (const culture of dojo.cultures ?? []) {
     if (!cultures.has(culture)) errors.push(`${file}: training hall ${id} stands in unknown culture ${culture}`);
   }
