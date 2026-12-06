@@ -5688,3 +5688,6 @@ G 다른 고을 수련 찾기,G Find training in other towns
 "{0}, 마치기까지 약 {1}","{0}, about {1} to finish"
 "{0}, 이동 {1}, 수련 {2}","{0}, travel {1}, train {2}"
 수련이 끝나는 시간이 빠른 순서입니다.,Sorted by earliest completion.
+"현재 기술, {0}","Current, {0}"
+"교체 후보, {0}","Alternative, {0}"
+"기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
