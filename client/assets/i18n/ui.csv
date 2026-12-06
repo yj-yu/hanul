@@ -3871,11 +3871,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 기병이 돌아갈 길을 찾지 못했다,The cavalry found no route around the enemy
 제때 우회할 기병이 부족해 협공할 수 없다,Too few riders can reach the flank in time for a coordinated attack
 엄호 후퇴,Covered withdrawal
-앞의 근접 부대가 자리를 지키고 나머지가 먼저 물러난다. 도착하거나 {0}초가 되면 엄호대도 물러난다.,Frontline infantry cover the withdrawal. They fall back when the others arrive or after {0} seconds.
-엄호 후퇴는 야전에서만 가능하다,Covered withdrawal is available in field battles
 엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다,Choose steady infantry and at least one other squad
-물러날 공간이 부족하다,There is too little room to fall back
-"엄호 후퇴, 엄호 {0}, 이동 {1}","Withdrawing, {0} covering, {1} moving"
 "엄호대 복귀, 이동 중 {0}","Recall guard, {0} still moving"
 엄호대에 후퇴 신호를 보냈다,Withdrawal signal sent to the guard
 전력,Power
@@ -5886,3 +5882,11 @@ X 수련 계획 취소,X cancel training plan
 범위 안에 치료할 부상병 없음,No wounded allies in range
 "부상병 {0}명 치료, 체력 {1} 회복",Wounded treated {0}. HP restored {1}
 "치료 예상, 부상병 {0}명, 체력 {1} 회복",Wounded in range {0}. Recoverable HP {1}
+가까운 선으로 엄호 후퇴,"Covered withdrawal, near line"
+후방까지 엄호 후퇴,"Covered withdrawal, deep line"
+먼 후방까지 물러난다. 이동하는 동안 엄호대가 더 오래 전열을 지킨다.,Fall back farther while the covering force holds the line longer.
+이동 중인 부대를 기다리지 않고 엄호대에 복귀 신호를 보낸다.,Recall the covering force before the first wave arrives.
+정면의 근접 부대가 엄호하는 동안 가까운 후방에 새 전열을 잡는다.,Re-form nearby while the front-line melee squads cover the move.
+먼 후방까지 갈 길이 없다. 가까운 선을 시도해 보자.,No route to the deep line. Try the near line.
+모든 부대가 물러날 길을 찾지 못했다.,No withdrawal route for the full group.
+"엄호 {0}개 부대, 후퇴 {1}개 부대, 이동 약 {2}초","Covering squads {0}, withdrawing squads {1}, march about {2}s"
