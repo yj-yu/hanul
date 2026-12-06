@@ -5,6 +5,7 @@ using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Shared.Actions;
 using Hanul.Shared.Talk;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Ui;
@@ -595,10 +596,11 @@ public partial class ActionMenu : Control
         if (_context.Person is not null)
         {
             picks = _options.Where(o => o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
-                "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice" or "core:action/discuss_house_tie")
+                "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice"
+                or "core:action/discuss_house_tie" or "core:action/request_house_aid")
                 .OrderByDescending(o => o.HomeRoad.HasValue || o.RoadFood.HasValue)
                 .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
-                .ThenByDescending(o => o.Entry.Key == "core:action/discuss_house_tie").Take(4).ToList();
+                .ThenByDescending(o => o.Entry.Key is "core:action/discuss_house_tie" or "core:action/request_house_aid").Take(4).ToList();
         }
         else
         {
@@ -1006,6 +1008,8 @@ public partial class ActionMenu : Control
         bool recommended = _picks.Contains(option);
         string detail = option switch
         {
+            { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
+                CampaignWorld.HouseAidRequestLimit),
             { Entry.Builtin.Verb: "propose" } when _context?.Person is { } partner =>
                 Loc.F("청혼을 받아들일 가능성 {0}%", _run!.World.ProposalChance(_context.Actor, partner, 0)),
             { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
@@ -1033,7 +1037,8 @@ public partial class ActionMenu : Control
         if (option.Entry.Text is { } text)
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
-            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue)
+            if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue
+                || option.Entry.Builtin?.Verb == "request_house_aid")
             {
                 card.TooltipText += "\n" + detail;
             }

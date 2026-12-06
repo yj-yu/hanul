@@ -74,6 +74,7 @@
         "sell_local_craft",
         "share_road_food",
         "discuss_house_tie",
+        "request_house_aid",
         "travel"
       ]
     },

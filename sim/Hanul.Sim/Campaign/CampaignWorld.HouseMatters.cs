@@ -9,7 +9,7 @@ public sealed partial class CampaignWorld
 {
     private const uint HouseSettlementsTag = 0x53544350; // PCTS
     private const int HouseMeetingInterval = 9;
-    private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending);
+    private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0);
     private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
     private ILookup<string?, CourtEventDef>? _houseMatterDefs;
 
@@ -82,7 +82,7 @@ public sealed partial class CampaignWorld
         }
 
         return settlement.PactUntil <= Day ? "house_favor"
-            : NeedsHouseAid(b) && a.Silver >= 12 && a.Silver - b.Silver > 8 ? "house_aid" : null;
+            : settlement.NextAidDay <= Day && NeedsHouseAid(b) && a.Silver >= 12 && a.Silver - b.Silver > 8 ? "house_aid" : null;
     }
 
     private static bool NeedsHouseAid(Character person) => person.Silver <= 12 || person.Stress >= 50;
@@ -322,19 +322,19 @@ public sealed partial class CampaignWorld
 
             case CourtEffectKind.HouseRepayment:
             case CourtEffectKind.HouseAid:
-                int reserve = Math.Max(0, subject.Silver - (effect.Kind == CourtEffectKind.HouseAid ? 8 : 0));
-                paid = Math.Min(effect.Amount, Math.Min(reserve, int.MaxValue - other.Silver));
+                bool honoringPact = effect.Kind == CourtEffectKind.HouseAid;
+                paid = honoringPact ? SpendableHouseAid(subject, other, effect.Amount)
+                    : Math.Min(effect.Amount, Math.Min(subject.Silver, int.MaxValue - other.Silver));
                 if (paid <= 0)
                 {
                     NoteHouseEcho(subject, other, tie, HouseEcho.AidDeferred, where, courtEvent: pending.Id);
                     return;
                 }
 
-                subject.Silver -= paid;
-                other.Silver += paid;
-                AddStress(other, -Math.Min(10, paid));
-                StrengthenHouseTie(subject, other, tie, 5, 2);
-                echo = effect.Kind == CourtEffectKind.HouseAid ? HouseEcho.Aid : HouseEcho.Repayment;
+                GiveHouseSupport(subject, other, tie, paid);
+                if (honoringPact)
+                    _houseSettlements[key] = state with { Pending = -1, NextAidDay = Day + Math.Max(1, DaysPerYear / 2) };
+                echo = honoringPact ? HouseEcho.Aid : HouseEcho.Repayment;
                 break;
 
             case CourtEffectKind.HouseReconciliation:
@@ -426,6 +426,17 @@ public sealed partial class CampaignWorld
             hasher.Add(state.PactUntil);
             hasher.Add(state.Pending);
         }
+
+        var aid = _houseSettlements.Where(entry => entry.Value.NextAidDay > 0).ToArray();
+        if (aid.Length == 0)
+            return;
+        hasher.Add(aid.Length);
+        foreach (var (key, state) in aid)
+        {
+            hasher.Add(key.A);
+            hasher.Add(key.B);
+            hasher.Add(state.NextAidDay);
+        }
     }
 
     private void SaveHouseSettlements(SimWriter writer)
@@ -444,6 +455,19 @@ public sealed partial class CampaignWorld
             block.WriteInt32(state.ReviewDay);
             block.WriteInt32(state.PactUntil);
             block.WriteInt32(state.Pending);
+        }
+
+        // Older snapshots end after the settlements. Store aid dates only for houses that have used the pact.
+        var aid = _houseSettlements.Where(entry => entry.Value.NextAidDay > 0).ToArray();
+        if (aid.Length > 0)
+        {
+            block.WriteInt32(aid.Length);
+            foreach (var (key, state) in aid)
+            {
+                block.WriteInt32(key.A);
+                block.WriteInt32(key.B);
+                block.WriteInt32(state.NextAidDay);
+            }
         }
 
         writer.WriteUInt32(HouseSettlementsTag);
@@ -474,6 +498,24 @@ public sealed partial class CampaignWorld
                 || state.Pending < -1 || state.Pending >= _nextCourtEventId || !_houseSettlements.TryAdd((a, b), state))
             {
                 throw new InvalidDataException("Invalid house settlement.");
+            }
+        }
+
+        if (!block.EndOfData)
+        {
+            int aidCount = block.ReadInt32();
+            if (aidCount is < 1 || aidCount > count)
+                throw new InvalidDataException("Invalid house aid count.");
+
+            for (int i = 0; i < aidCount; i++)
+            {
+                var key = (block.ReadInt32(), block.ReadInt32());
+                int nextAidDay = block.ReadInt32();
+                if (nextAidDay <= 0 || nextAidDay > Day + DaysPerYear
+                    || !_houseSettlements.TryGetValue(key, out var state) || state.NextAidDay != 0)
+                    throw new InvalidDataException("Invalid house aid date.");
+
+                _houseSettlements[key] = state with { NextAidDay = nextAidDay };
             }
         }
 

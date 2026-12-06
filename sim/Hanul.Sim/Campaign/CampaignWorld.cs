@@ -1463,6 +1463,9 @@ public sealed partial class CampaignWorld : SimWorld
             case DiscussHouseTieCommand discuss:
                 DiscussHouseTie(discuss);
                 break;
+            case RequestHouseAidCommand aid:
+                RequestHouseAid(aid);
+                break;
             case ChooseSagaCommand saga:
                 ChooseSaga(saga);
                 break;

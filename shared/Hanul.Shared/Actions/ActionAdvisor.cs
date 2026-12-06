@@ -344,6 +344,8 @@ public sealed class ActionAdvisor
 
         if (entry.Builtin?.Verb == "discuss_house_tie")
             return context.Person is { } other && context.World.HouseMeetingWith(context.Actor, other).HasValue;
+        if (entry.Builtin?.Verb == "request_house_aid")
+            return context.Person is { } donor && context.World.CanRequestHouseAid(context.Actor, donor);
 
         return context.Venue is null || entry.Venue is null || entry.Venue == context.Venue;
     }
