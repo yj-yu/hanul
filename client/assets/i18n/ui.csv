@@ -5678,3 +5678,4 @@ M 건설 장부로,M Back to construction
 하던 일이 끝나기까지 약 {0} 남았다.,Your current task ends in about {0}.
 {0} 남음,{0} left
 "{0} 만나러 갈 새 경로, {1}","New route to visit {0}, {1}"
+이전 방문 경로,Previous visit route
