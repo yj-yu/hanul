@@ -104,6 +104,8 @@ public partial class BattleHud : Control
     /// <summary>Keep a keyboard selection in view, leaving manual scrolling alone on later frames.</summary>
     internal void Reveal(int index) => _reveal = index;
 
+    internal Rect2 VisibleRosterRect => _scroll is { } roster && roster.IsVisibleInTree() ? roster.GetGlobalRect() : default;
+
     /// <summary>Lays the cards out above the help line for the local side's squads.</summary>
     public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent, float top,
         IReadOnlySet<int>? blockedMarchSquads, bool showingMoveReceipt)
@@ -682,6 +684,8 @@ public partial class BattleTopHud : Control
         _abilityPreview.AddChild(_abilityPreviewLabel);
     }
 
+    internal bool AbilityPreviewVisible => _abilityPreview is { Visible: true };
+
     internal void PresentAbilityPreview(string title, string targets, GeneralAbilityStatus? status = null, int stamina = 0, int maxStamina = 0)
     {
         if (_abilityPreview is null || _abilityPreviewLabel is null)
@@ -714,8 +718,58 @@ public partial class BattleTopHud : Control
         float spacing = _abilityPreviewLabel.GetThemeConstant("line_spacing");
         float height = Mathf.Max(25f, Mathf.Ceil(lines * lineHeight + Math.Max(0, lines - 1) * spacing) + 2f);
         _abilityPreviewLabel.Size = new Vector2(width - 12, height);
-        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), BelowTechniqueBar);
         _abilityPreview.Size = new Vector2(width, height + 2f);
+    }
+
+    internal void PlaceAbilityPreview(ReadOnlySpan<Rect2> blocked)
+    {
+        if (_abilityPreview is not { Visible: true } panel)
+            return;
+
+        Vector2 size = panel.Size;
+        float center = Mathf.Round((640f - size.X) / 2f);
+        Vector2 best = new(center, BelowTechniqueBar);
+        float bestDistance = float.PositiveInfinity;
+
+        // A free position starts at the preferred top or below a panel. At that height it can sit
+        // in the middle, or against either side of an obstacle.
+        for (int row = -1; row < blocked.Length; row++)
+        {
+            float y = row < 0 ? BelowTechniqueBar : Mathf.Ceil(blocked[row].End.Y);
+            if (y < BelowTechniqueBar || y - BelowTechniqueBar > bestDistance || y + size.Y > 330f)
+                continue;
+
+            for (int column = -1; column < blocked.Length; column++)
+            {
+                Consider(column < 0 ? center : Mathf.Ceil(blocked[column].End.X), y, size, blocked);
+                if (column >= 0)
+                    Consider(Mathf.Floor(blocked[column].Position.X - size.X), y, size, blocked);
+                if (bestDistance == 0)
+                {
+                    panel.Position = best;
+                    return;
+                }
+            }
+        }
+
+        panel.Position = best;
+
+        void Consider(float x, float y, Vector2 previewSize, ReadOnlySpan<Rect2> obstacles)
+        {
+            float distance = y - BelowTechniqueBar + 0.35f * MathF.Abs(x - center);
+            if (x < 4f || x + previewSize.X > 636f || distance >= bestDistance)
+                return;
+
+            var box = new Rect2(x, y, previewSize.X, previewSize.Y);
+            foreach (Rect2 obstacle in obstacles)
+            {
+                if (box.Intersects(obstacle))
+                    return;
+            }
+
+            best = box.Position;
+            bestDistance = distance;
+        }
     }
 
     public override void _Process(double delta)
