@@ -9,6 +9,7 @@ public readonly record struct RoadLeg(int From, int To, int Departure, int Expec
 {
     public int ElapsedTicks => Arrival - Departure;
     internal int CampDeferredAt { get; init; } = -1;
+    internal int RetreatLeadTicks { get; init; }
 }
 
 public sealed partial class CampaignWorld
@@ -16,6 +17,7 @@ public sealed partial class CampaignWorld
     private const int RoadMemoryTag = 0x524F4144;
     private const int RoadMemoryWithCliffsTag = 0x32444152;
     private const int RoadMemoryWithCampPlansTag = 0x33444152;
+    private const int RoadMemoryWithRetreatsTag = 0x34444152;
     private const int RoadLegLimit = 16;
     private readonly SortedDictionary<int, RoadLeg> _roadDepartures = new();
     private readonly SortedDictionary<int, List<RoadLeg>> _roadMemory = new();
@@ -30,6 +32,9 @@ public sealed partial class CampaignWorld
     private bool HasRecordedCliffRoute() => _roadDepartures.Values.Any(leg => leg.CliffPath)
         || _roadMemory.Values.Any(history => history.Exists(leg => leg.CliffPath));
 
+    private bool ReturningFromBandits(Character person) =>
+        _roadDepartures.TryGetValue(person.Id, out RoadLeg leg) && leg.RetreatLeadTicks > 0 && OnRecordedLeg(person, leg);
+
     /// <summary>The active recorded road leg's progress in per mille, excluding time halted.</summary>
     public int? RecordedRoadProgress(Character hero)
     {
@@ -39,7 +44,7 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        long walked = Math.Max(0L, (long)Tick - leg.Departure - leg.HaltedTicks);
+        long walked = Math.Max(0L, (long)Tick - leg.Departure - leg.HaltedTicks) + leg.RetreatLeadTicks;
         long remaining = Math.Max(0L, (long)hero.ArriveTick - Tick);
         return (int)(walked * 1000 / Math.Max(1L, walked + remaining));
     }
@@ -54,7 +59,8 @@ public sealed partial class CampaignWorld
 
     private void RecordRoadArrival(Character person, int to)
     {
-        if (!_roadDepartures.Remove(person.Id, out RoadLeg leg) || leg.From != person.Region || leg.To != to)
+        if (!_roadDepartures.Remove(person.Id, out RoadLeg leg) || leg.From != person.Region || leg.To != to
+            || leg.RetreatLeadTicks > 0)
         {
             return;
         }
@@ -105,9 +111,11 @@ public sealed partial class CampaignWorld
         {
             return;
         }
-        bool campPlans = _roadDepartures.Values.Any(leg => leg.CampDeferredAt >= 0);
+        bool retreats = _roadDepartures.Values.Any(leg => leg.RetreatLeadTicks > 0);
+        bool campPlans = retreats || _roadDepartures.Values.Any(leg => leg.CampDeferredAt >= 0);
         bool cliffRoutes = campPlans || HasRecordedCliffRoute();
-        hash.Add(campPlans ? RoadMemoryWithCampPlansTag : cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
+        hash.Add(retreats ? RoadMemoryWithRetreatsTag
+            : campPlans ? RoadMemoryWithCampPlansTag : cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
         hash.Add(_roadDepartures.Count);
         foreach ((int hero, RoadLeg leg) in _roadDepartures)
         {
@@ -139,6 +147,8 @@ public sealed partial class CampaignWorld
             }
             if (campPlans)
                 hash.Add(leg.CampDeferredAt);
+            if (retreats)
+                hash.Add(leg.RetreatLeadTicks);
         }
     }
 
@@ -148,9 +158,11 @@ public sealed partial class CampaignWorld
         {
             return;
         }
-        bool campPlans = _roadDepartures.Values.Any(leg => leg.CampDeferredAt >= 0);
+        bool retreats = _roadDepartures.Values.Any(leg => leg.RetreatLeadTicks > 0);
+        bool campPlans = retreats || _roadDepartures.Values.Any(leg => leg.CampDeferredAt >= 0);
         bool cliffRoutes = campPlans || HasRecordedCliffRoute();
-        writer.WriteInt32(campPlans ? RoadMemoryWithCampPlansTag : cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
+        writer.WriteInt32(retreats ? RoadMemoryWithRetreatsTag
+            : campPlans ? RoadMemoryWithCampPlansTag : cliffRoutes ? RoadMemoryWithCliffsTag : RoadMemoryTag);
         writer.WriteInt32(_roadDepartures.Count);
         foreach ((int hero, RoadLeg leg) in _roadDepartures)
         {
@@ -182,6 +194,8 @@ public sealed partial class CampaignWorld
             }
             if (campPlans)
                 writer.WriteInt32(leg.CampDeferredAt);
+            if (retreats)
+                writer.WriteInt32(leg.RetreatLeadTicks);
         }
     }
 
@@ -189,7 +203,8 @@ public sealed partial class CampaignWorld
     {
         _roadDepartures.Clear();
         _roadMemory.Clear();
-        bool campPlans = reader.TryReadTag(RoadMemoryWithCampPlansTag);
+        bool retreats = reader.TryReadTag(RoadMemoryWithRetreatsTag);
+        bool campPlans = retreats || reader.TryReadTag(RoadMemoryWithCampPlansTag);
         bool cliffRoutes = campPlans || reader.TryReadTag(RoadMemoryWithCliffsTag);
         if (!cliffRoutes && !reader.TryReadTag(RoadMemoryTag))
         {
@@ -220,7 +235,7 @@ public sealed partial class CampaignWorld
             {
                 RoadLeg leg = Read();
                 if (leg.Arrival <= leg.Departure || leg.Arrival > Tick || leg.HaltedTicks > leg.ElapsedTicks
-                    || leg.CampDeferredAt != -1 || (j > 0 && legs[^1].Arrival < leg.Arrival)
+                    || leg.CampDeferredAt != -1 || leg.RetreatLeadTicks != 0 || (j > 0 && legs[^1].Arrival < leg.Arrival)
                     || legs.Exists(old => old.From == leg.From && old.To == leg.To))
                 {
                     throw new InvalidDataException("Invalid completed road leg.");
@@ -241,9 +256,12 @@ public sealed partial class CampaignWorld
                 reader.ReadInt32(), reader.ReadInt32(), CliffPath: cliffRoutes && reader.ReadBool());
             if (campPlans)
                 leg = leg with { CampDeferredAt = reader.ReadInt32() };
+            if (retreats)
+                leg = leg with { RetreatLeadTicks = reader.ReadInt32() };
             if ((uint)leg.From >= (uint)_regions.Length || (uint)leg.To >= (uint)_regions.Length || !Adjacent(leg.From, leg.To)
                 || leg.Departure < 0 || leg.Departure > Tick || leg.ExpectedTicks <= 0
                 || leg.HaltedTicks < 0 || leg.HaltedTicks > Tick - leg.Departure
+                || leg.RetreatLeadTicks < 0
                 || leg.CampDeferredAt < -1 || leg.CampDeferredAt >= 0
                     && (leg.CampDeferredAt <= leg.Departure || leg.CampDeferredAt > (long)Tick + TicksPerDay
                         || leg.CampDeferredAt % TicksPerDay != BedHour * TicksPerHour || _sea[leg.From] || _sea[leg.To])

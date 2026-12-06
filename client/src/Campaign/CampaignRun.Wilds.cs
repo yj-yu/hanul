@@ -281,6 +281,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.BanditsBroken => Loc.F("{0} {1}의 소굴을 쳐부수고 은 {2}을 거뒀다", when, Gang(), e.Amount),
             CampaignEventKind.BanditsBeatHero => Loc.F("{0} {1}에게 져서 은 {2}과 망태를 빼앗겼다", when, Gang(), e.Amount),
             CampaignEventKind.BanditsSlipped => Loc.F("{0} {1}의 눈을 피해 몰래 지나갔다", when, Gang()),
+            CampaignEventKind.TurnedBackFromBandits => Loc.F("{0} {1}에서 산적을 만나 {2} 쪽으로 발길을 돌렸다.", when, Way(), RegionName(e.Region)),
             CampaignEventKind.BanditsCamped => Loc.F("{0} {1}에 {2} 소굴을 틀었다는 소문이 돈다", when, Way(), PeopleText.Subject(Gang())),
             CampaignEventKind.BanditsGone => e.Amount == 1
                 ? Loc.F("{0} 행군하는 군대에 {1}의 산적이 흩어졌다", when, Way())
