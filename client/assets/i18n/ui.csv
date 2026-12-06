@@ -5958,3 +5958,8 @@ H 도장 수련 보기,H view the training hall
 "{0}, 최대 {1}짐에 은 {2}","{0}, up to {1} loads for {2} silver"
 지금 재고라면 위 물량으로 돌아오는 주민을 먹일 수 있다. 최대 {0}짐까지 마련할 수 있다.,"With current stocks, this load can feed returning residents. Up to {0} loads are available."
 현재 재고로는 이 물량을 실어도 입고 뒤 {0}%.,"With current stocks, this load would bring coverage to {0}%."
+{0} {1}의 중상병이 {2}명 돌아왔다.,{0} {2} severely wounded soldiers returned with {1}.
+사기 −{0},Morale −{0}
+피로 +{0},Fatigue +{0}
+중상을 입은 생존병 {0}명,{0} survivors badly wounded
+"복귀 시 사기 −{0}, 피로 +{1}까지","On return, up to −{0} morale, +{1} fatigue"

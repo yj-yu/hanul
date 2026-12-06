@@ -139,11 +139,15 @@ public static partial class CampaignBattles
         ArgumentNullException.ThrowIfNull(battle);
         var left = new List<int>();
         var right = new List<int>();
-        for (int i = 0; i < battle.Squads.Count; i++)
+        var leftWounds = new List<int>();
+        var rightWounds = new List<int>();
+        foreach (Squad squad in battle.Squads)
         {
-            Squad squad = battle.Squads[i];
             (squad.Side == 0 ? left : right).Add(squad.Survivors);
+            (squad.Side == 0 ? leftWounds : rightWounds).Add(battle.SeverelyWounded(squad));
         }
+        IReadOnlyList<int> woundsLeft = leftWounds.Any(count => count > 0) ? leftWounds : [];
+        IReadOnlyList<int> woundsRight = rightWounds.Any(count => count > 0) ? rightWounds : [];
 
         if (left.Count != squadsOnLeft)
         {
@@ -153,11 +157,17 @@ public static partial class CampaignBattles
         int winner = battle.Winner is 0 or 1 ? battle.Winner : BattleOutcome.Draw;
         if (!armyBOnLeft)
         {
-            return new BattleOutcome(winner, left, right) { TechniquePractice = TechniquePracticeOf(battle, false) };
+            return new BattleOutcome(winner, left, right)
+            {
+                TechniquePractice = TechniquePracticeOf(battle, false), SevereWoundsA = woundsLeft, SevereWoundsB = woundsRight,
+            };
         }
 
         int byArmy = winner == BattleOutcome.Draw ? BattleOutcome.Draw : 1 - winner;
-        return new BattleOutcome(byArmy, right, left) { TechniquePractice = TechniquePracticeOf(battle, true) };
+        return new BattleOutcome(byArmy, right, left)
+        {
+            TechniquePractice = TechniquePracticeOf(battle, true), SevereWoundsA = woundsRight, SevereWoundsB = woundsLeft,
+        };
     }
 
     /// <summary>
@@ -441,6 +451,8 @@ public static partial class CampaignBattles
         {
             SurvivorsA = Unscaled(world.ArmyById(battle.ArmyA)!, small.SurvivorsA, divisor),
             SurvivorsB = Unscaled(world.ArmyById(battle.ArmyB)!, small.SurvivorsB, divisor),
+            SevereWoundsA = Unscaled(world.ArmyById(battle.ArmyA)!, small.SevereWoundsA, divisor),
+            SevereWoundsB = Unscaled(world.ArmyById(battle.ArmyB)!, small.SevereWoundsB, divisor),
         };
 
     private static List<(ContentId Unit, int Count)> Scaled(Army army, int divisor)
@@ -514,6 +526,8 @@ public static partial class CampaignBattles
         SurvivorsA = outcome.SurvivorsA,
         SurvivorsB = outcome.SurvivorsB,
         TechniquePractice = world.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
+        SevereWoundsA = outcome.SevereWoundsA,
+        SevereWoundsB = outcome.SevereWoundsB,
     };
 
     internal static List<(ContentId Unit, int Count)> Blocks(Army army)

@@ -79,6 +79,8 @@ public sealed record BattleResultCommand : SimCommand
 
     public required IReadOnlyList<int> SurvivorsB { get; init; }
     public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
+    public IReadOnlyList<int> SevereWoundsA { get; init; } = [];
+    public IReadOnlyList<int> SevereWoundsB { get; init; } = [];
 }
 
 /// <summary>Raise a fleet of marines on a known, open sea region off one of the court's own harbours; it costs silver and ships and starts on station.</summary>

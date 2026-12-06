@@ -4,6 +4,7 @@ using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
+using Hanul.Sim.Numerics;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -81,6 +82,56 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(withLocation, loaded.Extras.ChronicleLocations!.ContainsKey(1));
         Assert.Equal(Hash(world), Hash(loaded.World));
         Assert.Equal(file, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
+    }
+
+    [Theory]
+    [InlineData(17)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void LoadedBattleReviewAppliesSevereWoundsOnce(ulong seed)
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed);
+        var sim = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header)));
+        CampaignWorld world = sim.World;
+        Army left = world.Armies.First(army => army.Faction == 0 && army.IsAlive && !army.Militia);
+        Army right = world.Armies.First(army => army.Faction == 1 && army.IsAlive && !army.Militia);
+        int region = world.LandRegions.First(region => world.WallsOf(region) < CampaignBattles.TownSiegeWalls
+            && world.Armies.All(army => army.Node != region));
+        left.Node = right.Node = region;
+        sim.Step();
+        PendingBattle battle = Assert.Single(world.PendingBattles, pending => pending.Region == region);
+        Army wounded = world.ArmyById(battle.ArmyA)!;
+        wounded.Morale = Fix64.FromInt(70);
+        wounded.Fatigue = Fix64.FromInt(25);
+        int[] returnedA = wounded.Squads.Select(squad => squad.Count).ToArray();
+        int[] returnedB = world.ArmyById(battle.ArmyB)!.Squads.Select(squad => squad.Count).ToArray();
+        var result = new SavedBattleResult(battle.Id, BattleOutcome.Draw, returnedA, returnedB, PlayerReview: true)
+            { SevereWoundsA = returnedA };
+        var extras = new CampaignSaveExtras([], [battle.Id], BattleResults: [result]);
+        header = header with { Tick = world.Tick };
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var saved = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(19, saved.Header.Version);
+        Assert.Null(saved.Extras.RumourVisit);
+        Assert.Equal(file, CampaignSaveFile.Write(saved.Header, saved.Extras, saved.World));
+        SavedBattleResult fromDisk = Assert.Single(saved.Extras.BattleResults!);
+        Assert.Equal(returnedA, fromDisk.SevereWoundsA);
+        Assert.Throws<InvalidDataException>(() => CampaignSaveFile.Write(header,
+            extras with { BattleResults = [result with { SevereWoundsA = returnedA.Select(count => count + 1).ToArray() }] }, world));
+
+        var restored = new Simulation<CampaignWorld>(saved.World);
+        sim.Submit(result.Command(world.Tick, -1, 0));
+        restored.Submit(fromDisk.Command(saved.World.Tick, -1, 0));
+        Assert.Equal(sim.Step(), restored.Step());
+        Army recovered = saved.World.ArmyById(battle.ArmyA)!;
+        Assert.Equal(returnedA.Sum(), recovered.Strength);
+        Assert.Equal(64, recovered.Morale.FloorToInt());
+        CampaignEvent burden = Assert.Single(saved.World.Events, entry => entry.Kind == CampaignEventKind.BattleWoundBurden);
+        Assert.Equal((returnedA.Sum(), 6, 16), (burden.People, burden.Value, burden.Amount));
+        restored.Submit(fromDisk.Command(saved.World.Tick, -1, 1));
+        restored.Step();
+        Assert.Equal(burden, Assert.Single(saved.World.Events, entry => entry.Kind == CampaignEventKind.BattleWoundBurden));
+        Assert.Equal(-1, CampaignBattles.SpiritOf(recovered));
     }
 
     [Fact]

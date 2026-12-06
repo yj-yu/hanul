@@ -75,6 +75,29 @@ public sealed class CommanderTechniqueTests
         Assert.Empty(CampaignBattles.TechniquePracticeOf(sim.World, false));
     }
 
+    [Theory]
+    [InlineData(31, BattleWeather.Clear)]
+    [InlineData(47, BattleWeather.Rain)]
+    [InlineData(73, BattleWeather.Snow)]
+    public void FieldAidKeepsTreatedSurvivorsOutOfTheCampaignWoundCount(ulong seed, BattleWeather weather)
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(Skill(GeneralSkillKind.FieldAid), seed, weather)));
+        Squad near = sim.World.Squads[0];
+        Squad far = sim.World.Squads[1];
+        int threshold = sim.World.UnitTypeOf(near).Stats.Hp / 2;
+        int farThreshold = sim.World.UnitTypeOf(far).Stats.Hp / 2;
+        sim.World.SetHpForTests(near.FirstSoldier, threshold);
+        sim.World.SetHpForTests(far.FirstSoldier, farThreshold);
+
+        Assert.Equal(new[] { 1, 1 }, CampaignBattles.Outcome(sim.World, 2).SevereWoundsA);
+        Cast(sim);
+
+        Assert.True(sim.World.Soldiers[near.FirstSoldier].Hp > threshold);
+        BattleOutcome outcome = CampaignBattles.Outcome(sim.World, 2, armyBOnLeft: true);
+        Assert.Empty(outcome.SevereWoundsA);
+        Assert.Equal(new[] { 0, 1 }, outcome.SevereWoundsB);
+    }
+
     [Fact]
     public void FormationMetricsDeduplicateTargetsWithoutShowingHiddenUnits()
     {
