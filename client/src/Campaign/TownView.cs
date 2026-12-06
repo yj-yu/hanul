@@ -134,9 +134,10 @@ public partial class TownView : Node2D
     {
         ZIndex = 2;
         ClipChildren = ClipChildrenMode.AndDraw;
-        _world = new TownLayer(PaintWorld);
+        bool renderSpatially = TownSpatialView.HasDisplay;
+        _world = new TownLayer(PaintWorld) { Visible = !renderSpatially };
         AddChild(_world);
-        if (TownSpatialView.ExplorationEnabled)
+        if (renderSpatially)
         {
             _spatialDetails = new TownLayer(PaintSpatialDetails) { Visible = false };
             AddChild(_spatialDetails);
@@ -715,7 +716,10 @@ public partial class TownView : Node2D
         }
         UpdateMood(delta);
         UpdateTownHeader();
-        _world.QueueRedraw();
+        if (_world.Visible)
+        {
+            _world.QueueRedraw();
+        }
         _glow.QueueRedraw();
     }
 
@@ -874,18 +878,14 @@ public partial class TownView : Node2D
         PlaceBoard();
         PlaceSpots();
         _townSpatialDirty = true;
-        _ground = null;
-        if (_sheets is not null)
-        {
-            _groundArt ??= GroundArt.Load();
-            Region data = world.RegionData(_region);
-            PlaceTideStaff(plan, data);
-            string terrain = data.Terrain.ToString().ToLowerInvariant();
-            TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
-            ulong groundSeed = world.Seed * 31 + (ulong)_region;
-            _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
-                TownGround.HasSoftStreets(style?.Street)), groundSeed);
-        }
+        _groundArt ??= GroundArt.Load();
+        Region data = world.RegionData(_region);
+        PlaceTideStaff(plan, data);
+        string terrain = data.Terrain.ToString().ToLowerInvariant();
+        TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
+        ulong groundSeed = world.Seed * 31 + (ulong)_region;
+        _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
+            TownGround.HasSoftStreets(style?.Street)), groundSeed);
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
         UpdateFloodPools(plan, layoutChanged: true);
@@ -903,6 +903,35 @@ public partial class TownView : Node2D
             {
                 npc.Position = TileCentre(NearestStreet(TileOf(npc.Position)));
             }
+        }
+
+        if (!force)
+        {
+            RebindWalkToDoor();
+        }
+    }
+
+    private void RebindWalkToDoor()
+    {
+        if (_pendingDoor is not { Lot: { } lot } previous || _walkPath.Count == 0)
+        {
+            return;
+        }
+
+        // The layout is rebuilt when the town grows. The lot still identifies the selected door.
+        Placed? replacement = _townDoors.Find(placed => placed.Lot is { } candidate
+            && candidate.Id == lot.Id && candidate.Structure == lot.Structure && placed.Venue == previous.Venue);
+        if (replacement is not { Door: { } door })
+        {
+            ClearWalk();
+            return;
+        }
+
+        _pendingDoor = replacement;
+        if (door != previous.Door || _walkPath.Exists(BlockedAt))
+        {
+            _walkPath.Clear();
+            WalkTo(TileCentre(door));
         }
     }
 
@@ -1313,23 +1342,8 @@ public partial class TownView : Node2D
             return;
         }
 
-        Vector2 before = _hero;
         float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
-        move = move.Normalized() * TownWalkDistance.Step(speed, delta, move.Length(), keys != Vector2.Zero);
-        Vector2 next = _hero + new Vector2(move.X, 0);
-        if (!HeroBlocked(next))
-        {
-            _hero = next;
-        }
-
-        next = _hero + new Vector2(0, move.Y);
-        if (!HeroBlocked(next))
-        {
-            _hero = next;
-        }
-
-        CheckStuck(before, delta);
-        Vector2 travelled = _hero - before;
+        Vector2 travelled = WalkOnTownFloor(move, speed, delta, heldDirection: keys != Vector2.Zero, inside: false);
         float distance = travelled.Length();
         _moving = distance > 0.001f;
         if (_moving)
@@ -1353,18 +1367,49 @@ public partial class TownView : Node2D
 
     private int Index(Vector2I t) => _plan!.InBounds(t.X, t.Y) ? t.Y * _plan.Width + t.X : 0;
 
-    private bool HeroBlocked(Vector2 feet)
+    private Vector2 WalkOnTownFloor(Vector2 move, float speed, float delta, bool heldDirection, bool inside)
     {
-        foreach (Vector2 corner in new[] { new Vector2(-3, -2), new Vector2(3, -2), new Vector2(-3, 0), new Vector2(3, 0) })
+        Vector2 before = _hero;
+        speed *= _run!.Time.LocalWalkMultiplier;
+        float timeLeft = Math.Min(delta, 0.1f);
+        float targetLeft = move.Length();
+        Vector2 direction = move / targetLeft;
+
+        // At high speeds consume the frame in short collision steps before checking arrival.
+        while (timeLeft > 0f && (heldDirection || targetLeft > 0f))
         {
-            if (BlockedAt(feet + corner))
+            float stepTime = Math.Min(timeLeft, 4f / speed);
+            float distance = TownWalkDistance.Step(speed, stepTime, targetLeft, heldDirection);
+            Vector2 step = direction * distance;
+            Vector2 previous = _hero;
+            Vector2 next = _hero + new Vector2(step.X, 0f);
+            if (inside ? !RoomBlocked(next) : !HeroBlocked(next))
             {
-                return true;
+                _hero = next;
             }
+
+            next = _hero + new Vector2(0f, step.Y);
+            if (inside ? !RoomBlocked(next) : !HeroBlocked(next))
+            {
+                _hero = next;
+            }
+
+            if (_hero == previous)
+            {
+                break;
+            }
+
+            targetLeft -= distance;
+            timeLeft -= stepTime;
         }
 
-        return false;
+        CheckStuck(before, delta);
+        return _hero - before;
     }
+
+    private bool HeroBlocked(Vector2 feet) =>
+        BlockedAt(feet + new Vector2(-3, -2)) || BlockedAt(feet + new Vector2(3, -2))
+        || BlockedAt(feet + new Vector2(-3, 0)) || BlockedAt(feet + new Vector2(3, 0));
 
     /// <summary>Puts the people who stand in the region and a crowd of townsfolk into the streets.</summary>
     private void PeopleIntoStreets()

@@ -170,7 +170,10 @@ public partial class CodexPanel : Panel
     }
 
     /// <summary>Opens the codex in a war, on the chronicle or on a lore entry when one is named.</summary>
-    public void Open(CampaignRun run, int lore = -1, bool chronicle = false)
+    public void Open(CampaignRun run, int lore = -1, bool chronicle = false) =>
+        OpenAt(run, lore, chronicle, -1);
+
+    private void OpenAt(CampaignRun run, int lore, bool chronicle, int logIndex)
     {
         _choiceTrail.Clear();
         _run = run ?? throw new ArgumentNullException(nameof(run));
@@ -184,7 +187,7 @@ public partial class CodexPanel : Panel
         Appear();
         if (chronicle)
         {
-            ShowShelf(ChronicleShelf);
+            ShowShelf(ChronicleShelf, logIndex);
         }
         else if (lore >= 0 && lore < _defs.Length)
         {
@@ -237,8 +240,7 @@ public partial class CodexPanel : Panel
     public void OpenBeat(CampaignRun run, int logIndex)
     {
         _filter!.Text = string.Empty;
-        Open(run, chronicle: true);
-        Select(logIndex);
+        OpenAt(run, -1, true, logIndex);
     }
 
     /// <summary>Closes the codex.</summary>
@@ -368,7 +370,12 @@ public partial class CodexPanel : Panel
 
         _entries.Clear();
         _entryKeys.Clear();
-        string filter = _filter?.Text ?? string.Empty;
+        // Explicit links take precedence over a previous search. Ordinary shelf browsing keeps it.
+        string filter = CodexShelfSelection.FilterFor(_filter?.Text, select);
+        if (_filter is { } field && field.Text != filter)
+        {
+            field.Text = filter;
+        }
         _visits = shelf == ChronicleShelf && _run is { HeroMode: true } story
             ? story.StoryVisits().ToLookup(visit => visit.SourceEntry) : null;
         if (shelf == ChronicleShelf && _run is { } run)
@@ -442,8 +449,7 @@ public partial class CodexPanel : Panel
 
         RefreshChrome();
         _listScroll!.ScrollVertical = 0;
-        int first = select >= 0 && _entryKeys.Contains(select) ? select : _entryKeys.Count > 0 ? _entryKeys[0] : -1;
-        Select(first);
+        Select(CodexShelfSelection.FirstEntry(_entryKeys, select));
     }
 
     private IEnumerable<int> LoreOf(LoreCategory category) =>

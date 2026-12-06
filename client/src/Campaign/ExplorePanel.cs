@@ -1,6 +1,7 @@
 using System.Linq;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -372,7 +373,13 @@ public partial class ExplorePanel : Control
 
     private void Turn(int page)
     {
-        _page = Math.Clamp(page, 0, PostcardsPage);
+        int next = CodexNavigation.SelectPage(_page, page, PostcardsPage + 1);
+        if (next < 0)
+        {
+            return;
+        }
+
+        _page = next;
         _scroll!.ScrollVertical = 0;
         Rebuild();
     }

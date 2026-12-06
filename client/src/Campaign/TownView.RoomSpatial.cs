@@ -10,33 +10,24 @@ public partial class TownView
     private Image? _roomFloorImage;
     private ImageTexture? _flatRoomFloor;
     private bool _roomPresented;
-    private bool _roomPreparationAttempted;
-
-    private bool CanUseSpatialView => _spatialDetails is not null &&
-        (Inside ? !_roomPreparationAttempted || _roomPresented : _ground is not null && _sprites is not null);
 
     private TownSpatialView? CameraView => !Active ? null : Inside
         ? _roomSpatial is { Visible: true } room ? room : null
         : SpatialActive ? _spatial : null;
 
-    private void PrepareSpatialRoom()
+    private void PrepareSpatialRoom(TownLayer details)
     {
-        _roomPreparationAttempted = true;
-        if (_spatialDetails is null || _sheets is null ||
-            InteriorFloor() is not { } roomFloor || _sheets.Piece("in_wall") is not { } wallTile)
-        {
-            return;
-        }
-
         if (_roomSpatial is null)
         {
             _roomSpatial = new TownSpatialView { RoomView = true, Visible = false };
             AddChild(_roomSpatial);
-            MoveChild(_roomSpatial, _spatialDetails.GetIndex());
+            MoveChild(_roomSpatial, details.GetIndex());
         }
 
-        using var floor = (Image)roomFloor.Duplicate();
+        using var floor = (Image)InteriorFloor().Duplicate();
         using var wall = Image.CreateEmpty((int)RoomWidth, RoomWall, false, Image.Format.Rgba8);
+        wall.Fill(new Color("#8a7361"));
+        TownSprite? wallTile = _sheets?.Piece("in_wall");
         var atlases = new Dictionary<Texture2D, Image>();
         try
         {
@@ -65,13 +56,15 @@ public partial class TownView
 
             for (int x = 0; x < RoomCols; x++)
             {
-                TownSprite segment = _sheets.Piece(RoomWallPiece(x)) ?? wallTile;
-                wall.BlitRect(Atlas(segment), (Rect2I)segment.Source, new Vector2I(x * Tile, 0));
+                if ((_sheets?.Piece(RoomWallPiece(x)) ?? wallTile) is { } segment)
+                {
+                    wall.BlitRect(Atlas(segment), (Rect2I)segment.Source, new Vector2I(x * Tile, 0));
+                }
             }
             var fixtures = new List<TownSpatialView.RoomProp>(_furniture.Count + _adornments.Count);
             foreach (Furnishing piece in _furniture)
             {
-                if (TownSpatialView.HasRoomModel(piece.Piece) && _sheets.Piece(piece.Piece) is { } art)
+                if (TownSpatialView.HasRoomModel(piece.Piece) && _sheets?.Piece(piece.Piece) is { } art)
                 {
                     fixtures.Add(new TownSpatialView.RoomProp(piece.Piece, piece.Feet, art.Source.Size));
                 }
@@ -95,21 +88,18 @@ public partial class TownView
         }
     }
 
-    private Image? InteriorFloor()
+    private Image InteriorFloor()
     {
         if (_roomFloorImage is not null)
         {
             return _roomFloorImage;
         }
-        if (_sheets?.Piece("in_floor0") is not { } first || _run is not { } run)
-        {
-            return null;
-        }
-
+        CampaignRun run = _run!;
         var floor = Image.CreateEmpty((int)RoomWidth, RoomRows * Tile, false, Image.Format.Rgba8);
         string? venue = _inside?.Venue;
         TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
-        if (_sheets.HasAuthoredInteriorFloor || !PaintVenueFloor(floor, venue, style))
+        bool painted = _sheets?.HasAuthoredInteriorFloor != true && PaintVenueFloor(floor, venue, style);
+        if (!painted && _sheets?.Piece("in_floor0") is { } first)
         {
             TownSprite alternate = _sheets.Piece("in_floor1") ?? first;
             using Image firstAtlas = first.Sheet.GetImage();
@@ -125,7 +115,11 @@ public partial class TownView
                 }
             }
         }
-        if (_sheets.Culture == "dolme_deephold" && venue is "smithy" or "temple")
+        else if (!painted)
+        {
+            floor.Fill(new Color("#9b7b5e"));
+        }
+        if (_sheets?.Culture == "dolme_deephold" && venue is "smithy" or "temple")
         {
             PaintDeepgateStone(floor);
         }

@@ -9,8 +9,8 @@ internal sealed partial class TownSpatialView : Node2D
 {
     private const float Tilt = 45f;
     private const float Azimuth = 28f;
-    internal static bool ExplorationEnabled => DisplayServer.GetName() != "headless"
-        && !OS.GetCmdlineUserArgs().Contains("--flat-exploration");
+    internal static bool HasDisplay => DisplayServer.GetName() != "headless";
+    internal static bool ExplorationEnabled => HasDisplay && !OS.GetCmdlineUserArgs().Contains("--flat-exploration");
 
     private const string WallShader = """
         shader_type spatial;

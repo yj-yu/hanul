@@ -1711,7 +1711,7 @@ E {0}에게 인사한다,E Greet {0}
 {0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.,Returning to {0} after hearing that relief reached home.
 {0}에 구호가 닿았다는 소식을 듣고 가족이 있는 {1}에 남았다,Heard that relief reached {0} and stayed with family in {1}
 인사를 나눈다,Greet
-"{0} 나누기, 1개","Share {0}, 1"
+{0} 한 몫 나누기,Share a portion of {0}
 {0}에게 {1} 한 몫을 건넸다.,You shared one portion of {1} with {0}.
 "{0}, 길에서 {1}로 간다고 했다 ({2})","{0}, Said they were headed to {1} when we met on the road ({2})"
 {0}와 인사를 나눴다. {1}로 가는 길이라고 했다.,You greeted {0}. They were on their way to {1}.
@@ -1776,6 +1776,8 @@ E {0}에게 인사한다,E Greet {0}
 나이,Age
 나이는 열여섯에서 예순 사이,Age must be between sixteen and sixty
 난세 24년. 조각을 쥔 자가 하늘을 묶는다.,The twenty-fourth year of Strife. Whoever holds the shards binds the sky.
+이슬,Iseul
+서,Seo
 난세 {0}년,Year {0} of Strife
 날물,Ebbing
 날조 명분,fabricated
@@ -2119,6 +2121,9 @@ E {0}에게 인사한다,E Greet {0}
 마을 어울림,Town harmony
 마을로,Enter town
 마을 길잡이,Town guide
+마을 광장,Town square
+동쪽 마을길,Eastern town road
+공사 현장,Construction site
 안내할 마을 시설이 없다.,No public places to show in this town.
 이전 쪽,Previous page
 다음 쪽,Next page
@@ -5402,7 +5407,6 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다.,Mastery deals extra damage to enemies very close by.
 "기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸","Stamina {0}, cooldown {1}s, radius {2:0.#} tiles"
 재사용까지 {0}초,Ready in {0}s
-기력 부족 ({0}/{1}),Low stamina ({0}/{1})
 기력 부족,Low stamina
 사용 가능,Ready
 사용할 수 없음,Unavailable
@@ -5691,6 +5695,4 @@ G 다른 고을 수련 찾기,G Find training in other towns
 "현재 기술, {0}","Current, {0}"
 "교체 후보, {0}","Alternative, {0}"
 "기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
-마을 광장,Town square
-동쪽 마을길,Eastern town road
-공사 현장,Construction site
+기력 {0} 부족,Need {0} more stamina

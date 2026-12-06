@@ -525,11 +525,11 @@ public partial class BattleTopHud : Control
 
     private const int PanelX = 58;
     private const int BarWidth = 92;
-    private const int SlotSize = 20;
-
-    /// <summary>Room for a skill name beside its slot: two Hangul syllables, or the start of one English word (the plate must stay clear of the balance bar).</summary>
-    private static int NameWidth => Loc.IsEnglish ? 30 : 26;
-    private static int CommanderPlateWidth => Math.Max(PanelX + BarWidth + 36, PanelX + 3 * (SlotSize + NameWidth + 1) + 2);
+    private const int CommanderPlateWidth = PanelX + BarWidth + 36;
+    private const int SlotTop = 52;
+    private const int SlotHeight = 22;
+    private const int SlotTextX = 23;
+    private const int SlotRightInset = 5;
     private const int BalanceX = 248;
     private const int BalanceWidth = 144;
 
@@ -566,6 +566,7 @@ public partial class BattleTopHud : Control
     private TextureRect? _staminaIcon;
     private ColorRect? _hp;
     private ColorRect? _stamina;
+    private ColorRect? _staminaNeeded;
     private Label? _hpText;
     private Label? _kills;
     private Label? _commanderDown;
@@ -603,7 +604,7 @@ public partial class BattleTopHud : Control
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(CommanderPlateWidth, 52));
+        _plate = Widgets.Panel("panel_glass", new Vector2(3, 3), new Vector2(CommanderPlateWidth, 45));
         AddChild(_plate);
 
         _healthIcon = new TextureRect { Texture = UiKit.Icon("heart"), Position = new Vector2(PanelX, 6), MouseFilter = MouseFilterEnum.Ignore };
@@ -616,6 +617,14 @@ public partial class BattleTopHud : Control
         (Panel staminaTrack, ColorRect stamina) = Widgets.Bar(new Vector2(PanelX + 11, 17), new Vector2(BarWidth, 5), StaminaColor);
         AddChild(staminaTrack);
         _stamina = stamina;
+        _staminaNeeded = new ColorRect
+        {
+            Name = "AbilityStaminaThreshold",
+            Size = new Vector2(1, 7),
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_staminaNeeded);
         _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 14, 4), 30, HorizontalAlignment.Left, UiPalette.Cream);
         _kills = SmallLabel(new Vector2(PanelX + BarWidth + 14, 14), 30, HorizontalAlignment.Left, UiPalette.GoldHi);
         _commanderDown = SmallLabel(new Vector2(PanelX, 18), 126, HorizontalAlignment.Left, UiPalette.Vermilion.Lightened(0.3f));
@@ -661,10 +670,22 @@ public partial class BattleTopHud : Control
         _abilityPreview.AddChild(_abilityPreviewLabel);
     }
 
-    internal void PresentAbilityPreview(string title, string targets)
+    internal void PresentAbilityPreview(string title, string targets, GeneralAbilityStatus? status = null, int stamina = 0, int maxStamina = 0)
     {
         if (_abilityPreview is null || _abilityPreviewLabel is null)
             return;
+
+        if (_staminaNeeded is { } marker)
+        {
+            marker.Visible = status is { StaminaCost: > 0 } && maxStamina > 0;
+            if (marker.Visible && status is { } selected)
+            {
+                float target = Mathf.Clamp((float)selected.StaminaCost / maxStamina, 0f, 1f);
+                marker.Position = new Vector2(PanelX + 12 + MathF.Round((BarWidth - 2) * target), 16);
+                marker.Color = GeneralSkillText.StaminaShortfall(selected, stamina) > 0
+                    ? UiPalette.Vermilion.Lightened(0.32f) : UiPalette.Cream;
+            }
+        }
 
         _abilityPreview.Visible = title.Length > 0;
         if (!_abilityPreview.Visible)
@@ -681,7 +702,7 @@ public partial class BattleTopHud : Control
         float spacing = _abilityPreviewLabel.GetThemeConstant("line_spacing");
         float height = Mathf.Max(25f, Mathf.Ceil(lines * lineHeight + Math.Max(0, lines - 1) * spacing) + 2f);
         _abilityPreviewLabel.Size = new Vector2(width - 12, height);
-        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), 58);
+        _abilityPreview.Position = new Vector2(Mathf.Round((640 - width) / 2), SlotTop + SlotHeight + 5);
         _abilityPreview.Size = new Vector2(width, height + 2f);
     }
 
@@ -746,7 +767,7 @@ public partial class BattleTopHud : Control
         if (down)
             _commanderDown.Text = Loc.T("장수 전투 불능");
         _plate!.Visible = hasGeneral;
-        _plate.Size = new Vector2(down ? PanelX + 106 : CommanderPlateWidth, 52);
+        _plate.Size = new Vector2(down ? PanelX + 106 : CommanderPlateWidth, 45);
         bool hasVitals = general is { IsAlive: true };
         _healthIcon!.Visible = _staminaIcon!.Visible = _hp!.GetParent<Control>().Visible
             = _stamina!.GetParent<Control>().Visible = _hpText!.Visible = _kills!.Visible = hasVitals;
@@ -794,7 +815,15 @@ public partial class BattleTopHud : Control
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
             string tip = SkillDetails(skill);
             Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)),
-                ShortName(Loc.Of(skill.Names)) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind);
+                Loc.Of(skill.Names) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind);
+        }
+
+        float x = 3;
+        for (int i = 0; i < shown; i++)
+        {
+            Panel panel = _slots[i].Panel;
+            panel.Position = new Vector2(x, SlotTop);
+            x += panel.Size.X + 4;
         }
 
         for (int i = shown; i < _slots.Count; i++)
@@ -820,83 +849,82 @@ public partial class BattleTopHud : Control
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
         int seconds = SecondsRemaining(status.CooldownTicks);
-        string state = status.Blocker switch
-        {
-            GeneralAbilityBlocker.Cooldown => Loc.F("재사용까지 {0}초", seconds),
-            GeneralAbilityBlocker.Stamina => Loc.F("기력 부족 ({0}/{1})", stamina, status.StaminaCost),
-            GeneralAbilityBlocker.None => Loc.T("사용 가능"),
-            _ => Loc.T("사용할 수 없음"),
-        };
+        int shortfall = GeneralSkillText.StaminaShortfall(status, stamina);
+        string state = GeneralSkillText.Readiness(status, stamina);
         string previewHelp = _clockPaused ? Loc.T("일시정지 중 클릭하면 범위를 고정한다") : Loc.T("Ctrl+P로 범위 미리보기");
         slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
         slot.Icon.SetKind(kind);
-        slot.Name.Text = name;
+        if (!string.Equals(slot.Name.Text, name, StringComparison.Ordinal))
+        {
+            slot.Name.Text = name;
+            Font font = slot.Name.GetThemeFont("font");
+            int size = slot.Name.GetThemeFontSize("font_size");
+            float labelWidth = Mathf.Clamp(Mathf.Ceil(font.GetStringSize(name, fontSize: size).X) + 2, 28, 132);
+            slot.Panel.Size = new Vector2(SlotTextX + labelWidth + SlotRightInset, SlotHeight);
+            slot.Name.Size = new Vector2(labelWidth, 12);
+            slot.Status.Size = new Vector2(labelWidth, 10);
+        }
         slot.Status.Text = status.Blocker switch
         {
             GeneralAbilityBlocker.Cooldown => $"{key}  {Loc.F("{0}초", seconds)}",
-            GeneralAbilityBlocker.Stamina => $"{key}  {Loc.T("기력 부족")}",
+            GeneralAbilityBlocker.Stamina => $"{key} −{shortfall}",
             _ => key,
         };
         slot.Status.Modulate = status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)status.CooldownTicks / total, 0f, 1f);
-        slot.Shade.Size = new Vector2(SlotSize - 4, MathF.Round((SlotSize - 4) * fraction));
-        slot.Shade.Position = new Vector2(2, 2 + (SlotSize - 4) - slot.Shade.Size.Y);
+        float shadeSize = slot.Icon.Size.X + 2;
+        slot.Shade.Size = new Vector2(shadeSize, MathF.Round(shadeSize * fraction));
+        slot.Shade.Position = new Vector2(3, 3 + shadeSize - slot.Shade.Size.Y);
         bool ready = status.Ready;
-        if (ready != slot.Ready)
-        {
-            slot.Ready = ready;
-            Widgets.Skin(slot.Panel, ready ? "card_selected" : "well");
-            if (ready)
-            {
-                UiFx.Punch(slot.Panel, 0.25f);
-            }
-        }
-
         bool pinned = index == PinnedAbilitySlot;
-        if (pinned != slot.Pinned)
+        if (ready != slot.Ready || pinned != slot.Pinned)
         {
+            if (ready && !slot.Ready)
+                UiFx.Punch(slot.Panel, 0.25f);
+
+            slot.Ready = ready;
             slot.Pinned = pinned;
-            slot.Name.Modulate = pinned ? UiPalette.Sky : Colors.White;
+            slot.Panel.AddThemeStyleboxOverride("panel", TechniqueCardStyle(ready, pinned));
+            slot.Name.AddThemeColorOverride("font_color", pinned ? UiPalette.Sky : UiPalette.Cream);
         }
 
         slot.Icon.Modulate = new Color(Colors.White, ready ? 1f : 0.65f);
     }
 
-    /// <summary>English skill names are phrases; the slot shows their first word.</summary>
-    private static string ShortName(string name)
+    private static StyleBoxFlat TechniqueCardStyle(bool ready, bool pinned)
     {
-        int space = name.IndexOf(' ', StringComparison.Ordinal);
-        return Loc.IsEnglish && space > 0 ? name[..space] : name;
+        Color border = pinned ? new Color(UiPalette.Sky, 0.8f)
+            : ready ? new Color(UiPalette.Gold, 0.42f) : UiTheme.HairlineStrong;
+        return UiTheme.Flat(UiTheme.Glass, border, UiTheme.RadiusSmall);
     }
 
     private Slot SlotAt(int index)
     {
         while (_slots.Count <= index)
         {
-            // Latin skill names need more room beside the slot than two Hangul syllables do.
-            int nameWidth = NameWidth;
-            Panel panel = Widgets.Panel("card_selected", new Vector2(PanelX + _slots.Count * (SlotSize + nameWidth + 1), 27), new Vector2(SlotSize, SlotSize));
-            panel.MouseFilter = MouseFilterEnum.Stop;
-            panel.MouseDefaultCursorShape = CursorShape.PointingHand;
             int at = _slots.Count;
+            var panel = new Panel
+            {
+                Name = $"BattleTechnique{at}",
+                Size = new Vector2(SlotTextX + SlotRightInset, SlotHeight),
+                MouseFilter = MouseFilterEnum.Stop,
+                MouseDefaultCursorShape = CursorShape.PointingHand,
+            };
+            panel.AddThemeStyleboxOverride("panel", TechniqueCardStyle(ready: true, pinned: false));
             AddChild(panel);
-            var icon = new GeneralSkillIcon { Position = new Vector2(3, 3), Size = new Vector2(14, 14) };
+            var icon = new GeneralSkillIcon { Position = new Vector2(4, 4), Size = new Vector2(14, 14) };
             panel.AddChild(icon);
-            var shade = new ColorRect { Position = new Vector2(2, 2), Size = new Vector2(SlotSize - 4, 0), Color = new Color(0f, 0f, 0f, 0.6f), MouseFilter = MouseFilterEnum.Ignore };
+            var shade = new ColorRect { Color = new Color(0f, 0f, 0f, 0.6f), MouseFilter = MouseFilterEnum.Ignore };
             panel.AddChild(shade);
-            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 0), new Vector2(nameWidth, 12), UiPalette.CreamLo);
+            Label name = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotTextX, 1), color: UiPalette.Cream);
+            name.Name = "TechniqueName";
             name.ClipText = true;
-            name.MouseFilter = MouseFilterEnum.Pass;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             panel.AddChild(name);
-            // Pin the label back to its room once it is in the tree; the full name shows on the slot's tooltip.
-            name.Size = new Vector2(nameWidth, 12);
-            Label status = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotSize + 1, 10),
-                new Vector2(nameWidth, 10));
+            Label status = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotTextX, 11));
             status.AddThemeFontSizeOverride("font_size", 6);
             status.ClipText = true;
             status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            status.MouseFilter = MouseFilterEnum.Pass;
             panel.AddChild(status);
             panel.GuiInput += input =>
             {

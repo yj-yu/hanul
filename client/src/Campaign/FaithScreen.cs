@@ -34,7 +34,7 @@ public partial class FaithScreen : Panel
 
     private CampaignRun? _run;
     private Page _page;
-    private int _site;
+    private int _siteRegion = -1;
     private int _faith = -1;
     private int _target;
     private string _built = string.Empty;
@@ -136,6 +136,10 @@ public partial class FaithScreen : Panel
 
     public void Open(CampaignRun run)
     {
+        if (!ReferenceEquals(_run, run))
+        {
+            _siteRegion = -1;
+        }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         bool wasOpen = Visible && _tween is null;
         Visible = true;
@@ -235,7 +239,7 @@ public partial class FaithScreen : Panel
             return true;
         }
 
-        if (Me(world) is not { } me || world.FaithList.Count == 0)
+        if (Me(world) is not { } me || world.FaithList.Count == 0 || world.FaithOf(me) < 0)
         {
             return false;
         }
@@ -271,16 +275,18 @@ public partial class FaithScreen : Panel
         switch (key.Keycode)
         {
             case Key.Up:
-                _site = (_site + sites.Count - 1) % Math.Max(1, sites.Count);
+                _siteRegion = FaithSiteActionPolicy.StepSite(sites, _siteRegion, -1);
                 return true;
             case Key.Down:
-                _site = (_site + 1) % Math.Max(1, sites.Count);
+                _siteRegion = FaithSiteActionPolicy.StepSite(sites, _siteRegion, 1);
                 return true;
             case Key.P or Key.Enter or Key.KpEnter:
-                return sites.Count > 0 && Pilgrimage(world, me, sites[Math.Clamp(_site, 0, sites.Count - 1)]);
+                // A guest shrine can close between draws. Refresh instead of acting on a different row.
+                return FaithSiteActionPolicy.SiteIndex(sites, _siteRegion) < 0
+                    || Pilgrimage(world, me, _siteRegion);
             case Key.H:
-                return sites.Count > 0 && holy.Contains(sites[Math.Clamp(_site, 0, sites.Count - 1)])
-                    && HolyWar(world, sites[Math.Clamp(_site, 0, sites.Count - 1)]);
+                return FaithSiteActionPolicy.SiteIndex(sites, _siteRegion) < 0
+                    || (holy.Contains(_siteRegion) && HolyWar(world, _siteRegion));
             default:
                 return false;
         }
@@ -675,7 +681,7 @@ public partial class FaithScreen : Panel
 
         int faith = world.FaithOf(me);
         bool rules = Rules(world);
-        string key = $"{_page}|{_site}|{_faith}|{_target}|{world.Day}|{world.Tick / 6}|{faith}|{Loc.IsEnglish}|{me.Id}|{_run.ViewFaction}|{rules}|{me.TravelTo}";
+        string key = $"{_page}|{_siteRegion}|{_faith}|{_target}|{world.Day}|{world.Tick / 6}|{faith}|{Loc.IsEnglish}|{me.Id}|{_run.ViewFaction}|{rules}|{me.TravelTo}";
         PaintTabs();
         Strip(world, me, faith);
         if (key == _built)
@@ -954,12 +960,17 @@ public partial class FaithScreen : Panel
         bool rules = Rules(world);
         IReadOnlyList<int> holy = world.HolySitesOf(faith);
         IReadOnlyList<int> sites = walker ? world.PilgrimageSitesOf(faith) : holy;
-        _site = Math.Clamp(_site, 0, Math.Max(0, sites.Count - 1));
+        int selectedIndex = FaithSiteActionPolicy.SiteIndex(sites, _siteRegion);
+        if (selectedIndex < 0)
+        {
+            selectedIndex = 0;
+            _siteRegion = sites.Count == 0 ? -1 : sites[0];
+        }
         Text(Loc.T("성지"), TextStyle.Heading, new Vector2(x, Top + 64), new Vector2(80, 14), UiPalette.GoldHi);
         int held = holy.Count(s => world.Regions[s].Owner >= 0 && world.FaithOfFaction(world.Regions[s].Owner) == faith);
         Text(Loc.F("믿음의 손에 {0}/{1}", held, holy.Count), TextStyle.Muted, new Vector2(W - 140, Top + 66), new Vector2(130, 11), align: HorizontalAlignment.Right);
         const int maxRows = 5;
-        int first = Math.Max(0, _site - maxRows + 1);
+        int first = Math.Max(0, selectedIndex - maxRows + 1);
         for (int i = first; i < sites.Count && i < first + maxRows; i++)
         {
             int site = sites[i];
@@ -967,10 +978,9 @@ public partial class FaithScreen : Panel
             int owner = world.Regions[site].Owner;
             int ownerFaith = owner >= 0 ? world.FaithOfFaction(owner) : -1;
             int hostility = ownerFaith >= 0 ? world.HostilityOf(faith, ownerFaith) : 0;
-            Panel row = Widgets.Panel(i == _site ? "card_selected" : "card", new Vector2(x, Top + 80 + (i - first) * 25), new Vector2(W - x - 10, 23));
+            Panel row = Widgets.Panel(i == selectedIndex ? "card_selected" : "card", new Vector2(x, Top + 80 + (i - first) * 25), new Vector2(W - x - 10, 23));
             _body!.AddChild(row);
-            int index = i;
-            Clickable(row, () => _site = index);
+            Clickable(row, () => _siteRegion = site);
             row.AddChild(new ColorRect { Position = new Vector2(1, 1), Size = new Vector2(2, 21), Color = hostility == 0 ? tint : HostilityColor(hostility), MouseFilter = MouseFilterEnum.Ignore });
             Text(_run.RegionName(site) + (i == 0 && world.FaithList[faith].Head == FaithHead.Temporal ? " ★" : string.Empty), TextStyle.Small, new Vector2(7, 1), new Vector2(110, 11), UiPalette.Cream, parent: row);
             string holder = owner < 0 ? Loc.T("주인 없는 땅") : owner == f ? Loc.T("우리 땅") : _run.FactionName(owner);
@@ -979,7 +989,7 @@ public partial class FaithScreen : Panel
             string? why = world.PilgrimageObstacle(me, site, walker);
             string? war = rules && !isGuest && f >= 0 && owner != f ? world.HolyWarObstacle(f, site) : "target";
             FaithSiteAction offer = FaithSiteActionPolicy.Choose(walker, me.TravelTo >= 0, rules, why, war);
-            if (index == _site && (offer is FaithSiteAction.Rite or FaithSiteAction.Route))
+            if (i == selectedIndex && (offer is FaithSiteAction.Rite or FaithSiteAction.Route))
             {
                 string caption = offer == FaithSiteAction.Rite ? Loc.F("순례 (은 {0})", CampaignWorld.PilgrimageSilver) : Loc.T("순례길 보기");
                 var size = new Vector2(107, 19);
@@ -1010,7 +1020,7 @@ public partial class FaithScreen : Panel
 
         if (sites.Count > 0)
         {
-            int chosen = sites[_site];
+            int chosen = _siteRegion;
             int owner = world.Regions[chosen].Owner;
             string second;
             if (walker)

@@ -24,7 +24,7 @@ public partial class BattleScene
     private BattleAbilityImpact? _preparedAbilityImpact;
     private AbilityTargetCounts _preparedImpactCounts;
     private (BattleAbilityImpact Impact, string Language)? _shownAbilityImpact;
-    private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, bool SelfRecovery, string Language)? _shownAbilityPreview;
+    private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, int Shortfall, bool SelfRecovery, string Language)? _shownAbilityPreview;
 
     private readonly record struct AbilityPreview(General Caster, int Slot, GeneralSkill? Skill, Fix64 Radius, GeneralAbilityStatus Status)
     {
@@ -327,23 +327,20 @@ public partial class BattleScene
         UpdateAbilityTargets(ability);
         AbilityTargetCounts count = _abilityTargetCounts;
         int seconds = (ability.Status.CooldownTicks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
+        int stamina = ability.Caster.Stamina.FloorToInt();
+        int shortfall = GeneralSkillText.StaminaShortfall(ability.Status, stamina);
         bool selfRecovery = ability.Skill?.Flourish == SkillFlourish.SecondWind;
-        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, selfRecovery, Loc.Language);
+        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, Loc.Language);
         if (_shownAbilityPreview == display)
             return;
 
         _shownAbilityPreview = display;
-        string status = ability.Status.Blocker switch
-        {
-            GeneralAbilityBlocker.Cooldown => Loc.F("재사용까지 {0}초", seconds),
-            GeneralAbilityBlocker.Stamina => Loc.T("기력 부족"),
-            _ => string.Empty,
-        };
+        string status = ability.Status.Ready ? string.Empty : GeneralSkillText.Readiness(ability.Status, stamina);
 
         string name = ability.Skill is { } skill ? Loc.Of(skill.Names) : Loc.T("집결");
         string targets = AbilityTargetsText(count, selfRecovery);
         _topHud.PresentAbilityPreview(status.Length > 0 ? $"{name}  |  {status}" : name,
-            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"));
+            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina);
     }
 
     private static string AbilityTargetsText(AbilityTargetCounts count, bool selfRecovery, bool resolved = false)

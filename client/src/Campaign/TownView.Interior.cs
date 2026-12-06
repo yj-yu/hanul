@@ -1,6 +1,5 @@
 using Godot;
 using Hanul.Client.Ui;
-using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -102,7 +101,6 @@ public partial class TownView
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
         _roomPresented = false;
-        _roomPreparationAttempted = false;
         ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
     }
@@ -333,22 +331,7 @@ public partial class TownView
         _moving = move != Vector2.Zero;
         if (_moving)
         {
-            Vector2 before = _hero;
-            move = move.Normalized() * TownWalkDistance.Step(HeroSpeed, delta, move.Length(), keys != Vector2.Zero);
-            Vector2 next = _hero + new Vector2(move.X, 0);
-            if (!RoomBlocked(next))
-            {
-                _hero = next;
-            }
-
-            next = _hero + new Vector2(0, move.Y);
-            if (!RoomBlocked(next))
-            {
-                _hero = next;
-            }
-
-            CheckStuck(before, delta);
-            Vector2 step = _hero - before;
+            Vector2 step = WalkOnTownFloor(move, HeroSpeed, delta, heldDirection: keys != Vector2.Zero, inside: true);
             float distance = step.Length();
             _moving = distance > 0.01f;
             if (_moving)
@@ -458,11 +441,8 @@ public partial class TownView
         }
 
         canvas.DrawRect(new Rect2(-400, -300, RoomWidth + 800, RoomHeight + 600), new Color("#120e14"));
-        if (InteriorFloor() is { } floor)
-        {
-            _flatRoomFloor ??= ImageTexture.CreateFromImage(floor);
-            canvas.DrawTexture(_flatRoomFloor, new Vector2(0f, RoomWall));
-        }
+        _flatRoomFloor ??= ImageTexture.CreateFromImage(InteriorFloor());
+        canvas.DrawTexture(_flatRoomFloor, new Vector2(0f, RoomWall));
 
         // A worn path from the door to the middle of the room, and the room's rugs.
         canvas.DrawRect(new Rect2(RoomWidth / 2f - 12, RoomHeight - 34, 24, 34), new Color(0.6f, 0.2f, 0.2f, 0.25f));

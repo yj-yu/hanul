@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.KeyMap;
+using Hanul.Shared.Presentation;
 
 namespace Hanul.Client.Ui;
 
@@ -92,21 +93,28 @@ public sealed partial class CommandDock : HBoxContainer
         {
             _conditions[item] = available;
         }
-        item.Pressed += () =>
+        void InvokeCommand()
         {
             Close();
-            if (IsAvailable(item))
+            onPress();
+        }
+
+        item.Pressed += () =>
+        {
+            if (!MeetsCondition(item) || !CommandDockPolicy.TryInvoke(_ids.GetValueOrDefault(item), Applies, InvokeCommand))
             {
-                onPress();
+                Refresh();
             }
         };
         list.AddChild(item);
         return item;
     }
 
+    private bool MeetsCondition(Button item) =>
+        !_conditions.TryGetValue(item, out var condition) || condition();
+
     private bool IsAvailable(Button item) =>
-        (!_conditions.TryGetValue(item, out var condition) || condition()) &&
-        (!_ids.TryGetValue(item, out var id) || Applies?.Invoke(id) != false);
+        MeetsCondition(item) && CommandDockPolicy.IsAvailable(_ids.GetValueOrDefault(item), Applies);
 
     public override void _Process(double delta)
     {
