@@ -2284,6 +2284,10 @@ public partial class CourtPanel : Panel
                     break;
                 default:
                     run.TakeMission(actor.Id, mission.Id);
+                    if (!run.Time.Running)
+                    {
+                        run.StepOnce();
+                    }
                     Notice(Loc.F("{0} {1} 맡는다: {2}", PeopleText.Subject(actor.Shown()), PeopleText.Object(PeopleText.MissionName(mission.Kind)), run.MissionTarget(mission)));
                     GameAudio.Play("bookOpen", -8f, 100);
                     break;
@@ -2306,6 +2310,10 @@ public partial class CourtPanel : Panel
         }
 
         run.AbandonMission(holder.Id, mission.Id);
+        if (!run.Time.Running)
+        {
+            run.StepOnce();
+        }
         Notice(Loc.F("{0} 내려놓는다, 조정이 조금 서운해한다", PeopleText.Object(PeopleText.MissionName(mission.Kind))));
         GameAudio.Play("bookClose", -8f, 100);
         return true;
