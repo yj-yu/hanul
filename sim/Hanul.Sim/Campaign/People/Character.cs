@@ -271,8 +271,24 @@ public sealed class Character
     /// <summary>Id of the hero this companion rides with, or -1; only a <see cref="CharacterPost.Companion"/> follows anyone.</summary>
     public int Follows { get; set; } = -1;
 
-    /// <summary>Region a lone rider of the road is on the way to, or -1; only a hero who is a <see cref="CharacterPost.Drifter"/> travels without a band.</summary>
-    public int TravelTo { get; set; } = -1;
+    private int _travelTo = -1;
+
+    internal Action<int, bool>? TravelStatusChanged { private get; set; }
+
+    /// <summary>Region a lone rider of the road is on the way to, or -1 when stopped.</summary>
+    public int TravelTo
+    {
+        get => _travelTo;
+        set
+        {
+            bool wasTravelling = _travelTo >= 0;
+            _travelTo = value;
+            if (wasTravelling != (value >= 0))
+            {
+                TravelStatusChanged?.Invoke(Id, value >= 0);
+            }
+        }
+    }
 
     /// <summary>Tick the rider arrives, or -1 when not on the way anywhere.</summary>
     public int ArriveTick { get; set; } = -1;

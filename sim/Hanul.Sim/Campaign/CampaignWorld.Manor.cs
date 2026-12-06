@@ -1401,7 +1401,7 @@ public sealed partial class CampaignWorld
         person.ChangeRelation(lord.Id, 30);
         lord.ChangeRelation(person.Id, 10);
         FounderLooks(person);
-        _people.Add(person);
+        AddPerson(person);
         FoundHouse(commoner.FamilyName, culture.Id, person);
         manor.People.Remove(commoner);
         manor.Promoted++;
