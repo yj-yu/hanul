@@ -48,7 +48,13 @@ public sealed class CommanderTechniqueTests
         general.SkillCooldowns[0] = 0;
         general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
         Cast(sim);
-        Assert.Equal(new BattleTechniqueTally(2, 1, 1, 0, 0, skill.Power + 1), general.TechniqueTallyAt(0));
+        var tally = new BattleTechniqueTally(2, 1, 1, 0, 0, skill.Power + 1, SoldiersTreated: 2);
+        Assert.Equal(tally, general.TechniqueTallyAt(0));
+        var snapshot = new SimWriter();
+        sim.World.Save(snapshot);
+        BattleWorld restored = BattleWorld.Create(Setup(skill, 31, BattleWeather.Clear));
+        restored.Load(new SimReader(snapshot.WrittenMemory));
+        Assert.Equal(tally, restored.Generals[0].TechniqueTallyAt(0));
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
         for (int treatment = 0; treatment < 3; treatment++)
@@ -62,6 +68,21 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 2), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         general.State = GeneralState.Down;
         Assert.Empty(CampaignBattles.TechniquePracticeOf(sim.World, false));
+    }
+
+    [Fact]
+    public void FormationMetricsDeduplicateTargetsWithoutShowingHiddenUnits()
+    {
+        BattleWorld world = BattleWorld.Create(Setup(Skill(GeneralSkillKind.BreakCharge), 19, BattleWeather.Clear));
+        Squad squad = world.Squads[2];
+        var impact = new BattleAbilityImpact(world.Tick, null);
+        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt, visible: false);
+        impact.AffectFormation(squad, BattleAbilityEffect.Mastery, visible: false);
+        Assert.Empty(impact.Targets);
+        Assert.Equal(1, impact.FormationsAffected);
+        impact.AffectFormation(squad, BattleAbilityEffect.Disrupt);
+        Assert.Single(impact.Targets);
+        Assert.Equal(1, impact.FormationsAffected);
     }
 
     [Theory]

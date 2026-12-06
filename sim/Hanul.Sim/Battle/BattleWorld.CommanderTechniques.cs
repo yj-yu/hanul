@@ -25,9 +25,10 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    internal int FieldAidRecovery(Squad squad, int power, bool apply = false)
+    internal (int Health, int Soldiers) FieldAidRecovery(Squad squad, int power, bool apply = false)
     {
         int restored = 0;
+        int treated = 0;
         int full = _unitTypes[squad.UnitIndex].Stats.Hp;
         int end = squad.FirstSoldier + squad.SoldierCount;
         for (int i = squad.FirstSoldier; i < end; i++)
@@ -38,10 +39,12 @@ public sealed partial class BattleWorld
 
             int healed = System.Math.Min(full - soldier.Hp, power);
             restored += healed;
+            if (healed > 0)
+                treated++;
             if (apply)
                 soldier.Hp += healed;
         }
-        return restored;
+        return (restored, treated);
     }
 
     private void ApplyFormationTechnique(General general, GeneralSkill skill, Fix64 radiusSquared, int durationTicks,
@@ -59,8 +62,9 @@ public sealed partial class BattleWorld
                     squad.WardTicks = durationTicks + 1;
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
                     break;
-                case GeneralSkillKind.FieldAid when FieldAidRecovery(squad, skill.Power, apply: true) is > 0 and var restored:
-                    impact.RestoredHealth += restored;
+                case GeneralSkillKind.FieldAid when FieldAidRecovery(squad, skill.Power, apply: true) is { Health: > 0 } recovery:
+                    impact.RestoredHealth += recovery.Health;
+                    impact.SoldiersTreated += recovery.Soldiers;
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
                     break;
                 case GeneralSkillKind.BreakCharge when squad.ChargeBreakTicks < durationTicks:

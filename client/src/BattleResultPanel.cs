@@ -204,7 +204,7 @@ public partial class BattleResultPanel : CanvasLayer
         return card;
     }
 
-    private Control CreateTacticsCard(BattleWorld world, int side, Color accent, BattleReport report)
+    private Control CreateTacticsCard(BattleWorld world, int side, Color accent, BattleReport report, bool showUnused)
     {
         Panel card = CreateDetailCard(side, accent, Loc.T("계책, 기술, 피격 기록"), out VBoxContainer rows);
         string stratagems = report.Stratagems.Count == 0
@@ -221,7 +221,7 @@ public partial class BattleResultPanel : CanvasLayer
                 TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             deeds.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             rows.AddChild(deeds);
-            AddTechniqueResults(rows, generals, CampaignPractice(world, side));
+            AddTechniqueResults(rows, generals, CampaignPractice(world, side), showUnused);
         }
         rows.AddChild(new HSeparator());
         rows.AddChild(Widgets.Text(Loc.T("측후면 피격과 포위"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
@@ -274,11 +274,12 @@ public partial class BattleResultPanel : CanvasLayer
         return bySkill;
     }
 
-    private static void AddTechniqueResults(VBoxContainer rows, IEnumerable<General> generals, IReadOnlyDictionary<string, string> practice)
+    private static void AddTechniqueResults(VBoxContainer rows, IEnumerable<General> generals, IReadOnlyDictionary<string, string> practice, bool showUnused)
     {
         var used = generals
-            .SelectMany(general => general.Stats.Skills.Select((skill, slot) => (Skill: skill, Tally: general.TechniqueTallyAt(slot))))
-            .Where(entry => entry.Tally.Casts > 0)
+            .SelectMany(general => general.Stats.Skills.Select((skill, slot) =>
+                (Skill: skill, Tally: general.TechniqueTallyAt(slot), Main: general.FieldCorps == 0)))
+            .Where(entry => entry.Tally.Casts > 0 || (showUnused && entry.Main))
             .GroupBy(entry => entry.Skill.Id, StringComparer.Ordinal)
             .Select(group => (Skill: group.First().Skill, Tally: group.Aggregate(default(BattleTechniqueTally),
                 (total, entry) => total.Add(entry.Tally))))
@@ -293,15 +294,25 @@ public partial class BattleResultPanel : CanvasLayer
             Label heading = Widgets.Text(skill.Names.Local(), TextStyle.Small, Vector2.Zero, color: GeneralSkillIcon.Accent(skill.Kind));
             heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             row.AddChild(heading);
-            var facts = new List<string>(5) { Loc.F("유효 {0}/{1}회", tally.EffectiveCasts, tally.Casts) };
+            if (tally.Casts == 0)
+            {
+                row.AddChild(Widgets.Text(Loc.T("이번 전투에서 쓰지 않음"), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo));
+                continue;
+            }
+
+            var facts = new List<string>(6) { Loc.F("유효 {0}/{1}회", tally.EffectiveCasts, tally.Casts) };
             if (tally.FormationsAffected > 0)
                 facts.Add(Loc.F("부대에 적용 {0}회", tally.FormationsAffected));
             if (tally.SoldiersHit > 0)
                 facts.Add(Loc.F("병사 명중 {0}회", tally.SoldiersHit));
             if (tally.CommandersHit > 0)
                 facts.Add(Loc.F("장수 명중 {0}회", tally.CommandersHit));
+            if (tally.SoldiersTreated > 0)
+                facts.Add(Loc.F("부상병 치료 {0}회", tally.SoldiersTreated));
             if (tally.HealthRestored > 0)
                 facts.Add(Loc.F("체력 회복 {0}", tally.HealthRestored));
+            if (tally.EffectiveCasts == 0)
+                facts.Add(Loc.T("효과를 받은 대상 없음"));
             Label details = Widgets.Text(string.Join(", ", facts), TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
             details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             row.AddChild(details);
@@ -440,7 +451,7 @@ public partial class BattleResultPanel : CanvasLayer
             Control squads = CreateSquadCard(world, side, heading);
             _panel!.AddChild(squads);
             _squadCards.Add(squads);
-            Control tactics = CreateTacticsCard(world, side, heading, side == reportSide ? report : BattleReport.For(world, side));
+            Control tactics = CreateTacticsCard(world, side, heading, side == reportSide ? report : BattleReport.For(world, side), showUnused: side == localSide);
             _panel!.AddChild(tactics);
             _tacticsCards.Add(tactics);
         }
