@@ -20,10 +20,26 @@ public sealed partial class CampaignWorld
     public const int FoodReportFreshDays = 4;
     private int _reliefWagonKind = -1;
 
-    /// <summary>Outside war, a local provider can act on recently heard news of a shortage.</summary>
-    public bool HasFreshFoodReport(Character hero, int town) => ExplorerOf(hero.Id) is { } explorer
-        && explorer.Journal.Any(entry => entry.Kind == JournalKind.MarketShortageReport && entry.Region == town
-            && Day - entry.Day is >= 0 and <= FoodReportFreshDays);
+    /// <summary>Outside war, a provider can act on a recent report that still calls for food.</summary>
+    public bool HasFreshFoodReport(Character hero, int town) =>
+        FreshMarketReport(hero, town) is JournalKind.MarketShortageReport or JournalKind.ReliefNeedsFollowUp;
+
+    private JournalKind? FreshMarketReport(Character hero, int town) =>
+        ExplorerOf(hero.Id)?.LatestMarketReport(town) is { } entry && Day - entry.Day is >= 0 and <= FoodReportFreshDays
+            ? entry.Kind : null;
+
+    private void ReportReliefMarket(Passer wagon, int escort, MarketFoodStatus food)
+    {
+        JournalKind kind = food.HasRoomToFeedReturnees ? JournalKind.ReliefMarketRecovered : JournalKind.ReliefNeedsFollowUp;
+        if (ExplorerOf(wagon.ReliefSponsor) is { } sponsor)
+        {
+            AddJournal(sponsor, kind, wagon.To, value: food.Coverage);
+        }
+        if (escort != wagon.ReliefSponsor && ExplorerOf(escort) is { } guard)
+        {
+            AddJournal(guard, kind, wagon.To, value: food.Coverage);
+        }
+    }
 
     /// <summary>Quotes the maximum or requested quantity of the most needed food the source can spare.</summary>
     public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to, int? quantity = null)
@@ -43,10 +59,18 @@ public sealed partial class CampaignWorld
         int service = ServiceOf(hero);
         int way = WayBetween(from, to);
         if (way < 0 || WildOf(_ways[way]).Sea || sourceOwner < 0 || targetOwner < 0
-            || (!AtWar(sourceOwner, targetOwner) && !HasFreshFoodReport(hero, to))
             || !CanSponsorFrontierRelief(service, sourceOwner, targetOwner)
             || _passers.Any(passer => passer.Way == way && passer.Kind == _reliefWagonKind)
-            || !MarketFoodAt(to).InCrisis || MarketFoodAt(from).InCrisis)
+            || MarketFoodAt(from).InCrisis)
+        {
+            return null;
+        }
+
+        MarketFoodStatus food = MarketFoodAt(to);
+        JournalKind? report = FreshMarketReport(hero, to);
+        bool ongoingRelief = report == JournalKind.ReliefNeedsFollowUp && food.Demand > 0 && !food.HasRoomToFeedReturnees;
+        bool newRelief = food.InCrisis && (AtWar(sourceOwner, targetOwner) || report == JournalKind.MarketShortageReport);
+        if (!ongoingRelief && !newRelief)
         {
             return null;
         }

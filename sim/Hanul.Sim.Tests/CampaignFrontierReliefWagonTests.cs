@@ -186,7 +186,65 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Equal(0, returned.Amount);
         Assert.Equal(hero.Id, returned.CharacterA);
         Assert.Null(returned.ReliefImpact);
+        Assert.Null(world.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
         Assert.Equal(new FrontierReliefCargo(route.A, rice), returned.ReliefCargo);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnUnloadedWagonRefreshesPeacefulReliefUntilTheMarketCanFeedReturnees(bool letReportExpire)
+    {
+        var (setup, world, route, hero, rice) = Border();
+        world.SetStance(0, 1, Stance.Peace);
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        JournalEntry first = new(world.Day, JournalKind.MarketShortageReport, route.B, -1, 0);
+        explorer.AppendJournal(first);
+        Send(world, hero, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(hero, route.B, 4)));
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        int postingDay = world.Day + CampaignWorld.FoodReportFreshDays + 1;
+        tick.SetValue(world, postingDay * CampaignWorld.TicksPerDay);
+        Assert.False(world.HasFreshFoodReport(hero, route.B));
+
+        wagon.Arrive = world.Tick;
+        Arrive(world);
+        MarketFoodStatus food = world.MarketFoodAt(route.B);
+        Assert.Equal(40, food.Coverage);
+        Assert.False(food.InCrisis);
+        Assert.False(food.HasRoomToFeedReturnees);
+        var followUp = new JournalEntry(postingDay, JournalKind.ReliefNeedsFollowUp, route.B, -1, 40);
+        Assert.Equal(followUp, explorer.LatestMarketReport(route.B));
+
+        var save = new SimWriter();
+        world.Save(save);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(save.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        hero = restored.CharacterById(hero.Id)!;
+        Assert.Equal(followUp, restored.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
+
+        if (letReportExpire)
+        {
+            tick.SetValue(restored, (postingDay + CampaignWorld.FoodReportFreshDays + 1) * CampaignWorld.TicksPerDay);
+            Assert.False(restored.HasFreshFoodReport(hero, route.B));
+            Assert.Null(restored.QuoteFrontierReliefWagon(hero, route.B));
+            return;
+        }
+
+        var maximum = Assert.IsType<FrontierReliefWagonQuote>(restored.QuoteFrontierReliefWagon(hero, route.B));
+        int units = Assert.IsType<int>(restored.FrontierReliefRecoveryLoad(maximum));
+        Assert.Equal(4, units);
+        Send(restored, hero, Assert.IsType<FrontierReliefWagonQuote>(restored.QuoteFrontierReliefWagon(hero, route.B, units)));
+        wagon = Assert.Single(restored.Passers, passer => restored.PasserKindOf(passer).Role == "relief");
+        wagon.Arrive = restored.Tick;
+        Arrive(restored);
+        Assert.Equal(new JournalEntry(restored.Day, JournalKind.ReliefMarketRecovered, route.B, -1, 80),
+            restored.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
+        Assert.True(restored.MarketFoodAt(route.B).HasRoomToFeedReturnees);
+        Assert.False(restored.HasFreshFoodReport(hero, route.B));
+        restored.CityAt(route.B)!.Stock[rice] = 0;
+        Assert.Null(restored.QuoteFrontierReliefWagon(hero, route.B));
     }
 
     [Fact]
@@ -209,6 +267,7 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Equal(new FrontierReliefCargo(route.A, rice), receipt.ReliefCargo);
         Assert.Null(receipt.ReliefImpact);
         Assert.Equal(0, world.CityAt(route.B)!.Stock[rice]);
+        Assert.Null(world.ExplorerOf(hero.Id)!.LatestMarketReport(route.B));
         Assert.Equal(22_000, world.CityAt(route.A)!.Stock[rice]);
         Assert.Equal(0, world.GratitudeOf(hero.Id, route.B));
     }

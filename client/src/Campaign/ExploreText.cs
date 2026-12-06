@@ -143,6 +143,10 @@ public static class ExploreText
                 Loc.F("길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.", traveller.Shown(), where),
             JournalKind.MarketShortageReport =>
                 Loc.F("길에서 들은 {0} 장터 소식, 당시 식량은 필요량의 {1}%", where, entry.Value),
+            JournalKind.ReliefNeedsFollowUp =>
+                Loc.F("{0}에 구호가 도착했다. 식량은 필요량의 {1}%. 돌아오는 주민을 먹이기엔 아직 부족하다.", where, entry.Value),
+            JournalKind.ReliefMarketRecovered =>
+                Loc.F("{0}에 구호가 도착했다. 식량은 필요량의 {1}%. 돌아오는 주민을 먹일 만큼 모였다.", where, entry.Value),
             JournalKind.Guide => Loc.F("{0}에서 길잡이를 샀다 (은 {1})", where, entry.Value),
             _ => string.Empty,
         };

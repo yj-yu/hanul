@@ -126,10 +126,20 @@ public enum JournalKind : byte
 
     /// <summary>Paid respects at an inherited memorial. Value is one if the hero prayed.</summary>
     MemorialHonored,
+
+    /// <summary>After unloading relief, the market still lacked food for returning residents.</summary>
+    ReliefNeedsFollowUp,
+
+    /// <summary>After unloading relief, the market no longer needed food for returning residents.</summary>
+    ReliefMarketRecovered,
 }
 
 /// <summary>One line of the travel journal.</summary>
-public readonly record struct JournalEntry(int Day, JournalKind Kind, int Region, int Site, int Value);
+public readonly record struct JournalEntry(int Day, JournalKind Kind, int Region, int Site, int Value)
+{
+    public bool IsMarketReport => Kind is JournalKind.MarketShortageReport
+        or JournalKind.ReliefNeedsFollowUp or JournalKind.ReliefMarketRecovered;
+}
 
 /// <summary>What one step of a delve came to.</summary>
 public enum DelveOutcome : byte
@@ -235,6 +245,19 @@ public sealed class Explorer
 
     public int FirstUnreadJournalIndex(long seenRevision) =>
         Journal.Count - (int)Math.Clamp(JournalRevision - seenRevision, 0L, Journal.Count);
+
+    public JournalEntry? LatestMarketReport(int region)
+    {
+        for (int i = Journal.Count - 1; i >= 0; i--)
+        {
+            JournalEntry entry = Journal[i];
+            if (entry.Region == region && entry.IsMarketReport)
+            {
+                return entry;
+            }
+        }
+        return null;
+    }
 
     internal void AppendJournal(JournalEntry entry)
     {

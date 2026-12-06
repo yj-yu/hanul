@@ -272,6 +272,7 @@ public sealed partial class CampaignWorld
                     if (after.Demand > 0)
                     {
                         impact = new FrontierReliefImpact(before.Coverage, after.Coverage, restored, favor);
+                        ReportReliefMarket(passer, paidEscort, after);
                     }
                 }
             }
