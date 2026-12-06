@@ -90,9 +90,11 @@ public sealed partial class CampaignRun
         }
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
-        _chronicle.AddSaved(extras.Chronicle);
+        _chronicle.AddSaved(extras.Chronicle, extras.ChronicleLocations, extras.ChroniclePeople);
         RoadPlan = extras.RoadPlan;
         DojoVisit = extras.DojoVisit;
+        FamilyVisit = extras.FamilyVisit;
+        TrainingVisit = extras.TrainingVisit;
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
         if (extras.Conversations is { } conversations)
@@ -150,6 +152,8 @@ public sealed partial class CampaignRun
 
     internal CampaignRoadPlan? RoadPlan { get; set; }
     internal SavedDojoVisit? DojoVisit { get; set; }
+    internal SavedFamilyVisit? FamilyVisit { get; set; }
+    internal SavedTrainingVisit? TrainingVisit { get; set; }
 
     internal Guid? AnnalsRunId { get; }
 
@@ -164,12 +168,14 @@ public sealed partial class CampaignRun
                 _battleReviewsAwaited.ContainsKey(result.BattleId))).ToArray();
 
         SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
+        var (chronicle, chronicleLocations, chroniclePeople) = SavedChronicle();
 
         // A battle still running on a worker has no queued command, so it is fought after loading.
-        return CampaignSaveFile.Write(header, new CampaignSaveExtras(SavedChronicle(), results.Select(result => result.BattleId).ToArray(),
+        return CampaignSaveFile.Write(header, new CampaignSaveExtras(chronicle, results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
-            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit), World);
+            maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
+            FamilyVisit, TrainingVisit), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -298,15 +304,27 @@ public sealed partial class CampaignRun
     /// <summary>The hour part of a tick's date ("08시").</summary>
     public static string HourOf(int tick) => Loc.F("{0:00}시", tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
 
-    private List<string> SavedChronicle()
+    private (List<string> Lines, Dictionary<int, int> Locations, Dictionary<int, IReadOnlyList<int>> People) SavedChronicle()
     {
         var lines = new List<string>(_chronicle.Entries.Count);
+        var locations = new Dictionary<int, int>();
+        var people = new Dictionary<int, IReadOnlyList<int>>();
         foreach (ChronicleEntry entry in _chronicle.Entries)
         {
+            if ((uint)entry.Region < (uint)World.RegionCount)
+            {
+                locations.Add(lines.Count, entry.Region);
+            }
+
+            if (entry.NamedPeople.Count > 0)
+            {
+                people.Add(lines.Count, entry.NamedPeople);
+            }
+
             lines.Add(entry.Tick < 0 ? entry.Shown : $"{Clock(entry.Tick)} {entry.Shown}");
         }
 
-        return lines;
+        return (lines, locations, people);
     }
 
     /// <summary>Writes an event into the chronicle, folding repeats and sorting it by topic and weight.</summary>
@@ -339,7 +357,33 @@ public sealed partial class CampaignRun
             summary = Loc.F("도감에 새 이야기가 쌓였다 (마지막: {0})", World.LoreDefs[e.Value].Names.Local());
         }
 
-        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary, window: CampaignWorld.TicksPerDay * 3, region: e.Region);
+        _chronicle.Add(e.Tick, text, ChronicleRules.TopicOf(e.Kind), weight, ours, key, summary,
+            window: CampaignWorld.TicksPerDay * 3, region: e.Region, namedPeople: ChroniclePeople(e));
+    }
+
+    // Some event payloads reuse the character fields for regions or omit one of the people from the text.
+    private IReadOnlyList<int> ChroniclePeople(CampaignEvent e)
+    {
+        int[] named = e.Kind switch
+        {
+            CampaignEventKind.HouseTieEchoed when e.HouseEcho is { ReachedAChild: true } history =>
+                [e.CharacterA, e.CharacterB, history.Connection.WitnessA, history.Connection.WitnessB],
+            CampaignEventKind.TwinsBorn => [e.People, e.CharacterA, e.CharacterB],
+            CampaignEventKind.Marriage or CampaignEventKind.MarriageRefused or CampaignEventKind.HouseTieEchoed
+                or CampaignEventKind.Birth or CampaignEventKind.HeirNamed or CampaignEventKind.RegencyStarted
+                or CampaignEventKind.ItemInherited or CampaignEventKind.FiefInherited or CampaignEventKind.HeirSucceeded
+                or CampaignEventKind.HeroRetired or CampaignEventKind.StoryInherited or CampaignEventKind.SuccessorNamed
+                or CampaignEventKind.SoulsMet or CampaignEventKind.SwornKinship or CampaignEventKind.Duelled
+                or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.DiscipleTaken
+                => [e.CharacterA, e.CharacterB],
+            CampaignEventKind.ComingOfAge or CampaignEventKind.BloodTraitBorn or CampaignEventKind.CharacterDied
+                or CampaignEventKind.CharacterFell or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterLeft
+                or CampaignEventKind.CharacterAppointed or CampaignEventKind.RulerSucceeded or CampaignEventKind.HouseRose
+                => [e.CharacterA],
+            _ => [],
+        };
+
+        return named.Length == 0 ? named : named.Where(id => World.CharacterById(id) is not null).Distinct().ToArray();
     }
 
     /// <summary>True when the event touches the played court, its armies, or the hero and their company.</summary>
@@ -401,7 +445,11 @@ public sealed partial class CampaignRun
     /// <summary>Advances the map by real time at the current speed, stopping at a battle the player must answer.</summary>
     public void Update(double delta)
     {
-        Time.HoldWhile(ClockHold.Battle, AwaitingBattle is not null || AutoResolvingBattle is not null);
+        bool battle = AwaitingBattle is not null || AutoResolvingBattle is not null;
+        Time.HoldWhile(ClockHold.Battle, battle);
+        if (battle && _seasonalRoadWait is not null)
+            StopSeasonalRoadWait();
+
         int fromTick = World.Tick;
         if (AutoResolvingBattle is { } autoBattle)
         {
@@ -412,7 +460,8 @@ public sealed partial class CampaignRun
         }
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        Time.Floor = _tideWait is not null || WaitingForTraining ? WorldClock.Levels : Sleeping ? WorldClock.SleepLevel : 0;
+        Time.Floor = _tideWait is not null || _seasonalRoadWait is not null || WaitingForTraining ? WorldClock.Levels
+            : Sleeping || WaitingForPractice is not null ? WorldClock.SleepLevel : 0;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
         Time.Advance(delta, AdvanceClockTick, () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
@@ -513,6 +562,10 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            if (e.Kind == CampaignEventKind.CityWorkDone)
+            {
+                _latestCityOpening[e.Region] = e;
+            }
             ObserveSeaFog(e);
             ObserveFrontierReliefPosting(e);
             ObservePlayerBattleReview(e);
@@ -531,7 +584,13 @@ public sealed partial class CampaignRun
         {
             DojoVisit = null;
         }
+        if (FamilyVisit is { } family && !family.FitsJourney(world, HeroId, RoadPlan))
+        {
+            FamilyVisit = null;
+        }
         CheckMarketDeliveryWait();
+        CheckPracticeWait();
+        CheckTrainingVisit();
         TrimSupplyMarches();
         CheckArmySupplyWait();
         CheckEscortPayment();
@@ -1331,9 +1390,11 @@ public sealed partial class CampaignRun
             PlannedAgenda = null;
             RoadPlan = null;
             StopTideWait();
+            StopSeasonalRoadWait();
             StopBanditDusk();
             StopRoadWakeWait();
             StopTrainingWait();
+            StopPracticeWait();
             if (!Autoplay)
             {
                 Time.Pause();

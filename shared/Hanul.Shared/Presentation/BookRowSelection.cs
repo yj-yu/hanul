@@ -3,6 +3,10 @@ namespace Hanul.Shared.Presentation;
 /// <summary>Keep a book or riddle selected by identity when its displayed order changes.</summary>
 public static class BookRowSelection
 {
+    /// <summary>Returns -1 when no real page can be turned, including empty or stale selections.</summary>
+    public static int StepPage(int page, int count, bool back) =>
+        page < 0 || page >= count ? -1 : CodexNavigation.Step(page, count, back, wrap: false);
+
     public static (int Index, int Page) Restore(IReadOnlyList<int> rows, int selectedId, int oldIndex, int page)
     {
         if (selectedId >= 0)

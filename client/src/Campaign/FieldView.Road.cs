@@ -295,7 +295,7 @@ public partial class FieldView
             }
             if (gift is { } offer)
             {
-                Add(Loc.F("{0} 나누기, 1개", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
+                Add(Loc.F("{0} 한 몫 나누기", world.CommodityList[offer.Commodity].Names.Local()), null, () =>
                     CommitRiderChoice(() => _run.GiveRoadFood(offer)));
             }
         }
@@ -393,8 +393,16 @@ public partial class FieldView
             return;
         }
 
+        bool riderChoice = _cardRider >= 0;
         _roadActions[index]();
-        GameAudio.PlayOneOf("handleCoins", 2, -8f, 200);
+        if (riderChoice)
+        {
+            GameAudio.UiConfirm();
+        }
+        else
+        {
+            GameAudio.PlayOneOf("handleCoins", 2, -8f, 200);
+        }
     }
 
     private void CommitRiderChoice(Action submit)
@@ -403,7 +411,7 @@ public partial class FieldView
         submit();
         if (!_run!.Time.Running)
         {
-            _run.StepOnce();
+            _run.StepOnce(wait: false);
         }
     }
 
@@ -674,13 +682,13 @@ public partial class FieldView
             return;
         }
 
-        WorldContactShadow.Draw(this, feet);
+        WorldContactShadow.Draw(this, feet, PersonScale);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
         }
 
-        var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
+        Rect2 dest = PersonDestination(feet);
         DrawTextureRectRegion(sheet, dest, src, tint ?? Colors.White);
     }
 
@@ -747,8 +755,8 @@ public partial class FieldView
                     passer.Id + member.Variation, member.Female, pose.Moving);
                 if (sheet is not null)
                 {
-                    view.AddContact(feet, field: true);
-                    view.AddSprite(sheet, frame, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, pose.Left);
+                    view.AddContact(feet, field: true, scale: PersonScale);
+                    view.AddSprite(sheet, frame, feet, PersonSpriteOffset, tint, pose.Left, pixelSize: PersonScale);
                 }
             }
         }
@@ -780,8 +788,8 @@ public partial class FieldView
             var (sheet, frame) = RoadFolkFrame(culture, look, false, 0f, i, moving: false);
             if (sheet is not null)
             {
-                view.AddSprite(sheet, frame, CampMemberAt(i), new Vector2(0f, 3f - SpriteSize / 2f),
-                    tint * CampTint, flip: i % 2 == 1);
+                view.AddSprite(sheet, frame, CampMemberAt(i), PersonSpriteOffset,
+                    tint * CampTint, flip: i % 2 == 1, pixelSize: PersonScale);
             }
         }
     }

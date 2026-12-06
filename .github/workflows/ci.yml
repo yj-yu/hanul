@@ -56,6 +56,9 @@ jobs:
           dotnet run --project tools/Hanul.SpriteGen --configuration Release --no-build -- --content content --out client/assets/sprites
           git diff --exit-code --stat -- client/assets/sprites
 
+      - name: Export smoke gate regression tests
+        run: python3 -m unittest discover -s tools/ci -p test_smoke_linux.py
+
       - name: Native HD-2D roster has no legacy fallbacks
         run: python3 tools/ci/check_hd2d_roster.py
 
@@ -71,6 +74,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test saga prerequisite validation
+        run: node --test tools/content-check/saga-prerequisites.test.mjs
       - name: Validate JSON packs against schema
         run: node tools/content-check/check.mjs content
       - name: Every client string has an English line
@@ -81,14 +86,8 @@ jobs:
           git diff --exit-code --stat -- client/assets/faces
       - name: Client assets ship as raw files (the code reads them with FileAccess)
         run: |
-          # An imported texture or sound is stored only as .ctex/.oggvorbisstr in an exported build, so FileAccess
-          # finds nothing and the UI, sounds and portraits silently vanish. Every asset must use the "keep" importer.
-          bad=$(find client/assets -name '*.import' -exec grep -L 'importer="keep"' {} +)
-          missing=$(find client/assets -type f \( -name '*.png' -o -name '*.ogg' -o -name '*.ttf' \) ! -exec test -e '{}.import' \; -print)
-          if [ -n "$bad$missing" ]; then
-            echo "::error::these assets would be missing from exported builds (set importer=\"keep\" / add a keep .import):"
-            echo "$bad"; echo "$missing"; exit 1
-          fi
+          bash tools/ci/test_raw_assets.sh
+          bash tools/ci/check_raw_assets.sh
 
       - uses: actions/upload-artifact@v4
         if: always()

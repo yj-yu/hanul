@@ -64,6 +64,8 @@ public sealed partial class HeroScreen : Panel
     private Label? _state;
     private Label? _monthHead;
     private Label? _report;
+    private Label? _techniqueSummary;
+    private Button? _techniqueDetail;
     private Label? _nextStep;
     private Label? _ties;
     private Label? _due;
@@ -88,6 +90,7 @@ public sealed partial class HeroScreen : Panel
 
     internal Func<string, bool>? CanUseMapShortcut { get; init; }
     internal event Action<string>? MapShortcutChosen;
+    internal event Action? TechniqueChosen;
 
     /// <summary>Whether the screen was opened by a new month (it then shows the banner and the ledger first).</summary>
     public bool NewMonth { get; private set; }
@@ -373,6 +376,20 @@ public sealed partial class HeroScreen : Panel
         }
 
         AddChild(new ColorRect { Position = new Vector2(MidX, 166), Size = new Vector2(MidW, 1), Color = new Color(UiPalette.Line, 0.7f), MouseFilter = MouseFilterEnum.Ignore });
+        _techniqueSummary = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(MidX, 173), new Vector2(MidW, 15), UiPalette.Cream);
+        _techniqueSummary.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _techniqueSummary.MouseFilter = MouseFilterEnum.Pass;
+        _techniqueSummary.Hide();
+        AddChild(_techniqueSummary);
+        _techniqueDetail = Widgets.Button(string.Empty, new Vector2(MidX, 170), new Vector2(MidW, 18), icon: "scroll", small: true);
+        _techniqueDetail.ClipText = true;
+        _techniqueDetail.Hide();
+        _techniqueDetail.Pressed += () =>
+        {
+            if (_picking < 0 && CanUseMapShortcut?.Invoke("hero.market") == true)
+                TechniqueChosen?.Invoke();
+        };
+        AddChild(_techniqueDetail);
         _report = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(MidX, 170), new Vector2(MidW, 118));
         _report.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _report.ClipText = true;
@@ -551,15 +568,7 @@ public sealed partial class HeroScreen : Panel
             lines.Add(string.Empty);
         }
 
-        if (world.GeneralTrainingOf(hero) is { } training)
-        {
-            string name = training.Signature.Names.Local();
-            string status = training.Learned
-                ? Loc.F("{0}, {1}", name, GeneralSkillText.MasteryProgress(training))
-                : Loc.F("{0}, {1}", name, GeneralSkillText.PracticeProgress(training));
-            lines.Add(status);
-            lines.Add(string.Empty);
-        }
+        PresentTechnique(world.GeneralTrainingOf(hero));
 
         if (agenda?.Last is { } last)
         {
@@ -604,6 +613,27 @@ public sealed partial class HeroScreen : Panel
         }
 
         _report!.Text = string.Join("\n", lines);
+    }
+
+    private void PresentTechnique(GeneralTraining? training)
+    {
+        bool openInTown = training is not null && CanUseMapShortcut?.Invoke("hero.market") == true;
+        _techniqueDetail!.Visible = openInTown;
+        _techniqueSummary!.Visible = training is not null && !openInTown;
+        float offset = training is null ? 0f : 22f;
+        _report!.Position = new Vector2(MidX, 170f + offset);
+        _report.Size = new Vector2(MidW, 118f - offset);
+        if (training is not { } technique)
+            return;
+
+        var skill = technique.Signature;
+        string progress = technique.Learned ? GeneralSkillText.MasteryProgress(technique) : GeneralSkillText.PracticeProgress(technique);
+        string text = Loc.F("{0}, {1}", skill.Names.Local(), progress);
+        string effect = GeneralSkillText.Effect(skill);
+        _techniqueDetail.Text = text;
+        _techniqueDetail.TooltipText = $"{text}\n{effect}";
+        _techniqueSummary.Text = text;
+        _techniqueSummary.TooltipText = _techniqueDetail.TooltipText;
     }
 
     private void FillRoad(CampaignWorld world, Character hero)

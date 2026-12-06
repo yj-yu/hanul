@@ -8,7 +8,7 @@ namespace Hanul.Client.Campaign;
 public partial class CampaignScene
 {
     private readonly record struct SailingJourney(CampaignRun Run, int Hero, int From, int Next, int Goal,
-        int Index, int Count, bool Moving, bool CanDepart);
+        int Index, int Count, bool Moving, bool CanDepart, int? FamilyTown, int ReroutePerson);
 
     private PanelContainer? _sailingJourneyPanel;
     private Label? _sailingJourneyTitle;
@@ -37,8 +37,23 @@ public partial class CampaignScene
             return null;
         }
 
-        return new SailingJourney(run, hero.Id, here, next, plan.Stops[^1], plan.Leg, plan.Stops.Count, moving,
-            !moving && run.World.TravelObstacle(hero, next) is null);
+        int goal = plan.Stops[^1];
+        int? familyTown = RelocatedFamilyTown(run, hero, goal);
+        int reroute = !moving && run.FamilyVisit is { } visit && familyTown is >= 0 and var town
+            && run.StationaryTownOf(hero) == here && town != here && run.FamilyJourneyTicks(town) is not null
+            ? visit.Person : -1;
+        return new SailingJourney(run, hero.Id, here, next, goal, plan.Leg, plan.Stops.Count, moving,
+            !moving && run.World.TravelObstacle(hero, next) is null, familyTown, reroute);
+    }
+
+    private static int? RelocatedFamilyTown(CampaignRun run, Character hero, int goal)
+    {
+        if (run.FamilyVisit is not { } visit || visit.Hero != hero.Id || visit.Region != goal
+            || run.World.CharacterById(visit.Person) is not { IsAlive: true } relative)
+            return null;
+
+        int town = run.StationaryTownOf(relative);
+        return town == goal ? null : town;
     }
 
     private void UpdateSailingJourney()
@@ -61,17 +76,22 @@ public partial class CampaignScene
             _shownSailingJourney = shown;
             string next = journey.Run.RegionName(journey.Next);
             string here = journey.Run.RegionName(journey.From);
-            _sailingJourneyTitle!.Text = Loc.F("{0}까지 항해", journey.Run.RegionName(journey.Goal));
+            string goal = journey.Run.RegionName(journey.Goal);
+            _sailingJourneyTitle!.Text = journey.FamilyTown.HasValue ? $"{Loc.T("이전 방문 경로")}, {goal}" : Loc.F("{0}까지 항해", goal);
             _sailingJourneyStatus!.Text = journey.Moving
                 ? Loc.F("{0}/{1} 구간, {2} 방면", journey.Index + 1, journey.Count, next)
                 : Loc.F("{0}/{1} 구간, {2}에서 대기", journey.Index + 1, journey.Count, here);
-            if (!journey.Moving && !journey.CanDepart)
+            if (journey.ReroutePerson >= 0 && journey.FamilyTown is int town)
+            {
+                _sailingJourneyStatus.Text = Loc.F("현재 머무는 곳은 {0}입니다.", journey.Run.RegionName(town));
+            }
+            else if (!journey.Moving && !journey.CanDepart)
             {
                 _sailingJourneyStatus.Text += "\n" + Loc.T("지금은 출항할 수 없다.");
             }
 
-            _sailingJourneyDepart!.Visible = journey.CanDepart;
-            _sailingJourneyDepart.Text = Loc.F("{0} 방면으로 출항", next);
+            _sailingJourneyDepart!.Visible = journey.ReroutePerson >= 0 || journey.CanDepart;
+            _sailingJourneyDepart.Text = journey.ReroutePerson >= 0 ? Loc.T("새 경로 비교") : Loc.F("{0} 방면으로 출항", next);
             _sailingJourneyDepart.TooltipText = _sailingJourneyDepart.Text;
         }
 
@@ -94,7 +114,14 @@ public partial class CampaignScene
         _sailingJourneyDepart.ClipText = true;
         _sailingJourneyDepart.Pressed += () =>
         {
-            if (_shownSailingJourney is { Journey: { CanDepart: true } shown } && CurrentSailingJourney() == shown)
+            if (_shownSailingJourney is not { Journey: var shown } || CurrentSailingJourney() != shown)
+                return;
+
+            if (shown.ReroutePerson >= 0 && shown.FamilyTown is int town)
+            {
+                _peoplePanel?.OpenRoadDestination(shown.Run, town, visitPerson: shown.ReroutePerson, changingFamilyRoute: true);
+            }
+            else if (shown.CanDepart)
             {
                 DepartPlannedRoad(shown.Next, cliffPath: false);
             }
@@ -195,9 +222,11 @@ public partial class CampaignScene
 
         int from = World.LocationOf(hero);
         int to = hero.TravelTo;
+        bool previousVisit = false;
         if (to < 0 && _peoplePanel?.PinnedRoad(_run, hero, from) is { Leg: >= 0 } route)
         {
             to = route.Stops[route.Leg];
+            previousVisit = RelocatedFamilyTown(_run, hero, route.Stops[^1]).HasValue;
         }
         if (!MapKnowsRegion(from) || !MapKnowsRegion(to) || (uint)from >= (uint)_regionPixels.Length
             || (uint)to >= (uint)_regionPixels.Length || World.WayBetween(from, to) is not (>= 0 and var way))
@@ -206,7 +235,7 @@ public partial class CampaignScene
         }
 
 
-        string label = World.WildOf(World.Ways[way]).Names.Local();
+        string label = previousVisit ? Loc.T("이전 방문 경로") : World.WildOf(World.Ways[way]).Names.Local();
         float width = Mathf.Ceil(PixelFont.Small.GetStringSize(label, fontSize: PixelFont.SmallSize).X) + 12f;
         Vector2 point = Screen(MapTravelPoint(from, to, 0.5f)).Round();
         var card = new Rect2(point + new Vector2(-width / 2f, 9f), new Vector2(width, 14f));
@@ -221,7 +250,7 @@ public partial class CampaignScene
             }
         }
 
-        Color accent = hero.TravelTo >= 0 ? UiPalette.Jade : UiPalette.Gold;
+        Color accent = previousVisit ? UiPalette.Muted : hero.TravelTo >= 0 ? UiPalette.Jade : UiPalette.Gold;
         canvas.DrawLine(new Vector2(point.X, below ? card.Position.Y : card.End.Y), point, new Color(accent, 0.60f), 1f);
         canvas.DrawCircle(point, 2f, accent);
         canvas.DrawRect(card, new Color(UiPalette.Ink, 0.94f));
@@ -277,7 +306,8 @@ public partial class CampaignScene
             return;
         }
 
-        if (hero.TravelTo < 0 && route.Leg == 0 && _roadComparison is { } comparison
+        bool previousVisit = RelocatedFamilyTown(_run, hero, route.Stops[^1]).HasValue;
+        if (!previousVisit && hero.TravelTo < 0 && route.Leg == 0 && _roadComparison is { } comparison
             && comparison.Hero == hero.Id && comparison.Origin == from && comparison.Destination == route.Stops[^1])
         {
             foreach (RoadItinerary alternate in comparison.Alternatives)
@@ -301,7 +331,7 @@ public partial class CampaignScene
             }
         }
 
-        if (_peoplePanel.QueuedRoad(_run, hero) is { } queued)
+        if (!previousVisit && _peoplePanel.QueuedRoad(_run, hero) is { } queued)
         {
             int previous = queued.Junction;
             foreach (int next in queued.Route.Regions)
@@ -326,7 +356,8 @@ public partial class CampaignScene
             if (hero.TravelTo != to || leg != route.Leg)
             {
                 bool closed = leg == route.Leg && hero.TravelTo < 0 && World.TravelObstacle(hero, to) == "seasonal_crossing";
-                DrawMapRouteLeg(canvas, from, to, new Color(closed ? UiPalette.GoldHi : UiPalette.Jade, 0.70f), 1.5f, 0f, preview: true);
+                Color ink = previousVisit ? UiPalette.Muted : closed ? UiPalette.GoldHi : UiPalette.Jade;
+                DrawMapRouteLeg(canvas, from, to, new Color(ink, 0.70f), 1.5f, 0f, preview: true);
             }
             from = to;
         }

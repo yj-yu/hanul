@@ -25,18 +25,16 @@ public partial class TownView : Node2D
     private const int Tile = TownGround.Tile;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
-    private const float TownStreetActorScale = 0.5f;
-    private const float TownRoomActorScale = 0.70f;
+    private const float PersonScale = UnitSprites.PersonDisplayScale;
     private const float TownActorAtlasSize = 40f;
+    private const float SpriteSize = TownActorAtlasSize * PersonScale;
     private static readonly Vector2 PersonSpriteOffset = new(0f, 3f - TownActorAtlasSize / 2f);
-    private float PersonScale => Inside ? TownRoomActorScale : TownStreetActorScale;
-    private float SpriteSize => TownActorAtlasSize * PersonScale;
     private static readonly Color Shadow = new(0f, 0f, 0f, 0.28f);
 
     private readonly List<Placed> _placed = new();
 
     // Pole feet of the holder's banners on the gatehouse roofs, the way each flies, and the depth they draw at.
-    private readonly record struct GateFlag(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Roof, int Lot = -1);
+    private readonly record struct GateFlag(Vector2 Foot, bool ToLeft, float FeetY, Vector2? Gate, int Lot = -1);
     private readonly List<GateFlag> _gateFlags = new();
     private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
@@ -136,9 +134,10 @@ public partial class TownView : Node2D
     {
         ZIndex = 2;
         ClipChildren = ClipChildrenMode.AndDraw;
-        _world = new TownLayer(PaintWorld);
+        bool renderSpatially = TownSpatialView.HasDisplay;
+        _world = new TownLayer(PaintWorld) { Visible = !renderSpatially };
         AddChild(_world);
-        if (TownSpatialView.ExplorationEnabled)
+        if (renderSpatially)
         {
             _spatialDetails = new TownLayer(PaintSpatialDetails) { Visible = false };
             AddChild(_spatialDetails);
@@ -461,7 +460,7 @@ public partial class TownView : Node2D
         }
 
         Vector2I tile = TileOf(at);
-        _pendingGate = _plan.InBounds(tile.X, tile.Y) && _plan[tile.X, tile.Y] == TownTile.Gate;
+        _pendingGate = IsTownExit(tile);
         WalkTo(at);
     }
 
@@ -717,7 +716,10 @@ public partial class TownView : Node2D
         }
         UpdateMood(delta);
         UpdateTownHeader();
-        _world.QueueRedraw();
+        if (_world.Visible)
+        {
+            _world.QueueRedraw();
+        }
         _glow.QueueRedraw();
     }
 
@@ -842,6 +844,10 @@ public partial class TownView : Node2D
         if (!force && ReferenceEquals(plan, _plan) && signature == _signature)
         {
             RefreshHomeDoor();
+            if (_spatial is { HasTownCrests: true } view)
+            {
+                view.SetTownCrestHeraldry(TownHeraldry());
+            }
             UpdateCityWorkYard(plan, reset: false);
             UpdateReliefCargo(plan, layoutChanged: false);
             UpdateFloodPools(plan, layoutChanged: false);
@@ -872,18 +878,14 @@ public partial class TownView : Node2D
         PlaceBoard();
         PlaceSpots();
         _townSpatialDirty = true;
-        _ground = null;
-        if (_sheets is not null)
-        {
-            _groundArt ??= GroundArt.Load();
-            Region data = world.RegionData(_region);
-            PlaceTideStaff(plan, data);
-            string terrain = data.Terrain.ToString().ToLowerInvariant();
-            TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
-            ulong groundSeed = world.Seed * 31 + (ulong)_region;
-            _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
-                TownGround.HasSoftStreets(style?.Street)), groundSeed);
-        }
+        _groundArt ??= GroundArt.Load();
+        Region data = world.RegionData(_region);
+        PlaceTideStaff(plan, data);
+        string terrain = data.Terrain.ToString().ToLowerInvariant();
+        TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
+        ulong groundSeed = world.Seed * 31 + (ulong)_region;
+        _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
+            TownGround.HasSoftStreets(style?.Street)), groundSeed);
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
         UpdateFloodPools(plan, layoutChanged: true);
@@ -1021,22 +1023,31 @@ public partial class TownView : Node2D
     /// <summary>The holder's heraldic banner on a pole over a gate, stirring in the breeze.</summary>
     private void DrawGateFlag(Node2D canvas, Vector2 foot, bool toLeft)
     {
+        if (TownHeraldry() is not { } cloth)
+        {
+            return;
+        }
+
+        const int pole = 20;
+        Heraldry.DrawPole(canvas, foot, pole);
+        Heraldry.DrawFlying(canvas, cloth, foot + new Vector2(toLeft ? -1 : 1, -pole + 1), _time + foot.X * 0.05f, 1.2f, toLeft);
+    }
+
+    private ImageTexture? TownHeraldry()
+    {
         CampaignWorld world = _run!.World;
         int owner = world.Regions[_region].Owner;
         if (owner < 0 || owner >= world.Factions.Count)
         {
-            return;
+            return null;
         }
 
         ContentId culture = world.Factions[owner].Culture;
         var field = new Color(_run.Content.GetCulture(culture).Palette.Base);
         // A governor of a house that rules no realm flies their own arms, the realm's colour at the hoist.
-        ImageTexture cloth = world.GovernorOf(_region) is { } governor && Heraldry.Shared.HouseArms(world, governor.Id) is { } arms
+        return world.GovernorOf(_region) is { } governor && Heraldry.Shared.HouseArms(world, governor.Id) is { } arms
             ? Heraldry.Shared.Woven(arms.Charge, culture, arms.Field, 10, 13, field)
             : Heraldry.Shared.Banner(world, owner, culture, field, 10, 13);
-        const int pole = 20;
-        Heraldry.DrawPole(canvas, foot, pole);
-        Heraldry.DrawFlying(canvas, cloth, foot + new Vector2(toLeft ? -1 : 1, -pole + 1), _time + foot.X * 0.05f, 1.2f, toLeft);
     }
 
     /// <summary>The wall: walkway and face on every wall tile, towers at the bends, gatehouses over the gates.</summary>
@@ -1077,10 +1088,9 @@ public partial class TownView : Node2D
                         var at = new Vector2(Mathf.Round(mid - gate.Width / 2f), feet - gate.Feet);
                         _placed.Add(new Placed(gate, at, feet + 0.5f) { Fortification = true });
                         // The holder's banners at both ends of the gatehouse roof, flying outward.
-                        var leftRoof = new Vector2(x * Tile - 5f, feet - Tile / 2f);
-                        var rightRoof = new Vector2((x + run) * Tile + 5f, feet - Tile / 2f);
-                        _gateFlags.Add(new GateFlag(at + new Vector2(3, 7), true, feet + 0.6f, leftRoof));
-                        _gateFlags.Add(new GateFlag(at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, rightRoof));
+                        var gateCentre = new Vector2(mid, feet - Tile / 2f);
+                        _gateFlags.Add(new GateFlag(at + new Vector2(3, 7), true, feet + 0.6f, gateCentre));
+                        _gateFlags.Add(new GateFlag(at + new Vector2(gate.Width - 4, 7), false, feet + 0.6f, null));
                     }
                     else if (tower is not null)
                     {
@@ -1728,11 +1738,7 @@ public partial class TownView : Node2D
         _atDoor = FindNearbyDoor(_hero);
 
         _atBoard = _atDoor is null && _board is { } board && board.DistanceTo(_hero) < 14f;
-        if (_atDoor is null && !_atBoard && _plan!.InBounds(here.X, here.Y))
-        {
-            TownTile tile = _plan[here.X, here.Y];
-            _atGate = tile == TownTile.Gate || (!_plan.Walled && TownPlan.IsStreet(tile) && (here.X <= 1 || here.Y <= 1 || here.X >= _plan.Width - 2 || here.Y >= _plan.Height - 2));
-        }
+        _atGate = _atDoor is null && !_atBoard && IsTownExit(here);
 
         if (_atDoor is null && !_atBoard)
         {
@@ -1795,6 +1801,17 @@ public partial class TownView : Node2D
         {
             UpdateNpcActionCaption();
         }
+    }
+
+    private bool IsTownExit(Vector2I at)
+    {
+        if (_plan is not { } plan || !plan.InBounds(at.X, at.Y))
+        {
+            return false;
+        }
+        TownTile tile = plan[at.X, at.Y];
+        return tile == TownTile.Gate || (TownPlan.IsStreet(tile) && (at.X >= plan.Width - 2
+            || (!plan.Walled && (at.X <= 1 || at.Y <= 1 || at.Y >= plan.Height - 2))));
     }
 
     private void Interact()

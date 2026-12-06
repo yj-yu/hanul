@@ -101,7 +101,6 @@ public partial class TownView
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
         _roomPresented = false;
-        _roomPreparationAttempted = false;
         ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
     }
@@ -442,11 +441,8 @@ public partial class TownView
         }
 
         canvas.DrawRect(new Rect2(-400, -300, RoomWidth + 800, RoomHeight + 600), new Color("#120e14"));
-        if (InteriorFloor() is { } floor)
-        {
-            _flatRoomFloor ??= ImageTexture.CreateFromImage(floor);
-            canvas.DrawTexture(_flatRoomFloor, new Vector2(0f, RoomWall));
-        }
+        _flatRoomFloor ??= ImageTexture.CreateFromImage(InteriorFloor());
+        canvas.DrawTexture(_flatRoomFloor, new Vector2(0f, RoomWall));
 
         // A worn path from the door to the middle of the room, and the room's rugs.
         canvas.DrawRect(new Rect2(RoomWidth / 2f - 12, RoomHeight - 34, 24, 34), new Color(0.6f, 0.2f, 0.2f, 0.25f));

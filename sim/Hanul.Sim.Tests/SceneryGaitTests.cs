@@ -6,6 +6,32 @@ namespace Hanul.Sim.Tests;
 public sealed class SceneryGaitTests
 {
     [Theory]
+    [InlineData(-1f, 1f, false, true)]
+    [InlineData(1f, 1f, true, false)]
+    [InlineData(-0.04f, 1f, false, false)]
+    [InlineData(0.04f, 1f, true, true)]
+    [InlineData(0f, 1f, true, true)]
+    [InlineData(0f, 0f, false, false)]
+    [InlineData(float.NaN, 1f, true, true)]
+    [InlineData(1f, float.PositiveInfinity, true, true)]
+    public void FacingFollowsThePathExceptNearVertical(float horizontal, float distance, bool previous, bool expected)
+    {
+        Assert.Equal(expected, SceneryGait.FaceLeftAlong(horizontal, distance, previous));
+    }
+
+    [Theory]
+    [InlineData(0.01f)]
+    [InlineData(1f)]
+    [InlineData(100f)]
+    public void FacingDoesNotDependOnTheLengthOfTheRemainingPath(float scale)
+    {
+        Assert.True(SceneryGait.FaceLeftAlong(-0.2f * scale, scale, false));
+        Assert.False(SceneryGait.FaceLeftAlong(0.2f * scale, scale, true));
+        Assert.True(SceneryGait.FaceLeftAlong(0.02f * scale, scale, true));
+        Assert.False(SceneryGait.FaceLeftAlong(-0.02f * scale, scale, false));
+    }
+
+    [Theory]
     [InlineData(12f)]
     [InlineData(16f)]
     [InlineData(30f)]

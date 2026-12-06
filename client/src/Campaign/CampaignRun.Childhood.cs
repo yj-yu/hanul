@@ -1,9 +1,72 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
+    private (int Hero, int From, int Tick) _familyJourneySnapshot = (-1, -1, -1);
+    private readonly Dictionary<int, int?> _familyJourneyTimes = new();
+
+    internal int? FamilyJourneyTicks(int town)
+    {
+        if (Hero is not { IsAlive: true, TravelTo: < 0 } hero || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || town < 0)
+            return null;
+
+        int here = World.LocationOf(hero);
+        if (here < 0 || town == here)
+            return null;
+
+        var snapshot = (hero.Id, here, World.Tick);
+        if (snapshot != _familyJourneySnapshot)
+        {
+            _familyJourneySnapshot = snapshot;
+            _familyJourneyTimes.Clear();
+        }
+
+        if (_familyJourneyTimes.TryGetValue(town, out int? known))
+            return known;
+
+        int? travel = World.RoadContinuation(hero, here, town)?.TravelTicks;
+        if (World.ForecastSeasonalDeparture(hero, town) is int opens
+            && World.EstimateRoadLegTicks(hero, here, town, opens) is int crossing)
+        {
+            long viaSeasonalRoad = (long)opens - World.Tick + crossing;
+            if (viaSeasonalRoad <= int.MaxValue && (travel is null || viaSeasonalRoad < travel))
+                travel = (int)viaSeasonalRoad;
+        }
+        _familyJourneyTimes.Add(town, travel);
+        return travel;
+    }
+
+    internal bool BeforeChildhoodDeadline(Character child, int travelTicks) =>
+        (long)World.Tick + travelTicks < (long)World.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay;
+
+    internal RoadLead? ChildhoodVisitLead(int person, int town, RoadLead? previous = null)
+    {
+        if (town < 0 || Hero is not { IsAlive: true } parent
+            || World.CharacterById(person) is not { IsAlive: true } child
+            || child.Father != parent.Id && child.Mother != parent.Id)
+            return null;
+
+        if (previous is { Kind: RoadLeadKind.ChildhoodLesson, Id: var recorded, DueDay: int due } lead && recorded == person)
+        {
+            // The original lesson keeps its deadline while the family moves. Another parent may have answered it in the meantime.
+            return World.ChildhoodOf(person).Any(episode => episode.Response == ChildhoodResponse.Unresolved
+                && ChildhoodDeadline(child, episode.Stage) == due) ? lead with { Region = town } : null;
+        }
+
+        int stage = World.ChildhoodStageOf(child);
+        return stage >= 0 && World.ChildhoodOf(person).Any(episode => episode.Stage == stage
+            && episode.Response == ChildhoodResponse.Unresolved)
+            ? new RoadLead(RoadLeadKind.ChildhoodLesson, person, town, null, -1, ChildhoodDeadline(child, stage))
+            : null;
+    }
+
+    private int ChildhoodDeadline(Character child, int stage) =>
+        World.ChildhoodStageEndDay(child, stage) - 1;
+
     public void TeachChildhood(int child, int stage, ChildhoodResponse response) =>
         _simulation.Submit(new ChildhoodLessonCommand
         {

@@ -60,6 +60,8 @@ public sealed class CityProject
 
     /// <summary>Silver paid, half of which a cancellation returns.</summary>
     public int Paid { get; init; }
+    /// <summary>Refund in pun if the work is cancelled.</summary>
+    public long CancellationRefund => Paid * 50L;
 
     /// <summary>Days the work takes at full pace, for the share of its materials each day uses.</summary>
     public int Days { get; init; } = 1;
@@ -470,6 +472,10 @@ public sealed class MerchantHouse
 
     /// <summary>The last day the governor levied the house; once a season.</summary>
     public int LastLevyDay { get; set; } = int.MinValue / 2;
+
+    public long LevyAmount => Math.Max(0, Capital / 5);
+
+    public int LevyWaitDays(int day) => (int)Math.Clamp((long)LastLevyDay + CampaignWorld.LevyDays - day, 0, int.MaxValue);
 
     /// <summary>Thousandths of a unit held back in all.</summary>
     public long Hoarded

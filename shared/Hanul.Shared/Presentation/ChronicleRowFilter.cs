@@ -10,7 +10,7 @@ public enum ChronicleRowKind
 
 public static class ChronicleRowFilter
 {
-    public static ChronicleRowKind Classify(int tab, int topic, bool ours, bool headline, bool matchesSearch)
+    public static ChronicleRowKind Classify(int tab, int topic, bool ours, bool headline, bool matchesSearch, bool searching = false)
     {
         // Tabs: all, our news, then the four topics in ChronicleTopic order.
         bool matchesTab = tab switch
@@ -24,7 +24,7 @@ public static class ChronicleRowFilter
             return ChronicleRowKind.Excluded;
         }
 
-        // Our news is never folded, even when it is routine.
-        return headline || tab == 1 ? ChronicleRowKind.AlwaysVisible : ChronicleRowKind.Foldable;
+        // A search shows every matching line. Our news is also always expanded on its own tab.
+        return headline || tab == 1 || searching ? ChronicleRowKind.AlwaysVisible : ChronicleRowKind.Foldable;
     }
 }

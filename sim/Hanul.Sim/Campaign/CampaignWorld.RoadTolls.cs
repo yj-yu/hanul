@@ -141,11 +141,11 @@ public sealed partial class CampaignWorld
         return silver < MinReward || silver > _factions[faction].Silver ? "silver" : null;
     }
 
-    private void SetToll(SetTollCommand command)
+    private bool SetToll(SetTollCommand command)
     {
         if (TollObstacle(command.PlayerId, command.Way, command.Rate) is not null)
         {
-            return;
+            return false;
         }
 
         Way way = _ways[command.Way];
@@ -157,6 +157,7 @@ public sealed partial class CampaignWorld
         way.Toll = command.Rate;
         way.TollBy = command.Rate > 0 ? command.PlayerId : -1;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.TollSet, way.A, -1, -1, command.PlayerId, Value: command.Way, Amount: command.Rate));
+        return true;
     }
 
     private void PostReward(PostRewardCommand command)

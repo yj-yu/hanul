@@ -29,11 +29,14 @@ public static class PortraitEyes
     /// <summary>The eye band of an RGBA picture, or null when no face is found.</summary>
     public static EyeBand? Find(ReadOnlySpan<byte> rgba, int width, int height, Rgb skinHint)
     {
-        if (width < 16 || height < 16 || rgba.Length < width * height * 4)
+        // Validate before multiplying: malformed dimensions must not wrap the byte count.
+        if (width < 16 || height < 16 || width > rgba.Length / 4 / height)
         {
             return null;
         }
 
+        // A caller may pass a larger backing buffer; only the declared portrait contributes.
+        rgba = rgba[..(width * height * 4)];
         Rgb skin = EstimateSkin(rgba, width, height, skinHint);
         // Red hair and bright headwear can dominate a painted portrait's swatches.
         if (skin != skinHint && FindWith(rgba, width, height, skinHint, skinHint) is { } hinted)
@@ -74,8 +77,10 @@ public static class PortraitEyes
 
         float skinLum = Lum(skin.R, skin.G, skin.B);
         int limit = height * 7 / 10;
-        var isSkin = new bool[width * height];
-        for (int y = 0; y < height; y++)
+        // Face searches stay above limit; the eye detector only looks three rows farther.
+        int skinRows = Math.Min(height, limit + 3);
+        var isSkin = new bool[width * skinRows];
+        for (int y = 0; y < skinRows; y++)
         {
             for (int x = 0; x < width; x++)
             {
@@ -93,7 +98,7 @@ public static class PortraitEyes
         }
 
         // The face: the largest four-connected patch of skin in the upper seven tenths.
-        var seen = new bool[width * height];
+        var seen = new bool[width * limit];
         List<int> face = new();
         var stack = new Stack<int>();
         for (int start = 0; start < width * limit; start++)
@@ -152,7 +157,7 @@ public static class PortraitEyes
             bottom = Math.Max(bottom, y);
         }
 
-        bool Skin(int x, int y) => y >= 0 && y < height && isSkin[y * width + x];
+        bool Skin(int x, int y) => x >= 0 && x < width && y >= 0 && y < skinRows && isSkin[y * width + x];
 
         // An eye sits inside the face: skin lies on its own row within a few pixels on both sides (or the face's edge
         // row ends there, for the far eye of a turned head).

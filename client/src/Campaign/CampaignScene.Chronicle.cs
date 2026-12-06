@@ -34,11 +34,20 @@ public partial class CampaignScene
         if (_hudView.ChronicleBook is { } book)
         {
             layer.AddChild(book);
-            book.Build(MapFrame.GetCenter().X);
-            book.Goto += region =>
+            book.Build(MapFrame.GetCenter().X,
+                region => region >= 0 && region < _regionPixels.Length ? _run?.RegionName(region) : null,
+                person => _run?.World.CharacterById(person)?.Shown());
+            book.MapRequested += region =>
             {
                 book.Close();
-                LookAtRegion(region);
+                OpenRoadMap(region);
+            };
+            book.PersonRequested += (person, returnToRecord) =>
+            {
+                if (_run is { } run && _peoplePanel?.OpenRelations(run, person, returnToRecord) == true)
+                {
+                    book.Close();
+                }
             };
         }
         if (_openChronicle)

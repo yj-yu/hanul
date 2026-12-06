@@ -22,7 +22,13 @@ public partial class FieldView : Control
     private const float FieldHeaderHeight = 20f;
     private const float WayHeaderHeight = 35f;
     private const float HeroSpeed = 52f;
-    private const int SpriteSize = 40;
+    private const float PersonScale = UnitSprites.PersonDisplayScale;
+    private const float PersonAtlasSize = 40f;
+    private const float PersonSize = PersonAtlasSize * PersonScale;
+    private static readonly Vector2 PersonSpriteOffset = new(0f, 3f - PersonAtlasSize / 2f);
+
+    private static Rect2 PersonDestination(Vector2 feet) =>
+        new((feet + PersonSpriteOffset * PersonScale - Vector2.One * (PersonSize / 2f)).Round(), Vector2.One * PersonSize);
     private const int MaxVisualFollowers = 3;
     private const double IdleFieldPaintInterval = 1.0 / 30.0;
     private const float Reach = 22f;
@@ -1479,8 +1485,8 @@ public partial class FieldView : Control
     // Use the same 24-pixel gait cycle as UnitSprites.WalkFrame and the town walker.
     private void AdvanceFieldStride(float distance)
     {
-        bool onLand = !_sea && !(_way >= 0 && _waySea);
-        if (FieldStepCadence.Advance(ref _walked, distance, onLand))
+        // A tidal shore path is still a road on foot; only a boat carries the hero.
+        if (FieldStepCadence.Advance(ref _walked, distance, onLand: !_sea))
         {
             GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.06f, first: 0);
         }
@@ -1679,7 +1685,7 @@ public partial class FieldView : Control
         float header = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) * scale.Y + 4f;
         float bottom = Height - size.Y - 15f;
         float below = feet.Y + 7f;
-        float y = below <= bottom ? below : feet.Y - SpriteSize - size.Y - 3f;
+        float y = below <= bottom ? below : feet.Y - PersonSize - size.Y - 3f;
         var position = new Vector2(
             Mathf.Clamp(Mathf.Round(feet.X - size.X / 2f), 4f, Width - size.X - 4f),
             Mathf.Clamp(Mathf.Round(y), header, bottom));
@@ -2818,7 +2824,7 @@ public partial class FieldView : Control
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
     {
-        WorldContactShadow.Draw(this, feet);
+        WorldContactShadow.Draw(this, feet, PersonScale);
         if (ring)
         {
             DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
@@ -2833,7 +2839,7 @@ public partial class FieldView : Control
         var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving);
         if (sheet is null || _sprites is null)
         {
-            DrawRect(new Rect2(feet.X - 4, feet.Y - 16, 8, 16), UiPalette.Cream);
+            DrawRect(new Rect2(feet + new Vector2(-4f, -16f) * PersonScale, new Vector2(8f, 16f) * PersonScale), UiPalette.Cream);
             return;
         }
 
@@ -2842,7 +2848,7 @@ public partial class FieldView : Control
             return;
         }
 
-        var dest = new Rect2(Mathf.Round(feet.X - SpriteSize / 2f), Mathf.Round(feet.Y - SpriteSize + 3), SpriteSize, SpriteSize);
+        Rect2 dest = PersonDestination(feet);
         if (faceLeft)
         {
             src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 
@@ -264,10 +265,8 @@ public partial class CampaignScene
         string length = string.Empty;
         if (ticks is int duration)
         {
-            long hours = ((long)duration + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
-            length = duration < CampaignWorld.TicksPerDay
-                ? TimeText.Duration(duration)
-                : Loc.F("{0}일 {1}시간", hours / 24, hours % 24);
+            var (days, hours) = MarchPreviewDuration.FromTicks(duration);
+            length = days == 0 ? TimeText.Duration(duration) : Loc.F("{0}일 {1}시간", days, hours);
         }
         string destination = _run!.RegionName(target);
         string passing = _marchPath!.Count switch

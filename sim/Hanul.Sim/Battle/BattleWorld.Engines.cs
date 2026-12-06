@@ -1175,17 +1175,17 @@ public sealed partial class BattleWorld
     /// True when a besieging squad marches over the wall on a row where a ladder stands or a tower's bridge is down,
     /// heading for a point on much the same row.
     /// </summary>
-    private bool OverTheEngines(Squad squad, FixVec2 goal)
+    private bool OverTheEngines(int side, FixVec2 from, FixVec2 goal)
     {
-        if (squad.Side != 0 || _engines.Count == 0 || Fix64.Abs(goal.Y - squad.Anchor.Y) > Fix64.FromInt(4))
+        if (side != 0 || _engines.Count == 0 || Fix64.Abs(goal.Y - from.Y) > Fix64.FromInt(4))
         {
             return false;
         }
 
-        int row = squad.Anchor.Y.FloorToInt();
+        int row = from.Y.FloorToInt();
         int face = WallFaceX(row);
-        bool across = face >= 0 && squad.Anchor.X.FloorToInt() < WallInsideX(row) && goal.X.FloorToInt() >= face;
-        return across && ClimbAt(squad.Anchor) > 1;
+        bool across = face >= 0 && from.X.FloorToInt() < WallInsideX(row) && goal.X.FloorToInt() >= face;
+        return across && ClimbAt(from) > 1;
     }
 
     /// <summary>

@@ -54,6 +54,18 @@ public sealed class PortraitEyesTests
         Assert.Null(PortraitEyes.Find(new byte[64 * 80 * 4], 64, 80, new Rgb(230, 190, 150)));
     }
 
+    [Theory]
+    [InlineData(16, 16, 1023)]
+    [InlineData(1 << 30, 16, 0)]
+    [InlineData(16, 1 << 30, 0)]
+    [InlineData(int.MaxValue, int.MaxValue, 0)]
+    [InlineData(-16, 16, 0)]
+    [InlineData(16, 0, 0)]
+    public void InvalidDimensionsOrTruncatedBuffersHaveNoEyes(int width, int height, int bytes)
+    {
+        Assert.Null(PortraitEyes.Find(new byte[bytes], width, height, new Rgb(230, 190, 150)));
+    }
+
     [Fact]
     public void AFaceWhoseLowestStrongRowHasOneGapStillGetsEyes()
     {
@@ -116,8 +128,21 @@ public sealed class PortraitEyesTests
         var dark = new Rgb(20, 12, 10);
         Fill(26, 26, 28, 26, dark);
         Fill(35, 26, 37, 26, dark);
-        EyeBand? found = PortraitEyes.Find(rgba, w, h, new Rgb(140, 90, 60));
+        var hint = new Rgb(140, 90, 60);
+        EyeBand? found = PortraitEyes.Find(rgba, w, h, hint);
         Assert.NotNull(found);
         Assert.InRange(found!.Value.Y + found.Value.H - 1, 25, 27);
+
+        // Reused backing buffers may contain unrelated pixels after the declared image.
+        byte[] padded = new byte[rgba.Length + 128];
+        rgba.CopyTo(padded, 0);
+        for (int i = rgba.Length; i < padded.Length; i += 4)
+        {
+            padded[i] = hint.R;
+            padded[i + 1] = hint.G;
+            padded[i + 2] = hint.B;
+            padded[i + 3] = 255;
+        }
+        Assert.Equal(found, PortraitEyes.Find(padded, w, h, hint));
     }
 }

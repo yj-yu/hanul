@@ -47,6 +47,16 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Empty(world.RoadItineraries(hero, to));
         Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
         Assert.Equal(opening - 1, world.Tick);
+        int onward = world.LinksOf(to).First(region => region != from);
+        int[] pinned = [to, onward];
+        Assert.Null(world.ForecastPinnedRoad(hero, pinned, 0, world.Tick));
+        int crossing = world.EstimateRoadLegTicks(hero, from, to, opening)!.Value;
+        int onwardTicks = world.EstimateRoadLegTicks(hero, to, onward, opening + crossing)!.Value;
+        var seasonal = world.ForecastPinnedRoad(hero, pinned, 0, opening);
+        Assert.NotNull(seasonal);
+        Assert.Equal(1 + crossing + onwardTicks, seasonal.Value.Ticks);
+        var dueToday = new RoadLead(RoadLeadKind.Mission, 0, onward, null, to, world.Day);
+        Assert.Equal(-(long)(crossing + onwardTicks), world.RoadDeadlineMargin(dueToday, seasonal.Value.Ticks));
 
         explorer.Regions[to] = RegionKnowledge.Unknown;
         Assert.Null(world.ForecastSeasonalDeparture(hero, to));
@@ -74,6 +84,10 @@ public sealed class CampaignSeasonalCrossingTests
             new TravelCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 2, Region = to },
         });
         Assert.Equal(to, hero.TravelTo);
+        var inTransit = world.ForecastPinnedRoad(hero, pinned, 0, world.Tick);
+        Assert.NotNull(inTransit);
+        int resumedLeg = world.EstimateRoadLegTicks(hero, to, onward, hero.ArriveTick)!.Value;
+        Assert.Equal(hero.ArriveTick - world.Tick + resumedLeg, inTransit.Value.Ticks);
         JumpTo(world, hero.ArriveTick);
         world.Advance(Array.Empty<SimCommand>());
         Assert.Equal(to, hero.Region);

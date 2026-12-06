@@ -96,16 +96,8 @@ jobs:
 
       - name: Smoke-test the Linux build (campaign, 300 ticks, screenshot)
         run: |
-          set -euo pipefail
           sudo apt-get install -y -qq xvfb >/dev/null
-          chmod +x build/linux/Hanul.x86_64
-          rm -f build/smoke.png
-          cd build/linux && LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./Hanul.x86_64 --rendering-driver opengl3 --audio-driver Dummy -- --campaign --scenario=border --seed=3 --fast-forward=300 --map-screenshot=../smoke.png --screenshot-frame=8 2>&1 | tee ../smoke.log
-          test -s ../smoke.png
-          # An asset the build cannot read is a broken release even when it boots.
-          if grep -E "Missing (UI picture|sound|music|key art|portrait)|Could not (load|decode)|Exception" ../smoke.log; then
-            echo "::error::the exported build could not read some of its assets"; exit 1
-          fi
+          bash tools/ci/smoke-linux.sh
 
       - uses: actions/upload-artifact@v4
         with:

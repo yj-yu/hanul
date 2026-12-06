@@ -137,7 +137,10 @@ public partial class FieldView
     private RoadPose RoadRiderPose(CampaignWorld world, RoadRider rider)
     {
         RoadPose pose = RoadTravellerPose(rider.Returning, rider.Progress(world));
-        return world.IsHalted(rider.Person) ? pose with { Moving = false } : pose;
+        // A nightly camp freezes route progress without setting the manual halt flag.
+        bool moving = MapWalkDistance.ShouldWalkOnLand(pose.Moving, world.IsHalted(rider.Person),
+            world.RoadRestUntil(rider.Person).HasValue);
+        return pose with { Moving = moving };
     }
 
     private void DrawRoadRider(RoadRider rider, CampaignWorld world, Vector2 screen)
@@ -149,13 +152,13 @@ public partial class FieldView
             return;
         }
 
-        WorldContactShadow.Draw(this, screen);
+        WorldContactShadow.Draw(this, screen, PersonScale);
         if (pose.Left)
         {
             source = new Rect2(source.Position.X + source.Size.X, source.Position.Y, -source.Size.X, source.Size.Y);
         }
 
-        var dest = new Rect2(Mathf.Round(screen.X - SpriteSize / 2f), Mathf.Round(screen.Y - SpriteSize + 3), SpriteSize, SpriteSize);
+        Rect2 dest = PersonDestination(screen);
         DrawTextureRectRegion(sheet, dest, source);
     }
 
@@ -209,10 +212,11 @@ public partial class FieldView
             // Flat riders draw in increasing feet Y; spatial billboards return camera depth.
             float depth = -feet.Y;
             bool hit = SpatialActive
-                ? _spatial!.TrySpritePixel(pointer, feet, Vector2.One * SpriteSize,
-                    new Vector2(0f, 3f - SpriteSize / 2f), out Vector2 pixel, out depth) &&
-                    pixel.X is > 9f and < 31f && pixel.Y > 5f
-                : new Rect2(feet - _camera - new Vector2(10f, 32f), new Vector2(20f, 35f)).HasPoint(pointer);
+                ? _spatial!.TrySpritePixel(pointer, feet, Vector2.One * PersonSize,
+                    PersonSpriteOffset * PersonScale, out Vector2 pixel, out depth) &&
+                    pixel.X > 9f * PersonScale && pixel.X < 31f * PersonScale && pixel.Y > 5f * PersonScale
+                : new Rect2(feet - _camera - new Vector2(10f, 32f) * PersonScale,
+                    new Vector2(20f, 35f) * PersonScale).HasPoint(pointer);
             if (RoadRiderPicking.PreferHit(hit, distance, depth, bestDepth))
             {
                 selected = rider;
@@ -250,7 +254,7 @@ public partial class FieldView
         }
 
         Vector2 feet = FieldPoint(RoadRiderFeet(near, world), offset);
-        StageRoadsideCaption(near.Person.Shown(), feet - new Vector2(0f, SpriteSize - 3f), UiPalette.Cream,
+        StageRoadsideCaption(near.Person.Shown(), feet - new Vector2(0f, (PersonAtlasSize - 3f) * PersonScale), UiPalette.Cream,
             RoadsideCaptionPriority.Rider);
     }
 
@@ -273,8 +277,8 @@ public partial class FieldView
             var (sheet, source) = RoadRiderArt(world, rider, pose);
             if (sheet is not null)
             {
-                view.AddContact(feet, field: true);
-                view.AddSprite(sheet, source, feet, new Vector2(0f, 3f - SpriteSize / 2f), tint, pose.Left);
+                view.AddContact(feet, field: true, scale: PersonScale);
+                view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, pose.Left, pixelSize: PersonScale);
             }
         }
     }

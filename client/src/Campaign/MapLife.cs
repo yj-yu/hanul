@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -173,8 +174,11 @@ public sealed class MapLife
                     continue;
                 }
 
-                Vector2 heading = screen(OnRoad(regionFit[a], regionFit[b], bend, Math.Clamp(t + (c.Back ? -0.01f : 0.01f), 0f, 1f))) - p;
-                DrawCaravan(canvas, p, heading.X < 0, c.Look, night, _time);
+                // Pixel snapping is only for drawing; it must not reverse the caravan on slow or near-vertical roads.
+                (float earlier, float later) = CaravanFacing.SampleWindow(t);
+                float earlierX = screen(OnRoad(regionFit[a], regionFit[b], bend, earlier)).X;
+                float laterX = screen(OnRoad(regionFit[a], regionFit[b], bend, later)).X;
+                DrawCaravan(canvas, p, CaravanFacing.FacesLeft(earlierX, laterX, c.Back), c.Look, night, _time);
             }
 
             DrawSmoke(canvas, projectedRegions, view, night);

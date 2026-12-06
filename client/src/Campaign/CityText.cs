@@ -135,6 +135,8 @@ public static class CityText
     /// <summary>Money counted in 푼, as silver.</summary>
     public static string Silver(long pun) => (pun / 100).ToString("N0");
 
+    public static string ExactSilver(decimal pun) => (pun / 100m).ToString("#,0.##");
+
     /// <summary>A per-mille share as a percent.</summary>
     public static string Percent(int perMille) => (perMille / 10) + "%";
 

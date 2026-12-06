@@ -69,6 +69,9 @@ public sealed class ChronicleEntry
     /// <summary>The region it happened in (the latest one for a folded repeat), or -1: a click on the line looks there.</summary>
     public int Region { get; internal set; } = -1;
 
+    /// <summary>People named in the displayed account of the event.</summary>
+    public IReadOnlyList<int> NamedPeople { get; internal set; } = Array.Empty<int>();
+
     /// <summary>The words shown: the summary once it repeats, and a "×N" mark.</summary>
     public string Shown => Count > 1 ? $"{Summary ?? Text} ×{Count}" : Text;
 
@@ -101,7 +104,7 @@ public sealed class ChronicleBook
     /// Writes a line, or folds it into the same line written shortly before (same key, within
     /// <paramref name="window"/> ticks and the last few lines).
     /// </summary>
-    public ChronicleEntry Add(int tick, string text, ChronicleTopic topic, ChronicleWeight weight, bool ours, string? key = null, string? summary = null, int window = 0, int region = -1)
+    public ChronicleEntry Add(int tick, string text, ChronicleTopic topic, ChronicleWeight weight, bool ours, string? key = null, string? summary = null, int window = 0, int region = -1, IReadOnlyList<int>? namedPeople = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         string k = key ?? text;
@@ -116,13 +119,18 @@ public sealed class ChronicleBook
                 old.Text = text;
                 old.Summary = summary;
                 old.Region = region >= 0 ? region : old.Region;
+                old.NamedPeople = summary is null && namedPeople is not null ? namedPeople : Array.Empty<int>();
                 _entries.RemoveAt(i);
                 _entries.Add(old);
                 return old;
             }
         }
 
-        var entry = new ChronicleEntry { Tick = tick, FirstTick = tick, Text = text, Summary = summary, Topic = topic, Weight = weight, Ours = ours, Key = k, Region = region };
+        var entry = new ChronicleEntry
+        {
+            Tick = tick, FirstTick = tick, Text = text, Summary = summary, Topic = topic, Weight = weight,
+            Ours = ours, Key = k, Region = region, NamedPeople = namedPeople ?? Array.Empty<int>(),
+        };
         _entries.Add(entry);
         if (_entries.Count > Length)
         {
@@ -132,13 +140,21 @@ public sealed class ChronicleBook
         return entry;
     }
 
-    /// <summary>Puts back lines from a save (plain text with the date inside).</summary>
-    public void AddSaved(IEnumerable<string> lines)
+    /// <summary>Puts back lines from a save with their known locations.</summary>
+    public void AddSaved(IReadOnlyList<string> lines, IReadOnlyDictionary<int, int>? locations,
+        IReadOnlyDictionary<int, IReadOnlyList<int>>? people)
     {
         ArgumentNullException.ThrowIfNull(lines);
-        foreach (string line in lines)
+        for (int i = 0; i < lines.Count; i++)
         {
-            _entries.Add(new ChronicleEntry { Tick = -1, FirstTick = -1, Text = line, Topic = ChronicleTopic.People, Weight = ChronicleWeight.Normal, Key = line });
+            string line = lines[i];
+            int region = locations?.GetValueOrDefault(i, -1) ?? -1;
+            _entries.Add(new ChronicleEntry
+            {
+                Tick = -1, FirstTick = -1, Text = line, Topic = ChronicleTopic.People,
+                Weight = ChronicleWeight.Normal, Key = line, Region = region,
+                NamedPeople = people?.GetValueOrDefault(i) ?? Array.Empty<int>(),
+            });
         }
 
         _version++;

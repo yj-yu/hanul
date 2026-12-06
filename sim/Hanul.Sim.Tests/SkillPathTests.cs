@@ -49,6 +49,53 @@ public sealed class SkillPathTests
     }
 
     [Fact]
+    public void DistantLessonsUseTheDestinationsRequirementsWithoutMovingTheTraveller()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 31, Hanmoe, Cheonwon));
+        Character hero = world.CharacterById(world.Armies.First(army => army.Faction == 0 && army.General >= 0).General)!;
+        int here = world.LocationOf(hero);
+        int other = world.LandRegions.First(town => world.RegionData(town).Culture != world.RegionData(here).Culture);
+        ActivityDef template = world.ActivityList.Single(def => def.Id.Name == "drill_arms");
+        ActivityDef lesson = template with { Requires = new LifeRequire { Cultures = [world.RegionData(other).Culture] } };
+        var before = new StateHasher();
+        world.WriteHash(before);
+
+        Assert.False(world.ActivityOffered(hero, lesson));
+        Assert.Equal(world.ActivityOffered(hero, lesson), world.ActivityOfferedAt(hero, lesson, here));
+        Assert.True(world.ActivityOfferedAt(hero, lesson, other));
+        Assert.False(world.ActivityOfferedAt(hero, lesson with { Requires = lesson.Requires with { MinFame = hero.Fame + 1 } }, other));
+        Assert.False(world.ActivityOfferedAt(hero, lesson with { Story = true }, other));
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+    }
+
+    [Fact]
+    public void PracticePreviewDistinguishesGuaranteedAndPossibleUnlocks()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 31, Hanmoe, Cheonwon));
+        Character hero = world.CharacterById(world.Armies.First(army => army.Faction == 0 && army.General >= 0).General)!;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)Path("swift").Facet] = 95;
+        GeneralTraining training = world.GeneralTrainingOf(hero)!;
+        ActivityDef readStars = world.ActivityList.Single(def => def.Id.Name == "read_stars");
+        ActivityDef tellFortunes = world.ActivityList.Single(def => def.Id.Name == "street_fortune");
+        int target = training.NextPractice;
+
+        var close = training with { Practice = target - 2 };
+        TechniquePracticePreview uncertain = close.PreviewPractice(readStars);
+        Assert.Equal(TechniqueMilestone.Possible, uncertain.Milestone);
+        Assert.Equal(target - 1, uncertain.MinimumAfter);
+        Assert.Equal(target + 1, uncertain.MaximumAfter);
+        TechniquePracticePreview certain = close.PreviewPractice(tellFortunes);
+        Assert.Equal(TechniqueMilestone.Guaranteed, certain.Milestone);
+        Assert.Equal(target, certain.MinimumAfter);
+        Assert.Equal(target + 1, certain.MaximumAfter);
+        Assert.Equal(TechniqueMilestone.FurtherPractice, (training with { Practice = target - 4 }).PreviewPractice(readStars).Milestone);
+    }
+
+    [Fact]
     public void AWardingFlourishVeilsTheSquadsAroundTheGeneral()
     {
         GeneralSkill skill = SkillPaths.Apply(Content.Value.GetCulture(Hanmoe).General!.Skills[0], Path("prayerful"), SkillPaths.MaxRank);
@@ -121,6 +168,7 @@ public sealed class SkillPathTests
         GeneralTraining before = Assert.IsType<GeneralTraining>(world.GeneralTrainingOf(general));
         Assert.Equal(kind, before.Technique.Skill.Kind);
         Assert.False(before.Learned);
+        Assert.Null(before.NextMastery);
         Assert.Equal(0, before.Practice);
         IReadOnlyList<GeneralSkill> original = world.GeneralStatsFor(army).Skills;
         Assert.DoesNotContain(original, skill => skill.Id == before.Technique.Skill.Id);
@@ -206,6 +254,7 @@ public sealed class SkillPathTests
             world.PerformActivity(general, lesson);
             GeneralTraining trained = world.GeneralTrainingOf(general)!;
             Assert.Equal(rank, trained.Signature.Rank);
+            Assert.Equal(trained.Signature, developing.NextMastery);
             CampaignEvent announcement = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueAdvanced);
             Assert.Equal(general.Id, announcement.CharacterA);
             TechniqueAdvance practiceAdvance = Assert.IsType<TechniqueAdvance>(announcement.TechniqueAdvance);
@@ -220,6 +269,7 @@ public sealed class SkillPathTests
 
         Assert.Equal(0, general.Victories);
         Assert.Equal(0, world.GeneralTrainingOf(general)!.NextPracticeLevel);
+        Assert.Null(world.GeneralTrainingOf(general)!.NextMastery);
         GeneralSkill mastered = world.GeneralStatsFor(army).Skills[learned.Slot];
         Assert.Equal(learned.Technique.Skill.Id, mastered.Id);
         Assert.Equal(path.Flourish, mastered.Flourish);

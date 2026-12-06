@@ -73,6 +73,22 @@ public partial class CampaignScene
         return region >= 0 && World.FoundObstacle(run.PlayerId, region) is null;
     }
 
+    private static NextUpContractOffer? ContractOpening(CampaignRun run)
+    {
+        CampaignWorld world = run.World;
+        if (run.Hero is not { IsAlive: true, Post: CharacterPost.Captain } captain
+            || world.ArmyById(captain.Army) is not { IsAlive: true, Employer: < 0 } band)
+        {
+            return null;
+        }
+
+        int at = world.LocationOf(captain);
+        int owner = at >= 0 ? world.Regions[at].Owner : -1;
+        return owner >= 0
+            ? NextUpContractOffer.Create(captain.Id, band.Id, band.Employer, owner, world.ContractObstacle(owner, captain))
+            : null;
+    }
+
     /// <summary>Things that just became possible and are worth a nudge, as lines of the "다음 할 일" list.</summary>
     private void Openings(CampaignRun run)
     {
@@ -83,14 +99,17 @@ public partial class CampaignScene
             _nextUp.Add(new NextUpItem(group, "crown", Loc.F("{0}에 장원을 세울 수 있다", run.RegionName(run.FoundingRegion(_hoverRegion))), () => HotkeyButtons.Press("map.found_manor")));
         }
 
-        if (hero is { Post: CharacterPost.Captain } captain && World.ArmyById(captain.Army) is { Employer: < 0 })
+        if (ContractOpening(run) is { } offer)
         {
-            int at = World.LocationOf(captain);
-            int owner = at >= 0 ? World.Regions[at].Owner : -1;
-            if (owner >= 0 && World.ContractObstacle(owner, captain) is null)
+            _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0}의 의뢰를 맡을 수 있다", run.FactionName(offer.FactionId)), () =>
             {
-                _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0}의 의뢰를 맡을 수 있다", run.FactionName(owner)), () => HotkeyButtons.Press("hero.contract")));
-            }
+                // An invitation is not the K toggle: it must never cancel a contract acquired since the row was shown.
+                if (_run == run && run.AwaitingBattle is null && !CampaignOverlayOpen
+                    && offer.Matches(ContractOpening(run)))
+                {
+                    run.Contract(offer.FactionId);
+                }
+            }, Identity: $"contract:{offer.HeroId}:{offer.ArmyId}:{offer.FactionId}"));
         }
 
         foreach (Army army in World.Armies)

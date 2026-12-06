@@ -80,6 +80,7 @@ public sealed partial class CampaignTwoBellsTests
         Assert.Equal(-1, Entry(world, "02_" + branch, hero));
         AdvanceUntil(world, () => Entry(world, "02_" + branch, hero) >= 0, day + 20);
         Assert.Equal(-1, Entry(world, option == 0 ? "02_sealed_names" : "02_public_names", hero));
+        Assert.Equal(funeral, Assert.Single(world.SagaChoiceSources(Entry(world, "02_" + branch, hero))));
         int publicAccount = world.LoreIndex(ContentId.Parse("core:lore/black_moon_night_roll"));
         int sealedAccount = world.LoreIndex(ContentId.Parse("core:lore/black_moon_widows_oath"));
         Assert.Equal(option == 0, world.KnowsLore(publicAccount, -1, hero.Id));
@@ -115,6 +116,8 @@ public sealed partial class CampaignTwoBellsTests
         Assert.Equal(world.SagaBeats[council.Beat].Text, world.SagaNarration(restoration));
         CampaignWorld updated = Reload(world, Setup(711, PriorWaterContent.Value));
         Assert.True(updated.SagaWaits(restoration));
+        Assert.Contains(funeral, updated.SagaChoiceSources(restoration));
+        Assert.Empty(updated.SagaChoiceSources(funeral));
         LocalizedText counsel = updated.SagaNarration(restoration);
         Assert.Contains(option == 0 ? "장례가 끝나자 관아에서 찾아갔던 집" : "조카가 따라 쓸 수 있게", counsel.Ko);
         Assert.Contains(option == 0 ? "the houses the court visited" : "for the child to copy", counsel.En);
@@ -190,6 +193,7 @@ public sealed partial class CampaignTwoBellsTests
         AdvanceUntil(world, () => world.Day >= decisionDay + 28, decisionDay + 29);
         Assert.Equal(-1, Entry(world, "05_" + aftermath, hero));
         AdvanceUntil(world, () => Entry(world, "05_" + aftermath, hero) >= 0, decisionDay + 30);
+        Assert.Contains(restoration, world.SagaChoiceSources(Entry(world, "05_" + aftermath, hero)));
         Assert.Equal(-1, Entry(world, rebuild == 0 ? "05_shared" : "05_central", hero));
 
         // Resume a campaign that has both decisions but predates the four hearings.

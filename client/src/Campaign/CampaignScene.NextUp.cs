@@ -54,7 +54,7 @@ public partial class CampaignScene
             DiplomaticNextUp(run, f, day);
         }
         Hero(run, day);
-        FamilyLessons(run, f);
+        FamilyLessons(run);
         CourtEvents(run, f, day);
         if (run.RulesCourt && f >= 0)
         {
@@ -78,7 +78,7 @@ public partial class CampaignScene
             string name = World.SagaBeats[World.SagaLog[question.Entry].Beat].Names.Local();
             int left = System.Math.Max(0, question.Deadline - day);
             string text = Loc.F("{0}, 선택까지 {1}일", name, left);
-            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenPendingSaga(question.Entry), left <= UrgentDays));
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenPendingSaga(question.Entry), left <= UrgentDays, Identity: $"saga-question:{question.Entry}"));
         }
 
         if (!run.HeroMode)
@@ -97,7 +97,7 @@ public partial class CampaignScene
             string destination = visit.Site >= 0 ? ExploreText.SiteName(World, World.Sites[visit.Site]) : run.RegionName(visit.Region);
             string text = $"{name}, {destination} ({status})";
             _nextUp.Add(new NextUpItem(group, "map", text, () => OpenChronicleBeat(visit.SourceEntry),
-                visit.Festival >= 0 && left <= 1));
+                visit.Festival >= 0 && left <= 1, Identity: $"saga-visit:{visit.SourceEntry}"));
         }
     }
 
@@ -137,8 +137,112 @@ public partial class CampaignScene
             }, Identity: $"dojo:{hero.Id}:{hall.Id}"));
         }
 
+        if (PracticeReadyHere(run) is { } ready)
+        {
+            ActivityDef lesson = run.World.ActivityList[ready.Lesson];
+            _nextUp.Add(new NextUpItem(group, "sprout", Loc.F("{0} 수련 준비 완료", lesson.Names.Local()), () =>
+            {
+                if (_run == run && !CampaignOverlayOpen && PracticeReadyHere(run) == ready
+                    && _town?.OpenReadyPractice(run, ready) == true)
+                {
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+            }, Identity: $"ready-practice:{ready.Hero}:{ready.Region}:{ready.Lesson}:{ready.Until}"));
+        }
+
+        if (TrainingVisitHere(run) is >= 0 and var lessonIndex && run.ReadyPractice?.Lesson != lessonIndex)
+        {
+            ActivityDef lesson = run.World.ActivityList[lessonIndex];
+            string text = Loc.F("예정한 수련 보기, {0}", lesson.Names.Local());
+            _nextUp.Add(new NextUpItem(group, "sprout", text, () =>
+            {
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && TrainingVisitHere(run) == lessonIndex
+                    && _town?.OpenTrainingVisit(run, lessonIndex) == true)
+                {
+                    GameAudio.Play("bookOpen", -8f, 100);
+                }
+            }, Identity: $"training-visit:{hero.Id}:{run.TrainingVisit?.Region}:{lesson.Id}"));
+        }
+
+        AddFamilyVisitReminder(run, hero);
         DailyNeedsNextUp(run, hero, group);
     }
+
+    private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
+        !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.ReadyPractice : null;
+
+    private int TrainingVisitHere(CampaignRun run) =>
+        !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.TrainingVisitHere() : -1;
+
+    private void AddFamilyVisitReminder(CampaignRun run, Character hero)
+    {
+        if (!CanCheckFamilyVisit(run) || run.FamilyVisit is not { } visit || visit.Hero != hero.Id
+            || World.CharacterById(visit.Person) is not { IsAlive: true } person)
+        {
+            return;
+        }
+
+        int here = run.StationaryTownOf(hero);
+        int town = run.StationaryTownOf(person);
+        if (here >= 0 && town >= 0 && town != here && town != visit.Region
+            && run.FamilyJourneyTicks(town) is not null)
+        {
+            string route = Loc.F("{0} 만나러 갈 새 경로, {1}", PeopleText.Object(person.Shown()), run.RegionName(town));
+            bool urgent = false;
+            if (run.ChildhoodVisitLead(person.Id, town) is { DueDay: int due })
+            {
+                route = $"{route}, {PeoplePanel.ChildhoodTimeLeft(run, person)}";
+                urgent = due + 1 - World.Day <= UrgentDays;
+            }
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), "map", route, () =>
+            {
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanCheckFamilyVisit(run)
+                    && run.FamilyVisit == visit && run.StationaryTownOf(hero) == here
+                    && run.StationaryTownOf(person) == town)
+                {
+                    _peoplePanel?.OpenRoadDestination(run, town, visitPerson: person.Id, changingFamilyRoute: true);
+                }
+            }, urgent, Identity: $"family-reroute:{hero.Id}:{person.Id}:{here}:{visit.Region}:{town}"));
+            return;
+        }
+
+        bool present = here >= 0 && town == here;
+        if (!present && here != visit.Region)
+        {
+            return;
+        }
+
+        bool canSpeak = present && run.ContactWith(hero, person) == CampaignRun.PersonContact.Town;
+        string text = canSpeak ? Loc.F("{0} 만나기", PeopleText.Object(person.Shown()))
+            : present ? Loc.F("{0}의 성장 기록 보기", person.Shown())
+            : Loc.F("{0} 지금 이 고을에 없다", PeopleText.Topic(person.Shown()));
+        _nextUp.Add(new NextUpItem(Loc.T("가족"), canSpeak ? "heart" : "book", text, () =>
+        {
+            if (_run != run || run.Hero != hero || CampaignOverlayOpen || !CanCheckFamilyVisit(run)
+                || run.FamilyVisit != visit || !person.IsAlive || run.StationaryTownOf(hero) != here
+                || run.StationaryTownOf(person) != town)
+            {
+                return;
+            }
+
+            if (present && run.ContactWith(hero, person) == CampaignRun.PersonContact.Town)
+            {
+                OpenActionMenu(person.Id);
+            }
+            else
+            {
+                OpenPeople();
+                _peoplePanel?.ShowFamily(person.Id);
+            }
+
+            if (present)
+                run.FamilyVisit = null;
+        }, Identity: $"family-visit:{hero.Id}:{person.Id}:{here}:{visit.Region}:{town}:{canSpeak}"));
+    }
+
+    private bool CanCheckFamilyVisit(CampaignRun run) =>
+        !WalkingField && _townView is not { Active: true, InnOpen: true }
+        && run.AwaitingBattle is null && run.AutoResolvingBattle is null;
 
     private void DailyNeedsNextUp(CampaignRun run, Character hero, string group)
     {
@@ -213,23 +317,54 @@ public partial class CampaignScene
     private bool CanOpenNeedsReminder(CampaignRun run, Character hero) =>
         _run == run && run.Hero == hero && run.AwaitingBattle is null && !CampaignOverlayOpen;
 
-    private void FamilyLessons(CampaignRun run, int court)
+    private void FamilyLessons(CampaignRun run)
     {
-        Character? parent = run.Hero ?? (court >= 0 ? World.RulerOf(court) : null);
-        if (parent is null)
-        {
+        Character? parent = run.Actor;
+        if (parent is not { IsAlive: true } || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
             return;
-        }
 
-        foreach (ChildhoodEpisode episode in World.ChildhoodLessonsFor(parent.Id))
+        foreach (var (episode, child) in World.ChildhoodLessonsFor(parent.Id)
+            .Select(episode => (Episode: episode, Child: World.CharacterById(episode.Child)!))
+            .OrderBy(item => World.ChildhoodStageEndDay(item.Child)).ThenBy(item => item.Child.Id))
         {
-            string text = Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(run.PersonName(episode.Child)));
-            _nextUp.Add(new NextUpItem(Loc.T("가족"), "scroll", text, () =>
+            string? obstacle = PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem);
+            bool teachNow = obstacle is null;
+            int town = teachNow ? -1 : LessonVisitTown(run, parent, child, episode);
+            if (!teachNow && (town < 0 || CanCheckFamilyVisit(run) && run.StationaryTownOf(parent) >= 0
+                && run.FamilyVisit is { } planned && planned.Person == child.Id && planned.Region != town))
+                continue;
+
+            int left = World.ChildhoodStageEndDay(child) - World.Day;
+            string activity = teachNow ? Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(child.Shown()))
+                : Loc.F("{0} 만나러 가는 길", PeopleText.Object(child.Shown()));
+            string text = $"{activity}, {PeoplePanel.ChildhoodTimeLeft(run, child)}";
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), teachNow ? "scroll" : "map", text, () =>
             {
-                OpenPeople();
-                _peoplePanel?.ShowFamily();
-            }));
+                if (_run != run || run.Actor != parent || run.AwaitingBattle is not null || CampaignOverlayOpen)
+                    return;
+
+                if (PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem) is null)
+                {
+                    OpenPeople();
+                    _peoplePanel?.ShowFamily(child.Id);
+                    return;
+                }
+
+                int visit = LessonVisitTown(run, parent, child, episode);
+                if (visit >= 0)
+                    _peoplePanel?.OpenRoadDestination(run, visit, visitPerson: child.Id);
+            }, left <= UrgentDays, Identity: $"childhood:{parent.Id}:{child.Id}:{episode.Stage}:{town}"));
         }
+    }
+
+    private static int LessonVisitTown(CampaignRun run, Character parent, Character child, ChildhoodEpisode episode)
+    {
+        if (run.Hero != parent || child.HeldBy >= 0 || run.World.IsJailed(child)
+            || PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem) != "family_apart")
+            return -1;
+
+        int town = run.StationaryTownOf(child);
+        return run.FamilyJourneyTicks(town) is int travel && run.BeforeChildhoodDeadline(child, travel) ? town : -1;
     }
 
     private void CourtEvents(CampaignRun run, int f, int day)
@@ -312,11 +447,11 @@ public partial class CampaignScene
             int food = army.Food.FloorToInt();
             if (food < ShortFoodDays)
             {
-                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0}, 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true));
+                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0}, 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true, Identity: $"army:{id}"));
             }
             else if (run.RulesCourt && army.State == ArmyState.Idle && army.Node >= 0 && !army.Raiding)
             {
-                idle.Add(new NextUpItem(group, "sword", Loc.F("{0}, {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id)));
+                idle.Add(new NextUpItem(group, "sword", Loc.F("{0}, {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id), Identity: $"army:{id}"));
             }
         }
 

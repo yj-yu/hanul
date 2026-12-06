@@ -14,8 +14,6 @@ public partial class BattleScene
     private Button? _rallyRouted;
     private Button? _selectRouted;
     private int _routedFocus = -1;
-    private Vector2 _routedLookAt;
-    private double _routedLookLeft;
 
     private readonly record struct RoutingReview(Squad? First, Squad? Nearest, int Routed, int Eligible, int InReach, Fix64 Distance);
 
@@ -215,18 +213,7 @@ public partial class BattleScene
             return;
         }
 
-        Vector2 point = ClampToField(ToPixels(World.RallyShoutAnchor(squad)));
-        EndBattleCameraDrag();
-        _zoomAnchor = null;
-        if (_commandMode)
-        {
-            _commandCam = point;
-        }
-        else
-        {
-            _routedLookAt = point;
-            _routedLookLeft = 2.5;
-        }
+        InspectBattlePoint(ToPixels(World.RallyShoutAnchor(squad)));
     }
 
     private void DrawSelectedRoutingSquad(Rect2 view)

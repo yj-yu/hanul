@@ -43,16 +43,23 @@ public sealed class CampaignAshpointBowlsTests
         Assert.Equal(SiteKnowledge.Visited, world.ExplorerOf(id)!.Sites[marker.Site]);
         WaitUntil(world, world.Day + 2);
         Assert.Single(Enumerable.Range(0, 3), option => Entry(world, id, Beat("12_inherited_" + option)) >= 0);
-        Assert.True(Entry(world, id, Beat("12_inherited_" + oldAnswer)) >= 0);
+        int inherited = Entry(world, id, Beat("12_inherited_" + oldAnswer));
+        Assert.True(inherited >= 0);
+        var source = world.SagaInscriptionSource(inherited);
+        Assert.NotNull(source);
+        Assert.Equal(2, source.Value.Age.Number);
+        Assert.Equal(past.Ages[1].Decisions[0], source.Value.Decision);
         Assert.Equal(-1, Entry(world, id, Hearing));
         Assert.True(Entry(world, id, Beat("12_witness")) >= 0);
 
         world = Reload(world, setup, past);
+        Assert.Equal(source.Value.Decision, world.SagaInscriptionSource(inherited)!.Value.Decision);
         hero = world.CharacterById(id)!;
         RideTo(world, hero, ashpoint);
         WaitUntil(world, world.Day + 2);
         int request = Entry(world, id, Hearing);
         Assert.True(request >= 0);
+        Assert.Null(world.SagaInscriptionSource(request));
         SagaEntry entry = world.SagaLog[request];
         int owner = world.Regions[ashpoint].Owner;
         Assert.Equal(owner, entry.Court);

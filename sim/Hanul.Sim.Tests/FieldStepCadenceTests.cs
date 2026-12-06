@@ -40,6 +40,25 @@ public sealed class FieldStepCadenceTests
     }
 
     [Fact]
+    public void ShorePathUsesGroundContactsWhileBoatTravelIsSilent()
+    {
+        // The coast_path wild has sea=true for tidal scenery, but EnterWay sets _sea=false.
+        float shorePhase = 0f;
+        float boatPhase = 0f;
+        Assert.True(FieldStepCadence.Advance(ref shorePhase, 12f, onLand: true));
+        Assert.False(FieldStepCadence.Advance(ref boatPhase, 12f, onLand: false));
+        Assert.Equal(shorePhase, boatPhase);
+    }
+
+    [Fact]
+    public void FieldStrideUsesVesselStateRatherThanCoastalScenery()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
+            "client", "src", "Campaign", "FieldView.cs"));
+        Assert.Contains("FieldStepCadence.Advance(ref _walked, distance, onLand: !_sea)", source);
+    }
+
+    [Fact]
     public void WaterAdvancesVisualPhaseButDoesNotPlayFootsteps()
     {
         float phase = 0f;

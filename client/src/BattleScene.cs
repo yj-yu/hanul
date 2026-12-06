@@ -20,7 +20,7 @@ public partial class BattleScene : Node2D
 {
     public const int PixelsPerTile = 16;
     private const float FootSoldierDisplayScale = 0.66f;
-    private const float CommanderDisplayScale = 0.60f;
+    private const float CommanderDisplayScale = UnitSprites.PersonDisplayScale;
     private static readonly Vector2[] PlayerCommanderBadgeOutline = [new(-5, -3), new(0, -6), new(5, -3), new(0, 4)];
     private static readonly Vector2[] PlayerCommanderBadgeFill = [new(-3, -2), new(0, -4), new(3, -2), new(0, 2)];
     private Vector2? _playerCommanderBadgeAt;
@@ -422,13 +422,16 @@ public partial class BattleScene : Node2D
         BuildBattleControls();
         _help.AddChild(BuildOrderBar());
         _help.AddChild(BuildCommandColumn());
+        _help.AddChild(BuildOrderReview());
         BuildBattleOverview();
-        _squadHud.CardClicked += index =>
+        _squadHud.CardClicked += (index, locate) =>
         {
             SelectOwnSquad(index);
+            if (locate)
+                LocateRosterSquad(index);
             _swallowLeft = true;
         };
-        _squadHud.GroupClicked += ids =>
+        _squadHud.GroupClicked += (ids, locate) =>
         {
             // A great host's card picks every squad of its kind.
             if (!Input.IsKeyPressed(Key.Ctrl))
@@ -441,6 +444,8 @@ public partial class BattleScene : Node2D
                 _selectedSquads.Add(id);
             }
 
+            if (locate)
+                LocateSelectedSquad(ids);
             _swallowLeft = true;
         };
         _topHud.SlotClicked += TapSkill;
@@ -585,9 +590,9 @@ public partial class BattleScene : Node2D
         UpdateSky(delta);
         float alpha = _session.TickFraction;
         UpdateCommandCamera(delta);
-        _routedLookLeft = Math.Max(0, _routedLookLeft - delta);
+        _inspectionLookLeft = Math.Max(0, _inspectionLookLeft - delta);
         Vector2 target = _commandMode ? _commandCam : _panningBattle && !_orbitingBattle ? _freeLook
-            : _routedLookLeft > 0 ? _routedLookAt : _lookAt ?? GeneralViewPoint(alpha);
+            : _inspectionLookLeft > 0 ? _inspectionLookAt : _lookAt ?? GeneralViewPoint(alpha);
         target = ClampToField(target);
         _camPos = _camPlaced ? ClampToField(_camPos.Lerp(target, 1f - Mathf.Exp(-14f * (float)delta))) : target;
         _camPlaced = true;
@@ -689,6 +694,12 @@ public partial class BattleScene : Node2D
                 GetViewport().SetInputAsHandled();
                 return;
             }
+            if (_plansFlyout is { Visible: true })
+            {
+                SetPlansOpen(false);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
             if (_battleControls is { Visible: true } controls)
             {
                 controls.Hide();
@@ -704,6 +715,12 @@ public partial class BattleScene : Node2D
             if (_pinnedAbilitySlot >= 0)
             {
                 PinAbilityPreview(-1);
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+
+            if (CloseOrderReview())
+            {
                 GetViewport().SetInputAsHandled();
                 return;
             }
@@ -812,10 +829,7 @@ public partial class BattleScene : Node2D
 
                 break;
             case "battle.move":
-                if (!PointerIsSky(GetViewport().GetMousePosition()))
-                {
-                    OrderSelected(SquadOrderKind.MoveTo, ToTiles(GroundUnder(GetGlobalMousePosition())));
-                }
+                ConfirmMoveTarget(GetViewport().GetMousePosition());
                 break;
             case "battle.attack":
                 OrderSelected(SquadOrderKind.Attack, FixVec2.Zero);
@@ -893,8 +907,10 @@ public partial class BattleScene : Node2D
         DrawSquadStandards(view);
         DrawAbilityTargetPreview(view);
         DrawSelectedRoutingSquad(view);
+        DrawLocatedSquad(view);
         DrawPlayerCommanderBadge();
         DrawCommandOverlay();
+        DrawLocatedPendingMove(view);
         DrawMarchPreview();
     }
 
@@ -2216,7 +2232,7 @@ public partial class BattleScene : Node2D
         rows.AddThemeConstantOverride("separation", 2);
         _orderPlate.AddChild(rows);
         rows.AddChild(BuildSquadCondition());
-        rows.AddChild(BuildOrderReview());
+        rows.AddChild(BuildMoveReceipt());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
         _orderBar.AddThemeConstantOverride("separation", 2);
         rows.AddChild(_orderBar);
@@ -2304,6 +2320,8 @@ public partial class BattleScene : Node2D
         CancelChangedMoveTarget();
         _moveButton?.SetPressedNoSignal(MoveTargeting);
         bool open = fighting > 0;
+        if (_selectedSquadCameraButton is { } locate)
+            locate.Visible = open && !MoveTargeting;
 
         // A routed selection can be inspected or rallied, and cannot act as a fighting formation.
         foreach (Node child in _orderBar.GetChildren())
@@ -2329,6 +2347,7 @@ public partial class BattleScene : Node2D
 
         UpdateSquadCondition();
         UpdateOrderReview();
+        UpdateMoveReceipt();
         bool hasCondition = _squadCondition is { Visible: true };
         _orderCaption!.Visible = open || !hasCondition;
         _orderCaption.Text = MoveTargeting ? Loc.F("{0}개 부대 이동, 목적지 선택", _moveTargetSquads.Count) : !open ? Loc.T("부대를 고른다 ▸")
@@ -2338,6 +2357,7 @@ public partial class BattleScene : Node2D
         _orderPlate.Size = size;
         _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
         _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition ? 1f : 0.7f);
+        PositionOrderReview();
     }
 
     private void ToggleMoveTarget()
@@ -2349,6 +2369,7 @@ public partial class BattleScene : Node2D
         }
         else if (_session is { Ready: true, AcceptsInput: true } && !World.IsOver)
         {
+            _marchPreview = null;
             _moveTargetSquads.UnionWith(OwnSelected().Select(squad => squad.Id));
             if (MoveTargeting)
                 _lastOrder = Loc.T("지형을 클릭해 목적지를 고릅니다. Esc로 취소합니다.");
@@ -2771,11 +2792,13 @@ public partial class BattleScene : Node2D
         Color accentUs = _sideAccent.TryGetValue(us, out Color c) ? c : Colors.White;
         Color accentThem = _sideAccent.TryGetValue(1 - us, out Color d) ? d : Colors.Gray;
         UpdateSiegePanel();
+        UpdateMarchPreview();
         if (_squadHud is not null && LocalSide >= 0)
         {
             float top = _siegePanel is { Visible: true } siege
                 ? siege.Position.Y + siege.GetCombinedMinimumSize().Y + 6 : 58;
-            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top);
+            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top,
+                MoveTargeting ? BlockedMarchSquads : _moveReceiptBlocked, showingMoveReceipt: !MoveTargeting);
         }
 
         if (PreviewCaster() is null)
@@ -2790,7 +2813,6 @@ public partial class BattleScene : Node2D
             _session?.Paused == true, _session?.Speed ?? 1.0);
         PresentAbilityPreview();
         UpdateTerrainInspector();
-        UpdateMarchPreview();
         PlaceTorches();
         _hud!.Text = string.Join('\n', lines);
     }
